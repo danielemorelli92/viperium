@@ -1,0 +1,36 @@
+# Viperium — reference research checklist
+
+These are candidate sources, not verified API contracts. Earlier conversation identified possible Forever branches; availability, exact names, licensing and current build must be rechecked by Codex. Prefer actual client-generated API docs and UI source to generic guides. Record URL, commit/build, accessed date, API signature, event semantics, test results and fallback. Do not vendor the reference addons.
+
+## API sources
+- https://github.com/reckhou/WoWBlzCode
+- https://github.com/Ketho/BlizzardInterfaceResources
+- https://github.com/Gethe/wow-ui-source
+- https://warcraft.wiki.gg/wiki/World_of_Warcraft_API (generic reference, verify Forever)
+- Blizzard addon policy: https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534 (verify applicable latest terms)
+- Client probe: `/run print(GetBuildInfo())`; verify actual TOC Interface field and client branch. If supported, export interface code with native client tooling; do not assume a specific command exists.
+
+## Reference addons for agent to study
+| Reference | What to learn |
+|---|---|
+| https://www.curseforge.com/wow/addons/guildtool | distributed sync, recipe discovery, orders, events, fishing |
+| https://www.curseforge.com/wow/addons/guild-muster | permissions, roster, distributed organization; proprietary code must not be copied |
+| Pawn | item scoring and comparison, weights |
+| Altoholic | account-wide snapshot and cache patterns |
+| Postal | mail event semantics and attachment tracking |
+| TradeSkillMaster | recipe/material indexing |
+| World of Tools | compatibility and overlapping features; do not replicate map tracking |
+| GuildOS / TOGTools | candidate references if available and relevant; verify actual functionality |
+
+## Capability matrix to create in milestone 0.1
+Roster and guild identity (GetGuildInfo, C_GuildInfo, roster API, last online); GUID, talents (C_Traits or other), professions (C_TradeSkillUI or other), learned recipe IDs, recipe item ↔ spell ↔ output mapping and prerequisites; inventory/equip, bank cache, item stats/effects; chat transport and prefix, sender, channel/limits, throttle; server time; quest log/completion; trade success/cancel and partner/slots; mail send success, attachments, sender, subject, retrieval/returns; crafting/loot provenance, fishing, gathering, kill, duel, zone; group and protected invite APIs; RequestTimePlayed/TIME_PLAYED_MSG; addon UI/minimap and combat lockdown. These identifiers are hypotheses, not confirmed Forever signatures. Verify partial data, async loading, offline semantics, restrictions and localization.
+
+## Libraries to evaluate
+AceComm, ChatThrottleLib, LibSerialize, LibDeflate, AceDB, LibDataBroker, LibDBIcon, SHA-256 implementation. Prefer minimal, compatible dependencies; record source, version, license and notices. No unnecessary backend, network client, or runtime framework.
+
+## Distribution and tooling
+- https://support.curseforge.com/ (verify unlisted WoW projects, moderation, direct install and auto-update)
+- https://authors.curseforge.com/
+- https://docs.github.com/
+- https://developers.openai.com/learn/codex
+- https://luals.github.io/ ; https://github.com/JohnnyMorganz/StyLua ; https://github.com/lunarmodules/luacheck

@@ -1,0 +1,20 @@
+# Viperium — roadmap
+
+Milestone sequenziali per ridurre rischio e tempi. Ogni fase termina con test, demo installabile quando possibile, changelog e commit/PR verificabile. Non sviluppare tutte le feature in una sola richiesta. Le versioni 0.x sono prototipi interni, non release pubbliche.
+
+| Fase | Deliverable | Gate |
+|---|---|---|
+| 0.1 | repository, toolchain, adapter diagnostico, TOC, UI shell, auth, DB, migrazioni, permessi, trasporto, notifiche base | due client comunicano, nessuna scrittura non autorizzata, reload/migrazione verificati |
+| 0.2 | roster, main/alt, profili equip/talenti, professioni, ricette, cache private e statistiche locali | snapshot affidabili e parzialità gestita, alt redistribuisce senza alterare timestamp |
+| 0.3 | artigiani, ordini personali/pubblici, materiali, trade/mail | concorrenza e scadenze, flussi completi, privacy, fallback manuale |
+| 0.4 | motore upgrade e opportunità post-crafting | casi classe/talenti/ruoli, usabilità, spiegazione e ranking verificati |
+| 0.5 | distribuzione/richieste ricette | requisiti, prossimità, cache banca, chiusura automatica verificati |
+| 0.6 | calendario ed eventi | permessi per tipo, iscrizioni, limiti, scadenze, promemoria |
+| 0.7 | ricerca gruppo e assistenza | gruppi, suggerimenti e richieste persistenti, accesso novizi |
+| 0.8 | pesca, raccolta, caccia, duelli, personalizzate | rilevamento con evidenza o fallback dichiarato, classifica, correzioni |
+| 0.9 | dashboard adattiva/manuale, UI/notifiche, annunci minimi, finalizzazioni punti, ottimizzazione | widget, localizzazione, benchmark e compatibilità World of Tools |
+| 1.0 | stabilizzazione, test multi-client, packaging, release interna | tutti i criteri TESTING.md e RELEASE.md, approvazione committente |
+
+Dopo 1.0: banca/tesoreria, mercato/asta, raid avanzati/loot, obiettivi collettivi, sondaggi, storico avanzato, punti/ricompense, interfaccia statistiche, bingo/corse/artigianato competitivo. I punti non vengono assegnati né visualizzati in 1.0; registrare soltanto finalizzazioni.
+
+Priorità: prove API rischiose subito, riuso componenti nativi, librerie mature compatibili, flussi verticali end-to-end. Evitare ottimizzazioni premature e duplicazioni World of Tools. Se API non consente automazione, progettare alternativa assistita prima di bloccare una fase. Non rinviare unilateralmente feature richieste della 1.0: proporre trade-off al committente.
