@@ -36,13 +36,13 @@ Release gate: all mandatory tests pass or explicit owner-approved limitation wit
 | Check | Offline coverage | Forever client |
 |---|---|---|
 | T01 | Delayed membership, confirmed loss, wrong hash and safe alt partition preservation | NOT RUN |
-| T02 | Prefix enum handling, ordinary peer discovery, no-officer convergence of the handshake, concurrent login | NOT RUN |
+| T02 | Prefix enum handling, ordinary peer discovery, no-officer convergence of the handshake, concurrent login | Two-client discovery passed on alpha.5. Officer availability and three-client concurrent login are NOT RUN |
 | T03 | Channel, size, version, shape, stale revision, replay and actor validation | NOT RUN |
 | T04 | Direct policy recovery, revision ordering and schema 1 fixture migration. Domain tombstones and larger snapshots remain with the corresponding domain modules | NOT RUN |
 | T05 | Verified leader/deputy authority, concurrent edits, demotion and escalation protection | NOT RUN |
 | T20/T21 | Native entry point with mock UI, Italian labels and deferred combat notification | NOT RUN |
 | T23 | Reproducible archive, extracted file list and PowerShell install/reinstall in a temporary directory | NOT RUN |
 
-The owner confirmed the project and build identifiers. This is a build check and supplies no results for the functional tests above. See the [client checklist](docs/DEVELOPMENT.md#client-verification-checklist-for-the-next-phase). Other acceptance scenarios are outside the 0.1 implementation and are NOT RUN.
+On 2026-11-27, the owner supplied two diagnostic screenshots from alpha.5 on Forever 1.60.1, build 71139, Interface 16001, project 18. Both clients were authorized, verified the roster, registered the prefix with code 0, and confirmed one peer. Client A reported 10 valid messages received and 12 sent. Client B reported five received and five sent. Both reported zero failed sends, rejected messages and incompatible versions. Reload recovery and the authority checks remain NOT RUN. See the [client checklist](docs/DEVELOPMENT.md#client-verification-checklist-for-the-next-phase). Other acceptance scenarios are outside the 0.1 implementation and are NOT RUN.
 
-The offline run passed 17 Lua scenarios and three packaging tests. In the 100-client simultaneous login simulation, all clients confirmed at least one peer within 65 simulated seconds. The run emitted 100 HELLO and 365 OFFER messages, plus direct exchanges for 1,390 messages in total. The largest local queue observed contained five entries. The PowerShell installer checks passed in a temporary filesystem under Linux. Hosted Actions and native Windows remain pending.
+The offline run passed 17 Lua scenarios and three packaging tests. In the 100-client simultaneous login simulation, all clients confirmed at least one peer within 65 simulated seconds. The run emitted 100 HELLO and 365 OFFER messages, plus direct exchanges for 1,390 messages in total. The largest local queue observed contained five entries. The PowerShell installer checks passed in a temporary filesystem under Linux. GitHub Actions also passed the alpha.5 Linux checks and the Windows installer fixture.
