@@ -29,6 +29,8 @@ The ZIP in `dist/` contains `Viperium/Viperium.toc` and the Lua files named in t
 
 ## Installer for the client phase
 
+The review artifact also includes `Install-Viperium.ps1`. In Downloads, keep it next to the Viperium alpha ZIPs and run it with WoW closed. It chooses the highest alpha version and supports both standalone addon ZIPs and the enclosing GitHub Actions download. The default destination is the Forever client under `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns`. Use `-ZipPath` to select a specific download and `-AddOnsPath` for a different install. Windows may require an elevated PowerShell for Program Files.
+
 Open the Forever installation through Battle.net’s **Show in Explorer** and identify its existing `Interface\AddOns` directory. Use an ordinary checkout outside the game directory. Run from its root in PowerShell.
 
 ```powershell

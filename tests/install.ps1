@@ -49,6 +49,38 @@ try {
     Assert (Test-Path -LiteralPath $sibling) 'Reinstall affected a sibling addon.'
     Assert ([System.IO.File]::ReadAllText($savedData) -eq 'Private fixture') 'Reinstall changed SavedVariables.'
 
+    # Simulate Downloads with direct ZIPs and a newer nested Actions download.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $downloads = Join-Path $root 'Downloads'
+    $bundle = Join-Path $root 'bundle'
+    $runtime = Join-Path $root 'Viperium'
+    [IO.Directory]::CreateDirectory($downloads) | Out-Null
+    [IO.Directory]::CreateDirectory($bundle) | Out-Null
+    $portable = Join-Path $downloads 'Install-Viperium.ps1'
+    Copy-Item -LiteralPath $installer -Destination $portable
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../Viperium') -Destination $runtime -Recurse
+    $runtimeToc = Join-Path $runtime 'Viperium.toc'
+    $manifest = [IO.File]::ReadAllText($runtimeToc)
+    $compression = [IO.Compression.CompressionLevel]::Optimal
+    [IO.File]::WriteAllText($runtimeToc, [regex]::Replace($manifest, '(?m)^## Version: .*$', '## Version: 0.1.0-alpha.9'))
+    $olderZip = Join-Path $downloads 'Viperium-0.1.0-alpha.9.zip'
+    [IO.Compression.ZipFile]::CreateFromDirectory($runtime, $olderZip, $compression, $true)
+    [IO.File]::WriteAllText($runtimeToc, [regex]::Replace($manifest, '(?m)^## Version: .*$', '## Version: 0.1.0-alpha.10'))
+    $inner = Join-Path $bundle 'Viperium-0.1.0-alpha.10.zip'
+    [IO.Compression.ZipFile]::CreateFromDirectory($runtime, $inner, $compression, $true)
+    [IO.Compression.ZipFile]::CreateFromDirectory($bundle, (Join-Path $downloads 'Viperium-review-configured (2).zip'))
+    $null = & $portable -AddOnsPath $addons
+    $installedToc = Join-Path $destination 'Viperium.toc'
+    Assert (([IO.File]::ReadAllText($installedToc)).Contains('## Version: 0.1.0-alpha.10')) 'Newest archive was not chosen.'
+    Assert ([IO.File]::ReadAllText($savedData) -eq 'Private fixture') 'ZIP install changed SavedVariables.'
+
+    $invalidZip = Join-Path $downloads 'Viperium-0.1.0-alpha.11.zip'
+    $invalid = [IO.Compression.ZipFile]::Open($invalidZip, [IO.Compression.ZipArchiveMode]::Create)
+    try { $null = $invalid.CreateEntry('Viperium/../OtherAddon/Injected.lua') } finally { $invalid.Dispose() }
+    Expect-Rejection { & $portable -AddOnsPath $addons -ZipPath $invalidZip }
+    Assert (([IO.File]::ReadAllText($installedToc)).Contains('## Version: 0.1.0-alpha.10')) 'An invalid ZIP affected the current installation.'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $sibling 'Injected.lua'))) 'An unexpected archive path escaped extraction.'
+
     $toc = Join-Path $destination 'Viperium.toc'
     [System.IO.File]::WriteAllText($toc, '## Title: Unrelated addon')
     Expect-Rejection { & $installer -AddOnsPath $addons }

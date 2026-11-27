@@ -26,11 +26,14 @@ jobs:
         run: |
           : "${VIPERIUM_GUILD_HASH:?Set the VIPERIUM_GUILD_HASH repository secret}"
           python3 scripts/package.py
+          cp scripts/Install-Viperium.ps1 dist/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: github.event_name != 'pull_request'
         with:
           name: Viperium-review-configured
-          path: dist/Viperium-*.zip
+          path: |
+            dist/Viperium-*.zip
+            dist/Install-Viperium.ps1
           if-no-files-found: error
           retention-days: 14
 
