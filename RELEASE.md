@@ -15,3 +15,7 @@ Archive root `Viperium/` with correctly named TOC and runtime modules, approved 
 
 ## CurseForge
 Verify current WoW-specific support for Unlisted, direct link installation, automatic updates and moderation in official author documentation. Run trial with a small approved build; validate install on a second client, update from A to B via app, persistence and rollback. If not supported, consider GitHub release/private distribution or another compliant updater; discuss with owner. Unlisted is not private. No guarantee of update or exclusive access. Do not publish until owner approval and Blizzard policy/license checks. If API supported, create restricted publishing token in GitHub Actions Secrets only and use manual approval/tag trigger. Never commit or echo credentials. Verify packaging and download hash locally. Document the user-facing update procedure.
+
+## Internal 0.1 review build
+
+Use `bash scripts/check.sh` and `python3 scripts/package.py` from the checkout root. The workflow produces a review ZIP, and the [development guide](docs/DEVELOPMENT.md) describes the Windows installer and the pending Forever client checks. The project license and public distribution gate remain open.

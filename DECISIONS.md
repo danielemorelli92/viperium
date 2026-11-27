@@ -12,4 +12,13 @@ Open questions / risks:
 5. Stats weights are heuristic and cannot promise real DPS, role inference or exact upgrades for special effects. Validate fixtures and label estimates. PvE/PvP preference not a mandatory field.
 6. Distribution Unlisted and auto-updates not verified; name/slug not reserved. Project license not selected; do not import reference code. If using GPL code later, comply with source/redistribution conditions. No prohibition on redistribution through misleading licensing.
 7. Future event retention and currency: do not expose personal order metadata by default; later decide beneficiary aggregation, allowed events, evidence and spending. Keep no balances in v1.0.
-8. Exact UI and logo remain preliminary. Validate image format in client. No code development performed in this design package.
+8. Exact UI and logo remain preliminary. Validate image format in client.
+
+## Milestone 0.1 implementation
+
+- Pin the TOC to Interface 16001, based on identified Forever exports and the owner's build report for 1.60.1.71139, project 18. Keep sender shape, restrictions and runtime behavior open pending live checks.
+- Scope private settings to the account and notice history to each character. Use the Club ID and region with the project ID for guild partitions. Require a confirmed membership change before cleanup and preserve a current partition whose name hash no longer matches.
+- Use a reviewed, roster-based rank mapping. The native leader controls mapping and delegation. A single verified deputy may tighten capability cutoffs within the authoritative leader revision. Old-parent edits expire or are ignored after authority changes.
+- Allow peers to discover each other without officers. Recover policy from its direct author and require receiver-side verification. Earlier accepted policy can be restored from local storage while its native authority remains valid. Historical relays never grant privilege.
+- Use fixed-size messages and native UI in the first alpha. Fragmentation, profile relays, and domain tombstones belong with the larger domain records introduced by their milestones.
+- Package only TOC-declared files and identify the installer backup by a project marker. The preliminary logo concept remains outside the runtime package.

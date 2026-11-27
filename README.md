@@ -1,6 +1,6 @@
 # Viperium — pacchetto di progettazione 1.0
 
-Revisione 1.0 della progettazione, 27 novembre 2026. Non contiene codice dell'addon, né un addon installabile. Il nome e il logo sono un'identità preliminare; verificare lo slug al momento della pubblicazione.
+Il repository contiene la progettazione 1.0 e il prototipo interno `0.1.0-alpha.1`. La build di sviluppo è verificata offline, con la validazione nel client Forever prevista nella fase successiva. Il nome e il logo restano preliminari.
 
 Obiettivo: favorire la crescita reciproca dei membri di una gilda di World of Warcraft: Forever, in italiano, con suggerimenti utili e collaborazione volontaria. Nessun sistema punitivo, nessun server esterno, nessuna duplicazione del tracking sulla mappa di World of Tools.
 
@@ -24,3 +24,14 @@ Obiettivo: favorire la crescita reciproca dei membri di una gilda di World of Wa
 | assets/logo-concept.png | Ultimo concept geometrico quadrato senza testo, da validare per uso in gioco |
 
 Le indicazioni confermate dal committente prevalgono sulle proposte dell'assistente. Le scelte marcate come proposte sono modificabili; le API candidate non costituiscono una promessa di compatibilità. Le fonti esterne vengono usate soltanto come riferimenti, non come codice da incorporare. I documenti sono in italiano per facilitare la revisione del committente; codice, identificatori e documentazione tecnica prodotta durante lo sviluppo saranno in inglese. I testi UI saranno in italiano.
+
+## Sviluppo e verifica
+
+Eseguire i comandi dalla radice del repository su Linux x86-64 o WSL.
+
+```sh
+bash scripts/check.sh
+python3 scripts/package.py
+```
+
+Le [istruzioni di sviluppo e installazione](docs/DEVELOPMENT.md) includono i passaggi per la futura prova con due client. La [matrice delle API Forever](docs/FOREVER-API.md) riporta le fonti e lo stato delle verifiche.

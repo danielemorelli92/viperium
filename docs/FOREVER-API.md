@@ -1,0 +1,82 @@
+# WoW Forever API evidence
+
+Reviewed 2026-11-27 for milestone 0.1. The owner reported `1.60.1 71139 16001 18` from `GetBuildInfo()` and `WOW_PROJECT_ID`. This confirms the target client identity and TOC number. Addon execution, return values under load, and traffic delivery still need in-game verification.
+
+| Source | Identified client | Scope |
+|---|---|---|
+| [Gethe client export][gethe] | 1.60.1 / 71139 | Generated API documentation, Blizzard call sites and Camelot project constants |
+| [WoWBlzCode client export][reckhou] | 1.60.1 / 71139 (`wowf`) | Independent export and search index |
+| [Ketho runtime resource dump][ketho] | 1.60.1 / 70938 | `GetBuildInfo()` output, Interface 16001, project 18, legacy globals and registered events. Earlier build used as supporting evidence |
+| [GuildTool][guildtool] and [Guild Muster][muster] manifests | 1.60.1, Interface 16001 | Current targeted addon packages corroborate the TOC |
+
+## Runtime capability matrix
+
+“Source” means the signature or call is present in an identified Forever export. “Mock” means the exercised Viperium code path ran against fixtures. All rows except build identity are pending hands-on verification.
+
+| Capability | Forever evidence | Status and fallback in 0.1 |
+|---|---|---|
+| Client and build | `GetBuildInfo() → version, build, date, interface, …`. `WOW_PROJECT_ID == WOW_PROJECT_CAMELOT` (18). [Build docs][build] · [Camelot constants][camelot] | Build reported by owner. Runtime guards project ID and prints the reported build locally. |
+| Self identity and region | `UnitGUID("player") → GUID?`, `GetNormalizedRealmName() → string`, `GetCurrentRegion() → number`. Identity can be unavailable or restricted. [Unit docs][unit] · [Player docs][player] · [Locale docs][locale] | Source + mock. Missing identity locks guild functions. Partition key is project, region and native club ID. |
+| Guild membership | `IsInGuild() → bool`, `GetGuildInfo("player") → guildName, …` as used by Blizzard UI. `C_Club.GetGuildClubId() → ClubId?`, `C_Club.GetClubInfo(id) → ClubInfo?`, `C_Club.IsEnabled() → bool`. Club calls can return no values before initialization. [Player docs][player] · [Club docs][club] | Source + mock. Authorization requires a matching digest of the confirmed guild name. Loss requires a different confirmed native guild or repeated absence after club initialization. Ambiguity leaves shared storage locked and intact. |
+| Roster, rank and authority | `C_GuildInfo.GuildRoster()`, `C_Club.GetClubMembers(id)`, `C_Club.GetMemberInfo(id, memberId) → ClubMemberInfo?`, `C_Club.GetMemberInfoForSelf(id)`. Fields include GUID, name, guild rank/order and last-online components. `GuildControlGetNumRanks()`, `GuildControlGetRankName(order)`, and `IsGuildLeader()`. [Club docs][club] · [Guild events][guild] · [Blizzard roster UI][roster] | Source + mock. Require a matching self row. Only a unique rank-order-1 entry with a consistent native self-leader flag can authorize policy. No privilege from missing rank data or a name collision. Last-online semantics are pending for 0.2. |
+| Roster timing | `INITIAL_CLUBS_LOADED`, `PLAYER_GUILD_UPDATE(unitTarget)`, `GUILD_ROSTER_UPDATE(canRequestRosterUpdate)`, `CLUB_MEMBER_* / CLUB_MEMBERS_UPDATED / CLUB_*`. [Club docs][club] · [Guild events][guild] | Source + mock. Clear the active roster on changes and coalesce refreshes. Confirm startup timing, rank updates and offline member rows on the client. |
+| Register and send | `C_ChatInfo.RegisterAddonMessagePrefix(prefix)`, `C_ChatInfo.IsAddonMessagePrefixRegistered(prefix)`, `C_ChatInfo.SendAddonMessage(prefix, message, chatType, target?)`. Registration and send use enum results. Success is 0, with separate throttle, lockdown and offline codes. [Chat docs][chat] · [Result enums][chatEnums] | Source + mock. Interpret enum values explicitly and back off on throttling. There is no visible chat fallback. The 224-byte envelope is a Viperium cap. The actual Forever channel limits and throttle behavior remain to be measured. |
+| Receive and sender | `CHAT_MSG_ADDON(prefix, text, channel, sender, target, …)`. [Chat docs][chat] | Source + mock. Accept only the expected channel for a packet, resolve the sender against the current roster and reject ambiguous names. Sender spelling, abbreviated same-realm names and cross-realm routes require two clients. |
+| Server clock and scheduler | `GetServerTime() → number`, `GetTime()`, `C_Timer.NewTicker`, `C_Timer.After`. [Time docs][time] · [Runtime globals][globals] | Source + mock. Server time dates policy operations. Local elapsed time limits protocol retries and expiry. Without a server clock, policy writes are suspended. |
+| SavedVariables and user interface | TOC `SavedVariables`, `CreateFrame`, `UIParent`, `Minimap`, `BackdropTemplate`, `SlashCmdList`, `InCombatLockdown() → bool`, `PLAYER_REGEN_ENABLED`. [GuildTool manifest][guildtool] · [Blizzard UI source][gethe] · [Restriction docs][restrictions] | Source + mock. Native shell, deferred technical popup and account-wide DB. Frame interactions, minimap coexistence and persistence on actual logout/reload remain pending. |
+| Digest primitives | `bit.band/bxor/bnot/bor/lshift/rshift`. [Runtime globals][globals] | Source + independently exercised SHA-256 vectors with Lua BitOp. Missing primitives keep authorization closed. |
+
+## Subsequent capability candidates
+
+These entry points were inventoried against the same exports. The presence of an API or event does not establish usable Forever data or transaction semantics.
+
+| Area | Forever source candidates | Verification and fallback |
+|---|---|---|
+| Talents | `C_ClassTalents.GetActiveConfigID()`, `C_Traits.GetConfigInfo(configID)`, `C_Traits.GetNodeInfo(configID, nodeID)`. [Generated docs][generated] | Confirm actual Forever tree access and point allocation. Unknown talents remain partial. |
+| Professions and learned recipes | Legacy `GetProfessions()` is present. `C_TradeSkillUI.GetRecipeInfo(spellID, recipeLevel?)`, `GetRecipeSchematic(spellID, isRecraft, recipeLevel?)`, `TRADE_SKILL_SHOW / TRADE_SKILL_LIST_UPDATE`. [Generated docs][generated] · [Runtime globals][globals] | Confirm when learned lists are complete and map recipe item, spell, output and prerequisites. Defer scans or retain previously known data when a profession has not loaded. |
+| Equipment, bags, bank and stats | `GetInventoryItemLink(unit, slot)`, `C_Container.GetContainerItemInfo(bag, slot)`, `GetContainerNumSlots(bag)`, `C_Item.GetItemInfo(item)`, `C_Item.GetItemStats(link)`, bank open/close events. [Generated docs][generated] · [Runtime globals][globals] | Verify legal slots, bank tab access and async item loads. Keep bank/inventory local and mark incomplete cache. Inspect structured stats and effects before scoring. |
+| Quest and location | `C_QuestLog.GetNumQuestLogEntries()`, `GetInfo(index) → QuestInfo?`, `IsQuestFlaggedCompleted(questID)`, `C_Map.GetBestMapForUnit(unit)`. [Generated docs][generated] | Check partial or restricted readings. Use manual zone or completion confirmation where required. |
+| Trade | `TRADE_ACCEPT_UPDATE(playerAccepted, targetAccepted)`, `TRADE_CLOSED`, `GetTradePlayerItemInfo(slot)`, `GetTradeTargetItemInfo(slot)`. [Generated docs][generated] · [Runtime globals][globals] | Verify partner identity, slot changes and successful vs cancelled transfer. A close or inventory delta alone is insufficient. |
+| Mail | `MAIL_SEND_SUCCESS`, `GetInboxItem(message, attachment)`, `C_TooltipInfo.GetInboxItem(message, attachment)`. [Generated docs][generated] · [Runtime globals][globals] | Verify inbox headers, sender/subject, attachment quantities, pickup and return evidence. Mark sent state separately from delivery and allow manual reconciliation. |
+| Loot and competitions | `LOOT_READY(autoloot)`, `LOOT_OPENED(autoLoot, isFromItem)`, `ENCOUNTER_LOOT_RECEIVED`, `COMBAT_LOG_EVENT_UNFILTERED`, `DUEL_FINISHED`. [Generated docs][generated] · [Runtime events][events] | Verify which sources Forever distinguishes for crafting results, fishing, gathering, kill credit and duel outcome. Keep assisted scoring when attribution is ambiguous. |
+| Groups | `C_PartyInfo.InviteUnit(targetName)`. [Generated docs][generated] | Check restrictions and show only player-initiated invite actions. Group-state reading is pending. |
+| Private session statistics | `RequestTimePlayed()`, `TIME_PLAYED_MSG(totalTimePlayed, timePlayedThisLevel)`. [Generated docs][generated] · [Runtime globals][globals] | Check availability and units before using. Store locally only. |
+
+## Reference addon findings
+
+The archives stayed outside the checkout. Viperium includes original runtime code.
+
+| Reference and license | Observations for 0.1 |
+|---|---|
+| [GuildTool 1.14.5][guildtool], GPLv3 | Uses separate discovery and sync paths, guild and whisper channels, compressed batches, chunking and acknowledgements. Viperium adopts the request/response pattern with small fixed packets. |
+| [Guild Muster 0.31.69][muster], all rights reserved | Separates communication from roster/rank handling and uses addon prefix, guild/whisper messages and acknowledgements. The distinction between transport and receiver-side authority is relevant. |
+| [World of Tools 1.2.5][wot], all rights reserved | Ships a Forever-compatible manifest and a dedicated minimap module. Viperium adds a window shortcut, with no map, POI or tracking integration. Test placement with both enabled during the client phase. |
+| [TOGTools v0.19.1][tog], MIT | Ships a Camelot-specific manifest and a minimap button implementation. Useful for product identification and coexistence. |
+
+Pawn 2.14.8 (custom license), Altoholic 12.1.007, Postal 4.3.5 and TradeSkillMaster 4.15.9 (all rights reserved per their project pages) were inventoried for later milestones. The candidate GuildOS slug did not resolve. References to review with those milestones remain in [REFERENCES.md](../REFERENCES.md).
+
+Ace3 (`AceComm`, `AceDB`), ChatThrottleLib, LibSerialize, LibDeflate, LibDataBroker and LibDBIcon remain candidates when larger datasets or broker integration are needed. Review a specific revision and its license before adoption. This alpha uses native frames and APIs, a small fixed codec, and a SHA-256 implementation based on [FIPS 180-4][sha]. Test-only Lua BitOp is MIT and stays outside the archive.
+
+[gethe]: https://github.com/Gethe/wow-ui-source/tree/d9c22e32cb240afb82bb2ecefbb78ef935333f59
+[reckhou]: https://github.com/reckhou/WoWBlzCode/tree/1b05ef13b99e97474cab1954e97a94ea20376d6d
+[ketho]: https://github.com/Ketho/BlizzardInterfaceResources/tree/e230342a476eb4ef484ba7b34adc0da6ecc6acc1
+[build]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/BuildDocumentation.lua
+[camelot]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_ProjectConstants/Camelot/ProjectConstants.lua
+[unit]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua
+[player]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/PlayerScriptDocumentation.lua
+[locale]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/LocaleDocumentation.lua
+[club]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/ClubDocumentation.lua
+[guild]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/GuildInfoDocumentation.lua
+[roster]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_Communities/GuildRoster.lua
+[chat]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua
+[chatEnums]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/ChatConstantsDocumentation.lua
+[time]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/SystemTimeDocumentation.lua
+[restrictions]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/RestrictedActionsDocumentation.lua
+[generated]: https://github.com/Gethe/wow-ui-source/tree/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated
+[globals]: https://github.com/Ketho/BlizzardInterfaceResources/blob/e230342a476eb4ef484ba7b34adc0da6ecc6acc1/Resources/GlobalAPI.lua
+[events]: https://github.com/Ketho/BlizzardInterfaceResources/blob/e230342a476eb4ef484ba7b34adc0da6ecc6acc1/Resources/Events.lua
+[guildtool]: https://www.curseforge.com/wow/addons/guildtool/files/9806650
+[muster]: https://www.curseforge.com/wow/addons/guild-muster/files/9822875
+[wot]: https://www.curseforge.com/wow/addons/world-of-tools/files/9835048
+[tog]: https://www.curseforge.com/wow/addons/togtools/files/9799022
+[sha]: https://csrc.nist.gov/pubs/fips/180-4/upd1/final

@@ -1,0 +1,53 @@
+# Viperium 0.1 development
+
+The alpha targets WoW Forever 1.60.1, build 71139, Interface 16001, Camelot project 18. Client-source evidence and the status of each API are in [FOREVER-API.md](FOREVER-API.md).
+
+## Local checks and archive
+
+Use x86-64 Linux, including WSL on Windows, with Bash, `cc`, GNU Make, curl, tar, unzip, coreutils and Python 3.10 or later. Start these commands at the checkout root.
+
+```sh
+bash scripts/check.sh
+python3 scripts/package.py
+```
+
+The bootstrap caches verified files in `.tools/` using the script digest. It pins Lua 5.1.5, Lua BitOp 1.0.3, Luacheck 1.2.0, LuaFileSystem 1.8.0, argparse 0.7.1 and StyLua 2.3.1. The bootstrap uses TLS and checks each SHA-256 before extraction. Run `bash scripts/check.sh --format` to apply the Lua format. Checks require no credentials.
+
+The ZIP in `dist/` contains `Viperium/Viperium.toc` and the Lua files named in the TOC. Entry order, times and permissions are fixed for reproducible bytes. The concept artwork remains a design asset until the icon is approved and tested in game. GitHub Actions runs the checks and retains a review artifact. The Windows job exercises the installer in a temporary directory. Workflows have read-only repository permissions and have no release or CurseForge step.
+
+## Architecture and operating constraints
+
+- `Main` binds client events and the slash command. `Platform` reads Forever APIs and handles restricted/absent values. `Core` gates domain calls and discards its session queues when authorization is lost. The native window is built on first use.
+- `Store` opens an account-wide `ViperiumDB` at schema 2. The migration from the prototype schema 1 moves private settings without dropping guild partitions. The only schema 1 inputs so far are test fixtures. An unrecognized or future root stays intact and the addon locks writes. Partitions key on project, region and guild club ID. A guild-name mismatch locks the partition. Confirmed departure retires the current character, clears its attributed guild policy/audit data, and removes the partition when no known authorized character remains.
+- The hash is an access filter. The owner can obtain it locally from `/viperium hash`. The implementation trims ASCII spaces, tabs and line breaks from the ends, lowercases ASCII A–Z, and hashes the remaining UTF-8 bytes. Other characters and internal spacing are kept as entered by the game. `/viperium autorizza <hash>` stores the digest locally. A same-named guild still receives a distinct native partition. Copied data or a modified client are outside this trust model.
+- The verified native leader maps addon roles to observed native ranks and chooses a specific deputy character. A native rank binding contains a digest of the observed order and name. Changes to either require review of the mapping. The deputy can tighten or restore individual capability cutoffs within the leader’s policy. Delegation and rank assignment remain under the native leader. Current roster evidence is required at each client to apply a policy or use a privilege. An unknown or unbound rank keeps basic member access.
+- `Sync` discovers peers with `HELLO` and staggered `OFFER` on `GUILD`. The control flow is `REQUEST → DATA → ACK` on verified whispers, tied to the discovery nonce and sender. Ordinary offers stop when two distinct offers have already been observed. Simultaneous offers can cross. Frames have independent protocol and storage versions, a strict 224-byte budget, and bounded queues, retries and expiry. Discovery with no confirmed peers is reported as waiting.
+- Policy announcements carry one bounded operation. The direct sender is the actor, even for recovery via `DATA`. The leader's operation changes the parent revision, invalidating amendments to the previous parent. A deputy update out of order waits briefly for the parent and is rechecked against current authority. Previous policies can be reused on reload while their authors retain the required role. A client with no local policy must contact the current author to obtain it. There is no authority from forwarded/claimed identity. There are no profile, inventory, private order, analytics or note payloads in protocol 1.
+- Notification history is per character and bounded to 20 entries and 30 days. Repeat technical notices observe a local cooldown. The popup is deferred during combat. Diagnostic output contains versions, state and aggregate counts, with guild details limited by capability.
+
+## Installer for the client phase
+
+Open the Forever installation through Battle.net’s **Show in Explorer** and identify its existing `Interface\AddOns` directory. Use an ordinary checkout outside the game directory. Run from its root in PowerShell.
+
+```powershell
+.\scripts\Install-Viperium.ps1 -AddOnsPath 'C:\Games\World of Warcraft\<Forever client>\Interface\AddOns' -WhatIf
+.\scripts\Install-Viperium.ps1 -AddOnsPath 'C:\Games\World of Warcraft\<Forever client>\Interface\AddOns'
+```
+
+Replace the example path with the real directory. Alternatively, extract the review ZIP to the AddOns directory and confirm that the resulting file is `Interface\AddOns\Viperium\Viperium.toc`. The installer stages the manifest files before swapping the directory. It retains a previous recognized installation next to AddOns under `Viperium-backup-…`, refuses to overwrite an unrecognized installation, and keeps the `WTF` directory untouched. To roll back the runtime with the client closed, move the current Viperium directory out of AddOns and restore the reported backup as `AddOns\Viperium`.
+
+## Client verification checklist for the next phase
+
+Use two consenting Forever players from the same test guild for transport and a native guild leader for policy. Use separate QA characters for guild departure and rank changes.
+
+| Step | Expected observation |
+|---|---|
+| Client identification | `/run local v,b,d,i=GetBuildInfo();print(v,b,i,WOW_PROJECT_ID)` matches the recorded version, build, Interface and project. Capture any difference before proceeding. |
+| Load and UI | Turn on Lua errors with `/console scriptErrors 1`. Log in with Viperium enabled. Use `/viperium` and the minimap shortcut. The shell opens in Italian without a Lua error. Resize it, reload with `/reload`, and check the bounds. Enable World of Tools for the coexistence check. |
+| Access gate | Before configuring anything, diagnostics reports the missing digest on a guilded character, with no sync. On an authorized QA member use `/viperium hash`. Configure that digest on both installations with `/viperium autorizza <hash>`. Each client reports authorization, roster confirmation and a registered prefix. Keep the digest within the test group. |
+| Two-way discovery | On both ordinary clients use `/viperium cerca` and wait about a minute. Each shows a recent confirmed peer and sends nothing to visible chat. Use a third consenting client if available for concurrent login. Use `/viperium diagnosi` on each client for counts. |
+| Policy | As leader use **Applica i sei ruoli** when the native rank list has exactly six entries, or use `/viperium rango <2–6> <native order>` per mapping. Use `/viperium delega <Name-Realm>` while the candidate is mapped to Vicario. Check that the authorized deputy can tighten a capability such as `/viperium permesso eventi 3`. An ordinary member's attempt leaves the policy unchanged. Verify that the deputy loses access after a native rank change. Log in to a fresh authorized client after an edit and check recovery while the author is online. |
+| Isolation and reload | Reload same-guild QA characters and confirm settings and policy survive. Log into an unrelated QA alt and confirm it cannot read or send shared data. Use a disposable QA guild/character to exercise departure and reload. Verify that other authorized characters on the account retain access. |
+| Restricted states | Try in a restricted activity only after baseline tests. Verify that limited APIs pause affected operations and that technical popups wait until combat ends. |
+
+Record expected and actual results for the tested build and addon version. Share the diagnostic lines and any Lua error with character, realm and guild identifiers redacted. Keep settings files, raw roster output and SavedVariables local.

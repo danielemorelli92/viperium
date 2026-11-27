@@ -18,3 +18,9 @@ Milestone sequenziali per ridurre rischio e tempi. Ogni fase termina con test, d
 Dopo 1.0: banca/tesoreria, mercato/asta, raid avanzati/loot, obiettivi collettivi, sondaggi, storico avanzato, punti/ricompense, interfaccia statistiche, bingo/corse/artigianato competitivo. I punti non vengono assegnati né visualizzati in 1.0; registrare soltanto finalizzazioni.
 
 Priorità: prove API rischiose subito, riuso componenti nativi, librerie mature compatibili, flussi verticali end-to-end. Evitare ottimizzazioni premature e duplicazioni World of Tools. Se API non consente automazione, progettare alternativa assistita prima di bloccare una fase. Non rinviare unilateralmente feature richieste della 1.0: proporre trade-off al committente.
+
+## Milestone 0.1 status
+
+The internal alpha and offline toolchain are available. Simulated checks cover peer discovery, policy authority, schema migration and cleanup. The exit gate remains pending for two real clients, rank changes and logout/reload on Forever. See the [development guide](docs/DEVELOPMENT.md) for the checklist.
+
+After the gate and review, start 0.2 with client evidence for roster presence and last-online fields, then add one read-only profile snapshot path before expanding to professions and recipes.

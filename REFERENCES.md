@@ -34,3 +34,5 @@ AceComm, ChatThrottleLib, LibSerialize, LibDeflate, AceDB, LibDataBroker, LibDBI
 - https://docs.github.com/
 - https://developers.openai.com/learn/codex
 - https://luals.github.io/ ; https://github.com/JohnnyMorganz/StyLua ; https://github.com/lunarmodules/luacheck
+
+Milestone 0.1 findings and the pinned source revisions are recorded in the [Forever capability matrix](docs/FOREVER-API.md).

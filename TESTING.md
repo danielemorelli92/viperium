@@ -30,3 +30,19 @@ Use unit tests for deterministic logic, mock adapter integration tests, reproduc
 | T24 | Unlisted distribution trial on actual CurseForge app; direct install and update verified, otherwise document alternative before rollout. |
 
 Release gate: all mandatory tests pass or explicit owner-approved limitation with safe fallback, no unverified automatic completion advertised as working, no critical errors or privacy violations. Tests not run must be labeled NOT RUN. Regression tests required for bugs.
+
+## Milestone 0.1 validation scope
+
+| Check | Offline coverage | Forever client |
+|---|---|---|
+| T01 | Delayed membership, confirmed loss, wrong hash and safe alt partition preservation | NOT RUN |
+| T02 | Prefix enum handling, ordinary peer discovery, no-officer convergence of the handshake, concurrent login | NOT RUN |
+| T03 | Channel, size, version, shape, stale revision, replay and actor validation | NOT RUN |
+| T04 | Direct policy recovery, revision ordering and schema 1 fixture migration. Domain tombstones and larger snapshots remain with the corresponding domain modules | NOT RUN |
+| T05 | Verified leader/deputy authority, concurrent edits, demotion and escalation protection | NOT RUN |
+| T20/T21 | Native entry point with mock UI, Italian labels and deferred combat notification | NOT RUN |
+| T23 | Reproducible archive, extracted file list and PowerShell install/reinstall in a temporary directory | NOT RUN |
+
+The owner confirmed the project and build identifiers. This is a build check and supplies no results for the functional tests above. See the [client checklist](docs/DEVELOPMENT.md#client-verification-checklist-for-the-next-phase). Other acceptance scenarios are outside the 0.1 implementation and are NOT RUN.
+
+The offline run passed 17 Lua scenarios and three packaging tests. In the 100-client simultaneous login simulation, all clients confirmed at least one peer within 65 simulated seconds. The run emitted 100 HELLO and 365 OFFER messages, plus direct exchanges for 1,390 messages in total. The largest local queue observed contained five entries. The PowerShell installer checks passed in a temporary filesystem under Linux. Hosted Actions and native Windows remain pending.
