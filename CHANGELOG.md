@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.9
+
+- Assign the six default Viperium roles automatically from the verified guild roster and show the current role in Overview.
+
 ## 0.1.0-alpha.8
 
 - Keep the last verified Administration details visible during a roster refresh while editing is paused.

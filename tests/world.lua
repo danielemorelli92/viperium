@@ -77,7 +77,7 @@ function World:api(player)
             return ranks[order]
         end,
         GuildControlGetNumRanks = function()
-            return #ranks
+            return player.rankCount or #ranks
         end,
         C_GuildInfo = {
             GuildRoster = function()

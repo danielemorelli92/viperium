@@ -133,12 +133,21 @@ end
 assert(admin and admin.visible and admin.enabled)
 assert(action)
 admin.scripts.OnClick(admin)
+assert(not action.visible)
+local automatic = false
+for _, widget in ipairs(widgets) do
+    if widget.text and widget.text:find(runtime.L.rankMappingAutomatic, 1, true) then
+        automatic = true
+    end
+end
+assert(automatic)
+env.SlashCmdList.VIPERIUM("rango 6 0")
 equal(action.text, runtime.L.defaultRanks)
 assert(action.visible and action.enabled)
 assert(adminStatus and not adminStatus.visible)
 local detail
 for _, widget in ipairs(widgets) do
-    if widget.text and widget.text:find(runtime.L.mapIntro, 1, true) then
+    if widget.text and widget.text:find(runtime.L.mapCommand, 1, true) then
         detail = widget
     end
 end

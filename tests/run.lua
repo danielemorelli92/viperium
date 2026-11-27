@@ -299,6 +299,42 @@ test("lost DATA triggers one bounded request retry and a valid acknowledgement",
     equal(beta.sync.peerCount, 1)
 end)
 
+test("six verified native ranks grant default roles before a policy is saved", function()
+    local world = World.new()
+    local players, clients = {}, {}
+    for order = 1, 6 do
+        players[order] = world:player("Member" .. order, order)
+        clients[order] = world:connect(players[order])
+    end
+    world:step(2)
+    for order, core in ipairs(clients) do
+        equal(core:role(), order)
+        equal(core.master, nil)
+        equal(core:can("createEvent"), order <= 5)
+        equal(core:can("guildDiagnostics"), order <= 3)
+    end
+    equal(clients[2]:manage(), nil)
+    players[3].order = 6
+    clients[3]:invalidate(false)
+    world:step(1)
+    equal(clients[3]:role(), 6)
+    equal(clients[3]:can("guildDiagnostics"), false)
+
+    players[5].rankCount = 7
+    clients[5]:invalidate(false)
+    world:step(1)
+    equal(clients[5]:role(), 6)
+    equal(clients[5]:can("createEvent"), false)
+
+    equal(clients[1]:delegate(players[2].name), "policySaved")
+    equal(clients[1].master.ranks[1], clients[1].roster.ranks[2].key)
+    world:step(6)
+    equal(clients[2]:manage(), "deputy")
+    equal(clients[1]:mapRank(5, 0), "policySaved")
+    world:step(6)
+    equal(clients[5]:can("createEvent"), false)
+end)
+
 test(
     "permission changes use fresh authority, reject escalation and converge after competing edits",
     function()

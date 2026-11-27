@@ -237,6 +237,19 @@ function Platform:roster(identity)
     then
         roster.leader = nil
     end
+    if roster.leader and roster.rankCount == 6 then
+        local ranks = {}
+        for order = 1, 6 do
+            local rank = roster.ranks[order]
+            if not rank then
+                break
+            end
+            ranks[order] = rank.key
+        end
+        if #ranks == 6 then
+            roster.automaticRanks = { unpack(ranks, 2) }
+        end
+    end
     -- Temporary authority for the private 0.1 client tests. Resolve only a
     -- unique native roster entry and use its GUID for all policy checks.
     if not repeatedMember then

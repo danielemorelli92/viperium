@@ -194,7 +194,12 @@ function UI:adminLines(authority)
     local master = core.master
     local lines = {}
     if authority == "master" then
-        lines = { L.mapIntro, L.mapCommand, L.delegateCommand }
+        local mapping = addon.Permissions.rankMapping(core.roster, master)
+        lines = {
+            master and L.rankMappingSaved or mapping and L.rankMappingAutomatic or L.rankMappingUnavailable,
+            L.mapCommand,
+            L.delegateCommand,
+        }
         local native, byKey = {}, {}
         for order = 2, 32 do
             local rank = core.roster.ranks[order]
@@ -206,7 +211,7 @@ function UI:adminLines(authority)
         end
         lines[#lines + 1] = L.nativeRanks:format(#native > 0 and table.concat(native, ", ") or L.none)
         for role = 2, 6 do
-            local key = master and master.ranks[role - 1]
+            local key = mapping and mapping[role - 1]
             lines[#lines + 1] = L.mapLine:format(role, L.rankNames[role], key and byKey[key] or L.none)
         end
         local member = master and master.delegate and core.roster.members[master.delegate]
@@ -267,7 +272,13 @@ function UI:refresh()
     elseif self.page == "administration" then
         if authority then
             lines = self:adminLines(authority)
-            if authority == "master" and core.roster.rankCount == 6 then
+            local automatic = core.roster.automaticRanks
+            if
+                authority == "master"
+                and automatic
+                and core.master
+                and table.concat(core.master.ranks, ",") ~= table.concat(automatic, ",")
+            then
                 label = L.defaultRanks
             end
             self.adminDetails = { lines = lines, label = label }
@@ -290,6 +301,10 @@ function UI:refresh()
         end
     else
         lines = { L.status:format(L[core.reason]) }
+        local role = core:role()
+        if role then
+            lines[#lines + 1] = L.currentRole:format(L.rankNames[role])
+        end
         if core.reason == "needsHash" then
             lines[#lines + 1] = L.configHelp
         elseif core:ready() and core.sync then

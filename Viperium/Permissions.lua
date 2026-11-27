@@ -21,9 +21,21 @@ local function masterRole(roster, guid)
     return roster and (roster.leader == guid or roster.testLeader == guid) and roster.members[guid] ~= nil
 end
 
-local function roleFor(master, member)
-    if master and member and member.rankKey then
-        for i, key in ipairs(master.ranks) do
+function Permissions.rankMapping(roster, master)
+    return master and master.ranks or roster.automaticRanks
+end
+
+function Permissions.roleFor(roster, master, guid)
+    local member = roster and roster.members[guid]
+    if not member then
+        return nil
+    end
+    if masterRole(roster, guid) then
+        return 1
+    end
+    local ranks = Permissions.rankMapping(roster, master)
+    if ranks and member.rankKey then
+        for i, key in ipairs(ranks) do
             if key == member.rankKey then
                 return i + 1
             end
@@ -33,7 +45,7 @@ local function roleFor(master, member)
 end
 
 local function isDelegate(master, roster, guid)
-    return master and master.delegate == guid and roleFor(master, roster.members[guid]) == 2
+    return master and master.delegate == guid and Permissions.roleFor(roster, master, guid) == 2
 end
 
 local function withinLimit(caps, baseline)
@@ -109,7 +121,7 @@ function Permissions.can(roster, master, deputy, guid, capability)
         return Permissions.canManage(roster, master, guid) ~= nil
     end
     local caps = deputy and deputy.caps or master and master.caps or Permissions.defaultCaps
-    local role = masterRole(roster, guid) and 1 or roleFor(master, member)
+    local role = Permissions.roleFor(roster, master, guid)
     for i, definition in ipairs(Permissions.capabilities) do
         if capability == definition.key then
             return role <= tonumber(caps:sub(i, i))

@@ -335,11 +335,18 @@ function Core:manage()
     end
 end
 
+function Core:role()
+    if self:ready() and self.platform:matches(self.identity) then
+        return Permissions.roleFor(self.roster, self.master, self.identity.guid)
+    end
+end
+
 function Core:masterDraft()
     if self:manage() ~= "master" then
         return nil
     end
-    local ranks = self.master and { unpack(self.master.ranks) } or { "-", "-", "-", "-", "-" }
+    local mapping = Permissions.rankMapping(self.roster, self.master)
+    local ranks = mapping and { unpack(mapping) } or { "-", "-", "-", "-", "-" }
     return {
         kind = "M",
         ranks = ranks,
@@ -380,16 +387,10 @@ end
 
 function Core:defaultRanks()
     local draft = self:masterDraft()
-    if not draft or self.roster.rankCount ~= 6 then
+    if not draft or not self.roster.automaticRanks then
         return "policyInvalid"
     end
-    for order = 2, 6 do
-        local rank = self.roster.ranks[order]
-        if not rank then
-            return "policyInvalid"
-        end
-        draft.ranks[order - 1] = rank.key
-    end
+    draft.ranks = { unpack(self.roster.automaticRanks) }
     return self:commit(draft)
 end
 
