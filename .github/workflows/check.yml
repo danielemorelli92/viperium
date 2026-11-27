@@ -3,7 +3,7 @@ name: Viperium checks
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, milestone/0.1-foundations]
   workflow_dispatch:
 
 permissions:
