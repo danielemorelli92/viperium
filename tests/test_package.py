@@ -1,0 +1,52 @@
+import importlib.util
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+import zipfile
+
+PROJECT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("viperium_package", PROJECT / "scripts" / "package.py")
+PACKAGE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(PACKAGE)
+
+
+class PackagingTests(unittest.TestCase):
+    def test_archive_uses_manifest_only_and_is_reproducible(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            runtime = root / "Viperium"
+            shutil.copytree(PACKAGE.ROOT, runtime)
+            (runtime / "Local.lua").write_text("Private fixture\n", encoding="utf-8")
+            zip_a = PACKAGE.package(runtime, root / "a")
+            zip_b = PACKAGE.package(runtime, root / "b")
+            self.assertEqual(zip_a.read_bytes(), zip_b.read_bytes())
+            with zipfile.ZipFile(zip_a) as archive:
+                self.assertIsNone(archive.testzip())
+                _, entries = PACKAGE.manifest(runtime)
+                self.assertEqual([f"Viperium/{name}" for name in entries], archive.namelist())
+                self.assertIn(b"## Interface: 16001", archive.read("Viperium/Viperium.toc"))
+                self.assertNotIn("Viperium/Local.lua", archive.namelist())
+
+    def test_manifest_rejects_external_files_and_duplicate_entries(self):
+        for entry in ("../AGENTS.md", "Base.lua", "BASE.lua", "Missing.lua"):
+            with self.subTest(entry=entry), tempfile.TemporaryDirectory() as directory:
+                runtime = Path(directory) / "Viperium"
+                shutil.copytree(PACKAGE.ROOT, runtime)
+                with (runtime / PACKAGE.TOC).open("a", encoding="utf-8") as stream:
+                    stream.write(f"{entry}\n")
+                with self.assertRaises(ValueError):
+                    PACKAGE.package(runtime, runtime.parent / "dist")
+
+    def test_manifest_rejects_link_to_external_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            runtime = root / "Viperium"
+            shutil.copytree(PACKAGE.ROOT, runtime)
+            outside = root / "External.lua"
+            outside.write_text("return {}\n", encoding="utf-8")
+            (runtime / "Alias.lua").symlink_to(outside)
+            with (runtime / PACKAGE.TOC).open("a", encoding="utf-8") as stream:
+                stream.write("Alias.lua\n")
+            with self.assertRaises(ValueError):
+                PACKAGE.manifest(runtime)
