@@ -19,3 +19,14 @@ Verify current WoW-specific support for Unlisted, direct link installation, auto
 ## Internal 0.1 review build
 
 Use `bash scripts/check.sh` and `python3 scripts/package.py` from the checkout root. The workflow produces a review ZIP, and the [development guide](docs/DEVELOPMENT.md) describes the Windows installer and the pending Forever client checks. The project license and public distribution gate remain open.
+
+### Draft setup for CurseForge App updates
+
+- Create a World of Warcraft addon project named **Viperium** and select **WoW Forever** and the tested game version when submitting its file. Check the name and slug in the author dashboard.
+- Suggested summary: “Strumenti di collaborazione in italiano per una gilda di World of Warcraft: Forever.”
+- Suggested description: “Versione di prova di Viperium per WoW Forever. Apri la finestra con `/vm` o `/viperium`. Questa versione include verifica di appartenenza alla gilda, diagnostica e rilevamento degli altri client Viperium.”
+- Confirm the project license, icon, and distribution visibility with the owner. The private alpha currently embeds the expected guild hash in Lua and the archive exposes it to anyone who downloads it. Confirm distribution intent before uploading.
+- An approved Beta or Release file is required for a new project to appear in the app. Submit the first approved candidate as Beta. For subsequent Alpha files, select the Alpha release type for Viperium on each test machine. Confirm the change in version on both installations and verify that the local configuration survives.
+- CurseForge App updates the addon runtime. WoW SavedVariables remain per installation unless transferred separately.
+
+Sources: [Project creation](https://support.curseforge.com/support/solutions/articles/9000197241-creating-and-submitting-a-project) and [file types and app eligibility](https://support.curseforge.com/support/solutions/articles/9000197242-file-project-types-and-additional-fields).
