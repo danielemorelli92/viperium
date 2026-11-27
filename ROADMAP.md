@@ -21,6 +21,6 @@ Priorità: prove API rischiose subito, riuso componenti nativi, librerie mature 
 
 ## Milestone 0.1 status
 
-The internal alpha and offline toolchain are available. Simulated checks cover peer discovery, policy authority, schema migration and cleanup. Two real clients confirmed peer discovery on Forever build 71139 with alpha.5. The exit gate remains pending for rank changes and logout/reload on Forever. See the [development guide](docs/DEVELOPMENT.md) for the checklist.
+The internal alpha and offline toolchain are available. Simulated checks cover peer discovery, policy authority, schema migration and cleanup. Two real clients confirmed peer discovery on Forever build 71139 with alpha.5. The owner confirmed recovery after reloading one client. Live rank changes and logout recovery remain pending. See the [development guide](docs/DEVELOPMENT.md) for the checklist.
 
 After the gate and review, start 0.2 with client evidence for roster presence and last-online fields, then add one read-only profile snapshot path before expanding to professions and recipes.
