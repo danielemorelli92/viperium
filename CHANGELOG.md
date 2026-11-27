@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.8
+
+- Keep the last verified Administration details visible during a roster refresh while editing is paused.
+
 ## 0.1.0-alpha.7
 
 - Keep the Administration tab stable during a roster refresh. Permit edits only after authority is verified again.

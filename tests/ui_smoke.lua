@@ -120,29 +120,44 @@ env.SlashCmdList.VIPERIUM("autorizza " .. string.rep("b", 64))
 assert(lines[#lines]:find(runtime.L.hashConfigured, 1, true))
 equal(env.ViperiumDB["local"].guildHash, string.rep("a", 64))
 env.SlashCmdList.VIPERIUM("")
-local admin, action
+local admin, action, adminStatus
 for _, widget in ipairs(widgets) do
     if widget.text == runtime.L.administration then
         admin = widget
     elseif widget.text == runtime.L.discover then
         action = widget
+    elseif widget.text == runtime.L.adminCheckingRoster then
+        adminStatus = widget
     end
 end
 assert(admin and admin.visible and admin.enabled)
 assert(action)
 admin.scripts.OnClick(admin)
 equal(action.text, runtime.L.defaultRanks)
-assert(action.visible)
+assert(action.visible and action.enabled)
+assert(adminStatus and not adminStatus.visible)
+local detail
+for _, widget in ipairs(widgets) do
+    if widget.text and widget.text:find(runtime.L.mapIntro, 1, true) then
+        detail = widget
+    end
+end
+assert(detail)
+local previouslyShown = detail.text
 fire("GUILD_ROSTER_UPDATE")
 world.now = 1.5
 tick()
 assert(admin.visible and not admin.enabled)
-equal(action.visible, false)
+assert(action.visible and not action.enabled)
+assert(adminStatus.visible)
+equal(detail.text, previouslyShown)
 env.SlashCmdList.VIPERIUM("permesso eventi 5")
 assert(lines[#lines]:find(runtime.L.policyInvalid, 1, true))
 world.now = 2
 tick()
-assert(admin.visible and action.visible)
+assert(admin.visible and action.visible and action.enabled)
+assert(not adminStatus.visible)
+equal(detail.text, previouslyShown)
 equal(action.text, runtime.L.defaultRanks)
 
 player.order = 6
@@ -150,6 +165,7 @@ fire("GUILD_ROSTER_UPDATE")
 world.now = 3
 tick()
 equal(admin.visible, false)
+assert(detail.text ~= previouslyShown)
 env.SlashCmdList.VIPERIUM("") -- Close before the existing toast check.
 world.guildName = "Different Fixture"
 fire("PLAYER_GUILD_UPDATE", "player")

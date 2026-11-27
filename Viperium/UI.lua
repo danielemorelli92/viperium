@@ -165,6 +165,10 @@ function UI:build()
     end)
     action:SetPoint("BOTTOMLEFT", 190, 20)
     self.action = action
+    local adminStatus = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    adminStatus:SetPoint("BOTTOMRIGHT", -28, 27)
+    adminStatus:SetText(L.adminCheckingRoster)
+    self.adminStatus = adminStatus
     local resize = CreateFrame("Button", nil, frame)
     resize:SetSize(20, 20)
     resize:SetPoint("BOTTOMRIGHT", -4, 4)
@@ -230,20 +234,24 @@ function UI:refresh()
     local core = self.core
     local authority = core:manage()
     local identity, previous = core.identity, self.adminIdentity
-    -- Keep the tab during roster refreshes, but gate the contents and actions
-    -- on a freshly verified authority.
-    local awaitingRoster = not authority
-        and core.state == "authorized"
-        and not core.roster
-        and identity
+    local sameIdentity = identity
         and previous
         and identity.key == previous.key
         and identity.guid == previous.guid
+    if not sameIdentity then
+        self.adminDetails = nil
+    end
+    -- Retain the last verified display during refreshes. The core still
+    -- requires fresh authority for edits.
+    local awaitingRoster = not authority
+        and core.state == "authorized"
+        and not core.roster
+        and sameIdentity
         and core.platform:matches(identity)
     if authority then
         self.adminIdentity = identity
     elseif not awaitingRoster then
-        self.adminIdentity = nil
+        self.adminIdentity, self.adminDetails = nil, nil
     end
     self.tabs.administration:SetShown(self.adminIdentity ~= nil)
     if self.page == "administration" and not self.adminIdentity then
@@ -262,8 +270,11 @@ function UI:refresh()
             if authority == "master" and core.roster.rankCount == 6 then
                 label = L.defaultRanks
             end
+            self.adminDetails = { lines = lines, label = label }
+        elseif self.adminDetails then
+            lines, label = self.adminDetails.lines, self.adminDetails.label
         else
-            lines = { L.adminCheckingRoster }
+            lines = {}
         end
     elseif self.page == "notifications" then
         lines = {}
@@ -293,6 +304,9 @@ function UI:refresh()
     if self.body:GetText() ~= content then
         self.body:SetText(content)
     end
+    local adminWaiting = self.page == "administration" and authority == nil
+    self.adminStatus:SetShown(adminWaiting)
+    self.action:SetEnabled(not adminWaiting)
     self.action:SetShown(label ~= nil)
     if label then
         self.action:SetText(label)
