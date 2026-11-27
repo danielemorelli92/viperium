@@ -28,3 +28,5 @@ Open questions / risks:
 - The owner approved tracking the expected guild digest directly in the private development source during the alpha. The installer and review ZIP carry that same digest, so players need no setup command. Runtime guild verification still gates shared features.
 
 - Superseding decision for alpha.5 and later. Use the `VIPERIUM_GUILD_HASH` repository secret at GitHub Actions packaging time. The tracked source has an empty placeholder and the review archive contains the expected digest.
+
+- The owner approved temporary leader-equivalent authority for the designated test character in the private alpha. Each receiver resolves that character to a unique native guild roster GUID. Remove the override before distributing beyond the private test group. Policy revisions authored solely under the override require native leader reapplication after removal.

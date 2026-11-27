@@ -237,6 +237,11 @@ function Platform:roster(identity)
     then
         roster.leader = nil
     end
+    -- Temporary authority for the private 0.1 client tests. Resolve only a
+    -- unique native roster entry and use its GUID for all policy checks.
+    if not repeatedMember then
+        roster.testLeader = roster.byName["muzio visconti"] or nil
+    end
     return roster
 end
 

@@ -342,6 +342,31 @@ test(
     end
 )
 
+test("the temporary test leader is verified by the receiver's guild roster", function()
+    local world = World.new()
+    local leader = world:connect(world:player("Leader", 1))
+    local player = world:player("Muzio Visconti", 2)
+    local tester = world:connect(player)
+    local observer = world:connect(world:player("Observer", 6))
+    world:step(2)
+    equal(leader:manage(), "master")
+    equal(tester:manage(), "master")
+    equal(observer:manage(), nil)
+    equal(tester:changeCapability("createEvent", 5), "policySaved")
+    world:step(4)
+    equal(observer.master.actor, player.guid)
+    equal(leader.master.actor, player.guid)
+
+    world:player("Muzio-Visconti", 6)
+    for _, core in ipairs({ leader, tester, observer }) do
+        core:invalidate(false)
+    end
+    world:step(2)
+    equal(tester:manage(), nil)
+    equal(observer.master, nil)
+    equal(leader:manage(), "master")
+end)
+
 test("policy rejects wrong lineages, stale revisions, future stamps and out-of-order replays", function()
     local world = World.new()
     local leaderPlayer, deputyPlayer = world:player("Leader", 1), world:player("Deputy", 2)

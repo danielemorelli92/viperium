@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 0.1.0-alpha.5
+## Version: 0.1.0-alpha.6
 ## SavedVariables: ViperiumDB
 ## X-Viperium-Project: Viperium
 

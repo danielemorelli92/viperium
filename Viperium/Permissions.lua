@@ -18,7 +18,7 @@ end
 Permissions.defaultCaps = table.concat(defaults)
 
 local function masterRole(roster, guid)
-    return roster and roster.leader == guid and roster.members[guid] ~= nil
+    return roster and (roster.leader == guid or roster.testLeader == guid) and roster.members[guid] ~= nil
 end
 
 local function roleFor(master, member)

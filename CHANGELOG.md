@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.6
+
+- Add temporary roster-verified leader authority for the designated private test character.
+
 ## 0.1.0-alpha.5
 
 - Inject the expected guild digest during GitHub Actions packaging.
