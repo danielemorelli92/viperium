@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.7
+
+- Keep the Administration tab stable during a roster refresh. Permit edits only after authority is verified again.
+
 ## 0.1.0-alpha.6
 
 - Add temporary roster-verified leader authority for the designated private test character.

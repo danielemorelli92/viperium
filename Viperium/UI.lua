@@ -229,21 +229,41 @@ function UI:refresh()
     end
     local core = self.core
     local authority = core:manage()
-    self.tabs.administration:SetShown(authority ~= nil)
-    if self.page == "administration" and not authority then
+    local identity, previous = core.identity, self.adminIdentity
+    -- Keep the tab during roster refreshes, but gate the contents and actions
+    -- on a freshly verified authority.
+    local awaitingRoster = not authority
+        and core.state == "authorized"
+        and not core.roster
+        and identity
+        and previous
+        and identity.key == previous.key
+        and identity.guid == previous.guid
+        and core.platform:matches(identity)
+    if authority then
+        self.adminIdentity = identity
+    elseif not awaitingRoster then
+        self.adminIdentity = nil
+    end
+    self.tabs.administration:SetShown(self.adminIdentity ~= nil)
+    if self.page == "administration" and not self.adminIdentity then
         self.page = "overview"
     end
     for page, tab in pairs(self.tabs) do
-        tab:SetEnabled(page ~= self.page)
+        tab:SetEnabled(page ~= self.page and (page ~= "administration" or authority ~= nil))
     end
     self.heading:SetText(L[self.page])
     local lines, label
     if self.page == "diagnostics" then
         lines = core:report()
     elseif self.page == "administration" then
-        lines = self:adminLines(authority)
-        if authority == "master" and core.roster.rankCount == 6 then
-            label = L.defaultRanks
+        if authority then
+            lines = self:adminLines(authority)
+            if authority == "master" and core.roster.rankCount == 6 then
+                label = L.defaultRanks
+            end
+        else
+            lines = { L.adminCheckingRoster }
         end
     elseif self.page == "notifications" then
         lines = {}

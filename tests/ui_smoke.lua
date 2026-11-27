@@ -1,5 +1,6 @@
 local addon, World, files, equal = ...
 
+local widgets = {}
 local function makeWidget()
     local widget = { events = {}, scripts = {}, visible = true }
     local setters = {
@@ -23,10 +24,13 @@ local function makeWidget()
         "SetSpacing",
         "SetNormalTexture",
         "SetHighlightTexture",
-        "SetEnabled",
     }
     for _, method in ipairs(setters) do
         widget[method] = function() end
+    end
+    widgets[#widgets + 1] = widget
+    widget.SetEnabled = function(self, enabled)
+        self.enabled = enabled
     end
     widget.RegisterEvent = function(self, event)
         self.events[event] = true
@@ -115,6 +119,38 @@ assert(table.concat(lines, "\n"):find(runtime.L.status:format(runtime.L.authoriz
 env.SlashCmdList.VIPERIUM("autorizza " .. string.rep("b", 64))
 assert(lines[#lines]:find(runtime.L.hashConfigured, 1, true))
 equal(env.ViperiumDB["local"].guildHash, string.rep("a", 64))
+env.SlashCmdList.VIPERIUM("")
+local admin, action
+for _, widget in ipairs(widgets) do
+    if widget.text == runtime.L.administration then
+        admin = widget
+    elseif widget.text == runtime.L.discover then
+        action = widget
+    end
+end
+assert(admin and admin.visible and admin.enabled)
+assert(action)
+admin.scripts.OnClick(admin)
+equal(action.text, runtime.L.defaultRanks)
+assert(action.visible)
+fire("GUILD_ROSTER_UPDATE")
+world.now = 1.5
+tick()
+assert(admin.visible and not admin.enabled)
+equal(action.visible, false)
+env.SlashCmdList.VIPERIUM("permesso eventi 5")
+assert(lines[#lines]:find(runtime.L.policyInvalid, 1, true))
+world.now = 2
+tick()
+assert(admin.visible and action.visible)
+equal(action.text, runtime.L.defaultRanks)
+
+player.order = 6
+fire("GUILD_ROSTER_UPDATE")
+world.now = 3
+tick()
+equal(admin.visible, false)
+env.SlashCmdList.VIPERIUM("") -- Close before the existing toast check.
 world.guildName = "Different Fixture"
 fire("PLAYER_GUILD_UPDATE", "player")
 tick()

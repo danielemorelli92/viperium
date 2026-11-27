@@ -5,6 +5,7 @@ addon.L = {
     notifications = "Notifiche",
     diagnostics = "Diagnostica",
     administration = "Amministrazione",
+    adminCheckingRoster = "Aggiornamento del roster in corso. Le modifiche saranno disponibili dopo la verifica.",
     discover = "Cerca altri client",
     nextDiscovery = "Ricerca programmata.",
     notificationMode = "Avvisi tecnici: %s",
