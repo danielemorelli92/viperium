@@ -11,9 +11,7 @@ for line in toc:lines() do
     end
 end
 toc:close()
-assert(addon.isHex(addon.configuredGuildHash, 64))
--- Use synthetic guild memberships in the domain tests.
-addon.configuredGuildHash = nil
+assert(addon.configuredGuildHash == nil)
 local World = assert(loadfile("tests/world.lua"))(addon)
 
 local passed, failed = 0, 0

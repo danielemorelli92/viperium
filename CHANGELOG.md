@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.5
+
+- Inject the expected guild digest during GitHub Actions packaging.
+
 ## 0.1.0-alpha.4
 
 - Ship the private review build with the expected guild digest in the source. The ZIP is ready to install.

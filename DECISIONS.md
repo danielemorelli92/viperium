@@ -26,3 +26,5 @@ Open questions / risks:
 ## Authorization setup after the first alpha
 
 - The owner approved tracking the expected guild digest directly in the private development source during the alpha. The installer and review ZIP carry that same digest, so players need no setup command. Runtime guild verification still gates shared features.
+
+- Superseding decision for alpha.5 and later. Use the `VIPERIUM_GUILD_HASH` repository secret at GitHub Actions packaging time. The tracked source has an empty placeholder and the review archive contains the expected digest.

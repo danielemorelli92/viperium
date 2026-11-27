@@ -13,7 +13,7 @@ python3 scripts/package.py
 
 The bootstrap caches verified files in `.tools/` using the script digest. It pins Lua 5.1.5, Lua BitOp 1.0.3, Luacheck 1.2.0, LuaFileSystem 1.8.0, argparse 0.7.1 and StyLua 2.3.1. The bootstrap uses TLS and checks each SHA-256 before extraction. Run `bash scripts/check.sh --format` to apply the Lua format. Checks require no credentials.
 
-The private alpha source includes the expected guild digest. Viperium computes the current guild digest in the client and compares it with that configured value, which takes precedence over a saved manual digest. The review ZIP is ready to install. Both `/vm` and `/viperium` invoke the same commands.
+Configure the `VIPERIUM_GUILD_HASH` repository secret once for GitHub Actions. On pushes and manual runs, the workflow injects the expected guild digest into the ZIP. Pull requests run checks without the secret. For a configured local build, pass `VIPERIUM_GUILD_HASH` in the environment for `python3 scripts/package.py`. Without it, local builds use the manual authorization path. The configured ZIP contains the digest, which the client compares with the guild digest computed at runtime. Both `/vm` and `/viperium` invoke the same commands.
 
 The ZIP in `dist/` contains `Viperium/Viperium.toc` and the Lua files named in the TOC. Entry order, times and permissions are fixed for reproducible bytes. The concept artwork remains a design asset until the icon is approved and tested in game. GitHub Actions runs the checks and retains a review artifact. The Windows job exercises the installer in a temporary directory. Workflows have read-only repository permissions and have no release or CurseForge step.
 
