@@ -25,6 +25,7 @@ addon.L = {
     invalid = "struttura dei dati non riconosciuta, accesso in sola lettura",
     clockUnavailable = "orologio del client non disponibile",
     configHelp = "Imposta l’hash fornito dal responsabile con /viperium autorizza <hash>.",
+    hashConfigured = "Questa build verifica automaticamente la gilda autorizzata.",
     configSaved = "Hash di autorizzazione aggiornato.",
     configInvalid = "Inserisci un hash SHA-256 di 64 caratteri esadecimali.",
     hashHelp = "In questo momento il client non fornisce un’identità di gilda verificabile.",
@@ -80,7 +81,7 @@ addon.L = {
         delegate = "delega",
         capability = "permesso",
     },
-    help = "/viperium apre la finestra. Comandi: diagnosi, cerca, hash, autorizza.",
+    help = "/viperium e /vm aprono la finestra. Comandi: diagnosi, cerca, hash, autorizza.",
     resize = "Ridimensiona",
     minimap = "Apri Viperium",
 }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.2
+
+- Added the `/vm` alias for `/viperium` and all subcommands.
+- Configured archives verify guild membership automatically at startup using the expected digest provided during packaging. Plain development archives retain manual setup.
+
 ## 0.1.0-alpha.1
 
 - Added the WoW Forever TOC and an Italian native window with diagnostics, minimap access and technical notifications.

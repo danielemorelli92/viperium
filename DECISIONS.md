@@ -22,3 +22,7 @@ Open questions / risks:
 - Allow peers to discover each other without officers. Recover policy from its direct author and require receiver-side verification. Earlier accepted policy can be restored from local storage while its native authority remains valid. Historical relays never grant privilege.
 - Use fixed-size messages and native UI in the first alpha. Fragmentation, profile relays, and domain tombstones belong with the larger domain records introduced by their milestones.
 - Package only TOC-declared files and identify the installer backup by a project marker. The preliminary logo concept remains outside the runtime package.
+
+## Authorization setup after the first alpha
+
+- The owner requested automatic authorization setup for subsequent builds. Configure the expected guild digest for the intended installation before first launch, so members can open Viperium without entering a slash command. Keep the digest out of Git and retain runtime guild verification before enabling shared features.

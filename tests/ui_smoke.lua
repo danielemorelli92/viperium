@@ -90,6 +90,9 @@ local runtime = {}
 for _, file in ipairs(files) do
     local chunk = assert(loadfile("Viperium/" .. file))
     setfenv(chunk, env)("Viperium", runtime)
+    if file == "Base.lua" then
+        runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
+    end
 end
 local root = frames[1]
 local function fire(event, ...)
@@ -97,6 +100,10 @@ local function fire(event, ...)
     root.scripts.OnEvent(root, event, ...)
 end
 fire("ADDON_LOADED", "Viperium")
+equal(env.SLASH_VIPERIUM1, "/viperium")
+equal(env.SLASH_VIPERIUM2, "/vm")
+env.ViperiumDB["local"].guildHash = string.rep("a", 64)
+player.combat, player.registerCode = true, 2
 fire("PLAYER_ENTERING_WORLD")
 world.now = 1
 tick()
@@ -104,9 +111,15 @@ equal(env.ViperiumDB.schemaVersion, addon.Store.schema)
 env.SlashCmdList.VIPERIUM("diagnosi")
 assert(table.concat(lines, "\n"):find("71139", 1, true))
 assert(not table.concat(lines, "\n"):find(world.guildName, 1, true))
-env.SlashCmdList.VIPERIUM("autorizza " .. addon.Auth.nameDigest(world.guildName))
-player.combat, player.registerCode = true, 2
+assert(table.concat(lines, "\n"):find(runtime.L.status:format(runtime.L.authorized), 1, true))
+env.SlashCmdList.VIPERIUM("autorizza " .. string.rep("b", 64))
+assert(lines[#lines]:find(runtime.L.hashConfigured, 1, true))
+equal(env.ViperiumDB["local"].guildHash, string.rep("a", 64))
+world.guildName = "Different Fixture"
+fire("PLAYER_GUILD_UPDATE", "player")
 tick()
+env.SlashCmdList.VIPERIUM("diagnosi")
+assert(table.concat(lines, "\n"):find(runtime.L.hashMismatch, 1, true))
 env.SlashCmdList.VIPERIUM("")
 local before = #frames
 player.combat = false

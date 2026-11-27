@@ -87,7 +87,7 @@ function Core:refresh(now)
         self:clearSession()
     end
     local state, reason, absenceSince =
-        Auth.evaluate(identity, self.settings.guildHash, now, self.absenceSince)
+        Auth.evaluate(identity, addon.configuredGuildHash or self.settings.guildHash, now, self.absenceSince)
     self.state, self.reason, self.absenceSince = state, reason, absenceSince
     if self.identity and self.identity.key ~= identity.key then
         self:clearSession()
@@ -307,6 +307,9 @@ end
 function Core:setHash(hash)
     if not self.settings then
         return "unavailable"
+    end
+    if addon.configuredGuildHash then
+        return "hashConfigured"
     end
     hash = addon.asciiLower(addon.trim(hash or ""))
     if not addon.isHex(hash, 64) then

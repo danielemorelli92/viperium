@@ -44,6 +44,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
         end
         ui = addon.UI.new(core)
         _G.SLASH_VIPERIUM1 = "/viperium"
+        _G.SLASH_VIPERIUM2 = "/vm"
         SlashCmdList.VIPERIUM = function(input)
             ui:command(input)
         end
