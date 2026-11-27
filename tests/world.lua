@@ -18,7 +18,7 @@ function World:player(name, order)
     local player = {
         index = index,
         guid = ("Player-100-%08X"):format(index),
-        name = name,
+        name = name:find("[ %-]") and name or name .. " Fixture",
         order = order,
         guild = 17,
         initialized = true,
@@ -50,7 +50,7 @@ function World:api(player)
             return epoch + math.floor(world.now)
         end,
         GetNormalizedRealmName = function()
-            return "FixtureRealm"
+            return ""
         end,
         UnitGUID = function()
             return player.guid
@@ -109,7 +109,7 @@ function World:api(player)
                 return ids
             end,
             GetMemberInfoForSelf = function()
-                return { guid = player.guid, isSelf = true }
+                return { guid = player.guid, name = player.name, isSelf = true }
             end,
             GetMemberInfo = function(_, id)
                 local candidate = world.players[id]
@@ -175,10 +175,10 @@ function World:deliver()
     for _, packet in ipairs(messages) do
         for _, recipient in ipairs(self.players) do
             if recipient.core and recipient ~= packet.from and recipient.guild == packet.from.guild then
-                local recipientFull = recipient.name:find("-", 1, true) and recipient.name
-                    or recipient.name .. "-FixtureRealm"
-                if packet.channel == "GUILD" or packet.target == recipientFull then
-                    recipient.core:receive(packet.prefix, packet.message, packet.channel, packet.from.name)
+                local recipientName = recipient.name:gsub("-", " ")
+                if packet.channel == "GUILD" or packet.target == recipientName then
+                    local sender = packet.from.name:gsub(" ", "-")
+                    recipient.core:receive(packet.prefix, packet.message, packet.channel, sender)
                 end
             end
         end

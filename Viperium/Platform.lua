@@ -152,8 +152,14 @@ function Platform:rankKey(order, label)
     end
 end
 
-local function validName(value)
-    return type(value) == "string" and #value > 0 and #value <= 128 and not value:find("[%c|]")
+local function regionalName(value)
+    if type(value) ~= "string" or #value > 128 or value:find("[%c|]") then
+        return nil
+    end
+    local first, surname = value:match("^([^%s%-]+)[ %-]([^%s%-]+)$")
+    if first then
+        return first .. " " .. surname
+    end
 end
 
 local function indexUnique(index, name, guid)
@@ -166,13 +172,15 @@ end
 
 function Platform:roster(identity)
     local api, club = self.api, self.api.C_Club
-    local realm = self:read(api.GetNormalizedRealmName)
     local list = self:read(club.GetClubMembers, identity.clubId)
-    if not validName(realm) or type(list) ~= "table" or #list == 0 or #list > 1000 then
+    if type(list) ~= "table" or #list == 0 or #list > 1000 then
         return nil
     end
-    local roster = { members = {}, byFull = {}, byShort = {}, ranks = {}, size = 0 }
-    local myRealm = identity.guid:match("^Player%-(%d+)%-")
+    local own = self:read(club.GetMemberInfoForSelf, identity.clubId)
+    if type(own) ~= "table" or self:plain(own.guid) ~= identity.guid then
+        return nil
+    end
+    local roster = { members = {}, byName = {}, ranks = {}, size = 0 }
     local leaders, repeatedMember = 0, false
     local nativeLeader = self:read(api.IsGuildLeader)
     local rankCount = self:read(api.GuildControlGetNumRanks)
@@ -205,26 +213,20 @@ function Platform:roster(identity)
                 if rank == 1 and rankKey then
                     leaders, roster.leader = leaders + 1, guid
                 end
-                if validName(name) then
-                    local short, nameRealm = name:match("^([^-]+)%-(.+)$")
-                    short = short or name
-                    indexUnique(roster.byShort, addon.asciiLower(short), guid)
-                    if nameRealm then
-                        member.target = name
-                        member.sameRealm = addon.asciiLower(nameRealm) == addon.asciiLower(realm)
-                    elseif guid:match("^Player%-(%d+)%-") == myRealm then
-                        member.target = name .. "-" .. realm
-                        member.sameRealm = true
-                    end
-                    if member.target then
-                        indexUnique(roster.byFull, addon.asciiLower(member.target), guid)
-                    end
+                local fullName = regionalName(name)
+                if fullName then
+                    member.target = fullName
+                    indexUnique(roster.byName, addon.asciiLower(fullName), guid)
                 end
             end
         end
     end
-    local own = self:read(club.GetMemberInfoForSelf, identity.clubId)
-    if type(own) ~= "table" or self:plain(own.guid) ~= identity.guid or not roster.members[identity.guid] then
+    for _, member in pairs(roster.members) do
+        if member.target and roster.byName[addon.asciiLower(member.target)] == false then
+            member.target = nil
+        end
+    end
+    if not roster.members[identity.guid] then
         return nil
     end
     if
@@ -239,19 +241,9 @@ function Platform:roster(identity)
 end
 
 function Platform.resolve(roster, name)
-    if not validName(name) then
-        return nil
-    end
-    local canonical = addon.asciiLower(name)
-    local guid
-    local full = name:find("-", 1, true)
-    if full then
-        guid = roster.byFull[canonical]
-    else
-        guid = roster.byShort[canonical]
-    end
-    local member = guid and roster.members[guid]
-    return member and member.target and (full or member.sameRealm) and member or nil
+    local fullName = regionalName(name)
+    local guid = fullName and roster.byName[addon.asciiLower(fullName)]
+    return guid and roster.members[guid] or nil
 end
 
 function Platform:register()

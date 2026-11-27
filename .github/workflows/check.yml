@@ -22,18 +22,21 @@ jobs:
       - name: Build review archive
         id: package
         env:
-          VIPERIUM_GUILD_HASH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/milestone/0.1-foundations' && secrets.VIPERIUM_ALPHA2_GUILD_HASH || '' }}
+          VIPERIUM_GUILD_HASH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/milestone/0.1-foundations' && (secrets.VIPERIUM_GUILD_HASH || secrets.VIPERIUM_ALPHA2_GUILD_HASH) || '' }}
         run: |
           python3 scripts/package.py
+          cp scripts/Copy-ViperiumConfiguration.ps1 dist/
           if [ -n "$VIPERIUM_GUILD_HASH" ]; then
-            echo "artifact=Viperium-alpha2-configured" >> "$GITHUB_OUTPUT"
+            echo "artifact=Viperium-review-configured" >> "$GITHUB_OUTPUT"
           else
             echo "artifact=Viperium-review-unconfigured" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ steps.package.outputs.artifact }}
-          path: dist/Viperium-*.zip
+          path: |
+            dist/Viperium-*.zip
+            dist/Copy-ViperiumConfiguration.ps1
           if-no-files-found: error
           retention-days: 14
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.3
+
+- Fixed roster verification when Forever returns an empty normalized realm name. Resolve guild senders by their full Camelot name.
+
 ## 0.1.0-alpha.2
 
 - Added the `/vm` alias for `/viperium` and all subcommands.

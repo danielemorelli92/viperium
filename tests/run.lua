@@ -175,20 +175,37 @@ test("roster loading and prefix enum failures recover without a visible chat fal
     assert(#world.traffic > 0)
 end)
 
+test("Forever verifies the roster and discovers peers with an empty normalized realm", function()
+    local world = World.new()
+    local first, second = world:player("Alpha", 1), world:player("Beta", 6)
+    local a, b = world:connect(first), world:connect(second)
+    world:step(32)
+    assert(a:ready() and b:ready())
+    equal(a:manage(), "master")
+    equal(a.sync.peerCount, 1)
+    equal(b.sync.peerCount, 1)
+    equal(addon.Platform.resolve(a.roster, "Beta"), nil)
+end)
+
 test("chat sender resolution rejects outsiders, ambiguous short names and hidden values", function()
     local world = World.new()
     local p = world:player("Alpha", 6)
-    local localMember = world:player("Beta-FixtureRealm", 5)
-    local remoteMember = world:player("Beta-AnotherRealm", 6)
+    local localMember = world:player("Beta Fixture", 5)
+    local remoteMember = world:player("Beta Other", 6)
     local core = world:connect(p)
     world:step(1)
     equal(addon.Platform.resolve(core.roster, "Beta"), nil)
-    equal(addon.Platform.resolve(core.roster, "bETA-fixturerealm").guid, localMember.guid)
-    equal(addon.Platform.resolve(core.roster, "Beta-AnotherRealm").guid, remoteMember.guid)
+    equal(addon.Platform.resolve(core.roster, "bETA-fixture").guid, localMember.guid)
+    equal(addon.Platform.resolve(core.roster, "Beta-Other").guid, remoteMember.guid)
     world.secret = {}
     equal(core.platform:plain(world.secret), nil)
     core:receive(addon.prefix, addon.Wire.encode("H", "aabbccddeeff0000"), "GUILD", "Outsider")
     equal(core.sync.heard, 0)
+    world:player("Beta-Fixture", 6)
+    core:invalidate(false)
+    world:step(1)
+    equal(addon.Platform.resolve(core.roster, "Beta Fixture"), nil)
+    equal(core.roster.members[localMember.guid].target, nil)
 end)
 
 test("strict wire rejects truncated, oversized, private-channel and incompatible packets", function()
@@ -292,7 +309,7 @@ test(
         world:step(2)
         equal(member:defaultRanks(), "policyInvalid")
         equal(leader:defaultRanks(), "policySaved")
-        equal(leader:delegate("Deputy-FixtureRealm"), "policySaved")
+        equal(leader:delegate("Deputy-Fixture"), "policySaved")
         world:step(4)
         equal(deputy:manage(), "deputy")
         equal(member:can("createEvent"), false)
@@ -307,7 +324,12 @@ test(
             equal(core.deputy, nil)
         end
         equal(member:changeCapability("createEvent", 1), "policyInvalid")
-        member:receive(addon.prefix, addon.Wire.encode("P", nil, leader.master.raw), "GUILD", "Deputy")
+        member:receive(
+            addon.prefix,
+            addon.Wire.encode("P", nil, leader.master.raw),
+            "GUILD",
+            "Deputy Fixture"
+        )
         equal(member.sync.rejected, 1)
         equal(member.master.revision, 3)
 
@@ -326,7 +348,7 @@ test("policy rejects wrong lineages, stale revisions, future stamps and out-of-o
     local observer = world:connect(world:player("Observer", 6))
     world:step(2)
     equal(leader:defaultRanks(), "policySaved")
-    equal(leader:delegate("Deputy"), "policySaved")
+    equal(leader:delegate("Deputy Fixture"), "policySaved")
     local latest = leader.master
     local earlier = assert(addon.Wire.packPolicy({
         kind = "M",
