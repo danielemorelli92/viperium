@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+tools=$(bash scripts/bootstrap.sh)
+if [[ ${1:-} == --format ]]; then
+  "$tools/bin/stylua" Viperium tests
+  exit
+fi
+"$tools/bin/stylua" --check Viperium tests
+"$tools/bin/luacheck" Viperium tests
+for file in Viperium/*.lua tests/*.lua; do
+  "$tools/bin/luac" -p "$file"
+done
+LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" tests/run.lua
+python3 -m unittest discover -s tests -p 'test_*.py' -v

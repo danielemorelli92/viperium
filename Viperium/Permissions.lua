@@ -1,0 +1,178 @@
+local _, addon = ...
+local Permissions = {}
+addon.Permissions = Permissions
+
+Permissions.capabilities = {
+    { key = "guildDiagnostics", label = "capDiagnostics", minimum = 3 },
+    { key = "publishAnnouncement", label = "capAnnouncements", minimum = 3 },
+    { key = "createEvent", label = "capCreateEvents", minimum = 5 },
+    { key = "createRestrictedEvent", label = "capRestrictedEvents", minimum = 4 },
+    { key = "manageOwnEvent", label = "capManageOwn", minimum = 5 },
+    { key = "moderatePublic", label = "capModerate", minimum = 3 },
+}
+
+local defaults = {}
+for i, definition in ipairs(Permissions.capabilities) do
+    defaults[i] = definition.minimum
+end
+Permissions.defaultCaps = table.concat(defaults)
+
+local function masterRole(roster, guid)
+    return roster and roster.leader == guid and roster.members[guid] ~= nil
+end
+
+local function roleFor(master, member)
+    if master and member and member.rankKey then
+        for i, key in ipairs(master.ranks) do
+            if key == member.rankKey then
+                return i + 1
+            end
+        end
+    end
+    return 6
+end
+
+local function isDelegate(master, roster, guid)
+    return master and master.delegate == guid and roleFor(master, roster.members[guid]) == 2
+end
+
+local function withinLimit(caps, baseline)
+    for i = 1, #Permissions.capabilities do
+        if caps:byte(i) > baseline:byte(i) then
+            return false
+        end
+    end
+    return true
+end
+
+local function stored(entry)
+    if type(entry) ~= "table" or not addon.isGUID(entry.actor) then
+        return nil
+    end
+    local operation = addon.Wire.unpackPolicy(entry.raw)
+    if operation then
+        operation.actor = entry.actor
+    end
+    return operation
+end
+
+local function fingerprint(operation)
+    return addon.sha256(operation.raw):sub(1, 16)
+end
+
+local function hasParent(master, operation)
+    return master and master.actor == operation.parentActor and master.id == operation.parent
+end
+
+function Permissions.current(guild, roster)
+    local master = guild and stored(guild.master)
+    if
+        not master
+        or master.kind ~= "M"
+        or not masterRole(roster, master.actor)
+        or not withinLimit(master.caps, Permissions.defaultCaps)
+    then
+        return nil, nil
+    end
+    master.id = fingerprint(master)
+    local deputy = stored(guild.deputy)
+    if
+        deputy
+        and deputy.kind == "V"
+        and hasParent(master, deputy)
+        and isDelegate(master, roster, deputy.actor)
+        and withinLimit(deputy.caps, master.caps)
+    then
+        return master, deputy
+    end
+    return master, nil
+end
+
+function Permissions.canManage(roster, master, guid)
+    if masterRole(roster, guid) then
+        return "master"
+    end
+    if roster and isDelegate(master, roster, guid) then
+        return "deputy"
+    end
+end
+
+function Permissions.can(roster, master, deputy, guid, capability)
+    local member = roster and roster.members[guid]
+    if not member then
+        return false
+    end
+    if capability == "participate" then
+        return true
+    end
+    if capability == "managePolicy" then
+        return Permissions.canManage(roster, master, guid) ~= nil
+    end
+    local caps = deputy and deputy.caps or master and master.caps or Permissions.defaultCaps
+    local role = masterRole(roster, guid) and 1 or roleFor(master, member)
+    for i, definition in ipairs(Permissions.capabilities) do
+        if capability == definition.key then
+            return role <= tonumber(caps:sub(i, i))
+        end
+    end
+    return false
+end
+
+local function newer(candidate, previous)
+    if not previous then
+        return true
+    end
+    if candidate.revision ~= previous.revision then
+        return candidate.revision > previous.revision
+    end
+    if candidate.at ~= previous.at then
+        return candidate.at > previous.at
+    end
+    return candidate.raw > previous.raw
+end
+
+function Permissions.apply(guild, roster, master, deputy, actor, policy, serverTime)
+    if not roster or not roster.members[actor] or not serverTime or policy.at > serverTime + 300 then
+        return "rejected"
+    end
+    if policy.kind == "M" then
+        if
+            not masterRole(roster, actor)
+            or policy.delegate == actor
+            or not withinLimit(policy.caps, Permissions.defaultCaps)
+        then
+            return "rejected"
+        end
+        if not newer(policy, master) then
+            return "stale"
+        end
+        guild.master = { actor = actor, raw = policy.raw }
+        guild.deputy = nil
+    else
+        if not hasParent(master, policy) then
+            -- Unknown lineage is held temporarily and verified again when a master update arrives.
+            if not masterRole(roster, policy.parentActor) or actor == policy.parentActor then
+                return "rejected"
+            end
+            return "waiting"
+        end
+        if not isDelegate(master, roster, actor) or not withinLimit(policy.caps, master.caps) then
+            return "rejected"
+        end
+        if not newer(policy, deputy) then
+            return "stale"
+        end
+        guild.deputy = { actor = actor, raw = policy.raw }
+    end
+    if type(guild.audit) ~= "table" then
+        guild.audit = {}
+    end
+    table.insert(
+        guild.audit,
+        { actor = actor, kind = policy.kind, revision = policy.revision, at = policy.at }
+    )
+    while #guild.audit > 20 do
+        table.remove(guild.audit, 1)
+    end
+    return "applied"
+end

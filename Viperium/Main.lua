@@ -1,0 +1,92 @@
+local name, addon = ...
+local frame = CreateFrame("Frame")
+local platform = addon.Platform.new(_G)
+local core, ui
+
+local memberEvents = {
+    CLUB_MEMBER_ADDED = true,
+    CLUB_MEMBER_REMOVED = true,
+    CLUB_MEMBER_ROLE_UPDATED = true,
+    CLUB_MEMBER_UPDATED = true,
+    CLUB_MEMBERS_UPDATED = true,
+    CLUB_SELF_MEMBER_ROLE_UPDATED = true,
+}
+
+local clubEvents = { CLUB_ADDED = true, CLUB_REMOVED = true, CLUB_UPDATED = true }
+local events = {
+    "ADDON_LOADED",
+    "PLAYER_ENTERING_WORLD",
+    "PLAYER_GUILD_UPDATE",
+    "GUILD_ROSTER_UPDATE",
+    "INITIAL_CLUBS_LOADED",
+    "CHAT_MSG_ADDON",
+    "PLAYER_REGEN_ENABLED",
+}
+for event in pairs(memberEvents) do
+    events[#events + 1] = event
+end
+for event in pairs(clubEvents) do
+    events[#events + 1] = event
+end
+for _, event in ipairs(events) do
+    frame:RegisterEvent(event)
+end
+
+frame:SetScript("OnEvent", function(_, event, ...)
+    if event == "ADDON_LOADED" then
+        if ... ~= name then
+            return
+        end
+        frame:UnregisterEvent("ADDON_LOADED")
+        core = addon.Core.new(platform, _G.ViperiumDB)
+        if core.db then
+            _G.ViperiumDB = core.db
+        end
+        ui = addon.UI.new(core)
+        _G.SLASH_VIPERIUM1 = "/viperium"
+        SlashCmdList.VIPERIUM = function(input)
+            ui:command(input)
+        end
+        if type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
+            C_Timer.NewTicker(0.5, function()
+                core:tick()
+                ui:refresh()
+            end)
+        elseif core.db then
+            core.reason = "clockUnavailable"
+        end
+    elseif core then
+        if event == "PLAYER_ENTERING_WORLD" then
+            core:enter()
+            if core.build.project == addon.project then
+                ui:attachMinimap()
+            end
+        elseif event == "CHAT_MSG_ADDON" then
+            local prefix, message, channel, sender = ...
+            core:receive(
+                platform:plain(prefix),
+                platform:plain(message),
+                platform:plain(channel),
+                platform:plain(sender)
+            )
+        elseif event == "PLAYER_REGEN_ENABLED" then
+            ui:combatEnded()
+        elseif event == "PLAYER_GUILD_UPDATE" then
+            local unit = platform:plain(...)
+            if unit == "player" or unit == nil then
+                core:invalidate(true)
+            end
+        elseif event == "INITIAL_CLUBS_LOADED" then
+            core:invalidate(true)
+        elseif event == "GUILD_ROSTER_UPDATE" then
+            core:invalidate(false)
+        elseif memberEvents[event] or clubEvents[event] then
+            local clubId = platform:plain(...)
+            if core.identity and core.identity.clubId == clubId then
+                core:invalidate(clubEvents[event] == true)
+            elseif clubEvents[event] and core.state ~= "authorized" then
+                core:invalidate(true)
+            end
+        end
+    end
+end)

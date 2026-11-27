@@ -1,0 +1,7 @@
+/.tools/
+/dist/
+/references/
+/local/
+**/SavedVariables/
+*.bak
+__pycache__/

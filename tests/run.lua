@@ -1,0 +1,461 @@
+bit = require("bit")
+local addon = {}
+local toc = assert(io.open("Viperium/Viperium.toc", "r"))
+local files = {}
+for line in toc:lines() do
+    if line:match("%.lua$") then
+        files[#files + 1] = line
+        if line ~= "Main.lua" then
+            assert(loadfile("Viperium/" .. line))("Viperium", addon)
+        end
+    end
+end
+toc:close()
+local World = assert(loadfile("tests/world.lua"))(addon)
+
+local passed, failed = 0, 0
+local function equal(actual, expected)
+    if actual ~= expected then
+        error(("expected %s, got %s"):format(tostring(expected), tostring(actual)), 2)
+    end
+end
+
+local function test(name, run)
+    local ok, errorMessage = xpcall(run, debug.traceback)
+    if ok then
+        passed = passed + 1
+        print("PASS " .. name)
+    else
+        failed = failed + 1
+        io.stderr:write("FAIL ", name, "\n", errorMessage, "\n")
+    end
+end
+
+local function copy(value)
+    if type(value) ~= "table" then
+        return value
+    end
+    local result = {}
+    for key, child in pairs(value) do
+        result[key] = copy(child)
+    end
+    return result
+end
+
+test("SHA-256 normalizes ASCII and matches published vectors", function()
+    equal(addon.sha256(""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+    equal(
+        addon.Auth.nameDigest(" \tABC\r\n"),
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    )
+    equal(
+        addon.sha256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"),
+        "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+    )
+    equal(addon.Auth.nameDigest("À  Casa"), addon.sha256("À  casa"))
+    equal(addon.Auth.nameDigest(" "), nil)
+end)
+
+test("schema migration retains data and future or malformed roots are kept untouched", function()
+    local v1 = {
+        schemaVersion = 1,
+        preferences = { noticeMode = "off", statistics = { minutes = 42 } },
+        guilds = {},
+    }
+    local world, saved = World.new(), copy(v1)
+    local player = world:player("Alpha", 6)
+    local core = world:connect(player, saved)
+    world:step(1)
+    equal(saved.schemaVersion, 1)
+    equal(core.db.schemaVersion, 2)
+    equal(core.db.migration.from, 1)
+    equal(core.settings.statistics.minutes, 42)
+    local future = { schemaVersion = 17, changed = "fixture" }
+    local locked = world:connect(player, future, false)
+    world:step(10)
+    equal(locked.reason, "future")
+    equal(locked:setHash(string.rep("a", 64)), "unavailable")
+    equal(future.changed, "fixture")
+    local invalid, reason = addon.Store.open({ schemaVersion = 2, ["local"] = {}, guilds = { {} } })
+    equal(invalid, nil)
+    equal(reason, "invalid")
+end)
+
+test("an uninitialized login cannot send or erase a known guild partition", function()
+    local world = World.new()
+    local player = world:player("Alpha", 4)
+    local core = world:connect(player)
+    world:step(1)
+    local key = core.identity.key
+    local saved = copy(core.db)
+    player.initialized, player.guild = false, nil
+    core = world:connect(player, saved, false)
+    world:step(18)
+    equal(core.state, "unknown")
+    equal(core:can("participate"), false)
+    assert(core.db.guilds[key].members[player.guid])
+    equal(#world.traffic, 0)
+end)
+
+test(
+    "confirmed departure removes the current character and preserves the authorized alt and private settings",
+    function()
+        local world = World.new()
+        local alice = world:player("Alpha", 5)
+        local alt = world:player("Alt", 6)
+        local a = world:connect(alice)
+        world:step(1)
+        local key = a.identity.key
+        local b = world:connect(alt, a.db, false)
+        world:step(1)
+        assert(b.db.guilds[key].members[alt.guid])
+        a.settings.statistics = { minutes = 42 }
+        alice.guild = nil
+        a:invalidate(true)
+        assert(not a:transportReady())
+        world:step(4)
+        assert(a.db.guilds[key].members[alice.guid])
+        world:step(5)
+        equal(a.reason, "noGuild")
+        equal(a.db.guilds[key].members[alice.guid], nil)
+        assert(a.db.guilds[key].members[alt.guid])
+        equal(a.settings.statistics.minutes, 42)
+
+        local reloaded = copy(a.db)
+        alice.core = nil
+        b = world:connect(alt, reloaded, false)
+        world:step(2)
+        assert(b:can("participate"))
+        alt.guild = nil
+        b:invalidate(true)
+        world:step(9)
+        equal(b.db.guilds[key], nil)
+        equal(b.settings.statistics.minutes, 42)
+    end
+)
+
+test("a rejected hash or renamed guild blocks data while preserving the current native partition", function()
+    local world = World.new()
+    local player = world:player("Alpha", 6)
+    local core = world:connect(player, nil, false)
+    world:step(1)
+    equal(core.reason, "needsHash")
+    assert(not next(core.db.guilds))
+    equal(core:setHash("wrong"), "configInvalid")
+    equal(core:setHash(core:hash()), "configSaved")
+    world:step(1)
+    local key = core.identity.key
+    world.guildName = "Renamed Fixture"
+    core:invalidate(true)
+    world:step(1)
+    equal(core.reason, "hashMismatch")
+    assert(core.db.guilds[key].members[player.guid])
+    assert(not core:transportReady())
+end)
+
+test("roster loading and prefix enum failures recover without a visible chat fallback", function()
+    local world = World.new()
+    local player = world:player("Alpha", 6)
+    player.rosterDelayed = true
+    player.registerCode = 2
+    local core = world:connect(player)
+    world:step(2)
+    equal(core.state, "authorized")
+    equal(core:ready(), false)
+    assert(player.rosterRequests > 0)
+    player.rosterDelayed = false
+    core:invalidate(false)
+    world:step(2)
+    assert(core:ready())
+    equal(core.registered, false)
+    equal(#world.traffic, 0)
+    player.registerCode, player.alreadyRegistered = 1, true
+    world:step(34)
+    assert(core:transportReady())
+    assert(#world.traffic > 0)
+end)
+
+test("chat sender resolution rejects outsiders, ambiguous short names and hidden values", function()
+    local world = World.new()
+    local p = world:player("Alpha", 6)
+    local localMember = world:player("Beta-FixtureRealm", 5)
+    local remoteMember = world:player("Beta-AnotherRealm", 6)
+    local core = world:connect(p)
+    world:step(1)
+    equal(addon.Platform.resolve(core.roster, "Beta"), nil)
+    equal(addon.Platform.resolve(core.roster, "bETA-fixturerealm").guid, localMember.guid)
+    equal(addon.Platform.resolve(core.roster, "Beta-AnotherRealm").guid, remoteMember.guid)
+    world.secret = {}
+    equal(core.platform:plain(world.secret), nil)
+    core:receive(addon.prefix, addon.Wire.encode("H", "aabbccddeeff0000"), "GUILD", "Outsider")
+    equal(core.sync.heard, 0)
+end)
+
+test("strict wire rejects truncated, oversized, private-channel and incompatible packets", function()
+    local Wire = addon.Wire
+    local nonce = "0123456789abcdef"
+    local policy = assert(Wire.packPolicy({
+        kind = "M",
+        revision = 4294967295,
+        at = 4294967295,
+        delegate = "Player-1234567890-12345678901234",
+        ranks = {
+            string.rep("a", 16),
+            string.rep("b", 16),
+            string.rep("c", 16),
+            string.rep("d", 16),
+            string.rep("e", 16),
+        },
+        caps = "335453",
+    }))
+    assert(#Wire.encode("D", nonce, policy.raw) <= Wire.maxBytes)
+    for _, sample in ipairs({
+        { Wire.encode("D", nonce), "GUILD" },
+        { Wire.encode("P", nil, policy.raw), "WHISPER" },
+        { "1|2|H|" .. nonce .. "|trailer", "GUILD" },
+        { "1|2|H|" .. nonce:sub(2), "GUILD" },
+        { "1|2|H|" .. nonce .. "\0", "GUILD" },
+        { string.rep("x", Wire.maxBytes + 1), "GUILD" },
+        { "1|2|P|M|00|1800000000|-|-,-,-,-,-|335453", "GUILD" },
+        { "1|2|P|M|1|1800000000|-|-,-,-,-,-|999999", "GUILD" },
+    }) do
+        local kind, why = Wire.decode(unpack(sample))
+        equal(kind, nil)
+        equal(why, "invalid")
+    end
+    local kind, why = Wire.decode("2|2|H|" .. nonce, "GUILD")
+    equal(kind, nil)
+    equal(why, "incompatible")
+    equal(Wire.decode(Wire.encode("D", nonce, policy.raw), "WHISPER"), "D")
+end)
+
+test("three ordinary clients discover each other with bounded traffic and no officer", function()
+    local world = World.new()
+    world:player("Leader", 1)
+    local clients = {}
+    for i = 1, 3 do
+        clients[i] = world:connect(world:player("Member" .. i, 6))
+    end
+    world:step(48)
+    for _, core in ipairs(clients) do
+        equal(core.sync.peerCount, 2)
+        assert(core.master == nil and not core:can("managePolicy"))
+    end
+    local hellos, offers = 0, 0
+    for _, packet in ipairs(world.traffic) do
+        assert(not packet.message:find("Player", 1, true))
+        assert(not packet.message:find("Fixture", 1, true))
+        if packet.message:find("|H|", 1, true) then
+            hellos = hellos + 1
+        elseif packet.message:find("|O|", 1, true) then
+            offers = offers + 1
+        end
+    end
+    equal(hellos, 3)
+    assert(offers <= 6)
+end)
+
+test("lost DATA triggers one bounded request retry and a valid acknowledgement", function()
+    local world = World.new()
+    local a = world:player("Alpha", 6)
+    local b = world:player("Beta", 5)
+    local first = true
+    world.drop = function(packet)
+        if first and packet.from == b and packet.message:find("|D|", 1, true) then
+            first = false
+            return true
+        end
+        return false
+    end
+    local alpha, beta = world:connect(a), world:connect(b)
+    local requests = 0
+    world:step(30)
+    for _, packet in ipairs(world.traffic) do
+        if packet.from == a and packet.message:find("|R|", 1, true) then
+            requests = requests + 1
+        end
+    end
+    equal(first, false)
+    equal(requests, 2)
+    equal(alpha.sync.peerCount, 1)
+    equal(beta.sync.peerCount, 1)
+end)
+
+test(
+    "permission changes use fresh authority, reject escalation and converge after competing edits",
+    function()
+        local world = World.new()
+        local pMaster = world:player("Leader", 1)
+        local pDeputy = world:player("Deputy", 2)
+        local pMember = world:player("Member", 6)
+        local leader, deputy, member = world:connect(pMaster), world:connect(pDeputy), world:connect(pMember)
+        world:step(2)
+        equal(member:defaultRanks(), "policyInvalid")
+        equal(leader:defaultRanks(), "policySaved")
+        equal(leader:delegate("Deputy-FixtureRealm"), "policySaved")
+        world:step(4)
+        equal(deputy:manage(), "deputy")
+        equal(member:can("createEvent"), false)
+        equal(deputy:changeCapability("createEvent", 3), "policySaved")
+        equal(deputy:changeCapability("createRestrictedEvent", 5), "policyInvalid")
+        equal(deputy:delegate("-"), "policyInvalid")
+        equal(leader:changeCapability("createEvent", 2), "policySaved")
+        world:step(6)
+        for _, core in ipairs({ leader, deputy, member }) do
+            equal(core.master.revision, 3)
+            equal(core.master.caps, "332453")
+            equal(core.deputy, nil)
+        end
+        equal(member:changeCapability("createEvent", 1), "policyInvalid")
+        member:receive(addon.prefix, addon.Wire.encode("P", nil, leader.master.raw), "GUILD", "Deputy")
+        equal(member.sync.rejected, 1)
+        equal(member.master.revision, 3)
+
+        pDeputy.order = 6
+        deputy:invalidate(false)
+        equal(deputy:changeCapability("createEvent", 1), "policyInvalid")
+        world:step(2)
+        equal(deputy:manage(), nil)
+    end
+)
+
+test("policy rejects wrong lineages, stale revisions, future stamps and out-of-order replays", function()
+    local world = World.new()
+    local leaderPlayer, deputyPlayer = world:player("Leader", 1), world:player("Deputy", 2)
+    local leader = world:connect(leaderPlayer)
+    local observer = world:connect(world:player("Observer", 6))
+    world:step(2)
+    equal(leader:defaultRanks(), "policySaved")
+    equal(leader:delegate("Deputy"), "policySaved")
+    local latest = leader.master
+    local earlier = assert(addon.Wire.packPolicy({
+        kind = "M",
+        revision = 1,
+        at = latest.at,
+        ranks = latest.ranks,
+        caps = addon.Permissions.defaultCaps,
+    }))
+    local amendment = assert(addon.Wire.packPolicy({
+        kind = "V",
+        revision = 1,
+        at = latest.at,
+        parentActor = leaderPlayer.guid,
+        parent = latest.id,
+        caps = "332453",
+    }))
+    equal(observer:apply(deputyPlayer.guid, amendment, world.now), "waiting")
+    equal(observer.deputy, nil)
+    equal(observer:apply(leaderPlayer.guid, latest, world.now), "applied")
+    equal(observer.deputy.revision, 1)
+    equal(observer:apply(leaderPlayer.guid, earlier, world.now), "stale")
+    equal(observer:apply(leaderPlayer.guid, latest, world.now), "stale")
+    equal(observer:apply(deputyPlayer.guid, amendment, world.now), "stale")
+    local future = assert(addon.Wire.packPolicy({
+        kind = "M",
+        revision = 3,
+        at = latest.at + 900,
+        ranks = latest.ranks,
+        caps = latest.caps,
+    }))
+    equal(observer:apply(leaderPlayer.guid, future, world.now), "rejected")
+end)
+
+test("an offline member restores policy from its author and preserves it across reload", function()
+    local world = World.new()
+    local native = world:player("Leader", 1)
+    local delayed = world:player("Regular", 5)
+    local leader = world:connect(native)
+    world:step(2)
+    equal(leader:defaultRanks(), "policySaved")
+    world:step(27)
+    local regular = world:connect(delayed)
+    world:step(48)
+    equal(regular.master.revision, 1)
+    assert(regular:can("createEvent") and not regular:can("createRestrictedEvent"))
+    assert(regular.sync.peerCount > 0)
+    native.core = nil
+    regular = world:connect(delayed, copy(regular.db), false)
+    world:step(3)
+    equal(regular.master.revision, 1)
+    assert(regular:can("createEvent"))
+end)
+
+test("throttling uses a bounded backoff and membership loss cancels queued outbound work", function()
+    local world = World.new()
+    local p = world:player("Alpha", 6)
+    local blocks = 0
+    world.sendResult = function()
+        blocks = blocks + 1
+        return blocks <= 2 and 3 or 0
+    end
+    local core = world:connect(p)
+    world:step(22)
+    equal(blocks, 3)
+    equal(#world.traffic, 1)
+    core:discover()
+    p.guild = nil
+    world:step(45)
+    equal(#world.traffic, 1)
+    equal(core.state, "denied")
+    equal(core.sync, nil)
+end)
+
+test("technical notices respect per-character isolation, cooldown, retention and mute modes", function()
+    local settings = {}
+    local notify = addon.Notifications
+    local guid = "Player-100-00000001"
+    assert(notify.add(settings, guid, "noticeChat", 100))
+    equal(notify.add(settings, guid, "noticeChat", 110), false)
+    equal(#notify.list(settings, guid, 110), 1)
+    equal(#notify.list(settings, "Player-100-00000002", 110), 0)
+    settings.noticeMode = "center"
+    equal(notify.add(settings, guid, "noticeSend", 130), false)
+    equal(#notify.list(settings, guid, 130), 2)
+    settings.noticeMode = "off"
+    equal(notify.add(settings, guid, "noticeAccess", 140), false)
+    equal(#notify.list(settings, guid, 130 + 31 * 86400), 0)
+end)
+
+test("100 simulated guild members stay within queue limits during simultaneous login", function()
+    local world = World.new()
+    for i = 1, 100 do
+        world:connect(world:player("Member" .. i, 6))
+    end
+    world:step(65)
+    local hellos, offers, withPeers = 0, 0, 0
+    for _, packet in ipairs(world.traffic) do
+        if packet.message:find("|H|", 1, true) then
+            hellos = hellos + 1
+        elseif packet.message:find("|O|", 1, true) then
+            offers = offers + 1
+        end
+    end
+    for _, player in ipairs(world.players) do
+        if player.core.sync.peerCount > 0 then
+            withPeers = withPeers + 1
+        end
+    end
+    equal(hellos, 100)
+    print(
+        ("SIM 100 clients: %d HELLO, %d OFFER, %d packets, %d clients confirmed a peer, max queue %d"):format(
+            hellos,
+            offers,
+            #world.traffic,
+            withPeers,
+            world.maxQueue
+        )
+    )
+    assert(offers <= hellos * 5)
+    assert(world.maxQueue <= 40)
+    assert(withPeers >= 90)
+end)
+
+test("the actual manifest and event entry point load with a simulated native UI", function()
+    local testMain = assert(loadfile("tests/ui_smoke.lua"))
+    testMain(addon, World, files, equal)
+end)
+
+print(("%d Lua passed, %d failed"):format(passed, failed))
+if failed > 0 then
+    os.exit(1)
+end

@@ -1,0 +1,366 @@
+local _, addon = ...
+local L = addon.L
+local commands = L.commands
+local UI = {}
+UI.__index = UI
+addon.UI = UI
+
+local function button(parent, label, width, onClick)
+    local control = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    control:SetSize(width, 24)
+    control:SetText(label)
+    control:SetScript("OnClick", onClick)
+    return control
+end
+
+local function backdrop(frame)
+    frame:SetBackdrop({
+        bgFile = "Interface\\Buttons\\WHITE8X8",
+        edgeFile = "Interface\\Buttons\\WHITE8X8",
+        edgeSize = 1,
+    })
+    frame:SetBackdropColor(0.078, 0.106, 0.094, 0.98)
+    frame:SetBackdropBorderColor(0.76, 0.64, 0.42, 0.9)
+end
+
+local function printLine(message)
+    print(L.title .. " — " .. message)
+end
+
+local function tooltip(frame, text)
+    frame:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(text)
+        GameTooltip:Show()
+    end)
+    frame:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+end
+
+function UI.new(core)
+    local self = setmetatable({ core = core, page = "overview" }, UI)
+    core.toast = function(key)
+        self:notify(key)
+    end
+    return self
+end
+
+function UI:attachMinimap()
+    if self.minimap or not Minimap then
+        return
+    end
+    local control = button(Minimap, L.title:sub(1, 1), 28, function()
+        self:toggle()
+    end)
+    control:SetPoint("TOPLEFT", Minimap, "TOPLEFT", 4, -1)
+    control:SetFrameStrata("MEDIUM")
+    tooltip(control, L.minimap)
+    self.minimap = control
+end
+
+function UI:saveBounds()
+    local settings = self.core.settings
+    if settings then
+        local x, y = self.frame:GetCenter()
+        local cx, cy = UIParent:GetCenter()
+        if x and y and cx and cy then
+            settings.window =
+                { width = self.frame:GetWidth(), height = self.frame:GetHeight(), x = x - cx, y = y - cy }
+        end
+    end
+end
+
+function UI:build()
+    local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    self.frame = frame
+    frame:SetFrameStrata("DIALOG")
+    frame:SetClampedToScreen(true)
+    frame:SetMovable(true)
+    frame:SetResizable(true)
+    frame:SetResizeBounds(680, 440, 1100, 760)
+    local bounds = self.core.settings and self.core.settings.window
+    local function dimension(key, minimum, maximum, default)
+        local value = type(bounds) == "table" and bounds[key]
+        return type(value) == "number" and value >= minimum and value <= maximum and value or default
+    end
+    frame:SetSize(dimension("width", 680, 1100, 740), dimension("height", 440, 760, 480))
+    frame:SetPoint(
+        "CENTER",
+        UIParent,
+        "CENTER",
+        dimension("x", -8192, 8192, 0),
+        dimension("y", -8192, 8192, 0)
+    )
+    backdrop(frame)
+
+    local titleBar = CreateFrame("Frame", nil, frame)
+    titleBar:SetPoint("TOPLEFT", 1, -1)
+    titleBar:SetPoint("TOPRIGHT", -1, -1)
+    titleBar:SetHeight(53)
+    local fill = titleBar:CreateTexture(nil, "BACKGROUND")
+    fill:SetAllPoints()
+    fill:SetColorTexture(0.196, 0.412, 0.306, 1)
+    titleBar:EnableMouse(true)
+    titleBar:RegisterForDrag("LeftButton")
+    titleBar:SetScript("OnDragStart", function()
+        frame:StartMoving()
+    end)
+    titleBar:SetScript("OnDragStop", function()
+        frame:StopMovingOrSizing()
+        self:saveBounds()
+    end)
+    local title = titleBar:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("LEFT", 18, 0)
+    title:SetText(L.title)
+    local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+    close:SetPoint("RIGHT", titleBar, "RIGHT", -10, 0)
+    close:SetScript("OnClick", function()
+        frame:Hide()
+    end)
+
+    local navigation = { "overview", "notifications", "diagnostics", "administration" }
+    self.tabs = {}
+    for index, page in ipairs(navigation) do
+        local tab = button(frame, L[page], 148, function()
+            self.page = page
+            self:refresh()
+        end)
+        tab:SetPoint("TOPLEFT", 16, -62 - 32 * index)
+        self.tabs[page] = tab
+    end
+
+    local heading = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    heading:SetPoint("TOPLEFT", 190, -70)
+    self.heading = heading
+    local body = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    body:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
+    body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 56)
+    body:SetJustifyH("LEFT")
+    body:SetJustifyV("TOP")
+    body:SetSpacing(3)
+    self.body = body
+
+    local action = button(frame, L.discover, 234, function()
+        local status
+        if self.page == "notifications" then
+            local settings = self.core.settings
+            local current = addon.Notifications.mode(settings)
+            settings.noticeMode = ({ popup = "center", center = "off", off = "popup" })[current]
+            if settings.noticeMode ~= "popup" then
+                self.pendingToast = nil
+                if self.toast then
+                    self.toast:Hide()
+                end
+            end
+        elseif self.page == "administration" then
+            status = self.core:defaultRanks()
+        else
+            status = self.core:discover()
+        end
+        if status then
+            printLine(L[status])
+        end
+        self:refresh()
+    end)
+    action:SetPoint("BOTTOMLEFT", 190, 20)
+    self.action = action
+    local resize = CreateFrame("Button", nil, frame)
+    resize:SetSize(20, 20)
+    resize:SetPoint("BOTTOMRIGHT", -4, 4)
+    resize:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    resize:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    resize:RegisterForDrag("LeftButton")
+    resize:SetScript("OnDragStart", function()
+        frame:StartSizing("BOTTOMRIGHT")
+    end)
+    resize:SetScript("OnDragStop", function()
+        frame:StopMovingOrSizing()
+        self:saveBounds()
+    end)
+    tooltip(resize, L.resize)
+end
+
+local function display(text)
+    return (text:gsub("|", "||"))
+end
+
+function UI:adminLines(authority)
+    local core = self.core
+    local master = core.master
+    local lines = {}
+    if authority == "master" then
+        lines = { L.mapIntro, L.mapCommand, L.delegateCommand }
+        local native, byKey = {}, {}
+        for order = 2, 32 do
+            local rank = core.roster.ranks[order]
+            if rank then
+                local label = display(rank.label)
+                native[#native + 1] = ("%d %s"):format(order, label)
+                byKey[rank.key] = label
+            end
+        end
+        lines[#lines + 1] = L.nativeRanks:format(#native > 0 and table.concat(native, ", ") or L.none)
+        for role = 2, 6 do
+            local key = master and master.ranks[role - 1]
+            lines[#lines + 1] = L.mapLine:format(role, L.rankNames[role], key and byKey[key] or L.none)
+        end
+        local member = master and master.delegate and core.roster.members[master.delegate]
+        local active = member and addon.Permissions.canManage(core.roster, master, member.guid) == "deputy"
+        lines[#lines + 1] =
+            L.delegateStatus:format(active and member.target and display(member.target) or L.none)
+    end
+    lines[#lines + 1] = L.capCommand
+    local caps = core.deputy and core.deputy.caps or master and master.caps or addon.Permissions.defaultCaps
+    for i, definition in ipairs(addon.Permissions.capabilities) do
+        local level = tonumber(caps:sub(i, i))
+        lines[#lines + 1] = L.capLine:format(
+            L[definition.label],
+            L.capabilityCodes[definition.key],
+            L.rankNames[level] or L.off
+        )
+    end
+    return lines
+end
+
+function UI:refresh()
+    if not self.frame or not self.frame:IsShown() then
+        return
+    end
+    local core = self.core
+    local authority = core:manage()
+    self.tabs.administration:SetShown(authority ~= nil)
+    if self.page == "administration" and not authority then
+        self.page = "overview"
+    end
+    for page, tab in pairs(self.tabs) do
+        tab:SetEnabled(page ~= self.page)
+    end
+    self.heading:SetText(L[self.page])
+    local lines, label
+    if self.page == "diagnostics" then
+        lines = core:report()
+    elseif self.page == "administration" then
+        lines = self:adminLines(authority)
+        if authority == "master" and core.roster.rankCount == 6 then
+            label = L.defaultRanks
+        end
+    elseif self.page == "notifications" then
+        lines = {}
+        local items = addon.Notifications.list(core.settings, core.character, core.platform:serverTime())
+        for i = #items, math.max(1, #items - 8), -1 do
+            lines[#lines + 1] = L[items[i].key]
+        end
+        if #lines == 0 then
+            lines[1] = L.noNotifications
+        end
+        if core.settings then
+            label = L.notificationMode:format(L[addon.Notifications.mode(core.settings)])
+        end
+    else
+        lines = { L.status:format(L[core.reason]) }
+        if core.reason == "needsHash" then
+            lines[#lines + 1] = L.configHelp
+        elseif core:ready() and core.sync then
+            lines[#lines + 1] = L.reportPeers:format(core.sync.peerCount)
+            if core.sync.peerCount == 0 then
+                lines[#lines + 1] = L.noPeers
+            end
+            label = L.discover
+        end
+    end
+    local content = table.concat(lines, "\n")
+    if self.body:GetText() ~= content then
+        self.body:SetText(content)
+    end
+    self.action:SetShown(label ~= nil)
+    if label then
+        self.action:SetText(label)
+    end
+end
+
+function UI:toggle()
+    if not self.frame then
+        self:build()
+    elseif self.frame:IsShown() then
+        self.frame:Hide()
+        return
+    end
+    self.frame:Show()
+    self:refresh()
+end
+
+function UI:notify(key)
+    if self.core.platform:inCombat() then
+        self.pendingToast = key
+        return
+    end
+    if not self.toast then
+        local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+        frame:SetFrameStrata("DIALOG")
+        frame:SetSize(350, 52)
+        frame:SetPoint("TOP", UIParent, "TOP", 0, -132)
+        backdrop(frame)
+        local body = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        body:SetPoint("TOPLEFT", 12, -10)
+        body:SetPoint("BOTTOMRIGHT", -12, 10)
+        self.toast, self.toastBody = frame, body
+    end
+    local marker = {}
+    self.toastMarker = marker
+    self.toastBody:SetText(L[key])
+    self.toast:Show()
+    C_Timer.After(5, function()
+        if self.toastMarker == marker then
+            self.toast:Hide()
+        end
+    end)
+end
+
+function UI:combatEnded()
+    local key = self.pendingToast
+    self.pendingToast = nil
+    if key and addon.Notifications.mode(self.core.settings) == "popup" then
+        self:notify(key)
+    end
+end
+
+function UI:command(input)
+    local command, args = addon.trim(input):match("^(%S+)%s*(.*)$")
+    command = command and addon.asciiLower(command)
+    local core, status = self.core
+    if not command then
+        self:toggle()
+    elseif command == commands.diagnostics then
+        for _, line in ipairs(core:report()) do
+            printLine(line)
+        end
+    elseif command == commands.hash then
+        local digest = core:hash()
+        printLine(digest and L.hashOutput:format(digest) or L.hashHelp)
+    elseif command == commands.authorize then
+        status = core:setHash(args)
+    elseif command == commands.discover then
+        status = core:discover()
+    elseif command == commands.mapRank then
+        local role, order = args:match("^(%d+)%s+(%d+)$")
+        status = core:mapRank(tonumber(role), tonumber(order))
+    elseif command == commands.delegate then
+        status = core:delegate(args)
+    elseif command == commands.capability then
+        local token, level = args:match("^([a-z]+)%s+(%d+)$")
+        status = "policyInvalid"
+        for key, localized in pairs(L.capabilityCodes) do
+            if localized == token then
+                status = core:changeCapability(key, tonumber(level))
+                break
+            end
+        end
+    else
+        status = "help"
+    end
+    if status then
+        printLine(L[status])
+    end
+    self:refresh()
+end

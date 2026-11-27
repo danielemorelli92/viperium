@@ -1,0 +1,95 @@
+local _, addon = ...
+local Store = { schema = 2 }
+addon.Store = Store
+
+function Store.open(saved)
+    if saved == nil then
+        return { schemaVersion = Store.schema, ["local"] = {}, guilds = {} }
+    end
+    if type(saved) ~= "table" then
+        return nil, "invalid"
+    end
+    if saved.schemaVersion == 1 then
+        if
+            type(saved.preferences) ~= "table"
+            or saved["local"] ~= nil
+            or type(saved.guilds) ~= "table"
+            or saved.migration ~= nil
+        then
+            return nil, "invalid"
+        end
+        -- The prototype schema differs only in the placement of private settings.
+        -- Copy the root first so interrupted validation cannot change the source.
+        local migrated = {}
+        for key, value in pairs(saved) do
+            migrated[key] = value
+        end
+        migrated.schemaVersion = Store.schema
+        migrated["local"] = saved.preferences
+        migrated.preferences = nil
+        migrated.migration = { from = 1 }
+        saved = migrated
+    end
+    if type(saved.schemaVersion) == "number" and saved.schemaVersion > Store.schema then
+        return nil, "future"
+    end
+    if
+        saved.schemaVersion ~= Store.schema
+        or type(saved["local"]) ~= "table"
+        or type(saved.guilds) ~= "table"
+    then
+        return nil, "invalid"
+    end
+    for _, guild in pairs(saved.guilds) do
+        if type(guild) ~= "table" or type(guild.members) ~= "table" then
+            return nil, "invalid"
+        end
+        for guid, known in pairs(guild.members) do
+            if not addon.isGUID(guid) or known ~= true then
+                return nil, "invalid"
+            end
+        end
+    end
+    return saved
+end
+
+function Store.associate(db, guildKey, guid)
+    local guild = db.guilds[guildKey]
+    if not guild then
+        guild = { members = {} }
+        db.guilds[guildKey] = guild
+    end
+    guild.members[guid] = true
+    return guild
+end
+
+function Store.retire(db, guid, currentGuildKey, region)
+    local prefix = string.format("%d:%d:", addon.project, region)
+    for key, guild in pairs(db.guilds) do
+        if
+            type(key) == "string"
+            and key:sub(1, #prefix) == prefix
+            and key ~= currentGuildKey
+            and guild.members[guid]
+        then
+            guild.members[guid] = nil
+            if next(guild.members) == nil then
+                db.guilds[key] = nil
+            else
+                if type(guild.master) == "table" and guild.master.actor == guid then
+                    guild.master, guild.deputy = nil, nil
+                elseif type(guild.deputy) == "table" and guild.deputy.actor == guid then
+                    guild.deputy = nil
+                end
+                if type(guild.audit) == "table" then
+                    for i = #guild.audit, 1, -1 do
+                        local entry = guild.audit[i]
+                        if type(entry) == "table" and entry.actor == guid then
+                            table.remove(guild.audit, i)
+                        end
+                    end
+                end
+            end
+        end
+    end
+end

@@ -1,0 +1,206 @@
+local addon = ...
+local World = {}
+World.__index = World
+
+local ranks = { "Native leader", "Native deputy", "Native officer", "Veteran", "Regular", "New member" }
+local guildName = "  Fixture Guild  "
+local epoch = 1800000000
+
+function World.new()
+    return setmetatable(
+        { now = 0, players = {}, messages = {}, traffic = {}, guildName = guildName, maxQueue = 0 },
+        World
+    )
+end
+
+function World:player(name, order)
+    local index = #self.players + 1
+    local player = {
+        index = index,
+        guid = ("Player-100-%08X"):format(index),
+        name = name,
+        order = order,
+        guild = 17,
+        initialized = true,
+        registerCode = 0,
+    }
+    self.players[index] = player
+    return player
+end
+
+function World:api(player)
+    local world = self
+    return {
+        WOW_PROJECT_ID = 18,
+        Enum = {
+            ClubType = { Guild = 2 },
+            RegisterAddonMessagePrefixResult = { Success = 0, DuplicatePrefix = 1 },
+            SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8 },
+        },
+        GetBuildInfo = function()
+            return "1.60.1", "71139", "Nov 25 2026", 16001
+        end,
+        GetCurrentRegion = function()
+            return 3
+        end,
+        GetTime = function()
+            return world.now
+        end,
+        GetServerTime = function()
+            return epoch + math.floor(world.now)
+        end,
+        GetNormalizedRealmName = function()
+            return "FixtureRealm"
+        end,
+        UnitGUID = function()
+            return player.guid
+        end,
+        IsInGuild = function()
+            if player.membershipUnknown then
+                return nil
+            end
+            return player.guild ~= nil
+        end,
+        IsGuildLeader = function()
+            return player.overrideLeader or player.order == 1
+        end,
+        InCombatLockdown = function()
+            return player.combat == true
+        end,
+        issecretvalue = function(value)
+            return value == world.secret and world.secret ~= nil
+        end,
+        GetGuildInfo = function()
+            return player.guild and world.guildName
+        end,
+        GuildControlGetRankName = function(order)
+            return ranks[order]
+        end,
+        GuildControlGetNumRanks = function()
+            return #ranks
+        end,
+        C_GuildInfo = {
+            GuildRoster = function()
+                player.rosterRequests = (player.rosterRequests or 0) + 1
+            end,
+        },
+        C_Club = {
+            IsEnabled = function()
+                return player.initialized or nil
+            end,
+            GetGuildClubId = function()
+                if player.initialized then
+                    return player.guild
+                end
+            end,
+            GetClubInfo = function(guild)
+                return { clubType = 2, clubId = guild, name = world.guildName }
+            end,
+            GetClubMembers = function(guild)
+                if player.rosterDelayed then
+                    return {}
+                end
+                local ids = {}
+                for _, candidate in ipairs(world.players) do
+                    if candidate.guild == guild then
+                        ids[#ids + 1] = candidate.index
+                    end
+                end
+                return ids
+            end,
+            GetMemberInfoForSelf = function()
+                return { guid = player.guid, isSelf = true }
+            end,
+            GetMemberInfo = function(_, id)
+                local candidate = world.players[id]
+                return {
+                    guid = candidate.guid,
+                    name = candidate.name,
+                    guildRankOrder = candidate.order,
+                    guildRank = candidate.label or ranks[candidate.order],
+                    memberNote = "private fixture",
+                    officerNote = "private officer fixture",
+                }
+            end,
+        },
+        C_ChatInfo = {
+            RegisterAddonMessagePrefix = function()
+                return player.registerCode
+            end,
+            IsAddonMessagePrefixRegistered = function()
+                return player.alreadyRegistered == true
+            end,
+            SendAddonMessage = function(prefix, message, channel, target)
+                local packet = {
+                    from = player,
+                    prefix = prefix,
+                    message = message,
+                    channel = channel,
+                    target = target,
+                    at = world.now,
+                }
+                local code = world.sendResult and world.sendResult(packet)
+                if code and code ~= 0 then
+                    return code
+                end
+                world.traffic[#world.traffic + 1] = packet
+                if not world.drop or not world.drop(packet) then
+                    world.messages[#world.messages + 1] = packet
+                end
+                return 0
+            end,
+        },
+    }
+end
+
+function World:connect(player, db, setHash)
+    local platform = addon.Platform.new(self:api(player))
+    local seed = player.index * 302879
+    platform.jitter = function()
+        seed = (seed * 48271) % 2147483647
+        return (seed % 401) / 100
+    end
+    local core = addon.Core.new(platform, db)
+    player.core = core
+    if setHash ~= false then
+        core:setHash(addon.Auth.nameDigest(guildName))
+    end
+    core:enter()
+    return core
+end
+
+function World:deliver()
+    local messages = self.messages
+    self.messages = {}
+    for _, packet in ipairs(messages) do
+        for _, recipient in ipairs(self.players) do
+            if recipient.core and recipient ~= packet.from and recipient.guild == packet.from.guild then
+                local recipientFull = recipient.name:find("-", 1, true) and recipient.name
+                    or recipient.name .. "-FixtureRealm"
+                if packet.channel == "GUILD" or packet.target == recipientFull then
+                    recipient.core:receive(packet.prefix, packet.message, packet.channel, packet.from.name)
+                end
+            end
+        end
+    end
+end
+
+function World:step(seconds)
+    for _ = 1, seconds * 2 do
+        self.now = self.now + 0.5
+        for _, player in ipairs(self.players) do
+            if player.core then
+                player.core:tick()
+            end
+        end
+        self:deliver()
+        for _, player in ipairs(self.players) do
+            local sync = player.core and player.core.sync
+            if sync then
+                self.maxQueue = math.max(self.maxQueue, #sync.queue)
+            end
+        end
+    end
+end
+
+return World

@@ -1,0 +1,20 @@
+## Interface: 16001
+## Title: Viperium
+## Notes: Strumenti di collaborazione per la gilda
+## Version: 0.1.0-alpha.1
+## SavedVariables: ViperiumDB
+## X-Viperium-Project: Viperium
+
+Base.lua
+Locale.lua
+Digest.lua
+Store.lua
+Auth.lua
+Wire.lua
+Permissions.lua
+Sync.lua
+Platform.lua
+Notifications.lua
+Core.lua
+UI.lua
+Main.lua

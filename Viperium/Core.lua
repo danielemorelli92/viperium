@@ -1,0 +1,468 @@
+local _, addon = ...
+local Auth, Store, Permissions = addon.Auth, addon.Store, addon.Permissions
+local Notifications, Platform, Wire = addon.Notifications, addon.Platform, addon.Wire
+local Core = {}
+Core.__index = Core
+addon.Core = Core
+
+function Core.new(platform, saved)
+    local build = platform:build()
+    local db, issue
+    if build.project == addon.project then
+        db, issue = Store.open(saved)
+    else
+        issue = "wrongClient"
+    end
+    return setmetatable({
+        platform = platform,
+        build = build,
+        db = db,
+        settings = db and db["local"],
+        issue = issue,
+        state = "unknown",
+        reason = issue or "checking",
+        retry = 1,
+        requestAt = 0,
+        pending = {},
+    }, Core)
+end
+
+function Core:schedule(at)
+    self.refreshAt = self.refreshAt and math.min(self.refreshAt, at) or at
+end
+
+function Core:enter()
+    local now = self.platform:time()
+    if not now then
+        self.reason = "clockUnavailable"
+        return
+    end
+    self.entered = true
+    self.absenceSince = nil
+    self:invalidate(true)
+end
+
+function Core:invalidate(membership)
+    if not self.entered or not self.db then
+        return
+    end
+    local now = self.platform:time()
+    if not now then
+        return
+    end
+    self.roster, self.master, self.deputy = nil, nil, nil
+    self.retry = 1
+    if membership then
+        self.state, self.reason = "unknown", "checking"
+    end
+    self:schedule(now + (membership and 0 or 0.75))
+end
+
+function Core:notify(key)
+    local guid = self.character
+    local at = self.platform:serverTime()
+    if Notifications.add(self.settings, guid, key, at) and self.toast then
+        self.toast(key)
+    end
+end
+
+function Core:clearSession()
+    if self.sync then
+        self:notify("noticeAccess")
+    end
+    self.guild, self.roster, self.master, self.deputy, self.sync = nil, nil, nil, nil, nil
+    self.pending = {}
+    self.platform.lastSendCode = nil
+end
+
+function Core:refresh(now)
+    self.refreshAt = nil
+    local identity = self.platform:identity()
+    local previous = self.character
+    if identity.guid then
+        self.character = identity.guid
+    end
+    if previous ~= self.character then
+        self.absenceSince = nil
+        self:clearSession()
+    end
+    local state, reason, absenceSince =
+        Auth.evaluate(identity, self.settings.guildHash, now, self.absenceSince)
+    self.state, self.reason, self.absenceSince = state, reason, absenceSince
+    if self.identity and self.identity.key ~= identity.key then
+        self:clearSession()
+    end
+    self.identity = identity
+    if state ~= "authorized" then
+        self:clearSession()
+        if state == "denied" and identity.kind == "absent" then
+            Store.retire(self.db, identity.guid, nil, identity.region)
+        elseif state == "denied" and identity.kind == "guild" then
+            -- A different native guild proves departure. Changes to the local hash
+            -- or a rename leave the current guild's partition locked and intact.
+            Store.retire(self.db, identity.guid, identity.key, identity.region)
+        end
+        if state == "unknown" and reason ~= "needsHash" and reason ~= "hashUnavailable" then
+            self:schedule(now + self.retry)
+            self.retry = math.min(self.retry * 2, 30)
+        end
+        return
+    end
+    Store.retire(self.db, identity.guid, identity.key, identity.region)
+    self.guild = Store.associate(self.db, identity.key, identity.guid)
+    local roster = self.platform:roster(identity)
+    if not roster then
+        self.roster, self.master, self.deputy = nil, nil, nil
+        if now >= self.requestAt then
+            self.requestAt = now + 10
+            self.platform:requestRoster()
+        end
+        self:schedule(now + self.retry)
+        self.retry = math.min(self.retry * 2, 30)
+        return
+    end
+    self.roster = roster
+    self.master, self.deputy = Permissions.current(self.guild, roster)
+    if not self.registered then
+        self.registered = self.platform:register()
+    end
+    if self.registered then
+        if not self.sync then
+            self:startSync(now)
+        end
+        self.sync:pruneRoster(roster.members)
+        self:checkPending(now)
+        self.retry = 1
+        -- A slow refresh recovers from a missed roster or club event.
+        self:schedule(now + 90)
+    else
+        self:notify("noticeChat")
+        self:schedule(now + self.retry)
+        self.retry = math.min(self.retry * 2, 30)
+    end
+end
+
+function Core:ready()
+    return self.state == "authorized" and self.guild ~= nil and self.roster ~= nil
+end
+
+function Core:transportReady()
+    if not self:ready() or not self.sync then
+        return false
+    end
+    if not self.platform:matches(self.identity) then
+        self:invalidate(true)
+        return false
+    end
+    return true
+end
+
+function Core:can(capability)
+    return self:ready()
+        and self.platform:matches(self.identity)
+        and Permissions.can(self.roster, self.master, self.deputy, self.identity.guid, capability)
+end
+
+function Core:authoredPolicy()
+    local me = self.identity.guid
+    if self.master and self.master.actor == me then
+        return self.master.raw
+    end
+    if self.deputy and self.deputy.actor == me then
+        return self.deputy.raw
+    end
+end
+
+function Core:startSync(now)
+    self.sync = addon.Sync.new({
+        nonce = function(serial)
+            return self.platform:nonce(self.identity.guid .. ":" .. tostring(serial))
+        end,
+        jitter = function()
+            return self.platform.jitter()
+        end,
+        policy = function()
+            return self:authoredPolicy()
+        end,
+        apply = function(actor, policy)
+            return self:apply(actor, policy, self.platform:time())
+        end,
+        send = function(message, guid)
+            if not self:transportReady() then
+                return "dropped"
+            end
+            if not guid then
+                return self.platform:send(message, "GUILD")
+            end
+            local member = self.roster.members[guid]
+            if member and member.target then
+                return self.platform:send(message, "WHISPER", member.target)
+            end
+            return "dropped"
+        end,
+        failed = function()
+            self:notify("noticeSend")
+        end,
+    }, now, self.roster.size)
+end
+
+function Core:tick()
+    if not self.entered or not self.db then
+        return
+    end
+    local now = self.platform:time()
+    if not now then
+        return
+    end
+    if self.refreshAt and now >= self.refreshAt then
+        self:refresh(now)
+    end
+    if self:ready() and self.sync then
+        self.sync:tick(now)
+    end
+end
+
+function Core:receive(prefix, message, channel, sender)
+    if
+        prefix ~= addon.prefix
+        or (channel ~= "GUILD" and channel ~= "WHISPER")
+        or not self:transportReady()
+    then
+        return
+    end
+    local member = Platform.resolve(self.roster, sender)
+    local now = self.platform:time()
+    if member and member.guid ~= self.identity.guid and now then
+        self.sync:receive(message, channel, member.guid, now)
+    end
+end
+
+function Core:checkPending(now)
+    for actor, candidate in pairs(self.pending) do
+        if not now or candidate.expires <= now then
+            self.pending[actor] = nil
+        else
+            local result = Permissions.apply(
+                self.guild,
+                self.roster,
+                self.master,
+                self.deputy,
+                actor,
+                candidate.operation,
+                self.platform:serverTime()
+            )
+            if result ~= "waiting" then
+                self.pending[actor] = nil
+            end
+            if result == "applied" then
+                self.master, self.deputy = Permissions.current(self.guild, self.roster)
+            end
+        end
+    end
+end
+
+function Core:apply(actor, policy, now)
+    if not self:ready() then
+        return "rejected"
+    end
+    local result = Permissions.apply(
+        self.guild,
+        self.roster,
+        self.master,
+        self.deputy,
+        actor,
+        policy,
+        self.platform:serverTime()
+    )
+    if result == "applied" then
+        self.master, self.deputy = Permissions.current(self.guild, self.roster)
+        if policy.kind == "M" then
+            self:checkPending(now)
+        end
+    elseif result == "waiting" and now then
+        local count = 0
+        for guid, entry in pairs(self.pending) do
+            if entry.expires <= now then
+                self.pending[guid] = nil
+            else
+                count = count + 1
+            end
+        end
+        if count < 8 and not self.pending[actor] then
+            self.pending[actor] = { operation = policy, expires = now + 25 }
+        end
+    end
+    return result
+end
+
+function Core:discover()
+    local now = self.platform:time()
+    if now and self:transportReady() then
+        self.sync:discover(now)
+        return "nextDiscovery"
+    end
+    return "unavailable"
+end
+
+function Core:setHash(hash)
+    if not self.settings then
+        return "unavailable"
+    end
+    hash = addon.asciiLower(addon.trim(hash or ""))
+    if not addon.isHex(hash, 64) then
+        return "configInvalid"
+    end
+    if hash ~= self.settings.guildHash then
+        self.settings.guildHash = hash
+        self:clearSession()
+        self:invalidate(true)
+    end
+    return "configSaved"
+end
+
+function Core:hash()
+    if self.entered and self.build.project == addon.project then
+        return self.platform:identity().digest
+    end
+end
+
+function Core:manage()
+    if self:ready() and self.platform:matches(self.identity) then
+        return Permissions.canManage(self.roster, self.master, self.identity.guid)
+    end
+end
+
+function Core:masterDraft()
+    if self:manage() ~= "master" then
+        return nil
+    end
+    local ranks = self.master and { unpack(self.master.ranks) } or { "-", "-", "-", "-", "-" }
+    return {
+        kind = "M",
+        ranks = ranks,
+        delegate = self.master and self.master.delegate,
+        caps = self.master and self.master.caps or Permissions.defaultCaps,
+        revision = (self.master and self.master.revision or 0) + 1,
+    }
+end
+
+function Core:commit(draft)
+    local at, now = self.platform:serverTime(), self.platform:time()
+    if not draft or not at or not now or not self:manage() then
+        return "policyInvalid"
+    end
+    draft.at = at
+    local operation = Wire.packPolicy(draft)
+    if not operation or self:apply(self.identity.guid, operation, now) ~= "applied" then
+        return "policyInvalid"
+    end
+    if self.sync then
+        self.sync:announce(now)
+    end
+    return "policySaved"
+end
+
+function Core:mapRank(role, order)
+    local draft = self:masterDraft()
+    if not draft or not addon.isInteger(role, 2, 6) or not addon.isInteger(order, 0, 32) or order == 1 then
+        return "policyInvalid"
+    end
+    local rank = self.roster.ranks[order]
+    if order > 0 and not rank then
+        return "policyInvalid"
+    end
+    draft.ranks[role - 1] = rank and rank.key or "-"
+    return self:commit(draft)
+end
+
+function Core:defaultRanks()
+    local draft = self:masterDraft()
+    if not draft or self.roster.rankCount ~= 6 then
+        return "policyInvalid"
+    end
+    for order = 2, 6 do
+        local rank = self.roster.ranks[order]
+        if not rank then
+            return "policyInvalid"
+        end
+        draft.ranks[order - 1] = rank.key
+    end
+    return self:commit(draft)
+end
+
+function Core:delegate(name)
+    local draft = self:masterDraft()
+    if not draft then
+        return "policyInvalid"
+    end
+    local member = Platform.resolve(self.roster, name)
+    if name == "-" then
+        draft.delegate = nil
+    elseif member and member.rankKey and member.rankKey == draft.ranks[1] then
+        draft.delegate = member.guid
+    else
+        return "policyInvalid"
+    end
+    return self:commit(draft)
+end
+
+function Core:changeCapability(key, level)
+    local authority = self:manage()
+    if not authority or not addon.isInteger(level, 0, 5) then
+        return "policyInvalid"
+    end
+    local draft
+    if authority == "master" then
+        draft = self:masterDraft()
+    else
+        draft = {
+            kind = "V",
+            parent = self.master.id,
+            parentActor = self.master.actor,
+            caps = self.deputy and self.deputy.caps or self.master.caps,
+            revision = (self.deputy and self.deputy.revision or 0) + 1,
+        }
+    end
+    if draft then
+        for i, capability in ipairs(Permissions.capabilities) do
+            if capability.key == key then
+                draft.caps = draft.caps:sub(1, i - 1) .. tostring(level) .. draft.caps:sub(i + 1)
+                return self:commit(draft)
+            end
+        end
+    end
+    return "policyInvalid"
+end
+
+function Core:report()
+    local L = addon.L
+    local sync = self:ready() and self.sync
+    local build = self.build
+    local lines = {
+        L.reportVersion:format(addon.version, Wire.protocol, Store.schema),
+        L.reportBuild:format(
+            build.version or L.none,
+            build.build or L.none,
+            build.interface or L.none,
+            build.project or L.none
+        ),
+        L.status:format(L[self.reason]),
+        L.reportRoster:format(self:ready() and L.yes or L.no),
+        L.reportChat:format(
+            self:ready() and self.registered and L.yes or L.no,
+            self.platform.registerCode or L.none,
+            self.platform.lastSendCode or L.none
+        ),
+        L.reportPeers:format(sync and sync.peerCount or 0),
+        L.reportTraffic:format(sync and sync.heard or 0, sync and sync.sent or 0, sync and sync.failed or 0),
+        L.reportRejected:format(sync and sync.rejected or 0, sync and sync.incompatible or 0),
+    }
+    if self:can("guildDiagnostics") then
+        lines[#lines + 1] = L.reportGuild:format(
+            self.roster.size,
+            self.master and self.master.revision or 0,
+            self.deputy and self.deputy.revision or 0
+        )
+    end
+    return lines
+end
