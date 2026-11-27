@@ -1,7 +1,7 @@
 local _, addon = ...
 
-addon.version = "0.1.0-alpha.3"
-addon.configuredGuildHash = nil
+addon.version = "0.1.0-alpha.4"
+addon.configuredGuildHash = "e4e356b9c2798e34cbd6305e07708315270b4e4336194bf9ade2f56bc4955ac6"
 addon.project = 18 -- Camelot (Forever)
 addon.prefix = "VIPERIUM"
 

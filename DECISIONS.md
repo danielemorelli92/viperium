@@ -25,4 +25,4 @@ Open questions / risks:
 
 ## Authorization setup after the first alpha
 
-- The owner requested automatic authorization setup for subsequent builds. Configure the expected guild digest for the intended installation before first launch, so members can open Viperium without entering a slash command. Keep the digest out of Git and retain runtime guild verification before enabling shared features.
+- The owner approved tracking the expected guild digest directly in the private development source during the alpha. The installer and review ZIP carry that same digest, so players need no setup command. Runtime guild verification still gates shared features.

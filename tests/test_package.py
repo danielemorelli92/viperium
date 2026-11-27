@@ -28,16 +28,13 @@ class PackagingTests(unittest.TestCase):
                 self.assertIn(b"## Interface: 16001", archive.read("Viperium/Viperium.toc"))
                 self.assertNotIn("Viperium/Local.lua", archive.namelist())
 
-    def test_configured_archive_embeds_only_a_valid_digest(self):
+    def test_archive_keeps_the_expected_guild_digest(self):
         with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory)
-            digest = "A" * 64
-            archive = PACKAGE.package(PACKAGE.ROOT, output, digest)
+            archive = PACKAGE.package(PACKAGE.ROOT, Path(directory))
             with zipfile.ZipFile(archive) as zipped:
-                self.assertIn(digest.lower().encode("ascii"), zipped.read("Viperium/Base.lua"))
-            self.assertIn("addon.configuredGuildHash = nil", (PACKAGE.ROOT / "Base.lua").read_text())
-            with self.assertRaises(ValueError):
-                PACKAGE.package(PACKAGE.ROOT, output, "invalid")
+                base = zipped.read("Viperium/Base.lua")
+                self.assertEqual(base, (PACKAGE.ROOT / "Base.lua").read_bytes())
+                self.assertRegex(base, rb'addon.configuredGuildHash = "[0-9a-f]{64}"')
 
     def test_manifest_rejects_external_files_and_duplicate_entries(self):
         for entry in ("../AGENTS.md", "Base.lua", "BASE.lua", "Missing.lua"):

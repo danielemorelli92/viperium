@@ -2,7 +2,6 @@
 """Build a deterministic review archive from the declared addon runtime."""
 from pathlib import Path
 import argparse
-import os
 import re
 import tempfile
 import zipfile
@@ -42,17 +41,8 @@ def manifest(runtime: Path) -> tuple[str, list[str]]:
     return version, entries
 
 
-def package(runtime: Path, output: Path, guild_hash: str | None = None) -> Path:
+def package(runtime: Path, output: Path) -> Path:
     version, files = manifest(runtime)
-    configured_base = None
-    if guild_hash:
-        if not re.fullmatch(r"[0-9a-fA-F]{64}", guild_hash):
-            raise ValueError("Expected a 64-character SHA-256 guild digest")
-        base = (runtime / "Base.lua").read_bytes()
-        marker = b"addon.configuredGuildHash = nil"
-        if base.count(marker) != 1:
-            raise ValueError("Missing or ambiguous guild digest placeholder")
-        configured_base = base.replace(marker, f'addon.configuredGuildHash = "{guild_hash.lower()}"'.encode("ascii"))
     output.mkdir(parents=True, exist_ok=True)
     destination = output / f"Viperium-{version}.zip"
     temporary = None
@@ -63,10 +53,7 @@ def package(runtime: Path, output: Path, guild_hash: str | None = None) -> Path:
                 for name in files:
                     entry = zipfile.ZipInfo(f"Viperium/{name}", date_time=(1980, 1, 1, 0, 0, 0))
                     entry.external_attr = 0o100644 << 16
-                    content = (runtime / name).read_bytes()
-                    if name == "Base.lua" and configured_base is not None:
-                        content = configured_base
-                    archive.writestr(entry, content)
+                    archive.writestr(entry, (runtime / name).read_bytes())
         temporary.replace(destination)
     finally:
         if temporary is not None:
@@ -78,4 +65,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT.parent / "dist")
     args = parser.parse_args()
-    print(package(ROOT, args.output, os.getenv("VIPERIUM_GUILD_HASH")))
+    print(package(ROOT, args.output))

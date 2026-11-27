@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.4
+
+- Ship the private review build with the expected guild digest in the source. The ZIP is ready to install.
+
 ## 0.1.0-alpha.3
 
 - Fixed roster verification when Forever returns an empty normalized realm name. Resolve guild senders by their full Camelot name.
