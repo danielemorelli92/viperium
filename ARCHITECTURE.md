@@ -27,3 +27,17 @@ Adapter per roster, identità, eventi, item, talenti, professioni/ricette, quest
 
 ## A6. Eventi e performance
 Registro di finalizzazioni con ID immutabili e correzioni per futura valuta; nessun saldo in 1.0. Punteggi di singola competizione separati. Usare snapshot/compattazione per dati operativi, preservare tombstone e finalizzazioni secondo retention. Testare costi su gilda piccola e simulazione di almeno 100 profili, senza fissare budget numerici non misurati: misurare memoria, CPU, byte, durata sync, code e tempi UI. Batch, elaborazione distribuita su frame a budget, evitare scansioni globali ripetute. Dashboard/eventi/notifiche reattivi; silenziare popup in combattimento.
+
+## Runtime module boundaries
+
+| Area | Responsibility |
+|---|---|
+| `Main` and `Core` | Bind client events, coordinate authorized sessions, and route verified guild traffic. |
+| `GuildPolicy` and `Permissions` | Track effective policy and pending edits. Apply the roster and revision rules independently of the UI. |
+| `MemberProfiles` and `Profile` | Track observation scheduling, local ownership, peer sources and receipt. Merge observations with their original timestamps. |
+| `Platform`, `RosterReader`, `ProfileReader`, `RecipeReader`, and `ContainerReader` | Read native Forever APIs and validate returned data. |
+| `Store` and `Private` | Keep the existing SavedVariables structure. Record personal containers and play time in the local partition. |
+| `Wire`, `Sync`, `ProfileCodec`, and `ProfileSync` | Encode packets, manage policy discovery and pace profile transfer. Profile synchronization uses callbacks for authorization checks, local data and receipt. |
+| `UI`, `MembersView`, `ProfileView`, `AdminView`, `MemberDirectory`, and `Commands` | Own navigation, filters, formatting and native widgets, and route player commands to the authorized services. |
+
+The client persists schema 2, and the policy and profile packet formats remain compatible with alpha.8. Profile transport sends exclusively to resolved whisper recipients. The profile codec consumes a whitelist of known observation records. Private data readers feed only the local persistence path.

@@ -45,3 +45,9 @@ Open questions / risks:
 - Use a separate whisper prefix for public profile requests and bounded responses. Give policy traffic priority. Verify every sender against the current roster, stop reads when guild identity becomes unavailable, and permit relay only from the sender's own locally captured data. Received data has a separate cache and does not become relay source data. A profile relationship is informational and never grants policy authority.
 - Merge by observation time with direct ownership preferred for equal times. Carry original observation and logout times through relay. Stamp local receipt separately. Page recipe rows in stable profession and recipe order. An omitted recipe or partial observation keeps the last known positive evidence.
 - Cache personal containers only. Scan purchased character-bank tabs while the bank is open. Session totals use the monotonic clock. Server play totals replace earlier reports when `TIME_PLAYED_MSG` arrives from the native `/played` command.
+
+## Runtime refactor before the 0.2 client gate
+
+- Keep guild policy and member profiles as separate services scoped to the authorized Core session. Keep observations, profile encoding and fragment handling separate so protocol changes can be tested without profile collection or UI logic.
+- Keep schema 2 and the existing policy and profile packet formats. The profile send boundary requires a recipient. Policy application checks the live guild identity even when invoked directly.
+- Use the alpha.9 build for the consolidated 0.2 client checks. Keep the existing live acceptance conditions.

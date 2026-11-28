@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-alpha.9
+
+- Refactor the runtime into separate guild policy, member profiles, native data readers, transport and view modules.
+- Preserve SavedVariables and wire compatibility with alpha.8. Recheck current guild identity at policy application and require a whisper recipient for profile packets.
+
 ## 0.2.0-alpha.8
 
 - Retrieve public profiles from verified guild members by whisper. A logged-in secondary can serve another character's locally collected profile, preserving observation times.
