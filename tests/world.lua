@@ -138,6 +138,36 @@ function World:api(player)
                 return player.talentSpellNames and player.talentSpellNames[spellID]
             end,
         },
+        C_TradeSkillUI = {
+            IsTradeSkillReady = function()
+                return player.recipePane ~= nil
+            end,
+            IsTradeSkillLinked = function()
+                return player.recipePane and player.recipePane.linked == true or false
+            end,
+            IsTradeSkillGuild = function()
+                return false
+            end,
+            IsTradeSkillGuildMember = function()
+                return false
+            end,
+            IsNPCCrafting = function()
+                return false
+            end,
+            GetChildProfessionInfo = function()
+                return player.recipePane.profession
+            end,
+            GetAllRecipeIDs = function()
+                return player.recipePane.ids
+            end,
+            GetRecipeInfo = function(id)
+                return player.recipePane.known[id]
+            end,
+            GetProfessionInfoByRecipeID = function(id)
+                local pane = player.recipePane
+                return pane.owners and pane.owners[id] or pane.profession
+            end,
+        },
         C_PaperDollInfo = {
             GetInventorySlotInfo = function(slot)
                 if player.equipment then

@@ -32,6 +32,7 @@ local function makeWidget()
         "SetHighlightTexture",
         "SetTexture",
         "SetTexCoord",
+        "GenerateMenu",
     }
     for _, method in ipairs(setters) do
         widget[method] = function() end
@@ -176,7 +177,7 @@ env.SlashCmdList.VIPERIUM("autorizza " .. string.rep("b", 64))
 assert(lines[#lines]:find(runtime.L.hashConfigured, 1, true))
 equal(env.ViperiumDB["local"].guildHash, string.rep("a", 64))
 local admin, action, adminStatus, membersTab, nextPage, search, filter, back, talentToggle
-local dropdowns, levelInputs = {}, {}
+local dropdowns, levelInputs, recipesToggle = {}, {}, nil
 for _, widget in ipairs(widgets) do
     if widget.text == runtime.L.administration then
         admin = widget
@@ -202,6 +203,8 @@ for _, widget in ipairs(widgets) do
         back = widget
     elseif widget.text == runtime.L.profileTalents then
         talentToggle = widget
+    elseif widget.text == runtime.L.profileRecipes then
+        recipesToggle = widget
     end
 end
 assert(admin and admin.visible and admin.enabled)
@@ -308,6 +311,10 @@ choose(dropdowns[1], runtime.L.membersAllClasses)
 choose(dropdowns[2], runtime.L.membersAllRanks)
 typeLevel(levelInputs[1], "")
 typeLevel(levelInputs[2], "")
+searchFor("")
+choose(dropdowns[3], runtime.L.membersProfessionOption:format("Estrazione"))
+equal(cell.text, "Tester03 Fixture")
+choose(dropdowns[3], runtime.L.membersAllProfessions)
 searchFor("Tester.")
 equal(cell.text, "")
 searchFor(" tEsTeR01-Fixture ")
@@ -377,6 +384,22 @@ assert(profile.text:find("Razza: Umano", 1, true))
 assert(profile.text:find("Livello: 31", 1, true))
 assert(profile.text:find("Forgiatura: 10 / 75", 1, true))
 assert(profile.text:find("Cucina: 20 / 150", 1, true))
+choose(dropdowns[4], runtime.L.profileCharacterAlt:format(cached.name))
+assert(profile.text:find(runtime.L.profileCharacterAlt:format(cached.name), 1, true))
+assert(recipesToggle.visible)
+recipesToggle.scripts.OnClick(recipesToggle)
+assert(profile.text:find(runtime.L.profileRecipesPending, 1, true))
+player.recipePane = {
+    profession = { professionID = 164, professionName = "Forgiatura" },
+    ids = { 101 },
+    known = { [101] = { name = "Spada di prova", learned = true } },
+}
+fire("TRADE_SKILL_SHOW")
+world.now = world.now + 0.5
+tick()
+assert(profile.text:find("Forgiatura · Spada di prova", 1, true))
+fire("TRADE_SKILL_CLOSE")
+recipesToggle.scripts.OnClick(recipesToggle)
 assert(talentToggle.visible)
 talentToggle.scripts.OnClick(talentToggle)
 assert(profile.text:find("Primo talento · Rango 1", 1, true))

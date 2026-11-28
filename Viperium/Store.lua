@@ -102,6 +102,14 @@ function Store.retire(db, guid, currentGuildKey, region)
             and guild.members[guid]
         then
             guild.members[guid] = nil
+            local links = guild.characterLinks
+            if type(links) == "table" then
+                if links.main == guid then
+                    guild.characterLinks = nil
+                elseif type(links.alts) == "table" then
+                    links.alts[guid] = nil
+                end
+            end
             local profiles = db["local"].profiles
             local own = type(profiles) == "table" and profiles[key]
             if type(own) == "table" then

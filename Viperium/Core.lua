@@ -129,6 +129,9 @@ function Core:refresh(now)
         self.profileStarted = true
         self.profileDue.equipment, self.profileDue.professions = now, now
         self.profileDue.talents = now
+        if self.recipePaneOpen then
+            self.profileDue.recipes = now
+        end
     end
     if not self.registered then
         self.registered = self.platform:register()
@@ -220,6 +223,15 @@ function Core:markProfileDirty(category)
     end
 end
 
+function Core:setRecipePane(open)
+    self.recipePaneOpen = open
+    if open then
+        self:markProfileDirty("recipes")
+    else
+        self.profileDue.recipes = nil
+    end
+end
+
 function Core:itemInfoUpdated(id)
     if not addon.isInteger(id, 1, 4294967295) or not self.identity then
         return
@@ -281,6 +293,66 @@ function Core:localProfile(guid)
     if member and member.nameKey then
         return Store.profile(self.db, self.identity.key, guid, false)
     end
+end
+
+function Core:characterLink(guid)
+    if not self:localProfile(guid) then
+        return nil
+    end
+    local links = self.guild.characterLinks
+    if type(links) ~= "table" or not self:localProfile(links.main) then
+        return nil
+    end
+    local main = self.roster.members[links.main]
+    if guid == links.main then
+        return "main", main
+    elseif type(links.alts) == "table" and links.alts[guid] == true then
+        return "alt", main
+    end
+    return nil, main
+end
+
+function Core:setMainCharacter(target)
+    local guid = self.identity and self.identity.guid
+    if not guid or not self:localProfile(guid) or (target and not self:localProfile(target)) then
+        return false
+    end
+    local role, currentMain = self:characterLink(guid)
+    local links = self.guild.characterLinks
+    if not target then
+        if role == "main" then
+            if type(links.alts) == "table" and next(links.alts) then
+                return false
+            end
+            self.guild.characterLinks = nil
+        elseif type(links) == "table" and type(links.alts) == "table" then
+            links.alts[guid] = nil
+        end
+    elseif target == guid then
+        if currentMain and currentMain.guid == guid then
+            return true
+        end
+        if currentMain and role ~= "alt" then
+            return false
+        end
+        local alts = currentMain and links.alts or {}
+        if currentMain then
+            alts[currentMain.guid] = true
+            alts[guid] = nil
+        end
+        self.guild.characterLinks = { main = guid, alts = alts }
+    else
+        if currentMain and currentMain.guid ~= target then
+            return false
+        end
+        if not currentMain then
+            links = { main = target, alts = {} }
+            self.guild.characterLinks = links
+        end
+        links.alts = type(links.alts) == "table" and links.alts or {}
+        links.alts[guid] = true
+    end
+    return true
 end
 
 function Core:tick()

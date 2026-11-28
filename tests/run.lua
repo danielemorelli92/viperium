@@ -275,6 +275,76 @@ test(
     end
 )
 
+test("main and alt links require explicit local ownership and support promotion and departure", function()
+    local world = World.new()
+    local main, alt, outsider = world:player("Main", 1), world:player("Alt", 6), world:player("Outsider", 6)
+    main.equipment, alt.equipment = {}, {}
+    local owner = world:connect(main)
+    world:step(1)
+    equal(owner:characterLink(main.guid), nil)
+    equal(owner:setMainCharacter(outsider.guid), false)
+    assert(owner:setMainCharacter(main.guid))
+    main.core = nil
+    local alternate = world:connect(alt, owner.db, false)
+    world:step(1)
+    equal(alternate:characterLink(alt.guid), nil)
+    assert(alternate:setMainCharacter(main.guid))
+    equal(alternate:characterLink(alt.guid), "alt")
+    assert(alternate:setMainCharacter(alt.guid))
+    equal(alternate:characterLink(alt.guid), "main")
+    local role, linked = alternate:characterLink(main.guid)
+    equal(role, "alt")
+    equal(linked.guid, alt.guid)
+    equal(alternate:setMainCharacter(false), false)
+    alt.guild = nil
+    alternate:invalidate(true)
+    world:step(10)
+    owner = world:connect(main, owner.db, false)
+    world:step(1)
+    equal(owner:characterLink(main.guid), nil)
+end)
+
+test("recipe observations require an owned profession pane and retain omitted entries", function()
+    local world = World.new()
+    local player = world:player("Crafter", 1)
+    local core = world:connect(player)
+    world:step(1)
+    local pane = {
+        profession = { professionID = 164, professionName = "Smithing" },
+        ids = { 1, 2, 3 },
+        known = {
+            [1] = { name = "Learned", learned = true },
+            [2] = { name = "Unlearned", learned = false },
+            [3] = { name = "Other skill", learned = true },
+        },
+        owners = { [3] = { professionID = 165 } },
+        linked = true,
+    }
+    player.recipePane = pane
+    core:setRecipePane(true)
+    world:step(1)
+    equal(core:localProfile(player.guid), nil)
+    pane.linked = false
+    core:markProfileDirty("recipes")
+    world:step(1)
+    local profile = core:localProfile(player.guid)
+    local first = profile.recipes[164].values[1].observedAt
+    equal(profile.recipes[164].values[2], nil)
+    equal(profile.recipes[164].values[3], nil)
+
+    pane.ids, pane.known[2].learned = { 2 }, true
+    core:markProfileDirty("recipes")
+    world:step(1)
+    equal(profile.recipes[164].values[1].observedAt, first)
+    assert(profile.recipes[164].values[2].observedAt > first)
+
+    local saved = profile.recipes
+    core:markProfileDirty("recipes")
+    core:setRecipePane(false)
+    world:step(1)
+    equal(profile.recipes, saved)
+end)
+
 test("a rejected hash or renamed guild blocks data while preserving the current native partition", function()
     local world = World.new()
     local player = world:player("Alpha", 6)

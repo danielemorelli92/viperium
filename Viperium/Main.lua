@@ -32,6 +32,10 @@ local events = {
     "PLAYER_LEVEL_UP",
     "SKILL_LINES_CHANGED",
     "TRADE_SKILL_LIST_UPDATE",
+    "TRADE_SKILL_SHOW",
+    "TRADE_SKILL_CLOSE",
+    "TRADE_SKILL_DATA_SOURCE_CHANGED",
+    "NEW_RECIPE_LEARNED",
 }
 for event in pairs(memberEvents) do
     events[#events + 1] = event
@@ -91,8 +95,19 @@ frame:SetScript("OnEvent", function(_, event, ...)
             if platform:plain(success) == true then
                 core:itemInfoUpdated(platform:plain(id))
             end
-        elseif event == "SKILL_LINES_CHANGED" or event == "TRADE_SKILL_LIST_UPDATE" then
+        elseif event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_CLOSE" then
+            core:setRecipePane(event == "TRADE_SKILL_SHOW")
+        elseif event == "SKILL_LINES_CHANGED" then
             core:markProfileDirty("professions")
+        elseif
+            event == "TRADE_SKILL_LIST_UPDATE"
+            or event == "TRADE_SKILL_DATA_SOURCE_CHANGED"
+            or event == "NEW_RECIPE_LEARNED"
+        then
+            core:markProfileDirty("professions")
+            if core.recipePaneOpen then
+                core:markProfileDirty("recipes")
+            end
         elseif talentEvents[event] then
             core:markProfileDirty("talents")
         elseif event == "PLAYER_REGEN_ENABLED" then

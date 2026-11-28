@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-alpha.7
+
+- Add explicit local main and secondary character links, with the ability to change the main from a linked secondary character.
+- Filter the member directory by observed profession.
+- Record learned recipes from the player's own loaded profession pane and show the observations in the member profile.
+
 ## 0.2.0-alpha.6
 
 - Filter visible members by class, native rank and an optional minimum or maximum level. Combine these filters with name and presence.

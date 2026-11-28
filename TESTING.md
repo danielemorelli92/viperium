@@ -66,3 +66,5 @@ Alpha.4 fixtures cover sorting and reversing all three headings and reading cach
 Alpha.5 fixtures verify the **Grado** heading, rendering of known and unavailable class and level values, and both sort directions for numeric level and localized class. The owner reported the live alpha.5 checks passed.
 
 Alpha.6 fixtures cover composable directory filters, inclusive and inverted level ranges, talent capture at login, staged and incomplete data, active group changes, and talent pagination and refresh through the UI. Profile storage and roster access keep the same authority as equipment. Alpha.6 verification in Forever is NOT RUN.
+
+Alpha.7 fixtures cover explicit local character links, main changes, guild departure, the profession filter, rejection of linked or mismatched profession data, learned recipe capture, and retention of prior observations from omitted recipes. Live verification of alpha.6 and alpha.7 is deferred at the owner's request. See the [combined checklist](docs/DEVELOPMENT.md#combined-single-client-checks-for-020-alpha7).

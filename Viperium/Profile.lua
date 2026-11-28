@@ -237,3 +237,74 @@ function Profile.talentName(platform, talent)
     local name = spells and spellID and platform:read(spells.GetSpellName, spellID)
     return textField(name, 128) and name or nil
 end
+
+local function professionIdentity(platform, record)
+    if type(record) == "table" then
+        local parent = traitID(platform:plain(record.parentProfessionID))
+        local skill = parent or traitID(platform:plain(record.professionID))
+        local name = parent and platform:plain(record.parentProfessionName)
+        if not textField(name, 128) then
+            name = platform:plain(record.professionName)
+        end
+        return skill, textField(name, 128) and name or nil
+    end
+end
+
+function Profile.recipes(platform, observedAt, previous)
+    local trades = platform.api.C_TradeSkillUI
+    if
+        not trades
+        or platform:read(trades.IsTradeSkillReady) ~= true
+        or platform:read(trades.IsTradeSkillLinked) ~= false
+        or platform:read(trades.IsTradeSkillGuild) ~= false
+        or platform:read(trades.IsTradeSkillGuildMember) ~= false
+        or platform:read(trades.IsNPCCrafting) ~= false
+    then
+        return nil
+    end
+    local skill, profession = professionIdentity(platform, platform:read(trades.GetChildProfessionInfo))
+    if not skill or not profession then
+        skill, profession = professionIdentity(platform, platform:read(trades.GetBaseProfessionInfo))
+    end
+    local ids = skill and profession and platform:read(trades.GetAllRecipeIDs)
+    if type(ids) ~= "table" or #ids < 1 or #ids > 1024 then
+        return nil
+    end
+    local new = {}
+    for index = 1, #ids do
+        local id = traitID(platform:plain(ids[index]))
+        local info = id and platform:read(trades.GetRecipeInfo, id)
+        if type(info) == "table" and platform:plain(info.learned) == true then
+            local owner = professionIdentity(platform, platform:read(trades.GetProfessionInfoByRecipeID, id))
+            local name = platform:plain(info.name)
+            if owner == skill and textField(name, 160) then
+                new[id] = { name = name, observedAt = observedAt }
+            end
+        end
+    end
+    -- A filtered, empty, or partially loaded list cannot invalidate a previously learned recipe.
+    if not next(new) then
+        return nil
+    end
+    local groups = {}
+    if type(previous) == "table" then
+        for id, group in pairs(previous) do
+            groups[id] = group
+        end
+    end
+    local older = groups[skill]
+    if type(older) == "table" and type(older.values) == "table" then
+        for id, item in pairs(older.values) do
+            new[id] = new[id] or item
+        end
+    end
+    local count = 0
+    for _ in pairs(new) do
+        count = count + 1
+    end
+    if count > 1024 then
+        return nil
+    end
+    groups[skill] = { name = profession, values = new }
+    return groups
+end

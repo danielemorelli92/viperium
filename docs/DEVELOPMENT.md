@@ -90,6 +90,14 @@ Check `/vm diagnosi` for `0.2.0-alpha.6` and turn on Lua errors with `/console s
 3. If you change talents during normal play, compare the panel before and after applying the change. The pending edit should leave the last snapshot visible. Optionally switch to the other specialization group if it is unlocked and verify the configuration number and talents update.
 4. Log out normally and switch to another authorized character on the same installation. Open the first character's **Talenti** and compare the saved snapshot and original observation date.
 
+## Combined single-client checks for 0.2.0-alpha.7
+
+Install only `0.2.0-alpha.7` and run the [alpha.6 checklist](#single-client-checks-for-020-alpha6) on that version. Use two authorized characters on one installation for the character-switch steps. Confirm `0.2.0-alpha.7` with `/vm diagnosi`.
+
+1. Open **Membri** and choose **Tutte le professioni** to see the available profession filters. Pick a saved profession and combine it with a name or class filter. Clear the selections after checking the rows.
+2. In one character's Viperium profile, open **Ricette**. Open a profession on that character in WoW and wait for its recipes to load. Compare several learned recipes, including one near the end of the list if it spans pages. Open another owned profession with learned recipes and verify that entries from the first are still present. After a normal logout, view the saved list from the other character if available.
+3. On your first character's overview, use **Personaggio indipendente** to select **Personaggio principale**. On the second, select **Secondario di <name>**. Reopen both profiles and check the displayed relationship. On the linked secondary, choose **Personaggio principale** to reverse the relationship. Check that the previous main now appears as secondary and both profiles retain their own data. Restore the main through the same menu if desired.
+
 ## Client verification checklist for the next phase
 
 Use two consenting Forever players from the same test guild for transport and a native guild leader for policy. Use separate QA characters for guild departure and rank changes.
