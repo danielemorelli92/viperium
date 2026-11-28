@@ -42,13 +42,13 @@ Replace the example path with the real directory. Alternatively, extract the rev
 
 ### Update directly from GitHub
 
-Install [GitHub CLI](https://cli.github.com/) on each test PC. Once per installation, run `gh auth login --hostname github.com --web` using an account with access to the private repository. Keep the latest copy of `Install-Viperium.ps1` in Downloads. With WoW closed, run:
+On the maintainer's own test PCs, install [GitHub CLI](https://cli.github.com/). Once per installation, run `gh auth login --hostname github.com --web` using an account with access to the private repository. Keep the latest copy of `Install-Viperium.ps1` in Downloads. With WoW closed, run:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Viperium.ps1 -FromGitHub
 ```
 
-The installer fetches the configured ZIP from the latest successful run of `check.yml` on the private milestone branch. It skips an equal or newer installed alpha and keeps the existing backup and rollback behavior. The standard offline ZIP mode remains available. GitHub Actions artifacts expire, so refresh the artifact when needed.
+The installer fetches the configured ZIP from the latest successful run of `check.yml` on the private milestone branch. It skips an equal or newer installed alpha and keeps the existing backup and rollback behavior. For an invited tester without repository access, give them the configured inner addon ZIP for their specific session. They can install it with the offline ZIP mode or extract it manually. Keep GitHub CLI credentials on the maintainer's own machines. GitHub Actions artifacts expire, so refresh the artifact when needed.
 
 ## Single-client checks on the private alpha
 

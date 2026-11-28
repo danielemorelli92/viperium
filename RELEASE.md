@@ -40,4 +40,4 @@ Suggested support question: “Can a World of Warcraft: Forever addon be hidden 
 
 CurseForge documents an Under Review step when submitting a file, with publishing after moderation or on a scheduled date. Initial project approval does not provide a guarantee that later files skip review. [File submission and project types](https://support.curseforge.com/support/solutions/articles/9000197242-file-project-types-and-additional-fields).
 
-For the private test cycle, reuse the [GitHub updater](docs/DEVELOPMENT.md#update-directly-from-github) and group pending live multi-client checks into one tagged test candidate where practical. Keep single-client and automated checks on the development cadence.
+Use the [GitHub updater](docs/DEVELOPMENT.md#update-directly-from-github) on the maintainer's PCs. Pause live multi-client checks while rotating testers are unavailable. When the sessions resume, group peer discovery, policy receipt and reload recovery in a single test candidate and give each invited tester its configured addon ZIP. Keep single-client and automated checks on the development cadence.
