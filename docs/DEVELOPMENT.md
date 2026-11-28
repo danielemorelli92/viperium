@@ -40,6 +40,16 @@ Open the Forever installation through Battle.net’s **Show in Explorer** and id
 
 Replace the example path with the real directory. Alternatively, extract the review ZIP to the AddOns directory and confirm that the resulting file is `Interface\AddOns\Viperium\Viperium.toc`. The installer stages the manifest files before swapping the directory. It retains a previous recognized installation next to AddOns under `Viperium-backup-…`, refuses to overwrite an unrecognized installation, and keeps the `WTF` directory untouched. To roll back the runtime with the client closed, move the current Viperium directory out of AddOns and restore the reported backup as `AddOns\Viperium`.
 
+### Update directly from GitHub
+
+Install [GitHub CLI](https://cli.github.com/) on each test PC. Once per installation, run `gh auth login --hostname github.com --web` using an account with access to the private repository. Keep the latest copy of `Install-Viperium.ps1` in Downloads. With WoW closed, run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Viperium.ps1 -FromGitHub
+```
+
+The installer fetches the configured ZIP from the latest successful run of `check.yml` on the private milestone branch. It skips an equal or newer installed alpha and keeps the existing backup and rollback behavior. The standard offline ZIP mode remains available. GitHub Actions artifacts expire, so refresh the artifact when needed.
+
 ## Single-client checks on the private alpha
 
 1. Open Administration on the authorized test character and leave it open through roster refreshes for at least one minute. The mapped ranks and capability values stay visible. Editing pauses while the roster is being verified.

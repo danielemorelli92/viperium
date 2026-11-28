@@ -74,11 +74,60 @@ try {
     Assert (([IO.File]::ReadAllText($installedToc)).Contains('## Version: 0.1.0-alpha.10')) 'Newest archive was not chosen.'
     Assert ([IO.File]::ReadAllText($savedData) -eq 'Private fixture') 'ZIP install changed SavedVariables.'
 
+    $fixtureBin = Join-Path $root 'bin'
+    [IO.Directory]::CreateDirectory($fixtureBin) | Out-Null
+    $newZip = Join-Path $bundle 'Viperium-0.1.0-alpha.11.zip'
+    [IO.File]::WriteAllText($runtimeToc, [regex]::Replace($manifest, '(?m)^## Version: .*$', '## Version: 0.1.0-alpha.11'))
+    [IO.Compression.ZipFile]::CreateFromDirectory($runtime, $newZip, $compression, $true)
+    if ($env:OS -eq 'Windows_NT') {
+        [IO.File]::WriteAllText((Join-Path $fixtureBin 'gh.cmd'), @'
+@echo off
+if "%~2"=="list" (
+  echo 12345
+  exit /b 0
+)
+if "%~2"=="download" (
+  copy /y "%VIPERIUM_INSTALL_TEST_ARCHIVE%" "%~5" >nul
+  exit /b
+)
+exit /b 1
+'@)
+    } else {
+        $fixtureCli = Join-Path $fixtureBin 'gh'
+        [IO.File]::WriteAllText($fixtureCli, @'
+#!/bin/sh
+case "$2" in
+  list) echo 12345 ;;
+  download) cp -- "$VIPERIUM_INSTALL_TEST_ARCHIVE" "$5" ;;
+  *) exit 1 ;;
+esac
+'@)
+        & chmod +x $fixtureCli
+    }
+    $previousPath = $env:PATH
+    $previousFixtureArchive = $env:VIPERIUM_INSTALL_TEST_ARCHIVE
+    try {
+        $env:PATH = $fixtureBin + [IO.Path]::PathSeparator + $previousPath
+        $env:VIPERIUM_INSTALL_TEST_ARCHIVE = $newZip
+        $null = & $portable -AddOnsPath $addons -FromGitHub
+        Assert (([IO.File]::ReadAllText($installedToc)).Contains('## Version: 0.1.0-alpha.11')) 'GitHub update did not install the downloaded runtime.'
+        $before = @(Get-ChildItem -LiteralPath $interface -Directory -Filter 'Viperium-backup-*').Count
+        $null = & $portable -AddOnsPath $addons -FromGitHub
+        $env:VIPERIUM_INSTALL_TEST_ARCHIVE = $olderZip
+        $null = & $portable -AddOnsPath $addons -FromGitHub
+        $after = @(Get-ChildItem -LiteralPath $interface -Directory -Filter 'Viperium-backup-*').Count
+        Assert ($before -eq $after) 'GitHub update replaced an equal or newer installation.'
+        Assert (([IO.File]::ReadAllText($installedToc)).Contains('## Version: 0.1.0-alpha.11')) 'GitHub update downgraded Viperium.'
+    } finally {
+        $env:PATH = $previousPath
+        $env:VIPERIUM_INSTALL_TEST_ARCHIVE = $previousFixtureArchive
+    }
+
     $invalidZip = Join-Path $downloads 'Viperium-0.1.0-alpha.11.zip'
     $invalid = [IO.Compression.ZipFile]::Open($invalidZip, [IO.Compression.ZipArchiveMode]::Create)
     try { $null = $invalid.CreateEntry('Viperium/../OtherAddon/Injected.lua') } finally { $invalid.Dispose() }
     Expect-Rejection { & $portable -AddOnsPath $addons -ZipPath $invalidZip }
-    Assert (([IO.File]::ReadAllText($installedToc)).Contains('## Version: 0.1.0-alpha.10')) 'An invalid ZIP affected the current installation.'
+    Assert (([IO.File]::ReadAllText($installedToc)).Contains('## Version: 0.1.0-alpha.11')) 'An invalid ZIP affected the current installation.'
     Assert (-not (Test-Path -LiteralPath (Join-Path $sibling 'Injected.lua'))) 'An unexpected archive path escaped extraction.'
 
     $toc = Join-Path $destination 'Viperium.toc'

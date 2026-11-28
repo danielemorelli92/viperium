@@ -1,11 +1,16 @@
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
     [string]$AddOnsPath = 'C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns',
-    [string]$ZipPath
+    [string]$ZipPath,
+    [switch]$FromGitHub
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+if ($FromGitHub -and $ZipPath) {
+    throw 'Choose either -FromGitHub or -ZipPath.'
+}
 
 $addonDirectory = Get-Item -LiteralPath $AddOnsPath
 if ($addonDirectory -isnot [System.IO.DirectoryInfo] -or
@@ -55,6 +60,36 @@ function Get-ArchiveCandidate([System.IO.FileInfo]$File, [bool]$Explicit) {
     }
 }
 
+function Get-GitHubAlpha([string]$Work) {
+    $cli = Get-Command gh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $cli) {
+        throw 'Install GitHub CLI from https://cli.github.com, then run gh auth login.'
+    }
+    $repository = 'danielemorelli92/viperium'
+    $runId = & $cli.Source run list --repo $repository --workflow check.yml --branch milestone/0.1-foundations --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty'
+    if ($LASTEXITCODE -ne 0 -or $runId -notmatch '^\d+$') {
+        throw 'No successful Viperium build is accessible. Check gh auth status and repository access.'
+    }
+    [IO.Directory]::CreateDirectory($Work) | Out-Null
+    & $cli.Source run download $runId --dir $Work --repo $repository --name Viperium-review-configured | Out-Host
+    if ($LASTEXITCODE -ne 0) {
+        throw 'The configured GitHub artifact could not be downloaded. Check access and artifact retention.'
+    }
+    $files = @(Get-ChildItem -LiteralPath $Work -File -Filter 'Viperium-*-alpha.*.zip')
+    if ($files.Count -ne 1) {
+        throw 'The GitHub artifact should contain exactly one Viperium alpha ZIP.'
+    }
+    return Get-ArchiveCandidate $files[0] $false
+}
+
+function Get-ManifestAlphaVersion([string[]]$Manifest) {
+    foreach ($line in $Manifest) {
+        if ($line -cmatch '^## Version: (\S+)$') {
+            return Get-ArchiveVersion "Viperium-$($Matches[1]).zip"
+        }
+    }
+}
+
 function Expand-ViperiumRuntime($Candidate, [string]$Work) {
     $archive = $Candidate.File.FullName
     if ($Candidate.Inner) {
@@ -91,9 +126,12 @@ $sourceLabel = $source
 $work = $null
 try {
     $archives = @(Get-ChildItem -LiteralPath $PSScriptRoot -File -Filter 'Viperium-*.zip')
-    if ($ZipPath -or $archives.Count -gt 0 -or -not (Test-Path -LiteralPath (Join-Path $source 'Viperium.toc'))) {
+    if ($FromGitHub -or $ZipPath -or $archives.Count -gt 0 -or -not (Test-Path -LiteralPath (Join-Path $source 'Viperium.toc'))) {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
-        if ($ZipPath) {
+        $work = Join-Path ([IO.Path]::GetTempPath()) ('Viperium-install-' + [Guid]::NewGuid().ToString('N'))
+        if ($FromGitHub) {
+            $candidate = Get-GitHubAlpha $work
+        } elseif ($ZipPath) {
             $file = Get-Item -LiteralPath $ZipPath
             $candidate = Get-ArchiveCandidate $file $true
         } else {
@@ -108,7 +146,6 @@ try {
         }
         $sourceLabel = $candidate.File.Name
         if ($candidate.Inner) { $sourceLabel += " ($($candidate.Inner))" }
-        $work = Join-Path ([IO.Path]::GetTempPath()) ('Viperium-install-' + [Guid]::NewGuid().ToString('N'))
         $source = Expand-ViperiumRuntime $candidate $work
     }
     $manifestPath = Join-Path $source 'Viperium.toc'
@@ -116,6 +153,10 @@ try {
     $manifest = @(Get-Content -LiteralPath $manifestPath -Encoding UTF8)
     if ($manifest -cnotcontains $marker) {
         throw 'The source TOC does not identify a Viperium installation.'
+    }
+
+    if ($FromGitHub -and (Get-ManifestAlphaVersion $manifest) -ne $candidate.Version) {
+        throw 'The GitHub archive version does not match its TOC.'
     }
 
     $files = @('Viperium.toc')
@@ -154,8 +195,16 @@ try {
         Assert-RegularItem $existing
         $existingToc = Get-Item -LiteralPath (Join-Path $destination 'Viperium.toc')
         Assert-RegularItem $existingToc
-        if (@(Get-Content -LiteralPath $existingToc.FullName -Encoding UTF8) -cnotcontains $marker) {
+        $installedManifest = @(Get-Content -LiteralPath $existingToc.FullName -Encoding UTF8)
+        if ($installedManifest -cnotcontains $marker) {
             throw "Refusing to replace a directory without the Viperium project marker: $destination"
+        }
+        if ($FromGitHub) {
+            $installedVersion = Get-ManifestAlphaVersion $installedManifest
+            if ($installedVersion -and $installedVersion -ge $candidate.Version) {
+                Write-Output "Viperium is up to date ($sourceLabel)."
+                return
+            }
         }
     }
     if (-not $PSCmdlet.ShouldProcess($destination, "Install Viperium from $sourceLabel")) {

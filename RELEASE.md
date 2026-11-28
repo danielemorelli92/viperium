@@ -37,3 +37,7 @@ Sources: [Project creation](https://support.curseforge.com/support/solutions/art
 The public documentation does not establish a WoW Forever path that combines an unlisted project, direct-link installation, and app-managed updates. Confirm that combination with CurseForge before creating a submission for this testing workflow. Retain the private GitHub artifact as the single-client test build.
 
 Suggested support question: “Can a World of Warcraft: Forever addon be hidden from search and discovery while still allowing testers to install it from a direct link in the CurseForge App and receive subsequent Alpha updates? Which project setting and initial file type enable this?”
+
+CurseForge documents an Under Review step when submitting a file, with publishing after moderation or on a scheduled date. Initial project approval does not provide a guarantee that later files skip review. [File submission and project types](https://support.curseforge.com/support/solutions/articles/9000197242-file-project-types-and-additional-fields).
+
+For the private test cycle, reuse the [GitHub updater](docs/DEVELOPMENT.md#update-directly-from-github) and group pending live multi-client checks into one tagged test candidate where practical. Keep single-client and automated checks on the development cadence.
