@@ -1,6 +1,7 @@
 local _, addon = ...
 local L = addon.L
 local commands = L.commands
+local MEMBERS_PER_PAGE = 10
 local UI = {}
 UI.__index = UI
 addon.UI = UI
@@ -119,7 +120,7 @@ function UI:build()
         frame:Hide()
     end)
 
-    local navigation = { "overview", "notifications", "diagnostics", "administration" }
+    local navigation = { "overview", "members", "notifications", "diagnostics", "administration" }
     self.tabs = {}
     for index, page in ipairs(navigation) do
         local tab = button(frame, L[page], 148, function()
@@ -140,6 +141,7 @@ function UI:build()
     body:SetJustifyV("TOP")
     body:SetSpacing(3)
     self.body = body
+    self:buildMembers(frame, heading)
 
     local action = button(frame, L.discover, 234, function()
         local status
@@ -187,6 +189,86 @@ end
 
 local function display(text)
     return (text:gsub("|", "||"))
+end
+
+function UI:buildMembers(frame, heading)
+    local pane = CreateFrame("Frame", nil, frame)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
+    pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 20)
+    pane:Hide()
+    self.membersPane, self.membersPage = pane, 1
+
+    local summary = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    summary:SetPoint("TOPLEFT")
+    self.membersSummary = summary
+
+    local columns = {
+        { offset = 0, width = 185, heading = L.memberName },
+        { offset = 196, width = 142, heading = L.memberRank },
+        { offset = 350, width = 105, heading = L.memberPresence },
+    }
+    self.membersRows = {}
+    for row = 0, MEMBERS_PER_PAGE do
+        local cells = {}
+        self.membersRows[row] = cells
+        for index, column in ipairs(columns) do
+            local cell =
+                pane:CreateFontString(nil, "OVERLAY", row == 0 and "GameFontNormal" or "GameFontHighlight")
+            cell:SetPoint("TOPLEFT", column.offset, -25 - row * 21)
+            cell:SetWidth(column.width)
+            cell:SetWordWrap(false)
+            cell:SetJustifyH("LEFT")
+            if row == 0 then
+                cell:SetText(column.heading)
+            end
+            cells[index] = cell
+        end
+    end
+
+    self.membersPrevious = button(pane, L.membersPrevious, 94, function()
+        self.membersPage = self.membersPage - 1
+        self:refresh()
+    end)
+    self.membersPrevious:SetPoint("BOTTOMLEFT")
+    self.membersNext = button(pane, L.membersNext, 94, function()
+        self.membersPage = self.membersPage + 1
+        self:refresh()
+    end)
+    self.membersNext:SetPoint("BOTTOMLEFT", 174, 0)
+    self.membersPageText = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    self.membersPageText:SetPoint("CENTER", self.membersPrevious, "RIGHT", 40, 0)
+end
+
+function UI:refreshMembers(members, full)
+    local count = members and #members or 0
+    local pages = math.max(1, math.ceil(count / MEMBERS_PER_PAGE))
+    if members then
+        self.membersPage = math.max(1, math.min(self.membersPage, pages))
+    end
+    local summary
+    if not members then
+        summary = L.membersPending
+    elseif count == 0 then
+        summary = L.membersEmpty
+    else
+        summary = (full and L.membersFull or L.membersLimited):format(count)
+    end
+    self.membersSummary:SetText(summary)
+    local start = (self.membersPage - 1) * MEMBERS_PER_PAGE
+    for index, cells in ipairs(self.membersRows) do
+        local member = members and members[start + index]
+        cells[1]:SetText(member and display(member.target) or "")
+        cells[2]:SetText(
+            member and (member.rankLabel and display(member.rankLabel) or L.memberRankUnknown) or ""
+        )
+        cells[3]:SetText(member and L[member.presence] or "")
+    end
+    self.membersPrevious:SetShown(pages > 1)
+    self.membersNext:SetShown(pages > 1)
+    self.membersPageText:SetShown(pages > 1)
+    self.membersPrevious:SetEnabled(self.membersPage > 1)
+    self.membersNext:SetEnabled(self.membersPage < pages)
+    self.membersPageText:SetText(L.membersPage:format(self.membersPage, pages))
 end
 
 function UI:adminLines(authority)
@@ -259,7 +341,12 @@ function UI:refresh()
         self.adminIdentity, self.adminDetails = nil, nil
     end
     self.tabs.administration:SetShown(self.adminIdentity ~= nil)
-    if self.page == "administration" and not self.adminIdentity then
+    local memberAccess = core.state == "authorized"
+    self.tabs.members:SetShown(memberAccess)
+    if
+        (self.page == "administration" and not self.adminIdentity)
+        or (self.page == "members" and not memberAccess)
+    then
         self.page = "overview"
     end
     for page, tab in pairs(self.tabs) do
@@ -267,7 +354,13 @@ function UI:refresh()
     end
     self.heading:SetText(L[self.page])
     local lines, label
-    if self.page == "diagnostics" then
+    local showMembers = self.page == "members"
+    self.membersPane:SetShown(showMembers)
+    self.body:SetShown(not showMembers)
+    if showMembers then
+        self:refreshMembers(core:visibleMembers())
+        lines = {}
+    elseif self.page == "diagnostics" then
         lines = core:report()
     elseif self.page == "administration" then
         if authority then

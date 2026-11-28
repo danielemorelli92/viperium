@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0-alpha.1
+
+- Add a read-only member directory with native guild rank and presence. Roster-only member rows require the guild diagnostics capability.
+
 ## 0.1.0-alpha.10
 
 - Open the Diagnostics pane directly from `/vm diagnosi`, including on characters without guild access.

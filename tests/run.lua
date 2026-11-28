@@ -299,6 +299,53 @@ test("lost DATA triggers one bounded request retry and a valid acknowledgement",
     equal(beta.sync.peerCount, 1)
 end)
 
+test("the read-only roster limits native-only rows to authorized officers", function()
+    local world = World.new()
+    local chief = world:player("Zeno Chief", 1)
+    local capt = world:player("Livia Captain", 3)
+    local recruit = world:player("Aldo Recruit", 6)
+    local officer = world:connect(capt)
+    local regular = world:connect(recruit)
+    chief.presence, capt.presence, recruit.presence = 3, 4, 2
+    world:step(1)
+
+    local all, full = officer:visibleMembers()
+    equal(full, true)
+    equal(#all, 3)
+    equal(all[1].target, recruit.name)
+    equal(all[1].presence, "memberStatusMobile")
+    equal(all[2].rankLabel, "Native officer")
+    equal(all[2].presence, "memberStatusOnline")
+    equal(all[3].presence, "memberStatusOffline")
+
+    local limited, hasFull = regular:visibleMembers()
+    equal(hasFull, false)
+    equal(#limited, 1)
+    equal(limited[1].guid, recruit.guid)
+    regular.sync:confirm(capt.guid, world.now)
+    limited = regular:visibleMembers()
+    equal(#limited, 2)
+    equal(limited[2].guid, capt.guid)
+    capt.presence = 99
+    officer:invalidate(false)
+    world:step(1)
+    all = officer:visibleMembers()
+    equal(all[2].presence, "memberStatusUnknown")
+
+    capt.order = 4
+    officer:invalidate(false)
+    equal(officer:visibleMembers(), nil)
+    world:step(1)
+    local after, hasFullAfter = officer:visibleMembers()
+    equal(hasFullAfter, false)
+    for _, member in ipairs(after) do
+        assert(member.guid ~= chief.guid)
+    end
+
+    recruit.guild = nil
+    equal(regular:visibleMembers(), nil)
+end)
+
 test("six verified native ranks grant default roles before a policy is saved", function()
     local world = World.new()
     local players, clients = {}, {}

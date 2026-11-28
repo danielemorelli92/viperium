@@ -15,6 +15,8 @@ local function makeWidget()
         "SetBackdropColor",
         "SetBackdropBorderColor",
         "SetHeight",
+        "SetWidth",
+        "SetWordWrap",
         "SetAllPoints",
         "SetColorTexture",
         "EnableMouse",
@@ -67,6 +69,10 @@ end
 
 local world = World.new()
 local player = world:player("Leader", 1)
+player.presence = 1
+for i = 1, 11 do
+    world:player(("Tester%02d Fixture"):format(i), 6).presence = 3
+end
 local env = world:api(player)
 setmetatable(env, { __index = _G })
 env._G = env
@@ -119,7 +125,7 @@ assert(table.concat(lines, "\n"):find(runtime.L.status:format(runtime.L.authoriz
 env.SlashCmdList.VIPERIUM("autorizza " .. string.rep("b", 64))
 assert(lines[#lines]:find(runtime.L.hashConfigured, 1, true))
 equal(env.ViperiumDB["local"].guildHash, string.rep("a", 64))
-local admin, action, adminStatus
+local admin, action, adminStatus, membersTab, nextPage
 for _, widget in ipairs(widgets) do
     if widget.text == runtime.L.administration then
         admin = widget
@@ -127,10 +133,27 @@ for _, widget in ipairs(widgets) do
         action = widget
     elseif widget.text == runtime.L.adminCheckingRoster then
         adminStatus = widget
+    elseif widget.text == runtime.L.members then
+        membersTab = widget
+    elseif widget.text == runtime.L.membersNext then
+        nextPage = widget
     end
 end
 assert(admin and admin.visible and admin.enabled)
 assert(action)
+assert(membersTab and membersTab.visible and membersTab.enabled)
+membersTab.scripts.OnClick(membersTab)
+assert(nextPage and nextPage.visible and nextPage.enabled)
+local cell
+for _, widget in ipairs(widgets) do
+    if widget.text == player.name then
+        cell = widget
+    end
+end
+assert(cell)
+nextPage.scripts.OnClick(nextPage)
+equal(cell.text, "Tester10 Fixture")
+assert(not nextPage.enabled)
 admin.scripts.OnClick(admin)
 assert(not action.visible)
 local automatic = false
@@ -196,3 +219,4 @@ env.SlashCmdList.VIPERIUM("diagnosi")
 assert(table.concat(lines, "\n"):find(runtime.L.noGuild, 1, true))
 assert(detail.text:find(runtime.L.noGuild, 1, true))
 equal(admin.visible, false)
+equal(membersTab.visible, false)

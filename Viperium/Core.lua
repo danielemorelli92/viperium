@@ -335,6 +335,24 @@ function Core:manage()
     end
 end
 
+function Core:visibleMembers()
+    if not self:ready() or not self.platform:matches(self.identity) then
+        return nil
+    end
+    local roster, guid = self.roster, self.identity.guid
+    if Permissions.can(roster, self.master, self.deputy, guid, "guildDiagnostics") then
+        return roster.namedMembers, true
+    end
+    local visible = {}
+    local peers = self.sync and self.sync.peers
+    for _, member in ipairs(roster.namedMembers) do
+        if member.guid == guid or peers and peers[member.guid] then
+            visible[#visible + 1] = member
+        end
+    end
+    return visible, false
+end
+
 function Core:role()
     if self:ready() and self.platform:matches(self.identity) then
         return Permissions.roleFor(self.roster, self.master, self.identity.guid)

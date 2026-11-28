@@ -23,4 +23,6 @@ Priorità: prove API rischiose subito, riuso componenti nativi, librerie mature 
 
 The internal alpha and offline toolchain are available. Simulated checks cover peer discovery, policy authority, schema migration and cleanup. Two real clients confirmed peer discovery on Forever build 71139 with alpha.5. The owner confirmed recovery after reloading one client. The owner accepted the alpha.9 single-PC checks for Administration stability, policy persistence after relog, and displayed role on another character. The unguilded-alt isolation check passed, including retention of the saved mapping after switching back. The remaining live two-client policy checks are deferred. Native rank changes remain unverified. See the [development guide](docs/DEVELOPMENT.md) for the checklist.
 
-After the gate and review, start 0.2 with client evidence for roster presence and last-online fields, then add one read-only profile snapshot path before expanding to professions and recipes.
+## Milestone 0.2 status
+
+The owner approved starting with a read-only member directory while the remaining 0.1 multi-client checks are deferred. The first private build shows the native roster name, rank and current presence. Officers can see roster-only rows, and ordinary members see their own character and confirmed Viperium peers. Single-client verification of live values is pending. Last-online semantics and profile snapshots remain subsequent steps within 0.2.

@@ -34,6 +34,14 @@ function World:api(player)
         WOW_PROJECT_ID = 18,
         Enum = {
             ClubType = { Guild = 2 },
+            ClubMemberPresence = {
+                Unknown = 0,
+                Online = 1,
+                OnlineMobile = 2,
+                Offline = 3,
+                Away = 4,
+                Busy = 5,
+            },
             RegisterAddonMessagePrefixResult = { Success = 0, DuplicatePrefix = 1 },
             SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8 },
         },
@@ -118,6 +126,7 @@ function World:api(player)
                     name = candidate.name,
                     guildRankOrder = candidate.order,
                     guildRank = candidate.label or ranks[candidate.order],
+                    presence = candidate.presence,
                     memberNote = "private fixture",
                     officerNote = "private officer fixture",
                 }

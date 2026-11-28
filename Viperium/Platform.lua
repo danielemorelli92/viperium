@@ -170,6 +170,22 @@ local function indexUnique(index, name, guid)
     end
 end
 
+local function presenceStatus(presence, values)
+    if type(presence) ~= "number" or not values then
+        return "memberStatusUnknown"
+    end
+    if presence == values.Offline then
+        return "memberStatusOffline"
+    end
+    if presence == values.OnlineMobile then
+        return "memberStatusMobile"
+    end
+    if presence == values.Online or presence == values.Away or presence == values.Busy then
+        return "memberStatusOnline"
+    end
+    return "memberStatusUnknown"
+end
+
 function Platform:roster(identity)
     local api, club = self.api, self.api.C_Club
     local list = self:read(club.GetClubMembers, identity.clubId)
@@ -181,6 +197,7 @@ function Platform:roster(identity)
         return nil
     end
     local roster = { members = {}, byName = {}, ranks = {}, size = 0 }
+    local presenceValues = api.Enum and api.Enum.ClubMemberPresence
     local leaders, repeatedMember = 0, false
     local nativeLeader = self:read(api.IsGuildLeader)
     local rankCount = self:read(api.GuildControlGetNumRanks)
@@ -207,7 +224,12 @@ function Platform:roster(identity)
                 if catalog and catalog.key ~= rankKey then
                     rank, rankKey = nil, nil
                 end
-                local member = { guid = guid, rankKey = rankKey }
+                local member = {
+                    guid = guid,
+                    rankKey = rankKey,
+                    rankLabel = rankKey and label or nil,
+                    presence = presenceStatus(self:plain(row.presence), presenceValues),
+                }
                 roster.members[guid] = member
                 roster.size = roster.size + 1
                 if rank == 1 and rankKey then
@@ -221,11 +243,22 @@ function Platform:roster(identity)
             end
         end
     end
+    local named = {}
     for _, member in pairs(roster.members) do
-        if member.target and roster.byName[addon.asciiLower(member.target)] == false then
-            member.target = nil
+        if member.target then
+            local nameKey = addon.asciiLower(member.target)
+            if roster.byName[nameKey] == false then
+                member.target = nil
+            else
+                member.nameKey = nameKey
+                named[#named + 1] = member
+            end
         end
     end
+    table.sort(named, function(a, b)
+        return a.nameKey < b.nameKey
+    end)
+    roster.namedMembers = named
     if not roster.members[identity.guid] then
         return nil
     end
