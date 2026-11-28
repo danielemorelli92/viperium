@@ -136,6 +136,22 @@ function Platform:requestRoster()
     end
 end
 
+function Platform:memberBasics(member)
+    local creature = self.api.C_CreatureInfo
+    if not creature then
+        return
+    end
+    local class = member.classID and self:read(creature.GetClassInfo, member.classID)
+    local race = member.raceID and self:read(creature.GetRaceInfo, member.raceID)
+    local function name(record, key)
+        local value = type(record) == "table" and self:plain(record[key])
+        if type(value) == "string" and #value > 0 and #value <= 128 and not value:find("%c") then
+            return value
+        end
+    end
+    return name(class, "className"), name(race, "raceName")
+end
+
 function Platform:rankKey(order, label)
     if not addon.isInteger(order, 1, 32) or type(label) ~= "string" or #label == 0 or #label > 100 then
         return nil
@@ -252,8 +268,13 @@ function Platform:roster(identity)
                     rank, rankKey = nil, nil
                 end
                 local presence = presenceStatus(self:plain(row.presence), presenceValues)
+                local level, classID, raceID =
+                    self:plain(row.level), self:plain(row.classID), self:plain(row.race)
                 local member = {
                     guid = guid,
+                    level = addon.isInteger(level, 1, 255) and level or nil,
+                    classID = addon.isInteger(classID, 1, 255) and classID or nil,
+                    raceID = addon.isInteger(raceID, 1, 65535) and raceID or nil,
                     rankKey = rankKey,
                     rankLabel = rankKey and label or nil,
                     presence = presence,

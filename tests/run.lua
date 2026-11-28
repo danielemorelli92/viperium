@@ -99,6 +99,85 @@ test("an uninitialized login cannot send or erase a known guild partition", func
 end)
 
 test(
+    "local profile snapshots preserve partial data, isolate alts, and retire with guild membership",
+    function()
+        local world = World.new()
+        local player, alt = world:player("Owner", 1), world:player("Alt", 6)
+        local head = { id = 44, link = "|Hitem:44:1|h[Known helm]|h" }
+        player.equipment = { HeadSlot = head }
+        player.professionSlots = { [1] = 4, [3] = 8 }
+        player.professions = {
+            [4] = { id = 171, name = "Alchemy", rank = 20, maximum = 75 },
+            [8] = { id = 356, name = "Fishing", rank = 10, maximum = 75 },
+        }
+        local core = world:connect(player)
+        world:step(1)
+        local snapshot = core:ownProfile(player.guid)
+        local firstSeen = snapshot.equipment.HeadSlot.observedAt
+        equal(snapshot.equipment.HeadSlot.link, head.link)
+        equal(snapshot.equipment.NeckSlot.id, false)
+        equal(#snapshot.professions.values, 2)
+        local originalProfessions = snapshot.professions.observedAt
+
+        world.secret = {}
+        player.equipment.HeadSlot = { id = world.secret }
+        player.professions[8] = nil
+        core:markProfileDirty("equipment")
+        core:markProfileDirty("professions")
+        world:step(1)
+        equal(snapshot.equipment.HeadSlot.link, head.link)
+        equal(snapshot.equipment.HeadSlot.observedAt, firstSeen)
+        assert(snapshot.professions.observedAt > originalProfessions)
+        equal(#snapshot.professions.values, 2)
+        equal(snapshot.professions.values[2].observedAt, originalProfessions)
+        local partialProfessions = snapshot.professions.observedAt
+
+        player.equipment.HeadSlot = { id = head.id }
+        core:markProfileDirty("equipment")
+        world:step(1)
+        equal(snapshot.equipment.HeadSlot.linkObservedAt, firstSeen)
+        assert(snapshot.equipment.HeadSlot.observedAt > firstSeen)
+        assert(snapshot.equipment.HeadSlot.pendingLink)
+        player.equipment.HeadSlot = { id = head.id, link = "|Hitem:44:2|h[Known helm]|h" }
+        core:itemInfoUpdated(head.id)
+        world:step(1)
+        equal(snapshot.equipment.HeadSlot.link, player.equipment.HeadSlot.link)
+        equal(snapshot.equipment.HeadSlot.pendingLink, nil)
+
+        local saved, key = copy(core.db), core.identity.key
+        player.core, player.equipment, player.professionSlots = nil, nil, nil
+        alt.equipment = { HeadSlot = { id = 35 } }
+        local alternate = world:connect(alt, saved, false)
+        world:step(1)
+        equal(alternate:ownProfile(alt.guid).equipment.HeadSlot.id, 35)
+        equal(alternate:ownProfile(player.guid), nil)
+        alt.core = nil
+        core = world:connect(player, saved, false)
+        world:step(1)
+        snapshot = core:ownProfile(player.guid)
+        equal(snapshot.equipment.HeadSlot.id, 44)
+        equal(snapshot.professions.observedAt, partialProfessions)
+        equal(snapshot.professions.values[2].observedAt, originalProfessions)
+
+        player.equipment = {}
+        core:markProfileDirty("equipment")
+        world:step(1)
+        equal(snapshot.equipment.HeadSlot.id, false)
+        equal(snapshot.equipment.HeadSlot.link, nil)
+        player.guild = nil
+        core:invalidate(true)
+        world:step(10)
+        equal(core:ownProfile(player.guid), nil)
+        equal(addon.Store.profile(saved, key, player.guid, false), nil)
+        equal(addon.Store.profile(saved, key, alt.guid, false).equipment.HeadSlot.id, 35)
+        for _, packet in ipairs(world.traffic) do
+            assert(not packet.message:find("Alchemy", 1, true))
+            assert(not packet.message:find("item:", 1, true))
+        end
+    end
+)
+
+test(
     "confirmed departure removes the current character and preserves the authorized alt and private settings",
     function()
         local world = World.new()

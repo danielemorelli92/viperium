@@ -16,6 +16,9 @@ local function makeWidget()
         "SetBackdropBorderColor",
         "SetHeight",
         "SetWidth",
+        "SetMaxLetters",
+        "SetAutoFocus",
+        "ClearFocus",
         "SetWordWrap",
         "SetAllPoints",
         "SetColorTexture",
@@ -70,6 +73,13 @@ end
 local world = World.new()
 local player = world:player("Leader", 1)
 player.presence = 1
+player.classID, player.raceID, player.level = 1, 1, 31
+player.equipment = { HeadSlot = { id = 10, link = "|Hitem:10|h[Elmo di prova]|h" } }
+player.professionSlots = { [1] = 4, [4] = 9 }
+player.professions = {
+    [4] = { id = 164, name = "Forgiatura", rank = 10, maximum = 75 },
+    [9] = { id = 185, name = "Cucina", rank = 20, maximum = 150 },
+}
 for i = 1, 11 do
     local tester = world:player(("Tester%02d Fixture"):format(i), 6)
     tester.presence, tester.lastOnlineYear, tester.lastOnlineHour = 3, 0, i
@@ -82,8 +92,9 @@ env.UIParent = makeWidget()
 env.Minimap = makeWidget()
 env.GameTooltip = makeWidget()
 local frames, lines, tick = {}, {}
-env.CreateFrame = function()
+env.CreateFrame = function(kind, _, parent, template)
     local frame = makeWidget()
+    frame.kind, frame.parent, frame.template = kind, parent, template
     frames[#frames + 1] = frame
     return frame
 end
@@ -126,7 +137,7 @@ assert(table.concat(lines, "\n"):find(runtime.L.status:format(runtime.L.authoriz
 env.SlashCmdList.VIPERIUM("autorizza " .. string.rep("b", 64))
 assert(lines[#lines]:find(runtime.L.hashConfigured, 1, true))
 equal(env.ViperiumDB["local"].guildHash, string.rep("a", 64))
-local admin, action, adminStatus, membersTab, nextPage
+local admin, action, adminStatus, membersTab, nextPage, search, filter, back
 for _, widget in ipairs(widgets) do
     if widget.text == runtime.L.administration then
         admin = widget
@@ -138,6 +149,12 @@ for _, widget in ipairs(widgets) do
         membersTab = widget
     elseif widget.text == runtime.L.membersNext then
         nextPage = widget
+    elseif widget.template == "InputBoxTemplate" and widget.kind == "EditBox" then
+        search = widget
+    elseif widget.text == runtime.L.membersFilter.all then
+        filter = widget
+    elseif widget.text == runtime.L.membersBack then
+        back = widget
     end
 end
 assert(admin and admin.visible and admin.enabled)
@@ -160,6 +177,88 @@ assert(cell and singular and plural)
 nextPage.scripts.OnClick(nextPage)
 equal(cell.text, "Tester10 Fixture")
 assert(not nextPage.enabled)
+assert(search and filter and back)
+local function searchFor(value)
+    search:SetText(value)
+    search.scripts.OnTextChanged(search)
+end
+searchFor("Tester.")
+equal(cell.text, "")
+searchFor(" tEsTeR01-Fixture ")
+equal(cell.text, "Tester01 Fixture")
+filter.scripts.OnClick(filter)
+equal(filter.text, runtime.L.membersFilter.online)
+equal(cell.text, "")
+filter.scripts.OnClick(filter)
+equal(filter.text, runtime.L.membersFilter.offline)
+equal(cell.text, "Tester01 Fixture")
+local row
+for _, widget in ipairs(frames) do
+    if widget.parent == search.parent and not widget.template and widget.scripts.OnClick then
+        row = widget
+        break
+    end
+end
+assert(row and row.visible)
+row.scripts.OnClick(row)
+local profile
+for _, widget in ipairs(widgets) do
+    if widget.visible and widget.text and widget.text:find("Stato: Offline da 1 ora", 1, true) then
+        profile = widget
+    end
+end
+assert(profile and not profile.text:find(runtime.L.profileProfessions, 1, true))
+assert(not nextPage.visible)
+back.scripts.OnClick(back)
+equal(cell.text, "Tester01 Fixture")
+filter.scripts.OnClick(filter)
+searchFor("LEADER")
+equal(cell.text, player.name)
+assert(row.visible)
+row.scripts.OnClick(row)
+assert(profile.text:find("Classe: Guerriero", 1, true))
+assert(profile.text:find("Razza: Umano", 1, true))
+assert(profile.text:find("Livello: 31", 1, true))
+assert(profile.text:find("Forgiatura: 10 / 75", 1, true))
+assert(profile.text:find("Cucina: 20 / 150", 1, true))
+player.professions[9].rank = 21
+fire("SKILL_LINES_CHANGED")
+world.now = world.now + 0.5
+tick()
+assert(profile.text:find("Cucina: 21 / 150", 1, true))
+nextPage.scripts.OnClick(nextPage)
+assert(profile.text:find("Testa: Elmo di prova", 1, true))
+assert(profile.text:find("Collo: Vuoto", 1, true))
+player.equipment.HeadSlot = { id = 11 }
+fire("PLAYER_EQUIPMENT_CHANGED")
+world.now = world.now + 0.5
+tick()
+assert(profile.text:find("Testa: Oggetto n. 11", 1, true))
+player.equipment.HeadSlot.link = "|Hitem:11|h[Elmo sostitutivo]|h"
+fire("GET_ITEM_INFO_RECEIVED", 11, true)
+world.now = world.now + 0.5
+tick()
+assert(profile.text:find("Testa: Elmo sostitutivo", 1, true))
+nextPage.scripts.OnClick(nextPage)
+assert(profile.text:find("Mano primaria: Vuoto", 1, true))
+assert(not nextPage.enabled)
+back.scripts.OnClick(back)
+equal(cell.text, player.name)
+searchFor("Tester01")
+row.scripts.OnClick(row)
+assert(profile.text:find("Offline da 1 ora", 1, true))
+player.order = 6
+fire("GUILD_ROSTER_UPDATE")
+tick()
+equal(profile.text, runtime.L.membersPending)
+world.now = world.now + 1
+tick()
+assert(not profile.visible)
+equal(cell.text, "")
+player.order = 1
+fire("GUILD_ROSTER_UPDATE")
+world.now = world.now + 1
+tick()
 admin.scripts.OnClick(admin)
 assert(not action.visible)
 local automatic = false
@@ -182,7 +281,7 @@ end
 assert(detail)
 local previouslyShown = detail.text
 fire("GUILD_ROSTER_UPDATE")
-world.now = 1.5
+world.now = world.now + 0.5
 tick()
 assert(admin.visible and not admin.enabled)
 assert(action.visible and not action.enabled)
@@ -190,7 +289,7 @@ assert(adminStatus.visible)
 equal(detail.text, previouslyShown)
 env.SlashCmdList.VIPERIUM("permesso eventi 5")
 assert(lines[#lines]:find(runtime.L.policyInvalid, 1, true))
-world.now = 2
+world.now = world.now + 0.5
 tick()
 assert(admin.visible and action.visible and action.enabled)
 assert(not adminStatus.visible)
@@ -199,7 +298,7 @@ equal(action.text, runtime.L.defaultRanks)
 
 player.order = 6
 fire("GUILD_ROSTER_UPDATE")
-world.now = 3
+world.now = world.now + 1
 tick()
 equal(admin.visible, false)
 assert(detail.text ~= previouslyShown)

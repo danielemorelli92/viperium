@@ -21,6 +21,11 @@ local events = {
     "INITIAL_CLUBS_LOADED",
     "CHAT_MSG_ADDON",
     "PLAYER_REGEN_ENABLED",
+    "PLAYER_EQUIPMENT_CHANGED",
+    "GET_ITEM_INFO_RECEIVED",
+    "PLAYER_LEVEL_UP",
+    "SKILL_LINES_CHANGED",
+    "TRADE_SKILL_LIST_UPDATE",
 }
 for event in pairs(memberEvents) do
     events[#events + 1] = event
@@ -70,6 +75,15 @@ frame:SetScript("OnEvent", function(_, event, ...)
                 platform:plain(channel),
                 platform:plain(sender)
             )
+        elseif event == "PLAYER_EQUIPMENT_CHANGED" then
+            core:markProfileDirty("equipment")
+        elseif event == "GET_ITEM_INFO_RECEIVED" then
+            local id, success = ...
+            if platform:plain(success) == true then
+                core:itemInfoUpdated(platform:plain(id))
+            end
+        elseif event == "SKILL_LINES_CHANGED" or event == "TRADE_SKILL_LIST_UPDATE" then
+            core:markProfileDirty("professions")
         elseif event == "PLAYER_REGEN_ENABLED" then
             ui:combatEnded()
         elseif event == "PLAYER_GUILD_UPDATE" then
@@ -79,7 +93,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
             end
         elseif event == "INITIAL_CLUBS_LOADED" then
             core:invalidate(true)
-        elseif event == "GUILD_ROSTER_UPDATE" then
+        elseif event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_LEVEL_UP" then
             core:invalidate(false)
         elseif memberEvents[event] or clubEvents[event] then
             local clubId = platform:plain(...)

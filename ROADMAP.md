@@ -25,4 +25,6 @@ The internal alpha and offline toolchain are available. Simulated checks cover p
 
 ## Milestone 0.2 status
 
-The owner approved starting with a read-only member directory while the remaining 0.1 multi-client checks are deferred. The first private build shows the native roster name, rank and current presence. Officers can see roster-only rows, and ordinary members see their own character and confirmed Viperium peers. The owner confirmed that live names, ranks, and online/offline status matched the native roster and that pagination worked. The alpha.2 directory adds the native relative last-online age. Its live comparison is pending. Profile snapshots follow separately.
+The owner approved starting with a read-only member directory while the remaining 0.1 multi-client checks are deferred. Officers can see roster-only rows, and ordinary members see their own character and confirmed Viperium peers. The owner confirmed that live names, ranks, and online/offline status matched the native roster in alpha.1 and that pagination worked.
+
+Alpha.3 groups pending single-client verification of relative last-online age with directory search and presence filters, native member details, and locally persisted equipment and profession observations for the current character. Equipment and profession propagation, main/alt association, talents, recipes and the remaining filters are still queued within 0.2. See the [alpha.3 checklist](docs/DEVELOPMENT.md#single-client-checks-for-020-alpha3).

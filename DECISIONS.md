@@ -32,3 +32,9 @@ Open questions / risks:
 - The owner approved temporary leader-equivalent authority for the designated test character in the private alpha. Each receiver resolves that character to a unique native guild roster GUID. Remove the override before distributing beyond the private test group. Policy revisions authored solely under the override require native leader reapplication after removal.
 
 - Default role mapping is automatic when the native roster verifies the leader and exactly six configured ranks. A saved guild policy takes precedence. The leader still selects the deputy explicitly.
+
+## Milestone 0.2 private profile alpha
+
+- Open member details through the directory's visibility gate. Recheck that selection after roster or permission changes.
+- Store direct equipment and profession observations under local settings, keyed by authorized guild partition and character GUID. A confirmed departure retires that character's observations. Unreadable slots and skills retain their earlier timestamps. A confirmed empty gear slot replaces a previous item. A same-ID gear link cached while a variant is unresolved retains its original link timestamp.
+- Keep native member details in the runtime roster and verify personal observations on a single client before building profile transport. Group manual checks for this increment in one alpha.

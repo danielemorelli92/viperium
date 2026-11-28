@@ -63,6 +63,35 @@ function Store.associate(db, guildKey, guid)
     return guild
 end
 
+function Store.profile(db, guildKey, guid, create)
+    local settings = db["local"]
+    local profiles = settings.profiles
+    if type(profiles) ~= "table" then
+        if not create then
+            return nil
+        end
+        profiles = {}
+        settings.profiles = profiles
+    end
+    local guild = profiles[guildKey]
+    if type(guild) ~= "table" then
+        if not create then
+            return nil
+        end
+        guild = {}
+        profiles[guildKey] = guild
+    end
+    local profile = guild[guid]
+    if type(profile) ~= "table" then
+        if not create then
+            return nil
+        end
+        profile = {}
+        guild[guid] = profile
+    end
+    return profile
+end
+
 function Store.retire(db, guid, currentGuildKey, region)
     local prefix = string.format("%d:%d:", addon.project, region)
     for key, guild in pairs(db.guilds) do
@@ -73,6 +102,14 @@ function Store.retire(db, guid, currentGuildKey, region)
             and guild.members[guid]
         then
             guild.members[guid] = nil
+            local profiles = db["local"].profiles
+            local own = type(profiles) == "table" and profiles[key]
+            if type(own) == "table" then
+                own[guid] = nil
+                if next(own) == nil then
+                    profiles[key] = nil
+                end
+            end
             if next(guild.members) == nil then
                 db.guilds[key] = nil
             else

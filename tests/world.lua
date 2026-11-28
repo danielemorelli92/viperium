@@ -57,6 +57,7 @@ function World:api(player)
         GetServerTime = function()
             return epoch + math.floor(world.now)
         end,
+        date = os.date,
         GetNormalizedRealmName = function()
             return ""
         end,
@@ -92,6 +93,46 @@ function World:api(player)
                 player.rosterRequests = (player.rosterRequests or 0) + 1
             end,
         },
+        C_CreatureInfo = {
+            GetClassInfo = function(id)
+                return id == 1 and { className = "Guerriero" } or nil
+            end,
+            GetRaceInfo = function(id)
+                return id == 1 and { raceName = "Umano" } or nil
+            end,
+        },
+        C_PaperDollInfo = {
+            GetInventorySlotInfo = function(slot)
+                if player.equipment then
+                    for index, name in ipairs(addon.Profile.slots) do
+                        if name == slot then
+                            return index
+                        end
+                    end
+                end
+            end,
+        },
+        GetInventoryItemID = function(unit, index)
+            assert(unit == "player")
+            local item = player.equipment[addon.Profile.slots[index]]
+            return item and item.id
+        end,
+        GetInventoryItemLink = function(unit, index)
+            assert(unit == "player")
+            local item = player.equipment[addon.Profile.slots[index]]
+            return item and item.link
+        end,
+        GetProfessions = function()
+            if player.professionSlots then
+                return unpack(player.professionSlots, 1, 7)
+            end
+        end,
+        GetProfessionInfo = function(index)
+            local row = player.professions and player.professions[index]
+            if row then
+                return row.name, 0, row.rank, row.maximum, 1, 0, row.id
+            end
+        end,
         C_Club = {
             IsEnabled = function()
                 return player.initialized or nil
@@ -126,6 +167,9 @@ function World:api(player)
                     name = candidate.name,
                     guildRankOrder = candidate.order,
                     guildRank = candidate.label or ranks[candidate.order],
+                    classID = candidate.classID,
+                    race = candidate.raceID,
+                    level = candidate.level,
                     presence = candidate.presence,
                     lastOnlineYear = candidate.lastOnlineYear,
                     lastOnlineMonth = candidate.lastOnlineMonth,

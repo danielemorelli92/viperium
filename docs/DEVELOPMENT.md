@@ -57,6 +57,18 @@ The installer fetches the configured ZIP from the latest successful run of `chec
 3. If the account already has a QA alt outside the authorized guild, log into that alt and verify that shared access and Administration are unavailable. Return to the authorized character and verify that the mapping still loads. No guild membership change is needed.
 4. Check the native minimap shortcut, window size and window position after reload. For the rest of this checklist, use a single client until a suitable installer and updater distribution path has been verified.
 
+## Single-client checks for 0.2.0-alpha.3
+
+Install the configured review ZIP once and verify `0.2.0-alpha.3` under `/vm diagnosi`. Enable Lua errors with `/console scriptErrors 1` and open **Membri** on an authorized character.
+
+1. Type a fragment of a first name or surname in **Cerca nome** and check that the results and page count update. Try a term that yields zero results. Clear the text and cycle **Tutti gli stati**, **Solo online**, and **Solo offline**. Compare one offline member's relative age with the native guild roster when it shows an age.
+2. Click a member and compare class, race, level, guild rank and presence with available native data. **Torna ai membri** restores the search and filter. On an available ordinary alt, verify that roster-only rows stay hidden.
+3. Open the current character's row and compare the profession names and skill ranks with the native professions pane. Opening that pane can load skills. If a skill rises during normal gameplay, check that the new rank appears after the skill event. Buying or unlearning a profession is unnecessary for this check.
+4. Click **Equipaggiamento**, compare both pages with the native character pane, and verify an empty slot if available. Out of combat, temporarily swap an item or unequip it and verify the refreshed slot. Restore the original item.
+5. Run `/reload` and reopen the current character's profile. Compare the restored values. If a second authorized alt is available on this installation, verify its own profile and switch back to the first character to check isolation.
+
+Record the outcome per step and any Lua error. This checklist uses one client. Profile transmission and live peer exchanges have their own checks.
+
 ## Client verification checklist for the next phase
 
 Use two consenting Forever players from the same test guild for transport and a native guild leader for policy. Use separate QA characters for guild departure and rank changes.

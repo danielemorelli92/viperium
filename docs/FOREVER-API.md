@@ -34,7 +34,7 @@ These entry points were inventoried against the same exports. The presence of an
 
 | Area | Forever source candidates | Verification and fallback |
 |---|---|---|
-| Talents | `C_ClassTalents.GetActiveConfigID()`, `C_Traits.GetConfigInfo(configID)`, `C_Traits.GetNodeInfo(configID, nodeID)`. [Generated docs][generated] | Confirm actual Forever tree access and point allocation. Unknown talents remain partial. |
+| Talents | Camelot's talent frame selects a group via `C_SpecializationInfo.GetActiveSpecGroup()` and resolves it through `GetCombatConfigIDForSpecGroup(group)`. `C_Traits.GetConfigInfo(configID)` and `C_Traits.GetNodeInfo(configID, nodeID)` are candidates for the committed tree scan. [Camelot talents pane][camelotTalents] · [Generated docs][generated] | Confirm actual Forever tree and committed point allocation. Unknown talents remain partial. |
 | Professions and learned recipes | Legacy `GetProfessions()` is present. `C_TradeSkillUI.GetRecipeInfo(spellID, recipeLevel?)`, `GetRecipeSchematic(spellID, isRecraft, recipeLevel?)`, `TRADE_SKILL_SHOW / TRADE_SKILL_LIST_UPDATE`. [Generated docs][generated] · [Runtime globals][globals] | Confirm when learned lists are complete and map recipe item, spell, output and prerequisites. Defer scans or retain previously known data when a profession has not loaded. |
 | Equipment, bags, bank and stats | `GetInventoryItemLink(unit, slot)`, `C_Container.GetContainerItemInfo(bag, slot)`, `GetContainerNumSlots(bag)`, `C_Item.GetItemInfo(item)`, `C_Item.GetItemStats(link)`, bank open/close events. [Generated docs][generated] · [Runtime globals][globals] | Verify legal slots, bank tab access and async item loads. Keep bank/inventory local and mark incomplete cache. Inspect structured stats and effects before scoring. |
 | Quest and location | `C_QuestLog.GetNumQuestLogEntries()`, `GetInfo(index) → QuestInfo?`, `IsQuestFlaggedCompleted(questID)`, `C_Map.GetBestMapForUnit(unit)`. [Generated docs][generated] | Check partial or restricted readings. Use manual zone or completion confirmation where required. |
@@ -43,6 +43,14 @@ These entry points were inventoried against the same exports. The presence of an
 | Loot and competitions | `LOOT_READY(autoloot)`, `LOOT_OPENED(autoLoot, isFromItem)`, `ENCOUNTER_LOOT_RECEIVED`, `COMBAT_LOG_EVENT_UNFILTERED`, `DUEL_FINISHED`. [Generated docs][generated] · [Runtime events][events] | Verify which sources Forever distinguishes for crafting results, fishing, gathering, kill credit and duel outcome. Keep assisted scoring when attribution is ambiguous. |
 | Groups | `C_PartyInfo.InviteUnit(targetName)`. [Generated docs][generated] | Check restrictions and show only player-initiated invite actions. Group-state reading is pending. |
 | Private session statistics | `RequestTimePlayed()`, `TIME_PLAYED_MSG(totalTimePlayed, timePlayedThisLevel)`. [Generated docs][generated] · [Runtime globals][globals] | Check availability and units before using. Store locally only. |
+
+## Member profiles in 0.2.0-alpha.3
+
+| Area | Forever 1.60.1.71139 source | Verification and fallback |
+|---|---|---|
+| Roster details | `ClubMemberInfo.level`, `.classID` and `.race`. `C_CreatureInfo.GetClassInfo(classID).className`, `GetRaceInfo(raceID).raceName`. [Club docs][club] · [Blizzard member list][members] · [Creature docs][creature] | Source + mock. Only display fields from visible roster rows. Missing fields stay unknown. Compare fields on the client. |
+| Current character's equipment | `C_PaperDollInfo.GetInventorySlotInfo(slotName)`, `GetInventoryItemID("player", slot)`, `GetInventoryItemLink("player", slot)`. `PLAYER_EQUIPMENT_CHANGED` and `GET_ITEM_INFO_RECEIVED`. [Camelot paper doll][paperDoll] · [Slot XML][paperDollSlots] · [Item docs][item] | Source + mock. Read the named equipment slots from the character pane, with ammo outside this scan. Keep the prior observation for an unreadable slot. Show the ID while a link is unavailable. Verify actual slot and event behavior on the client. |
+| Current character's professions | `GetProfessions()` returns up to seven skill indices. `GetProfessionInfo(index)` provides localized name, skill rank, maximum and skill line ID. `SKILL_LINES_CHANGED` and `TRADE_SKILL_LIST_UPDATE`. [Camelot professions pane][professions] · [Runtime events][events] | Source + mock. Retain earlier dated entries when the latest successful scan omits them. An empty read may be a loading state. Confirm the live timing and how profession removal is signaled before clearing omitted entries. |
 
 ## Reference addon findings
 
@@ -87,3 +95,9 @@ Ace3 (`AceComm`, `AceDB`), ChatThrottleLib, LibSerialize, LibDeflate, LibDataBro
 [members]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_Communities/CommunitiesMemberList.lua
 
 [recentTime]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_SharedXML/TimeUtil.lua
+[creature]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/CreatureInfoDocumentation.lua
+[paperDoll]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua
+[paperDollSlots]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.xml
+[item]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua
+[professions]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_Professions/Camelot/Blizzard_ProfessionsFrame.lua
+[camelotTalents]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.lua

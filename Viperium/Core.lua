@@ -24,6 +24,7 @@ function Core.new(platform, saved)
         retry = 1,
         requestAt = 0,
         pending = {},
+        profileDue = {},
     }, Core)
 end
 
@@ -71,7 +72,8 @@ function Core:clearSession()
         self:notify("noticeAccess")
     end
     self.guild, self.roster, self.master, self.deputy, self.sync = nil, nil, nil, nil, nil
-    self.pending = {}
+    self.pending, self.profileDue = {}, {}
+    self.profileStarted = nil
     self.platform.lastSendCode = nil
 end
 
@@ -123,6 +125,10 @@ function Core:refresh(now)
     end
     self.roster = roster
     self.master, self.deputy = Permissions.current(self.guild, roster)
+    if not self.profileStarted then
+        self.profileStarted = true
+        self.profileDue.equipment, self.profileDue.professions = now, now
+    end
     if not self.registered then
         self.registered = self.platform:register()
     end
@@ -206,6 +212,72 @@ function Core:startSync(now)
     }, now, self.roster.size)
 end
 
+function Core:markProfileDirty(category)
+    local now = self.platform:time()
+    if self.profileStarted and now and not self.profileDue[category] then
+        self.profileDue[category] = now + 0.5
+    end
+end
+
+function Core:itemInfoUpdated(id)
+    if not addon.isInteger(id, 1, 4294967295) or not self.identity then
+        return
+    end
+    local profile = self:ownProfile(self.identity.guid)
+    local equipment = profile and profile.equipment
+    if type(equipment) == "table" then
+        for _, slot in ipairs(addon.Profile.slots) do
+            local item = equipment[slot]
+            if type(item) == "table" and item.id == id and item.pendingLink then
+                self:markProfileDirty("equipment")
+                return
+            end
+        end
+    end
+end
+
+function Core:refreshProfile(now)
+    if not self:ready() then
+        return
+    end
+    for category, due in pairs(self.profileDue) do
+        if now >= due then
+            self.profileDue[category] = nil
+            local at = self.platform:serverTime()
+            if at and self.platform:matches(self.identity) then
+                local profile = Store.profile(self.db, self.identity.key, self.identity.guid, false)
+                local data = addon.Profile[category](self.platform, at, profile and profile[category])
+                if data then
+                    profile = profile or Store.profile(self.db, self.identity.key, self.identity.guid, true)
+                    if category == "equipment" then
+                        profile.equipment = type(profile.equipment) == "table" and profile.equipment or {}
+                        for slot, item in pairs(data) do
+                            local previous = profile.equipment[slot]
+                            if item.link then
+                                item.linkObservedAt = at
+                            elseif item.id then
+                                item.pendingLink = true
+                                if type(previous) == "table" and previous.id == item.id then
+                                    item.link, item.linkObservedAt = previous.link, previous.linkObservedAt
+                                end
+                            end
+                            profile.equipment[slot] = item
+                        end
+                    else
+                        profile[category] = data
+                    end
+                end
+            end
+        end
+    end
+end
+
+function Core:ownProfile(guid)
+    if self:ready() and self.identity.guid == guid and self.platform:matches(self.identity) then
+        return Store.profile(self.db, self.identity.key, guid, false)
+    end
+end
+
 function Core:tick()
     if not self.entered or not self.db then
         return
@@ -216,6 +288,9 @@ function Core:tick()
     end
     if self.refreshAt and now >= self.refreshAt then
         self:refresh(now)
+    end
+    if next(self.profileDue) then
+        self:refreshProfile(now)
     end
     if self:ready() and self.sync then
         self.sync:tick(now)

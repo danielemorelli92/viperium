@@ -2,6 +2,7 @@ local _, addon = ...
 local L = addon.L
 local commands = L.commands
 local MEMBERS_PER_PAGE = 10
+local EQUIPMENT_PER_PAGE = 10
 local UI = {}
 UI.__index = UI
 addon.UI = UI
@@ -188,7 +189,7 @@ function UI:build()
 end
 
 local function display(text)
-    return (text:gsub("|", "||"))
+    return (text:gsub("%c", " "):gsub("|", "||"))
 end
 
 function UI:buildMembers(frame, heading)
@@ -196,10 +197,35 @@ function UI:buildMembers(frame, heading)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
     pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 20)
     pane:Hide()
-    self.membersPane, self.membersPage = pane, 1
+    self.membersPane, self.membersPage, self.memberQuery, self.memberFilter = pane, 1, "", "all"
+
+    local searchLabel = pane:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    searchLabel:SetPoint("TOPLEFT", 0, -6)
+    searchLabel:SetText(L.membersSearch)
+    self.membersSearchLabel = searchLabel
+    local search = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
+    search:SetPoint("TOPLEFT", searchLabel, "TOPRIGHT", 10, 6)
+    search:SetSize(173, 22)
+    search:SetMaxLetters(72)
+    search:SetAutoFocus(false)
+    search:SetScript("OnTextChanged", function(box)
+        self.memberQuery = addon.asciiLower((box:GetText() or ""):gsub("%-", " "):match("^%s*(.-)%s*$"))
+        self.membersPage = 1
+        self:refresh()
+    end)
+    search:SetScript("OnEscapePressed", search.ClearFocus)
+    search:SetScript("OnEnterPressed", search.ClearFocus)
+    self.membersSearch = search
+    local filter = button(pane, L.membersFilter.all, 136, function()
+        self.memberFilter = ({ all = "online", online = "offline", offline = "all" })[self.memberFilter]
+        self.membersPage = 1
+        self:refresh()
+    end)
+    filter:SetPoint("TOPLEFT", search, "TOPRIGHT", 12, 1)
+    self.membersFilter = filter
 
     local summary = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    summary:SetPoint("TOPLEFT")
+    summary:SetPoint("TOPLEFT", 0, -28)
     self.membersSummary = summary
 
     local columns = {
@@ -214,7 +240,7 @@ function UI:buildMembers(frame, heading)
         for index, column in ipairs(columns) do
             local cell =
                 pane:CreateFontString(nil, "OVERLAY", row == 0 and "GameFontNormal" or "GameFontHighlight")
-            cell:SetPoint("TOPLEFT", column.offset, -25 - row * 21)
+            cell:SetPoint("TOPLEFT", column.offset, -51 - row * 21)
             cell:SetWidth(column.width)
             cell:SetWordWrap(false)
             cell:SetJustifyH("LEFT")
@@ -223,15 +249,43 @@ function UI:buildMembers(frame, heading)
             end
             cells[index] = cell
         end
+        if row > 0 then
+            local hit = CreateFrame("Button", nil, pane)
+            hit:SetPoint("TOPLEFT", -2, -49 - row * 21)
+            hit:SetSize(457, 20)
+            hit:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+            hit:SetScript("OnClick", function()
+                if cells.member then
+                    self.memberGuid, self.profilePage = cells.member.guid, 1
+                    self:refresh()
+                end
+            end)
+            cells.hit = hit
+        end
     end
 
+    local profile = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    profile:SetPoint("TOPLEFT")
+    profile:SetPoint("BOTTOMRIGHT", -4, 32)
+    profile:SetJustifyH("LEFT")
+    profile:SetJustifyV("TOP")
+    profile:SetSpacing(3)
+    self.memberProfile = profile
+    self.membersBack = button(pane, L.membersBack, 144, function()
+        self.memberGuid = nil
+        self:refresh()
+    end)
+    self.membersBack:SetPoint("BOTTOMRIGHT")
+
     self.membersPrevious = button(pane, L.membersPrevious, 94, function()
-        self.membersPage = self.membersPage - 1
+        local key = self.memberGuid and "profilePage" or "membersPage"
+        self[key] = self[key] - 1
         self:refresh()
     end)
     self.membersPrevious:SetPoint("BOTTOMLEFT")
-    self.membersNext = button(pane, L.membersNext, 94, function()
-        self.membersPage = self.membersPage + 1
+    self.membersNext = button(pane, L.membersNext, 124, function()
+        local key = self.memberGuid and "profilePage" or "membersPage"
+        self[key] = self[key] + 1
         self:refresh()
     end)
     self.membersNext:SetPoint("BOTTOMLEFT", 174, 0)
@@ -250,36 +304,170 @@ local function memberStatus(member)
     return L.memberOfflineAge[age.unit][age.value == 1 and 1 or 2]:format(age.value)
 end
 
+function UI:memberPageControls(page, pages)
+    local paginate = pages > 1
+    self.membersPrevious:SetShown(paginate)
+    self.membersNext:SetShown(paginate)
+    self.membersPageText:SetShown(paginate)
+    self.membersPrevious:SetEnabled(page > 1)
+    self.membersNext:SetEnabled(page < pages)
+    self.membersPrevious:SetText(self.memberGuid and page == 2 and L.profileSummary or L.membersPrevious)
+    self.membersNext:SetText(self.memberGuid and page == 1 and L.profileOpenEquipment or L.membersNext)
+    self.membersPageText:SetText(L.membersPage:format(page, pages))
+end
+
+local function observedLine(api, observedAt)
+    if addon.isInteger(observedAt, 1, 4294967295) then
+        local time = api:read(api.api.date, L.profileDateFormat, observedAt)
+        if type(time) == "string" then
+            return L.profileObserved:format(time)
+        end
+    end
+end
+
+function UI:memberProfileLines(member, own)
+    if self.profilePage == 1 then
+        local class, race = self.core.platform:memberBasics(member)
+        local lines = {
+            L.profileClass:format(class and display(class) or L.profileUnknown),
+            L.profileRace:format(race and display(race) or L.profileUnknown),
+            L.profileLevel:format(member.level or L.profileUnknown),
+            L.profileRank:format(member.rankLabel and display(member.rankLabel) or L.memberRankUnknown),
+            L.profilePresence:format(memberStatus(member)),
+        }
+        if member.guid == self.core.identity.guid then
+            lines[#lines + 1] = ""
+            lines[#lines + 1] = L.profileProfessions
+            local professions = own and own.professions
+            if type(professions) == "table" and type(professions.values) == "table" then
+                for _, row in ipairs(professions.values) do
+                    if
+                        type(row) == "table"
+                        and type(row.name) == "string"
+                        and addon.isInteger(row.rank, 0, 65535)
+                        and addon.isInteger(row.maximum, 1, 65535)
+                    then
+                        local line = L.profileProfessionRank:format(display(row.name), row.rank, row.maximum)
+                        if row.observedAt ~= professions.observedAt then
+                            line = L.profilePreviousReading:format(line)
+                        end
+                        lines[#lines + 1] = line
+                    end
+                end
+                lines[#lines + 1] = observedLine(self.core.platform, professions.observedAt)
+            else
+                lines[#lines + 1] = L.profileUnknown
+            end
+        end
+        return lines
+    end
+    local lines = { L.profileEquipment, "" }
+    local slots = addon.Profile.slots
+    local equipment = own and own.equipment
+    local first = (self.profilePage - 2) * EQUIPMENT_PER_PAGE + 1
+    local observedAt = 0
+    for index = first, math.min(#slots, first + EQUIPMENT_PER_PAGE - 1) do
+        local slot = slots[index]
+        local item = type(equipment) == "table" and equipment[slot]
+        local name = L.profileUnknown
+        if type(item) == "table" then
+            if item.id == false then
+                name = L.profileEmptySlot
+            elseif addon.isInteger(item.id, 1, 4294967295) then
+                local title = type(item.link) == "string" and item.link:match("|h%[(.-)%]|h")
+                name = title and display(title) or L.profileItemID:format(item.id)
+            end
+            if addon.isInteger(item.observedAt, 1, 4294967295) then
+                observedAt = math.max(observedAt, item.observedAt)
+            end
+        end
+        lines[#lines + 1] = L.profileSlotItem:format(L.equipmentSlots[slot], name)
+    end
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = observedLine(self.core.platform, observedAt)
+    return lines
+end
+
 function UI:refreshMembers(members, full)
-    local count = members and #members or 0
-    local pages = math.max(1, math.ceil(count / MEMBERS_PER_PAGE))
-    if members then
-        self.membersPage = math.max(1, math.min(self.membersPage, pages))
+    local selected
+    if self.memberGuid and members then
+        for _, member in ipairs(members) do
+            if member.guid == self.memberGuid then
+                selected = member
+                break
+            end
+        end
+        if not selected then
+            self.memberGuid = nil
+        end
     end
-    local summary
-    if not members then
-        summary = L.membersPending
-    elseif count == 0 then
-        summary = L.membersEmpty
+    local profile = self.memberGuid ~= nil
+    self.membersSearch:SetShown(not profile)
+    self.membersSearchLabel:SetShown(not profile)
+    self.membersFilter:SetShown(not profile)
+    self.membersSummary:SetShown(not profile)
+    self.memberProfile:SetShown(profile)
+    self.membersBack:SetShown(profile)
+    for _, cell in ipairs(self.membersRows[0]) do
+        cell:SetShown(not profile)
+    end
+
+    local filtered, pages = {}, 1
+    if profile then
+        self.heading:SetText(selected and display(selected.target) or L.members)
+        local lines = { L.membersPending }
+        if selected then
+            local own = self.core:ownProfile(selected.guid)
+            if selected.guid == self.core.identity.guid then
+                pages = 1 + math.ceil(#addon.Profile.slots / EQUIPMENT_PER_PAGE)
+            end
+            lines = self:memberProfileLines(selected, own)
+        end
+        local content = table.concat(lines, "\n")
+        if self.memberProfile:GetText() ~= content then
+            self.memberProfile:SetText(content)
+        end
     else
-        summary = (full and L.membersFull or L.membersLimited):format(count)
+        self.heading:SetText(L.members)
+        local presence = ({ online = "memberStatusOnline", offline = "memberStatusOffline" })[self.memberFilter]
+        self.membersFilter:SetText(L.membersFilter[self.memberFilter])
+        for _, member in ipairs(members or {}) do
+            if
+                (not presence or member.presence == presence)
+                and member.nameKey:find(self.memberQuery, 1, true)
+            then
+                filtered[#filtered + 1] = member
+            end
+        end
+        pages = math.max(1, math.ceil(#filtered / MEMBERS_PER_PAGE))
+        self.membersPage = math.max(1, math.min(self.membersPage, pages))
+        local summary
+        if not members then
+            summary = L.membersPending
+        elseif #members == 0 then
+            summary = L.membersEmpty
+        elseif #filtered == 0 then
+            summary = L.membersNoMatches
+        else
+            summary = (full and L.membersFull or L.membersLimited):format(#members)
+            if self.memberFilter ~= "all" or self.memberQuery ~= "" then
+                summary = L.membersFiltered:format(summary, #filtered)
+            end
+        end
+        self.membersSummary:SetText(summary)
     end
-    self.membersSummary:SetText(summary)
     local start = (self.membersPage - 1) * MEMBERS_PER_PAGE
     for index, cells in ipairs(self.membersRows) do
-        local member = members and members[start + index]
+        local member = filtered[start + index]
+        cells.member = member
+        cells.hit:SetShown(member ~= nil)
         cells[1]:SetText(member and display(member.target) or "")
         cells[2]:SetText(
             member and (member.rankLabel and display(member.rankLabel) or L.memberRankUnknown) or ""
         )
         cells[3]:SetText(member and memberStatus(member) or "")
     end
-    self.membersPrevious:SetShown(pages > 1)
-    self.membersNext:SetShown(pages > 1)
-    self.membersPageText:SetShown(pages > 1)
-    self.membersPrevious:SetEnabled(self.membersPage > 1)
-    self.membersNext:SetEnabled(self.membersPage < pages)
-    self.membersPageText:SetText(L.membersPage:format(self.membersPage, pages))
+    self:memberPageControls(profile and self.profilePage or self.membersPage, pages)
 end
 
 function UI:adminLines(authority)
@@ -353,6 +541,10 @@ function UI:refresh()
     end
     self.tabs.administration:SetShown(self.adminIdentity ~= nil)
     local memberAccess = core.state == "authorized"
+    if not memberAccess then
+        self.memberGuid = nil
+        self.memberProfile:SetText("")
+    end
     self.tabs.members:SetShown(memberAccess)
     if
         (self.page == "administration" and not self.adminIdentity)
@@ -363,9 +555,11 @@ function UI:refresh()
     for page, tab in pairs(self.tabs) do
         tab:SetEnabled(page ~= self.page and (page ~= "administration" or authority ~= nil))
     end
-    self.heading:SetText(L[self.page])
     local lines, label
     local showMembers = self.page == "members"
+    if not showMembers then
+        self.heading:SetText(L[self.page])
+    end
     self.membersPane:SetShown(showMembers)
     self.body:SetShown(not showMembers)
     if showMembers then

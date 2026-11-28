@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-alpha.3
+
+- Search the member directory by full or partial name and filter it by online/offline status.
+- Open visible members' roster profiles for native class, race, level, rank and presence when available.
+- Read the current character's equipped items and profession ranks, retain partial observations locally, and update the profile on client events.
+
 ## 0.2.0-alpha.2
 
 - Show the relative last-online age for offline members when Forever provides the data.
