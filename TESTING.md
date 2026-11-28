@@ -35,7 +35,7 @@ Release gate: all mandatory tests pass or explicit owner-approved limitation wit
 
 | Check | Offline coverage | Forever client |
 |---|---|---|
-| T01 | Delayed membership, confirmed loss, wrong hash and safe alt partition preservation | Negative access on an unguilded character verified on alpha.9. Return to the authorized character to verify retention is pending |
+| T01 | Delayed membership, confirmed loss, wrong hash and safe alt partition preservation | Unguilded alt isolation and retention of the authorized character's mapping verified. Departure from the authorized guild is NOT RUN |
 | T02 | Prefix enum handling, ordinary peer discovery, no-officer convergence of the handshake, concurrent login | Two-client discovery passed on alpha.5. Officer availability and three-client concurrent login are NOT RUN |
 | T03 | Channel, size, version, shape, stale revision, replay and actor validation | NOT RUN |
 | T04 | Direct policy recovery, revision ordering and schema 1 fixture migration. Domain tombstones and larger snapshots remain with the corresponding domain modules | NOT RUN |
@@ -51,4 +51,4 @@ Alpha.9 single-client screenshots confirm that the temporary test character show
 
 On 2026-11-28, the owner accepted the alpha.9 single-PC checks for stable Administration during roster refresh, retention of the rank mapping and policy revisions after relog, and agreement between native guild rank and the Viperium role on another character. These are owner-accepted checks with no additional live diagnostics supplied. Policy receipt and role synchronization on a second PC remain deferred.
 
-An alpha.9 screenshot from a new unguilded character confirmed that shared access was denied, the roster and chat prefix were inactive, all network counters were zero, and Administration was unavailable. The Diagnostics tab showed the report. The owner reported no visible response from the slash command, addressed in alpha.10 by opening the Diagnostics pane. Return to the authorized character to confirm that its saved policy remains intact.
+An alpha.9 screenshot from a new unguilded character confirmed that shared access was denied, the roster and chat prefix were inactive, all network counters were zero, and Administration was unavailable. The Diagnostics tab showed the report. The owner reported no visible response from the slash command, addressed in alpha.10 by opening the Diagnostics pane. A subsequent screenshot from the authorized character confirmed that Administration still displayed the previously saved rank mapping after switching back. This completes the unguilded-alt isolation check.
