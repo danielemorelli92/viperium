@@ -8,6 +8,13 @@ addon.L = {
     memberPresence = "Stato",
     memberStatusOnline = "Online",
     memberStatusOffline = "Offline",
+    memberOfflineRecent = "Offline da < 1 ora",
+    memberOfflineAge = {
+        years = { "Offline da %d anno", "Offline da %d anni" },
+        months = { "Offline da %d mese", "Offline da %d mesi" },
+        days = { "Offline da %d giorno", "Offline da %d giorni" },
+        hours = { "Offline da %d ora", "Offline da %d ore" },
+    },
     memberStatusMobile = "Da mobile",
     memberStatusUnknown = "Sconosciuto",
     memberRankUnknown = "Sconosciuto",

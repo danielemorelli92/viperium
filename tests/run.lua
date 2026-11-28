@@ -346,6 +346,34 @@ test("the read-only roster limits native-only rows to authorized officers", func
     equal(regular:visibleMembers(), nil)
 end)
 
+test(
+    "relative last online uses the largest known unit and respects presence and restricted values",
+    function()
+        local world = World.new()
+        local leader = world:connect(world:player("Leader", 1))
+        local older = world:player("Aldo Old", 6)
+        older.presence, older.lastOnlineYear, older.lastOnlineDay, older.lastOnlineHour = 3, 0, 2, 5
+        local recent = world:player("Bea Recent", 6)
+        recent.presence, recent.lastOnlineYear, recent.lastOnlineHour = 3, 0, 0
+        local unknown = world:player("Cora Missing", 6)
+        unknown.presence, unknown.lastOnlineHour = 3, 1
+        local online = world:player("Dario Online", 6)
+        online.presence, online.lastOnlineYear, online.lastOnlineHour = 1, 0, 2
+        world.secret = {}
+        local hidden = world:player("Eva Hidden", 6)
+        hidden.presence, hidden.lastOnlineYear, hidden.lastOnlineDay, hidden.lastOnlineHour =
+            3, 0, world.secret, 3
+        world:step(1)
+        local rows = leader:visibleMembers()
+        equal(rows[1].lastOnline.unit, "days")
+        equal(rows[1].lastOnline.value, 2)
+        equal(rows[2].lastOnline.unit, "recent")
+        equal(rows[3].lastOnline, nil)
+        equal(rows[4].lastOnline, nil)
+        equal(rows[5].lastOnline, nil)
+    end
+)
+
 test("six verified native ranks grant default roles before a policy is saved", function()
     local world = World.new()
     local players, clients = {}, {}

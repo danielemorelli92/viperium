@@ -204,8 +204,8 @@ function UI:buildMembers(frame, heading)
 
     local columns = {
         { offset = 0, width = 185, heading = L.memberName },
-        { offset = 196, width = 142, heading = L.memberRank },
-        { offset = 350, width = 105, heading = L.memberPresence },
+        { offset = 196, width = 115, heading = L.memberRank },
+        { offset = 323, width = 132, heading = L.memberPresence },
     }
     self.membersRows = {}
     for row = 0, MEMBERS_PER_PAGE do
@@ -239,6 +239,17 @@ function UI:buildMembers(frame, heading)
     self.membersPageText:SetPoint("CENTER", self.membersPrevious, "RIGHT", 40, 0)
 end
 
+local function memberStatus(member)
+    local age = member.lastOnline
+    if not age then
+        return L[member.presence]
+    end
+    if age.unit == "recent" then
+        return L.memberOfflineRecent
+    end
+    return L.memberOfflineAge[age.unit][age.value == 1 and 1 or 2]:format(age.value)
+end
+
 function UI:refreshMembers(members, full)
     local count = members and #members or 0
     local pages = math.max(1, math.ceil(count / MEMBERS_PER_PAGE))
@@ -261,7 +272,7 @@ function UI:refreshMembers(members, full)
         cells[2]:SetText(
             member and (member.rankLabel and display(member.rankLabel) or L.memberRankUnknown) or ""
         )
-        cells[3]:SetText(member and L[member.presence] or "")
+        cells[3]:SetText(member and memberStatus(member) or "")
     end
     self.membersPrevious:SetShown(pages > 1)
     self.membersNext:SetShown(pages > 1)

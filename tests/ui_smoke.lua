@@ -71,7 +71,8 @@ local world = World.new()
 local player = world:player("Leader", 1)
 player.presence = 1
 for i = 1, 11 do
-    world:player(("Tester%02d Fixture"):format(i), 6).presence = 3
+    local tester = world:player(("Tester%02d Fixture"):format(i), 6)
+    tester.presence, tester.lastOnlineYear, tester.lastOnlineHour = 3, 0, i
 end
 local env = world:api(player)
 setmetatable(env, { __index = _G })
@@ -145,12 +146,17 @@ assert(membersTab and membersTab.visible and membersTab.enabled)
 membersTab.scripts.OnClick(membersTab)
 assert(nextPage and nextPage.visible and nextPage.enabled)
 local cell
+local singular, plural = false, false
 for _, widget in ipairs(widgets) do
     if widget.text == player.name then
         cell = widget
+    elseif widget.text == "Offline da 1 ora" then
+        singular = true
+    elseif widget.text == "Offline da 2 ore" then
+        plural = true
     end
 end
-assert(cell)
+assert(cell and singular and plural)
 nextPage.scripts.OnClick(nextPage)
 equal(cell.text, "Tester10 Fixture")
 assert(not nextPage.enabled)

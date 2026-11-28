@@ -186,6 +186,33 @@ local function presenceStatus(presence, values)
     return "memberStatusUnknown"
 end
 
+local lastOnlineFields = {
+    { key = "lastOnlineYear", unit = "years" },
+    { key = "lastOnlineMonth", unit = "months" },
+    { key = "lastOnlineDay", unit = "days" },
+    { key = "lastOnlineHour", unit = "hours" },
+}
+
+local function readLastOnline(platform, row)
+    local isSecretValue = platform.api.issecretvalue
+    for index, field in ipairs(lastOnlineFields) do
+        local value = row[field.key]
+        if
+            (isSecretValue and isSecretValue(value))
+            or (value ~= nil and not addon.isInteger(value, 0, 4294967295))
+            or (index == 1 and value == nil)
+        then
+            return nil
+        end
+        if value and value > 0 then
+            return { unit = field.unit, value = value }
+        end
+        if index == #lastOnlineFields and value == 0 then
+            return { unit = "recent" }
+        end
+    end
+end
+
 function Platform:roster(identity)
     local api, club = self.api, self.api.C_Club
     local list = self:read(club.GetClubMembers, identity.clubId)
@@ -224,11 +251,13 @@ function Platform:roster(identity)
                 if catalog and catalog.key ~= rankKey then
                     rank, rankKey = nil, nil
                 end
+                local presence = presenceStatus(self:plain(row.presence), presenceValues)
                 local member = {
                     guid = guid,
                     rankKey = rankKey,
                     rankLabel = rankKey and label or nil,
-                    presence = presenceStatus(self:plain(row.presence), presenceValues),
+                    presence = presence,
+                    lastOnline = presence == "memberStatusOffline" and readLastOnline(self, row) or nil,
                 }
                 roster.members[guid] = member
                 roster.size = roster.size + 1

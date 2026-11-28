@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0-alpha.2
+
+- Show the relative last-online age for offline members when Forever provides the data.
+
 ## 0.2.0-alpha.1
 
 - Add a read-only member directory with native guild rank and presence. Roster-only member rows require the guild diagnostics capability.

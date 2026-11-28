@@ -127,6 +127,10 @@ function World:api(player)
                     guildRankOrder = candidate.order,
                     guildRank = candidate.label or ranks[candidate.order],
                     presence = candidate.presence,
+                    lastOnlineYear = candidate.lastOnlineYear,
+                    lastOnlineMonth = candidate.lastOnlineMonth,
+                    lastOnlineDay = candidate.lastOnlineDay,
+                    lastOnlineHour = candidate.lastOnlineHour,
                     memberNote = "private fixture",
                     officerNote = "private officer fixture",
                 }
