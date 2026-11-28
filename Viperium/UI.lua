@@ -200,12 +200,19 @@ local function professionRows(profile)
     return type(values) == "table" and values or {}
 end
 
+local function combatRole(profile)
+    local combat = profile and profile.combat
+    if type(combat) == "table" then
+        return combat.preferred or combat.role
+    end
+end
+
 function UI:buildMemberFilters(pane)
-    local function dropdown(key, field, labelField, offset, allLabel, optionLabel)
+    local function dropdown(key, field, labelField, offset, allLabel, optionLabel, top)
         self[key] = false
         local control = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
         if offset then
-            control:SetPoint("TOPLEFT", offset, -26)
+            control:SetPoint("TOPLEFT", offset, top or -26)
         else
             control:SetPoint("TOPLEFT", self.membersFilter, "TOPRIGHT", 7, 0)
         end
@@ -227,7 +234,7 @@ function UI:buildMemberFilters(pane)
             end
             for _, member in ipairs(self.core:visibleMembers() or {}) do
                 if field == "professions" then
-                    for _, skill in ipairs(professionRows(self.core:localProfile(member.guid))) do
+                    for _, skill in ipairs(professionRows(self.core:memberProfile(member.guid))) do
                         if
                             type(skill) == "table"
                             and addon.isInteger(skill.id, 1, 4294967295)
@@ -236,6 +243,9 @@ function UI:buildMemberFilters(pane)
                             add(skill.id, skill.name)
                         end
                     end
+                elseif field == "combat" then
+                    local role = combatRole(self.core:memberProfile(member.guid))
+                    add(role, L.combatRoles[role])
                 else
                     add(member[field], member[labelField])
                 end
@@ -264,6 +274,7 @@ function UI:buildMemberFilters(pane)
         L.membersAllProfessions,
         L.membersProfessionOption
     )
+    local role = dropdown("memberCombatFilter", "combat", nil, 0, L.membersAllCombatRoles, "%s", -52)
     local levels = pane:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     levels:SetPoint("TOPLEFT", 274, -32)
     levels:SetText(L.membersLevelRange)
@@ -289,7 +300,24 @@ function UI:buildMemberFilters(pane)
     end
     local minimum = levelInput("memberMinLevel", levels)
     local maximum = levelInput("memberMaxLevel", minimum)
-    self.memberFilterControls = { class, rank, profession, levels, minimum, maximum }
+    local recipeLabel = pane:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    recipeLabel:SetPoint("TOPLEFT", 136, -58)
+    recipeLabel:SetText(L.membersRecipeSearch)
+    local recipe = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
+    recipe:SetSize(160, 22)
+    recipe:SetPoint("LEFT", recipeLabel, "RIGHT", 10, 0)
+    recipe:SetMaxLetters(160)
+    recipe:SetAutoFocus(false)
+    self.memberRecipeQuery = ""
+    recipe:SetScript("OnTextChanged", function(box)
+        self.memberRecipeQuery = addon.asciiLower(addon.trim(box:GetText() or ""))
+        self.membersPage = 1
+        self:refresh()
+    end)
+    recipe:SetScript("OnEscapePressed", recipe.ClearFocus)
+    recipe:SetScript("OnEnterPressed", recipe.ClearFocus)
+    self.memberFilterControls =
+        { class, rank, profession, levels, minimum, maximum, role, recipeLabel, recipe }
 end
 
 function UI:buildCharacterLinks(pane)
@@ -336,6 +364,29 @@ function UI:buildCharacterLinks(pane)
         end
     end)
     self.characterLinks = chooser
+    local role = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
+    role:SetSize(186, 22)
+    role:SetPoint("TOPRIGHT", 0, -54)
+    role:SetupMenu(function(_, menu)
+        local guid = self.core.identity and self.core.identity.guid
+        local profile = guid and guid == self.memberGuid and self.core:localProfile(guid)
+        if not profile then
+            return
+        end
+        local function selected(value)
+            local combat = profile.combat
+            return (type(combat) == "table" and combat.preferred or false) == value
+        end
+        local function set(value)
+            self.core:setPreferredRole(value)
+            self:refresh()
+        end
+        menu:CreateRadio(L.profileAutomaticRole, selected, set, false)
+        for _, value in ipairs({ "TANK", "HEALER", "DAMAGER" }) do
+            menu:CreateRadio(L.combatRoles[value], selected, set, value)
+        end
+    end)
+    self.roleOverride = role
 end
 
 function UI:buildMembers(frame, heading)
@@ -373,7 +424,7 @@ function UI:buildMembers(frame, heading)
     self:buildMemberFilters(pane)
 
     local summary = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    summary:SetPoint("TOPLEFT", 0, -54)
+    summary:SetPoint("TOPLEFT", 0, -78)
     self.membersSummary = summary
 
     local columns = {
@@ -390,12 +441,12 @@ function UI:buildMembers(frame, heading)
         if nextColumn then
             header:SetPoint("TOPRIGHT", self.memberHeaders[nextColumn.field].button, "TOPLEFT", -6, 0)
         else
-            header:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, -70)
+            header:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, -94)
         end
         if column.width then
             header:SetWidth(column.width)
         else
-            header:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -70)
+            header:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -94)
         end
         header:SetHeight(19)
         header:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
@@ -421,21 +472,22 @@ function UI:buildMembers(frame, heading)
         for index, column in ipairs(columns) do
             local cell = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
             local header = self.memberHeaders[column.field].button
-            cell:SetPoint("LEFT", header, "LEFT", 0, -21 * row)
-            cell:SetPoint("RIGHT", header, "RIGHT", 0, -21 * row)
+            cell:SetPoint("LEFT", header, "LEFT", 0, -18 * row)
+            cell:SetPoint("RIGHT", header, "RIGHT", 0, -18 * row)
             cell:SetWordWrap(false)
             cell:SetJustifyH("LEFT")
             cells[index] = cell
         end
         local hit = CreateFrame("Button", nil, pane)
-        hit:SetPoint("TOPLEFT", -2, -72 - row * 21)
-        hit:SetPoint("TOPRIGHT", 0, -72 - row * 21)
-        hit:SetHeight(18)
+        hit:SetPoint("TOPLEFT", -2, -96 - row * 18)
+        hit:SetPoint("TOPRIGHT", 0, -96 - row * 18)
+        hit:SetHeight(16)
         hit:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
         hit:SetScript("OnClick", function()
             if cells.member then
                 self.memberGuid, self.profilePage = cells.member.guid, 1
                 self.profileSection = nil
+                self.core:requestMemberProfile(cells.member.guid)
                 self:refresh()
             end
         end)
@@ -465,6 +517,24 @@ function UI:buildMembers(frame, heading)
     end)
     self.recipesToggle:SetPoint("TOPRIGHT", -105, 0)
     self:buildCharacterLinks(pane)
+    local api = self.core.platform.api
+    local function memberAction(label, offset, method)
+        local control = button(pane, label, 94, function()
+            for _, member in ipairs(self.core:visibleMembers() or {}) do
+                if member.guid == self.memberGuid and member.guid ~= self.core.identity.guid then
+                    self.core.platform:read(method, member.target)
+                    return
+                end
+            end
+        end)
+        control:SetPoint("TOPRIGHT", offset, -28)
+        return control
+    end
+    self.contactMember =
+        memberAction(L.profileContact, -100, api.ChatFrameUtil and api.ChatFrameUtil.SendTell)
+    self.inviteMember = memberAction(L.profileInvite, 0, api.C_PartyInfo and api.C_PartyInfo.InviteUnit)
+    self.contactMember:SetEnabled(api.ChatFrameUtil ~= nil and type(api.ChatFrameUtil.SendTell) == "function")
+    self.inviteMember:SetEnabled(api.C_PartyInfo ~= nil and type(api.C_PartyInfo.InviteUnit) == "function")
     self.membersBack = button(pane, L.membersBack, 144, function()
         self.memberGuid = nil
         self:refresh()
@@ -511,25 +581,51 @@ function UI:memberPageControls(page, pages)
     self.membersPageText:SetText(L.membersPage:format(page, pages))
 end
 
-local function observedLine(api, observedAt)
+local function observedLine(api, observedAt, label)
     if addon.isInteger(observedAt, 1, 4294967295) then
         local time = api:read(api.api.date, L.profileDateFormat, observedAt)
         if type(time) == "string" then
-            return L.profileObserved:format(time)
+            return (label or L.profileObserved):format(time)
         end
     end
 end
 
-function UI:memberTalentLines(talents)
-    if
-        type(talents) ~= "table"
-        or type(talents.values) ~= "table"
-        or not addon.isInteger(talents.group, 1, 2)
-    then
-        return { L.profileTalents, "", L.profileUnknown }, 1
+function UI:memberTalentLines(talents, skills)
+    local valid = type(talents) == "table"
+        and type(talents.values) == "table"
+        and addon.isInteger(talents.group, 1, 2)
+    local talentPages = valid and math.max(1, math.ceil(#talents.values / TALENTS_PER_PAGE)) or 1
+    local weapons = {}
+    for _, id in ipairs(addon.Profile.weaponSkillIDs) do
+        local skill = type(skills) == "table" and skills[id]
+        if
+            type(skill) == "table"
+            and type(skill.name) == "string"
+            and addon.isInteger(skill.rank, 0, 65535)
+            and addon.isInteger(skill.maximum, skill.rank, 65535)
+        then
+            weapons[#weapons + 1] = skill
+        end
     end
-    local pages = math.max(1, math.ceil(#talents.values / TALENTS_PER_PAGE))
+    local pages = talentPages + math.ceil(#weapons / TALENTS_PER_PAGE)
     self.profilePage = math.min(self.profilePage, pages)
+    if self.profilePage > talentPages then
+        local lines = { L.profileWeaponSkills, "" }
+        local first, at = (self.profilePage - talentPages - 1) * TALENTS_PER_PAGE + 1, 0
+        for i = first, math.min(#weapons, first + TALENTS_PER_PAGE - 1) do
+            local skill = weapons[i]
+            lines[#lines + 1] = L.profileProfessionRank:format(display(skill.name), skill.rank, skill.maximum)
+            if addon.isInteger(skill.observedAt, 1, 4294967295) then
+                at = math.max(at, skill.observedAt)
+            end
+        end
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = observedLine(self.core.platform, at)
+        return lines, pages
+    end
+    if not valid then
+        return { L.profileTalents, "", L.profileUnknown }, pages
+    end
     local lines = { L.profileTalents, "", L.profileTalentGroup:format(talents.group) }
     local first = (self.profilePage - 1) * TALENTS_PER_PAGE + 1
     for index = first, math.min(#talents.values, first + TALENTS_PER_PAGE - 1) do
@@ -574,6 +670,7 @@ function UI:memberRecipeLines(recipes, current)
                             profession = group.name,
                             name = recipe.name,
                             observedAt = recipe.observedAt,
+                            output = recipe.output,
                         }
                     end
                 end
@@ -596,7 +693,14 @@ function UI:memberRecipeLines(recipes, current)
     local first, observedAt = (self.profilePage - 1) * MEMBERS_PER_PAGE + 1, 0
     for i = first, math.min(#rows, first + MEMBERS_PER_PAGE - 1) do
         local row = rows[i]
-        lines[#lines + 1] = L.profileRecipeLine:format(display(row.profession), display(row.name))
+        local line = L.profileRecipeLine:format(display(row.profession), display(row.name))
+        local output = row.output
+        if type(output) == "table" and addon.isInteger(output.item, 1, 4294967295) then
+            local quantity = output.minimum == output.maximum and tostring(output.maximum)
+                or (tostring(output.minimum) .. "–" .. tostring(output.maximum))
+            line = L.profileRecipeOutput:format(line, output.item, quantity)
+        end
+        lines[#lines + 1] = line
         if addon.isInteger(row.observedAt, 1, 4294967295) then
             observedAt = math.max(observedAt, row.observedAt)
         end
@@ -617,14 +721,35 @@ function UI:memberProfileLines(member, saved, current)
             L.profilePresence:format(memberStatus(member)),
         }
         local role, main = self.core:characterLink(member.guid)
+        if not role and saved and saved.syncedAt and type(saved.link) == "table" then
+            main = self.core.roster.members[saved.link.main]
+            if main and main.target then
+                role = main.guid == member.guid and "main" or "alt"
+            end
+        end
         if role then
             lines[#lines + 1] = role == "main" and L.profileCharacterMain
                 or L.profileCharacterAlt:format(display(main.target))
         end
+        if saved then
+            lines[#lines + 1] = observedLine(self.core.platform, saved.syncedAt, L.profileReceived)
+            if member.presence == "memberStatusOffline" then
+                lines[#lines + 1] = observedLine(self.core.platform, saved.lastLogoutAt, L.profileLogout)
+            end
+            local combat = saved.combat
+            local label = L.combatRoles[combatRole(saved)]
+            if label then
+                lines[#lines + 1] = L.profileCombatRole:format(label)
+            end
+            if type(combat) == "table" and type(combat.name) == "string" then
+                lines[#lines + 1] = L.profileSpecialization:format(display(combat.name))
+            end
+        end
         local professions = saved and saved.professions
         if current or professions then
             lines[#lines + 1] = ""
-            lines[#lines + 1] = current and L.profileProfessions or L.profileSavedProfessions
+            lines[#lines + 1] = current and L.profileProfessions
+                or (saved and saved.syncedAt and L.profileReceivedProfessions or L.profileSavedProfessions)
             if type(professions) == "table" and type(professions.values) == "table" then
                 for _, row in ipairs(professions.values) do
                     if
@@ -647,7 +772,11 @@ function UI:memberProfileLines(member, saved, current)
         end
         return lines
     end
-    local lines = { current and L.profileEquipment or L.profileSavedEquipment, "" }
+    local lines = {
+        current and L.profileEquipment
+            or (saved and saved.syncedAt and L.profileReceivedEquipment or L.profileSavedEquipment),
+        "",
+    }
     local slots = addon.Profile.slots
     local equipment = saved and saved.equipment
     local first = (self.profilePage - 2) * EQUIPMENT_PER_PAGE + 1
@@ -695,9 +824,42 @@ local function sortMembers(rows, field, descending)
 end
 
 local function matchesProfession(core, member, id)
-    for _, skill in ipairs(professionRows(core:localProfile(member.guid))) do
+    for _, skill in ipairs(professionRows(core:memberProfile(member.guid))) do
         if type(skill) == "table" and skill.id == id then
             return true
+        end
+    end
+    return false
+end
+
+local function matchesRecipe(profile, query)
+    local recipes = profile and profile.recipes
+    if type(recipes) ~= "table" then
+        return false
+    end
+    local recipeID = tonumber(query:match("|hspell:(%d+)") or query:match("|henchant:(%d+)"))
+    local outputID = tonumber(query:match("|hitem:(%d+)"))
+    local numeric = tonumber(query:match("^%d+$"))
+    for _, group in pairs(recipes) do
+        if type(group) == "table" and type(group.values) == "table" then
+            for id, recipe in pairs(group.values) do
+                local output = type(recipe) == "table" and recipe.output
+                if
+                    id == recipeID
+                    or id == numeric
+                    or (type(output) == "table" and output.item and (output.item == outputID or output.item == numeric))
+                    or (
+                        not recipeID
+                        and not outputID
+                        and not numeric
+                        and type(recipe) == "table"
+                        and type(recipe.name) == "string"
+                        and addon.asciiLower(recipe.name):find(query, 1, true)
+                    )
+                then
+                    return true
+                end
+            end
         end
     end
     return false
@@ -737,15 +899,19 @@ function UI:refreshMembers(members, full)
 
     local filtered, pages = {}, 1
     local allowTalents, allowRecipes, allowLink = false, false, false
+    local allowActions = false
     if profile then
         self.heading:SetText(selected and display(selected.target) or L.members)
         local lines = { L.membersPending }
         if selected then
-            local saved = self.core:localProfile(selected.guid)
+            local saved = self.core:memberProfile(selected.guid)
             local current = selected.guid == self.core.identity.guid
+            allowActions = not current and self.profilePage == 1 and not self.profileSection
             local talents = saved and saved.talents
+            local combat = saved and saved.combat
+            local skills = type(combat) == "table" and combat.skills
             local recipes = saved and saved.recipes
-            allowTalents = current or type(talents) == "table"
+            allowTalents = current or type(talents) == "table" or type(skills) == "table"
             allowRecipes = current or type(recipes) == "table"
             if
                 (self.profileSection == "talents" and not allowTalents)
@@ -761,7 +927,7 @@ function UI:refreshMembers(members, full)
                 self.profileSection == "recipes" and L.profileSummary or L.profileRecipes
             )
             if self.profileSection == "talents" then
-                lines, pages = self:memberTalentLines(talents)
+                lines, pages = self:memberTalentLines(talents, skills)
             elseif self.profileSection == "recipes" then
                 lines, pages = self:memberRecipeLines(recipes, current)
             else
@@ -781,6 +947,7 @@ function UI:refreshMembers(members, full)
         local presence = ({ online = "memberStatusOnline", offline = "memberStatusOffline" })[self.memberFilter]
         local class, rank = self.memberClassFilter, self.memberRankFilter
         local profession = self.memberProfessionFilter
+        local role, recipe = self.memberCombatFilter, self.memberRecipeQuery
         local minimum, maximum = self.memberMinLevel, self.memberMaxLevel
         local levelFilter = minimum ~= nil or maximum ~= nil
         local invalidLevels = levelFilter
@@ -799,6 +966,8 @@ function UI:refreshMembers(members, full)
                 and (not levelFilter or (member.level and member.level >= (minimum or 1) and member.level <= (maximum or 255)))
                 and member.nameKey:find(self.memberQuery, 1, true)
                 and (not profession or matchesProfession(self.core, member, profession))
+                and (not role or combatRole(self.core:memberProfile(member.guid)) == role)
+                and (recipe == "" or matchesRecipe(self.core:memberProfile(member.guid), recipe))
             then
                 filtered[#filtered + 1] = member
             end
@@ -817,7 +986,16 @@ function UI:refreshMembers(members, full)
             summary = L.membersNoMatches
         else
             summary = (full and L.membersFull or L.membersLimited):format(#members)
-            if presence or class or rank or profession or levelFilter or self.memberQuery ~= "" then
+            if
+                presence
+                or class
+                or rank
+                or profession
+                or role
+                or levelFilter
+                or recipe ~= ""
+                or self.memberQuery ~= ""
+            then
                 summary = L.membersFiltered:format(summary, #filtered)
             end
         end
@@ -825,10 +1003,14 @@ function UI:refreshMembers(members, full)
     end
     self.talentsToggle:SetShown(allowTalents)
     self.recipesToggle:SetShown(allowRecipes)
+    self.contactMember:SetShown(allowActions)
+    self.inviteMember:SetShown(allowActions)
     local linkWasVisible = self.characterLinks:IsShown()
     self.characterLinks:SetShown(allowLink)
+    self.roleOverride:SetShown(allowLink)
     if allowLink and not linkWasVisible then
         self.characterLinks:GenerateMenu()
+        self.roleOverride:GenerateMenu()
     end
     if not selected or self.profileSection ~= "recipes" then
         self.recipeSource, self.recipeRows = nil, nil

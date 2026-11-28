@@ -105,7 +105,18 @@ function World:api(player)
                 return id == 1 and { raceName = "Umano" } or nil
             end,
         },
+        C_SkillInfo = {
+            GetSkillLineInfoByID = function(id)
+                return player.weaponSkills and player.weaponSkills[id]
+            end,
+        },
         C_SpecializationInfo = {
+            GetSpecialization = function()
+                return player.combatRole and 1
+            end,
+            GetSpecializationInfo = function()
+                return 1, "Specializzazione fixture", nil, nil, player.combatRole
+            end,
             GetActiveSpecGroup = function()
                 return player.talentGroup
             end,
@@ -162,6 +173,14 @@ function World:api(player)
             end,
             GetRecipeInfo = function(id)
                 return player.recipePane.known[id]
+            end,
+            GetRecipeSchematic = function(id)
+                local pane = player.recipePane
+                return pane.outputs and pane.outputs[id]
+            end,
+            GetRecipeRequirements = function(id)
+                local pane = player.recipePane
+                return pane.requirements and pane.requirements[id]
             end,
             GetProfessionInfoByRecipeID = function(id)
                 local pane = player.recipePane

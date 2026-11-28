@@ -250,6 +250,64 @@ local function professionIdentity(platform, record)
     end
 end
 
+local function recipeOutput(platform, id)
+    local schematic = platform:read(platform.api.C_TradeSkillUI.GetRecipeSchematic, id, false)
+    if type(schematic) ~= "table" or platform:plain(schematic.recipeID) ~= id then
+        return nil
+    end
+    local minimum = platform:plain(schematic.quantityMin)
+    local maximum = platform:plain(schematic.quantityMax)
+    if not addon.isInteger(minimum, 0, 65535) or not addon.isInteger(maximum, minimum, 65535) then
+        return nil
+    end
+    local materials, requirements = {}, {}
+    local slots = platform:plain(schematic.reagentSlotSchematics)
+    if type(slots) == "table" and #slots <= 20 then
+        for _, raw in ipairs(slots) do
+            local slot = platform:plain(raw)
+            if type(slot) == "table" and platform:plain(slot.required) == true then
+                local quantity, reagents =
+                    platform:plain(slot.quantityRequired), platform:plain(slot.reagents)
+                if addon.isInteger(quantity, 1, 65535) and type(reagents) == "table" and #reagents <= 16 then
+                    local options = {}
+                    for _, rawReagent in ipairs(reagents) do
+                        local reagent = platform:plain(rawReagent)
+                        if type(reagent) == "table" then
+                            local item = traitID(platform:plain(reagent.itemID))
+                            local currency = traitID(platform:plain(reagent.currencyID))
+                            if item or currency then
+                                options[#options + 1] = { id = item or currency, currency = item == nil }
+                            end
+                        end
+                    end
+                    if #options > 0 then
+                        materials[#materials + 1] = { quantity = quantity, options = options }
+                    end
+                end
+            end
+        end
+    end
+    local native = platform:read(platform.api.C_TradeSkillUI.GetRecipeRequirements, id)
+    if type(native) == "table" and #native <= 16 then
+        for _, raw in ipairs(native) do
+            local requirement = platform:plain(raw)
+            if type(requirement) == "table" then
+                local category, text = platform:plain(requirement.type), platform:plain(requirement.name)
+                if addon.isInteger(category, 0, 255) and textField(text, 96) then
+                    requirements[#requirements + 1] = { category = category, name = text }
+                end
+            end
+        end
+    end
+    return {
+        item = traitID(platform:plain(schematic.outputItemID)),
+        minimum = minimum,
+        maximum = maximum,
+        materials = next(materials) and materials or nil,
+        requirements = next(requirements) and requirements or nil,
+    }
+end
+
 function Profile.recipes(platform, observedAt, previous)
     local trades = platform.api.C_TradeSkillUI
     if
@@ -271,6 +329,7 @@ function Profile.recipes(platform, observedAt, previous)
         return nil
     end
     local new = {}
+    local older = type(previous) == "table" and previous[skill]
     for index = 1, #ids do
         local id = traitID(platform:plain(ids[index]))
         local info = id and platform:read(trades.GetRecipeInfo, id)
@@ -278,7 +337,13 @@ function Profile.recipes(platform, observedAt, previous)
             local owner = professionIdentity(platform, platform:read(trades.GetProfessionInfoByRecipeID, id))
             local name = platform:plain(info.name)
             if owner == skill and textField(name, 160) then
-                new[id] = { name = name, observedAt = observedAt }
+                local known = type(older) == "table" and type(older.values) == "table" and older.values[id]
+                local output = recipeOutput(platform, id) or (type(known) == "table" and known.output) or nil
+                if output and type(known) == "table" and known.output and output ~= known.output then
+                    output.materials = output.materials or known.output.materials
+                    output.requirements = output.requirements or known.output.requirements
+                end
+                new[id] = { name = name, observedAt = observedAt, output = output }
             end
         end
     end
@@ -292,7 +357,6 @@ function Profile.recipes(platform, observedAt, previous)
             groups[id] = group
         end
     end
-    local older = groups[skill]
     if type(older) == "table" and type(older.values) == "table" then
         for id, item in pairs(older.values) do
             new[id] = new[id] or item
@@ -307,4 +371,61 @@ function Profile.recipes(platform, observedAt, previous)
     end
     groups[skill] = { name = profession, values = new }
     return groups
+end
+
+Profile.combatRoles = { TANK = true, HEALER = true, DAMAGER = true }
+Profile.weaponSkillIDs = { 43, 44, 45, 46, 54, 55, 136, 160, 162, 172, 173, 176, 226, 228, 229, 3014 }
+Profile.weaponSkills = {}
+for _, id in ipairs(Profile.weaponSkillIDs) do
+    Profile.weaponSkills[id] = true
+end
+
+function Profile.combat(platform, observedAt, previous)
+    local api = platform.api
+    local spec = api.C_SpecializationInfo
+    local index = spec and platform:read(spec.GetSpecialization)
+    local role, name
+    if addon.isInteger(index, 1, 32) then
+        local ok, _, specName, _, _, specRole = pcall(spec.GetSpecializationInfo, index)
+        if ok then
+            specName, specRole = platform:plain(specName), platform:plain(specRole)
+            name = textField(specName, 128) and specName or nil
+            role = Profile.combatRoles[specRole] and specRole or nil
+        end
+    end
+    local skills, native = {}, api.C_SkillInfo
+    if native then
+        for _, id in ipairs(Profile.weaponSkillIDs) do
+            local row = platform:read(native.GetSkillLineInfoByID, id)
+            if
+                type(row) == "table"
+                and platform:plain(row.skillID) == id
+                and platform:plain(row.isHeader) == false
+            then
+                local label, rank, maximum =
+                    platform:plain(row.name), platform:plain(row.rank), platform:plain(row.maxRank)
+                if
+                    textField(label, 96)
+                    and addon.isInteger(rank, 0, 65535)
+                    and addon.isInteger(maximum, rank, 65535)
+                then
+                    skills[id] = { name = label, rank = rank, maximum = maximum, observedAt = observedAt }
+                end
+            end
+        end
+    end
+    if not role and not name and not next(skills) then
+        return nil
+    end
+    previous = type(previous) == "table" and previous or {}
+    for id, row in pairs(type(previous.skills) == "table" and previous.skills or {}) do
+        skills[id] = skills[id] or row
+    end
+    return {
+        name = name or previous.name,
+        role = role or previous.role,
+        preferred = previous.preferred,
+        skills = next(skills) and skills or nil,
+        observedAt = observedAt,
+    }
 end

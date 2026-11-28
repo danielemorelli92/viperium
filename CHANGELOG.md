@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-alpha.8
+
+- Retrieve public profiles from verified guild members by whisper. A logged-in secondary can serve another character's locally collected profile, preserving observation times.
+- Add role and recipe filters, observed specialization and weapon skills, a manual combat role, player-initiated contact and invites, and recipe output and requirement metadata when Forever exposes it.
+- Record private bag and character-bank snapshots and per-character play totals. Keep those records in local SavedVariables.
+
 ## 0.2.0-alpha.7
 
 - Add explicit local main and secondary character links, with the ability to change the main from a linked secondary character.

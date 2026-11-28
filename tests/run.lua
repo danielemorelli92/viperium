@@ -345,6 +345,204 @@ test("recipe observations require an owned profession pane and retain omitted en
     equal(profile.recipes, saved)
 end)
 
+test("private bag, bank, and play statistics retain partial data and remain per character", function()
+    local world = World.new()
+    local player = world:player("Private", 6)
+    local api, settings = world:api(player), {}
+    api.Enum.BagIndex = {
+        Backpack = 0,
+        Bag_1 = 1,
+        Bag_2 = 2,
+        Bag_3 = 3,
+        Bag_4 = 4,
+        CharacterBankTab_1 = 6,
+        CharacterBankTab_9 = 14,
+    }
+    api.Enum.BankType = { Character = 0 }
+    api.UnitLevel = function()
+        return 31
+    end
+    local bankReadable, itemCount = true, 12
+    api.C_Bank = {
+        CanViewBank = function()
+            return bankReadable
+        end,
+        FetchPurchasedBankTabIDs = function()
+            return { 6 }
+        end,
+    }
+    api.C_Container = {
+        GetContainerNumSlots = function(id)
+            return (id == 0 or id == 6) and 1 or 0
+        end,
+        GetContainerItemInfo = function(id)
+            return { itemID = id + 99, stackCount = itemCount }
+        end,
+    }
+    local private = addon.Private.new(addon.Platform.new(api), settings)
+    private:enter()
+    world.now = 1
+    private:tick()
+    local record = private:record()
+    assert(record.bags.complete)
+    equal(record.bags.containers[0].slots[1].count, 12)
+    equal(record.bank, nil)
+    private:bank(true)
+    world.now = 2
+    private:tick()
+    local observed = record.bank.observedAt
+    equal(record.bank.containers[6].slots[1].id, 105)
+    bankReadable = false
+    private:dirty("bank")
+    world.now = 3
+    private:tick()
+    equal(record.bank.complete, false)
+    equal(record.bank.observedAt, observed)
+    equal(record.bank.containers[6].slots[1].count, 12)
+
+    private:bank(false)
+    bankReadable, itemCount = true, 14
+    private:dirty("bank")
+    private:played(500, 20)
+    private:played(500, 20)
+    world.now = 40
+    private:tick()
+    equal(record.bank.containers[6].slots[1].count, 12)
+    equal(record.playedByLevel[31], 20)
+    equal(record.sessionSeconds, 40)
+    local reloaded = addon.Private.new(addon.Platform.new(api), settings)
+    reloaded:enter()
+    reloaded:checkpoint(50)
+    local sessions, played = reloaded:totals()
+    equal(sessions, 50)
+    equal(played, 500)
+end)
+
+test("profile whispers retry lost chunks and relay original observations through a local alt", function()
+    local world = World.new()
+    local owner, alt = world:player("Owner", 1), world:player("Local Alt", 6)
+    local reader, late = world:player("Reader", 6), world:player("Late", 6)
+    owner.presence, alt.presence, reader.presence, late.presence = 1, 1, 1, 1
+    owner.equipment = { HeadSlot = { id = 44, link = "|Hitem:44|h[Épée 100% ~]|h" } }
+    owner.professionSlots = { [1] = 4 }
+    owner.professions = { [4] = { id = 171, name = "Alchimie", rank = 9, maximum = 75 } }
+    owner.combatRole = "DAMAGER"
+    owner.weaponSkills =
+        { [43] = { skillID = 43, name = "Spade", rank = 150, maxRank = 155, isHeader = false } }
+    local a, b = world:connect(owner), world:connect(reader)
+    world:step(24)
+    local observed = a:localProfile(owner.guid).equipment.HeadSlot.observedAt
+    assert(a:setPreferredRole("HEALER"))
+    owner.recipePane = {
+        profession = { professionID = 171, professionName = "Alchimie" },
+        ids = { 101 },
+        known = { [101] = { name = "Potion", learned = true } },
+        outputs = {
+            [101] = {
+                recipeID = 101,
+                quantityMin = 1,
+                quantityMax = 2,
+                outputItemID = 123,
+                reagentSlotSchematics = {
+                    { required = true, quantityRequired = 2, reagents = { { itemID = 456 } } },
+                },
+            },
+        },
+        requirements = { [101] = { { type = 0, name = "Exigence, épreuve" } } },
+    }
+    a:setRecipePane(true)
+    world:step(1)
+    a.settings.privateCharacters = { fixture = { marker = "PRIVATE BANK MARKER" } }
+    local lost = false
+    world.drop = function(packet)
+        if not lost and packet.prefix == addon.ProfileSync.prefix and packet.message:find("^D|[^|]+|2|") then
+            lost = true
+            return true
+        end
+    end
+    b:requestMemberProfile(owner.guid)
+    world:step(7)
+    assert(lost)
+    equal(b:memberProfile(owner.guid), nil)
+    world:step(60)
+    local received = b:memberProfile(owner.guid)
+    equal(received.equipment.HeadSlot.link, owner.equipment.HeadSlot.link)
+    equal(received.equipment.HeadSlot.observedAt, observed)
+    equal(received.equipment.HeadSlot.direct, true)
+    assert(received.syncedAt > observed)
+    equal(received.professions.values[1].rank, 9)
+    equal(received.combat.role, "DAMAGER")
+    equal(received.combat.preferred, "HEALER")
+    equal(received.combat.skills[43].rank, 150)
+    equal(received.recipes[171].values[101].output.item, 123)
+    equal(received.recipes[171].values[101].output.materials[1].options[1].id, 456)
+    equal(received.recipes[171].values[101].output.requirements[1].name, "Exigence, épreuve")
+
+    a:recordLogout()
+    owner.core, owner.presence = nil, 3
+    alt.equipment = {}
+    local relay, fresh = world:connect(alt, copy(a.db), false), world:connect(late)
+    world:step(32)
+    assert(relay:localProfile(owner.guid))
+    assert(relay:setMainCharacter(owner.guid))
+    fresh:requestMemberProfile(alt.guid)
+    world:step(25)
+    equal(fresh.profileSync.sources[owner.guid], alt.guid)
+    local listed = false
+    for _, member in ipairs(fresh:visibleMembers()) do
+        listed = listed or member.guid == owner.guid
+    end
+    assert(listed)
+    fresh:requestMemberProfile(owner.guid)
+    world:step(25)
+    received = fresh:memberProfile(owner.guid)
+    equal(received.equipment.HeadSlot.observedAt, observed)
+    equal(received.equipment.HeadSlot.direct, false)
+    equal(received.lastLogoutAt, a:localProfile(owner.guid).lastLogoutAt)
+    equal(fresh:memberProfile(alt.guid).link.main, owner.guid)
+    equal(received.link.main, owner.guid)
+    owner.guild = nil
+    fresh:forgetRosterMember(owner.index)
+    equal(fresh.guild.remoteProfiles[owner.guid], nil)
+    fresh:invalidate(false)
+    world:step(1)
+    equal(fresh:memberProfile(owner.guid), nil)
+    for _, packet in ipairs(world.traffic) do
+        if packet.prefix == addon.ProfileSync.prefix then
+            equal(packet.channel, "WHISPER")
+            assert(#packet.message <= addon.Wire.maxBytes)
+            assert(not packet.message:find("PRIVATE BANK MARKER", 1, true))
+        end
+    end
+end)
+
+test("large recipe catalogs retain every observation across bounded profile pages", function()
+    local codec, now = addon.ProfileCodec, 1800000000
+    local profile, values = { recipes = {} }, {}
+    profile.recipes[164] = { name = "Fixture skill", values = values }
+    for id = 1, 500 do
+        values[id] = { name = string.rep("é", 75) .. id, observedAt = now - id }
+    end
+    local received, offset, pages = {}, nil, 0
+    repeat
+        local body = assert(codec.encode(profile, nil, offset))
+        assert(#body <= codec.maxBytes)
+        local packet = assert(codec.decode(body, now))
+        assert(not packet.nextOffset or packet.nextOffset > (offset or 0))
+        offset, packet.nextOffset = packet.nextOffset, nil
+        codec.merge(received, packet, true, now + pages)
+        pages = pages + 1
+    until not offset or pages >= 16
+    assert(pages > 1 and not offset)
+    for id, old in pairs(values) do
+        local actual = received.recipes[164].values[id]
+        equal(actual.name, old.name)
+        equal(actual.observedAt, old.observedAt)
+    end
+    equal(codec.decode("B|1800000000|LEADER|-|", now), nil)
+    equal(codec.decode("R|164|1|1800000000|X|Y|7|1|2|1:a9|", now), nil)
+end)
+
 test("a rejected hash or renamed guild blocks data while preserving the current native partition", function()
     local world = World.new()
     local player = world:player("Alpha", 6)

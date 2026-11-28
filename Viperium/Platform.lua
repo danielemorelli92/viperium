@@ -236,7 +236,7 @@ function Platform:roster(identity)
     if type(own) ~= "table" or self:plain(own.guid) ~= identity.guid then
         return nil
     end
-    local roster = { members = {}, byName = {}, ranks = {}, size = 0 }
+    local roster = { members = {}, byName = {}, byClubMember = {}, ranks = {}, size = 0 }
     local presenceValues = api.Enum and api.Enum.ClubMemberPresence
     local classNames = {}
     local leaders, repeatedMember = 0, false
@@ -284,6 +284,10 @@ function Platform:roster(identity)
                     lastOnline = presence == "memberStatusOffline" and readLastOnline(self, row) or nil,
                 }
                 roster.members[guid] = member
+                local opaqueID = self:plain(memberId)
+                if type(opaqueID) == "string" or addon.isInteger(opaqueID, 0, 9007199254740991) then
+                    roster.byClubMember[opaqueID] = guid
+                end
                 roster.size = roster.size + 1
                 if rank == 1 and rankKey then
                     leaders, roster.leader = leaders + 1, guid
@@ -350,32 +354,36 @@ function Platform.resolve(roster, name)
     return guid and roster.members[guid] or nil
 end
 
-function Platform:register()
+function Platform:register(prefix)
     local api = self.api
     local chat = api.C_ChatInfo
     local result = api.Enum and api.Enum.RegisterAddonMessagePrefixResult
     if not chat or not result or type(result.Success) ~= "number" then
         return false
     end
-    local code = self:read(chat.RegisterAddonMessagePrefix, addon.prefix)
-    self.registerCode = type(code) == "number" and code or nil
+    local code = self:read(chat.RegisterAddonMessagePrefix, prefix or addon.prefix)
+    if not prefix then
+        self.registerCode = type(code) == "number" and code or nil
+    end
     return code == result.Success
         or (
             code ~= nil
             and code == result.DuplicatePrefix
-            and self:read(chat.IsAddonMessagePrefixRegistered, addon.prefix) == true
+            and self:read(chat.IsAddonMessagePrefixRegistered, prefix or addon.prefix) == true
         )
 end
 
-function Platform:send(message, channel, target)
+function Platform:send(message, channel, target, prefix)
     local api = self.api
     local chat = api.C_ChatInfo
     local result = api.Enum and api.Enum.SendAddonMessageResult
     if not chat or not result or type(result.Success) ~= "number" then
         return "failed"
     end
-    local code = self:read(chat.SendAddonMessage, addon.prefix, message, channel, target)
-    self.lastSendCode = type(code) == "number" and code or nil
+    local code = self:read(chat.SendAddonMessage, prefix or addon.prefix, message, channel, target)
+    if not prefix then
+        self.lastSendCode = type(code) == "number" and code or nil
+    end
     if code == result.Success then
         return "sent"
     end

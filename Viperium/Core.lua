@@ -74,6 +74,7 @@ function Core:clearSession()
     self.guild, self.roster, self.master, self.deputy, self.sync = nil, nil, nil, nil, nil
     self.pending, self.profileDue = {}, {}
     self.profileStarted = nil
+    self.profileSync = nil
     self.platform.lastSendCode = nil
 end
 
@@ -112,6 +113,9 @@ function Core:refresh(now)
     end
     Store.retire(self.db, identity.guid, identity.key, identity.region)
     self.guild = Store.associate(self.db, identity.key, identity.guid)
+    if self.guild.characterLinks and not self.guild.characterLinksAt then
+        self.guild.characterLinksAt = self.platform:serverTime()
+    end
     local roster = self.platform:roster(identity)
     if not roster then
         self.roster, self.master, self.deputy = nil, nil, nil
@@ -129,6 +133,7 @@ function Core:refresh(now)
         self.profileStarted = true
         self.profileDue.equipment, self.profileDue.professions = now, now
         self.profileDue.talents = now
+        self.profileDue.combat = now
         if self.recipePaneOpen then
             self.profileDue.recipes = now
         end
@@ -139,6 +144,9 @@ function Core:refresh(now)
     if self.registered then
         if not self.sync then
             self:startSync(now)
+        end
+        if not self.profileSync and self.platform:register(addon.ProfileSync.prefix) then
+            self.profileSync = addon.ProfileSync.new(self)
         end
         self.sync:pruneRoster(roster.members)
         self:checkPending(now)
@@ -295,6 +303,99 @@ function Core:localProfile(guid)
     end
 end
 
+function Core:memberProfile(guid)
+    if not self:ready() or not self.platform:matches(self.identity) then
+        return nil
+    end
+    local localProfile = self:localProfile(guid)
+    local remote = self.guild.remoteProfiles
+    if localProfile then
+        return localProfile
+    end
+    if self.roster.members[guid] and type(remote) == "table" and type(remote[guid]) == "table" then
+        return remote[guid]
+    end
+end
+
+function Core:requestMemberProfile(guid)
+    local now = self.platform:time()
+    if now and self.profileSync and self:transportReady() and not self:localProfile(guid) then
+        self.profileSync:request(guid, now)
+    end
+end
+
+function Core:setPreferredRole(role)
+    local at = self.platform:serverTime()
+    if
+        not at
+        or not self:ready()
+        or not self.platform:matches(self.identity)
+        or (role and not addon.Profile.combatRoles[role])
+    then
+        return false
+    end
+    local profile = Store.profile(self.db, self.identity.key, self.identity.guid, true)
+    local data = type(profile.combat) == "table" and profile.combat or {}
+    data.preferred, data.observedAt = role or nil, at
+    profile.combat = data
+    return true
+end
+
+function Core:applyMemberProfile(guid, incoming, sender, at)
+    if
+        not next(incoming)
+        or not self:transportReady()
+        or guid == self.identity.guid
+        or not self.roster.members[guid]
+        or not self.roster.members[sender]
+        or self:localProfile(guid)
+    then
+        return
+    end
+    if incoming.link and incoming.link.main and not self.roster.members[incoming.link.main] then
+        incoming.link = nil
+    end
+    local profiles = self.guild.remoteProfiles
+    if type(profiles) ~= "table" then
+        profiles = {}
+        self.guild.remoteProfiles = profiles
+    end
+    local target = profiles[guid]
+    if type(target) ~= "table" then
+        target = {}
+        profiles[guid] = target
+    end
+    addon.ProfileCodec.merge(target, incoming, guid == sender, at)
+end
+
+function Core:forgetRosterMember(memberID)
+    if not self:ready() or not self.platform:matches(self.identity) then
+        return
+    end
+    local guid = self.roster.byClubMember[memberID]
+    if not guid then
+        return
+    end
+    if type(self.guild.remoteProfiles) == "table" then
+        self.guild.remoteProfiles[guid] = nil
+    end
+    if self.profileSync then
+        for owner, provider in pairs(self.profileSync.sources) do
+            if owner == guid or provider == guid then
+                self.profileSync.sources[owner] = nil
+            end
+        end
+    end
+end
+
+function Core:recordLogout()
+    local at = self.platform:serverTime()
+    local profile = self.identity and self:localProfile(self.identity.guid)
+    if at and profile then
+        profile.lastLogoutAt = at
+    end
+end
+
 function Core:characterLink(guid)
     if not self:localProfile(guid) then
         return nil
@@ -352,6 +453,7 @@ function Core:setMainCharacter(target)
         links.alts = type(links.alts) == "table" and links.alts or {}
         links.alts[guid] = true
     end
+    self.guild.characterLinksAt = self.platform:serverTime() or self.guild.characterLinksAt
     return true
 end
 
@@ -371,13 +473,16 @@ function Core:tick()
     end
     if self:ready() and self.sync then
         self.sync:tick(now)
+        if self.profileSync and self:ready() then
+            self.profileSync:tick(now)
+        end
     end
 end
 
 function Core:receive(prefix, message, channel, sender)
+    local profilePacket = prefix == addon.ProfileSync.prefix and channel == "WHISPER" and self.profileSync
     if
-        prefix ~= addon.prefix
-        or (channel ~= "GUILD" and channel ~= "WHISPER")
+        (not profilePacket and (prefix ~= addon.prefix or (channel ~= "GUILD" and channel ~= "WHISPER")))
         or not self:transportReady()
     then
         return
@@ -385,7 +490,11 @@ function Core:receive(prefix, message, channel, sender)
     local member = Platform.resolve(self.roster, sender)
     local now = self.platform:time()
     if member and member.guid ~= self.identity.guid and now then
-        self.sync:receive(message, channel, member.guid, now)
+        if profilePacket then
+            profilePacket:receive(message, member.guid, now)
+        else
+            self.sync:receive(message, channel, member.guid, now)
+        end
     end
 end
 
@@ -504,6 +613,8 @@ function Core:visibleMembers()
             memberGuid == guid
             or (peers and peers[memberGuid])
             or (self.guild.members[memberGuid] and Store.profile(self.db, identity.key, memberGuid, false))
+            or (type(self.guild.remoteProfiles) == "table" and type(self.guild.remoteProfiles[memberGuid]) == "table")
+            or (self.profileSync and self.roster.members[self.profileSync.sources[memberGuid]])
         then
             visible[#visible + 1] = member
         end
