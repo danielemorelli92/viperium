@@ -102,6 +102,8 @@ Install only `0.2.0-alpha.7` and run the [alpha.6 checklist](#single-client-chec
 
 Use `0.2.0-alpha.9` throughout. Run the [alpha.6](#single-client-checks-for-020-alpha6) and [alpha.7](#combined-single-client-checks-for-020-alpha7) scenarios with this version. For recipe and combat checks, compare a learned recipe's output with WoW, look up the recipe by name or output item ID, change your combat role and filter the roster by it. The profile's **Talenti** section also shows available weapon skill ranks. Open personal bags and the character bank during normal play and use `/played` once. The addon stores these results privately in SavedVariables, with no statistics screen. Capture only errors and observations about behavior.
 
+Use the [read-only armor and recipe probes](FOREVER-RESEARCH.md#milestone-02-profiles) in the same session when checking those APIs. The armor probe assesses a possible API for later use. The recipe probe compares the candidate list across loading and filters.
+
 ### Live profile exchange gate
 
 1. Log into an authorized character on each of two Forever clients running alpha.9. On one client, open the other character's member profile. The received equipment, talents, professions and sampled recipes should appear with separately labeled observation and receipt times. Longer catalogs can arrive in multiple pages.

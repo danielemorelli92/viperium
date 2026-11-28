@@ -1,0 +1,70 @@
+# Forever research for profiles and deliveries
+
+Reviewed 2026-11-28 for Forever 1.60.1, build 71139, Interface 16001 and project 18. Two independent exports agree after newline normalization for the generated API files and native UI files compared. The earlier 70938 runtime dump supplies supporting evidence for legacy globals. Runtime behavior remains subject to the checks below. [Gethe][gethe] · [WoWBlzCode][reckhou] · [70938 runtime dump][runtime].
+
+## Milestone 0.2 profiles
+
+### Armor proficiencies
+
+The Camelot skills pane and generated skill API show skill rows with numeric IDs, categories and ranks. The native pane supplies a mapping for weapon skills. `C_SpellBook.IsSpellKnown(spellID, spellBank = Player) → bool` can include temporarily granted spells. `IsSpellInSpellBook` has broader semantics and also reports some override spells. The Camelot character pane uses `C_Item.IsEquippableItem(itemInfo)` to indicate whether to highlight slots for the item held by the cursor. [Skills pane][skills] · [skill API][skillApi] · [spellbook API][spellBook] · [character pane][paperDoll].
+
+The Wowhead Forever 1.60.1 database lists Cloth (`9078`), Leather (`9077`), Mail (`8737`), Plate Mail (`750`) and Shield (`9116`) under Proficiencies. These IDs are candidates for a spellbook read on build 71139. The result for a particular class, level or training state requires a client check. An equipped item's subclass establishes the observed equipment type. Keep the profile's armor eligibility unknown until the candidate read has been compared with native character data. Unknown eligibility stays unknown for a missing or restricted result. [Cloth][cloth] · [Leather][leather] · [Mail][mailArmor] · [Plate Mail][plate] · [Shield][shield].
+
+For the single-client check, compare two authorized characters with different native armor proficiencies and record the class, level, and which IDs return `true`. Include a character with shield or plate proficiency if one is available. Compare against the native proficiency display or a character with known training. The read-only probe prints IDs and booleans only.
+
+```text
+/run for _,id in ipairs({9078,9077,8737,750,9116}) do print(id,C_SpellBook.IsSpellKnown(id)) end
+```
+
+### Learned recipes
+
+The native profession utilities use `C_TradeSkillUI.IsTradeSkillReady()` with a valid profession ID and max rank to draw the rank bar. Their list iterates `GetFilteredRecipeIDs()` and groups ranked recipes by following `previousRecipeID`. A visible recipe count depends on the list filter and grouping. The generated API exposes `GetRecipeInfo(recipeSpellID, recipeLevel?)`, `GetProfessionInfoByRecipeID(recipeSpellID)`, `TRADE_SKILL_DATA_SOURCE_CHANGING`, `TRADE_SKILL_DATA_SOURCE_CHANGED`, `TRADE_SKILL_LIST_UPDATE`, and `NEW_RECIPE_LEARNED(recipeID, recipeLevel?, baseRecipeID?)`. These events describe view changes or an individual learned recipe. The native frame uses `ProfessionInfo.sourceCounter` to detect source changes while switching profession views. A signal that guarantees the complete learned recipe set remains unverified. [Profession utilities][professionUtilities] · [professions frame][professionFrame] · [generated API][tradeSkillApi].
+
+`GetAllRecipeIDs()` appears in the earlier runtime dump and in the `ReadModernRecipes` path of GuildTool 1.14.5, a Forever package with Interface 16001 and a GPLv3 project license. GuildTool checks for its own profession context and reads `.learned` from each candidate. TradeSkillMaster 4.15.9 explicitly includes Interface 16001 and a Camelot branch. Its profession adapter checks both readiness and `IsDataSourceChanging()` before scanning the filtered list. This check is a candidate for investigating stale panel reads. Viperium alpha.9 already keeps dated positive observations when a scan is partial or omits a previously learned recipe. [70938 runtime dump][runtime] · [GuildTool][guildTool] · [TradeSkillMaster][tsm].
+
+For the single-client check, open an owned profession and compare a few known recipes and their outputs, including one late in the native list. Compare the readiness and counts just after opening, after the native list settles, and after setting a restrictive search filter. Open a second owned profession and, if accessible, a linked or guild view. The first profession's observations should remain intact and foreign recipes should stay out of the profile. If a recipe is learned during normal play, record whether it appears while the correct owned pane is open. Counts help diagnose loading and filters. Stable counts alone cannot prove completeness. The probe counts all candidates and candidates marked learned by the current view.
+
+```text
+/run local t=C_TradeSkillUI;local a=t.GetAllRecipeIDs and t.GetAllRecipeIDs() or {};local n=0;for _,i in ipairs(a) do local r=t.GetRecipeInfo(i);if r and r.learned then n=n+1 end end;print(t.IsTradeSkillReady(),#a,n)
+```
+
+The [0.2 exchange gate](DEVELOPMENT.md#live-profile-exchange-gate) still needs a recipient to verify both the direct profile request and the offline character's profile obtained through an online alt. Record the receipt and the preserved original observation time. The existing 0.1 live discovery result and the 0.2 automated exchange fixtures remain documented in [TESTING.md](../TESTING.md).
+
+## Milestone 0.3 delivery evidence
+
+The observations below inform [the existing delivery specification](../SPECIFICATION.md). They are research for the next milestone. Live transaction semantics have yet to be checked in Forever.
+
+| Operation | Source evidence | Candidate confirmation and fallback |
+|---|---|---|
+| Trade completion or cancellation | [Generated trade events][tradeApi] define `TRADE_ACCEPT_UPDATE(playerAccepted, targetAccepted)` with numeric flags, `TRADE_CLOSED` without a result, `TRADE_REQUEST_CANCEL` and per-side slot changes. The [native trade pane][tradeFrame] reads the partner from `GetUnitName("NPC")` and reports links and stack quantities via the player and target trade APIs. Slots 1–6 are transferable and slot 7 is for enchanting. The [UI message API][systemApi] supplies `UI_INFO_MESSAGE` and `UI_ERROR_MESSAGE` with numeric message types. The 70938 [strings][strings] include `ERR_TRADE_COMPLETE` and `ERR_TRADE_CANCELLED`. TradeSkillMaster pairs an offer read with `UI_INFO_MESSAGE` carrying `LE_GAME_ERR_TRADE_COMPLETE`. | Verify this signal on both sides of a successful trade and compare it with cancellation. Correlate the latest unchanged offer to the expected partner, direction, item variant and quantity. Resolve the observed full partner name against the verified roster. Verify any use of `UnitGUID("NPC")` separately. Keep evidence briefly across `TRADE_CLOSED` until the event order is known. Acceptance, a window close and an inventory delta alone cannot complete an order. Use manual receipt confirmation when a successful transfer cannot be associated. |
+| Mail send | [Generated mail events][mailApi] define `MAIL_SEND_SUCCESS` without a payload, generic `MAIL_SUCCESS(itemID?)` and `MAIL_FAILED(itemID?)`, and `MAIL_LOCK_SEND_ITEMS(attachSlot, itemLink)`. The [native mail pane][mailFrame] resets the compose form in response to the dedicated send event and uses `GetSendMailItem` to read slots. The earlier [runtime dump][runtime] also lists `GetSendMailItemLink`. | Tie a single pending send to the recipient, opt-in order reference in the subject, and attachment variants and quantities captured from that attempt. A matching `MAIL_SEND_SUCCESS` can mark the associated quantity as sent once verified in-game. If timing or multiple outstanding actions prevent attribution, ask for manual association. |
+| Mail pickup or return | The [native mail pane][mailFrame] reads `GetInboxNumItems() → loaded, total` and positional sender (3), subject (4), attachment count (8) and `wasReturned` (10) from `GetInboxHeaderInfo(index)`. `GetInboxItem(index, attachment)` exposes item ID and stack count, and the [runtime dump][runtime] lists `GetInboxItemLink`. `MAIL_INBOX_UPDATE` carries no message identity or operation result. The native bulk pickup rechecks inbox indices after a count change and observes pending mail commands. The reviewed APIs do not establish a durable ID for a player mail record. | Correlate a recipient-side pickup with the previously observed sender, consented order reference, variant and quantity, then compare the change to the matching attachment. A returned header is a candidate only for a previously correlated send. Inbox slot numbers can change and disappearing rows can have several causes. Handle partial quantities, deduplicate accepted evidence and record manual receipt when correlation is inconclusive. |
+
+[Postal 4.3.5][postal] re-reads headers and handles inbox reordering when operations refresh the mailbox. Its reviewed archive has no Forever manifest. TradeSkillMaster checks inbox command state and waits for distinct events depending on the operation. Its sending routine waits for generic `MAIL_SUCCESS` in the context of its own send call, another reason to confirm the dedicated native signal for a user-initiated send. Both packages carry all-rights-reserved notices. They were reviewed for behavior with no code reuse or dependency addition.
+
+When 0.3 is authorized, capture event names, ordering, numeric return codes and masked item/quantity summaries on successful and cancelled trades, including one cancelled after a side accepts and one with a changed or split stack. For mail, compare a normal send, a failed send, a partial pickup, and a return. Use both sides of the delivery when available. Confirm which changes are attributable when other mail refreshes the inbox. Finalize automation only for confirmed observations. Viperium observes player-initiated actions, preserving the manual confirmation path already specified.
+
+[gethe]: https://github.com/Gethe/wow-ui-source/tree/d9c22e32cb240afb82bb2ecefbb78ef935333f59
+[reckhou]: https://github.com/reckhou/WoWBlzCode/tree/1b05ef13b99e97474cab1954e97a94ea20376d6d/Forever/BlizzardInterfaceCode/Interface/AddOns
+[runtime]: https://github.com/Ketho/BlizzardInterfaceResources/blob/e230342a476eb4ef484ba7b34adc0da6ecc6acc1/Resources/GlobalAPI.lua
+[skills]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/SkillsFrame.lua
+[skillApi]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/SkillInfoDocumentation.lua
+[spellBook]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpellBookDocumentation.lua#L721-L751
+[paperDoll]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/PaperDollFrame.lua#L1817-L1832
+[cloth]: https://www.wowhead.com/forever/spell=9078/cloth
+[leather]: https://www.wowhead.com/forever/spell=9077/leather
+[mailArmor]: https://www.wowhead.com/forever/spell=8737/mail
+[plate]: https://www.wowhead.com/forever/spell=750/plate-mail
+[shield]: https://www.wowhead.com/forever/spell=9116/shield
+[professionUtilities]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_Professions.lua
+[professionFrame]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsFrame.lua#L225-L243
+[tradeSkillApi]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua
+[guildTool]: https://www.curseforge.com/wow/addons/guildtool/files/9806650
+[tsm]: https://www.curseforge.com/wow/addons/tradeskill-master/files/9718554
+[tradeApi]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeInfoDocumentation.lua
+[tradeFrame]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/TradeFrame.lua
+[systemApi]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/SystemDocumentation.lua#L225-L260
+[strings]: https://github.com/Ketho/BlizzardInterfaceResources/blob/e230342a476eb4ef484ba7b34adc0da6ecc6acc1/Resources/GlobalStrings/enUS.lua#L9184-L9185
+[mailApi]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/MailInfoDocumentation.lua
+[mailFrame]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua
+[postal]: https://www.curseforge.com/wow/addons/postal/files/9040411

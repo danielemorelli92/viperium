@@ -36,3 +36,4 @@ AceComm, ChatThrottleLib, LibSerialize, LibDeflate, AceDB, LibDataBroker, LibDBI
 - https://luals.github.io/ ; https://github.com/JohnnyMorganz/StyLua ; https://github.com/lunarmodules/luacheck
 
 Milestone 0.1 findings and the pinned source revisions are recorded in the [Forever capability matrix](docs/FOREVER-API.md).
+The [profile and delivery research](docs/FOREVER-RESEARCH.md) includes GuildTool's recipe reads, the Forever package of TradeSkillMaster, and Postal's inbox handling. The [release guide](RELEASE.md#unlisted-app-distribution-check) records the CurseForge findings.

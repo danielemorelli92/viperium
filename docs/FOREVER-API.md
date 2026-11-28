@@ -32,6 +32,8 @@ Reviewed 2026-11-27 for milestone 0.1. The owner reported `1.60.1 71139 16001 18
 
 These entry points were inventoried against the same exports. The presence of an API or event does not establish usable Forever data or transaction semantics.
 
+The [follow-up research](FOREVER-RESEARCH.md) records the pinned source comparison, armor and recipe candidates, and trade and mail evidence with pending client checks.
+
 | Area | Forever source candidates | Verification and fallback |
 |---|---|---|
 | Talents | Camelot's talent frame selects a group via `C_SpecializationInfo.GetActiveSpecGroup()` and resolves it through `GetCombatConfigIDForSpecGroup(group)`. `C_Traits.GetConfigInfo(configID).treeIDs` and `GetTreeNodes(treeID)` identify the nodes. Use `GetNodeInfo(configID, nodeID).activeRank` and `.activeEntry` only when `ConfigHasStagedChanges(configID)` is false. Get names through `GetEntryInfo`, `GetDefinitionInfo` and `C_Spell.GetSpellName` or subtree metadata. [Camelot talents pane][camelotTalents] · [Trait docs][traits] · [Specialization docs][specialization] | Source + mock. Capture one snapshot of the active committed configuration. An incomplete read or a node with multiple committed choices retains the prior observation. Verify live tree access, rank and group updates in Forever. |
@@ -65,7 +67,7 @@ The archives stayed outside the checkout. Viperium includes original runtime cod
 | [World of Tools 1.2.5][wot], all rights reserved | Ships a Forever-compatible manifest and a dedicated minimap module. Viperium adds a window shortcut, with no map, POI or tracking integration. Test placement with both enabled during the client phase. |
 | [TOGTools v0.19.1][tog], MIT | Ships a Camelot-specific manifest and a minimap button implementation. Useful for product identification and coexistence. |
 
-Pawn 2.14.8 (custom license), Altoholic 12.1.007, Postal 4.3.5 and TradeSkillMaster 4.15.9 (all rights reserved per their project pages) were inventoried for later milestones. The candidate GuildOS slug did not resolve. References to review with those milestones remain in [REFERENCES.md](../REFERENCES.md).
+Pawn 2.14.8 (custom license) and Altoholic 12.1.007 (all rights reserved) were inventoried for later milestones. The candidate GuildOS slug did not resolve. The [follow-up research](FOREVER-RESEARCH.md) covers GuildTool's recipe adapter, TradeSkillMaster 4.15.9, and Postal 4.3.5. References to review with subsequent milestones remain in [REFERENCES.md](../REFERENCES.md).
 
 Ace3 (`AceComm`, `AceDB`), ChatThrottleLib, LibSerialize, LibDeflate, LibDataBroker and LibDBIcon remain candidates when larger datasets or broker integration are needed. Review a specific revision and its license before adoption. This alpha uses native frames and APIs, a small fixed codec, and a SHA-256 implementation based on [FIPS 180-4][sha]. Test-only Lua BitOp is MIT and stays outside the archive.
 

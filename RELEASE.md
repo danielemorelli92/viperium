@@ -14,7 +14,7 @@ Main protected where supported; feature branches and reviewed PRs, required lint
 Archive root `Viperium/` with correctly named TOC and runtime modules, approved icon converted to client-supported format, localization, bundled licensed dependencies and notices. Exclude docs, AGENTS, tests, source references, CI, local config, SavedVariables and secrets. Ensure no explicit guild name in package or metadata. Confirm target Interface/build, install on clean client and run tests. Keep project name availability provisional until slug registered.
 
 ## CurseForge
-Confirm WoW-specific support for an unlisted project with direct-link installation and updates before scheduling multi-client tests. CurseForge documents Experimental projects as hidden from site searches and excluded from app sync. The Alpha release type controls file selection, and a new project needs an approved Beta or Release to appear in the app. Run trial with a small approved build; validate install on a second client, update from A to B via app, persistence and rollback. If not supported, consider GitHub release/private distribution or another compliant updater; discuss with owner. Unlisted is not private. No guarantee of update or exclusive access. Do not publish until owner approval and Blizzard policy/license checks. If API supported, create restricted publishing token in GitHub Actions Secrets only and use manual approval/tag trigger. Never commit or echo credentials. Verify packaging and download hash locally. Document the user-facing update procedure.
+Confirm the unlisted workflow below before scheduling multi-client tests through CurseForge. Run the install and update trial after the owner approves distribution and reviews the license and [Blizzard addon policy][blizzard-policy]. For future automated publishing, use a restricted publishing token in GitHub Actions Secrets and a manually approved trigger. Verify the package and its download hash locally, then document the tested update procedure.
 
 ## Internal 0.1 review build
 
@@ -30,14 +30,27 @@ Use `bash scripts/check.sh` and `python3 scripts/package.py` from the checkout r
 - An approved Beta or Release file is required for a new project to appear in the app. Submit the first approved candidate as Beta. For subsequent Alpha files, select the Alpha release type for Viperium on each test machine. Confirm the change in version on both installations and verify that the local configuration survives.
 - CurseForge App updates the addon runtime. WoW SavedVariables remain per installation unless transferred separately.
 
-Sources: [Project creation](https://support.curseforge.com/support/solutions/articles/9000197241-creating-and-submitting-a-project) and [file types and app eligibility](https://support.curseforge.com/support/solutions/articles/9000197242-file-project-types-and-additional-fields).
+See the [project creation guide][creation] and [file types and app eligibility][types].
 
 ### Unlisted app distribution check
 
-The public documentation does not establish a WoW Forever path that combines an unlisted project, direct-link installation, and app-managed updates. Confirm that combination with CurseForge before creating a submission for this testing workflow. Retain the private GitHub artifact as the single-client test build.
+Public evidence reviewed 2026-11-28. CurseForge documents Forever support in the app. The public TradeSkillMaster Forever file has an install page with a `curseforge://install` link containing the project and file IDs. The page and link were verified on the web. App execution and hidden-project behavior could not be verified from that public example. [Known issues for WoW Forever][known-issues] · [public Forever file][example-file] · [public install page][example-install].
 
-Suggested support question: “Can a World of Warcraft: Forever addon be hidden from search and discovery while still allowing testers to install it from a direct link in the CurseForge App and receive subsequent Alpha updates? Which project setting and initial file type enable this?”
+The **Experimental** project setting hides a project from website searches and disables app sync. The **Alpha** file type controls which eligible files a user receives. CurseForge documents an approved Beta or Release as the starting point for app sync on a new project and lists subsequent uploads as **Under Review**. Initial approval does not guarantee that later files skip moderation. The reviewed WoW help and author documentation does not establish a project setting that combines hidden search, link-based app installation and later Alpha updates. [File submission and project types][types] · [WoW app FAQ][wow-faq].
 
-CurseForge documents an Under Review step when submitting a file, with publishing after moderation or on a scheduled date. Initial project approval does not provide a guarantee that later files skip review. [File submission and project types](https://support.curseforge.com/support/solutions/articles/9000197242-file-project-types-and-additional-fields).
+Draft for CurseForge support
 
-Use the [GitHub updater](docs/DEVELOPMENT.md#update-directly-from-github) on the maintainer's PCs. Pause live multi-client checks while rotating testers are unavailable. When the sessions resume, group peer discovery, policy receipt and reload recovery in a single test candidate and give each invited tester its configured addon ZIP. Keep single-client and automated checks on the development cadence.
+> Can a World of Warcraft: Forever addon be hidden from website and app discovery while a tester without a project role installs it from a direct link and receives subsequent Alpha updates in the CurseForge App? Which project setting and initial file type enable this? Does each subsequent file go through moderation?
+
+If support confirms the workflow and the owner approves the trial, install candidate A from the direct link on a tester's computer using an account with no project role and select the Forever instance. Verify the project stays absent from search. After candidate B clears moderation, select Alpha for Viperium, use **Update**, and check the installed version and preserved SavedVariables. Verify rollback with candidate A.
+
+Use the GitHub updater on the maintainer's PCs. It downloads the configured GitHub Actions artifact with repository access. Release downloads in the private repository also require access. For rotating testers without that access, keep one configured ZIP per consolidated session and use the Windows installer already documented. When two-client checks resume, group peer discovery, policy receipt, reload recovery, and 0.2 profile exchange. [GitHub updater](docs/DEVELOPMENT.md#update-directly-from-github) · [GitHub release access][github-releases].
+
+[blizzard-policy]: https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534
+[creation]: https://support.curseforge.com/support/solutions/articles/9000197241-creating-and-submitting-a-project
+[types]: https://support.curseforge.com/support/solutions/articles/9000197242-file-project-types-and-additional-fields
+[known-issues]: https://support.curseforge.com/support/solutions/articles/9000196615-curseforge-known-issues
+[example-file]: https://www.curseforge.com/wow/addons/tradeskill-master/files/9718554
+[example-install]: https://www.curseforge.com/wow/addons/tradeskill-master/install/9718554
+[wow-faq]: https://support.curseforge.com/support/solutions/articles/9000198422-world-of-warcraft-addons-faq-and-troubleshooting
+[github-releases]: https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases
