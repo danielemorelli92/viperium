@@ -14,7 +14,7 @@ Main protected where supported; feature branches and reviewed PRs, required lint
 Archive root `Viperium/` with correctly named TOC and runtime modules, approved icon converted to client-supported format, localization, bundled licensed dependencies and notices. Exclude docs, AGENTS, tests, source references, CI, local config, SavedVariables and secrets. Ensure no explicit guild name in package or metadata. Confirm target Interface/build, install on clean client and run tests. Keep project name availability provisional until slug registered.
 
 ## CurseForge
-Verify current WoW-specific support for Unlisted, direct link installation, automatic updates and moderation in official author documentation. Run trial with a small approved build; validate install on a second client, update from A to B via app, persistence and rollback. If not supported, consider GitHub release/private distribution or another compliant updater; discuss with owner. Unlisted is not private. No guarantee of update or exclusive access. Do not publish until owner approval and Blizzard policy/license checks. If API supported, create restricted publishing token in GitHub Actions Secrets only and use manual approval/tag trigger. Never commit or echo credentials. Verify packaging and download hash locally. Document the user-facing update procedure.
+Confirm WoW-specific support for an unlisted project with direct-link installation and updates before scheduling multi-client tests. CurseForge documents Experimental projects as hidden from site searches and excluded from app sync. The Alpha release type controls file selection, and a new project needs an approved Beta or Release to appear in the app. Run trial with a small approved build; validate install on a second client, update from A to B via app, persistence and rollback. If not supported, consider GitHub release/private distribution or another compliant updater; discuss with owner. Unlisted is not private. No guarantee of update or exclusive access. Do not publish until owner approval and Blizzard policy/license checks. If API supported, create restricted publishing token in GitHub Actions Secrets only and use manual approval/tag trigger. Never commit or echo credentials. Verify packaging and download hash locally. Document the user-facing update procedure.
 
 ## Internal 0.1 review build
 
@@ -31,3 +31,9 @@ Use `bash scripts/check.sh` and `python3 scripts/package.py` from the checkout r
 - CurseForge App updates the addon runtime. WoW SavedVariables remain per installation unless transferred separately.
 
 Sources: [Project creation](https://support.curseforge.com/support/solutions/articles/9000197241-creating-and-submitting-a-project) and [file types and app eligibility](https://support.curseforge.com/support/solutions/articles/9000197242-file-project-types-and-additional-fields).
+
+### Unlisted app distribution check
+
+The public documentation does not establish a WoW Forever path that combines an unlisted project, direct-link installation, and app-managed updates. Confirm that combination with CurseForge before creating a submission for this testing workflow. Retain the private GitHub artifact as the single-client test build.
+
+Suggested support question: “Can a World of Warcraft: Forever addon be hidden from search and discovery while still allowing testers to install it from a direct link in the CurseForge App and receive subsequent Alpha updates? Which project setting and initial file type enable this?”

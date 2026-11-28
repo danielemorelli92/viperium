@@ -40,6 +40,13 @@ Open the Forever installation through Battle.net’s **Show in Explorer** and id
 
 Replace the example path with the real directory. Alternatively, extract the review ZIP to the AddOns directory and confirm that the resulting file is `Interface\AddOns\Viperium\Viperium.toc`. The installer stages the manifest files before swapping the directory. It retains a previous recognized installation next to AddOns under `Viperium-backup-…`, refuses to overwrite an unrecognized installation, and keeps the `WTF` directory untouched. To roll back the runtime with the client closed, move the current Viperium directory out of AddOns and restore the reported backup as `AddOns\Viperium`.
 
+## Single-client checks on the private alpha
+
+1. Open Administration on the authorized test character and leave it open through roster refreshes for at least one minute. The mapped ranks and capability values stay visible. Editing pauses while the roster is being verified.
+2. Note the policy revisions in `/vm diagnosi`, run `/reload`, reopen Administration and compare the mapping and revisions. For logout persistence, sign out to character selection and log back in on the same client. The saved mapping and revisions are expected to match.
+3. If the account already has a QA alt outside the authorized guild, log into that alt and verify that shared access and Administration are unavailable. Return to the authorized character and verify that the mapping still loads. No guild membership change is needed.
+4. Check the native minimap shortcut, window size and window position after reload. For the rest of this checklist, use a single client until a suitable installer and updater distribution path has been verified.
+
 ## Client verification checklist for the next phase
 
 Use two consenting Forever players from the same test guild for transport and a native guild leader for policy. Use separate QA characters for guild departure and rank changes.
