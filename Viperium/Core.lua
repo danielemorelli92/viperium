@@ -128,6 +128,7 @@ function Core:refresh(now)
     if not self.profileStarted then
         self.profileStarted = true
         self.profileDue.equipment, self.profileDue.professions = now, now
+        self.profileDue.talents = now
     end
     if not self.registered then
         self.registered = self.platform:register()

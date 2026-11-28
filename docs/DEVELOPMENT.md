@@ -81,6 +81,15 @@ Update the addon on the installation used to run alpha.3 and verify `0.2.0-alpha
 
 Check the version in `/vm diagnosi`. In **Membri**, compare **Livello** and **Classe** with the native roster for an online and an offline member. Verify that **Grado** shows their native guild ranks. Click **Livello** twice to check numeric ordering in both directions and **Classe** twice to check name ordering. Resize the window to its minimum width and check that the headings remain accessible.
 
+## Single-client checks for 0.2.0-alpha.6
+
+Check `/vm diagnosi` for `0.2.0-alpha.6` and turn on Lua errors with `/console scriptErrors 1`.
+
+1. Open **Membri** and select a class and a native rank from the two menus. Type a level range under **Livello da/a** and combine it with a name or presence filter. Verify the rows satisfy every selection. Try an inverted range, then clear the numbers and select **Tutte le classi** and **Tutti i gradi** to restore the full list.
+2. Open your row and select **Talenti**. Compare the displayed talents and ranks with the active configuration in WoW. Use **Avanti** for additional pages if present. Record whether the view shows `Non rilevato`, an empty confirmed list, or IDs in place of names.
+3. If you change talents during normal play, compare the panel before and after applying the change. The pending edit should leave the last snapshot visible. Optionally switch to the other specialization group if it is unlocked and verify the configuration number and talents update.
+4. Log out normally and switch to another authorized character on the same installation. Open the first character's **Talenti** and compare the saved snapshot and original observation date.
+
 ## Client verification checklist for the next phase
 
 Use two consenting Forever players from the same test guild for transport and a native guild leader for policy. Use separate QA characters for guild departure and rank changes.

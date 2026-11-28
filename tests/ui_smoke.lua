@@ -17,6 +17,7 @@ local function makeWidget()
         "SetHeight",
         "SetWidth",
         "SetMaxLetters",
+        "SetNumeric",
         "SetAutoFocus",
         "ClearFocus",
         "SetWordWrap",
@@ -47,6 +48,9 @@ local function makeWidget()
     end
     widget.SetScript = function(self, event, fn)
         self.scripts[event] = fn
+    end
+    widget.SetupMenu = function(self, generator)
+        self.menuGenerator = generator
     end
     widget.IsShown = function(self)
         return self.visible
@@ -86,6 +90,14 @@ player.professions = {
     [4] = { id = 164, name = "Forgiatura", rank = 10, maximum = 75 },
     [9] = { id = 185, name = "Cucina", rank = 20, maximum = 150 },
 }
+player.talentGroup = 1
+local talents = { nodeIDs = {}, nodes = {} }
+player.talentConfigs = { talents }
+player.talentSpellNames = { [101] = "Primo talento" }
+for index = 1, 11 do
+    talents.nodeIDs[index] = index
+    talents.nodes[index] = { ID = index, activeRank = 1, activeEntry = { entryID = 100 + index } }
+end
 for i = 1, 11 do
     local tester = world:player(("Tester%02d Fixture"):format(i), 6)
     tester.presence, tester.lastOnlineYear, tester.lastOnlineHour = 3, 0, i
@@ -99,6 +111,13 @@ local cached = world.players[4]
 cached.equipment = { HeadSlot = { id = 24, link = "|Hitem:24|h[Elmo dell'alt]|h" } }
 cached.professionSlots = { [1] = 7 }
 cached.professions = { [7] = { id = 186, name = "Estrazione", rank = 45, maximum = 75 } }
+cached.talentGroup = 2
+cached.talentConfigs = {
+    [2] = {
+        nodeIDs = { 24 },
+        nodes = { [24] = { ID = 24, activeRank = 3, activeEntry = { entryID = 124 } } },
+    },
+}
 local priorSession = world:connect(cached)
 world:step(1)
 cached.core = nil
@@ -156,7 +175,8 @@ assert(table.concat(lines, "\n"):find(runtime.L.status:format(runtime.L.authoriz
 env.SlashCmdList.VIPERIUM("autorizza " .. string.rep("b", 64))
 assert(lines[#lines]:find(runtime.L.hashConfigured, 1, true))
 equal(env.ViperiumDB["local"].guildHash, string.rep("a", 64))
-local admin, action, adminStatus, membersTab, nextPage, search, filter, back
+local admin, action, adminStatus, membersTab, nextPage, search, filter, back, talentToggle
+local dropdowns, levelInputs = {}, {}
 for _, widget in ipairs(widgets) do
     if widget.text == runtime.L.administration then
         admin = widget
@@ -169,11 +189,19 @@ for _, widget in ipairs(widgets) do
     elseif widget.text == runtime.L.membersNext then
         nextPage = widget
     elseif widget.template == "InputBoxTemplate" and widget.kind == "EditBox" then
-        search = widget
+        if search then
+            levelInputs[#levelInputs + 1] = widget
+        else
+            search = widget
+        end
+    elseif widget.template == "WowStyle1DropdownTemplate" then
+        dropdowns[#dropdowns + 1] = widget
     elseif widget.text == runtime.L.membersFilter.all then
         filter = widget
     elseif widget.text == runtime.L.membersBack then
         back = widget
+    elseif widget.text == runtime.L.profileTalents then
+        talentToggle = widget
     end
 end
 assert(admin and admin.visible and admin.enabled)
@@ -250,6 +278,36 @@ local function searchFor(value)
     search:SetText(value)
     search.scripts.OnTextChanged(search)
 end
+local function choose(dropdown, label)
+    local options = {}
+    dropdown.menuGenerator(dropdown, {
+        CreateRadio = function(_, text, _, callback, value)
+            options[text] = function()
+                callback(value)
+            end
+        end,
+    })
+    assert(options[label])()
+end
+local function typeLevel(field, value)
+    field:SetText(value)
+    field.scripts.OnTextChanged(field)
+end
+choose(dropdowns[1], runtime.L.membersClassOption:format("Mago"))
+choose(dropdowns[2], runtime.L.membersRankOption:format("New member"))
+searchFor("Tester")
+equal(cell.text, "Tester01 Fixture")
+typeLevel(levelInputs[2], "9")
+typeLevel(levelInputs[1], "10")
+equal(cell.text, "")
+typeLevel(levelInputs[1], "9")
+equal(cell.text, "Tester01 Fixture")
+choose(dropdowns[2], runtime.L.membersRankOption:format("Native leader"))
+equal(cell.text, "")
+choose(dropdowns[1], runtime.L.membersAllClasses)
+choose(dropdowns[2], runtime.L.membersAllRanks)
+typeLevel(levelInputs[1], "")
+typeLevel(levelInputs[2], "")
 searchFor("Tester.")
 equal(cell.text, "")
 searchFor(" tEsTeR01-Fixture ")
@@ -292,6 +350,11 @@ equal(classCell.text, runtime.L.none)
 row.scripts.OnClick(row)
 assert(profile.text:find(runtime.L.profileSavedProfessions, 1, true))
 assert(profile.text:find("Estrazione: 45 / 75", 1, true))
+assert(talentToggle.visible)
+talentToggle.scripts.OnClick(talentToggle)
+assert(profile.text:find("Talento n. 124 · Rango 3", 1, true))
+assert(profile.text:find(runtime.L.profileTalentGroup:format(2), 1, true))
+talentToggle.scripts.OnClick(talentToggle)
 assert(nextPage.visible)
 nextPage.scripts.OnClick(nextPage)
 assert(profile.text:find(runtime.L.profileSavedEquipment, 1, true))
@@ -314,6 +377,20 @@ assert(profile.text:find("Razza: Umano", 1, true))
 assert(profile.text:find("Livello: 31", 1, true))
 assert(profile.text:find("Forgiatura: 10 / 75", 1, true))
 assert(profile.text:find("Cucina: 20 / 150", 1, true))
+assert(talentToggle.visible)
+talentToggle.scripts.OnClick(talentToggle)
+assert(profile.text:find("Primo talento · Rango 1", 1, true))
+assert(nextPage.visible and nextPage.enabled)
+nextPage.scripts.OnClick(nextPage)
+assert(profile.text:find("Talento n. 111 · Rango 1", 1, true))
+talentToggle.scripts.OnClick(talentToggle)
+talents.nodes[1].activeRank = 2
+fire("TRAIT_CONFIG_UPDATED", 101)
+world.now = world.now + 0.5
+tick()
+talentToggle.scripts.OnClick(talentToggle)
+assert(profile.text:find("Primo talento · Rango 2", 1, true))
+talentToggle.scripts.OnClick(talentToggle)
 player.professions[9].rank = 21
 fire("SKILL_LINES_CHANGED")
 world.now = world.now + 0.5

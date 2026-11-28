@@ -13,6 +13,12 @@ local memberEvents = {
 }
 
 local clubEvents = { CLUB_ADDED = true, CLUB_REMOVED = true, CLUB_UPDATED = true }
+local talentEvents = {
+    ACTIVE_TALENT_GROUP_CHANGED = true,
+    PLAYER_TALENT_UPDATE = true,
+    TRAIT_CONFIG_UPDATED = true,
+    TRAIT_TREE_CHANGED = true,
+}
 local events = {
     "ADDON_LOADED",
     "PLAYER_ENTERING_WORLD",
@@ -31,6 +37,9 @@ for event in pairs(memberEvents) do
     events[#events + 1] = event
 end
 for event in pairs(clubEvents) do
+    events[#events + 1] = event
+end
+for event in pairs(talentEvents) do
     events[#events + 1] = event
 end
 for _, event in ipairs(events) do
@@ -84,6 +93,8 @@ frame:SetScript("OnEvent", function(_, event, ...)
             end
         elseif event == "SKILL_LINES_CHANGED" or event == "TRADE_SKILL_LIST_UPDATE" then
             core:markProfileDirty("professions")
+        elseif talentEvents[event] then
+            core:markProfileDirty("talents")
         elseif event == "PLAYER_REGEN_ENABLED" then
             ui:combatEnded()
         elseif event == "PLAYER_GUILD_UPDATE" then
@@ -94,6 +105,9 @@ frame:SetScript("OnEvent", function(_, event, ...)
         elseif event == "INITIAL_CLUBS_LOADED" then
             core:invalidate(true)
         elseif event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_LEVEL_UP" then
+            if event == "PLAYER_LEVEL_UP" then
+                core:markProfileDirty("talents")
+            end
             core:invalidate(false)
         elseif memberEvents[event] or clubEvents[event] then
             local clubId = platform:plain(...)

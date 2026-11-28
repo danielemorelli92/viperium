@@ -232,6 +232,49 @@ test(
     end
 )
 
+test(
+    "talent scans retain committed snapshots across staged or incomplete reads and follow the active group",
+    function()
+        local world = World.new()
+        local player = world:player("Talent", 1)
+        local learned = { ID = 10, activeRank = 1, activeEntry = { entryID = 110 } }
+        local normal =
+            { nodeIDs = { 10, 20 }, nodes = { [10] = learned, [20] = { ID = 20, activeRank = 0 } } }
+        player.talentGroup = 1
+        player.talentConfigs =
+            { normal, { nodeIDs = { 10 }, nodes = { [10] = { ID = 10, activeRank = 0 } } } }
+        local core = world:connect(player)
+        world:step(1)
+        local profile = core:localProfile(player.guid)
+        equal(profile.talents.values[1].rank, 1)
+        equal(#profile.talents.values, 1)
+        local original = profile.talents
+
+        normal.staged, learned.activeRank = true, 2
+        core:markProfileDirty("talents")
+        world:step(1)
+        equal(profile.talents, original)
+
+        local inactive = normal.nodes[20]
+        normal.staged, normal.nodes[20] = false, nil
+        core:markProfileDirty("talents")
+        world:step(1)
+        equal(profile.talents, original)
+
+        normal.nodes[20] = inactive
+        core:markProfileDirty("talents")
+        world:step(1)
+        equal(profile.talents.values[1].rank, 2)
+        assert(profile.talents.observedAt > original.observedAt)
+
+        player.talentGroup = 2
+        core:markProfileDirty("talents")
+        world:step(1)
+        equal(profile.talents.group, 2)
+        equal(#profile.talents.values, 0)
+    end
+)
+
 test("a rejected hash or renamed guild blocks data while preserving the current native partition", function()
     local world = World.new()
     local player = world:player("Alpha", 6)

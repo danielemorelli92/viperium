@@ -31,6 +31,9 @@ end
 
 function World:api(player)
     local world = self
+    local function talentConfig(configID)
+        return player.talentConfigs and player.talentConfigs[configID - 100]
+    end
     return {
         WOW_PROJECT_ID = 18,
         Enum = {
@@ -100,6 +103,39 @@ function World:api(player)
             end,
             GetRaceInfo = function(id)
                 return id == 1 and { raceName = "Umano" } or nil
+            end,
+        },
+        C_SpecializationInfo = {
+            GetActiveSpecGroup = function()
+                return player.talentGroup
+            end,
+            GetCombatConfigIDForSpecGroup = function(group)
+                return player.talentConfigs and player.talentConfigs[group] and group + 100
+            end,
+        },
+        C_Traits = {
+            ConfigHasStagedChanges = function(configID)
+                return talentConfig(configID).staged == true
+            end,
+            GetConfigInfo = function(configID)
+                return talentConfig(configID) and { treeIDs = { configID } }
+            end,
+            GetTreeNodes = function(treeID)
+                return talentConfig(treeID).nodeIDs
+            end,
+            GetNodeInfo = function(configID, nodeID)
+                return talentConfig(configID).nodes[nodeID]
+            end,
+            GetEntryInfo = function(_, entryID)
+                return { definitionID = entryID }
+            end,
+            GetDefinitionInfo = function(definitionID)
+                return { spellID = definitionID }
+            end,
+        },
+        C_Spell = {
+            GetSpellName = function(spellID)
+                return player.talentSpellNames and player.talentSpellNames[spellID]
             end,
         },
         C_PaperDollInfo = {

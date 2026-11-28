@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-alpha.6
+
+- Filter visible members by class, native rank and an optional minimum or maximum level. Combine these filters with name and presence.
+- Show the active talent configuration recorded for the current character or a previously observed character on the same installation. Keep the last observation when Forever returns staged or incomplete data.
+
 ## 0.2.0-alpha.5
 
 - Show sortable level and class columns in the member directory using verified roster data.

@@ -63,4 +63,6 @@ The owner confirmed in-game that alpha.3's current-character information matched
 
 Alpha.4 fixtures cover sorting and reversing all three headings and reading cached equipment and professions from a prior authorized character session, with the original observation time. They also cover ordinary-member access to locally observed profiles while the other character remains on the verified roster and loss of access when that row disappears. The owner confirmed that the cached gear fix works in Forever on the same installation. This is an owner-reported result for the fix. See the [alpha.4 checklist](docs/DEVELOPMENT.md#single-client-checks-for-020-alpha4).
 
-Alpha.5 fixtures verify the **Grado** heading, rendering of known and unavailable class and level values, and both sort directions for numeric level and localized class. Alpha.5 verification in Forever is NOT RUN.
+Alpha.5 fixtures verify the **Grado** heading, rendering of known and unavailable class and level values, and both sort directions for numeric level and localized class. The owner reported the live alpha.5 checks passed.
+
+Alpha.6 fixtures cover composable directory filters, inclusive and inverted level ranges, talent capture at login, staged and incomplete data, active group changes, and talent pagination and refresh through the UI. Profile storage and roster access keep the same authority as equipment. Alpha.6 verification in Forever is NOT RUN.
