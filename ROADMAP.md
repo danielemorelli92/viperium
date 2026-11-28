@@ -25,4 +25,4 @@ The internal alpha and offline toolchain are available. Simulated checks cover p
 
 ## Milestone 0.2 status
 
-The owner approved starting with a read-only member directory while the remaining 0.1 multi-client checks are deferred. The first private build shows the native roster name, rank and current presence. Officers can see roster-only rows, and ordinary members see their own character and confirmed Viperium peers. Single-client verification of live values is pending. Last-online semantics and profile snapshots remain subsequent steps within 0.2.
+The owner approved starting with a read-only member directory while the remaining 0.1 multi-client checks are deferred. The first private build shows the native roster name, rank and current presence. Officers can see roster-only rows, and ordinary members see their own character and confirmed Viperium peers. The owner confirmed that live names, ranks, and online/offline status matched the native roster and that pagination worked. The next step is displaying the relative last-online value before adding profile snapshots.
