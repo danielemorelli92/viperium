@@ -17,68 +17,28 @@ local function checksum(body)
     return ("%04x%04x"):format(b, a)
 end
 
-function ProfileSync.new(core)
-    return setmetatable({ core = core, asked = {}, replied = {}, sources = {} }, ProfileSync)
+function ProfileSync.new(callbacks)
+    return setmetatable({ callbacks = callbacks, asked = {}, replied = {} }, ProfileSync)
 end
 
-function ProfileSync:request(owner, now)
-    local core = self.core
-    local member = core.roster.members[owner]
+function ProfileSync:request(owner, now, candidates)
     if
-        not member
-        or not member.target
-        or owner == core.identity.guid
+        #candidates == 0
         or (self.asked[owner] or 0) > now
         or (self.pending and self.pending.owner == owner)
     then
         return
     end
-    local candidates = {}
-    if member.presence ~= "memberStatusOffline" then
-        candidates[#candidates + 1] = owner
-    end
-    local source = self.sources[owner]
-    if source and core.roster.members[source] and source ~= owner then
-        candidates[#candidates + 1] = source
-    end
-    for _, candidate in ipairs(core.roster.namedMembers) do
-        local guid = candidate.guid
-        if
-            guid ~= owner
-            and guid ~= source
-            and core.sync.peers[guid]
-            and candidate.presence ~= "memberStatusOffline"
-        then
-            candidates[#candidates + 1] = guid
-            if #candidates >= 4 then
-                break
-            end
-        end
-    end
-    if #candidates > 0 then
-        self.asked[owner] = now + 30
-        self.pending = { owner = owner, candidates = candidates, index = 0, expires = now }
-    end
+    self.asked[owner] = now + 30
+    self.pending = { owner = owner, candidates = candidates, index = 0, expires = now }
 end
 
-function ProfileSync:send(message, peer, now)
-    local core = self.core
-    local member = core.roster.members[peer]
-    if not member or not member.target or not core:transportReady() then
-        return "dropped"
-    end
-    local result = core.platform:send(message, "WHISPER", member.target, ProfileSync.prefix)
-    core.sync.nextSend = now + (result == "throttled" and 2 or 0.75)
-    return result
-end
-
-function ProfileSync:tick(now)
-    local policy = self.core.sync
+function ProfileSync:tick(now, canSend)
     local outgoing, pending = self.outgoing, self.pending
     if outgoing and now >= outgoing.expires then
         self.outgoing, outgoing = nil, nil
     end
-    if now < policy.nextSend or #policy.queue > 0 then
+    if not canSend then
         return
     end
     if pending and now >= pending.expires then
@@ -94,11 +54,11 @@ function ProfileSync:tick(now)
         if not peer then
             self.pending = nil
         else
-            local ticket = self.core.platform:nonce(pending.owner .. ":" .. tostring(pending.index))
+            local ticket = self.callbacks.nonce(pending.owner, pending.index)
             pending.peer, pending.ticket, pending.expires = peer, ticket, now + 8
             pending.requestedAt = now
             pending.chunks, pending.total, pending.hash, pending.count = {}, nil, nil, 0
-            self:send(("Q|%s|%s|%d"):format(ticket, pending.owner, pending.offset), peer, now)
+            self.callbacks.send(("Q|%s|%s|%d"):format(ticket, pending.owner, pending.offset), peer, now)
             return
         end
     end
@@ -112,7 +72,7 @@ function ProfileSync:tick(now)
             outgoing.hash,
             payload
         )
-        local result = self:send(message, outgoing.peer, now)
+        local result = self.callbacks.send(message, outgoing.peer, now)
         if result == "sent" then
             outgoing.index, outgoing.retries = index + 1, 0
             if index == outgoing.total then
@@ -126,57 +86,55 @@ function ProfileSync:tick(now)
     end
 end
 
-function ProfileSync:receive(message, sender, now)
-    if type(message) ~= "string" or #message > addon.Wire.maxBytes or message:find("[^ -~]") then
+function ProfileSync:reply(ticket, owner, offset, sender, now)
+    offset = tonumber(offset)
+    if
+        not addon.isHex(ticket, 16)
+        or not addon.isGUID(owner)
+        or not addon.isInteger(offset, 0, 16384)
+        or self.outgoing
+        or (self.replied[sender] or 0) > now
+    then
         return
     end
-    local ticket, owner, offset = message:match("^Q|([0-9a-f]+)|([^|]+)|(%d+)$")
-    if ticket then
-        offset = tonumber(offset)
-        if
-            not addon.isHex(ticket, 16)
-            or not addon.isGUID(owner)
-            or not addon.isInteger(offset, 0, 16384)
-            or self.outgoing
-            or (self.replied[sender] or 0) > now
-        then
-            return
-        end
-        self.replied[sender] = now + 12
-        -- Return only observations collected on this installation.
-        local core = self.core
-        local profile = core:localProfile(owner)
-        local owners = {}
-        if offset == 0 and owner == core.identity.guid then
-            for _, member in ipairs(core.roster.namedMembers) do
-                if member.guid ~= owner and core:localProfile(member.guid) then
-                    owners[#owners + 1] = member.guid
-                    if #owners == 16 then
-                        break
-                    end
-                end
+    self.replied[sender] = now + 12
+    local profile, owners, link = self.callbacks.readLocal(owner, offset)
+    local ok, body = pcall(Codec.encode, profile or {}, owners, offset, link)
+    if ok and body then
+        self.outgoing = {
+            peer = sender,
+            ticket = ticket,
+            body = body,
+            hash = checksum(body),
+            total = math.ceil(#body / CHUNK),
+            index = 1,
+            retries = 0,
+            expires = now + TRANSFER_LIFETIME,
+        }
+    end
+end
+
+function ProfileSync:finishPage(pending, hash, sender, now)
+    local body, at = table.concat(pending.chunks), self.callbacks.serverTime()
+    self.pending = nil
+    if at and checksum(body) == hash then
+        local profile = Codec.decode(body, at)
+        if profile then
+            local nextOffset = profile.nextOffset
+            profile.nextOffset = nil
+            self.callbacks.accept(pending.owner, profile, sender, at)
+            if nextOffset and nextOffset > pending.offset and pending.pages < 16 then
+                pending.offset, pending.pages = nextOffset, pending.pages + 1
+                pending.expires = math.max(now + 1, pending.requestedAt + 14)
+                pending.nextPage, pending.retried = true, false
+                pending.ticket, pending.chunks, pending.count = nil, {}, 0
+                self.pending = pending
             end
         end
-        local link
-        if profile and offset == 0 and core.guild.characterLinksAt then
-            local role, main = core:characterLink(owner)
-            link = { observedAt = core.guild.characterLinksAt, main = role and main.guid or nil }
-        end
-        local ok, body = pcall(Codec.encode, profile or {}, owners, offset, link)
-        if ok and body then
-            self.outgoing = {
-                peer = sender,
-                ticket = ticket,
-                body = body,
-                hash = checksum(body),
-                total = math.ceil(#body / CHUNK),
-                index = 1,
-                retries = 0,
-                expires = now + TRANSFER_LIFETIME,
-            }
-        end
-        return
     end
+end
+
+function ProfileSync:receiveChunk(message, sender, now)
     local pending = self.pending
     if not pending or pending.peer ~= sender or now >= pending.expires then
         return
@@ -206,30 +164,18 @@ function ProfileSync:receive(message, sender, now)
     pending.count = pending.count + 1
     pending.expires = math.min(pending.limitAt, now + 18)
     if pending.count == total then
-        local body, at = table.concat(pending.chunks), self.core.platform:serverTime()
-        self.pending = nil
-        if at and checksum(body) == hash then
-            local profile = Codec.decode(body, at)
-            if profile then
-                local nextOffset = profile.nextOffset
-                if pending.owner == sender then
-                    for _, guid in ipairs(profile.owners or {}) do
-                        if guid ~= self.core.identity.guid and self.core.roster.members[guid] then
-                            self.sources[guid] = sender
-                        end
-                    end
-                end
-                profile.owners = nil
-                profile.nextOffset = nil
-                self.core:applyMemberProfile(pending.owner, profile, sender, at)
-                if nextOffset and nextOffset > pending.offset and pending.pages < 16 then
-                    pending.offset, pending.pages = nextOffset, pending.pages + 1
-                    pending.expires = math.max(now + 1, pending.requestedAt + 14)
-                    pending.nextPage, pending.retried = true, false
-                    pending.ticket, pending.chunks, pending.count = nil, {}, 0
-                    self.pending = pending
-                end
-            end
-        end
+        self:finishPage(pending, hash, sender, now)
+    end
+end
+
+function ProfileSync:receive(message, sender, now)
+    if type(message) ~= "string" or #message > addon.Wire.maxBytes or message:find("[^ -~]") then
+        return
+    end
+    local ticket, owner, offset = message:match("^Q|([0-9a-f]+)|([^|]+)|(%d+)$")
+    if ticket then
+        self:reply(ticket, owner, offset, sender, now)
+    else
+        self:receiveChunk(message, sender, now)
     end
 end

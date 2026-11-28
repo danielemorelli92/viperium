@@ -38,6 +38,16 @@ function Sync:discover(now)
     self.nextHello = math.min(self.nextHello, math.max(now, allowed))
 end
 
+function Sync:canSendBackground(now)
+    return now >= self.nextSend and #self.queue == 0
+end
+
+function Sync:paceBackground(now, result)
+    if result ~= "dropped" then
+        self.nextSend = now + (result == "throttled" and 2 or 0.75)
+    end
+end
+
 function Sync:enqueue(kind, nonce, target, now, expires, urgent)
     if kind == "P" then
         for _, entry in ipairs(self.queue) do

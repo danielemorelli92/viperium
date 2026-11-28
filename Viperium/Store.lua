@@ -92,6 +92,32 @@ function Store.profile(db, guildKey, guid, create)
     return profile
 end
 
+function Store.remoteProfile(guild, guid, create)
+    local profiles = guild.remoteProfiles
+    if type(profiles) ~= "table" then
+        if not create then
+            return nil
+        end
+        profiles = {}
+        guild.remoteProfiles = profiles
+    end
+    local profile = profiles[guid]
+    if type(profile) == "table" then
+        return profile
+    end
+    if create then
+        profile = {}
+        profiles[guid] = profile
+        return profile
+    end
+end
+
+function Store.removeRemoteProfile(guild, guid)
+    if type(guild.remoteProfiles) == "table" then
+        guild.remoteProfiles[guid] = nil
+    end
+end
+
 function Store.retire(db, guid, currentGuildKey, region)
     local prefix = string.format("%d:%d:", addon.project, region)
     for key, guild in pairs(db.guilds) do

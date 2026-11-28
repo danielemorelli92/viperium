@@ -177,15 +177,267 @@ function Codec.encode(profile, owners, offset, link)
     end
 end
 
-local arities = { B = 5, W = 6, M = 3, I = 2, N = 2, L = 2, E = 6, P = 2, p = 7, T = 3, t = 6, R = 11 }
+local function readCombat(result, fields, state)
+    local at, role, preferred, name =
+        number(fields[2], 1, state.now + 300), fields[3], fields[4], unfield(fields[5], 128)
+    local roles = addon.Profile.combatRoles
+    if
+        not at
+        or not name
+        or result.combat
+        or (role ~= "-" and not roles[role])
+        or (preferred ~= "-" and not roles[preferred])
+    then
+        return nil
+    end
+    result.combat = {
+        observedAt = at,
+        role = roles[role] and role or nil,
+        preferred = roles[preferred] and preferred or nil,
+        name = name ~= "" and name or nil,
+    }
+    return true
+end
+
+local function readWeapon(result, fields)
+    local combat = result.combat
+    local id, rank, maximum =
+        number(fields[2], 1, 4294967295), number(fields[3], 0, 65535), number(fields[4], 0, 65535)
+    local at, name = number(fields[5], 1, combat and combat.observedAt or 0), unfield(fields[6], 96)
+    if
+        not combat
+        or not addon.Profile.weaponSkills[id]
+        or not rank
+        or not maximum
+        or rank > maximum
+        or not at
+        or not name
+        or name == ""
+        or (combat.skills and combat.skills[id])
+    then
+        return nil
+    end
+    combat.skills = combat.skills or {}
+    combat.skills[id] = { rank = rank, maximum = maximum, observedAt = at, name = name }
+    return true
+end
+
+local function readMain(result, fields, state)
+    local at, main = number(fields[2], 1, state.now + 300), fields[3]
+    if not at or result.link or (main ~= "-" and not addon.isGUID(main)) then
+        return nil
+    end
+    result.link = { observedAt = at, main = main ~= "-" and main or nil }
+    return true
+end
+
+local function readOffset(result, fields)
+    local index = number(fields[2], 1, 16384)
+    if not index or result.nextOffset then
+        return nil
+    end
+    result.nextOffset = index
+    return true
+end
+
+local function readOwner(result, fields)
+    result.owners = result.owners or {}
+    if not addon.isGUID(fields[2]) or #result.owners >= 16 then
+        return nil
+    end
+    result.owners[#result.owners + 1] = fields[2]
+    return true
+end
+
+local function readLogout(result, fields, state)
+    local at = number(fields[2], 1, state.now + 300)
+    if not at or result.lastLogoutAt then
+        return nil
+    end
+    result.lastLogoutAt = at
+    return true
+end
+
+local function readEquipment(result, fields, state)
+    local slot = addon.Profile.slots[number(fields[2], 1, #addon.Profile.slots)]
+    local at, id = number(fields[3], 1, state.now + 300), number(fields[4], 0, 4294967295)
+    local linkAt, link = number(fields[5], 0, at or 0), unfield(fields[6], 1024)
+    if
+        not slot
+        or not at
+        or not id
+        or not linkAt
+        or not link
+        or (
+            link ~= ""
+            and (
+                id == 0
+                or linkAt == 0
+                or not link:find("|Hitem:" .. id .. ":", 1, true)
+                    and not link:find("|Hitem:" .. id .. "|", 1, true)
+            )
+        )
+    then
+        return nil
+    end
+    result.equipment = result.equipment or {}
+    if result.equipment[slot] then
+        return nil
+    end
+    result.equipment[slot] = {
+        id = id ~= 0 and id or false,
+        observedAt = at,
+        link = link ~= "" and link or nil,
+        linkObservedAt = linkAt ~= 0 and linkAt or nil,
+    }
+    return true
+end
+
+local function readProfessions(result, fields, state)
+    local at = number(fields[2], 1, state.now + 300)
+    if not at or result.professions then
+        return nil
+    end
+    result.professions = { observedAt = at, values = {} }
+    return true
+end
+
+local function readProfession(result, fields, state)
+    local profile = result.professions
+    local slot, id = number(fields[2], 1, 7), number(fields[3], 1, 4294967295)
+    local rank, maximum = number(fields[4], 0, 65535), number(fields[5], 1, 65535)
+    local at, name = number(fields[6], 1, profile and profile.observedAt or 0), unfield(fields[7], 128)
+    if
+        not profile
+        or not slot
+        or not id
+        or state.professionSlots[slot]
+        or not rank
+        or not maximum
+        or rank > maximum
+        or not at
+        or not name
+        or name == ""
+    then
+        return nil
+    end
+    state.professionSlots[slot] = true
+    profile.values[#profile.values + 1] =
+        { slot = slot, id = id, rank = rank, maximum = maximum, observedAt = at, name = name }
+    return true
+end
+
+local function readTalents(result, fields, state)
+    local at, group = number(fields[2], 1, state.now + 300), number(fields[3], 1, 2)
+    if not at or not group or result.talents then
+        return nil
+    end
+    result.talents = { observedAt = at, group = group, values = {} }
+    return true
+end
+
+local function readTalent(result, fields, state)
+    local profile = result.talents
+    local node, id = number(fields[2], 1, 4294967295), number(fields[3], 1, 4294967295)
+    local rank, spell, name =
+        number(fields[4], 1, 255), number(fields[5], 0, 4294967295), unfield(fields[6], 128)
+    if
+        not profile
+        or not node
+        or not id
+        or state.talentNodes[node]
+        or #profile.values >= 512
+        or not rank
+        or not spell
+        or not name
+    then
+        return nil
+    end
+    state.talentNodes[node] = true
+    profile.values[#profile.values + 1] = {
+        nodeID = node,
+        entryID = id,
+        rank = rank,
+        spellID = spell ~= 0 and spell or nil,
+        name = name ~= "" and name or nil,
+    }
+    return true
+end
+
+local function readRecipe(result, fields, state)
+    local skill, id, at =
+        number(fields[2], 1, 4294967295),
+        number(fields[3], 1, 4294967295),
+        number(fields[4], 1, state.now + 300)
+    local profession, name = unfield(fields[5], 128), unfield(fields[6], 160)
+    local output, minimum = number(fields[7], 0, 4294967295), number(fields[8], 0, 65535)
+    local maximum = minimum and number(fields[9], minimum, 65535)
+    local materials = fields[10] ~= "" and decodeMaterials(fields[10]) or nil
+    local requirements = fields[11] ~= "" and decodeRequirements(fields[11]) or nil
+    if
+        not skill
+        or not id
+        or not at
+        or not profession
+        or profession == ""
+        or not name
+        or name == ""
+        or not output
+        or not minimum
+        or not maximum
+        or (fields[10] ~= "" and not materials)
+        or (fields[11] ~= "" and not requirements)
+    then
+        return nil
+    end
+    result.recipes = result.recipes or {}
+    if not result.recipes[skill] then
+        state.recipeGroups = state.recipeGroups + 1
+        if state.recipeGroups > 16 then
+            return nil
+        end
+    end
+    local group = result.recipes[skill] or { name = profession, values = {} }
+    if group.name ~= profession or group.values[id] then
+        return nil
+    end
+    local resultOutput
+    if output > 0 or maximum > 0 or materials or requirements then
+        resultOutput = {
+            item = output > 0 and output or nil,
+            minimum = minimum,
+            maximum = maximum,
+            materials = materials,
+            requirements = requirements,
+        }
+    end
+    group.values[id] = { name = name, observedAt = at, output = resultOutput }
+    result.recipes[skill] = group
+    return true
+end
+
+local records = {
+    B = { 5, readCombat },
+    W = { 6, readWeapon },
+    M = { 3, readMain },
+    N = { 2, readOffset },
+    I = { 2, readOwner },
+    L = { 2, readLogout },
+    E = { 6, readEquipment },
+    P = { 2, readProfessions },
+    p = { 7, readProfession },
+    T = { 3, readTalents },
+    t = { 6, readTalent },
+    R = { 11, readRecipe },
+}
 
 function Codec.decode(body, now)
     if type(body) ~= "string" or #body == 0 or #body > Codec.maxBytes or body:find("[^ -~]") then
         return nil
     end
-    local result, professionSlots, talentNodes = {}, {}, {}
+    local result = {}
+    local state = { now = now, professionSlots = {}, talentNodes = {}, recipeGroups = 0 }
     local rowCount = 0
-    local recipeGroups = 0
     for row in (body .. "~"):gmatch("([^~]*)~") do
         rowCount = rowCount + 1
         if rowCount > 2500 then
@@ -198,304 +450,10 @@ function Codec.decode(body, now)
                 return nil
             end
         end
-        local kind = f[1]
-        if #f ~= arities[kind] then
+        local record = records[f[1]]
+        if not record or #f ~= record[1] or not record[2](result, f, state) then
             return nil
-        end
-        if kind == "B" then
-            local at, role, preferred, name = number(f[2], 1, now + 300), f[3], f[4], unfield(f[5], 128)
-            local roles = addon.Profile.combatRoles
-            if
-                not at
-                or not name
-                or result.combat
-                or (role ~= "-" and not roles[role])
-                or (preferred ~= "-" and not roles[preferred])
-            then
-                return nil
-            end
-            result.combat = {
-                observedAt = at,
-                role = roles[role] and role or nil,
-                preferred = roles[preferred] and preferred or nil,
-                name = name ~= "" and name or nil,
-            }
-        elseif kind == "W" then
-            local combat = result.combat
-            local id, rank, maximum =
-                number(f[2], 1, 4294967295), number(f[3], 0, 65535), number(f[4], 0, 65535)
-            local at, name = number(f[5], 1, combat and combat.observedAt or 0), unfield(f[6], 96)
-            if
-                not combat
-                or not addon.Profile.weaponSkills[id]
-                or not rank
-                or not maximum
-                or rank > maximum
-                or not at
-                or not name
-                or name == ""
-                or (combat.skills and combat.skills[id])
-            then
-                return nil
-            end
-            combat.skills = combat.skills or {}
-            combat.skills[id] = { rank = rank, maximum = maximum, observedAt = at, name = name }
-        elseif kind == "M" then
-            local at, main = number(f[2], 1, now + 300), f[3]
-            if not at or result.link or (main ~= "-" and not addon.isGUID(main)) then
-                return nil
-            end
-            result.link = { observedAt = at, main = main ~= "-" and main or nil }
-        elseif kind == "N" then
-            local index = number(f[2], 1, 16384)
-            if not index or result.nextOffset then
-                return nil
-            end
-            result.nextOffset = index
-        elseif kind == "I" then
-            result.owners = result.owners or {}
-            if not addon.isGUID(f[2]) or #result.owners >= 16 then
-                return nil
-            end
-            result.owners[#result.owners + 1] = f[2]
-        elseif kind == "L" then
-            local at = number(f[2], 1, now + 300)
-            if not at or result.lastLogoutAt then
-                return nil
-            end
-            result.lastLogoutAt = at
-        elseif kind == "E" then
-            local slot = addon.Profile.slots[number(f[2], 1, #addon.Profile.slots)]
-            local at, id = number(f[3], 1, now + 300), number(f[4], 0, 4294967295)
-            local linkAt, link = number(f[5], 0, at or 0), unfield(f[6], 1024)
-            if
-                not slot
-                or not at
-                or not id
-                or not linkAt
-                or not link
-                or (
-                    link ~= ""
-                    and (
-                        id == 0
-                        or linkAt == 0
-                        or not link:find("|Hitem:" .. id .. ":", 1, true)
-                            and not link:find("|Hitem:" .. id .. "|", 1, true)
-                    )
-                )
-            then
-                return nil
-            end
-            result.equipment = result.equipment or {}
-            if result.equipment[slot] then
-                return nil
-            end
-            result.equipment[slot] = {
-                id = id ~= 0 and id or false,
-                observedAt = at,
-                link = link ~= "" and link or nil,
-                linkObservedAt = linkAt ~= 0 and linkAt or nil,
-            }
-        elseif kind == "P" then
-            local at = number(f[2], 1, now + 300)
-            if not at or result.professions then
-                return nil
-            end
-            result.professions = { observedAt = at, values = {} }
-        elseif kind == "p" then
-            local profile = result.professions
-            local slot, id = number(f[2], 1, 7), number(f[3], 1, 4294967295)
-            local rank, maximum = number(f[4], 0, 65535), number(f[5], 1, 65535)
-            local at, name = number(f[6], 1, profile and profile.observedAt or 0), unfield(f[7], 128)
-            if
-                not profile
-                or not slot
-                or not id
-                or professionSlots[slot]
-                or not rank
-                or not maximum
-                or rank > maximum
-                or not at
-                or not name
-                or name == ""
-            then
-                return nil
-            end
-            professionSlots[slot] = true
-            profile.values[#profile.values + 1] =
-                { slot = slot, id = id, rank = rank, maximum = maximum, observedAt = at, name = name }
-        elseif kind == "T" then
-            local at, group = number(f[2], 1, now + 300), number(f[3], 1, 2)
-            if not at or not group or result.talents then
-                return nil
-            end
-            result.talents = { observedAt = at, group = group, values = {} }
-        elseif kind == "t" then
-            local profile = result.talents
-            local node, id = number(f[2], 1, 4294967295), number(f[3], 1, 4294967295)
-            local rank, spell, name = number(f[4], 1, 255), number(f[5], 0, 4294967295), unfield(f[6], 128)
-            if
-                not profile
-                or not node
-                or not id
-                or talentNodes[node]
-                or #profile.values >= 512
-                or not rank
-                or not spell
-                or not name
-            then
-                return nil
-            end
-            talentNodes[node] = true
-            profile.values[#profile.values + 1] = {
-                nodeID = node,
-                entryID = id,
-                rank = rank,
-                spellID = spell ~= 0 and spell or nil,
-                name = name ~= "" and name or nil,
-            }
-        else
-            local skill, id, at =
-                number(f[2], 1, 4294967295), number(f[3], 1, 4294967295), number(f[4], 1, now + 300)
-            local profession, name = unfield(f[5], 128), unfield(f[6], 160)
-            local output, minimum = number(f[7], 0, 4294967295), number(f[8], 0, 65535)
-            local maximum = minimum and number(f[9], minimum, 65535)
-            local materials = f[10] ~= "" and decodeMaterials(f[10]) or nil
-            local requirements = f[11] ~= "" and decodeRequirements(f[11]) or nil
-            if
-                not skill
-                or not id
-                or not at
-                or not profession
-                or profession == ""
-                or not name
-                or name == ""
-                or not output
-                or not minimum
-                or not maximum
-                or (f[10] ~= "" and not materials)
-                or (f[11] ~= "" and not requirements)
-            then
-                return nil
-            end
-            result.recipes = result.recipes or {}
-            if not result.recipes[skill] then
-                recipeGroups = recipeGroups + 1
-                if recipeGroups > 16 then
-                    return nil
-                end
-            end
-            local group = result.recipes[skill] or { name = profession, values = {} }
-            if group.name ~= profession or group.values[id] then
-                return nil
-            end
-            local resultOutput
-            if output > 0 or maximum > 0 or materials or requirements then
-                resultOutput = {
-                    item = output > 0 and output or nil,
-                    minimum = minimum,
-                    maximum = maximum,
-                    materials = materials,
-                    requirements = requirements,
-                }
-            end
-            group.values[id] = { name = name, observedAt = at, output = resultOutput }
-            result.recipes[skill] = group
         end
     end
     return result
-end
-
-function Codec.merge(current, incoming, direct, now)
-    local function newer(old, new)
-        return not old
-            or new.observedAt > old.observedAt
-            or (new.observedAt == old.observedAt and direct and not old.direct)
-    end
-    current.syncedAt = now
-    if incoming.lastLogoutAt and incoming.lastLogoutAt > (current.lastLogoutAt or 0) then
-        current.lastLogoutAt = incoming.lastLogoutAt
-    end
-    for _, key in ipairs({ "professions", "talents", "combat", "link" }) do
-        local category = incoming[key]
-        if category and newer(current[key], category) then
-            category.direct = direct
-            if key == "professions" and current[key] then
-                local slots, ids = {}, {}
-                for _, skill in ipairs(category.values) do
-                    slots[skill.slot], ids[skill.id] = true, true
-                end
-                for _, old in ipairs(current[key].values) do
-                    if not slots[old.slot] and not ids[old.id] then
-                        category.values[#category.values + 1] = old
-                    end
-                end
-                table.sort(category.values, function(a, b)
-                    return a.slot < b.slot
-                end)
-            elseif key == "combat" and current[key] and current[key].skills then
-                category.skills = category.skills or {}
-                for id, skill in pairs(current[key].skills) do
-                    local selected = category.skills[id]
-                    if not selected or selected.observedAt < skill.observedAt then
-                        category.skills[id] = skill
-                    end
-                end
-            end
-            current[key] = category
-        end
-    end
-    if incoming.equipment then
-        current.equipment = current.equipment or {}
-        for slot, item in pairs(incoming.equipment) do
-            local old = current.equipment[slot]
-            if newer(old, item) then
-                item.direct = direct
-                if not item.link and old and old.id == item.id then
-                    item.link, item.linkObservedAt = old.link, old.linkObservedAt
-                end
-                current.equipment[slot] = item
-            end
-        end
-    end
-    if incoming.recipes then
-        current.recipes = current.recipes or {}
-        local groups = 0
-        for _ in pairs(current.recipes) do
-            groups = groups + 1
-        end
-        for skill, group in pairs(incoming.recipes) do
-            if not current.recipes[skill] and groups >= 16 then
-                incoming.recipes[skill] = nil
-            else
-                groups = groups + (current.recipes[skill] and 0 or 1)
-                local old = current.recipes[skill] or { name = group.name, values = {} }
-                -- Replace the table so an open recipe view refreshes after a merge.
-                local values = {}
-                local count = 0
-                for id, recipe in pairs(old.values) do
-                    values[id] = recipe
-                    count = count + 1
-                end
-                for id, recipe in pairs(group.values) do
-                    if newer(values[id], recipe) and (values[id] or count < 1024) then
-                        local previous = values[id] and values[id].output
-                        if previous and recipe.output then
-                            recipe.output.materials = recipe.output.materials or previous.materials
-                            recipe.output.requirements = recipe.output.requirements or previous.requirements
-                        end
-                        recipe.output = recipe.output or previous
-                        recipe.direct = direct
-                        count = count + (values[id] and 0 or 1)
-                        values[id] = recipe
-                    end
-                end
-                incoming.recipes[skill] = { name = group.name, values = values }
-            end
-        end
-        for skill, group in pairs(current.recipes) do
-            incoming.recipes[skill] = incoming.recipes[skill] or group
-        end
-        current.recipes = incoming.recipes
-    end
 end

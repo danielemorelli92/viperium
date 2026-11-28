@@ -93,7 +93,7 @@ test("an uninitialized login cannot send or erase a known guild partition", func
     core = world:connect(player, saved, false)
     world:step(18)
     equal(core.state, "unknown")
-    equal(core:can("participate"), false)
+    equal(core.policy:can("participate"), false)
     assert(core.db.guilds[key].members[player.guid])
     equal(#world.traffic, 0)
 end)
@@ -113,7 +113,7 @@ test(
         }
         local core = world:connect(player)
         world:step(1)
-        local snapshot = core:localProfile(player.guid)
+        local snapshot = core.profiles:localProfile(player.guid)
         local firstSeen = snapshot.equipment.HeadSlot.observedAt
         equal(snapshot.equipment.HeadSlot.link, head.link)
         equal(snapshot.equipment.NeckSlot.id, false)
@@ -123,8 +123,8 @@ test(
         world.secret = {}
         player.equipment.HeadSlot = { id = world.secret }
         player.professions[8] = nil
-        core:markProfileDirty("equipment")
-        core:markProfileDirty("professions")
+        core.profiles:markProfileDirty("equipment")
+        core.profiles:markProfileDirty("professions")
         world:step(1)
         equal(snapshot.equipment.HeadSlot.link, head.link)
         equal(snapshot.equipment.HeadSlot.observedAt, firstSeen)
@@ -134,13 +134,13 @@ test(
         local partialProfessions = snapshot.professions.observedAt
 
         player.equipment.HeadSlot = { id = head.id }
-        core:markProfileDirty("equipment")
+        core.profiles:markProfileDirty("equipment")
         world:step(1)
         equal(snapshot.equipment.HeadSlot.linkObservedAt, firstSeen)
         assert(snapshot.equipment.HeadSlot.observedAt > firstSeen)
         assert(snapshot.equipment.HeadSlot.pendingLink)
         player.equipment.HeadSlot = { id = head.id, link = "|Hitem:44:2|h[Known helm]|h" }
-        core:itemInfoUpdated(head.id)
+        core.profiles:itemInfoUpdated(head.id)
         world:step(1)
         equal(snapshot.equipment.HeadSlot.link, player.equipment.HeadSlot.link)
         equal(snapshot.equipment.HeadSlot.pendingLink, nil)
@@ -151,41 +151,41 @@ test(
         alt.equipment = { HeadSlot = { id = 35 } }
         local alternate = world:connect(alt, saved, false)
         world:step(1)
-        equal(alternate:localProfile(alt.guid).equipment.HeadSlot.id, 35)
-        local cached = alternate:localProfile(player.guid)
+        equal(alternate.profiles:localProfile(alt.guid).equipment.HeadSlot.id, 35)
+        local cached = alternate.profiles:localProfile(player.guid)
         equal(cached.equipment.HeadSlot.id, 44)
         equal(cached.equipment.HeadSlot.observedAt, lastSeen)
         equal(cached.professions.observedAt, partialProfessions)
-        equal(alternate:localProfile(rosterOnly.guid), nil)
+        equal(alternate.profiles:localProfile(rosterOnly.guid), nil)
         local visible = alternate:visibleMembers()
         equal(#visible, 2)
         equal(visible[2].guid, player.guid)
 
         player.guild = nil
         alternate:invalidate(false)
-        equal(alternate:localProfile(player.guid), nil)
+        equal(alternate.profiles:localProfile(player.guid), nil)
         world:step(1)
-        equal(alternate:localProfile(player.guid), nil)
+        equal(alternate.profiles:localProfile(player.guid), nil)
         equal(#alternate:visibleMembers(), 1)
         assert(addon.Store.profile(saved, key, player.guid, false))
         player.guild = 17
         alt.core = nil
         core = world:connect(player, saved, false)
         world:step(1)
-        snapshot = core:localProfile(player.guid)
+        snapshot = core.profiles:localProfile(player.guid)
         equal(snapshot.equipment.HeadSlot.id, 44)
         equal(snapshot.professions.observedAt, partialProfessions)
         equal(snapshot.professions.values[2].observedAt, originalProfessions)
 
         player.equipment = {}
-        core:markProfileDirty("equipment")
+        core.profiles:markProfileDirty("equipment")
         world:step(1)
         equal(snapshot.equipment.HeadSlot.id, false)
         equal(snapshot.equipment.HeadSlot.link, nil)
         player.guild = nil
         core:invalidate(true)
         world:step(10)
-        equal(core:localProfile(player.guid), nil)
+        equal(core.profiles:localProfile(player.guid), nil)
         equal(addon.Store.profile(saved, key, player.guid, false), nil)
         equal(addon.Store.profile(saved, key, alt.guid, false).equipment.HeadSlot.id, 35)
         for _, packet in ipairs(world.traffic) do
@@ -223,7 +223,7 @@ test(
         alice.core = nil
         b = world:connect(alt, reloaded, false)
         world:step(2)
-        assert(b:can("participate"))
+        assert(b.policy:can("participate"))
         alt.guild = nil
         b:invalidate(true)
         world:step(9)
@@ -245,30 +245,30 @@ test(
             { normal, { nodeIDs = { 10 }, nodes = { [10] = { ID = 10, activeRank = 0 } } } }
         local core = world:connect(player)
         world:step(1)
-        local profile = core:localProfile(player.guid)
+        local profile = core.profiles:localProfile(player.guid)
         equal(profile.talents.values[1].rank, 1)
         equal(#profile.talents.values, 1)
         local original = profile.talents
 
         normal.staged, learned.activeRank = true, 2
-        core:markProfileDirty("talents")
+        core.profiles:markProfileDirty("talents")
         world:step(1)
         equal(profile.talents, original)
 
         local inactive = normal.nodes[20]
         normal.staged, normal.nodes[20] = false, nil
-        core:markProfileDirty("talents")
+        core.profiles:markProfileDirty("talents")
         world:step(1)
         equal(profile.talents, original)
 
         normal.nodes[20] = inactive
-        core:markProfileDirty("talents")
+        core.profiles:markProfileDirty("talents")
         world:step(1)
         equal(profile.talents.values[1].rank, 2)
         assert(profile.talents.observedAt > original.observedAt)
 
         player.talentGroup = 2
-        core:markProfileDirty("talents")
+        core.profiles:markProfileDirty("talents")
         world:step(1)
         equal(profile.talents.group, 2)
         equal(#profile.talents.values, 0)
@@ -281,27 +281,27 @@ test("main and alt links require explicit local ownership and support promotion 
     main.equipment, alt.equipment = {}, {}
     local owner = world:connect(main)
     world:step(1)
-    equal(owner:characterLink(main.guid), nil)
-    equal(owner:setMainCharacter(outsider.guid), false)
-    assert(owner:setMainCharacter(main.guid))
+    equal(owner.profiles:characterLink(main.guid), nil)
+    equal(owner.profiles:setMainCharacter(outsider.guid), false)
+    assert(owner.profiles:setMainCharacter(main.guid))
     main.core = nil
     local alternate = world:connect(alt, owner.db, false)
     world:step(1)
-    equal(alternate:characterLink(alt.guid), nil)
-    assert(alternate:setMainCharacter(main.guid))
-    equal(alternate:characterLink(alt.guid), "alt")
-    assert(alternate:setMainCharacter(alt.guid))
-    equal(alternate:characterLink(alt.guid), "main")
-    local role, linked = alternate:characterLink(main.guid)
+    equal(alternate.profiles:characterLink(alt.guid), nil)
+    assert(alternate.profiles:setMainCharacter(main.guid))
+    equal(alternate.profiles:characterLink(alt.guid), "alt")
+    assert(alternate.profiles:setMainCharacter(alt.guid))
+    equal(alternate.profiles:characterLink(alt.guid), "main")
+    local role, linked = alternate.profiles:characterLink(main.guid)
     equal(role, "alt")
     equal(linked.guid, alt.guid)
-    equal(alternate:setMainCharacter(false), false)
+    equal(alternate.profiles:setMainCharacter(false), false)
     alt.guild = nil
     alternate:invalidate(true)
     world:step(10)
     owner = world:connect(main, owner.db, false)
     world:step(1)
-    equal(owner:characterLink(main.guid), nil)
+    equal(owner.profiles:characterLink(main.guid), nil)
 end)
 
 test("recipe observations require an owned profession pane and retain omitted entries", function()
@@ -321,26 +321,26 @@ test("recipe observations require an owned profession pane and retain omitted en
         linked = true,
     }
     player.recipePane = pane
-    core:setRecipePane(true)
+    core.profiles:setRecipePane(true)
     world:step(1)
-    equal(core:localProfile(player.guid), nil)
+    equal(core.profiles:localProfile(player.guid), nil)
     pane.linked = false
-    core:markProfileDirty("recipes")
+    core.profiles:markProfileDirty("recipes")
     world:step(1)
-    local profile = core:localProfile(player.guid)
+    local profile = core.profiles:localProfile(player.guid)
     local first = profile.recipes[164].values[1].observedAt
     equal(profile.recipes[164].values[2], nil)
     equal(profile.recipes[164].values[3], nil)
 
     pane.ids, pane.known[2].learned = { 2 }, true
-    core:markProfileDirty("recipes")
+    core.profiles:markProfileDirty("recipes")
     world:step(1)
     equal(profile.recipes[164].values[1].observedAt, first)
     assert(profile.recipes[164].values[2].observedAt > first)
 
     local saved = profile.recipes
-    core:markProfileDirty("recipes")
-    core:setRecipePane(false)
+    core.profiles:markProfileDirty("recipes")
+    core.profiles:setRecipePane(false)
     world:step(1)
     equal(profile.recipes, saved)
 end)
@@ -431,8 +431,11 @@ test("profile whispers retry lost chunks and relay original observations through
         { [43] = { skillID = 43, name = "Spade", rank = 150, maxRank = 155, isHeader = false } }
     local a, b = world:connect(owner), world:connect(reader)
     world:step(24)
-    local observed = a:localProfile(owner.guid).equipment.HeadSlot.observedAt
-    assert(a:setPreferredRole("HEALER"))
+    local observed = a.profiles:localProfile(owner.guid).equipment.HeadSlot.observedAt
+    local traffic = #world.traffic
+    equal(a:sendAddon("profile fixture", nil, addon.ProfileSync.prefix), "dropped")
+    equal(#world.traffic, traffic)
+    assert(a.profiles:setPreferredRole("HEALER"))
     owner.recipePane = {
         profession = { professionID = 171, professionName = "Alchimie" },
         ids = { 101 },
@@ -450,7 +453,7 @@ test("profile whispers retry lost chunks and relay original observations through
         },
         requirements = { [101] = { { type = 0, name = "Exigence, épreuve" } } },
     }
-    a:setRecipePane(true)
+    a.profiles:setRecipePane(true)
     world:step(1)
     a.settings.privateCharacters = { fixture = { marker = "PRIVATE BANK MARKER" } }
     local lost = false
@@ -460,12 +463,12 @@ test("profile whispers retry lost chunks and relay original observations through
             return true
         end
     end
-    b:requestMemberProfile(owner.guid)
+    b.profiles:requestMemberProfile(owner.guid)
     world:step(7)
     assert(lost)
-    equal(b:memberProfile(owner.guid), nil)
+    equal(b.profiles:memberProfile(owner.guid), nil)
     world:step(60)
-    local received = b:memberProfile(owner.guid)
+    local received = b.profiles:memberProfile(owner.guid)
     equal(received.equipment.HeadSlot.link, owner.equipment.HeadSlot.link)
     equal(received.equipment.HeadSlot.observedAt, observed)
     equal(received.equipment.HeadSlot.direct, true)
@@ -478,35 +481,35 @@ test("profile whispers retry lost chunks and relay original observations through
     equal(received.recipes[171].values[101].output.materials[1].options[1].id, 456)
     equal(received.recipes[171].values[101].output.requirements[1].name, "Exigence, épreuve")
 
-    a:recordLogout()
+    a.profiles:recordLogout()
     owner.core, owner.presence = nil, 3
     alt.equipment = {}
     local relay, fresh = world:connect(alt, copy(a.db), false), world:connect(late)
     world:step(32)
-    assert(relay:localProfile(owner.guid))
-    assert(relay:setMainCharacter(owner.guid))
-    fresh:requestMemberProfile(alt.guid)
+    assert(relay.profiles:localProfile(owner.guid))
+    assert(relay.profiles:setMainCharacter(owner.guid))
+    fresh.profiles:requestMemberProfile(alt.guid)
     world:step(25)
-    equal(fresh.profileSync.sources[owner.guid], alt.guid)
+    equal(fresh.profiles.sources[owner.guid], alt.guid)
     local listed = false
     for _, member in ipairs(fresh:visibleMembers()) do
         listed = listed or member.guid == owner.guid
     end
     assert(listed)
-    fresh:requestMemberProfile(owner.guid)
+    fresh.profiles:requestMemberProfile(owner.guid)
     world:step(25)
-    received = fresh:memberProfile(owner.guid)
+    received = fresh.profiles:memberProfile(owner.guid)
     equal(received.equipment.HeadSlot.observedAt, observed)
     equal(received.equipment.HeadSlot.direct, false)
-    equal(received.lastLogoutAt, a:localProfile(owner.guid).lastLogoutAt)
-    equal(fresh:memberProfile(alt.guid).link.main, owner.guid)
+    equal(received.lastLogoutAt, a.profiles:localProfile(owner.guid).lastLogoutAt)
+    equal(fresh.profiles:memberProfile(alt.guid).link.main, owner.guid)
     equal(received.link.main, owner.guid)
     owner.guild = nil
-    fresh:forgetRosterMember(owner.index)
+    fresh.profiles:forgetRosterMember(owner.index)
     equal(fresh.guild.remoteProfiles[owner.guid], nil)
     fresh:invalidate(false)
     world:step(1)
-    equal(fresh:memberProfile(owner.guid), nil)
+    equal(fresh.profiles:memberProfile(owner.guid), nil)
     for _, packet in ipairs(world.traffic) do
         if packet.prefix == addon.ProfileSync.prefix then
             equal(packet.channel, "WHISPER")
@@ -530,7 +533,7 @@ test("large recipe catalogs retain every observation across bounded profile page
         local packet = assert(codec.decode(body, now))
         assert(not packet.nextOffset or packet.nextOffset > (offset or 0))
         offset, packet.nextOffset = packet.nextOffset, nil
-        codec.merge(received, packet, true, now + pages)
+        addon.Profile.merge(received, packet, true, now + pages)
         pages = pages + 1
     until not offset or pages >= 16
     assert(pages > 1 and not offset)
@@ -590,10 +593,10 @@ test("Forever verifies the roster and discovers peers with an empty normalized r
     local a, b = world:connect(first), world:connect(second)
     world:step(32)
     assert(a:ready() and b:ready())
-    equal(a:manage(), "master")
+    equal(a.policy:manage(), "master")
     equal(a.sync.peerCount, 1)
     equal(b.sync.peerCount, 1)
-    equal(addon.Platform.resolve(a.roster, "Beta"), nil)
+    equal(addon.RosterReader.resolve(a.roster, "Beta"), nil)
 end)
 
 test("chat sender resolution rejects outsiders, ambiguous short names and hidden values", function()
@@ -603,9 +606,9 @@ test("chat sender resolution rejects outsiders, ambiguous short names and hidden
     local remoteMember = world:player("Beta Other", 6)
     local core = world:connect(p)
     world:step(1)
-    equal(addon.Platform.resolve(core.roster, "Beta"), nil)
-    equal(addon.Platform.resolve(core.roster, "bETA-fixture").guid, localMember.guid)
-    equal(addon.Platform.resolve(core.roster, "Beta-Other").guid, remoteMember.guid)
+    equal(addon.RosterReader.resolve(core.roster, "Beta"), nil)
+    equal(addon.RosterReader.resolve(core.roster, "bETA-fixture").guid, localMember.guid)
+    equal(addon.RosterReader.resolve(core.roster, "Beta-Other").guid, remoteMember.guid)
     world.secret = {}
     equal(core.platform:plain(world.secret), nil)
     core:receive(addon.prefix, addon.Wire.encode("H", "aabbccddeeff0000"), "GUILD", "Outsider")
@@ -613,7 +616,7 @@ test("chat sender resolution rejects outsiders, ambiguous short names and hidden
     world:player("Beta-Fixture", 6)
     core:invalidate(false)
     world:step(1)
-    equal(addon.Platform.resolve(core.roster, "Beta Fixture"), nil)
+    equal(addon.RosterReader.resolve(core.roster, "Beta Fixture"), nil)
     equal(core.roster.members[localMember.guid].target, nil)
 end)
 
@@ -665,7 +668,7 @@ test("three ordinary clients discover each other with bounded traffic and no off
     world:step(48)
     for _, core in ipairs(clients) do
         equal(core.sync.peerCount, 2)
-        assert(core.master == nil and not core:can("managePolicy"))
+        assert(core.policy.master == nil and not core.policy:can("managePolicy"))
     end
     local hellos, offers = 0, 0
     for _, packet in ipairs(world.traffic) do
@@ -791,31 +794,31 @@ test("six verified native ranks grant default roles before a policy is saved", f
     end
     world:step(2)
     for order, core in ipairs(clients) do
-        equal(core:role(), order)
-        equal(core.master, nil)
-        equal(core:can("createEvent"), order <= 5)
-        equal(core:can("guildDiagnostics"), order <= 3)
+        equal(core.policy:role(), order)
+        equal(core.policy.master, nil)
+        equal(core.policy:can("createEvent"), order <= 5)
+        equal(core.policy:can("guildDiagnostics"), order <= 3)
     end
-    equal(clients[2]:manage(), nil)
+    equal(clients[2].policy:manage(), nil)
     players[3].order = 6
     clients[3]:invalidate(false)
     world:step(1)
-    equal(clients[3]:role(), 6)
-    equal(clients[3]:can("guildDiagnostics"), false)
+    equal(clients[3].policy:role(), 6)
+    equal(clients[3].policy:can("guildDiagnostics"), false)
 
     players[5].rankCount = 7
     clients[5]:invalidate(false)
     world:step(1)
-    equal(clients[5]:role(), 6)
-    equal(clients[5]:can("createEvent"), false)
+    equal(clients[5].policy:role(), 6)
+    equal(clients[5].policy:can("createEvent"), false)
 
-    equal(clients[1]:delegate(players[2].name), "policySaved")
-    equal(clients[1].master.ranks[1], clients[1].roster.ranks[2].key)
+    equal(clients[1].policy:delegate(players[2].name), "policySaved")
+    equal(clients[1].policy.master.ranks[1], clients[1].roster.ranks[2].key)
     world:step(6)
-    equal(clients[2]:manage(), "deputy")
-    equal(clients[1]:mapRank(5, 0), "policySaved")
+    equal(clients[2].policy:manage(), "deputy")
+    equal(clients[1].policy:mapRank(5, 0), "policySaved")
     world:step(6)
-    equal(clients[5]:can("createEvent"), false)
+    equal(clients[5].policy:can("createEvent"), false)
 end)
 
 test(
@@ -827,37 +830,37 @@ test(
         local pMember = world:player("Member", 6)
         local leader, deputy, member = world:connect(pMaster), world:connect(pDeputy), world:connect(pMember)
         world:step(2)
-        equal(member:defaultRanks(), "policyInvalid")
-        equal(leader:defaultRanks(), "policySaved")
-        equal(leader:delegate("Deputy-Fixture"), "policySaved")
+        equal(member.policy:defaultRanks(), "policyInvalid")
+        equal(leader.policy:defaultRanks(), "policySaved")
+        equal(leader.policy:delegate("Deputy-Fixture"), "policySaved")
         world:step(4)
-        equal(deputy:manage(), "deputy")
-        equal(member:can("createEvent"), false)
-        equal(deputy:changeCapability("createEvent", 3), "policySaved")
-        equal(deputy:changeCapability("createRestrictedEvent", 5), "policyInvalid")
-        equal(deputy:delegate("-"), "policyInvalid")
-        equal(leader:changeCapability("createEvent", 2), "policySaved")
+        equal(deputy.policy:manage(), "deputy")
+        equal(member.policy:can("createEvent"), false)
+        equal(deputy.policy:changeCapability("createEvent", 3), "policySaved")
+        equal(deputy.policy:changeCapability("createRestrictedEvent", 5), "policyInvalid")
+        equal(deputy.policy:delegate("-"), "policyInvalid")
+        equal(leader.policy:changeCapability("createEvent", 2), "policySaved")
         world:step(6)
         for _, core in ipairs({ leader, deputy, member }) do
-            equal(core.master.revision, 3)
-            equal(core.master.caps, "332453")
-            equal(core.deputy, nil)
+            equal(core.policy.master.revision, 3)
+            equal(core.policy.master.caps, "332453")
+            equal(core.policy.deputy, nil)
         end
-        equal(member:changeCapability("createEvent", 1), "policyInvalid")
+        equal(member.policy:changeCapability("createEvent", 1), "policyInvalid")
         member:receive(
             addon.prefix,
-            addon.Wire.encode("P", nil, leader.master.raw),
+            addon.Wire.encode("P", nil, leader.policy.master.raw),
             "GUILD",
             "Deputy Fixture"
         )
         equal(member.sync.rejected, 1)
-        equal(member.master.revision, 3)
+        equal(member.policy.master.revision, 3)
 
         pDeputy.order = 6
         deputy:invalidate(false)
-        equal(deputy:changeCapability("createEvent", 1), "policyInvalid")
+        equal(deputy.policy:changeCapability("createEvent", 1), "policyInvalid")
         world:step(2)
-        equal(deputy:manage(), nil)
+        equal(deputy.policy:manage(), nil)
     end
 )
 
@@ -868,33 +871,34 @@ test("the temporary test leader is verified by the receiver's guild roster", fun
     local tester = world:connect(player)
     local observer = world:connect(world:player("Observer", 6))
     world:step(2)
-    equal(leader:manage(), "master")
-    equal(tester:manage(), "master")
-    equal(observer:manage(), nil)
-    equal(tester:changeCapability("createEvent", 5), "policySaved")
+    equal(leader.policy:manage(), "master")
+    equal(tester.policy:manage(), "master")
+    equal(observer.policy:manage(), nil)
+    equal(tester.policy:changeCapability("createEvent", 5), "policySaved")
     world:step(4)
-    equal(observer.master.actor, player.guid)
-    equal(leader.master.actor, player.guid)
+    equal(observer.policy.master.actor, player.guid)
+    equal(leader.policy.master.actor, player.guid)
 
     world:player("Muzio-Visconti", 6)
     for _, core in ipairs({ leader, tester, observer }) do
         core:invalidate(false)
     end
     world:step(2)
-    equal(tester:manage(), nil)
-    equal(observer.master, nil)
-    equal(leader:manage(), "master")
+    equal(tester.policy:manage(), nil)
+    equal(observer.policy.master, nil)
+    equal(leader.policy:manage(), "master")
 end)
 
 test("policy rejects wrong lineages, stale revisions, future stamps and out-of-order replays", function()
     local world = World.new()
     local leaderPlayer, deputyPlayer = world:player("Leader", 1), world:player("Deputy", 2)
+    local observerPlayer = world:player("Observer", 6)
     local leader = world:connect(leaderPlayer)
-    local observer = world:connect(world:player("Observer", 6))
+    local observer = world:connect(observerPlayer)
     world:step(2)
-    equal(leader:defaultRanks(), "policySaved")
-    equal(leader:delegate("Deputy Fixture"), "policySaved")
-    local latest = leader.master
+    equal(leader.policy:defaultRanks(), "policySaved")
+    equal(leader.policy:delegate("Deputy Fixture"), "policySaved")
+    local latest = leader.policy.master
     local earlier = assert(addon.Wire.packPolicy({
         kind = "M",
         revision = 1,
@@ -910,13 +914,17 @@ test("policy rejects wrong lineages, stale revisions, future stamps and out-of-o
         parent = latest.id,
         caps = "332453",
     }))
-    equal(observer:apply(deputyPlayer.guid, amendment, world.now), "waiting")
-    equal(observer.deputy, nil)
-    equal(observer:apply(leaderPlayer.guid, latest, world.now), "applied")
-    equal(observer.deputy.revision, 1)
-    equal(observer:apply(leaderPlayer.guid, earlier, world.now), "stale")
-    equal(observer:apply(leaderPlayer.guid, latest, world.now), "stale")
-    equal(observer:apply(deputyPlayer.guid, amendment, world.now), "stale")
+    local savedGuild = observerPlayer.guild
+    observerPlayer.guild = nil
+    equal(observer.policy:apply(leaderPlayer.guid, latest, world.now), "rejected")
+    observerPlayer.guild = savedGuild
+    equal(observer.policy:apply(deputyPlayer.guid, amendment, world.now), "waiting")
+    equal(observer.policy.deputy, nil)
+    equal(observer.policy:apply(leaderPlayer.guid, latest, world.now), "applied")
+    equal(observer.policy.deputy.revision, 1)
+    equal(observer.policy:apply(leaderPlayer.guid, earlier, world.now), "stale")
+    equal(observer.policy:apply(leaderPlayer.guid, latest, world.now), "stale")
+    equal(observer.policy:apply(deputyPlayer.guid, amendment, world.now), "stale")
     local future = assert(addon.Wire.packPolicy({
         kind = "M",
         revision = 3,
@@ -924,7 +932,7 @@ test("policy rejects wrong lineages, stale revisions, future stamps and out-of-o
         ranks = latest.ranks,
         caps = latest.caps,
     }))
-    equal(observer:apply(leaderPlayer.guid, future, world.now), "rejected")
+    equal(observer.policy:apply(leaderPlayer.guid, future, world.now), "rejected")
 end)
 
 test("an offline member restores policy from its author and preserves it across reload", function()
@@ -933,18 +941,18 @@ test("an offline member restores policy from its author and preserves it across 
     local delayed = world:player("Regular", 5)
     local leader = world:connect(native)
     world:step(2)
-    equal(leader:defaultRanks(), "policySaved")
+    equal(leader.policy:defaultRanks(), "policySaved")
     world:step(27)
     local regular = world:connect(delayed)
     world:step(48)
-    equal(regular.master.revision, 1)
-    assert(regular:can("createEvent") and not regular:can("createRestrictedEvent"))
+    equal(regular.policy.master.revision, 1)
+    assert(regular.policy:can("createEvent") and not regular.policy:can("createRestrictedEvent"))
     assert(regular.sync.peerCount > 0)
     native.core = nil
     regular = world:connect(delayed, copy(regular.db), false)
     world:step(3)
-    equal(regular.master.revision, 1)
-    assert(regular:can("createEvent"))
+    equal(regular.policy.master.revision, 1)
+    assert(regular.policy:can("createEvent"))
 end)
 
 test("throttling uses a bounded backoff and membership loss cancels queued outbound work", function()
