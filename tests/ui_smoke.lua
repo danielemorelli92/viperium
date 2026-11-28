@@ -119,7 +119,6 @@ assert(table.concat(lines, "\n"):find(runtime.L.status:format(runtime.L.authoriz
 env.SlashCmdList.VIPERIUM("autorizza " .. string.rep("b", 64))
 assert(lines[#lines]:find(runtime.L.hashConfigured, 1, true))
 equal(env.ViperiumDB["local"].guildHash, string.rep("a", 64))
-env.SlashCmdList.VIPERIUM("")
 local admin, action, adminStatus
 for _, widget in ipairs(widgets) do
     if widget.text == runtime.L.administration then
@@ -187,3 +186,13 @@ player.combat = false
 fire("PLAYER_REGEN_ENABLED")
 assert(#frames > before) -- Deferred toast is constructed only after combat.
 fire("PLAYER_GUILD_UPDATE", "player")
+
+player.guild = nil
+world.now = 20
+tick()
+world.now = 28
+tick()
+env.SlashCmdList.VIPERIUM("diagnosi")
+assert(table.concat(lines, "\n"):find(runtime.L.noGuild, 1, true))
+assert(detail.text:find(runtime.L.noGuild, 1, true))
+equal(admin.visible, false)

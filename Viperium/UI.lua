@@ -328,15 +328,20 @@ function UI:refresh()
     end
 end
 
-function UI:toggle()
+function UI:show()
     if not self.frame then
         self:build()
-    elseif self.frame:IsShown() then
-        self.frame:Hide()
-        return
     end
     self.frame:Show()
     self:refresh()
+end
+
+function UI:toggle()
+    if self.frame and self.frame:IsShown() then
+        self.frame:Hide()
+    else
+        self:show()
+    end
 end
 
 function UI:notify(key)
@@ -381,6 +386,8 @@ function UI:command(input)
     if not command then
         self:toggle()
     elseif command == commands.diagnostics then
+        self.page = "diagnostics"
+        self:show()
         for _, line in ipairs(core:report()) do
             printLine(line)
         end

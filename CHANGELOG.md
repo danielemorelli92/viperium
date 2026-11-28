@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.10
+
+- Open the Diagnostics pane directly from `/vm diagnosi`, including on characters without guild access.
+
 ## 0.1.0-alpha.9
 
 - Assign the six default Viperium roles automatically from the verified guild roster and show the current role in Overview.
