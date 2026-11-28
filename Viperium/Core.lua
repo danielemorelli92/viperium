@@ -223,7 +223,7 @@ function Core:itemInfoUpdated(id)
     if not addon.isInteger(id, 1, 4294967295) or not self.identity then
         return
     end
-    local profile = self:ownProfile(self.identity.guid)
+    local profile = self:localProfile(self.identity.guid)
     local equipment = profile and profile.equipment
     if type(equipment) == "table" then
         for _, slot in ipairs(addon.Profile.slots) do
@@ -272,8 +272,12 @@ function Core:refreshProfile(now)
     end
 end
 
-function Core:ownProfile(guid)
-    if self:ready() and self.identity.guid == guid and self.platform:matches(self.identity) then
+function Core:localProfile(guid)
+    if not self:ready() or not self.guild.members[guid] or not self.platform:matches(self.identity) then
+        return nil
+    end
+    local member = self.roster.members[guid]
+    if member and member.nameKey then
         return Store.profile(self.db, self.identity.key, guid, false)
     end
 end
@@ -414,14 +418,20 @@ function Core:visibleMembers()
     if not self:ready() or not self.platform:matches(self.identity) then
         return nil
     end
-    local roster, guid = self.roster, self.identity.guid
+    local roster, identity = self.roster, self.identity
+    local guid = identity.guid
     if Permissions.can(roster, self.master, self.deputy, guid, "guildDiagnostics") then
         return roster.namedMembers, true
     end
     local visible = {}
     local peers = self.sync and self.sync.peers
     for _, member in ipairs(roster.namedMembers) do
-        if member.guid == guid or peers and peers[member.guid] then
+        local memberGuid = member.guid
+        if
+            memberGuid == guid
+            or (peers and peers[memberGuid])
+            or (self.guild.members[memberGuid] and Store.profile(self.db, identity.key, memberGuid, false))
+        then
             visible[#visible + 1] = member
         end
     end

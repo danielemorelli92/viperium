@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-alpha.4
+
+- Shorten the member name column heading and retain full character names in the directory and search.
+- Sort the directory by name, native rank or presence by clicking its headings. Click the active heading to reverse the order.
+- Show equipment and profession snapshots saved by another character on the same installation while that character remains in the verified guild roster. Keep the original observation dates.
+
 ## 0.2.0-alpha.3
 
 - Search the member directory by full or partial name and filter it by online/offline status.

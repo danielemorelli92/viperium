@@ -99,10 +99,11 @@ test("an uninitialized login cannot send or erase a known guild partition", func
 end)
 
 test(
-    "local profile snapshots preserve partial data, isolate alts, and retire with guild membership",
+    "local profile snapshots preserve partial data and retain dates across alts with verified guild membership",
     function()
         local world = World.new()
         local player, alt = world:player("Owner", 1), world:player("Alt", 6)
+        local rosterOnly = world:player("Roster Only", 6)
         local head = { id = 44, link = "|Hitem:44:1|h[Known helm]|h" }
         player.equipment = { HeadSlot = head }
         player.professionSlots = { [1] = 4, [3] = 8 }
@@ -112,7 +113,7 @@ test(
         }
         local core = world:connect(player)
         world:step(1)
-        local snapshot = core:ownProfile(player.guid)
+        local snapshot = core:localProfile(player.guid)
         local firstSeen = snapshot.equipment.HeadSlot.observedAt
         equal(snapshot.equipment.HeadSlot.link, head.link)
         equal(snapshot.equipment.NeckSlot.id, false)
@@ -143,18 +144,35 @@ test(
         world:step(1)
         equal(snapshot.equipment.HeadSlot.link, player.equipment.HeadSlot.link)
         equal(snapshot.equipment.HeadSlot.pendingLink, nil)
+        local lastSeen = snapshot.equipment.HeadSlot.observedAt
 
         local saved, key = copy(core.db), core.identity.key
         player.core, player.equipment, player.professionSlots = nil, nil, nil
         alt.equipment = { HeadSlot = { id = 35 } }
         local alternate = world:connect(alt, saved, false)
         world:step(1)
-        equal(alternate:ownProfile(alt.guid).equipment.HeadSlot.id, 35)
-        equal(alternate:ownProfile(player.guid), nil)
+        equal(alternate:localProfile(alt.guid).equipment.HeadSlot.id, 35)
+        local cached = alternate:localProfile(player.guid)
+        equal(cached.equipment.HeadSlot.id, 44)
+        equal(cached.equipment.HeadSlot.observedAt, lastSeen)
+        equal(cached.professions.observedAt, partialProfessions)
+        equal(alternate:localProfile(rosterOnly.guid), nil)
+        local visible = alternate:visibleMembers()
+        equal(#visible, 2)
+        equal(visible[2].guid, player.guid)
+
+        player.guild = nil
+        alternate:invalidate(false)
+        equal(alternate:localProfile(player.guid), nil)
+        world:step(1)
+        equal(alternate:localProfile(player.guid), nil)
+        equal(#alternate:visibleMembers(), 1)
+        assert(addon.Store.profile(saved, key, player.guid, false))
+        player.guild = 17
         alt.core = nil
         core = world:connect(player, saved, false)
         world:step(1)
-        snapshot = core:ownProfile(player.guid)
+        snapshot = core:localProfile(player.guid)
         equal(snapshot.equipment.HeadSlot.id, 44)
         equal(snapshot.professions.observedAt, partialProfessions)
         equal(snapshot.professions.values[2].observedAt, originalProfessions)
@@ -167,7 +185,7 @@ test(
         player.guild = nil
         core:invalidate(true)
         world:step(10)
-        equal(core:ownProfile(player.guid), nil)
+        equal(core:localProfile(player.guid), nil)
         equal(addon.Store.profile(saved, key, player.guid, false), nil)
         equal(addon.Store.profile(saved, key, alt.guid, false).equipment.HeadSlot.id, 35)
         for _, packet in ipairs(world.traffic) do

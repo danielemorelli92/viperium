@@ -276,6 +276,7 @@ function Platform:roster(identity)
                     classID = addon.isInteger(classID, 1, 255) and classID or nil,
                     raceID = addon.isInteger(raceID, 1, 65535) and raceID or nil,
                     rankKey = rankKey,
+                    rankOrder = rankKey and rank or nil,
                     rankLabel = rankKey and label or nil,
                     presence = presence,
                     lastOnline = presence == "memberStatusOffline" and readLastOnline(self, row) or nil,

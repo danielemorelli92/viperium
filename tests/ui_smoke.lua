@@ -29,6 +29,8 @@ local function makeWidget()
         "SetSpacing",
         "SetNormalTexture",
         "SetHighlightTexture",
+        "SetTexture",
+        "SetTexCoord",
     }
     for _, method in ipairs(setters) do
         widget[method] = function() end
@@ -66,7 +68,11 @@ local function makeWidget()
         self.text = value
     end
     widget.CreateTexture = makeWidget
-    widget.CreateFontString = makeWidget
+    widget.CreateFontString = function(self)
+        local font = makeWidget()
+        font.parent = self
+        return font
+    end
     return widget
 end
 
@@ -84,7 +90,18 @@ for i = 1, 11 do
     local tester = world:player(("Tester%02d Fixture"):format(i), 6)
     tester.presence, tester.lastOnlineYear, tester.lastOnlineHour = 3, 0, i
 end
+world.players[6].order = 2 -- Tester05: the first rank after the leader.
+world.players[9].presence = 2 -- Tester08: mobile presence sorts after online.
+world.players[12].presence = 0 -- Tester11: unknown presence sorts last in either direction.
+local cached = world.players[4]
+cached.equipment = { HeadSlot = { id = 24, link = "|Hitem:24|h[Elmo dell'alt]|h" } }
+cached.professionSlots = { [1] = 7 }
+cached.professions = { [7] = { id = 186, name = "Estrazione", rank = 45, maximum = 75 } }
+local priorSession = world:connect(cached)
+world:step(1)
+cached.core = nil
 local env = world:api(player)
+env.ViperiumDB = priorSession.db
 setmetatable(env, { __index = _G })
 env._G = env
 env.SlashCmdList = {}
@@ -127,7 +144,7 @@ equal(env.SLASH_VIPERIUM2, "/vm")
 env.ViperiumDB["local"].guildHash = string.rep("a", 64)
 player.combat, player.registerCode = true, 2
 fire("PLAYER_ENTERING_WORLD")
-world.now = 1
+world.now = world.now + 1
 tick()
 equal(env.ViperiumDB.schemaVersion, addon.Store.schema)
 env.SlashCmdList.VIPERIUM("diagnosi")
@@ -163,20 +180,49 @@ assert(membersTab and membersTab.visible and membersTab.enabled)
 membersTab.scripts.OnClick(membersTab)
 assert(nextPage and nextPage.visible and nextPage.enabled)
 local cell
+local secondCell
+local headers = {}
 local singular, plural = false, false
 for _, widget in ipairs(widgets) do
     if widget.text == player.name then
         cell = widget
+    elseif widget.text == "Tester01 Fixture" then
+        secondCell = widget
+    elseif
+        widget.text == runtime.L.memberName
+        or widget.text == runtime.L.memberRank
+        or widget.text == runtime.L.memberPresence
+    then
+        headers[widget.text] = widget.parent
     elseif widget.text == "Offline da 1 ora" then
         singular = true
     elseif widget.text == "Offline da 2 ore" then
         plural = true
     end
 end
-assert(cell and singular and plural)
+assert(cell and secondCell and singular and plural)
 nextPage.scripts.OnClick(nextPage)
 equal(cell.text, "Tester10 Fixture")
 assert(not nextPage.enabled)
+local function sortBy(label)
+    local header = assert(headers[label])
+    assert(header.visible)
+    header.scripts.OnClick(header)
+end
+equal(runtime.L.memberName, "Nome")
+sortBy(runtime.L.memberName)
+equal(cell.text, "Tester11 Fixture")
+sortBy(runtime.L.memberName)
+equal(cell.text, player.name)
+sortBy(runtime.L.memberRank)
+equal(secondCell.text, "Tester05 Fixture")
+sortBy(runtime.L.memberRank)
+equal(cell.text, "Tester01 Fixture")
+sortBy(runtime.L.memberPresence)
+equal(secondCell.text, "Tester08 Fixture")
+sortBy(runtime.L.memberPresence)
+equal(cell.text, "Tester01 Fixture")
+sortBy(runtime.L.memberName)
 assert(search and filter and back)
 local function searchFor(value)
     search:SetText(value)
@@ -194,7 +240,14 @@ equal(filter.text, runtime.L.membersFilter.offline)
 equal(cell.text, "Tester01 Fixture")
 local row
 for _, widget in ipairs(frames) do
-    if widget.parent == search.parent and not widget.template and widget.scripts.OnClick then
+    if
+        widget.parent == search.parent
+        and not widget.template
+        and widget.scripts.OnClick
+        and widget ~= headers[runtime.L.memberName]
+        and widget ~= headers[runtime.L.memberRank]
+        and widget ~= headers[runtime.L.memberPresence]
+    then
         row = widget
         break
     end
@@ -211,6 +264,22 @@ assert(profile and not profile.text:find(runtime.L.profileProfessions, 1, true))
 assert(not nextPage.visible)
 back.scripts.OnClick(back)
 equal(cell.text, "Tester01 Fixture")
+searchFor("Tester03")
+row.scripts.OnClick(row)
+assert(profile.text:find(runtime.L.profileSavedProfessions, 1, true))
+assert(profile.text:find("Estrazione: 45 / 75", 1, true))
+assert(nextPage.visible)
+nextPage.scripts.OnClick(nextPage)
+assert(profile.text:find(runtime.L.profileSavedEquipment, 1, true))
+assert(profile.text:find("Testa: Elmo dell'alt", 1, true))
+assert(
+    profile.text:find(
+        runtime.L.profileObserved:format(os.date(runtime.L.profileDateFormat, 1800000000)),
+        1,
+        true
+    )
+)
+back.scripts.OnClick(back)
 filter.scripts.OnClick(filter)
 searchFor("LEADER")
 equal(cell.text, player.name)

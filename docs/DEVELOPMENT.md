@@ -69,6 +69,14 @@ Install the configured review ZIP once and verify `0.2.0-alpha.3` under `/vm dia
 
 Record the outcome per step and any Lua error. This checklist uses one client. Profile transmission and live peer exchanges have their own checks.
 
+## Single-client checks for 0.2.0-alpha.4
+
+Update the addon on the installation used to run alpha.3 and verify `0.2.0-alpha.4` with `/vm diagnosi`.
+
+1. In **Membri**, check the **Nome** heading and the full character names in the rows. Click **Nome**, **Grado in gilda**, and **Stato** twice each to verify ascending and descending order. Rank uses guild hierarchy. Presence groups the rows by status. Unavailable ranks and statuses appear at the end. Try sorting with a search or status filter active.
+2. Open a previously scanned character's profile from another authorized character on the same installation. Expect **Professioni salvate su questo PC**, **Equipaggiamento salvato su questo PC** and each section's original **Ultima rilevazione**. Gear and profession values should match the previous character's last reading.
+3. Optionally swap a gear piece on one character, verify it in Viperium and log out normally. Open that character's profile from the other character and compare the updated slot. Restore the original gear when done. Repeat in the other direction if both characters are available.
+
 ## Client verification checklist for the next phase
 
 Use two consenting Forever players from the same test guild for transport and a native guild leader for policy. Use separate QA characters for guild departure and rank changes.

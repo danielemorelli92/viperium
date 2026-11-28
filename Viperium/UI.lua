@@ -3,6 +3,7 @@ local L = addon.L
 local commands = L.commands
 local MEMBERS_PER_PAGE = 10
 local EQUIPMENT_PER_PAGE = 10
+local presenceOrder = { memberStatusOnline = 1, memberStatusMobile = 2, memberStatusOffline = 3 }
 local UI = {}
 UI.__index = UI
 addon.UI = UI
@@ -198,6 +199,7 @@ function UI:buildMembers(frame, heading)
     pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 20)
     pane:Hide()
     self.membersPane, self.membersPage, self.memberQuery, self.memberFilter = pane, 1, "", "all"
+    self.memberSort, self.memberDescending = "nameKey", false
 
     local searchLabel = pane:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     searchLabel:SetPoint("TOPLEFT", 0, -6)
@@ -229,39 +231,54 @@ function UI:buildMembers(frame, heading)
     self.membersSummary = summary
 
     local columns = {
-        { offset = 0, width = 185, heading = L.memberName },
-        { offset = 196, width = 115, heading = L.memberRank },
-        { offset = 323, width = 132, heading = L.memberPresence },
+        { offset = 0, width = 185, heading = L.memberName, field = "nameKey" },
+        { offset = 196, width = 115, heading = L.memberRank, field = "rankOrder" },
+        { offset = 323, width = 132, heading = L.memberPresence, field = "presence" },
     }
+    self.memberHeaders = {}
+    for _, column in ipairs(columns) do
+        local header = CreateFrame("Button", nil, pane)
+        header:SetPoint("TOPLEFT", column.offset, -48)
+        header:SetSize(column.width, 19)
+        header:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+        local label = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        label:SetPoint("LEFT")
+        label:SetText(column.heading)
+        local arrow = header:CreateTexture(nil, "OVERLAY")
+        arrow:SetSize(9, 8)
+        arrow:SetPoint("LEFT", label, "RIGHT", 5, 0)
+        arrow:SetTexture("Interface\\Buttons\\UI-SortArrow")
+        local field = column.field
+        header:SetScript("OnClick", function()
+            self.memberDescending = self.memberSort == field and not self.memberDescending
+            self.memberSort, self.membersPage = field, 1
+            self:refresh()
+        end)
+        self.memberHeaders[field] = { button = header, arrow = arrow }
+    end
     self.membersRows = {}
-    for row = 0, MEMBERS_PER_PAGE do
+    for row = 1, MEMBERS_PER_PAGE do
         local cells = {}
         self.membersRows[row] = cells
         for index, column in ipairs(columns) do
-            local cell =
-                pane:CreateFontString(nil, "OVERLAY", row == 0 and "GameFontNormal" or "GameFontHighlight")
+            local cell = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
             cell:SetPoint("TOPLEFT", column.offset, -51 - row * 21)
             cell:SetWidth(column.width)
             cell:SetWordWrap(false)
             cell:SetJustifyH("LEFT")
-            if row == 0 then
-                cell:SetText(column.heading)
-            end
             cells[index] = cell
         end
-        if row > 0 then
-            local hit = CreateFrame("Button", nil, pane)
-            hit:SetPoint("TOPLEFT", -2, -49 - row * 21)
-            hit:SetSize(457, 20)
-            hit:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-            hit:SetScript("OnClick", function()
-                if cells.member then
-                    self.memberGuid, self.profilePage = cells.member.guid, 1
-                    self:refresh()
-                end
-            end)
-            cells.hit = hit
-        end
+        local hit = CreateFrame("Button", nil, pane)
+        hit:SetPoint("TOPLEFT", -2, -49 - row * 21)
+        hit:SetSize(457, 20)
+        hit:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+        hit:SetScript("OnClick", function()
+            if cells.member then
+                self.memberGuid, self.profilePage = cells.member.guid, 1
+                self:refresh()
+            end
+        end)
+        cells.hit = hit
     end
 
     local profile = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -325,7 +342,7 @@ local function observedLine(api, observedAt)
     end
 end
 
-function UI:memberProfileLines(member, own)
+function UI:memberProfileLines(member, saved, current)
     if self.profilePage == 1 then
         local class, race = self.core.platform:memberBasics(member)
         local lines = {
@@ -335,10 +352,10 @@ function UI:memberProfileLines(member, own)
             L.profileRank:format(member.rankLabel and display(member.rankLabel) or L.memberRankUnknown),
             L.profilePresence:format(memberStatus(member)),
         }
-        if member.guid == self.core.identity.guid then
+        local professions = saved and saved.professions
+        if current or professions then
             lines[#lines + 1] = ""
-            lines[#lines + 1] = L.profileProfessions
-            local professions = own and own.professions
+            lines[#lines + 1] = current and L.profileProfessions or L.profileSavedProfessions
             if type(professions) == "table" and type(professions.values) == "table" then
                 for _, row in ipairs(professions.values) do
                     if
@@ -361,9 +378,9 @@ function UI:memberProfileLines(member, own)
         end
         return lines
     end
-    local lines = { L.profileEquipment, "" }
+    local lines = { current and L.profileEquipment or L.profileSavedEquipment, "" }
     local slots = addon.Profile.slots
-    local equipment = own and own.equipment
+    local equipment = saved and saved.equipment
     local first = (self.profilePage - 2) * EQUIPMENT_PER_PAGE + 1
     local observedAt = 0
     for index = first, math.min(#slots, first + EQUIPMENT_PER_PAGE - 1) do
@@ -388,6 +405,26 @@ function UI:memberProfileLines(member, own)
     return lines
 end
 
+local function sortMembers(rows, field, descending)
+    if field == "nameKey" and not descending then
+        return -- Platform already orders the roster by name.
+    end
+    table.sort(rows, function(a, b)
+        local left, right = a[field], b[field]
+        if field == "presence" then
+            left, right = presenceOrder[left], presenceOrder[right]
+        end
+        if left == right then
+            return a.nameKey < b.nameKey
+        elseif left == nil or right == nil then
+            return left ~= nil
+        elseif descending then
+            return left > right
+        end
+        return left < right
+    end)
+end
+
 function UI:refreshMembers(members, full)
     local selected
     if self.memberGuid and members then
@@ -408,8 +445,13 @@ function UI:refreshMembers(members, full)
     self.membersSummary:SetShown(not profile)
     self.memberProfile:SetShown(profile)
     self.membersBack:SetShown(profile)
-    for _, cell in ipairs(self.membersRows[0]) do
-        cell:SetShown(not profile)
+    for field, header in pairs(self.memberHeaders) do
+        header.button:SetShown(not profile)
+        header.arrow:SetShown(self.memberSort == field)
+        if self.memberSort == field then
+            local top = self.memberDescending and 1 or 0
+            header.arrow:SetTexCoord(0, 0.5625, top, 1 - top)
+        end
     end
 
     local filtered, pages = {}, 1
@@ -417,11 +459,13 @@ function UI:refreshMembers(members, full)
         self.heading:SetText(selected and display(selected.target) or L.members)
         local lines = { L.membersPending }
         if selected then
-            local own = self.core:ownProfile(selected.guid)
-            if selected.guid == self.core.identity.guid then
+            local saved = self.core:localProfile(selected.guid)
+            local current = selected.guid == self.core.identity.guid
+            if current or (saved and type(saved.equipment) == "table") then
                 pages = 1 + math.ceil(#addon.Profile.slots / EQUIPMENT_PER_PAGE)
             end
-            lines = self:memberProfileLines(selected, own)
+            self.profilePage = math.min(self.profilePage, pages)
+            lines = self:memberProfileLines(selected, saved, current)
         end
         local content = table.concat(lines, "\n")
         if self.memberProfile:GetText() ~= content then
@@ -439,6 +483,7 @@ function UI:refreshMembers(members, full)
                 filtered[#filtered + 1] = member
             end
         end
+        sortMembers(filtered, self.memberSort, self.memberDescending)
         pages = math.max(1, math.ceil(#filtered / MEMBERS_PER_PAGE))
         self.membersPage = math.max(1, math.min(self.membersPage, pages))
         local summary
