@@ -136,20 +136,17 @@ function Platform:requestRoster()
     end
 end
 
-function Platform:memberBasics(member)
-    local creature = self.api.C_CreatureInfo
-    if not creature then
-        return
+local function creatureName(platform, method, id, key)
+    local creature = platform.api.C_CreatureInfo
+    local record = creature and id and platform:read(creature[method], id)
+    local value = type(record) == "table" and platform:plain(record[key])
+    if type(value) == "string" and #value > 0 and #value <= 128 and not value:find("%c") then
+        return value
     end
-    local class = member.classID and self:read(creature.GetClassInfo, member.classID)
-    local race = member.raceID and self:read(creature.GetRaceInfo, member.raceID)
-    local function name(record, key)
-        local value = type(record) == "table" and self:plain(record[key])
-        if type(value) == "string" and #value > 0 and #value <= 128 and not value:find("%c") then
-            return value
-        end
-    end
-    return name(class, "className"), name(race, "raceName")
+end
+
+function Platform:memberRaceName(member)
+    return creatureName(self, "GetRaceInfo", member.raceID, "raceName")
 end
 
 function Platform:rankKey(order, label)
@@ -241,6 +238,7 @@ function Platform:roster(identity)
     end
     local roster = { members = {}, byName = {}, ranks = {}, size = 0 }
     local presenceValues = api.Enum and api.Enum.ClubMemberPresence
+    local classNames = {}
     local leaders, repeatedMember = 0, false
     local nativeLeader = self:read(api.IsGuildLeader)
     local rankCount = self:read(api.GuildControlGetNumRanks)
@@ -270,10 +268,14 @@ function Platform:roster(identity)
                 local presence = presenceStatus(self:plain(row.presence), presenceValues)
                 local level, classID, raceID =
                     self:plain(row.level), self:plain(row.classID), self:plain(row.race)
+                classID = addon.isInteger(classID, 1, 255) and classID or nil
+                if classID and classNames[classID] == nil then
+                    classNames[classID] = creatureName(self, "GetClassInfo", classID, "className") or false
+                end
                 local member = {
                     guid = guid,
                     level = addon.isInteger(level, 1, 255) and level or nil,
-                    classID = addon.isInteger(classID, 1, 255) and classID or nil,
+                    className = classNames[classID] or nil,
                     raceID = addon.isInteger(raceID, 1, 65535) and raceID or nil,
                     rankKey = rankKey,
                     rankOrder = rankKey and rank or nil,

@@ -77,6 +77,10 @@ Update the addon on the installation used to run alpha.3 and verify `0.2.0-alpha
 2. Open a previously scanned character's profile from another authorized character on the same installation. Expect **Professioni salvate su questo PC**, **Equipaggiamento salvato su questo PC** and each section's original **Ultima rilevazione**. Gear and profession values should match the previous character's last reading.
 3. Optionally swap a gear piece on one character, verify it in Viperium and log out normally. Open that character's profile from the other character and compare the updated slot. Restore the original gear when done. Repeat in the other direction if both characters are available.
 
+## Single-client checks for 0.2.0-alpha.5
+
+Check the version in `/vm diagnosi`. In **Membri**, compare **Livello** and **Classe** with the native roster for an online and an offline member. Verify that **Grado** shows their native guild ranks. Click **Livello** twice to check numeric ordering in both directions and **Classe** twice to check name ordering. Resize the window to its minimum width and check that the headings remain accessible.
+
 ## Client verification checklist for the next phase
 
 Use two consenting Forever players from the same test guild for transport and a native guild leader for policy. Use separate QA characters for guild departure and rank changes.

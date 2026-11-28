@@ -3,6 +3,7 @@ local World = {}
 World.__index = World
 
 local ranks = { "Native leader", "Native deputy", "Native officer", "Veteran", "Regular", "New member" }
+local classes = { [1] = "Guerriero", [2] = "Paladino", [8] = "Mago" }
 local guildName = "  Fixture Guild  "
 local epoch = 1800000000
 
@@ -95,7 +96,7 @@ function World:api(player)
         },
         C_CreatureInfo = {
             GetClassInfo = function(id)
-                return id == 1 and { className = "Guerriero" } or nil
+                return classes[id] and { className = classes[id] } or nil
             end,
             GetRaceInfo = function(id)
                 return id == 1 and { raceName = "Umano" } or nil

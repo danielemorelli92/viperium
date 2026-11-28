@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-alpha.5
+
+- Show sortable level and class columns in the member directory using verified roster data.
+- Shorten the native rank heading and profile label to **Grado**.
+
 ## 0.2.0-alpha.4
 
 - Shorten the member name column heading and retain full character names in the directory and search.

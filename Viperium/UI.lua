@@ -231,15 +231,27 @@ function UI:buildMembers(frame, heading)
     self.membersSummary = summary
 
     local columns = {
-        { offset = 0, width = 185, heading = L.memberName, field = "nameKey" },
-        { offset = 196, width = 115, heading = L.memberRank, field = "rankOrder" },
-        { offset = 323, width = 132, heading = L.memberPresence, field = "presence" },
+        { heading = L.memberName, field = "nameKey" },
+        { heading = L.memberLevel, field = "level", width = 51 },
+        { heading = L.memberClass, field = "className", width = 83 },
+        { heading = L.memberRank, field = "rankOrder", width = 91 },
+        { heading = L.memberPresence, field = "presence", width = 112 },
     }
     self.memberHeaders = {}
-    for _, column in ipairs(columns) do
+    for index = #columns, 1, -1 do
+        local column, nextColumn = columns[index], columns[index + 1]
         local header = CreateFrame("Button", nil, pane)
-        header:SetPoint("TOPLEFT", column.offset, -48)
-        header:SetSize(column.width, 19)
+        if nextColumn then
+            header:SetPoint("TOPRIGHT", self.memberHeaders[nextColumn.field].button, "TOPLEFT", -6, 0)
+        else
+            header:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, -48)
+        end
+        if column.width then
+            header:SetWidth(column.width)
+        else
+            header:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -48)
+        end
+        header:SetHeight(19)
         header:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
         local label = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         label:SetPoint("LEFT")
@@ -262,15 +274,17 @@ function UI:buildMembers(frame, heading)
         self.membersRows[row] = cells
         for index, column in ipairs(columns) do
             local cell = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-            cell:SetPoint("TOPLEFT", column.offset, -51 - row * 21)
-            cell:SetWidth(column.width)
+            local header = self.memberHeaders[column.field].button
+            cell:SetPoint("LEFT", header, "LEFT", 0, -21 * row)
+            cell:SetPoint("RIGHT", header, "RIGHT", 0, -21 * row)
             cell:SetWordWrap(false)
             cell:SetJustifyH("LEFT")
             cells[index] = cell
         end
         local hit = CreateFrame("Button", nil, pane)
         hit:SetPoint("TOPLEFT", -2, -49 - row * 21)
-        hit:SetSize(457, 20)
+        hit:SetPoint("TOPRIGHT", 0, -49 - row * 21)
+        hit:SetHeight(20)
         hit:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
         hit:SetScript("OnClick", function()
             if cells.member then
@@ -344,9 +358,9 @@ end
 
 function UI:memberProfileLines(member, saved, current)
     if self.profilePage == 1 then
-        local class, race = self.core.platform:memberBasics(member)
+        local race = self.core.platform:memberRaceName(member)
         local lines = {
-            L.profileClass:format(class and display(class) or L.profileUnknown),
+            L.profileClass:format(member.className and display(member.className) or L.profileUnknown),
             L.profileRace:format(race and display(race) or L.profileUnknown),
             L.profileLevel:format(member.level or L.profileUnknown),
             L.profileRank:format(member.rankLabel and display(member.rankLabel) or L.memberRankUnknown),
@@ -507,10 +521,12 @@ function UI:refreshMembers(members, full)
         cells.member = member
         cells.hit:SetShown(member ~= nil)
         cells[1]:SetText(member and display(member.target) or "")
-        cells[2]:SetText(
+        cells[2]:SetText(member and (member.level and tostring(member.level) or L.none) or "")
+        cells[3]:SetText(member and (member.className and display(member.className) or L.none) or "")
+        cells[4]:SetText(
             member and (member.rankLabel and display(member.rankLabel) or L.memberRankUnknown) or ""
         )
-        cells[3]:SetText(member and memberStatus(member) or "")
+        cells[5]:SetText(member and memberStatus(member) or "")
     end
     self:memberPageControls(profile and self.profilePage or self.membersPage, pages)
 end
