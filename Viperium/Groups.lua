@@ -90,18 +90,20 @@ function Groups:role()
     return roles[addon.MemberDirectory.combatRole(profile)]
 end
 
-function Groups:reservations(record, size)
-    local row = record.current
-    local counted, confirmed = {}, 0
-    size = size or row.size
-    if row.owner == self.core.character and size > 1 then
-        for i = 1, math.min(size - 1, 4) do
-            local guid = self.platform:read(self.platform.api.UnitGUID, "party" .. i)
-            if addon.isGUID(guid) then
-                counted[guid] = true
-            end
+function Groups:partyMembers(size)
+    local members = {}
+    for i = 1, math.min(size - 1, 4) do
+        local guid = self.platform:read(self.platform.api.UnitGUID, "party" .. i)
+        if addon.isGUID(guid) then
+            members[guid] = true
         end
     end
+    return members
+end
+
+function Groups:reservations(record, size)
+    local row, confirmed = record.current, 0
+    local counted = self:partyMembers(size)
     for guid, app in pairs(record.applications) do
         local decision = record.decisions[guid]
         if
@@ -120,8 +122,13 @@ end
 
 function Groups:available(record)
     local row = record.current
-    local reserved = row.owner == self.core.character and self:reservations(record) or row.reserved
-    return math.max(0, row.capacity - math.max(1, row.size) - reserved)
+    local size, reserved = row.size, row.reserved
+    if row.owner == self.core.character then
+        local current = self:capacity()
+        size = current > 0 and current or size
+        reserved = self:reservations(record, size)
+    end
+    return math.max(0, row.capacity - math.max(1, size) - reserved)
 end
 
 function Groups:prune(at)
@@ -159,7 +166,6 @@ function Groups:acceptSnapshot(row, actor, at)
             or row.changed < previous.changed
             or row.revision <= previous.revision
             or previous.state ~= "O"
-            or record.moderated
         then
             return false
         end
@@ -201,12 +207,13 @@ function Groups:save(input, expected)
         local record = self:get(Model.key(expected))
         if
             not record
-            or record.current ~= expected
+            or not Model.sameListing(record.current, expected)
             or expected.owner ~= me
             or not Model.active(record, at)
         then
             return "groupConflict"
         end
+        expected = record.current
         row.id, row.created, row.kind, row.expires =
             expected.id, expected.created, expected.kind, expected.expires
         row.revision = expected.revision + 1
@@ -296,19 +303,30 @@ function Groups:acceptAction(lead, action, actor, at)
         return false
     end
     local row = record.current
-    if not Model.active(record, at) or action.at < row.created or action.at >= row.expires then
+    if action.at < row.created or action.at >= row.expires then
         return false
     end
     if lead == "M" then
+        local previous = record.moderated
+        if
+            (row.state ~= "O" and action.at > row.changed)
+            or (
+                previous
+                and (action.at > previous.at or (action.at == previous.at and actor >= previous.actor))
+            )
+        then
+            return false
+        end
         action.actor = actor
         record.moderated = action
         return true
     end
+    if not Model.active(record, at) then
+        return false
+    end
     local rows, target = record.applications, actor
     if lead == "P" then
         rows, target = record.decisions, action.target
-    elseif action.status == "A" and not Model.eligible(row, members[actor], action.role) then
-        return false
     end
     local previous = rows[target]
     if previous and (action.revision <= previous.revision or action.at < previous.at) then
@@ -333,7 +351,13 @@ function Groups:apply(record, role, withdraw)
     end
     local previous = record.applications[self.core.character]
     local status = withdraw and "W" or "A"
-    if role ~= "T" and role ~= "H" and role ~= "D" then
+    if
+        (role ~= "T" and role ~= "H" and role ~= "D")
+        or (
+            not withdraw
+            and not Model.eligible(record.current, self.core.roster.members[self.core.character], role)
+        )
+    then
         return "groupDenied"
     end
     if previous and previous.status == status and previous.role == role then
@@ -389,6 +413,7 @@ function Groups:decide(record, target, approve)
             application = application.revision,
         })
     then
+        self:refreshCapacity(record, at, self:capacity())
         return "groupDecisionSaved"
     end
     return "groupDenied"
@@ -405,6 +430,9 @@ function Groups:invite(record, target)
         or Model.status(record, target) ~= "A"
     then
         return "calendarInviteUnavailable"
+    end
+    if self:partyMembers(self:capacity())[target] then
+        return "groupAlreadyInParty"
     end
     local member = self.core.roster.members[target]
     local application = record.applications[target]
@@ -560,20 +588,25 @@ function Groups:recover(recipient, now, at)
     end
 end
 
+function Groups:refreshCapacity(record, at, size)
+    local row = record.current
+    local reserved = self:reservations(record, size)
+    if row.size ~= size or row.reserved ~= reserved then
+        row = copy(row)
+        row.size, row.reserved, row.changed, row.revision = size, reserved, at, row.revision + 1
+        if self:acceptSnapshot(row, self.core.character, at) then
+            self:publish(row)
+        end
+    end
+end
+
 function Groups:maintain(at)
     self:prune(at)
     local size, me = self:capacity(), self.core.character
     for _, record in pairs(self:data() or {}) do
         local row = record.current
         if row.owner == me and Model.active(record, at) then
-            local reserved = self:reservations(record, size)
-            if row.size ~= size or row.reserved ~= reserved then
-                row = copy(row)
-                row.size, row.reserved, row.changed, row.revision = size, reserved, at, row.revision + 1
-                if self:acceptSnapshot(row, me, at) then
-                    self:publish(row)
-                end
-            end
+            self:refreshCapacity(record, at, size)
             self:checkHelp(record)
             if row.auto and Model.active(record, at) and self:available(record) > 0 then
                 local nextGUID, nextApplication

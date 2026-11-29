@@ -378,8 +378,8 @@ function View:refreshDetail(record, at)
     local row = record.current
     local active, owner = Model.active(record, at), row.owner == self.core.character
     local available = self.service:available(record)
-    local status = Model.status(record, self.core.character)
-    local state = record.moderated and "X" or (row.state == "O" and not active and "E" or row.state)
+    local status = Model.status(record, self.core.character, self.core.roster.members[self.core.character])
+    local state = Model.state(record, at)
     local lines = {
         Widgets.display(row.title) .. " · " .. L.groupKinds[row.kind],
         memberName(self.core, row.owner) .. " · " .. L.groupStates[state],
@@ -453,13 +453,14 @@ function View:refreshCandidates(record, at)
             L.groupCandidateRow:format(
                 memberName(self.core, guid),
                 L.calendarRoles[record.applications[guid].role],
-                L.groupApplications[Model.status(record, guid)]
+                L.groupApplications[Model.status(record, guid, self.core.roster.members[guid])]
             )
         )
         control:SetEnabled(self.selected ~= guid)
     end
     local active = Model.active(record, at)
-    local status = self.selected and Model.status(record, self.selected)
+    local status = self.selected
+        and Model.status(record, self.selected, self.core.roster.members[self.selected])
     self.approve:SetEnabled(
         active and (status == "P" or status == "D") and self.service:available(record) > 0
     )

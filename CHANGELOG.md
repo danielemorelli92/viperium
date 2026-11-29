@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0-alpha.2
+
+- Recheck live party capacity on approval, refresh reserved spots immediately, and skip invites for members already present.
+- Keep listing forms usable across occupancy updates and guard against overwriting an actual content change.
+- Keep delayed applications visible when eligibility changes. Resolve completion and moderation by action time regardless of packet order.
+
 ## 0.7.0-alpha.1
 
 - Add the Italian groups and help board, role-filtered applications, manual or automatic approvals, and explicit assisted invitations.

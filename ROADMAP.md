@@ -66,4 +66,7 @@ Alpha.3 fixes reminder suppression across same-title events and makes reserve wa
 
 ## Milestone 0.7 status
 
-Alpha.1 implements ordinary group listings and asynchronous help, manual and automatic approvals, limited native party observations, eligible suggestions, and positive quest completion with manual closure. The [0.7 checklist](docs/DEVELOPMENT.md#groups-and-assistance-checks-for-070-alpha1) extends the consolidated client session. The owner deferred the 0.6 game checks while development continues. Live native role, quest and group behavior and paired sync still need verification.
+Alpha.1 implements ordinary group listings and asynchronous help, manual and automatic approvals, limited native party observations, eligible suggestions, and positive quest completion with manual closure. The [0.7 checklist](docs/DEVELOPMENT.md#groups-and-assistance-checks-for-070-alpha2) extends the consolidated client session. The owner deferred the 0.6 game checks while development continues. Live native role, quest and group behavior and paired sync still need verification.
+
+
+Alpha.2 completes the 0.7 implementation for the consolidated client session. It rechecks actual capacity before approvals, preserves edits during roster updates and converges on the same terminal state when completion and moderation packets cross. The live gate remains pending.

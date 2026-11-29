@@ -114,3 +114,9 @@ Open questions / risks:
 - Use the proposed spontaneous and asynchronous durations. Start can be immediate or specified in UTC. The alpha uses ordinary party capacity and keeps raid listings unavailable pending positive Forever evidence. Cache active help requests across offline sessions and recover record evidence directly from its issuing member while available.
 - Rank level-compatible listings using the current character's observed profile role, active selections in the native quest log, and an explicitly attached assistance zone. Share at most three selected quest IDs and an optional one-time map selection. No member location feeds the board.
 - Complete help only after positive evidence for every associated quest. Accept the local turn-in event or a native completion transition following a verified own active and incomplete quest. Keep explicit manual closure available for other help.
+
+
+### Final 0.7 review candidate
+
+- Recheck readable native party size at each approval. An accepted member observed in the party consumes the native spot. Suppress a duplicate invite for the same native member. Telemetry updates keep an existing edit form valid while its editable content is unchanged.
+- Preserve direct applications across temporarily incompatible roles and levels. Current listing eligibility controls approval, reservations and invites. Derive terminal display from the first verified closing action by server time, with moderation taking precedence on equal timestamps.

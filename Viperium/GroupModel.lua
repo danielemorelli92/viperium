@@ -31,8 +31,47 @@ function Model.key(record)
     return record.owner .. ":" .. record.id
 end
 
+function Model.state(record, at)
+    local row, moderated = record.current, record.moderated
+    if moderated and (row.state == "O" or moderated.at <= row.changed) then
+        return "X"
+    elseif row.state == "O" and at >= row.expires then
+        return "E"
+    end
+    return row.state
+end
+
 function Model.active(record, at)
-    return record.current.state == "O" and not record.moderated and at < record.current.expires
+    return Model.state(record, at) == "O"
+end
+
+local listingFields = {
+    "title",
+    "description",
+    "start",
+    "minimum",
+    "maximum",
+    "capacity",
+    "zone",
+    "roles",
+    "auto",
+}
+
+function Model.sameListing(first, second)
+    for _, field in ipairs(listingFields) do
+        if first[field] ~= second[field] then
+            return false
+        end
+    end
+    if #first.quests ~= #second.quests then
+        return false
+    end
+    for index, id in ipairs(first.quests) do
+        if id ~= second.quests[index] then
+            return false
+        end
+    end
+    return true
 end
 
 function Model.raidText(text)
@@ -97,13 +136,16 @@ function Model.eligible(row, member, role)
         and addon.CalendarEvent.eligible(row, member.level)
 end
 
-function Model.status(record, actor)
+function Model.status(record, actor, member)
     local app = record.applications[actor]
     if not app then
         return nil
     end
     if app.status == "W" then
         return "W"
+    end
+    if member and not Model.eligible(record.current, member, app.role) then
+        return "I"
     end
     local decision = record.decisions[actor]
     return decision and decision.application == app.revision and decision.status or "P"

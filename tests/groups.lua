@@ -264,3 +264,105 @@ test("a joining client recovers a moderator's closure without accepting a forged
     equal(entry.current.owner, owner.guid)
     assert(not Model.active(entry, c.platform:serverTime()))
 end)
+
+test("live party changes gate decisions and preserve an open content edit", function()
+    local world = World.new()
+    local owner, candidate = world:player("Owner", 1), world:player("Candidate", 6)
+    candidate.level, candidate.presence = 20, 1
+    local a, b = world:connect(owner), world:connect(candidate)
+    local api = observe(a, owner)
+    local invites = 0
+    api.C_PartyInfo = {
+        InviteUnit = function()
+            invites = invites + 1
+        end,
+    }
+    world:step(8)
+    local key = create(a, { capacity = 2 })
+    world:step(8)
+    equal(b.groups:apply(b.groups:get(key), "H"), "groupApplicationSaved")
+    world:step(8)
+    local record = a.groups:get(key)
+    local opened = record.current
+    owner.size, owner.leads = 2, true
+    equal(a.groups:decide(record, candidate.guid, true), "groupFull")
+    world:step(8)
+    equal(record.current.size, 2)
+    equal(a.groups:save(input({ title = "Titolo aggiornato", capacity = 2 }), opened), "groupSaved")
+    equal(a.groups:save(input({ title = "Modulo vecchio", capacity = 2 }), opened), "groupConflict")
+    owner.size = 1
+    equal(a.groups:decide(record, candidate.guid, true), "groupDecisionSaved")
+    owner.size, owner.joined = 2, { party1 = candidate.guid }
+    equal(a.groups:invite(record, candidate.guid), "groupAlreadyInParty")
+    equal(invites, 0)
+end)
+
+test("a delayed valid application remains visible when requirements change before it arrives", function()
+    local world = World.new()
+    local owner, novice, observer =
+        world:player("Owner", 1), world:player("Candidate", 6), world:player("Observer", 6)
+    novice.level = 20
+    local a, b, c = world:connect(owner), world:connect(novice), world:connect(observer)
+    world:step(8)
+    local key = create(a, { roles = "H" })
+    world:step(8)
+    local app
+    world.drop = function(packet)
+        if packet.prefix == Codec.prefix and packet.from == novice and packet.message:match("^R|") then
+            app = packet.message
+            return true
+        end
+    end
+    equal(b.groups:apply(b.groups:get(key), "H"), "groupApplicationSaved")
+    world:step(8)
+    assert(app)
+    equal(a.groups:save(input({ roles = "D" }), a.groups:get(key).current), "groupSaved")
+    world:step(8)
+    for _, core in ipairs({ a, c }) do
+        core:receive(Codec.prefix, app, "GUILD", novice.name)
+        local record = core.groups:get(key)
+        equal(Model.status(record, novice.guid, core.roster.members[novice.guid]), "I")
+        assert(record.applications[novice.guid])
+    end
+    equal(a.groups:save(input({ roles = "H" }), a.groups:get(key).current), "groupSaved")
+    world:step(8)
+    for _, core in ipairs({ a, c }) do
+        equal(Model.status(core.groups:get(key), novice.guid, core.roster.members[novice.guid]), "P")
+    end
+end)
+
+test("completion and moderation converge regardless of terminal packet arrival order", function()
+    local world = World.new()
+    local owner, officer, leader =
+        world:player("Owner", 5), world:player("Officer", 3), world:player("Leader", 1)
+    local first, second = world:player("First", 6), world:player("Second", 6)
+    local a, b, c = world:connect(owner), world:connect(first), world:connect(second)
+    world:connect(officer)
+    world:connect(leader)
+    world:step(8)
+    local one, two = create(a), create(a)
+    world:step(8)
+    local now = a.platform:serverTime()
+    local function deliver(key, moderationAt, expects)
+        local row = a.groups:get(key).current
+        local done = {}
+        for keyField, value in pairs(row) do
+            done[keyField] = value
+        end
+        done.state, done.changed, done.revision = "F", now, 2
+        local packet = Codec.action("M", row, { at = moderationAt, revision = 1 })
+        local function complete(core)
+            for _, fragment in ipairs(Codec.fragments(done)) do
+                core:receive(Codec.prefix, fragment, "GUILD", owner.name)
+            end
+        end
+        complete(b)
+        b:receive(Codec.prefix, packet, "GUILD", officer.name)
+        c:receive(Codec.prefix, packet, "GUILD", officer.name)
+        complete(c)
+        equal(Model.state(b.groups:get(key), now), expects)
+        equal(Model.state(c.groups:get(key), now), expects)
+    end
+    deliver(one, now - 1, "X")
+    deliver(two, now + 1, "F")
+end)
