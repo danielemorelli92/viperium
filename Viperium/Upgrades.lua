@@ -90,7 +90,10 @@ function Service:loadout(member)
     local own = member.guid == core.character
     local primary = own and Reader.primary(core.platform)
     local off = equipment.SecondaryHandSlot
-    local dual = own and core.platform:read(core.platform.api.CanDualWield) == true or (off and off.weapon)
+    local dual = off and off.weapon
+    if own then
+        dual = core.platform:read(core.platform.api.CanDualWield) == true
+    end
     local context = Upgrade.context(member, profile, primary, dual)
     if context then
         context.slotTimes = slotTimes
