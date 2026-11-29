@@ -72,6 +72,7 @@ end
 
 function View:selectOrder(order)
     self.selected = { owner = order.owner, id = order.id }
+    self.reference:ClearFocus()
     self.quantity:SetText("")
     self.material:SetText("")
     self.detailPage = 1
@@ -95,11 +96,20 @@ end
 
 function View:submit()
     local f = self.inputs
+    local function optionalID(field)
+        local value = addon.trim(field:GetText())
+        return value == "" and 0 or tonumber(value)
+    end
+    local recipe, profession = optionalID(f.recipe), optionalID(f.profession)
+    if not recipe or not profession then
+        self:setStatus("craftInvalid")
+        return
+    end
     local order, status = self.service:create({
         target = self.target,
         item = f.item:GetText(),
-        recipe = tonumber(f.recipe:GetText()),
-        profession = tonumber(f.profession:GetText()),
+        recipe = recipe,
+        profession = profession,
         quantity = tonumber(f.quantity:GetText()),
         reason = f.reason:GetText(),
         notes = f.notes:GetText(),
@@ -161,6 +171,27 @@ function View:orderMenu(menu)
         if available then
             menu:CreateButton(L.craftActionNames[action], function()
                 self:run(action)
+            end)
+        end
+    end
+    if not self.service:pendingFor(order) then
+        for _, option in ipairs(self.service:deliverySuggestions(order)) do
+            local source = L.craftObservationMethods[option.source]
+            local label = option.row > 0
+                    and L.craftConfirmMaterialObservation:format(
+                        L.craftActionNames[option.action],
+                        option.quantity,
+                        option.row,
+                        source
+                    )
+                or L.craftConfirmObservation:format(
+                    L.craftActionNames[option.action],
+                    option.quantity,
+                    source
+                )
+            menu:CreateButton(label, function()
+                self:setStatus(self.service:confirmDelivery(order, option))
+                self:refresh()
             end)
         end
     end
@@ -232,8 +263,8 @@ function View:build()
     end)
     self.status = text(pane, 0, -327)
     self.status:SetPoint("TOPRIGHT", -4, -327)
-    local list, create, detail, registration, recipe =
-        group(pane), group(pane), group(pane), group(pane), group(pane)
+    local list, create, detail, registration, recipe, history =
+        group(pane), group(pane), group(pane), group(pane), group(pane), group(pane)
     self.groups = {
         board = list,
         catalog = list,
@@ -241,6 +272,7 @@ function View:build()
         detail = detail,
         registration = registration,
         recipe = recipe,
+        history = history,
     }
     self:buildList(list)
     self.new = control(list, L.craftNew, 140, 0, -28, function()
@@ -291,6 +323,45 @@ function View:build()
         self.detailPage = self.detailPage % self.detailPages + 1
         self:refresh()
     end)
+    self.historyButton = control(detail, L.craftHistory, 145, 128, -241, function()
+        self:show("history")
+    end)
+    self.historyBody = text(history, 0, -43)
+    self.historyBody:SetPoint("TOPRIGHT", -5, -43)
+    self.historyBody:SetJustifyV("TOP")
+    self.historyNext = control(history, L.craftMoreDetails, 118, 0, -271, function()
+        self.page = self.page % self.historyPages + 1
+        self:refresh()
+    end)
+    control(history, L.craftBack, 94, 125, -271, function()
+        self:show("detail")
+    end)
+    self.copyReference = control(detail, L.craftCopyReference, 140, 280, -241, function()
+        local selection = self.selected
+        local order = selection and self.service:get(selection.owner, selection.id)
+        if order and self.canCopyReference then
+            self.copyingReference = true
+            self.copyReference:Hide()
+            self.reference:SetText("VM-" .. order.id)
+            self.reference:Show()
+            self.reference:SetFocus()
+            self.reference:HighlightText()
+        end
+    end)
+    local reference = CreateFrame("EditBox", nil, detail, "InputBoxTemplate")
+    reference:SetPoint("TOPLEFT", 284, -243)
+    reference:SetSize(132, 22)
+    reference:SetAutoFocus(false)
+    reference:SetMaxLetters(19)
+    reference:SetScript("OnEscapePressed", reference.ClearFocus)
+    reference:SetScript("OnEnterPressed", reference.ClearFocus)
+    reference:SetScript("OnEditFocusLost", function()
+        self.copyingReference = nil
+        reference:Hide()
+        self.copyReference:SetShown(self.canCopyReference)
+    end)
+    self.reference = reference
+    reference:Hide()
     self.quantity = edit(detail, L.craftAmountInput, 65, 0, -273, 5)
     self.material = edit(detail, L.craftMaterialInput, 70, 84, -273, 1)
     local actions = CreateFrame("DropdownButton", nil, detail, "WowStyle1DropdownTemplate")
@@ -304,13 +375,19 @@ function View:build()
         self:show("board")
     end)
     self.recipeBody = text(recipe, 0, -42)
-    self.recipePublic = control(recipe, L.craftNew, 140, 0, -150, function()
+    self.recipeBody:SetPoint("TOPRIGHT", -5, -42)
+    self.recipeBody:SetJustifyV("TOP")
+    self.recipeNext = control(recipe, L.craftMoreDetails, 118, 0, -244, function()
+        self.page = self.page % self.recipePages + 1
+        self:refresh()
+    end)
+    self.recipePublic = control(recipe, L.craftNew, 140, 0, -273, function()
         self:openForm(self.selectedRecipe)
     end)
-    self.recipePersonal = control(recipe, L.craftPersonalWith, 145, 146, -150, function()
+    self.recipePersonal = control(recipe, L.craftPersonalWith, 145, 146, -273, function()
         self:openForm(self.selectedRecipe, true)
     end)
-    control(recipe, L.craftBack, 94, 297, -150, function()
+    control(recipe, L.craftBack, 94, 297, -273, function()
         self:show("catalog")
     end)
     self.regRows = {}
@@ -477,13 +554,24 @@ function View:refreshDetail()
             display(self:name(order.materialHolder))
         )
     end
-    if order.assignee == self.core.character then
-        lines[#lines + 1] = L.craftMailRef:format(order.id)
+    self.canCopyReference = order.assignee
+            and (order.assignee == self.core.character or order.owner == self.core.character)
+        or order.materialHolder == self.core.character
+    if not self.canCopyReference and self.copyingReference then
+        self.reference:ClearFocus()
     end
-    local method, quantity = self.service:deliveryObservation(order)
-    if method then
-        lines[#lines + 1] = L.craftObservation:format(L.craftObservationMethods[method], quantity)
+    self.copyReference:SetShown(self.canCopyReference and not self.copyingReference)
+    self.reference:SetShown(self.canCopyReference and self.copyingReference == true)
+    local outcome = self.service:deliveryOutcome(order)
+    if pending and pending.evidence then
+        lines[#lines + 1] = L.craftEvidencePending
+    elseif outcome then
+        lines[#lines + 1] = L.craftEvidenceOutcomes[outcome]
     end
+    if #self.service:deliverySuggestions(order) > 0 then
+        lines[#lines + 1] = L.craftObservation
+    end
+    self.historyButton:SetShown(order.owner == self.core.character and #(order.history or {}) > 0)
     if order.lastAction then
         lines[#lines + 1] = L.craftEvidence:format(L.craftActionNames[order.lastAction])
     end
@@ -537,15 +625,83 @@ function View:refresh()
             end
         end
     elseif self.screen == "recipe" then
-        local row = self.selectedRecipe
-        self.recipeBody:SetText(table.concat({
-            display(row.name),
-            display(row.professionName),
-            display(row.member),
-            row.item and display(self:itemName(row.item)) or L.craftResultUnseen,
-            date("%d/%m/%Y %H:%M", row.observedAt),
-        }, "\n"))
-        self.recipePublic:SetEnabled(row.item ~= nil)
-        self.recipePersonal:SetEnabled(row.item ~= nil and row.registered and row.guid ~= self.core.character)
+        self:refreshRecipe()
+    elseif self.screen == "history" then
+        self:refreshHistory()
     end
+end
+
+function View:refreshRecipe()
+    local row = self.selectedRecipe
+    local lines = {
+        display(row.name),
+        display(row.professionName),
+        display(row.member),
+        L.craftRecipeKnown:format(date(L.profileDateFormat, row.observedAt)),
+    }
+    local output = row.output
+    if row.item and output then
+        local range = output.minimum == output.maximum and tostring(output.minimum)
+            or ("%d–%d"):format(output.minimum, output.maximum)
+        lines[#lines + 1] = L.craftRecipeOutput:format(display(self:itemName(row.item)), range)
+    else
+        lines[#lines + 1] = L.craftResultUnseen
+    end
+    if output and output.materials then
+        lines[#lines + 1] = L.craftRecipeMaterials
+        for _, ingredient in ipairs(output.materials) do
+            local names = {}
+            for _, option in ipairs(ingredient.options) do
+                names[#names + 1] = option.currency and L.craftRecipeCurrency:format(option.id)
+                    or display(self:itemName(option.id))
+            end
+            lines[#lines + 1] = L.craftRecipeReagent:format(ingredient.quantity, table.concat(names, " / "))
+        end
+    end
+    if output and output.requirements then
+        lines[#lines + 1] = L.craftRecipeRequirements
+        for _, requirement in ipairs(output.requirements) do
+            lines[#lines + 1] = display(requirement.name)
+        end
+    end
+    if not output or not output.materials or not output.requirements then
+        lines[#lines + 1] = L.craftRecipeMissingMetadata
+    end
+    self.recipePages = math.max(1, math.ceil(#lines / 10))
+    self.page = math.min(self.page, self.recipePages)
+    local from = (self.page - 1) * 10 + 1
+    self.recipeBody:SetText(table.concat(lines, "\n", from, math.min(from + 9, #lines)))
+    self.recipeNext:SetShown(self.recipePages > 1)
+    self.recipePublic:SetEnabled(row.item ~= nil)
+    self.recipePersonal:SetEnabled(row.item ~= nil and row.registered and row.guid ~= self.core.character)
+end
+
+function View:refreshHistory()
+    local selection = self.selected
+    local order = selection and self.service:get(selection.owner, selection.id)
+    if not order or order.owner ~= self.core.character then
+        self:show("board")
+        return
+    end
+    local entries = order.history or {}
+    self.historyPages = math.max(1, math.ceil(#entries / PAGE_SIZE))
+    self.page = math.min(self.page, self.historyPages)
+    local lines = { L.craftHistory }
+    local first = #entries - (self.page - 1) * PAGE_SIZE
+    for index = first, math.max(1, first - PAGE_SIZE + 1), -1 do
+        local entry = entries[index]
+        local action = L.craftActionNames[entry.action]
+        if entry.row > 0 then
+            action = action .. " · " .. L.craftHistoryMaterial:format(entry.row)
+        end
+        lines[#lines + 1] = L.craftHistoryRow:format(
+            date(L.profileDateFormat, entry.at),
+            display(self:name(entry.actor)),
+            action,
+            entry.quantity,
+            L.craftObservationMethods[entry.source]
+        )
+    end
+    self.historyBody:SetText(table.concat(lines, "\n"))
+    self.historyNext:SetShown(self.historyPages > 1)
 end

@@ -103,10 +103,17 @@ function Transport:receive(message, channel, sender, now)
     local lead = message:sub(1, 1)
     if lead == "P" or lead == "S" then
         self:snapshot(message, channel, sender, now, serverTime)
-    elseif lead == "A" and channel == "WHISPER" then
+    elseif (lead == "A" or lead == "E") and channel == "WHISPER" then
         local id, revision, action, argument, at = Codec.readAction(message)
-        if id then
+        if id and argument.token then
+            self.service:acceptEvidence(sender, id, revision, action, argument, at, serverTime)
+        elseif id then
             self.service:acceptAction(sender, id, revision, action, argument, at, serverTime)
+        end
+    elseif lead == "K" and channel == "WHISPER" then
+        local id, token, status = Codec.readEvidenceResult(message)
+        if id then
+            self.service:evidenceResult(sender, id, token, status, now)
         end
     elseif lead == "Q" and channel == "WHISPER" then
         local id = message:match("^Q|([a-f0-9]+)$")

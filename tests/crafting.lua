@@ -257,15 +257,20 @@ test(
         owner.crafting:observe("TRADE_ACCEPT_UPDATE", 1, 1)
         owner.crafting:observe("TRADE_CLOSED")
         owner.crafting:observe("UI_ERROR_MESSAGE", 350)
-        equal(owner.crafting:deliveryObservation(order), nil)
+        equal(#owner.crafting:deliverySuggestions(order), 0)
         owner.crafting:observe("TRADE_SHOW")
         owner.crafting:observe("TRADE_ACCEPT_UPDATE", 1, 1)
         owner.crafting:observe("TRADE_CLOSED")
         owner.crafting:observe("UI_INFO_MESSAGE", 345)
-        local method, quantity = owner.crafting:deliveryObservation(order)
-        equal(method, "trade")
-        equal(quantity, 2)
+        local trade = assert(owner.crafting:deliverySuggestions(order)[1])
+        equal(trade.source, "trade")
+        equal(trade.quantity, 2)
         equal(order.received, 0)
+        equal(owner.crafting:confirmDelivery(order, trade), "craftSaved")
+        equal(order.received, 2)
+        equal(order.history[1].source, "trade")
+        equal(owner.crafting:confirmDelivery(order, trade), "craftEvidenceUnavailable")
+        world:step(5)
         local mailAPI = artisan.platform.api
         mailAPI.SendMailNameEditBox = {
             GetText = function()
@@ -286,10 +291,34 @@ test(
         artisan.crafting:observe("MAIL_LOCK_SEND_ITEMS", 1, "|Hitem:123:4|h")
         artisan.crafting:observe("MAIL_LOCK_SEND_ITEMS", 2, "|Hitem:123:4|h")
         artisan.crafting:observe("MAIL_SEND_SUCCESS")
-        method, quantity = artisan.crafting:deliveryObservation(other)
-        equal(method, "mail")
-        equal(quantity, 3)
+        local send = assert(artisan.crafting:deliverySuggestions(other)[1])
+        equal(send.source, "mail")
+        equal(send.quantity, 3)
         equal(order.sent, 0)
+        local dropReply = true
+        local firstPacket
+        world.drop = function(packet)
+            if packet.prefix == Codec.prefix and packet.message:find("^E|") then
+                firstPacket = firstPacket or packet.message
+            end
+            if packet.prefix == Codec.prefix and packet.message:find("^K|") and dropReply then
+                dropReply = false
+                return true
+            end
+        end
+        equal(artisan.crafting:confirmDelivery(other, send), "craftAwaiting")
+        world:step(5)
+        assert(firstPacket and artisan.crafting:pendingFor(get(artisan, owner, order.id)))
+        equal(order.sent, 3)
+        equal(order.received, 2)
+        world:step(20)
+        equal(artisan.crafting:deliveryOutcome(get(artisan, owner, order.id)), "a")
+        equal(order.sent, 3)
+        equal(#order.history, 2)
+        local modified = firstPacket:gsub("^E|([^|]+)|%d+", "E|%1|" .. order.revision)
+        owner:receive(Codec.prefix, modified, "WHISPER", players[2].name)
+        equal(order.sent, 3)
+        equal(#order.history, 2)
         local inMail = true
         api.GetInboxNumItems = function()
             return 1, 1
@@ -308,12 +337,214 @@ test(
             end
         end
         owner.crafting:observe("MAIL_SHOW")
-        owner.crafting:observe("MAIL_SUCCESS", 123)
         inMail = false
         owner.crafting:observe("MAIL_INBOX_UPDATE")
-        method, quantity = owner.crafting:deliveryObservation(order)
-        equal(method, "mail")
-        equal(quantity, 3)
-        equal(order.received, 0)
+        equal(#owner.crafting:deliverySuggestions(order), 0)
+        owner.crafting:observe("MAIL_SUCCESS", 123)
+        local pickup = assert(owner.crafting:deliverySuggestions(order)[1])
+        equal(pickup.source, "mail")
+        equal(pickup.quantity, 3)
+        equal(order.received, 2)
+        equal(owner.crafting:confirmDelivery(order, pickup), "craftSaved")
+        equal(order.received, 5)
+        equal(order.history[3].action, "receive")
+        equal(order.history[3].source, "mail")
+        owner.crafting:observe("MAIL_SUCCESS", 123)
+        owner.crafting:observe("MAIL_INBOX_UPDATE")
+        equal(#owner.crafting:deliverySuggestions(order), 0)
+    end
+)
+
+test("item-only orders match known output and a trade can be associated only once", function()
+    local world, cores, players = setup()
+    local owner, artisan = unpack(cores)
+    local request = input()
+    request.recipe, request.profession = nil, nil
+    local first = assert(owner.crafting:create(request))
+    local second = assert(owner.crafting:create(request))
+    world:step(8)
+    for _, order in ipairs({ first, second }) do
+        local remote = get(artisan, owner, order.id)
+        equal(remote.profession, 0)
+        equal(remote.recipe, 0)
+        equal(artisan.crafting:act(remote, "claim"), "craftAwaiting")
+    end
+    world:step(7)
+    for _, order in ipairs({ first, second }) do
+        equal(owner.crafting:act(order, "confirm"), "craftSaved")
+    end
+    world:step(7)
+    local api = owner.platform.api
+    api.LE_GAME_ERR_TRADE_COMPLETE = 345
+    api.GetUnitName = function()
+        return players[2].name
+    end
+    api.GetTradeTargetItemLink = function(slot)
+        if slot == 1 then
+            return "|Hitem:123:4|h"
+        end
+    end
+    api.GetTradeTargetItemInfo = function()
+        return "Tessuto", 0, 2
+    end
+    owner.crafting:observe("TRADE_ACCEPT_UPDATE", 1, 1)
+    owner.crafting:observe("UI_INFO_MESSAGE", 345)
+    local option = assert(owner.crafting:deliverySuggestions(first)[1])
+    local other = assert(owner.crafting:deliverySuggestions(second)[1])
+    equal(option.token, other.token)
+    equal(owner.crafting:confirmDelivery(second, other), "craftSaved")
+    equal(owner.crafting:confirmDelivery(first, option), "craftEvidenceUnavailable")
+    equal(first.received, 0)
+    equal(second.received, 2)
+    equal(second.history[1].actor, players[1].guid)
+    equal(second.history[1].source, "trade")
+    assert(not Codec.pack(second):find(other.token, 1, true))
+end)
+
+test("paired material trade suggestions record a receipt and a later refund after cancellation", function()
+    local world, cores, players = setup()
+    local owner, artisan = unpack(cores)
+    local order = assert(owner.crafting:create(input(artisan.character)))
+    world:step(8)
+    equal(artisan.crafting:act(get(artisan, owner, order.id), "claim"), "craftAwaiting")
+    world:step(7)
+    equal(owner.crafting:act(order, "confirm"), "craftSaved")
+    world:step(7)
+
+    local function receiveMaterial(core, partner, quantity)
+        local api = core.platform.api
+        api.LE_GAME_ERR_TRADE_COMPLETE = 345
+        api.GetUnitName = function()
+            return partner.name
+        end
+        api.GetTradeTargetItemLink = function(slot)
+            if slot == 1 then
+                return "|Hitem:401:4|h"
+            end
+        end
+        api.GetTradeTargetItemInfo = function()
+            return "Materiale", 0, quantity
+        end
+        core.crafting:observe("TRADE_ACCEPT_UPDATE", 1, 1)
+        core.crafting:observe("UI_INFO_MESSAGE", 345)
+    end
+
+    receiveMaterial(artisan, players[1], 3)
+    local remote = get(artisan, owner, order.id)
+    local receipt = assert(artisan.crafting:deliverySuggestions(remote)[1])
+    equal(receipt.action, "material")
+    equal(receipt.row, 1)
+    equal(artisan.crafting:confirmDelivery(remote, receipt), "craftAwaiting")
+    world:step(7)
+    equal(order.materials[1].received, 3)
+    equal(order.history[1].source, "trade")
+    equal(owner.crafting:act(order, "cancel"), "craftSaved")
+    receiveMaterial(owner, players[2], 2)
+    local refund = assert(owner.crafting:deliverySuggestions(order)[1])
+    equal(refund.action, "refund")
+    equal(owner.crafting:confirmDelivery(order, refund), "craftSaved")
+    equal(order.status, "cancelled")
+    equal(order.materials[1].returned, 2)
+    equal(Order.materialBalance(order), 1)
+    equal(order.history[2].action, "refund")
+    for _, packet in ipairs(world.traffic) do
+        if packet.prefix == Codec.prefix and packet.message:match("^[PEK]|") then
+            equal(packet.channel, "WHISPER")
+            assert(packet.target == players[1].name or packet.target == players[2].name)
+        end
+    end
+end)
+
+test("mail pickup and returned attachment are reconciled without trusting partial inbox data", function()
+    local world, cores, players = setup()
+    local owner, artisan = unpack(cores)
+    local order = assert(owner.crafting:create(input()))
+    world:step(7)
+    artisan.crafting:act(get(artisan, owner, order.id), "claim")
+    world:step(7)
+    equal(owner.crafting:act(order, "confirm"), "craftSaved")
+    world:step(7)
+    equal(artisan.crafting:act(get(artisan, owner, order.id), "sent", 5), "craftAwaiting")
+    world:step(7)
+    equal(order.sent, 5)
+
+    local function mailbox(core, partner, returned)
+        local state = { quantity = 0, incomplete = false }
+        local api = core.platform.api
+        api.GetInboxNumItems = function()
+            return 1, 1
+        end
+        api.GetInboxHeaderInfo = function()
+            return nil,
+                nil,
+                partner.name,
+                "VM-" .. order.id,
+                0,
+                0,
+                5,
+                state.quantity > 0 and 1 or 0,
+                false,
+                returned
+        end
+        api.GetInboxItem = function(_, slot)
+            if slot == 1 and state.quantity > 0 then
+                return "Tessuto", 123, 0, state.quantity
+            end
+        end
+        api.GetInboxItemLink = function(_, slot)
+            if slot == 1 and state.quantity > 0 and not state.incomplete then
+                return "|Hitem:123:4|h"
+            end
+        end
+        return state
+    end
+
+    local inbox = mailbox(owner, players[2], false)
+    inbox.quantity = 5
+    owner.crafting:observe("MAIL_SHOW")
+    owner.crafting:observe("MAIL_SUCCESS", 123)
+    inbox.incomplete = true
+    owner.crafting:observe("MAIL_INBOX_UPDATE")
+    equal(#owner.crafting:deliverySuggestions(order), 0)
+    inbox.incomplete, inbox.quantity = false, 3
+    owner.crafting:observe("MAIL_INBOX_UPDATE")
+    local pickup = assert(owner.crafting:deliverySuggestions(order)[1])
+    equal(pickup.quantity, 2)
+    equal(owner.crafting:confirmDelivery(order, pickup), "craftSaved")
+    world:step(7)
+
+    local senderInbox = mailbox(artisan, players[1], true)
+    artisan.crafting:observe("MAIL_SHOW")
+    senderInbox.quantity = 2
+    artisan.crafting:observe("MAIL_INBOX_UPDATE")
+    local remote = get(artisan, owner, order.id)
+    local returned = assert(artisan.crafting:deliverySuggestions(remote)[1])
+    equal(returned.action, "returned")
+    equal(returned.quantity, 2)
+    equal(artisan.crafting:confirmDelivery(remote, returned), "craftAwaiting")
+    world:step(7)
+    equal(order.received, 2)
+    equal(order.sent, 3)
+    equal(order.history[3].source, "return")
+end)
+
+test(
+    "legacy order intents keep the manual wire layout and strict evidence packets cannot use guild chat",
+    function()
+        local world, cores = setup()
+        local owner = cores[1]
+        local id = "1234567890abcdef"
+        local packet = Codec.action(id, 2, "sent", { quantity = 5, row = 0 }, 1800000000)
+        equal(packet, "A|1234567890abcdef|2|sent|5|0|1800000000")
+        local _, _, _, old = Codec.readAction(packet)
+        equal(old.token, nil)
+        equal(Codec.readAction(packet:gsub("^A", "E") .. "|trade|1234567890abcdef"), nil)
+        local traffic = #world.traffic
+        equal(
+            owner:sendAddon(packet:gsub("^A", "E") .. "|mail|1234567890abcdef", nil, Codec.prefix),
+            "dropped"
+        )
+        equal(owner:sendAddon(Codec.evidenceResult(id, id, "a"), nil, Codec.prefix), "dropped")
+        equal(#world.traffic, traffic)
     end
 )

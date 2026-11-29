@@ -19,6 +19,9 @@ function MembersView.new(core, frame, heading, openCrafting)
     self.profileFor = function(guid)
         return core.profiles:memberProfile(guid)
     end
+    self.artisanFor = function(guid)
+        return core.crafting:isArtisan(guid)
+    end
     self:build(frame, heading)
     return self
 end
@@ -52,6 +55,9 @@ function MembersView:buildMemberFilters(pane)
                 self:refresh()
             end
             menu:CreateRadio(allLabel, selected, selectValue, false)
+            if field == "professions" then
+                menu:CreateRadio(L.membersOnlyArtisans, selected, selectValue, "artisans")
+            end
             local choices, labels = {}, {}
             local function add(value, label)
                 if value and label and not labels[value] then
@@ -497,7 +503,8 @@ function MembersView:renderDirectory(members, full)
         presence = self.memberFilter,
         class = self.memberClassFilter,
         rank = self.memberRankFilter,
-        profession = self.memberProfessionFilter,
+        profession = self.memberProfessionFilter ~= "artisans" and self.memberProfessionFilter,
+        artisans = self.memberProfessionFilter == "artisans" and self.artisanFor,
         role = self.memberCombatFilter,
         recipe = self.memberRecipeQuery,
         minimum = self.memberMinLevel,

@@ -87,7 +87,13 @@ function Directory.select(members, filters, profileFor)
     end
     local presence = ({ online = "memberStatusOnline", offline = "memberStatusOffline" })[filters.presence]
     local byProfile = filters.profession or filters.role or filters.recipe ~= ""
-    local active = presence or filters.class or filters.rank or bounded or byProfile or filters.name ~= ""
+    local active = presence
+        or filters.class
+        or filters.rank
+        or bounded
+        or byProfile
+        or filters.artisans
+        or filters.name ~= ""
     local rows = {}
     for _, member in ipairs(members or {}) do
         if
@@ -95,6 +101,7 @@ function Directory.select(members, filters, profileFor)
             and (not filters.class or member.className == filters.class)
             and (not filters.rank or member.rankOrder == filters.rank)
             and (not bounded or (member.level and member.level >= minimum and member.level <= maximum))
+            and (not filters.artisans or filters.artisans(member.guid))
             and member.nameKey:find(filters.name, 1, true)
         then
             local profile = byProfile and profileFor(member.guid) or nil

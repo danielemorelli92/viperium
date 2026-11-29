@@ -110,21 +110,31 @@ end
 
 function Reader.inbox(core)
     local platform, api = core.platform, core.platform.api
-    local count = platform:read(api.GetInboxNumItems)
+    if type(api.GetInboxNumItems) ~= "function" then
+        return nil
+    end
+    local countRead, count, total = pcall(api.GetInboxNumItems)
+    count, total = platform:plain(count), platform:plain(total)
     local entries = {}
     if api.C_Mail and platform:read(api.C_Mail.IsCommandPending) == true then
         return nil
     end
     if
-        not addon.isInteger(count, 0, 100)
+        not countRead
+        or not addon.isInteger(count, 0, 100)
+        or total ~= count
         or type(api.GetInboxHeaderInfo) ~= "function"
         or type(api.GetInboxItem) ~= "function"
+        or type(api.GetInboxItemLink) ~= "function"
     then
-        return entries
+        return nil
     end
     for index = 1, count do
         local ok, _, _, sender, subject, _, _, _, slots, _, returned = pcall(api.GetInboxHeaderInfo, index)
-        local reference = ok and referenceFrom(platform:plain(subject))
+        if not ok then
+            return nil
+        end
+        local reference = referenceFrom(platform:plain(subject))
         local partner = reference and addon.RosterReader.resolve(core.roster, platform:plain(sender))
         local attached = ok and platform:plain(slots)
         local order = partner
@@ -133,9 +143,14 @@ function Reader.inbox(core)
             and (
                 (order.owner == core.character and order.assignee == partner.guid)
                 or (order.assignee == core.character and order.owner == partner.guid)
+                or (order.owner == core.character and order.materialHolder == partner.guid)
             )
-        if relevant and addon.isInteger(attached, 0, 16) and attached > 0 then
-            returned = platform:plain(returned) == true
+        if relevant and addon.isInteger(attached, 1, 16) then
+            local resolved = 0
+            returned = platform:plain(returned)
+            if type(returned) ~= "boolean" then
+                return nil
+            end
             for slot = 1, 16 do
                 local read, _, itemID, _, quantity = pcall(api.GetInboxItem, index, slot)
                 local item, variant = addon.Order.item(platform:read(api.GetInboxItemLink, index, slot))
@@ -145,6 +160,7 @@ function Reader.inbox(core)
                     and item == platform:plain(itemID)
                     and addon.isInteger(quantity, 1, addon.Order.maxQuantity)
                 then
+                    resolved = resolved + 1
                     local key =
                         table.concat({ partner.guid, reference, variant, returned and "R" or "P" }, "|")
                     if entries[key] then
@@ -161,6 +177,11 @@ function Reader.inbox(core)
                     end
                 end
             end
+            if resolved ~= attached then
+                return nil
+            end
+        elseif relevant and attached ~= nil and attached ~= 0 then
+            return nil
         end
     end
     return entries

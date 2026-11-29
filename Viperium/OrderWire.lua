@@ -96,7 +96,7 @@ function Codec.unpack(body, id, revision, owner, now)
         return nil
     end
     local profession, recipe, item =
-        number(f[3], 1, maximum), number(f[4], 1, maximum), number(f[5], 1, maximum)
+        number(f[3], 0, maximum), number(f[4], 0, maximum), number(f[5], 1, maximum)
     local variant = f[6] ~= "" and f[6] or nil
     local quantity, method = number(f[7], 1, Order.maxQuantity), number(f[8], 0, 2)
     local created, expires, changed =
@@ -250,18 +250,54 @@ function Codec.decode(message)
     end
 end
 
-function Codec.action(id, revision, action, quantity, row, at)
-    return table.concat({ "A", id, revision, action, quantity or 0, row or 0, at }, "|")
+function Codec.action(id, revision, action, argument, at)
+    local kind = argument.token and "E" or "A"
+    local packet = table.concat({ kind, id, revision, action, argument.quantity, argument.row, at }, "|")
+    if kind == "E" then
+        return packet .. "|" .. argument.source .. "|" .. argument.token
+    end
+    return packet
 end
 
 function Codec.readAction(message)
-    local id, rev, action, qty, slot, at = message:match("^A|([^|]+)|(%d+)|([a-z]+)|(%d+)|(%d+)|(%d+)$")
+    local kind, id, rev, action, qty, slot, at, suffix =
+        message:match("^([AE])|([^|]+)|(%d+)|([a-z]+)|(%d+)|(%d+)|(%d+)(.*)$")
     local revision, quantity, row, time =
         number(rev, 1, maximum),
         number(qty, 0, Order.maxQuantity),
         number(slot, 0, Order.maxMaterials),
         number(at, 1, maximum)
-    if addon.isHex(id, 16) and revision and Order.actions[action] and quantity and row and time then
-        return id, revision, action, { quantity = quantity, row = row }, time
+    if not (addon.isHex(id, 16) and revision and Order.actions[action] and quantity and row and time) then
+        return nil
+    end
+    local argument = { quantity = quantity, row = row }
+    if kind == "E" then
+        local source, token = suffix:match("^|([a-z]+)|([0-9a-f]+)$")
+        local validRow = (action == "material" or action == "refund") == (row > 0)
+        if
+            not (
+                Order.acceptsEvidence(action, source)
+                and addon.isHex(token, 16)
+                and quantity > 0
+                and validRow
+            )
+        then
+            return nil
+        end
+        argument.source, argument.token = source, token
+    elseif suffix ~= "" then
+        return nil
+    end
+    return id, revision, action, argument, time
+end
+
+function Codec.evidenceResult(id, token, status)
+    return table.concat({ "K", id, token, status }, "|")
+end
+
+function Codec.readEvidenceResult(packet)
+    local id, token, status = packet:match("^K|([0-9a-f]+)|([0-9a-f]+)|([acr])$")
+    if addon.isHex(id, 16) and addon.isHex(token, 16) then
+        return id, token, status
     end
 end

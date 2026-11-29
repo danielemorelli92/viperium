@@ -145,6 +145,7 @@ local handlers = {
 
 local deliveryEvents = {
     "TRADE_SHOW",
+    "TRADE_REQUEST_CANCEL",
     "TRADE_ACCEPT_UPDATE",
     "TRADE_CLOSED",
     "TRADE_PLAYER_ITEM_CHANGED",

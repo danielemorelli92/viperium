@@ -202,7 +202,7 @@ function Core:sendAddon(message, guid, prefix)
         not guid
         and (
             prefix == addon.ProfileSync.prefix
-            or (prefix == addon.OrderWire.prefix and message:match("^[PAQ]|"))
+            or (prefix == addon.OrderWire.prefix and message:match("^[PAQEK]|"))
         )
     then
         return "dropped"

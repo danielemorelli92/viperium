@@ -87,10 +87,20 @@ function Order.materialBalance(order)
     return pending
 end
 
-function Order.offerMatches(profile, profession, recipe, item)
-    local group = profile and profile.recipes and profile.recipes[profession]
-    local entry = group and group.values and group.values[recipe]
-    return entry and entry.output and entry.output.item == item or false
+function Order.offerMatches(group, recipe, item)
+    if not group or not group.values then
+        return false
+    end
+    if recipe ~= 0 then
+        local entry = group.values[recipe]
+        return entry and entry.output and entry.output.item == item or false
+    end
+    for _, entry in pairs(group.values) do
+        if entry.output and entry.output.item == item then
+            return true
+        end
+    end
+    return false
 end
 
 -- The issuer applies participant intents to one revision at a time.
@@ -191,4 +201,45 @@ function Order.canApply(order, actor, action, argument, now)
         candidate.materials[argument.row] = copy
     end
     return Order.apply(candidate, actor, action, argument, now, action == "moderate")
+end
+
+local evidenceSources = {
+    sent = { mail = true },
+    receive = { trade = true, mail = true },
+    material = { trade = true, mail = true },
+    refund = { trade = true, mail = true },
+    returned = { ["return"] = true },
+}
+
+function Order.acceptsEvidence(action, source)
+    return evidenceSources[action] and evidenceSources[action][source] == true
+end
+
+function Order.findEvidence(order, actor, token)
+    for _, entry in ipairs(order.history or {}) do
+        if entry.token == token and entry.actor == actor then
+            return entry
+        end
+    end
+end
+
+function Order.recordDelivery(order, actor, action, argument, reportedAt)
+    if not evidenceSources[action] then
+        return
+    end
+    order.history = order.history or {}
+    if #order.history >= 64 then
+        table.remove(order.history, 1)
+    end
+    order.history[#order.history + 1] = {
+        actor = actor,
+        action = action,
+        row = argument.row,
+        quantity = argument.quantity,
+        source = argument.source or "manual",
+        token = argument.token,
+        at = order.changed,
+        reportedAt = reportedAt,
+        revision = order.revision,
+    }
 end
