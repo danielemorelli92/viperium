@@ -140,12 +140,18 @@ local function copy(input)
     return output
 end
 
-function Calendar:save(input, record, repeats)
+function Calendar:save(input, record, repeats, expected)
     if not self:ready() then
         return "unavailable"
     end
     local at, me = self.platform:serverTime(), self.core.character
     local previous = record and record.current
+    if expected and previous ~= expected then
+        if addon.DebugLog then
+            addon.DebugLog.event("calendar_edit_conflict")
+        end
+        return "calendarEditConflict"
+    end
     if
         not at
         or (previous and (previous.cancelled or not self:canAct(previous)))
@@ -215,6 +221,9 @@ function Calendar:save(input, record, repeats)
             return "calendarDenied"
         end
     end
+    if addon.DebugLog then
+        addon.DebugLog.event("calendar_saved")
+    end
     return "calendarSaved", Event.key(event.owner, event.id)
 end
 
@@ -233,6 +242,9 @@ function Calendar:cancel(record)
     event.cancelled, event.changed, event.revision = true, at, event.revision + 1
     if self:acceptEvent(event, self.core.character, at) then
         self:publish(event)
+        if addon.DebugLog then
+            addon.DebugLog.event("calendar_cancelled")
+        end
         return "calendarCancelled"
     end
     return "calendarDenied"
@@ -421,6 +433,9 @@ function Calendar:respond(record, status, role)
     local lead, action = Codec.decodeAction(message, at)
     if lead and self:acceptAction(lead, action, me, at) then
         self.transport:enqueue({ message })
+        if addon.DebugLog then
+            addon.DebugLog.event("calendar_signup")
+        end
         return "calendarResponseSaved"
     end
     return "calendarDenied"
@@ -454,6 +469,9 @@ function Calendar:decide(record, target, choice)
     local lead, action = Codec.decodeAction(message, at)
     if lead and self:acceptAction(lead, action, self.core.character, at) then
         self.transport:enqueue({ message })
+        if addon.DebugLog then
+            addon.DebugLog.event("calendar_lineup")
+        end
         return "calendarLineupSaved"
     end
     return "calendarDenied"
@@ -490,6 +508,7 @@ function Calendar:recover(recipient, now, at)
     end
     self.nextRecovery, self.reply[recipient] = now + 3, at + 25
     local me = self.core.character
+    local previousQueueSize = #self.transport.queue
     local events = self:list(math.max(0, at - Event.retention), at + Event.horizon)
     for _, row in ipairs(events) do
         local record = row.record
@@ -514,6 +533,9 @@ function Calendar:recover(recipient, now, at)
                 end
             end
         end
+    end
+    if addon.DebugLog and #self.transport.queue > previousQueueSize then
+        addon.DebugLog.event("calendar_recovered")
     end
 end
 

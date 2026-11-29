@@ -22,6 +22,11 @@ local function makeWidget()
         "ClearFocus",
         "SetWordWrap",
         "SetAllPoints",
+        "SetFontObject",
+        "SetMultiLine",
+        "SetScrollChild",
+        "SetFocus",
+        "HighlightText",
         "SetColorTexture",
         "EnableMouse",
         "RegisterForDrag",
@@ -156,7 +161,15 @@ for _, file in ipairs(files) do
         runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
     end
 end
-local root = frames[1]
+local root
+for _, frame in ipairs(frames) do
+    if frame.events.PLAYER_ENTERING_WORLD then
+        root = frame
+    elseif frame.events.ADDON_LOADED then
+        frame.scripts.OnEvent(frame, "ADDON_LOADED", "Viperium")
+    end
+end
+assert(root)
 local function fire(event, ...)
     assert(root.events[event])
     root.scripts.OnEvent(root, event, ...)
@@ -170,6 +183,13 @@ fire("PLAYER_ENTERING_WORLD")
 world.now = world.now + 1
 tick()
 equal(env.ViperiumDB.schemaVersion, addon.Store.schema)
+if runtime.DebugLog then
+    env.SlashCmdList.VIPERIUM("log prova")
+    assert(runtime.DebugLog.edit:GetText():find("ERROR lua", 1, true))
+    assert(env.ViperiumDebugLog and #env.ViperiumDebugLog.entries > 0)
+else
+    equal(env.SlashCmdList.VIPERIUMLOG, nil)
+end
 env.SlashCmdList.VIPERIUM("diagnosi")
 assert(table.concat(lines, "\n"):find("71139", 1, true))
 assert(not table.concat(lines, "\n"):find(world.guildName, 1, true))

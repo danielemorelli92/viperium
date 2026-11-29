@@ -74,6 +74,7 @@ end
 
 function Form:open(record, at, day)
     self.record, self.page, self.kindIndex = record, "general", 1
+    self.expected = record and record.current
     self.kinds = {}
     local service = self.view.service
     for _, kind in ipairs(Event.kindOrder) do
@@ -177,7 +178,7 @@ function Form:save()
         healers = tonumber(fields.healers ~= "" and fields.healers or "0"),
         damage = tonumber(fields.damage ~= "" and fields.damage or "0"),
         assistant = assistant,
-    }, self.record, tonumber(fields.repeats))
+    }, self.record, tonumber(fields.repeats), self.expected)
     if key then
         self.view:openEvent(key)
     end

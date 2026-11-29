@@ -55,4 +55,7 @@ Alpha.1 adds local physical recipe detection, ranked recipient suggestions, owne
 
 ## Milestone 0.6 status
 
-Alpha.1 is the first private calendar candidate. It implements synchronized month, week and list views, event creation and revision, weekly occurrences, enrollment, composition, reminders and assisted invites. The simulated gate covers permissions, contention, quota changes, recovery and replay. The remaining client gate covers UI, clocks, recipient behavior and native invite restrictions. Raid activity needs affirmative Forever evidence, and linked competitions enter with 0.8. The [calendar checklist](docs/DEVELOPMENT.md#calendar-checks-for-060-alpha1) can be run with the earlier outstanding checks.
+Alpha.1 is the first private calendar candidate. It implements synchronized month, week and list views, event creation and revision, weekly occurrences, enrollment, composition, reminders and assisted invites. The simulated gate covers permissions, contention, quota changes, recovery and replay. The remaining client gate covers UI, clocks, recipient behavior and native invite restrictions. Raid activity needs affirmative Forever evidence, and linked competitions enter with 0.8. The [calendar checklist](docs/DEVELOPMENT.md#calendar-checks-for-060-alpha2) can be run with the earlier outstanding checks.
+
+
+Alpha.2 completes the offline 0.6 review candidate. It guards concurrent edit forms and adds debug-by-default deployments with locally copyable event and Lua error diagnostics. The existing client gate stays pending. Run the [calendar and debug checks](docs/DEVELOPMENT.md#calendar-checks-for-060-alpha2) together.

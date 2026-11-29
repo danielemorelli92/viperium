@@ -99,3 +99,10 @@ Open questions / risks:
 - Derive event expiry from server time. Keep concluded and cancelled events for 14 days. Replay a snapshot directly from its author, and preserve terminal cancellation when a nonterminal revision arrives later. Use revision, server time and author GUID to resolve concurrent nonterminal edits. A receiver needs a direct owner snapshot to establish a new event.
 - Allow withdrawal after signup closes while the event is active. Notify enrolled characters with the closest reached reminder window on login and deduplicate per character, guild, occurrence and start time. Defaults use the existing notification center and popup behavior, with a calendar-specific mode selector in the calendar.
 - Invoke `C_PartyInfo.InviteUnit` only from the organizer's explicit action for a confirmed, verified member outside combat and within ordinary party limits. The native client controls delivery and acceptance.
+
+
+### Final 0.6 review candidate
+
+- Default to debug for the current private deployments. Use one codebase, version and archive per build. Select production at packaging time to exclude the logger and its SavedVariables declaration.
+- Preserve the native error handler and export an allowlisted record of time, category, source module and line, and selected addon stack locations. Discard original error strings, function arguments and message payloads. Keep all logging local and bounded.
+- Require the event revision shown by an open edit form to remain current at submission. An organizer can reopen the form with the current event after a concurrent edit.

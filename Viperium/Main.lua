@@ -56,6 +56,9 @@ end
 
 local handlers = {
     PLAYER_ENTERING_WORLD = function()
+        if addon.DebugLog then
+            addon.DebugLog.event("entering_world")
+        end
         core:enter()
         private:enter()
         if core.build.project == addon.project then
@@ -63,6 +66,9 @@ local handlers = {
         end
     end,
     PLAYER_LOGOUT = function()
+        if addon.DebugLog then
+            addon.DebugLog.event("logout")
+        end
         core.profiles:recordLogout()
         private:checkpoint(platform:time())
     end,

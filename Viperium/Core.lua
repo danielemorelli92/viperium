@@ -101,6 +101,9 @@ function Core:refresh(now)
     end
     local state, reason, absenceSince =
         Auth.evaluate(identity, addon.configuredGuildHash or self.settings.guildHash, now, self.absenceSince)
+    if addon.DebugLog and state ~= self.state then
+        addon.DebugLog.event("access_" .. state)
+    end
     self.state, self.reason, self.absenceSince = state, reason, absenceSince
     if self.identity and self.identity.key ~= identity.key then
         self:clearSession()
@@ -160,6 +163,9 @@ function Core:refresh(now)
         self:schedule(now + 90)
     else
         self:notify("noticeChat")
+        if addon.DebugLog then
+            addon.DebugLog.event("prefix_failed")
+        end
         self:schedule(now + self.retry)
         self.retry = math.min(self.retry * 2, 30)
     end
@@ -381,6 +387,9 @@ function Core:report()
         L.reportTraffic:format(sync and sync.heard or 0, sync and sync.sent or 0, sync and sync.failed or 0),
         L.reportRejected:format(sync and sync.rejected or 0, sync and sync.incompatible or 0),
     }
+    if addon.DebugLog then
+        lines[#lines + 1] = L.debugMode
+    end
     if self.policy:can("guildDiagnostics") then
         lines[#lines + 1] = L.reportGuild:format(
             self.roster.size,

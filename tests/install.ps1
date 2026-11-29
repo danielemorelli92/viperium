@@ -118,6 +118,16 @@ esac
         $after = @(Get-ChildItem -LiteralPath $interface -Directory -Filter 'Viperium-backup-*').Count
         Assert ($before -eq $after) 'GitHub update replaced an equal or newer installation.'
         Assert (([IO.File]::ReadAllText($installedToc)).Contains('## Version: 0.1.0-alpha.11')) 'GitHub update downgraded Viperium.'
+        $productionRoot = Join-Path $root 'production'
+        [IO.Directory]::CreateDirectory($productionRoot) | Out-Null
+        $productionZip = Join-Path $productionRoot 'Viperium-0.1.0-alpha.11.zip'
+        [IO.File]::WriteAllText($runtimeToc, [IO.File]::ReadAllText($runtimeToc).Replace('X-Viperium-Mode: debug', 'X-Viperium-Mode: production'))
+        [IO.Compression.ZipFile]::CreateFromDirectory($runtime, $productionZip, $compression, $true)
+        $env:VIPERIUM_INSTALL_TEST_ARCHIVE = $productionZip
+        $null = & $portable -AddOnsPath $addons -FromGitHub
+        Assert (([IO.File]::ReadAllText($installedToc)).Contains('## X-Viperium-Mode: production')) 'GitHub update ignored an explicit mode change.'
+        Assert ([IO.File]::ReadAllText($savedData) -eq 'Private fixture') 'Mode switch changed SavedVariables.'
+
     } finally {
         $env:PATH = $previousPath
         $env:VIPERIUM_INSTALL_TEST_ARCHIVE = $previousFixtureArchive

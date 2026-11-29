@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0-alpha.2
+
+- Add a bounded local debug log with game error capture, sanitized stack locations, technical events and a copyable export.
+- Default deployment to debug. A deploy-time mode selection produces one package from the same source and removes instrumentation payload and logging persistence in production.
+- Preserve a newer calendar revision when an older edit form is submitted.
+
 ## 0.6.0-alpha.1
 
 - Add the Italian guild calendar with month, week and upcoming-list views, event creation and editing, and individual weekly occurrences.

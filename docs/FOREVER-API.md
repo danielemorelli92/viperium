@@ -165,3 +165,10 @@ Pawn 2.14.8 ships a Forever file with Interface 16001 and a CC BY-NC-ND 3.0 lice
 [calendar-api]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/CalendarDocumentation.lua
 [calendar-party-api]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/PartyInfoDocumentation.lua
 [calendar-friends]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.lua
+
+
+## Debug error capture
+
+The Camelot 70938 runtime globals list `geterrorhandler`, `seterrorhandler`, and `debugstack`. Build 71139 documents `ADDON_ACTION_BLOCKED` and `ADDON_ACTION_FORBIDDEN`, with source and action strings. The debug build chains the existing error handler, parses only known addon source paths, and records protected-action events only when they identify Viperium. WoW client behavior and interactions with other error-handling addons remain live checks. [Runtime globals][globals] · [Restricted actions API][debug-restrictions].
+
+[debug-restrictions]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/RestrictedActionsDocumentation.lua

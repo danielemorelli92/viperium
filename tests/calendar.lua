@@ -366,3 +366,19 @@ test(
         equal(c.calendar:get(key).responses[member.guid], nil)
     end
 )
+
+test("calendar forms reject edits submitted after a newer snapshot arrives", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local core = world:connect(owner)
+    world:step(8)
+    local key = create(core)
+    local record = core.calendar:get(key)
+    local opened = record.current
+    equal(core.calendar:save(draft(core, { title = "Nuovo titolo" }), record, 1, opened), "calendarSaved")
+    equal(
+        core.calendar:save(draft(core, { title = "Modulo precedente" }), record, 1, opened),
+        "calendarEditConflict"
+    )
+    equal(record.current.title, "Nuovo titolo")
+end)

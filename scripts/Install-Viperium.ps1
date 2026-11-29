@@ -201,7 +201,10 @@ try {
         }
         if ($FromGitHub) {
             $installedVersion = Get-ManifestAlphaVersion $installedManifest
-            if ($installedVersion -and $installedVersion -ge $candidate.Version) {
+            $sameMode = ($installedManifest -ccontains '## X-Viperium-Mode: debug') -eq
+                ($manifest -ccontains '## X-Viperium-Mode: debug')
+            if ($installedVersion -and ($installedVersion -gt $candidate.Version -or
+                ($installedVersion -eq $candidate.Version -and $sameMode))) {
                 Write-Output "Viperium is up to date ($sourceLabel)."
                 return
             }

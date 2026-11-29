@@ -19,6 +19,8 @@ function Platform:read(method, ...)
         local ok, value = pcall(method, ...)
         if ok then
             return self:plain(value)
+        elseif addon.DebugLog then
+            pcall(addon.DebugLog.capture, value, true)
         end
     end
 end
@@ -171,6 +173,9 @@ function Platform:send(message, channel, target, prefix)
     end
     if code ~= nil and (code == result.AddonMessageThrottle or code == result.ChannelThrottle) then
         return "throttled"
+    end
+    if addon.DebugLog then
+        addon.DebugLog.event("send_failed")
     end
     return "failed"
 end

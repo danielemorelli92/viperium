@@ -1,0 +1,365 @@
+local name, addon = ...
+if not addon.debugBuild then
+    return
+end
+
+local Log = {}
+addon.DebugLog = Log
+
+local api = _G
+local limit = 160
+local entries = {}
+local signals = {
+    loaded = true,
+    entering_world = true,
+    logout = true,
+    access_authorized = true,
+    access_denied = true,
+    access_unknown = true,
+    prefix_failed = true,
+    send_failed = true,
+    calendar_saved = true,
+    calendar_cancelled = true,
+    calendar_signup = true,
+    calendar_lineup = true,
+    calendar_recovered = true,
+    calendar_edit_conflict = true,
+}
+local categories = {
+    lua = true,
+    nil_value = true,
+    arguments = true,
+    restricted = true,
+    arithmetic = true,
+}
+local sources = {
+    base = true,
+    locale = true,
+    digest = true,
+    store = true,
+    auth = true,
+    wire = true,
+    permissions = true,
+    sync = true,
+    platform = true,
+    rosterreader = true,
+    profile = true,
+    profilereader = true,
+    recipereader = true,
+    profilecodec = true,
+    profilesync = true,
+    containerreader = true,
+    private = true,
+    notifications = true,
+    memberprofiles = true,
+    guildpolicy = true,
+    order = true,
+    orderwire = true,
+    ordertransport = true,
+    deliveryreader = true,
+    deliveryobservations = true,
+    crafting = true,
+    upgrade = true,
+    bagupgrade = true,
+    upgradereader = true,
+    upgrades = true,
+    recipeitemreader = true,
+    recipeexchangemodel = true,
+    recipeexchange = true,
+    calendardate = true,
+    calendarevent = true,
+    calendarwire = true,
+    calendartransport = true,
+    calendar = true,
+    core = true,
+    widgets = true,
+    memberdirectory = true,
+    profileview = true,
+    membersview = true,
+    adminview = true,
+    craftingview = true,
+    upgradeview = true,
+    recipeexchangeview = true,
+    calendarform = true,
+    calendarview = true,
+    ui = true,
+    commands = true,
+    main = true,
+    debuglog = true,
+}
+
+local function integer(value, high)
+    return addon.isInteger(value, 0, high)
+end
+
+local function plainString(value)
+    return not (api.issecretvalue and api.issecretvalue(value)) and type(value) == "string"
+end
+
+local function site(text)
+    local path = text:lower():gsub("\\", "/"):gsub('^%s*%[string "@', "")
+    local file, line = path:match('^%s*@?interface/addons/viperium/(%a+)%.lua[%]" ]*:(%d+)')
+    if not file then
+        file, line = path:match('^%s*@?viperium/(%a+)%.lua[%]" ]*:(%d+)')
+    end
+    line = tonumber(line)
+    if sources[file] and integer(line, 999999) then
+        return ("%s.lua:%d"):format(file, line)
+    end
+end
+
+local function validSite(value)
+    if value == "native_api" then
+        return true
+    end
+    if type(value) ~= "string" then
+        return false
+    end
+    local file, line = value:match("^(%a+)%.lua:(%d+)$")
+    return sources[file] == true and #line <= 6
+end
+
+local function timestamp()
+    if type(api.GetServerTime) == "function" then
+        local ok, value = pcall(api.GetServerTime)
+        if ok and not (api.issecretvalue and api.issecretvalue(value)) and integer(value, 4294967295) then
+            return value
+        end
+    end
+    return 0
+end
+
+local function append(row)
+    local last = entries[#entries]
+    if
+        last
+        and row.code == last.code
+        and row.site == last.site
+        and row.stack == last.stack
+        and row.at >= last.at
+        and row.at - last.at < 30
+    then
+        last.at, last.count = row.at, math.min(last.count + row.count, 999999)
+        return
+    end
+    if #entries == limit then
+        local evict
+        for i, entry in ipairs(entries) do
+            if not entry.site then
+                evict = i
+                break
+            end
+        end
+        if not evict and not row.site then
+            return
+        end
+        table.remove(entries, evict or 1)
+    end
+    entries[#entries + 1] = row
+end
+
+function Log.event(code)
+    if signals[code] then
+        append({ code = code, at = timestamp(), count = 1 })
+    end
+end
+
+local function classify(text)
+    text = text:lower()
+    if text:find("secret", 1, true) or text:find("protected", 1, true) or text:find("forbidden", 1, true) then
+        return "restricted"
+    elseif text:find("nil value", 1, true) then
+        return "nil_value"
+    elseif text:find("bad argument", 1, true) or text:find("usage:", 1, true) then
+        return "arguments"
+    elseif text:find("arithmetic", 1, true) then
+        return "arithmetic"
+    end
+    return "lua"
+end
+
+function Log.capture(message, caught)
+    if not plainString(message) then
+        return
+    end
+    message = message:sub(1, 1536)
+    local location = site(message)
+    if not location and not caught then
+        return
+    end
+    local stack, seen = {}, {}
+    if type(api.debugstack) == "function" then
+        local ok, trace = pcall(api.debugstack, 2, 16, 0)
+        if ok and plainString(trace) then
+            for line in trace:sub(1, 4096):gmatch("[^\r\n]+") do
+                local frame = site(line)
+                if frame and frame ~= location and not seen[frame] then
+                    seen[frame] = true
+                    stack[#stack + 1] = frame
+                    if #stack == 6 then
+                        break
+                    end
+                end
+            end
+        end
+    end
+    append({
+        code = classify(message),
+        site = location or "native_api",
+        stack = table.concat(stack, ","),
+        at = timestamp(),
+        count = 1,
+    })
+end
+
+function Log.attach(saved)
+    local pending = entries
+    entries = {}
+    local previous = type(saved) == "table" and saved.format == 1 and saved.entries
+    if type(previous) == "table" then
+        for i = math.max(1, #previous - limit + 1), #previous do
+            local row = previous[i]
+            if
+                type(row) == "table"
+                and integer(row.at, 4294967295)
+                and integer(row.count, 999999)
+                and row.count > 0
+            then
+                if not row.site and signals[row.code] then
+                    append({ code = row.code, at = row.at, count = row.count })
+                elseif validSite(row.site) and categories[row.code] then
+                    local stack = {}
+                    if type(row.stack) == "string" and #row.stack <= 200 then
+                        for frame in row.stack:gmatch("[^,]+") do
+                            if validSite(frame) and #stack < 6 then
+                                stack[#stack + 1] = frame
+                            end
+                        end
+                    end
+                    append({
+                        code = row.code,
+                        site = row.site,
+                        stack = table.concat(stack, ","),
+                        at = row.at,
+                        count = row.count,
+                    })
+                end
+            end
+        end
+    end
+    for _, row in ipairs(pending) do
+        append(row)
+    end
+    return { format = 1, entries = entries }
+end
+
+function Log.export()
+    local lines = { "Viperium " .. addon.version .. " | debug | time=Unix UTC" }
+    if type(api.GetBuildInfo) == "function" then
+        local ok, version, build, _, interface = pcall(api.GetBuildInfo)
+        if
+            ok
+            and plainString(version)
+            and #version <= 16
+            and version:match("^%d+%.%d+%.%d+$")
+            and plainString(build)
+            and #build <= 10
+            and build:match("^%d+$")
+            and integer(interface, 999999)
+        then
+            lines[#lines + 1] = ("WoW %s | build %s | interface %d"):format(version, build, interface)
+        end
+    end
+    for _, row in ipairs(entries) do
+        local location = row.site and (" [" .. row.site .. "]") or ""
+        local stack = row.stack and row.stack ~= "" and (" <- " .. row.stack) or ""
+        lines[#lines + 1] = ("%d %s %s%s x%d%s"):format(
+            row.at,
+            row.site and "ERROR" or "EVENT",
+            row.code,
+            location,
+            row.count,
+            stack
+        )
+    end
+    return table.concat(lines, "\n")
+end
+
+function Log.command(args)
+    local L = addon.L
+    if addon.trim(args or "") == L.debugProbeCommand then
+        local ok, message = pcall(function()
+            error("Viperium debug probe")
+        end)
+        if not ok then
+            Log.capture(message, true)
+        end
+    end
+    if not Log.window then
+        local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+        frame:SetSize(680, 420)
+        frame:SetPoint("CENTER")
+        frame:SetFrameStrata("DIALOG")
+        frame:SetClampedToScreen(true)
+        frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
+        frame:SetBackdropColor(0.08, 0.11, 0.095, 0.99)
+        local hint = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        hint:SetPoint("TOPLEFT", 16, -16)
+        hint:SetText(L.debugCopy)
+        local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+        close:SetPoint("TOPRIGHT", -3, -3)
+        close:SetScript("OnClick", function()
+            frame:Hide()
+        end)
+        local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+        scroll:SetPoint("TOPLEFT", 16, -45)
+        scroll:SetPoint("BOTTOMRIGHT", -30, 16)
+        local edit = CreateFrame("EditBox", nil, scroll)
+        edit:SetWidth(615)
+        edit:SetFontObject("ChatFontNormal")
+        edit:SetMultiLine(true)
+        edit:SetAutoFocus(false)
+        edit:SetScript("OnEscapePressed", function()
+            frame:Hide()
+        end)
+        scroll:SetScrollChild(edit)
+        Log.window, Log.edit = frame, edit
+    end
+    Log.edit:SetText(Log.export())
+    Log.window:Show()
+    Log.edit:SetFocus()
+    Log.edit:HighlightText()
+end
+
+if type(api.geterrorhandler) == "function" and type(api.seterrorhandler) == "function" then
+    local previous = api.geterrorhandler()
+    if type(previous) == "function" then
+        api.seterrorhandler(function(message, ...)
+            pcall(Log.capture, message)
+            return previous(message, ...)
+        end)
+    end
+end
+
+if type(api.CreateFrame) == "function" then
+    local frame = api.CreateFrame("Frame")
+    frame:RegisterEvent("ADDON_LOADED")
+    frame:RegisterEvent("ADDON_ACTION_BLOCKED")
+    frame:RegisterEvent("ADDON_ACTION_FORBIDDEN")
+    frame:SetScript("OnEvent", function(self, event, source)
+        if not plainString(source) or source ~= name then
+            return
+        end
+        if event == "ADDON_LOADED" then
+            self:UnregisterEvent("ADDON_LOADED")
+            api.ViperiumDebugLog = Log.attach(api.ViperiumDebugLog)
+            Log.event("loaded")
+        else
+            append({ code = "restricted", site = "native_api", at = timestamp(), count = 1 })
+        end
+    end)
+end
+if api.SlashCmdList then
+    api.SLASH_VIPERIUMLOG1 = "/viperiumlog"
+    api.SlashCmdList.VIPERIUMLOG = Log.command
+end

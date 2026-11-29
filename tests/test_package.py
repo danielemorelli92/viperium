@@ -39,6 +39,26 @@ class PackagingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 PACKAGE.package(PACKAGE.ROOT, output, "invalid")
 
+    def test_deploy_selects_one_mode_from_the_same_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            default = PACKAGE.package(PACKAGE.ROOT, output / "default")
+            with zipfile.ZipFile(default) as debug:
+                self.assertIn(b"addon.debugBuild = true", debug.read("Viperium/Base.lua"))
+                self.assertIn(b"ViperiumDebugLog", debug.read("Viperium/Viperium.toc"))
+                self.assertIn("Viperium/DebugLog.lua", debug.namelist())
+            prod = PACKAGE.package(PACKAGE.ROOT, output / "prod", "a" * 64, "production")
+            self.assertEqual(default.name, prod.name)
+            with zipfile.ZipFile(prod) as production:
+                self.assertIn(b"addon.debugBuild = false", production.read("Viperium/Base.lua"))
+                toc = production.read("Viperium/Viperium.toc")
+                self.assertIn(b"## X-Viperium-Mode: production", toc)
+                self.assertNotIn(b"ViperiumDebugLog", toc)
+                self.assertNotIn(b"DebugLog.lua", toc)
+                self.assertNotIn("Viperium/DebugLog.lua", production.namelist())
+            with self.assertRaises(ValueError):
+                PACKAGE.package(PACKAGE.ROOT, output, mode="invalid")
+
     def test_manifest_rejects_external_files_and_duplicate_entries(self):
         for entry in ("../AGENTS.md", "Base.lua", "BASE.lua", "Missing.lua"):
             with self.subTest(entry=entry), tempfile.TemporaryDirectory() as directory:

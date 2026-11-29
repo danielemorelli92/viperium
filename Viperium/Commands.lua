@@ -11,6 +11,8 @@ function Commands.run(self, input)
     local core, status = self.core
     if not command then
         self:toggle()
+    elseif command == "log" and addon.DebugLog then
+        addon.DebugLog.command(args)
     elseif command == commands.diagnostics then
         self.page = "diagnostics"
         self:show()
