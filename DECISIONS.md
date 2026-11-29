@@ -66,3 +66,11 @@ Open questions / risks:
 - Keep a bounded delivery log on the issuing character's copy. Each entry records the action, source, quantity, participant, revision and acceptance time. For an observed operation, a scoped fingerprint provides retry deduplication. Personal visibility remains scoped to the order participants. The log stays on the issuer's installation.
 - Extend the order channel with targeted evidence and receipt packets. Keep the existing SavedVariables schema and manual action wire format. Orders without a specific recipe or profession and the evidence flow require the current alpha on both clients.
 - Accept positive order eligibility when a registered profession and a matching learned recipe are observed. Treat missing catalog metadata as unknown.
+
+## Milestone 0.4 and consolidated client testing
+
+- The owner asked to defer the remaining live tests to a more advanced version and authorized further implementation. Use 0.5 as the provisional target for one consolidated session. Keep unverified outcomes open.
+- Use model 1 for estimates derived from supported Forever item stats, role, primary stat and identified committed talents. Slot rules are deterministic. Unmodeled effects and inferred context lower confidence. Numerical weights await client calibration.
+- Recheck local usability against the current client. Require positive weapon or armor evidence for recommendations to other characters. Leave restricted or unreadable requirements unresolved. Prefer the weakest replaced item level when ranking recipients, with relative improvement, confidence and snapshot age following.
+- Treat a complete recipe requirement read as explicit metadata. The versioned profile prefix carries the new field. Earlier SavedVariables remain readable and previous unknown observations must be refreshed. Use the same candidate for paired profile tests.
+- Collect post-crafting opportunities from the player's own profession pane and known registered output, away from active orders. Aggregate locally by item link, and notify through the center when compatible profiles are available. Fulfillment remains player-initiated.

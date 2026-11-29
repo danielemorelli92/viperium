@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0-alpha.1
+
+- Add the Italian equipment comparison for item links and IDs. Show signed, explained estimates with class, role, committed talent and slot context.
+- Compare known artisan output from the same evaluator and prefill a personal order for eligible improvements. Require an observed recipe result and a complete, supported requirement read.
+- Collect recent transferable equipment crafted outside active orders. Offer a local, ranked set of possible recipients.
+- Version the profile exchange to carry the recipe requirement flag. Open prior SavedVariables with schema 2. Group the open live checks into a later candidate.
+
 ## 0.3.0-alpha.2
 
 - Confirm matched trade and mail observations from an order, including material receipts and returns. The issuer keeps a delivery log with quantities, participants and sources.

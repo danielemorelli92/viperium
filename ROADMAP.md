@@ -38,3 +38,11 @@ The [Forever research](docs/FOREVER-RESEARCH.md) identifies the remaining armor 
 Alpha.1 implements the first end-to-end crafting candidate for the private review group. Artisan registrations, recipe search, public and personal orders, issuer confirmation, material reconciliation and delivery flows are available. Build 71139 still needs manual validation for 0.2 profile behavior and 0.3 orders. See the [combined alpha checklist](docs/DEVELOPMENT.md#combined-client-checks-for-030-alpha2).
 
 Alpha.2 adds explicit confirmation of correlated transfer observations, a local issuer delivery log, recipe detail and an artisan filter. The consolidated checklist also covers manual reconciliation and order creation with only the output item.
+
+## Live verification schedule
+
+The owner deferred the remaining live checks and approved proceeding with implementation. Target one consolidated client session on a later candidate, provisionally 0.5. Keep each existing gate open until its live scenario has a recorded result. Use CI for every alpha. The [consolidated plan](docs/DEVELOPMENT.md#consolidated-forever-client-session) tracks the remaining checks.
+
+## Milestone 0.4 status
+
+Alpha.1 adds the equipment comparison, artisan order shortcut and local post-crafting opportunities. Offline tests exercise the item reader, signed model, replacement slots and known recipe requirements. Live tuning and native eligibility checks remain pending. Bags, reforging and numerical enchant or set effects need additional Forever evidence and have no score in this candidate.

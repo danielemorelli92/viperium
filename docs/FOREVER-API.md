@@ -110,3 +110,21 @@ Ace3 (`AceComm`, `AceDB`), ChatThrottleLib, LibSerialize, LibDeflate, LibDataBro
 [specialization]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpecializationInfoDocumentation.lua
 [bankFrame]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/BankFrame.lua
 [skillsFrame]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_UIPanels_Game/Camelot/SkillsFrame.lua
+
+
+## Equipment comparison and crafting events
+
+| Capability | Forever 1.60.1.71139 source | Verification and fallback |
+|---|---|---|
+| Item fields and eligibility | `C_Item.GetItemInfo` exposes minimum level, equipment slot, class, subclass, bind type and set ID. `C_PlayerInfo.CanUseItem(itemID)` provides a local Boolean. `C_Item.GetItemUniquenessByID` exposes unique status and limit category. [Item APIs][item] · [Player API][upgrade-player] | Source + mock. Use current eligibility plus typed tooltip restrictions and slot rules. For other characters, use observed skill or equipped subclass and readable restrictions. Return unknown where required data is missing. |
+| Stats, effects and talents | `C_Item.GetItemStats(link)` returns a stat table. `C_TooltipInfo.GetHyperlink(link)` supplies readable lines, including usage requirements and typed effects. The specialization API exposes primary stat and role. [Item APIs][item] · [Tooltip types][upgrade-tooltip] · [Specialization][specialization] | Source + mock. Whitelist supported stats and use localized native templates for weapon DPS and speed. Effects, sets, enchants and unsupported stats lower confidence. Model 1 weights and exact talent rank resolution still need live calibration. [Example Forever talent][upgrade-talent] |
+| Craft provenance | `TRADE_SKILL_ITEM_CRAFTED_RESULT(data)` publishes item ID, GUID, link and enchant status. `GetRecipeRequirements` provides a separate requirement read. [Tradeskill event][upgrade-trade] · [Crafted data][upgrade-types] | Source + mock. Attribute only within the owned pane, with a known registered recipe for the output. Suppress matching active orders. Record the craft and suggestions locally. Live Camelot event delivery is unverified. |
+
+Pawn 2.14.8 ships a Forever file with Interface 16001 and a CC BY-NC-ND 3.0 license. The reviewed package uses separate scoring and localized tooltip handling, including slot and variant-specific comparison. Viperium uses an original scoring model and native reads without importing that package. [Pawn Forever file][upgrade-pawn].
+
+[upgrade-player]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/PlayerInfoDocumentation.lua
+[upgrade-tooltip]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/TooltipInfoSharedDocumentation.lua
+[upgrade-talent]: https://www.wowhead.com/forever/spell=12163/two-handed-weapon-specialization
+[upgrade-trade]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua
+[upgrade-types]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUITypesDocumentation.lua
+[upgrade-pawn]: https://www.curseforge.com/wow/addons/pawn/files/9736137
