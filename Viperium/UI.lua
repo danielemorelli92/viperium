@@ -114,6 +114,7 @@ function UI:build()
         "upgrades",
         "recipeExchange",
         "calendar",
+        "groups",
         "notifications",
         "diagnostics",
         "administration",
@@ -216,11 +217,13 @@ function UI:refresh()
     self.tabs.upgrades:SetShown(memberAccess)
     self.tabs.recipeExchange:SetShown(memberAccess)
     self.tabs.calendar:SetShown(memberAccess)
+    self.tabs.groups:SetShown(memberAccess)
     local memberPage = self.page == "members"
         or self.page == "crafting"
         or self.page == "upgrades"
         or self.page == "recipeExchange"
         or self.page == "calendar"
+        or self.page == "groups"
     if (self.page == "administration" and not adminVisible) or (memberPage and not memberAccess) then
         self.page = "overview"
     end
@@ -267,8 +270,22 @@ function UI:refresh()
     if self.calendar then
         self.calendar.pane:SetShown(showCalendar)
     end
+    local showGroups = self.page == "groups"
+    if showGroups and not self.groups then
+        self.groups = addon.GroupsView.new(core, self.frame, self.heading)
+    end
+    if self.groups then
+        self.groups.pane:SetShown(showGroups)
+    end
     self.body:SetShown(
-        not showMembers and not showCrafting and not showUpgrades and not showRecipes and not showCalendar
+        not showGroups
+            and (
+                not showMembers
+                and not showCrafting
+                and not showUpgrades
+                and not showRecipes
+                and not showCalendar
+            )
     )
     if showMembers then
         self.members:refresh()
@@ -284,6 +301,9 @@ function UI:refresh()
         lines = {}
     elseif showCalendar then
         self.calendar:refresh()
+        lines = {}
+    elseif showGroups then
+        self.groups:refresh()
         lines = {}
     elseif self.page == "diagnostics" then
         lines = core:report()

@@ -1,11 +1,14 @@
 local _, addon = ...
-local Codec = addon.CalendarWire
+local Records = addon.RecordWire
 local Transport = {}
 Transport.__index = Transport
-addon.CalendarTransport = Transport
+addon.RecordTransport = Transport
 
-function Transport.new(core, service)
-    return setmetatable({ core = core, service = service, queue = {}, buffers = {}, nextSend = 0 }, Transport)
+function Transport.new(core, service, codec)
+    return setmetatable(
+        { core = core, service = service, codec = codec, queue = {}, buffers = {}, nextSend = 0 },
+        Transport
+    )
 end
 
 function Transport:enqueue(packets, recipient)
@@ -26,7 +29,7 @@ function Transport:tick(now, allowed)
     if not batch or not allowed or now < self.nextSend then
         return false
     end
-    local result = self.core:sendAddon(batch.packets[batch.position], batch.recipient, Codec.prefix)
+    local result = self.core:sendAddon(batch.packets[batch.position], batch.recipient, self.codec.prefix)
     self.nextSend = now + (result == "throttled" and 2 or 0.5)
     if result == "failed" and not batch.recipient and batch.attempts < 3 then
         batch.attempts = batch.attempts + 1
@@ -41,7 +44,7 @@ function Transport:tick(now, allowed)
 end
 
 function Transport:snapshot(message, sender, now, at)
-    local digest, index, total, part = Codec.fragment(message)
+    local digest, index, total, part = Records.fragment(message)
     if not digest then
         return
     end
@@ -74,16 +77,16 @@ function Transport:snapshot(message, sender, now, at)
         self.buffers[key] = nil
         local body = table.concat(buffer.parts)
         if addon.sha256(body):sub(1, 16) == digest then
-            local event = Codec.unpack(body, at)
+            local event = self.codec.unpack(body, at)
             if event then
-                self.service:acceptEvent(event, sender, at)
+                self.service:acceptSnapshot(event, sender, at)
             end
         end
     end
 end
 
 function Transport:receive(message, channel, sender, now)
-    if not Codec.packet(message) then
+    if not Records.packet(message) then
         return
     end
     local at = self.core.platform:serverTime()
@@ -95,7 +98,7 @@ function Transport:receive(message, channel, sender, now)
     elseif message:sub(1, 2) == "D|" then
         self:snapshot(message, sender, now, at)
     else
-        local lead, action = Codec.decodeAction(message, at)
+        local lead, action = self.codec.decodeAction(message, at)
         if lead then
             self.service:acceptAction(lead, action, sender, at)
         end

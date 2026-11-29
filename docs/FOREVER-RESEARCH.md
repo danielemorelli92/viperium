@@ -79,3 +79,8 @@ GuildTool 1.14.5's Trade module observes the personal bank while open and ceases
 ## Calendar milestone reference review
 
 Guild Muster 0.31.69, all rights reserved, has separate guild event and Blizzard calendar paths. Its guild event UI checks enrollment before a local reminder. Its Blizzard calendar integration reads and navigates native month data. GuildTool 1.14.5, GPLv3, checks group authority before a player-triggered invitation. Viperium implements its own UTC calendar, signup rules and reminder schedule. The [entry point and runtime evidence](FOREVER-API.md#calendar-and-party-invitations) records the exact client APIs and remaining live checks. [Guild Muster](https://www.curseforge.com/wow/addons/guild-muster/files/9822875) · [GuildTool][guildTool].
+
+
+## Groups and assistance reference review
+
+GuildTool 1.14.5 (GPLv3) expires spontaneous searches, checks group authority for invites and compares candidates with native membership. Viperium uses the documented Camelot quest and party APIs through its original local model and explicit click path. [GuildTool][guildTool] · [API matrix](FOREVER-API.md#group-board-and-quest-assistance).

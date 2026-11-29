@@ -106,3 +106,11 @@ Open questions / risks:
 - Default to debug for the current private deployments. Use one codebase, version and archive per build. Select production at packaging time to exclude the logger and its SavedVariables declaration.
 - Preserve the native error handler and export an allowlisted record of time, category, source module and line, and selected addon stack locations. Discard original error strings, function arguments and message payloads. Keep all logging local and bounded.
 - Require the event revision shown by an open edit form to remain current at submission. An organizer can reopen the form with the current event after a concurrent edit.
+
+
+## Milestone 0.7 groups review candidate
+
+- Any verified member can post or apply. Only the owner manages applications, and the existing public moderation capability allows withdrawal of a public listing. Apply automatic approval in the owner's online session. Invite actions always require an explicit click and a qualifying native party state.
+- Use the proposed spontaneous and asynchronous durations. Start can be immediate or specified in UTC. The alpha uses ordinary party capacity and keeps raid listings unavailable pending positive Forever evidence. Cache active help requests across offline sessions and recover record evidence directly from its issuing member while available.
+- Rank level-compatible listings using the current character's observed profile role, active selections in the native quest log, and an explicitly attached assistance zone. Share at most three selected quest IDs and an optional one-time map selection. No member location feeds the board.
+- Complete help only after positive evidence for every associated quest. Accept the local turn-in event or a native completion transition following a verified own active and incomplete quest. Keep explicit manual closure available for other help.

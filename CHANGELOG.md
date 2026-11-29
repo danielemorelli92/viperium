@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0-alpha.1
+
+- Add the Italian groups and help board, role-filtered applications, manual or automatic approvals, and explicit assisted invitations.
+- Keep requests for assistance available across offline sessions and close them after positive completion evidence or an explicit owner action.
+- Suggest level-compatible listings using local profile role, selected quest IDs and optional help zone. Show native party occupancy when readable.
+
 ## 0.6.0-alpha.3
 
 - Keep reminders and change notices for distinct calendar occurrences with the same title.

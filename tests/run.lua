@@ -1029,6 +1029,7 @@ assert(loadfile("tests/crafting.lua"))(addon, World, equal, test)
 assert(loadfile("tests/upgrades.lua"))(addon, World, equal, test)
 assert(loadfile("tests/recipes.lua"))(addon, World, equal, test)
 assert(loadfile("tests/calendar.lua"))(addon, World, equal, test)
+assert(loadfile("tests/groups.lua"))(addon, World, equal, test)
 if addon.DebugLog then
     assert(loadfile("tests/debug_log.lua"))(addon, equal, test)
 end

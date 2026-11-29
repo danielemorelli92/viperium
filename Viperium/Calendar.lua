@@ -75,7 +75,7 @@ end
 
 function Calendar:start(now)
     if not self.transport and self.platform:register(Codec.prefix) then
-        self.transport = addon.CalendarTransport.new(self.core, self)
+        self.transport = addon.RecordTransport.new(self.core, self, Codec)
     end
     if self.transport and self.guild ~= self.core.guild then
         self.guild = self.core.guild
@@ -215,7 +215,7 @@ function Calendar:save(input, record, repeats, expected)
         candidates[#candidates + 1] = occurrence
     end
     for _, candidate in ipairs(candidates) do
-        if self:acceptEvent(candidate, me, at) then
+        if self:acceptSnapshot(candidate, me, at) then
             self:publish(candidate)
         else
             return "calendarDenied"
@@ -240,7 +240,7 @@ function Calendar:cancel(record)
     end
     local event = copy(record.current)
     event.cancelled, event.changed, event.revision = true, at, event.revision + 1
-    if self:acceptEvent(event, self.core.character, at) then
+    if self:acceptSnapshot(event, self.core.character, at) then
         self:publish(event)
         if addon.DebugLog then
             addon.DebugLog.event("calendar_cancelled")
@@ -273,7 +273,7 @@ function Calendar:applyPending(key, at)
             self.pending[slot] = nil
             if at <= row.expires then
                 if row.lead == "D" then
-                    self:acceptEvent(row.payload, row.sender, at)
+                    self:acceptSnapshot(row.payload, row.sender, at)
                 else
                     self:acceptAction(row.lead, row.payload, row.sender, at)
                 end
@@ -282,7 +282,7 @@ function Calendar:applyPending(key, at)
     end
 end
 
-function Calendar:acceptEvent(event, actor, at)
+function Calendar:acceptSnapshot(event, actor, at)
     local members = self.core.roster and self.core.roster.members
     if
         not members
@@ -567,23 +567,7 @@ function Calendar:invite(record, guid)
     if not seated then
         return "calendarInviteUnavailable"
     end
-    local api = self.platform.api
-    local inGroup = self.platform:read(api.IsInGroup) == true
-    local count = inGroup and self.platform:read(api.GetNumGroupMembers)
-    if
-        self.platform:read(api.IsInRaid) == true
-        or (
-            inGroup
-            and (
-                not addon.isInteger(count, 1, 4)
-                or self.platform:read(api.UnitIsGroupLeader, "player") ~= true
-            )
-        )
-    then
-        return "calendarInviteUnavailable"
-    end
-    local invite = api.C_PartyInfo and api.C_PartyInfo.InviteUnit
-    if type(invite) == "function" and pcall(invite, member.target) then
+    if self.platform:inviteToParty(member.target) then
         return "calendarInviteRequested"
     end
     return "calendarInviteUnavailable"

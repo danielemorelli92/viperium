@@ -83,8 +83,15 @@ The new prefix leaves older prefixes and schema 2 intact. The journal is scoped 
 |---|---|
 | `CalendarDate` | Parse UTC inputs and compute calendar dates and browse ranges independently of the PC's zone. |
 | `CalendarEvent` | Validate full event snapshots and deterministically resolve seats from RSVP and organizer revisions. |
-| `CalendarWire` and `CalendarTransport` | Carry bounded checksummed snapshots and direct actions on `VIPERIUMC1`, pace traffic, and recover missing data directly from verified sources. |
+| `CalendarWire` and `RecordTransport` | Carry bounded checksummed snapshots and direct actions on `VIPERIUMC1`, pace traffic, and recover missing data directly from verified sources. |
 | `Calendar` | Apply guild policy, persist events and enrollments, associate co-organizers, schedule reminders and request explicit party invites. |
 | `CalendarForm` and `CalendarView` | Provide Italian native views, editing, enrollment and composition controls. |
 
 Schema 2 persists calendar records in the verified guild partition and reminder preferences locally per character. The sender supplies its own versioned RSVP directly. Only the organizer, scoped co-organizer and officers with the relevant capability can update an event or select the lineup. Seat selections target one signup revision. No earlier module needs a protocol or data migration.
+
+
+## Groups and assistance runtime
+
+`GroupModel` defines listing validation, duration and eligibility. `GroupWire` uses the common record framing on `VIPERIUMG1`. `Groups` owns the guild board, direct participant applications, owner decisions, authorized cancellation, and local quest completion evidence. `GroupsView` displays the board and records player actions. The reusable framing and buffered transport preserve the calendar packet encoding.
+
+Public listings include specific selected quest IDs, and only a deliberately selected help zone. Local quest matches, native party GUIDs, and completion evidence never travel. Owner snapshots report the observed party count and number of reserved spots outside it. Cancellation authority derives from the verified sender. Keep the same SavedVariables schema and use no third-party dependencies.

@@ -180,6 +180,26 @@ function Platform:send(message, channel, target, prefix)
     return "failed"
 end
 
+function Platform:inviteToParty(target)
+    if type(target) ~= "string" or self:inCombat() then
+        return false
+    end
+    local api = self.api
+    local inGroup = self:read(api.IsInGroup) == true
+    local count = inGroup and self:read(api.GetNumGroupMembers)
+    if
+        self:read(api.IsInRaid) == true
+        or (
+            inGroup
+            and (not addon.isInteger(count, 1, 4) or self:read(api.UnitIsGroupLeader, "player") ~= true)
+        )
+    then
+        return false
+    end
+    local invite = api.C_PartyInfo and api.C_PartyInfo.InviteUnit
+    return type(invite) == "function" and pcall(invite, target)
+end
+
 function Platform:nonce(salt)
     local seed = ("%s:%s:%d:%d"):format(salt, self:time(), math.random(0, 65535), math.random(0, 65535))
     return addon.sha256(seed):sub(1, 16)

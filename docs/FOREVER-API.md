@@ -172,3 +172,15 @@ Pawn 2.14.8 ships a Forever file with Interface 16001 and a CC BY-NC-ND 3.0 lice
 The Camelot 70938 runtime globals list `geterrorhandler`, `seterrorhandler`, and `debugstack`. Build 71139 documents `ADDON_ACTION_BLOCKED` and `ADDON_ACTION_FORBIDDEN`, with source and action strings. The debug build chains the existing error handler, parses only known addon source paths, and records protected-action events only when they identify Viperium. WoW client behavior and interactions with other error-handling addons remain live checks. [Runtime globals][globals] · [Restricted actions API][debug-restrictions].
 
 [debug-restrictions]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/RestrictedActionsDocumentation.lua
+
+
+## Group board and quest assistance
+
+| Capability | Forever 1.60.1.71139 evidence | Behavior and remaining verification |
+|---|---|---|
+| Party status | `GROUP_ROSTER_UPDATE`, `GetNumGroupMembers()`, `IsInGroup()`, `UnitGUID("partyN")`. [Party API][calendar-party-api] · [Runtime globals][globals] | Source + mock. Share aggregate status only. Reconcile accepted characters against readable native party units. An unreadable count remains unknown. |
+| Quest comparison and completion | `C_QuestLog.IsOnQuest`, `GetTitleForQuestID`, `IsQuestFlaggedCompleted`, `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN(questID, xpReward, moneyReward)`. [Quest API][groups-quest-api] | Source + mock. Evaluate only selected quest IDs and persist positive local evidence. Observe the native event and cache behavior on the live client. |
+| Map suggestion | `C_Map.GetBestMapForUnit("player")`, `C_Map.GetMapInfo(uiMapID)`. [Map API][groups-map-api] | Source + mock. Compare the local map to a deliberately attached help zone. The game map is unmodified and membership positions stay local. |
+
+[groups-quest-api]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua
+[groups-map-api]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua

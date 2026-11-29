@@ -612,6 +612,33 @@ for _, widget in ipairs(widgets) do
     signedUp = signedUp or widget.text == runtime.L.calendarResponseSaved
 end
 assert(signedUp)
+local groupsTab = assert(findControl(runtime.L.groups))
+groupsTab.scripts.OnClick(groupsTab)
+local newGroup = assert(findControl(runtime.L.groupNew))
+assert(newGroup.visible)
+newGroup.scripts.OnClick(newGroup)
+local groupTitle
+for index, widget in ipairs(widgets) do
+    if widget.text == runtime.L.calendarTitle then
+        groupTitle = widgets[index + 1]
+    end
+end
+assert(groupTitle and groupTitle.kind == "EditBox")
+groupTitle:SetText("Annuncio di prova")
+local saveGroup = assert(findControl(runtime.L.groupSave))
+saveGroup.scripts.OnClick(saveGroup)
+local savedGroup = false
+for _, widget in ipairs(widgets) do
+    savedGroup = savedGroup or widget.text == runtime.L.groupSaved
+end
+assert(savedGroup)
+local candidates = assert(findControl(runtime.L.groupCandidates))
+candidates.scripts.OnClick(candidates)
+local emptyCandidates = false
+for _, widget in ipairs(widgets) do
+    emptyCandidates = emptyCandidates or widget.text == runtime.L.groupNoCandidates
+end
+assert(emptyCandidates)
 admin.scripts.OnClick(admin)
 
 player.order = 6
@@ -648,3 +675,4 @@ equal(crafting.visible, false)
 equal(upgrades.visible, false)
 equal(recipeExchange.visible, false)
 equal(calendarTab.visible, false)
+equal(groupsTab.visible, false)

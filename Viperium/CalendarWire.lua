@@ -1,28 +1,11 @@
 local _, addon = ...
-local Event, Wire = addon.CalendarEvent, addon.Wire
-local Codec = { prefix = "VIPERIUMC1", partSize = 180, maxParts = 8 }
+local Event, Records = addon.CalendarEvent, addon.RecordWire
+local Codec = { prefix = "VIPERIUMC1" }
 addon.CalendarWire = Codec
 
 local max = 4294967295
 
-local function number(text)
-    return text and #text <= 10 and text:match("^%d+$") and tonumber(text) or nil
-end
-
-local function escape(text)
-    return (text:gsub("[%%|\127-\255]", function(byte)
-        return ("%%%02X"):format(byte:byte())
-    end))
-end
-
-local function unescape(text)
-    if text:gsub("%%%x%x", ""):find("%%") then
-        return nil
-    end
-    return (text:gsub("%%(%x%x)", function(hex)
-        return string.char(tonumber(hex, 16))
-    end))
-end
+local number, escape, unescape = Records.number, Records.escape, Records.unescape
 
 function Codec.pack(event)
     return table.concat({
@@ -51,7 +34,7 @@ function Codec.pack(event)
 end
 
 function Codec.unpack(body, at)
-    if #body > Codec.partSize * Codec.maxParts then
+    if #body > Records.partSize * Records.maxParts then
         return nil
     end
     local f = {}
@@ -88,39 +71,7 @@ function Codec.unpack(body, at)
 end
 
 function Codec.fragments(event)
-    local body = Codec.pack(event)
-    local total = math.ceil(#body / Codec.partSize)
-    if total > Codec.maxParts then
-        return nil
-    end
-    local digest = addon.sha256(body):sub(1, 16)
-    local result = {}
-    for index = 1, total do
-        result[index] = ("D|%s|%d|%d|%s"):format(
-            digest,
-            index,
-            total,
-            body:sub((index - 1) * Codec.partSize + 1, index * Codec.partSize)
-        )
-    end
-    return result
-end
-
-function Codec.packet(message)
-    return type(message) == "string" and #message <= Wire.maxBytes and not message:find("[^ -~]")
-end
-
-function Codec.fragment(message)
-    local digest, index, total, part = message:match("^D|([0-9a-f]+)|(%d)|(%d)|(.+)$")
-    index, total = tonumber(index), tonumber(total)
-    if
-        addon.isHex(digest, 16)
-        and addon.isInteger(total, 1, Codec.maxParts)
-        and addon.isInteger(index, 1, total)
-        and #part <= Codec.partSize
-    then
-        return digest, index, total, part
-    end
+    return Records.frames(Codec.pack(event))
 end
 
 function Codec.action(lead, event, action)
