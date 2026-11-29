@@ -35,4 +35,6 @@ The [Forever research](docs/FOREVER-RESEARCH.md) identifies the remaining armor 
 
 ## Milestone 0.3 status
 
-Alpha.1 implements the first end-to-end crafting candidate for the private review group. Artisan registrations, recipe search, public and personal orders, issuer confirmation, material reconciliation and delivery flows are available. Build 71139 still needs manual validation for 0.2 profile behavior and 0.3 orders. See the [combined alpha checklist](docs/DEVELOPMENT.md#combined-client-checks-for-030-alpha1).
+Alpha.1 implements the first end-to-end crafting candidate for the private review group. Artisan registrations, recipe search, public and personal orders, issuer confirmation, material reconciliation and delivery flows are available. Build 71139 still needs manual validation for 0.2 profile behavior and 0.3 orders. See the [combined alpha checklist](docs/DEVELOPMENT.md#combined-client-checks-for-030-alpha2).
+
+Alpha.2 adds explicit confirmation of correlated transfer observations, a local issuer delivery log, recipe detail and an artisan filter. The consolidated checklist also covers manual reconciliation and order creation with only the output item.

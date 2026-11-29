@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-alpha.2
+
+- Confirm matched trade and mail observations from an order, including material receipts and returns. The issuer keeps a delivery log with quantities, participants and sources.
+- Deduplicate retried observations and acknowledge evidence by whisper. Display conflicts for manual reconciliation.
+- Expose observed recipe output, ingredients and requirements, add the artisan filter, and make recipe and profession optional on output-item orders. Prioritize active orders during recovery.
+
 ## 0.3.0-alpha.1
 
 - Add the Crafting tab with recipe search, per-character artisan registration, public and personal orders, and a shortcut from eligible member profiles.

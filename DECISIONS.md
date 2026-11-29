@@ -59,3 +59,10 @@ Open questions / risks:
 - Permit a pre-delivery release with outstanding materials. Retain the previous material holder and require reconciliation before confirming a new assignment. Terminal orders retain evidence counters and may record applicable material or shipment returns.
 - Use the confirmed item bind category to gate standard orders. Unknown or restricted item data requires a later retry. The trade and mail adapters supply contextual observations that expire locally. Explicit participant confirmation updates order quantities in this alpha.
 - Recovery uses the issuing character's published snapshots and targeted replies. A client can view its local copies while the issuer is offline. A new or stale copy converges when the issuer returns. The alpha avoids third-party authority on order revisions.
+
+## Milestone 0.3 assisted reconciliation
+
+- Leave transfer decisions to the player. Offer an explicit order action for a recent matching item, direction, participant and optional mail reference. One observed item and direction can be assigned to one order. When evidence is missing or ambiguous, accept an explicit manual quantity as a distinct source.
+- Keep a bounded delivery log on the issuing character's copy. Each entry records the action, source, quantity, participant, revision and acceptance time. For an observed operation, a scoped fingerprint provides retry deduplication. Personal visibility remains scoped to the order participants. The log stays on the issuer's installation.
+- Extend the order channel with targeted evidence and receipt packets. Keep the existing SavedVariables schema and manual action wire format. Orders without a specific recipe or profession and the evidence flow require the current alpha on both clients.
+- Accept positive order eligibility when a registered profession and a matching learned recipe are observed. Treat missing catalog metadata as unknown.
