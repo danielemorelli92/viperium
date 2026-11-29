@@ -112,9 +112,10 @@ test(
         local a, b, c, d =
             world:connect(owner), world:connect(first), world:connect(second), world:connect(outsider)
         local api = observe(a, owner)
+        local invites = 0
         api.C_PartyInfo = {
             InviteUnit = function()
-                error("Automatic invite should never run")
+                invites = invites + 1
             end,
         }
         world:step(8)
@@ -136,6 +137,7 @@ test(
         equal(b.groups:get(key).current.reserved, 0)
         equal(a.groups:available(rec), 0)
         equal(a.groups:decide(rec, second.guid, true), "groupFull")
+        equal(invites, 0)
     end
 )
 
