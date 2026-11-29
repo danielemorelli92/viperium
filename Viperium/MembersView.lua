@@ -9,11 +9,13 @@ local MembersView = {}
 MembersView.__index = MembersView
 addon.MembersView = MembersView
 
-function MembersView.new(core, frame, heading)
-    local self = setmetatable(
-        { core = core, heading = heading, profileView = addon.ProfileView.new(core) },
-        MembersView
-    )
+function MembersView.new(core, frame, heading, openCrafting)
+    local self = setmetatable({
+        core = core,
+        heading = heading,
+        profileView = addon.ProfileView.new(core),
+        openCrafting = openCrafting,
+    }, MembersView)
     self.profileFor = function(guid)
         return core.profiles:memberProfile(guid)
     end
@@ -359,6 +361,12 @@ function MembersView:build(frame, heading)
     self.inviteMember = memberAction(L.profileInvite, 0, api.C_PartyInfo and api.C_PartyInfo.InviteUnit)
     self.contactMember:SetEnabled(api.ChatFrameUtil ~= nil and type(api.ChatFrameUtil.SendTell) == "function")
     self.inviteMember:SetEnabled(api.C_PartyInfo ~= nil and type(api.C_PartyInfo.InviteUnit) == "function")
+    self.orderMember = button(pane, L.craftPersonalWith, 146, function()
+        if self.memberGuid and self.core.crafting:hasArtisanRecipes(self.memberGuid) then
+            self.openCrafting(self.memberGuid)
+        end
+    end)
+    self.orderMember:SetPoint("TOPRIGHT", -200, -28)
     self.membersBack = button(pane, L.membersBack, 144, function()
         self.memberGuid = nil
         self:refresh()
@@ -425,6 +433,7 @@ function MembersView:setProfileControls(allowTalents, allowRecipes, allowLink, a
     self.recipesToggle:SetShown(allowRecipes)
     self.contactMember:SetShown(allowActions)
     self.inviteMember:SetShown(allowActions)
+    self.orderMember:SetShown(allowActions and self.core.crafting:hasArtisanRecipes(self.memberGuid))
     local linkWasVisible = self.characterLinks:IsShown()
     self.characterLinks:SetShown(allowLink)
     self.roleOverride:SetShown(allowLink)

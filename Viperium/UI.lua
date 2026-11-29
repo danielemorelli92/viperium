@@ -107,7 +107,7 @@ function UI:build()
         frame:Hide()
     end)
 
-    local navigation = { "overview", "members", "notifications", "diagnostics", "administration" }
+    local navigation = { "overview", "members", "crafting", "notifications", "diagnostics", "administration" }
     self.tabs = {}
     for index, page in ipairs(navigation) do
         local tab = button(frame, L[page], 148, function()
@@ -128,7 +128,13 @@ function UI:build()
     body:SetJustifyV("TOP")
     body:SetSpacing(3)
     self.body = body
-    self.members = addon.MembersView.new(self.core, frame, heading)
+    self.members = addon.MembersView.new(self.core, frame, heading, function(guid)
+        self.page = "crafting"
+        self:refresh()
+        if self.page == "crafting" then
+            self.crafting:forMember(guid)
+        end
+    end)
 
     local action = button(frame, L.discover, 234, function()
         local status
@@ -186,9 +192,10 @@ function UI:refresh()
         self.members:clearSelection()
     end
     self.tabs.members:SetShown(memberAccess)
+    self.tabs.crafting:SetShown(memberAccess)
     if
         (self.page == "administration" and not adminVisible)
-        or (self.page == "members" and not memberAccess)
+        or ((self.page == "members" or self.page == "crafting") and not memberAccess)
     then
         self.page = "overview"
     end
@@ -201,9 +208,19 @@ function UI:refresh()
         self.heading:SetText(L[self.page])
     end
     self.members:setShown(showMembers)
-    self.body:SetShown(not showMembers)
+    local showCrafting = self.page == "crafting"
+    if showCrafting and not self.crafting then
+        self.crafting = addon.CraftingView.new(core, self.frame, self.heading)
+    end
+    if self.crafting then
+        self.crafting.pane:SetShown(showCrafting)
+    end
+    self.body:SetShown(not showMembers and not showCrafting)
     if showMembers then
         self.members:refresh()
+        lines = {}
+    elseif showCrafting then
+        self.crafting:refresh()
         lines = {}
     elseif self.page == "diagnostics" then
         lines = core:report()
@@ -233,6 +250,10 @@ function UI:refresh()
             lines[#lines + 1] = L.reportPeers:format(core.sync.peerCount)
             if core.sync.peerCount == 0 then
                 lines[#lines + 1] = L.noPeers
+            end
+            local orders = core.crafting:availableCount()
+            if orders > 0 then
+                lines[#lines + 1] = L.craftAvailable:format(orders)
             end
             label = L.discover
         end

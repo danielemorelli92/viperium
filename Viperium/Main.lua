@@ -143,6 +143,28 @@ local handlers = {
     CLUB_SELF_MEMBER_ROLE_UPDATED = clubChanged,
 }
 
+local deliveryEvents = {
+    "TRADE_SHOW",
+    "TRADE_ACCEPT_UPDATE",
+    "TRADE_CLOSED",
+    "TRADE_PLAYER_ITEM_CHANGED",
+    "TRADE_TARGET_ITEM_CHANGED",
+    "UI_INFO_MESSAGE",
+    "UI_ERROR_MESSAGE",
+    "MAIL_LOCK_SEND_ITEMS",
+    "MAIL_SEND_SUCCESS",
+    "MAIL_SHOW",
+    "MAIL_INBOX_UPDATE",
+    "MAIL_SUCCESS",
+    "MAIL_CLOSED",
+    "MAIL_FAILED",
+}
+for _, event in ipairs(deliveryEvents) do
+    handlers[event] = function(kind, first, second)
+        core.crafting:observe(kind, platform:plain(first), platform:plain(second))
+    end
+end
+
 frame:RegisterEvent("ADDON_LOADED")
 for event in pairs(handlers) do
     frame:RegisterEvent(event)

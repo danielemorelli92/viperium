@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 0.2.0-alpha.9
+## Version: 0.3.0-alpha.1
 ## SavedVariables: ViperiumDB
 ## X-Viperium-Project: Viperium
 
@@ -25,12 +25,19 @@ Private.lua
 Notifications.lua
 MemberProfiles.lua
 GuildPolicy.lua
+Order.lua
+OrderWire.lua
+OrderTransport.lua
+DeliveryReader.lua
+DeliveryObservations.lua
+Crafting.lua
 Core.lua
 Widgets.lua
 MemberDirectory.lua
 ProfileView.lua
 MembersView.lua
 AdminView.lua
+CraftingView.lua
 UI.lua
 Commands.lua
 Main.lua

@@ -1,0 +1,194 @@
+local _, addon = ...
+local Order = {}
+addon.Order = Order
+
+Order.durations = { 43200, 86400, 259200, 604800, 1209600 }
+Order.maxQuantity = 65535
+Order.maxMaterials = 8
+Order.actions = {
+    claim = true,
+    confirm = true,
+    release = true,
+    extend = true,
+    cancel = true,
+    moderate = true,
+    public = true,
+    wait = true,
+    work = true,
+    sent = true,
+    receive = true,
+    material = true,
+    refund = true,
+    returned = true,
+}
+
+local integer = addon.isInteger
+
+function Order.item(value)
+    if type(value) ~= "string" then
+        return nil
+    end
+    local variant = value:match("|H(item:[%d:%-]+)|h") or value:match("^(item:[%d:%-]+)$")
+    if variant and #variant > 120 then
+        return nil
+    end
+    local id = tonumber(variant and variant:match("^item:(%d+)[:]?") or value:match("^%d+$"))
+    if integer(id, 1, 4294967295) then
+        return id, variant
+    end
+end
+
+function Order.materials(text)
+    local rows, seen = {}, {}
+    if text == "" then
+        return rows
+    end
+    for entry in (text .. ","):gmatch("([^,]*),") do
+        local item, needed, promised = entry:match("^%s*(%d+):(%d+):(%d+)%s*$")
+        item, needed, promised = tonumber(item), tonumber(needed), tonumber(promised)
+        if
+            #rows == Order.maxMaterials
+            or not integer(item, 1, 4294967295)
+            or not integer(needed, 1, Order.maxQuantity)
+            or not integer(promised, 0, needed)
+            or seen[item]
+        then
+            return nil
+        end
+        seen[item] = true
+        rows[#rows + 1] = { item = item, needed = needed, promised = promised, received = 0, returned = 0 }
+    end
+    return rows
+end
+
+function Order.state(order, now)
+    if order.status == "completed" or order.status == "cancelled" then
+        return order.status
+    elseif now and now >= order.expires then
+        return "expired"
+    elseif order.received > 0 then
+        return "partial"
+    elseif order.sent > 0 then
+        return "shipped"
+    end
+    return order.status
+end
+
+function Order.open(order, now)
+    local state = Order.state(order, now)
+    return state ~= "cancelled" and state ~= "completed" and state ~= "expired"
+end
+
+function Order.materialBalance(order)
+    local pending = 0
+    for _, material in ipairs(order.materials) do
+        pending = pending + material.received - material.returned
+    end
+    return pending
+end
+
+function Order.offerMatches(profile, profession, recipe, item)
+    local group = profile and profile.recipes and profile.recipes[profession]
+    local entry = group and group.values and group.values[recipe]
+    return entry and entry.output and entry.output.item == item or false
+end
+
+-- The issuer applies participant intents to one revision at a time.
+-- Receiver-authored confirmations are explicit manual evidence.
+function Order.apply(order, actor, action, argument, now, canModerate)
+    local owner = actor == order.owner
+    local artisan = actor == order.assignee
+    if not Order.open(order, now) then
+        if action ~= "refund" and action ~= "returned" then
+            return false
+        end
+    end
+    local quantity = argument.quantity
+    local material = order.materials[argument.row]
+    local count = integer(quantity, 1, Order.maxQuantity)
+    if
+        action == "confirm"
+        and owner
+        and order.status == "open"
+        and argument.candidate
+        and Order.materialBalance(order) == 0
+    then
+        order.assignee = argument.candidate
+        order.generation = order.generation + 1
+        order.status = "assigned"
+    elseif action == "release" and artisan and order.sent == 0 and order.received == 0 then
+        order.assignee, order.status = nil, "open"
+    elseif action == "extend" and owner and Order.durations[quantity] then
+        order.expires = math.max(order.expires, now + Order.durations[quantity])
+    elseif action == "cancel" and owner or action == "moderate" and not order.target and canModerate then
+        order.status = "cancelled"
+    elseif action == "public" and owner and order.target and order.status == "open" then
+        order.target = nil
+    elseif action == "wait" and artisan and order.sent == 0 and order.received == 0 then
+        order.status = "materials"
+    elseif action == "work" and artisan and order.sent == 0 and order.received == 0 then
+        order.status = "working"
+    elseif action == "sent" and artisan and count and quantity <= order.quantity - order.sent then
+        order.sent = order.sent + quantity
+    elseif
+        action == "receive"
+        and owner
+        and order.assignee
+        and count
+        and quantity <= order.quantity - order.received
+    then
+        order.received = order.received + quantity
+        if order.received == order.quantity then
+            order.status = "completed"
+        end
+    elseif
+        action == "material"
+        and artisan
+        and material
+        and count
+        and quantity <= material.needed - (material.received - material.returned)
+        and material.received + quantity <= Order.maxQuantity
+    then
+        material.received = material.received + quantity
+        order.materialHolder = actor
+    elseif
+        action == "refund"
+        and owner
+        and order.materialHolder
+        and material
+        and count
+        and quantity <= material.received - material.returned
+    then
+        material.returned = material.returned + quantity
+    elseif
+        action == "returned"
+        and artisan
+        and count
+        and quantity <= order.sent - math.min(order.received, order.sent)
+    then
+        order.sent = order.sent - quantity
+    else
+        return false
+    end
+    order.revision = order.revision + 1
+    order.changed = now
+    order.lastAction = action
+    return true
+end
+
+function Order.canApply(order, actor, action, argument, now)
+    local candidate = {}
+    for key, value in pairs(order) do
+        candidate[key] = value
+    end
+    candidate.materials = {}
+    local row = order.materials[argument.row]
+    if row then
+        local copy = {}
+        for key, value in pairs(row) do
+            copy[key] = value
+        end
+        candidate.materials[argument.row] = copy
+    end
+    return Order.apply(candidate, actor, action, argument, now, action == "moderate")
+end

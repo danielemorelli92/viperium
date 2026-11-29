@@ -1,0 +1,551 @@
+local _, addon = ...
+local L, Order = addon.L, addon.Order
+local button, display, printLine = addon.Widgets.button, addon.Widgets.display, addon.Widgets.printLine
+local View = {}
+View.__index = View
+addon.CraftingView = View
+
+local PAGE_SIZE = 8
+local filters = { "craftAll", "craftMine", "craftCompatible" }
+
+local function text(parent, x, y, template)
+    local label = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlight")
+    label:SetPoint("TOPLEFT", x, y)
+    label:SetJustifyH("LEFT")
+    return label
+end
+
+local function edit(parent, label, width, x, y, limit)
+    text(parent, x, y, "GameFontNormalSmall"):SetText(label)
+    local field = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    field:SetPoint("TOPLEFT", x + 4, y - 14)
+    field:SetSize(width, 22)
+    field:SetAutoFocus(false)
+    field:SetMaxLetters(limit)
+    return field
+end
+
+local function control(parent, label, width, x, y, callback)
+    local widget = button(parent, label, width, callback)
+    widget:SetPoint("TOPLEFT", x, y)
+    return widget
+end
+
+local function group(parent)
+    local section = CreateFrame("Frame", nil, parent)
+    section:SetAllPoints()
+    return section
+end
+
+function View.new(core, parent, heading)
+    local pane = CreateFrame("Frame", nil, parent)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -8)
+    pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -22, 16)
+    local self = setmetatable({
+        core = core,
+        service = core.crafting,
+        pane = pane,
+        screen = "board",
+        page = 1,
+        filter = 1,
+        duration = 3,
+        method = 0,
+    }, View)
+    self:build()
+    return self
+end
+
+function View:show(screen)
+    self.screen, self.page, self.confirmPublic = screen, 1, nil
+    self:refresh()
+end
+
+function View:itemName(id)
+    local value = addon.DeliveryReader.itemInfo(self.core.platform, id)
+    return value or L.craftUnknown:format(id)
+end
+
+function View:name(guid)
+    local member = guid and self.core.roster.members[guid]
+    return member and member.target or L.none
+end
+
+function View:selectOrder(order)
+    self.selected = { owner = order.owner, id = order.id }
+    self.quantity:SetText("")
+    self.material:SetText("")
+    self.detailPage = 1
+    self.service:request(order)
+    self:show("detail")
+end
+
+function View:openForm(row, personal)
+    self.target = personal and row.guid or nil
+    local form = self.inputs
+    form.item:SetText(row and row.item and tostring(row.item) or "")
+    form.recipe:SetText(row and tostring(row.recipe) or "")
+    form.profession:SetText(row and tostring(row.profession) or "")
+    form.quantity:SetText("1")
+    form.reason:SetText("")
+    form.notes:SetText("")
+    form.materials:SetText("")
+    self.method, self.duration = 0, 3
+    self:show("create")
+end
+
+function View:submit()
+    local f = self.inputs
+    local order, status = self.service:create({
+        target = self.target,
+        item = f.item:GetText(),
+        recipe = tonumber(f.recipe:GetText()),
+        profession = tonumber(f.profession:GetText()),
+        quantity = tonumber(f.quantity:GetText()),
+        reason = f.reason:GetText(),
+        notes = f.notes:GetText(),
+        materials = f.materials:GetText(),
+        method = self.method,
+        duration = self.duration,
+    })
+    self:setStatus(status)
+    if order then
+        self:selectOrder(order)
+    else
+        local id = Order.item(f.item:GetText())
+        local items = self.core.platform.api.C_Item
+        if status == "craftTransferUnknown" and id and items then
+            self.core.platform:read(items.RequestLoadItemDataByID, id)
+        end
+    end
+end
+
+function View:setStatus(key)
+    self.status:SetText(L[key] or "")
+end
+
+function View:run(action, argument)
+    local key = self.selected
+    local order = key and self.service:get(key.owner, key.id)
+    if not order then
+        return
+    end
+    if action == "public" and not self.confirmPublic then
+        self.confirmPublic = true
+        printLine(L.craftConfirmPublic)
+        self.status:SetText(L.craftConfirmPublic)
+        return
+    end
+    self.confirmPublic = nil
+    local quantity = argument or tonumber(self.quantity:GetText())
+    local row = tonumber(self.material:GetText())
+    local status = self.service:act(order, action, quantity, row)
+    if status == "craftSaved" or status == "craftAwaiting" then
+        self.quantity:SetText("")
+        self.material:SetText("")
+    end
+    self:setStatus(status)
+    self:refresh()
+end
+
+function View:orderMenu(menu)
+    if not self.core:verified() or not self.selected then
+        return
+    end
+    local order = self.service:get(self.selected.owner, self.selected.id)
+    if not order then
+        return
+    end
+    local now = self.core.platform:serverTime()
+    local owner, artisan = order.owner == self.core.character, order.assignee == self.core.character
+    local function add(action, available)
+        if available then
+            menu:CreateButton(L.craftActionNames[action], function()
+                self:run(action)
+            end)
+        end
+    end
+    if Order.open(order, now) then
+        add(
+            "claim",
+            not owner and order.status == "open" and self.service:eligible(self.core.character, order)
+        )
+        add("confirm", owner and self.service:candidate(order) ~= nil)
+        add("wait", artisan)
+        add("work", artisan)
+        add("release", artisan and order.sent == 0 and order.received == 0)
+        add("sent", artisan)
+        add("receive", owner and order.assignee)
+        add("material", artisan and #order.materials > 0)
+        if owner then
+            local extend = menu:CreateButton(L.craftActionNames.extend)
+            for index, label in ipairs(L.craftDurations) do
+                extend:CreateButton(label, function()
+                    self:run("extend", index)
+                end)
+            end
+        end
+        add("public", owner and order.target and order.status == "open")
+        add("cancel", owner)
+        add("moderate", not owner and not order.target and self.core.policy:can("moderatePublic"))
+    end
+    add("refund", owner and Order.materialBalance(order) > 0)
+    add("returned", artisan and order.sent > order.received)
+end
+
+function View:buildList(parent)
+    self.summary = text(parent, 0, -58)
+    local rows, choices = {}, {}
+    for index = 1, PAGE_SIZE do
+        rows[index] = control(parent, "", 405, 0, -80 - (index - 1) * 27, function()
+            if self.screen == "catalog" then
+                self.selectedRecipe = choices[index]
+                self:show("recipe")
+            else
+                self:selectOrder(choices[index])
+            end
+        end)
+    end
+    self.pageText = text(parent, 112, -304)
+    self.previous = control(parent, L.membersPrevious, 90, 0, -298, function()
+        self.page = self.page - 1
+        self:refresh()
+    end)
+    self.next = control(parent, L.membersNext, 90, 178, -298, function()
+        self.page = self.page + 1
+        self:refresh()
+    end)
+    self.choices, self.rows = choices, rows
+end
+
+function View:build()
+    local pane = self.pane
+    control(pane, L.craftBoard, 105, 0, 0, function()
+        self:show("board")
+    end)
+    control(pane, L.craftCatalog, 145, 111, 0, function()
+        self.catalogOwner, self.catalogRows, self.catalogQuery = nil, nil, nil
+        self.search:SetText("")
+        self:show("catalog")
+    end)
+    control(pane, L.craftRegistration, 145, 262, 0, function()
+        self:show("registration")
+    end)
+    self.status = text(pane, 0, -327)
+    self.status:SetPoint("TOPRIGHT", -4, -327)
+    local list, create, detail, registration, recipe =
+        group(pane), group(pane), group(pane), group(pane), group(pane)
+    self.groups = {
+        board = list,
+        catalog = list,
+        create = create,
+        detail = detail,
+        registration = registration,
+        recipe = recipe,
+    }
+    self:buildList(list)
+    self.new = control(list, L.craftNew, 140, 0, -28, function()
+        self:openForm()
+    end)
+    self.filterButton = control(list, L.craftAll, 205, 147, -28, function()
+        self.filter = self.filter % #filters + 1
+        self.page = 1
+        self:refresh()
+    end)
+    self.searchPane = group(list)
+    self.search = edit(self.searchPane, L.craftSearch, 264, 0, -27, 150)
+    control(self.searchPane, L.craftSearchButton, 96, 276, -39, function()
+        self:searchCatalog()
+    end)
+    self.search:SetScript("OnEnterPressed", function(field)
+        field:ClearFocus()
+        self:searchCatalog()
+    end)
+    self.inputs = {
+        item = edit(create, L.craftCreateItem, 168, 0, -38, 200),
+        profession = edit(create, L.craftCreateProfession, 90, 181, -38, 10),
+        recipe = edit(create, L.craftCreateRecipe, 76, 285, -38, 10),
+        quantity = edit(create, L.craftCreateQty, 55, 370, -38, 5),
+        reason = edit(create, L.craftCreateReason, 415, 0, -80, 60),
+        notes = edit(create, L.craftCreateNotes, 415, 0, -122, 100),
+        materials = edit(create, L.craftCreateMaterials, 415, 0, -164, 236),
+    }
+    self.durationButton = control(create, L.craftDurations[3], 112, 0, -214, function()
+        self.duration = self.duration % #L.craftDurations + 1
+        self:refresh()
+    end)
+    self.methodButton = control(create, L.craftMethods[0], 126, 117, -214, function()
+        self.method = (self.method + 1) % 3
+        self:refresh()
+    end)
+    self.createScope = text(create, 0, -248)
+    control(create, L.craftCreateSubmit, 140, 0, -271, function()
+        self:submit()
+    end)
+    control(create, L.craftBack, 86, 145, -271, function()
+        self:show("board")
+    end)
+    self.detailBody = text(detail, 0, -38)
+    self.detailBody:SetPoint("BOTTOMRIGHT", -5, 90)
+    self.detailBody:SetJustifyV("TOP")
+    self.detailNext = control(detail, L.craftMoreDetails, 118, 0, -241, function()
+        self.detailPage = self.detailPage % self.detailPages + 1
+        self:refresh()
+    end)
+    self.quantity = edit(detail, L.craftAmountInput, 65, 0, -273, 5)
+    self.material = edit(detail, L.craftMaterialInput, 70, 84, -273, 1)
+    local actions = CreateFrame("DropdownButton", nil, detail, "WowStyle1DropdownTemplate")
+    actions:SetPoint("TOPLEFT", 178, -290)
+    actions:SetSize(135, 22)
+    actions:SetDefaultText(L.craftActions)
+    actions:SetupMenu(function(_, menu)
+        self:orderMenu(menu)
+    end)
+    control(detail, L.craftBack, 94, 323, -287, function()
+        self:show("board")
+    end)
+    self.recipeBody = text(recipe, 0, -42)
+    self.recipePublic = control(recipe, L.craftNew, 140, 0, -150, function()
+        self:openForm(self.selectedRecipe)
+    end)
+    self.recipePersonal = control(recipe, L.craftPersonalWith, 145, 146, -150, function()
+        self:openForm(self.selectedRecipe, true)
+    end)
+    control(recipe, L.craftBack, 94, 297, -150, function()
+        self:show("catalog")
+    end)
+    self.regRows = {}
+    for index = 1, 7 do
+        local offset = -44 - (index - 1) * 34
+        local row = group(registration)
+        local label = text(row, 0, offset)
+        local toggle = control(row, "", 132, 280, offset + 4, function()
+            local skill = self.regRows[index].skill
+            if skill then
+                self:setStatus(
+                    self.service:setRegistration(
+                        skill,
+                        not self.service:registered(self.core.character, skill)
+                    )
+                )
+            end
+            self:refresh()
+        end)
+        self.regRows[index] = { pane = row, label = label, toggle = toggle }
+    end
+    self.registrationEmpty = text(registration, 0, -38)
+    self.registrationEmpty:SetText(L.craftNoProfession)
+    self.waiting = text(pane, 0, -48)
+    self.waiting:SetText(L.craftWaitingRoster)
+end
+
+function View:searchCatalog()
+    self.catalogQuery = self.search:GetText()
+    self.catalogRows, self.catalogPending = self.service:catalog(self.catalogQuery, self.catalogOwner)
+    self.catalogRefreshAt = (self.core.platform:time() or 0) + 6
+    self.page = 1
+    self:refresh()
+end
+
+function View:forMember(guid)
+    self.catalogOwner, self.screen = guid, "catalog"
+    self.search:SetText("")
+    self:searchCatalog()
+end
+
+function View:refreshList()
+    local list, own = {}, self.core.character
+    local now = self.core.platform:serverTime()
+    local catalog = self.screen == "catalog"
+    self.searchPane:SetShown(catalog)
+    self.new:SetShown(not catalog)
+    self.filterButton:SetShown(not catalog)
+    self.filterButton:SetText(L[filters[self.filter]])
+    if catalog then
+        local elapsed = self.core.platform:time()
+        if
+            self.catalogPending
+            and self.catalogPending > 0
+            and self.catalogQuery
+            and elapsed
+            and elapsed >= self.catalogRefreshAt
+        then
+            self.catalogRows, self.catalogPending = self.service:catalog(self.catalogQuery, self.catalogOwner)
+            self.catalogRefreshAt = elapsed + 6
+        end
+        list = self.catalogRows or {}
+        self.summary:SetText(
+            #list > 0 and L.craftCatalogCount:format(#list)
+                or (
+                    self.catalogPending and self.catalogPending > 0 and L.craftMissing
+                    or self.catalogRows and L.craftNoRecipe
+                    or L.craftSearch
+                )
+        )
+    else
+        local total, count = 0, 0
+        local profile = self.core.profiles:localProfile(own)
+        for _, order in ipairs(self.service:list()) do
+            local matching = profile
+                and order.owner ~= own
+                and Order.state(order, now) == "open"
+                and self.service:eligible(own, order, profile)
+            if matching then
+                count = count + 1
+            end
+            total = total + 1
+            if
+                self.filter == 1
+                or (self.filter == 2 and (order.owner == own or order.assignee == own or order.target == own))
+                or (self.filter == 3 and matching)
+            then
+                list[#list + 1] = order
+            end
+        end
+        self.summary:SetText(total > 0 and L.craftBoardStatus:format(total, count) or L.craftEmpty)
+    end
+    local pages = math.max(1, math.ceil(#list / PAGE_SIZE))
+    self.page = math.max(1, math.min(self.page, pages))
+    self.pageText:SetText(L.membersPage:format(self.page, pages))
+    self.previous:SetEnabled(self.page > 1)
+    self.next:SetEnabled(self.page < pages)
+    for index, widget in ipairs(self.rows) do
+        local row = list[(self.page - 1) * PAGE_SIZE + index]
+        self.choices[index] = row
+        if row then
+            local label
+            if catalog then
+                label = L.craftRecipeRow:format(display(row.name), display(row.member))
+            else
+                local pending = self.service:pendingFor(row)
+                local state = pending and pending.action == "claim" and L.craftPendingShort
+                    or L.craftStates[Order.state(row, now)]
+                label = L.craftOrderRow:format(display(self:itemName(row.item)), row.quantity, state)
+            end
+            widget:SetText(label)
+        end
+        widget:SetShown(row ~= nil)
+    end
+end
+
+function View:refreshDetail()
+    local selection = self.selected
+    local order = selection and self.service:get(selection.owner, selection.id)
+    if not order or not self.core.roster.members[order.owner] then
+        self:show("board")
+        return
+    end
+    local now = self.core.platform:serverTime()
+    local state = Order.state(order, now)
+    local lines = {
+        L.craftOrderRow:format(display(self:itemName(order.item)), order.quantity, L.craftStates[state]),
+        L.craftScope:format(order.target and L.craftPersonal or L.craftPublic),
+        L.craftMethodLine:format(L.craftMethods[order.method]),
+        L.craftIssuer:format(display(self:name(order.owner))),
+        L.craftDue:format(date("%d/%m/%Y %H:%M", order.expires)),
+        L.craftAmounts:format(order.sent, order.received, order.quantity),
+    }
+    local candidate = order.owner == self.core.character and self.service:candidate(order)
+    local pending = self.service:pendingFor(order)
+    if order.assignee then
+        lines[#lines + 1] = L.craftAssignee:format(display(self:name(order.assignee)))
+        if Order.open(order, now) and not self.service:eligible(order.assignee, order) then
+            lines[#lines + 1] = L.craftNoEligibility
+        end
+    elseif candidate then
+        lines[#lines + 1] = L.craftProvisional:format(display(self:name(candidate)))
+    elseif pending then
+        lines[#lines + 1] = pending.action == "claim" and L.craftPendingClaim or L.craftAwaiting
+    elseif order.target then
+        lines[#lines + 1] = L.craftTarget:format(display(self:name(order.target)))
+    end
+    if order.reason ~= "" then
+        lines[#lines + 1] = display(order.reason)
+    end
+    if order.notes ~= "" then
+        lines[#lines + 1] = display(order.notes)
+    end
+    for i, row in ipairs(order.materials) do
+        lines[#lines + 1] =
+            L.craftMaterialRow:format(i, row.item, row.promised, row.needed, row.received, row.returned)
+    end
+    if
+        (state == "cancelled" or state == "expired" or not order.assignee)
+        and Order.materialBalance(order) > 0
+    then
+        lines[#lines + 1] = L.craftMaterialsOutstanding:format(
+            Order.materialBalance(order),
+            display(self:name(order.materialHolder))
+        )
+    end
+    if order.assignee == self.core.character then
+        lines[#lines + 1] = L.craftMailRef:format(order.id)
+    end
+    local method, quantity = self.service:deliveryObservation(order)
+    if method then
+        lines[#lines + 1] = L.craftObservation:format(L.craftObservationMethods[method], quantity)
+    end
+    if order.lastAction then
+        lines[#lines + 1] = L.craftEvidence:format(L.craftActionNames[order.lastAction])
+    end
+    self.detailPages = math.max(1, math.ceil(#lines / 11))
+    self.detailPage = math.min(self.detailPage, self.detailPages)
+    self.detailNext:SetShown(self.detailPages > 1)
+    local from = (self.detailPage - 1) * 11 + 1
+    self.detailBody:SetText(table.concat(lines, "\n", from, math.min(from + 10, #lines)))
+end
+
+function View:refresh()
+    local ready = self.core:verified()
+    self.waiting:SetShown(not ready)
+    for name, section in pairs(self.groups) do
+        if name ~= "board" and name ~= "catalog" then
+            section:SetShown(ready and name == self.screen)
+        end
+    end
+    self.groups.board:SetShown(ready and (self.screen == "board" or self.screen == "catalog"))
+    if not ready then
+        return
+    end
+    self.service:touch()
+    if self.screen == "board" or self.screen == "catalog" then
+        self:refreshList()
+    elseif self.screen == "create" then
+        self.durationButton:SetText(L.craftDurations[self.duration])
+        self.methodButton:SetText(L.craftMethods[self.method])
+        self.createScope:SetText(
+            L.craftScope:format(self.target and display(self:name(self.target)) or L.craftPublic)
+        )
+    elseif self.screen == "detail" then
+        self:refreshDetail()
+    elseif self.screen == "registration" then
+        local profile = self.core.profiles:localProfile(self.core.character)
+        local skills = profile and profile.professions and profile.professions.values or {}
+        self.registrationEmpty:SetShown(#skills == 0)
+        for index, row in ipairs(self.regRows) do
+            local skill = skills[index]
+            row.skill = skill and skill.id
+            row.pane:SetShown(skill ~= nil)
+            if skill then
+                local active = self.service:registered(self.core.character, skill.id)
+                row.label:SetText(
+                    L.craftRegistrationLine:format(
+                        display(skill.name),
+                        active and L.craftActive or L.craftInactive
+                    )
+                )
+                row.toggle:SetText(active and L.craftRegisterOff or L.craftRegisterOn)
+            end
+        end
+    elseif self.screen == "recipe" then
+        local row = self.selectedRecipe
+        self.recipeBody:SetText(table.concat({
+            display(row.name),
+            display(row.professionName),
+            display(row.member),
+            row.item and display(self:itemName(row.item)) or L.craftResultUnseen,
+            date("%d/%m/%Y %H:%M", row.observedAt),
+        }, "\n"))
+        self.recipePublic:SetEnabled(row.item ~= nil)
+        self.recipePersonal:SetEnabled(row.item ~= nil and row.registered and row.guid ~= self.core.character)
+    end
+end

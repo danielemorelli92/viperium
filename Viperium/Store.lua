@@ -128,6 +128,19 @@ function Store.retire(db, guid, currentGuildKey, region)
             and guild.members[guid]
         then
             guild.members[guid] = nil
+            local crafting = guild.crafting
+            if type(crafting) == "table" then
+                crafting.personal[guid] = nil
+                crafting.artisans[guid] = nil
+                if crafting.intents then
+                    crafting.intents[guid] = nil
+                end
+                for keyOrder, order in pairs(crafting.shared) do
+                    if order.owner == guid then
+                        crafting.shared[keyOrder] = nil
+                    end
+                end
+            end
             local links = guild.characterLinks
             if type(links) == "table" then
                 if links.main == guid then

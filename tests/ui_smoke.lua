@@ -33,6 +33,7 @@ local function makeWidget()
         "SetTexture",
         "SetTexCoord",
         "GenerateMenu",
+        "SetDefaultText",
     }
     for _, method in ipairs(setters) do
         widget[method] = function() end
@@ -503,6 +504,30 @@ assert(not adminStatus.visible)
 equal(detail.text, previouslyShown)
 equal(action.text, runtime.L.defaultRanks)
 
+local function findControl(label)
+    for _, widget in ipairs(widgets) do
+        if widget.text == label and widget.scripts.OnClick then
+            return widget
+        end
+    end
+end
+
+local crafting = assert(findControl(runtime.L.crafting))
+assert(crafting.visible)
+crafting.scripts.OnClick(crafting)
+local newOrder = assert(findControl(runtime.L.craftNew))
+newOrder.scripts.OnClick(newOrder)
+local create = assert(findControl(runtime.L.craftCreateSubmit))
+create.scripts.OnClick(create)
+local hasInvalidForm = false
+for _, widget in ipairs(widgets) do
+    if widget.text == runtime.L.craftInvalid then
+        hasInvalidForm = true
+    end
+end
+assert(hasInvalidForm)
+admin.scripts.OnClick(admin)
+
 player.order = 6
 fire("GUILD_ROSTER_UPDATE")
 world.now = world.now + 1
@@ -532,3 +557,5 @@ assert(table.concat(lines, "\n"):find(runtime.L.noGuild, 1, true))
 assert(detail.text:find(runtime.L.noGuild, 1, true))
 equal(admin.visible, false)
 equal(membersTab.visible, false)
+
+equal(crafting.visible, false)

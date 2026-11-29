@@ -26,6 +26,7 @@ function Core.new(platform, saved)
     }, Core)
     self.policy = addon.GuildPolicy.new(self)
     self.profiles = addon.MemberProfiles.new(self)
+    self.crafting = addon.Crafting.new(self)
     return self
 end
 
@@ -76,6 +77,7 @@ function Core:clearSession()
     self.guild, self.roster, self.sync = nil, nil, nil
     self.policy:reset()
     self.profiles:reset()
+    self.crafting:reset()
     self.platform.lastSendCode = nil
 end
 
@@ -140,6 +142,7 @@ function Core:refresh(now)
             self:startSync(now)
         end
         self.profiles:startTransport()
+        self.crafting:start(now)
         self.sync:pruneRoster(roster.members)
         self.policy:checkPending(now)
         self.retry = 1
@@ -195,7 +198,13 @@ function Core:startSync(now)
 end
 
 function Core:sendAddon(message, guid, prefix)
-    if prefix == addon.ProfileSync.prefix and not guid then
+    if
+        not guid
+        and (
+            prefix == addon.ProfileSync.prefix
+            or (prefix == addon.OrderWire.prefix and message:match("^[PAQ]|"))
+        )
+    then
         return "dropped"
     end
     if not self:transportReady() then
@@ -225,8 +234,14 @@ function Core:tick()
     self.profiles:refreshProfile(now)
     if self:ready() and self.sync then
         self.sync:tick(now)
+        local craftingTransport = self.crafting.transport
+        local canSend = self.sync:canSendBackground(now)
+        if self:ready() and craftingTransport then
+            self.crafting:maintain(now)
+            canSend = canSend and not craftingTransport:tick(now, true)
+        end
         if self:ready() and self.profiles.transport then
-            self.profiles.transport:tick(now, self.sync:canSendBackground(now))
+            self.profiles.transport:tick(now, canSend)
         end
     end
 end
@@ -235,9 +250,15 @@ function Core:receive(prefix, message, channel, sender)
     local profilePacket = prefix == addon.ProfileSync.prefix
         and channel == "WHISPER"
         and self.profiles.transport
+    local orderPacket = prefix == addon.OrderWire.prefix
+        and (channel == "WHISPER" or channel == "GUILD")
+        and self.crafting.transport
     if
-        (not profilePacket and (prefix ~= addon.prefix or (channel ~= "GUILD" and channel ~= "WHISPER")))
-        or not self:transportReady()
+        (
+            not profilePacket
+            and not orderPacket
+            and (prefix ~= addon.prefix or (channel ~= "GUILD" and channel ~= "WHISPER"))
+        ) or not self:transportReady()
     then
         return
     end
@@ -246,6 +267,8 @@ function Core:receive(prefix, message, channel, sender)
     if member and member.guid ~= self.identity.guid and now then
         if profilePacket then
             profilePacket:receive(message, member.guid, now)
+        elseif orderPacket then
+            orderPacket:receive(message, channel, member.guid, now)
         else
             self.sync:receive(message, channel, member.guid, now)
         end

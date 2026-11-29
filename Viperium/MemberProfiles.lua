@@ -158,10 +158,13 @@ function MemberProfiles:memberProfile(guid)
     return localProfile(core, guid) or Store.remoteProfile(core.guild, guid, false)
 end
 
-function MemberProfiles:requestMemberProfile(guid)
+function MemberProfiles:requestMemberProfile(guid, background)
     local core = self.core
     local now = self.platform:time()
     if not now or not self.transport or not core:transportReady() or localProfile(core, guid) then
+        return
+    end
+    if background and self.transport.pending then
         return
     end
     local member = core.roster.members[guid]

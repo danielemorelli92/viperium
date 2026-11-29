@@ -1025,6 +1025,8 @@ test("100 simulated guild members stay within queue limits during simultaneous l
     assert(withPeers >= 90)
 end)
 
+assert(loadfile("tests/crafting.lua"))(addon, World, equal, test)
+
 test("the actual manifest and event entry point load with a simulated native UI", function()
     local testMain = assert(loadfile("tests/ui_smoke.lua"))
     testMain(addon, World, files, equal)

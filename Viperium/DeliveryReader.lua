@@ -1,0 +1,167 @@
+local _, addon = ...
+local Reader = {}
+addon.DeliveryReader = Reader
+
+function Reader.transferable(platform, item)
+    local api = platform.api
+    local items = api.C_Item
+    local kinds = api.Enum and api.Enum.ItemBind
+    if not items or not kinds then
+        return false
+    end
+    local name, _, bind = Reader.itemInfo(platform, item)
+    return type(name) == "string"
+        and type(bind) == "number"
+        and (bind == kinds.None or bind == kinds.OnEquip or bind == kinds.OnUse)
+end
+
+function Reader.itemInfo(platform, item)
+    local items = platform.api.C_Item
+    local get = items and items.GetItemInfo
+    if type(get) ~= "function" then
+        return nil
+    end
+    local ok, name, link, _, _, _, _, _, _, _, _, _, _, _, bind = pcall(get, item)
+    if ok then
+        return platform:plain(name), platform:plain(link), platform:plain(bind)
+    end
+end
+
+local function readSlot(platform, getInfo, getLink, slot)
+    if type(getInfo) ~= "function" then
+        return nil
+    end
+    local link = platform:read(getLink, slot)
+    local id, variant = addon.Order.item(link)
+    local ok, _, _, count = pcall(getInfo, slot)
+    count = ok and platform:plain(count)
+    if id and addon.isInteger(count, 1, addon.Order.maxQuantity) then
+        return { item = id, variant = variant, quantity = count }
+    end
+end
+
+function Reader.trade(core)
+    local platform, api = core.platform, core.platform.api
+    local partner = addon.RosterReader.resolve(core.roster, platform:read(api.GetUnitName, "NPC"))
+    if
+        not partner
+        or platform:read(api.GetTradePlayerItemLink, 7)
+        or platform:read(api.GetTradeTargetItemLink, 7)
+    then
+        return nil
+    end
+    local incoming, outgoing = {}, {}
+    for slot = 1, 6 do
+        local received = readSlot(platform, api.GetTradeTargetItemInfo, api.GetTradeTargetItemLink, slot)
+        local offered = readSlot(platform, api.GetTradePlayerItemInfo, api.GetTradePlayerItemLink, slot)
+        if received then
+            incoming[#incoming + 1] = received
+        end
+        if offered then
+            outgoing[#outgoing + 1] = offered
+        end
+    end
+    return {
+        at = platform:time(),
+        partner = partner.guid,
+        incoming = incoming,
+        outgoing = outgoing,
+        method = "trade",
+    }
+end
+
+local function referenceFrom(subject)
+    local reference = type(subject) == "string" and subject:match("%f[%w]VM%-([a-f0-9]+)%f[^%w]")
+    return addon.isHex(reference, 16) and reference or nil
+end
+
+function Reader.mail(core, slot, link)
+    local platform, api = core.platform, core.platform.api
+    local name, subject = api.SendMailNameEditBox, api.SendMailSubjectEditBox
+    local recipient = name and platform:read(name.GetText, name)
+    local partner = addon.RosterReader.resolve(core.roster, recipient)
+    local title = subject and platform:read(subject.GetText, subject)
+    local reference = referenceFrom(title)
+    if
+        not partner
+        or not addon.isHex(reference, 16)
+        or type(api.GetSendMailItem) ~= "function"
+        or not addon.isInteger(slot, 1, 16)
+    then
+        return nil
+    end
+    local item, variant = addon.Order.item(link)
+    local ok, _, actual, _, count = pcall(api.GetSendMailItem, slot)
+    if
+        item
+        and ok
+        and platform:plain(actual) == item
+        and addon.isInteger(platform:plain(count), 1, addon.Order.maxQuantity)
+    then
+        return {
+            at = platform:time(),
+            partner = partner.guid,
+            reference = reference,
+            method = "mail",
+            outgoing = { [slot] = { item = item, variant = variant, quantity = count } },
+        }
+    end
+end
+
+function Reader.inbox(core)
+    local platform, api = core.platform, core.platform.api
+    local count = platform:read(api.GetInboxNumItems)
+    local entries = {}
+    if api.C_Mail and platform:read(api.C_Mail.IsCommandPending) == true then
+        return nil
+    end
+    if
+        not addon.isInteger(count, 0, 100)
+        or type(api.GetInboxHeaderInfo) ~= "function"
+        or type(api.GetInboxItem) ~= "function"
+    then
+        return entries
+    end
+    for index = 1, count do
+        local ok, _, _, sender, subject, _, _, _, slots, _, returned = pcall(api.GetInboxHeaderInfo, index)
+        local reference = ok and referenceFrom(platform:plain(subject))
+        local partner = reference and addon.RosterReader.resolve(core.roster, platform:plain(sender))
+        local attached = ok and platform:plain(slots)
+        local order = partner
+            and (core.crafting:get(core.character, reference) or core.crafting:get(partner.guid, reference))
+        local relevant = order
+            and (
+                (order.owner == core.character and order.assignee == partner.guid)
+                or (order.assignee == core.character and order.owner == partner.guid)
+            )
+        if relevant and addon.isInteger(attached, 0, 16) and attached > 0 then
+            returned = platform:plain(returned) == true
+            for slot = 1, 16 do
+                local read, _, itemID, _, quantity = pcall(api.GetInboxItem, index, slot)
+                local item, variant = addon.Order.item(platform:read(api.GetInboxItemLink, index, slot))
+                quantity = read and platform:plain(quantity)
+                if
+                    item
+                    and item == platform:plain(itemID)
+                    and addon.isInteger(quantity, 1, addon.Order.maxQuantity)
+                then
+                    local key =
+                        table.concat({ partner.guid, reference, variant, returned and "R" or "P" }, "|")
+                    if entries[key] then
+                        entries[key].quantity = entries[key].quantity + quantity
+                    else
+                        entries[key] = {
+                            partner = partner.guid,
+                            reference = reference,
+                            item = item,
+                            variant = variant,
+                            quantity = quantity,
+                            returned = returned,
+                        }
+                    end
+                end
+            end
+        end
+    end
+    return entries
+end
