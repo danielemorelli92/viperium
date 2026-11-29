@@ -74,3 +74,9 @@ Open questions / risks:
 - Recheck local usability against the current client. Require positive weapon or armor evidence for recommendations to other characters. Leave restricted or unreadable requirements unresolved. Prefer the weakest replaced item level when ranking recipients, with relative improvement, confidence and snapshot age following.
 - Treat a complete recipe requirement read as explicit metadata. The versioned profile prefix carries the new field. Earlier SavedVariables remain readable and previous unknown observations must be refreshed. Use the same candidate for paired profile tests.
 - Collect post-crafting opportunities from the player's own profession pane and known registered output, away from active orders. Aggregate locally by item link, and notify through the center when compatible profiles are available. Fulfillment remains player-initiated.
+
+### Final 0.4 review candidate
+
+- Compare current-character bags by observed capacity. Match regular and specialty bags by family and route reagent bags only to the reagent slot. Keep container details local.
+- Report native stat differences for a concrete permanently modified item only when the corresponding native stats are readable. Preserve the original item identity and context when querying its base. Display temporary enhancements, native ranks and changes in observed set membership. Set and triggered effect contributions remain unweighted until Forever supplies usable evidence.
+- Retain a bounded craft result while its item data loads and recheck active assignments after the data arrives. Keep the shared scoring model behind the profile, Overview, catalog and crafting entry points.

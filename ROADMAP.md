@@ -45,4 +45,4 @@ The owner deferred the remaining live checks and approved proceeding with implem
 
 ## Milestone 0.4 status
 
-Alpha.1 adds the equipment comparison, artisan order shortcut and local post-crafting opportunities. Offline tests exercise the item reader, signed model, replacement slots and known recipe requirements. Live tuning and native eligibility checks remain pending. Bags, reforging and numerical enchant or set effects need additional Forever evidence and have no score in this candidate.
+Alpha.1 adds the equipment comparison, artisan order shortcut and local post-crafting opportunities. Offline tests exercise the item reader, signed model, replacement slots and known recipe requirements. Live tuning and native eligibility checks remain pending. Alpha.2 adds local bag capacity, observed permanent and temporary modifications, native upgrade ranks, set piece changes and late item data recovery. It completes the offline implementation for the 0.4 review. Calibration and native availability remain live checks. Set bonuses and effects without readable native stat differences are shown without numerical weights.

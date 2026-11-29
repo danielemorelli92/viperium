@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0-alpha.2
+
+- Compare normal, specialty and reagent bag capacity against the character's readable equipped containers.
+- Show observed enchant and reinforcement effects, native upgrade ranks, and changes in equipped set pieces. Surface readable native stat differences without counting them twice.
+- Open gear comparisons from member profiles and Overview. Retain attributed craft results briefly while item data loads and recheck active order associations before saving.
+
 ## 0.4.0-alpha.1
 
 - Add the Italian equipment comparison for item links and IDs. Show signed, explained estimates with class, role, committed talent and slot context.
