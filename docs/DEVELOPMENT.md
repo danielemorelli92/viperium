@@ -125,3 +125,23 @@ Use two consenting Forever players from the same test guild for transport and a 
 | Restricted states | Try in a restricted activity only after baseline tests. Verify that limited APIs pause affected operations and that technical popups wait until combat ends. |
 
 Record expected and actual results for the tested build and addon version. Share the diagnostic lines and any Lua error with character, realm and guild identifiers redacted. Keep settings files, raw roster output and SavedVariables local.
+
+## Combined client checks for 0.3.0-alpha.1
+
+Use a configured 0.3.0-alpha.1 review ZIP and confirm the version with `/vm diagnosi`. Open the addon with `/vm`. Reuse the [0.2 consolidated scenarios](#consolidated-checks-for-020) on this build, including the [direct and alt exchange](#live-profile-exchange-gate) once a second installation is available.
+
+### One client
+
+1. Open a character's native professions, wait for the recipe list, and use **Artigianato → Catalogo ricette** to search by name, profession, recipe ID or output ID. Compare a learned recipe and its observation date. Open **Profili artigiano**, register that profession, reload and check that its registration persists. Remove the registration and verify the recipe stays visible.
+2. From a known recipe with a transferable output, open **Nuovo ordine**. Use quantity 2, a short reason and a test material row in `itemID:needed:promised` format such as `2589:4:2`. Save, reopen, and check the duration, delivery preference and material totals. Extend and cancel a disposable public order from **Azioni**. Reload and verify cancellation survives.
+3. An unguilded character should have no Crafting tab and no access to earlier records. Return to the authorized one and check that its draft test history is still present.
+
+### Combined two-client session
+
+1. Both clients open **Artigianato** and finish reading the same relevant profile before testing claims. Client A creates a public order. Client B registers for the matching profession, selects the order, and chooses **Proponiti**. B should see **Provvisorio** until A opens the order and chooses **Assegna al candidato**. Where a third client is available, try a competing claim and verify only one assignment is confirmed.
+2. Using the same order, B chooses **Metti in attesa materiali**, then records a partial receipt with the quantity and material row number. Test **Rinuncia** before any delivery. A should see the material holder and the outstanding quantity. Record its return only when agreed, then reclaim and confirm the next assignment.
+3. Repeat with a personal order using B's member profile or catalog recipe. Check that a third party cannot list the order, even with an officer rank. Log out A, submit a claim from B, and re-enter A. A should receive the still-current claim and be able to confirm it. The prefix advertises only a general presence query to the guild. The personal content is delivered to its verified participant.
+4. Trade a small amount once, then stage and cancel another trade. If the client exposes the completion signal, the successful case shows an observation in the matching order. The cancelled attempt must never change delivery totals. A manually confirms the actual received quantity and the order stays partial until the remaining output is confirmed.
+5. For mail, B may type the optional displayed reference in the subject. Use test items and verify an actual send, pickup or return before recording it. Registering the send shows **Spedito**. A must separately confirm receipt. The native hints depend on build-specific event order, partner and attachment data. When a hint is unavailable or ambiguous, use manual reconciliation. Check that the order and material state survive a reload.
+
+Report the client build, addon version, observed state and any Lua error. Redact character names, mail subjects and identifiers from screenshots. Keep CurseForge and release publication separate from this private workflow.

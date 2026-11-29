@@ -51,3 +51,11 @@ Open questions / risks:
 - Keep guild policy and member profiles as separate services scoped to the authorized Core session. Keep observations, profile encoding and fragment handling separate so protocol changes can be tested without profile collection or UI logic.
 - Keep schema 2 and the existing policy and profile packet formats. The profile send boundary requires a recipient. Policy application checks the live guild identity even when invoked directly.
 - Use the alpha.9 build for the consolidated 0.2 client checks. Keep the existing live acceptance conditions.
+
+## Milestone 0.3 review candidate
+
+- The order issuer confirms claims and emits revisioned snapshots. Simultaneous claims on one revision use server time and character GUID as the tie-breaker among claims known to the issuer at confirmation. Clients keep intents while the issuer is offline and revalidate their revision on receipt.
+- Send personal snapshots and intents only by verified whisper. Key saved personal copies and pending intents by character within the guild partition. An officer or an associated alt has the same visibility checks as any other character.
+- Permit a pre-delivery release with outstanding materials. Retain the previous material holder and require reconciliation before confirming a new assignment. Terminal orders retain evidence counters and may record applicable material or shipment returns.
+- Use the confirmed item bind category to gate standard orders. Unknown or restricted item data requires a later retry. The trade and mail adapters supply contextual observations that expire locally. Explicit participant confirmation updates order quantities in this alpha.
+- Recovery uses the issuing character's published snapshots and targeted replies. A client can view its local copies while the issuer is offline. A new or stale copy converges when the issuer returns. The alpha avoids third-party authority on order revisions.

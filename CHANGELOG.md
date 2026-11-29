@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0-alpha.1
+
+- Add the Crafting tab with recipe search, per-character artisan registration, public and personal orders, and a shortcut from eligible member profiles.
+- Synchronize issuer-confirmed claims, assignment changes, expiry, moderation and partial quantities. Keep personal records and pending operations scoped to the participating characters.
+- Add manual confirmation for materials, delivery and returns. Show correlated trade and mail observations as guidance for testing on Forever.
+
 ## 0.2.0-alpha.9
 
 - Refactor the runtime into separate guild policy, member profiles, native data readers, transport and view modules.

@@ -41,3 +41,15 @@ Registro di finalizzazioni con ID immutabili e correzioni per futura valuta; nes
 | `UI`, `MembersView`, `ProfileView`, `AdminView`, `MemberDirectory`, and `Commands` | Own navigation, filters, formatting and native widgets, and route player commands to the authorized services. |
 
 The client persists schema 2, and the policy and profile packet formats remain compatible with alpha.8. Profile transport sends exclusively to resolved whisper recipients. The profile codec consumes a whitelist of known observation records. Private data readers feed only the local persistence path.
+
+## Crafting runtime
+
+| Area | Responsibility |
+|---|---|
+| `Order` | Revisioned transitions, role checks, quantity constraints, expiry and material reconciliation. |
+| `Crafting` | Character-scoped persistence, artisan and recipe eligibility, issuer claim selection, recovery and application of authenticated intents. |
+| `OrderWire` and `OrderTransport` | Bounded versioned fragmentation, sender-scoped assembly, expiry, snapshots and targeted commands. |
+| `DeliveryReader` and `DeliveryObservations` | Read native partner, slots and mail context. Retain transient suggestions for explicit player confirmation. |
+| `CraftingView` | Native catalog, registration, order board, form and detail controls. |
+
+The `VIPERIUMO1` prefix leaves the 0.2 policy and profile protocols intact. Schema 2 adds optional crafting records inside the verified guild partition. Public order state originates from the issuer and is published on GUILD or sent directly for recovery. Personal snapshots and operation intents require verified whisper routing and matching recipient identity. Claimed revisions are updated by the issuer, with retries of the same base revision and actor. Expiry is derived from server time and terminal evidence is retained. Native transaction observations never apply an order transition.
