@@ -1028,6 +1028,7 @@ end)
 assert(loadfile("tests/crafting.lua"))(addon, World, equal, test)
 assert(loadfile("tests/upgrades.lua"))(addon, World, equal, test)
 assert(loadfile("tests/recipes.lua"))(addon, World, equal, test)
+assert(loadfile("tests/calendar.lua"))(addon, World, equal, test)
 
 test("the actual manifest and event entry point load with a simulated native UI", function()
     local testMain = assert(loadfile("tests/ui_smoke.lua"))

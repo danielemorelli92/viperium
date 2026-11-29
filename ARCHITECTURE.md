@@ -75,3 +75,16 @@ The profile exchange prefix is `VIPERIUM-P3`. Recipe rows distinguish readable e
 | `RecipeExchangeView` | Present the personal bag list, wishes, availability, observed requirements and suggestions. |
 
 The new prefix leaves older prefixes and schema 2 intact. The journal is scoped to the verified guild and record author. Public records contain one deliberately selected item plus its taught spell, base profession, state, revision and server times. Recovery uses direct authoritative replies. Optional acquisition hints travel only by verified whisper to active matching requesters. Raw container content, stack sizes, bank scans and inventory comparisons stay in the local partition.
+
+
+## Calendar runtime
+
+| Area | Responsibility |
+|---|---|
+| `CalendarDate` | Parse UTC inputs and compute calendar dates and browse ranges independently of the PC's zone. |
+| `CalendarEvent` | Validate full event snapshots and deterministically resolve seats from RSVP and organizer revisions. |
+| `CalendarWire` and `CalendarTransport` | Carry bounded checksummed snapshots and direct actions on `VIPERIUMC1`, pace traffic, and recover missing data directly from verified sources. |
+| `Calendar` | Apply guild policy, persist events and enrollments, associate co-organizers, schedule reminders and request explicit party invites. |
+| `CalendarForm` and `CalendarView` | Provide Italian native views, editing, enrollment and composition controls. |
+
+Schema 2 persists calendar records in the verified guild partition and reminder preferences locally per character. The sender supplies its own versioned RSVP directly. Only the organizer, scoped co-organizer and officers with the relevant capability can update an event or select the lineup. Seat selections target one signup revision. No earlier module needs a protocol or data migration.

@@ -51,3 +51,8 @@ Alpha.1 adds the equipment comparison, artisan order shortcut and local post-cra
 ## Milestone 0.5 status
 
 Alpha.1 adds local physical recipe detection, ranked recipient suggestions, owner-scoped wishes and availability, and optional targeted acquisition hints. Tests simulate equivalence, missing and stale bank data, skill ordering, fulfilment, expiry, sender scope and relog recovery. Live acceptance on build 71139 remains pending, including the taught spell and requirement fields exposed for real recipes, complete character-bank reads and paired notifications. Follow the [consolidated plan](docs/DEVELOPMENT.md#consolidated-forever-client-session).
+
+
+## Milestone 0.6 status
+
+Alpha.1 is the first private calendar candidate. It implements synchronized month, week and list views, event creation and revision, weekly occurrences, enrollment, composition, reminders and assisted invites. The simulated gate covers permissions, contention, quota changes, recovery and replay. The remaining client gate covers UI, clocks, recipient behavior and native invite restrictions. Raid activity needs affirmative Forever evidence, and linked competitions enter with 0.8. The [calendar checklist](docs/DEVELOPMENT.md#calendar-checks-for-060-alpha1) can be run with the earlier outstanding checks.

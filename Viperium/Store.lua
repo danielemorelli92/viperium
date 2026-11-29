@@ -144,6 +144,28 @@ function Store.retire(db, guid, currentGuildKey, region)
             if type(guild.recipeExchange) == "table" then
                 guild.recipeExchange[guid] = nil
             end
+            for eventKey, event in pairs(type(guild.calendar) == "table" and guild.calendar or {}) do
+                if event.current.owner == guid then
+                    guild.calendar[eventKey] = nil
+                else
+                    event.responses[guid], event.decisions[guid] = nil, nil
+                    for target, decision in pairs(event.decisions) do
+                        if decision.actor == guid then
+                            event.decisions[target] = nil
+                        end
+                    end
+                end
+            end
+            local notices = db["local"].notices
+            local entries = type(notices) == "table" and notices[guid]
+            if type(entries) == "table" then
+                for i = #entries, 1, -1 do
+                    local entry = entries[i]
+                    if type(entry) == "table" and addon.Notifications.isCalendar(entry.key) then
+                        table.remove(entries, i)
+                    end
+                end
+            end
             local links = guild.characterLinks
             if type(links) == "table" then
                 if links.main == guid then

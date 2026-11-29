@@ -84,3 +84,8 @@ Alpha.2 fixtures cover an item-only order, a trade matching two orders, associat
 Automated T13 fixtures check positive and negative comparisons, role overrides, observed talents, paired slots, uniqueness, weapon layout, tooltip numbers, native eligibility, late item data and late profile data. The integrated case reuses known complete recipe data for a personal order draft and sorts recipients from a local craft result. An older recipe row with missing completeness stays readable with unknown requirements. The main entry point runs a native UI simulation. All new live Forever checks are **NOT RUN**.
 
 Alpha.2 adds ordinary, specialty and reagent bag cases, negative capacity and incomplete rows, native permanent stat deltas without double counting, a temporary weapon enhancement and known set piece changes. The live-entry simulation opens a comparison from a member profile. Craft result fixtures cover late item data and suppression for a matching active order. The combined Forever session remains pending.
+
+
+## Milestone 0.6 calendar alpha
+
+Automated T15 coverage exercises UTC date parsing, leap years, weekly occurrences, native role and configured capability limits, co-organizer and officer scope, level requirements, deterministic cap and role quotas, withdrawal after cutoff, explicit promotion, revision conflicts and cancellation replay. The multi-client fixture drops an event fragment and recovers an enrollment after the organizer reconnects. It also checks reminder thresholds and deduplication, in-combat invite refusal and the real addon entry point for event creation and signup. Forever client checks are **NOT RUN**. [Client checklist](docs/DEVELOPMENT.md#calendar-checks-for-060-alpha1).

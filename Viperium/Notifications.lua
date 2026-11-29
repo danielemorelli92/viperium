@@ -15,6 +15,10 @@ local known = {
     noticeRecipeFound = true,
     noticeRecipeAvailable = true,
     noticeRecipeHint = true,
+    noticeCalendarDay = true,
+    noticeCalendar60 = true,
+    noticeCalendar15 = true,
+    noticeCalendarChanged = true,
 }
 
 function Notifications.mode(settings)
@@ -44,14 +48,26 @@ function Notifications.list(settings, guid, at)
     return valid
 end
 
-function Notifications.add(settings, guid, key, at)
+function Notifications.isCalendar(key)
+    return type(key) == "string" and key:match("^noticeCalendar") ~= nil
+end
+
+function Notifications.text(key, subject)
+    local text = addon.L[key]
+    if addon.Profile.validText(subject, 70) then
+        text = text .. " · " .. addon.Widgets.display(subject)
+    end
+    return text
+end
+
+function Notifications.add(settings, guid, key, at, subject)
     local mode = Notifications.mode(settings)
     if not settings or not guid or not at or not known[key] or mode == "off" then
         return false
     end
     local entries = Notifications.list(settings, guid, at)
     for _, entry in ipairs(entries) do
-        if entry.key == key and at - entry.at < COOLDOWN then
+        if entry.key == key and entry.subject == subject and at - entry.at < COOLDOWN then
             return false
         end
     end
@@ -61,7 +77,7 @@ function Notifications.add(settings, guid, key, at)
     if #entries >= MAX_NOTICES then
         table.remove(entries, 1)
     end
-    entries[#entries + 1] = { key = key, at = at }
+    entries[#entries + 1] = { key = key, at = at, subject = subject }
     settings.notices[guid] = entries
     return mode == "popup"
 end

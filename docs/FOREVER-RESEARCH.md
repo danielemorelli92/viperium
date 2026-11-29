@@ -74,3 +74,8 @@ When 0.3 is authorized, capture event names, ordering, numeric return codes and 
 The 71139 item API separates item class, subclass and associated spell. Its tooltip schema defines a learning trigger and usage requirement kinds for skill and specialization. The native Perks UI consumes the requirement kind, while the typed learning line's actual spell fields for Forever recipe objects remain unverified. This is why the exchange cross-checks candidate spells using the profession API. The earlier 70938 global strings give the localized skill and level templates. The [API matrix](FOREVER-API.md#recipe-exchange) carries source links and the live check targets.
 
 GuildTool 1.14.5's Trade module observes the personal bank while open and ceases scanning on close. It schedules separate inventory and published-record updates. Viperium retains the existing character-scoped container reader and implements request reconciliation independently. No reference implementation or dependency is bundled. [GuildTool][guildTool].
+
+
+## Calendar milestone reference review
+
+Guild Muster 0.31.69, all rights reserved, has separate guild event and Blizzard calendar paths. Its guild event UI checks enrollment before a local reminder. Its Blizzard calendar integration reads and navigates native month data. GuildTool 1.14.5, GPLv3, checks group authority before a player-triggered invitation. Viperium implements its own UTC calendar, signup rules and reminder schedule. The [entry point and runtime evidence](FOREVER-API.md#calendar-and-party-invitations) records the exact client APIs and remaining live checks. [Guild Muster](https://www.curseforge.com/wow/addons/guild-muster/files/9822875) · [GuildTool][guildTool].

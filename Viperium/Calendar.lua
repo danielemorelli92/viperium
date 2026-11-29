@@ -1,0 +1,657 @@
+local _, addon = ...
+local Event, Date, Codec = addon.CalendarEvent, addon.CalendarDate, addon.CalendarWire
+local Calendar = {}
+Calendar.__index = Calendar
+addon.Calendar = Calendar
+
+local max = 4294967295
+
+function Calendar.new(core)
+    local self = setmetatable({ core = core, platform = core.platform, serial = 0 }, Calendar)
+    self:reset()
+    return self
+end
+
+function Calendar:reset()
+    self.transport, self.guild = nil, nil
+    self.pending, self.reply = {}, {}
+    self.requestAt, self.maintainAt, self.nextRecovery, self.startProbe = 0, 0, 0, nil
+end
+
+function Calendar:data(create)
+    local guild = self.core.guild
+    if not guild then
+        return nil
+    end
+    if type(guild.calendar) ~= "table" then
+        if not create then
+            return nil
+        end
+        guild.calendar = {}
+    end
+    return guild.calendar
+end
+
+function Calendar:get(key)
+    local events = self:data()
+    local record = events and events[key]
+    if record and self.core:ready() and self.core.roster.members[record.current.owner] then
+        return record
+    end
+end
+
+function Calendar:can(actor, capability)
+    local core = self.core
+    local policy = core.policy
+    return addon.Permissions.can(core.roster, policy.master, policy.deputy, actor, capability)
+end
+
+function Calendar:canCreate(kind, actor)
+    local capability = Event.kinds[kind]
+    if not capability or not self:can(actor, capability) then
+        return false
+    end
+    -- The client has yet to prove playable Forever raid content. Competitions
+    -- need an actual linked competition record and its dedicated workflow.
+    return kind ~= "raid" and kind ~= "competition"
+end
+
+function Calendar:mayManage(event, actor)
+    return self:can(actor, "moderatePublic")
+        or ((actor == event.owner or actor == event.assistant) and self:can(actor, "manageOwnEvent"))
+end
+
+function Calendar:ready()
+    return self.transport and self.core:verified()
+end
+
+function Calendar:canAct(event)
+    return self:ready() and self:mayManage(event, self.core.character)
+end
+
+function Calendar:publish(event)
+    self.transport:enqueue(Codec.fragments(event))
+end
+
+function Calendar:start(now)
+    if not self.transport and self.platform:register(Codec.prefix) then
+        self.transport = addon.CalendarTransport.new(self.core, self)
+    end
+    if self.transport and self.guild ~= self.core.guild then
+        self.guild = self.core.guild
+        if next(self:data() or {}) then
+            self.startProbe = true
+            self.requestAt = now + self.platform.jitter()
+        end
+    end
+end
+
+function Calendar:touch()
+    local now = self.platform:time()
+    if self.transport and now and now >= self.requestAt then
+        if self.transport:enqueue({ "H" }) then
+            self.requestAt = now + 48 + self.platform.jitter()
+        end
+    end
+end
+
+function Calendar:prune(at)
+    local events = self:data()
+    for key, record in pairs(events or {}) do
+        local current = record.current
+        if current.start + current.duration * 60 < at - Event.retention then
+            events[key] = nil
+        end
+    end
+    for key, row in pairs(self.pending) do
+        if row.expires < at then
+            self.pending[key] = nil
+        end
+    end
+    for guid, due in pairs(self.reply) do
+        if due < at then
+            self.reply[guid] = nil
+        end
+    end
+end
+
+function Calendar:space(owner, at, count)
+    self:prune(at)
+    local total, own = 0, 0
+    for _, record in pairs(self:data() or {}) do
+        total = total + 1
+        if record.current.owner == owner then
+            own = own + 1
+        end
+    end
+    return total + count <= Event.maxEvents and own + count <= Event.maxPerOwner
+end
+
+function Calendar:nextID()
+    self.serial = self.serial + 1
+    return self.platform:nonce(self.core.character .. ":calendar:" .. self.serial)
+end
+
+local function copy(input)
+    local output = {}
+    for field, value in pairs(input) do
+        output[field] = value
+    end
+    return output
+end
+
+function Calendar:save(input, record, repeats)
+    if not self:ready() then
+        return "unavailable"
+    end
+    local at, me = self.platform:serverTime(), self.core.character
+    local previous = record and record.current
+    if
+        not at
+        or (previous and (previous.cancelled or not self:canAct(previous)))
+        or (not previous and not self:canCreate(input.kind, me))
+    then
+        return "calendarDenied"
+    end
+    if
+        Event.kinds[input.kind] == "createEvent"
+        and Event.validText(input.title, 1, 70)
+        and (
+            Event.restrictedText(input.title)
+            or (type(input.description) == "string" and Event.restrictedText(input.description))
+        )
+    then
+        return "calendarRestrictedName"
+    end
+    if
+        input.assistant
+        and (
+            not self.core.roster.members[input.assistant]
+            or (
+                (not previous or input.assistant ~= previous.assistant)
+                and not self:can(input.assistant, "manageOwnEvent")
+            )
+        )
+    then
+        return "calendarInvalidAssistant"
+    end
+    if not addon.isInteger(repeats, 1, 8) or (previous and repeats ~= 1) then
+        return "calendarInvalid"
+    end
+    if not previous and not self:space(me, at, repeats) then
+        return "calendarLimit"
+    end
+    local event = copy(input)
+    event.owner = previous and previous.owner or me
+    event.id = previous and previous.id or self:nextID()
+    event.series = previous and previous.series or (repeats > 1 and event.id or nil)
+    event.created = previous and previous.created or at
+    event.kind = previous and previous.kind or input.kind
+    event.revision = previous and previous.revision + 1 or 1
+    event.changed, event.cancelled = at, false
+    if
+        not Event.valid(event, at)
+        or (not previous and event.start <= at)
+        or event.start + event.duration * 60 <= at
+    then
+        return "calendarInvalid"
+    end
+    local candidates = { event }
+    local week = Date.day * 7
+    for index = 2, repeats do
+        local occurrence = copy(event)
+        occurrence.id = self:nextID()
+        occurrence.start = event.start + week * (index - 1)
+        occurrence.cutoff = event.cutoff + week * (index - 1)
+        if not Event.valid(occurrence, at) then
+            return "calendarInvalid"
+        end
+        candidates[#candidates + 1] = occurrence
+    end
+    for _, candidate in ipairs(candidates) do
+        if self:acceptEvent(candidate, me, at) then
+            self:publish(candidate)
+        else
+            return "calendarDenied"
+        end
+    end
+    return "calendarSaved", Event.key(event.owner, event.id)
+end
+
+function Calendar:cancel(record)
+    local at = self.platform:serverTime()
+    if
+        not at
+        or not record
+        or record.current.cancelled
+        or not self:canAct(record.current)
+        or record.current.start + record.current.duration * 60 <= at
+    then
+        return "calendarDenied"
+    end
+    local event = copy(record.current)
+    event.cancelled, event.changed, event.revision = true, at, event.revision + 1
+    if self:acceptEvent(event, self.core.character, at) then
+        self:publish(event)
+        return "calendarCancelled"
+    end
+    return "calendarDenied"
+end
+
+function Calendar:defer(key, lead, payload, sender, at)
+    local slot = table.concat({ key, lead, sender, payload.target or "" }, "|")
+    local previous = self.pending[slot]
+    if previous and payload.revision <= previous.payload.revision then
+        return
+    end
+    self:prune(at)
+    local count = 0
+    for _ in pairs(self.pending) do
+        count = count + 1
+    end
+    if previous or count < 64 then
+        self.pending[slot] =
+            { key = key, lead = lead, payload = payload, sender = sender, expires = at + 120 }
+    end
+end
+
+function Calendar:applyPending(key, at)
+    for slot, row in pairs(self.pending) do
+        if row.key == key then
+            self.pending[slot] = nil
+            if at <= row.expires then
+                if row.lead == "D" then
+                    self:acceptEvent(row.payload, row.sender, at)
+                else
+                    self:acceptAction(row.lead, row.payload, row.sender, at)
+                end
+            end
+        end
+    end
+end
+
+function Calendar:acceptEvent(event, actor, at)
+    local members = self.core.roster and self.core.roster.members
+    if
+        not members
+        or not members[actor]
+        or not members[event.owner]
+        or not Event.valid(event, at)
+        or (Event.kinds[event.kind] == "createEvent" and (Event.restrictedText(event.title) or Event.restrictedText(
+            event.description
+        )))
+        or event.kind == "raid"
+        or event.kind == "competition"
+    then
+        return false
+    end
+    local key = Event.key(event.owner, event.id)
+    local record = self:get(key)
+    event.actor = actor
+    if not record then
+        if actor ~= event.owner then
+            if self:can(actor, "manageOwnEvent") or self:can(actor, "moderatePublic") then
+                self:defer(key, "D", event, actor, at)
+            end
+            return false
+        end
+        if not self:canCreate(event.kind, actor) or not self:space(actor, at, 1) then
+            return false
+        end
+        local events = self:data(true)
+        events[key] = { origin = event, current = event, responses = {}, decisions = {} }
+        self:applyPending(key, at)
+        return true
+    end
+    local previous = record.current
+    if
+        event.kind ~= previous.kind
+        or event.created ~= previous.created
+        or event.series ~= previous.series
+        or not self:mayManage(previous, actor)
+        or (event.assistant ~= previous.assistant and actor ~= previous.owner and not self:can(
+            actor,
+            "moderatePublic"
+        ))
+        or (previous.cancelled and not event.cancelled)
+    then
+        return false
+    end
+    if previous.cancelled == event.cancelled and not Event.newer(event, previous) then
+        return false
+    end
+    record.current = event
+    if actor == event.owner then
+        record.authored = event
+    end
+    local response = record.responses[self.core.character]
+    if response and response.status ~= "N" and actor ~= self.core.character then
+        local mode = self:reminderMode()
+        if mode ~= "off" then
+            self.core:notify("noticeCalendarChanged", mode == "center", event.title)
+        end
+    end
+    return true
+end
+
+function Calendar:acceptAction(lead, action, actor, at)
+    local core = self.core
+    local members = core.roster and core.roster.members
+    if not members or not members[actor] or not members[action.owner] then
+        return false
+    end
+    local key = Event.key(action.owner, action.id)
+    local record = self:get(key)
+    if not record then
+        self:defer(key, lead, action, actor, at)
+        return false
+    end
+    local event = record.current
+    if event.cancelled or action.at < event.created or action.at >= event.start + event.duration * 60 then
+        return false
+    end
+    action.actor = actor
+    if lead == "R" then
+        local previous = record.responses[actor]
+        if
+            (action.status ~= "N" and action.at > event.cutoff)
+            or (previous and (action.revision <= previous.revision or action.at < previous.at))
+        then
+            return false
+        end
+        if not previous then
+            local count = 0
+            for _ in pairs(record.responses) do
+                count = count + 1
+            end
+            if count >= Event.maxParticipants then
+                return false
+            end
+        end
+        record.responses[actor] = action
+        return true
+    end
+    local previous = record.decisions[action.target]
+    if
+        not members[action.target]
+        or not self:mayManage(event, actor)
+        or not Event.newer(action, previous)
+    then
+        return false
+    end
+    if not previous then
+        local count = 0
+        for _ in pairs(record.decisions) do
+            count = count + 1
+        end
+        if count >= Event.maxParticipants then
+            return false
+        end
+    end
+    record.decisions[action.target] = action
+    return true
+end
+
+function Calendar:respond(record, status, role)
+    if not self:ready() or not record then
+        return "unavailable"
+    end
+    local at, event, me = self.platform:serverTime(), record.current, self.core.character
+    if
+        not at
+        or event.cancelled
+        or at >= event.start + event.duration * 60
+        or (status ~= "N" and at > event.cutoff)
+    then
+        return "calendarClosed"
+    end
+    if status ~= "N" and not Event.eligible(event, self.core.roster.members[me].level) then
+        return "calendarLevelDenied"
+    end
+    local previous = record.responses[me]
+    if previous and previous.status == status and previous.role == role then
+        return "calendarResponseSaved"
+    end
+    local nextRevision = previous and previous.revision + 1 or 1
+    if nextRevision > max then
+        return "calendarLimit"
+    end
+    local draft = { revision = nextRevision, status = status, role = role, at = at }
+    local message = Codec.action("R", event, draft)
+    local lead, action = Codec.decodeAction(message, at)
+    if lead and self:acceptAction(lead, action, me, at) then
+        self.transport:enqueue({ message })
+        return "calendarResponseSaved"
+    end
+    return "calendarDenied"
+end
+
+function Calendar:decide(record, target, choice)
+    local at = self.platform:serverTime()
+    local event = record and record.current
+    local response = record and record.responses[target]
+    if
+        not at
+        or not event
+        or not self:canAct(event)
+        or not response
+        or (response.status ~= "C" and response.status ~= "R")
+    then
+        return "calendarDenied"
+    end
+    local previous = record.decisions[target]
+    local nextRevision = previous and previous.revision + 1 or 1
+    if nextRevision > max then
+        return "calendarLimit"
+    end
+    local message = Codec.action("P", event, {
+        revision = nextRevision,
+        at = at,
+        target = target,
+        choice = choice,
+        response = response.revision,
+    })
+    local lead, action = Codec.decodeAction(message, at)
+    if lead and self:acceptAction(lead, action, self.core.character, at) then
+        self.transport:enqueue({ message })
+        return "calendarLineupSaved"
+    end
+    return "calendarDenied"
+end
+
+function Calendar:lineup(record)
+    return Event.lineup(record.current, record.responses, record.decisions, self.core.roster.members)
+end
+
+function Calendar:list(first, last)
+    local rows = {}
+    if self:ready() then
+        for key, record in pairs(self:data() or {}) do
+            local event = record.current
+            if self.core.roster.members[event.owner] and event.start >= first and event.start < last then
+                rows[#rows + 1] = { key = key, record = record }
+            end
+        end
+        table.sort(rows, function(a, b)
+            local aDate, bDate = a.record.current.start, b.record.current.start
+            return aDate < bDate or (aDate == bDate and a.key < b.key)
+        end)
+    end
+    return rows
+end
+
+function Calendar:recover(recipient, now, at)
+    if
+        not self.transport
+        or (self.reply[recipient] and self.reply[recipient] >= at)
+        or now < (self.nextRecovery or 0)
+    then
+        return
+    end
+    self.nextRecovery, self.reply[recipient] = now + 3, at + 25
+    local me = self.core.character
+    local events = self:list(math.max(0, at - Event.retention), at + Event.horizon)
+    for _, row in ipairs(events) do
+        local record = row.record
+        local authored = record.authored or record.origin
+        if authored.actor == me then
+            self.transport:enqueue(Codec.fragments(authored), recipient)
+        end
+        if record.current ~= authored and record.current.actor == me then
+            self.transport:enqueue(Codec.fragments(record.current), recipient)
+        end
+    end
+    for _, row in ipairs(events) do
+        local record = row.record
+        if not record.current.cancelled then
+            local event, response = record.current, record.responses[me]
+            if response then
+                self.transport:enqueue({ Codec.action("R", event, response) }, recipient)
+            end
+            for _, decision in pairs(record.decisions) do
+                if decision.actor == me then
+                    self.transport:enqueue({ Codec.action("P", event, decision) }, recipient)
+                end
+            end
+        end
+    end
+end
+
+function Calendar:invite(record, guid)
+    local at = self.platform:serverTime()
+    local event = record and record.current
+    if
+        not at
+        or not event
+        or event.cancelled
+        or at >= event.start + event.duration * 60
+        or not self:canAct(event)
+        or self.platform:inCombat()
+        or guid == self.core.character
+    then
+        return "calendarInviteUnavailable"
+    end
+    local member = self.core.roster.members[guid]
+    if not member or not member.target or member.presence ~= "memberStatusOnline" then
+        return "calendarInviteUnavailable"
+    end
+    local seated
+    for _, row in ipairs(self:lineup(record)) do
+        if row.guid == guid and row.status == "C" then
+            seated = true
+            break
+        end
+    end
+    if not seated then
+        return "calendarInviteUnavailable"
+    end
+    local api = self.platform.api
+    local inGroup = self.platform:read(api.IsInGroup) == true
+    local count = inGroup and self.platform:read(api.GetNumGroupMembers)
+    if
+        self.platform:read(api.IsInRaid) == true
+        or (
+            inGroup
+            and (
+                not addon.isInteger(count, 1, 4)
+                or self.platform:read(api.UnitIsGroupLeader, "player") ~= true
+            )
+        )
+    then
+        return "calendarInviteUnavailable"
+    end
+    local invite = api.C_PartyInfo and api.C_PartyInfo.InviteUnit
+    if type(invite) == "function" and pcall(invite, member.target) then
+        return "calendarInviteRequested"
+    end
+    return "calendarInviteUnavailable"
+end
+
+local reminderWindows = {
+    { seconds = 900, key = "noticeCalendar15" },
+    { seconds = 3600, key = "noticeCalendar60" },
+    { seconds = 86400, key = "noticeCalendarDay" },
+}
+
+function Calendar:reminderMode()
+    local preferences = self.core.settings.calendarReminderMode
+    local mode = type(preferences) == "table" and preferences[self.core.character]
+    return mode == "center" and mode or mode == "off" and mode or "popup"
+end
+
+function Calendar:cycleReminders()
+    if not self:ready() then
+        return
+    end
+    local settings = self.core.settings
+    if type(settings.calendarReminderMode) ~= "table" then
+        settings.calendarReminderMode = {}
+    end
+    settings.calendarReminderMode[self.core.character] = ({ popup = "center", center = "off", off = "popup" })[self:reminderMode()]
+end
+
+function Calendar:remind(at)
+    local mode = self:reminderMode()
+    if mode == "off" then
+        return
+    end
+    local settings, me = self.core.settings, self.core.character
+    local records = settings.calendarReminders
+    if type(records) ~= "table" then
+        records = {}
+        settings.calendarReminders = records
+    end
+    local own = records[me]
+    if type(own) ~= "table" then
+        own = {}
+        records[me] = own
+    end
+    for key, value in pairs(own) do
+        if value.start < at - Event.retention then
+            own[key] = nil
+        end
+    end
+    for _, row in ipairs(self:list(at + 1, at + Date.day + 1)) do
+        local record = row.record
+        local event, response = record.current, record.responses[me]
+        if
+            response
+            and response.status ~= "N"
+            and response.at <= event.cutoff
+            and not event.cancelled
+            and Event.eligible(event, self.core.roster.members[me].level)
+        then
+            local left = event.start - at
+            local key = self.core.identity.key .. ":" .. row.key
+            local previous = own[key]
+            for _, window in ipairs(reminderWindows) do
+                if left <= window.seconds then
+                    if not previous or previous.start ~= event.start or window.seconds < previous.seconds then
+                        own[key] = { start = event.start, seconds = window.seconds }
+                        self.core:notify(window.key, mode == "center", event.title)
+                    end
+                    break
+                end
+            end
+        end
+    end
+end
+
+function Calendar:tick(now, canSend)
+    if not self.transport then
+        return false
+    end
+    if now >= self.maintainAt then
+        self.maintainAt = now + 10
+        local at = self.platform:serverTime()
+        if at and next(self:data() or {}) and self:ready() then
+            self:prune(at)
+            self:remind(at)
+        end
+    end
+    if self.requestAt <= now and self.startProbe then
+        self.startProbe = nil
+        self:touch()
+    end
+    return self.transport:tick(now, canSend)
+end

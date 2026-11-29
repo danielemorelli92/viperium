@@ -28,8 +28,8 @@ end
 
 function UI.new(core)
     local self = setmetatable({ core = core, page = "overview", admin = addon.AdminView.new(core) }, UI)
-    core.toast = function(key)
-        self:notify(key)
+    core.toast = function(key, subject)
+        self:notify(key, subject)
     end
     return self
 end
@@ -113,6 +113,7 @@ function UI:build()
         "crafting",
         "upgrades",
         "recipeExchange",
+        "calendar",
         "notifications",
         "diagnostics",
         "administration",
@@ -197,10 +198,13 @@ function UI:build()
 end
 
 function UI:refresh()
+    local core = self.core
+    if self.toast and self.toastCalendar and self.toast:IsShown() and not core:verified() then
+        self.toast:Hide()
+    end
     if not self.frame or not self.frame:IsShown() then
         return
     end
-    local core = self.core
     local adminVisible, authority = self.admin:refreshAccess()
     self.tabs.administration:SetShown(adminVisible)
     local memberAccess = core.state == "authorized"
@@ -211,10 +215,12 @@ function UI:refresh()
     self.tabs.crafting:SetShown(memberAccess)
     self.tabs.upgrades:SetShown(memberAccess)
     self.tabs.recipeExchange:SetShown(memberAccess)
+    self.tabs.calendar:SetShown(memberAccess)
     local memberPage = self.page == "members"
         or self.page == "crafting"
         or self.page == "upgrades"
         or self.page == "recipeExchange"
+        or self.page == "calendar"
     if (self.page == "administration" and not adminVisible) or (memberPage and not memberAccess) then
         self.page = "overview"
     end
@@ -254,7 +260,16 @@ function UI:refresh()
     if self.recipes then
         self.recipes.pane:SetShown(showRecipes)
     end
-    self.body:SetShown(not showMembers and not showCrafting and not showUpgrades and not showRecipes)
+    local showCalendar = self.page == "calendar"
+    if showCalendar and not self.calendar then
+        self.calendar = addon.CalendarView.new(core, self.frame, self.heading)
+    end
+    if self.calendar then
+        self.calendar.pane:SetShown(showCalendar)
+    end
+    self.body:SetShown(
+        not showMembers and not showCrafting and not showUpgrades and not showRecipes and not showCalendar
+    )
     if showMembers then
         self.members:refresh()
         lines = {}
@@ -267,6 +282,9 @@ function UI:refresh()
     elseif showRecipes then
         self.recipes:refresh()
         lines = {}
+    elseif showCalendar then
+        self.calendar:refresh()
+        lines = {}
     elseif self.page == "diagnostics" then
         lines = core:report()
     elseif self.page == "administration" then
@@ -274,8 +292,14 @@ function UI:refresh()
     elseif self.page == "notifications" then
         lines = {}
         local items = addon.Notifications.list(core.settings, core.character, core.platform:serverTime())
-        for i = #items, math.max(1, #items - 8), -1 do
-            lines[#lines + 1] = L[items[i].key]
+        local verified = core:verified()
+        for i = #items, 1, -1 do
+            if verified or not addon.Notifications.isCalendar(items[i].key) then
+                lines[#lines + 1] = addon.Notifications.text(items[i].key, items[i].subject)
+                if #lines == 9 then
+                    break
+                end
+            end
         end
         if #lines == 0 then
             lines[1] = L.noNotifications
@@ -352,9 +376,13 @@ function UI:toggle()
     end
 end
 
-function UI:notify(key)
+function UI:notify(key, subject)
+    local calendar = addon.Notifications.isCalendar(key)
+    if calendar and not self.core:verified() then
+        return
+    end
     if self.core.platform:inCombat() then
-        self.pendingToast = key
+        self.pendingToast = { key = key, subject = subject }
         return
     end
     if not self.toast then
@@ -369,8 +397,8 @@ function UI:notify(key)
         self.toast, self.toastBody = frame, body
     end
     local marker = {}
-    self.toastMarker = marker
-    self.toastBody:SetText(L[key])
+    self.toastMarker, self.toastCalendar = marker, calendar
+    self.toastBody:SetText(addon.Notifications.text(key, subject))
     self.toast:Show()
     C_Timer.After(5, function()
         if self.toastMarker == marker then
@@ -380,9 +408,9 @@ function UI:notify(key)
 end
 
 function UI:combatEnded()
-    local key = self.pendingToast
+    local notice = self.pendingToast
     self.pendingToast = nil
-    if key and addon.Notifications.mode(self.core.settings) == "popup" then
-        self:notify(key)
+    if notice and addon.Notifications.mode(self.core.settings) == "popup" then
+        self:notify(notice.key, notice.subject)
     end
 end

@@ -30,6 +30,7 @@ function Core.new(platform, saved)
     self.upgrades = addon.Upgrades.new(self)
     self.private = addon.Private.new(platform, self.settings)
     self.recipes = addon.RecipeExchange.new(self)
+    self.calendar = addon.Calendar.new(self)
     return self
 end
 
@@ -65,11 +66,11 @@ function Core:invalidate(membership)
     self:schedule(now + (membership and 0 or 0.75))
 end
 
-function Core:notify(key, centerOnly)
+function Core:notify(key, centerOnly, subject)
     local guid = self.character
     local at = self.platform:serverTime()
-    if Notifications.add(self.settings, guid, key, at) and not centerOnly and self.toast then
-        self.toast(key)
+    if Notifications.add(self.settings, guid, key, at, subject) and not centerOnly and self.toast then
+        self.toast(key, subject)
     end
 end
 
@@ -82,6 +83,7 @@ function Core:clearSession()
     self.profiles:reset()
     self.crafting:reset()
     self.recipes:reset()
+    self.calendar:reset()
     self.upgrades = addon.Upgrades.new(self)
     self.platform.lastSendCode = nil
 end
@@ -150,6 +152,7 @@ function Core:refresh(now)
         self.profiles:startTransport()
         self.crafting:start(now)
         self.recipes:start()
+        self.calendar:start(now)
         self.sync:pruneRoster(roster.members)
         self.policy:checkPending(now)
         self.retry = 1
@@ -249,6 +252,8 @@ function Core:tick()
             canSend = canSend and not craftingTransport:tick(now, true)
         end
         if self:ready() then
+            local sentEvent = self.calendar:tick(now, canSend)
+            canSend = canSend and not sentEvent
             local sentRecipe = self.recipes:tick(now, canSend)
             canSend = canSend and not sentRecipe
         end
@@ -268,9 +273,13 @@ function Core:receive(prefix, message, channel, sender)
     local recipePacket = prefix == addon.RecipeExchange.prefix
         and (channel == "WHISPER" or channel == "GUILD")
         and self.recipes.registered
+    local calendarPacket = prefix == addon.CalendarWire.prefix
+        and (channel == "WHISPER" or channel == "GUILD")
+        and self.calendar.transport
     if
         (
-            not profilePacket
+            not calendarPacket
+            and not profilePacket
             and not orderPacket
             and not recipePacket
             and (prefix ~= addon.prefix or (channel ~= "GUILD" and channel ~= "WHISPER"))
@@ -287,6 +296,8 @@ function Core:receive(prefix, message, channel, sender)
             orderPacket:receive(message, channel, member.guid, now)
         elseif recipePacket then
             self.recipes:receive(message, channel, member.guid, now)
+        elseif calendarPacket then
+            calendarPacket:receive(message, channel, member.guid, now)
         else
             self.sync:receive(message, channel, member.guid, now)
         end

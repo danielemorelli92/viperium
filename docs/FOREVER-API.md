@@ -151,3 +151,17 @@ Pawn 2.14.8 ships a Forever file with Interface 16001 and a CC BY-NC-ND 3.0 lice
 [exchange-enums]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemConstantsDocumentation.lua
 [exchange-tooltip]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/TooltipInfoDocumentation.lua
 [exchange-tooltip-types]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/TooltipInfoSharedDocumentation.lua
+
+
+## Calendar and party invitations
+
+| Capability | Forever 1.60.1.71139 source | Verification and fallback |
+|---|---|---|
+| Calendar dates and scheduler | `GetServerTime()`, `GetTime()`, and the periodic `C_Timer` ticker. `C_DateAndTime.GetCurrentCalendarTime()` and `C_Calendar` expose the native calendar. [Time API][time] · [Date and time API][calendar-date-api] · [Calendar API][calendar-api] | Source + mock. Viperium uses its own UTC dates and guild records. The native calendar is not mutated. Verify the game server epoch and displayed times on two clients. |
+| Assisted invite | `C_PartyInfo.InviteUnit(targetName)` requires a valid target and may open a native confirmation dialog. The Camelot Friends UI uses the same API. Group size, raid state and group leader globals are present in the earlier Camelot runtime dump. [Party API][calendar-party-api] · [Camelot friends UI][calendar-friends] · [Runtime globals][globals] | Source + mock. Require an explicit click, verified online member, confirmed seat and an ordinary party with room. Native delivery is a live gate. The guild roster remains the manual invite path. |
+| Playable raid content | Native UI and catalog symbols establish API presence. | No affirmative proof of playable Forever raid content has been recorded for build 71139. The dedicated type stays unavailable. |
+
+[calendar-date-api]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/DateAndTimeDocumentation.lua
+[calendar-api]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/CalendarDocumentation.lua
+[calendar-party-api]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/PartyInfoDocumentation.lua
+[calendar-friends]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_FriendsFrame/Camelot/FriendsFrame.lua

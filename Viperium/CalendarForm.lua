@@ -1,0 +1,185 @@
+local _, addon = ...
+local L, Widgets = addon.L, addon.Widgets
+local Date, Event = addon.CalendarDate, addon.CalendarEvent
+local Form = {}
+Form.__index = Form
+addon.CalendarForm = Form
+
+local function field(parent, label, width, x, y, maximum)
+    local caption = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    caption:SetPoint("TOPLEFT", x, y)
+    caption:SetText(label)
+    local input = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    input:SetPoint("TOPLEFT", x + 4, y - 19)
+    input:SetSize(width - 6, 22)
+    input:SetMaxLetters(maximum)
+    input:SetAutoFocus(false)
+    input:SetScript("OnEnterPressed", input.ClearFocus)
+    input:SetScript("OnEscapePressed", input.ClearFocus)
+    return input
+end
+
+local function button(parent, label, width, x, y, handler)
+    local control = Widgets.button(parent, label, width, handler)
+    control:SetPoint("TOPLEFT", x, y)
+    return control
+end
+
+function Form.new(view)
+    local frame = CreateFrame("Frame", nil, view.pane)
+    frame:SetAllPoints()
+    local self = setmetatable({ frame = frame, view = view }, Form)
+    local general, settings = CreateFrame("Frame", nil, frame), CreateFrame("Frame", nil, frame)
+    general:SetAllPoints()
+    settings:SetAllPoints()
+    self.general, self.settings = general, settings
+    self.fields = {
+        title = field(general, L.calendarTitle, 434, 1, -40, 70),
+        description = field(general, L.calendarDescription, 434, 1, -91, 240),
+        location = field(general, L.calendarLocation, 212, 1, -142, 70),
+        start = field(general, L.calendarStartForm, 208, 223, -142, 22),
+        duration = field(general, L.calendarDurationForm, 212, 1, -193, 3),
+        cutoff = field(general, L.calendarCutoffForm, 208, 223, -193, 22),
+        capacity = field(settings, L.calendarCapacity, 212, 1, -40, 2),
+        minimum = field(settings, L.calendarMinimum, 104, 223, -40, 3),
+        maximum = field(settings, L.calendarMaximum, 103, 333, -40, 3),
+        tanks = field(settings, L.calendarTanks, 137, 1, -91, 2),
+        healers = field(settings, L.calendarHealers, 137, 149, -91, 2),
+        damage = field(settings, L.calendarDamage, 136, 298, -91, 2),
+        assistant = field(settings, L.calendarAssistant, 434, 1, -142, 72),
+        repeats = field(settings, L.calendarRepeats, 212, 1, -193, 1),
+    }
+    self.kind = button(general, "", 178, 1, -254, function()
+        if not self.record then
+            self.kindIndex = self.kindIndex % #self.kinds + 1
+            self:refresh()
+        end
+    end)
+    self.generalButton = button(frame, L.calendarGeneral, 132, 0, 0, function()
+        self.page = "general"
+        self:refresh()
+    end)
+    self.settingsButton = button(frame, L.calendarSeats, 152, 140, 0, function()
+        self.page = "settings"
+        self:refresh()
+    end)
+    button(frame, L.calendarBack, 111, 308, 0, function()
+        view:returnFromForm()
+    end)
+    self.saveButton = button(frame, L.calendarSave, 152, 275, -272, function()
+        self:save()
+    end)
+    return self
+end
+
+function Form:open(record, at, day)
+    self.record, self.page, self.kindIndex = record, "general", 1
+    self.kinds = {}
+    local service = self.view.service
+    for _, kind in ipairs(Event.kindOrder) do
+        if service:canCreate(kind, service.core.character) then
+            self.kinds[#self.kinds + 1] = kind
+        end
+    end
+    local initial = math.ceil((at + 1800) / 3600) * 3600
+    if day and day > Date.midnight(at) then
+        initial = day + 19 * 3600
+    end
+    local defaults = {
+        title = "",
+        description = "",
+        location = "",
+        start = initial,
+        duration = 60,
+        cutoff = "",
+        capacity = 5,
+        minimum = 0,
+        maximum = 0,
+        tanks = 0,
+        healers = 0,
+        damage = 0,
+        assistant = "",
+    }
+    if record then
+        local current = record.current
+        for key in pairs(defaults) do
+            defaults[key] = current[key]
+        end
+        local assistant = current.assistant and service.core.roster.members[current.assistant]
+        defaults.assistant = assistant and assistant.target or ""
+    end
+    defaults.start = Date.format(defaults.start)
+    defaults.cutoff = type(defaults.cutoff) == "number" and Date.format(defaults.cutoff) or ""
+    defaults.repeats = 1
+    for key, input in pairs(self.fields) do
+        input:SetText(tostring(defaults[key] or ""))
+    end
+    self.fields.repeats:SetEnabled(record == nil)
+    self:refresh()
+end
+
+function Form:refresh()
+    local active = self.page == "general"
+    self.general:SetShown(active)
+    self.settings:SetShown(not active)
+    self.generalButton:SetEnabled(not active)
+    self.settingsButton:SetEnabled(active)
+    local kind = self.record and self.record.current.kind or self.kinds[self.kindIndex]
+    self.kind:SetText(kind and L.calendarKinds[kind] or L.none)
+    self.kind:SetEnabled(not self.record and #self.kinds > 1)
+    self.saveButton:SetEnabled(kind ~= nil)
+end
+
+function Form:save()
+    local service = self.view.service
+    if not service:ready() then
+        self.view:result("unavailable")
+        return
+    end
+    local fields = {}
+    for key, input in pairs(self.fields) do
+        fields[key] = addon.trim(input:GetText() or "")
+    end
+    local start = Date.parse(fields.start)
+    local cutoff = start
+    if fields.cutoff ~= "" then
+        cutoff = Date.parse(fields.cutoff)
+        if not cutoff then
+            self.view:result("calendarInvalidDate")
+            return
+        end
+    end
+    if not start then
+        self.view:result("calendarInvalidDate")
+        return
+    end
+    local assistant
+    if fields.assistant ~= "" then
+        local member = addon.RosterReader.resolve(service.core.roster, fields.assistant)
+        if not member then
+            self.view:result("calendarInvalidAssistant")
+            return
+        end
+        assistant = member.guid
+    end
+    local status, key = service:save({
+        kind = self.record and self.record.current.kind or self.kinds[self.kindIndex],
+        title = fields.title,
+        description = fields.description,
+        location = fields.location,
+        start = start,
+        cutoff = cutoff,
+        duration = tonumber(fields.duration),
+        capacity = tonumber(fields.capacity),
+        minimum = tonumber(fields.minimum ~= "" and fields.minimum or "0"),
+        maximum = tonumber(fields.maximum ~= "" and fields.maximum or "0"),
+        tanks = tonumber(fields.tanks ~= "" and fields.tanks or "0"),
+        healers = tonumber(fields.healers ~= "" and fields.healers or "0"),
+        damage = tonumber(fields.damage ~= "" and fields.damage or "0"),
+        assistant = assistant,
+    }, self.record, tonumber(fields.repeats))
+    if key then
+        self.view:openEvent(key)
+    end
+    self.view:result(status)
+end

@@ -1,0 +1,163 @@
+local _, addon = ...
+local Event = {}
+addon.CalendarEvent = Event
+
+local day = addon.CalendarDate.day
+local max = 4294967295
+Event.retention = 14 * day
+Event.horizon = 180 * day
+Event.maxEvents = 384
+Event.maxPerOwner = 32
+Event.maxParticipants = 100
+Event.roles = { "T", "H", "D" }
+Event.rsvps = { "C", "U", "R", "N" }
+Event.kindOrder = { "dungeon", "pvp", "progression", "social", "custom", "raid", "competition" }
+Event.kinds = {
+    dungeon = "createEvent",
+    pvp = "createEvent",
+    progression = "createEvent",
+    social = "createEvent",
+    custom = "createEvent",
+    raid = "createRestrictedEvent",
+    competition = "createRestrictedEvent",
+}
+
+local restrictedWords = {
+    raid = true,
+    raids = true,
+    incursione = true,
+    incursioni = true,
+    competition = true,
+    competizione = true,
+    competizioni = true,
+    torneo = true,
+    tornei = true,
+    tournament = true,
+}
+
+function Event.key(owner, id)
+    return owner .. ":" .. id
+end
+
+function Event.validText(text, minimum, limit)
+    return type(text) == "string"
+        and #text <= limit
+        and not text:find("%c")
+        and not text:find("|[HhTtAaCcRr]")
+        and #addon.trim(text) >= minimum
+end
+
+function Event.restrictedText(text)
+    for word in addon.asciiLower(text):gmatch("[%w]+") do
+        if restrictedWords[word] then
+            return true
+        end
+    end
+    return false
+end
+
+function Event.valid(event, at)
+    return addon.isGUID(event.owner)
+        and addon.isHex(event.id, 16)
+        and Event.kinds[event.kind] ~= nil
+        and Event.validText(event.title, 1, 70)
+        and Event.validText(event.description, 0, 240)
+        and Event.validText(event.location, 0, 70)
+        and addon.isInteger(event.revision, 1, max)
+        and addon.isInteger(event.created, 1, max)
+        and addon.isInteger(event.changed, event.created, at + 120)
+        and addon.isInteger(event.start, event.created, math.min(max, event.changed + Event.horizon))
+        and addon.isInteger(event.duration, 15, 720)
+        and event.start + event.duration * 60 <= max
+        and event.start + event.duration * 60 >= at - Event.retention
+        and addon.isInteger(event.cutoff, event.created, event.start)
+        and addon.isInteger(event.minimum, 0, 255)
+        and addon.isInteger(event.maximum, 0, 255)
+        and (event.maximum == 0 or event.maximum >= event.minimum)
+        and addon.isInteger(event.capacity, 1, 40)
+        and addon.isInteger(event.tanks, 0, event.capacity)
+        and addon.isInteger(event.healers, 0, event.capacity)
+        and addon.isInteger(event.damage, 0, event.capacity)
+        and (event.assistant == nil or (event.assistant ~= event.owner and addon.isGUID(event.assistant)))
+        and (event.series == nil or addon.isHex(event.series, 16))
+        and type(event.cancelled) == "boolean"
+end
+
+function Event.eligible(event, level)
+    return (event.minimum == 0 and event.maximum == 0)
+        or (
+            addon.isInteger(level, 1, 255)
+            and level >= event.minimum
+            and (event.maximum == 0 or level <= event.maximum)
+        )
+end
+
+function Event.newer(record, previous)
+    if not previous or record.revision ~= previous.revision then
+        return not previous or record.revision > previous.revision
+    end
+    local changed, before = record.changed or record.at, previous.changed or previous.at
+    if changed ~= before then
+        return changed > before
+    end
+    if record.actor ~= previous.actor then
+        return record.actor > previous.actor
+    end
+    return false
+end
+
+function Event.lineup(event, responses, decisions, members)
+    local rows, seatable = {}, {}
+    for guid, response in pairs(responses) do
+        local member = members[guid]
+        if member then
+            local decision = decisions[guid]
+            local choice = decision and decision.response == response.revision and decision.choice
+            local row = {
+                guid = guid,
+                status = response.status,
+                role = response.role,
+                at = response.at,
+                promoted = choice == "P",
+            }
+            local eligible = Event.eligible(event, member.level)
+                and response.at <= event.cutoff
+                and response.at >= event.created
+            if response.status ~= "N" and not eligible then
+                row.status = "I"
+            elseif response.status == "C" or (choice == "P" and response.status == "R") then
+                row.status = "W"
+                if choice ~= "W" then
+                    seatable[#seatable + 1] = row
+                end
+            end
+            rows[#rows + 1] = row
+        end
+    end
+    table.sort(seatable, function(a, b)
+        if a.promoted ~= b.promoted then
+            return a.promoted
+        end
+        return a.at < b.at or (a.at == b.at and a.guid < b.guid)
+    end)
+    local seated, counts = 0, { T = 0, H = 0, D = 0 }
+    local quotas = { T = event.tanks, H = event.healers, D = event.damage }
+    for _, row in ipairs(seatable) do
+        local role = row.role
+        if seated < event.capacity and (quotas[role] == 0 or counts[role] < quotas[role]) then
+            row.status = "C"
+            seated, counts[role] = seated + 1, counts[role] + 1
+        end
+    end
+    local order = { C = 1, W = 2, R = 3, U = 4, N = 5, I = 6 }
+    table.sort(rows, function(a, b)
+        if a.status ~= b.status then
+            return order[a.status] < order[b.status]
+        end
+        if a.at ~= b.at then
+            return a.at < b.at
+        end
+        return a.guid < b.guid
+    end)
+    return rows, seated
+end

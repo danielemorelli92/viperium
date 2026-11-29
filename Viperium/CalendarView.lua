@@ -1,0 +1,489 @@
+local _, addon = ...
+local L, Widgets = addon.L, addon.Widgets
+local Date, Event = addon.CalendarDate, addon.CalendarEvent
+local View = {}
+View.__index = View
+addon.CalendarView = View
+
+local function button(parent, label, width, x, y, handler)
+    local control = Widgets.button(parent, label, width, handler)
+    control:SetPoint("TOPLEFT", x, y)
+    return control
+end
+
+local function label(parent, y)
+    local text = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    text:SetPoint("TOPLEFT", 0, y)
+    text:SetPoint("TOPRIGHT", -4, y)
+    text:SetJustifyH("LEFT")
+    text:SetJustifyV("TOP")
+    return text
+end
+
+local function frame(parent)
+    local child = CreateFrame("Frame", nil, parent)
+    child:SetAllPoints()
+    return child
+end
+
+local function display(text)
+    return Widgets.display(text)
+end
+
+local function shortDate(at)
+    return Date.format(at):sub(1, 10)
+end
+
+local function pages(page, length, size)
+    local total = math.max(1, math.ceil(length / size))
+    return math.min(total, math.max(1, page)), total
+end
+
+function View.new(core, parent, heading)
+    local pane = CreateFrame("Frame", nil, parent)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
+    pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -21, 10)
+    local self = setmetatable({
+        core = core,
+        service = core.calendar,
+        pane = pane,
+        screen = "board",
+        mode = "month",
+        page = 1,
+        memberPage = 1,
+        roleIndex = 3,
+    }, View)
+    self:buildBoard()
+    self:buildDetail()
+    self:buildLineup()
+    self.form = addon.CalendarForm.new(self)
+    self.status = label(pane, -311)
+    return self
+end
+
+function View:buildBoard()
+    local board = frame(self.pane)
+    self.board = board
+    self.modes = {}
+    for index, mode in ipairs({ "month", "week", "list" }) do
+        self.modes[mode] = button(board, L.calendarModes[mode], 89, (index - 1) * 94, 0, function()
+            self.mode, self.day, self.page, self.message = mode, nil, 1, nil
+            self:refresh()
+        end)
+    end
+    self.create = button(board, L.calendarNew, 145, 282, 0, function()
+        self:openForm()
+    end)
+    self.previous = button(board, L.calendarPrev, 91, 0, -30, function()
+        self:move(-1)
+    end)
+    self.next = button(board, L.calendarNext, 91, 96, -30, function()
+        self:move(1)
+    end)
+    button(board, L.calendarToday, 82, 191, -30, function()
+        self.focus, self.day, self.page = nil, nil, 1
+        self:refresh()
+    end)
+    self.reminders = button(board, "", 164, 282, -30, function()
+        self.service:cycleReminders()
+        self:refresh()
+    end)
+    self.boardCaption = label(board, -65)
+    self.grid, self.rows = frame(board), frame(board)
+    self.cells, self.eventButtons = {}, {}
+    for column, weekday in ipairs(L.calendarWeekdays) do
+        local header = self.grid:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        header:SetPoint("TOPLEFT", 16 + 62 * (column - 1), -89)
+        header:SetText(weekday)
+    end
+    for index = 1, 42 do
+        self.cells[index] = button(
+            self.grid,
+            "",
+            58,
+            (index - 1) % 7 * 62,
+            -107 - math.floor((index - 1) / 7) * 27,
+            function()
+                local day = self.dates[index]
+                if day then
+                    self.day, self.page = day, 1
+                    self:refresh()
+                end
+            end
+        )
+    end
+    for index = 1, 7 do
+        self.eventButtons[index] = button(self.rows, "", 440, 0, -88 - (index - 1) * 27, function()
+            local row = self.visible[index]
+            if row then
+                self:openEvent(row.key)
+            end
+        end)
+    end
+    self.pageCaption = label(self.rows, -281)
+    self.monthBack = button(self.rows, L.calendarMonthBack, 135, 302, -276, function()
+        self.day, self.page = nil, 1
+        self:refresh()
+    end)
+    self.listPrev = button(self.rows, L.calendarPrev, 91, 105, -276, function()
+        self.page = self.page - 1
+        self:refresh()
+    end)
+    self.listNext = button(self.rows, L.calendarNext, 91, 204, -276, function()
+        self.page = self.page + 1
+        self:refresh()
+    end)
+end
+
+function View:buildDetail()
+    local detail = frame(self.pane)
+    self.detail, self.detailText = detail, label(detail, -39)
+    button(detail, L.calendarBack, 103, 0, 0, function()
+        self:openBoard()
+    end)
+    self.edit = button(detail, L.calendarEdit, 91, 111, 0, function()
+        self:openForm(self.service:get(self.key))
+    end)
+    self.cancel = button(detail, L.calendarCancel, 128, 209, 0, function()
+        local record = self.service:get(self.key)
+        if self.awaitingCancel then
+            self.awaitingCancel = nil
+            self:result(self.service:cancel(record))
+        else
+            self.awaitingCancel = true
+            self:refresh()
+        end
+    end)
+    button(detail, L.calendarParticipants, 96, 344, 0, function()
+        self.screen, self.memberPage, self.selectedMember, self.message = "lineup", 1, nil, nil
+        self:refresh()
+    end)
+    self.role = button(detail, "", 143, 0, -232, function()
+        self.roleIndex = self.roleIndex % #Event.roles + 1
+        self:refresh()
+    end)
+    self.rsvp = {}
+    for index, code in ipairs(Event.rsvps) do
+        self.rsvp[code] = button(detail, L.calendarStates[code], 106, (index - 1) * 111, -260, function()
+            self:result(self.service:respond(self.service:get(self.key), code, Event.roles[self.roleIndex]))
+        end)
+    end
+end
+
+function View:buildLineup()
+    local lineup = frame(self.pane)
+    self.lineup, self.lineupText = lineup, label(lineup, -38)
+    button(lineup, L.calendarBack, 103, 0, 0, function()
+        self:openEvent(self.key)
+    end)
+    self.members = {}
+    for index = 1, 7 do
+        self.members[index] = button(lineup, "", 436, 0, -66 - (index - 1) * 27, function()
+            local row = self.visibleMembers[index]
+            if row then
+                self.selectedMember, self.message = row.guid, nil
+                self:refresh()
+            end
+        end)
+    end
+    self.memberPrev = button(lineup, L.calendarPrev, 86, 0, -256, function()
+        self.memberPage = self.memberPage - 1
+        self:refresh()
+    end)
+    self.memberNext = button(lineup, L.calendarNext, 86, 95, -256, function()
+        self.memberPage = self.memberPage + 1
+        self:refresh()
+    end)
+    self.lineupPage = label(lineup, -261)
+    self.lineupPage:SetPoint("TOPLEFT", 190, -261)
+    self.lineupActions = {}
+    for index, option in ipairs({
+        { "P", L.calendarPromote },
+        { "W", L.calendarWait },
+        { "A", L.calendarAuto },
+    }) do
+        self.lineupActions[index] = button(lineup, option[2], 103, (index - 1) * 108, -285, function()
+            self:result(self.service:decide(self.service:get(self.key), self.selectedMember, option[1]))
+        end)
+    end
+    self.invite = button(lineup, L.calendarInvite, 103, 328, -285, function()
+        self:result(self.service:invite(self.service:get(self.key), self.selectedMember))
+    end)
+end
+
+function View:result(key)
+    self.message = key
+    self:refresh()
+end
+
+function View:openBoard()
+    self.screen, self.message, self.awaitingCancel = "board", nil, nil
+    self:refresh()
+end
+
+function View:openEvent(key)
+    self.screen, self.key, self.message, self.awaitingCancel = "detail", key, nil, nil
+    local record = self.service:get(key)
+    local own = record and record.responses[self.core.character]
+    self.roleIndex = 3
+    for i, role in ipairs(Event.roles) do
+        if own and own.role == role then
+            self.roleIndex = i
+        end
+    end
+    self:refresh()
+end
+
+function View:openForm(record)
+    local at = self.core.platform:serverTime()
+    if at and self.service:ready() then
+        self.screen, self.message, self.awaitingCancel = "form", nil, nil
+        self.form:open(record, at, self.day)
+        self:refresh()
+    end
+end
+
+function View:returnFromForm()
+    if self.form.record and self.key then
+        self:openEvent(self.key)
+    else
+        self:openBoard()
+    end
+end
+
+function View:move(direction)
+    if self.mode == "month" then
+        self.focus = Date.month(self.focus, direction) or self.focus
+    elseif self.mode == "week" then
+        self.focus = math.max(Date.day * 7, self.focus + direction * Date.day * 7)
+    end
+    self.day, self.page = nil, 1
+    self:refresh()
+end
+
+function View:refreshGrid(at)
+    local first, limit = Date.month(self.focus, 0), Date.month(self.focus, 1)
+    local year, month = Date.parts(first)
+    self.boardCaption:SetText(L.calendarMonthHeading:format(L.calendarMonths[month], year))
+    local counts = {}
+    for _, row in ipairs(self.service:list(first, limit or 4294967296)) do
+        local event = row.record.current
+        if not event.cancelled then
+            local day = Date.midnight(event.start)
+            counts[day] = (counts[day] or 0) + 1
+        end
+    end
+    local gridStart = Date.week(first)
+    self.dates = {}
+    for index, cell in ipairs(self.cells) do
+        local day = gridStart + (index - 1) * Date.day
+        local inside = day >= first and (not limit or day < limit)
+        cell:SetShown(inside)
+        if inside then
+            self.dates[index] = day
+            local _, _, dayNumber = Date.parts(day)
+            local count = counts[day]
+            local text = count and L.calendarDayCount:format(dayNumber, count) or tostring(dayNumber)
+            cell:SetText(day == Date.midnight(at) and "|cff9be3bc" .. text .. "|r" or text)
+        end
+    end
+end
+
+function View:refreshList(first, finish)
+    local entries = self.service:list(first, finish)
+    local total
+    self.page, total = pages(self.page, #entries, #self.eventButtons)
+    self.visible = {}
+    for index, control in ipairs(self.eventButtons) do
+        local row = entries[(self.page - 1) * #self.eventButtons + index]
+        self.visible[index] = row
+        control:SetShown(row ~= nil)
+        if row then
+            local event = row.record.current
+            local name = event.cancelled and L.calendarCancelledRow:format(display(event.title))
+                or display(event.title)
+            local _, _, day, hour, minute, weekday = Date.parts(event.start)
+            control:SetText(L.calendarListRow:format(L.calendarWeekdays[weekday], day, hour, minute, name))
+        end
+    end
+    self.pageCaption:SetText(#entries == 0 and L.calendarEmpty or ("%d / %d"):format(self.page, total))
+    self.monthBack:SetShown(self.day ~= nil)
+    self.listPrev:SetShown(total > 1)
+    self.listNext:SetShown(total > 1)
+    self.listPrev:SetEnabled(self.page > 1)
+    self.listNext:SetEnabled(self.page < total)
+end
+
+function View:refreshBoard(at)
+    self.focus = math.max(Date.day * 7, math.min(self.focus or Date.midnight(at), 4294310400))
+    for mode, control in pairs(self.modes) do
+        control:SetEnabled(mode ~= self.mode or self.day ~= nil)
+    end
+    local canCreate = self.service:canCreate("dungeon", self.core.character)
+    self.create:SetShown(canCreate)
+    self.reminders:SetText(
+        L.calendarReminderMode:format(L.calendarReminderLabels[self.service:reminderMode()])
+    )
+    self.previous:SetShown(self.mode ~= "list")
+    self.next:SetShown(self.mode ~= "list")
+    local grid = self.mode == "month" and self.day == nil
+    self.grid:SetShown(grid)
+    self.rows:SetShown(not grid)
+    if grid then
+        self:refreshGrid(at)
+    elseif self.day then
+        self.boardCaption:SetText(L.calendarDateHeading:format(shortDate(self.day)))
+        self:refreshList(self.day, self.day + Date.day)
+    elseif self.mode == "week" then
+        local first = Date.week(self.focus)
+        self.boardCaption:SetText(
+            L.calendarWeekHeading:format(shortDate(first), shortDate(first + Date.day * 6))
+        )
+        self:refreshList(first, first + Date.day * 7)
+    else
+        self.boardCaption:SetText(L.calendarUpcoming)
+        self:refreshList(Date.midnight(at), at + Event.horizon + 1)
+    end
+end
+
+function View:refreshDetail(record, at)
+    local event = record.current
+    local lineup, seated = self.service:lineup(record)
+    local members = self.core.roster.members
+    local owner, assistant = members[event.owner], event.assistant and members[event.assistant]
+    local organizer = display(owner.target or L.none)
+    if assistant and assistant.target then
+        organizer = organizer .. " · " .. display(assistant.target)
+    end
+    local state = L.calendarStates.none
+    for _, row in ipairs(lineup) do
+        if row.guid == self.core.character then
+            state = L.calendarStates[row.status]
+            break
+        end
+    end
+    local lines = {
+        display(event.title) .. " · " .. L.calendarKinds[event.kind],
+        L.calendarEventWhen:format(Date.format(event.start), event.duration),
+        L.calendarOrganizer:format(organizer),
+        L.calendarEventSeats:format(seated, event.capacity, state),
+    }
+    if event.location ~= "" then
+        lines[#lines + 1] = L.calendarEventLocation:format(display(event.location))
+    end
+    if event.minimum > 0 or event.maximum > 0 then
+        lines[#lines + 1] = L.calendarLevelRange:format(
+            event.minimum > 0 and event.minimum or L.none,
+            event.maximum > 0 and event.maximum or L.none
+        )
+    end
+    if event.tanks + event.healers + event.damage > 0 then
+        lines[#lines + 1] = L.calendarQuotaSummary:format(
+            event.tanks > 0 and event.tanks or L.none,
+            event.healers > 0 and event.healers or L.none,
+            event.damage > 0 and event.damage or L.none
+        )
+    end
+    if event.cancelled then
+        lines[#lines + 1] = L.calendarCancelled
+    elseif at > event.cutoff then
+        lines[#lines + 1] = L.calendarClosed
+    else
+        lines[#lines + 1] = L.calendarEventCutoff:format(Date.format(event.cutoff))
+    end
+    if event.description ~= "" then
+        lines[#lines + 1] = display(event.description)
+    end
+    self.detailText:SetText(table.concat(lines, "\n"))
+    local active = not event.cancelled and at < event.start + event.duration * 60
+    local manage = active and self.service:canAct(event)
+    self.edit:SetShown(manage == true)
+    self.cancel:SetShown(manage == true)
+    self.cancel:SetText(self.awaitingCancel and L.calendarCancelConfirm or L.calendarCancel)
+    self.role:SetShown(active)
+    self.role:SetText(L.calendarRole:format(L.calendarRoles[Event.roles[self.roleIndex]]))
+    for code, control in pairs(self.rsvp) do
+        control:SetShown(active)
+        control:SetEnabled(
+            code == "N" or (at <= event.cutoff and Event.eligible(event, members[self.core.character].level))
+        )
+    end
+end
+
+function View:refreshLineup(record, at)
+    local lineup, seats = self.service:lineup(record)
+    local members = self.core.roster.members
+    local total
+    self.memberPage, total = pages(self.memberPage, #lineup, #self.members)
+    self.visibleMembers = {}
+    local selected
+    for _, row in ipairs(lineup) do
+        if row.guid == self.selectedMember then
+            selected = row
+            break
+        end
+    end
+    self.lineupText:SetText(L.calendarLineupHeading:format(seats, record.current.capacity))
+    for index, control in ipairs(self.members) do
+        local row = lineup[(self.memberPage - 1) * #self.members + index]
+        self.visibleMembers[index] = row
+        control:SetShown(row ~= nil)
+        if row then
+            local name = display(members[row.guid].target or L.none)
+            control:SetText(
+                L.calendarMemberRow:format(name, L.calendarRoles[row.role], L.calendarStates[row.status])
+            )
+            control:SetEnabled(not selected or row.guid ~= selected.guid)
+        end
+    end
+    self.lineupPage:SetText(
+        #lineup == 0 and L.calendarEmptyLineup or ("%d / %d"):format(self.memberPage, total)
+    )
+    self.memberPrev:SetEnabled(self.memberPage > 1)
+    self.memberNext:SetEnabled(self.memberPage < total)
+    local event = record.current
+    local canManage = not event.cancelled
+        and at < event.start + event.duration * 60
+        and self.service:canAct(event)
+    local response = selected and record.responses[selected.guid]
+    for _, control in ipairs(self.lineupActions) do
+        control:SetShown(canManage == true)
+        control:SetEnabled(response ~= nil and (response.status == "C" or response.status == "R"))
+    end
+    self.invite:SetShown(canManage == true)
+    self.invite:SetEnabled(selected ~= nil and selected.status == "C" and not self.core.platform:inCombat())
+end
+
+function View:refresh()
+    local at = self.core.platform:serverTime()
+    local ready = at and self.service:ready()
+    if self.character ~= self.core.character or self.core.state == "denied" then
+        self.screen, self.key, self.message, self.character = "board", nil, nil, self.core.character
+    end
+    local record
+    if ready and (self.screen == "detail" or self.screen == "lineup") then
+        record = self.service:get(self.key)
+        if not record then
+            self.screen = "board"
+        end
+    end
+    self.board:SetShown(ready and self.screen == "board" or false)
+    self.detail:SetShown(ready and self.screen == "detail" or false)
+    self.lineup:SetShown(ready and self.screen == "lineup" or false)
+    self.form.frame:SetShown(ready and self.screen == "form" or false)
+    if not ready then
+        self.status:SetText(L.unavailable)
+        return
+    end
+    self.service:touch()
+    if self.screen == "board" then
+        self:refreshBoard(at)
+    elseif self.screen == "detail" then
+        self:refreshDetail(record, at)
+    elseif self.screen == "lineup" then
+        self:refreshLineup(record, at)
+    else
+        self.form:refresh()
+    end
+    self.status:SetText(self.message and L[self.message] or "")
+end

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0-alpha.1
+
+- Add the Italian guild calendar with month, week and upcoming-list views, event creation and editing, and individual weekly occurrences.
+- Reuse guild permissions for event creation and moderation. Add participant levels, role quotas, signups, deterministic waitlists and organizer-controlled seat changes.
+- Add per-character reminders at 24 hours, 1 hour and 15 minutes, change notices and a player-initiated native party invite for confirmed participants.
+- Keep raid and linked competition types unavailable until their prerequisites are verified.
+
 ## 0.5.0-alpha.1
 
 - Add the Italian recipe exchange with personal bag discoveries, explicit recipe requests, transferable offers and suggested recipients.
