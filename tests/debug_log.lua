@@ -73,6 +73,7 @@ test("debug logs restore bounded sanitized entries and retain errors under event
                 code = "lua",
                 site = "calendar.lua:9",
                 stack = "fixture,core.lua:8",
+                version = "0.6.0-alpha.1",
             },
             { at = 1800000000, count = 1, code = "Private fixture" },
         },
@@ -85,6 +86,7 @@ test("debug logs restore bounded sanitized entries and retain errors under event
     equal(#saved.entries, 160)
     local text = log.export()
     assert(text:find("calendar.lua:9", 1, true))
+    assert(text:find("| addon 0.6.0-alpha.1", 1, true))
     assert(text:find("restricted [main.lua:999] x2", 1, true))
     assert(not text:find("fixture", 1, true))
 end)

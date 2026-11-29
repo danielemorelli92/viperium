@@ -130,9 +130,11 @@ local function timestamp()
 end
 
 local function append(row)
+    row.version = row.version or addon.version
     local last = entries[#entries]
     if
         last
+        and row.version == last.version
         and row.code == last.code
         and row.site == last.site
         and row.stack == last.stack
@@ -212,6 +214,16 @@ function Log.capture(message, caught)
     })
 end
 
+local function recordedVersion(value)
+    if type(value) ~= "string" or #value > 32 then
+        return nil
+    end
+    local channel = value:match("^%d+%.%d+%.%d+%-(%a+)%.%d+$")
+    if channel == "alpha" or channel == "beta" or channel == "rc" or value:match("^%d+%.%d+%.%d+$") then
+        return value
+    end
+end
+
 function Log.attach(saved)
     local pending = entries
     entries = {}
@@ -226,7 +238,12 @@ function Log.attach(saved)
                 and row.count > 0
             then
                 if not row.site and signals[row.code] then
-                    append({ code = row.code, at = row.at, count = row.count })
+                    append({
+                        code = row.code,
+                        at = row.at,
+                        count = row.count,
+                        version = recordedVersion(row.version) or "unknown",
+                    })
                 elseif validSite(row.site) and categories[row.code] then
                     local stack = {}
                     if type(row.stack) == "string" and #row.stack <= 200 then
@@ -242,6 +259,7 @@ function Log.attach(saved)
                         stack = table.concat(stack, ","),
                         at = row.at,
                         count = row.count,
+                        version = recordedVersion(row.version) or "unknown",
                     })
                 end
             end
@@ -273,13 +291,15 @@ function Log.export()
     for _, row in ipairs(entries) do
         local location = row.site and (" [" .. row.site .. "]") or ""
         local stack = row.stack and row.stack ~= "" and (" <- " .. row.stack) or ""
-        lines[#lines + 1] = ("%d %s %s%s x%d%s"):format(
+        local version = row.version ~= addon.version and (" | addon " .. row.version) or ""
+        lines[#lines + 1] = ("%d %s %s%s x%d%s%s"):format(
             row.at,
             row.site and "ERROR" or "EVENT",
             row.code,
             location,
             row.count,
-            stack
+            stack,
+            version
         )
     end
     return table.concat(lines, "\n")
