@@ -551,6 +551,20 @@ for _, widget in ipairs(widgets) do
     end
 end
 assert(hasInvalidForm)
+player.registerCode = 0
+fire("GUILD_ROSTER_UPDATE")
+world.now = world.now + 1
+tick()
+local recipeExchange = assert(findControl(runtime.L.recipeExchange))
+recipeExchange.scripts.OnClick(recipeExchange)
+local recipeSearch = assert(findControl(runtime.L.recipeSearch))
+assert(recipeSearch.visible)
+recipeSearch.scripts.OnClick(recipeSearch)
+local missingRecipe = false
+for _, widget in ipairs(widgets) do
+    missingRecipe = missingRecipe or widget.text == runtime.L.recipeEnterItem
+end
+assert(missingRecipe)
 admin.scripts.OnClick(admin)
 
 player.order = 6
@@ -585,3 +599,4 @@ equal(membersTab.visible, false)
 
 equal(crafting.visible, false)
 equal(upgrades.visible, false)
+equal(recipeExchange.visible, false)

@@ -13,7 +13,7 @@ local function initialize(loadedName)
         _G.ViperiumDB = core.db
     end
     ui = addon.UI.new(core)
-    private = addon.Private.new(platform, core.settings)
+    private = core.private
     _G.SLASH_VIPERIUM1 = "/viperium"
     _G.SLASH_VIPERIUM2 = "/vm"
     SlashCmdList.VIPERIUM = function(input)
@@ -38,6 +38,7 @@ end
 
 local function tradeSkillsChanged()
     core.profiles:recipeDataChanged()
+    core.recipes:itemChanged()
 end
 
 local function clubChanged(event, clubId, memberId)
@@ -98,6 +99,7 @@ local handlers = {
             local item = platform:plain(id)
             core.profiles:itemInfoUpdated(item)
             core.upgrades:itemChanged(item)
+            core.recipes:itemChanged(item)
         end
     end,
     TRADE_SKILL_SHOW = function()
@@ -116,7 +118,10 @@ local handlers = {
         core.upgrades:recordCraft(platform:plain(data))
     end,
     TRADE_SKILL_DATA_SOURCE_CHANGED = tradeSkillsChanged,
-    NEW_RECIPE_LEARNED = tradeSkillsChanged,
+    NEW_RECIPE_LEARNED = function(_, recipeID)
+        core.recipes:recordLearning(platform:plain(recipeID))
+        tradeSkillsChanged()
+    end,
     ACTIVE_TALENT_GROUP_CHANGED = talentChanged,
     PLAYER_TALENT_UPDATE = talentChanged,
     TRAIT_CONFIG_UPDATED = talentChanged,

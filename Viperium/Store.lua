@@ -141,6 +141,9 @@ function Store.retire(db, guid, currentGuildKey, region)
                     end
                 end
             end
+            if type(guild.recipeExchange) == "table" then
+                guild.recipeExchange[guid] = nil
+            end
             local links = guild.characterLinks
             if type(links) == "table" then
                 if links.main == guid then

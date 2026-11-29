@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0-alpha.1
+
+- Add the Italian recipe exchange with personal bag discoveries, explicit recipe requests, transferable offers and suggested recipients.
+- Validate ownership against complete bag and character-bank scans. Compare equivalent physical items by taught spell. Close requests when an acquisition or learned spell is observed.
+- Recover revisioned requests and offers directly from their author. Keep containers private and make individual acquisition notices opt in.
+- Group the client checks for milestones 0.1 through 0.5 in a single review session.
+
 ## 0.4.0-alpha.2
 
 - Compare normal, specialty and reagent bag capacity against the character's readable equipped containers.

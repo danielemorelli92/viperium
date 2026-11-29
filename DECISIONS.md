@@ -80,3 +80,12 @@ Open questions / risks:
 - Compare current-character bags by observed capacity. Match regular and specialty bags by family and route reagent bags only to the reagent slot. Keep container details local.
 - Report native stat differences for a concrete permanently modified item only when the corresponding native stats are readable. Preserve the original item identity and context when querying its base. Display temporary enhancements, native ranks and changes in observed set membership. Set and triggered effect contributions remain unweighted until Forever supplies usable evidence.
 - Retain a bounded craft result while its item data loads and recheck active assignments after the data arrives. Keep the shared scoring model behind the profile, Overview, catalog and crafting entry points.
+
+
+## Milestone 0.5 recipe exchange review candidate
+
+- Key requests and offers by verified character and taught recipe spell. Prefer structured learning information and corroborate the exact spell and base profession with the native profession API. Mark other item or requirement data as unknown when the API cannot establish it.
+- Require a complete personal-bank observation before publishing a request. Show its date and flag cached observations after 24 hours. A verified equivalent in either container blocks publication. Leave the missing-bank override disabled.
+- Prefer valid explicit requests. Compare known profession skill by a 15-point band and use distance and a stable GUID tie-break. Mark profession observations older than seven days as stale. Indicate when the recipient's learning status or another requirement still needs checking.
+- Publish specific player-selected offers for seven days. Withdraw an offer after a complete bag scan with no transferable copy of the published item. Acquisition notifications start disabled per character. Enabling them permits one recipe hint to a verified member with a matching active request. The hint uses a whisper and expires after five minutes.
+- Keep author revisions and terminal records in schema 2. Bound the journal to 128 distinct wish or offer keys per author. Derive expiry from server time. Recover snapshots directly from the author, and exclude stale, duplicate or third-party revisions.

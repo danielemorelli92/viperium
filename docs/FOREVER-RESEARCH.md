@@ -68,3 +68,9 @@ When 0.3 is authorized, capture event names, ordering, numeric return codes and 
 [mailApi]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/MailInfoDocumentation.lua
 [mailFrame]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua
 [postal]: https://www.curseforge.com/wow/addons/postal/files/9040411
+
+## Physical recipe and character-bank observations
+
+The 71139 item API separates item class, subclass and associated spell. Its tooltip schema defines a learning trigger and usage requirement kinds for skill and specialization. The native Perks UI consumes the requirement kind, while the typed learning line's actual spell fields for Forever recipe objects remain unverified. This is why the exchange cross-checks candidate spells using the profession API. The earlier 70938 global strings give the localized skill and level templates. The [API matrix](FOREVER-API.md#recipe-exchange) carries source links and the live check targets.
+
+GuildTool 1.14.5's Trade module observes the personal bank while open and ceases scanning on close. It schedules separate inventory and published-record updates. Viperium retains the existing character-scoped container reader and implements request reconciliation independently. No reference implementation or dependency is bundled. [GuildTool][guildTool].

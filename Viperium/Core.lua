@@ -28,6 +28,8 @@ function Core.new(platform, saved)
     self.profiles = addon.MemberProfiles.new(self)
     self.crafting = addon.Crafting.new(self)
     self.upgrades = addon.Upgrades.new(self)
+    self.private = addon.Private.new(platform, self.settings)
+    self.recipes = addon.RecipeExchange.new(self)
     return self
 end
 
@@ -79,6 +81,7 @@ function Core:clearSession()
     self.policy:reset()
     self.profiles:reset()
     self.crafting:reset()
+    self.recipes:reset()
     self.upgrades = addon.Upgrades.new(self)
     self.platform.lastSendCode = nil
 end
@@ -146,6 +149,7 @@ function Core:refresh(now)
         end
         self.profiles:startTransport()
         self.crafting:start(now)
+        self.recipes:start()
         self.sync:pruneRoster(roster.members)
         self.policy:checkPending(now)
         self.retry = 1
@@ -205,6 +209,7 @@ function Core:sendAddon(message, guid, prefix)
         not guid
         and (
             prefix == addon.ProfileSync.prefix
+            or (prefix == addon.RecipeExchange.prefix and message:match("^F|"))
             or (prefix == addon.OrderWire.prefix and message:match("^[PAQEK]|"))
         )
     then
@@ -243,6 +248,10 @@ function Core:tick()
             self.crafting:maintain(now)
             canSend = canSend and not craftingTransport:tick(now, true)
         end
+        if self:ready() then
+            local sentRecipe = self.recipes:tick(now, canSend)
+            canSend = canSend and not sentRecipe
+        end
         if self:ready() and self.profiles.transport then
             self.profiles.transport:tick(now, canSend)
         end
@@ -256,10 +265,14 @@ function Core:receive(prefix, message, channel, sender)
     local orderPacket = prefix == addon.OrderWire.prefix
         and (channel == "WHISPER" or channel == "GUILD")
         and self.crafting.transport
+    local recipePacket = prefix == addon.RecipeExchange.prefix
+        and (channel == "WHISPER" or channel == "GUILD")
+        and self.recipes.registered
     if
         (
             not profilePacket
             and not orderPacket
+            and not recipePacket
             and (prefix ~= addon.prefix or (channel ~= "GUILD" and channel ~= "WHISPER"))
         ) or not self:transportReady()
     then
@@ -272,6 +285,8 @@ function Core:receive(prefix, message, channel, sender)
             profilePacket:receive(message, member.guid, now)
         elseif orderPacket then
             orderPacket:receive(message, channel, member.guid, now)
+        elseif recipePacket then
+            self.recipes:receive(message, channel, member.guid, now)
         else
             self.sync:receive(message, channel, member.guid, now)
         end

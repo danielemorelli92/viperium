@@ -69,10 +69,14 @@ function ContainerReader.read(platform, id, allowEmpty, observedAt)
             if not addon.isInteger(itemID, 1, 4294967295) or not addon.isInteger(stack, 1, 4294967295) then
                 return nil
             end
-            local link = platform:plain(item.hyperlink)
+            local link, bound = platform:plain(item.hyperlink), platform:plain(item.isBound)
+            if type(bound) ~= "boolean" then
+                bound = nil
+            end
             slots[slot] = {
                 id = itemID,
                 count = stack,
+                bound = bound,
                 link = type(link) == "string" and #link <= 1024 and link or nil,
             }
         elseif type(container.GetContainerItemID) == "function" then

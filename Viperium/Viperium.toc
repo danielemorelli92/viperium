@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 0.4.0-alpha.2
+## Version: 0.5.0-alpha.1
 ## SavedVariables: ViperiumDB
 ## X-Viperium-Project: Viperium
 
@@ -35,6 +35,9 @@ Upgrade.lua
 BagUpgrade.lua
 UpgradeReader.lua
 Upgrades.lua
+RecipeItemReader.lua
+RecipeExchangeModel.lua
+RecipeExchange.lua
 Core.lua
 Widgets.lua
 MemberDirectory.lua
@@ -43,6 +46,7 @@ MembersView.lua
 AdminView.lua
 CraftingView.lua
 UpgradeView.lua
+RecipeExchangeView.lua
 UI.lua
 Commands.lua
 Main.lua

@@ -12,6 +12,9 @@ local known = {
     noticeOrder = true,
     noticeOrderClaim = true,
     noticeCraftOpportunity = true,
+    noticeRecipeFound = true,
+    noticeRecipeAvailable = true,
+    noticeRecipeHint = true,
 }
 
 function Notifications.mode(settings)

@@ -63,3 +63,15 @@ The order prefix also accepts targeted evidence requests and receipts. The issue
 The profile exchange prefix is `VIPERIUM-P3`. Recipe rows distinguish readable empty requirements from unknown requirements. The decoder accepts earlier recipe rows with the requirement status unknown. Profile and guild data remain in schema 2 and order message formats are unchanged. Native craft observations and computed comparisons stay local.
 
 `BagUpgrade` compares the current character's equipped containers privately by capacity and family. The same view distinguishes bag capacity from weighted equipment points. `UpgradeReader` keeps native modification and effect information beside the original stat vector. `Upgrade` counts readable set pieces before and after replacement. `Upgrades` retains a short local queue for attributed craft results awaiting item metadata.
+
+
+## Recipe exchange runtime
+
+| Area | Responsibility |
+|---|---|
+| `RecipeItemReader` | Identify physical recipes, corroborate their taught spell and read native constraints. |
+| `RecipeExchangeModel` | Validate compact packets, compute expiry and sort recipient evidence. |
+| `RecipeExchange` | Read the private container snapshots, reconcile own wishes and offers, and pace recovery and targeted hints on `VIPERIUMR1`. |
+| `RecipeExchangeView` | Present the personal bag list, wishes, availability, observed requirements and suggestions. |
+
+The new prefix leaves older prefixes and schema 2 intact. The journal is scoped to the verified guild and record author. Public records contain one deliberately selected item plus its taught spell, base profession, state, revision and server times. Recovery uses direct authoritative replies. Optional acquisition hints travel only by verified whisper to active matching requesters. Raw container content, stack sizes, bank scans and inventory comparisons stay in the local partition.

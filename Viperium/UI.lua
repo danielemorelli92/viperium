@@ -107,8 +107,16 @@ function UI:build()
         frame:Hide()
     end)
 
-    local navigation =
-        { "overview", "members", "crafting", "upgrades", "notifications", "diagnostics", "administration" }
+    local navigation = {
+        "overview",
+        "members",
+        "crafting",
+        "upgrades",
+        "recipeExchange",
+        "notifications",
+        "diagnostics",
+        "administration",
+    }
     self.tabs = {}
     for index, page in ipairs(navigation) do
         local tab = button(frame, L[page], 148, function()
@@ -202,7 +210,11 @@ function UI:refresh()
     self.tabs.members:SetShown(memberAccess)
     self.tabs.crafting:SetShown(memberAccess)
     self.tabs.upgrades:SetShown(memberAccess)
-    local memberPage = self.page == "members" or self.page == "crafting" or self.page == "upgrades"
+    self.tabs.recipeExchange:SetShown(memberAccess)
+    local memberPage = self.page == "members"
+        or self.page == "crafting"
+        or self.page == "upgrades"
+        or self.page == "recipeExchange"
     if (self.page == "administration" and not adminVisible) or (memberPage and not memberAccess) then
         self.page = "overview"
     end
@@ -235,7 +247,14 @@ function UI:refresh()
     if self.upgrades then
         self.upgrades.pane:SetShown(showUpgrades)
     end
-    self.body:SetShown(not showMembers and not showCrafting and not showUpgrades)
+    local showRecipes = self.page == "recipeExchange"
+    if showRecipes and not self.recipes then
+        self.recipes = addon.RecipeExchangeView.new(core, self.frame, self.heading)
+    end
+    if self.recipes then
+        self.recipes.pane:SetShown(showRecipes)
+    end
+    self.body:SetShown(not showMembers and not showCrafting and not showUpgrades and not showRecipes)
     if showMembers then
         self.members:refresh()
         lines = {}
@@ -244,6 +263,9 @@ function UI:refresh()
         lines = {}
     elseif showUpgrades then
         self.upgrades:refresh()
+        lines = {}
+    elseif showRecipes then
+        self.recipes:refresh()
         lines = {}
     elseif self.page == "diagnostics" then
         lines = core:report()

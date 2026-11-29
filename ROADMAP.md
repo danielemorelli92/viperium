@@ -41,8 +41,13 @@ Alpha.2 adds explicit confirmation of correlated transfer observations, a local 
 
 ## Live verification schedule
 
-The owner deferred the remaining live checks and approved proceeding with implementation. Target one consolidated client session on a later candidate, provisionally 0.5. Keep each existing gate open until its live scenario has a recorded result. Use CI for every alpha. The [consolidated plan](docs/DEVELOPMENT.md#consolidated-forever-client-session) tracks the remaining checks.
+The owner deferred the remaining live checks and approved proceeding with implementation. Use 0.5.0-alpha.1 for one consolidated client session. Keep each existing gate open until its live scenario has a recorded result. Use CI for every alpha. The [consolidated plan](docs/DEVELOPMENT.md#consolidated-forever-client-session) tracks the remaining checks.
 
 ## Milestone 0.4 status
 
 Alpha.1 adds the equipment comparison, artisan order shortcut and local post-crafting opportunities. Offline tests exercise the item reader, signed model, replacement slots and known recipe requirements. Live tuning and native eligibility checks remain pending. Alpha.2 adds local bag capacity, observed permanent and temporary modifications, native upgrade ranks, set piece changes and late item data recovery. It completes the offline implementation for the 0.4 review. Calibration and native availability remain live checks. Set bonuses and effects without readable native stat differences are shown without numerical weights.
+
+
+## Milestone 0.5 status
+
+Alpha.1 adds local physical recipe detection, ranked recipient suggestions, owner-scoped wishes and availability, and optional targeted acquisition hints. Tests simulate equivalence, missing and stale bank data, skill ordering, fulfilment, expiry, sender scope and relog recovery. Live acceptance on build 71139 remains pending, including the taught spell and requirement fields exposed for real recipes, complete character-bank reads and paired notifications. Follow the [consolidated plan](docs/DEVELOPMENT.md#consolidated-forever-client-session).
