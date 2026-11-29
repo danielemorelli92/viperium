@@ -1,0 +1,327 @@
+local _, addon = ...
+local Upgrade, Reader = addon.Upgrade, addon.UpgradeReader
+local Service = {}
+Service.__index = Service
+addon.Upgrades = Service
+
+function Service.new(core)
+    return setmetatable({
+        core = core,
+        items = {},
+        requests = {},
+        revision = 0,
+        crafted = {},
+        craftGUIDs = {},
+        craftOrder = {},
+    }, Service)
+end
+
+function Service:dirty()
+    self.revision = self.revision + 1
+end
+
+function Service:invalidateEligibility()
+    self.items, self.cachedCount = {}, 0
+    self:dirty()
+end
+
+function Service:resolve(query, request)
+    local cached = self.items[query]
+    if cached then
+        return cached
+    end
+    local item, errorKey, id = Reader.item(self.core.platform, query)
+    if item then
+        if self.cachedCount and self.cachedCount >= 512 then
+            self.items, self.cachedCount = {}, 0
+        end
+        self.items[query] = item
+        self.cachedCount = (self.cachedCount or 0) + 1
+    elseif request and id then
+        local platform = self.core.platform
+        local now = platform:time()
+        if now and now >= (self.requests[id] or 0) and (not self.budget or self.budget > 0) then
+            local items = platform.api.C_Item
+            if items then
+                self.requests[id] = now + 20
+                if self.budget then
+                    self.budget = self.budget - 1
+                end
+                platform:read(items.RequestLoadItemDataByID, id)
+            end
+        end
+    end
+    return item, errorKey
+end
+
+function Service:itemChanged(id)
+    if self.requests[id] then
+        self.requests[id] = nil
+        self:dirty()
+    end
+end
+
+function Service:loadout(member)
+    local core = self.core
+    local profile = core.profiles:memberProfile(member.guid)
+    if not profile or not profile.equipment then
+        return nil
+    end
+    local equipment, slotTimes = {}, {}
+    for _, slot in ipairs(addon.Profile.slots) do
+        local row = profile.equipment[slot]
+        if row then
+            slotTimes[slot] = row.observedAt
+        end
+        if row and row.id == false then
+            equipment[slot] = false
+        elseif row and row.link then
+            local item = self:resolve(row.link, true)
+            if item then
+                local copy = {}
+                for key, value in pairs(item) do
+                    copy[key] = value
+                end
+                copy.observedAt = row.observedAt
+                equipment[slot] = copy
+            end
+        end
+    end
+    local own = member.guid == core.character
+    local primary = own and Reader.primary(core.platform)
+    local off = equipment.SecondaryHandSlot
+    local dual = own and core.platform:read(core.platform.api.CanDualWield) == true or (off and off.weapon)
+    local context = Upgrade.context(member, profile, primary, dual)
+    if context then
+        context.slotTimes = slotTimes
+        local referenceAt = self.core.platform:serverTime()
+        if member.presence == "memberStatusOffline" then
+            referenceAt = profile.lastLogoutAt
+        end
+        return { equipment = equipment, context = context, own = own, referenceAt = referenceAt }
+    end
+end
+
+function Service:measure(input, loadout)
+    if not loadout then
+        return nil, "upgradeNoEquipment"
+    end
+    local item, problem = self:resolve(input, true)
+    if not item then
+        return nil, problem
+    end
+    local platform = self.core.platform
+    local candidate = {}
+    for key, value in pairs(item) do
+        candidate[key] = value
+    end
+    if loadout.own then
+        candidate.eligible = Reader.player(platform, candidate)
+    else
+        candidate.eligible = Reader.member(platform, candidate, loadout.equipment, loadout.context)
+    end
+    if not candidate.eligible then
+        return nil, "upgradeIneligible", candidate
+    end
+    local result = Upgrade.compare(candidate, loadout.equipment, loadout.context)
+    if result and result.observedAt and loadout.referenceAt and result.observedAt <= loadout.referenceAt then
+        result.observationAge = loadout.referenceAt - result.observedAt
+    end
+    if result and (result.observationAge == nil or result.observationAge > 86400) then
+        result.partial = true
+    end
+    return result, "upgradeNotComparable", candidate
+end
+
+function Service:compare(input)
+    local core = self.core
+    if not core:verified() then
+        return nil, "unavailable"
+    end
+    return self:measure(input, self:loadout(core.roster.members[core.character]))
+end
+
+local function eligibleRecipe(entry)
+    local output = entry.output
+    return output
+        and output.item
+        and output.minimum
+        and output.minimum > 0
+        and output.minimum == output.maximum
+        and output.requirementsKnown
+        and (not output.requirements or #output.requirements == 0)
+end
+
+function Service:offers()
+    local core = self.core
+    if not core:verified() then
+        return {}, 0
+    end
+    self.budget = 8
+    local loadout = self:loadout(core.roster.members[core.character])
+    local rows, compared, pending = {}, {}, 0
+    if loadout then
+        for _, member in ipairs(core:visibleMembers() or {}) do
+            if member.guid ~= core.character and core.crafting:isArtisan(member.guid) then
+                local profile = core.profiles:memberProfile(member.guid)
+                if not profile and member.presence ~= "memberStatusOffline" then
+                    core.profiles:requestMemberProfile(member.guid, true)
+                    pending = pending + 1
+                end
+                for profession, group in pairs(profile and profile.recipes or {}) do
+                    for recipe, entry in pairs(group.values) do
+                        if
+                            eligibleRecipe(entry)
+                            and core.crafting:eligible(member.guid, {
+                                recipe = recipe,
+                                profession = profession,
+                                item = entry.output.item,
+                            }, profile)
+                        then
+                            local key = tostring(entry.output.item)
+                            if compared[key] == nil then
+                                local result, reason = self:measure(key, loadout)
+                                compared[key] = result or false
+                                if reason == "upgradeLoading" then
+                                    pending = pending + 1
+                                end
+                            end
+                            local comparison = compared[key]
+                            if comparison and comparison.delta > 0 and comparison.item.transferable then
+                                rows[#rows + 1] = {
+                                    guid = member.guid,
+                                    member = member.target,
+                                    item = entry.output.item,
+                                    profession = profession,
+                                    recipe = recipe,
+                                    comparison = comparison,
+                                    name = entry.name,
+                                }
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    self.budget = nil
+    table.sort(rows, function(a, b)
+        if a.comparison.delta ~= b.comparison.delta then
+            return a.comparison.delta > b.comparison.delta
+        end
+        if a.item ~= b.item then
+            return a.item < b.item
+        end
+        if a.guid ~= b.guid then
+            return a.guid < b.guid
+        end
+        return a.recipe < b.recipe
+    end)
+    return rows, pending
+end
+
+function Service:canOrder(row)
+    if not self.core:verified() then
+        return false
+    end
+    local artisan = self.core.crafting
+    local profile = self.core.profiles:memberProfile(row.guid)
+    local group = profile and profile.recipes and profile.recipes[row.profession]
+    local entry = group and group.values[row.recipe]
+    if not entry or not eligibleRecipe(entry) or not artisan:eligible(row.guid, row, profile) then
+        return false
+    end
+    local result = self:compare(tostring(row.item))
+    return result and result.delta > 0 and result.item.transferable
+end
+
+function Service:recordCraft(data)
+    local core = self.core
+    if type(data) ~= "table" or not core:verified() or not core.profiles.recipePaneOpen then
+        return
+    end
+    local platform, trades = core.platform, core.platform.api.C_TradeSkillUI
+    if
+        not trades
+        or platform:read(trades.IsTradeSkillLinked) ~= false
+        or platform:read(trades.IsTradeSkillGuild) ~= false
+        or platform:read(trades.IsTradeSkillGuildMember) ~= false
+        or platform:read(trades.IsNPCCrafting) ~= false
+    then
+        return
+    end
+    local id, link, guid =
+        platform:plain(data.itemID), platform:plain(data.hyperlink), platform:plain(data.itemGUID)
+    local item, variant = addon.Order.item(link)
+    local now = platform:serverTime()
+    if
+        not now
+        or not variant
+        or item ~= id
+        or platform:plain(data.isEnchant) ~= false
+        or not addon.Profile.validText(guid, 64)
+        or self.craftGUIDs[guid]
+    then
+        return
+    end
+    local info = platform:read(trades.GetBaseProfessionInfo)
+    local profession = type(info) == "table" and addon.Profile.id(platform:plain(info.professionID))
+    local profile = core.profiles:localProfile(core.character)
+    if
+        not profession
+        or not core.crafting:registered(core.character, profession)
+        or not addon.Order.offerMatches(profile and profile.recipes and profile.recipes[profession], 0, id)
+    then
+        return
+    end
+    for _, order in ipairs(core.crafting:list()) do
+        if order.assignee == core.character and order.item == id and addon.Order.open(order, now) then
+            return
+        end
+    end
+    local craftedItem = self:resolve(link, true)
+    if not craftedItem or not craftedItem.transferable then
+        return
+    end
+    if #self.craftOrder >= 64 then
+        self.craftGUIDs[table.remove(self.craftOrder, 1)] = nil
+    end
+    self.craftGUIDs[guid] = true
+    self.craftOrder[#self.craftOrder + 1] = guid
+    for _, record in ipairs(self.crafted) do
+        if record.link == link then
+            record.at = now
+            return
+        end
+    end
+    if #self.crafted >= 12 then
+        table.remove(self.crafted, 1)
+    end
+    self.crafted[#self.crafted + 1] = { link = link, id = id, at = now }
+    self:dirty()
+    if #self:recipients(link) > 0 then
+        core:notify("noticeCraftOpportunity", true)
+    end
+end
+
+function Service:recipients(input)
+    local core = self.core
+    if not core:verified() then
+        return {}
+    end
+    self.budget = 8
+    local rows = {}
+    local item = self:resolve(input, true)
+    if item and item.transferable then
+        for _, member in ipairs(core:visibleMembers() or {}) do
+            if member.guid ~= core.character then
+                local result = self:measure(input, self:loadout(member))
+                if result and result.delta > 0 and result.observedAt then
+                    rows[#rows + 1] = { guid = member.guid, member = member.target, comparison = result }
+                end
+            end
+        end
+    end
+    self.budget = nil
+    return Upgrade.rankRecipients(rows)
+end

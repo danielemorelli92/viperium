@@ -1,0 +1,309 @@
+local _, addon = ...
+local Upgrade = { version = 1 }
+addon.Upgrade = Upgrade
+
+local slots = {
+    INVTYPE_HEAD = { "HeadSlot" },
+    INVTYPE_NECK = { "NeckSlot" },
+    INVTYPE_SHOULDER = { "ShoulderSlot" },
+    INVTYPE_CLOAK = { "BackSlot" },
+    INVTYPE_CHEST = { "ChestSlot" },
+    INVTYPE_ROBE = { "ChestSlot" },
+    INVTYPE_WRIST = { "WristSlot" },
+    INVTYPE_HAND = { "HandsSlot" },
+    INVTYPE_WAIST = { "WaistSlot" },
+    INVTYPE_LEGS = { "LegsSlot" },
+    INVTYPE_FEET = { "FeetSlot" },
+    INVTYPE_FINGER = { "Finger0Slot", "Finger1Slot" },
+    INVTYPE_TRINKET = { "Trinket0Slot", "Trinket1Slot" },
+    INVTYPE_WEAPON = { "MainHandSlot", "SecondaryHandSlot" },
+    INVTYPE_WEAPONMAINHAND = { "MainHandSlot" },
+    INVTYPE_WEAPONOFFHAND = { "SecondaryHandSlot" },
+    INVTYPE_2HWEAPON = { "MainHandSlot" },
+    INVTYPE_SHIELD = { "SecondaryHandSlot" },
+    INVTYPE_HOLDABLE = { "SecondaryHandSlot" },
+    INVTYPE_RANGED = { "RangedSlot" },
+    INVTYPE_RANGEDRIGHT = { "RangedSlot" },
+    INVTYPE_THROWN = { "RangedSlot" },
+}
+
+-- Unitless modeling weights for the supported Forever stats. No class or spec
+-- grant is implied by these preferences.
+local roleWeights = {
+    TANK = { stamina = 1.4, armor = 0.08, defense = 1.3, dodge = 1, parry = 1, block = 0.8, hit = 0.6 },
+    HEALER = {
+        intellect = 1.1,
+        spirit = 0.65,
+        spellPower = 1,
+        healing = 1,
+        haste = 0.65,
+        crit = 0.45,
+        mana = 0.5,
+    },
+    physical = { attackPower = 0.5, hit = 1.1, crit = 0.8, haste = 0.8, weaponDps = 2.5 },
+    caster = { intellect = 0.9, spellPower = 1, hit = 1, crit = 0.65, haste = 0.8, spirit = 0.2 },
+}
+local classPrimary = {
+    [1] = "strength",
+    [2] = "strength",
+    [3] = "agility",
+    [4] = "agility",
+    [5] = "intellect",
+    [6] = "strength",
+    [7] = "intellect",
+    [8] = "intellect",
+    [9] = "intellect",
+    [10] = "agility",
+    [11] = "agility",
+    [12] = "agility",
+    [13] = "intellect",
+}
+local primaryStats = { [1] = "strength", [2] = "agility", [4] = "intellect" }
+local talentRules = {
+    [12163] = { role = "physical", invType = "INVTYPE_2HWEAPON", stat = "weaponDps", perRank = 0.02 },
+    [13715] = { role = "physical", slot = "SecondaryHandSlot", stat = "weaponDps", perRank = 0.05 },
+    [16462] = { role = "TANK", stat = "parry", perRank = 0.05 },
+    [20138] = { role = "TANK", stat = "armor", perRank = 0.04 },
+}
+
+function Upgrade.slotOptions(invType)
+    return slots[invType]
+end
+
+function Upgrade.context(member, profile, primary, dualWield)
+    local combat = profile.combat or {}
+    local role = combat.preferred or combat.role
+    local stat = primaryStats[primary] or classPrimary[member.classID]
+    if role == "HEALER" then
+        stat = "intellect"
+    end
+    if not stat then
+        return nil
+    end
+    local scale = role == "TANK" and "TANK"
+        or role == "HEALER" and "HEALER"
+        or (stat == "intellect" and "caster" or "physical")
+    local weights = { stamina = 0.2 }
+    for key, value in pairs(roleWeights[scale]) do
+        weights[key] = value
+    end
+    if not weights[stat] then
+        weights[stat] = role == "TANK" and 0.55 or 1
+    end
+    local relevant = {}
+    for _, rating in ipairs(profile.talents and profile.talents.values or {}) do
+        if talentRules[rating.spellID] then
+            relevant[#relevant + 1] = rating
+        end
+    end
+    return {
+        level = member.level,
+        role = role,
+        scale = scale,
+        weights = weights,
+        dualWield = dualWield,
+        talents = relevant,
+        skills = combat.skills or {},
+        inferred = role == nil or profile.talents == nil or primaryStats[primary] == nil,
+    }
+end
+
+local statOrder = {
+    "strength",
+    "agility",
+    "stamina",
+    "intellect",
+    "spirit",
+    "armor",
+    "attackPower",
+    "spellPower",
+    "healing",
+    "defense",
+    "dodge",
+    "parry",
+    "block",
+    "hit",
+    "crit",
+    "haste",
+    "mana",
+    "weaponDps",
+}
+
+local function score(item, slot, context, changes, factor)
+    local sum = 0
+    if not item then
+        return sum
+    end
+    for _, stat in ipairs(statOrder) do
+        local value, weight = item.stats[stat], context.weights[stat] or 0
+        if value and weight > 0 then
+            for _, talent in ipairs(context.talents) do
+                local rule = talentRules[talent.spellID]
+                if
+                    rule
+                    and rule.stat == stat
+                    and rule.role == context.scale
+                    and (not rule.slot or slot == rule.slot)
+                    and (not rule.invType or rule.invType == item.invType)
+                then
+                    weight = weight * (1 + rule.perRank * math.min(talent.rank, 5))
+                end
+            end
+            if stat == "weaponDps" and slot == "SecondaryHandSlot" then
+                weight = weight * 0.5
+            end
+            local points = value * weight
+            sum = sum + points
+            local line = changes[stat] or { delta = 0, points = 0 }
+            line.points, line.delta = line.points + factor * points, line.delta + factor * value
+            changes[stat] = line
+        end
+    end
+    return sum
+end
+
+local function replacements(item, slot, equipment, context)
+    if slot == "SecondaryHandSlot" then
+        local main = equipment.MainHandSlot
+        if main == nil or (main and main.invType == "INVTYPE_2HWEAPON") then
+            return nil
+        end
+        if item.invType == "INVTYPE_WEAPON" or item.invType == "INVTYPE_WEAPONOFFHAND" then
+            if not context.dualWield or main == false or not main.weapon then
+                return nil
+            end
+        end
+    end
+    if item.invType == "INVTYPE_2HWEAPON" then
+        if equipment.SecondaryHandSlot == nil then
+            return nil
+        end
+        return { "MainHandSlot", "SecondaryHandSlot" }
+    end
+    return { slot }
+end
+
+local function uniqueConflict(item, equipment, removed)
+    local relevant = slots[item.invType]
+    if #relevant > 1 or item.weapon then
+        for _, slot in ipairs(relevant) do
+            if not removed[slot] and equipment[slot] == nil then
+                return true
+            end
+        end
+        if item.unique == nil then
+            return true
+        end
+    end
+    local limit = item.limit
+    if item.unique and not limit then
+        limit = 1
+    end
+    if not limit then
+        return false
+    end
+    local count = 1
+    for slot, equipped in pairs(equipment) do
+        if equipped and not removed[slot] then
+            if (item.category and equipped.category == item.category) or equipped.id == item.id then
+                count = count + 1
+            end
+        end
+    end
+    return count > limit
+end
+
+local function evaluate(item, slot, equipment, context)
+    local replace = replacements(item, slot, equipment, context)
+    if not replace then
+        return nil
+    end
+    local removed, replaced, changes, baseline, at = {}, {}, {}, 0, nil
+    local uncertain = context.inferred or item.partial
+    local levels, levelCount = 0, 0
+    for _, key in ipairs(replace) do
+        local equipped = equipment[key]
+        if equipped == nil then
+            return nil
+        end
+        removed[key] = true
+        local observedAt = (equipped and equipped.observedAt)
+            or (context.slotTimes and context.slotTimes[key])
+        if observedAt then
+            at = at and math.min(at, observedAt) or observedAt
+        end
+        local level = equipped == false and 0 or (equipped and equipped.itemLevel)
+        if level then
+            levels, levelCount = levels + level, levelCount + 1
+        end
+        if equipped then
+            if equipped.identity == item.identity then
+                return nil
+            end
+            baseline = baseline + score(equipped, key, context, changes, -1)
+            uncertain = uncertain or equipped.partial
+            replaced[key] = equipped
+        end
+    end
+    if uniqueConflict(item, equipment, removed) then
+        return nil
+    end
+    local value = score(item, slot, context, changes, 1)
+    if value == 0 and baseline == 0 then
+        return nil
+    end
+    return {
+        slot = slot,
+        replace = replace,
+        equipped = replaced,
+        item = item,
+        baseline = baseline,
+        value = value,
+        delta = value - baseline,
+        partial = not not uncertain,
+        changes = changes,
+        observedAt = at,
+        gearLevel = levelCount == #replace and levels / levelCount or nil,
+    }
+end
+
+function Upgrade.compare(item, equipment, context)
+    if
+        not context
+        or not item
+        or item.eligible ~= true
+        or not context.level
+        or context.level < item.minLevel
+    then
+        return nil
+    end
+    local best
+    for _, slot in ipairs(slots[item.invType] or {}) do
+        local result = evaluate(item, slot, equipment, context)
+        if result and (not best or result.delta > best.delta) then
+            best = result
+        end
+    end
+    return best
+end
+
+function Upgrade.rankRecipients(rows)
+    table.sort(rows, function(a, b)
+        if a.comparison.gearLevel ~= b.comparison.gearLevel then
+            return (a.comparison.gearLevel or math.huge) < (b.comparison.gearLevel or math.huge)
+        end
+        local relativeA = a.comparison.delta / math.max(1, a.comparison.baseline)
+        local relativeB = b.comparison.delta / math.max(1, b.comparison.baseline)
+        if relativeA ~= relativeB then
+            return relativeA > relativeB
+        end
+        if a.comparison.partial ~= b.comparison.partial then
+            return not a.comparison.partial
+        end
+        if a.comparison.observationAge ~= b.comparison.observationAge then
+            return (a.comparison.observationAge or math.huge) < (b.comparison.observationAge or math.huge)
+        end
+        return a.guid < b.guid
+    end)
+    return rows
+end

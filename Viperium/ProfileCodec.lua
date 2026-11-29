@@ -161,6 +161,7 @@ function Codec.encode(profile, owners, offset, link)
                     output and output.maximum or 0,
                     encodeMaterials(output and output.materials),
                     encodeRequirements(output and output.requirements),
+                    output and output.requirementsKnown and "1" or "0",
                 }, "|")
                 if bytes + #row + 1 > Codec.maxBytes - 16 or added >= 1900 then
                     add("N", index - 1)
@@ -387,6 +388,7 @@ local function readRecipe(result, fields, state)
         or not maximum
         or (fields[10] ~= "" and not materials)
         or (fields[11] ~= "" and not requirements)
+        or (fields[12] and fields[12] ~= "0" and fields[12] ~= "1")
     then
         return nil
     end
@@ -409,6 +411,7 @@ local function readRecipe(result, fields, state)
             maximum = maximum,
             materials = materials,
             requirements = requirements,
+            requirementsKnown = fields[12] == "1" or nil,
         }
     end
     group.values[id] = { name = name, observedAt = at, output = resultOutput }
@@ -446,12 +449,13 @@ function Codec.decode(body, now)
         local f = {}
         for value in (row .. "|"):gmatch("([^|]*)|") do
             f[#f + 1] = value
-            if #f > 11 then
+            if #f > 12 then
                 return nil
             end
         end
         local record = records[f[1]]
-        if not record or #f ~= record[1] or not record[2](result, f, state) then
+        local validLength = record and (#f == record[1] or (f[1] == "R" and #f == 12))
+        if not validLength or not record[2](result, f, state) then
             return nil
         end
     end

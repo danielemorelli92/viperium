@@ -131,6 +131,7 @@ function MemberProfiles:refreshProfile(now)
                     else
                         profile[category] = data
                     end
+                    self.core.upgrades:dirty()
                 end
             end
         end
@@ -239,6 +240,7 @@ function MemberProfiles:setPreferredRole(role)
     local data = type(profile.combat) == "table" and profile.combat or {}
     data.preferred, data.observedAt = role or nil, at
     profile.combat = data
+    self.core.upgrades:dirty()
     return true
 end
 
@@ -262,6 +264,7 @@ function MemberProfiles:receiveProfile(guid, incoming, sender, at)
         incoming.link = nil
     end
     Profile.merge(Store.remoteProfile(core.guild, guid, true), incoming, guid == sender, at)
+    core.upgrades:dirty()
 end
 
 function MemberProfiles:forgetRosterMember(memberID)

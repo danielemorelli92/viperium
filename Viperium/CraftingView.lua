@@ -37,13 +37,14 @@ local function group(parent)
     return section
 end
 
-function View.new(core, parent, heading)
+function View.new(core, parent, heading, openUpgrade)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -8)
     pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -22, 16)
     local self = setmetatable({
         core = core,
         service = core.crafting,
+        openUpgrade = openUpgrade,
         pane = pane,
         screen = "board",
         page = 1,
@@ -387,6 +388,9 @@ function View:build()
     self.recipePersonal = control(recipe, L.craftPersonalWith, 145, 146, -273, function()
         self:openForm(self.selectedRecipe, true)
     end)
+    self.recipeCompare = control(recipe, L.upgradeCompare, 112, 132, -244, function()
+        self.openUpgrade(self.selectedRecipe)
+    end)
     control(recipe, L.craftBack, 94, 297, -273, function()
         self:show("catalog")
     end)
@@ -672,6 +676,7 @@ function View:refreshRecipe()
     local from = (self.page - 1) * 10 + 1
     self.recipeBody:SetText(table.concat(lines, "\n", from, math.min(from + 9, #lines)))
     self.recipeNext:SetShown(self.recipePages > 1)
+    self.recipeCompare:SetEnabled(row.item ~= nil)
     self.recipePublic:SetEnabled(row.item ~= nil)
     self.recipePersonal:SetEnabled(row.item ~= nil and row.registered and row.guid ~= self.core.character)
 end

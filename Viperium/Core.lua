@@ -27,6 +27,7 @@ function Core.new(platform, saved)
     self.policy = addon.GuildPolicy.new(self)
     self.profiles = addon.MemberProfiles.new(self)
     self.crafting = addon.Crafting.new(self)
+    self.upgrades = addon.Upgrades.new(self)
     return self
 end
 
@@ -62,10 +63,10 @@ function Core:invalidate(membership)
     self:schedule(now + (membership and 0 or 0.75))
 end
 
-function Core:notify(key)
+function Core:notify(key, centerOnly)
     local guid = self.character
     local at = self.platform:serverTime()
-    if Notifications.add(self.settings, guid, key, at) and self.toast then
+    if Notifications.add(self.settings, guid, key, at) and not centerOnly and self.toast then
         self.toast(key)
     end
 end
@@ -78,6 +79,7 @@ function Core:clearSession()
     self.policy:reset()
     self.profiles:reset()
     self.crafting:reset()
+    self.upgrades = addon.Upgrades.new(self)
     self.platform.lastSendCode = nil
 end
 
@@ -132,6 +134,7 @@ function Core:refresh(now)
         return
     end
     self.roster = roster
+    self.upgrades:dirty()
     self.policy:readRoster()
     self.profiles:start(now)
     if not self.registered then

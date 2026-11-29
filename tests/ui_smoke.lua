@@ -514,6 +514,16 @@ local function findControl(label)
     end
 end
 
+local upgrades = assert(findControl(runtime.L.upgrades))
+assert(upgrades.visible)
+upgrades.scripts.OnClick(upgrades)
+local showUpgradeHelp = false
+for _, widget in ipairs(widgets) do
+    if widget.text == runtime.L.upgradeInstructions then
+        showUpgradeHelp = true
+    end
+end
+assert(showUpgradeHelp)
 local crafting = assert(findControl(runtime.L.crafting))
 assert(crafting.visible)
 crafting.scripts.OnClick(crafting)
@@ -561,3 +571,4 @@ equal(admin.visible, false)
 equal(membersTab.visible, false)
 
 equal(crafting.visible, false)
+equal(upgrades.visible, false)

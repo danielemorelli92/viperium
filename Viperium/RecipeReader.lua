@@ -54,14 +54,19 @@ local function recipeOutput(platform, id)
         end
     end
     local native = platform:read(platform.api.C_TradeSkillUI.GetRecipeRequirements, id)
-    if type(native) == "table" and #native <= 16 then
+    local requirementsKnown = type(native) == "table" and #native <= 16
+    if requirementsKnown then
         for _, raw in ipairs(native) do
             local requirement = platform:plain(raw)
             if type(requirement) == "table" then
                 local category, text = platform:plain(requirement.type), platform:plain(requirement.name)
                 if addon.isInteger(category, 0, 255) and textField(text, 96) then
                     requirements[#requirements + 1] = { category = category, name = text }
+                else
+                    requirementsKnown = false
                 end
+            else
+                requirementsKnown = false
             end
         end
     end
@@ -71,6 +76,7 @@ local function recipeOutput(platform, id)
         maximum = maximum,
         materials = next(materials) and materials or nil,
         requirements = next(requirements) and requirements or nil,
+        requirementsKnown = requirementsKnown or nil,
     }
 end
 
@@ -107,7 +113,9 @@ function RecipeReader.scan(platform, observedAt, previous)
                 local output = recipeOutput(platform, id) or (type(known) == "table" and known.output) or nil
                 if output and type(known) == "table" and known.output and output ~= known.output then
                     output.materials = output.materials or known.output.materials
-                    output.requirements = output.requirements or known.output.requirements
+                    if not output.requirementsKnown then
+                        output.requirements = output.requirements or known.output.requirements
+                    end
                 end
                 new[id] = { name = name, observedAt = observedAt, output = output }
             end

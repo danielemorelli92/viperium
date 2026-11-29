@@ -5,8 +5,14 @@ addon.Notifications = Notifications
 local MAX_NOTICES = 20
 local RETENTION = 30 * 86400
 local COOLDOWN = 60
-local known =
-    { noticeChat = true, noticeSend = true, noticeAccess = true, noticeOrder = true, noticeOrderClaim = true }
+local known = {
+    noticeChat = true,
+    noticeSend = true,
+    noticeAccess = true,
+    noticeOrder = true,
+    noticeOrderClaim = true,
+    noticeCraftOpportunity = true,
+}
 
 function Notifications.mode(settings)
     local mode = settings and settings.noticeMode

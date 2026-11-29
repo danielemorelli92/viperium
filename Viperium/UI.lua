@@ -107,7 +107,8 @@ function UI:build()
         frame:Hide()
     end)
 
-    local navigation = { "overview", "members", "crafting", "notifications", "diagnostics", "administration" }
+    local navigation =
+        { "overview", "members", "crafting", "upgrades", "notifications", "diagnostics", "administration" }
     self.tabs = {}
     for index, page in ipairs(navigation) do
         local tab = button(frame, L[page], 148, function()
@@ -193,10 +194,9 @@ function UI:refresh()
     end
     self.tabs.members:SetShown(memberAccess)
     self.tabs.crafting:SetShown(memberAccess)
-    if
-        (self.page == "administration" and not adminVisible)
-        or ((self.page == "members" or self.page == "crafting") and not memberAccess)
-    then
+    self.tabs.upgrades:SetShown(memberAccess)
+    local memberPage = self.page == "members" or self.page == "crafting" or self.page == "upgrades"
+    if (self.page == "administration" and not adminVisible) or (memberPage and not memberAccess) then
         self.page = "overview"
     end
     for page, tab in pairs(self.tabs) do
@@ -210,17 +210,33 @@ function UI:refresh()
     self.members:setShown(showMembers)
     local showCrafting = self.page == "crafting"
     if showCrafting and not self.crafting then
-        self.crafting = addon.CraftingView.new(core, self.frame, self.heading)
+        self.crafting = addon.CraftingView.new(core, self.frame, self.heading, function(row)
+            self:openUpgrade(row)
+        end)
     end
     if self.crafting then
         self.crafting.pane:SetShown(showCrafting)
     end
-    self.body:SetShown(not showMembers and not showCrafting)
+    local showUpgrades = self.page == "upgrades"
+    if showUpgrades and not self.upgrades then
+        self.upgrades = addon.UpgradeView.new(core, self.frame, self.heading, function(row)
+            self.page = "crafting"
+            self:refresh()
+            self.crafting:openForm(row, true)
+        end)
+    end
+    if self.upgrades then
+        self.upgrades.pane:SetShown(showUpgrades)
+    end
+    self.body:SetShown(not showMembers and not showCrafting and not showUpgrades)
     if showMembers then
         self.members:refresh()
         lines = {}
     elseif showCrafting then
         self.crafting:refresh()
+        lines = {}
+    elseif showUpgrades then
+        self.upgrades:refresh()
         lines = {}
     elseif self.page == "diagnostics" then
         lines = core:report()
@@ -268,6 +284,14 @@ function UI:refresh()
     self.action:SetShown(label ~= nil)
     if label then
         self.action:SetText(label)
+    end
+end
+
+function UI:openUpgrade(row)
+    self.page = "upgrades"
+    self:refresh()
+    if self.page == "upgrades" then
+        self.upgrades:compare(tostring(row.item), row)
     end
 end
 

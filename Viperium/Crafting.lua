@@ -137,6 +137,7 @@ function Crafting:acceptRegistration(guid, profession, revision, active)
     end
     if not previous or revision > previous.revision then
         rows[profession] = { revision = revision, active = active }
+        self.core.upgrades:dirty()
     end
 end
 

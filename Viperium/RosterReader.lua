@@ -142,6 +142,7 @@ function RosterReader.read(platform, identity)
                 local member = {
                     guid = guid,
                     level = addon.isInteger(level, 1, 255) and level or nil,
+                    classID = classID,
                     className = classNames[classID] or nil,
                     raceID = addon.isInteger(raceID, 1, 65535) and raceID or nil,
                     rankKey = rankKey,

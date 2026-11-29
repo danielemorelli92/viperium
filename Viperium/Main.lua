@@ -31,6 +31,7 @@ local function initialize(loadedName)
 end
 
 local function talentChanged()
+    core.upgrades:invalidateEligibility()
     core.profiles:markProfileDirty("talents")
     core.profiles:markProfileDirty("combat")
 end
@@ -93,7 +94,9 @@ local handlers = {
     end,
     GET_ITEM_INFO_RECEIVED = function(_, id, success)
         if platform:plain(success) == true then
-            core.profiles:itemInfoUpdated(platform:plain(id))
+            local item = platform:plain(id)
+            core.profiles:itemInfoUpdated(item)
+            core.upgrades:itemChanged(item)
         end
     end,
     TRADE_SKILL_SHOW = function()
@@ -103,10 +106,14 @@ local handlers = {
         core.profiles:setRecipePane(false)
     end,
     SKILL_LINES_CHANGED = function()
+        core.upgrades:invalidateEligibility()
         core.profiles:markProfileDirty("professions")
         core.profiles:markProfileDirty("combat")
     end,
     TRADE_SKILL_LIST_UPDATE = tradeSkillsChanged,
+    TRADE_SKILL_ITEM_CRAFTED_RESULT = function(_, data)
+        core.upgrades:recordCraft(platform:plain(data))
+    end,
     TRADE_SKILL_DATA_SOURCE_CHANGED = tradeSkillsChanged,
     NEW_RECIPE_LEARNED = tradeSkillsChanged,
     ACTIVE_TALENT_GROUP_CHANGED = talentChanged,

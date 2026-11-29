@@ -1,6 +1,6 @@
 local _, addon = ...
 local Codec = addon.ProfileCodec
-local ProfileSync = { prefix = "VIPERIUM-P2" }
+local ProfileSync = { prefix = "VIPERIUM-P3" }
 ProfileSync.__index = ProfileSync
 addon.ProfileSync = ProfileSync
 
