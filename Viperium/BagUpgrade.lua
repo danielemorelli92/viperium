@@ -1,0 +1,155 @@
+local _, addon = ...
+local Bag = {}
+addon.BagUpgrade = Bag
+
+local integer = addon.isInteger
+local bagKeys = { "Bag_1", "Bag_2", "Bag_3", "Bag_4" }
+
+function Bag.kind(enum, class, subclass, slot)
+    local classes, subclasses = enum.ItemClass, enum.ItemContainerSubclass
+    if not classes or not subclasses or class ~= classes.Container then
+        return nil
+    end
+    if slot == "INVTYPE_REAGENTBAG" or (slot == "INVTYPE_BAG" and subclass == subclasses.Reagent) then
+        return "reagent"
+    elseif slot == "INVTYPE_BAG" then
+        return "regular"
+    end
+end
+
+local function capacityPattern(template)
+    if type(template) ~= "string" then
+        return nil
+    end
+    local parts, count, i = { "^" }, 0, 1
+    while i <= #template do
+        local token = template:sub(i):match("^%%[12]%$[ds]") or template:sub(i):match("^%%[ds]")
+        if token then
+            if token:sub(-1) == "d" then
+                parts[#parts + 1], count = "(%d+)", count + 1
+            else
+                parts[#parts + 1] = ".-"
+            end
+            i = i + #token
+        else
+            local char = template:sub(i, i)
+            parts[#parts + 1] = ("^$()%.[]*+-?"):find(char, 1, true) and "%" .. char or char
+            i = i + 1
+        end
+    end
+    parts[#parts + 1] = "$"
+    if count == 1 then
+        return table.concat(parts)
+    end
+end
+
+function Bag.capacity(text, template)
+    if type(text) ~= "string" then
+        return nil
+    end
+    local pattern = capacityPattern(template)
+    if not pattern then
+        return nil
+    end
+    local value = tonumber(text:match(pattern))
+    if integer(value, 1, 128) then
+        return value
+    end
+end
+
+local function equippedBag(platform, bagIndex, ordinal)
+    local api = platform.api
+    local containers = api.C_Container
+    if not containers or not integer(bagIndex, 1, 255) or type(api.GetInventoryItemID) ~= "function" then
+        return nil
+    end
+    local inventory = platform:read(containers.ContainerIDToInventoryID, bagIndex)
+    local size = platform:read(containers.GetContainerNumSlots, bagIndex)
+    if not integer(inventory, 1, 255) or not integer(size, 0, 128) then
+        return nil
+    end
+    local ok, id = pcall(api.GetInventoryItemID, "player", inventory)
+    if not ok or (api.issecretvalue and api.issecretvalue(id)) then
+        return nil
+    end
+    if size == 0 and id == nil then
+        return { size = 0, ordinal = ordinal }
+    end
+    if size == 0 or not integer(id, 1, 4294967295) then
+        return nil
+    end
+    local queried, free, family = pcall(containers.GetContainerNumFreeSlots, bagIndex)
+    free, family = platform:plain(free), platform:plain(family)
+    local link = platform:read(api.GetInventoryItemLink, "player", inventory)
+    local items = api.C_Item
+    if not queried or not integer(family, 0, 4294967295) then
+        family = items and platform:read(items.GetItemFamily, link or id)
+    end
+    if not integer(family, 0, 4294967295) then
+        return nil
+    end
+    local name = items and platform:read(items.GetItemNameByID, id)
+    return {
+        id = id,
+        size = size,
+        used = integer(free, 0, size) and size - free or nil,
+        ordinal = ordinal,
+        family = family,
+        link = link,
+        name = name,
+    }
+end
+
+function Bag.compare(platform, item, level)
+    if not level or level < item.minLevel then
+        return nil, "upgradeIneligible"
+    end
+    if
+        not item.capacity
+        or not integer(item.family, 0, 4294967295)
+        or item.unique == nil
+        or item.category
+    then
+        return nil, "upgradeBagUnknown"
+    end
+    local ids = platform.api.Enum and platform.api.Enum.BagIndex
+    if not ids then
+        return nil, "upgradeBagUnknown"
+    end
+    local best, unknown = nil, false
+    for _, kind in ipairs({ "regular", "reagent" }) do
+        local keys = kind == "reagent" and { "ReagentBag" } or bagKeys
+        for index, key in ipairs(keys) do
+            local old = equippedBag(platform, ids[key], index)
+            if item.unique and old and old.id == item.id then
+                return nil, "upgradeIneligible"
+            end
+            if not old and (kind == item.bagKind or (ids[key] and item.unique)) then
+                unknown = true
+            elseif
+                kind == item.bagKind
+                and old
+                and (not old.id or kind == "reagent" or old.family == item.family)
+            then
+                if not best or old.size < best.size then
+                    best = old
+                end
+            end
+        end
+    end
+    if unknown and item.unique then
+        return nil, "upgradeBagUnknown"
+    end
+    if not best then
+        return nil, unknown and "upgradeBagUnknown" or "upgradeBagFamily"
+    end
+    return {
+        item = item,
+        bag = best,
+        baseline = best.size,
+        value = item.capacity,
+        delta = item.capacity - best.size,
+        metric = "capacity",
+        partial = unknown,
+    }
+end

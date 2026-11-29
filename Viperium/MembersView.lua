@@ -9,7 +9,7 @@ local MembersView = {}
 MembersView.__index = MembersView
 addon.MembersView = MembersView
 
-function MembersView.new(core, frame, heading, openCrafting)
+function MembersView.new(core, frame, heading, openCrafting, openComparison)
     local self = setmetatable({
         core = core,
         heading = heading,
@@ -22,6 +22,7 @@ function MembersView.new(core, frame, heading, openCrafting)
     self.artisanFor = function(guid)
         return core.crafting:isArtisan(guid)
     end
+    self.openComparison = openComparison
     self:build(frame, heading)
     return self
 end
@@ -373,6 +374,12 @@ function MembersView:build(frame, heading)
         end
     end)
     self.orderMember:SetPoint("TOPRIGHT", -200, -28)
+    self.compareMember = button(pane, L.upgradeCompare, 106, function()
+        if self.memberGuid and self.core:verified() then
+            self.openComparison(self.memberGuid)
+        end
+    end)
+    self.compareMember:SetPoint("BOTTOMRIGHT", -151, 27)
     self.membersBack = button(pane, L.membersBack, 144, function()
         self.memberGuid = nil
         self:refresh()
@@ -440,6 +447,9 @@ function MembersView:setProfileControls(allowTalents, allowRecipes, allowLink, a
     self.contactMember:SetShown(allowActions)
     self.inviteMember:SetShown(allowActions)
     self.orderMember:SetShown(allowActions and self.core.crafting:hasArtisanRecipes(self.memberGuid))
+    local profile = self.memberGuid and self.profileFor(self.memberGuid)
+    local own = self.memberGuid and self.memberGuid == self.core.character
+    self.compareMember:SetShown(profile and profile.equipment ~= nil and (allowActions or own) or false)
     local linkWasVisible = self.characterLinks:IsShown()
     self.characterLinks:SetShown(allowLink)
     self.roleOverride:SetShown(allowLink)

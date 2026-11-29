@@ -1,5 +1,5 @@
 local _, addon = ...
-local Upgrade, Reader = addon.Upgrade, addon.UpgradeReader
+local Upgrade, Reader, Bag = addon.Upgrade, addon.UpgradeReader, addon.BagUpgrade
 local Service = {}
 Service.__index = Service
 addon.Upgrades = Service
@@ -13,11 +13,16 @@ function Service.new(core)
         crafted = {},
         craftGUIDs = {},
         craftOrder = {},
+        waitingCrafts = {},
     }, Service)
 end
 
 function Service:dirty()
     self.revision = self.revision + 1
+end
+
+function Service:bagChanged()
+    self.bagRevision = (self.bagRevision or 0) + 1
 end
 
 function Service:invalidateEligibility()
@@ -59,13 +64,29 @@ function Service:itemChanged(id)
         self.requests[id] = nil
         self:dirty()
     end
+    if self.core:verified() then
+        local now = self.core.platform:serverTime()
+        local ready = {}
+        for guid, job in pairs(self.waitingCrafts) do
+            if not now or now > job.at + 30 then
+                self.waitingCrafts[guid] = nil
+            elseif job.id == id then
+                self.waitingCrafts[guid] = nil
+                ready[guid] = job
+            end
+        end
+        for guid, job in pairs(ready) do
+            self:keepCraft(guid, job)
+        end
+    end
 end
 
 function Service:loadout(member)
     local core = self.core
     local profile = core.profiles:memberProfile(member.guid)
+    local own = member.guid == core.character
     if not profile or not profile.equipment then
-        return nil
+        return own and { own = true, level = member.level } or nil
     end
     local equipment, slotTimes = {}, {}
     for _, slot in ipairs(addon.Profile.slots) do
@@ -87,7 +108,6 @@ function Service:loadout(member)
             end
         end
     end
-    local own = member.guid == core.character
     local primary = own and Reader.primary(core.platform)
     local off = equipment.SecondaryHandSlot
     local dual = off and off.weapon
@@ -101,8 +121,15 @@ function Service:loadout(member)
         if member.presence == "memberStatusOffline" then
             referenceAt = profile.lastLogoutAt
         end
-        return { equipment = equipment, context = context, own = own, referenceAt = referenceAt }
+        return {
+            equipment = equipment,
+            context = context,
+            own = own,
+            referenceAt = referenceAt,
+            level = member.level,
+        }
     end
+    return own and { own = true, level = member.level } or nil
 end
 
 function Service:measure(input, loadout)
@@ -114,6 +141,18 @@ function Service:measure(input, loadout)
         return nil, problem
     end
     local platform = self.core.platform
+    if item.bagKind then
+        if not loadout.own then
+            return nil, "upgradeBagLocal"
+        end
+        if not Reader.player(platform, item) then
+            return nil, "upgradeIneligible"
+        end
+        return Bag.compare(platform, item, loadout.level)
+    end
+    if not loadout.context then
+        return nil, "upgradeNoEquipment"
+    end
     local candidate = {}
     for key, value in pairs(item) do
         candidate[key] = value
@@ -127,21 +166,38 @@ function Service:measure(input, loadout)
         return nil, "upgradeIneligible", candidate
     end
     local result = Upgrade.compare(candidate, loadout.equipment, loadout.context)
-    if result and result.observedAt and loadout.referenceAt and result.observedAt <= loadout.referenceAt then
+    if not result then
+        return nil, "upgradeNotComparable"
+    end
+    result.sets = Upgrade.setChanges(result, loadout.equipment)
+    result.temporary = {}
+    if loadout.own then
+        for _, slot in ipairs(result.replace) do
+            if result.equipped[slot] and Reader.temporary(platform, slot) then
+                result.temporary[slot] = true
+                result.partial = true
+            end
+        end
+    end
+    if result.observedAt and loadout.referenceAt and result.observedAt <= loadout.referenceAt then
         result.observationAge = loadout.referenceAt - result.observedAt
     end
-    if result and (result.observationAge == nil or result.observationAge > 86400) then
+    if result.observationAge == nil or result.observationAge > 86400 then
         result.partial = true
     end
     return result, "upgradeNotComparable", candidate
 end
 
-function Service:compare(input)
+function Service:compare(input, guid)
     local core = self.core
     if not core:verified() then
         return nil, "unavailable"
     end
-    return self:measure(input, self:loadout(core.roster.members[core.character]))
+    local member = core.roster.members[guid or core.character]
+    if not member then
+        return nil, "upgradeNoEquipment"
+    end
+    return self:measure(input, self:loadout(member))
 end
 
 local function eligibleRecipe(entry)
@@ -209,6 +265,9 @@ function Service:offers()
     end
     self.budget = nil
     table.sort(rows, function(a, b)
+        if a.comparison.metric ~= b.comparison.metric then
+            return not a.comparison.metric
+        end
         if a.comparison.delta ~= b.comparison.delta then
             return a.comparison.delta > b.comparison.delta
         end
@@ -277,13 +336,36 @@ function Service:recordCraft(data)
     then
         return
     end
+    self:keepCraft(guid, { id = id, link = link, at = now })
+end
+
+function Service:keepCraft(guid, craft)
+    local core = self.core
+    local now = core.platform:serverTime()
+    if not now or self.craftGUIDs[guid] then
+        return
+    end
     for _, order in ipairs(core.crafting:list()) do
-        if order.assignee == core.character and order.item == id and addon.Order.open(order, now) then
+        if order.assignee == core.character and order.item == craft.id and addon.Order.open(order, now) then
             return
         end
     end
-    local craftedItem = self:resolve(link, true)
-    if not craftedItem or not craftedItem.transferable then
+    local craftedItem, reason = self:resolve(craft.link, true)
+    if not craftedItem and reason == "upgradeLoading" then
+        local size = 0
+        for known, pending in pairs(self.waitingCrafts) do
+            if now > pending.at + 30 then
+                self.waitingCrafts[known] = nil
+            else
+                size = size + 1
+            end
+        end
+        if size < 12 and now <= craft.at + 30 then
+            self.waitingCrafts[guid] = craft
+        end
+        return
+    end
+    if not craftedItem or not craftedItem.transferable or craftedItem.bagKind then
         return
     end
     if #self.craftOrder >= 64 then
@@ -292,7 +374,7 @@ function Service:recordCraft(data)
     self.craftGUIDs[guid] = true
     self.craftOrder[#self.craftOrder + 1] = guid
     for _, record in ipairs(self.crafted) do
-        if record.link == link then
+        if record.link == craft.link then
             record.at = now
             return
         end
@@ -300,9 +382,9 @@ function Service:recordCraft(data)
     if #self.crafted >= 12 then
         table.remove(self.crafted, 1)
     end
-    self.crafted[#self.crafted + 1] = { link = link, id = id, at = now }
+    self.crafted[#self.crafted + 1] = craft
     self:dirty()
-    if #self:recipients(link) > 0 then
+    if #self:recipients(craft.link) > 0 then
         core:notify("noticeCraftOpportunity", true)
     end
 end
@@ -315,7 +397,7 @@ function Service:recipients(input)
     self.budget = 8
     local rows = {}
     local item = self:resolve(input, true)
-    if item and item.transferable then
+    if item and item.transferable and not item.bagKind then
         for _, member in ipairs(core:visibleMembers() or {}) do
             if member.guid ~= core.character then
                 local result = self:measure(input, self:loadout(member))

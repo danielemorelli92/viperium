@@ -524,6 +524,19 @@ for _, widget in ipairs(widgets) do
     end
 end
 assert(showUpgradeHelp)
+membersTab.scripts.OnClick(membersTab)
+searchFor("Tester03")
+row.scripts.OnClick(row)
+local compareProfile = assert(findControl(runtime.L.upgradeCompare))
+assert(compareProfile.visible)
+compareProfile.scripts.OnClick(compareProfile)
+local showProfileComparison = false
+for _, widget in ipairs(widgets) do
+    if widget.text and widget.text:find(runtime.L.upgradeMember:format("Tester03 Fixture"), 1, true) then
+        showProfileComparison = true
+    end
+end
+assert(showProfileComparison)
 local crafting = assert(findControl(runtime.L.crafting))
 assert(crafting.visible)
 crafting.scripts.OnClick(crafting)

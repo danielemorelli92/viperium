@@ -307,3 +307,34 @@ function Upgrade.rankRecipients(rows)
     end)
     return rows
 end
+
+function Upgrade.setChanges(result, equipment)
+    local counts, changes = {}, {}
+    local complete = true
+    for _, slot in ipairs(addon.Profile.slots) do
+        local equipped = equipment[slot]
+        if equipped and equipped.setID then
+            counts[equipped.setID] = (counts[equipped.setID] or 0) + 1
+        elseif equipped == nil then
+            complete = false
+        end
+    end
+    for _, item in pairs(result.equipped) do
+        if item.setID then
+            changes[item.setID] = (changes[item.setID] or 0) - 1
+        end
+    end
+    local id = result.item.setID
+    if id then
+        changes[id] = (changes[id] or 0) + 1
+    end
+    local rows = {}
+    for set, change in pairs(changes) do
+        local before = counts[set] or 0
+        rows[#rows + 1] = { id = set, before = before, after = before + change, complete = complete }
+    end
+    table.sort(rows, function(a, b)
+        return a.id < b.id
+    end)
+    return rows
+end

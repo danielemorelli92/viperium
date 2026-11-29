@@ -1,4 +1,5 @@
 local _, addon = ...
+local Bag = addon.BagUpgrade
 local Reader = {}
 addon.UpgradeReader = Reader
 
@@ -123,15 +124,29 @@ local function readTooltip(platform, link, item)
             elseif kind == types.ErrorLine or kind == types.DisabledLine then
                 item.blocked = true
                 item.specialRequirement = true
-            elseif
-                kind == types.ItemSpellTriggerOnUse
-                or kind == types.ItemSpellTriggerOnEquip
-                or kind == types.ItemSpellTriggerOnProc
-                or kind == types.ItemEnchantmentPermanent
-                or kind == types.GemSocket
-                or kind == types.GemSocketEnchantment
-            then
-                item.partial = true
+            else
+                local effect
+                if kind == types.ItemEnchantmentPermanent then
+                    effect = "enchant"
+                elseif
+                    kind == types.ItemSpellTriggerOnUse
+                    or kind == types.ItemSpellTriggerOnProc
+                    or kind == types.ItemSpellTriggerOnEquip
+                then
+                    effect = "trigger"
+                elseif kind == types.GemSocket or kind == types.GemSocketEnchantment then
+                    effect = "socket"
+                end
+                if effect then
+                    item.partial = true
+                    local description = addon.Profile.validText(left, 240) and left or nil
+                    if description and #item.effects < 12 then
+                        item.effects[#item.effects + 1] = { kind = effect, text = description }
+                    end
+                end
+            end
+            if item.bagKind then
+                item.capacity = item.capacity or Bag.capacity(left, api.CONTAINER_SLOTS)
             end
             item.stats.armor = item.stats.armor or amountIn(left, api.ARMOR_TEMPLATE)
             if item.weapon then
@@ -160,6 +175,60 @@ local function readUnique(platform, item)
     end
 end
 
+local function itemStats(platform, link)
+    local source = platform:read(platform.api.C_Item.GetItemStats, link)
+    if type(source) ~= "table" then
+        return nil
+    end
+    local stats, partial = {}, false
+    for raw, hidden in pairs(source) do
+        local key, value = platform:plain(raw), platform:plain(hidden)
+        if type(key) == "string" and numeric(value, -10000000, 10000000) then
+            local suffix = key:match("^ITEM_MOD_(.+)_SHORT$")
+            local stat = statNames[suffix or key]
+            if stat then
+                stats[stat] = math.max(stats[stat] or value, value)
+            elseif value ~= 0 then
+                partial = true
+            end
+        else
+            partial = true
+        end
+    end
+    return stats, partial
+end
+
+local function readEnhancements(platform, item, sourceStats)
+    local api = platform.api.C_Item
+    local data = platform:read(api.GetItemUpgradeInfo, item.link)
+    if type(data) == "table" then
+        local current, maximum = platform:plain(data.currentLevel), platform:plain(data.maxLevel)
+        if addon.isInteger(current, 1, 100) and addon.isInteger(maximum, current, 100) then
+            item.upgradeRank = { current = current, maximum = maximum }
+        end
+    end
+    -- Change only the permanent enchant field. The base query retains the item context and gems.
+    local stem, enchant, suffix = item.identity:match("^(item:%d+:)(%d+)(.*)$")
+    if
+        not stem
+        or not addon.isInteger(tonumber(enchant), 1, 4294967295)
+        or (suffix ~= "" and suffix:sub(1, 1) ~= ":")
+    then
+        return
+    end
+    item.partial = true
+    local base = itemStats(platform, stem .. "0" .. suffix)
+    if base and next(base) then
+        local deltas = {}
+        for key, value in pairs(sourceStats) do
+            if base[key] and value ~= base[key] then
+                deltas[key] = value - base[key]
+            end
+        end
+        item.enchantStats = next(deltas) and deltas or nil
+    end
+end
+
 function Reader.item(platform, input)
     local id, variant = addon.Order.item(input)
     if not id then
@@ -170,7 +239,9 @@ function Reader.item(platform, input)
     if not name or not link then
         return nil, "upgradeLoading", id
     end
-    if not addon.Upgrade.slotOptions(slot) then
+    local items, enum = platform.api.C_Item, platform.api.Enum or {}
+    local bagKind = Bag.kind(enum, class, subclass, slot)
+    if not bagKind and not addon.Upgrade.slotOptions(slot) then
         return nil, "upgradeUnsupported"
     end
     if
@@ -180,46 +251,50 @@ function Reader.item(platform, input)
     then
         return nil, "upgradeLoading", id
     end
-    local items, enum = platform.api.C_Item, platform.api.Enum or {}
     local classes = enum.ItemClass or {}
     local bindTypes = enum.ItemBind or {}
-    local source = platform:read(items.GetItemStats, variant and input or link)
-    if type(source) ~= "table" then
-        return nil, "upgradeLoading", id
+    local variantLink = variant and input or link
+    local stats, partial
+    if bagKind then
+        stats = {}
+    else
+        stats, partial = itemStats(platform, variantLink)
+        if not stats then
+            return nil, "upgradeLoading", id
+        end
     end
     local item = {
         id = id,
         name = name,
-        link = link,
+        link = variantLink,
         identity = variant or select(2, addon.Order.item(link)) or tostring(id),
         invType = slot,
         class = class,
         subclass = subclass,
         minLevel = level,
         itemLevel = addon.isInteger(itemLevel, 0, 100000) and itemLevel or nil,
-        stats = {},
+        stats = stats,
+        effects = {},
+        bagKind = bagKind,
+        setID = addon.Profile.id(setID),
         weapon = class == classes.Weapon,
         armor = class == classes.Armor,
         transferable = type(bind) == "number"
             and (bind == bindTypes.None or bind == bindTypes.OnEquip or bind == bindTypes.OnUse),
-        partial = addon.Profile.id(setID) ~= nil,
+        partial = partial or addon.Profile.id(setID) ~= nil,
     }
-    for raw, hidden in pairs(source) do
-        local key, value = platform:plain(raw), platform:plain(hidden)
-        if type(key) == "string" and numeric(value, -10000000, 10000000) then
-            local suffix = key:match("^ITEM_MOD_(.+)_SHORT$")
-            local stat = statNames[suffix or key]
-            if stat then
-                item.stats[stat] = math.max(item.stats[stat] or value, value)
-            elseif value ~= 0 then
-                item.partial = true
-            end
-        else
-            item.partial = true
-        end
+    if not bagKind then
+        readEnhancements(platform, item, stats)
     end
-    readTooltip(platform, variant and input or link, item)
+    readTooltip(platform, variantLink, item)
     readUnique(platform, item)
+    if bagKind then
+        item.family = platform:read(items.GetItemFamily, item.link)
+        if not item.requirementsRead or item.family == nil then
+            return nil, "upgradeLoading", id
+        end
+        return item
+    end
     if item.weapon and not item.stats.weaponDps then
         item.partial = true
     end
@@ -229,6 +304,9 @@ function Reader.item(platform, input)
     local itemSpell = platform:read(items.GetItemSpell, link)
     if itemSpell then
         item.partial = true
+        if addon.Profile.validText(itemSpell, 240) and #item.effects == 0 then
+            item.effects[1] = { kind = "trigger", text = itemSpell }
+        end
     end
     if item.weapon then
         for key, skill in pairs(weaponSkills) do
@@ -277,6 +355,23 @@ function Reader.member(platform, item, equipment, context)
             and (item.invType ~= "INVTYPE_HOLDABLE" or equipped.invType == item.invType)
         then
             return true
+        end
+    end
+    return false
+end
+
+function Reader.temporary(platform, slot)
+    local api = platform.api
+    local slots = api.Enum and api.Enum.WeaponSlot
+    local slotID = slots
+        and ((slot == "MainHandSlot" and slots.MainHand) or (slot == "SecondaryHandSlot" and slots.OffHand))
+    local rows = slotID and api.C_Item and platform:read(api.C_Item.GetWeaponEnchantInfo, slotID)
+    if type(rows) == "table" then
+        for _, raw in pairs(rows) do
+            local row = platform:plain(raw)
+            if type(row) == "table" and platform:plain(row.hasEnchant) == true then
+                return true
+            end
         end
     end
     return false

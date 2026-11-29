@@ -78,6 +78,7 @@ local handlers = {
         private:dirty("bank")
     end,
     BAG_UPDATE_DELAYED = function()
+        core.upgrades:bagChanged()
         private:dirty("bags")
         private:dirty("bank")
     end,

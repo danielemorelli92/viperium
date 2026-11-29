@@ -278,6 +278,44 @@ test("craftable comparisons use provable recipe requirements and rank actual cra
     ca.upgrades:recordCraft(event)
     equal(#ca.upgrades.crafted, 1)
     local recipients = ca.upgrades:recipients(items[20].link)
+    local late = entry(23, 31, { ITEM_MOD_STRENGTH_SHORT = 21 })
+    ca.profiles:localProfile(ca.character).recipes[197].values[3] = {
+        name = "Late output",
+        observedAt = now,
+        output = { item = 23, minimum = 1, maximum = 1 },
+    }
+    ca.upgrades:recordCraft({
+        itemID = 23,
+        hyperlink = late.link,
+        itemGUID = "Item-1-0002",
+        isEnchant = false,
+    })
+    assert(ca.upgrades.waitingCrafts["Item-1-0002"])
+    ca.profiles:setRecipePane(false)
+    items[23] = late
+    ca.upgrades:itemChanged(23)
+    equal(#ca.upgrades.crafted, 2)
+    equal(ca.upgrades.crafted[2].link, late.link)
+    equal(ca.upgrades.waitingCrafts["Item-1-0002"], nil)
+    assert(ca.crafting:save({
+        id = "1234567890abcdef",
+        owner = cb.character,
+        assignee = ca.character,
+        item = 23,
+        status = "assigned",
+        sent = 0,
+        received = 0,
+        created = now,
+        expires = now + 86400,
+    }))
+    ca.profiles:setRecipePane(true)
+    ca.upgrades:recordCraft({
+        itemID = 23,
+        hyperlink = late.link,
+        itemGUID = "Item-1-0003",
+        isEnchant = false,
+    })
+    equal(ca.upgrades.craftGUIDs["Item-1-0003"], nil)
     equal(#recipients, 2)
     equal(recipients[1].guid, cb.character)
     equal(recipients[1].comparison.gearLevel, 12)
@@ -295,3 +333,144 @@ test("legacy recipe records remain readable while unknown requirements stay unkn
     equal(current.recipes[197].values[12].output.requirementsKnown, true)
     equal(addon.ProfileCodec.decode(row .. "|2", 1800000000), nil)
 end)
+
+test("bag comparisons use equipped capacity, matching families and a dedicated reagent slot", function()
+    local world = World.new()
+    local player = world:player("Carrier", 1)
+    player.classID, player.level = 1, 40
+    local core = world:connect(player)
+    world:step(4)
+    local function bag(id, slots, subclass, family)
+        local template = string.format("Borsa (%d posti)", slots)
+        return entry(id, 10, {}, {
+            slot = "INVTYPE_BAG",
+            class = 1,
+            subclass = subclass,
+            family = family,
+            lines = { { type = 0, leftText = template } },
+        })
+    end
+    local items = {
+        [200] = bag(200, 10, 0, 0),
+        [201] = bag(201, 14, 0, 0),
+        [202] = bag(202, 8, 2, 32),
+        [203] = bag(203, 16, 11, 0),
+        [204] = bag(204, 20, 0, 0),
+        [210] = bag(210, 18, 0, 0),
+        [211] = bag(211, 20, 2, 32),
+        [212] = bag(212, 28, 11, 0),
+        [213] = bag(213, 10, 4, 64),
+        [214] = bag(214, 6, 0, 0),
+    }
+    itemAPI(core, items)
+    local api = core.platform.api
+    api.Enum.ItemClass.Container = 1
+    api.Enum.ItemContainerSubclass = { Bag = 0, Reagent = 11 }
+    api.Enum.BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4, ReagentBag = 5 }
+    api.C_Container = {}
+    api.CONTAINER_SLOTS = "%2$s (%1$d posti)"
+    api.C_Item.GetItemFamily = function(input)
+        return items[type(input) == "number" and input or addon.Order.item(input)].family
+    end
+    local installed = { 200, 201, 202, 204, 203 }
+    local currentSizes, free = { 10, 14, 8, 20, 16 }, { 1, 3, 2, 9, 7 }
+    api.GetInventoryItemID = function(_, slot)
+        return installed[slot - 20]
+    end
+    api.C_Container.ContainerIDToInventoryID = function(bagIndex)
+        return bagIndex + 20
+    end
+    api.C_Container.GetContainerNumSlots = function(bagIndex)
+        return currentSizes[bagIndex]
+    end
+    api.C_Container.GetContainerNumFreeSlots = function(bagIndex)
+        return free[bagIndex], items[installed[bagIndex]].family
+    end
+    local generic = assert(core.upgrades:compare("210"))
+    equal(generic.metric, "capacity")
+    equal(generic.delta, 8)
+    equal(generic.bag.id, 200)
+    equal(generic.bag.used, 9)
+    local herb = assert(core.upgrades:compare("211"))
+    equal(herb.bag.id, 202)
+    equal(herb.delta, 12)
+    local reagent = assert(core.upgrades:compare("212"))
+    equal(reagent.bag.id, 203)
+    equal(reagent.item.bagKind, "reagent")
+    equal(core.upgrades:compare("214").delta, -4)
+    local _, family = core.upgrades:compare("213")
+    equal(family, "upgradeBagFamily")
+    currentSizes[1] = nil
+    local partial = assert(core.upgrades:compare("210"))
+    equal(partial.bag.id, 201)
+    equal(partial.partial, true)
+    equal(addon.BagUpgrade.capacity("18 Slots Herb Bag", "%d Slots %s"), 18)
+    equal(addon.BagUpgrade.capacity("Required level 18", "%d Slots %s"), nil)
+end)
+
+test(
+    "permanent modifications, active temporary enchants and set observations preserve native scoring",
+    function()
+        local world = World.new()
+        local player = world:player("Armorer", 1)
+        player.classID, player.level = 1, 40
+        local core = world:connect(player)
+        world:step(4)
+        local items = {
+            [20] = entry(20, 30, { ITEM_MOD_STRENGTH_SHORT = 4 }, { set = 7 }),
+            [21] = entry(21, 31, { ITEM_MOD_STRENGTH_SHORT = 5 }, { slot = "INVTYPE_SHOULDER", set = 7 }),
+            [22] = entry(22, 35, { ITEM_MOD_STRENGTH_SHORT = 5 }, { set = 8 }),
+        }
+        itemAPI(core, items)
+        local profile = seed(core, 20)
+        profile.equipment.ShoulderSlot =
+            { id = 21, link = items[21].link, observedAt = profile.equipment.ChestSlot.observedAt }
+        local api = core.platform.api
+        api.Enum.TooltipDataLineType.ItemEnchantmentPermanent = 15
+        local stats = api.C_Item.GetItemStats
+        api.C_Item.GetItemStats = function(query)
+            if query:find("item:22:71", 1, true) then
+                return { ITEM_MOD_STRENGTH_SHORT = 9 }
+            end
+            return stats(query)
+        end
+        api.C_Item.GetItemUpgradeInfo = function()
+            return { currentLevel = 2, maxLevel = 4 }
+        end
+        local tooltip = api.C_TooltipInfo.GetHyperlink
+        api.C_TooltipInfo.GetHyperlink = function(link)
+            if link:find("item:22:71", 1, true) then
+                return {
+                    lines = {
+                        { type = 0, leftText = "Fixture 22" },
+                        { type = 15, leftText = "Rinforzo +4 Forza" },
+                        { type = 45, leftText = "Effetto osservato" },
+                    },
+                }
+            end
+            return tooltip(link)
+        end
+        local result = assert(core.upgrades:compare("|Hitem:22:71:0|h[Fixture]|h"))
+        equal(result.delta, 5)
+        equal(result.item.enchantStats.strength, 4)
+        equal(result.item.effects[1].kind, "enchant")
+        equal(result.item.effects[2].kind, "trigger")
+        equal(result.item.upgradeRank.maximum, 4)
+        equal(result.sets[1].before, 2)
+        equal(result.sets[1].after, 1)
+        equal(result.sets[1].complete, false)
+        equal(result.sets[2].after, 1)
+        assert(result.partial)
+
+        api.Enum.WeaponSlot = { MainHand = 0, OffHand = 1 }
+        api.C_Item.GetWeaponEnchantInfo = function(slot)
+            return { { hasEnchant = slot == 0 } }
+        end
+        assert(addon.UpgradeReader.temporary(core.platform, "MainHandSlot"))
+        equal(addon.UpgradeReader.temporary(core.platform, "SecondaryHandSlot"), false)
+        local unknown = assert(core.upgrades:compare("|Hitem:22:72:0|h[Fixture]|h"))
+        equal(unknown.item.enchantStats, nil)
+        equal(unknown.delta, 1)
+        assert(unknown.partial)
+    end
+)

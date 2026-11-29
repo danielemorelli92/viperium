@@ -135,7 +135,14 @@ function UI:build()
         if self.page == "crafting" then
             self.crafting:forMember(guid)
         end
+    end, function(guid)
+        self:openComparison(guid)
     end)
+
+    self.upgradeShortcut = button(frame, L.upgrades, 122, function()
+        self:openComparison()
+    end)
+    self.upgradeShortcut:SetPoint("BOTTOMRIGHT", -27, 20)
 
     local action = button(frame, L.discover, 234, function()
         local status
@@ -282,8 +289,20 @@ function UI:refresh()
     self.adminStatus:SetShown(adminWaiting)
     self.action:SetEnabled(not adminWaiting)
     self.action:SetShown(label ~= nil)
+    self.upgradeShortcut:SetShown(self.page == "overview" and core:ready())
     if label then
         self.action:SetText(label)
+    end
+end
+
+function UI:openComparison(guid)
+    self.page = "upgrades"
+    self:refresh()
+    if self.page == "upgrades" then
+        local member = guid and self.core.roster and self.core.roster.members[guid]
+        local recipient = member and guid ~= self.core.character and { guid = guid, member = member.target }
+            or nil
+        self.upgrades:compare("", nil, recipient)
     end
 end
 
