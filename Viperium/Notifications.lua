@@ -60,14 +60,19 @@ function Notifications.text(key, subject)
     return text
 end
 
-function Notifications.add(settings, guid, key, at, subject)
+function Notifications.add(settings, guid, key, at, subject, scope)
     local mode = Notifications.mode(settings)
     if not settings or not guid or not at or not known[key] or mode == "off" then
         return false
     end
     local entries = Notifications.list(settings, guid, at)
     for _, entry in ipairs(entries) do
-        if entry.key == key and entry.subject == subject and at - entry.at < COOLDOWN then
+        if
+            entry.key == key
+            and entry.subject == subject
+            and entry.scope == scope
+            and at - entry.at < COOLDOWN
+        then
             return false
         end
     end
@@ -77,7 +82,7 @@ function Notifications.add(settings, guid, key, at, subject)
     if #entries >= MAX_NOTICES then
         table.remove(entries, 1)
     end
-    entries[#entries + 1] = { key = key, at = at, subject = subject }
+    entries[#entries + 1] = { key = key, at = at, subject = subject, scope = scope }
     settings.notices[guid] = entries
     return mode == "popup"
 end

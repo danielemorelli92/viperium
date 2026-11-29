@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0-alpha.3
+
+- Keep reminders and change notices for distinct calendar occurrences with the same title.
+- Apply the waitlist action to reserve signups and preserve their original response when organizers restore automatic seat selection.
+
 ## 0.6.0-alpha.2
 
 - Add a bounded local debug log with game error capture, sanitized stack locations, technical events and a copyable export.

@@ -340,7 +340,7 @@ function Calendar:acceptEvent(event, actor, at)
     if response and response.status ~= "N" and actor ~= self.core.character then
         local mode = self:reminderMode()
         if mode ~= "off" then
-            self.core:notify("noticeCalendarChanged", mode == "center", event.title)
+            self.core:notify("noticeCalendarChanged", mode == "center", event.title, event.id)
         end
     end
     return true
@@ -650,7 +650,12 @@ function Calendar:remind(at)
                 if left <= window.seconds then
                     if not previous or previous.start ~= event.start or window.seconds < previous.seconds then
                         own[key] = { start = event.start, seconds = window.seconds }
-                        self.core:notify(window.key, mode == "center", event.title)
+                        self.core:notify(
+                            window.key,
+                            mode == "center",
+                            event.title,
+                            event.id .. ":" .. event.start
+                        )
                     end
                     break
                 end

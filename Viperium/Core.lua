@@ -66,10 +66,10 @@ function Core:invalidate(membership)
     self:schedule(now + (membership and 0 or 0.75))
 end
 
-function Core:notify(key, centerOnly, subject)
+function Core:notify(key, centerOnly, subject, scope)
     local guid = self.character
     local at = self.platform:serverTime()
-    if Notifications.add(self.settings, guid, key, at, subject) and not centerOnly and self.toast then
+    if Notifications.add(self.settings, guid, key, at, subject, scope) and not centerOnly and self.toast then
         self.toast(key, subject)
     end
 end

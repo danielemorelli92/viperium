@@ -125,11 +125,11 @@ function Event.lineup(event, responses, decisions, members)
                 and response.at >= event.created
             if response.status ~= "N" and not eligible then
                 row.status = "I"
+            elseif choice == "W" and (response.status == "C" or response.status == "R") then
+                row.status = "W"
             elseif response.status == "C" or (choice == "P" and response.status == "R") then
                 row.status = "W"
-                if choice ~= "W" then
-                    seatable[#seatable + 1] = row
-                end
+                seatable[#seatable + 1] = row
             end
             rows[#rows + 1] = row
         end
