@@ -1,6 +1,79 @@
 local addon, World, equal, test = ...
 local Order, Codec = addon.Order, addon.OrderWire
 
+test("expired orders reconcile only already shipped quantities", function()
+    local order = {
+        owner = "Player-1-A",
+        assignee = "Player-1-B",
+        expires = 3,
+        status = "working",
+        quantity = 4,
+        sent = 4,
+        received = 1,
+        revision = 1,
+        materials = {},
+    }
+    equal(Order.apply(order, order.owner, "extend", { quantity = 1 }, 4), false)
+    equal(Order.apply(order, order.assignee, "receive", { quantity = 1 }, 4), false)
+    equal(Order.apply(order, order.owner, "receive", { quantity = 4 }, 4), false)
+    equal(Order.apply(order, order.owner, "receive", { quantity = 2 }, 4), true)
+    equal(Order.state(order, 5), "expired")
+    equal(Order.apply(order, order.owner, "receive", { quantity = 1 }, 5), true)
+    equal(Order.state(order, 5), "completed")
+end)
+
+test("recipe materials scale known reagents and leave ambiguous alternatives unassigned", function()
+    local materials, partial = Order.recipeMaterials({
+        minimum = 2,
+        maximum = 2,
+        materials = {
+            { quantity = 2, options = { { id = 2589 } } },
+            { quantity = 1, options = { { id = 2589 } } },
+            { quantity = 1, options = { { id = 123 }, { id = 124 } } },
+        },
+    }, 5)
+    equal(materials, "2589:9:0")
+    equal(partial, true)
+end)
+
+test("old settled orders compact while unresolved shipments remain available", function()
+    local world = World.new()
+    local core = world:connect(world:player("Issuer", 1))
+    world:step(2)
+    local at = core.platform:serverTime()
+    local order = {
+        owner = core.character,
+        assignee = "Player-1-B",
+        id = "0000000000000001",
+        changed = at - 31 * 86400,
+        expires = at - 31 * 86400,
+        quantity = 1,
+        sent = 1,
+        received = 1,
+        status = "completed",
+        materials = {},
+    }
+    assert(core.crafting:save(order))
+    local awaiting = {
+        owner = core.character,
+        assignee = "Player-1-B",
+        id = "0000000000000002",
+        changed = order.changed,
+        expires = order.expires,
+        quantity = 1,
+        sent = 1,
+        received = 0,
+        status = "working",
+        materials = {},
+    }
+    assert(core.crafting:save(awaiting))
+    local data = core.crafting:data(false)
+    core.crafting:compact(data, data.shared, false, at)
+    equal(core.crafting:get(order.owner, order.id), nil)
+    equal(core.crafting:get(awaiting.owner, awaiting.id), awaiting)
+    equal(core.crafting:save(order), false)
+end)
+
 local function setup()
     local world = World.new()
     local players, cores = {}, {}
@@ -361,6 +434,10 @@ test("item-only orders match known output and a trade can be associated only onc
     local request = input()
     request.recipe, request.profession = nil, nil
     local first = assert(owner.crafting:create(request))
+    local tooSoon, reason = owner.crafting:create(request)
+    equal(tooSoon, nil)
+    equal(reason, "craftCreateCooldown")
+    world:step(10)
     local second = assert(owner.crafting:create(request))
     world:step(8)
     for _, order in ipairs({ first, second }) do
@@ -548,3 +625,132 @@ test(
         equal(#world.traffic, traffic)
     end
 )
+
+test("a delayed shipment can be reconciled after its reservation deadline", function()
+    local order = {
+        created = 100000,
+        expires = 200000,
+        reservedAt = 199990,
+        changed = 199990,
+        owner = "Player-1-A",
+        assignee = "Player-1-B",
+        status = "assigned",
+        quantity = 4,
+        sent = 0,
+        received = 0,
+        revision = 2,
+        materials = {},
+    }
+    local cutoff = 199990 + 86400
+    equal(Order.workUntil(order), cutoff)
+    equal(Order.state(order, 200001), "assigned")
+    equal(Order.state(order, cutoff), "expired")
+    local amount = { quantity = 4, row = 0 }
+    equal(Order.apply(order, order.assignee, "sent", amount, cutoff + 10, false, cutoff), false)
+    equal(Order.apply(order, order.assignee, "sent", amount, cutoff + 10, false, cutoff - 1), true)
+    equal(order.changed, cutoff + 10)
+    equal(Order.apply(order, order.owner, "receive", amount, cutoff + 20), true)
+    equal(Order.boardVisible(order, "Player-1-C", cutoff + 21), false)
+    equal(Order.boardVisible(order, order.owner, cutoff + 21), true)
+    equal(Order.boardVisible(order, order.owner, cutoff + 20 + 86400), false)
+end)
+
+test("offline public claims are visible as provisional and confirmed automatically on return", function()
+    local world, cores, players = setup()
+    local owner, artisan, peer = cores[1], cores[2], cores[4]
+    local row = input()
+    row.duration = Order.defaultDuration
+    local order = assert(owner.crafting:create(row))
+    equal(order.expires - order.created, 21 * 86400)
+    world:step(7)
+    local remote = get(artisan, owner, order.id)
+    players[1].core, players[1].presence = nil, 3
+    equal(artisan.crafting:act(remote, "claim"), "craftAwaiting")
+    world:step(7)
+    local observed = get(peer, owner, order.id)
+    equal(peer.crafting:publicClaim(observed, peer.platform:serverTime()).guid, artisan.character)
+    equal(observed.assignee, nil)
+    players[1].presence = 1
+    owner = world:connect(players[1], owner.db)
+    world:step(95)
+    order = get(owner, owner, order.id)
+    equal(order.assignee, artisan.character)
+    assert(order.reservedAt)
+    equal(get(peer, owner, order.id).reservedAt, order.reservedAt)
+    world.now = world.now + 86400
+    world:step(3)
+    equal(order.assignee, nil)
+    equal(order.reservedAt, nil)
+    equal(Order.state(order, owner.platform:serverTime()), "open")
+end)
+
+test("ordinary outgoing mail needs a success and a unique associated order", function()
+    local world, cores, players = setup()
+    local owner, artisan = unpack(cores)
+    local order = assert(owner.crafting:create(input()))
+    world:step(5)
+    equal(artisan.crafting:act(get(artisan, owner, order.id), "claim"), "craftAwaiting")
+    world:step(5)
+    equal(owner.crafting:act(order, "confirm"), "craftSaved")
+    world:step(5)
+    local remote = get(artisan, owner, order.id)
+    local api = artisan.platform.api
+    api.GetSendMailItem = function(slot)
+        if slot == 1 then
+            return "Tessuto", 123, 0, 3
+        end
+    end
+    api.GetSendMailItemLink = function(slot)
+        return slot == 1 and "|Hitem:123:4|h" or nil
+    end
+    artisan.crafting:observe("MAIL_SEND_ATTEMPT", players[1].name, "Fixture")
+    artisan.crafting:observe("MAIL_FAILED")
+    artisan.crafting:observe("MAIL_SEND_SUCCESS")
+    equal(#artisan.crafting:deliverySuggestions(remote), 0)
+    artisan.crafting:observe("MAIL_SEND_ATTEMPT", players[1].name, "Fixture")
+    artisan.crafting:observe("MAIL_SEND_SUCCESS")
+    local evidence = assert(artisan.crafting:deliverySuggestions(remote)[1])
+    equal(evidence.action, "sent")
+    equal(evidence.quantity, 3)
+    equal(order.sent, 0)
+end)
+
+test("mail drafts preserve existing text and leave dispatch with the player", function()
+    local _, cores = setup()
+    local core = cores[2]
+    local api = core.platform.api
+    local editable = function(text)
+        return {
+            text = text,
+            GetText = function(self)
+                return self.text
+            end,
+            SetText = function(self, value)
+                self.text = value
+            end,
+        }
+    end
+    local shown = {
+        IsShown = function()
+            return true
+        end,
+    }
+    api.MailFrame, api.SendMailFrame = shown, shown
+    local recipient, subject, body = editable(""), editable("Keep me"), editable("")
+    api.SendMailNameEditBox, api.SendMailSubjectEditBox, api.SendMailBodyEditBox = recipient, subject, body
+    api.HasSendMailItem = function()
+        return false
+    end
+    api.SendMail = function()
+        error("native send must never be called")
+    end
+    local order = { id = "0123456789abcdef", quantity = 5, sent = 2, item = 123 }
+    local target = core.roster.members[cores[1].character].target
+    equal(addon.DeliveryReader.draft(core, target, order), "craftMailOccupied")
+    equal(subject.text, "Keep me")
+    subject.text = ""
+    equal(addon.DeliveryReader.draft(core, target, order), "craftMailDrafted")
+    equal(recipient.text, target)
+    equal(subject.text, "VM-" .. order.id)
+    assert(body.text:find("3", 1, true))
+end)

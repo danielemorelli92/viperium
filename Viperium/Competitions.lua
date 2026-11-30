@@ -21,6 +21,7 @@ end
 function Service:reset()
     self.transport, self.guild, self.probe = nil, nil, nil
     self.nextProbe, self.nextReply, self.nextRetry = 0, 0, 0
+    self.nextArchiveProbe, self.nextArchiveReply, self.archiveCursor = 0, 0, {}
     self.history = nil
     self.early, self.hints, self.recoveryCursor, self.nextContest = {}, {}, {}, {}
 end
@@ -120,6 +121,9 @@ function Service:create(row)
     if not Model.valid(row, at) or row.start <= at then
         return "competitionInvalid"
     end
+    if not self.transport.outbox:canEnqueue() then
+        return "syncQueueFull"
+    end
     if not self:acceptSnapshot(row, row.owner, at, "GUILD") then
         return "competitionLimit"
     end
@@ -134,6 +138,9 @@ function Service:join(record, team)
     local at, me = self.platform:serverTime(), self.core.character
     if not record or not at or not self:ready() or not addon.isInteger(team, 0, 4) then
         return "competitionDenied"
+    end
+    if not self.transport.outbox:canEnqueue() then
+        return "syncQueueFull"
     end
     local event = record.event
     local previous = record.players[me]
@@ -151,6 +158,9 @@ function Service:cancel(record)
     local at = self.platform:serverTime()
     if not record or not at or not self:ready() then
         return "competitionDenied"
+    end
+    if not self.transport.outbox:canEnqueue() then
+        return "syncQueueFull"
     end
     local packet = Codec.action("X", record.event, tostring(at))
     local lead, action = Codec.decodeAction(packet, at)
@@ -176,6 +186,20 @@ function Service:acceptSnapshot(row, actor, at, channel)
     end
     if row.packet ~= "M" and row.owner ~= actor then
         return false
+    end
+    if row.packet == "Z" then
+        if channel ~= "WHISPER" then
+            return false
+        end
+        local guild = self.core.guild
+        guild.competitionResults = guild.competitionResults or {}
+        if guild.competitionResults[row.id] then
+            return false
+        end
+        row.packet = nil
+        guild.competitionResults[row.id] = row
+        self.history = nil
+        return true
     end
     if
         row.packet == "M"
@@ -276,7 +300,13 @@ function Service:submissionStatus(record)
     return pending, accepted, rejected, legacy
 end
 
-function Service:acceptAction(lead, row, actor, at, channel)
+function Service:acceptAction(lead, row, actor, at, channel, now)
+    if lead == "Y" then
+        if channel == "GUILD" and now and self:ready() then
+            self:recoverArchive(actor, now, at)
+        end
+        return true
+    end
     if not self:ready() or not self.core.roster.members[row.owner] then
         return false
     end
@@ -612,10 +642,19 @@ function Service:storeOutcome(record)
     guild.competitionResults = guild.competitionResults or {}
     local result = guild.competitionResults[key]
     if not result then
-        local participants = {}
+        local participants, attended = {}, {}
+        for _, entry in pairs(record.ledger) do
+            if entry.source == "N" or entry.source == "M" then
+                attended[entry.target] = true
+                if entry.opponent then
+                    attended[entry.opponent] = true
+                end
+            end
+        end
         for guid, player in pairs(record.players) do
             local subject = record.event.teams > 0 and player.team or guid
-            participants[guid] = { won = winners[subject] == true, team = player.team }
+            participants[guid] =
+                { won = winners[subject] == true, team = player.team, attended = attended[guid] == true }
         end
         result = { id = key, kind = "competition", at = seal.at, participants = participants }
         guild.competitionResults[key] = result
@@ -643,6 +682,9 @@ function Service:finalize(record, winner, reason)
     then
         return "competitionDenied"
     end
+    if at < Model.finish(record.event) + Model.reconciliation then
+        return "competitionReconciling"
+    end
     local row = record.event
     if
         not Model.winners(record, winner) or not addon.CalendarEvent.validText(reason, winner and 1 or 0, 120)
@@ -660,6 +702,9 @@ function Service:finalize(record, winner, reason)
         at = at,
         roster = Model.rosterDigest(record.players),
     }
+    if not self.transport.outbox:canEnqueue() then
+        return "syncQueueFull"
+    end
     if self:acceptSnapshot(seal, row.owner, at, "GUILD") then
         self.transport:enqueue(Codec.final(row, seal))
         if addon.DebugLog then
@@ -719,6 +764,44 @@ function Service:archives()
     end)
     self.history = rows
     return rows
+end
+
+function Service:touchArchive()
+    local now = self.platform:time()
+    if
+        now
+        and now >= self.nextArchiveProbe
+        and self:ready()
+        and self.transport:enqueue({ "Y" }, nil, false)
+    then
+        self.nextArchiveProbe = now + 15
+    end
+end
+
+function Service:recoverArchive(recipient, now, at)
+    if now < self.nextArchiveReply or #self.transport.queue >= 12 then
+        return
+    end
+    self.nextArchiveReply = now + 5
+    local results = {}
+    for _, item in ipairs(self:archives()) do
+        local result = item.result
+        if
+            result.owner == self.core.character
+            and result.hidden == false
+            and (not self:get(item.key) or result.at < at - Model.retention)
+        then
+            results[#results + 1] = result
+        end
+    end
+    local cursor = self.archiveCursor[recipient] or 1
+    local index = math.min(cursor, math.max(1, #results))
+    for current = index, math.min(index + 3, #results) do
+        if not self.transport:enqueue(Codec.archive(results[current]), recipient) then
+            return
+        end
+    end
+    self.archiveCursor[recipient] = index + 4 <= #results and index + 4 or nil
 end
 
 function Service:calendarRows(first, finish)

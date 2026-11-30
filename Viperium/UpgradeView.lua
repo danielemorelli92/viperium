@@ -93,6 +93,9 @@ function View.new(core, parent, heading, order)
 end
 
 function View:switch(screen)
+    if screen ~= self.screen then
+        self.entries, self.offerScan, self.pending = nil, nil, nil
+    end
     self.screen, self.page = screen, 1
     self:refresh()
 end
@@ -262,6 +265,9 @@ function View:effects(result)
 end
 
 function View:read()
+    if self.source ~= self.core.upgrades or self.screen ~= "offers" then
+        self.offerScan = nil
+    end
     self.source = self.core.upgrades
     self.lastRevision, self.lastBagRevision = self.source.revision, self.source.bagRevision
     local now = self.core.platform:time() or 0
@@ -272,7 +278,14 @@ function View:read()
         self.effectPage = math.min(self.effectPage or 0, self.effectPages or 0)
         return
     elseif self.screen == "offers" then
-        self.entries, self.pending = self.source:offers()
+        local rows, pending
+        self.offerScan, rows, pending = self.source:offersChunk(self.offerScan)
+        if rows then
+            self.entries, self.pending = rows, pending
+        else
+            self.pending = 1
+            self.nextRefresh = now + 0.5
+        end
     elseif self.screen == "recipients" then
         self.entries = self.source:recipients(self.recipientItem.link)
     else

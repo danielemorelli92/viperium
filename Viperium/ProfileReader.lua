@@ -78,10 +78,7 @@ function ProfileReader.professions(platform, observedAt, previous)
             slots[slot], seen[row.id] = row, true
         end
     end
-    -- Empty or incomplete results can occur while the skill UI is loading.
-    if not next(slots) then
-        return nil
-    end
+    local fresh, removed = next(slots) ~= nil, {}
     local oldRows = type(previous) == "table" and previous.values
     if type(oldRows) == "table" then
         for _, row in ipairs(oldRows) do
@@ -92,8 +89,31 @@ function ProfileReader.professions(platform, observedAt, previous)
                 and not slots[row.slot]
                 and not seen[row.id]
             then
-                slots[row.slot], seen[row.id] = row, true
+                local index = result[row.slot + 1]
+                local native = api.C_SkillInfo and platform:read(api.C_SkillInfo.GetSkillLineInfoByID, row.id)
+                if
+                    readable(platform, index)
+                    and index == nil
+                    and type(native) == "table"
+                    and platform:plain(native.skillID) == row.id
+                    and platform:plain(native.isHeader) == false
+                    and platform:plain(native.rank) == 0
+                    and platform:plain(native.maxRank) == 0
+                then
+                    removed[row.id] = true
+                else
+                    slots[row.slot], seen[row.id] = row, true
+                end
             end
+        end
+    end
+    if not next(removed) and not fresh then
+        return nil
+    end
+    -- Keep confirmed removals available for peers that missed an earlier scan.
+    for id in pairs(type(previous) == "table" and previous.removed or {}) do
+        if not seen[id] then
+            removed[id] = true
         end
     end
     local rows = {}
@@ -102,7 +122,7 @@ function ProfileReader.professions(platform, observedAt, previous)
             rows[#rows + 1] = slots[slot]
         end
     end
-    return { values = rows, observedAt = observedAt }
+    return { values = rows, observedAt = observedAt, removed = next(removed) and removed or nil }
 end
 
 local function readTalent(platform, configID, nodeID)
@@ -215,13 +235,15 @@ function ProfileReader.combat(platform, observedAt, previous)
     local api = platform.api
     local spec = api.C_SpecializationInfo
     local index = spec and platform:read(spec.GetSpecialization)
-    local role, name
+    local role, name, primary
     if addon.isInteger(index, 1, 32) then
-        local ok, _, specName, _, _, specRole = pcall(spec.GetSpecializationInfo, index)
+        local ok, _, specName, _, _, specRole, specPrimary = pcall(spec.GetSpecializationInfo, index)
         if ok then
             specName, specRole = platform:plain(specName), platform:plain(specRole)
             name = textField(specName, 128) and specName or nil
             role = Profile.combatRoles[specRole] and specRole or nil
+            specPrimary = platform:plain(specPrimary)
+            primary = (specPrimary == 1 or specPrimary == 2 or specPrimary == 4) and specPrimary or nil
         end
     end
     local skills, native = {}, api.C_SkillInfo
@@ -245,7 +267,16 @@ function ProfileReader.combat(platform, observedAt, previous)
             end
         end
     end
-    if not role and not name and not next(skills) then
+    local armor, book = {}, api.C_SpellBook
+    local player = api.Enum and api.Enum.SpellBookSpellBank and api.Enum.SpellBookSpellBank.Player
+    if book and player then
+        for _, id in pairs(Profile.armorProficiencies) do
+            if platform:read(book.IsSpellKnown, id, player) == true then
+                armor[id] = true
+            end
+        end
+    end
+    if not role and not name and not next(skills) and not next(armor) then
         return nil
     end
     previous = type(previous) == "table" and previous or {}
@@ -256,6 +287,8 @@ function ProfileReader.combat(platform, observedAt, previous)
         name = name or previous.name,
         role = role or previous.role,
         preferred = previous.preferred,
+        primary = primary,
+        armor = next(armor) and armor or nil,
         skills = next(skills) and skills or nil,
         observedAt = observedAt,
     }

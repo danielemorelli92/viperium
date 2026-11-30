@@ -101,6 +101,9 @@ function Permissions.current(guild, roster)
 end
 
 function Permissions.canManage(roster, master, guid)
+    if roster and roster.readOnly then
+        return nil
+    end
     if masterRole(roster, guid) then
         return "master"
     end
@@ -116,6 +119,9 @@ function Permissions.can(roster, master, deputy, guid, capability)
     end
     if capability == "participate" then
         return true
+    end
+    if roster.readOnly then
+        return false
     end
     if capability == "managePolicy" then
         return Permissions.canManage(roster, master, guid) ~= nil
@@ -144,7 +150,13 @@ local function newer(candidate, previous)
 end
 
 function Permissions.apply(guild, roster, master, deputy, actor, policy, serverTime)
-    if not roster or not roster.members[actor] or not serverTime or policy.at > serverTime + 300 then
+    if
+        not roster
+        or roster.readOnly
+        or not roster.members[actor]
+        or not serverTime
+        or policy.at > serverTime + 300
+    then
         return "rejected"
     end
     if policy.kind == "M" then

@@ -1,6 +1,6 @@
 local _, addon = ...
 local Record, Model = addon.RecordWire, addon.CompetitionModel
-local Codec = { prefix = "VIPERIUMX1" }
+local Codec = { prefix = "VIPERIUMX1", maxParts = 16 }
 addon.CompetitionWire = Codec
 local n, escape, unescape = Record.number, Record.escape, Record.unescape
 local max = 4294967295
@@ -18,24 +18,27 @@ function Codec.event(row)
     for index, rule in ipairs(row.rules) do
         rules[index] = rule.id .. ":" .. rule.points
     end
-    return Record.frames(table.concat({
-        "E",
-        row.owner,
-        row.id,
-        row.kind,
-        row.created,
-        row.start,
-        row.duration,
-        row.zone,
-        row.teams,
-        row.minimum,
-        row.maximum,
-        row.hidden and "1" or "0",
-        escape(row.title),
-        escape(row.description),
-        escape(row.prize),
-        table.concat(rules, ","),
-    }, "|"))
+    return Record.frames(
+        table.concat({
+            "E",
+            row.owner,
+            row.id,
+            row.kind,
+            row.created,
+            row.start,
+            row.duration,
+            row.zone,
+            row.teams,
+            row.minimum,
+            row.maximum,
+            row.hidden and "1" or "0",
+            escape(row.title),
+            escape(row.description),
+            escape(row.prize),
+            table.concat(rules, ","),
+        }, "|"),
+        Codec.maxParts
+    )
 end
 
 function Codec.entry(row, entry, request)
@@ -71,6 +74,73 @@ function Codec.final(row, seal)
         (not row.hidden and seal.winner) or "-",
         escape(row.hidden and "" or seal.reason),
     }, "|"))
+end
+
+function Codec.archive(result)
+    local rows = {}
+    for guid, member in pairs(result.participants) do
+        local presence = member.attended == nil and "?" or (member.attended and "1" or "0")
+        rows[#rows + 1] = ("%s:%d%d%s"):format(guid, member.team, member.won and 1 or 0, presence)
+    end
+    table.sort(rows)
+    local id = result.id:match(":(%x+)$")
+    return Record.frames(
+        table.concat({
+            "Z",
+            result.owner,
+            id,
+            result.at,
+            result.competitionKind,
+            result.teams,
+            escape(result.title),
+            table.concat(rows, ","),
+        }, "|"),
+        Codec.maxParts
+    )
+end
+
+local function unpackArchive(f, now)
+    local at, kind, teams, title = n(f[4]), n(f[5]), n(f[6]), unescape(f[7])
+    local int = addon.isInteger
+    if
+        not int(at, 1, now + 120)
+        or not int(kind, 1, #Model.kinds)
+        or not int(teams, 0, 4)
+        or teams == 1
+        or not addon.CalendarEvent.validText(title, 1, 60)
+    then
+        return nil
+    end
+    local participants, count = {}, 0
+    for _, entry in ipairs(fields(f[8], ",")) do
+        local guid, team, won, presence = entry:match("^([^:]+):(%d)([01])([01?])$")
+        team = tonumber(team)
+        count = count + 1
+        if
+            not addon.isGUID(guid)
+            or participants[guid]
+            or count > Model.maximumPlayers
+            or not int(team, teams > 0 and 1 or 0, teams)
+        then
+            return nil
+        end
+        participants[guid] = { team = team, won = won == "1" }
+        if presence ~= "?" then
+            participants[guid].attended = presence == "1"
+        end
+    end
+    return {
+        packet = "Z",
+        owner = f[2],
+        id = f[2] .. ":" .. f[3],
+        at = at,
+        kind = "competition",
+        competitionKind = kind,
+        title = title,
+        hidden = false,
+        teams = teams,
+        participants = participants,
+    }
 end
 
 local function unpackEvent(f, now)
@@ -148,7 +218,7 @@ local function unpackEntry(f, now)
 end
 
 function Codec.unpack(body, now)
-    if #body > Record.partSize * Record.maxParts then
+    if #body > Record.partSize * Codec.maxParts then
         return nil
     end
     local f = fields(body, "|")
@@ -157,6 +227,8 @@ function Codec.unpack(body, now)
     end
     if f[1] == "E" then
         return unpackEvent(f, now)
+    elseif f[1] == "Z" and #f == 8 then
+        return unpackArchive(f, now)
     elseif f[1] == "L" or f[1] == "M" then
         return unpackEntry(f, now)
     elseif f[1] == "F" and #f == 9 then
@@ -190,6 +262,9 @@ function Codec.action(lead, row, suffix)
 end
 
 function Codec.decodeAction(text, now)
+    if text == "Y" then
+        return "Y"
+    end
     local lead, owner, id, payload = text:match("^([JPNARX])|([^|]+)|([^|]+)|(.+)$")
     if not addon.isGUID(owner) or not addon.isHex(id, 16) then
         return nil

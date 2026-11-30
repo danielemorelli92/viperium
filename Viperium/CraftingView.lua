@@ -49,7 +49,7 @@ function View.new(core, parent, heading, openUpgrade)
         screen = "board",
         page = 1,
         filter = 1,
-        duration = 3,
+        duration = Order.defaultDuration,
         method = 0,
     }, View)
     self:build()
@@ -87,12 +87,26 @@ function View:openForm(row, personal)
     form.item:SetText(row and row.item and tostring(row.item) or "")
     form.recipe:SetText(row and tostring(row.recipe) or "")
     form.profession:SetText(row and tostring(row.profession) or "")
+    self.recipeOutput, self.generatedMaterials, self.partialMaterials = row and row.output, "", nil
+    form.materials:SetText(self.generatedMaterials)
     form.quantity:SetText("1")
     form.reason:SetText("")
     form.notes:SetText("")
-    form.materials:SetText("")
-    self.method, self.duration = 0, 3
+    self:scaleMaterials()
+    self.method, self.duration = 0, Order.defaultDuration
     self:show("create")
+end
+
+function View:scaleMaterials()
+    local quantity = tonumber(self.inputs.quantity:GetText())
+    if
+        self.recipeOutput
+        and addon.isInteger(quantity, 1, Order.maxQuantity)
+        and self.inputs.materials:GetText() == self.generatedMaterials
+    then
+        self.generatedMaterials, self.partialMaterials = Order.recipeMaterials(self.recipeOutput, quantity)
+        self.inputs.materials:SetText(self.generatedMaterials)
+    end
 end
 
 function View:submit()
@@ -196,6 +210,11 @@ function View:orderMenu(menu)
             end)
         end
     end
+    if self.service:canDraft(order) then
+        menu:CreateButton(L.craftDraftMail, function()
+            self:setStatus(self.service:draftMail(order))
+        end)
+    end
     if Order.open(order, now) then
         add(
             "claim",
@@ -206,7 +225,6 @@ function View:orderMenu(menu)
         add("work", artisan)
         add("release", artisan and order.sent == 0 and order.received == 0)
         add("sent", artisan)
-        add("receive", owner and order.assignee)
         add("material", artisan and #order.materials > 0)
         if owner then
             local extend = menu:CreateButton(L.craftActionNames.extend)
@@ -218,8 +236,9 @@ function View:orderMenu(menu)
         end
         add("public", owner and order.target and order.status == "open")
         add("cancel", owner)
-        add("moderate", not owner and not order.target and self.core.policy:can("moderatePublic"))
+        add("moderate", not owner and not order.target and self.service:canModerate(self.core.character))
     end
+    add("receive", owner and Order.receivable(order, now))
     add("refund", owner and Order.materialBalance(order) > 0)
     add("returned", artisan and order.sent > order.received)
 end
@@ -302,7 +321,10 @@ function View:build()
         notes = edit(create, L.craftCreateNotes, 415, 0, -122, 100),
         materials = edit(create, L.craftCreateMaterials, 415, 0, -164, 236),
     }
-    self.durationButton = control(create, L.craftDurations[3], 112, 0, -214, function()
+    self.inputs.quantity:SetScript("OnTextChanged", function()
+        self:scaleMaterials()
+    end)
+    self.durationButton = control(create, L.craftDurations[Order.defaultDuration], 112, 0, -214, function()
         self.duration = self.duration % #L.craftDurations + 1
         self:refresh()
     end)
@@ -423,6 +445,7 @@ function View:searchCatalog()
     self.catalogQuery = self.search:GetText()
     self.catalogRows, self.catalogPending = self.service:catalog(self.catalogQuery, self.catalogOwner)
     self.catalogRefreshAt = (self.core.platform:time() or 0) + 6
+    self.catalogRevision = self.core.upgrades.revision
     self.page = 1
     self:refresh()
 end
@@ -444,14 +467,14 @@ function View:refreshList()
     if catalog then
         local elapsed = self.core.platform:time()
         if
-            self.catalogPending
-            and self.catalogPending > 0
+            ((self.catalogPending or 0) > 0 or self.catalogRevision ~= self.core.upgrades.revision)
             and self.catalogQuery
             and elapsed
             and elapsed >= self.catalogRefreshAt
         then
             self.catalogRows, self.catalogPending = self.service:catalog(self.catalogQuery, self.catalogOwner)
             self.catalogRefreshAt = elapsed + 6
+            self.catalogRevision = self.core.upgrades.revision
         end
         list = self.catalogRows or {}
         self.summary:SetText(
@@ -466,18 +489,24 @@ function View:refreshList()
         local total, count = 0, 0
         local profile = self.core.profiles:localProfile(own)
         for _, order in ipairs(self.service:list()) do
-            local matching = profile
+            local visible = Order.boardVisible(order, own, now)
+            local matching = visible
+                and profile
                 and order.owner ~= own
                 and Order.state(order, now) == "open"
+                and not self.service:publicClaim(order, now)
                 and self.service:eligible(own, order, profile)
             if matching then
                 count = count + 1
             end
-            total = total + 1
+            total = total + (visible and 1 or 0)
             if
-                self.filter == 1
-                or (self.filter == 2 and (order.owner == own or order.assignee == own or order.target == own))
-                or (self.filter == 3 and matching)
+                visible
+                and (
+                    self.filter == 1
+                    or (self.filter == 2 and (order.owner == own or order.assignee == own or order.target == own))
+                    or (self.filter == 3 and matching)
+                )
             then
                 list[#list + 1] = order
             end
@@ -499,6 +528,7 @@ function View:refreshList()
             else
                 local pending = self.service:pendingFor(row)
                 local state = pending and pending.action == "claim" and L.craftPendingShort
+                    or (self.service:publicClaim(row, now) and L.craftClaimProvisional)
                     or L.craftStates[Order.state(row, now)]
                 label = L.craftOrderRow:format(display(self:itemName(row.item)), row.quantity, state)
             end
@@ -522,7 +552,7 @@ function View:refreshDetail()
         L.craftScope:format(order.target and L.craftPersonal or L.craftPublic),
         L.craftMethodLine:format(L.craftMethods[order.method]),
         L.craftIssuer:format(display(self:name(order.owner))),
-        L.craftDue:format(date("%d/%m/%Y %H:%M", order.expires)),
+        L.craftDue:format(addon.CalendarDate.formatRome(Order.workUntil(order))),
         L.craftAmounts:format(order.sent, order.received, order.quantity),
     }
     local candidate = order.owner == self.core.character and self.service:candidate(order)
@@ -606,6 +636,7 @@ function View:refresh()
         self.methodButton:SetText(L.craftMethods[self.method])
         self.createScope:SetText(
             L.craftScope:format(self.target and display(self:name(self.target)) or L.craftPublic)
+                .. (self.partialMaterials and ("\n" .. L.craftPartialMaterials) or "")
         )
     elseif self.screen == "detail" then
         self:refreshDetail()

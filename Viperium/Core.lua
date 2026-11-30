@@ -5,6 +5,11 @@ local Core = {}
 Core.__index = Core
 addon.Core = Core
 
+local featureOrder = { "crafting", "calendar", "groups", "competitions", "recipes", "profiles" }
+if addon.LiveCheckNetwork then
+    featureOrder[#featureOrder + 1] = "liveCheckNetwork"
+end
+
 function Core.new(platform, saved)
     local build = platform:build()
     local db, issue
@@ -33,6 +38,9 @@ function Core.new(platform, saved)
     self.calendar = addon.Calendar.new(self)
     self.groups = addon.Groups.new(self)
     self.competitions = addon.Competitions.new(self)
+    if addon.LiveCheckNetwork then
+        self.liveCheckNetwork = addon.LiveCheckNetwork.new(self)
+    end
     return self
 end
 
@@ -59,13 +67,24 @@ function Core:invalidate(membership)
     if not now then
         return
     end
-    self.roster = nil
+    self.roster, self.rosterDirty, self.rosterStaleAt, self.rosterUrgent = nil, nil, nil, true
     self.policy:invalidateRoster()
     self.retry = 1
     if membership then
         self.state, self.reason = "unknown", "checking"
     end
-    self:schedule(now + (membership and 0 or 0.75))
+    self:schedule(now)
+end
+
+function Core:rosterChanged(urgent)
+    local now = self.entered and self.db and self.platform:time()
+    if now then
+        -- Ordinary roster notifications share the next read. Keep the current
+        -- view until that read instead of removing permissions on every event.
+        self.rosterDirty = true
+        self.rosterUrgent = self.rosterUrgent or urgent ~= false
+        self:schedule(now)
+    end
 end
 
 function Core:notify(key, centerOnly, subject, scope)
@@ -80,7 +99,7 @@ function Core:clearSession()
     if self.sync then
         self:notify("noticeAccess")
     end
-    self.guild, self.roster, self.sync = nil, nil, nil
+    self.guild, self.roster, self.sync, self.rosterStaleAt = nil, nil, nil, nil
     self.policy:reset()
     self.profiles:reset()
     self.crafting:reset()
@@ -92,9 +111,33 @@ function Core:clearSession()
     self.platform.lastSendCode = nil
 end
 
+function Core:retainRoster(now)
+    if not self.roster or now - (self.rosterStaleAt or now) >= 8 then
+        return false
+    end
+    if not self.rosterStaleAt and addon.DebugLog then
+        addon.DebugLog.event("roster_cached")
+    end
+    self.rosterStaleAt = self.rosterStaleAt or now
+    self.roster.readOnly = true
+    return true
+end
+
 function Core:refresh(now)
-    self.refreshAt = nil
+    self.refreshAt, self.rosterDirty, self.rosterUrgent = nil, nil, nil
+    self.lastRosterRead = now
     local identity = self.platform:identity()
+    if
+        not identity.kind
+        and self.state == "authorized"
+        and self.roster
+        and self.identity
+        and self.platform:matches(self.identity)
+        and self:retainRoster(now)
+    then
+        self:schedule(now + 1)
+        return
+    end
     local previous = self.character
     if identity.guid then
         self.character = identity.guid
@@ -135,8 +178,10 @@ function Core:refresh(now)
     end
     local roster = addon.RosterReader.read(self.platform, identity)
     if not roster then
-        self.roster = nil
-        self.policy:invalidateRoster()
+        if not self:retainRoster(now) then
+            self.roster, self.rosterStaleAt = nil, nil
+            self.policy:invalidateRoster()
+        end
         if now >= self.requestAt then
             self.requestAt = now + 10
             self.platform:requestRoster()
@@ -145,9 +190,12 @@ function Core:refresh(now)
         self.retry = math.min(self.retry * 2, 30)
         return
     end
-    self.roster = roster
-    self.upgrades:dirty()
-    self.policy:readRoster()
+    if self.rosterStaleAt or not addon.RosterReader.same(self.roster, roster) then
+        self.roster = roster
+        self.upgrades:dirty()
+        self.policy:readRoster()
+    end
+    self.rosterStaleAt = nil
     self.profiles:start(now)
     if not self.registered then
         self.registered = self.platform:register()
@@ -182,11 +230,20 @@ function Core:ready()
 end
 
 function Core:verified()
+    if self.rosterDirty then
+        local now = self.platform:time()
+        if now and (self.rosterUrgent or self.lastRosterRead ~= now) then
+            self:refresh(now)
+        end
+    end
     return self:ready() and self.platform:matches(self.identity)
 end
 
 function Core:transportReady()
-    if not self:ready() or not self.sync then
+    if self.rosterDirty then
+        self:verified()
+    end
+    if not self:ready() or not self.sync or self.rosterStaleAt then
         return false
     end
     if not self.platform:matches(self.identity) then
@@ -223,7 +280,7 @@ function Core:sendAddon(message, guid, prefix)
     if
         not guid
         and (
-            prefix == addon.ProfileSync.prefix
+            (prefix == addon.ProfileSync.prefix and message ~= "I")
             or (prefix == addon.RecipeExchange.prefix and message:match("^F|"))
             or (prefix == addon.CompetitionWire.prefix and message:match("^[ANR]|"))
             or (prefix == addon.OrderWire.prefix and message:match("^[PAQEK]|"))
@@ -234,14 +291,21 @@ function Core:sendAddon(message, guid, prefix)
     if not self:transportReady() then
         return "dropped"
     end
-    if not guid then
-        return self.platform:send(message, "GUILD", nil, prefix)
+    local member = guid and self.roster.members[guid]
+    if guid and not (member and member.target) then
+        return "dropped"
     end
-    local member = self.roster.members[guid]
-    if member and member.target then
-        return self.platform:send(message, "WHISPER", member.target, prefix)
+    local result =
+        self.platform:send(message, guid and "WHISPER" or "GUILD", member and member.target, prefix)
+    if prefix and prefix ~= addon.prefix then
+        self.sync:paceBackground(self.platform:time(), result)
+        local traffic = self.featureTraffic or { sent = 0, failed = 0, throttled = 0 }
+        self.featureTraffic = traffic
+        if traffic[result] then
+            traffic[result] = traffic[result] + 1
+        end
     end
-    return "dropped"
+    return result
 end
 
 function Core:tick()
@@ -252,35 +316,32 @@ function Core:tick()
     if not now then
         return
     end
-    if self.refreshAt and now >= self.refreshAt then
+    if self.refreshAt and now >= self.refreshAt and (self.rosterUrgent or self.lastRosterRead ~= now) then
         self:refresh(now)
     end
     self.profiles:refreshProfile(now)
-    if self:ready() and self.sync then
+    if self:ready() and self.sync and not self.rosterStaleAt then
         self.sync:tick(now)
-        local craftingTransport = self.crafting.transport
         local canSend = self.sync:canSendBackground(now)
-        if self:ready() and craftingTransport then
-            self.crafting:maintain(now)
-            canSend = canSend and not craftingTransport:tick(now, true)
-        end
-        if self:ready() then
-            local sentEvent = self.calendar:tick(now, canSend)
-            canSend = canSend and not sentEvent
-            local sentGroup = self.groups:tick(now, canSend)
-            canSend = canSend and not sentGroup
-            local sentCompetition = self.competitions:tick(now, canSend)
-            canSend = canSend and not sentCompetition
-            local sentRecipe = self.recipes:tick(now, canSend)
-            canSend = canSend and not sentRecipe
-        end
-        if self:ready() and self.profiles.transport then
-            self.profiles.transport:tick(now, canSend)
+        local first = self.nextFeature or 1
+        for offset = 0, #featureOrder - 1 do
+            if not self:ready() then
+                break
+            end
+            local index = (first + offset - 1) % #featureOrder + 1
+            if self[featureOrder[index]]:tick(now, canSend) then
+                canSend = false
+                self.nextFeature = index % #featureOrder + 1
+            end
         end
     end
 end
 
 function Core:receive(prefix, message, channel, sender)
+    local debugPacket = addon.LiveCheckNetwork
+        and prefix == addon.LiveCheckNetwork.prefix
+        and (channel == "GUILD" or channel == "WHISPER")
+    local profileNotice = prefix == addon.ProfileSync.prefix and channel == "GUILD" and message == "I"
     local profilePacket = prefix == addon.ProfileSync.prefix
         and channel == "WHISPER"
         and self.profiles.transport
@@ -301,12 +362,14 @@ function Core:receive(prefix, message, channel, sender)
         and self.competitions.transport
     if
         (
-            not competitionPacket
+            not debugPacket
+            and not competitionPacket
             and not groupPacket
             and not calendarPacket
             and not profilePacket
             and not orderPacket
             and not recipePacket
+            and not profileNotice
             and (prefix ~= addon.prefix or (channel ~= "GUILD" and channel ~= "WHISPER"))
         ) or not self:transportReady()
     then
@@ -315,7 +378,11 @@ function Core:receive(prefix, message, channel, sender)
     local member = addon.RosterReader.resolve(self.roster, sender)
     local now = self.platform:time()
     if member and member.guid ~= self.identity.guid and now then
-        if profilePacket then
+        if debugPacket then
+            self.liveCheckNetwork:receive(message, channel, member.guid, now)
+        elseif profileNotice then
+            self.profiles:invalidateRemote(member.guid)
+        elseif profilePacket then
             profilePacket:receive(message, member.guid, now)
         elseif orderPacket then
             orderPacket:receive(message, channel, member.guid, now)
@@ -368,7 +435,7 @@ function Core:hash()
 end
 
 function Core:visibleMembers()
-    if not self:ready() or not self.platform:matches(self.identity) then
+    if not self:verified() then
         return nil
     end
     local roster, identity = self.roster, self.identity
@@ -400,7 +467,7 @@ function Core:report()
             build.project or L.none
         ),
         L.status:format(L[self.reason]),
-        L.reportRoster:format(self:ready() and L.yes or L.no),
+        L.reportRoster:format(self.rosterStaleAt and L.rosterRefreshing or self:ready() and L.yes or L.no),
         L.reportChat:format(
             self:ready() and self.registered and L.yes or L.no,
             self.platform.registerCode or L.none,
@@ -412,6 +479,20 @@ function Core:report()
     }
     if addon.DebugLog then
         lines[#lines + 1] = L.debugMode
+    end
+    local traffic = self.featureTraffic
+    if sync then
+        lines[#lines + 1] = L.reportFeatureTraffic:format(
+            traffic and traffic.sent or 0,
+            traffic and traffic.failed or 0,
+            traffic and traffic.throttled or 0
+        )
+        local backlog = 0
+        local outgoing = self.guild.outbound and self.guild.outbound[self.character]
+        for _, rows in pairs(outgoing or {}) do
+            backlog = backlog + #rows
+        end
+        lines[#lines + 1] = L.reportFeatureBacklog:format(backlog, self.outboxFull or 0)
     end
     if self.policy:can("guildDiagnostics") then
         lines[#lines + 1] = L.reportGuild:format(

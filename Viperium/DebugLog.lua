@@ -11,6 +11,23 @@ local limit = 160
 local entries = {}
 local signals = {
     loaded = true,
+    live_checks_started = true,
+    order_sync_applied = true,
+    calendar_sync_applied = true,
+    group_sync_applied = true,
+    competition_sync_applied = true,
+    recipe_sync_applied = true,
+    debug_probe = true,
+    roster_cached = true,
+    profile_received = true,
+    order_reserved = true,
+    order_released = true,
+    order_mail_observed = true,
+    order_trade_observed = true,
+    order_sent = true,
+    order_received = true,
+    order_closed = true,
+    recipe_listing_changed = true,
     entering_world = true,
     logout = true,
     access_authorized = true,
@@ -60,6 +77,8 @@ local sources = {
     order = true,
     orderwire = true,
     ordertransport = true,
+    orderlifecycle = true,
+    orderreadiness = true,
     deliveryreader = true,
     deliveryobservations = true,
     crafting = true,
@@ -101,6 +120,10 @@ local sources = {
     commands = true,
     main = true,
     debuglog = true,
+    livechecks = true,
+    livecheckmodels = true,
+    livechecknetwork = true,
+    outbox = true,
 }
 
 local function integer(value, high)
@@ -177,7 +200,11 @@ end
 
 function Log.event(code)
     if signals[code] then
-        append({ code = code, at = timestamp(), count = 1 })
+        local at = timestamp()
+        append({ code = code, at = at, count = 1 })
+        if addon.LiveChecks and api.ViperiumTestReport then
+            addon.LiveChecks.observeSignal(api.ViperiumTestReport, code, at)
+        end
     end
 end
 
@@ -320,16 +347,7 @@ function Log.export()
     return table.concat(lines, "\n")
 end
 
-function Log.command(args)
-    local L = addon.L
-    if addon.trim(args or "") == L.debugProbeCommand then
-        local ok, message = pcall(function()
-            error("Viperium debug probe")
-        end)
-        if not ok then
-            Log.capture(message, true)
-        end
-    end
+function Log.showReport(report, instruction)
     if not Log.window then
         local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
         frame:SetSize(680, 420)
@@ -340,7 +358,6 @@ function Log.command(args)
         frame:SetBackdropColor(0.08, 0.11, 0.095, 0.99)
         local hint = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         hint:SetPoint("TOPLEFT", 16, -16)
-        hint:SetText(L.debugCopy)
         local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
         close:SetPoint("TOPRIGHT", -3, -3)
         close:SetScript("OnClick", function()
@@ -358,12 +375,27 @@ function Log.command(args)
             frame:Hide()
         end)
         scroll:SetScrollChild(edit)
-        Log.window, Log.edit = frame, edit
+        Log.window, Log.edit, Log.hint = frame, edit, hint
     end
-    Log.edit:SetText(Log.export())
+    Log.hint:SetText(instruction)
+    Log.edit:SetText(report)
     Log.window:Show()
     Log.edit:SetFocus()
     Log.edit:HighlightText()
+end
+
+function Log.command(args)
+    local L = addon.L
+    if addon.trim(args or "") == L.debugProbeCommand then
+        local ok, message = pcall(function()
+            error("Viperium debug probe")
+        end)
+        if not ok then
+            Log.capture(message, true)
+            Log.event("debug_probe")
+        end
+    end
+    Log.showReport(Log.export(), L.debugCopy)
 end
 
 if type(api.geterrorhandler) == "function" and type(api.seterrorhandler) == "function" then

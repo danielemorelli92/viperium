@@ -276,6 +276,51 @@ test("acquisition hints are opt-in and travel only to a verified active requeste
     equal(notices(c, "noticeRecipeHint"), 0)
 end)
 
+test("old recipe closures leave active storage while retaining revision protection", function()
+    local world = World.new()
+    local core = connect(world, world:player("Author", 1))
+    world:step(2)
+    local at = core.platform:serverTime()
+    local owner = core.character
+    for index = 1, Model.limit do
+        assert(core.recipes:store(owner, {
+            kind = "W",
+            state = "cancelled",
+            item = 100,
+            spell = index,
+            profession = 164,
+            revision = 2,
+            changed = at - 31 * Model.day,
+            expires = 0,
+        }))
+    end
+    assert(core.recipes:store(owner, {
+        kind = "W",
+        state = "open",
+        item = 100,
+        spell = Model.limit + 1,
+        profession = 164,
+        revision = 1,
+        changed = at,
+        expires = 0,
+    }))
+    equal(core.recipes:rows(owner)["W:1"], nil)
+    equal(core.recipes:row(owner, "W:1").state, "cancelled")
+    equal(
+        core.recipes:store(owner, {
+            kind = "W",
+            state = "open",
+            item = 100,
+            spell = 1,
+            profession = 164,
+            revision = 1,
+            changed = at,
+            expires = 0,
+        }),
+        false
+    )
+end)
+
 test("cancellation and expiry retain revisions and permit deliberate reopening", function()
     local world = World.new()
     local player = world:player("Owner", 1)

@@ -519,6 +519,32 @@ test("profile whispers retry lost chunks and relay original observations through
     end
 end)
 
+test("profession replacement removes old recipes while a partial read preserves them", function()
+    local at = 1800000000
+    local previous = { slot = 1, id = 197, observedAt = at }
+    local current = {
+        professions = { observedAt = at, values = { previous } },
+        recipes = { [197] = { name = "Tailoring", values = { [1] = { name = "Thread", observedAt = at } } } },
+    }
+    local other = { slot = 2, id = 164, observedAt = at + 1 }
+    addon.Profile.merge(current, {
+        professions = { observedAt = at + 1, values = { other } },
+    }, true, at + 1)
+    assert(current.recipes[197])
+    local retired = current.recipes[197]
+    addon.Profile.merge(current, {
+        professions = {
+            observedAt = at + 2,
+            values = {
+                { slot = 1, id = 165, observedAt = at + 2 },
+                { slot = 2, id = 164, observedAt = at + 2 },
+            },
+        },
+        recipes = { [197] = retired },
+    }, true, at + 2)
+    equal(current.recipes[197], nil)
+end)
+
 test("large recipe catalogs retain every observation across bounded profile pages", function()
     local codec, now = addon.ProfileCodec, 1800000000
     local profile, values = { recipes = {} }, {}
@@ -526,24 +552,59 @@ test("large recipe catalogs retain every observation across bounded profile page
     for id = 1, 500 do
         values[id] = { name = string.rep("é", 75) .. id, observedAt = now - id }
     end
-    local received, offset, pages = {}, nil, 0
-    repeat
-        local body = assert(codec.encode(profile, nil, offset))
-        assert(#body <= codec.maxBytes)
-        local packet = assert(codec.decode(body, now))
-        assert(not packet.nextOffset or packet.nextOffset > (offset or 0))
-        offset, packet.nextOffset = packet.nextOffset, nil
-        addon.Profile.merge(received, packet, true, now + pages)
-        pages = pages + 1
-    until not offset or pages >= 16
-    assert(pages > 1 and not offset)
-    for id, old in pairs(values) do
-        local actual = received.recipes[164].values[id]
-        equal(actual.name, old.name)
-        equal(actual.observedAt, old.observedAt)
+    local function roundTrip(compact)
+        local received, offset, pages, bytes = {}, nil, 0, 0
+        repeat
+            local body = assert(codec.encode(profile, nil, offset, nil, compact))
+            assert(#body <= codec.maxBytes)
+            local packet = assert(codec.decode(body, now))
+            assert(not packet.nextOffset or packet.nextOffset > (offset or 0))
+            offset, packet.nextOffset = packet.nextOffset, nil
+            addon.Profile.merge(received, packet, true, now + pages)
+            pages, bytes = pages + 1, bytes + #body
+        until not offset or pages >= 16
+        assert(pages > 1 and not offset)
+        equal(received.recipes[164].name, profile.recipes[164].name)
+        for id, old in pairs(values) do
+            local actual = received.recipes[164].values[id]
+            equal(actual.name, old.name)
+            equal(actual.observedAt, old.observedAt)
+        end
+        return bytes
     end
+    assert(roundTrip(true) < roundTrip(false))
     equal(codec.decode("B|1800000000|LEADER|-|", now), nil)
     equal(codec.decode("R|164|1|1800000000|X|Y|7|1|2|1:a9|", now), nil)
+    equal(codec.decode("r|1||Unknown", now), nil)
+end)
+
+test("profile transport falls back to the legacy request for older peers", function()
+    local world = World.new()
+    local a = world:connect(world:player("First", 1))
+    local b = world:connect(world:player("Second", 6))
+    world:step(4)
+    local at = a.platform:serverTime()
+    local profile = addon.Store.profile(a.db, a.identity.key, a.character, true)
+    profile.recipes = {
+        [164] = {
+            name = "Blacksmithing",
+            values = {
+                [1] = { name = "Fixture recipe", observedAt = at },
+            },
+        },
+    }
+    local triedCompact = false
+    world.drop = function(packet)
+        if packet.prefix == addon.ProfileSync.prefix and packet.message:sub(1, 2) == "C|" then
+            triedCompact = true
+            return true
+        end
+    end
+    b.profiles:requestMemberProfile(a.character)
+    world:step(30)
+    assert(triedCompact)
+    local remote = assert(b.profiles:memberProfile(a.character))
+    equal(remote.recipes[164].values[1].name, "Fixture recipe")
 end)
 
 test("a rejected hash or renamed guild blocks data while preserving the current native partition", function()
@@ -585,6 +646,52 @@ test("roster loading and prefix enum failures recover without a visible chat fal
     world:step(34)
     assert(core:transportReady())
     assert(#world.traffic > 0)
+end)
+
+test("normal roster events keep the active session and precise authority updates", function()
+    local world = World.new()
+    world:connect(world:player("Leader", 1))
+    local officer = world:player("Officer", 3)
+    local core = world:connect(officer)
+    world:step(2)
+    local session, roster = core.sync, core.roster
+    core:rosterChanged()
+    core:rosterChanged()
+    equal(core.roster, roster)
+    assert(core.policy:can("guildDiagnostics"))
+    equal(core.sync, session)
+    officer.order = 6
+    core:rosterChanged()
+    equal(core.policy:can("guildDiagnostics"), false)
+    equal(core.sync, session)
+end)
+
+test("feature publications survive reload and drain fairly under mixed traffic", function()
+    local world = World.new()
+    local player = world:player("Sender", 1)
+    local core = world:connect(player)
+    local receiver = world:connect(world:player("Peer", 6))
+    world:step(3)
+    local calendar, groups = core.calendar.transport, core.groups.transport
+    local calendarPrefix, groupsPrefix = calendar.codec.prefix, groups.codec.prefix
+    for index = 1, 12 do
+        assert(calendar:enqueue({ "fixture:" .. index }))
+        assert(groups:enqueue({ "fixture:" .. index }))
+    end
+    local saved = core.db
+    world:connect(player, saved)
+    world:step(25)
+    local seen, first = {}, {}
+    for index, row in ipairs(world.traffic) do
+        if row.from == player and row.message:match("^fixture:") then
+            seen[row.prefix] = (seen[row.prefix] or 0) + 1
+            first[row.prefix] = first[row.prefix] or index
+        end
+    end
+    equal(seen[calendarPrefix], 12)
+    equal(seen[groupsPrefix], 12)
+    assert(math.abs(first[calendarPrefix] - first[groupsPrefix]) < 10)
+    assert(receiver:transportReady())
 end)
 
 test("Forever verifies the roster and discovers peers with an empty normalized realm", function()
@@ -872,6 +979,12 @@ test("the temporary test leader is verified by the receiver's guild roster", fun
     local observer = world:connect(world:player("Observer", 6))
     world:step(2)
     equal(leader.policy:manage(), "master")
+    if not addon.debugBuild then
+        equal(tester.policy:role(), 2)
+        equal(tester.policy:manage(), nil)
+        equal(tester.policy:changeCapability("createEvent", 5), "policyInvalid")
+        return
+    end
     equal(tester.policy:manage(), "master")
     equal(observer.policy:manage(), nil)
     equal(tester.policy:changeCapability("createEvent", 5), "policySaved")
@@ -887,6 +1000,29 @@ test("the temporary test leader is verified by the receiver's guild roster", fun
     equal(tester.policy:manage(), nil)
     equal(observer.policy.master, nil)
     equal(leader.policy:manage(), "master")
+end)
+
+test("production roster never grants or accepts the debug leader override", function()
+    local world = World.new()
+    local player = world:player("Muzio Visconti", 2)
+    world:connect(world:player("Leader", 1))
+    local tester = world:connect(player)
+    world:step(2)
+    local debugBuild = addon.debugBuild
+    addon.debugBuild = true
+    tester:rosterChanged()
+    equal(tester.policy:changeCapability("createEvent", 5), "policySaved")
+    local old = tester.guild.master
+    addon.debugBuild = false
+    tester:rosterChanged()
+    local role, manage = tester.policy:role(), tester.policy:manage()
+    local policy = tester.policy.master
+    local result = tester.policy:apply(player.guid, addon.Wire.unpackPolicy(old.raw), world.now)
+    addon.debugBuild = debugBuild
+    equal(role, 2)
+    equal(manage, nil)
+    equal(policy, nil)
+    equal(result, "rejected")
 end)
 
 test("policy rejects wrong lineages, stale revisions, future stamps and out-of-order replays", function()
@@ -1025,6 +1161,122 @@ test("100 simulated guild members stay within queue limits during simultaneous l
     assert(withPeers >= 90)
 end)
 
+test("sparse bank changes invalidate negative observations without discarding known items", function()
+    local world = World.new()
+    local core = world:connect(world:player("Collector", 1))
+    world:step(2)
+    local private = core.private
+    private:enter()
+    local record = private.sessionRecord
+    local observedAt = core.platform:serverTime()
+    local containers = { [8] = { slots = { [1] = { id = 13, count = 2 } } } }
+    local old = { containers = containers, complete = true, observedAt = observedAt }
+    record.bank = old
+    private:bank(true)
+    private:dirty("bank")
+    private:bank(false)
+    assert(record.bank ~= old)
+    equal(record.bank.complete, false)
+    equal(record.bank.containers, containers)
+    equal(record.bank.observedAt, observedAt)
+end)
+
+test("failed refresh retains the verified view and pauses authority until the roster returns", function()
+    local world = World.new()
+    local player = world:player("Officer", 1)
+    local core = world:connect(player)
+    world:step(3)
+    local roster, session = core.roster, core.sync
+    player.rosterDelayed = true
+    core:rosterChanged(false)
+    world:step(2)
+    equal(core.roster, roster)
+    equal(core.sync, session)
+    equal(core:verified(), true)
+    equal(core:transportReady(), false)
+    equal(core.policy:manage(), nil)
+    assert(core:visibleMembers())
+    player.rosterDelayed = false
+    core:rosterChanged(false)
+    world:step(2)
+    equal(core.rosterStaleAt, nil)
+    equal(core.sync, session)
+    equal(core.policy:manage(), "master")
+end)
+
+test("unlearned professions require coherent evidence, then stay retired across compact sync", function()
+    local world = World.new()
+    local player = world:player("Artisan", 1)
+    local core = world:connect(player)
+    world:step(3)
+    local at = core.platform:serverTime()
+    local profession = { slot = 1, id = 171, name = "Alchemy", rank = 25, maximum = 75, observedAt = at - 5 }
+    local previous = { observedAt = at - 5, values = { profession } }
+    player.professionSlots = {}
+    local api = core.platform.api
+    api.C_SkillInfo.GetSkillLineInfoByID = function()
+        return nil
+    end
+    equal(addon.ProfileReader.professions(core.platform, at, previous), nil)
+    api.C_SkillInfo.GetSkillLineInfoByID = function(id)
+        return { skillID = id, isHeader = false, rank = 0, maxRank = 0 }
+    end
+    local removed = assert(addon.ProfileReader.professions(core.platform, at, previous))
+    local wire = addon.ProfileCodec.encode({
+        professions = removed,
+        combat = { observedAt = at, primary = 2, armor = { [8737] = true } },
+    }, nil, 0, nil, true)
+    local incoming = assert(addon.ProfileCodec.decode(wire, at))
+    equal(incoming.combat.primary, 2)
+    equal(incoming.combat.armor[8737], true)
+    local profile = { professions = previous, recipes = { [171] = { values = {} } } }
+    addon.Profile.merge(profile, incoming, true, at)
+    equal(#profile.professions.values, 0)
+    equal(profile.recipes[171], nil)
+    equal(profile.retiredProfessions[171], at)
+end)
+
+test("queued profile replies extend the requester wait and preserve the original recipe page", function()
+    local hits = {}
+    local at = 1800000000
+    local profile = { recipes = { [171] = { name = "Alchemy", values = {} } } }
+    for id = 1, 1500 do
+        profile.recipes[171].values[id] = { name = string.rep("a", 115), observedAt = at }
+    end
+    local owner, first, second = "Player-1-A", "Player-1-B", "Player-1-C"
+    local firstTicket, secondTicket = string.rep("a", 16), string.rep("b", 16)
+    local server = addon.ProfileSync.new({
+        readLocal = function()
+            return profile
+        end,
+        send = function(message, peer)
+            hits[#hits + 1] = { peer, message }
+            return "sent"
+        end,
+    })
+    local requester = addon.ProfileSync.new({})
+    requester.pending = { peer = owner, ticket = secondTicket, count = 0, expires = 15, requestedAt = 0 }
+    server:reply(firstTicket, owner, 0, first, 0, true)
+    server:reply(secondTicket, owner, 0, second, 0, true)
+    server:tick(1, true)
+    equal(hits[1][1], second)
+    equal(hits[1][2], "B|" .. secondTicket)
+    requester:receive(hits[1][2], owner, 1)
+    assert(requester.pending.expires > 15)
+    profile.recipes[171].values[1] = nil
+    equal(server.sessions[first].profile.recipes[171].values[1].observedAt, at)
+    for now = 2, 650 do
+        server:tick(now, true)
+    end
+    local delivered = false
+    for _, row in ipairs(hits) do
+        if row[1] == second and row[2]:find("^D|" .. secondTicket) then
+            delivered = true
+        end
+    end
+    assert(delivered)
+end)
+
 assert(loadfile("tests/crafting.lua"))(addon, World, equal, test)
 assert(loadfile("tests/upgrades.lua"))(addon, World, equal, test)
 assert(loadfile("tests/recipes.lua"))(addon, World, equal, test)
@@ -1033,6 +1285,9 @@ assert(loadfile("tests/groups.lua"))(addon, World, equal, test)
 assert(loadfile("tests/competitions.lua"))(addon, World, equal, test)
 if addon.DebugLog then
     assert(loadfile("tests/debug_log.lua"))(addon, equal, test)
+end
+if addon.LiveChecks then
+    assert(loadfile("tests/live_checks.lua"))(addon, World, equal, test)
 end
 
 test("the actual manifest and event entry point load with a simulated native UI", function()

@@ -5,13 +5,20 @@ Transport.__index = Transport
 addon.OrderTransport = Transport
 
 function Transport.new(core, service)
-    return setmetatable(
-        { core = core, service = service, queue = {}, incoming = {}, incomingCount = 0 },
-        Transport
-    )
+    return setmetatable({
+        core = core,
+        service = service,
+        queue = {},
+        incoming = {},
+        incomingCount = 0,
+        outbox = addon.Outbox.new(core, Codec.prefix),
+    }, Transport)
 end
 
-function Transport:enqueue(packets, recipient)
+function Transport:enqueue(packets, recipient, key)
+    if key then
+        return self.outbox:enqueue(packets, recipient, key)
+    end
     if not packets or #self.queue >= 40 then
         return false
     end
@@ -21,7 +28,13 @@ end
 
 function Transport:tick(now, allowed)
     local batch = self.queue[1]
-    if not batch or not allowed or now < (self.nextSend or 0) then
+    if not allowed or now < (self.nextSend or 0) then
+        return false
+    end
+    if (not batch or batch.position == 1) and self.outbox:tick(now) then
+        return true
+    end
+    if not batch then
         return false
     end
     local result = self.core:sendAddon(batch.packets[batch.position], batch.recipient, Codec.prefix)
@@ -46,7 +59,7 @@ function Transport:snapshot(packet, channel, sender, now, serverTime)
     end
     local key = table.concat({ sender, kind, id, revision }, "|")
     local buffer = self.incoming[key]
-    if not buffer then
+    if not buffer or now >= buffer.expires then
         local fromSender = 0
         for oldKey, old in pairs(self.incoming) do
             if now >= old.expires then
@@ -59,8 +72,15 @@ function Transport:snapshot(packet, channel, sender, now, serverTime)
         if fromSender >= 4 or self.incomingCount >= 32 then
             return
         end
-        buffer =
-            { sender = sender, total = total, checksum = checksum, count = 0, parts = {}, expires = now + 45 }
+        buffer = {
+            sender = sender,
+            total = total,
+            checksum = checksum,
+            count = 0,
+            parts = {},
+            expires = now + 45,
+            deadline = now + 240,
+        }
         self.incoming[key] = buffer
         self.incomingCount = self.incomingCount + 1
     end
@@ -72,6 +92,7 @@ function Transport:snapshot(packet, channel, sender, now, serverTime)
     then
         return
     end
+    buffer.expires = math.min(buffer.deadline, now + 45)
     buffer.parts[index] = part
     buffer.count = buffer.count + 1
     if buffer.count ~= buffer.total then
@@ -109,6 +130,20 @@ function Transport:receive(message, channel, sender, now)
             self.service:acceptEvidence(sender, id, revision, action, argument, at, serverTime)
         elseif id then
             self.service:acceptAction(sender, id, revision, action, argument, at, serverTime)
+        end
+    elseif lead == "T" and channel == "GUILD" then
+        local owner, packet = message:match("^T|([^|]+)|(.+)$")
+        if addon.isGUID(owner) then
+            local id, revision, action, argument, at = Codec.readAction(packet)
+            if
+                id
+                and action == "claim"
+                and argument.quantity == 0
+                and argument.row == 0
+                and not argument.token
+            then
+                self.service:observeClaim(owner, id, revision, sender, at, serverTime)
+            end
         end
     elseif lead == "K" and channel == "WHISPER" then
         local id, token, status = Codec.readEvidenceResult(message)

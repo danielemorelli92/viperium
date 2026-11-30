@@ -11,6 +11,7 @@ function Exchange.new(core)
 end
 
 function Exchange:reset()
+    self.outbox = nil
     self.metadata, self.inventoryCache, self.recent = {}, {}, {}
     self.metadataCount = 0
     self.queue, self.queued, self.matched = {}, {}, {}
@@ -18,20 +19,22 @@ function Exchange:reset()
     self.baseline, self.reconciled = nil, nil
     self.nextSend, self.nextHello, self.nextReply, self.scanAt = 0, 0, 0, 0
     self.hello, self.startedGuild = false, nil
+    self.archiveCursor = {}
 end
 
-function Exchange:rows(owner, create)
+function Exchange:rows(owner, create, archived)
     local guild = self.core.guild
     if not guild then
         return nil
     end
-    local records = guild.recipeExchange
+    local key = archived and "recipeArchive" or "recipeExchange"
+    local records = guild[key]
     if type(records) ~= "table" then
         if not create then
             return nil
         end
         records = {}
-        guild.recipeExchange = records
+        guild[key] = records
     end
     if type(records[owner]) ~= "table" then
         if not create then
@@ -40,6 +43,25 @@ function Exchange:rows(owner, create)
         records[owner] = {}
     end
     return records[owner]
+end
+
+function Exchange:row(owner, key)
+    local rows, old = self:rows(owner), self:rows(owner, false, true)
+    return (rows and rows[key]) or (old and old[key])
+end
+
+function Exchange:compact(owner, rows, at)
+    local old = self:rows(owner, true, true)
+    local total = 0
+    for _ in pairs(old) do
+        total = total + 1
+    end
+    for key, row in pairs(rows) do
+        if total < 1024 and not Model.active(row, at) and row.changed <= at - 30 * Model.day then
+            old[key], rows[key] = row, nil
+            total = total + 1
+        end
+    end
 end
 
 function Exchange:metadataFor(item)
@@ -227,26 +249,44 @@ end
 function Exchange:store(owner, row)
     local rows = self:rows(owner, true)
     local key = Model.key(row.kind, row.spell)
-    local previous = rows[key]
+    local previous = self:row(owner, key)
     if previous and (row.revision <= previous.revision or row.changed < previous.changed) then
         return false
     end
-    if not previous then
+    if not rows[key] then
         local count = 0
         for _ in pairs(rows) do
             count = count + 1
         end
         if count >= Model.limit then
-            return false
+            local at = self.platform:serverTime()
+            if not at then
+                return false
+            end
+            self:compact(owner, rows, at)
+            count = 0
+            for _ in pairs(rows) do
+                count = count + 1
+            end
+            if count >= Model.limit then
+                return false
+            end
         end
     end
     rows[key] = row
+    local old = self:rows(owner, false, true)
+    if old then
+        old[key] = nil
+    end
     self.reconciled = nil
     return true
 end
 
 function Exchange:enqueue(row, recipient)
     local key = (recipient or "") .. Model.key(row.kind, row.spell)
+    if not recipient and self.outbox then
+        return self.outbox:enqueue({ Model.encode(row) }, nil, key)
+    end
     if self.queued[key] then
         self.queued[key].row = row
     elseif #self.queue < Model.limit * 2 then
@@ -264,8 +304,11 @@ end
 
 function Exchange:change(kind, recipe, state, at, expires)
     local owner = self.core.character
-    local own = self:rows(owner)
-    local previous = own and own[Model.key(kind, recipe.spell)]
+    local key = Model.key(kind, recipe.spell)
+    if self.outbox and not self.outbox:canEnqueue(1, key) then
+        return "syncQueueFull"
+    end
+    local previous = self:row(owner, key)
     local row = {
         kind = kind,
         state = state,
@@ -280,6 +323,9 @@ function Exchange:change(kind, recipe, state, at, expires)
         return "recipeLimit"
     end
     self:enqueue(row)
+    if addon.DebugLog then
+        addon.DebugLog.event("recipe_listing_changed")
+    end
     return "recipeSaved"
 end
 
@@ -478,8 +524,9 @@ function Exchange:start()
     if not self.registered then
         self.registered = self.platform:register(Exchange.prefix)
     end
-    if self.core.guild ~= self.startedGuild then
+    if self.registered and self.core.guild ~= self.startedGuild then
         self.startedGuild = self.core.guild
+        self.outbox = addon.Outbox.new(self.core, Exchange.prefix)
         local rows = self:rows(self.core.character)
         local at = self.platform:serverTime()
         if rows and at then
@@ -500,15 +547,16 @@ function Exchange:receive(message, channel, sender, now)
             local at = self.platform:serverTime()
             if at then
                 for _, row in pairs(self:rows(self.core.character) or {}) do
-                    if not Model.active(row, at) then
-                        self:enqueue(row, sender)
-                    end
-                end
-                for _, row in pairs(self:rows(self.core.character) or {}) do
                     if Model.active(row, at) then
                         self:enqueue(row, sender)
                     end
                 end
+                for _, row in pairs(self:rows(self.core.character) or {}) do
+                    if not Model.active(row, at) then
+                        self:enqueue(row, sender)
+                    end
+                end
+                self:recoverArchive(sender)
             end
         end
         return
@@ -536,8 +584,28 @@ function Exchange:receive(message, channel, sender, now)
         then
             return
         end
-        self:store(sender, row)
+        local accepted = self:store(sender, row)
+        if accepted and addon.DebugLog then
+            addon.DebugLog.event("recipe_sync_applied")
+        end
     end
+end
+
+function Exchange:recoverArchive(recipient)
+    local rows = self:rows(self.core.character, false, true)
+    if not rows or #self.queue >= Model.limit * 2 - 16 then
+        return
+    end
+    local keys = {}
+    for key in pairs(rows) do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys)
+    local first = math.min(self.archiveCursor[recipient] or 1, math.max(1, #keys))
+    for index = first, math.min(first + 15, #keys) do
+        self:enqueue(rows[keys[index]], recipient)
+    end
+    self.archiveCursor[recipient] = first + 16 <= #keys and first + 16 or nil
 end
 
 function Exchange:tick(now, canSend)
@@ -557,6 +625,9 @@ function Exchange:tick(now, canSend)
     end
     if not canSend or now < self.nextSend then
         return false
+    end
+    if self.outbox and self.outbox:tick(now) then
+        return true
     end
     local packet = self.queue[1]
     if not packet and (not self.hello or now < self.nextHello) then
@@ -660,6 +731,13 @@ function Exchange:candidates(recipe)
         local guid = member.guid
         if guid ~= self.core.character then
             local profile = self.core.profiles:memberProfile(guid)
+            local reference = at
+            if member.presence == "memberStatusOffline" then
+                reference = profile and profile.lastLogoutAt
+                if not addon.isInteger(reference, 1, at) then
+                    reference = nil
+                end
+            end
             local profession, primary = nil, {}
             for _, row in ipairs(addon.MemberDirectory.professionRows(profile)) do
                 if row.id == recipe.profession then
@@ -667,13 +745,13 @@ function Exchange:candidates(recipe)
                 elseif
                     row.slot
                     and row.slot <= 2
-                    and addon.isInteger(row.observedAt, at - Model.maxAge, at)
+                    and reference
+                    and addon.isInteger(row.observedAt, reference - Model.maxAge, reference)
                 then
                     primary[row.slot] = true
                 end
             end
-            local rows = self:rows(guid)
-            local wish = rows and rows[Model.key("W", recipe.spell)]
+            local wish = self:row(guid, Model.key("W", recipe.spell))
             local requested = Model.active(wish, at) and self:validated(wish) ~= nil
             local wrongProfession = not profession
                 and primary[1]
@@ -688,10 +766,13 @@ function Exchange:candidates(recipe)
                 guid = guid,
                 name = member.target,
                 rank = profession and profession.rank,
-                fresh = profession and addon.isInteger(profession.observedAt, at - Model.maxAge, at),
+                fresh = profession
+                    and reference
+                    and addon.isInteger(profession.observedAt, reference - Model.maxAge, reference),
                 artisan = self.core.crafting:registered(guid, recipe.profession),
                 requested = requested,
                 excluded = excluded,
+                missing = not profession or not reference,
             }
         end
     end

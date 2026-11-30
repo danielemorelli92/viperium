@@ -41,6 +41,34 @@ local function setTime(world, core, at)
     world:step(2)
 end
 
+test("fifty competition rules and maximum escaped metadata synchronize through bounded fragments", function()
+    local world = World.new()
+    local a = world:connect(world:player("Organizer", 1))
+    local b = world:connect(world:player("Participant", 6))
+    world:step(3)
+    local rules = {}
+    for index = 1, Model.maximumRules do
+        rules[index] = { id = 4294967295 - index, points = 1000 }
+    end
+    local key = create(a, {
+        kind = 1,
+        title = ("è"):rep(30),
+        description = ("è"):rep(100),
+        prize = ("è"):rep(40),
+        rules = rules,
+    })
+    local row = a.competitions:get(key).event
+    local frames = assert(Codec.event(row))
+    assert(#frames > addon.RecordWire.maxParts)
+    world:step(35)
+    local received = assert(b.competitions:get(key)).event
+    equal(#received.rules, Model.maximumRules)
+    equal(received.rules[50].id, 4294967245)
+    equal(received.description, row.description)
+    rules[51] = { id = 123, points = 1 }
+    equal(a.competitions:create(draft(a, { rules = rules })), "competitionInvalid")
+end)
+
 test("competition permissions and calendar links preserve the existing event authority", function()
     local world = World.new()
     local leader, knight, regular, novice =
@@ -217,7 +245,7 @@ test("hidden competitions keep moderator corrections and final results private",
     equal(next(b.competitions:get(key).pending), nil)
     equal(c.competitions:get(key).head, 0)
     equal(c.competitions:canSeeScores(c.competitions:get(key)), false)
-    setTime(world, a, Model.finish(rec.event))
+    setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
     equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
     world:step(12)
     assert(c.competitions:get(key).seal)
@@ -255,7 +283,7 @@ test(
         local shared = Model.winners(rec)
         assert(shared[1] and shared[2])
         equal(a.competitions:finalize(rec, nil, ""), "competitionDenied")
-        setTime(world, a, Model.finish(rec.event))
+        setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
         equal(a.competitions:finalize(rec, "2", ""), "competitionInvalidTie")
         equal(a.competitions:finalize(rec, "2", "Spareggio verificato"), "competitionFinalized")
         equal(a.competitions:score(rec, first.guid, nil, 5, "Rettifica", nil, nil, true), "competitionDenied")
@@ -293,7 +321,7 @@ test("a stale public roster waits for organizer evidence before storing the fina
         "competitionSaved"
     )
     world:step(10)
-    setTime(world, a, Model.finish(rec.event))
+    setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
     equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
     world:step(8)
     assert(c.competitions:get(key).seal)
@@ -337,7 +365,7 @@ test(
         world:step(16)
         equal(b.competitions:submissionStatus(remote), 2)
         equal(rec.head, 1)
-        setTime(world, a, Model.finish(rec.event))
+        setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
         equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
         world:step(8)
         assert(remote.seal)
@@ -410,6 +438,8 @@ test("competition history preserves public outcomes and keeps hidden archives pr
     end
     local event = a.competitions:get(public).event
     setTime(world, a, Model.finish(event))
+    equal(a.competitions:finalize(a.competitions:get(public), nil, ""), "competitionReconciling")
+    setTime(world, a, Model.finish(event) + Model.reconciliation)
     for _, key in ipairs({ public, hidden }) do
         equal(a.competitions:finalize(a.competitions:get(key), nil, ""), "competitionFinalized")
     end
@@ -425,4 +455,12 @@ test("competition history preserves public outcomes and keeps hidden archives pr
     world:step(12)
     equal(#b.competitions:archives(), 1)
     equal(b.competitions:archives()[1].key, public)
+    local fresh = world:connect(world:player("Fresh client", 6))
+    a:rosterChanged()
+    world:step(5)
+    equal(#fresh.competitions:archives(), 0)
+    fresh.competitions:touchArchive()
+    world:step(18)
+    equal(#fresh.competitions:archives(), 1)
+    equal(fresh.competitions:archives()[1].key, public)
 end)

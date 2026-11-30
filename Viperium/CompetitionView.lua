@@ -109,6 +109,7 @@ function View:buildBoard()
     end)
     button(frame, L.competitionHistory, 136, 162, 0, function()
         self.historyEntry = nil
+        self.service:touchArchive()
         self:show("history")
     end)
     self.boardRows, self.noRows, self.boardPages = {}, label(frame, 0, -40), self:pages(frame, -276)
@@ -149,7 +150,7 @@ function View:buildForm()
         maximum = field(frame, L.calendarMaximum, 113, -214, 104, 3),
     }
     self.formRuleText = label(frame, 226, -214)
-    self.formFields.rules = field(frame, "", 226, -214, 212, 72)
+    self.formFields.rules = field(frame, "", 226, -214, 212, Model.maximumRules * 17)
     button(frame, L.competitionCurrentZone, 149, 0, -271, function()
         local zone = self.service:zone()
         if zone then
@@ -175,7 +176,7 @@ function View:openForm(template)
         title = template and template.title or "",
         description = template and template.description or "",
         prize = template and template.prize or "",
-        start = Date.format(math.ceil((at + 1800) / 3600) * 3600),
+        start = Date.formatRome(math.ceil((at + 1800) / 3600) * 3600),
         duration = template and template.duration or 60,
         zone = (template and template.zone) or self.service:zone() or "",
         minimum = template and template.minimum or 0,
@@ -213,7 +214,7 @@ function View:publish()
         title = f.title,
         description = f.description,
         prize = f.prize,
-        start = Date.parse(f.start),
+        start = Date.parseRome(f.start),
         duration = tonumber(f.duration),
         zone = tonumber(f.zone),
         kind = self.kind,
@@ -312,7 +313,7 @@ function View:saveScore()
         opponent = member and member.guid
     end
     local at = self.core.platform:serverTime()
-    local observed = f.observed == "" and at or Date.parse(f.observed)
+    local observed = f.observed == "" and at or Date.parseRome(f.observed)
     local result = target
             and self.service:score(
                 record,
@@ -357,6 +358,7 @@ function View:buildFinal()
         reason = field(frame, L.competitionReason, 0, -101, 432, 120),
     }
     label(frame, 0, -154):SetText(L.competitionTieHelp)
+    label(frame, 0, -180):SetText(L.competitionFinalReview)
     button(frame, L.competitionSeal, 158, 273, -218, function()
         local f = values(self.finalFields)
         local record = self.service:get(self.key)
@@ -389,6 +391,9 @@ function View:buildHistory()
             self:show("board")
         end
     end)
+    button(frame, L.competitionRefreshHistory, 175, 100, 0, function()
+        self.service:touchArchive()
+    end)
     self.historyHeading, self.historyList, self.historyDetails = label(frame, 0, -37), {}, {}
     self.historyPages = self:pages(frame, -278)
     for i = 1, 7 do
@@ -404,7 +409,7 @@ function View:refreshHistory()
     local entry = self.historyEntry
     if entry then
         local title = entry.title and Widget.display(entry.title) or L.competitionHistoricTitle
-        self.historyHeading:SetText(L.competitionHistoryTitle:format(title, Date.format(entry.result.at)))
+        self.historyHeading:SetText(L.competitionHistoryTitle:format(title, Date.formatRome(entry.result.at)))
         local participants = {}
         for guid, participant in pairs(entry.result.participants) do
             participants[#participants + 1] = { guid = guid, row = participant }
@@ -422,8 +427,12 @@ function View:refreshHistory()
             if participant then
                 local row = participant.row
                 local team = row.team > 0 and (" · " .. L.competitionTeam:format(row.team)) or ""
+                local attendance = row.attended and L.competitionAttended or L.competitionEnrolledOnly
                 control:SetText(
-                    self:member(participant.guid) .. team .. (row.won and L.competitionWinner or "")
+                    self:member(participant.guid)
+                        .. team
+                        .. attendance
+                        .. (row.won and L.competitionWinner or "")
                 )
                 control:Show()
             else
@@ -442,7 +451,7 @@ function View:refreshHistory()
             control:SetShown(row ~= nil)
             if row then
                 local title = row.title and Widget.display(row.title) or L.competitionHistoricTitle
-                control:SetText(L.competitionRow:format(Date.format(row.result.at), title))
+                control:SetText(L.competitionRow:format(Date.formatRome(row.result.at), title))
             end
         end
     end
@@ -464,7 +473,7 @@ function View:refreshBoard(at)
         control:SetShown(entry ~= nil)
         if entry then
             local row = entry.record.event
-            control:SetText(L.competitionRow:format(Date.format(row.start), Widget.display(row.title)))
+            control:SetText(L.competitionRow:format(Date.formatRome(row.start), Widget.display(row.title)))
         end
     end
     self.noRows:SetText(#entries == 0 and L.competitionEmpty or "")
@@ -484,7 +493,7 @@ function View:refreshDetail(record, at)
     local joined = record.players[me]
     local lines = {
         Widget.display(row.title) .. " · " .. L.competitionKinds[row.kind],
-        L.calendarEventWhen:format(Date.format(row.start), row.duration),
+        L.calendarEventWhen:format(Date.formatRome(row.start), row.duration),
         L.competitionOwner:format(self:member(row.owner)),
     }
     local maps = self.core.platform.api.C_Map
@@ -546,7 +555,11 @@ function View:refreshDetail(record, at)
     self.duplicate:SetShown(self.service:canCreate() == true)
     self.cancel:SetShown(active and self.service:canRecord(record) and at <= Model.finish(row))
     self.manual:SetShown(active and self.service:canRecord(record))
-    self.seal:SetShown(active and row.owner == me and at >= Model.finish(row))
+    local ended = active and row.owner == me and at >= Model.finish(row)
+    self.seal:SetShown(ended)
+    local waiting = ended and at < Model.finish(row) + Model.reconciliation
+    self.seal:SetEnabled(not waiting)
+    self.seal:SetText(waiting and L.competitionReconciling or L.competitionSeal)
 end
 
 function View:refreshResults(record)

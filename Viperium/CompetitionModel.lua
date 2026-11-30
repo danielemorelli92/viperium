@@ -5,6 +5,8 @@ addon.CompetitionModel = Model
 Model.kinds = { "fishing", "gathering", "hunting", "duel", "custom" }
 Model.maximumPlayers = 64
 Model.maximumLedger = 512
+Model.maximumRules = 50
+Model.reconciliation = 30
 Model.retention = 14 * 86400
 Model.horizon = 90 * 86400
 local maximum = 4294967295
@@ -35,7 +37,7 @@ function Model.valid(row, now)
         or not text(row.prize, 0, 80)
         or type(row.rules) ~= "table"
         or #row.rules < 1
-        or #row.rules > 4
+        or #row.rules > Model.maximumRules
     then
         return false
     end

@@ -4,6 +4,12 @@ addon.CalendarDate = Date
 
 local lengths = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }
 
+local function beforeYear(year)
+    local previous = year - 1
+    local leaps = math.floor(previous / 4) - math.floor(previous / 100) + math.floor(previous / 400)
+    return 365 * (year - 1970) + leaps - 477
+end
+
 function Date.days(year, month)
     if month == 2 and year % 4 == 0 and (year % 100 ~= 0 or year % 400 == 0) then
         return 29
@@ -21,10 +27,7 @@ function Date.timestamp(year, month, day, hour, minute)
     then
         return nil
     end
-    local days = day - 1
-    for current = 1970, year - 1 do
-        days = days + 337 + Date.days(current, 2)
-    end
+    local days = beforeYear(year) + day - 1
     for current = 1, month - 1 do
         days = days + Date.days(year, current)
     end
@@ -35,10 +38,13 @@ end
 function Date.parts(at)
     local days, remainder = math.floor(at / Date.day), at % Date.day
     local weekday = (days + 3) % 7 + 1 -- Monday is 1, and the epoch was a Thursday.
-    local year, month = 1970, 1
-    while days >= 337 + Date.days(year, 2) do
-        days, year = days - 337 - Date.days(year, 2), year + 1
+    local year, month = math.floor(days / 365.2425) + 1970, 1
+    if days < beforeYear(year) then
+        year = year - 1
+    elseif days >= beforeYear(year + 1) then
+        year = year + 1
     end
+    days = days - beforeYear(year)
     while days >= Date.days(year, month) do
         days, month = days - Date.days(year, month), month + 1
     end
@@ -68,4 +74,55 @@ function Date.month(at, offset)
     local year, month = Date.parts(at)
     local relative = month - 1 + offset
     return Date.timestamp(year + math.floor(relative / 12), relative % 12 + 1, 1, 0, 0)
+end
+
+-- Rome follows the current EU rule: the last Sundays of March and October,
+-- both at 01:00 UTC. Keep these conversions at the UI and recurrence boundary.
+local transitions = {}
+
+local function romeOffset(at)
+    local year = Date.parts(at)
+    local season = transitions[year]
+    if not season then
+        local function lastSunday(month)
+            local last = Date.timestamp(year, month, 31, 1, 0)
+            if not last then
+                return math.huge
+            end
+            local _, _, _, _, _, weekday = Date.parts(last)
+            return last - weekday % 7 * Date.day
+        end
+        season = { start = lastSunday(3), finish = lastSunday(10) }
+        transitions[year] = season
+    end
+    return at >= season.start and at < season.finish and 7200 or 3600
+end
+
+function Date.toRome(at)
+    return at + romeOffset(at)
+end
+
+function Date.fromRome(civil, reference)
+    local summer, winter = civil - 7200, civil - 3600
+    local hasSummer = romeOffset(summer) == 7200
+    local hasWinter = romeOffset(winter) == 3600
+    if hasWinter and (not hasSummer or (reference and romeOffset(reference) == 3600)) then
+        return winter
+    end
+    return hasSummer and summer or nil
+end
+
+function Date.parseRome(text, reference)
+    local civil = Date.parse(text)
+    local utc = civil and Date.fromRome(civil, reference)
+    return utc and utc >= 0 and utc or nil
+end
+
+function Date.formatRome(at)
+    return Date.format(Date.toRome(at))
+end
+
+function Date.addRomeWeeks(at, weeks)
+    local civil = Date.toRome(at) + weeks * 7 * Date.day
+    return Date.fromRome(civil, at) or Date.fromRome(civil + 3600, at)
 end

@@ -68,7 +68,7 @@ function AdminView:refreshAccess()
     -- requires fresh authority for edits.
     local awaitingRoster = not authority
         and core.state == "authorized"
-        and not core.roster
+        and (not core.roster or core.rosterStaleAt)
         and sameIdentity
         and core.platform:matches(identity)
     if authority then

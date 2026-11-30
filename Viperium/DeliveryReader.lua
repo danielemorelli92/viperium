@@ -75,37 +75,90 @@ local function referenceFrom(subject)
     return addon.isHex(reference, 16) and reference or nil
 end
 
-function Reader.mail(core, slot, link)
+function Reader.mail(core, recipient, subject, slot, link)
     local platform, api = core.platform, core.platform.api
-    local name, subject = api.SendMailNameEditBox, api.SendMailSubjectEditBox
-    local recipient = name and platform:read(name.GetText, name)
+    if slot then
+        local name, title = api.SendMailNameEditBox, api.SendMailSubjectEditBox
+        recipient = name and platform:read(name.GetText, name)
+        subject = title and platform:read(title.GetText, title)
+    end
     local partner = addon.RosterReader.resolve(core.roster, recipient)
-    local title = subject and platform:read(subject.GetText, subject)
-    local reference = referenceFrom(title)
-    if
-        not partner
-        or not addon.isHex(reference, 16)
-        or type(api.GetSendMailItem) ~= "function"
-        or not addon.isInteger(slot, 1, 16)
-    then
+    if not partner or type(api.GetSendMailItem) ~= "function" then
         return nil
     end
-    local item, variant = addon.Order.item(link)
-    local ok, _, actual, _, count = pcall(api.GetSendMailItem, slot)
-    if
-        item
-        and ok
-        and platform:plain(actual) == item
-        and addon.isInteger(platform:plain(count), 1, addon.Order.maxQuantity)
-    then
+    local outgoing = {}
+    local first, last = slot or 1, slot or platform:plain(api.ATTACHMENTS_MAX_SEND) or 12
+    if not addon.isInteger(first, 1, 16) or not addon.isInteger(last, first, 16) then
+        return nil
+    end
+    for index = first, last do
+        local ok, name, actual, _, count = pcall(api.GetSendMailItem, index)
+        actual, count = platform:plain(actual), platform:plain(count)
+        if not ok then
+            return nil
+        end
+        if actual ~= nil or platform:plain(name) ~= nil then
+            local item, variant = addon.Order.item(link or platform:read(api.GetSendMailItemLink, index))
+            if not item or actual ~= item or not addon.isInteger(count, 1, addon.Order.maxQuantity) then
+                return nil
+            end
+            outgoing[index] = { item = item, variant = variant, quantity = count }
+        end
+    end
+    if next(outgoing) then
         return {
             at = platform:time(),
             partner = partner.guid,
-            reference = reference,
+            reference = referenceFrom(subject),
             method = "mail",
-            outgoing = { [slot] = { item = item, variant = variant, quantity = count } },
+            outgoing = outgoing,
         }
     end
+end
+
+function Reader.draft(core, target, order)
+    local platform, L = core.platform, addon.L
+    local api = platform.api
+    if platform:inCombat() then
+        return "craftMailOpen"
+    end
+    local inbox, compose = api.MailFrame, api.SendMailFrame
+    local name, title, body = api.SendMailNameEditBox, api.SendMailSubjectEditBox, api.SendMailBodyEditBox
+    if
+        not inbox
+        or platform:read(inbox.IsShown, inbox) ~= true
+        or not (compose and name and title and body)
+    then
+        return "craftMailOpen"
+    end
+    if platform:read(compose.IsShown, compose) ~= true then
+        platform:read(api.MailFrameTab_OnClick, api.MailFrameTab2, 2)
+    end
+    if platform:read(compose.IsShown, compose) ~= true then
+        return "craftMailOpen"
+    end
+    for _, field in ipairs({ name, title, body }) do
+        local value = platform:read(field.GetText, field)
+        if value ~= "" then
+            return "craftMailOccupied"
+        end
+    end
+    for slot = 1, platform:plain(api.ATTACHMENTS_MAX_SEND) or 12 do
+        if platform:read(api.HasSendMailItem, slot) ~= false then
+            return "craftMailOccupied"
+        end
+    end
+    if
+        type(name.SetText) ~= "function"
+        or type(title.SetText) ~= "function"
+        or type(body.SetText) ~= "function"
+    then
+        return "craftMailOpen"
+    end
+    name:SetText(target)
+    title:SetText("VM-" .. order.id)
+    body:SetText(L.craftMailBody:format(order.id, order.quantity - order.sent, order.item))
+    return "craftMailDrafted"
 end
 
 function Reader.inbox(core)

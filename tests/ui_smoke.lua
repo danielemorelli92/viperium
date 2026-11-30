@@ -202,7 +202,7 @@ local dropdowns, levelInputs, recipesToggle = {}, {}, nil
 for _, widget in ipairs(widgets) do
     if widget.text == runtime.L.administration then
         admin = widget
-    elseif widget.text == runtime.L.discover then
+    elseif widget.text == runtime.L.discover or widget.text == runtime.L.liveChecksStart then
         action = widget
     elseif widget.text == runtime.L.adminCheckingRoster then
         adminStatus = widget
@@ -230,6 +230,22 @@ for _, widget in ipairs(widgets) do
 end
 assert(admin and admin.visible and admin.enabled)
 assert(action)
+if runtime.LiveChecks then
+    action.scripts.OnClick(action)
+    equal(action:GetText(), runtime.L.liveChecksExport)
+    assert(env.ViperiumTestReport)
+    fire("LOOT_SLOT_CLEARED", 1)
+    runtime.DebugLog.event("calendar_sync_applied")
+    for _ = 1, #runtime.LiveCheckModels.cases do
+        tick()
+    end
+    action.scripts.OnClick(action)
+    local report = runtime.DebugLog.edit:GetText()
+    assert(report:find("loot_slot_cleared | OSSERVATO x1", 1, true))
+    assert(report:find("calendar_sync_applied | OSSERVATO x1", 1, true))
+    assert(report:find(runtime.L.liveChecksModelNames.gear .. " | OK", 1, true))
+    assert(not report:find(world.guildName, 1, true))
+end
 assert(membersTab and membersTab.visible and membersTab.enabled)
 membersTab.scripts.OnClick(membersTab)
 assert(nextPage and nextPage.visible and nextPage.enabled)
@@ -480,9 +496,6 @@ assert(profile.text:find("Offline da 1 ora", 1, true))
 player.order = 6
 fire("GUILD_ROSTER_UPDATE")
 tick()
-equal(profile.text, runtime.L.membersPending)
-world.now = world.now + 1
-tick()
 assert(not profile.visible)
 equal(cell.text, "")
 player.order = 1
@@ -514,11 +527,20 @@ fire("GUILD_ROSTER_UPDATE")
 world.now = world.now + 0.5
 tick()
 assert(admin.visible and not admin.enabled)
+assert(action.visible and action.enabled)
+assert(not adminStatus.visible)
+equal(detail.text, previouslyShown)
+player.rosterDelayed = true
+fire("GUILD_ROSTER_UPDATE")
+world.now = world.now + 0.5
+tick()
 assert(action.visible and not action.enabled)
 assert(adminStatus.visible)
 equal(detail.text, previouslyShown)
 env.SlashCmdList.VIPERIUM("permesso eventi 5")
 assert(lines[#lines]:find(runtime.L.policyInvalid, 1, true))
+player.rosterDelayed = false
+fire("GUILD_ROSTER_UPDATE")
 world.now = world.now + 0.5
 tick()
 assert(admin.visible and action.visible and action.enabled)

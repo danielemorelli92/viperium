@@ -281,15 +281,16 @@ function View:refreshGrid(at)
     local year, month = Date.parts(first)
     self.boardCaption:SetText(L.calendarMonthHeading:format(L.calendarMonths[month], year))
     local counts = {}
-    for _, row in ipairs(self:entries(first, limit or 4294967296)) do
+    for _, row in ipairs(self:entries(Date.fromRome(first), limit and Date.fromRome(limit) or 4294967296)) do
         local event = row.record.current
         if not event.cancelled then
-            local day = Date.midnight(event.start)
+            local day = Date.midnight(Date.toRome(event.start))
             counts[day] = (counts[day] or 0) + 1
         end
     end
     local gridStart = Date.week(first)
     self.dates = {}
+    local today = Date.midnight(Date.toRome(at))
     for index, cell in ipairs(self.cells) do
         local day = gridStart + (index - 1) * Date.day
         local inside = day >= first and (not limit or day < limit)
@@ -299,13 +300,13 @@ function View:refreshGrid(at)
             local _, _, dayNumber = Date.parts(day)
             local count = counts[day]
             local text = count and L.calendarDayCount:format(dayNumber, count) or tostring(dayNumber)
-            cell:SetText(day == Date.midnight(at) and "|cff9be3bc" .. text .. "|r" or text)
+            cell:SetText(day == today and "|cff9be3bc" .. text .. "|r" or text)
         end
     end
 end
 
 function View:refreshList(first, finish)
-    local entries = self:entries(first, finish)
+    local entries = self:entries(Date.fromRome(first), Date.fromRome(finish))
     local total
     self.page, total = pages(self.page, #entries, #self.eventButtons)
     self.visible = {}
@@ -317,7 +318,7 @@ function View:refreshList(first, finish)
             local event = row.record.current
             local name = event.cancelled and L.calendarCancelledRow:format(display(event.title))
                 or display(event.title)
-            local _, _, day, hour, minute, weekday = Date.parts(event.start)
+            local _, _, day, hour, minute, weekday = Date.parts(Date.toRome(event.start))
             control:SetText(L.calendarListRow:format(L.calendarWeekdays[weekday], day, hour, minute, name))
         end
     end
@@ -330,7 +331,7 @@ function View:refreshList(first, finish)
 end
 
 function View:refreshBoard(at)
-    self.focus = math.max(Date.day * 7, math.min(self.focus or Date.midnight(at), 4294310400))
+    self.focus = math.max(Date.day * 7, math.min(self.focus or Date.midnight(Date.toRome(at)), 4294310400))
     for mode, control in pairs(self.modes) do
         control:SetEnabled(mode ~= self.mode or self.day ~= nil)
     end
@@ -357,7 +358,7 @@ function View:refreshBoard(at)
         self:refreshList(first, first + Date.day * 7)
     else
         self.boardCaption:SetText(L.calendarUpcoming)
-        self:refreshList(Date.midnight(at), at + Event.horizon + 1)
+        self:refreshList(Date.midnight(Date.toRome(at)), Date.toRome(at + Event.horizon + 1))
     end
 end
 
@@ -379,7 +380,7 @@ function View:refreshDetail(record, at)
     end
     local lines = {
         display(event.title) .. " · " .. L.calendarKinds[event.kind],
-        L.calendarEventWhen:format(Date.format(event.start), event.duration),
+        L.calendarEventWhen:format(Date.formatRome(event.start), event.duration),
         L.calendarOrganizer:format(organizer),
         L.calendarEventSeats:format(seated, event.capacity, state),
     }
@@ -404,7 +405,7 @@ function View:refreshDetail(record, at)
     elseif at > event.cutoff then
         lines[#lines + 1] = L.calendarClosed
     else
-        lines[#lines + 1] = L.calendarEventCutoff:format(Date.format(event.cutoff))
+        lines[#lines + 1] = L.calendarEventCutoff:format(Date.formatRome(event.cutoff))
     end
     if event.description ~= "" then
         lines[#lines + 1] = display(event.description)

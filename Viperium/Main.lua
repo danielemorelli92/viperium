@@ -12,8 +12,21 @@ local function initialize(loadedName)
     if core.db then
         _G.ViperiumDB = core.db
     end
+    if addon.LiveChecks then
+        _G.ViperiumTestReport = addon.LiveChecks.attach(_G.ViperiumTestReport)
+        core.liveCheckNetwork:start(_G.ViperiumTestReport)
+    end
     ui = addon.UI.new(core)
     private = core.private
+    local api = platform.api
+    if type(api.hooksecurefunc) == "function" and type(api.SendMail) == "function" then
+        platform:read(api.hooksecurefunc, "SendMail", function(recipient, subject)
+            core.crafting:observe("MAIL_SEND_ATTEMPT", platform:plain(recipient), platform:plain(subject))
+            if addon.LiveChecks and _G.ViperiumTestReport then
+                addon.LiveChecks.observe(_G.ViperiumTestReport, core, "MAIL_SEND_ATTEMPT")
+            end
+        end)
+    end
     _G.SLASH_VIPERIUM1 = "/viperium"
     _G.SLASH_VIPERIUM2 = "/vm"
     SlashCmdList.VIPERIUM = function(input)
@@ -21,9 +34,17 @@ local function initialize(loadedName)
     end
     if type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
         C_Timer.NewTicker(0.5, function()
+            local report = addon.LiveChecks and _G.ViperiumTestReport
+            local started = report and addon.LiveChecks.measureStart(report, platform)
             core:tick()
             private:tick()
             ui:refresh()
+            if report then
+                addon.LiveChecks.runLocal(report, platform)
+            end
+            if started then
+                addon.LiveChecks.measureEnd(report, platform, started)
+            end
         end)
     elseif core.db then
         core.reason = "clockUnavailable"
@@ -34,6 +55,7 @@ local function talentChanged()
     core.upgrades:invalidateEligibility()
     core.profiles:markProfileDirty("talents")
     core.profiles:markProfileDirty("combat")
+    core.profiles:announceChange()
 end
 
 local function tradeSkillsChanged()
@@ -47,8 +69,14 @@ local function clubChanged(event, clubId, memberId)
     if core.identity and core.identity.clubId == clubId then
         if event == "CLUB_MEMBER_REMOVED" then
             core.profiles:forgetRosterMember(platform:plain(memberId))
+            core:invalidate(false)
+            return
         end
-        core:invalidate(membership)
+        if event == "CLUB_REMOVED" then
+            core:invalidate(true)
+        else
+            core:rosterChanged(event ~= "CLUB_MEMBER_UPDATED" and event ~= "CLUB_MEMBER_PRESENCE_UPDATED")
+        end
     elseif membership and core.state ~= "authorized" then
         core:invalidate(true)
     end
@@ -99,6 +127,7 @@ local handlers = {
     end,
     PLAYER_EQUIPMENT_CHANGED = function()
         core.profiles:markProfileDirty("equipment")
+        core.profiles:announceChange()
     end,
     GET_ITEM_INFO_RECEIVED = function(_, id, success)
         if platform:plain(success) == true then
@@ -125,6 +154,10 @@ local handlers = {
     end,
     TRADE_SKILL_SHOW = function()
         core.profiles:setRecipePane(true)
+        if core.profiles.recipeNoticePending then
+            core.profiles.recipeNoticePending = nil
+            core.profiles:announceChange()
+        end
     end,
     TRADE_SKILL_CLOSE = function()
         core.profiles:setRecipePane(false)
@@ -133,6 +166,7 @@ local handlers = {
         core.upgrades:invalidateEligibility()
         core.profiles:markProfileDirty("professions")
         core.profiles:markProfileDirty("combat")
+        core.profiles:announceChange()
     end,
     TRADE_SKILL_LIST_UPDATE = tradeSkillsChanged,
     TRADE_SKILL_ITEM_CRAFTED_RESULT = function(_, data)
@@ -142,6 +176,11 @@ local handlers = {
     NEW_RECIPE_LEARNED = function(_, recipeID)
         core.recipes:recordLearning(platform:plain(recipeID))
         tradeSkillsChanged()
+        if core.profiles.recipePaneOpen then
+            core.profiles:announceChange()
+        else
+            core.profiles.recipeNoticePending = true
+        end
     end,
     ACTIVE_TALENT_GROUP_CHANGED = talentChanged,
     PLAYER_TALENT_UPDATE = talentChanged,
@@ -153,18 +192,22 @@ local handlers = {
     PLAYER_GUILD_UPDATE = function(_, unit)
         unit = platform:plain(unit)
         if unit == "player" or unit == nil then
-            core:invalidate(true)
+            if core.identity and core.state == "authorized" and platform:matches(core.identity) then
+                core:rosterChanged()
+            else
+                core:invalidate(true)
+            end
         end
     end,
     INITIAL_CLUBS_LOADED = function()
-        core:invalidate(true)
+        core:rosterChanged()
     end,
     GUILD_ROSTER_UPDATE = function()
-        core:invalidate(false)
+        core:rosterChanged(false)
     end,
     PLAYER_LEVEL_UP = function()
         talentChanged()
-        core:invalidate(false)
+        core:rosterChanged()
     end,
     CLUB_ADDED = clubChanged,
     CLUB_REMOVED = clubChanged,
@@ -173,6 +216,7 @@ local handlers = {
     CLUB_MEMBER_REMOVED = clubChanged,
     CLUB_MEMBER_ROLE_UPDATED = clubChanged,
     CLUB_MEMBER_UPDATED = clubChanged,
+    CLUB_MEMBER_PRESENCE_UPDATED = clubChanged,
     CLUB_MEMBERS_UPDATED = clubChanged,
     CLUB_SELF_MEMBER_ROLE_UPDATED = clubChanged,
 }
@@ -197,6 +241,9 @@ local deliveryEvents = {
 for _, event in ipairs(deliveryEvents) do
     handlers[event] = function(kind, first, second)
         core.crafting:observe(kind, platform:plain(first), platform:plain(second))
+        if kind == "MAIL_SHOW" then
+            ui:attachMailbox()
+        end
     end
 end
 
@@ -212,6 +259,11 @@ then
         addon.CompetitionEvidence.combat(core.competitions)
     end
 end
+if addon.LiveChecks then
+    frame:RegisterEvent("LOOT_SLOT_CLEARED")
+    frame:RegisterEvent("LOOT_CLOSED")
+    frame:RegisterEvent("MAIL_SEND_INFO_UPDATE")
+end
 frame:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then
         initialize(...)
@@ -219,6 +271,9 @@ frame:SetScript("OnEvent", function(_, event, ...)
         local handler = handlers[event]
         if handler then
             handler(event, ...)
+        end
+        if addon.LiveChecks and _G.ViperiumTestReport then
+            addon.LiveChecks.observe(_G.ViperiumTestReport, core, event, ...)
         end
     end
 end)

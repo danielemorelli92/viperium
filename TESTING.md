@@ -111,3 +111,19 @@ Automated T17–T19 scenarios exercise restricted creation, all-rank eligible en
 
 
 Alpha.2 fixtures exercise a lost private acknowledgement before finalization, exclusion of a delayed result, character-scoped retries across one installation, safe handling of unknown legacy authors and public/hidden archive visibility after active record expiry. The simulated UI opens the competition archive.
+
+### Corrective alpha.3
+
+Mixed-traffic simulation transferred a 500-recipe profile while an organizer had 16 pending packets in each of four feature modules. The compact profile measured 12,814 bytes versus 31,783 in the legacy format. The complete profile used 78 messages instead of 191. It arrived in 79 simulated seconds with 55 members and 81 with 100 members, down from 148 and 154 seconds before the compact encoding. Minimum observed send spacing for the organizer was 0.5 seconds. Peak central queue depth was six and five respectively. This is a Lua harness measurement. Forever latency, frame time and platform throttling remain pending.
+
+### Corrective alpha.4
+
+The automated suite exercises outbox saturation before a multipublication save, queued profile replies and fixed recipe paging, conservative profession removal and combat metadata, roster continuity with suspended authorization, incomplete bank observations, delayed shipment settlement, provisional offline claims and automatic issuer reconciliation, ordinary native mail events in simulation, and draft field safety. The native UI simulation opens the live checks report and detects observed events. Packaging verifies the debug-only files and SavedVariables are absent in production.
+
+**Forever 1.60.1 build 71139: NOT RUN** for alpha.4. The live report distinguishes available read-only probes from observed events and incomplete scenarios. Actual behavior for attachment handling, trade and mail ordering, loot attribution, lost connections, real throttling and frame time requires in-game tests. Use the same alpha on all participating clients. [Current live checks instructions](docs/DEVELOPMENT.md#live-checks-on-080-alpha5).
+
+### Corrective alpha.5 live checks
+
+The debug report runs 20 isolated cases for authorization, migration, permissions, messaging, outboxes, profiles, order settlement and evidence, equipment, recipe exchange, Rome time, calendar, groups, competitions and notifications. The manifest smoke test opens the same debug button used by the game. A three-client mock exercises opt-in discovery, directed exchange, role selection, offline recovery from the cache, dropped and corrupted fragments, wrong senders and channels, acknowledgement, expiry and authorization loss. Tests also cover report sanitization and exclusion of all live test modules from the production package.
+
+**Forever 1.60.1 build 71139: NOT RUN** for alpha.5. The live three-client scenario verifies native transport on a synthetic payload. Real record recovery, mailbox and trade sequencing, and loot provenance have separate acceptance criteria. [Test and export instructions](docs/DEVELOPMENT.md#live-checks-on-080-alpha5).

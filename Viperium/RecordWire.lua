@@ -22,9 +22,9 @@ function Records.unescape(text)
     end))
 end
 
-function Records.frames(body)
+function Records.frames(body, maxParts)
     local total = math.ceil(#body / Records.partSize)
-    if total > Records.maxParts then
+    if total > (maxParts or Records.maxParts) then
         return nil
     end
     local digest = addon.sha256(body):sub(1, 16)
@@ -44,12 +44,12 @@ function Records.packet(message)
     return type(message) == "string" and #message <= Wire.maxBytes and not message:find("[^ -~]")
 end
 
-function Records.fragment(message)
-    local digest, index, total, part = message:match("^D|([0-9a-f]+)|(%d)|(%d)|(.+)$")
+function Records.fragment(message, maxParts)
+    local digest, index, total, part = message:match("^D|([0-9a-f]+)|(%d%d?)|(%d%d?)|(.+)$")
     index, total = tonumber(index), tonumber(total)
     if
         addon.isHex(digest, 16)
-        and addon.isInteger(total, 1, Records.maxParts)
+        and addon.isInteger(total, 1, maxParts or Records.maxParts)
         and addon.isInteger(index, 1, total)
         and #part <= Records.partSize
     then

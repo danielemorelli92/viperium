@@ -61,9 +61,12 @@ def package(runtime: Path, output: Path, guild_hash: str | None = None, mode: st
         base = base.replace(b"addon.debugBuild = true", b"addon.debugBuild = false")
         toc = (runtime / TOC).read_text(encoding="utf-8")
         toc = toc.replace("## X-Viperium-Mode: debug", "## X-Viperium-Mode: production")
-        toc = toc.replace("## SavedVariables: ViperiumDB, ViperiumDebugLog", "## SavedVariables: ViperiumDB")
-        toc = toc.replace("\nDebugLog.lua\n", "\n")
-        files.remove("DebugLog.lua")
+        toc = toc.replace(
+            "## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport", "## SavedVariables: ViperiumDB"
+        )
+        for name in ("DebugLog.lua", "LiveCheckNetwork.lua", "LiveCheckModels.lua", "LiveChecks.lua"):
+            toc = toc.replace(f"\n{name}\n", "\n")
+            files.remove(name)
         overrides[TOC] = toc.encode("utf-8")
     overrides["Base.lua"] = base
     output.mkdir(parents=True, exist_ok=True)

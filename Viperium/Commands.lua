@@ -13,6 +13,8 @@ function Commands.run(self, input)
         self:toggle()
     elseif command == "log" and addon.DebugLog then
         addon.DebugLog.command(args)
+    elseif command == commands.liveChecks and addon.LiveChecks then
+        status = addon.LiveChecks.open(core, args == commands.liveChecksRestart)
     elseif command == commands.diagnostics then
         self.page = "diagnostics"
         self:show()

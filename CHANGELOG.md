@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.8.0-alpha.5
+
+- Run 20 isolated model checks from the debug button and report results separately from game events and accepted feature updates.
+- Add an opt-in three-client transport check with pairwise exchanges, a synthetic fragmented record and recovery from a second peer while the author is offline.
+- Report native and Viperium observations separately. Keep the report free of character names, record contents and gameplay identifiers.
+
+## 0.8.0-alpha.4
+
+- Add a debug-only live checks button with read-only probes, a bounded event timeline, explicit observations and an exportable timing summary.
+- Retain the last roster view briefly during an incomplete read, suspend network traffic and privileged actions, and coalesce passive roster events at the same timestamp.
+- Refuse capacity-limited publications before changing local shared state. Spread fragment expiry across valid progress, keep profile requesters waiting while a reply is queued, and pin the catalog across pages.
+- Preserve confirmed profession removals and read specialization and armor capability when exposed. Evaluate large artisan catalogs in bounded UI slices. Keep positive bank observations when closing prevents a complete rescan.
+- Default crafting requests to 21 days, rate-limit repeated creation and send private reminders. Publish provisional public claims, reconcile them automatically when the issuer returns and release clean 24-hour reservations.
+- Read ordinary native mail attempts, offer a shipment draft, and show a reminder after a verified craft result is found in the bags. Reconcile pre-deadline shipments that arrive late and preserve the distinction between dispatch and pickup.
+- Recover a public finalized competition archive as soon as its active record is removed. Allow larger PvP and custom listings while retaining native party invitation limits.
+
+## 0.8.0-alpha.3
+
+- Show Rome civil time for calendar, groups and competitions. Preserve stored UTC instants and keep weekly occurrences at the same Rome time across daylight saving changes.
+- Keep verified roster views available while a routine refresh is pending. Revalidate before using roster authority, reuse unchanged indexes, and grant the private test override only in debug builds.
+- Share a send budget across feature modules, rotate the sending turn, and persist bounded authored publications across reload. Show feature traffic and queued changes separately from central diagnostics.
+- Queue simultaneous profile requests and announce changes without broadcasting any profile data. Refresh interested catalog views, retire recipes after a confirmed primary-profession replacement, and negotiate compact recipe pages with legacy fallback.
+- Reconcile shipped quantities after expiry, retain recent transaction evidence, prefill known recipe materials, and compact old closed order and recipe records while preserving replay protection.
+- Support up to fifty scoring rules. Allow a reconciliation window before finalization, distinguish enrollment from verified attendance, and let a fresh client request old public outcomes from their organizer.
+
 ## 0.8.0-alpha.2
 
 - Resolve pending scores after finalization or cancellation with explicit organizer receipts. Retry them under the original character and deduplicate accepted native evidence.

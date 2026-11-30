@@ -24,6 +24,8 @@ function MemberProfiles:reset()
     self.started = nil
     self.transport = nil
     self.sources = {}
+    self.stale = {}
+    self.announcementAt, self.nextAnnouncement = nil, 0
 end
 
 function MemberProfiles:start(now)
@@ -43,12 +45,8 @@ function MemberProfiles:startTransport()
             nonce = function(owner, attempt)
                 return platform:nonce(owner .. ":" .. tostring(attempt))
             end,
-            send = function(message, recipient, now)
-                local result = core:sendAddon(message, recipient, addon.ProfileSync.prefix)
-                if core.sync then
-                    core.sync:paceBackground(now, result)
-                end
-                return result
+            send = function(message, recipient)
+                return core:sendAddon(message, recipient, addon.ProfileSync.prefix)
             end,
             serverTime = function()
                 return platform:serverTime()
@@ -56,10 +54,43 @@ function MemberProfiles:startTransport()
             readLocal = function(owner, offset)
                 return self:outgoingProfile(owner, offset)
             end,
-            accept = function(owner, profile, sender, at)
-                self:receiveProfile(owner, profile, sender, at)
+            accept = function(owner, profile, sender, at, complete, started)
+                self:receiveProfile(owner, profile, sender, at, complete, started)
             end,
         })
+    end
+end
+
+function MemberProfiles:tick(now, canSend)
+    if
+        canSend
+        and self.transport
+        and self.announcementAt
+        and now >= self.announcementAt
+        and now >= self.nextAnnouncement
+    then
+        local result = self.core:sendAddon("I", nil, addon.ProfileSync.prefix)
+        if result == "sent" then
+            self.announcementAt = nil
+        end
+        self.nextAnnouncement = now + 15
+        return true
+    end
+    return self.transport and self.transport:tick(now, canSend)
+end
+
+function MemberProfiles:announceChange()
+    local now = self.started and self.platform:time()
+    if now and not self.announcementAt then
+        self.announcementAt = now + 2
+    end
+end
+
+function MemberProfiles:invalidateRemote(guid)
+    local now = self.platform:time()
+    if now and Store.remoteProfile(self.core.guild, guid, false) then
+        self.stale[guid] = now
+        self.core.upgrades:dirty()
     end
 end
 
@@ -129,6 +160,9 @@ function MemberProfiles:refreshProfile(now)
                     if category == "equipment" then
                         Profile.observeEquipment(profile, data, at)
                     else
+                        if category == "professions" then
+                            Profile.retireReplacedProfessions(profile, data)
+                        end
                         profile[category] = data
                     end
                     self.core.upgrades:dirty()
@@ -244,7 +278,7 @@ function MemberProfiles:setPreferredRole(role)
     return true
 end
 
-function MemberProfiles:receiveProfile(guid, incoming, sender, at)
+function MemberProfiles:receiveProfile(guid, incoming, sender, at, complete, started)
     local core = self.core
     if not core:transportReady() or not core.roster.members[guid] or not core.roster.members[sender] then
         return
@@ -264,6 +298,12 @@ function MemberProfiles:receiveProfile(guid, incoming, sender, at)
         incoming.link = nil
     end
     Profile.merge(Store.remoteProfile(core.guild, guid, true), incoming, guid == sender, at)
+    if complete and addon.DebugLog then
+        addon.DebugLog.event("profile_received")
+    end
+    if guid == sender and complete and started and (not self.stale[guid] or started >= self.stale[guid]) then
+        self.stale[guid] = nil
+    end
     core.upgrades:dirty()
 end
 
@@ -276,6 +316,7 @@ function MemberProfiles:forgetRosterMember(memberID)
         return
     end
     Store.removeRemoteProfile(self.core.guild, guid)
+    self.stale[guid] = nil
     for owner, provider in pairs(self.sources) do
         if owner == guid or provider == guid then
             self.sources[owner] = nil

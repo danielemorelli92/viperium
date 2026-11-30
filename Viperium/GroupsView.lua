@@ -143,7 +143,7 @@ function View:buildForm()
         start = field(pane, L.groupStartForm, 225, -132, 213, 22),
         minimum = field(pane, L.calendarMinimum, 0, -181, 100, 3),
         maximum = field(pane, L.calendarMaximum, 112, -181, 100, 3),
-        capacity = field(pane, L.groupCapacityForm, 225, -181, 100, 1),
+        capacity = field(pane, L.groupCapacityForm, 225, -181, 100, 2),
     }
     self.formRoles = {}
     for i, role in ipairs(addon.CalendarEvent.roles) do
@@ -187,7 +187,7 @@ function View:openForm(row)
     for fieldName, control in pairs(self.fields) do
         local value = values[fieldName]
         if fieldName == "start" then
-            value = value and Date.format(value) or ""
+            value = value and Date.formatRome(value) or ""
         elseif fieldName == "quests" then
             value = table.concat(value, ", ")
         end
@@ -223,7 +223,8 @@ function View:save()
         end
         table.sort(quests)
     end
-    local start = values.start ~= "" and Date.parse(values.start) or nil
+    local start = values.start ~= "" and Date.parseRome(values.start, self.editing and self.editing.start)
+        or nil
     if values.start ~= "" and not start then
         self:open("form", "calendarInvalidDate")
         return
@@ -383,7 +384,7 @@ function View:refreshDetail(record, at)
     local lines = {
         Widgets.display(row.title) .. " · " .. L.groupKinds[row.kind],
         memberName(self.core, row.owner) .. " · " .. L.groupStates[state],
-        L.groupSchedule:format(Date.format(row.start), Date.format(row.expires)),
+        L.groupSchedule:format(Date.formatRome(row.start), Date.formatRome(row.expires)),
         L.groupPlaces:format(row.capacity, available, row.size > 0 and row.size or L.none),
         L.groupApplicationState:format(L.groupApplications[status or "none"]),
     }

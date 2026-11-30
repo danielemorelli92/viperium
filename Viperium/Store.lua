@@ -44,6 +44,22 @@ function Store.open(saved)
         if type(guild) ~= "table" or type(guild.members) ~= "table" then
             return nil, "invalid"
         end
+        local crafting = guild.crafting
+        if crafting ~= nil then
+            if type(crafting) ~= "table" then
+                return nil, "invalid"
+            end
+            for _, key in ipairs({ "shared", "personal", "artisans" }) do
+                if type(crafting[key]) ~= "table" then
+                    return nil, "invalid"
+                end
+            end
+            for _, key in ipairs({ "closed", "closedPersonal", "intents", "observations", "prepared" }) do
+                if crafting[key] ~= nil and type(crafting[key]) ~= "table" then
+                    return nil, "invalid"
+                end
+            end
+        end
         for guid, known in pairs(guild.members) do
             if not addon.isGUID(guid) or known ~= true then
                 return nil, "invalid"
@@ -128,12 +144,29 @@ function Store.retire(db, guid, currentGuildKey, region)
             and guild.members[guid]
         then
             guild.members[guid] = nil
+            if guild.outbound then
+                guild.outbound[guid] = nil
+            end
             local crafting = guild.crafting
             if type(crafting) == "table" then
                 crafting.personal[guid] = nil
                 crafting.artisans[guid] = nil
+                if crafting.prepared then
+                    crafting.prepared[guid] = nil
+                end
                 if crafting.intents then
                     crafting.intents[guid] = nil
+                end
+                if crafting.observations then
+                    crafting.observations[guid] = nil
+                end
+                if crafting.closedPersonal then
+                    crafting.closedPersonal[guid] = nil
+                end
+                for keyOrder, outcome in pairs(crafting.closed or {}) do
+                    if outcome.owner == guid then
+                        crafting.closed[keyOrder] = nil
+                    end
                 end
                 for keyOrder, order in pairs(crafting.shared) do
                     if order.owner == guid then
@@ -143,6 +176,9 @@ function Store.retire(db, guid, currentGuildKey, region)
             end
             if type(guild.recipeExchange) == "table" then
                 guild.recipeExchange[guid] = nil
+            end
+            if type(guild.recipeArchive) == "table" then
+                guild.recipeArchive[guid] = nil
             end
             for eventKey, event in pairs(type(guild.calendar) == "table" and guild.calendar or {}) do
                 if event.current.owner == guid then

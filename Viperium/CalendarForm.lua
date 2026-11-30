@@ -83,8 +83,8 @@ function Form:open(record, at, day)
         end
     end
     local initial = math.ceil((at + 1800) / 3600) * 3600
-    if day and day > Date.midnight(at) then
-        initial = day + 19 * 3600
+    if day and day > Date.midnight(Date.toRome(at)) then
+        initial = Date.fromRome(day + 19 * 3600)
     end
     local defaults = {
         title = "",
@@ -109,8 +109,8 @@ function Form:open(record, at, day)
         local assistant = current.assistant and service.core.roster.members[current.assistant]
         defaults.assistant = assistant and assistant.target or ""
     end
-    defaults.start = Date.format(defaults.start)
-    defaults.cutoff = type(defaults.cutoff) == "number" and Date.format(defaults.cutoff) or ""
+    defaults.start = Date.formatRome(defaults.start)
+    defaults.cutoff = type(defaults.cutoff) == "number" and Date.formatRome(defaults.cutoff) or ""
     defaults.repeats = 1
     for key, input in pairs(self.fields) do
         input:SetText(tostring(defaults[key] or ""))
@@ -141,10 +141,11 @@ function Form:save()
     for key, input in pairs(self.fields) do
         fields[key] = addon.trim(input:GetText() or "")
     end
-    local start = Date.parse(fields.start)
+    local current = self.record and self.record.current
+    local start = Date.parseRome(fields.start, current and current.start)
     local cutoff = start
     if fields.cutoff ~= "" then
-        cutoff = Date.parse(fields.cutoff)
+        cutoff = Date.parseRome(fields.cutoff, current and current.cutoff)
         if not cutoff then
             self.view:result("calendarInvalidDate")
             return

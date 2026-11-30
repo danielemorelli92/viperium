@@ -5,18 +5,26 @@ Observations.__index = Observations
 addon.DeliveryObservations = Observations
 
 local inboxWindow = 4
+local observationLimit = 12
+local observationLifetime = 7 * 86400
 
 function Observations.new(core)
     return setmetatable({ core = core }, Observations)
 end
 
-function Observations:record(transfer, now)
-    transfer.token = self.core.platform:nonce(self.core.character .. ":delivery")
-    transfer.at, transfer.used, transfer.keys = now, {}, {}
-    self.observation = transfer
+function Observations:history(create)
+    local crafting = self.core.crafting:data(create)
+    if not crafting then
+        return nil
+    end
+    if create then
+        crafting.observations = crafting.observations or {}
+        crafting.observations[self.core.character] = crafting.observations[self.core.character] or {}
+    end
+    return crafting.observations and crafting.observations[self.core.character]
 end
 
-function Observations:matchPickup(now)
+function Observations:matchPickup()
     local update, success = self.inboxDelta, self.mailPickup
     if not update or not success or math.abs(update.at - success.at) > inboxWindow then
         return
@@ -33,18 +41,18 @@ function Observations:matchPickup(now)
     end
     self.inboxDelta, self.mailPickup = nil, nil
     if candidate then
-        self:recordInbox(candidate, "mail", now)
+        self:recordInbox(candidate, "mail")
     end
 end
 
-function Observations:recordInbox(change, method, now)
+function Observations:recordInbox(change, method)
     local stack = change.stack
     self:record({
         partner = stack.partner,
         reference = stack.reference,
         method = method,
         incoming = { { item = stack.item, variant = stack.variant, quantity = change.quantity } },
-    }, now)
+    })
 end
 
 function Observations:inboxChanged(now)
@@ -71,19 +79,18 @@ function Observations:inboxChanged(now)
         end
     end
     if returnCount == 1 then
-        self:recordInbox(returned, "return", now)
+        self:recordInbox(returned, "return")
     end
     if #pickup > 0 then
         self.inboxDelta = { at = now, items = pickup }
-        self:matchPickup(now)
+        self:matchPickup()
     end
 end
 
 function Observations:observe(event, first, second)
     local core = self.core
     if not core:verified() then
-        self.trade, self.mail, self.inbox, self.mailPickup, self.inboxDelta, self.observation =
-            nil, nil, nil, nil, nil, nil
+        self.trade, self.mail, self.inbox, self.mailPickup, self.inboxDelta = nil, nil, nil, nil, nil
         return
     end
     local now, api = core.platform:time(), core.platform.api
@@ -114,12 +121,14 @@ function Observations:observe(event, first, second)
         then
             local staged = self.trade
             if staged and now - staged.at <= 15 and now - (staged.closed or now) <= inboxWindow then
-                self:record(staged, now)
+                self:record(staged)
             end
             self.trade = nil
         end
+    elseif event == "MAIL_SEND_ATTEMPT" then
+        self.mail = Reader.mail(core, first, second)
     elseif event == "MAIL_LOCK_SEND_ITEMS" then
-        local attachment, previous = Reader.mail(core, first, second), self.mail
+        local attachment, previous = Reader.mail(core, nil, nil, first, second), self.mail
         if
             attachment
             and previous
@@ -134,7 +143,7 @@ function Observations:observe(event, first, second)
     elseif event == "MAIL_SEND_SUCCESS" then
         local staged = self.mail
         if staged and now - staged.at <= 15 then
-            self:record(staged, now)
+            self:record(staged)
         end
         self.mail = nil
     elseif event == "MAIL_SHOW" then
@@ -144,7 +153,7 @@ function Observations:observe(event, first, second)
     elseif event == "MAIL_SUCCESS" then
         if addon.isInteger(first, 1, 4294967295) then
             self.mailPickup = { at = now, item = first }
-            self:matchPickup(now)
+            self:matchPickup()
         end
     elseif event == "MAIL_CLOSED" or event == "MAIL_FAILED" then
         self.mail, self.mailPickup, self.inboxDelta = nil, nil, nil
@@ -154,20 +163,7 @@ function Observations:observe(event, first, second)
     end
 end
 
-function Observations:suggestions(order)
-    local staged = self.observation
-    local core = self.core
-    local now, server = core.platform:time(), core.platform:serverTime()
-    local options = {}
-    if
-        not staged
-        or not now
-        or not server
-        or now - staged.at > 90
-        or (staged.reference and staged.reference ~= order.id)
-    then
-        return options
-    end
+local function addSuggestions(options, core, order, staged, server)
     local owner, artisan = core.character == order.owner, core.character == order.assignee
     local function suggest(action, row, item, variant, partner, direction, remaining)
         if remaining < 1 or partner ~= staged.partner or not Order.acceptsEvidence(action, staged.method) then
@@ -197,6 +193,7 @@ function Observations:suggestions(order)
                 source = staged.method,
                 token = staged.keys[slotKey],
                 slotKey = slotKey,
+                observation = staged,
             }
         end
     end
@@ -208,7 +205,7 @@ function Observations:suggestions(order)
             order.variant,
             order.assignee,
             "incoming",
-            order.quantity - order.received
+            (Order.open(order, server) and order.quantity or order.sent) - order.received
         )
     elseif artisan then
         suggest("sent", 0, order.item, order.variant, order.owner, "outgoing", order.quantity - order.sent)
@@ -230,9 +227,76 @@ function Observations:suggestions(order)
             suggest("material", row, material.item, nil, order.owner, "incoming", material.needed - balance)
         end
     end
+end
+
+function Observations:record(transfer)
+    local at = self.core.platform:serverTime()
+    if not at then
+        return
+    end
+    transfer.at, transfer.used, transfer.keys, transfer.matches = at, {}, {}, {}
+    transfer.token = self.core.platform:nonce(self.core.character .. ":delivery")
+    for _, order in ipairs(self.core.crafting:list()) do
+        if at >= order.created and (not transfer.reference or transfer.reference == order.id) then
+            local options = {}
+            addSuggestions(options, self.core, order, transfer, at)
+            if #options > 0 then
+                transfer.matches[Order.key(order.owner, order.id)] = order.generation
+            end
+        end
+    end
+    local match = next(transfer.matches)
+    if
+        not match or (transfer.method == "mail" and not transfer.reference and next(transfer.matches, match))
+    then
+        return
+    end
+    if addon.DebugLog then
+        if transfer.method == "mail" then
+            addon.DebugLog.event("order_mail_observed")
+        elseif transfer.method == "trade" then
+            addon.DebugLog.event("order_trade_observed")
+        end
+    end
+    local history = self:history(true)
+    while #history >= observationLimit do
+        table.remove(history, 1)
+    end
+    history[#history + 1] = transfer
+end
+
+function Observations:suggestions(order)
+    local options = {}
+    local history, at = self:history(false), self.core.platform:serverTime()
+    if at and history then
+        for index = #history, 1, -1 do
+            local staged = history[index]
+            if
+                at >= staged.at
+                and at - staged.at <= observationLifetime
+                and staged.at >= order.created
+                and staged.matches
+                and staged.matches[Order.key(order.owner, order.id)] == order.generation
+                and (not staged.reference or staged.reference == order.id)
+            then
+                addSuggestions(options, self.core, order, staged, at)
+            end
+        end
+    end
     return options
 end
 
-function Observations:consume(option)
-    self.observation.used[option.slotKey] = true
+function Observations.consume(option)
+    option.observation.used[option.slotKey] = true
+end
+
+function Observations:release(token)
+    for _, staged in ipairs(self:history(false) or {}) do
+        for key, candidate in pairs(staged.keys) do
+            if candidate == token then
+                staged.used[key] = nil
+                return
+            end
+        end
+    end
 end

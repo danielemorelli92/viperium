@@ -43,8 +43,13 @@ function Private:bank(open)
     self.bankOpen = open
     if open then
         self:dirty("bank")
-    else
+    elseif self.due.bank then
         self.due.bank = nil
+        local record = self.sessionRecord or self:record()
+        local cached = record and record.bank
+        if type(cached) == "table" and cached.complete then
+            record.bank = { containers = cached.containers, observedAt = cached.observedAt, complete = false }
+        end
     end
 end
 

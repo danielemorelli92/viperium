@@ -260,7 +260,7 @@ function View:refreshDetail(at)
                 Widgets.display(candidate.name or L.none),
                 candidate.rank or L.none,
                 L["recipeTier" .. candidate.tier],
-                candidate.uncertain and L.recipeUncertain or ""
+                candidate.evidence and L[candidate.evidence] or ""
             )
         end
         self.candidateText:SetText(table.concat(names, "\n"))

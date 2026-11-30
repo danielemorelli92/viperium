@@ -83,6 +83,10 @@ function Model.raidText(text)
     return false
 end
 
+function Model.capacity(kind)
+    return (kind == "pvp" or kind == "other") and 40 or 5
+end
+
 function Model.valid(row, at)
     local valid = addon.isInteger
     local text = addon.CalendarEvent.validText
@@ -103,7 +107,7 @@ function Model.valid(row, at)
         or not valid(row.minimum, 0, 255)
         or not valid(row.maximum, 0, 255)
         or (row.maximum > 0 and row.maximum < row.minimum)
-        or not valid(row.capacity, 1, 5)
+        or not valid(row.capacity, 1, Model.capacity(row.kind))
         or not valid(row.size, 0, 40)
         or not valid(row.reserved, 0, Model.maxApplications)
         or not valid(row.zone, 0, 4294967295)

@@ -73,6 +73,7 @@ end
 function Upgrade.context(member, profile, primary, dualWield)
     local combat = profile.combat or {}
     local role = combat.preferred or combat.role
+    primary = primary or combat.primary
     local stat = primaryStats[primary] or classPrimary[member.classID]
     if role == "HEALER" then
         stat = "intellect"
@@ -104,6 +105,7 @@ function Upgrade.context(member, profile, primary, dualWield)
         dualWield = dualWield,
         talents = relevant,
         skills = combat.skills or {},
+        armor = combat.armor or {},
         inferred = role == nil or profile.talents == nil or primaryStats[primary] == nil,
     }
 end

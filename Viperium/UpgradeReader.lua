@@ -347,6 +347,13 @@ function Reader.member(platform, item, equipment, context)
     if item.armor and armor and item.subclass == armor.Generic and item.invType ~= "INVTYPE_HOLDABLE" then
         return true
     end
+    if item.armor and armor and context.armor then
+        for subclass, spell in pairs(addon.Profile.armorProficiencies) do
+            if item.subclass == armor[subclass] and context.armor[spell] then
+                return true
+            end
+        end
+    end
     for _, equipped in pairs(equipment) do
         if
             equipped

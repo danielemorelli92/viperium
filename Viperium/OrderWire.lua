@@ -50,7 +50,7 @@ function Codec.pack(order)
         materials[index] =
             table.concat({ row.item, row.needed, row.promised, row.received, row.returned }, ":")
     end
-    return table.concat({
+    local packed = table.concat({
         order.target or "-",
         order.assignee or "-",
         order.profession,
@@ -72,6 +72,7 @@ function Codec.pack(order)
         order.lastAction or "-",
         order.materialHolder or "-",
     }, "|")
+    return order.reservedAt and (packed .. "|" .. order.reservedAt) or packed
 end
 
 function Codec.unpack(body, id, revision, owner, now)
@@ -79,7 +80,7 @@ function Codec.unpack(body, id, revision, owner, now)
         return nil
     end
     local f = fields(body, "|")
-    if #f ~= 20 then
+    if #f ~= 20 and #f ~= 21 then
         return nil
     end
     local target, assignee = f[1], f[2]
@@ -106,6 +107,7 @@ function Codec.unpack(body, id, revision, owner, now)
     local reason, notes = unescape(f[16], 60), unescape(f[17], 100)
     local action = f[19] ~= "-" and f[19] or nil
     local materialHolder = f[20] ~= "-" and f[20] or nil
+    local reservedAt = f[21] and number(f[21], created or 1, changed or 0)
     if
         not profession
         or not recipe
@@ -130,6 +132,7 @@ function Codec.unpack(body, id, revision, owner, now)
         or changed > now + 30
         or expires <= created
         or expires > changed + Order.durations[#Order.durations]
+        or (f[21] and (not reservedAt or not assignee or reservedAt >= expires))
         or not reason
         or not notes
         or (action and not Order.actions[action])
@@ -204,6 +207,7 @@ function Codec.unpack(body, id, revision, owner, now)
         materials = materials,
         lastAction = action,
         materialHolder = materialHolder,
+        reservedAt = reservedAt,
     }
 end
 

@@ -113,6 +113,10 @@ function Model.rank(recipe, candidates)
                 distance = (fresh and distance) or math.huge,
                 ready = band and skill >= recipe.rank or false,
                 uncertain = not fresh or not candidate.requested,
+                evidence = candidate.missing and "recipeCandidateUnknown"
+                    or (not candidate.fresh and "recipeCandidateStale")
+                    or (recipe.restricted and "recipeCandidateSpecialization")
+                    or (not candidate.requested and "recipeUncertain" or nil),
             }
         end
     end

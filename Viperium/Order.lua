@@ -2,7 +2,8 @@ local _, addon = ...
 local Order = {}
 addon.Order = Order
 
-Order.durations = { 43200, 86400, 259200, 604800, 1209600 }
+Order.durations = { 43200, 86400, 259200, 604800, 1209600, 1814400 }
+Order.defaultDuration = #Order.durations
 Order.maxQuantity = 65535
 Order.maxMaterials = 8
 Order.actions = {
@@ -23,6 +24,10 @@ Order.actions = {
 }
 
 local integer = addon.isInteger
+
+function Order.key(owner, id)
+    return owner .. "/" .. id
+end
 
 function Order.item(value)
     if type(value) ~= "string" then
@@ -61,10 +66,41 @@ function Order.materials(text)
     return rows
 end
 
+function Order.recipeMaterials(output, quantity)
+    local totals, ids = {}, {}
+    local partial = not output.materials or output.minimum ~= output.maximum or output.minimum < 1
+    local batches = math.ceil(quantity / math.max(1, output.minimum))
+    for _, ingredient in ipairs(output.materials or {}) do
+        local option = #ingredient.options == 1 and ingredient.options[1]
+        if option and not option.currency then
+            local id = option.id
+            if not totals[id] then
+                ids[#ids + 1] = id
+            end
+            totals[id] = (totals[id] or 0) + ingredient.quantity * batches
+        else
+            partial = true
+        end
+    end
+    local fields = {}
+    for _, id in ipairs(ids) do
+        if #fields >= Order.maxMaterials or totals[id] > Order.maxQuantity then
+            partial = true
+        else
+            fields[#fields + 1] = ("%d:%d:0"):format(id, totals[id])
+        end
+    end
+    return table.concat(fields, ", "), partial
+end
+
+function Order.workUntil(order)
+    return math.max(order.expires, order.reservedAt and order.reservedAt + 86400 or order.expires)
+end
+
 function Order.state(order, now)
     if order.status == "completed" or order.status == "cancelled" then
         return order.status
-    elseif now and now >= order.expires then
+    elseif now and now >= Order.workUntil(order) then
         return "expired"
     elseif order.received > 0 then
         return "partial"
@@ -79,12 +115,30 @@ function Order.open(order, now)
     return state ~= "cancelled" and state ~= "completed" and state ~= "expired"
 end
 
+function Order.boardVisible(order, viewer, now)
+    local state = Order.state(order, now)
+    local involved = viewer == order.owner or viewer == order.assignee or viewer == order.materialHolder
+    if state == "completed" then
+        return involved and (not now or now - order.changed < 86400)
+    elseif state == "cancelled" or state == "expired" then
+        return involved
+    end
+    return true
+end
+
 function Order.materialBalance(order)
     local pending = 0
     for _, material in ipairs(order.materials) do
         pending = pending + material.received - material.returned
     end
     return pending
+end
+
+function Order.canArchive(order, at)
+    return integer(order.changed, 1, at - 30 * 86400)
+        and not Order.open(order, at)
+        and order.sent <= order.received
+        and Order.materialBalance(order) == 0
 end
 
 function Order.offerMatches(group, recipe, item)
@@ -105,11 +159,19 @@ end
 
 -- The issuer applies participant intents to one revision at a time.
 -- Receiver-authored confirmations are explicit manual evidence.
-function Order.apply(order, actor, action, argument, now, canModerate)
+function Order.receivable(order, now)
+    return order.assignee
+        and (Order.open(order, now) or (Order.state(order, now) == "expired" and order.sent > order.received))
+end
+
+function Order.apply(order, actor, action, argument, now, canModerate, reportedAt)
     local owner = actor == order.owner
     local artisan = actor == order.assignee
     if not Order.open(order, now) then
-        if action ~= "refund" and action ~= "returned" then
+        local lateShipment = action == "sent"
+            and Order.state(order, now) == "expired"
+            and integer(reportedAt, math.max(order.created, now - 7 * 86400), Order.workUntil(order) - 1)
+        if not lateShipment and action ~= "refund" and action ~= "returned" and action ~= "receive" then
             return false
         end
     end
@@ -143,9 +205,10 @@ function Order.apply(order, actor, action, argument, now, canModerate)
     elseif
         action == "receive"
         and owner
-        and order.assignee
+        and Order.receivable(order, now)
         and count
         and quantity <= order.quantity - order.received
+        and (Order.open(order, now) or quantity <= order.sent - order.received)
     then
         order.received = order.received + quantity
         if order.received == order.quantity then
@@ -224,7 +287,7 @@ function Order.findEvidence(order, actor, token)
 end
 
 function Order.recordDelivery(order, actor, action, argument, reportedAt)
-    if not evidenceSources[action] then
+    if not evidenceSources[action] and action ~= "moderate" then
         return
     end
     order.history = order.history or {}

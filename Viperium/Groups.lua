@@ -151,7 +151,7 @@ function Groups:acceptSnapshot(row, actor, at)
         or row.owner ~= actor
         or not self.core.roster.members[actor]
         or not Model.valid(row, at)
-        or (Model.raidText(row.title) or Model.raidText(row.description))
+        or Model.raidText(row.title)
     then
         return false
     end
@@ -228,6 +228,9 @@ function Groups:save(input, expected)
     row.owner, row.changed, row.state, row.size = me, at, "O", self:capacity()
     row.start = row.start or (expected and expected.start or at)
     row.reserved = expected and expected.reserved or 0
+    if not self.transport.outbox:canEnqueue() then
+        return "syncQueueFull"
+    end
     if not self:acceptSnapshot(row, me, at) then
         return "groupInvalid"
     end
@@ -240,6 +243,9 @@ function Groups:save(input, expected)
 end
 
 function Groups:sendAction(lead, record, data)
+    if not self.transport.outbox:canEnqueue() then
+        return false
+    end
     local packet = Codec.action(lead, record.current, data)
     local kind, action = Codec.decodeAction(packet, data.at)
     if kind and self:acceptAction(kind, action, self.core.character, data.at) then
@@ -253,6 +259,9 @@ function Groups:close(record, completed)
     local at = self.platform:serverTime()
     if not record or not self:ready() or not at or not Model.active(record, at) then
         return "groupClosed"
+    end
+    if not self.transport.outbox:canEnqueue() then
+        return "syncQueueFull"
     end
     local me, row = self.core.character, copy(record.current)
     if row.owner == me then
@@ -591,7 +600,7 @@ end
 function Groups:refreshCapacity(record, at, size)
     local row = record.current
     local reserved = self:reservations(record, size)
-    if row.size ~= size or row.reserved ~= reserved then
+    if (row.size ~= size or row.reserved ~= reserved) and self.transport.outbox:canEnqueue() then
         row = copy(row)
         row.size, row.reserved, row.changed, row.revision = size, reserved, at, row.revision + 1
         if self:acceptSnapshot(row, self.core.character, at) then

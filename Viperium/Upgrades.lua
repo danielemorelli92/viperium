@@ -211,24 +211,29 @@ local function eligibleRecipe(entry)
         and (not output.requirements or #output.requirements == 0)
 end
 
-function Service:offers()
+function Service:offerRows(step)
     local core = self.core
     if not core:verified() then
         return {}, 0
     end
-    self.budget = 8
     local loadout = self:loadout(core.roster.members[core.character])
     local rows, compared, pending = {}, {}, 0
     if loadout then
         for _, member in ipairs(core:visibleMembers() or {}) do
             if member.guid ~= core.character and core.crafting:isArtisan(member.guid) then
                 local profile = core.profiles:memberProfile(member.guid)
-                if not profile and member.presence ~= "memberStatusOffline" then
+                if
+                    (not profile or core.profiles.stale[member.guid])
+                    and member.presence ~= "memberStatusOffline"
+                then
                     core.profiles:requestMemberProfile(member.guid, true)
                     pending = pending + 1
                 end
                 for profession, group in pairs(profile and profile.recipes or {}) do
                     for recipe, entry in pairs(group.values) do
+                        if step then
+                            step()
+                        end
                         if
                             eligibleRecipe(entry)
                             and core.crafting:eligible(member.guid, {
@@ -255,6 +260,7 @@ function Service:offers()
                                     recipe = recipe,
                                     comparison = comparison,
                                     name = entry.name,
+                                    output = entry.output,
                                 }
                             end
                         end
@@ -263,7 +269,6 @@ function Service:offers()
             end
         end
     end
-    self.budget = nil
     table.sort(rows, function(a, b)
         if a.comparison.metric ~= b.comparison.metric then
             return not a.comparison.metric
@@ -280,6 +285,41 @@ function Service:offers()
         return a.recipe < b.recipe
     end)
     return rows, pending
+end
+
+function Service:offers()
+    self.budget = 8
+    local rows, pending = self:offerRows()
+    self.budget = nil
+    return rows, pending
+end
+
+function Service:offersChunk(scan)
+    if not scan or scan.revision ~= self.revision or scan.bagRevision ~= self.bagRevision then
+        local worker = coroutine.create(function()
+            local count = 0
+            return self:offerRows(function()
+                count = count + 1
+                if count > 64 then
+                    count = 1
+                    coroutine.yield()
+                end
+            end)
+        end)
+        scan = { worker = worker, revision = self.revision, bagRevision = self.bagRevision }
+    end
+    self.budget = 8
+    local ok, rows, pending = coroutine.resume(scan.worker)
+    self.budget = nil
+    if not ok then
+        if addon.DebugLog then
+            addon.DebugLog.capture(rows, true)
+        end
+        return nil, {}, 0
+    elseif coroutine.status(scan.worker) == "dead" then
+        return nil, rows, pending
+    end
+    return scan
 end
 
 function Service:canOrder(row)
@@ -325,6 +365,10 @@ function Service:recordCraft(data)
         or self.craftGUIDs[guid]
     then
         return
+    end
+    local quantity = platform:plain(data.quantity)
+    if addon.isInteger(quantity, 1, addon.Order.maxQuantity) then
+        addon.OrderReadiness.record(core.crafting, guid, id, variant, quantity, now)
     end
     local info = platform:read(trades.GetBaseProfessionInfo)
     local profession = type(info) == "table" and addon.Profile.id(platform:plain(info.professionID))

@@ -93,7 +93,7 @@ local function sortedKeys(map)
     return keys
 end
 
-function Codec.encode(profile, owners, offset, link)
+function Codec.encode(profile, owners, offset, link, compact)
     offset = offset or 0
     local rows = {}
     local function add(...)
@@ -106,6 +106,14 @@ function Codec.encode(profile, owners, offset, link)
         local combat = profile.combat
         if combat then
             add("B", combat.observedAt, combat.role or "-", combat.preferred or "-", field(combat.name))
+            if compact then
+                if combat.primary then
+                    add("S", combat.primary)
+                end
+                for _, id in ipairs(sortedKeys(combat.armor or {})) do
+                    add("A", id)
+                end
+            end
             for _, id in ipairs(addon.Profile.weaponSkillIDs) do
                 local skill = combat.skills and combat.skills[id]
                 if skill then
@@ -128,6 +136,14 @@ function Codec.encode(profile, owners, offset, link)
         local skills = profile.professions
         if skills then
             add("P", skills.observedAt)
+            if compact then
+                for index, id in ipairs(sortedKeys(skills.removed or {})) do
+                    if index > 8 then
+                        break
+                    end
+                    add("X", id)
+                end
+            end
             for _, skill in ipairs(skills.values) do
                 add("p", skill.slot, skill.id, skill.rank, skill.maximum, skill.observedAt, field(skill.name))
             end
@@ -144,30 +160,47 @@ function Codec.encode(profile, owners, offset, link)
     local recipes = profile.recipes or {}
     for _, skill in ipairs(sortedKeys(recipes)) do
         local group = recipes[skill]
+        local groupName, groupAt = field(group.name), nil
         for _, id in ipairs(sortedKeys(group.values)) do
             index = index + 1
             if index > offset then
                 local recipe = group.values[id]
                 local output = recipe.output
-                local row = table.concat({
-                    "R",
-                    skill,
-                    id,
-                    recipe.observedAt,
-                    field(group.name),
-                    field(recipe.name),
-                    output and output.item or 0,
-                    output and output.minimum or 0,
-                    output and output.maximum or 0,
-                    encodeMaterials(output and output.materials),
-                    encodeRequirements(output and output.requirements),
-                    output and output.requirementsKnown and "1" or "0",
-                }, "|")
-                if bytes + #row + 1 > Codec.maxBytes - 16 or added >= 1900 then
+                local header, row
+                if compact then
+                    if not groupAt then
+                        groupAt = recipe.observedAt
+                        header = table.concat({ "g", skill, groupAt, groupName }, "|")
+                    end
+                    local stamp = recipe.observedAt == groupAt and "" or recipe.observedAt
+                    row = table.concat({ "r", id, stamp, field(recipe.name) }, "|")
+                else
+                    row = table.concat(
+                        { "R", skill, id, recipe.observedAt, groupName, field(recipe.name) },
+                        "|"
+                    )
+                end
+                if output or not compact then
+                    row = row
+                        .. "|"
+                        .. table.concat({
+                            output and output.item or 0,
+                            output and output.minimum or 0,
+                            output and output.maximum or 0,
+                            encodeMaterials(output and output.materials),
+                            encodeRequirements(output and output.requirements),
+                            output and output.requirementsKnown and "1" or "0",
+                        }, "|")
+                end
+                local size = #row + 1 + (header and #header + 1 or 0)
+                if bytes + size > Codec.maxBytes - 16 or added >= 1900 then
                     add("N", index - 1)
                     return table.concat(rows, "~")
                 end
-                bytes, added = bytes + #row + 1, added + 1
+                if header then
+                    rows[#rows + 1] = header
+                end
+                bytes, added = bytes + size, added + 1
                 rows[#rows + 1] = row
             end
         end
@@ -419,8 +452,81 @@ local function readRecipe(result, fields, state)
     return true
 end
 
+local function readCompactGroup(_, fields, state)
+    local skill = number(fields[2], 1, 4294967295)
+    local at = number(fields[3], 1, state.now + 300)
+    local name = unfield(fields[4], 128)
+    if not skill or not at or not name or name == "" then
+        return false
+    end
+    state.compactSkill, state.compactAt, state.compactName = fields[2], fields[3], fields[4]
+    return true
+end
+
+local function readCompactRecipe(result, fields, state)
+    if not state.compactSkill then
+        return false
+    end
+    return readRecipe(result, {
+        "R",
+        state.compactSkill,
+        fields[2],
+        fields[3] == "" and state.compactAt or fields[3],
+        state.compactName,
+        fields[4],
+        fields[5] or "0",
+        fields[6] or "0",
+        fields[7] or "0",
+        fields[8] or "",
+        fields[9] or "",
+        fields[10] or "0",
+    }, state)
+end
+
+local function readPrimary(result, fields)
+    local combat = result.combat
+    local primary = number(fields[2], 1, 4)
+    if combat and not combat.primary and (primary == 1 or primary == 2 or primary == 4) then
+        combat.primary = primary
+        return true
+    end
+end
+
+local function readArmor(result, fields)
+    local combat = result.combat
+    local id = number(fields[2], 1, 4294967295)
+    if not combat then
+        return
+    end
+    for _, known in pairs(addon.Profile.armorProficiencies) do
+        if known == id then
+            combat.armor = combat.armor or {}
+            combat.armor[id] = true
+            return true
+        end
+    end
+end
+
+local function readRemovedProfession(result, fields, state)
+    local professions = result.professions
+    local id = number(fields[2], 1, 4294967295)
+    if not professions or not id or (#professions.values + (state.removed or 0)) >= 15 then
+        return
+    end
+    professions.removed = professions.removed or {}
+    if professions.removed[id] then
+        return
+    end
+    professions.removed[id] = true
+    state.removed = (state.removed or 0) + 1
+    return true
+end
+
 local records = {
     B = { 5, readCombat },
+    S = { 2, readPrimary },
+    A = { 2, readArmor },
+    X = { 2, readRemovedProfession },
     W = { 6, readWeapon },
     M = { 3, readMain },
     N = { 2, readOffset },
@@ -432,6 +538,8 @@ local records = {
     T = { 3, readTalents },
     t = { 6, readTalent },
     R = { 11, readRecipe },
+    g = { 4, readCompactGroup },
+    r = { 4, readCompactRecipe },
 }
 
 function Codec.decode(body, now)
@@ -454,9 +562,17 @@ function Codec.decode(body, now)
             end
         end
         local record = records[f[1]]
-        local validLength = record and (#f == record[1] or (f[1] == "R" and #f == 12))
+        local validLength = record
+            and (#f == record[1] or (f[1] == "R" and #f == 12) or (f[1] == "r" and #f == 10))
         if not validLength or not record[2](result, f, state) then
             return nil
+        end
+    end
+    if result.professions and result.professions.removed then
+        for _, row in ipairs(result.professions.values) do
+            if result.professions.removed[row.id] then
+                return nil
+            end
         end
     end
     return result

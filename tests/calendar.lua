@@ -70,6 +70,30 @@ test("calendar dates round trip in UTC at leap years, days, weeks, and year tran
     equal(Date.format(at + 60 * 60 * 24 * 7), "07/03/2028 19:30")
 end)
 
+test("Rome calendar inputs, local midnight and weekly events respect daylight saving", function()
+    equal(Date.format(Date.parseRome("29/03/2026 01:55")), "29/03/2026 00:55")
+    equal(Date.parseRome("29/03/2026 02:30"), nil)
+    equal(Date.format(Date.parseRome("29/03/2026 03:05")), "29/03/2026 01:05")
+    equal(Date.format(Date.parseRome("25/10/2026 02:30")), "25/10/2026 00:30")
+    local repeated = Date.parse("25/10/2026 01:30")
+    equal(Date.parseRome(Date.formatRome(repeated), repeated), repeated)
+    equal(Date.formatRome(Date.addRomeWeeks(Date.parseRome("22/03/2026 02:30"), 1)), "29/03/2026 03:30")
+    local left = Date.parseRome("29/03/2026 00:00")
+    local right = Date.parseRome("30/03/2026 00:00")
+    equal(right - left, 23 * 3600)
+
+    local world = World.new()
+    local core = world:connect(world:player("Owner", 1))
+    world:step(2)
+    local first = Date.parseRome("28/03/2027 20:00")
+    local start = Date.addRomeWeeks(first, -1)
+    create(core, { start = start, cutoff = start - 1800 }, 2)
+    local pair = core.calendar:list(start, first + 1)
+    equal(#pair, 2)
+    equal(pair[2].record.current.start, first)
+    equal(Date.formatRome(pair[2].record.current.cutoff), "28/03/2027 19:30")
+end)
+
 test("calendar creator permissions and restricted titles apply locally and to direct messages", function()
     local world = World.new()
     local leader = world:player("Leader", 1)
@@ -86,10 +110,7 @@ test("calendar creator permissions and restricted titles apply locally and to di
         c.calendar:save(draft(c, { kind = "custom", title = "Serata RAID" }), nil, 1),
         "calendarRestrictedName"
     )
-    equal(
-        c.calendar:save(draft(c, { kind = "social", description = "Organizziamo una incursione" }), nil, 1),
-        "calendarRestrictedName"
-    )
+    local social = create(c, { kind = "social", description = "Parliamo del raid di ieri" })
     local key = create(c, { kind = "progression" })
     local valid = c.calendar:get(key).current
     local forged = draft(d)
@@ -101,6 +122,7 @@ test("calendar creator permissions and restricted titles apply locally and to di
     equal(a.calendar:get(Event.key(novice.guid, forged.id)), nil)
     world:step(7)
     assert(a.calendar:get(key), "ordinary event did not synchronize")
+    assert(a.calendar:get(social), "social event with an incidental raid reference did not synchronize")
     equal(a.policy:changeCapability("createEvent", 4), "policySaved")
     world:step(20)
     equal(c.calendar:save(draft(c), nil, 1), "calendarDenied")
@@ -429,4 +451,21 @@ test("calendar organizers can move a reserve to the waitlist and later promote o
     equal(a.calendar:decide(record, member.guid, "A"), "calendarLineupSaved")
     world:step(8)
     equal(statuses(b, key)[member.guid], "R")
+end)
+
+test("a saturated publications outbox refuses an entire calendar series before writing", function()
+    local world = World.new()
+    local core = world:connect(world:player("Organizer", 1))
+    world:step(4)
+    local outbox = core.calendar.transport.outbox
+    for index = 1, 127 do
+        assert(outbox:enqueue({ "fixture:" .. index }))
+    end
+    equal(core.calendar:save(draft(core), nil, 2), "syncQueueFull")
+    equal(next(core.calendar:data() or {}), nil)
+    equal(#outbox.rows, 127)
+    local status, key = core.calendar:save(draft(core), nil, 1)
+    equal(status, "calendarSaved")
+    assert(core.calendar:get(key))
+    equal(#outbox.rows, 128)
 end)

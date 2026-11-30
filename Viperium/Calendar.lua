@@ -160,12 +160,9 @@ function Calendar:save(input, record, repeats, expected)
         return "calendarDenied"
     end
     if
-        Event.kinds[input.kind] == "createEvent"
+        input.kind == "custom"
         and Event.validText(input.title, 1, 70)
-        and (
-            Event.restrictedText(input.title)
-            or (type(input.description) == "string" and Event.restrictedText(input.description))
-        )
+        and Event.restrictedText(input.title)
     then
         return "calendarRestrictedName"
     end
@@ -202,13 +199,15 @@ function Calendar:save(input, record, repeats, expected)
     then
         return "calendarInvalid"
     end
+    if not self.transport.outbox:canEnqueue(repeats) then
+        return "syncQueueFull"
+    end
     local candidates = { event }
-    local week = Date.day * 7
     for index = 2, repeats do
         local occurrence = copy(event)
         occurrence.id = self:nextID()
-        occurrence.start = event.start + week * (index - 1)
-        occurrence.cutoff = event.cutoff + week * (index - 1)
+        occurrence.start = Date.addRomeWeeks(event.start, index - 1)
+        occurrence.cutoff = math.min(occurrence.start, Date.addRomeWeeks(event.cutoff, index - 1))
         if not Event.valid(occurrence, at) then
             return "calendarInvalid"
         end
@@ -237,6 +236,9 @@ function Calendar:cancel(record)
         or record.current.start + record.current.duration * 60 <= at
     then
         return "calendarDenied"
+    end
+    if not self.transport.outbox:canEnqueue() then
+        return "syncQueueFull"
     end
     local event = copy(record.current)
     event.cancelled, event.changed, event.revision = true, at, event.revision + 1
@@ -289,9 +291,7 @@ function Calendar:acceptSnapshot(event, actor, at)
         or not members[actor]
         or not members[event.owner]
         or not Event.valid(event, at)
-        or (Event.kinds[event.kind] == "createEvent" and (Event.restrictedText(event.title) or Event.restrictedText(
-            event.description
-        )))
+        or (event.kind == "custom" and Event.restrictedText(event.title))
         or event.kind == "raid"
         or event.kind == "competition"
     then

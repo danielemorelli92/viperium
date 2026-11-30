@@ -15,6 +15,56 @@ function RosterReader.raceName(platform, member)
     return creatureName(platform, "GetRaceInfo", member.raceID, "raceName")
 end
 
+-- Presence hidden by the native API remains unknown; only a fully identical
+-- observed roster can reuse its previous indexes and UI caches.
+function RosterReader.same(left, right)
+    if
+        left == nil
+        or left.size ~= right.size
+        or left.rankCount ~= right.rankCount
+        or left.leader ~= right.leader
+        or left.testLeader ~= right.testLeader
+    then
+        return false
+    end
+    for order = 1, right.rankCount or 0 do
+        local a, b = left.ranks[order], right.ranks[order]
+        if (a and a.key) ~= (b and b.key) then
+            return false
+        end
+    end
+    for guid, row in pairs(right.members) do
+        local old = left.members[guid]
+        if
+            not old
+            or old.level ~= row.level
+            or old.presence ~= row.presence
+            or old.target ~= row.target
+            or old.rankKey ~= row.rankKey
+            or old.classID ~= row.classID
+            or old.className ~= row.className
+            or old.raceID ~= row.raceID
+        then
+            return false
+        end
+        local a, b = old.lastOnline, row.lastOnline
+        if (a and a.unit) ~= (b and b.unit) or (a and a.value) ~= (b and b.value) then
+            return false
+        end
+    end
+    for id, guid in pairs(right.byClubMember) do
+        if guid ~= left.byClubMember[id] then
+            return false
+        end
+    end
+    for id in pairs(left.byClubMember) do
+        if not right.byClubMember[id] then
+            return false
+        end
+    end
+    return true
+end
+
 local function makeRankKey(platform, order, label)
     if not addon.isInteger(order, 1, 32) or type(label) ~= "string" or #label == 0 or #label > 100 then
         return nil
@@ -210,7 +260,7 @@ function RosterReader.read(platform, identity)
     end
     -- Temporary authority for the private 0.1 client tests. Resolve only a
     -- unique native roster entry and use its GUID for all policy checks.
-    if not repeatedMember then
+    if addon.debugBuild and not repeatedMember then
         roster.testLeader = roster.byName["muzio visconti"] or nil
     end
     return roster

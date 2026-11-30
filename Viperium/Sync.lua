@@ -43,8 +43,8 @@ function Sync:canSendBackground(now)
 end
 
 function Sync:paceBackground(now, result)
-    if result ~= "dropped" then
-        self.nextSend = now + (result == "throttled" and 2 or 0.75)
+    if now and result ~= "dropped" then
+        self.nextSend = now + (result == "throttled" and 2 or 0.5)
     end
 end
 

@@ -24,6 +24,7 @@ Profile.slots = {
     "RangedSlot",
 }
 
+Profile.armorProficiencies = { Cloth = 9078, Leather = 9077, Mail = 8737, Plate = 750, Shield = 9116 }
 Profile.combatRoles = { TANK = true, HEALER = true, DAMAGER = true }
 Profile.weaponSkillIDs = { 43, 44, 45, 46, 54, 55, 136, 160, 162, 172, 173, 176, 226, 228, 229, 3014 }
 Profile.weaponSkills = {}
@@ -56,6 +57,40 @@ function Profile.observeEquipment(profile, observations, at)
     profile.equipment = equipment
 end
 
+function Profile.retireReplacedProfessions(profile, current)
+    local former = profile.professions
+    if not current or (former and current.observedAt <= former.observedAt) then
+        return
+    end
+    local function retire(id)
+        profile.retiredProfessions = profile.retiredProfessions or {}
+        profile.retiredProfessions[id] = current.observedAt
+        if profile.recipes then
+            profile.recipes[id] = nil
+        end
+    end
+    for id in pairs(current.removed or {}) do
+        retire(id)
+    end
+    local first, second
+    for _, skill in ipairs(current.values) do
+        if skill.observedAt == current.observedAt then
+            if skill.slot == 1 then
+                first = skill.id
+            elseif skill.slot == 2 then
+                second = skill.id
+            end
+        end
+    end
+    if former and first and second then
+        for _, old in ipairs(former.values) do
+            if old.slot <= 2 and old.id ~= first and old.id ~= second then
+                retire(old.id)
+            end
+        end
+    end
+end
+
 function Profile.merge(current, incoming, direct, now)
     local function newer(old, new)
         return not old
@@ -70,13 +105,18 @@ function Profile.merge(current, incoming, direct, now)
         local category = incoming[key]
         if category and newer(current[key], category) then
             category.direct = direct
-            if key == "professions" and current[key] then
+            if key == "professions" then
+                Profile.retireReplacedProfessions(current, category)
                 local slots, ids = {}, {}
                 for _, skill in ipairs(category.values) do
                     slots[skill.slot], ids[skill.id] = true, true
                 end
-                for _, old in ipairs(current[key].values) do
-                    if not slots[old.slot] and not ids[old.id] then
+                for _, old in ipairs(current[key] and current[key].values or {}) do
+                    if
+                        not slots[old.slot]
+                        and not ids[old.id]
+                        and not (category.removed and category.removed[old.id])
+                    then
                         category.values[#category.values + 1] = old
                     end
                 end
@@ -128,7 +168,12 @@ function Profile.merge(current, incoming, direct, now)
                     count = count + 1
                 end
                 for id, recipe in pairs(group.values) do
-                    if newer(values[id], recipe) and (values[id] or count < 1024) then
+                    local retired = current.retiredProfessions and current.retiredProfessions[skill]
+                    if
+                        (not retired or recipe.observedAt > retired)
+                        and newer(values[id], recipe)
+                        and (values[id] or count < 1024)
+                    then
                         local previous = values[id] and values[id].output
                         if previous and recipe.output then
                             recipe.output.materials = recipe.output.materials or previous.materials
@@ -140,7 +185,7 @@ function Profile.merge(current, incoming, direct, now)
                         values[id] = recipe
                     end
                 end
-                incoming.recipes[skill] = { name = group.name, values = values }
+                incoming.recipes[skill] = next(values) and { name = group.name, values = values } or nil
             end
         end
         for skill, group in pairs(current.recipes) do

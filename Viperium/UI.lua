@@ -47,6 +47,24 @@ function UI:attachMinimap()
     self.minimap = control
 end
 
+function UI:attachMailbox()
+    local platform = self.core.platform
+    local mailbox = platform.api.MailFrame
+    if not mailbox or platform:inCombat() then
+        return
+    end
+    if not self.mailOrder then
+        self.mailOrder = button(mailbox, L.craftDraftMail, 145, function()
+            local order = self.core.crafting:singleMailOrder()
+            if order then
+                printLine(L[self.core.crafting:draftMail(order)])
+            end
+        end)
+        self.mailOrder:SetPoint("TOPLEFT", mailbox, "TOPRIGHT", 3, -28)
+    end
+    self.mailOrder:SetShown(self.core.crafting:singleMailOrder() ~= nil)
+end
+
 function UI:saveBounds()
     local settings = self.core.settings
     if settings then
@@ -167,6 +185,8 @@ function UI:build()
                     self.toast:Hide()
                 end
             end
+        elseif self.page == "diagnostics" and addon.LiveChecks then
+            status = addon.LiveChecks.open(self.core)
         elseif self.page == "administration" then
             status = self.core.policy:defaultRanks()
         else
@@ -327,6 +347,13 @@ function UI:refresh()
         lines = {}
     elseif self.page == "diagnostics" then
         lines = core:report()
+        if addon.LiveChecks then
+            local report = _G.ViperiumTestReport
+            label = report and L.liveChecksExport or L.liveChecksStart
+            if report then
+                lines[#lines + 1] = addon.LiveChecks.networkStatus(report, core, core.platform:serverTime())
+            end
+        end
     elseif self.page == "administration" then
         lines, label = self.admin:content(authority)
     elseif self.page == "notifications" then
