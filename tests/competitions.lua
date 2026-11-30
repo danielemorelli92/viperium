@@ -304,3 +304,125 @@ test("a stale public roster waits for organizer evidence before storing the fina
     assert(result.participants[participant.guid].won)
     equal(result.participants[extra.guid], nil)
 end)
+
+test(
+    "sealed hidden scores resolve missing acknowledgements and explicitly exclude late submissions",
+    function()
+        local world = World.new()
+        local owner, hunter = world:player("Owner", 1), world:player("Hunter", 6)
+        local a, b = world:connect(owner), world:connect(hunter)
+        hunter.zone = 41
+        location(b, hunter)
+        world:step(8)
+        local key = create(a, { kind = 3, hidden = true })
+        world:step(8)
+        equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+        world:step(8)
+        local rec, remote = a.competitions:get(key), b.competitions:get(key)
+        setTime(world, a, rec.event.start + 2)
+        local firstCreature = "Creature-0-1-2-3-77-000000FA"
+        local secondCreature = "Creature-0-1-2-3-77-000000FB"
+        local secondID = addon.sha256(rec.event.id .. ":" .. hunter.guid .. ":" .. secondCreature):sub(1, 16)
+        local waiting = true
+        world.drop = function(packet)
+            return waiting
+                and packet.prefix == Codec.prefix
+                and (
+                    packet.message:match("^A|")
+                    or (packet.message:match("^N|") and packet.message:find(secondID, 1, true))
+                )
+        end
+        b.competitions:hunt(hunter.guid, firstCreature)
+        b.competitions:hunt(hunter.guid, secondCreature)
+        world:step(16)
+        equal(b.competitions:submissionStatus(remote), 2)
+        equal(rec.head, 1)
+        setTime(world, a, Model.finish(rec.event))
+        equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
+        world:step(8)
+        assert(remote.seal)
+        equal(b.competitions:submissionStatus(remote), 2)
+        waiting = false
+        world:step(24)
+        local pending, accepted, rejected = b.competitions:submissionStatus(remote)
+        equal(pending, 0)
+        equal(accepted, 1)
+        equal(rejected, 1)
+        equal(rec.head, 1)
+        equal(remote.head, 0)
+    end
+)
+
+test(
+    "pending native evidence stays with its character across a shared SavedVariables installation",
+    function()
+        local world = World.new()
+        local owner, hunter, alt = world:player("Owner", 1), world:player("Hunter", 6), world:player("Alt", 6)
+        hunter.zone = 41
+        local a, b, c = world:connect(owner), world:connect(hunter), world:connect(alt)
+        location(b, hunter)
+        world:step(8)
+        local key = create(a, { kind = 3 })
+        world:step(8)
+        equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+        equal(c.competitions:join(c.competitions:get(key), 0), "competitionJoined")
+        world:step(8)
+        local rec = a.competitions:get(key)
+        setTime(world, a, rec.event.start + 2)
+        b.competitions:hunt(hunter.guid, "Creature-0-1-2-3-77-000000FC")
+        local pending = b.competitions:get(key).pending
+        local id, operation = next(pending)
+        assert(id and operation.actor == hunter.guid)
+        local legacyID = string.rep("a", 16)
+        pending[legacyID] = {
+            frames = {
+                Codec.action("N", rec.event, ("%s|77|41|%d"):format(legacyID, a.platform:serverTime())),
+            },
+        }
+        local saved = b.db
+        hunter.core = nil
+        c = world:connect(alt, saved)
+        world:step(20)
+        local own, _, _, legacy = c.competitions:submissionStatus(c.competitions:get(key))
+        equal(own, 0)
+        equal(legacy, 1)
+        equal(rec.head, 0)
+        b = world:connect(hunter, saved)
+        world:step(24)
+        equal(rec.head, 1)
+        equal(rec.ledger[1].target, hunter.guid)
+        local count, accepted = b.competitions:submissionStatus(b.competitions:get(key))
+        equal(count, 0)
+        equal(accepted, 1)
+    end
+)
+
+test("competition history preserves public outcomes and keeps hidden archives private across alts", function()
+    local world = World.new()
+    local owner, other = world:player("Owner", 1), world:player("Alt", 6)
+    local a, b = world:connect(owner), world:connect(other)
+    world:step(8)
+    local public = create(a, { title = "Risultato condiviso" })
+    local hidden = create(a, { title = "Risultato riservato", hidden = true })
+    world:step(8)
+    for _, key in ipairs({ public, hidden }) do
+        equal(a.competitions:join(a.competitions:get(key), 0), "competitionJoined")
+    end
+    local event = a.competitions:get(public).event
+    setTime(world, a, Model.finish(event))
+    for _, key in ipairs({ public, hidden }) do
+        equal(a.competitions:finalize(a.competitions:get(key), nil, ""), "competitionFinalized")
+    end
+    world:step(12)
+    world.now = world.now + Model.retention + 120
+    world:step(14)
+    equal(a.competitions:get(public), nil)
+    equal(a.competitions:get(hidden), nil)
+    equal(#a.competitions:archives(), 2)
+    equal(#b.competitions:archives(), 1)
+    equal(b.competitions:archives()[1].title, "Risultato condiviso")
+    b = world:connect(other, a.db)
+    world:step(12)
+    equal(#b.competitions:archives(), 1)
+    equal(b.competitions:archives()[1].key, public)
+end)

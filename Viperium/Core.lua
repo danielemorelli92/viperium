@@ -225,6 +225,7 @@ function Core:sendAddon(message, guid, prefix)
         and (
             prefix == addon.ProfileSync.prefix
             or (prefix == addon.RecipeExchange.prefix and message:match("^F|"))
+            or (prefix == addon.CompetitionWire.prefix and message:match("^[ANR]|"))
             or (prefix == addon.OrderWire.prefix and message:match("^[PAQEK]|"))
         )
     then

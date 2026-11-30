@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0-alpha.2
+
+- Resolve pending scores after finalization or cancellation with explicit organizer receipts. Retry them under the original character and deduplicate accepted native evidence.
+- Show personal submission outcomes and add the competition archive, with visibility scoped to the original organizer for hidden results.
+
 ## 0.8.0-alpha.1
 
 - Add guild competitions for fishing, gathering, hunting, duels and custom rules, with calendar links, enrollment, team or individual standings and duplicable templates.

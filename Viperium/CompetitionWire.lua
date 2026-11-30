@@ -190,7 +190,7 @@ function Codec.action(lead, row, suffix)
 end
 
 function Codec.decodeAction(text, now)
-    local lead, owner, id, payload = text:match("^([JPNAX])|([^|]+)|([^|]+)|(.+)$")
+    local lead, owner, id, payload = text:match("^([JPNARX])|([^|]+)|([^|]+)|(.+)$")
     if not addon.isGUID(owner) or not addon.isHex(id, 16) then
         return nil
     end
@@ -216,7 +216,7 @@ function Codec.decodeAction(text, now)
         if not addon.isInteger(row.at, 1, now + 120) then
             return nil
         end
-    elseif lead == "A" then
+    elseif lead == "A" or lead == "R" then
         if not addon.isHex(payload, 16) then
             return nil
         end

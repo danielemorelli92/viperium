@@ -168,6 +168,14 @@ function Store.retire(db, guid, currentGuildKey, region)
             do
                 if competition.event.owner == guid then
                     guild.competitions[competitionKey] = nil
+                else
+                    for _, submissions in ipairs({ competition.pending, competition.receipts or {} }) do
+                        for id, submission in pairs(submissions) do
+                            if submission.actor == guid then
+                                submissions[id] = nil
+                            end
+                        end
+                    end
                 end
             end
             local notices = db["local"].notices

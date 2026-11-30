@@ -665,6 +665,13 @@ for _, widget in ipairs(widgets) do
     savedCompetition = savedCompetition or widget.text == runtime.L.competitionSaved
 end
 assert(savedCompetition)
+local history = assert(findControl(runtime.L.competitionHistory))
+history.scripts.OnClick(history)
+local emptyHistory = false
+for _, widget in ipairs(widgets) do
+    emptyHistory = emptyHistory or widget.text == runtime.L.competitionHistoryEmpty
+end
+assert(emptyHistory)
 admin.scripts.OnClick(admin)
 
 player.order = 6

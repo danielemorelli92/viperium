@@ -21,6 +21,7 @@ end
 function Service:reset()
     self.transport, self.guild, self.probe = nil, nil, nil
     self.nextProbe, self.nextReply, self.nextRetry = 0, 0, 0
+    self.history = nil
     self.early, self.hints, self.recoveryCursor, self.nextContest = {}, {}, {}, {}
 end
 
@@ -86,6 +87,9 @@ end
 function Service:prune(at)
     for key, record in pairs(self:data() or {}) do
         if Model.finish(record.event) < at - Model.retention then
+            if record.seal then
+                self:storeOutcome(record)
+            end
             self.core.guild.competitions[key] = nil
         end
     end
@@ -159,8 +163,8 @@ end
 
 function Service:defer(key, lead, row, sender, at, channel)
     self:prune(at)
-    local slot =
-        table.concat({ key, lead, sender, row.target or "", row.sequence or 0, row.entry or "" }, "|")
+    local entryID = row.entry or (row.packet == "M" and row.id) or ""
+    local slot = table.concat({ key, lead, sender, row.target or "", row.sequence or 0, entryID }, "|")
     if count(self.early) < 96 then
         self.early[slot] = { key = key, row = row, actor = sender, untilAt = at + 90, channel = channel }
     end
@@ -230,14 +234,56 @@ function Service:acceptSnapshot(row, actor, at, channel)
     return false
 end
 
+function Service:recordReceipt(record, id, outcome, at)
+    local pending = record.pending[id]
+    if not pending or pending.actor ~= self.core.character then
+        return false
+    end
+    record.pending[id] = nil
+    record.receipts = record.receipts or {}
+    if count(record.receipts) >= Model.maximumLedger then
+        local oldestID, oldest
+        for key, receipt in pairs(record.receipts) do
+            if not oldest or receipt.at < oldest.at or (receipt.at == oldest.at and key < oldestID) then
+                oldestID, oldest = key, receipt
+            end
+        end
+        record.receipts[oldestID] = nil
+    end
+    record.receipts[id] = { actor = pending.actor, outcome = outcome, at = at }
+    return true
+end
+
+function Service:submissionStatus(record)
+    local pending, accepted, rejected, legacy = 0, 0, 0, 0
+    local me = self.core.character
+    for _, row in pairs(record.pending) do
+        if row.actor == me then
+            pending = pending + 1
+        elseif row.actor == nil then
+            legacy = legacy + 1
+        end
+    end
+    for _, row in pairs(record.receipts or {}) do
+        if row.actor == me then
+            if row.outcome == "A" then
+                accepted = accepted + 1
+            else
+                rejected = rejected + 1
+            end
+        end
+    end
+    return pending, accepted, rejected, legacy
+end
+
 function Service:acceptAction(lead, row, actor, at, channel)
     if not self:ready() or not self.core.roster.members[row.owner] then
         return false
     end
     local own = self.core.character
     if
-        ((lead == "N" or lead == "A") and channel ~= "WHISPER")
-        or ((lead == "P" or lead == "A") and actor ~= row.owner)
+        ((lead == "N" or lead == "A" or lead == "R") and channel ~= "WHISPER")
+        or ((lead == "P" or lead == "A" or lead == "R") and actor ~= row.owner)
         or (lead == "N" and own ~= row.owner)
         or (lead == "X" and actor ~= row.owner and not self:can(actor, "moderatePublic"))
     then
@@ -301,9 +347,8 @@ function Service:acceptAction(lead, row, actor, at, channel)
             record.cancelled = { at = row.at, actor = actor }
             return true
         end
-    elseif lead == "A" and record.pending[row.entry] then
-        record.pending[row.entry] = nil
-        return true
+    elseif lead == "A" or lead == "R" then
+        return self:recordReceipt(record, row.entry, lead, at)
     elseif lead == "N" and event.kind == 3 then
         local points = Model.rule(event, row.rule)
         if points then
@@ -368,6 +413,9 @@ function Service:mergeEntry(record, entry)
         record.duels[duel] = entry.sequence
     end
     record.head = math.max(record.head, entry.sequence)
+    if entry.actor == self.core.character then
+        self:recordReceipt(record, entry.id, "A", entry.at)
+    end
     self:storeOutcome(record)
     return true
 end
@@ -382,6 +430,18 @@ function Service:commitEntry(record, entry, submitter)
             return false
         end
     else
+        local duel = Model.duelKey(entry.target, entry.opponent)
+        if
+            record.cancelled
+            or record.seal
+            or record.head >= Model.maximumLedger
+            or (duel and record.duels[duel])
+        then
+            if submitter ~= self.core.character then
+                self.transport:enqueue({ Codec.action("R", record.event, entry.id) }, submitter)
+            end
+            return false
+        end
         local player = record.players[entry.target]
         local opponent = entry.opponent and record.players[entry.opponent]
         if
@@ -395,10 +455,7 @@ function Service:commitEntry(record, entry, submitter)
             return false
         end
         if
-            record.cancelled
-            or record.seal
-            or record.head >= Model.maximumLedger
-            or not record.players[entry.target]
+            not record.players[entry.target]
             or (entry.source ~= "C" and entry.observed < record.players[entry.target].at)
             or not validScore(record, entry)
         then
@@ -470,7 +527,7 @@ function Service:score(record, target, rule, amount, reason, observed, zone, cor
     if count(record.pending) >= 64 then
         return "competitionLimit"
     end
-    record.pending[entry.id] = { frames = Codec.entry(row, entry, true) }
+    record.pending[entry.id] = { actor = me, frames = Codec.entry(row, entry, true) }
     self.nextRetry = 0
     return "competitionSubmitted"
 end
@@ -504,7 +561,11 @@ function Service:hunt(source, creature)
             and at < Model.finish(row)
         then
             local id = addon.sha256(row.id .. ":" .. me .. ":" .. creature):sub(1, 16)
-            if not record.pending[id] and not record.index[id] then
+            if
+                not record.pending[id]
+                and not record.index[id]
+                and not (record.receipts and record.receipts[id])
+            then
                 if row.owner == me then
                     self:commitEntry(record, {
                         id = id,
@@ -521,6 +582,7 @@ function Service:hunt(source, creature)
                     }, me)
                 elseif count(record.pending) < 64 then
                     record.pending[id] = {
+                        actor = me,
                         frames = { Codec.action("N", row, ("%s|%d|%d|%d"):format(id, npc, zone, at)) },
                     }
                     self.nextRetry = 0
@@ -557,6 +619,12 @@ function Service:storeOutcome(record)
         end
         result = { id = key, kind = "competition", at = seal.at, participants = participants }
         guild.competitionResults[key] = result
+    end
+    if result.owner == nil then
+        local row = record.event
+        result.owner, result.title, result.competitionKind = row.owner, row.title, row.kind
+        result.teams, result.hidden = row.teams, row.hidden
+        self.history = nil
     end
     return result
 end
@@ -617,6 +685,40 @@ function Service:list(first, finish)
         end)
     end
     return result
+end
+
+function Service:archives()
+    local results = self.core.guild and self.core.guild.competitionResults
+    if not self:ready() or type(results) ~= "table" then
+        return {}
+    end
+    if self.history then
+        return self.history
+    end
+    local rows = {}
+    for key, result in pairs(results) do
+        local owner = result.owner or key:match("^(Player%-%d+%-%x+):")
+        local record = (self:data() or {})[key]
+        local event = record and record.event
+        local hidden = result.hidden
+        if hidden == nil and event then
+            hidden = event.hidden
+        end
+        if hidden == false or owner == self.core.character then
+            rows[#rows + 1] = {
+                key = key,
+                result = result,
+                title = result.title or (event and event.title),
+                competitionKind = result.competitionKind or (event and event.kind),
+                teams = result.teams or (event and event.teams) or 0,
+            }
+        end
+    end
+    table.sort(rows, function(a, b)
+        return a.result.at > b.result.at or (a.result.at == b.result.at and a.key < b.key)
+    end)
+    self.history = rows
+    return rows
 end
 
 function Service:calendarRows(first, finish)
@@ -691,6 +793,30 @@ function Service:recover(recipient, now, at)
     self.nextContest[recipient] = nil
 end
 
+function Service:retryPending(at)
+    if #self.transport.queue >= 20 then
+        return
+    end
+    local work, me = {}, self.core.character
+    for _, record in pairs(self:data() or {}) do
+        for id, pending in pairs(record.pending) do
+            if pending.actor == me and (not pending.lastTry or at - pending.lastTry >= 12) then
+                work[#work + 1] = { id = id, owner = record.event.owner, pending = pending }
+            end
+        end
+    end
+    table.sort(work, function(a, b)
+        local left, right = a.pending.lastTry or 0, b.pending.lastTry or 0
+        return left < right or (left == right and a.id < b.id)
+    end)
+    for index = 1, math.min(#work, 6) do
+        local row = work[index]
+        if self.transport:enqueue(row.pending.frames, row.owner) then
+            row.pending.lastTry = at
+        end
+    end
+end
+
 function Service:tick(now, canSend)
     if not self:ready() then
         return false
@@ -704,13 +830,7 @@ function Service:tick(now, canSend)
         local at = self.platform:serverTime()
         if at then
             self:prune(at)
-            for _, record in pairs(self:data() or {}) do
-                if not record.seal and not record.cancelled then
-                    for _, pending in pairs(record.pending) do
-                        self.transport:enqueue(pending.frames, record.event.owner)
-                    end
-                end
-            end
+            self:retryPending(at)
         end
     end
     return self.transport:tick(now, canSend)

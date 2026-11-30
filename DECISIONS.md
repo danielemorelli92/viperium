@@ -128,3 +128,9 @@ Open questions / risks:
 - Require a covered zone and event interval for positive scores. Support fishing, gathering, hunting, duel and custom modes. Use assisted scoring for fishing, gathering, custom actions and duel winners. Record one round-robin result per duel pair and suggest a remaining opponent from the current roster. Accept a native hunt only for an explicit own credited kill, the configured creature ID and zone. If the client restricts or omits that payload, use the assisted route.
 - Allow an organizer or authorized moderator to submit a score or a reasoned signed correction before finalization. Only the organizer seals the result. A shared win is the default for an unresolved tie. An explicit tie selection requires an actual tie and a reason. Keep confirmed outcomes after the 14-day active journal retention period.
 - Use a dedicated prefix and verified sender. Hidden scores and corrections stay with the organizer. Keep scoring operations in local SavedVariables during a disconnection and retry them before sealing. Local hints never add score.
+
+
+### Final 0.8 review candidate
+
+- Scope pending score submissions and receipts to their original character. Retry even after finalization to recover lost positive receipts or learn that an uncommitted operation was excluded. Organizer receipt outcomes leave the final ledger unchanged. Keep legacy pending rows whose author cannot be proven without resending them.
+- Expose retained finalized outcomes in **Storico gare** after the active journal expires. Store title and visibility with the outcome. A hidden archive remains scoped to the organizer, including when a different character opens the same SavedVariables file.

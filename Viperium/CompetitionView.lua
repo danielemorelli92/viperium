@@ -57,6 +57,7 @@ function View.new(core, parent, heading)
     self:buildScore()
     self:buildResults()
     self:buildFinal()
+    self:buildHistory()
     self.status = label(pane, 0, -314)
     return self
 end
@@ -105,6 +106,10 @@ function View:buildBoard()
     self.board = frame
     self.new = button(frame, L.competitionNew, 154, 0, 0, function()
         self:openForm()
+    end)
+    button(frame, L.competitionHistory, 136, 162, 0, function()
+        self.historyEntry = nil
+        self:show("history")
     end)
     self.boardRows, self.noRows, self.boardPages = {}, label(frame, 0, -40), self:pages(frame, -276)
     for i = 1, 8 do
@@ -373,6 +378,76 @@ function View:buildFinal()
     end)
 end
 
+function View:buildHistory()
+    local frame = panel(self.pane)
+    self.history = frame
+    button(frame, L.calendarBack, 86, 0, 0, function()
+        if self.historyEntry then
+            self.historyEntry = nil
+            self:show("history")
+        else
+            self:show("board")
+        end
+    end)
+    self.historyHeading, self.historyList, self.historyDetails = label(frame, 0, -37), {}, {}
+    self.historyPages = self:pages(frame, -278)
+    for i = 1, 7 do
+        self.historyList[i] = button(frame, "", 430, 0, -64 - (i - 1) * 27, function()
+            self.historyEntry = self.historyRows[i]
+            self:show("history")
+        end)
+        self.historyDetails[i] = label(frame, 0, -72 - (i - 1) * 27)
+    end
+end
+
+function View:refreshHistory()
+    local entry = self.historyEntry
+    if entry then
+        local title = entry.title and Widget.display(entry.title) or L.competitionHistoricTitle
+        self.historyHeading:SetText(L.competitionHistoryTitle:format(title, Date.format(entry.result.at)))
+        local participants = {}
+        for guid, participant in pairs(entry.result.participants) do
+            participants[#participants + 1] = { guid = guid, row = participant }
+        end
+        table.sort(participants, function(a, b)
+            if a.row.won ~= b.row.won then
+                return a.row.won
+            end
+            return a.guid < b.guid
+        end)
+        local offset = self:paginate(participants, #self.historyDetails, self.historyPages)
+        for index, control in ipairs(self.historyDetails) do
+            local participant = participants[offset + index]
+            self.historyList[index]:Hide()
+            if participant then
+                local row = participant.row
+                local team = row.team > 0 and (" · " .. L.competitionTeam:format(row.team)) or ""
+                control:SetText(
+                    self:member(participant.guid) .. team .. (row.won and L.competitionWinner or "")
+                )
+                control:Show()
+            else
+                control:Hide()
+            end
+        end
+    else
+        local archive = self.service:archives()
+        self.historyHeading:SetText(#archive == 0 and L.competitionHistoryEmpty or L.competitionHistory)
+        local offset = self:paginate(archive, #self.historyList, self.historyPages)
+        self.historyRows = {}
+        for index, control in ipairs(self.historyList) do
+            local row = archive[offset + index]
+            self.historyDetails[index]:Hide()
+            self.historyRows[index] = row
+            control:SetShown(row ~= nil)
+            if row then
+                local title = row.title and Widget.display(row.title) or L.competitionHistoricTitle
+                control:SetText(L.competitionRow:format(Date.format(row.result.at), title))
+            end
+        end
+    end
+end
+
 function View:member(guid)
     local member = self.core.roster.members[guid]
     return Widget.display(member and member.target or L.none)
@@ -450,6 +525,13 @@ function View:refreshDetail(record, at)
     if row.description ~= "" then
         lines[#lines + 1] = Widget.display(row.description)
     end
+    local pending, accepted, rejected, legacy = self.service:submissionStatus(record)
+    if pending + accepted + rejected > 0 then
+        lines[#lines + 1] = L.competitionReceiptCounts:format(pending, accepted, rejected)
+    end
+    if legacy > 0 then
+        lines[#lines + 1] = L.competitionLegacyEntries
+    end
     local hint = self.service.hints and self.service.hints[self.key]
     if hint and at - hint < 120 then
         lines[#lines + 1] = L.competitionNativeHint
@@ -520,19 +602,27 @@ function View:refresh()
     local at = self.core.platform:serverTime()
     local ready = at ~= nil and self.service:ready()
     if self.character ~= self.core.character then
-        self.character, self.screen, self.key = self.core.character, "board", nil
+        self.character, self.screen, self.key, self.historyEntry = self.core.character, "board", nil, nil
     end
     local record = ready and self.key and self.service:get(self.key)
-    if ready and not record and self.screen ~= "board" and self.screen ~= "form" then
+    if
+        ready
+        and not record
+        and self.screen ~= "board"
+        and self.screen ~= "form"
+        and self.screen ~= "history"
+    then
         self.screen = "board"
     end
-    for _, name in ipairs({ "board", "form", "detail", "score", "results", "final" }) do
+    for _, name in ipairs({ "board", "form", "detail", "score", "results", "final", "history" }) do
         self[name]:SetShown(ready and self.screen == name or false)
     end
     if ready then
         self.service:touch()
         if self.screen == "board" then
             self:refreshBoard(at)
+        elseif self.screen == "history" then
+            self:refreshHistory()
         elseif self.screen == "form" then
             self:refreshForm()
         elseif self.screen == "detail" then

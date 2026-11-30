@@ -74,4 +74,7 @@ Alpha.2 completes the 0.7 implementation for the consolidated client session. It
 
 ## Milestone 0.8 status
 
-Alpha.1 adds calendar-linked competitions, individual and team standings, visible and hidden scores, assisted duel pairing and result entry, audited corrections and owner finalization. Simulated tests cover conditional credited hunting and assisted provenance, private scoreboard routing, reconnection, ties, and retained outcomes. Real client event access remains unverified. Keep the earlier gates pending and use the [competition checklist](docs/DEVELOPMENT.md#competition-checks-for-080-alpha1).
+Alpha.1 adds calendar-linked competitions, individual and team standings, visible and hidden scores, assisted duel pairing and result entry, audited corrections and owner finalization. Simulated tests cover conditional credited hunting and assisted provenance, private scoreboard routing, reconnection, ties, and retained outcomes. Real client event access remains unverified. Keep the earlier gates pending and use the [competition checklist](docs/DEVELOPMENT.md#competition-checks-for-080-alpha2).
+
+
+Alpha.2 completes the 0.8 implementation for the consolidated client session. It adds author-scoped receipt recovery and a browsable archive for final outcomes, with simulated isolation across alts. Live Forever validation remains pending.
