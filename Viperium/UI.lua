@@ -115,6 +115,7 @@ function UI:build()
         "recipeExchange",
         "calendar",
         "groups",
+        "competitions",
         "notifications",
         "diagnostics",
         "administration",
@@ -125,7 +126,7 @@ function UI:build()
             self.page = page
             self:refresh()
         end)
-        tab:SetPoint("TOPLEFT", 16, -62 - 32 * index)
+        tab:SetPoint("TOPLEFT", 16, -62 - 30 * index)
         self.tabs[page] = tab
     end
 
@@ -218,12 +219,14 @@ function UI:refresh()
     self.tabs.recipeExchange:SetShown(memberAccess)
     self.tabs.calendar:SetShown(memberAccess)
     self.tabs.groups:SetShown(memberAccess)
+    self.tabs.competitions:SetShown(memberAccess)
     local memberPage = self.page == "members"
         or self.page == "crafting"
         or self.page == "upgrades"
         or self.page == "recipeExchange"
         or self.page == "calendar"
         or self.page == "groups"
+        or self.page == "competitions"
     if (self.page == "administration" and not adminVisible) or (memberPage and not memberAccess) then
         self.page = "overview"
     end
@@ -265,7 +268,13 @@ function UI:refresh()
     end
     local showCalendar = self.page == "calendar"
     if showCalendar and not self.calendar then
-        self.calendar = addon.CalendarView.new(core, self.frame, self.heading)
+        self.calendar = addon.CalendarView.new(core, self.frame, self.heading, function(key)
+            self.page = "competitions"
+            self:refresh()
+            if self.page == "competitions" then
+                self.competitions:open(key)
+            end
+        end)
     end
     if self.calendar then
         self.calendar.pane:SetShown(showCalendar)
@@ -277,8 +286,16 @@ function UI:refresh()
     if self.groups then
         self.groups.pane:SetShown(showGroups)
     end
+    local showCompetitions = self.page == "competitions"
+    if showCompetitions and not self.competitions then
+        self.competitions = addon.CompetitionView.new(core, self.frame, self.heading)
+    end
+    if self.competitions then
+        self.competitions.pane:SetShown(showCompetitions)
+    end
     self.body:SetShown(
-        not showGroups
+        not showCompetitions
+            and not showGroups
             and (
                 not showMembers
                 and not showCrafting
@@ -304,6 +321,9 @@ function UI:refresh()
         lines = {}
     elseif showGroups then
         self.groups:refresh()
+        lines = {}
+    elseif showCompetitions then
+        self.competitions:refresh()
         lines = {}
     elseif self.page == "diagnostics" then
         lines = core:report()

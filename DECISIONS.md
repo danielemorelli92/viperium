@@ -120,3 +120,11 @@ Open questions / risks:
 
 - Recheck readable native party size at each approval. An accepted member observed in the party consumes the native spot. Suppress a duplicate invite for the same native member. Telemetry updates keep an existing edit form valid while its editable content is unchanged.
 - Preserve direct applications across temporarily incompatible roles and levels. Current listing eligibility controls approval, reservations and invites. Derive terminal display from the first verified closing action by server time, with moderation taking precedence on equal timestamps.
+
+
+## Milestone 0.8 competition review candidate
+
+- Create scheduled competitions as Cavaliere or above. Use up to four configured scoring rules, individual or two to four teams, localized instructions and an optional manual prize. Match teams on enrollment and allow switching before the start. The same definition appears in the calendar and can seed a new competition through duplication.
+- Require a covered zone and event interval for positive scores. Support fishing, gathering, hunting, duel and custom modes. Use assisted scoring for fishing, gathering, custom actions and duel winners. Record one round-robin result per duel pair and suggest a remaining opponent from the current roster. Accept a native hunt only for an explicit own credited kill, the configured creature ID and zone. If the client restricts or omits that payload, use the assisted route.
+- Allow an organizer or authorized moderator to submit a score or a reasoned signed correction before finalization. Only the organizer seals the result. A shared win is the default for an unresolved tie. An explicit tie selection requires an actual tie and a reason. Keep confirmed outcomes after the 14-day active journal retention period.
+- Use a dedicated prefix and verified sender. Hidden scores and corrections stay with the organizer. Keep scoring operations in local SavedVariables during a disconnection and retry them before sealing. Local hints never add score.

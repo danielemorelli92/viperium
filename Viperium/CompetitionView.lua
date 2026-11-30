@@ -1,0 +1,553 @@
+local _, addon = ...
+local L, Widget, Date, Model = addon.L, addon.Widgets, addon.CalendarDate, addon.CompetitionModel
+local View = {}
+View.__index = View
+addon.CompetitionView = View
+
+local function button(parent, title, width, x, y, action)
+    local control = Widget.button(parent, title, width, action)
+    control:SetPoint("TOPLEFT", x, y)
+    return control
+end
+
+local function label(parent, x, y)
+    local output = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    output:SetPoint("TOPLEFT", x, y)
+    output:SetPoint("TOPRIGHT", -3, y)
+    output:SetJustifyH("LEFT")
+    output:SetJustifyV("TOP")
+    return output
+end
+
+local function field(parent, text, x, y, width, limit)
+    local caption = label(parent, x, y)
+    caption:SetText(text)
+    local input = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    input:SetPoint("TOPLEFT", x + 4, y - 19)
+    input:SetSize(width - 6, 22)
+    input:SetAutoFocus(false)
+    input:SetMaxLetters(limit)
+    input:SetScript("OnEnterPressed", input.ClearFocus)
+    input:SetScript("OnEscapePressed", input.ClearFocus)
+    input.viperiumCaption = caption
+    return input
+end
+
+local function panel(parent)
+    local frame = CreateFrame("Frame", nil, parent)
+    frame:SetAllPoints()
+    return frame
+end
+
+function View.new(core, parent, heading)
+    local pane = CreateFrame("Frame", nil, parent)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
+    pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -21, 11)
+    local self = setmetatable({
+        core = core,
+        service = core.competitions,
+        pane = pane,
+        screen = "board",
+        page = 1,
+        team = 1,
+    }, View)
+    self:buildBoard()
+    self:buildForm()
+    self:buildDetail()
+    self:buildScore()
+    self:buildResults()
+    self:buildFinal()
+    self.status = label(pane, 0, -314)
+    return self
+end
+
+function View:show(screen, message)
+    self.screen, self.message, self.page = screen, message, 1
+    self:refresh()
+end
+
+function View:open(key)
+    self.key, self.team = key, 1
+    self:show("detail")
+end
+
+function View:back(parent, screen)
+    button(parent, L.calendarBack, 86, 0, 0, function()
+        self:show(screen)
+    end)
+end
+
+function View:pages(parent, y)
+    local previous = button(parent, L.membersPrevious, 94, 0, y, function()
+        self.page = self.page - 1
+        self:refresh()
+    end)
+    local more = button(parent, L.membersNext, 94, 197, y, function()
+        self.page = self.page + 1
+        self:refresh()
+    end)
+    return { prev = previous, next = more, count = label(parent, 115, y - 5) }
+end
+
+function View:paginate(rows, size, controls)
+    local pages = math.max(1, math.ceil(#rows / size))
+    self.page = math.max(1, math.min(self.page, pages))
+    controls.prev:SetShown(pages > 1)
+    controls.next:SetShown(pages > 1)
+    controls.prev:SetEnabled(self.page > 1)
+    controls.next:SetEnabled(self.page < pages)
+    controls.count:SetText(pages > 1 and ("%d / %d"):format(self.page, pages) or "")
+    return (self.page - 1) * size
+end
+
+function View:buildBoard()
+    local frame = panel(self.pane)
+    self.board = frame
+    self.new = button(frame, L.competitionNew, 154, 0, 0, function()
+        self:openForm()
+    end)
+    self.boardRows, self.noRows, self.boardPages = {}, label(frame, 0, -40), self:pages(frame, -276)
+    for i = 1, 8 do
+        self.boardRows[i] = button(frame, "", 432, 0, -35 - (i - 1) * 28, function()
+            local row = self.rows[i]
+            if row then
+                self:open(row.key)
+            end
+        end)
+    end
+end
+
+function View:buildForm()
+    local frame = panel(self.pane)
+    self.form = frame
+    self:back(frame, "board")
+    self.kindControl = button(frame, "", 130, 94, 0, function()
+        self.kind = self.kind % #Model.kinds + 1
+        self:refresh()
+    end)
+    self.teamControl = button(frame, "", 92, 231, 0, function()
+        self.teamCount = ({ [0] = 2, [2] = 3, [3] = 4, [4] = 0 })[self.teamCount]
+        self:refresh()
+    end)
+    self.hiddenControl = button(frame, "", 107, 329, 0, function()
+        self.hidden = not self.hidden
+        self:refresh()
+    end)
+    self.formFields = {
+        title = field(frame, L.calendarTitle, 0, -34, 439, 60),
+        description = field(frame, L.competitionRules, 0, -79, 439, 200),
+        prize = field(frame, L.competitionPrize, 0, -124, 218, 80),
+        start = field(frame, L.calendarStartForm, 227, -124, 210, 22),
+        duration = field(frame, L.competitionDuration, 0, -169, 219, 4),
+        zone = field(frame, L.competitionZoneID, 227, -169, 210, 10),
+        minimum = field(frame, L.calendarMinimum, 0, -214, 104, 3),
+        maximum = field(frame, L.calendarMaximum, 113, -214, 104, 3),
+    }
+    self.formRuleText = label(frame, 226, -214)
+    self.formFields.rules = field(frame, "", 226, -214, 212, 72)
+    button(frame, L.competitionCurrentZone, 149, 0, -271, function()
+        local zone = self.service:zone()
+        if zone then
+            self.formFields.zone:SetText(tostring(zone))
+        end
+    end)
+    button(frame, L.competitionPublish, 161, 277, -271, function()
+        self:publish()
+    end)
+end
+
+function View:openForm(template)
+    self.kind, self.teamCount, self.hidden =
+        template and template.kind or 1,
+        template and template.teams or 0,
+        template and template.hidden or false
+    local at = self.core.platform:serverTime()
+    local rules = {}
+    for _, rule in ipairs(template and template.rules or {}) do
+        rules[#rules + 1] = ("%d:%d"):format(rule.id, rule.points)
+    end
+    local values = {
+        title = template and template.title or "",
+        description = template and template.description or "",
+        prize = template and template.prize or "",
+        start = Date.format(math.ceil((at + 1800) / 3600) * 3600),
+        duration = template and template.duration or 60,
+        zone = (template and template.zone) or self.service:zone() or "",
+        minimum = template and template.minimum or 0,
+        maximum = template and template.maximum or 0,
+        rules = table.concat(rules, ", "),
+    }
+    for name, control in pairs(self.formFields) do
+        control:SetText(tostring(values[name]))
+    end
+    self:show("form")
+end
+
+local function values(fields)
+    local result = {}
+    for key, control in pairs(fields) do
+        result[key] = addon.trim(control:GetText() or "")
+    end
+    return result
+end
+
+function View:publish()
+    local f = values(self.formFields)
+    local rules = {}
+    if f.rules:match("^%d+:%d+[%d,: ]*$") then
+        for pair in (f.rules .. ","):gmatch("([^,]*),") do
+            local id, points = pair:match("^%s*(%d+):(%d+)%s*$")
+            if not id then
+                self:show("form", "competitionInvalid")
+                return
+            end
+            rules[#rules + 1] = { id = tonumber(id), points = tonumber(points) }
+        end
+    end
+    local status, key = self.service:create({
+        title = f.title,
+        description = f.description,
+        prize = f.prize,
+        start = Date.parse(f.start),
+        duration = tonumber(f.duration),
+        zone = tonumber(f.zone),
+        kind = self.kind,
+        teams = self.teamCount,
+        hidden = self.hidden,
+        minimum = tonumber(f.minimum == "" and "0" or f.minimum),
+        maximum = tonumber(f.maximum == "" and "0" or f.maximum),
+        rules = rules,
+    })
+    if key then
+        self:open(key)
+        self.message = status
+        self:refresh()
+    else
+        self:show("form", status)
+    end
+end
+
+function View:buildDetail()
+    local frame = panel(self.pane)
+    self.detail = frame
+    self:back(frame, "board")
+    button(frame, L.competitionResults, 111, 94, 0, function()
+        self.audit = false
+        self:show("results")
+    end)
+    self.duplicate = button(frame, L.competitionDuplicate, 103, 212, 0, function()
+        self:openForm(self.service:get(self.key).event)
+    end)
+    self.cancel = button(frame, L.competitionCancel, 116, 321, 0, function()
+        self:show("detail", self.service:cancel(self.service:get(self.key)))
+    end)
+    self.detailText = label(frame, 0, -40)
+    self.joinTeam = button(frame, "", 110, 0, -246, function()
+        local event = self.service:get(self.key).event
+        self.team = self.team % event.teams + 1
+        self:refresh()
+    end)
+    self.join = button(frame, L.competitionJoin, 116, 118, -246, function()
+        local record = self.service:get(self.key)
+        self:show("detail", self.service:join(record, record.event.teams > 0 and self.team or 0))
+    end)
+    self.manual = button(frame, L.competitionRecord, 176, 244, -246, function()
+        self:openScore()
+    end)
+    self.seal = button(frame, L.competitionSeal, 175, 244, -274, function()
+        self.finalFields.winner:SetText("")
+        self.finalFields.reason:SetText("")
+        self:show("final")
+    end)
+end
+
+function View:buildScore()
+    local frame = panel(self.pane)
+    self.score = frame
+    self:back(frame, "detail")
+    self.scoreMode = button(frame, "", 165, 97, 0, function()
+        self.correction = not self.correction
+        self:refresh()
+    end)
+    self.scoreFields = {
+        target = field(frame, L.competitionMember, 0, -40, 425, 80),
+        rule = field(frame, L.competitionRuleID, 0, -88, 210, 10),
+        amount = field(frame, L.competitionAmount, 220, -88, 213, 8),
+        observed = field(frame, L.competitionWhen, 0, -137, 212, 22),
+        zone = field(frame, L.competitionZoneID, 222, -137, 212, 10),
+        reason = field(frame, L.competitionReason, 0, -186, 432, 120),
+    }
+    self.opponent = field(frame, L.competitionOpponent, 0, -228, 432, 80)
+    self.scoreHelp = label(frame, 0, -231)
+    button(frame, L.calendarSave, 139, 285, -270, function()
+        self:saveScore()
+    end)
+end
+
+function View:openScore()
+    self.correction = false
+    self.opponent:SetText("")
+    for key, control in pairs(self.scoreFields) do
+        control:SetText(key == "amount" and "1" or "")
+    end
+    local current = self.service:zone()
+    if current then
+        self.scoreFields.zone:SetText(tostring(current))
+    end
+    self:show("score")
+end
+
+function View:saveScore()
+    local f = values(self.scoreFields)
+    local target = addon.RosterReader.resolve(self.core.roster, f.target)
+    local record = self.service:get(self.key)
+    local opponent
+    if record.event.kind == 4 and not self.correction then
+        local member = addon.RosterReader.resolve(self.core.roster, addon.trim(self.opponent:GetText() or ""))
+        opponent = member and member.guid
+    end
+    local at = self.core.platform:serverTime()
+    local observed = f.observed == "" and at or Date.parse(f.observed)
+    local result = target
+            and self.service:score(
+                record,
+                target.guid,
+                tonumber(f.rule),
+                tonumber(f.amount),
+                f.reason,
+                observed,
+                tonumber(f.zone),
+                self.correction,
+                opponent
+            )
+        or "competitionInvalidScore"
+    self:show(
+        (result == "competitionSaved" or result == "competitionSubmitted") and "detail" or "score",
+        result
+    )
+end
+
+function View:buildResults()
+    local frame = panel(self.pane)
+    self.results = frame
+    self:back(frame, "detail")
+    self.toggleAudit = button(frame, L.competitionAudit, 135, 97, 0, function()
+        self.audit, self.page = not self.audit, 1
+        self:refresh()
+    end)
+    self.resultHeading = label(frame, 0, -35)
+    self.resultRows = {}
+    for i = 1, 8 do
+        self.resultRows[i] = label(frame, 0, -62 - (i - 1) * 25)
+    end
+    self.resultPages = self:pages(frame, -275)
+end
+
+function View:buildFinal()
+    local frame = panel(self.pane)
+    self.final = frame
+    self:back(frame, "detail")
+    self.finalFields = {
+        winner = field(frame, L.competitionTieWinner, 0, -48, 432, 80),
+        reason = field(frame, L.competitionReason, 0, -101, 432, 120),
+    }
+    label(frame, 0, -154):SetText(L.competitionTieHelp)
+    button(frame, L.competitionSeal, 158, 273, -218, function()
+        local f = values(self.finalFields)
+        local record = self.service:get(self.key)
+        local winner
+        if f.winner ~= "" then
+            if record.event.teams > 0 then
+                winner = f.winner:match("^[1-4]$")
+            else
+                local member = addon.RosterReader.resolve(self.core.roster, f.winner)
+                winner = member and member.guid
+            end
+            if not winner then
+                self:show("final", "competitionInvalidTie")
+                return
+            end
+        end
+        local result = self.service:finalize(record, winner, f.reason)
+        self:show(result == "competitionFinalized" and "detail" or "final", result)
+    end)
+end
+
+function View:member(guid)
+    local member = self.core.roster.members[guid]
+    return Widget.display(member and member.target or L.none)
+end
+
+function View:refreshBoard(at)
+    self.new:SetShown(self.service:canCreate() == true)
+    local entries = self.service:list(math.max(0, at - Model.retention - 86400), at + Model.horizon + 1)
+    local offset = self:paginate(entries, #self.boardRows, self.boardPages)
+    self.rows = {}
+    for i, control in ipairs(self.boardRows) do
+        local entry = entries[offset + i]
+        self.rows[i] = entry
+        control:SetShown(entry ~= nil)
+        if entry then
+            local row = entry.record.event
+            control:SetText(L.competitionRow:format(Date.format(row.start), Widget.display(row.title)))
+        end
+    end
+    self.noRows:SetText(#entries == 0 and L.competitionEmpty or "")
+end
+
+function View:refreshForm()
+    self.kindControl:SetText(L.competitionKinds[self.kind])
+    self.teamControl:SetText(
+        self.teamCount == 0 and L.competitionSolo or L.competitionTeams:format(self.teamCount)
+    )
+    self.hiddenControl:SetText(self.hidden and L.competitionHidden or L.competitionPublic)
+    self.formRuleText:SetText(L.competitionRuleFormats[self.kind])
+end
+
+function View:refreshDetail(record, at)
+    local row, me = record.event, self.core.character
+    local joined = record.players[me]
+    local lines = {
+        Widget.display(row.title) .. " · " .. L.competitionKinds[row.kind],
+        L.calendarEventWhen:format(Date.format(row.start), row.duration),
+        L.competitionOwner:format(self:member(row.owner)),
+    }
+    local maps = self.core.platform.api.C_Map
+    local info = maps and self.core.platform:read(maps.GetMapInfo, row.zone)
+    local zoneName = type(info) == "table" and self.core.platform:plain(info.name)
+    lines[#lines + 1] = L.groupZone:format(
+        addon.Profile.validText(zoneName, 90) and Widget.display(zoneName) or tostring(row.zone)
+    )
+    local rules = {}
+    for _, rule in ipairs(row.rules) do
+        rules[#rules + 1] = ("%d × %d"):format(rule.id, rule.points)
+    end
+    lines[#lines + 1] = L.competitionWeights:format(table.concat(rules, ", "))
+    lines[#lines + 1] = row.kind == 3 and L.competitionHuntEvidence or L.competitionManualEvidence
+    if row.minimum > 0 or row.maximum > 0 then
+        lines[#lines + 1] = L.calendarLevelRange:format(
+            row.minimum > 0 and row.minimum or L.none,
+            row.maximum > 0 and row.maximum or L.none
+        )
+    end
+    if joined then
+        lines[#lines + 1] = joined.team > 0 and L.competitionTeam:format(joined.team) or L.competitionJoined
+    end
+    if row.kind == 4 and joined and self.service:canSeeScores(record) and not record.seal then
+        local opponent = Model.nextOpponent(record, me)
+        if opponent then
+            lines[#lines + 1] = L.competitionPairing:format(self:member(opponent))
+        end
+    end
+    if record.cancelled then
+        lines[#lines + 1] = L.competitionCancelled
+    elseif record.seal then
+        lines[#lines + 1] = L.competitionFinalized
+    end
+    if row.prize ~= "" then
+        lines[#lines + 1] = L.competitionPrizeLine:format(Widget.display(row.prize))
+    end
+    if row.description ~= "" then
+        lines[#lines + 1] = Widget.display(row.description)
+    end
+    local hint = self.service.hints and self.service.hints[self.key]
+    if hint and at - hint < 120 then
+        lines[#lines + 1] = L.competitionNativeHint
+    end
+    self.detailText:SetText(table.concat(lines, "\n"))
+    local active = not record.cancelled and not record.seal
+    local canJoin = active and at < Model.finish(row) and (not joined or (row.teams > 0 and at < row.start))
+    self.joinTeam:SetShown(canJoin and row.teams > 0)
+    self.joinTeam:SetText(L.competitionTeam:format(self.team))
+    self.join:SetShown(canJoin)
+    self.join:SetEnabled(Model.eligible(row, self.core.roster.members[me]) == true)
+    self.duplicate:SetShown(self.service:canCreate() == true)
+    self.cancel:SetShown(active and self.service:canRecord(record) and at <= Model.finish(row))
+    self.manual:SetShown(active and self.service:canRecord(record))
+    self.seal:SetShown(active and row.owner == me and at >= Model.finish(row))
+end
+
+function View:refreshResults(record)
+    local visible = self.service:canSeeScores(record)
+    self.toggleAudit:SetShown(visible)
+    self.toggleAudit:SetText(self.audit and L.competitionResults or L.competitionAudit)
+    local final = record.seal
+        and self.core.guild.competitionResults
+        and self.core.guild.competitionResults[Model.key(record.event)]
+    local lines = {}
+    if visible then
+        if self.audit then
+            for index = record.head, 1, -1 do
+                local entry = record.ledger[index]
+                if entry then
+                    lines[#lines + 1] = L.competitionAuditRow:format(
+                        self:member(entry.target),
+                        entry.delta,
+                        L.competitionSources[entry.source],
+                        Widget.display(entry.reason)
+                    )
+                end
+            end
+        else
+            local winnerKeys = final and Model.winners(record, record.seal.winner)
+            for _, row in ipairs(Model.board(record)) do
+                local name = record.event.teams > 0 and L.competitionTeam:format(row.key)
+                    or self:member(row.key)
+                lines[#lines + 1] = L.competitionResultRow:format(
+                    row.rank,
+                    name,
+                    row.total,
+                    winnerKeys and winnerKeys[row.key] and L.competitionWinner or ""
+                )
+            end
+        end
+    end
+    local heading = not visible and L.competitionScoresHidden
+        or (record.seal and (final and L.competitionFinalized or L.competitionWaiting) or L.competitionLive)
+    if visible and #lines == 0 then
+        heading = heading .. "\n" .. L.competitionNoScores
+    elseif final and record.seal.reason ~= "" then
+        heading = heading .. "\n" .. Widget.display(record.seal.reason)
+    end
+    self.resultHeading:SetText(heading)
+    local offset = self:paginate(lines, #self.resultRows, self.resultPages)
+    for index, control in ipairs(self.resultRows) do
+        control:SetText(lines[offset + index] or "")
+    end
+end
+
+function View:refresh()
+    local at = self.core.platform:serverTime()
+    local ready = at ~= nil and self.service:ready()
+    if self.character ~= self.core.character then
+        self.character, self.screen, self.key = self.core.character, "board", nil
+    end
+    local record = ready and self.key and self.service:get(self.key)
+    if ready and not record and self.screen ~= "board" and self.screen ~= "form" then
+        self.screen = "board"
+    end
+    for _, name in ipairs({ "board", "form", "detail", "score", "results", "final" }) do
+        self[name]:SetShown(ready and self.screen == name or false)
+    end
+    if ready then
+        self.service:touch()
+        if self.screen == "board" then
+            self:refreshBoard(at)
+        elseif self.screen == "form" then
+            self:refreshForm()
+        elseif self.screen == "detail" then
+            self:refreshDetail(record, at)
+        elseif self.screen == "results" then
+            self:refreshResults(record)
+        elseif self.screen == "score" then
+            self.scoreMode:SetText(self.correction and L.competitionCorrection or L.competitionRecord)
+            local duel = record.event.kind == 4 and not self.correction
+            self.opponent:SetShown(duel)
+            self.opponent.viperiumCaption:SetShown(duel)
+            self.scoreHelp:SetText(
+                duel and "" or (self.correction and L.competitionCorrectionHelp or L.competitionScoreHelp)
+            )
+        end
+    end
+    self.status:SetText(ready and (L[self.message] or "") or L.unavailable)
+end

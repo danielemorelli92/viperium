@@ -203,3 +203,13 @@ The logger retains up to 160 rows and prioritizes errors over routine events. It
 6. Follow the [calendar checks](#calendar-checks-for-060-alpha3) and the [consolidated earlier checks](#consolidated-forever-client-session) in the same installation. Use `/vm log` to copy the local debug report if a client error occurs.
 
 Record the actual observation, game build and addon version. Native invitation, quest turn-in timing and group occupancy behavior remain live validation targets.
+
+
+### Competition checks for 0.8.0-alpha.1
+
+1. Confirm `0.8.0-alpha.1` and debug mode with `/vm diagnosi`. Create a competition as Cavaliere or another permitted organizer. Check the matching entry in **Calendario**, click it, and use **Duplica** to seed a new draft. A Novizio can enroll and should see no creation action. Verify one level restriction, a team choice before start, and the displayed map, UTC time and rule weights.
+2. Choose **Pesca** or **Raccolta**, add a rule like `<itemID>:<points>` and enter a confirmed manual result within the event interval and selected zone. Move, buy, mail or trade a matching item and verify that it contributes zero automatic points. Try the wrong zone and a time outside the interval in the score form. Use **Correggi punteggio** to enter a signed adjustment with a reason and read the result in **Registro**.
+3. For **Caccia** use a creature ID confirmed in the Forever client and test one positively player-credited kill, one kill by another member and movement outside the competition zone. If the current build supplies no readable credited kill, use assisted scoring and record that outcome. If supported, disconnect the organizer after enrollment, make a counted action on the other client, reconnect the organizer and check that it reaches the register once.
+4. For **Duelli** enter `1:10` as the victory rule. Confirm the winner and opponent from the native duel, then enter one victory. Reversing the same pair must be rejected as a duplicate. Use a real duel for checking the hint, and verify the score changes only after confirmation.
+5. Run two teams with the same top score. After the end choose a shared win or explicitly name the winning team with a reason. Verify the provisional and final states on both clients. Keep a second competition hidden and verify that its score and correction texts remain visible only to the organizer. No prize transfer occurs through Viperium.
+6. Reuse the [0.7 groups and assistance checks](#groups-and-assistance-checks-for-070-alpha2) and follow their calendar and earlier links in the same session. Export the debug log from `/vm log` if any step fails.

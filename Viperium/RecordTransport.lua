@@ -43,12 +43,12 @@ function Transport:tick(now, allowed)
     return true
 end
 
-function Transport:snapshot(message, sender, now, at)
+function Transport:snapshot(message, sender, now, at, channel)
     local digest, index, total, part = Records.fragment(message)
     if not digest then
         return
     end
-    local key = sender .. ":" .. digest
+    local key = sender .. ":" .. channel .. ":" .. digest
     local buffer = self.buffers[key]
     if not buffer or now >= buffer.expires then
         local localCount, count = 0, 0
@@ -79,7 +79,7 @@ function Transport:snapshot(message, sender, now, at)
         if addon.sha256(body):sub(1, 16) == digest then
             local event = self.codec.unpack(body, at)
             if event then
-                self.service:acceptSnapshot(event, sender, at)
+                self.service:acceptSnapshot(event, sender, at, channel)
             end
         end
     end
@@ -96,11 +96,11 @@ function Transport:receive(message, channel, sender, now)
     if message == "H" and channel == "GUILD" then
         self.service:recover(sender, now, at)
     elseif message:sub(1, 2) == "D|" then
-        self:snapshot(message, sender, now, at)
+        self:snapshot(message, sender, now, at, channel)
     else
         local lead, action = self.codec.decodeAction(message, at)
         if lead then
-            self.service:acceptAction(lead, action, sender, at)
+            self.service:acceptAction(lead, action, sender, at, channel)
         end
     end
 end

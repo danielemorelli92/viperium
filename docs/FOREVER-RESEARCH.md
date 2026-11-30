@@ -84,3 +84,8 @@ Guild Muster 0.31.69, all rights reserved, has separate guild event and Blizzard
 ## Groups and assistance reference review
 
 GuildTool 1.14.5 (GPLv3) expires spontaneous searches, checks group authority for invites and compares candidates with native membership. Viperium uses the documented Camelot quest and party APIs through its original local model and explicit click path. [GuildTool][guildTool] · [API matrix](FOREVER-API.md#group-board-and-quest-assistance).
+
+
+## Competition reference review
+
+GuildTool 1.14.5 (GPLv3) correlates fishing casts with loot sources and uses loot source GUIDs as one input for creature activity. Those correlations supply hypotheses for Forever fixtures. Viperium's independently implemented adapters require positive actor credit for automatic hunting and reserve uncertain loot and duel results for the assisted flow. [GuildTool][guildTool] · [Capability matrix](FOREVER-API.md#competition-evidence).

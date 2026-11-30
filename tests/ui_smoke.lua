@@ -639,6 +639,32 @@ for _, widget in ipairs(widgets) do
     emptyCandidates = emptyCandidates or widget.text == runtime.L.groupNoCandidates
 end
 assert(emptyCandidates)
+local competitionsTab = assert(findControl(runtime.L.competitions))
+competitionsTab.scripts.OnClick(competitionsTab)
+local newCompetition = assert(findControl(runtime.L.competitionNew))
+assert(newCompetition.visible)
+newCompetition.scripts.OnClick(newCompetition)
+local competitionTitle, competitionZone, competitionRules
+for index, widget in ipairs(widgets) do
+    if widget.text == runtime.L.calendarTitle then
+        competitionTitle = widgets[index + 1]
+    elseif widget.text == runtime.L.competitionRuleFormats[1] then
+        competitionRules = widgets[index + 2]
+    elseif widget.text == runtime.L.competitionZoneID and not competitionZone then
+        competitionZone = widgets[index + 1]
+    end
+end
+assert(competitionTitle and competitionZone and competitionRules)
+competitionTitle:SetText("Gara di prova")
+competitionZone:SetText("41")
+competitionRules:SetText("77:10")
+local publishCompetition = assert(findControl(runtime.L.competitionPublish))
+publishCompetition.scripts.OnClick(publishCompetition)
+local savedCompetition = false
+for _, widget in ipairs(widgets) do
+    savedCompetition = savedCompetition or widget.text == runtime.L.competitionSaved
+end
+assert(savedCompetition)
 admin.scripts.OnClick(admin)
 
 player.order = 6
@@ -676,3 +702,4 @@ equal(upgrades.visible, false)
 equal(recipeExchange.visible, false)
 equal(calendarTab.visible, false)
 equal(groupsTab.visible, false)
+equal(competitionsTab.visible, false)

@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 0.7.0-alpha.2
+## Version: 0.8.0-alpha.1
 ## SavedVariables: ViperiumDB, ViperiumDebugLog
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
@@ -49,6 +49,10 @@ Calendar.lua
 GroupModel.lua
 GroupWire.lua
 Groups.lua
+CompetitionModel.lua
+CompetitionWire.lua
+Competitions.lua
+CompetitionEvidence.lua
 Core.lua
 Widgets.lua
 MemberDirectory.lua
@@ -61,6 +65,7 @@ RecipeExchangeView.lua
 CalendarForm.lua
 CalendarView.lua
 GroupsView.lua
+CompetitionView.lua
 UI.lua
 Commands.lua
 Main.lua

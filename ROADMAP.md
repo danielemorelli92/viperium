@@ -70,3 +70,8 @@ Alpha.1 implements ordinary group listings and asynchronous help, manual and aut
 
 
 Alpha.2 completes the 0.7 implementation for the consolidated client session. It rechecks actual capacity before approvals, preserves edits during roster updates and converges on the same terminal state when completion and moderation packets cross. The live gate remains pending.
+
+
+## Milestone 0.8 status
+
+Alpha.1 adds calendar-linked competitions, individual and team standings, visible and hidden scores, assisted duel pairing and result entry, audited corrections and owner finalization. Simulated tests cover conditional credited hunting and assisted provenance, private scoreboard routing, reconnection, ties, and retained outcomes. Real client event access remains unverified. Keep the earlier gates pending and use the [competition checklist](docs/DEVELOPMENT.md#competition-checks-for-080-alpha1).

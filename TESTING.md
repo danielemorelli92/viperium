@@ -103,3 +103,8 @@ T16 fixtures exercise lowest-rank posting and applying, receiver authority, manu
 
 
 Alpha.2 fixtures cover approval while a live party grows ahead of the published count, suppression of duplicate invitations, edit continuity during occupancy updates, delayed application after a role restriction, and both packet orders for competing terminal actions.
+
+
+## Milestone 0.8 competition alpha
+
+Automated T17–T19 scenarios exercise restricted creation, all-rank eligible enrollment, calendar linkage, own hunting credit in the expected time and map, fallback-only loot and duel hints, unique duel pair results, offline evidence retry and deduplication, hidden score privacy, moderator corrections, team ties, stale participant roster recovery and retention of finalized outcomes. The simulated addon UI creates a fishing competition. Forever client checks are **NOT RUN**. [Combined checks](docs/DEVELOPMENT.md#competition-checks-for-080-alpha1).

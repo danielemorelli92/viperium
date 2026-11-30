@@ -39,13 +39,14 @@ local function pages(page, length, size)
     return math.min(total, math.max(1, page)), total
 end
 
-function View.new(core, parent, heading)
+function View.new(core, parent, heading, openCompetition)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
     pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -21, 10)
     local self = setmetatable({
         core = core,
         service = core.calendar,
+        openCompetition = openCompetition,
         pane = pane,
         screen = "board",
         mode = "month",
@@ -115,7 +116,9 @@ function View:buildBoard()
     for index = 1, 7 do
         self.eventButtons[index] = button(self.rows, "", 440, 0, -88 - (index - 1) * 27, function()
             local row = self.visible[index]
-            if row then
+            if row and row.competition then
+                self.openCompetition(row.key)
+            elseif row then
                 self:openEvent(row.key)
             end
         end)
@@ -261,12 +264,24 @@ function View:move(direction)
     self:refresh()
 end
 
+function View:entries(first, finish)
+    local rows = self.service:list(first, finish)
+    for _, entry in ipairs(self.core.competitions:calendarRows(first, finish)) do
+        rows[#rows + 1] = entry
+    end
+    table.sort(rows, function(a, b)
+        local left, right = a.record.current.start, b.record.current.start
+        return left < right or (left == right and a.key < b.key)
+    end)
+    return rows
+end
+
 function View:refreshGrid(at)
     local first, limit = Date.month(self.focus, 0), Date.month(self.focus, 1)
     local year, month = Date.parts(first)
     self.boardCaption:SetText(L.calendarMonthHeading:format(L.calendarMonths[month], year))
     local counts = {}
-    for _, row in ipairs(self.service:list(first, limit or 4294967296)) do
+    for _, row in ipairs(self:entries(first, limit or 4294967296)) do
         local event = row.record.current
         if not event.cancelled then
             local day = Date.midnight(event.start)
@@ -290,7 +305,7 @@ function View:refreshGrid(at)
 end
 
 function View:refreshList(first, finish)
-    local entries = self.service:list(first, finish)
+    local entries = self:entries(first, finish)
     local total
     self.page, total = pages(self.page, #entries, #self.eventButtons)
     self.visible = {}

@@ -1,0 +1,306 @@
+local addon, World, equal, test = ...
+local Model, Codec, Evidence = addon.CompetitionModel, addon.CompetitionWire, addon.CompetitionEvidence
+
+local function draft(core, changes)
+    local row = {
+        title = "Gara di prova",
+        description = "Regole e risultati verificabili è | %",
+        prize = "Premio manuale",
+        start = core.platform:serverTime() + 90,
+        duration = 5,
+        kind = 5,
+        zone = 41,
+        hidden = false,
+        teams = 0,
+        minimum = 0,
+        maximum = 0,
+        rules = { { id = 77, points = 10 } },
+    }
+    for key, value in pairs(changes or {}) do
+        row[key] = value
+    end
+    return row
+end
+
+local function create(core, changes)
+    local status, key = core.competitions:create(draft(core, changes))
+    equal(status, "competitionSaved")
+    return assert(key)
+end
+
+local function location(core, player)
+    core.platform.api.C_Map = {
+        GetBestMapForUnit = function()
+            return player.zone
+        end,
+    }
+end
+
+local function setTime(world, core, at)
+    world.now = world.now + at - core.platform:serverTime()
+    world:step(2)
+end
+
+test("competition permissions and calendar links preserve the existing event authority", function()
+    local world = World.new()
+    local leader, knight, regular, novice =
+        world:player("Leader", 1),
+        world:player("Knight", 4),
+        world:player("Regular", 5),
+        world:player("Novice", 6)
+    local a, b, c, d =
+        world:connect(leader), world:connect(knight), world:connect(regular), world:connect(novice)
+    novice.level = 12
+    world:step(8)
+    equal(c.competitions:create(draft(c)), "competitionDenied")
+    equal(d.competitions:create(draft(d)), "competitionDenied")
+    local key = create(b, { minimum = 20 })
+    local allowed = create(b)
+    world:step(8)
+    equal(d.competitions:join(d.competitions:get(key), 0), "competitionDenied")
+    equal(d.competitions:join(d.competitions:get(allowed), 0), "competitionJoined")
+    world:step(8)
+    assert(b.competitions:get(allowed).players[novice.guid])
+    local dates = a.competitions:calendarRows(0, 4294967295)
+    equal(#dates, 2)
+    assert(dates[1].competition and dates[1].record.current.title == "Gara di prova")
+    equal(#a.calendar:list(0, 4294967295), 0)
+end)
+
+test(
+    "hunting counts only a readable own credit in the event window and zone with offline deduplication",
+    function()
+        local world = World.new()
+        local owner, hunter = world:player("Owner", 1), world:player("Hunter", 6)
+        local a, b = world:connect(owner), world:connect(hunter)
+        hunter.zone = 42
+        location(b, hunter)
+        world:step(8)
+        local key = create(a, { kind = 3 })
+        world:step(8)
+        equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+        world:step(8)
+        local row = a.competitions:get(key).event
+        local creature = "Creature-0-1-2-3-77-000000AB"
+        b.competitions:hunt(hunter.guid, creature)
+        setTime(world, a, row.start + 1)
+        b.competitions:hunt(hunter.guid, creature)
+        hunter.zone = 41
+        b.competitions:hunt(owner.guid, creature)
+        b.competitions:hunt(hunter.guid, "Pet-0-1-2-3-77-000000AC")
+        world:step(10)
+        equal(a.competitions:get(key).head, 0)
+        local saved = a.db
+        owner.core = nil
+        b.platform.api.CombatLogGetCurrentEventInfo = function()
+            return 1, "PARTY_KILL", false, hunter.guid, "Hunter", 0, 0, creature
+        end
+        Evidence.combat(b.competitions)
+        Evidence.combat(b.competitions)
+        assert(next(b.competitions:get(key).pending))
+        world:step(14)
+        a = world:connect(owner, saved)
+        world:step(25)
+        local rec = a.competitions:get(key)
+        equal(rec.head, 1)
+        equal(rec.ledger[1].source, "N")
+        equal(next(b.competitions:get(key).pending), nil)
+        Evidence.combat(b.competitions)
+        world:step(14)
+        equal(rec.head, 1)
+        for _, frame in ipairs(world.traffic) do
+            if frame.prefix == Codec.prefix then
+                assert(not frame.message:find(creature, 1, true))
+                if frame.message:match("^N|") then
+                    equal(frame.channel, "WHISPER")
+                end
+            end
+        end
+    end
+)
+
+test("fishing context and duel endings are assisted hints with no automatic point award", function()
+    local world = World.new()
+    local owner, opponent = world:player("Owner", 1), world:player("Opponent", 6)
+    owner.zone = 41
+    local a, b = world:connect(owner), world:connect(opponent)
+    location(a, owner)
+    a.platform.api.IsFishingLoot = function()
+        return true
+    end
+    world:step(8)
+    local fish = create(a, { kind = 1 })
+    local duel = create(a, { kind = 4, rules = { { id = 1, points = 5 } } })
+    for _, key in ipairs({ fish, duel }) do
+        equal(a.competitions:join(a.competitions:get(key), 0), "competitionJoined")
+    end
+    world:step(10)
+    equal(b.competitions:join(b.competitions:get(duel), 0), "competitionJoined")
+    world:step(8)
+    setTime(world, a, a.competitions:get(fish).event.start + 2)
+    Evidence.fishing(a.competitions, true)
+    equal(a.competitions.hints[fish], nil)
+    Evidence.fishing(a.competitions, false)
+    Evidence.hint(a.competitions, 4)
+    assert(a.competitions.hints[fish] and a.competitions.hints[duel])
+    equal(a.competitions:get(fish).head, 0)
+    equal(a.competitions:get(duel).head, 0)
+    local now = a.platform:serverTime()
+    equal(
+        a.competitions:score(a.competitions:get(fish), owner.guid, 77, 1, "Conferma", now, 42),
+        "competitionInvalidScore"
+    )
+    equal(
+        a.competitions:score(
+            a.competitions:get(duel),
+            owner.guid,
+            1,
+            1,
+            "Conferma",
+            now,
+            41,
+            false,
+            opponent.guid
+        ),
+        "competitionSaved"
+    )
+    equal(
+        a.competitions:score(
+            a.competitions:get(duel),
+            opponent.guid,
+            1,
+            1,
+            "Doppione",
+            now,
+            41,
+            false,
+            owner.guid
+        ),
+        "competitionDuelRecorded"
+    )
+end)
+
+test("hidden competitions keep moderator corrections and final results private", function()
+    local world = World.new()
+    local owner, officer, player =
+        world:player("Owner", 1), world:player("Officer", 3), world:player("Player", 6)
+    local a, b, c = world:connect(owner), world:connect(officer), world:connect(player)
+    world:step(8)
+    local key = create(a, { hidden = true })
+    world:step(8)
+    equal(c.competitions:join(c.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    local rec = a.competitions:get(key)
+    setTime(world, a, rec.event.start + 5)
+    local now = a.platform:serverTime()
+    equal(a.competitions:score(rec, player.guid, 77, 2, "Verifica", now, 41), "competitionSaved")
+    equal(
+        c.competitions:score(c.competitions:get(key), player.guid, 77, 1, "Verifica", now, 41),
+        "competitionDenied"
+    )
+    equal(
+        b.competitions:score(
+            b.competitions:get(key),
+            player.guid,
+            nil,
+            -3,
+            "Motivo riservato",
+            nil,
+            nil,
+            true
+        ),
+        "competitionSubmitted"
+    )
+    world:step(20)
+    equal(rec.head, 2)
+    equal(Model.board(rec)[1].total, 17)
+    equal(next(b.competitions:get(key).pending), nil)
+    equal(c.competitions:get(key).head, 0)
+    equal(c.competitions:canSeeScores(c.competitions:get(key)), false)
+    setTime(world, a, Model.finish(rec.event))
+    equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
+    world:step(12)
+    assert(c.competitions:get(key).seal)
+    equal(c.guild.competitionResults, nil)
+    local outcome = assert(a.guild.competitionResults[key])
+    assert(outcome.participants[player.guid].won)
+    for _, frame in ipairs(world.traffic) do
+        if frame.prefix == Codec.prefix and frame.message:find("Motivo riservato", 1, true) then
+            equal(frame.channel, "WHISPER")
+            equal(frame.target, owner.name)
+        end
+    end
+end)
+
+test(
+    "team ties are frozen with an explicit reason and finalized history survives active record expiry",
+    function()
+        local world = World.new()
+        local owner, first, second =
+            world:player("Owner", 1), world:player("First", 6), world:player("Second", 6)
+        local a, b, c = world:connect(owner), world:connect(first), world:connect(second)
+        world:step(8)
+        local key = create(a, { teams = 2 })
+        world:step(8)
+        equal(b.competitions:join(b.competitions:get(key), 1), "competitionJoined")
+        equal(c.competitions:join(c.competitions:get(key), 2), "competitionJoined")
+        world:step(8)
+        local rec = a.competitions:get(key)
+        setTime(world, a, rec.event.start + 6)
+        local now = a.platform:serverTime()
+        equal(b.competitions:join(b.competitions:get(key), 2), "competitionDenied")
+        equal(a.competitions:score(rec, first.guid, 77, 1, "Conferma", now, 41), "competitionSaved")
+        equal(a.competitions:score(rec, second.guid, 77, 1, "Conferma", now, 41), "competitionSaved")
+        world:step(12)
+        local shared = Model.winners(rec)
+        assert(shared[1] and shared[2])
+        equal(a.competitions:finalize(rec, nil, ""), "competitionDenied")
+        setTime(world, a, Model.finish(rec.event))
+        equal(a.competitions:finalize(rec, "2", ""), "competitionInvalidTie")
+        equal(a.competitions:finalize(rec, "2", "Spareggio verificato"), "competitionFinalized")
+        equal(a.competitions:score(rec, first.guid, nil, 5, "Rettifica", nil, nil, true), "competitionDenied")
+        world:step(14)
+        local archive = assert(b.guild.competitionResults[key])
+        equal(archive.participants[first.guid].won, false)
+        equal(archive.participants[second.guid].won, true)
+        world.now = world.now + Model.retention + 180
+        world:step(14)
+        equal(a.competitions:get(key), nil)
+        assert(a.guild.competitionResults[key].participants[second.guid].won)
+    end
+)
+
+test("a stale public roster waits for organizer evidence before storing the final result", function()
+    local world = World.new()
+    local organizer, participant, observer, extra =
+        world:player("Organizer", 1),
+        world:player("Participant", 6),
+        world:player("Observer", 6),
+        world:player("Extra", 6)
+    local a, b, c = world:connect(organizer), world:connect(participant), world:connect(observer)
+    world:step(8)
+    local key = create(a)
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    local rec = a.competitions:get(key)
+    local fake = Codec.action("J", rec.event, ("0|%d|1"):format(a.platform:serverTime()))
+    c:receive(Codec.prefix, fake, "GUILD", extra.name)
+    assert(c.competitions:get(key).players[extra.guid])
+    setTime(world, a, rec.event.start + 1)
+    equal(
+        a.competitions:score(rec, participant.guid, 77, 1, "Conferma", a.platform:serverTime(), 41),
+        "competitionSaved"
+    )
+    world:step(10)
+    setTime(world, a, Model.finish(rec.event))
+    equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
+    world:step(8)
+    assert(c.competitions:get(key).seal)
+    equal(c.guild.competitionResults, nil)
+    c.competitions:touch()
+    world:step(18)
+    local result = assert(c.guild.competitionResults and c.guild.competitionResults[key])
+    assert(result.participants[participant.guid].won)
+    equal(result.participants[extra.guid], nil)
+end)

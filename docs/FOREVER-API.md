@@ -184,3 +184,16 @@ The Camelot 70938 runtime globals list `geterrorhandler`, `seterrorhandler`, and
 
 [groups-quest-api]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua
 [groups-map-api]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua
+
+
+## Competition evidence
+
+| Capability | Forever evidence | Behavior and remaining verification |
+|---|---|---|
+| Fishing and ordinary loot | `IsFishingLoot()` appears in the 70938 runtime dump. On 71139, `LOOT_OPENED(autoLoot, isFromItem)` describes the container, and `LOOT_SLOT_CLEARED(lootSlot)` describes its slot. [Runtime globals][globals] · [Loot API][competition-loot] | Positive fishing context may show an assisted hint. The alpha awards no automatic loot points from window, inventory, trade, mail or purchase events. Test fishing classification in the live client. |
+| Hunting | 71139 lists restricted callback event `COMBAT_LOG_EVENT_UNFILTERED`. The native log recognizes `PARTY_KILL`. [Combat log API][competition-combat] | The legacy reader is optional and absent from the earlier reviewed global dump. Only accept a readable own credit with an exact creature GUID and configured zone. Missing or restricted evidence uses operator entry. Native delivery on Forever stays unverified. |
+| Duels | `DUEL_FINISHED` has no winner payload. [Duel API][competition-duel] | Source + mock. Use the event as a local hint. The organizer enters a verified winner and opponent. Never infer a winner from the event alone. |
+
+[competition-loot]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/LootDocumentation.lua
+[competition-combat]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/CombatLogDocumentation.lua
+[competition-duel]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/DuelInfoDocumentation.lua

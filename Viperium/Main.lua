@@ -108,6 +108,12 @@ local handlers = {
             core.recipes:itemChanged(item)
         end
     end,
+    LOOT_OPENED = function(_, _, fromItem)
+        addon.CompetitionEvidence.fishing(core.competitions, platform:plain(fromItem))
+    end,
+    DUEL_FINISHED = function()
+        addon.CompetitionEvidence.hint(core.competitions, 4)
+    end,
     GROUP_ROSTER_UPDATE = function()
         core.groups.nextScan = 0
     end,
@@ -197,6 +203,14 @@ end
 frame:RegisterEvent("ADDON_LOADED")
 for event in pairs(handlers) do
     frame:RegisterEvent(event)
+end
+if
+    type(platform.api.CombatLogGetCurrentEventInfo) == "function"
+    and pcall(frame.RegisterEvent, frame, "COMBAT_LOG_EVENT_UNFILTERED")
+then
+    handlers.COMBAT_LOG_EVENT_UNFILTERED = function()
+        addon.CompetitionEvidence.combat(core.competitions)
+    end
 end
 frame:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then

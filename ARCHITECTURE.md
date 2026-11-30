@@ -95,3 +95,10 @@ Schema 2 persists calendar records in the verified guild partition and reminder 
 `GroupModel` defines listing validation, duration and eligibility. `GroupWire` uses the common record framing on `VIPERIUMG1`. `Groups` owns the guild board, direct participant applications, owner decisions, authorized cancellation, and local quest completion evidence. `GroupsView` displays the board and records player actions. The reusable framing and buffered transport preserve the calendar packet encoding.
 
 Public listings include specific selected quest IDs, and only a deliberately selected help zone. Local quest matches, native party GUIDs, and completion evidence never travel. Owner snapshots report the observed party count and number of reserved spots outside it. Cancellation authority derives from the verified sender. Keep the same SavedVariables schema and use no third-party dependencies.
+
+
+## Competition runtime
+
+`CompetitionModel` validates scope and sorts standings. `CompetitionWire` and `RecordTransport` carry bounded records on the dedicated `VIPERIUMX1` prefix. `Competitions` keeps enrollments, pending verified submissions, the organizer's append-only ledger and finalized outcomes. `CompetitionEvidence` maps positive native observations and assisted hints to the service. `CompetitionView` owns the native Italian competition controls. The calendar displays references from the competition schedule, so a competition has one authoritative start time and cancellation state.
+
+An organizer accepts entries from verified participants or moderating officers. Native candidates and moderation requests use direct whispers with retry and receipt. Raw game GUIDs used for provenance are converted locally to scoped fingerprints. Hidden competitions keep their scores, audit and winners at the organizer. Public finalization includes a roster digest and the last ledger sequence, so the receiver can wait for complete evidence before preserving the outcome. Results retain participation and winning status without a currency balance.

@@ -32,6 +32,7 @@ function Core.new(platform, saved)
     self.recipes = addon.RecipeExchange.new(self)
     self.calendar = addon.Calendar.new(self)
     self.groups = addon.Groups.new(self)
+    self.competitions = addon.Competitions.new(self)
     return self
 end
 
@@ -86,6 +87,7 @@ function Core:clearSession()
     self.recipes:reset()
     self.calendar:reset()
     self.groups:reset()
+    self.competitions:reset()
     self.upgrades = addon.Upgrades.new(self)
     self.platform.lastSendCode = nil
 end
@@ -159,6 +161,7 @@ function Core:refresh(now)
         self.recipes:start()
         self.calendar:start(now)
         self.groups:start(now)
+        self.competitions:start(now)
         self.sync:pruneRoster(roster.members)
         self.policy:checkPending(now)
         self.retry = 1
@@ -265,6 +268,8 @@ function Core:tick()
             canSend = canSend and not sentEvent
             local sentGroup = self.groups:tick(now, canSend)
             canSend = canSend and not sentGroup
+            local sentCompetition = self.competitions:tick(now, canSend)
+            canSend = canSend and not sentCompetition
             local sentRecipe = self.recipes:tick(now, canSend)
             canSend = canSend and not sentRecipe
         end
@@ -290,9 +295,13 @@ function Core:receive(prefix, message, channel, sender)
     local groupPacket = prefix == addon.GroupWire.prefix
         and (channel == "WHISPER" or channel == "GUILD")
         and self.groups.transport
+    local competitionPacket = prefix == addon.CompetitionWire.prefix
+        and (channel == "WHISPER" or channel == "GUILD")
+        and self.competitions.transport
     if
         (
-            not groupPacket
+            not competitionPacket
+            and not groupPacket
             and not calendarPacket
             and not profilePacket
             and not orderPacket
@@ -315,6 +324,8 @@ function Core:receive(prefix, message, channel, sender)
             calendarPacket:receive(message, channel, member.guid, now)
         elseif groupPacket then
             groupPacket:receive(message, channel, member.guid, now)
+        elseif competitionPacket then
+            competitionPacket:receive(message, channel, member.guid, now)
         else
             self.sync:receive(message, channel, member.guid, now)
         end

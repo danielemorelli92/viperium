@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0-alpha.1
+
+- Add guild competitions for fishing, gathering, hunting, duels and custom rules, with calendar links, enrollment, team or individual standings and duplicable templates.
+- Record assisted scores, deduplicate duel pairs and submit private verified kill candidates where the client exposes attribution. Add reasoned score corrections and keep hidden standings with the organizer.
+- Finalize confirmed participation and winning outcomes without awarding currency. Preserve the result after the active competition journal expires.
+
 ## 0.7.0-alpha.2
 
 - Recheck live party capacity on approval, refresh reserved spots immediately, and skip invites for members already present.

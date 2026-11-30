@@ -163,6 +163,13 @@ function Store.retire(db, guid, currentGuildKey, region)
                     record.applications[guid], record.decisions[guid] = nil, nil
                 end
             end
+            for competitionKey, competition in
+                pairs(type(guild.competitions) == "table" and guild.competitions or {})
+            do
+                if competition.event.owner == guid then
+                    guild.competitions[competitionKey] = nil
+                end
+            end
             local notices = db["local"].notices
             local entries = type(notices) == "table" and notices[guid]
             if type(entries) == "table" then
