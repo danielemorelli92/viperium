@@ -49,13 +49,37 @@ local function requirementPattern(format)
     return "^" .. pattern .. "$"
 end
 
-local function requirement(platform, lines)
+local function professionSpec(platform, line, label, profession)
+    local specializations = addon.Profile.professionSpecializations
+    local spell = id(platform:plain(line.spellID))
+    if spell and specializations[spell] == profession then
+        return spell
+    end
+    local api = platform.api
+    local template = platform:plain(api.ITEM_REQ_SPECIALIZATION)
+    if type(template) ~= "string" or type(label) ~= "string" or not api.C_Spell then
+        return nil
+    end
+    for candidate, owner in pairs(specializations) do
+        if owner == profession then
+            local name = platform:read(api.C_Spell.GetSpellName, candidate)
+            if addon.Profile.validText(name, 128) then
+                local ok, text = pcall(string.format, template, name)
+                if ok and text == label then
+                    return candidate
+                end
+            end
+        end
+    end
+end
+
+local function requirement(platform, lines, profession)
     local api = platform.api
     local enum = api.Enum or {}
     local types, reasons = enum.TooltipDataLineType or {}, enum.TooltipDataUsageRequirementType or {}
     local pattern = requirementPattern(api.ITEM_MIN_SKILL)
     local levelPattern = requirementPattern(api.ITEM_MIN_LEVEL)
-    local rank, level, extra
+    local rank, level, extra, specialization
     for _, raw in ipairs(lines) do
         local line = platform:plain(raw)
         if type(line) == "table" then
@@ -74,13 +98,20 @@ local function requirement(platform, lines)
                 rank = rank or parsed
             elseif types.UsageRequirement and platform:plain(line.type) == types.UsageRequirement then
                 local reason = platform:plain(line.requirementType)
-                if reasons.NotAlreadyKnown == nil or reason ~= reasons.NotAlreadyKnown then
+                if reasons.Specialization ~= nil and reason == reasons.Specialization then
+                    local known = professionSpec(platform, line, label, profession)
+                    if not known or (specialization and specialization ~= known) then
+                        extra = true
+                    else
+                        specialization = known
+                    end
+                elseif reasons.NotAlreadyKnown == nil or reason ~= reasons.NotAlreadyKnown then
                     extra = true
                 end
             end
         end
     end
-    return rank, level, extra
+    return rank, level, extra or specialization ~= nil, not extra and specialization or nil
 end
 
 local function taughtSpell(platform, lines)
@@ -168,7 +199,7 @@ function Reader.read(platform, item)
     if not addon.Profile.validText(professionName, 128) then
         professionName = platform:plain(native.professionName)
     end
-    local rank, level, extra = requirement(platform, lines)
+    local rank, level, extra, specialization = requirement(platform, lines, owner)
     return {
         item = item,
         spell = spell,
@@ -178,6 +209,7 @@ function Reader.read(platform, item)
         rank = rank,
         level = level,
         restricted = extra == true,
+        specialization = specialization,
     }
 end
 

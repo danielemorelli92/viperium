@@ -24,6 +24,8 @@ function Service:reset()
     self.nextArchiveProbe, self.nextArchiveReply, self.archiveCursor = 0, 0, {}
     self.history = nil
     self.early, self.hints, self.recoveryCursor, self.nextContest = {}, {}, {}, {}
+    self.lootWindow, self.gatherCast = nil, nil
+    self.lootChatOrder, self.lootChatLines = {}, {}
 end
 
 function Service:data(create)
@@ -384,9 +386,10 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         end
     elseif lead == "A" or lead == "R" then
         return self:recordReceipt(record, row.entry, lead, at)
-    elseif lead == "N" and event.kind == 3 then
+    elseif lead == "N" and (event.kind == 3 and not row.amount or event.kind <= 2 and row.amount) then
         local points = Model.rule(event, row.rule)
         if points then
+            local amount = row.amount or 1
             return self:commitEntry(record, {
                 id = row.entry,
                 actor = actor,
@@ -395,8 +398,8 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
                 at = at,
                 zone = row.zone,
                 rule = row.rule,
-                delta = points,
-                amount = 1,
+                delta = points * amount,
+                amount = amount,
                 source = "N",
                 reason = "",
             }, actor)
@@ -429,7 +432,10 @@ local function validScore(record, entry)
         and entry.observed < Model.finish(row)
         and entry.amount > 0
         and entry.delta == points * entry.amount
-        and (entry.source ~= "N" or (row.kind == 3 and entry.actor == entry.target and entry.amount == 1))
+        and (
+            entry.source ~= "N"
+            or (entry.actor == entry.target and (row.kind <= 2 or (row.kind == 3 and entry.amount == 1)))
+        )
 end
 
 function Service:mergeEntry(record, entry)
@@ -567,25 +573,15 @@ function Service:score(record, target, rule, amount, reason, observed, zone, cor
     return "competitionSubmitted"
 end
 
-function Service:hunt(source, creature)
-    local at, zone, me = self.platform:serverTime(), self:zone(), self.core.character
-    if
-        not at
-        or not zone
-        or not self:ready()
-        or source ~= me
-        or type(creature) ~= "string"
-        or #creature > 64
-    then
-        return
+function Service:nativeScore(kind, item, amount, zone, at, evidence)
+    local me = self.core.character
+    if not at or not zone or not self:ready() or not addon.isInteger(amount, 1, 1000) then
+        return false
     end
-    local npc = tonumber(creature:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-[%x]+$"))
-    if not npc then
-        return
-    end
+    local accepted = false
     for _, record in pairs(self:data() or {}) do
         local row = record.event
-        local points = row.kind == 3 and Model.rule(row, npc)
+        local points = row.kind == kind and Model.rule(row, item)
         if
             points
             and record.players[me]
@@ -595,35 +591,58 @@ function Service:hunt(source, creature)
             and at >= row.start
             and at < Model.finish(row)
         then
-            local id = addon.sha256(row.id .. ":" .. me .. ":" .. creature):sub(1, 16)
+            local id = addon.sha256(row.id .. ":" .. me .. ":" .. evidence):sub(1, 16)
             if
                 not record.pending[id]
                 and not record.index[id]
                 and not (record.receipts and record.receipts[id])
             then
                 if row.owner == me then
-                    self:commitEntry(record, {
+                    local applied = self:commitEntry(record, {
                         id = id,
                         actor = me,
                         target = me,
                         observed = at,
                         at = at,
                         zone = zone,
-                        rule = npc,
-                        delta = points,
-                        amount = 1,
+                        rule = item,
+                        delta = points * amount,
+                        amount = amount,
                         source = "N",
                         reason = "",
                     }, me)
+                    accepted = accepted or applied
                 elseif count(record.pending) < 64 then
+                    local suffix = ("%s|%d|%d|%d"):format(id, item, zone, at)
+                    if kind <= 2 then
+                        suffix = suffix .. "|" .. amount
+                    end
                     record.pending[id] = {
                         actor = me,
-                        frames = { Codec.action("N", row, ("%s|%d|%d|%d"):format(id, npc, zone, at)) },
+                        frames = { Codec.action("N", row, suffix) },
                     }
                     self.nextRetry = 0
+                    accepted = true
                 end
             end
         end
+    end
+    return accepted
+end
+
+function Service:lootScore(kind, item, amount, zone, at, evidence)
+    if kind == 1 or kind == 2 then
+        return self:nativeScore(kind, item, amount, zone, at, evidence)
+    end
+end
+
+function Service:hunt(source, creature)
+    if source ~= self.core.character or type(creature) ~= "string" or #creature > 64 then
+        return
+    end
+    local npc = tonumber(creature:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-[%x]+$"))
+    if npc then
+        self:nativeScore(3, npc, 1, self:zone(), self.platform:serverTime(), creature)
     end
 end
 

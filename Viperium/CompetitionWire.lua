@@ -298,12 +298,18 @@ function Codec.decodeAction(text, now)
         row.entry = payload
     elseif lead == "N" then
         local key, target, zone, stamp = payload:match("^([^|]+)|(%d+)|(%d+)|(%d+)$")
+        local amount
+        if not key then
+            key, target, zone, stamp, amount = payload:match("^([^|]+)|(%d+)|(%d+)|(%d+)|(%d+)$")
+        end
         row.entry, row.rule, row.zone, row.at = key, n(target), n(zone), n(stamp)
+        row.amount = amount and n(amount)
         if
             not addon.isHex(key, 16)
             or not addon.isInteger(row.rule, 1, max)
             or not addon.isInteger(row.zone, 1, max)
             or not addon.isInteger(row.at, 1, now + 120)
+            or (amount and not addon.isInteger(row.amount, 1, 1000))
         then
             return nil
         end

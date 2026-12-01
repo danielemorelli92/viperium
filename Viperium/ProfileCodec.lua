@@ -113,6 +113,14 @@ function Codec.encode(profile, owners, offset, link, compact)
                 for _, id in ipairs(sortedKeys(combat.armor or {})) do
                     add("A", id)
                 end
+                if compact == "V" then
+                    if combat.specialization then
+                        add("s", combat.specialization)
+                    end
+                    for _, id in ipairs(sortedKeys(combat.professionSpecs or {})) do
+                        add("x", id)
+                    end
+                end
             end
             for _, id in ipairs(addon.Profile.weaponSkillIDs) do
                 local skill = combat.skills and combat.skills[id]
@@ -507,6 +515,27 @@ local function readArmor(result, fields)
     end
 end
 
+local function readSpecialization(result, fields)
+    local combat = result.combat
+    local id = number(fields[2], 1, 4294967295)
+    if combat and id and not combat.specialization then
+        combat.specialization = id
+        return true
+    end
+end
+
+local function readProfessionSpec(result, fields)
+    local combat = result.combat
+    local id = number(fields[2], 1, 4294967295)
+    if combat and id and addon.Profile.professionSpecializations[id] then
+        combat.professionSpecs = combat.professionSpecs or {}
+        if not combat.professionSpecs[id] then
+            combat.professionSpecs[id] = true
+            return true
+        end
+    end
+end
+
 local function readRemovedProfession(result, fields, state)
     local professions = result.professions
     local id = number(fields[2], 1, 4294967295)
@@ -526,6 +555,8 @@ local records = {
     B = { 5, readCombat },
     S = { 2, readPrimary },
     A = { 2, readArmor },
+    s = { 2, readSpecialization },
+    x = { 2, readProfessionSpec },
     X = { 2, readRemovedProfession },
     W = { 6, readWeapon },
     M = { 3, readMain },

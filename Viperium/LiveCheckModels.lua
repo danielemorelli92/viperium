@@ -399,6 +399,38 @@ Models.cases = {
         end,
     },
     {
+        key = "lootScorePacket",
+        run = function()
+            local Codec = addon.CompetitionWire
+            local prefix = Codec.action("N", { owner = owner, id = id }, id .. "|77|41|" .. at)
+            local lead, data = Codec.decodeAction(prefix .. "|3", at)
+            verify(lead == "N" and data.amount == 3 and data.rule == 77)
+            verify(not Codec.decodeAction(prefix .. "|0", at))
+            verify(not Codec.decodeAction(prefix .. "|1001", at))
+        end,
+    },
+    {
+        key = "observedSpecializations",
+        run = function()
+            local Codec = addon.ProfileCodec
+            local profile =
+                { combat = { observedAt = at, specialization = 7, professionSpecs = { [9787] = true } } }
+            local precise = assert(Codec.decode(Codec.encode(profile, nil, 0, nil, "V"), at))
+            verify(precise.combat.specialization == 7 and precise.combat.professionSpecs[9787])
+            local legacy = assert(Codec.decode(Codec.encode(profile, nil, 0, nil, true), at))
+            verify(not legacy.combat.specialization and not legacy.combat.professionSpecs)
+        end,
+    },
+    {
+        key = "recipeUpgradeNotice",
+        run = function()
+            local Notice = addon.UpgradeRecipeNotice
+            verify(Notice.isPacket(Notice.packet(197, 12, 123, at)))
+            verify(not Notice.isPacket("U|197|12|123|" .. at .. "|fixture"))
+            verify(not Notice.isPacket("U|197|12|123|-1"))
+        end,
+    },
+    {
         key = "privacy",
         run = function()
             local Core = addon.Core

@@ -320,7 +320,11 @@ function Core:sendAddon(message, guid, prefix)
     if
         not guid
         and (
-            (prefix == addon.ProfileSync.prefix and message ~= "I")
+            (
+                prefix == addon.ProfileSync.prefix
+                and message ~= "I"
+                and not addon.UpgradeRecipeNotice.isPacket(message)
+            )
             or (prefix == addon.RecipeExchange.prefix and message:match("^F|"))
             or (prefix == addon.CompetitionWire.prefix and message:match("^[ANR]|"))
             or (prefix == addon.OrderWire.prefix and message:match("^[PAQEKLJ]|"))
@@ -399,7 +403,9 @@ function Core:receive(prefix, message, channel, sender)
     local debugPacket = addon.LiveCheckNetwork
         and prefix == addon.LiveCheckNetwork.prefix
         and (channel == "GUILD" or channel == "WHISPER")
-    local profileNotice = prefix == addon.ProfileSync.prefix and channel == "GUILD" and message == "I"
+    local profileNotice = prefix == addon.ProfileSync.prefix
+        and channel == "GUILD"
+        and (message == "I" or addon.UpgradeRecipeNotice.isPacket(message))
     local profilePacket = prefix == addon.ProfileSync.prefix
         and channel == "WHISPER"
         and self.profiles.transport
@@ -449,6 +455,9 @@ function Core:receive(prefix, message, channel, sender)
             self.liveCheckNetwork:receive(message, channel, member.guid, now)
         elseif profileNotice then
             self.profiles:invalidateRemote(member.guid)
+            if message ~= "I" then
+                addon.UpgradeRecipeNotice.receive(self.upgrades, message, member.guid)
+            end
         elseif profilePacket then
             profilePacket:receive(message, member.guid, now)
         elseif orderPacket then

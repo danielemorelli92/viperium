@@ -171,6 +171,57 @@ test("recipe recipient suggestions rank active wants, near-threshold proficiency
         Model.rank({ rank = 150, restricted = true }, { { guid = "a", rank = 150, fresh = true } })[1].tier,
         5
     )
+    equal(
+        Model.rank({ rank = 150, restricted = true }, {
+            { guid = "a", rank = 150, fresh = true, specialization = true, artisan = true },
+        })[1].tier,
+        2
+    )
+end)
+
+test("native profession specialization can be matched and shared on negotiated profiles", function()
+    local world = World.new()
+    local artisan = world:player("Weaponsmith", 1)
+    local core = connect(world, artisan)
+    local api = core.platform.api
+    api.Enum.SpellBookSpellBank = { Player = 0 }
+    api.C_SpellBook = {
+        IsSpellKnown = function(spell)
+            return spell == 9787
+        end,
+    }
+    api.C_SpecializationInfo = {
+        GetSpecialization = function()
+            return 1
+        end,
+        GetSpecializationInfo = function()
+            return 11, "Fixture", nil, nil, "DAMAGER", 1
+        end,
+    }
+    api.ITEM_REQ_SPECIALIZATION = "Richiede: %s"
+    api.C_Spell = {
+        GetSpellName = function(spell)
+            if spell == 9787 then
+                return "Armaiolo"
+            end
+        end,
+    }
+    local tooltip = api.C_TooltipInfo.GetItemByID
+    api.C_TooltipInfo.GetItemByID = function(item)
+        local result = tooltip(item)
+        result.lines[3].leftText = "Richiede: Armaiolo"
+        return result
+    end
+    equal(assert(Reader.read(core.platform, 104)).specialization, 9787)
+    local at = core.platform:serverTime()
+    local profile = { combat = assert(addon.ProfileReader.combat(core.platform, at)) }
+    local Codec = addon.ProfileCodec
+    local decoded = assert(Codec.decode(Codec.encode(profile, nil, 0, nil, "V"), at))
+    equal(decoded.combat.specialization, 11)
+    equal(decoded.combat.primary, 1)
+    equal(decoded.combat.professionSpecs[9787], true)
+    local legacy = assert(Codec.decode(Codec.encode(profile, nil, 0, nil, true), at))
+    equal(legacy.combat.professionSpecs, nil)
 end)
 
 test(

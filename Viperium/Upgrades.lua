@@ -15,6 +15,9 @@ function Service.new(core)
         craftOrder = {},
         waitingCrafts = {},
         recipientResults = {},
+        recipeUpgradeQueue = {},
+        recipeUpgradeSeen = {},
+        recipeUpgradeOrder = {},
     }, Service)
 end
 
@@ -201,7 +204,7 @@ function Service:compare(input, guid)
     return self:measure(input, self:loadout(member))
 end
 
-local function eligibleRecipe(entry)
+function Service.eligibleRecipe(entry)
     local output = entry.output
     return output
         and output.item
@@ -211,6 +214,8 @@ local function eligibleRecipe(entry)
         and output.requirementsKnown
         and (not output.requirements or #output.requirements == 0)
 end
+
+local eligibleRecipe = Service.eligibleRecipe
 
 function Service:offerRows(step)
     local core = self.core
@@ -468,6 +473,7 @@ function Service:recipientStatus(input)
 end
 
 function Service:tick(now)
+    addon.UpgradeRecipeNotice.tick(self, now)
     if now < (self.nextRecipientsAt or 0) or #self.crafted == 0 then
         return
     end

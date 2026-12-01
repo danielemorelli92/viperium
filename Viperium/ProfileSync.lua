@@ -61,15 +61,17 @@ function ProfileSync:tick(now, canSend)
     if pending and now >= pending.expires then
         if pending.nextPage then
             pending.nextPage = nil
+        elseif pending.ticket and pending.count == 0 and pending.mode == "V" then
+            pending.mode = "C"
         elseif pending.ticket and not pending.retried then
             pending.retried = true
             if pending.count == 0 then
-                pending.compact = false
+                pending.mode = "Q"
             end
         else
             pending.index, pending.retried = pending.index + 1, false
             pending.offset, pending.pages = 0, 0
-            pending.compact = true
+            pending.mode = "V"
         end
         local peer = pending.candidates[pending.index]
         if not peer then
@@ -82,7 +84,7 @@ function ProfileSync:tick(now, canSend)
                 pending.startedAt = now
             end
             pending.chunks, pending.total, pending.hash, pending.count = {}, nil, nil, 0
-            local kind = pending.compact and "C" or "Q"
+            local kind = pending.mode or "Q"
             self.callbacks.send(
                 ("%s|%s|%s|%d"):format(kind, ticket, pending.owner, pending.offset),
                 peer,
@@ -281,9 +283,9 @@ function ProfileSync:receive(message, sender, now)
     if type(message) ~= "string" or #message > addon.Wire.maxBytes or message:find("[^ -~]") then
         return
     end
-    local kind, ticket, owner, offset = message:match("^([QC])|([0-9a-f]+)|([^|]+)|(%d+)$")
+    local kind, ticket, owner, offset = message:match("^([QCV])|([0-9a-f]+)|([^|]+)|(%d+)$")
     if kind then
-        self:reply(ticket, owner, offset, sender, now, kind == "C")
+        self:reply(ticket, owner, offset, sender, now, kind == "V" and "V" or kind == "C")
     elseif message:sub(1, 2) == "B|" then
         local pending = self.pending
         if pending and pending.peer == sender and pending.ticket == message:sub(3) and pending.count == 0 then

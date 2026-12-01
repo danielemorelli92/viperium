@@ -593,16 +593,17 @@ test("profile transport falls back to the legacy request for older peers", funct
             },
         },
     }
-    local triedCompact = false
+    local tried = {}
     world.drop = function(packet)
-        if packet.prefix == addon.ProfileSync.prefix and packet.message:sub(1, 2) == "C|" then
-            triedCompact = true
+        local mode = packet.message:match("^([VC])|")
+        if packet.prefix == addon.ProfileSync.prefix and mode then
+            tried[mode] = true
             return true
         end
     end
     b.profiles:requestMemberProfile(a.character)
-    world:step(30)
-    assert(triedCompact)
+    world:step(50)
+    assert(tried.V and tried.C)
     local remote = assert(b.profiles:memberProfile(a.character))
     equal(remote.recipes[164].values[1].name, "Fixture recipe")
 end)

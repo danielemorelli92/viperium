@@ -208,6 +208,80 @@ test("fishing context and duel endings are assisted hints with no automatic poin
     )
 end)
 
+test("native loot scoring corroborates context, slot and personal receipt before syncing", function()
+    local world = World.new()
+    local organizer, participant = world:player("Organizer", 1), world:player("Participant", 6)
+    local a, b = world:connect(organizer), world:connect(participant)
+    participant.zone = 41
+    location(b, participant)
+    world:step(8)
+    local fish, gather = create(a, { kind = 1 }), create(a, { kind = 2 })
+    world:step(12)
+    for _, key in ipairs({ fish, gather }) do
+        equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    end
+    world:step(12)
+    setTime(world, a, a.competitions:get(fish).event.start + 1)
+    local api, service, loot = b.platform.api, b.competitions, addon.LootEvidence
+    local fishing, origin = true, "Creature-0-1-2-3-7-000000AB"
+    local link = "|Hitem:77:0|h[Fixture]|h"
+    api.IsFishingLoot = function()
+        return fishing
+    end
+    api.GetNumLootItems = function()
+        return 1
+    end
+    api.GetLootSlotLink = function()
+        return link
+    end
+    api.GetLootSlotInfo = function()
+        return nil, "Fixture", 2
+    end
+    api.GetLootSourceInfo = function()
+        return origin, 2
+    end
+    api.LOOT_ITEM_SELF = "Ricevi: %s."
+    api.LOOT_ITEM_SELF_MULTIPLE = "Ricevi: %2$d x %1$s."
+    local message = "Ricevi: 2 x " .. link .. "."
+
+    loot.open(service, false)
+    loot.chat(service, message, 1, participant.guid)
+    loot.close(service)
+    equal(next(service:get(fish).pending), nil)
+    loot.open(service, true)
+    loot.clear(service, 1)
+    loot.chat(service, message, 2, participant.guid)
+    equal(next(service:get(fish).pending), nil)
+
+    loot.open(service, false)
+    loot.clear(service, 1)
+    loot.chat(service, message, 3, organizer.guid)
+    equal(next(service:get(fish).pending), nil)
+    loot.chat(service, message, 3, participant.guid)
+    loot.chat(service, message, 3, participant.guid)
+    loot.clear(service, 1)
+    world:step(15)
+    local first = a.competitions:get(fish)
+    equal(first.head, 1)
+    equal(first.ledger[1].amount, 2)
+
+    fishing = false
+    loot.cast(service, "player", "Cast-fixture", 2575)
+    loot.open(service, false)
+    loot.clear(service, 1)
+    loot.chat(service, message, 4, participant.guid)
+    equal(next(service:get(gather).pending), nil)
+    origin = "GameObject-0-1-2-3-7-000000AB"
+    loot.cast(service, "player", "Cast-fixture-two", 2575)
+    loot.open(service, false)
+    loot.chat(service, message, 5, participant.guid)
+    loot.clear(service, 1)
+    world:step(15)
+    local second = a.competitions:get(gather)
+    equal(second.head, 1)
+    equal(second.ledger[1].delta, 20)
+end)
+
 test("hidden competitions keep moderator corrections and final results private", function()
     local world = World.new()
     local owner, officer, player =

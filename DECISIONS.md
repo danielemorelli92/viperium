@@ -185,3 +185,11 @@ Open questions / risks:
 - Serve up to 16 recent audit entries from the issuer in a targeted request pinned to the current revision. Export only events recorded while the order was public. The issuer keeps its full bounded local journals, including legacy history and private operations.
 - Shared-quest matching starts when a character selects up to three verified active quest IDs for a 30-minute session. The scoped record contains only these IDs and its time. It uses the group transport, expires after five minutes without refresh and is kept in session memory.
 - Alternate durable publications and transient replies on each record transport while using the central rate limit. Treat offline-target durable work as waiting. Slice catalog collection and sorting while the panel is visible, and schedule crafted-recipient comparisons in batches of four profiles.
+
+## 1.0 RC.3 native evidence and recipe upgrades
+
+- Correlate item identity, stack quantity, slot clearing and a localized personal loot message inside the observed activity window. Gathering also requires a recent allowlisted player cast and a single readable loot source of the corresponding type. Keep ambiguous and unavailable observations in the assisted workflow.
+- Prepare attachments only from the explicit order draft action. Verify a fresh unbound bag-slot plan and an empty cursor. Validate each resulting slot and stop on a mismatch. The native Send action remains with the player.
+- Reuse ordinary delivery intents for a unique confirmed prepared shipment, a uniquely identified pickup with a recorded shipment, or a full matching trade with both sides accepted. Preserve explicit association for ambiguous or partial trades and incomplete evidence.
+- Publish a paced notice after a learning event is corroborated by the owned profession scan and a registered artisan has verified output metadata. Recipients locally compare the output and deduplicate positive notices. Existing verified profiles govern placing the order.
+- Negotiate observed specialization fields separately from legacy profile formats. Resolve only positive supported profession specialization evidence. Combat scoring remains an estimate until the existing weights are calibrated.

@@ -758,8 +758,15 @@ function Crafting:draftMail(order)
         return "craftInvalidAction"
     end
     local status = addon.DeliveryReader.draft(self.core, member.target, order)
-    if status == "craftMailDrafted" and addon.DebugLog then
-        addon.DebugLog.event("order_mail_draft_prepared")
+    if
+        status == "craftMailDrafted"
+        or status == "craftMailDraftAttachments"
+        or status == "craftMailDraftReview"
+    then
+        self.deliveries.draftReference = order.id
+        if addon.DebugLog then
+            addon.DebugLog.event("order_mail_draft_prepared")
+        end
     end
     return status
 end

@@ -461,6 +461,9 @@ function UI:openNotice(notice)
         return
     end
     self:navigate(page)
+    if self.page == "upgrades" and notice.key == "noticeRecipeUpgrade" and self.upgrades then
+        self.upgrades:load("offers")
+    end
     if self.page ~= page or not notice.entity then
         return
     end

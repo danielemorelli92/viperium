@@ -507,7 +507,9 @@ function View:refreshDetail(record, at)
         rules[#rules + 1] = ("%d × %d"):format(rule.id, rule.points)
     end
     lines[#lines + 1] = L.competitionWeights:format(table.concat(rules, ", "))
-    lines[#lines + 1] = row.kind == 3 and L.competitionHuntEvidence or L.competitionManualEvidence
+    lines[#lines + 1] = row.kind == 3 and L.competitionHuntEvidence
+        or row.kind <= 2 and L.competitionLootEvidence
+        or L.competitionManualEvidence
     if row.minimum > 0 or row.maximum > 0 then
         lines[#lines + 1] = L.calendarLevelRange:format(
             row.minimum > 0 and row.minimum or L.none,

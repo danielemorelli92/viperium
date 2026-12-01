@@ -150,6 +150,8 @@ RC.1 begins the consolidated Forever acceptance session. The debug button keeps 
 
 ### RC.2 pre-acceptance review
 
+The [Forever source follow-up](docs/FOREVER-RESEARCH.md#10-follow-up-on-remaining-automation) records the API evidence and targeted native checks for the remaining automation.
+
 | Area | Verified implementation and remaining development |
 | --- | --- |
 | Access and synchronization | The debug override, cached roster continuity, bounded queues, profile invalidation and public read-only reconstructions have automated coverage. RC.2 alternates publication and reply packets. Authoritative public updates still require the appropriate verified author, and profile refresh sends versioned compact pages. Category-only deltas and realistic multi-client latency remain open. |
@@ -158,3 +160,7 @@ RC.1 begins the consolidated Forever acceptance session. The debug button keeps 
 | Upgrades | RC.2 rechecks post-crafting recipients in small batches as profiles change. The score already uses supported observed combat inputs. Forever build calibration, complete specialization eligibility and proactive notification of every recipe-based upgrade remain open. |
 | Calendar, groups and competitions | Rome civil time and recurrence, controlled group invitations, shared quests without a listing, expanded scoring rules, assisted fish/gather results, reconciliation and retained historical outcomes are implemented. Fully automatic fish/gather attribution and high-volume action aggregation remain open. Raid-specific behavior requires affirmative availability evidence. |
 | Dashboard, release and diagnostics | Adaptive and manual layouts, notifications, announcements, finalization events, private installation and debug capture are implemented. Native game validation, World of Tools coexistence and the distribution gate remain open. |
+
+### RC.3 native automation candidate
+
+RC.3 implements corroborated fishing and gathering scores, exact attachment drafting, narrowly scoped automatic delivery association, observed specialization fields and proactive recipe upgrade notices. The diagnostic report traces the evidence without exporting chat, item IDs, names or mail contents. The adapter behavior is covered in simulation. Native validation, build-weight calibration and the existing competition scale limit remain open. [Ordered client procedure](TESTING.md#10-rc3-ordered-client-procedure).

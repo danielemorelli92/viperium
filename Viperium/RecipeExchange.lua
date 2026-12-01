@@ -782,6 +782,13 @@ function Exchange:candidates(recipe)
                 and primary[2]
                 and Reader.primaryProfession(recipe.profession)
             local belowLevel = recipe.level and member.level and member.level < recipe.level
+            local combat = profile and profile.combat
+            local matchesSpec = recipe.specialization
+                and combat
+                and combat.professionSpecs
+                and combat.professionSpecs[recipe.specialization] == true
+                and reference
+                and addon.isInteger(combat.observedAt, reference - Model.maxAge, reference)
             local excluded = (wrongProfession and not requested)
                 or belowLevel
                 or knows(profile, recipe)
@@ -795,6 +802,7 @@ function Exchange:candidates(recipe)
                     and addon.isInteger(profession.observedAt, reference - Model.maxAge, reference),
                 artisan = self.core.crafting:registered(guid, recipe.profession),
                 requested = requested,
+                specialization = matchesSpec,
                 excluded = excluded,
                 missing = not profession or not reference,
             }

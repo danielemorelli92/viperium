@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-rc.3
+
+- Correlate fishing and gathering context, loot slots and local receipts before scoring. Preserve assisted scoring when the evidence is incomplete.
+- Prepare exact mail attachments from an explicit draft action and reconcile narrowly matched shipments, pickups and trades.
+- Share observed combat and profession specializations in negotiated profile reads. Use positive profession evidence when ranking restricted recipes.
+- Publish bounded upgrade opportunities from verified newly learned artisan recipes and compare them locally before notifying.
+- Extend the debug report with sanitized evidence for loot, orders, specializations and recipe upgrades.
+
 ## 1.0.0-rc.2
 
 - Add public-order audit access and deadline or delivery-method edits for authorized officers. Preserve private order history when converting an order to public.

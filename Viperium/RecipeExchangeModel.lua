@@ -97,7 +97,8 @@ function Model.rank(recipe, candidates)
         if not candidate.excluded then
             local skill = candidate.rank
             local distance = skill and recipe.rank and math.abs(skill - recipe.rank)
-            local fresh = candidate.fresh and distance and not recipe.restricted
+            local verifiedSpec = candidate.specialization == true
+            local fresh = candidate.fresh and distance and (not recipe.restricted or verifiedSpec)
             local band = fresh and distance <= 15
             local tier = 5
             if candidate.requested then
@@ -115,7 +116,7 @@ function Model.rank(recipe, candidates)
                 uncertain = not fresh or not candidate.requested,
                 evidence = candidate.missing and "recipeCandidateUnknown"
                     or (not candidate.fresh and "recipeCandidateStale")
-                    or (recipe.restricted and "recipeCandidateSpecialization")
+                    or (recipe.restricted and not verifiedSpec and "recipeCandidateSpecialization")
                     or (not candidate.requested and "recipeUncertain" or nil),
             }
         end

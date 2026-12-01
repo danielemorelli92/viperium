@@ -27,6 +27,11 @@ local function initialize(loadedName)
             end
         end)
     end
+    if type(api.hooksecurefunc) == "function" and type(api.TakeInboxItem) == "function" then
+        platform:read(api.hooksecurefunc, "TakeInboxItem", function(index, slot)
+            core.crafting:observe("MAIL_PICKUP_ATTEMPT", platform:plain(index), platform:plain(slot))
+        end)
+    end
     _G.SLASH_VIPERIUM1 = "/viperium"
     _G.SLASH_VIPERIUM2 = "/vm"
     SlashCmdList.VIPERIUM = function(input)
@@ -140,7 +145,20 @@ local handlers = {
         end
     end,
     LOOT_OPENED = function(_, _, fromItem)
-        addon.CompetitionEvidence.fishing(core.competitions, platform:plain(fromItem))
+        addon.LootEvidence.open(core.competitions, platform:plain(fromItem))
+    end,
+    LOOT_SLOT_CLEARED = function(_, slot)
+        addon.LootEvidence.clear(core.competitions, slot)
+    end,
+    LOOT_CLOSED = function()
+        addon.LootEvidence.close(core.competitions)
+    end,
+    CHAT_MSG_LOOT = function(_, text, ...)
+        local line, guid = select(10, ...)
+        addon.LootEvidence.chat(core.competitions, text, line, guid)
+    end,
+    UNIT_SPELLCAST_SUCCEEDED = function(_, unit, cast, spell)
+        addon.LootEvidence.cast(core.competitions, unit, cast, spell)
     end,
     DUEL_FINISHED = function()
         addon.CompetitionEvidence.hint(core.competitions, 4)
@@ -175,8 +193,13 @@ local handlers = {
         core.upgrades:recordCraft(platform:plain(data))
     end,
     TRADE_SKILL_DATA_SOURCE_CHANGED = tradeSkillsChanged,
-    NEW_RECIPE_LEARNED = function(_, recipeID)
+    NEW_RECIPE_LEARNED = function(_, recipeID, _, baseRecipeID)
         core.recipes:recordLearning(platform:plain(recipeID))
+        addon.UpgradeRecipeNotice.learned(
+            core.profiles,
+            platform:plain(recipeID),
+            platform:plain(baseRecipeID)
+        )
         tradeSkillsChanged()
         if core.profiles.recipePaneOpen then
             core.profiles:announceChange()
@@ -251,7 +274,11 @@ end
 
 frame:RegisterEvent("ADDON_LOADED")
 for event in pairs(handlers) do
-    frame:RegisterEvent(event)
+    if event == "UNIT_SPELLCAST_SUCCEEDED" and type(frame.RegisterUnitEvent) == "function" then
+        frame:RegisterUnitEvent(event, "player")
+    else
+        frame:RegisterEvent(event)
+    end
 end
 if
     type(platform.api.CombatLogGetCurrentEventInfo) == "function"
@@ -262,8 +289,6 @@ then
     end
 end
 if addon.LiveChecks then
-    frame:RegisterEvent("LOOT_SLOT_CLEARED")
-    frame:RegisterEvent("LOOT_CLOSED")
     frame:RegisterEvent("MAIL_SEND_INFO_UPDATE")
     for _, event in ipairs(addon.LiveSurfaceChecks.optionalEvents) do
         pcall(frame.RegisterEvent, frame, event)

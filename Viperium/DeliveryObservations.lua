@@ -39,29 +39,35 @@ function Observations:matchPickup()
             candidate = change
         end
     end
-    self.inboxDelta, self.mailPickup = nil, nil
+    local intent = self.pickupIntent
+    self.inboxDelta, self.mailPickup, self.pickupIntent = nil, nil, nil
     if candidate then
-        self:recordInbox(candidate, "mail")
+        local known = intent
+            and intent.key == candidate.key
+            and intent.quantity == candidate.quantity
+            and math.abs(intent.at - success.at) <= inboxWindow
+        self:recordInbox(candidate, "mail", known and #update.items == 1 and "receive")
     end
 end
 
-function Observations:recordInbox(change, method)
+function Observations:recordInbox(change, method, automatic)
     local stack = change.stack
     self:record({
         partner = stack.partner,
         reference = stack.reference,
         method = method,
+        automatic = automatic,
         incoming = { { item = stack.item, variant = stack.variant, quantity = change.quantity } },
     })
 end
 
 function Observations:inboxChanged(now)
-    local current = Reader.inbox(self.core)
+    local current, positions = Reader.inbox(self.core)
     if not current then
         return
     end
     local previous = self.inbox
-    self.inbox = current
+    self.inbox, self.inboxPositions = current, positions
     if not previous then
         return
     end
@@ -69,7 +75,7 @@ function Observations:inboxChanged(now)
     for key, stack in pairs(previous) do
         local remaining = current[key] and current[key].quantity or 0
         if not stack.returned and stack.quantity > remaining then
-            pickup[#pickup + 1] = { stack = stack, quantity = stack.quantity - remaining }
+            pickup[#pickup + 1] = { key = key, stack = stack, quantity = stack.quantity - remaining }
         end
     end
     for key, stack in pairs(current) do
@@ -91,6 +97,7 @@ function Observations:observe(event, first, second)
     local core = self.core
     if not core:verified() then
         self.trade, self.mail, self.inbox, self.mailPickup, self.inboxDelta = nil, nil, nil, nil, nil
+        self.inboxPositions, self.pickupIntent, self.draftReference = nil, nil, nil
         return
     end
     local now, api = core.platform:time(), core.platform.api
@@ -100,6 +107,9 @@ function Observations:observe(event, first, second)
 
     if event == "TRADE_ACCEPT_UPDATE" then
         self.trade = (first == 1 or second == 1) and Reader.trade(core) or nil
+        if self.trade and self.trade.complete and first == 1 and second == 1 then
+            self.trade.automatic = "receive"
+        end
     elseif event == "TRADE_CLOSED" then
         if self.trade then
             self.trade.closed = now
@@ -127,6 +137,9 @@ function Observations:observe(event, first, second)
         end
     elseif event == "MAIL_SEND_ATTEMPT" then
         self.mail = Reader.mail(core, first, second)
+        if self.mail and self.mail.reference and self.mail.reference == self.draftReference then
+            self.mail.automatic = "sent"
+        end
     elseif event == "MAIL_LOCK_SEND_ITEMS" then
         local attachment, previous = Reader.mail(core, nil, nil, first, second), self.mail
         if
@@ -145,20 +158,30 @@ function Observations:observe(event, first, second)
         if staged and now - staged.at <= 15 then
             self:record(staged)
         end
-        self.mail = nil
+        self.mail, self.draftReference = nil, nil
     elseif event == "MAIL_SHOW" then
-        self.inbox, self.inboxDelta, self.mailPickup = Reader.inbox(core), nil, nil
+        self.inbox, self.inboxPositions = Reader.inbox(core)
+        self.inboxDelta, self.mailPickup, self.pickupIntent = nil, nil, nil
     elseif event == "MAIL_INBOX_UPDATE" then
         self:inboxChanged(now)
+    elseif event == "MAIL_PICKUP_ATTEMPT" then
+        local row = self.inboxPositions and self.inboxPositions[first]
+        local item = row and row[second]
+        self.pickupIntent = item
+            and not item.returned
+            and { key = item.key, quantity = item.quantity, at = now }
+        if self.pickupIntent and addon.DebugLog then
+            addon.DebugLog.event("mail_pickup_target_readable")
+        end
     elseif event == "MAIL_SUCCESS" then
         if addon.isInteger(first, 1, 4294967295) then
             self.mailPickup = { at = now, item = first }
             self:matchPickup()
         end
     elseif event == "MAIL_CLOSED" or event == "MAIL_FAILED" then
-        self.mail, self.mailPickup, self.inboxDelta = nil, nil, nil
+        self.mail, self.mailPickup, self.inboxDelta, self.pickupIntent = nil, nil, nil, nil
         if event == "MAIL_CLOSED" then
-            self.inbox = nil
+            self.inbox, self.inboxPositions, self.draftReference = nil, nil, nil
         end
     end
 end
@@ -179,6 +202,7 @@ local function addSuggestions(options, core, order, staged, server)
                 amount = amount + stack.quantity
             end
         end
+        local observed = amount
         amount = math.min(amount, remaining)
         if
             amount > 0
@@ -190,6 +214,7 @@ local function addSuggestions(options, core, order, staged, server)
                 action = action,
                 row = row,
                 quantity = amount,
+                observed = observed,
                 source = staged.method,
                 token = staged.keys[slotKey],
                 slotKey = slotKey,
@@ -229,6 +254,32 @@ local function addSuggestions(options, core, order, staged, server)
     end
 end
 
+local function canApplyAutomatically(order, transfer, option)
+    if not option or transfer.automatic ~= option.action or option.observed ~= option.quantity then
+        return false
+    end
+    local sent = option.action == "sent"
+    local items = transfer[sent and "outgoing" or "incoming"]
+    local other = transfer[sent and "incoming" or "outgoing"]
+    if next(other or {}) then
+        return false
+    end
+    local count = 0
+    for _, stack in pairs(items or {}) do
+        if stack.item ~= order.item or (order.variant and stack.variant ~= order.variant) then
+            return false
+        end
+        count = count + stack.quantity
+    end
+    if option.quantity ~= count then
+        return false
+    end
+    if transfer.method == "trade" then
+        return order.method ~= 2 and option.quantity == order.quantity - order.received
+    end
+    return transfer.reference ~= nil and (sent or option.quantity <= order.sent - order.received)
+end
+
 function Observations:record(transfer)
     local at = self.core.platform:serverTime()
     if not at then
@@ -236,12 +287,16 @@ function Observations:record(transfer)
     end
     transfer.at, transfer.used, transfer.keys, transfer.matches = at, {}, {}, {}
     transfer.token = self.core.platform:nonce(self.core.character .. ":delivery")
+    local automaticOrder, automaticOption
     for _, order in ipairs(self.core.crafting:list()) do
         if at >= order.created and (not transfer.reference or transfer.reference == order.id) then
             local options = {}
             addSuggestions(options, self.core, order, transfer, at)
             if #options > 0 then
                 transfer.matches[Order.key(order.owner, order.id)] = order.generation
+                if #options == 1 and canApplyAutomatically(order, transfer, options[1]) then
+                    automaticOrder, automaticOption = order, options[1]
+                end
             end
         end
     end
@@ -268,6 +323,18 @@ function Observations:record(transfer)
         table.remove(history, 1)
     end
     history[#history + 1] = transfer
+    if automaticOrder and not self.core.rosterStaleAt and not next(transfer.matches, match) then
+        local outcome = self.core.crafting:confirmDelivery(automaticOrder, automaticOption)
+        if addon.DebugLog then
+            addon.DebugLog.event(
+                outcome == "craftSaved" and "order_delivery_applied"
+                    or outcome == "craftAwaiting" and "order_delivery_pending"
+                    or "order_delivery_manual"
+            )
+        end
+    elseif transfer.automatic and addon.DebugLog then
+        addon.DebugLog.event("order_delivery_manual")
+    end
 end
 
 function Observations:suggestions(order)

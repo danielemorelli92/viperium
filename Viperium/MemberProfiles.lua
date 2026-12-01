@@ -26,6 +26,7 @@ function MemberProfiles:reset()
     self.sources = {}
     self.stale = {}
     self.announcementAt, self.nextAnnouncement = nil, 0
+    self.learnedForUpgrade, self.recipeNotices, self.nextRecipeNoticeAt = {}, {}, nil
 end
 
 function MemberProfiles:start(now)
@@ -74,6 +75,9 @@ function MemberProfiles:tick(now, canSend)
             self.announcementAt = nil
         end
         self.nextAnnouncement = now + 15
+        return true
+    end
+    if canSend and self.transport and addon.UpgradeRecipeNotice.send(self, now) then
         return true
     end
     return self.transport and self.transport:tick(now, canSend)
@@ -164,6 +168,9 @@ function MemberProfiles:refreshProfile(now)
                             Profile.retireReplacedProfessions(profile, data)
                         end
                         profile[category] = data
+                        if category == "recipes" then
+                            addon.UpgradeRecipeNotice.observeRecipes(self, profile, at)
+                        end
                     end
                     self.core.upgrades:dirty()
                 end

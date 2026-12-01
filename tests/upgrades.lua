@@ -252,6 +252,22 @@ test("craftable comparisons use provable recipe requirements and rank actual cra
     equal(#offers, 1)
     equal(offers[1].item, 20)
     assert(cb.upgrades:canOrder(offers[1]))
+    local notices = addon.UpgradeRecipeNotice
+    notices.learned(ca.profiles, 1)
+    local authorProfile = ca.profiles:localProfile(ca.character)
+    local observed = ca.platform:serverTime()
+    authorProfile.recipes[197].values[1].observedAt = observed
+    notices.observeRecipes(ca.profiles, authorProfile, observed)
+    world:step(10)
+    local notified = 0
+    for _, row in ipairs(addon.Notifications.list(cb.settings, cb.character, cb.platform:serverTime())) do
+        if row.key == "noticeRecipeUpgrade" then
+            notified = notified + 1
+        end
+    end
+    equal(notified, 1)
+    notices.receive(cb.upgrades, notices.packet(197, 1, 20, observed), ca.character)
+    equal(#cb.upgrades.recipeUpgradeQueue, 0)
     ca.profiles:requestMemberProfile(cb.character)
     world:step(12)
     ca.profiles:requestMemberProfile(cc.character)

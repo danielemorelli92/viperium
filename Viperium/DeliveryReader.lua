@@ -154,7 +154,11 @@ function Reader.draft(core, target, order)
             return "craftMailOccupied"
         end
     end
-    for slot = 1, platform:plain(api.ATTACHMENTS_MAX_SEND) or 12 do
+    local limit = platform:plain(api.ATTACHMENTS_MAX_SEND) or 12
+    if not addon.isInteger(limit, 1, 16) then
+        return "craftMailOpen"
+    end
+    for slot = 1, limit do
         if platform:read(api.HasSendMailItem, slot) ~= false then
             return "craftMailOccupied"
         end
@@ -169,7 +173,7 @@ function Reader.draft(core, target, order)
     name:SetText(target)
     title:SetText("VM-" .. order.id)
     body:SetText(L.craftMailBody:format(order.id, order.quantity - order.sent, order.item))
-    return "craftMailDrafted"
+    return addon.MailAttachments.prepare(platform, order, limit) or "craftMailDrafted"
 end
 
 function Reader.inbox(core)
@@ -179,7 +183,7 @@ function Reader.inbox(core)
     end
     local countRead, count, total = pcall(api.GetInboxNumItems)
     count, total = platform:plain(count), platform:plain(total)
-    local entries = {}
+    local entries, positions = {}, {}
     if api.C_Mail and platform:read(api.C_Mail.IsCommandPending) == true then
         return nil
     end
@@ -211,6 +215,7 @@ function Reader.inbox(core)
             )
         if relevant and addon.isInteger(attached, 1, 16) then
             local resolved = 0
+            positions[index] = {}
             returned = platform:plain(returned)
             if type(returned) ~= "boolean" then
                 return nil
@@ -227,6 +232,8 @@ function Reader.inbox(core)
                     resolved = resolved + 1
                     local key =
                         table.concat({ partner.guid, reference, variant, returned and "R" or "P" }, "|")
+                    positions[index][slot] =
+                        { key = key, item = item, quantity = quantity, returned = returned }
                     if entries[key] then
                         entries[key].quantity = entries[key].quantity + quantity
                     else
@@ -248,5 +255,5 @@ function Reader.inbox(core)
             return nil
         end
     end
-    return entries
+    return entries, positions
 end

@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 1.0.0-rc.2
+## Version: 1.0.0-rc.3
 ## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
@@ -33,6 +33,7 @@ OrderWire.lua
 OrderAudit.lua
 Outbox.lua
 OrderTransport.lua
+MailAttachments.lua
 DeliveryReader.lua
 DeliveryObservations.lua
 OrderLifecycle.lua
@@ -44,6 +45,7 @@ Crafting.lua
 Upgrade.lua
 BagUpgrade.lua
 UpgradeReader.lua
+UpgradeRecipeNotice.lua
 Upgrades.lua
 RecipeItemReader.lua
 RecipeExchangeModel.lua
@@ -63,6 +65,7 @@ CompetitionModel.lua
 CompetitionWire.lua
 Competitions.lua
 CompetitionEvidence.lua
+LootEvidence.lua
 RelayRecords.lua
 PublicRelay.lua
 LiveCheckNetwork.lua

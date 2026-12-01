@@ -235,15 +235,16 @@ function ProfileReader.combat(platform, observedAt, previous)
     local api = platform.api
     local spec = api.C_SpecializationInfo
     local index = spec and platform:read(spec.GetSpecialization)
-    local role, name, primary
+    local role, name, primary, specialization
     if addon.isInteger(index, 1, 32) then
-        local ok, _, specName, _, _, specRole, specPrimary = pcall(spec.GetSpecializationInfo, index)
+        local ok, specID, specName, _, _, specRole, specPrimary = pcall(spec.GetSpecializationInfo, index)
         if ok then
             specName, specRole = platform:plain(specName), platform:plain(specRole)
             name = textField(specName, 128) and specName or nil
             role = Profile.combatRoles[specRole] and specRole or nil
             specPrimary = platform:plain(specPrimary)
             primary = (specPrimary == 1 or specPrimary == 2 or specPrimary == 4) and specPrimary or nil
+            specialization = traitID(platform:plain(specID))
         end
     end
     local skills, native = {}, api.C_SkillInfo
@@ -267,7 +268,7 @@ function ProfileReader.combat(platform, observedAt, previous)
             end
         end
     end
-    local armor, book = {}, api.C_SpellBook
+    local armor, professionSpecs, book = {}, {}, api.C_SpellBook
     local player = api.Enum and api.Enum.SpellBookSpellBank and api.Enum.SpellBookSpellBank.Player
     if book and player then
         for _, id in pairs(Profile.armorProficiencies) do
@@ -275,19 +276,34 @@ function ProfileReader.combat(platform, observedAt, previous)
                 armor[id] = true
             end
         end
+        for id in pairs(Profile.professionSpecializations) do
+            if platform:read(book.IsSpellKnown, id, player) == true then
+                professionSpecs[id] = true
+            end
+        end
     end
-    if not role and not name and not next(skills) and not next(armor) then
+    if
+        not role
+        and not name
+        and not specialization
+        and not next(skills)
+        and not next(armor)
+        and not next(professionSpecs)
+    then
         return nil
     end
     previous = type(previous) == "table" and previous or {}
+    local sameBuild = not specialization or previous.specialization == specialization
     for id, row in pairs(type(previous.skills) == "table" and previous.skills or {}) do
         skills[id] = skills[id] or row
     end
     return {
-        name = name or previous.name,
-        role = role or previous.role,
+        name = name or (sameBuild and previous.name) or nil,
+        role = role or (sameBuild and previous.role) or nil,
         preferred = previous.preferred,
         primary = primary,
+        specialization = specialization,
+        professionSpecs = next(professionSpecs) and professionSpecs or nil,
         armor = next(armor) and armor or nil,
         skills = next(skills) and skills or nil,
         observedAt = observedAt,

@@ -871,6 +871,12 @@ test("ordinary outgoing mail needs a success and a unique associated order", fun
     equal(evidence.action, "sent")
     equal(evidence.quantity, 3)
     equal(order.sent, 0)
+    artisan.crafting.deliveries.draftReference = remote.id
+    artisan.crafting:observe("MAIL_SEND_ATTEMPT", players[1].name, "VM-" .. remote.id)
+    artisan.crafting:observe("MAIL_SEND_SUCCESS")
+    assert(artisan.crafting:pendingFor(remote))
+    world:step(10)
+    equal(order.sent, 3)
 end)
 
 test("mail drafts preserve existing text and leave dispatch with the player", function()
@@ -911,4 +917,144 @@ test("mail drafts preserve existing text and leave dispatch with the player", fu
     equal(recipient.text, target)
     equal(subject.text, "VM-" .. order.id)
     assert(body.text:find("3", 1, true))
+end)
+
+test("an explicit mail attachment plan verifies each variant and splits the final stack", function()
+    local world = World.new()
+    local core = world:connect(world:player("Artisan", 1))
+    local api = core.platform.api
+    api.Enum.BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
+    local link = "|Hitem:123:4|h[Fixture]|h"
+    local item = 123
+    local function stack(quantity)
+        return { itemID = item, stackCount = quantity, hyperlink = link, isBound = false, isLocked = false }
+    end
+    local bag, attached, cursor = { stack(2), stack(7) }, {}, nil
+    api.GetCursorInfo = function()
+        if cursor then
+            return "item", item, cursor.hyperlink
+        end
+    end
+    api.HasSendMailItem = function(slot)
+        return attached[slot] ~= nil
+    end
+    api.GetSendMailItemLink = function(slot)
+        return attached[slot] and attached[slot].hyperlink
+    end
+    api.GetSendMailItem = function(slot)
+        if attached[slot] then
+            return "Fixture", item, nil, attached[slot].stackCount
+        end
+    end
+    api.C_Container = {
+        GetContainerNumSlots = function(bagID)
+            return bagID == 0 and 2 or 0
+        end,
+        GetContainerItemInfo = function(bagID, slot)
+            return bagID == 0 and bag[slot] or nil
+        end,
+        PickupContainerItem = function(_, slot)
+            cursor, bag[slot] = bag[slot], cursor
+        end,
+        SplitContainerItem = function(_, slot, amount)
+            cursor = stack(amount)
+            bag[slot].stackCount = bag[slot].stackCount - amount
+        end,
+    }
+    api.ClickSendMailItemButton = function(slot)
+        attached[slot], cursor = cursor, nil
+    end
+    api.SendMail = function()
+        error("native send must never be called")
+    end
+    local order = { item = item, variant = "item:123:4", quantity = 5, sent = 1 }
+    equal(addon.MailAttachments.prepare(core.platform, order, 2), "craftMailDraftAttachments")
+    equal(attached[1].stackCount, 2)
+    equal(attached[2].stackCount, 2)
+    equal(bag[2].stackCount, 5)
+    equal(cursor, nil)
+    cursor = stack(1)
+    equal(addon.MailAttachments.prepare(core.platform, order, 2), nil)
+    equal(cursor.stackCount, 1)
+    bag, attached, cursor = { stack(4), stack(7) }, {}, nil
+    api.ClickSendMailItemButton = function() end
+    equal(addon.MailAttachments.prepare(core.platform, order, 2), "craftMailDraftReview")
+    equal(bag[1].stackCount, 4)
+    equal(cursor, nil)
+    equal(next(attached), nil)
+end)
+
+test("a completed exact trade is reconciled once when the full offer was readable and unique", function()
+    local world, cores, players = setup()
+    local owner, artisan = unpack(cores)
+    local order = assert(owner.crafting:create(input(artisan.character)))
+    world:step(8)
+    equal(artisan.crafting:act(get(artisan, owner, order.id), "claim"), "craftAwaiting")
+    world:step(7)
+    equal(owner.crafting:act(order, "confirm"), "craftSaved")
+    local api = owner.platform.api
+    api.LE_GAME_ERR_TRADE_COMPLETE = 345
+    api.GetUnitName = function()
+        return players[2].name
+    end
+    api.GetTradeTargetItemLink = function(slot)
+        if slot == 1 then
+            return "|Hitem:123:4|h[Fixture]|h"
+        end
+    end
+    api.GetTradeTargetItemInfo = function(slot)
+        if slot == 1 then
+            return "Fixture", 0, 5
+        end
+    end
+    api.GetTradePlayerItemLink = function() end
+    api.GetTradePlayerItemInfo = function() end
+    owner.crafting:observe("TRADE_ACCEPT_UPDATE", 1, 1)
+    equal(order.received, 0)
+    owner.crafting:observe("TRADE_CLOSED")
+    owner.crafting:observe("UI_INFO_MESSAGE", 345)
+    owner.crafting:observe("UI_INFO_MESSAGE", 345)
+    equal(order.received, 5)
+    equal(order.status, "completed")
+    equal(#order.history, 1)
+end)
+
+test("mail pickup auto-reconciles only a witnessed attachment with a matching recorded shipment", function()
+    local world, cores, players = setup()
+    local owner, artisan = unpack(cores)
+    local order = assert(owner.crafting:create(input(artisan.character)))
+    world:step(8)
+    equal(artisan.crafting:act(get(artisan, owner, order.id), "claim"), "craftAwaiting")
+    world:step(7)
+    equal(owner.crafting:act(order, "confirm"), "craftSaved")
+    world:step(8)
+    equal(artisan.crafting:act(get(artisan, owner, order.id), "sent", 5), "craftAwaiting")
+    world:step(8)
+    equal(order.sent, 5)
+    local api, attached = owner.platform.api, true
+    api.GetInboxNumItems = function()
+        return 1, 1
+    end
+    api.GetInboxHeaderInfo = function()
+        return nil, nil, players[2].name, "VM-" .. order.id, 0, 0, 5, attached and 1 or 0, false, false
+    end
+    api.GetInboxItem = function(_, slot)
+        if attached and slot == 1 then
+            return "Fixture", 123, 0, 5
+        end
+    end
+    api.GetInboxItemLink = function(_, slot)
+        if attached and slot == 1 then
+            return "|Hitem:123:4|h[Fixture]|h"
+        end
+    end
+    owner.crafting:observe("MAIL_SHOW")
+    owner.crafting:observe("MAIL_PICKUP_ATTEMPT", 1, 1)
+    owner.crafting:observe("MAIL_SUCCESS", 123)
+    equal(order.received, 0)
+    attached = false
+    owner.crafting:observe("MAIL_INBOX_UPDATE")
+    owner.crafting:observe("MAIL_SUCCESS", 123)
+    equal(order.received, 5)
+    equal(order.status, "completed")
 end)

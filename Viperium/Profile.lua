@@ -25,6 +25,18 @@ Profile.slots = {
 }
 
 Profile.armorProficiencies = { Cloth = 9078, Leather = 9077, Mail = 8737, Plate = 750, Shield = 9116 }
+Profile.professionSpecializations = {
+    [9787] = 164,
+    [9788] = 164,
+    [17039] = 164,
+    [17040] = 164,
+    [17041] = 164,
+    [10656] = 165,
+    [10658] = 165,
+    [10660] = 165,
+    [20219] = 202,
+    [20222] = 202,
+}
 Profile.combatRoles = { TANK = true, HEALER = true, DAMAGER = true }
 Profile.weaponSkillIDs = { 43, 44, 45, 46, 54, 55, 136, 160, 162, 172, 173, 176, 226, 228, 229, 3014 }
 Profile.weaponSkills = {}

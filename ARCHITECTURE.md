@@ -56,6 +56,8 @@ The `VIPERIUMO1` prefix leaves the 0.2 policy and profile protocols intact. Sche
 
 The order prefix also accepts targeted evidence requests and receipts. The issuer checks the current revision and actor, then records accepted delivery quantities locally with their source. A repeated receipt request can recover the original outcome without changing quantities. Evidence tokens, raw native observations and the local delivery log are excluded from board snapshots. The client collects mail observations only when the complete relevant inbox data is readable. Native observations supply suggestions and explicit confirmation invokes the existing order transitions.
 
+RC.3 correlates narrowly matched native results with the same delivery intents. An explicit draft can populate exact attachments with `MailAttachments`, which validates every slot and can stop for review. A secure observation of the native pickup attempt supplies a candidate inbox position. Receipt confirmation also requires the matching snapshot delta and an outstanding shipment.
+
 `OrderAudit` exposes a revision-bound whisper for recent public movements. The issuer checks the requesting officer's current authority. Each event records its visibility when written, including across conversion from personal to public. `CraftCatalog` reads profile groups independently of order mutations and works with `SlicedSort` to spread large queries over several frames.
 
 ## Equipment comparison runtime
@@ -63,6 +65,8 @@ The order prefix also accepts targeted evidence requests and receipts. The issue
 `Upgrade` evaluates loadout changes without client calls. `UpgradeReader` reads item variants, stats, native usage and uniqueness. `Upgrades` builds a loadout from the verified guild profile, caches item metadata, and reuses the comparison for manual queries, known artisan output and post-crafting candidates. `UpgradeView` presents the comparison and hands an explicitly selected offer to the existing order form.
 
 The profile exchange prefix is `VIPERIUM-P3`. Recipe rows distinguish readable empty requirements from unknown requirements. The decoder accepts earlier recipe rows with the requirement status unknown. Profile and guild data remain in schema 2 and order message formats are unchanged. Native craft observations and computed comparisons stay local.
+
+The negotiated `V` profile request adds observed specialization fields. `C` and `Q` preserve the older representations. A bounded guild `U` packet announces a newly verified artisan recipe using its public profession, recipe and output IDs. Equipment comparison and notice deduplication stay local.
 
 `BagUpgrade` compares the current character's equipped containers privately by capacity and family. The same view distinguishes bag capacity from weighted equipment points. `UpgradeReader` keeps native modification and effect information beside the original stat vector. `Upgrade` counts readable set pieces before and after replacement. `Upgrades` retains a short local queue for attributed craft results awaiting item metadata.
 

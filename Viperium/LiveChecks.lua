@@ -74,6 +74,29 @@ local domainSignals = {
     "order_mail_pickup_observed",
     "order_mail_return_observed",
     "order_mail_draft_prepared",
+    "mail_attachment_api_unavailable",
+    "mail_attachment_cursor_busy",
+    "mail_attachment_plan_unavailable",
+    "mail_attachment_plan_ready",
+    "mail_attachment_review",
+    "mail_attachment_exact",
+    "mail_pickup_target_readable",
+    "order_delivery_applied",
+    "order_delivery_pending",
+    "order_delivery_manual",
+    "loot_gather_cast",
+    "loot_fishing_context",
+    "loot_gather_context",
+    "loot_slots_snapshot",
+    "loot_slot_confirmed",
+    "loot_self_receipt",
+    "loot_correlated",
+    "loot_score_recorded",
+    "loot_ambiguous",
+    "upgrade_recipe_verified",
+    "upgrade_recipe_published",
+    "upgrade_recipe_received",
+    "upgrade_recipe_notified",
     "order_audit_received",
     "quest_share_match",
     "public_copy_received",
@@ -361,6 +384,25 @@ function Checks.export(report, core, at)
     probe(L.liveChecksProfessions, profile and profile.professions)
     probe(L.liveChecksTalents, profile and profile.talents)
     probe(L.liveChecksCombat, profile and profile.combat)
+    local combat = profile and profile.combat
+    probe(L.liveChecksSpecialization, combat and combat.specialization)
+    probe(L.liveChecksPrimary, combat and combat.primary)
+    probe(L.liveChecksProfessionSpec, combat and next(combat.professionSpecs or {}))
+    local api = core.platform.api
+    probe(
+        L.liveChecksLootAPI,
+        type(api.GetLootSlotInfo) == "function"
+            and type(api.GetLootSlotLink) == "function"
+            and type(api.LOOT_ITEM_SELF) == "string"
+    )
+    probe(L.liveChecksGatherAPI, type(api.GetLootSourceInfo) == "function")
+    probe(
+        L.liveChecksMailAttachmentsAPI,
+        type(api.ClickSendMailItemButton) == "function"
+            and type(api.GetCursorInfo) == "function"
+            and api.C_Container
+            and type(api.C_Container.SplitContainerItem) == "function"
+    )
     probe(L.liveChecksBags, private and type(private.bags) == "table" and private.bags.complete)
     probe(L.liveChecksBank, private and type(private.bank) == "table" and private.bank.complete)
     for _, line in ipairs(core:report()) do
