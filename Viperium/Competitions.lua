@@ -200,7 +200,7 @@ function Service:acceptSnapshot(row, actor, at, channel)
         guild.competitionResults[row.id] = row
         addon.Finalizations.competition(self.core, row)
         self.history = nil
-        self.core:notify("noticeCompetitionResult", false, row.title, row.id, "competitions")
+        self.core:notify("noticeCompetitionResult", false, row.title, row.id, "competitions", row.id, row.at)
         return true
     end
     if
@@ -224,7 +224,7 @@ function Service:acceptSnapshot(row, actor, at, channel)
         end
         data[key] = { event = row, players = {}, ledger = {}, duels = {}, index = {}, head = 0, pending = {} }
         if actor ~= self.core.character and row.start > at then
-            self.core:notify("noticeCompetition", false, row.title, key, "competitions")
+            self.core:notify("noticeCompetition", false, row.title, key, "competitions", key, row.created)
         end
         for token, entry in pairs(self.early) do
             if entry.key == key then

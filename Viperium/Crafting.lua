@@ -95,6 +95,7 @@ end
 function Crafting:compact(data, storage, personal, at)
     for key, order in pairs(storage or {}) do
         if not self.pending[key] and Order.canArchive(order, at) then
+            addon.Finalizations.order(self.core, order)
             self:closedOrders(data, personal, true)[key] = {
                 owner = order.owner,
                 artisan = order.assignee,
@@ -464,7 +465,7 @@ function Crafting:acceptSnapshot(order)
             self.pending[key], self.retries[key] = nil, nil
         end
         if order.target or order.assignee == self.core.character then
-            self.core:notify("noticeOrder", false, nil, key, "crafting")
+            self.core:notify("noticeOrder", false, nil, key, "crafting", key, order.changed)
         elseif
             not current
             and order.owner ~= self.core.character

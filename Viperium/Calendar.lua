@@ -314,7 +314,7 @@ function Calendar:acceptSnapshot(event, actor, at)
         events[key] = { origin = event, current = event, responses = {}, decisions = {} }
         self:applyPending(key, at)
         if actor ~= self.core.character and not event.cancelled then
-            self.core:notify("noticeEvent", false, event.title, key, "calendar")
+            self.core:notify("noticeEvent", false, event.title, key, "calendar", key, event.changed)
         end
         return true
     end
@@ -349,7 +349,8 @@ function Calendar:acceptSnapshot(event, actor, at)
                 event.title,
                 event.id,
                 "calendar",
-                key
+                key,
+                event.changed
             )
         end
     end
@@ -650,7 +651,8 @@ function Calendar:remind(at)
                             event.title,
                             event.id .. ":" .. event.start,
                             "calendar",
-                            row.key
+                            row.key,
+                            event.start - window.seconds
                         )
                     end
                     break

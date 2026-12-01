@@ -99,6 +99,7 @@ local handlers = {
         end
         core.profiles:recordLogout()
         private:checkpoint(platform:time())
+        addon.NoticeSession.checkpoint(core, platform:serverTime(), true)
     end,
     TIME_PLAYED_MSG = function(_, total, level)
         private:played(platform:plain(total), platform:plain(level))

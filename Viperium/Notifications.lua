@@ -165,7 +165,7 @@ function Notifications.text(key, subject)
     return text
 end
 
-function Notifications.add(settings, guid, key, at, subject, scope, page, entity, guild)
+function Notifications.add(settings, guid, key, at, subject, scope, page, entity, guild, offline, occurredAt)
     local mode = Notifications.categoryMode(settings, Notifications.category(key))
     if not settings or not guid or not at or not known[key] or mode == "off" then
         return false
@@ -177,7 +177,10 @@ function Notifications.add(settings, guid, key, at, subject, scope, page, entity
             and entry.subject == subject
             and entry.scope == scope
             and entry.guild == guild
-            and at - entry.at < COOLDOWN
+            and (
+                (offline and occurredAt and entry.offline and entry.occurredAt == occurredAt)
+                or at - entry.at < COOLDOWN
+            )
         then
             entry.count = math.min(999, (entry.count or 1) + 1)
             return false
@@ -189,8 +192,20 @@ function Notifications.add(settings, guid, key, at, subject, scope, page, entity
     if #entries >= MAX_NOTICES then
         table.remove(entries, 1)
     end
-    entries[#entries + 1] =
-        { key = key, at = at, subject = subject, scope = scope, page = page, entity = entity, guild = guild }
+    entries[#entries + 1] = {
+        key = key,
+        at = at,
+        subject = subject,
+        scope = scope,
+        page = page,
+        entity = entity,
+        guild = guild,
+        offline = offline == true or nil,
+        occurredAt = addon.isInteger(occurredAt, 1, at + 120) and occurredAt or nil,
+    }
     settings.notices[guid] = entries
+    if offline and addon.DebugLog then
+        addon.DebugLog.event("offline_notice_recovered")
+    end
     return mode == "popup"
 end

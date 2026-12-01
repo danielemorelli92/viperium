@@ -414,6 +414,48 @@ Models.cases = {
         end,
     },
     {
+        key = "offlineNotice",
+        run = function()
+            local session = addon.NoticeSession
+            local core = {
+                identity = { key = "fixture" },
+                character = owner,
+                noticeSession = {
+                    guild = "fixture",
+                    character = owner,
+                    entered = at,
+                    last = at - 900,
+                },
+            }
+            verify(session.wasOffline(core, at - 10))
+            verify(not session.wasOffline(core, at))
+            core.character = artisan
+            verify(not session.wasOffline(core, at - 10))
+        end,
+    },
+    {
+        key = "publicCopy",
+        run = function()
+            local records = addon.RelayRecords
+            local row = {
+                owner = owner,
+                id = id,
+                revision = 2,
+                observedAt = at - 5,
+                expires = at + 100,
+                active = true,
+                label = "456:3",
+            }
+            local copy = assert(records.unpack("O", records.pack(row), at))
+            verify(copy.label == row.label and copy.observedAt == row.observedAt)
+            row.label = "Unexpected"
+            verify(not records.unpack("O", records.pack(row), at))
+            row.active, row.label = false, ""
+            verify(records.unpack("O", records.pack(row), at).active == false)
+            verify(addon.Core.sendAddon({}, "Q|fixture", nil, addon.PublicRelay.prefix) == "dropped")
+        end,
+    },
+    {
         key = "notices",
         run = function()
             local Notice = addon.Notifications

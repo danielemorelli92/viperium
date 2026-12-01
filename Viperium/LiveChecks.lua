@@ -61,6 +61,8 @@ for _, code in pairs(events) do
     codes[code] = true
 end
 local domainSignals = {
+    "public_copy_received",
+    "offline_notice_recovered",
     "roster_cached",
     "profile_received",
     "calendar_saved",

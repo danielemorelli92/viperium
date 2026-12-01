@@ -60,6 +60,13 @@ function Lifecycle.remind(self, order, at)
     end
     if phase and (order.reminderDeadline ~= order.expires or phase > (order.reminderPhase or 0)) then
         order.reminderDeadline, order.reminderPhase = order.expires, phase
-        self.core:notify(notice, phase == 4, nil, order.id)
+        local eventTimes = {
+            order.created + 7 * day,
+            order.created + 14 * day,
+            order.expires - 3 * day,
+            addon.Order.workUntil(order),
+        }
+        local id = addon.Order.key(order.owner, order.id)
+        self.core:notify(notice, phase == 4, nil, id, "crafting", id, eventTimes[phase])
     end
 end

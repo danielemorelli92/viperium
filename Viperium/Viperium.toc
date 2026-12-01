@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 0.9.0-alpha.1
+## Version: 0.9.0-alpha.2
 ## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
@@ -25,6 +25,7 @@ ProfileSync.lua
 ContainerReader.lua
 Private.lua
 Notifications.lua
+NoticeSession.lua
 MemberProfiles.lua
 GuildPolicy.lua
 Order.lua
@@ -58,6 +59,8 @@ CompetitionModel.lua
 CompetitionWire.lua
 Competitions.lua
 CompetitionEvidence.lua
+RelayRecords.lua
+PublicRelay.lua
 LiveCheckNetwork.lua
 Core.lua
 Widgets.lua
@@ -75,6 +78,7 @@ CompetitionView.lua
 Dashboard.lua
 InboxView.lua
 AnnouncementsView.lua
+PublicRelayView.lua
 UI.lua
 Commands.lua
 LiveCheckModels.lua

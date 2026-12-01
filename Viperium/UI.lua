@@ -135,6 +135,7 @@ function UI:build()
         "groups",
         "competitions",
         "announcements",
+        "publicCopies",
         "notifications",
         "diagnostics",
         "administration",
@@ -144,7 +145,7 @@ function UI:build()
         local tab = button(frame, L[page], 148, function()
             self:navigate(page)
         end)
-        tab:SetPoint("TOPLEFT", 16, -62 - 28 * index)
+        tab:SetPoint("TOPLEFT", 16, -62 - 27 * index)
         self.tabs[page] = tab
     end
 
@@ -231,6 +232,7 @@ function UI:refresh()
     self.tabs.groups:SetShown(memberAccess)
     self.tabs.competitions:SetShown(memberAccess)
     self.tabs.announcements:SetShown(memberAccess)
+    self.tabs.publicCopies:SetShown(memberAccess)
     local memberPage = self.page == "members"
         or self.page == "crafting"
         or self.page == "upgrades"
@@ -239,6 +241,7 @@ function UI:refresh()
         or self.page == "groups"
         or self.page == "competitions"
         or self.page == "announcements"
+        or self.page == "publicCopies"
     if (self.page == "administration" and not adminVisible) or (memberPage and not memberAccess) then
         self.page = "overview"
     end
@@ -308,6 +311,7 @@ function UI:refresh()
     local showDashboard = self.page == "overview" and core:ready()
     local showInbox = self.page == "notifications"
     local showAnnouncements = self.page == "announcements"
+    local showRelay = self.page == "publicCopies"
     if showDashboard and not self.dashboard then
         self.dashboard = addon.Dashboard.new(core, self.frame, self.heading, function(page, card)
             self:navigate(page, card)
@@ -335,8 +339,15 @@ function UI:refresh()
     if self.announcements then
         self.announcements.pane:SetShown(showAnnouncements)
     end
+    if showRelay and not self.publicCopies then
+        self.publicCopies = addon.PublicRelayView.new(core, self.frame, self.heading)
+    end
+    if self.publicCopies then
+        self.publicCopies.pane:SetShown(showRelay)
+    end
     self.body:SetShown(
-        not showInbox
+        not showRelay
+            and not showInbox
             and not showAnnouncements
             and not showCompetitions
             and not showGroups
@@ -380,6 +391,9 @@ function UI:refresh()
         end
     elseif self.page == "administration" then
         lines, label = self.admin:content(authority)
+    elseif showRelay then
+        self.publicCopies:refresh()
+        lines = {}
     elseif showAnnouncements then
         self.announcements:refresh()
         lines = {}

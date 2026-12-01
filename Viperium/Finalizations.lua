@@ -7,6 +7,8 @@ local function record(core, kind, entity, subject, at, origin, private)
         not core.guild
         or not core.character
         or not addon.isGUID(subject)
+        or not addon.isGUID(origin)
+        or type(entity) ~= "string"
         or not addon.isInteger(at, 1, 4294967295)
     then
         return
@@ -47,14 +49,28 @@ function Final.order(core, row)
     )
 end
 
-function Final.help(core, row)
-    if row.kind == "help" and row.state == "F" then
-        record(core, "helpConfirmed", addon.GroupModel.key(row), row.owner, row.changed, row.owner, false)
+function Final.help(core, source)
+    local row = source.current
+    if type(row) ~= "table" or row.kind ~= "help" or row.state ~= "F" then
+        return
+    end
+    local entity = addon.GroupModel.key(row)
+    record(core, "helpConfirmed", entity, row.owner, row.changed, row.owner, false)
+    local moderated = source.moderated
+    if moderated and moderated.at <= row.changed then
+        local correction = record(core, "helpVoided", entity, row.owner, row.changed, row.owner, false)
+        if correction then
+            correction.supersedes = "helpConfirmed/" .. entity .. "/" .. row.owner
+        end
     end
 end
 
 function Final.competition(core, result)
-    if type(result.hidden) ~= "boolean" or (result.hidden and result.owner ~= core.character) then
+    if
+        type(result.participants) ~= "table"
+        or type(result.hidden) ~= "boolean"
+        or (result.hidden and result.owner ~= core.character)
+    then
         return
     end
     for guid, row in pairs(result.participants) do
@@ -82,5 +98,82 @@ function Final.correction(core, result, entry)
     )
     if row then
         row.correction = { actor = entry.actor, delta = entry.delta, at = entry.at, competition = result.id }
+    end
+end
+
+local function backfill(core)
+    local guild, me = core.guild, core.character
+    local crafting = guild.crafting or {}
+    for _, row in pairs(crafting.shared or {}) do
+        if not row.target then
+            Final.order(core, row)
+        end
+        coroutine.yield()
+    end
+    for _, row in pairs(crafting.personal and crafting.personal[me] or {}) do
+        if row.target then
+            Final.order(core, row)
+        end
+        coroutine.yield()
+    end
+    for _, source in ipairs({
+        { rows = crafting.closed, private = false },
+        { rows = crafting.closedPersonal and crafting.closedPersonal[me], private = true },
+    }) do
+        for entity, row in pairs(source.rows or {}) do
+            if row.state == "completed" and type(entity) == "string" and addon.isGUID(row.owner) then
+                record(core, "orderCompleted", entity, row.artisan, row.at, row.owner, source.private)
+            end
+            coroutine.yield()
+        end
+    end
+    for _, row in pairs(guild.groups or {}) do
+        Final.help(core, row)
+        coroutine.yield()
+    end
+    for _, result in pairs(guild.competitionResults or {}) do
+        Final.competition(core, result)
+        coroutine.yield()
+    end
+    for id, row in pairs(guild.competitions or {}) do
+        if row.seal and guild.competitionResults and guild.competitionResults[id] then
+            core.competitions:storeOutcome(row)
+        end
+        coroutine.yield()
+    end
+end
+
+function Final.tick(core, now)
+    local guild, me = core.guild, core.character
+    if guild.finalizationBackfill and guild.finalizationBackfill[me] == 1 then
+        return
+    end
+    if now < (core.nextBackfill or 0) then
+        return
+    end
+    core.nextBackfill = now + 1
+    if not core.finalizationBackfill then
+        core.finalizationBackfill = coroutine.create(function()
+            backfill(core)
+        end)
+    end
+    local worker = core.finalizationBackfill
+    for _ = 1, 12 do
+        local ok, issue = coroutine.resume(worker)
+        if not ok then
+            -- Saved maps may change between slices. A retry is safe because event IDs are stable.
+            core.finalizationBackfill = nil
+            core.nextBackfill = now + 10
+            if addon.DebugLog then
+                addon.DebugLog.capture(issue, true)
+            end
+            return
+        end
+        if coroutine.status(worker) == "dead" then
+            guild.finalizationBackfill = guild.finalizationBackfill or {}
+            guild.finalizationBackfill[me] = 1
+            core.finalizationBackfill = nil
+            return
+        end
     end
 end

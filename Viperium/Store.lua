@@ -44,7 +44,12 @@ function Store.open(saved)
         if type(guild) ~= "table" or type(guild.members) ~= "table" then
             return nil, "invalid"
         end
-        for _, name in ipairs({ "announcements", "finalizations", "privateFinalizations" }) do
+        for _, name in ipairs({
+            "announcements",
+            "finalizations",
+            "privateFinalizations",
+            "finalizationBackfill",
+        }) do
             if guild[name] ~= nil and type(guild[name]) ~= "table" then
                 return nil, "invalid"
             end
@@ -226,6 +231,13 @@ function Store.retire(db, guid, currentGuildKey, region)
             end
             if type(guild.privateFinalizations) == "table" then
                 guild.privateFinalizations[guid] = nil
+            end
+            if type(guild.finalizationBackfill) == "table" then
+                guild.finalizationBackfill[guid] = nil
+            end
+            local noticeSessions = db["local"].noticeSessions
+            if type(noticeSessions) == "table" and type(noticeSessions[guid]) == "table" then
+                noticeSessions[guid][key] = nil
             end
             local notices = db["local"].notices
             local entries = type(notices) == "table" and notices[guid]

@@ -5,8 +5,16 @@ local Core = {}
 Core.__index = Core
 addon.Core = Core
 
-local featureOrder =
-    { "crafting", "calendar", "groups", "competitions", "recipes", "profiles", "announcements" }
+local featureOrder = {
+    "crafting",
+    "calendar",
+    "groups",
+    "competitions",
+    "recipes",
+    "profiles",
+    "announcements",
+    "publicRelay",
+}
 if addon.LiveCheckNetwork then
     featureOrder[#featureOrder + 1] = "liveCheckNetwork"
 end
@@ -40,6 +48,7 @@ function Core.new(platform, saved)
     self.groups = addon.Groups.new(self)
     self.competitions = addon.Competitions.new(self)
     self.announcements = addon.Announcements.new(self)
+    self.publicRelay = addon.PublicRelay.new(self)
     if addon.LiveCheckNetwork then
         self.liveCheckNetwork = addon.LiveCheckNetwork.new(self)
     end
@@ -89,12 +98,26 @@ function Core:rosterChanged(urgent)
     end
 end
 
-function Core:notify(key, centerOnly, subject, scope, page, entity)
+function Core:notify(key, centerOnly, subject, scope, page, entity, occurredAt)
     local guid = self.character
     local at = self.platform:serverTime()
     local guild = self.identity and self.identity.key
+    local offline = addon.NoticeSession.wasOffline(self, occurredAt)
     if
-        Notifications.add(self.settings, guid, key, at, subject, scope, page, entity or scope, guild)
+        Notifications.add(
+            self.settings,
+            guid,
+            key,
+            at,
+            subject,
+            scope,
+            page,
+            entity or scope,
+            guild,
+            offline,
+            occurredAt
+        )
+        and not offline
         and not centerOnly
         and self.toast
     then
@@ -114,7 +137,10 @@ function Core:clearSession()
     self.calendar:reset()
     self.groups:reset()
     self.competitions:reset()
+    self.finalizationBackfill, self.nextBackfill = nil, nil
+    self.noticeSession = nil
     self.announcements:reset()
+    self.publicRelay:reset()
     self.upgrades = addon.Upgrades.new(self)
     self.platform.lastSendCode = nil
 end
@@ -219,8 +245,10 @@ function Core:refresh(now)
         self.groups:start(now)
         self.competitions:start(now)
         self.announcements:start()
+        self.publicRelay:start()
         self.sync:pruneRoster(roster.members)
         self.policy:checkPending(now)
+        addon.NoticeSession.start(self, self.platform:serverTime())
         self.retry = 1
         -- A slow refresh recovers from a missed roster or club event.
         self:schedule(now + 90)
@@ -286,6 +314,9 @@ function Core:startSync(now)
 end
 
 function Core:sendAddon(message, guid, prefix)
+    if not guid and prefix == addon.PublicRelay.prefix then
+        return "dropped"
+    end
     if
         not guid
         and (
@@ -330,6 +361,20 @@ function Core:tick()
     end
     self.profiles:refreshProfile(now)
     if self:ready() and self.sync and not self.rosterStaleAt then
+        if now >= (self.noticeCheckpointAt or 0) then
+            self.noticeCheckpointAt = now + 5
+            local at = self.platform:serverTime()
+            if at then
+                addon.NoticeSession.checkpoint(self, at)
+            end
+        end
+        if self.noticeSession and self.noticeSession.last and not self.noticeSession.seeded then
+            local at = self.platform:serverTime()
+            if at then
+                addon.NoticeSession.seed(self, at)
+            end
+        end
+        addon.Finalizations.tick(self, now)
         self.sync:tick(now)
         local canSend = self.sync:canSendBackground(now)
         local first = self.nextFeature or 1
@@ -347,6 +392,9 @@ function Core:tick()
 end
 
 function Core:receive(prefix, message, channel, sender)
+    local relayPacket = prefix == addon.PublicRelay.prefix
+        and channel == "WHISPER"
+        and self.publicRelay.registered
     local debugPacket = addon.LiveCheckNetwork
         and prefix == addon.LiveCheckNetwork.prefix
         and (channel == "GUILD" or channel == "WHISPER")
@@ -374,7 +422,8 @@ function Core:receive(prefix, message, channel, sender)
         and (channel == "GUILD" or channel == "WHISPER")
     if
         (
-            not announcementPacket
+            not relayPacket
+            and not announcementPacket
             and not debugPacket
             and not competitionPacket
             and not groupPacket
@@ -391,7 +440,9 @@ function Core:receive(prefix, message, channel, sender)
     local member = addon.RosterReader.resolve(self.roster, sender)
     local now = self.platform:time()
     if member and member.guid ~= self.identity.guid and now then
-        if announcementPacket then
+        if relayPacket then
+            self.publicRelay:receive(message, member.guid, now)
+        elseif announcementPacket then
             self.announcements.transport:receive(message, channel, member.guid, now)
         elseif debugPacket then
             self.liveCheckNetwork:receive(message, channel, member.guid, now)

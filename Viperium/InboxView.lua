@@ -14,6 +14,9 @@ function View.new(core, frame, heading, open)
     empty:SetPoint("TOPLEFT", 4, -31)
     empty:SetText(L.noNotifications)
     self.empty = empty
+    local summary = pane:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    summary:SetPoint("TOPLEFT", 4, -33)
+    self.summary = summary
     local menu = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
     menu:SetSize(220, 24)
     menu:SetPoint("TOPLEFT", 0, 0)
@@ -66,7 +69,7 @@ function View.new(core, frame, heading, open)
                 self:refresh()
             end
         end)
-        card:SetPoint("TOPLEFT", 0, -32 - (index - 1) * 28)
+        card:SetPoint("TOPLEFT", 0, -52 - (index - 1) * 28)
         self.cards[index] = card
     end
     return self
@@ -74,10 +77,13 @@ end
 
 function View:refresh()
     local core = self.core
-    local rows = {}
+    local rows, offline = {}, 0
     for _, entry in ipairs(Notice.list(core.settings, core.character, core.platform:serverTime())) do
         if Notice.visible(core, entry) then
             rows[#rows + 1] = entry
+            if entry.offline and not entry.read then
+                offline = offline + 1
+            end
         end
     end
     local pages = math.max(1, math.ceil(#rows / size))
@@ -85,6 +91,8 @@ function View:refresh()
     self.previous:SetEnabled(self.page > 1)
     self.next:SetEnabled(self.page < pages)
     self.empty:SetShown(#rows == 0)
+    self.summary:SetShown(offline > 0)
+    self.summary:SetText(offline > 0 and L.noticeOffline:format(offline) or "")
     for index, card in ipairs(self.cards) do
         local entry = rows[#rows - (self.page - 1) * size - index + 1]
         card.notice = entry

@@ -188,6 +188,15 @@ function Dashboard:move(from, to)
     end
 end
 
+function Dashboard:moveAdjacent(id, direction)
+    for index, card in ipairs(self.order or {}) do
+        if id == card then
+            self:move(id, self.order[index + direction])
+            return
+        end
+    end
+end
+
 function Dashboard:menu(menu)
     local layout, root = self:layout()
     menu:CreateButton(layout.manual and L.dashboardAutomatic or L.dashboardManual, function()
@@ -218,6 +227,12 @@ function Dashboard:menu(menu)
             layout.pinned[id] = not layout.pinned[id]
             self.order = nil
             self:refresh(true)
+        end)
+        entry:CreateButton(L.dashboardEarlier, function()
+            self:moveAdjacent(id, -1)
+        end)
+        entry:CreateButton(L.dashboardLater, function()
+            self:moveAdjacent(id, 1)
         end)
         entry:CreateButton(layout.wide[id] and L.dashboardNarrow or L.dashboardWide, function()
             layout.wide[id] = not layout.wide[id]

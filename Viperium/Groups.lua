@@ -135,6 +135,7 @@ function Groups:prune(at)
     local data = self:data()
     for key, record in pairs(data or {}) do
         if record.current.expires < at - Model.retention then
+            addon.Finalizations.help(self.core, record)
             data[key] = nil
         end
     end
@@ -170,7 +171,7 @@ function Groups:acceptSnapshot(row, actor, at)
             return false
         end
         record.current = row
-        addon.Finalizations.help(self.core, row)
+        addon.Finalizations.help(self.core, record)
         return true
     end
     local count = 0
@@ -182,14 +183,14 @@ function Groups:acceptSnapshot(row, actor, at)
         return false
     end
     data[key] = { current = row, applications = {}, decisions = {} }
-    addon.Finalizations.help(self.core, row)
+    addon.Finalizations.help(self.core, data[key])
     local role = actor ~= self.core.character and self:role()
     if
         role
         and row.state == "O"
         and Model.eligible(row, self.core.roster.members[self.core.character], role)
     then
-        self.core:notify("noticeGroup", false, row.title, key, "groups")
+        self.core:notify("noticeGroup", false, row.title, key, "groups", key, row.changed)
     end
     for pendingKey, pending in pairs(self.pending) do
         if pending.key == key then
@@ -338,6 +339,7 @@ function Groups:acceptAction(lead, action, actor, at)
         end
         action.actor = actor
         record.moderated = action
+        addon.Finalizations.help(self.core, record)
         return true
     end
     if not Model.active(record, at) then

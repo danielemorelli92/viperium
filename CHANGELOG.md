@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0-alpha.2
+
+- Reconstruct unread updates during a verified absence from original timestamps. Keep recovered updates in the notification center and preserve read state across reload.
+- Import retained order, help and competition finalizations in bounded steps. Preserve stable IDs and isolate personal and hidden sources.
+- Add a public copies tab. Recover read-only previews for public listings through an online guild peer while the author is verifiably offline. Show the reported author, the relay and the original timestamp.
+- Add two debug checks for offline classification and public projection validation. Add accessible movement controls to the manual dashboard layout.
+
 ## 0.9.0-alpha.1
 
 - Add an adaptive overview with stable ordering while open, configurable cards, pinning, two widths, and shared or character-specific layouts.

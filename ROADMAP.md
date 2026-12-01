@@ -89,7 +89,7 @@ Alpha.5 adds 20 in-client model checks, accepted-update evidence, and a three-cl
 
 Carryover for 1.0 acceptance:
 - Prove game-side roster continuity and collect timing samples under realistic traffic. Same-installation simulated and two-client automated runs cover local logic only.
-- Design public relay with provenance and bounded traffic for third-peer recovery while the original author is offline. Introduce category deltas for frequently refreshed large profiles. Test confirmed profession removal and armor proficiency on Forever.
+- Verify the 0.9 read-only public relay in Forever. Direct authoritative recovery of a complete record stays with its author and model-specific senders. Category deltas for large profiles remain open. Test confirmed profession removal and armor proficiency on Forever.
 - Validate attachment and transfer event ordering, then automate unambiguous confirmations and exact-stack attachment where supported. Pending partial or material-custody orders still need participant reconciliation. Extend officer audit and order modification workflows while preserving author history and private scope.
 - Validate individual build weights and recipient specialization requirements on Forever. Add proactive opportunity refresh and spontaneous opt-in collaboration on shared quests.
 - Establish positive loot provenance for fishing and gathering, then implement scoring aggregation with deduplication and exercise more than 512 actions. Cross-client reconciliation must be tested with late and disconnected participants. Existing public competition archive recovery requires the organizer.
@@ -142,4 +142,4 @@ The entries below describe findings at the reviewed revision and the applicable 
 
 ## Milestone 0.9 development candidate
 
-Alpha.1 contains the adaptive/manual dashboard, interactive notification history and preferences, authorized guild announcements, and the finalization register. Desktop simulation and protocol fixtures cover the new workflows. Finish native validation and collect timings during the 1.0 acceptance session, including coexistence with World of Tools. Open carryover items from 0.8 remain above. Cross-session offline notification reconstruction and archive-wide backfill of older finalizations are pending.
+Alpha.1 contains the adaptive/manual dashboard, interactive notification history and preferences, authorized guild announcements, and the finalization register. Desktop simulation and protocol fixtures cover the new workflows. Finish native validation and collect timings during the 1.0 acceptance session, including coexistence with World of Tools. Open carryover items from 0.8 remain above. Alpha.2 completes the 0.9 development candidate with an offline notification recap, bounded finalization backfill and read-only third-peer recovery of public listings. The 1.0 acceptance session covers the native client, World of Tools and the remaining project-wide carryover.

@@ -169,7 +169,7 @@ function Service:acceptSnapshot(row, actor, at)
     data[id] = row
     self.listCache = nil
     if row.state == "A" and actor ~= core.character then
-        core:notify("noticeAnnouncement", false, nil, id, "announcements")
+        core:notify("noticeAnnouncement", false, nil, id, "announcements", id, row.changed)
     end
     return true
 end
