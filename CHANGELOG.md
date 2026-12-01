@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0-alpha.1
+
+- Add an adaptive overview with stable ordering while open, configurable cards, pinning, two widths, and shared or character-specific layouts.
+- Add a notification center with local read state, duplicate counts, shortcuts to records, category preferences, and configurable popup placement, duration and sound.
+- Add guild announcements with author and expiry, authorized edits and withdrawal, officer moderation, and bounded recovery from the author.
+- Record deduplicated order completion, confirmed help, competition attendance, victory and score corrections for later use. Scope private records to the relevant local character.
+
 ## 0.8.0-alpha.5
 
 - Run 20 isolated model checks from the debug button and report results separately from game events and accepted feature updates.

@@ -1,0 +1,375 @@
+local _, addon = ...
+local Dashboard = {}
+Dashboard.__index = Dashboard
+addon.Dashboard = Dashboard
+
+local L, button = addon.L, addon.Widgets.button
+local ids = {
+    "orders",
+    "personal",
+    "working",
+    "upgrades",
+    "recipes",
+    "calendar",
+    "groups",
+    "help",
+    "competitions",
+    "online",
+    "announcements",
+    "shortcuts",
+}
+local pages = {
+    orders = "crafting",
+    personal = "crafting",
+    working = "crafting",
+    upgrades = "upgrades",
+    recipes = "recipeExchange",
+    calendar = "calendar",
+    groups = "groups",
+    help = "groups",
+    competitions = "competitions",
+    online = "members",
+    announcements = "announcements",
+    shortcuts = "diagnostics",
+}
+local weights = { action = 0.30, frequency = 0.20, recent = 0.20, relevance = 0.15, urgency = 0.15 }
+
+local function ordered(layout)
+    local result, seen = {}, {}
+    for _, id in ipairs(type(layout.order) == "table" and layout.order or {}) do
+        if pages[id] and not seen[id] then
+            result[#result + 1], seen[id] = id, true
+        end
+    end
+    for _, id in ipairs(ids) do
+        if not seen[id] then
+            result[#result + 1] = id
+        end
+    end
+    return result
+end
+
+function Dashboard.rank(layout, values, now)
+    local order = ordered(layout)
+    local hidden, pinned, usage = layout.hidden or {}, layout.pinned or {}, layout.usage or {}
+    local position, scores, visible = {}, {}, {}
+    for index, id in ipairs(order) do
+        position[id] = index
+        local number, use = values[id] or 0, usage[id] or {}
+        local action = number > 0 and 1 or 0
+        local last = use.at or 0
+        scores[id] = weights.action * action
+            + weights.frequency * math.min((use.count or 0) / 20, 1)
+            + weights.recent * math.max(0, 1 - math.max(0, now - last) / 604800)
+            + weights.relevance * math.min(number / 5, 1)
+            + weights.urgency * (id == "calendar" and action or 0)
+        if layout.manual ~= true or not hidden[id] then
+            visible[#visible + 1] = id
+        end
+    end
+    table.sort(visible, function(a, b)
+        if layout.manual ~= true and (values.orders or 0) > 0 and ((a == "orders") ~= (b == "orders")) then
+            return a == "orders"
+        end
+        local firstPinned, secondPinned = pinned[a] == true, pinned[b] == true
+        if firstPinned ~= secondPinned then
+            return firstPinned
+        end
+        if layout.manual ~= true and scores[a] ~= scores[b] then
+            return scores[a] > scores[b]
+        end
+        return position[a] < position[b]
+    end)
+    return visible
+end
+
+function Dashboard:layout()
+    local settings, guid = self.core.settings, self.core.character
+    if type(settings.dashboard) ~= "table" then
+        settings.dashboard = {}
+    end
+    local root = settings.dashboard
+    if type(root.shared) ~= "table" then
+        root.shared = {}
+    end
+    if type(root.characters) ~= "table" then
+        root.characters = {}
+    end
+    if root.perCharacter and guid then
+        if type(root.characters[guid]) ~= "table" then
+            root.characters[guid] = {}
+        end
+        return root.characters[guid], root
+    end
+    return root.shared, root
+end
+
+function Dashboard:measure(at)
+    local core = self.core
+    local values = {
+        orders = core.crafting:availableCount(),
+        personal = 0,
+        working = 0,
+        recipes = self.recipeCount,
+        upgrades = #core.upgrades.crafted,
+        calendar = 0,
+        groups = 0,
+        help = 0,
+        competitions = 0,
+        online = 0,
+        announcements = #core.announcements:list(at),
+    }
+    for _, row in ipairs(core.crafting:list()) do
+        if addon.Order.open(row, at) then
+            if row.target and (row.owner == core.character or row.target == core.character) then
+                values.personal = values.personal + 1
+            end
+            if row.assignee and (row.owner == core.character or row.assignee == core.character) then
+                values.working = values.working + 1
+            end
+        end
+    end
+    for _, row in pairs(core.calendar:data() or {}) do
+        local event = row.current
+        if
+            not event.cancelled
+            and event.start >= at
+            and event.start < at + 86400
+            and core.roster.members[event.owner]
+        then
+            values.calendar = values.calendar + 1
+        end
+    end
+    for _, row in pairs(core.groups:data() or {}) do
+        if addon.GroupModel.active(row, at) and core.roster.members[row.current.owner] then
+            local kind = row.current.kind == "help" and "help" or "groups"
+            values[kind] = values[kind] + 1
+        end
+    end
+    for _, row in pairs(core.competitions:data() or {}) do
+        if
+            not row.seal
+            and not row.cancelled
+            and addon.CompetitionModel.finish(row.event) > at
+            and core.roster.members[row.event.owner]
+        then
+            values.competitions = values.competitions + 1
+        end
+    end
+    for _, member in pairs(core.roster.members) do
+        if member.presence == "memberStatusOnline" then
+            values.online = values.online + 1
+        end
+    end
+    return values
+end
+
+function Dashboard:move(from, to)
+    local layout = self:layout()
+    if not layout.manual or from == to or not from or not to then
+        return
+    end
+    local order, first, last = ordered(layout)
+    for index, id in ipairs(order) do
+        if id == from then
+            first = index
+        end
+        if id == to then
+            last = index
+        end
+    end
+    local pinned = layout.pinned or {}
+    if first and last and (pinned[from] == true) == (pinned[to] == true) then
+        table.remove(order, first)
+        table.insert(order, last, from)
+        layout.order = order
+        self.order = nil
+        self:refresh(true)
+    end
+end
+
+function Dashboard:menu(menu)
+    local layout, root = self:layout()
+    menu:CreateButton(layout.manual and L.dashboardAutomatic or L.dashboardManual, function()
+        if not layout.manual then
+            layout.order = self.order
+        end
+        layout.manual = not layout.manual
+        self.order = nil
+        self:refresh(true)
+    end)
+    menu:CreateButton(root.perCharacter and L.dashboardShared or L.dashboardCharacter, function()
+        root.perCharacter = not root.perCharacter
+        self.order, self.page = nil, 1
+        self:refresh(true)
+    end)
+    if not layout.manual then
+        return
+    end
+    layout.pinned, layout.hidden, layout.wide = layout.pinned or {}, layout.hidden or {}, layout.wide or {}
+    for _, id in ipairs(ids) do
+        local entry = menu:CreateButton(L.dashboardCards[id])
+        entry:CreateButton(layout.hidden[id] and L.dashboardAdd or L.dashboardHide, function()
+            layout.hidden[id] = not layout.hidden[id]
+            self.order = nil
+            self:refresh(true)
+        end)
+        entry:CreateButton(layout.pinned[id] and L.dashboardUnpin or L.dashboardPin, function()
+            layout.pinned[id] = not layout.pinned[id]
+            self.order = nil
+            self:refresh(true)
+        end)
+        entry:CreateButton(layout.wide[id] and L.dashboardNarrow or L.dashboardWide, function()
+            layout.wide[id] = not layout.wide[id]
+            self:refresh(true)
+        end)
+    end
+    menu:CreateButton(L.dashboardReset, function()
+        layout.order, layout.hidden, layout.pinned, layout.wide = nil, nil, nil, nil
+        self.order, self.page = nil, 1
+        self:refresh(true)
+    end)
+end
+
+function Dashboard.new(core, frame, heading, open)
+    local pane = CreateFrame("Frame", nil, frame)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -57)
+    pane:SetSize(464, 246)
+    local self = setmetatable({ core = core, pane = pane, cards = {}, page = 1 }, Dashboard)
+    local menu = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
+    menu:SetPoint("TOPLEFT", 0, 0)
+    menu:SetSize(200, 24)
+    menu:SetDefaultText(L.dashboardLayout)
+    menu:SetupMenu(function(_, root)
+        self:menu(root)
+    end)
+    for index = 1, 8 do
+        local card
+        card = button(pane, "", 220, function()
+            local id = card.cardID
+            if not id then
+                return
+            end
+            local layout = self:layout()
+            layout.usage = layout.usage or {}
+            local before = layout.usage[id] or {}
+            layout.usage[id] =
+                { at = core.platform:serverTime(), count = math.min(100, (before.count or 0) + 1) }
+            open(pages[id], id)
+        end)
+        card:SetHeight(34)
+        card:RegisterForDrag("LeftButton")
+        card:SetScript("OnEnter", function()
+            self.over = card.cardID
+        end)
+        card:SetScript("OnLeave", function()
+            self.over = nil
+        end)
+        card:SetScript("OnDragStart", function()
+            self.dragged = card.cardID
+        end)
+        card:SetScript("OnDragStop", function()
+            local from = self.dragged
+            self.dragged = nil
+            self:move(from, self.over)
+        end)
+        self.cards[index] = card
+    end
+    self.back = button(pane, L.membersPrevious, 100, function()
+        self.page = self.page - 1
+        self:refresh(true)
+    end)
+    self.next = button(pane, L.membersNext, 100, function()
+        self.page = self.page + 1
+        self:refresh(true)
+    end)
+    self.back:SetPoint("TOPLEFT", 222, 0)
+    self.next:SetPoint("TOPLEFT", 331, 0)
+    return self
+end
+
+function Dashboard:scanRecipes(at)
+    local core = self.core
+    if self.recipeRoster ~= core.roster then
+        self.recipeRoster, self.recipeIndex, self.recipeCount, self.nextRecipeScan =
+            core.roster, nil, nil, nil
+        self.nextRead = nil
+    end
+    if not self.recipeIndex then
+        if at < (self.nextRecipeScan or 0) then
+            return
+        end
+        self.recipeIndex, self.recipeTotal = 1, 0
+    end
+    -- Keep opening the dashboard cheap even when every member has a full catalog.
+    local roster = core.roster.namedMembers
+    local last = math.min(self.recipeIndex + 4, #roster)
+    for index = self.recipeIndex, last do
+        for _, row in pairs(core.recipes:rows(roster[index].guid) or {}) do
+            if addon.RecipeExchangeModel.active(row, at) then
+                self.recipeTotal = self.recipeTotal + 1
+            end
+        end
+    end
+    self.recipeIndex = last + 1
+    if self.recipeIndex > #roster then
+        self.recipeCount, self.recipeIndex, self.nextRecipeScan = self.recipeTotal, nil, at + 15
+        self.nextRead = nil
+    end
+end
+
+function Dashboard:refresh(force)
+    local at = self.core.platform:serverTime()
+    if not at or not self.core:ready() then
+        return
+    end
+    self.core.announcements:touch()
+    self:scanRecipes(at)
+    if not force and self.order and at < (self.nextRead or 0) then
+        return
+    end
+    if at >= (self.nextRead or 0) or not self.values then
+        self.nextRead, self.values = at + 5, self:measure(at)
+    end
+    local layout = self:layout()
+    self.order = self.order or Dashboard.rank(layout, self.values, at)
+    local positions, column, row, page = {}, 0, 0, 1
+    for _, id in ipairs(self.order) do
+        local wide = layout.manual and (layout.wide or {})[id]
+        if wide and column == 1 then
+            column, row = 0, row + 1
+        end
+        if row == 4 then
+            row, page = 0, page + 1
+        end
+        positions[#positions + 1] = { id = id, page = page, row = row, column = column, wide = wide }
+        if wide or column == 1 then
+            column, row = 0, row + 1
+        else
+            column = 1
+        end
+    end
+    self.page = math.max(1, math.min(self.page, page))
+    self.back:SetEnabled(self.page > 1)
+    self.next:SetEnabled(self.page < page)
+    local index = 0
+    for _, position in ipairs(positions) do
+        if position.page == self.page then
+            index = index + 1
+            local card = self.cards[index]
+            card.cardID = position.id
+            if card.ClearAllPoints then
+                card:ClearAllPoints()
+            end
+            card:SetPoint("TOPLEFT", position.column * 226, -31 - position.row * 39)
+            card:SetWidth(position.wide and 446 or 220)
+            local number = self.values[position.id]
+            local title = L.dashboardCards[position.id]
+            card:SetText(number and L.dashboardCount:format(title, number) or title)
+            card:Show()
+        end
+    end
+    for i = index + 1, #self.cards do
+        self.cards[i]:Hide()
+    end
+end

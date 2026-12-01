@@ -44,6 +44,11 @@ function Store.open(saved)
         if type(guild) ~= "table" or type(guild.members) ~= "table" then
             return nil, "invalid"
         end
+        for _, name in ipairs({ "announcements", "finalizations", "privateFinalizations" }) do
+            if guild[name] ~= nil and type(guild[name]) ~= "table" then
+                return nil, "invalid"
+            end
+        end
         local crafting = guild.crafting
         if crafting ~= nil then
             if type(crafting) ~= "table" then
@@ -214,12 +219,26 @@ function Store.retire(db, guid, currentGuildKey, region)
                     end
                 end
             end
+            for id, row in pairs(type(guild.announcements) == "table" and guild.announcements or {}) do
+                if row.owner == guid then
+                    guild.announcements[id] = nil
+                end
+            end
+            if type(guild.privateFinalizations) == "table" then
+                guild.privateFinalizations[guid] = nil
+            end
             local notices = db["local"].notices
             local entries = type(notices) == "table" and notices[guid]
             if type(entries) == "table" then
                 for i = #entries, 1, -1 do
                     local entry = entries[i]
-                    if type(entry) == "table" and addon.Notifications.isCalendar(entry.key) then
+                    if
+                        type(entry) == "table"
+                        and (
+                            entry.guild == key
+                            or not entry.guild and addon.Notifications.isCalendar(entry.key)
+                        )
+                    then
                         table.remove(entries, i)
                     end
                 end

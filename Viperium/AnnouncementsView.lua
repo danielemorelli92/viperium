@@ -1,0 +1,139 @@
+local _, addon = ...
+local View = {}
+View.__index = View
+addon.AnnouncementsView = View
+local L, button = addon.L, addon.Widgets.button
+
+local function edit(pane, width, max, x, y)
+    local field = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
+    field:SetSize(width, 24)
+    field:SetMaxLetters(max)
+    field:SetAutoFocus(false)
+    field:SetPoint("TOPLEFT", x, y)
+    return field
+end
+
+function View.new(core, frame, heading)
+    local pane = CreateFrame("Frame", nil, frame)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -14)
+    pane:SetSize(455, 320)
+    local self = setmetatable({ core = core, pane = pane, rows = {}, page = 1 }, View)
+    local function text(x, y)
+        local label = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        label:SetPoint("TOPLEFT", x, y)
+        return label
+    end
+    self.body = text(2, -143)
+    self.body:SetWidth(440)
+    self.body:SetJustifyH("LEFT")
+    self.body:SetWordWrap(true)
+    self.message = edit(pane, 440, 180, 5, -223)
+    self.hours = edit(pane, 48, 3, 5, -254)
+    self.hours:SetNumeric(true)
+    self.hours:SetText("24")
+    self.hoursLabel = text(59, -261)
+    self.hoursLabel:SetText(L.announcementHours)
+    self.new = button(pane, L.announcementNew, 165, function()
+        self.selected = nil
+        self.message:SetText("")
+        self.status:SetText("")
+        self:refresh()
+    end)
+    self.new:SetPoint("TOPLEFT", 0, 0)
+    self.save = button(pane, L.announcementPublish, 140, function()
+        local status =
+            core.announcements:save(self.message:GetText(), tonumber(self.hours:GetText()), self.selected)
+        self.status:SetText(L[status])
+        if status == "announcementSaved" then
+            self.selected = nil
+            self.message:SetText("")
+        end
+        self:refresh()
+    end)
+    self.save:SetPoint("TOPLEFT", 145, -253)
+    self.remove = button(pane, L.announcementWithdraw, 140, function()
+        if self.selected then
+            local status = core.announcements:save("", nil, self.selected, true)
+            self.status:SetText(L[status])
+            if status == "announcementRemoved" then
+                self.selected = nil
+                self.message:SetText("")
+            end
+            self:refresh()
+        end
+    end)
+    self.remove:SetPoint("TOPLEFT", 296, -253)
+    self.status = text(2, -287)
+    self.previous = button(pane, L.membersPrevious, 105, function()
+        self.page = self.page - 1
+        self:refresh()
+    end)
+    self.next = button(pane, L.membersNext, 105, function()
+        self.page = self.page + 1
+        self:refresh()
+    end)
+    self.previous:SetPoint("TOPLEFT", 226, 0)
+    self.next:SetPoint("TOPLEFT", 339, 0)
+    for index = 1, 4 do
+        local row
+        row = button(pane, "", 446, function()
+            if row.record then
+                self:select(row.record)
+            end
+        end)
+        row:SetPoint("TOPLEFT", 0, -28 - (index - 1) * 27)
+        self.rows[index] = row
+    end
+    return self
+end
+
+function View:select(row)
+    self.selected = row
+    self.message:SetText(row.text)
+    self.status:SetText("")
+    self:refresh()
+end
+
+function View:refresh()
+    local core, service = self.core, self.core.announcements
+    local at = core.platform:serverTime()
+    local ready = at and core:verified()
+    if ready then
+        service:touch()
+    end
+    local rows = ready and service:list(at) or {}
+    local pages = math.max(1, math.ceil(#rows / #self.rows))
+    self.page = math.max(1, math.min(self.page, pages))
+    self.previous:SetEnabled(self.page > 1)
+    self.next:SetEnabled(self.page < pages)
+    for index, widget in ipairs(self.rows) do
+        local row = rows[(self.page - 1) * #self.rows + index]
+        widget.record = row
+        widget:SetShown(row ~= nil)
+        if row then
+            local author = core.roster.members[row.owner]
+            widget:SetText(
+                addon.Widgets.display(author.target or L.none)
+                    .. " · "
+                    .. addon.CalendarDate.formatRome(row.changed)
+            )
+        end
+    end
+    local active = ready and self.selected and service:get(self.selected.owner .. ":" .. self.selected.id, at)
+    local publish = ready and service:can(core.character, "publishAnnouncement")
+    local editOwn = publish and (not self.selected or active and active.owner == core.character)
+    local withdraw = active and (editOwn or service:can(core.character, "moderatePublic"))
+    local body = #rows == 0 and L.announcementEmpty or L.announcementSelect
+    if active then
+        body = addon.Widgets.display(active.text)
+            .. "\n"
+            .. L.announcementExpiry:format(addon.CalendarDate.formatRome(active.expires))
+    end
+    self.body:SetText(body)
+    self.new:SetShown(publish == true)
+    self.message:SetShown(editOwn == true)
+    self.hours:SetShown(publish == true and not self.selected)
+    self.hoursLabel:SetShown(publish == true and not self.selected)
+    self.remove:SetShown(not not withdraw)
+    self.save:SetShown(editOwn == true)
+end

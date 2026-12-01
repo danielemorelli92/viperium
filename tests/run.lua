@@ -1277,6 +1277,7 @@ test("queued profile replies extend the requester wait and preserve the original
     assert(delivered)
 end)
 
+assert(loadfile("tests/milestone09.lua"))(addon, World, equal, test)
 assert(loadfile("tests/crafting.lua"))(addon, World, equal, test)
 assert(loadfile("tests/upgrades.lua"))(addon, World, equal, test)
 assert(loadfile("tests/recipes.lua"))(addon, World, equal, test)

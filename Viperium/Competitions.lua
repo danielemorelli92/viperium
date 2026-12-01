@@ -198,7 +198,9 @@ function Service:acceptSnapshot(row, actor, at, channel)
         end
         row.packet = nil
         guild.competitionResults[row.id] = row
+        addon.Finalizations.competition(self.core, row)
         self.history = nil
+        self.core:notify("noticeCompetitionResult", false, row.title, row.id, "competitions")
         return true
     end
     if
@@ -221,6 +223,9 @@ function Service:acceptSnapshot(row, actor, at, channel)
             return false
         end
         data[key] = { event = row, players = {}, ledger = {}, duels = {}, index = {}, head = 0, pending = {} }
+        if actor ~= self.core.character and row.start > at then
+            self.core:notify("noticeCompetition", false, row.title, key, "competitions")
+        end
         for token, entry in pairs(self.early) do
             if entry.key == key then
                 self.early[token] = nil
@@ -658,12 +663,19 @@ function Service:storeOutcome(record)
         end
         result = { id = key, kind = "competition", at = seal.at, participants = participants }
         guild.competitionResults[key] = result
+        self.core:notify("noticeCompetitionResult", false, record.event.title, key, "competitions")
     end
     if result.owner == nil then
         local row = record.event
         result.owner, result.title, result.competitionKind = row.owner, row.title, row.kind
         result.teams, result.hidden = row.teams, row.hidden
         self.history = nil
+    end
+    addon.Finalizations.competition(self.core, result)
+    for _, entry in pairs(record.ledger) do
+        if entry.source == "C" then
+            addon.Finalizations.correction(self.core, result, entry)
+        end
     end
     return result
 end

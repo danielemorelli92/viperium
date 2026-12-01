@@ -170,6 +170,7 @@ function Groups:acceptSnapshot(row, actor, at)
             return false
         end
         record.current = row
+        addon.Finalizations.help(self.core, row)
         return true
     end
     local count = 0
@@ -181,6 +182,15 @@ function Groups:acceptSnapshot(row, actor, at)
         return false
     end
     data[key] = { current = row, applications = {}, decisions = {} }
+    addon.Finalizations.help(self.core, row)
+    local role = actor ~= self.core.character and self:role()
+    if
+        role
+        and row.state == "O"
+        and Model.eligible(row, self.core.roster.members[self.core.character], role)
+    then
+        self.core:notify("noticeGroup", false, row.title, key, "groups")
+    end
     for pendingKey, pending in pairs(self.pending) do
         if pending.key == key then
             self.pending[pendingKey] = nil

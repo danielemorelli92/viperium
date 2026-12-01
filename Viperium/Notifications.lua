@@ -6,6 +6,12 @@ local MAX_NOTICES = 20
 local RETENTION = 30 * 86400
 local COOLDOWN = 60
 local known = {
+    noticeAnnouncement = true,
+    noticeGroup = true,
+    noticeCompetition = true,
+    noticeCompetitionResult = true,
+    noticeEvent = true,
+    noticeCompatibleOrder = true,
     noticeChat = true,
     noticeSend = true,
     noticeAccess = true,
@@ -27,6 +33,97 @@ local known = {
     noticeCalendarChanged = true,
 }
 
+local categories = {
+    noticeChat = "technical",
+    noticeSend = "technical",
+    noticeAccess = "technical",
+    noticeCraftOpportunity = "upgrades",
+    noticeRecipeFound = "recipes",
+    noticeRecipeAvailable = "recipes",
+    noticeRecipeHint = "recipes",
+    noticeCalendarDay = "calendar",
+    noticeCalendar60 = "calendar",
+    noticeCalendar15 = "calendar",
+    noticeCalendarChanged = "calendar",
+    noticeAnnouncement = "announcements",
+    noticeGroup = "groups",
+    noticeCompetition = "competitions",
+    noticeCompetitionResult = "results",
+    noticeEvent = "events",
+    noticeCompatibleOrder = "orders",
+}
+Notifications.categories = {
+    "technical",
+    "orders",
+    "recipes",
+    "calendar",
+    "upgrades",
+    "announcements",
+    "groups",
+    "competitions",
+    "results",
+    "events",
+}
+Notifications.nextMode = { popup = "center", center = "off", off = "popup" }
+
+function Notifications.category(key)
+    return categories[key] or "orders"
+end
+
+function Notifications.preferences(settings, create)
+    if type(settings.noticePreferences) ~= "table" and create then
+        settings.noticePreferences = {}
+    end
+    return type(settings.noticePreferences) == "table" and settings.noticePreferences or {}
+end
+
+function Notifications.categoryMode(settings, category)
+    local mode = settings and Notifications.preferences(settings)[category]
+    if Notifications.nextMode[mode] then
+        return mode
+    end
+    if
+        (category == "upgrades" or category == "results" or category == "events")
+        and settings
+        and settings.noticeMode == nil
+    then
+        return "center"
+    end
+    return Notifications.mode(settings)
+end
+
+function Notifications.visible(core, entry)
+    if Notifications.category(entry.key) == "technical" then
+        return true
+    end
+    if not core:ready() or (entry.guild and entry.guild ~= core.identity.key) then
+        return false
+    end
+    if entry.page == "announcements" or entry.page == "calendar" then
+        local at = core.platform:serverTime()
+        if entry.page == "announcements" then
+            return at and core.announcements:get(entry.entity, at) ~= nil
+        end
+        local record = core.calendar:get(entry.entity)
+        return at
+            and record
+            and record.current.start + record.current.duration * 60 > at
+            and (entry.key == "noticeCalendarChanged" or not record.current.cancelled)
+    end
+    if entry.page == "groups" then
+        local at, record = core.platform:serverTime(), core.groups:get(entry.entity)
+        return at and record and addon.GroupModel.active(record, at)
+    elseif entry.key == "noticeCompetition" and entry.entity then
+        local at, record = core.platform:serverTime(), core.competitions:get(entry.entity)
+        return at and record and not record.cancelled and addon.CompetitionModel.finish(record.event) > at
+    elseif entry.key == "noticeCompatibleOrder" and entry.entity then
+        local owner, id = entry.entity:match("^([^/]+)/([^/]+)$")
+        local at, row = core.platform:serverTime(), owner and core.crafting:get(owner, id)
+        return at and row and addon.Order.state(row, at) == "open" and not core.crafting:publicClaim(row, at)
+    end
+    return true
+end
+
 function Notifications.mode(settings)
     local mode = settings and settings.noticeMode
     if mode == "center" or mode == "off" then
@@ -46,6 +143,8 @@ function Notifications.list(settings, guid, at)
                 and known[entry.key]
                 and addon.isInteger(entry.at, 1, at)
                 and at - entry.at <= RETENTION
+                and (entry.entity == nil or type(entry.entity) == "string" and #entry.entity <= 128)
+                and (entry.count == nil or addon.isInteger(entry.count, 1, 999))
             then
                 valid[#valid + 1] = entry
             end
@@ -66,8 +165,8 @@ function Notifications.text(key, subject)
     return text
 end
 
-function Notifications.add(settings, guid, key, at, subject, scope)
-    local mode = Notifications.mode(settings)
+function Notifications.add(settings, guid, key, at, subject, scope, page, entity, guild)
+    local mode = Notifications.categoryMode(settings, Notifications.category(key))
     if not settings or not guid or not at or not known[key] or mode == "off" then
         return false
     end
@@ -77,8 +176,10 @@ function Notifications.add(settings, guid, key, at, subject, scope)
             entry.key == key
             and entry.subject == subject
             and entry.scope == scope
+            and entry.guild == guild
             and at - entry.at < COOLDOWN
         then
+            entry.count = math.min(999, (entry.count or 1) + 1)
             return false
         end
     end
@@ -88,7 +189,8 @@ function Notifications.add(settings, guid, key, at, subject, scope)
     if #entries >= MAX_NOTICES then
         table.remove(entries, 1)
     end
-    entries[#entries + 1] = { key = key, at = at, subject = subject, scope = scope }
+    entries[#entries + 1] =
+        { key = key, at = at, subject = subject, scope = scope, page = page, entity = entity, guild = guild }
     settings.notices[guid] = entries
     return mode == "popup"
 end

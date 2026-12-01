@@ -87,7 +87,7 @@ Alpha.4 closes the reported full-queue false success on user publications, slow-
 
 Alpha.5 adds 20 in-client model checks, accepted-update evidence, and a three-client offline recovery rehearsal using a synthetic record on the actual addon transport when run in Forever. The mock result covers the debug protocol. Real offline publication recovery remains open.
 
-Remaining corrective work before 0.9:
+Carryover for 1.0 acceptance:
 - Prove game-side roster continuity and collect timing samples under realistic traffic. Same-installation simulated and two-client automated runs cover local logic only.
 - Design public relay with provenance and bounded traffic for third-peer recovery while the original author is offline. Introduce category deltas for frequently refreshed large profiles. Test confirmed profession removal and armor proficiency on Forever.
 - Validate attachment and transfer event ordering, then automate unambiguous confirmations and exact-stack attachment where supported. Pending partial or material-custody orders still need participant reconciliation. Extend officer audit and order modification workflows while preserving author history and private scope.
@@ -139,3 +139,7 @@ The entries below describe findings at the reviewed revision and the applicable 
 - **MEM-04 and REC-04.** Time played is recorded from `TIME_PLAYED_MSG`, with no automatic request found. The spec conditions the feature on API availability, so validate a native, silent collection path before planning a change. Stale bank data is already dated and flagged after 24 hours, and an unreadable bank blocks publishing. Stricter handling of known but old cache data would change the current bank policy. [Event entry point](Viperium/Main.lua#L75) · [Bank policy](DECISIONS.md#milestone-05-recipe-exchange-review-candidate)
 - **CAL-02 and GRP-01.** UTC forms and displays and a five-player limit are deliberate alpha choices. Local or server time is a usability improvement that needs a recurrence and daylight-saving decision. A larger activity cap needs evidence of the relevant native group type and matching invite and attendance behavior. [Calendar decision](DECISIONS.md#milestone-06-calendar-review-candidate) · [Group decision](DECISIONS.md#milestone-07-groups-review-candidate)
 - **GRP-03 and competition rounds.** Quest suggestions currently compare the local log against explicitly linked public listings. The spec calls for matching shared quests, and the recorded design scopes sharing to selected quest IDs. Spontaneous matching independent of a listing and multi-round scoring require scope decisions. [Group requirements](SPECIFICATION.md#s9-ricerca-gruppo-e-assistenza) · [Quest matching](Viperium/Groups.lua#L509)
+
+## Milestone 0.9 development candidate
+
+Alpha.1 contains the adaptive/manual dashboard, interactive notification history and preferences, authorized guild announcements, and the finalization register. Desktop simulation and protocol fixtures cover the new workflows. Finish native validation and collect timings during the 1.0 acceptance session, including coexistence with World of Tools. Open carryover items from 0.8 remain above. Cross-session offline notification reconstruction and archive-wide backfill of older finalizations are pending.

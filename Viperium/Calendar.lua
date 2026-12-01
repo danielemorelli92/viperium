@@ -313,6 +313,9 @@ function Calendar:acceptSnapshot(event, actor, at)
         local events = self:data(true)
         events[key] = { origin = event, current = event, responses = {}, decisions = {} }
         self:applyPending(key, at)
+        if actor ~= self.core.character and not event.cancelled then
+            self.core:notify("noticeEvent", false, event.title, key, "calendar")
+        end
         return true
     end
     local previous = record.current
@@ -340,7 +343,14 @@ function Calendar:acceptSnapshot(event, actor, at)
     if response and response.status ~= "N" and actor ~= self.core.character then
         local mode = self:reminderMode()
         if mode ~= "off" then
-            self.core:notify("noticeCalendarChanged", mode == "center", event.title, event.id)
+            self.core:notify(
+                "noticeCalendarChanged",
+                mode == "center",
+                event.title,
+                event.id,
+                "calendar",
+                key
+            )
         end
     end
     return true
@@ -638,7 +648,9 @@ function Calendar:remind(at)
                             window.key,
                             mode == "center",
                             event.title,
-                            event.id .. ":" .. event.start
+                            event.id .. ":" .. event.start,
+                            "calendar",
+                            row.key
                         )
                     end
                     break

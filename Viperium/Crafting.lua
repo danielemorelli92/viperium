@@ -454,6 +454,7 @@ function Crafting:acceptSnapshot(order)
         end
     end
     if self:save(order) then
+        addon.Finalizations.order(self.core, order)
         if addon.DebugLog then
             addon.DebugLog.event("order_sync_applied")
         end
@@ -463,7 +464,14 @@ function Crafting:acceptSnapshot(order)
             self.pending[key], self.retries[key] = nil, nil
         end
         if order.target or order.assignee == self.core.character then
-            self.core:notify("noticeOrder")
+            self.core:notify("noticeOrder", false, nil, key, "crafting")
+        elseif
+            not current
+            and order.owner ~= self.core.character
+            and Order.state(order, self.core.platform:serverTime()) == "open"
+            and self:eligible(self.core.character, order)
+        then
+            self.core:notify("noticeCompatibleOrder", false, nil, key, "crafting")
         end
     end
 end
@@ -587,6 +595,7 @@ function Crafting:acceptAction(actor, id, revision, action, argument, at, now)
     end
     if Order.apply(order, actor, action, argument, now, moderate, at) then
         Order.recordDelivery(order, actor, action, argument, at)
+        addon.Finalizations.order(self.core, order)
         if addon.DebugLog and deliverySignals[action] then
             addon.DebugLog.event(deliverySignals[action])
         end

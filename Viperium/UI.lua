@@ -134,6 +134,7 @@ function UI:build()
         "calendar",
         "groups",
         "competitions",
+        "announcements",
         "notifications",
         "diagnostics",
         "administration",
@@ -141,10 +142,9 @@ function UI:build()
     self.tabs = {}
     for index, page in ipairs(navigation) do
         local tab = button(frame, L[page], 148, function()
-            self.page = page
-            self:refresh()
+            self:navigate(page)
         end)
-        tab:SetPoint("TOPLEFT", 16, -62 - 30 * index)
+        tab:SetPoint("TOPLEFT", 16, -62 - 28 * index)
         self.tabs[page] = tab
     end
 
@@ -168,24 +168,9 @@ function UI:build()
         self:openComparison(guid)
     end)
 
-    self.upgradeShortcut = button(frame, L.upgrades, 122, function()
-        self:openComparison()
-    end)
-    self.upgradeShortcut:SetPoint("BOTTOMRIGHT", -27, 20)
-
     local action = button(frame, L.discover, 234, function()
         local status
-        if self.page == "notifications" then
-            local settings = self.core.settings
-            local current = addon.Notifications.mode(settings)
-            settings.noticeMode = ({ popup = "center", center = "off", off = "popup" })[current]
-            if settings.noticeMode ~= "popup" then
-                self.pendingToast = nil
-                if self.toast then
-                    self.toast:Hide()
-                end
-            end
-        elseif self.page == "diagnostics" and addon.LiveChecks then
+        if self.page == "diagnostics" and addon.LiveChecks then
             status = addon.LiveChecks.open(self.core)
         elseif self.page == "administration" then
             status = self.core.policy:defaultRanks()
@@ -221,7 +206,12 @@ end
 
 function UI:refresh()
     local core = self.core
-    if self.toast and self.toastCalendar and self.toast:IsShown() and not core:verified() then
+    if
+        self.toast
+        and self.toastCategory ~= "technical"
+        and self.toast:IsShown()
+        and (not core:ready() or not core.identity or self.toastGuild ~= core.identity.key)
+    then
         self.toast:Hide()
     end
     if not self.frame or not self.frame:IsShown() then
@@ -240,6 +230,7 @@ function UI:refresh()
     self.tabs.calendar:SetShown(memberAccess)
     self.tabs.groups:SetShown(memberAccess)
     self.tabs.competitions:SetShown(memberAccess)
+    self.tabs.announcements:SetShown(memberAccess)
     local memberPage = self.page == "members"
         or self.page == "crafting"
         or self.page == "upgrades"
@@ -247,6 +238,7 @@ function UI:refresh()
         or self.page == "calendar"
         or self.page == "groups"
         or self.page == "competitions"
+        or self.page == "announcements"
     if (self.page == "administration" and not adminVisible) or (memberPage and not memberAccess) then
         self.page = "overview"
     end
@@ -313,8 +305,40 @@ function UI:refresh()
     if self.competitions then
         self.competitions.pane:SetShown(showCompetitions)
     end
+    local showDashboard = self.page == "overview" and core:ready()
+    local showInbox = self.page == "notifications"
+    local showAnnouncements = self.page == "announcements"
+    if showDashboard and not self.dashboard then
+        self.dashboard = addon.Dashboard.new(core, self.frame, self.heading, function(page, card)
+            self:navigate(page, card)
+        end)
+    end
+    if self.dashboard then
+        self.dashboard.pane:SetShown(showDashboard)
+        if showDashboard then
+            self.dashboard:refresh()
+        else
+            self.dashboard.order = nil
+        end
+    end
+    if showInbox and not self.inbox then
+        self.inbox = addon.InboxView.new(core, self.frame, self.heading, function(notice)
+            self:openNotice(notice)
+        end)
+    end
+    if self.inbox then
+        self.inbox.pane:SetShown(showInbox)
+    end
+    if showAnnouncements and not self.announcements then
+        self.announcements = addon.AnnouncementsView.new(core, self.frame, self.heading)
+    end
+    if self.announcements then
+        self.announcements.pane:SetShown(showAnnouncements)
+    end
     self.body:SetShown(
-        not showCompetitions
+        not showInbox
+            and not showAnnouncements
+            and not showCompetitions
             and not showGroups
             and (
                 not showMembers
@@ -356,24 +380,12 @@ function UI:refresh()
         end
     elseif self.page == "administration" then
         lines, label = self.admin:content(authority)
-    elseif self.page == "notifications" then
+    elseif showAnnouncements then
+        self.announcements:refresh()
         lines = {}
-        local items = addon.Notifications.list(core.settings, core.character, core.platform:serverTime())
-        local verified = core:verified()
-        for i = #items, 1, -1 do
-            if verified or not addon.Notifications.isCalendar(items[i].key) then
-                lines[#lines + 1] = addon.Notifications.text(items[i].key, items[i].subject)
-                if #lines == 9 then
-                    break
-                end
-            end
-        end
-        if #lines == 0 then
-            lines[1] = L.noNotifications
-        end
-        if core.settings then
-            label = L.notificationMode:format(L[addon.Notifications.mode(core.settings)])
-        end
+    elseif showInbox then
+        self.inbox:refresh()
+        lines = {}
     else
         lines = { L.status:format(L[core.reason]) }
         local role = core.policy:role()
@@ -387,10 +399,6 @@ function UI:refresh()
             if core.sync.peerCount == 0 then
                 lines[#lines + 1] = L.noPeers
             end
-            local orders = core.crafting:availableCount()
-            if orders > 0 then
-                lines[#lines + 1] = L.craftAvailable:format(orders)
-            end
             label = L.discover
         end
     end
@@ -402,9 +410,68 @@ function UI:refresh()
     self.adminStatus:SetShown(adminWaiting)
     self.action:SetEnabled(not adminWaiting)
     self.action:SetShown(label ~= nil)
-    self.upgradeShortcut:SetShown(self.page == "overview" and core:ready())
     if label then
         self.action:SetText(label)
+    end
+end
+
+function UI:navigate(page, card)
+    self.page = page
+    self:refresh()
+    if not card or self.page ~= page then
+        return
+    end
+    if page == "crafting" then
+        self.crafting.filter = card == "orders" and 3 or card == "personal" and 4 or 5
+        self.crafting:show("board")
+    elseif page == "groups" then
+        self.groups.tab = card == "help" and "help" or "group"
+        self.groups:open("board")
+    elseif page == "upgrades" then
+        self.upgrades:load("offers")
+    end
+end
+
+function UI:openNotice(notice)
+    local category = addon.Notifications.category(notice.key)
+    local page = notice.page
+        or ({
+            technical = "diagnostics",
+            orders = "crafting",
+            recipes = "recipeExchange",
+            calendar = "calendar",
+            upgrades = "upgrades",
+            announcements = "announcements",
+        })[category]
+    if not page or not self.tabs[page] then
+        return
+    end
+    self:navigate(page)
+    if self.page ~= page or not notice.entity then
+        return
+    end
+    if page == "calendar" then
+        self.calendar:openEvent(notice.entity)
+    elseif page == "crafting" then
+        local owner, id = notice.entity:match("^([^/]+)/([^/]+)$")
+        local row = owner and self.core.crafting:get(owner, id)
+        if row then
+            self.crafting:selectOrder(row)
+        end
+    elseif page == "groups" then
+        self.groups:select(notice.entity)
+    elseif page == "competitions" then
+        if notice.key == "noticeCompetitionResult" then
+            self.competitions:show("history")
+        else
+            self.competitions:open(notice.entity)
+        end
+    elseif page == "announcements" then
+        local at = self.core.platform:serverTime()
+        local row = at and self.core.announcements:get(notice.entity, at)
+        if row then
+            self.announcements:select(row)
+        end
     end
 end
 
@@ -432,6 +499,9 @@ function UI:show()
         self:build()
     end
     self.frame:Show()
+    if self.dashboard then
+        self.dashboard.order = nil
+    end
     self:refresh()
 end
 
@@ -444,40 +514,76 @@ function UI:toggle()
 end
 
 function UI:notify(key, subject)
-    local calendar = addon.Notifications.isCalendar(key)
-    if calendar and not self.core:verified() then
+    local core, Notice = self.core, addon.Notifications
+    local category = Notice.category(key)
+    local guild = core.identity and core.identity.key
+    if category ~= "technical" and not core:verified() then
         return
     end
-    if self.core.platform:inCombat() then
-        self.pendingToast = { key = key, subject = subject }
+    if Notice.categoryMode(core.settings, category) ~= "popup" then
+        return
+    end
+    if core.platform:inCombat() then
+        local pending = self.pendingNotices or {}
+        self.pendingNotices = pending
+        if #pending >= 5 then
+            table.remove(pending, 1)
+        end
+        pending[#pending + 1] = { key = key, subject = subject, guild = guild }
         return
     end
     if not self.toast then
         local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
         frame:SetFrameStrata("DIALOG")
         frame:SetSize(350, 52)
-        frame:SetPoint("TOP", UIParent, "TOP", 0, -132)
         backdrop(frame)
         local body = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         body:SetPoint("TOPLEFT", 12, -10)
         body:SetPoint("BOTTOMRIGHT", -12, 10)
         self.toast, self.toastBody = frame, body
     end
+    local medium = category == "groups" or category == "competitions" or key == "noticeCompatibleOrder"
+    self.toast:SetSize(medium and 310 or 350, medium and 46 or 52)
+    local prefs = core.settings and Notice.preferences(core.settings) or {}
+    local anchor = prefs.bottom and "BOTTOM" or "TOP"
+    if self.toast.ClearAllPoints then
+        self.toast:ClearAllPoints()
+    end
+    self.toast:SetPoint(anchor, UIParent, anchor, 0, prefs.bottom and 170 or -132)
+    if prefs.sound and core.platform.api.SOUNDKIT then
+        core.platform:read(
+            core.platform.api.PlaySound,
+            core.platform.api.SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON
+        )
+    end
     local marker = {}
-    self.toastMarker, self.toastCalendar = marker, calendar
-    self.toastBody:SetText(addon.Notifications.text(key, subject))
+    self.toastMarker, self.toastCategory, self.toastGuild = marker, category, guild
+    self.toastBody:SetText(Notice.text(key, subject))
     self.toast:Show()
-    C_Timer.After(5, function()
+    local duration = prefs.duration == 3 and 3 or prefs.duration == 8 and 8 or 5
+    C_Timer.After(duration, function()
         if self.toastMarker == marker then
             self.toast:Hide()
+            self:combatEnded()
         end
     end)
 end
 
 function UI:combatEnded()
-    local notice = self.pendingToast
-    self.pendingToast = nil
-    if notice and addon.Notifications.mode(self.core.settings) == "popup" then
-        self:notify(notice.key, notice.subject)
+    if self.core.platform:inCombat() then
+        return
+    end
+    local pending = self.pendingNotices
+    while pending and #pending > 0 do
+        local notice = table.remove(pending, 1)
+        local category = addon.Notifications.category(notice.key)
+        local guild = self.core.identity and self.core.identity.key
+        if
+            (category == "technical" or notice.guild == guild and self.core:verified())
+            and addon.Notifications.categoryMode(self.core.settings, category) == "popup"
+        then
+            self:notify(notice.key, notice.subject)
+            return
+        end
     end
 end

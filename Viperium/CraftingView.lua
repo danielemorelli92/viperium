@@ -6,7 +6,7 @@ View.__index = View
 addon.CraftingView = View
 
 local PAGE_SIZE = 8
-local filters = { "craftAll", "craftMine", "craftCompatible" }
+local filters = { "craftAll", "craftMine", "craftCompatible", "craftPersonalFilter", "craftWorkingFilter" }
 
 local function text(parent, x, y, template)
     local label = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlight")
@@ -506,6 +506,13 @@ function View:refreshList()
                     self.filter == 1
                     or (self.filter == 2 and (order.owner == own or order.assignee == own or order.target == own))
                     or (self.filter == 3 and matching)
+                    or (self.filter == 4 and order.target and (order.owner == own or order.target == own))
+                    or (
+                        self.filter == 5
+                        and order.assignee
+                        and Order.open(order, now)
+                        and (order.owner == own or order.assignee == own)
+                    )
                 )
             then
                 list[#list + 1] = order

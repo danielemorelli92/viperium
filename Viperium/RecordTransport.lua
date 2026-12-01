@@ -120,7 +120,7 @@ function Transport:receive(message, channel, sender, now)
         self.service:recover(sender, now, at)
     elseif message:sub(1, 2) == "D|" then
         self:snapshot(message, sender, now, at, channel)
-    else
+    elseif self.codec.decodeAction then
         local lead, action = self.codec.decodeAction(message, at)
         if lead then
             self.service:acceptAction(lead, action, sender, at, channel, now)

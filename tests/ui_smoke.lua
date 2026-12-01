@@ -694,6 +694,14 @@ for _, widget in ipairs(widgets) do
     emptyHistory = emptyHistory or widget.text == runtime.L.competitionHistoryEmpty
 end
 assert(emptyHistory)
+local overview = assert(findControl(runtime.L.overview))
+overview.scripts.OnClick(overview)
+assert(env.ViperiumDB["local"].dashboard.shared)
+local ann = assert(findControl(runtime.L.announcements))
+ann.scripts.OnClick(ann)
+assert(findControl(runtime.L.announcementPublish).visible)
+local notices = assert(findControl(runtime.L.notifications))
+notices.scripts.OnClick(notices)
 admin.scripts.OnClick(admin)
 
 player.order = 6

@@ -5,7 +5,8 @@ local Core = {}
 Core.__index = Core
 addon.Core = Core
 
-local featureOrder = { "crafting", "calendar", "groups", "competitions", "recipes", "profiles" }
+local featureOrder =
+    { "crafting", "calendar", "groups", "competitions", "recipes", "profiles", "announcements" }
 if addon.LiveCheckNetwork then
     featureOrder[#featureOrder + 1] = "liveCheckNetwork"
 end
@@ -38,6 +39,7 @@ function Core.new(platform, saved)
     self.calendar = addon.Calendar.new(self)
     self.groups = addon.Groups.new(self)
     self.competitions = addon.Competitions.new(self)
+    self.announcements = addon.Announcements.new(self)
     if addon.LiveCheckNetwork then
         self.liveCheckNetwork = addon.LiveCheckNetwork.new(self)
     end
@@ -87,10 +89,15 @@ function Core:rosterChanged(urgent)
     end
 end
 
-function Core:notify(key, centerOnly, subject, scope)
+function Core:notify(key, centerOnly, subject, scope, page, entity)
     local guid = self.character
     local at = self.platform:serverTime()
-    if Notifications.add(self.settings, guid, key, at, subject, scope) and not centerOnly and self.toast then
+    local guild = self.identity and self.identity.key
+    if
+        Notifications.add(self.settings, guid, key, at, subject, scope, page, entity or scope, guild)
+        and not centerOnly
+        and self.toast
+    then
         self.toast(key, subject)
     end
 end
@@ -107,6 +114,7 @@ function Core:clearSession()
     self.calendar:reset()
     self.groups:reset()
     self.competitions:reset()
+    self.announcements:reset()
     self.upgrades = addon.Upgrades.new(self)
     self.platform.lastSendCode = nil
 end
@@ -210,6 +218,7 @@ function Core:refresh(now)
         self.calendar:start(now)
         self.groups:start(now)
         self.competitions:start(now)
+        self.announcements:start()
         self.sync:pruneRoster(roster.members)
         self.policy:checkPending(now)
         self.retry = 1
@@ -360,9 +369,13 @@ function Core:receive(prefix, message, channel, sender)
     local competitionPacket = prefix == addon.CompetitionWire.prefix
         and (channel == "WHISPER" or channel == "GUILD")
         and self.competitions.transport
+    local announcementPacket = prefix == addon.Announcements.prefix
+        and self.announcements.transport
+        and (channel == "GUILD" or channel == "WHISPER")
     if
         (
-            not debugPacket
+            not announcementPacket
+            and not debugPacket
             and not competitionPacket
             and not groupPacket
             and not calendarPacket
@@ -378,7 +391,9 @@ function Core:receive(prefix, message, channel, sender)
     local member = addon.RosterReader.resolve(self.roster, sender)
     local now = self.platform:time()
     if member and member.guid ~= self.identity.guid and now then
-        if debugPacket then
+        if announcementPacket then
+            self.announcements.transport:receive(message, channel, member.guid, now)
+        elseif debugPacket then
             self.liveCheckNetwork:receive(message, channel, member.guid, now)
         elseif profileNotice then
             self.profiles:invalidateRemote(member.guid)
