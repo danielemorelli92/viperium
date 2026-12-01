@@ -99,6 +99,122 @@ test("an uninitialized login cannot send or erase a known guild partition", func
 end)
 
 test(
+    "repeated equipment changes read only affected slots and publish at most one notice every five minutes",
+    function()
+        local world = World.new()
+        local owner, peer = world:player("Owner", 1), world:player("Peer", 6)
+        owner.equipment = { HeadSlot = { id = 44, link = "|Hitem:44:1|h[Fixture]|h" } }
+        local core, other = world:connect(owner), world:connect(peer)
+        world:step(5)
+        local reads, slot = 0, 1
+        local read = core.platform.api.GetInventoryItemID
+        core.platform.api.GetInventoryItemID = function(unit, index)
+            reads = reads + 1
+            equal(index, slot)
+            return read(unit, index)
+        end
+        local function notices()
+            local times = {}
+            for _, packet in ipairs(world.traffic) do
+                if
+                    packet.from == owner
+                    and packet.prefix == addon.ProfileSync.prefix
+                    and packet.message == "I"
+                then
+                    times[#times + 1] = packet.at
+                end
+            end
+            return times
+        end
+        owner.combat = true
+        for index = 1, 36 do
+            local id = 44 + index % 2
+            owner.equipment.HeadSlot = { id = id, link = ("|Hitem:%d:1|h[Fixture]|h"):format(id) }
+            core.profiles:equipmentChanged(slot)
+            core.profiles:equipmentChanged(slot)
+            world:step(0.5)
+        end
+        equal(reads, 36)
+        equal(#notices(), 0)
+        equal(core.profiles:localProfile(owner.guid).equipment.HeadSlot.id, 44)
+
+        owner.combat = false
+        core.profiles:equipmentCombatEnded()
+        world:step(5)
+        local first = assert(notices()[1])
+        equal(#notices(), 1)
+        owner.equipment.HeadSlot = { id = 46, link = "|Hitem:46:2|h[Updated]|h" }
+        core.profiles:equipmentChanged(slot)
+        world:step(1)
+        local revision = core.upgrades.revision
+        core.profiles:equipmentChanged(slot)
+        world:step(1)
+        equal(core.upgrades.revision, revision)
+
+        other.profiles:requestMemberProfile(owner.guid)
+        world:step(16)
+        equal(other.profiles:memberProfile(owner.guid).equipment.HeadSlot.id, 46)
+        equal(#notices(), 1)
+        world:step(310)
+        local sent = notices()
+        equal(#sent, 2)
+        assert(sent[2] - first >= 300)
+        core.profiles:announceChange()
+        world:step(20)
+        equal(#notices(), 3)
+    end
+)
+
+test("unreadable combat equipment is retained and reread once combat ends", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    owner.equipment = { HeadSlot = { id = 44, link = "|Hitem:44:1|h[Fixture]|h" } }
+    local core = world:connect(owner)
+    world:step(5)
+    owner.combat = true
+    world.secret = {}
+    owner.equipment.HeadSlot.id = world.secret
+    core.profiles:equipmentChanged(1)
+    world:step(2)
+    equal(core.profiles:localProfile(owner.guid).equipment.HeadSlot.id, 44)
+    owner.combat = false
+    owner.equipment.HeadSlot = { id = 45, link = "|Hitem:45:1|h[Fixture]|h" }
+    core.profiles:equipmentCombatEnded()
+    world:step(1)
+    equal(core.profiles:localProfile(owner.guid).equipment.HeadSlot.id, 45)
+end)
+
+test("private bag scans coalesce bursts across combat while bank work stays independent", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local core = world:connect(owner)
+    world:step(4)
+    local private, count = core.private, { bags = 0, bank = 0 }
+    private.scan = function(_, _, category)
+        count[category] = count[category] + 1
+    end
+    private:enter()
+    owner.combat = true
+    private:bank(true)
+    for _ = 1, 15 do
+        private:dirty("bags")
+        world.now = world.now + 0.5
+        private:tick()
+    end
+    equal(count.bags, 0)
+    equal(count.bank, 1)
+    owner.combat = false
+    private:tick()
+    equal(count.bags, 1)
+    for _ = 1, 4 do
+        private:dirty("bags")
+        world.now = world.now + 0.5
+        private:tick()
+    end
+    equal(count.bags, 2)
+end)
+
+test(
     "local profile snapshots preserve partial data and retain dates across alts with verified guild membership",
     function()
         local world = World.new()

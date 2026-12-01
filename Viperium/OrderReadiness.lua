@@ -77,7 +77,7 @@ end
 function Readiness.check(self, at)
     local core = self.core
     local prepared = preparedOrders(self, false)
-    if not prepared or not next(prepared) then
+    if not prepared or not next(prepared) or core.private.due.bags then
         return
     end
     local record = core.private.sessionRecord

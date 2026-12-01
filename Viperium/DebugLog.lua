@@ -14,6 +14,7 @@ local signals = {
     order_mail_pickup_observed = true,
     order_mail_return_observed = true,
     order_mail_draft_prepared = true,
+    equipment_profile_announced = true,
     mail_attachment_api_unavailable = true,
     mail_attachment_cursor_busy = true,
     mail_attachment_plan_unavailable = true,

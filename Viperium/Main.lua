@@ -132,9 +132,8 @@ local handlers = {
             platform:plain(sender)
         )
     end,
-    PLAYER_EQUIPMENT_CHANGED = function()
-        core.profiles:markProfileDirty("equipment")
-        core.profiles:announceChange()
+    PLAYER_EQUIPMENT_CHANGED = function(_, slot)
+        core.profiles:equipmentChanged(platform:plain(slot))
     end,
     GET_ITEM_INFO_RECEIVED = function(_, id, success)
         if platform:plain(success) == true then
@@ -212,6 +211,7 @@ local handlers = {
     TRAIT_CONFIG_UPDATED = talentChanged,
     TRAIT_TREE_CHANGED = talentChanged,
     PLAYER_REGEN_ENABLED = function()
+        core.profiles:equipmentCombatEnded()
         ui:combatEnded()
     end,
     PLAYER_GUILD_UPDATE = function(_, unit)

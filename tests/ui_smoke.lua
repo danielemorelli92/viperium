@@ -478,7 +478,7 @@ nextPage.scripts.OnClick(nextPage)
 assert(profile.text:find("Testa: Elmo di prova", 1, true))
 assert(profile.text:find("Collo: Vuoto", 1, true))
 player.equipment.HeadSlot = { id = 11 }
-fire("PLAYER_EQUIPMENT_CHANGED")
+fire("PLAYER_EQUIPMENT_CHANGED", 1, true)
 world.now = world.now + 0.5
 tick()
 assert(profile.text:find("Testa: Oggetto n. 11", 1, true))

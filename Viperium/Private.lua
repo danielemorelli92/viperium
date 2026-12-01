@@ -143,11 +143,17 @@ function Private:tick()
         self:checkpoint(now)
     end
     for category, due in pairs(self.due) do
-        if now >= due then
+        if
+            now >= due
+            and (category ~= "bags" or (now >= (self.nextBagScan or 0) and not self.platform:inCombat()))
+        then
             self.due[category] = nil
             local observedAt, record = self.platform:serverTime(), self:record()
             if observedAt and record then
                 self:scan(record, category, observedAt)
+                if category == "bags" then
+                    self.nextBagScan = now + 2
+                end
             end
         end
     end

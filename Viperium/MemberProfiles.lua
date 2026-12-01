@@ -4,9 +4,9 @@ local Reader = addon.ProfileReader
 local MemberProfiles = {}
 MemberProfiles.__index = MemberProfiles
 addon.MemberProfiles = MemberProfiles
+local equipmentNoticeInterval = 5 * 60
 
 local profileReaders = {
-    equipment = Reader.equipment,
     professions = Reader.professions,
     talents = Reader.talents,
     combat = Reader.combat,
@@ -26,6 +26,8 @@ function MemberProfiles:reset()
     self.sources = {}
     self.stale = {}
     self.announcementAt, self.nextAnnouncement = nil, 0
+    self.equipmentAnnouncementAt, self.nextEquipmentAnnouncement = nil, 0
+    self.equipmentSlots, self.equipmentChangedByPlayer, self.retryEquipmentAfterCombat = nil, nil, nil
     self.learnedForUpgrade, self.recipeNotices, self.nextRecipeNoticeAt = {}, {}, nil
 end
 
@@ -63,19 +65,29 @@ function MemberProfiles:startTransport()
 end
 
 function MemberProfiles:tick(now, canSend)
-    if
-        canSend
-        and self.transport
-        and self.announcementAt
-        and now >= self.announcementAt
-        and now >= self.nextAnnouncement
-    then
-        local result = self.core:sendAddon("I", nil, addon.ProfileSync.prefix)
-        if result == "sent" then
-            self.announcementAt = nil
+    if canSend and self.transport and now >= self.nextAnnouncement then
+        local ordinary = self.announcementAt and now >= self.announcementAt
+        local equipment = self.equipmentAnnouncementAt
+            and now >= self.equipmentAnnouncementAt
+            and now >= self.nextEquipmentAnnouncement
+            and not self.platform:inCombat()
+        if ordinary or equipment then
+            local result = self.core:sendAddon("I", nil, addon.ProfileSync.prefix)
+            if result == "sent" then
+                if ordinary then
+                    self.announcementAt = nil
+                end
+                if self.equipmentAnnouncementAt then
+                    self.equipmentAnnouncementAt = nil
+                    self.nextEquipmentAnnouncement = now + equipmentNoticeInterval
+                    if equipment and addon.DebugLog then
+                        addon.DebugLog.event("equipment_profile_announced")
+                    end
+                end
+            end
+            self.nextAnnouncement = now + 15
+            return true
         end
-        self.nextAnnouncement = now + 15
-        return true
     end
     if canSend and self.transport and addon.UpgradeRecipeNotice.send(self, now) then
         return true
@@ -108,8 +120,39 @@ end
 
 function MemberProfiles:markProfileDirty(category)
     local now = self.platform:time()
-    if self.started and now and not self.due[category] then
-        self.due[category] = now + 0.5
+    if self.started and now then
+        if category == "equipment" then
+            self.equipmentSlots = nil
+        end
+        self.due[category] = self.due[category] or now + 0.5
+    end
+end
+
+function MemberProfiles:equipmentChanged(slot)
+    if not self.started then
+        return
+    end
+    local queued = self.due.equipment
+    if not queued then
+        local now = self.platform:time()
+        if not now then
+            return
+        end
+        self.due.equipment = now + 0.5
+    end
+    if not addon.isInteger(slot, 1, 64) then
+        self.equipmentSlots = nil
+    elseif not queued or self.equipmentSlots then
+        self.equipmentSlots = self.equipmentSlots or {}
+        self.equipmentSlots[slot] = true
+    end
+    self.equipmentChangedByPlayer = true
+end
+
+function MemberProfiles:equipmentCombatEnded()
+    if self.retryEquipmentAfterCombat then
+        self.retryEquipmentAfterCombat = nil
+        self:equipmentChanged()
     end
 end
 
@@ -139,7 +182,7 @@ function MemberProfiles:itemInfoUpdated(id)
         for _, slot in ipairs(Profile.slots) do
             local item = equipment[slot]
             if type(item) == "table" and item.id == id and item.pendingLink then
-                self:markProfileDirty("equipment")
+                self:equipmentChanged()
                 return
             end
         end
@@ -157,12 +200,25 @@ function MemberProfiles:refreshProfile(now)
             if at and self.platform:matches(self.core.identity) then
                 local profile =
                     Store.profile(self.core.db, self.core.identity.key, self.core.identity.guid, false)
-                local data = profileReaders[category](self.platform, at, profile and profile[category])
+                local data, changed
+                if category == "equipment" then
+                    local complete
+                    data, complete = Reader.equipment(self.platform, at, self.equipmentSlots)
+                    self.equipmentSlots = nil
+                    if self.equipmentChangedByPlayer and not complete and self.platform:inCombat() then
+                        self.retryEquipmentAfterCombat = true
+                    end
+                else
+                    data = profileReaders[category](self.platform, at, profile and profile[category])
+                end
                 if data then
                     profile = profile
                         or Store.profile(self.core.db, self.core.identity.key, self.core.identity.guid, true)
                     if category == "equipment" then
-                        Profile.observeEquipment(profile, data, at)
+                        changed = Profile.observeEquipment(profile, data, at)
+                        if changed and self.equipmentChangedByPlayer then
+                            self.equipmentAnnouncementAt = now + 2
+                        end
                     else
                         if category == "professions" then
                             Profile.retireReplacedProfessions(profile, data)
@@ -172,7 +228,12 @@ function MemberProfiles:refreshProfile(now)
                             addon.UpgradeRecipeNotice.observeRecipes(self, profile, at)
                         end
                     end
-                    self.core.upgrades:dirty()
+                    if category ~= "equipment" or changed then
+                        self.core.upgrades:dirty()
+                    end
+                end
+                if category == "equipment" then
+                    self.equipmentChangedByPlayer = nil
                 end
             end
         end

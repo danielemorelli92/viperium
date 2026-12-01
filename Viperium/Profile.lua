@@ -54,8 +54,10 @@ end
 
 function Profile.observeEquipment(profile, observations, at)
     local equipment = type(profile.equipment) == "table" and profile.equipment or {}
+    local changed = false
     for slot, item in pairs(observations) do
         local previous = equipment[slot]
+        previous = type(previous) == "table" and previous or nil
         if item.link then
             item.linkObservedAt = at
         elseif item.id then
@@ -64,9 +66,18 @@ function Profile.observeEquipment(profile, observations, at)
                 item.link, item.linkObservedAt = previous.link, previous.linkObservedAt
             end
         end
+        if
+            not previous
+            or previous.id ~= item.id
+            or previous.link ~= item.link
+            or previous.pendingLink ~= item.pendingLink
+        then
+            changed = true
+        end
         equipment[slot] = item
     end
     profile.equipment = equipment
+    return changed
 end
 
 function Profile.retireReplacedProfessions(profile, current)

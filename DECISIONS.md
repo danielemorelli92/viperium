@@ -193,3 +193,9 @@ Open questions / risks:
 - Reuse ordinary delivery intents for a unique confirmed prepared shipment, a uniquely identified pickup with a recorded shipment, or a full matching trade with both sides accepted. Preserve explicit association for ambiguous or partial trades and incomplete evidence.
 - Publish a paced notice after a learning event is corroborated by the owned profession scan and a registered artisan has verified output metadata. Recipients locally compare the output and deduplicate positive notices. Existing verified profiles govern placing the order.
 - Negotiate observed specialization fields separately from legacy profile formats. Resolve only positive supported profession specialization evidence. Combat scoring remains an estimate until the existing weights are calibrated.
+
+## 1.0 RC.4 equipment pacing
+
+- Batch equipment slot events on the existing half-second ticker. Save readable observations immediately and invalidate upgrade calculations when the observed item, variant or link readiness changes. Retry incomplete combat reads once combat ends.
+- After two seconds of stable observations, allow a gear-only profile invalidation outside combat and at least five minutes after the last invalidation covering a gear change. Reuse an ordinary profile invalidation if it is already due. Full profile replies remain available on demand.
+- Run private bag scans outside combat with a two-second minimum interval. Keep bank scan scheduling independent.

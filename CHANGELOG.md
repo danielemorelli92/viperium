@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.4
+
+- Coalesce gear changes and read only the slots named by the native event. Keep the local view current and retry incomplete reads after combat.
+- Publish gear-only profile invalidation outside combat, after changes settle and at most once every five minutes. Foreground profile reads remain available.
+- Defer pending private bag scans during combat and space them at least two seconds apart.
+
 ## 1.0.0-rc.3
 
 - Correlate fishing and gathering context, loot slots and local receipts before scoring. Preserve assisted scoring when the evidence is incomplete.

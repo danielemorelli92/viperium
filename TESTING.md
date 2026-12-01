@@ -173,3 +173,9 @@ Use the configured debug artifact on every participating installation. Native te
 8. **Optional third client.** Restart the capture on three authorized characters and follow the role instructions shown in **Diagnostica**. Keep the assigned source offline until the verifier reports recovery through the cache peer. Export all three reports.
 
 Use **Esporta collaudo**, copy with Ctrl+C and save each report as a separate text file. The report captures evidence independently from outcomes and omits chat text, item identifiers, character names, mail bodies and trade contents.
+
+### RC.4 equipment burst
+
+Use the RC.3 procedure on RC.4 and confirm `1.0.0-rc.4` at installation. During the single-client equipment step, leave the profile open, switch between two sets several times and stop on a known item. If the game permits a swap in combat, repeat with a supported slot. Compare the last slot with the native character pane after combat. Export the report. It lists raw equipment changes and separately records gear-only profile invalidations.
+
+Simulated bursts assert one affected-slot read per half-second batch, a post-combat retry for unreadable equipment, a five-minute minimum interval between gear-only invalidations, and direct profile reads during that interval. Fixtures also assert that bag scans wait for combat to end and remain at least two seconds apart. Forever testing is **NOT RUN**.

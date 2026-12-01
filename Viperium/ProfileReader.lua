@@ -9,32 +9,57 @@ local function readable(platform, value)
     return not platform.api.issecretvalue or not platform.api.issecretvalue(value)
 end
 
-function ProfileReader.equipment(platform, observedAt)
+local function equipmentIndices(platform, paperDoll)
+    if platform.equipmentIndices then
+        return platform.equipmentIndices, true
+    end
+    local indices, complete = {}, true
+    for _, slot in ipairs(Profile.slots) do
+        local index = platform:read(paperDoll.GetInventorySlotInfo, slot)
+        if addon.isInteger(index, 1, 64) then
+            indices[index] = slot
+        else
+            complete = false
+        end
+    end
+    if complete then
+        platform.equipmentIndices = indices
+    end
+    return indices, complete
+end
+
+function ProfileReader.equipment(platform, observedAt, slots)
     local api = platform.api
     local paperDoll = api.C_PaperDollInfo
     if not paperDoll or type(api.GetInventoryItemID) ~= "function" then
         return nil
     end
     local items = {}
-    for _, slot in ipairs(Profile.slots) do
-        local index = platform:read(paperDoll.GetInventorySlotInfo, slot)
-        if addon.isInteger(index, 1, 64) then
+    local indices, complete = equipmentIndices(platform, paperDoll)
+    for index, slot in pairs(indices) do
+        if not slots or slots[index] then
             local ok, id = pcall(api.GetInventoryItemID, "player", index)
             if ok and readable(platform, id) then
                 if id == nil then
                     items[slot] = { id = false, observedAt = observedAt }
                 elseif addon.isInteger(id, 1, 4294967295) then
                     local link = platform:read(api.GetInventoryItemLink, "player", index)
+                    link = textField(link, 1024) and link or nil
                     items[slot] = {
                         id = id,
-                        link = textField(link, 1024) and link or nil,
+                        link = link,
                         observedAt = observedAt,
                     }
+                    complete = complete and link ~= nil
+                else
+                    complete = false
                 end
+            else
+                complete = false
             end
         end
     end
-    return next(items) and items or nil
+    return next(items) and items or nil, complete
 end
 
 local function readProfession(platform, index, slot, observedAt)

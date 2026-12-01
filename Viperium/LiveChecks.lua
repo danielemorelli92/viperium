@@ -74,6 +74,7 @@ local domainSignals = {
     "order_mail_pickup_observed",
     "order_mail_return_observed",
     "order_mail_draft_prepared",
+    "equipment_profile_announced",
     "mail_attachment_api_unavailable",
     "mail_attachment_cursor_busy",
     "mail_attachment_plan_unavailable",

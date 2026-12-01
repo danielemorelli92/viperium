@@ -164,3 +164,5 @@ The [Forever source follow-up](docs/FOREVER-RESEARCH.md#10-follow-up-on-remainin
 ### RC.3 native automation candidate
 
 RC.3 implements corroborated fishing and gathering scores, exact attachment drafting, narrowly scoped automatic delivery association, observed specialization fields and proactive recipe upgrade notices. The diagnostic report traces the evidence without exporting chat, item IDs, names or mail contents. The adapter behavior is covered in simulation. Native validation, build-weight calibration and the existing competition scale limit remain open. [Ordered client procedure](TESTING.md#10-rc3-ordered-client-procedure).
+
+RC.4 adds slot-scoped local equipment reads and separate pacing for gear-only notices and private bag scans. Run the existing acceptance procedure on RC.4 and include the equipment burst scenario. [Equipment burst](TESTING.md#rc4-equipment-burst).
