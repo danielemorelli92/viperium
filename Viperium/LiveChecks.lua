@@ -3,7 +3,7 @@ if not addon.debugBuild then
     return
 end
 
-local L = addon.L
+local L, Surface = addon.L, addon.LiveSurfaceChecks
 local Checks = {}
 addon.LiveChecks = Checks
 
@@ -24,6 +24,15 @@ local events = {
     SKILL_LINES_CHANGED = "skill_lines_change",
     NEW_RECIPE_LEARNED = "recipe_learned",
     TRADE_SKILL_ITEM_CRAFTED_RESULT = "crafted_result",
+    AUCTION_HOUSE_SHOW = "auction_open",
+    AUCTION_HOUSE_CLOSED = "auction_closed",
+    AUCTION_HOUSE_BROWSE_RESULTS_UPDATED = "auction_browse_update",
+    OWNED_AUCTIONS_UPDATED = "auction_owned_update",
+    BIDS_UPDATED = "auction_bids_update",
+    ITEM_SEARCH_RESULTS_UPDATED = "auction_item_search_update",
+    COMMODITY_SEARCH_RESULTS_UPDATED = "auction_commodity_search_update",
+    TRADE_PLAYER_ITEM_CHANGED = "trade_player_offer_change",
+    TRADE_TARGET_ITEM_CHANGED = "trade_target_offer_change",
     BANKFRAME_OPENED = "bank_open",
     BANKFRAME_CLOSED = "bank_close",
     PLAYERBANKSLOTS_CHANGED = "bank_change",
@@ -61,6 +70,10 @@ for _, code in pairs(events) do
     codes[code] = true
 end
 local domainSignals = {
+    "order_mail_send_observed",
+    "order_mail_pickup_observed",
+    "order_mail_return_observed",
+    "order_mail_draft_prepared",
     "public_copy_received",
     "offline_notice_recovered",
     "roster_cached",
@@ -167,6 +180,7 @@ function Checks.attach(saved)
             ticket = saved.ticket,
             network = network,
             models = models,
+            surfaces = Surface.attach(saved.surfaces),
         }
     end
 end
@@ -194,12 +208,23 @@ end
 function Checks.observeSignal(report, code, at)
     if domains[code] and active(report, at) then
         increment(report, code, at)
+        Surface.signal(report, code)
     end
 end
 
 function Checks.runLocal(report, platform)
     if not report.modelsDone and active(report, platform:serverTime()) then
         report.modelsDone = not addon.LiveCheckModels.step(report.models)
+    end
+end
+
+function Checks.sampleSurfaces(report, core)
+    local platform = core.platform
+    if active(report, platform:serverTime()) then
+        local now = platform:time()
+        if now then
+            Surface.tick(report, core, now)
+        end
     end
 end
 
@@ -245,9 +270,10 @@ function Checks.measureEnd(report, platform, started)
     end
 end
 
-function Checks.observe(report, core, event, first)
+function Checks.observe(report, core, event, first, second)
     local code = events[event]
-    if not code and event ~= "UI_INFO_MESSAGE" and event ~= "UI_ERROR_MESSAGE" and event ~= "LOOT_CLOSED" then
+    local surface = Surface.relevant(event)
+    if not code and not surface and event ~= "LOOT_CLOSED" then
         return
     end
     local at = core.platform:serverTime()
@@ -255,6 +281,12 @@ function Checks.observe(report, core, event, first)
         return
     end
     local api = core.platform.api
+    if surface then
+        local now = core.platform:time()
+        if now then
+            Surface.observe(report, core, event, first, second, now)
+        end
+    end
     if event == "UI_INFO_MESSAGE" or event == "UI_ERROR_MESSAGE" then
         first = core.platform:plain(first)
         if
@@ -373,6 +405,7 @@ function Checks.export(report, core, at)
         networkProbe("recovered")
     end
     lines[#lines + 1] = ""
+    Surface.append(report, lines)
     local function observation(code)
         local count = report.counts[code]
         lines[#lines + 1] = count and L.liveChecksObserved:format(code, count)
@@ -411,6 +444,7 @@ function Checks.open(core, restart)
             started = at,
             ticket = core.platform:nonce("live checks:" .. (core.character or "")),
             models = {},
+            surfaces = {},
             network = {},
             counts = {},
             timeline = {},
@@ -418,6 +452,7 @@ function Checks.open(core, restart)
         }
         _G.ViperiumTestReport = report
         core.liveCheckNetwork:start(report)
+        Surface.begin(report, core, core.platform:time())
         Checks.runLocal(report, core.platform)
         addon.DebugLog.event("live_checks_started")
     end

@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 0.9.0-alpha.2
+## Version: 1.0.0-rc.1
 ## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
@@ -82,5 +82,6 @@ PublicRelayView.lua
 UI.lua
 Commands.lua
 LiveCheckModels.lua
+LiveSurfaceChecks.lua
 LiveChecks.lua
 Main.lua

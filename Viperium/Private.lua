@@ -76,6 +76,9 @@ function Private:scan(record, category, observedAt)
         complete = full,
         observedAt = full and observedAt or previous.observedAt,
     }
+    if category == "bank" and addon.LiveSurfaceChecks then
+        self.bankScan = { snapshot = record[category], enumerated = ids ~= nil }
+    end
 end
 
 function Private:enter()

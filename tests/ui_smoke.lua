@@ -234,6 +234,17 @@ if runtime.LiveChecks then
     action.scripts.OnClick(action)
     equal(action:GetText(), runtime.L.liveChecksExport)
     assert(env.ViperiumTestReport)
+    env.C_AuctionHouse = {
+        IsThrottledMessageSystemReady = function()
+            return true
+        end,
+        GetBrowseResults = function()
+            return {}
+        end,
+    }
+    fire("AUCTION_HOUSE_SHOW")
+    tick()
+    fire("AUCTION_HOUSE_CLOSED")
     fire("LOOT_SLOT_CLEARED", 1)
     runtime.DebugLog.event("calendar_sync_applied")
     for _ = 1, #runtime.LiveCheckModels.cases do
@@ -242,6 +253,7 @@ if runtime.LiveChecks then
     action.scripts.OnClick(action)
     local report = runtime.DebugLog.edit:GetText()
     assert(report:find("loot_slot_cleared | OSSERVATO x1", 1, true))
+    assert(report:find(runtime.L.liveSurfaceLabels.auctionTransport .. " | OK", 1, true))
     assert(report:find("calendar_sync_applied | OSSERVATO x1", 1, true))
     assert(report:find(runtime.L.liveChecksModelNames.gear .. " | OK", 1, true))
     assert(not report:find(world.guildName, 1, true))

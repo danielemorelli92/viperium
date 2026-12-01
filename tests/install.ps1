@@ -140,6 +140,27 @@ esac
     Assert (([IO.File]::ReadAllText($installedToc)).Contains('## Version: 0.1.0-alpha.11')) 'An invalid ZIP affected the current installation.'
     Assert (-not (Test-Path -LiteralPath (Join-Path $sibling 'Injected.lua'))) 'An unexpected archive path escaped extraction.'
 
+    foreach ($version in @('1.0.0-alpha.45', '1.0.0-beta.30', '1.0.0-rc.2', '1.0.0-rc.10', '1.0.0')) {
+        [IO.File]::WriteAllText($runtimeToc, [regex]::Replace($manifest, '(?m)^## Version: .*$', "## Version: $version"))
+        $zipPath = Join-Path $downloads "Viperium-$version.zip"
+        [IO.Compression.ZipFile]::CreateFromDirectory($runtime, $zipPath, $compression, $true)
+        if ($version -in @('1.0.0-rc.10', '1.0.0')) {
+            $null = & $portable -AddOnsPath $addons
+            Assert ((Get-Content -LiteralPath $installedToc) -ccontains "## Version: $version") 'Prerelease selection was out of order.'
+        }
+    }
+    try {
+        $env:PATH = $fixtureBin + [IO.Path]::PathSeparator + $previousPath
+        $env:VIPERIUM_INSTALL_TEST_ARCHIVE = Join-Path $downloads 'Viperium-1.0.0-rc.10.zip'
+        $null = & $portable -AddOnsPath $addons -FromGitHub
+        Assert (([IO.File]::ReadAllText($installedToc)) -match '(?m)^## Version: 1\.0\.0\s*$') 'The updater downgraded a stable release to an RC.'
+        $null = & $portable -AddOnsPath $addons -ZipPath $env:VIPERIUM_INSTALL_TEST_ARCHIVE
+        Assert (([IO.File]::ReadAllText($installedToc)).Contains('## Version: 1.0.0-rc.10')) 'Explicit local RC installation failed.'
+    } finally {
+        $env:PATH = $previousPath
+        $env:VIPERIUM_INSTALL_TEST_ARCHIVE = $previousFixtureArchive
+    }
+
     $toc = Join-Path $destination 'Viperium.toc'
     [System.IO.File]::WriteAllText($toc, '## Title: Unrelated addon')
     Expect-Rejection { & $installer -AddOnsPath $addons }

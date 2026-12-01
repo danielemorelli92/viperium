@@ -162,3 +162,198 @@ test("test report restores only known localized results and anonymous timings", 
     equal(#report.timeline, 1)
     equal(report.timeline[1].player, nil)
 end)
+
+test("surface probes distinguish readiness, records and user-triggered native outcomes", function()
+    local world = World.new()
+    local core = world:connect(world:player("Reader", 1))
+    local seller = world:player("Partner", 6)
+    core:rosterChanged()
+    world:step(4)
+    local api = core.platform.api
+    local report = assert(Checks.attach({
+        version = addon.version,
+        started = core.platform:serverTime(),
+        ticket = string.rep("a", 16),
+        counts = {},
+    }))
+    local actual = report.surfaces
+
+    local function step(event, first, second)
+        if event then
+            Checks.observe(report, core, event, first, second)
+        end
+        world:step(1)
+        core.private:tick()
+        Checks.sampleSurfaces(report, core)
+    end
+    local function unchanged()
+        error("The diagnostic must not dispatch actions or replace draft fields")
+    end
+
+    local pending = true
+    api.GetInboxNumItems = function()
+        return 0, pending and 1 or 0
+    end
+    api.GetInboxHeaderInfo = function() end
+    api.GetInboxItem = function() end
+    api.GetInboxItemLink = function() end
+    api.C_Mail = {
+        IsCommandPending = function()
+            return pending
+        end,
+    }
+    local field = {
+        GetText = function()
+            return "Private draft"
+        end,
+        SetText = unchanged,
+    }
+    api.SendMailFrame = {
+        IsShown = function()
+            return true
+        end,
+    }
+    api.SendMailNameEditBox, api.SendMailSubjectEditBox, api.SendMailBodyEditBox = field, field, field
+    api.HasSendMailItem = function(slot)
+        return slot == 1
+    end
+    api.GetSendMailItem = function()
+        return "Private item", 123, nil, 2
+    end
+    api.GetSendMailItemLink = function()
+        return "|Hitem:123:4|h"
+    end
+    api.SendMail, api.TakeInboxItem = unchanged, unchanged
+    step("MAIL_SHOW")
+    equal(actual.mailInbox, "pending")
+    equal(actual.mailDraft, "ok")
+    equal(actual.mailSlots, "ok")
+    pending = false
+    step("MAIL_INBOX_UPDATE")
+    equal(actual.mailInbox, "empty")
+    step("MAIL_SEND_SUCCESS")
+    equal(actual.mailSent, "observed")
+    equal(actual.mailSendEvidence, nil)
+    Checks.observeSignal(report, "order_mail_send_observed", core.platform:serverTime())
+    equal(actual.mailSendEvidence, "observed")
+    equal(actual.mailPickupEvidence, nil)
+    core.crafting.deliveries.mail = {}
+    core.crafting:observe("MAIL_FAILED")
+    step("MAIL_FAILED")
+    equal(actual.mailFailureCleared, "ok")
+
+    core.private:enter()
+    local tab = 9
+    api.Enum.BagIndex = { CharacterBankTab_1 = tab, CharacterBankTab_9 = tab + 8 }
+    api.Enum.BankType = { Character = 0 }
+    api.C_Bank = {
+        CanViewBank = function()
+            return true
+        end,
+        FetchPurchasedBankTabIDs = function()
+            return { tab }
+        end,
+    }
+    api.C_Container = {
+        GetContainerNumSlots = function()
+            return 1
+        end,
+        GetContainerItemInfo = function()
+            return nil
+        end,
+    }
+    core.private:bank(true)
+    step("BANKFRAME_OPENED")
+    equal(actual.bankTabs, "ok")
+    equal(actual.bankSnapshot, "ok")
+    equal(actual.bankRecipeCache, "ok")
+    core.private:dirty("bank")
+    step("PLAYERBANKSLOTS_CHANGED")
+    equal(actual.bankRefreshed, "ok")
+    core.private:bank(false)
+    step("BANKFRAME_CLOSED")
+    equal(actual.bankClosed, "ok")
+
+    local browseReady = false
+    api.C_AuctionHouse = {
+        HasFullBrowseResults = function()
+            return browseReady
+        end,
+        GetBrowseResults = function()
+            return browseReady and { { owner = "Private seller" } } or {}
+        end,
+        IsThrottledMessageSystemReady = function()
+            return true
+        end,
+        GetNumOwnedAuctions = function()
+            return 0
+        end,
+        GetNumBids = function()
+            return 0
+        end,
+        PlaceBid = unchanged,
+        PostItem = unchanged,
+        SendBrowseQuery = unchanged,
+    }
+    step("AUCTION_HOUSE_SHOW")
+    equal(actual.auctionTransport, "ok")
+    equal(actual.auctionBrowse, "pending")
+    equal(actual.auctionOwned, "pending")
+    browseReady = true
+    step("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+    equal(actual.auctionBrowse, "ok")
+    step("OWNED_AUCTIONS_UPDATED")
+    equal(actual.auctionOwned, "empty")
+    equal(actual.auctionBids, "pending")
+    step("ITEM_SEARCH_RESULTS_UPDATED")
+    equal(actual.auctionSearch, "observed")
+    step("AUCTION_HOUSE_CLOSED")
+
+    local visible, unreadable = false, false
+    api.GetUnitName = function()
+        return seller.name
+    end
+    api.GetTradePlayerItemInfo = function() end
+    api.GetTradePlayerItemLink = function() end
+    api.GetTradeTargetItemInfo = function(slot)
+        if slot == 1 and visible then
+            return "Private item", nil, not unreadable and 2 or nil
+        end
+    end
+    api.GetTradeTargetItemLink = function(slot)
+        if slot == 1 and visible then
+            return "|Hitem:123:4|h"
+        end
+    end
+    api.AcceptTrade, api.CancelTrade = unchanged, unchanged
+    api.LE_GAME_ERR_TRADE_COMPLETE = 345
+    step("TRADE_SHOW")
+    equal(actual.tradePartner, "ok")
+    equal(actual.tradeOffer, "empty")
+    visible, unreadable = true, true
+    step("TRADE_TARGET_ITEM_CHANGED")
+    equal(actual.tradeOffer, "pending")
+    unreadable = false
+    step("TRADE_TARGET_ITEM_CHANGED")
+    equal(actual.tradeOffer, "ok")
+    step("TRADE_ACCEPT_UPDATE", 1, 0)
+    equal(actual.tradeAcceptance, "observed")
+    equal(actual.tradeCompleted, nil)
+    core.crafting.deliveries.trade = { complete = true }
+    core.crafting:observe("TRADE_REQUEST_CANCEL")
+    step("TRADE_REQUEST_CANCEL")
+    equal(actual.tradeCancelled, "observed")
+    equal(actual.tradeCancelCleared, "ok")
+    step("TRADE_SHOW")
+    step("TRADE_CLOSED")
+    step("UI_INFO_MESSAGE", api.LE_GAME_ERR_TRADE_COMPLETE)
+    equal(actual.tradeCompleted, "observed")
+    equal(actual.tradeEvidence, nil)
+
+    local exported = Checks.export(report, core, core.platform:serverTime())
+    assert(not exported:find("Private", 1, true))
+    assert(not exported:find(seller.name, 1, true))
+    local restored = assert(Checks.attach(report))
+    equal(restored.surfaces.mailSendEvidence, "observed")
+    equal(restored.surfaces.bankSnapshot, "ok")
+end)

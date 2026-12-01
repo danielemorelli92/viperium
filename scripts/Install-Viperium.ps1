@@ -29,9 +29,27 @@ function Assert-RegularItem([System.IO.FileSystemInfo]$Item) {
 Assert-RegularItem $addonDirectory
 Assert-RegularItem $addonDirectory.Parent
 function Get-ArchiveVersion([string]$Name) {
-    if ($Name -match '^Viperium-(\d+)\.(\d+)\.(\d+)-alpha\.(\d+)(?:-configurato)?(?: \(\d+\))?\.zip$') {
-        return [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3], [int]$Matches[4])
+    if ($Name -notmatch '^Viperium-(\d{1,9})\.(\d{1,9})\.(\d{1,9})(?:-(alpha|beta|rc)\.(\d{1,9}))?(?:-configurato)?(?: \(\d+\))?\.zip$') {
+        return
     }
+    $stage = 3
+    $sequence = 0
+    if ($Matches.ContainsKey(4)) {
+        $stage = @{ alpha = 0; beta = 1; rc = 2 }[$Matches[4]]
+        $sequence = [int]$Matches[5]
+    }
+    return [pscustomobject]@{
+        Core = [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3], $stage)
+        Sequence = $sequence
+    }
+}
+
+function Compare-ArchiveVersion($Left, $Right) {
+    $core = $Left.Core.CompareTo($Right.Core)
+    if ($core -ne 0) {
+        return $core
+    }
+    return $Left.Sequence.CompareTo($Right.Sequence)
 }
 
 function Get-ArchiveCandidate([System.IO.FileInfo]$File, [bool]$Explicit) {
@@ -52,15 +70,15 @@ function Get-ArchiveCandidate([System.IO.FileInfo]$File, [bool]$Explicit) {
             }
         }
         if ($Explicit -and $inner.Count -eq 0) {
-            return [pscustomobject]@{ File = $File; Version = [version]'0.0'; Inner = $null }
+            return [pscustomobject]@{ File = $File; Version = $null; Inner = $null }
         }
-        throw "Expected exactly one Viperium alpha ZIP inside $($File.Name)."
+        throw "Expected exactly one Viperium runtime ZIP inside $($File.Name)."
     } finally {
         $zip.Dispose()
     }
 }
 
-function Get-GitHubAlpha([string]$Work) {
+function Get-GitHubBuild([string]$Work) {
     $cli = Get-Command gh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $cli) {
         throw 'Install GitHub CLI from https://cli.github.com, then run gh auth login.'
@@ -75,14 +93,14 @@ function Get-GitHubAlpha([string]$Work) {
     if ($LASTEXITCODE -ne 0) {
         throw 'The configured GitHub artifact could not be downloaded. Check access and artifact retention.'
     }
-    $files = @(Get-ChildItem -LiteralPath $Work -File -Filter 'Viperium-*-alpha.*.zip')
+    $files = @(Get-ChildItem -LiteralPath $Work -File -Filter 'Viperium-*.zip' | Where-Object { Get-ArchiveVersion $_.Name })
     if ($files.Count -ne 1) {
-        throw 'The GitHub artifact should contain exactly one Viperium alpha ZIP.'
+        throw 'The GitHub artifact should contain exactly one Viperium runtime ZIP.'
     }
     return Get-ArchiveCandidate $files[0] $false
 }
 
-function Get-ManifestAlphaVersion([string[]]$Manifest) {
+function Get-ManifestVersion([string[]]$Manifest) {
     foreach ($line in $Manifest) {
         if ($line -cmatch '^## Version: (\S+)$') {
             return Get-ArchiveVersion "Viperium-$($Matches[1]).zip"
@@ -130,19 +148,20 @@ try {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $work = Join-Path ([IO.Path]::GetTempPath()) ('Viperium-install-' + [Guid]::NewGuid().ToString('N'))
         if ($FromGitHub) {
-            $candidate = Get-GitHubAlpha $work
+            $candidate = Get-GitHubBuild $work
         } elseif ($ZipPath) {
             $file = Get-Item -LiteralPath $ZipPath
             $candidate = Get-ArchiveCandidate $file $true
         } else {
             $candidate = $archives |
                 ForEach-Object { Get-ArchiveCandidate $_ $false } |
-                Sort-Object -Property @{ Expression = { $_.Version }; Descending = $true },
+                Sort-Object -Property @{ Expression = { $_.Version.Core }; Descending = $true },
+                    @{ Expression = { $_.Version.Sequence }; Descending = $true },
                     @{ Expression = { $_.File.LastWriteTimeUtc }; Descending = $true } |
                 Select-Object -First 1
         }
         if (-not $candidate) {
-            throw 'Put the downloaded Viperium alpha or GitHub Actions ZIP next to this script.'
+            throw 'Put the downloaded Viperium runtime or GitHub Actions ZIP next to this script.'
         }
         $sourceLabel = $candidate.File.Name
         if ($candidate.Inner) { $sourceLabel += " ($($candidate.Inner))" }
@@ -155,8 +174,11 @@ try {
         throw 'The source TOC does not identify a Viperium installation.'
     }
 
-    if ($FromGitHub -and (Get-ManifestAlphaVersion $manifest) -ne $candidate.Version) {
-        throw 'The GitHub archive version does not match its TOC.'
+    if ($FromGitHub) {
+        $archiveVersion = Get-ManifestVersion $manifest
+        if (-not $archiveVersion -or (Compare-ArchiveVersion $archiveVersion $candidate.Version) -ne 0) {
+            throw 'The GitHub archive version does not match its TOC.'
+        }
     }
 
     $files = @('Viperium.toc')
@@ -200,11 +222,11 @@ try {
             throw "Refusing to replace a directory without the Viperium project marker: $destination"
         }
         if ($FromGitHub) {
-            $installedVersion = Get-ManifestAlphaVersion $installedManifest
+            $installedVersion = Get-ManifestVersion $installedManifest
             $sameMode = ($installedManifest -ccontains '## X-Viperium-Mode: debug') -eq
                 ($manifest -ccontains '## X-Viperium-Mode: debug')
-            if ($installedVersion -and ($installedVersion -gt $candidate.Version -or
-                ($installedVersion -eq $candidate.Version -and $sameMode))) {
+            $comparison = if ($installedVersion) { Compare-ArchiveVersion $installedVersion $candidate.Version } else { -1 }
+            if ($comparison -gt 0 -or ($comparison -eq 0 -and $sameMode)) {
                 Write-Output "Viperium is up to date ($sourceLabel)."
                 return
             }

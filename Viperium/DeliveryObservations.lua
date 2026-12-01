@@ -254,6 +254,11 @@ function Observations:record(transfer)
     if addon.DebugLog then
         if transfer.method == "mail" then
             addon.DebugLog.event("order_mail_observed")
+            addon.DebugLog.event(
+                transfer.outgoing and "order_mail_send_observed" or "order_mail_pickup_observed"
+            )
+        elseif transfer.method == "return" then
+            addon.DebugLog.event("order_mail_return_observed")
         elseif transfer.method == "trade" then
             addon.DebugLog.event("order_trade_observed")
         end

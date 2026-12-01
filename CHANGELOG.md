@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.1
+
+- Add context-driven debug checks for the mailbox, character bank, auction house and player trade windows. Report readable, empty, incomplete and unavailable data separately from actions observed by the game and evidence linked to a Viperium order.
+- Record successful order-draft preparation as a separate user action. Record cancellation and failure cleanup, and keep diagnostic output free of names, item identifiers, prices and transaction contents.
+- Keep the surface checks and test report exclusively in the debug deployment.
+
 ## 0.9.0-alpha.2
 
 - Reconstruct unread updates during a verified absence from original timestamps. Keep recovered updates in the notification center and preserve read state across reload.

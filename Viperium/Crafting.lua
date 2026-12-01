@@ -753,7 +753,11 @@ function Crafting:draftMail(order)
     if not member or not member.target then
         return "craftInvalidAction"
     end
-    return addon.DeliveryReader.draft(self.core, member.target, order)
+    local status = addon.DeliveryReader.draft(self.core, member.target, order)
+    if status == "craftMailDrafted" and addon.DebugLog then
+        addon.DebugLog.event("order_mail_draft_prepared")
+    end
+    return status
 end
 
 function Crafting:maintain(now)

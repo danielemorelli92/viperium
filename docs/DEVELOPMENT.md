@@ -29,7 +29,7 @@ The ZIP in `dist/` contains `Viperium/Viperium.toc` and the Lua files named in t
 
 ## Installer for the client phase
 
-The review artifact also includes `Install-Viperium.ps1`. In Downloads, keep it next to the Viperium alpha ZIPs and run it with WoW closed. It chooses the highest alpha version and supports both standalone addon ZIPs and the enclosing GitHub Actions download. The default destination is the Forever client under `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns`. Use `-ZipPath` to select a specific download and `-AddOnsPath` for a different install. Windows may require an elevated PowerShell for Program Files.
+The review artifact also includes `Install-Viperium.ps1`. In Downloads, keep it next to the Viperium ZIPs and run it with WoW closed. It chooses the highest version across alpha, beta, release candidate and stable builds, and supports both standalone addon ZIPs and the enclosing GitHub Actions download. The default destination is the Forever client under `C:\Program Files (x86)\World of Warcraft\_forever_\Interface\AddOns`. Use `-ZipPath` to select a specific download and `-AddOnsPath` for a different install. Windows may require an elevated PowerShell for Program Files.
 
 Open the Forever installation through Battle.net’s **Show in Explorer** and identify its existing `Interface\AddOns` directory. Use an ordinary checkout outside the game directory. Run from its root in PowerShell.
 
@@ -48,7 +48,7 @@ On the maintainer's own test PCs, install [GitHub CLI](https://cli.github.com/).
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Viperium.ps1 -FromGitHub
 ```
 
-The installer fetches the configured ZIP from the latest successful run of `check.yml` on the private milestone branch. It skips an equal or newer installed alpha and keeps the existing backup and rollback behavior. For an invited tester without repository access, give them the configured inner addon ZIP for their specific session. They can install it with the offline ZIP mode or extract it manually. Keep GitHub CLI credentials on the maintainer's own machines. GitHub Actions artifacts expire, so refresh the artifact when needed.
+The installer fetches the configured ZIP from the latest successful run of `check.yml` on the private milestone branch. It skips an equal version in the same mode or a newer installation and keeps the existing backup and rollback behavior. For an invited tester without repository access, give them the configured inner addon ZIP for their specific session. They can install it with the offline ZIP mode or extract it manually. Keep GitHub CLI credentials on the maintainer's own machines. GitHub Actions artifacts expire, so refresh the artifact when needed.
 
 ## Single-client checks on the private alpha
 

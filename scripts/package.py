@@ -64,7 +64,11 @@ def package(runtime: Path, output: Path, guild_hash: str | None = None, mode: st
         toc = toc.replace(
             "## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport", "## SavedVariables: ViperiumDB"
         )
-        for name in ("DebugLog.lua", "LiveCheckNetwork.lua", "LiveCheckModels.lua", "LiveChecks.lua"):
+        debug_files = (
+            "DebugLog.lua", "LiveCheckNetwork.lua", "LiveCheckModels.lua",
+            "LiveSurfaceChecks.lua", "LiveChecks.lua",
+        )
+        for name in debug_files:
             toc = toc.replace(f"\n{name}\n", "\n")
             files.remove(name)
         overrides[TOC] = toc.encode("utf-8")

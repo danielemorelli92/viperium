@@ -28,16 +28,23 @@ function Reader.itemInfo(platform, item)
 end
 
 local function readSlot(platform, getInfo, getLink, slot)
-    if type(getInfo) ~= "function" then
-        return nil
+    if type(getInfo) ~= "function" or type(getLink) ~= "function" then
+        return nil, false
     end
-    local link = platform:read(getLink, slot)
+    local linked, link = pcall(getLink, slot)
+    local ok, name, _, count = pcall(getInfo, slot)
+    if not linked or not ok then
+        return nil, false
+    end
+    local secret = platform.api.issecretvalue
+    if secret and (secret(link) or secret(name) or secret(count)) then
+        return nil, false
+    end
     local id, variant = addon.Order.item(link)
-    local ok, _, _, count = pcall(getInfo, slot)
-    count = ok and platform:plain(count)
     if id and addon.isInteger(count, 1, addon.Order.maxQuantity) then
-        return { item = id, variant = variant, quantity = count }
+        return { item = id, variant = variant, quantity = count }, true
     end
+    return nil, link == nil and name == nil and (count == nil or count == 0)
 end
 
 function Reader.trade(core)
@@ -50,10 +57,13 @@ function Reader.trade(core)
     then
         return nil
     end
-    local incoming, outgoing = {}, {}
+    local incoming, outgoing, complete = {}, {}, true
     for slot = 1, 6 do
-        local received = readSlot(platform, api.GetTradeTargetItemInfo, api.GetTradeTargetItemLink, slot)
-        local offered = readSlot(platform, api.GetTradePlayerItemInfo, api.GetTradePlayerItemLink, slot)
+        local received, incomingReady =
+            readSlot(platform, api.GetTradeTargetItemInfo, api.GetTradeTargetItemLink, slot)
+        local offered, outgoingReady =
+            readSlot(platform, api.GetTradePlayerItemInfo, api.GetTradePlayerItemLink, slot)
+        complete = complete and incomingReady and outgoingReady
         if received then
             incoming[#incoming + 1] = received
         end
@@ -67,6 +77,7 @@ function Reader.trade(core)
         incoming = incoming,
         outgoing = outgoing,
         method = "trade",
+        complete = complete,
     }
 end
 

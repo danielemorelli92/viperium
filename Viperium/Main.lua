@@ -41,6 +41,7 @@ local function initialize(loadedName)
             ui:refresh()
             if report then
                 addon.LiveChecks.runLocal(report, platform)
+                addon.LiveChecks.sampleSurfaces(report, core)
             end
             if started then
                 addon.LiveChecks.measureEnd(report, platform, started)
@@ -264,6 +265,9 @@ if addon.LiveChecks then
     frame:RegisterEvent("LOOT_SLOT_CLEARED")
     frame:RegisterEvent("LOOT_CLOSED")
     frame:RegisterEvent("MAIL_SEND_INFO_UPDATE")
+    for _, event in ipairs(addon.LiveSurfaceChecks.optionalEvents) do
+        pcall(frame.RegisterEvent, frame, event)
+    end
 end
 frame:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then

@@ -143,3 +143,7 @@ The entries below describe findings at the reviewed revision and the applicable 
 ## Milestone 0.9 development candidate
 
 Alpha.1 contains the adaptive/manual dashboard, interactive notification history and preferences, authorized guild announcements, and the finalization register. Desktop simulation and protocol fixtures cover the new workflows. Finish native validation and collect timings during the 1.0 acceptance session, including coexistence with World of Tools. Open carryover items from 0.8 remain above. Alpha.2 completes the 0.9 development candidate with an offline notification recap, bounded finalization backfill and read-only third-peer recovery of public listings. The 1.0 acceptance session covers the native client, World of Tools and the remaining project-wide carryover.
+
+## 1.0 acceptance
+
+RC.1 begins the consolidated Forever acceptance session. The debug button keeps the local model checks, three-client rehearsal and anonymized native event timeline. Opening mail, the character bank, the auction house or trade runs bounded context checks in the active capture. Tests with transactions need an explicit native action. The existing Viperium order-draft command remains a player-initiated test. Auction checks cover client API availability and coexistence without introducing an auction feature. The previously agreed live gates, World of Tools, publication approval and project-wide carryover still apply.
