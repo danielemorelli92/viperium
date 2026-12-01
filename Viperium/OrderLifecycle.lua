@@ -29,6 +29,13 @@ function Lifecycle.reconcile(self, at)
                 and self.transport.outbox:canEnqueue(1, order.id, order.target)
             then
                 if Order.apply(order, order.assignee, "release", { quantity = 0, row = 0 }, at) then
+                    Order.recordDelivery(
+                        order,
+                        core.character,
+                        "release",
+                        { quantity = 0, row = 0, source = "expiry" },
+                        at
+                    )
                     order.reservedAt = nil
                     self:publish(order)
                     core:notify("noticeOrderReservationEnded", true, nil, order.id)
@@ -47,24 +54,25 @@ function Lifecycle.remind(self, order, at)
         return
     end
     local phase, notice
+    local deadline = Order.workUntil(order)
     if state == "expired" then
         phase, notice = 4, "noticeOrderExpired"
+    elseif deadline - at <= 3 * day and deadline - order.created > 3 * day then
+        phase, notice = 3, "noticeOrderExpiring"
     elseif not order.assignee then
-        if order.expires - at <= 3 * day and order.expires - order.created > 3 * day then
-            phase, notice = 3, "noticeOrderExpiring"
-        elseif at - order.created >= 14 * day then
+        if at - order.created >= 14 * day then
             phase, notice = 2, "noticeOrderUnassigned"
         elseif at - order.created >= 7 * day then
             phase, notice = 1, "noticeOrderUnassigned"
         end
     end
-    if phase and (order.reminderDeadline ~= order.expires or phase > (order.reminderPhase or 0)) then
-        order.reminderDeadline, order.reminderPhase = order.expires, phase
+    if phase and (order.reminderDeadline ~= deadline or phase > (order.reminderPhase or 0)) then
+        order.reminderDeadline, order.reminderPhase = deadline, phase
         local eventTimes = {
             order.created + 7 * day,
             order.created + 14 * day,
-            order.expires - 3 * day,
-            addon.Order.workUntil(order),
+            deadline - 3 * day,
+            deadline,
         }
         local id = addon.Order.key(order.owner, order.id)
         self.core:notify(notice, phase == 4, nil, id, "crafting", id, eventTimes[phase])

@@ -36,6 +36,25 @@ test("recipe materials scale known reagents and leave ambiguous alternatives una
     equal(partial, true)
 end)
 
+test("order previews respect all material custody without modifying the source", function()
+    local order = {
+        owner = "Player-1-A",
+        status = "open",
+        revision = 2,
+        expires = 30,
+        generation = 0,
+        sent = 0,
+        received = 0,
+        materials = { { received = 2, returned = 1 } },
+    }
+    local candidate = { candidate = "Player-1-B", quantity = 0, row = 0 }
+    equal(Order.canApply(order, order.owner, "confirm", candidate, 3), false)
+    order.materials[1].returned = 2
+    equal(Order.canApply(order, order.owner, "confirm", candidate, 3), true)
+    equal(order.assignee, nil)
+    equal(order.revision, 2)
+end)
+
 test("old settled orders compact while unresolved shipments remain available", function()
     local world = World.new()
     local core = world:connect(world:player("Issuer", 1))
@@ -155,6 +174,145 @@ end
 local function get(core, owner, id)
     return assert(core.crafting:get(owner.character, id))
 end
+
+test("officers edit public delivery terms and retrieve a scoped audited history", function()
+    local world, cores = setup()
+    local owner, artisan, _, officer = unpack(cores)
+    local order = assert(owner.crafting:create(input()))
+    world:step(10)
+    local oldExpiry = order.expires
+    equal(artisan.crafting:act(get(artisan, owner, order.id), "method", 1), "craftInvalidAction")
+    equal(officer.crafting:act(get(officer, owner, order.id), "method", 2), "craftAwaiting")
+    world:step(10)
+    equal(order.method, 2)
+    equal(
+        officer.crafting:act(get(officer, owner, order.id), "extend", Order.defaultDuration),
+        "craftAwaiting"
+    )
+    world:step(10)
+    assert(order.expires > oldExpiry)
+    local officerCopy = get(officer, owner, order.id)
+    local Audit = addon.OrderAudit
+    equal(Audit.request(artisan.crafting, get(artisan, owner, order.id)), "unavailable")
+    equal(Audit.request(officer.crafting, officerCopy), "craftAuditRequested")
+    local personal = assert(owner.crafting:create(input(artisan.character, "Private fixture")))
+    owner.crafting:act(personal, "method", 2)
+    owner.crafting.transport:receive(
+        "L|" .. personal.id .. "|" .. personal.revision,
+        "WHISPER",
+        officer.character,
+        world.now
+    )
+    owner.crafting.transport:receive(
+        "L|" .. order.id .. "|" .. order.revision,
+        "WHISPER",
+        artisan.character,
+        world.now
+    )
+    world:step(10)
+    local rows = assert(Audit.entries(officer.crafting, officerCopy))
+    equal(#rows, 2)
+    equal(rows[1].actor, officer.character)
+    equal(rows[1].action, "method")
+    equal(rows[2].action, "extend")
+    for _, packet in ipairs(world.traffic) do
+        if packet.message:match("^J|") then
+            equal(packet.channel, "WHISPER")
+            equal(packet.target, officer.roster.members[officer.character].target)
+            assert(not packet.message:find(personal.id, 1, true))
+        end
+    end
+    equal(owner.crafting:act(personal, "public"), "craftSaved")
+    world:step(10)
+    local converted = get(officer, owner, personal.id)
+    equal(Audit.request(officer.crafting, converted), "craftAuditRequested")
+    world:step(10)
+    local publicEntries = assert(Audit.entries(officer.crafting, converted))
+    equal(#publicEntries, 1)
+    equal(publicEntries[1].action, "public")
+    equal(#Order.auditRows(personal), 2)
+end)
+
+test("a reserved unshipped order still warns about its effective deadline", function()
+    local notices = {}
+    local service = {
+        core = {
+            notify = function(_, key)
+                notices[#notices + 1] = key
+            end,
+        },
+    }
+    local at = 1800000000
+    local order = {
+        owner = "Player-1-A",
+        id = "0123456789abcdef",
+        assignee = "Player-1-B",
+        created = at - 86400 * 20,
+        expires = at + 86400,
+        status = "assigned",
+        sent = 0,
+        received = 0,
+    }
+    addon.OrderLifecycle.remind(service, order, at)
+    addon.OrderLifecycle.remind(service, order, at + 10)
+    equal(#notices, 1)
+    equal(notices[1], "noticeOrderExpiring")
+end)
+
+test("catalog search produces the same sorted rows with bounded batches", function()
+    local members, values = {}, {}
+    for index = 1, 100 do
+        members[index] = { guid = ("Player-1-%03d"):format(index), target = ("Artisan %03d"):format(index) }
+    end
+    for index = 1, 500 do
+        values[index] = { name = ("Recipe %03d"):format(index), output = { item = index } }
+    end
+    local profile = { recipes = { [171] = { name = "Alchemy", values = values } } }
+    local service = {
+        core = {
+            character = members[1].guid,
+            visibleMembers = function()
+                return members
+            end,
+            profiles = {
+                stale = {},
+                memberProfile = function()
+                    return profile
+                end,
+            },
+        },
+        registered = function()
+            return true
+        end,
+    }
+    local Catalog = addon.CraftCatalog
+    local worker = Catalog.start(service, "Recipe 001")
+    local slices, current = 0, nil
+    while coroutine.status(worker) ~= "dead" do
+        local ok, rows = coroutine.resume(worker)
+        assert(ok, rows)
+        current = rows
+        slices = slices + 1
+    end
+    equal(slices, math.ceil(50000 / 512))
+    local expected = Catalog.search(service, "Recipe 001")
+    equal(#current, #members)
+    for index, row in ipairs(expected) do
+        equal(current[index].guid, row.guid)
+        equal(current[index].item, row.item)
+    end
+    worker = Catalog.start(service, "Alchemy")
+    while coroutine.status(worker) ~= "dead" do
+        local ok, rows = coroutine.resume(worker)
+        assert(ok, rows)
+        current = rows
+    end
+    equal(#current, 50000)
+    equal(current[1].item, 1)
+    equal(current[100].guid, members[100].guid)
+    equal(current[101].item, 2)
+    equal(current[50000].item, 500)
+end)
 
 test("public crafting claims, materials and partial delivery converge once per revision", function()
     local world, cores = setup()

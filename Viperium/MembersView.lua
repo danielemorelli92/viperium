@@ -506,10 +506,35 @@ function MembersView:renderProfile(selected)
     return pages
 end
 
-function MembersView:renderDirectory(members, full)
-    self.heading:SetText(L.members)
-    self.membersFilter:SetText(L.membersFilter[self.memberFilter])
-    local filtered, problem, active = Directory.select(members, {
+local function sameDirectory(cache, members, filters, revision)
+    if not cache or cache.revision ~= revision or (cache.members == nil) ~= (members == nil) then
+        return false
+    end
+    if cache.members ~= members then
+        if #cache.members ~= #members then
+            return false
+        end
+        for index, member in ipairs(members) do
+            if cache.members[index] ~= member then
+                return false
+            end
+        end
+    end
+    for key, value in pairs(cache.filters) do
+        if filters[key] ~= value then
+            return false
+        end
+    end
+    for key, value in pairs(filters) do
+        if cache.filters[key] ~= value then
+            return false
+        end
+    end
+    return true
+end
+
+function MembersView:directory(members)
+    local filters = {
         presence = self.memberFilter,
         class = self.memberClassFilter,
         rank = self.memberRankFilter,
@@ -522,7 +547,27 @@ function MembersView:renderDirectory(members, full)
         name = self.memberQuery,
         sort = self.memberSort,
         descending = self.memberDescending,
-    }, self.profileFor)
+    }
+    local cache, revision = self.directoryCache, self.core.upgrades.revision
+    if sameDirectory(cache, members, filters, revision) then
+        return cache.rows, cache.problem, cache.active
+    end
+    local rows, problem, active = Directory.select(members, filters, self.profileFor)
+    self.directoryCache = {
+        members = members,
+        filters = filters,
+        revision = revision,
+        rows = rows,
+        problem = problem,
+        active = active,
+    }
+    return rows, problem, active
+end
+
+function MembersView:renderDirectory(members, full)
+    self.heading:SetText(L.members)
+    self.membersFilter:SetText(L.membersFilter[self.memberFilter])
+    local filtered, problem, active = self:directory(members)
     local pages = math.max(1, math.ceil(#filtered / MEMBERS_PER_PAGE))
     self.membersPage = math.max(1, math.min(self.membersPage, pages))
     local summary

@@ -45,42 +45,39 @@ function Readiness.record(self, guid, item, variant, quantity, at)
         count = count + 1
     end
     if previous or count < 32 then
-        prepared[key] =
-            { owner = matching.owner, id = matching.id, guid = guid, quantity = quantity, at = at }
+        previous = previous and previous.generation == matching.generation and previous or nil
+        prepared[key] = {
+            owner = matching.owner,
+            id = matching.id,
+            guid = guid,
+            quantity = quantity,
+            at = at,
+            generation = matching.generation,
+            reminded = previous and previous.reminded,
+            online = previous and previous.online,
+        }
     end
 end
 
-local function requesterOnline(core, owner)
-    local member = core.roster.members[owner]
-    if member and member.presence == "memberStatusOnline" then
-        return true
-    end
+local function onlineMainCharacters(core)
+    local online = {}
     local profiles = core.guild.remoteProfiles or {}
-    local link = profiles[owner] and profiles[owner].link
-    local main = link and link.direct and link.main or owner
-    local primary = core.roster.members[main]
-    if primary and primary.presence == "memberStatusOnline" then
-        return true
-    end
-    for guid, profile in pairs(profiles) do
-        local alt = core.roster.members[guid]
-        if
-            alt
-            and alt.presence == "memberStatusOnline"
-            and profile.link
-            and profile.link.direct
-            and profile.link.main == main
-        then
-            return true
+    for guid, member in pairs(core.roster.members) do
+        if member.presence == "memberStatusOnline" then
+            online[guid] = true
+            local link = profiles[guid] and profiles[guid].link
+            if link and link.direct and link.main and core.roster.members[link.main] then
+                online[link.main] = true
+            end
         end
     end
-    return false
+    return online
 end
 
 function Readiness.check(self, at)
     local core = self.core
     local prepared = preparedOrders(self, false)
-    if not prepared then
+    if not prepared or not next(prepared) then
         return
     end
     local record = core.private.sessionRecord
@@ -91,11 +88,14 @@ function Readiness.check(self, at)
     if self.preparedBags ~= bags then
         self.preparedBags, self.preparedCounts = bags, {}
     end
+    local online
+    local profiles = core.guild.remoteProfiles or {}
     for key, job in pairs(prepared) do
         local order = self:get(job.owner, job.id)
         if
             not order
             or order.assignee ~= core.character
+            or (job.generation and job.generation ~= order.generation)
             or at - job.at > 7 * day
             or not Order.open(order, at)
             or order.sent >= order.quantity
@@ -118,15 +118,21 @@ function Readiness.check(self, at)
                 end
                 self.preparedCounts[itemKey] = available
             end
-            local online = available > 0 and requesterOnline(core, order.owner)
+            local reachable = false
+            if available > 0 then
+                online = online or onlineMainCharacters(core)
+                local link = profiles[order.owner] and profiles[order.owner].link
+                local main = link and link.direct and link.main
+                reachable = online[order.owner] == true or (main and online[main] == true) or false
+            end
             if available > 0 and not job.reminded then
                 job.reminded = true
                 core:notify("noticeOrderPrepared", true, nil, order.id)
             end
-            if online and job.online == false then
+            if reachable and job.online == false then
                 core:notify("noticeOrderRequesterOnline", false, nil, order.id)
             end
-            job.online = online
+            job.online = reachable
         end
     end
 end

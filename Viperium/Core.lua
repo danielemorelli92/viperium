@@ -323,7 +323,7 @@ function Core:sendAddon(message, guid, prefix)
             (prefix == addon.ProfileSync.prefix and message ~= "I")
             or (prefix == addon.RecipeExchange.prefix and message:match("^F|"))
             or (prefix == addon.CompetitionWire.prefix and message:match("^[ANR]|"))
-            or (prefix == addon.OrderWire.prefix and message:match("^[PAQEK]|"))
+            or (prefix == addon.OrderWire.prefix and message:match("^[PAQEKLJ]|"))
         )
     then
         return "dropped"
@@ -375,6 +375,7 @@ function Core:tick()
             end
         end
         addon.Finalizations.tick(self, now)
+        self.upgrades:tick(now)
         self.sync:tick(now)
         local canSend = self.sync:canSendBackground(now)
         local first = self.nextFeature or 1
@@ -457,7 +458,7 @@ function Core:receive(prefix, message, channel, sender)
         elseif calendarPacket then
             calendarPacket:receive(message, channel, member.guid, now)
         elseif groupPacket then
-            groupPacket:receive(message, channel, member.guid, now)
+            self.groups:receive(message, channel, member.guid, now)
         elseif competitionPacket then
             competitionPacket:receive(message, channel, member.guid, now)
         else

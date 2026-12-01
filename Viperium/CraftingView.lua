@@ -1,12 +1,19 @@
 local _, addon = ...
-local L, Order = addon.L, addon.Order
+local L, Order, Audit, Catalog = addon.L, addon.Order, addon.OrderAudit, addon.CraftCatalog
 local button, display, printLine = addon.Widgets.button, addon.Widgets.display, addon.Widgets.printLine
 local View = {}
 View.__index = View
 addon.CraftingView = View
 
 local PAGE_SIZE = 8
-local filters = { "craftAll", "craftMine", "craftCompatible", "craftPersonalFilter", "craftWorkingFilter" }
+local filters = {
+    "craftAll",
+    "craftMine",
+    "craftCompatible",
+    "craftPersonalFilter",
+    "craftWorkingFilter",
+    "craftAuditFilter",
+}
 
 local function text(parent, x, y, template)
     local label = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlight")
@@ -71,8 +78,18 @@ function View:name(guid)
     return member and member.target or L.none
 end
 
+function View:canViewAudit()
+    if not self.core.rosterStaleAt then
+        self.auditViewGuild = self.core.guild
+        self.auditViewAllowed = self.service:canModerate(self.core.character)
+    end
+    return self.auditViewGuild == self.core.guild and self.auditViewAllowed == true
+end
+
 function View:selectOrder(order)
     self.selected = { owner = order.owner, id = order.id }
+    self.historyBody:SetText("")
+    self.historyNext:Hide()
     self.reference:ClearFocus()
     self.quantity:SetText("")
     self.material:SetText("")
@@ -226,12 +243,23 @@ function View:orderMenu(menu)
         add("release", artisan and order.sent == 0 and order.received == 0)
         add("sent", artisan)
         add("material", artisan and #order.materials > 0)
-        if owner then
+        local manages = owner or (not order.target and self.service:canModerate(self.core.character))
+        if manages then
             local extend = menu:CreateButton(L.craftActionNames.extend)
             for index, label in ipairs(L.craftDurations) do
                 extend:CreateButton(label, function()
                     self:run("extend", index)
                 end)
+            end
+            if order.sent == 0 and order.received == 0 then
+                local method = menu:CreateButton(L.craftActionNames.method)
+                for index = 0, 2 do
+                    if order.method ~= index then
+                        method:CreateButton(L.craftMethods[index], function()
+                            self:run("method", index)
+                        end)
+                    end
+                end
             end
         end
         add("public", owner and order.target and order.status == "open")
@@ -299,7 +327,8 @@ function View:build()
         self:openForm()
     end)
     self.filterButton = control(list, L.craftAll, 205, 147, -28, function()
-        self.filter = self.filter % #filters + 1
+        local count = self.service:canModerate(self.core.character) and #filters or #filters - 1
+        self.filter = self.filter % count + 1
         self.page = 1
         self:refresh()
     end)
@@ -347,6 +376,11 @@ function View:build()
         self:refresh()
     end)
     self.historyButton = control(detail, L.craftHistory, 145, 128, -241, function()
+        local selection = self.selected
+        local order = selection and self.service:get(selection.owner, selection.id)
+        if order and order.owner ~= self.core.character then
+            self:setStatus(Audit.request(self.service, order))
+        end
         self:show("history")
     end)
     self.historyBody = text(history, 0, -43)
@@ -358,6 +392,14 @@ function View:build()
     end)
     control(history, L.craftBack, 94, 125, -271, function()
         self:show("detail")
+    end)
+    self.historyRetry = control(history, L.craftAuditRefresh, 144, 225, -271, function()
+        local key = self.selected
+        local order = key and self.service:get(key.owner, key.id)
+        if order then
+            self:setStatus(Audit.request(self.service, order))
+            self:refresh()
+        end
     end)
     self.copyReference = control(detail, L.craftCopyReference, 140, 280, -241, function()
         local selection = self.selected
@@ -443,9 +485,7 @@ end
 
 function View:searchCatalog()
     self.catalogQuery = self.search:GetText()
-    self.catalogRows, self.catalogPending = self.service:catalog(self.catalogQuery, self.catalogOwner)
-    self.catalogRefreshAt = (self.core.platform:time() or 0) + 6
-    self.catalogRevision = self.core.upgrades.revision
+    self.catalogScan, self.catalogRows, self.catalogPending, self.catalogRefreshAt = nil, nil, nil, 0
     self.page = 1
     self:refresh()
 end
@@ -456,31 +496,67 @@ function View:forMember(guid)
     self:searchCatalog()
 end
 
+function View:refreshCatalog()
+    local elapsed = self.core.platform:time()
+    if not elapsed or not self.catalogQuery then
+        return
+    end
+    local revision = self.core.upgrades.revision
+    if self.catalogGuild ~= self.core.guild then
+        self.catalogGuild = self.core.guild
+        self.catalogScan, self.catalogRows, self.catalogRefreshAt = nil, nil, 0
+    end
+    if
+        not self.catalogScan
+        and elapsed >= self.catalogRefreshAt
+        and (not self.catalogRows or (self.catalogPending or 0) > 0 or self.catalogRevision ~= revision)
+    then
+        self.catalogScan = Catalog.start(self.service, self.catalogQuery, self.catalogOwner)
+        self.catalogRevision = revision
+        self.catalogStepAt = elapsed
+        self.searchPane:SetScript("OnUpdate", function()
+            self:refreshCatalog()
+        end)
+    end
+    if not self.catalogScan or elapsed < self.catalogStepAt then
+        return
+    end
+    self.catalogStepAt = elapsed + 0.04
+    local ok, rows, pending = coroutine.resume(self.catalogScan)
+    if not ok or coroutine.status(self.catalogScan) == "dead" then
+        self.catalogScan = nil
+        self.searchPane:SetScript("OnUpdate", nil)
+        self.catalogRefreshAt = elapsed + 6
+        if ok then
+            self.catalogRows, self.catalogPending = rows, pending
+        else
+            self.catalogRows, self.catalogPending = {}, 0
+            if addon.DebugLog then
+                addon.DebugLog.capture(rows, true)
+            end
+        end
+    end
+end
+
 function View:refreshList()
     local list, own = {}, self.core.character
     local now = self.core.platform:serverTime()
     local catalog = self.screen == "catalog"
+    local audit = self.filter == #filters and self:canViewAudit()
+    if self.filter == #filters and not audit then
+        self.filter = 1
+    end
     self.searchPane:SetShown(catalog)
     self.new:SetShown(not catalog)
     self.filterButton:SetShown(not catalog)
     self.filterButton:SetText(L[filters[self.filter]])
     if catalog then
-        local elapsed = self.core.platform:time()
-        if
-            ((self.catalogPending or 0) > 0 or self.catalogRevision ~= self.core.upgrades.revision)
-            and self.catalogQuery
-            and elapsed
-            and elapsed >= self.catalogRefreshAt
-        then
-            self.catalogRows, self.catalogPending = self.service:catalog(self.catalogQuery, self.catalogOwner)
-            self.catalogRefreshAt = elapsed + 6
-            self.catalogRevision = self.core.upgrades.revision
-        end
+        self:refreshCatalog()
         list = self.catalogRows or {}
         self.summary:SetText(
             #list > 0 and L.craftCatalogCount:format(#list)
                 or (
-                    self.catalogPending and self.catalogPending > 0 and L.craftMissing
+                    (self.catalogScan or (self.catalogPending or 0) > 0) and L.craftMissing
                     or self.catalogRows and L.craftNoRecipe
                     or L.craftSearch
                 )
@@ -489,7 +565,7 @@ function View:refreshList()
         local total, count = 0, 0
         local profile = self.core.profiles:localProfile(own)
         for _, order in ipairs(self.service:list()) do
-            local visible = Order.boardVisible(order, own, now)
+            local visible = audit and not order.target or Order.boardVisible(order, own, now)
             local matching = visible
                 and profile
                 and order.owner ~= own
@@ -507,6 +583,7 @@ function View:refreshList()
                     or (self.filter == 2 and (order.owner == own or order.assignee == own or order.target == own))
                     or (self.filter == 3 and matching)
                     or (self.filter == 4 and order.target and (order.owner == own or order.target == own))
+                    or (audit and not order.target)
                     or (
                         self.filter == 5
                         and order.assignee
@@ -612,7 +689,9 @@ function View:refreshDetail()
     if #self.service:deliverySuggestions(order) > 0 then
         lines[#lines + 1] = L.craftObservation
     end
-    self.historyButton:SetShown(order.owner == self.core.character and #(order.history or {}) > 0)
+    local ownHistory = order.owner == self.core.character
+        and (#(order.history or {}) > 0 or #(order.auditHistory or {}) > 0)
+    self.historyButton:SetShown(ownHistory or (not order.target and self:canViewAudit()))
     if order.lastAction then
         lines[#lines + 1] = L.craftEvidence:format(L.craftActionNames[order.lastAction])
     end
@@ -722,14 +801,28 @@ end
 function View:refreshHistory()
     local selection = self.selected
     local order = selection and self.service:get(selection.owner, selection.id)
-    if not order or order.owner ~= self.core.character then
+    if not order then
         self:show("board")
         return
     end
-    local entries = order.history or {}
+    if self.core.rosterStaleAt then
+        self.historyRetry:Hide()
+        return
+    end
+    local entries, status = Audit.entries(self.service, order)
+    if status == "unavailable" then
+        self:show("detail")
+        return
+    end
+    self.historyRetry:SetShown(order.owner ~= self.core.character and status == "craftAuditRetry")
+    if not entries then
+        self.historyNext:Hide()
+        self.historyBody:SetText(L[status])
+        return
+    end
     self.historyPages = math.max(1, math.ceil(#entries / PAGE_SIZE))
     self.page = math.min(self.page, self.historyPages)
-    local lines = { L.craftHistory }
+    local lines = { #entries > 0 and L.craftHistory or L.craftAuditEmpty }
     local first = #entries - (self.page - 1) * PAGE_SIZE
     for index = first, math.max(1, first - PAGE_SIZE + 1), -1 do
         local entry = entries[index]

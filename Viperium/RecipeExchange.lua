@@ -13,6 +13,7 @@ end
 function Exchange:reset()
     self.outbox = nil
     self.metadata, self.inventoryCache, self.recent = {}, {}, {}
+    self.findCache = {}
     self.metadataCount = 0
     self.queue, self.queued, self.matched = {}, {}, {}
     self.tips, self.learnedThisSession, self.pendingFinds = {}, {}, {}
@@ -94,6 +95,7 @@ function Exchange:itemChanged(item)
         end
     end
     self.inventoryCache, self.reconciled = {}, nil
+    self.findCache = {}
 end
 
 function Exchange:inventory(category)
@@ -279,6 +281,7 @@ function Exchange:store(owner, row)
         old[key] = nil
     end
     self.reconciled = nil
+    self.findCache = {}
     return true
 end
 
@@ -445,6 +448,7 @@ function Exchange:trackDiscoveries(bags, at)
     end
     for spell, stamped in pairs(found) do
         self.recent[spell] = stamped
+        self.findCache.bags = nil
         if bags.transferable[spell] and self:shareFinds() then
             self:hint(bags.transferable[spell], stamped)
         end
@@ -671,16 +675,34 @@ end
 function Exchange:find(kind)
     local result = {}
     local at = self.platform:serverTime()
-    if not at or not self.core:verified() then
+    if not kind or not at or not self.core:verified() then
         return result
     end
-    if kind == "bags" then
-        local bags = self:inventory("bags")
+    local bags = kind == "bags" and self:inventory("bags")
+    local roster = self.core.roster
+    local cached = self.findCache[kind]
+    if
+        cached
+        and cached.roster == roster
+        and cached.bags == bags
+        and (not cached.expires or at < cached.expires)
+    then
+        return cached.rows
+    end
+    local expires
+    local function expire(timestamp)
+        if timestamp and (not expires or timestamp < expires) then
+            expires = timestamp
+        end
+    end
+    if bags then
         for spell, entry in pairs(bags.recipes) do
             local acquired = self.recent[spell]
+            local recent = acquired and acquired > at - Model.day and acquired or nil
+            expire(recent and recent + Model.day)
             result[#result + 1] = {
                 recipe = entry.recipe,
-                acquired = acquired and acquired > at - Model.day and acquired or nil,
+                acquired = recent,
             }
         end
     else
@@ -692,6 +714,7 @@ function Exchange:find(kind)
                     if row.kind == kind and (active or guid == self.core.character) then
                         local recipe = self:validated(row)
                         if recipe then
+                            expire(active and row.expires > 0 and row.expires or nil)
                             result[#result + 1] = {
                                 recipe = recipe,
                                 row = row,
@@ -717,6 +740,7 @@ function Exchange:find(kind)
         end
         return (a.owner or "") < (b.owner or "")
     end)
+    self.findCache[kind] = { rows = result, roster = roster, bags = bags, expires = expires }
     return result
 end
 

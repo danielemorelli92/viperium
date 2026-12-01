@@ -74,6 +74,8 @@ local domainSignals = {
     "order_mail_pickup_observed",
     "order_mail_return_observed",
     "order_mail_draft_prepared",
+    "order_audit_received",
+    "quest_share_match",
     "public_copy_received",
     "offline_notice_recovered",
     "roster_cached",

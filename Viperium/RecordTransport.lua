@@ -11,7 +11,6 @@ function Transport.new(core, service, codec)
         codec = codec,
         queue = {},
         buffers = {},
-        nextSend = 0,
         outbox = addon.Outbox.new(core, codec.prefix),
     }, Transport)
 end
@@ -28,25 +27,7 @@ function Transport:enqueue(packets, recipient, key)
 end
 
 function Transport:tick(now, allowed)
-    local batch = self.queue[1]
-    if not allowed or now < self.nextSend then
-        return false
-    end
-    if (not batch or batch.position == 1) and self.outbox:tick(now) then
-        return true
-    end
-    if not batch then
-        return false
-    end
-    local result = self.core:sendAddon(batch.packets[batch.position], batch.recipient, self.codec.prefix)
-    self.nextSend = now + (result == "throttled" and 2 or 0.5)
-    if result ~= "throttled" then
-        batch.position = batch.position + 1
-        if result ~= "sent" or batch.position > #batch.packets then
-            table.remove(self.queue, 1)
-        end
-    end
-    return true
+    return allowed and self.outbox:drain(self.queue, now)
 end
 
 function Transport:snapshot(message, sender, now, at, channel)

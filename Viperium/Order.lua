@@ -11,6 +11,7 @@ Order.actions = {
     confirm = true,
     release = true,
     extend = true,
+    method = true,
     cancel = true,
     moderate = true,
     public = true,
@@ -167,6 +168,7 @@ end
 function Order.apply(order, actor, action, argument, now, canModerate, reportedAt)
     local owner = actor == order.owner
     local artisan = actor == order.assignee
+    local manager = owner or (not order.target and canModerate)
     if not Order.open(order, now) then
         local lateShipment = action == "sent"
             and Order.state(order, now) == "expired"
@@ -190,8 +192,21 @@ function Order.apply(order, actor, action, argument, now, canModerate, reportedA
         order.status = "assigned"
     elseif action == "release" and artisan and order.sent == 0 and order.received == 0 then
         order.assignee, order.status = nil, "open"
-    elseif action == "extend" and owner and Order.durations[quantity] then
-        order.expires = math.max(order.expires, now + Order.durations[quantity])
+    elseif action == "extend" and manager and Order.durations[quantity] then
+        local expires = now + Order.durations[quantity]
+        if expires <= order.expires then
+            return false
+        end
+        order.expires = expires
+    elseif
+        action == "method"
+        and manager
+        and integer(quantity, 0, 2)
+        and quantity ~= order.method
+        and order.sent == 0
+        and order.received == 0
+    then
+        order.method = quantity
     elseif action == "cancel" and owner or action == "moderate" and not order.target and canModerate then
         order.status = "cancelled"
     elseif action == "public" and owner and order.target and order.status == "open" then
@@ -249,21 +264,24 @@ function Order.apply(order, actor, action, argument, now, canModerate, reportedA
     return true
 end
 
-function Order.canApply(order, actor, action, argument, now)
+function Order.canApply(order, actor, action, argument, now, canModerate)
     local candidate = {}
     for key, value in pairs(order) do
         candidate[key] = value
     end
     candidate.materials = {}
-    local row = order.materials[argument.row]
-    if row then
-        local copy = {}
-        for key, value in pairs(row) do
-            copy[key] = value
+    for index, row in ipairs(order.materials) do
+        if index == argument.row then
+            local copy = {}
+            for key, value in pairs(row) do
+                copy[key] = value
+            end
+            candidate.materials[index] = copy
+        else
+            candidate.materials[index] = row
         end
-        candidate.materials[argument.row] = copy
     end
-    return Order.apply(candidate, actor, action, argument, now, action == "moderate")
+    return Order.apply(candidate, actor, action, argument, now, canModerate)
 end
 
 local evidenceSources = {
@@ -273,6 +291,24 @@ local evidenceSources = {
     refund = { trade = true, mail = true },
     returned = { ["return"] = true },
 }
+local historyActions = {
+    confirm = true,
+    release = true,
+    extend = true,
+    method = true,
+    cancel = true,
+    moderate = true,
+    public = true,
+    wait = true,
+    work = true,
+}
+
+function Order.acceptsHistory(action, source)
+    if source == "manual" then
+        return evidenceSources[action] ~= nil or historyActions[action] == true
+    end
+    return Order.acceptsEvidence(action, source) or (action == "release" and source == "expiry")
+end
 
 function Order.acceptsEvidence(action, source)
     return evidenceSources[action] and evidenceSources[action][source] == true
@@ -287,22 +323,39 @@ function Order.findEvidence(order, actor, token)
 end
 
 function Order.recordDelivery(order, actor, action, argument, reportedAt)
-    if not evidenceSources[action] and action ~= "moderate" then
+    local source = argument.source or "manual"
+    if not Order.acceptsHistory(action, source) then
         return
     end
-    order.history = order.history or {}
-    if #order.history >= 64 then
-        table.remove(order.history, 1)
+    local journal = historyActions[action] and action ~= "moderate" and "auditHistory" or "history"
+    local rows = order[journal] or {}
+    order[journal] = rows
+    if #rows >= 64 then
+        table.remove(rows, 1)
     end
-    order.history[#order.history + 1] = {
+    rows[#rows + 1] = {
         actor = actor,
         action = action,
         row = argument.row,
         quantity = argument.quantity,
-        source = argument.source or "manual",
+        source = source,
         token = argument.token,
         at = order.changed,
         reportedAt = reportedAt,
         revision = order.revision,
+        shared = order.target == nil,
     }
+end
+
+function Order.auditRows(order)
+    local rows = {}
+    for _, journal in ipairs({ order.history or {}, order.auditHistory or {} }) do
+        for _, row in ipairs(journal) do
+            rows[#rows + 1] = row
+        end
+    end
+    table.sort(rows, function(a, b)
+        return a.revision < b.revision
+    end)
+    return rows
 end

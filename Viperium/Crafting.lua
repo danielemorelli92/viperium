@@ -8,6 +8,7 @@ local integer = addon.isInteger
 local maxID = 4294967295
 local day = 86400
 local claimWindow = 60
+local moderationActions = { moderate = true, extend = true, method = true }
 local deliverySignals = {
     confirm = "order_reserved",
     release = "order_released",
@@ -36,6 +37,7 @@ function Crafting:reset()
     self.pending, self.claims, self.replies, self.queries, self.retries = {}, {}, {}, {}, {}
     self.outcomes, self.nextCompaction, self.reconcileAt = {}, nil, nil
     self.publicClaims = {}
+    self.audit, self.auditReplies = nil, nil
     self.preparedBags, self.preparedCounts = nil, nil
     self.deliveries = addon.DeliveryObservations.new(self.core)
 end
@@ -102,6 +104,7 @@ function Crafting:compact(data, storage, personal, at)
                 at = order.changed,
                 state = Order.state(order, at),
                 history = order.owner == self.core.character and order.history or nil,
+                auditHistory = order.owner == self.core.character and order.auditHistory or nil,
             }
             storage[key] = nil
             self.listCache = nil
@@ -580,7 +583,7 @@ function Crafting:acceptAction(actor, id, revision, action, argument, at, now)
     if action == "confirm" then
         argument.candidate = self:candidate(order)
     end
-    local moderate = action == "moderate" and self:canModerate(actor)
+    local moderate = moderationActions[action] and not order.target and self:canModerate(actor)
     if action == "public" then
         local public = self:data(false).shared
         local total = 0
@@ -647,7 +650,7 @@ function Crafting:act(order, action, quantity, row, evidence)
         if order.status ~= "open" or not Order.open(order, now) then
             return "craftInvalidAction"
         end
-    elseif action == "moderate" then
+    elseif moderationActions[action] then
         if order.target or not self:canModerate(guid) then
             return "craftInvalidAction"
         end
@@ -665,7 +668,8 @@ function Crafting:act(order, action, quantity, row, evidence)
         return "craftInvalidAction"
     end
     if
-        action ~= "claim" and not Order.canApply(order, guid, action, { quantity = quantity, row = row }, now)
+        action ~= "claim"
+        and not Order.canApply(order, guid, action, argument, now, moderationActions[action])
     then
         return "craftInvalidAction"
     end
@@ -940,70 +944,7 @@ function Crafting:availableCount()
     return count
 end
 
-function Crafting:catalog(query, guid)
-    local core = self.core
-    query = addon.trim(query)
-    if query == "" and not guid then
-        return {}
-    end
-    local item = Order.item(query)
-    query = addon.asciiLower(query)
-    local rows, pending = {}, 0
-    for _, member in ipairs(core:visibleMembers() or {}) do
-        local profile = core.profiles:memberProfile(member.guid)
-        if
-            (not guid or guid == member.guid)
-            and (not profile or core.profiles.stale[member.guid])
-            and member.guid ~= core.character
-            and member.presence ~= "memberStatusOffline"
-            and core.sync
-            and core.sync.peers[member.guid]
-        then
-            pending = pending + 1
-            core.profiles:requestMemberProfile(member.guid, true)
-        end
-        if (not guid or guid == member.guid) and profile and profile.recipes then
-            for profession, group in pairs(profile.recipes) do
-                for recipe, entry in pairs(group.values) do
-                    local output = entry.output and entry.output.item
-                    if
-                        (item and (item == recipe or item == output or item == profession))
-                        or (
-                            not item
-                            and (
-                                addon.asciiLower(entry.name):find(query, 1, true)
-                                or addon.asciiLower(group.name):find(query, 1, true)
-                            )
-                        )
-                    then
-                        rows[#rows + 1] = {
-                            guid = member.guid,
-                            member = member.target,
-                            profession = profession,
-                            professionName = group.name,
-                            recipe = recipe,
-                            item = output,
-                            output = entry.output,
-                            name = entry.name,
-                            observedAt = entry.observedAt,
-                            registered = self:registered(member.guid, profession),
-                        }
-                    end
-                end
-            end
-        end
-    end
-    table.sort(rows, function(a, b)
-        if a.name ~= b.name then
-            return a.name < b.name
-        end
-        if a.member ~= b.member then
-            return a.member < b.member
-        end
-        return a.recipe < b.recipe
-    end)
-    return rows, pending
-end
+Crafting.catalog = addon.CraftCatalog.search
 
 function Crafting:isArtisan(guid)
     local data = self:data(false)

@@ -147,3 +147,14 @@ Alpha.1 contains the adaptive/manual dashboard, interactive notification history
 ## 1.0 acceptance
 
 RC.1 begins the consolidated Forever acceptance session. The debug button keeps the local model checks, three-client rehearsal and anonymized native event timeline. Opening mail, the character bank, the auction house or trade runs bounded context checks in the active capture. Tests with transactions need an explicit native action. The existing Viperium order-draft command remains a player-initiated test. Auction checks cover client API availability and coexistence without introducing an auction feature. The previously agreed live gates, World of Tools, publication approval and project-wide carryover still apply.
+
+### RC.2 pre-acceptance review
+
+| Area | Verified implementation and remaining development |
+| --- | --- |
+| Access and synchronization | The debug override, cached roster continuity, bounded queues, profile invalidation and public read-only reconstructions have automated coverage. RC.2 alternates publication and reply packets. Authoritative public updates still require the appropriate verified author, and profile refresh sends versioned compact pages. Category-only deltas and realistic multi-client latency remain open. |
+| Profiles and recipes | Cached equipment across alts, profile filtering, explicit confirmed profession removal and offline freshness are implemented. Native evidence for specialization requirements and eligibility stays incomplete. |
+| Crafting | Default 21-day deadline, 24-hour reservations, ten-second creation cooldown, reminders, post-crafting and online notifications, and late receipt reconciliation remain in scope. RC.2 gives officers public-order deadline and method edits and access to a scoped issuer journal. Receipt-aware completion and explicit evidence association are available. Exact-stack mail attachment and automatic association of native delivery evidence still depend on Forever evidence. Officer requests wait for the issuer. |
+| Upgrades | RC.2 rechecks post-crafting recipients in small batches as profiles change. The score already uses supported observed combat inputs. Forever build calibration, complete specialization eligibility and proactive notification of every recipe-based upgrade remain open. |
+| Calendar, groups and competitions | Rome civil time and recurrence, controlled group invitations, shared quests without a listing, expanded scoring rules, assisted fish/gather results, reconciliation and retained historical outcomes are implemented. Fully automatic fish/gather attribution and high-volume action aggregation remain open. Raid-specific behavior requires affirmative availability evidence. |
+| Dashboard, release and diagnostics | Adaptive and manual layouts, notifications, announcements, finalization events, private installation and debug capture are implemented. Native game validation, World of Tools coexistence and the distribution gate remain open. |

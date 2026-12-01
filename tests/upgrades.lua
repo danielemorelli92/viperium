@@ -320,6 +320,10 @@ test("craftable comparisons use provable recipe requirements and rank actual cra
     equal(recipients[1].guid, cb.character)
     equal(recipients[1].comparison.gearLevel, 12)
     equal(recipients[2].guid, cc.character)
+    world:step(5)
+    local background, pending = ca.upgrades:recipientStatus(items[20].link)
+    equal(pending, false)
+    equal(background[1].guid, cb.character)
     for _, packet in ipairs(world.traffic) do
         assert(not packet.message:find("Item%-1%-0001"))
     end

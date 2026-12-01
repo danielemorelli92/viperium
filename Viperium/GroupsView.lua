@@ -1,6 +1,6 @@
 local _, addon = ...
 local L, Widgets, Date = addon.L, addon.Widgets, addon.CalendarDate
-local Model = addon.GroupModel
+local Model, QuestShare = addon.GroupModel, addon.QuestShare
 local View = {}
 View.__index = View
 addon.GroupsView = View
@@ -79,6 +79,7 @@ function View.new(core, parent, heading)
     self:buildForm()
     self:buildDetail()
     self:buildCandidates()
+    self:buildQuests()
     self.feedback = label(pane, 0, -314)
     return self
 end
@@ -116,7 +117,49 @@ function View:buildBoard()
         end)
     end
     self.boardPrev, self.boardNext, self.boardPage = previousAndNext(self.board, self, -278)
+    button(self.board, L.groupQuestShare, 144, 292, -278, function()
+        self:open("quests")
+    end)
     self.boardEmpty = label(self.board, 0, -39)
+end
+
+function View:buildQuests()
+    local pane = panel(self.pane)
+    self.quests = pane
+    button(pane, L.calendarBack, 89, 0, 0, function()
+        self:open("board")
+    end)
+    label(pane, 0, -38):SetText(L.groupQuestShareHelp)
+    self.questSelection = field(pane, L.groupQuestIDs, 0, -79, 431, 512)
+    button(pane, L.groupQuestShareStart, 152, 0, -126, function()
+        self:open("quests", self.service.questShare:select(self.questSelection:GetText()))
+    end)
+    self.questStop = button(pane, L.groupQuestShareStop, 152, 161, -126, function()
+        self:open("quests", self.service.questShare:stop())
+    end)
+    self.questRows = label(pane, 0, -164)
+    self.questPrev, self.questNext, self.questPage = previousAndNext(pane, self, -278)
+end
+
+function View:refreshQuests(at)
+    local share = self.service.questShare
+    local rows, size = share:matches(at), 6
+    local pages = math.max(1, math.ceil(#rows / size))
+    self.page = math.max(1, math.min(self.page, pages))
+    local lines, first = {}, 1 + (self.page - 1) * size
+    local quests, platform = self.core.platform.api.C_QuestLog, self.core.platform
+    for index = first, math.min(first + size - 1, #rows) do
+        local row = rows[index]
+        local title = quests and platform:read(quests.GetTitleForQuestID, row.quest)
+        title = addon.Profile.validText(title, 160) and title or tostring(row.quest)
+        lines[#lines + 1] =
+            L.groupQuestShareRow:format(Widgets.display(title), Widgets.display(row.member.target))
+    end
+    self.questRows:SetText(#lines > 0 and table.concat(lines, "\n") or L.groupQuestShareEmpty)
+    self.questStop:SetShown(share.ids ~= nil)
+    self.questPrev:SetEnabled(self.page > 1)
+    self.questNext:SetEnabled(self.page < pages)
+    self.questPage:SetText(L.membersPage:format(self.page, pages))
 end
 
 function View:buildForm()
@@ -205,23 +248,10 @@ function View:save()
     for name, control in pairs(self.fields) do
         values[name] = addon.trim(control:GetText() or "")
     end
-    local quests, seen = {}, {}
-    if values.quests ~= "" then
-        local questsText = values.quests
-            :gsub("|c%x%x%x%x%x%x%x%x", "")
-            :gsub("|r", "")
-            :gsub("|Hquest:(%d+):[^|]*|h.-|h", "%1")
-        if not questsText:match("^%d[%d%s,]*$") then
-            self:open("form", "groupInvalid")
-            return
-        end
-        for raw in questsText:gmatch("%d+") do
-            local id = tonumber(raw)
-            if not seen[id] then
-                seen[id], quests[#quests + 1] = true, id
-            end
-        end
-        table.sort(quests)
+    local quests = QuestShare.parse(values.quests)
+    if not quests then
+        self:open("form", "groupInvalid")
+        return
     end
     local start = values.start ~= "" and Date.parseRome(values.start, self.editing and self.editing.start)
         or nil
@@ -482,7 +512,7 @@ function View:refresh()
             self.screen = "board"
         end
     end
-    for _, screen in ipairs({ "board", "form", "detail", "candidates" }) do
+    for _, screen in ipairs({ "board", "form", "detail", "candidates", "quests" }) do
         self[screen]:SetShown(ready and self.screen == screen or false)
     end
     if ready then
@@ -493,9 +523,16 @@ function View:refresh()
             self:refreshForm()
         elseif self.screen == "detail" then
             self:refreshDetail(record, at)
+        elseif self.screen == "quests" then
+            self:refreshQuests(at)
         else
             self:refreshCandidates(record, at)
         end
     end
-    self.feedback:SetText(ready and (L[self.message] or "") or L.unavailable)
+    local message = self.message
+    if ready and self.screen == "quests" and (not message or message == "groupQuestShareOn") then
+        local share = self.service.questShare
+        message = share.ids and at < share.expires and "groupQuestShareOn" or nil
+    end
+    self.feedback:SetText(ready and (L[message] or "") or L.unavailable)
 end

@@ -27,25 +27,7 @@ function Transport:enqueue(packets, recipient, key)
 end
 
 function Transport:tick(now, allowed)
-    local batch = self.queue[1]
-    if not allowed or now < (self.nextSend or 0) then
-        return false
-    end
-    if (not batch or batch.position == 1) and self.outbox:tick(now) then
-        return true
-    end
-    if not batch then
-        return false
-    end
-    local result = self.core:sendAddon(batch.packets[batch.position], batch.recipient, Codec.prefix)
-    self.nextSend = now + (result == "throttled" and 2 or 0.5)
-    if result ~= "throttled" then
-        batch.position = batch.position + 1
-        if result ~= "sent" or batch.position > #batch.packets then
-            table.remove(self.queue, 1)
-        end
-    end
-    return true
+    return allowed and self.outbox:drain(self.queue, now)
 end
 
 function Transport:snapshot(packet, channel, sender, now, serverTime)
@@ -155,6 +137,10 @@ function Transport:receive(message, channel, sender, now)
         if addon.isHex(id, 16) then
             self.service:replyToOrder(sender, id, now)
         end
+    elseif lead == "L" and channel == "WHISPER" then
+        addon.OrderAudit.reply(self.service, message, sender, now)
+    elseif lead == "J" and channel == "WHISPER" then
+        addon.OrderAudit.receive(self.service, message, sender, now, serverTime)
     elseif lead == "R" then
         local profession, revision, flag = message:match("^R|(%d+)|(%d+)|([01])$")
         profession = Codec.number(profession, 1, 4294967295)

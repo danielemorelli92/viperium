@@ -575,12 +575,7 @@ function View:refreshResults(record)
             for index = record.head, 1, -1 do
                 local entry = record.ledger[index]
                 if entry then
-                    lines[#lines + 1] = L.competitionAuditRow:format(
-                        self:member(entry.target),
-                        entry.delta,
-                        L.competitionSources[entry.source],
-                        Widget.display(entry.reason)
-                    )
+                    lines[#lines + 1] = entry
                 end
             end
         else
@@ -607,7 +602,16 @@ function View:refreshResults(record)
     self.resultHeading:SetText(heading)
     local offset = self:paginate(lines, #self.resultRows, self.resultPages)
     for index, control in ipairs(self.resultRows) do
-        control:SetText(lines[offset + index] or "")
+        local row = lines[offset + index]
+        if row and self.audit then
+            row = L.competitionAuditRow:format(
+                self:member(row.target),
+                row.delta,
+                L.competitionSources[row.source],
+                Widget.display(row.reason)
+            )
+        end
+        control:SetText(row or "")
     end
 end
 

@@ -22,6 +22,7 @@ function Groups.new(core)
 end
 
 function Groups:reset()
+    self.questShare = addon.QuestShare.new(self)
     self.transport, self.guild, self.probe, self.matches = nil, nil, nil, nil
     self.pending, self.nextProbe, self.nextReply, self.nextScan = {}, 0, 0, 0
 end
@@ -652,6 +653,17 @@ function Groups:maintain(at)
     end
 end
 
+function Groups:receive(message, channel, sender, now)
+    if type(message) == "string" and message:sub(1, 2) == "Q|" then
+        local at = channel == "GUILD" and self.platform:serverTime()
+        if at then
+            self.questShare:receive(message, sender, at)
+        end
+    else
+        self.transport:receive(message, channel, sender, now)
+    end
+end
+
 function Groups:tick(now, canSend)
     if not self:ready() then
         return false
@@ -663,6 +675,9 @@ function Groups:tick(now, canSend)
     if now >= self.nextScan then
         self.nextScan = now + 5
         local at = self.platform:serverTime()
+        if at then
+            self.questShare:tick(at)
+        end
         if at and next(self:data() or {}) then
             self:maintain(at)
         end

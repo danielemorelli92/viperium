@@ -72,9 +72,13 @@ function Outbox:tick(now)
     local index = 1
     while index <= #self.rows do
         local row = self.rows[index]
-        if at - row.at > lifetime or (row.recipient and not self.core.roster.members[row.recipient]) then
+        local member = row.recipient and self.core.roster.members[row.recipient]
+        if at - row.at > lifetime or (row.recipient and not member) then
             table.remove(self.rows, index)
-        elseif not row.retryAt or at >= row.retryAt then
+        elseif
+            (not member or member.presence ~= "memberStatusOffline")
+            and (not row.retryAt or at >= row.retryAt)
+        then
             local result = self.core:sendAddon(row.packets[row.position], row.recipient, self.prefix)
             if result == "sent" then
                 row.position = row.position + 1
@@ -93,4 +97,28 @@ function Outbox:tick(now)
     -- Avoid rescanning an offline recipient's pending work on every frame.
     self.checkAt = now + 1
     return false
+end
+
+function Outbox:drain(queue, now)
+    if now < (self.nextSend or 0) then
+        return false
+    end
+    local batch = queue[1]
+    if (not batch or not self.replyTurn) and self:tick(now) then
+        self.replyTurn = true
+        return true
+    end
+    if not batch then
+        return false
+    end
+    self.replyTurn = false
+    local result = self.core:sendAddon(batch.packets[batch.position], batch.recipient, self.prefix)
+    self.nextSend = now + (result == "throttled" and 2 or 0.5)
+    if result ~= "throttled" then
+        batch.position = batch.position + 1
+        if result ~= "sent" or batch.position > #batch.packets then
+            table.remove(queue, 1)
+        end
+    end
+    return true
 end

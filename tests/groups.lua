@@ -61,6 +61,41 @@ local function observe(core, player)
     return api
 end
 
+test(
+    "quest sharing is explicit, limited to selected active quests and independent of group listings",
+    function()
+        local world = World.new()
+        local one, two, three = world:player("One", 1), world:player("Two", 6), world:player("Three", 6)
+        one.presence, two.presence, three.presence = 1, 1, 1
+        local a, b, c = world:connect(one), world:connect(two), world:connect(three)
+        one.active, two.active, three.active = { [80] = true, [82] = true }, { [80] = true }, { [80] = true }
+        observe(a, one)
+        observe(b, two)
+        observe(c, three)
+        world:step(10)
+        local aShare, bShare, cShare = a.groups.questShare, b.groups.questShare, c.groups.questShare
+        equal(aShare:select("999"), "groupQuestShareInvalid")
+        equal(aShare:select("|Hquest:80:23|h[Selected quest]|h"), "groupQuestShareOn")
+        equal(bShare:select("80"), "groupQuestShareOn")
+        world:step(10)
+        equal(#a.groups:list("all", a.platform:serverTime()), 0)
+        equal(aShare:matches(a.platform:serverTime())[1].member.guid, two.guid)
+        equal(bShare:matches(b.platform:serverTime())[1].member.guid, one.guid)
+        equal(#cShare:matches(c.platform:serverTime()), 0)
+        for _, packet in ipairs(world.traffic) do
+            if packet.prefix == Codec.prefix and packet.message:match("^Q|") then
+                equal(packet.channel, "GUILD")
+                equal(packet.message:match("|([^|]+)$"), "80")
+            end
+        end
+        equal(bShare:stop(), "groupQuestShareOff")
+        world:step(10)
+        equal(#aShare:matches(a.platform:serverTime()), 0)
+        a.groups:receive("Q|" .. a.platform:serverTime() .. "|80", "WHISPER", three.guid, world.now)
+        equal(#aShare:matches(a.platform:serverTime()), 0)
+    end
+)
+
 test("novices can publish and apply, while only the owner can decide or invite", function()
     local world = World.new()
     local novice, candidate, other =

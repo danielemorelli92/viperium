@@ -95,7 +95,6 @@ local function taughtSpell(platform, lines)
             local link = platform:plain(line.leftText)
             local learned = id(platform:plain(line.spellID))
                 or id(platform:plain(line.id))
-                or id(platform:plain(line.id))
                 or (type(link) == "string" and id(tonumber(link:match("|Hspell:(%d+)[:|]"))))
             if not learned and type(platform:plain(line.args)) == "table" then
                 for _, value in ipairs(platform:plain(line.args)) do

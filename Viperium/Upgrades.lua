@@ -14,6 +14,7 @@ function Service.new(core)
         craftGUIDs = {},
         craftOrder = {},
         waitingCrafts = {},
+        recipientResults = {},
     }, Service)
 end
 
@@ -269,7 +270,7 @@ function Service:offerRows(step)
             end
         end
     end
-    table.sort(rows, function(a, b)
+    rows = addon.sortRows(rows, function(a, b)
         if a.comparison.metric ~= b.comparison.metric then
             return not a.comparison.metric
         end
@@ -283,7 +284,7 @@ function Service:offerRows(step)
             return a.guid < b.guid
         end
         return a.recipe < b.recipe
-    end)
+    end, step ~= nil)
     return rows, pending
 end
 
@@ -424,26 +425,26 @@ function Service:keepCraft(guid, craft)
         end
     end
     if #self.crafted >= 12 then
-        table.remove(self.crafted, 1)
+        local removed = table.remove(self.crafted, 1)
+        self.recipientResults[removed.link] = nil
     end
     self.crafted[#self.crafted + 1] = craft
     self:dirty()
-    if #self:recipients(craft.link) > 0 then
-        core:notify("noticeCraftOpportunity", true)
-    end
 end
 
-function Service:recipients(input)
+function Service:recipientRows(input, step)
     local core = self.core
     if not core:verified() then
         return {}
     end
-    self.budget = 8
     local rows = {}
     local item = self:resolve(input, true)
     if item and item.transferable and not item.bagKind then
         for _, member in ipairs(core:visibleMembers() or {}) do
             if member.guid ~= core.character then
+                if step then
+                    step()
+                end
                 local result = self:measure(input, self:loadout(member))
                 if result and result.delta > 0 and result.observedAt then
                     rows[#rows + 1] = { guid = member.guid, member = member.target, comparison = result }
@@ -451,6 +452,77 @@ function Service:recipients(input)
             end
         end
     end
-    self.budget = nil
     return Upgrade.rankRecipients(rows)
+end
+
+function Service:recipients(input)
+    self.budget = 8
+    local rows = self:recipientRows(input)
+    self.budget = nil
+    return rows
+end
+
+function Service:recipientStatus(input)
+    local result = self.recipientResults[input]
+    return result and result.rows or {}, not result or result.revision ~= self.revision
+end
+
+function Service:tick(now)
+    if now < (self.nextRecipientsAt or 0) or #self.crafted == 0 then
+        return
+    end
+    self.nextRecipientsAt = now + 0.5
+    local scan = self.recipientScan
+    if scan and self.recipientResults[scan.craft.link] ~= scan.result then
+        self.recipientScan, scan = nil, nil
+    end
+    if not scan then
+        local count = #self.crafted
+        for offset = 0, count - 1 do
+            local index = ((self.recipientCursor or 0) + offset) % count + 1
+            local craft = self.crafted[index]
+            local result = self.recipientResults[craft.link]
+            if not result or result.revision ~= self.revision then
+                local worker = coroutine.create(function()
+                    local remaining = 4
+                    return self:recipientRows(craft.link, function()
+                        if remaining == 0 then
+                            remaining = 4
+                            coroutine.yield()
+                        end
+                        remaining = remaining - 1
+                    end)
+                end)
+                result = result or { rows = {} }
+                scan = { craft = craft, worker = worker, result = result, revision = self.revision }
+                self.recipientResults[craft.link], self.recipientScan = result, scan
+                self.recipientCursor = index
+                break
+            end
+        end
+    end
+    if not scan then
+        return
+    end
+    self.budget = 8
+    local ok, rows = coroutine.resume(scan.worker)
+    self.budget = nil
+    if not ok or coroutine.status(scan.worker) == "dead" then
+        self.recipientScan = nil
+        scan.result.revision = scan.revision
+        if not ok then
+            if addon.DebugLog then
+                addon.DebugLog.capture(rows, true)
+            end
+            return
+        end
+        if scan.revision ~= self.revision then
+            return
+        end
+        scan.result.rows = rows
+        if #rows > 0 and not scan.craft.notified then
+            scan.craft.notified = true
+            self.core:notify("noticeCraftOpportunity", true, nil, scan.craft.link)
+        end
+    end
 end

@@ -287,7 +287,10 @@ function View:read()
             self.nextRefresh = now + 0.5
         end
     elseif self.screen == "recipients" then
-        self.entries = self.source:recipients(self.recipientItem.link)
+        local pending
+        self.entries, pending = self.source:recipientStatus(self.recipientItem.link)
+        self.pending = pending and 1 or 0
+        self.nextRefresh = now + 0.5
     else
         self.entries = self.source.crafted
     end
@@ -300,7 +303,10 @@ function View:refreshList()
     self.visible = {}
     local prompt = L.upgradeListTitles[self.screen]
     if #entries == 0 then
-        prompt = self.screen == "offers" and self.pending and self.pending > 0 and L.upgradeLoading
+        prompt = (self.screen == "offers" or self.screen == "recipients")
+                and self.pending
+                and self.pending > 0
+                and L.upgradeLoading
             or L.upgradeEmpty
     end
     self.tip:SetText(prompt)
@@ -360,7 +366,7 @@ function View:refresh()
         or (
             now >= (self.nextRefresh or 0)
             and (
-                self.screen == "offers" and (self.pending or 0) > 0
+                (self.screen == "offers" or self.screen == "recipients") and (self.pending or 0) > 0
                 or self.screen == "compare" and self.text == L.upgradeLoading
                 or weaponPage
             )

@@ -178,3 +178,10 @@ Open questions / risks:
 
 - Start context checks only during an active debug capture. Use the same mailbox, bank and trade readers as regular operation where they apply. Sample native API availability, data readiness and outcome signals separately. Persist a bounded set of status codes in the report. Leave auction requests and transactions to the native UI.
 - Test the already approved draft preparation through its explicit Viperium button. Observe subsequent player actions through native events. Keep evidence of the automatic checks separate from the staged records and order updates that arise during normal use.
+
+## 1.0 pre-acceptance stabilization
+
+- Authorized public-order moderators can extend an open order, change its delivery method before shipment or receipt, and cancel it. The issuer validates and applies edits. The officer board retains access to public orders that are still in active storage after closing.
+- Serve up to 16 recent audit entries from the issuer in a targeted request pinned to the current revision. Export only events recorded while the order was public. The issuer keeps its full bounded local journals, including legacy history and private operations.
+- Shared-quest matching starts when a character selects up to three verified active quest IDs for a 30-minute session. The scoped record contains only these IDs and its time. It uses the group transport, expires after five minutes without refresh and is kept in session memory.
+- Alternate durable publications and transient replies on each record transport while using the central rate limit. Treat offline-target durable work as waiting. Slice catalog collection and sorting while the panel is visible, and schedule crafted-recipient comparisons in batches of four profiles.

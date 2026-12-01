@@ -152,3 +152,9 @@ Start a debug capture using **Diagnostica → Avvia collaudo** before opening th
 | Player trade | With a participating guild member, open Trade and add one agreed test item. Cancel the first trade, then perform a separate legitimate trade if approved. If testing an order, use a matching staged item and quantity. | Resolved partner, readable offer, acceptance signals, distinct success and cancellation, cleanup after cancellation and optional matching order evidence. |
 
 The automated fixtures simulate all four surfaces and fail if diagnostics send mail, withdraw an attachment, query, post or bid at the auction house, or accept or cancel a trade. The live client outcomes on Forever build 71139 and coexistence with World of Tools are **NOT RUN**.
+
+## 1.0 RC.2 stabilization
+
+Automated regression scenarios cover officer edits and audit visibility, assigned-order deadline reminders, transient send fairness, offline targeted work, incremental recipient comparisons, and explicit quest sharing without any group listing. Catalog fixtures use 100 members and 500 recipes each and compare sliced results with synchronous order. A local Lua 5.1 run with 50,000 matching rows reduced the largest sampled coroutine resume from 133.2 ms with a single final sort to 8.4 ms with sliced sorting. These timings describe one synthetic run on the development host. Real Forever frame timing is **NOT RUN**.
+
+For combined acceptance, verify the returned public audit as a moderator and test denial with a normal member. Check an existing personal order remains private, then publish a consenting test order and verify that its prior private events stay with the issuer. Share the same active quest on two opt-in clients, check the listing on both, then stop sharing on one. Confirm a third nonparticipating client does not get a quest match. Native confirmation and compatibility checks remain **NOT RUN**.

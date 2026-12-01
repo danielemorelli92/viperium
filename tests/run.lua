@@ -1277,6 +1277,40 @@ test("queued profile replies extend the requester wait and preserve the original
     assert(delivered)
 end)
 
+test("the order and record queues share send turns and skip offline whispers", function()
+    local now, sent = 1, {}
+    local member = { presence = "memberStatusOffline" }
+    local core = {
+        guild = {},
+        character = "Player-1-A",
+        roster = { members = { ["Player-1-B"] = member } },
+        platform = {
+            serverTime = function()
+                return 1800000000 + now
+            end,
+        },
+        sendAddon = function(_, packet)
+            sent[#sent + 1] = packet
+            return "sent"
+        end,
+    }
+    local box = addon.Outbox.new(core, "FIXTURE")
+    assert(box:enqueue({ "private durable" }, "Player-1-B", "scoped"))
+    assert(box:enqueue({ "publish 1", "publish 2" }, nil, "public"))
+    local queue = { { packets = { "reply 1", "reply 2" }, position = 1 } }
+    for tick = 1, 4 do
+        now = tick
+        assert(box:drain(queue, now))
+    end
+    equal(table.concat(sent, ","), "publish 1,reply 1,publish 2,reply 2")
+    equal(#box.rows, 1)
+    member.presence = "memberStatusOnline"
+    now = 5
+    assert(box:drain(queue, now))
+    equal(sent[5], "private durable")
+    equal(#box.rows, 0)
+end)
+
 assert(loadfile("tests/milestone09.lua"))(addon, World, equal, test)
 assert(loadfile("tests/crafting.lua"))(addon, World, equal, test)
 assert(loadfile("tests/upgrades.lua"))(addon, World, equal, test)

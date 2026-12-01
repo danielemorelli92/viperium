@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0-rc.2
+
+- Add public-order audit access and deadline or delivery-method edits for authorized officers. Preserve private order history when converting an order to public.
+- Keep order reminders tied to the effective deadline and batch requester presence checks across crafted orders.
+- Add opt-in shared active quests without a group listing. Publish up to three selected quest IDs through the existing paced guild channel.
+- Split large catalog searches, result sorting and crafted-item recipient comparisons into bounded units of work. Reevaluate crafted recipients when the relevant profile state changes.
+- Reuse stable member and recipe listings across refreshes and format only the visible page of competition audit entries.
+- Share send turns between persistent publications and transient replies. Retain targeted persistent work while its recipient is offline.
+
 ## 1.0.0-rc.1
 
 - Add context-driven debug checks for the mailbox, character bank, auction house and player trade windows. Report readable, empty, incomplete and unavailable data separately from actions observed by the game and evidence linked to a Viperium order.

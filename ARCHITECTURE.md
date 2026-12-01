@@ -56,6 +56,8 @@ The `VIPERIUMO1` prefix leaves the 0.2 policy and profile protocols intact. Sche
 
 The order prefix also accepts targeted evidence requests and receipts. The issuer checks the current revision and actor, then records accepted delivery quantities locally with their source. A repeated receipt request can recover the original outcome without changing quantities. Evidence tokens, raw native observations and the local delivery log are excluded from board snapshots. The client collects mail observations only when the complete relevant inbox data is readable. Native observations supply suggestions and explicit confirmation invokes the existing order transitions.
 
+`OrderAudit` exposes a revision-bound whisper for recent public movements. The issuer checks the requesting officer's current authority. Each event records its visibility when written, including across conversion from personal to public. `CraftCatalog` reads profile groups independently of order mutations and works with `SlicedSort` to spread large queries over several frames.
+
 ## Equipment comparison runtime
 
 `Upgrade` evaluates loadout changes without client calls. `UpgradeReader` reads item variants, stats, native usage and uniqueness. `Upgrades` builds a loadout from the verified guild profile, caches item metadata, and reuses the comparison for manual queries, known artisan output and post-crafting candidates. `UpgradeView` presents the comparison and hands an explicitly selected offer to the existing order form.
@@ -93,6 +95,8 @@ Schema 2 persists calendar records in the verified guild partition and reminder 
 ## Groups and assistance runtime
 
 `GroupModel` defines listing validation, duration and eligibility. `GroupWire` uses the common record framing on `VIPERIUMG1`. `Groups` owns the guild board, direct participant applications, owner decisions, authorized cancellation, and local quest completion evidence. `GroupsView` displays the board and records player actions. The reusable framing and buffered transport preserve the calendar packet encoding.
+
+`QuestShare` adds session-only opt-in discovery independent of listings. Each advertisement includes up to three player-selected active IDs and a server timestamp. The group channel shares the existing transport budget. Revocation and expiry remove candidates without altering group or assistance records.
 
 Public listings include specific selected quest IDs, and only a deliberately selected help zone. Local quest matches, native party GUIDs, and completion evidence never travel. Owner snapshots report the observed party count and number of reserved spots outside it. Cancellation authority derives from the verified sender. Keep the same SavedVariables schema and use no third-party dependencies.
 

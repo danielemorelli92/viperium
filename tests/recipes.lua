@@ -92,6 +92,42 @@ local function notices(core, key)
     return count
 end
 
+test("the recipe board reuses ordering only up to the next visible expiry", function()
+    local world = World.new()
+    local viewer, donor = world:player("Viewer", 1), world:player("Donor", 6)
+    local core = connect(world, viewer)
+    world:step(4)
+    local at = core.platform:serverTime()
+    local listing = {
+        kind = "O",
+        state = "open",
+        item = 100,
+        spell = 500,
+        profession = 164,
+        revision = 1,
+        changed = at + 2 - 7 * Model.day,
+        expires = at + 2,
+    }
+    assert(core.recipes:store(donor.guid, listing))
+    local visible = core.recipes:find("O")
+    equal(#visible, 1)
+    equal(core.recipes:find("O"), visible)
+    world:step(3)
+    equal(#core.recipes:find("O"), 0)
+    listing = {
+        kind = "O",
+        state = "open",
+        item = 100,
+        spell = 500,
+        profession = 164,
+        revision = 2,
+        changed = at + 3,
+        expires = at + 3 + 7 * Model.day,
+    }
+    assert(core.recipes:store(donor.guid, listing))
+    equal(#core.recipes:find("O"), 1)
+end)
+
 test(
     "recipe items identify taught spells independently of crafted products and flag specialization",
     function()
