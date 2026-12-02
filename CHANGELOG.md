@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.14
+
+- Simplify scheduling labels throughout the addon. Dates and times use Italian civil time by default.
+
 ## 1.0.0-rc.13
 
 - Recognize Forever's cultivated herb objects and harvest spell. Award gathering points for verified personal loot from these copies, including Peacebloom gathered by a Tauren without Herbalism.
@@ -105,7 +109,7 @@
 
 ## 0.8.0-alpha.3
 
-- Show Rome civil time for calendar, groups and competitions. Preserve stored UTC instants and keep weekly occurrences at the same Rome time across daylight saving changes.
+- Use Italian civil time for calendar, groups and competitions. Preserve stored UTC instants and keep weekly occurrences at the same local hour across daylight saving changes.
 - Keep verified roster views available while a routine refresh is pending. Revalidate before using roster authority, reuse unchanged indexes, and grant the private test override only in debug builds.
 - Share a send budget across feature modules, rotate the sending turn, and persist bounded authored publications across reload. Show feature traffic and queued changes separately from central diagnostics.
 - Queue simultaneous profile requests and announce changes without broadcasting any profile data. Refresh interested catalog views, retire recipes after a confirmed primary-profession replacement, and negotiate compact recipe pages with legacy fallback.

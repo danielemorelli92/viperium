@@ -348,7 +348,7 @@ function View:refreshBoard(at)
     if grid then
         self:refreshGrid(at)
     elseif self.day then
-        self.boardCaption:SetText(L.calendarDateHeading:format(shortDate(self.day)))
+        self.boardCaption:SetText(shortDate(self.day))
         self:refreshList(self.day, self.day + Date.day)
     elseif self.mode == "week" then
         local first = Date.week(self.focus)

@@ -184,7 +184,7 @@ If metadata remains unreadable after the item loads, record the recipe's item ID
 
 Report versions, game build, the visible UTC time and actual outcomes for each checked case. Redact private character names. Reuse the [consolidated Forever session](#consolidated-forever-client-session) for outstanding checks from earlier versions.
 
-On `0.8.0-alpha.3` and later, enter and compare Rome local time as shown by the forms. Existing saved dates keep their scheduled instant. Create two weekly occurrences across a clock change to verify the same local hour. Leave an authorized page and edit form open through routine roster updates. Verify the current page and draft stay usable, then confirm a real rank change takes effect. Compare central traffic and feature backlog separately in **Diagnostica**.
+On `0.8.0-alpha.3` and later, enter and compare dates and times as shown by the forms. Existing saved dates keep their scheduled instant. Create two weekly occurrences across a clock change to verify the same local hour. Leave an authorized page and edit form open through routine roster updates. Verify the current page and draft stay usable, then confirm a real rank change takes effect. Compare central traffic and feature backlog separately in **Diagnostica**.
 
 ### Debug export and deployment mode
 
