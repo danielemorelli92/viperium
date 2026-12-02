@@ -39,12 +39,4 @@ AceComm, ChatThrottleLib, LibSerialize, LibDeflate, AceDB, LibDataBroker, LibDBI
 Milestone 0.1 findings and the pinned source revisions are recorded in the [Forever capability matrix](docs/FOREVER-API.md).
 The [profile and delivery research](docs/FOREVER-RESEARCH.md) includes GuildTool's recipe reads, the Forever package of TradeSkillMaster, and Postal's inbox handling. The [release guide](RELEASE.md#unlisted-app-distribution-check) records the CurseForge findings.
 
-## OneForAll - Forever
-
-Reviewed on 2026-12-02 from Smoergi's CurseForge file `OneForAll-6.7.1.zip` (9955533). Its manifest targets Interface 16001 and declares GPL-3.0-or-later. The archive was inspected outside the checkout. The following observations inform independent Viperium work. [Project and license](https://www.curseforge.com/wow/addons/oneforall-forever) · [Reviewed file](https://www.curseforge.com/wow/addons/oneforall-forever/files/9955533).
-
-| Area | Observed behavior | Relevance to Viperium |
-|---|---|---|
-| Gear comparison | `UI/GearValue.lua` can select an explicit scale or infer one from the dominant talent tree. It uses different weights during leveling and at level 60 and supports optional Pawn scales. | Use the same items across distinct roles to calibrate Viperium independently. Showing the active role or scale beside the estimate would make differences such as the staff comparison easier to interpret. |
-| Guild recipes | `UI/ProfessionGuild.lua` compares a sorted recipe-ID fingerprint after scans, paces sends, and retains the previous profession list until all indexed fragments arrive. Cross-guild search is disabled in this version. | Apply per-profession change detection before sending, preserving Viperium's verified guild routing and complete-snapshot replacement. |
-| Performance | `UI/GearPlanner.lua` yields during large item comparisons. `Profiler.lua` can attribute CPU time to files and callbacks when the game's profiler is enabled. | Reuse Viperium's sliced work for large scans and measure the phases inside the existing debug capture to investigate the RC.13 slow cycles. |
+Include OneForAll - Forever in the next joint comparison of reference addons. Smoergi's `OneForAll-6.7.1.zip` targets Interface 16001, and its manifest declares GPL-3.0-or-later. [Reference file](https://www.curseforge.com/wow/addons/oneforall-forever/files/9955533).
