@@ -63,11 +63,6 @@ local events = {
 local codes = {
     trade_complete = true,
     trade_cancel = true,
-    fishing_loot_ready = true,
-    fishing_loot_open = true,
-    fishing_item_readable = true,
-    loot_item_readable = true,
-    fishing_slot_cleared = true,
     mail_success_item_readable = true,
 }
 for _, code in pairs(events) do
@@ -319,41 +314,6 @@ function Checks.observe(report, core, event, first, second)
         elseif api.LE_GAME_ERR_TRADE_CANCELLED and first == api.LE_GAME_ERR_TRADE_CANCELLED then
             code = "trade_cancel"
         end
-    elseif event == "LOOT_READY" then
-        if core.platform:read(api.IsFishingLoot) == true then
-            increment(report, "fishing_loot_ready", at)
-        end
-    elseif event == "LOOT_OPENED" then
-        report.fishingSlots = nil
-        local fishing = core.platform:read(api.IsFishingLoot) == true
-        if fishing then
-            increment(report, "fishing_loot_open", at)
-        end
-        local number = core.platform:read(api.GetNumLootItems)
-        if addon.isInteger(number, 1, 24) then
-            local slots = {}
-            for index = 1, number do
-                local link = core.platform:read(api.GetLootSlotLink, index)
-                if addon.Order.item(link) then
-                    slots[index] = true
-                end
-            end
-            if next(slots) then
-                increment(report, "loot_item_readable", at)
-                if fishing then
-                    report.fishingSlots = slots
-                    increment(report, "fishing_item_readable", at)
-                end
-            end
-        end
-    elseif event == "LOOT_SLOT_CLEARED" then
-        local slot = core.platform:plain(first)
-        if addon.isInteger(slot, 1, 24) and report.fishingSlots and report.fishingSlots[slot] then
-            report.fishingSlots[slot] = nil
-            increment(report, "fishing_slot_cleared", at)
-        end
-    elseif event == "LOOT_CLOSED" then
-        report.fishingSlots = nil
     elseif event == "MAIL_SUCCESS" and addon.isInteger(core.platform:plain(first), 1, 4294967295) then
         increment(report, "mail_success_item_readable", at)
     end
@@ -395,6 +355,21 @@ local function appendNetwork(report, core, at, lines)
     end
 end
 
+local function appendObserved(report, lines, heading, list, nativeOnly)
+    local shown = false
+    for _, code in ipairs(list) do
+        local count = report.counts[code]
+        if count and (not nativeOnly or not domains[code]) then
+            if not shown then
+                lines[#lines + 1] = ""
+                lines[#lines + 1] = heading
+                shown = true
+            end
+            lines[#lines + 1] = L.liveChecksObserved:format(code, count)
+        end
+    end
+end
+
 function Checks.export(report, core, at)
     local lines = {
         L.liveChecksHeader:format(addon.version),
@@ -407,12 +382,14 @@ function Checks.export(report, core, at)
     for _, line in ipairs(core:report()) do
         lines[#lines + 1] = line
     end
-    local profile = core:ready() and core.profiles:localProfile(core.character)
-    local combat = profile and profile.combat
-    local specialization = combat and next(combat.professionSpecs or {})
-    lines[#lines + 1] = L.liveChecksProfessionSpec
-        .. " | "
-        .. (specialization and L.liveChecksOk or L.liveChecksCheck)
+    if report.counts.profession_open then
+        local profile = core:ready() and core.profiles:localProfile(core.character)
+        local combat = profile and profile.combat
+        local specialization = combat and next(combat.professionSpecs or {})
+        lines[#lines + 1] = L.liveChecksProfessionSpec
+            .. " | "
+            .. (specialization and L.liveChecksOk or L.liveChecksCheck)
+    end
     local timing = report.timing
     if timing.samples > 0 then
         lines[#lines + 1] =
@@ -420,31 +397,21 @@ function Checks.export(report, core, at)
     end
     appendNetwork(report, core, at, lines)
 
-    lines[#lines + 1] = ""
     Surface.append(report, lines)
-    local function observation(code)
-        local count = report.counts[code]
-        lines[#lines + 1] = count and L.liveChecksObserved:format(code, count)
-            or L.liveChecksPending:format(code)
-    end
-    lines[#lines + 1] = L.liveChecksEvents
-    for _, code in ipairs(ordered) do
-        if not domains[code] then
-            observation(code)
+    appendObserved(report, lines, L.liveChecksEvents, ordered, true)
+    appendObserved(report, lines, L.liveChecksDomainEvents, domainSignals)
+    if #report.timeline > 0 then
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = L.liveChecksTimeline
+        for _, row in ipairs(report.timeline) do
+            lines[#lines + 1] = ("%05ds %s"):format(row.elapsed, row.code)
         end
     end
     lines[#lines + 1] = ""
-    lines[#lines + 1] = L.liveChecksDomainEvents
-    for _, code in ipairs(domainSignals) do
-        observation(code)
+    lines[#lines + 1] = L.liveChecksErrors
+    if not addon.DebugLog.appendErrors(lines, report.started, math.min(at, report.started + duration)) then
+        lines[#lines + 1] = L.liveChecksNoErrors
     end
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = L.liveChecksTimeline
-    for _, row in ipairs(report.timeline) do
-        lines[#lines + 1] = ("%05ds %s"):format(row.elapsed, row.code)
-    end
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = addon.DebugLog.export()
     return table.concat(lines, "\n")
 end
 

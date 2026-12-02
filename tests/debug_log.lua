@@ -89,4 +89,11 @@ test("debug logs restore bounded sanitized entries and retain errors under event
     assert(text:find("| addon 0.6.0-alpha.1", 1, true))
     assert(text:find("restricted [main.lua:999] x2", 1, true))
     assert(not text:find("fixture", 1, true))
+
+    local focused = {}
+    assert(log.appendErrors(focused, 1800000000, 1800000000))
+    equal(#focused, 1)
+    assert(focused[1]:find("restricted [main.lua:999] x2", 1, true))
+    assert(not log.appendErrors({}, 1800000001, 1800000010))
+    assert(not log.appendErrors({}, 1799999990, 1799999999))
 end)

@@ -246,7 +246,9 @@ if runtime.LiveChecks then
     fire("AUCTION_HOUSE_SHOW")
     tick()
     fire("AUCTION_HOUSE_CLOSED")
+    local fishingReads = 0
     env.IsFishingLoot = function()
+        fishingReads = fishingReads + 1
         return true
     end
     fire("LOOT_READY", true)
@@ -256,7 +258,9 @@ if runtime.LiveChecks then
     runtime.DebugLog.event("calendar_sync_applied")
     action.scripts.OnClick(action)
     local report = runtime.DebugLog.edit:GetText()
-    assert(report:find("fishing_loot_ready | OSSERVATO x1", 1, true))
+    equal(fishingReads, 1)
+    assert(report:find("loot_ready | OSSERVATO x1", 1, true))
+    assert(not report:find("fishing_loot_ready", 1, true))
     assert(report:find("loot_chat | OSSERVATO x1", 1, true))
     assert(report:find("loot_closed | OSSERVATO x1", 1, true))
     assert(report:find("loot_slot_cleared | OSSERVATO x1", 1, true))

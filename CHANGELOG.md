@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.11
+
+- Focus the playtest export on observed events, exercised checks and Lua errors from the capture window.
+- Reuse the production loot pipeline's diagnostic signals and drop duplicate fishing API reads. Keep the full debug history available through `/vm log`.
+
 ## 1.0.0-rc.10
 
 - Notify each recipient of their confirmed positive score changes in fishing, gathering, hunting, duels and custom competitions. Show the gained points and competition title and respect individual notification preferences.

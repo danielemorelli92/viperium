@@ -900,7 +900,6 @@ addon.L = {
         trade = "Commercio tra giocatori",
     },
     liveSurfaceStates = {
-        waiting = "IN ATTESA DELLA PROVA",
         ok = "OK",
         pending = "DA VERIFICARE",
         unavailable = "API NON DISPONIBILE",
@@ -946,7 +945,8 @@ addon.L = {
     liveChecksEvents = "Eventi ricevuti dal client. L’esito delle operazioni va verificato.",
     liveChecksDomainEvents = "Aggiornamenti applicati da Viperium durante il collaudo",
     liveChecksObserved = "%s | OSSERVATO x%d",
-    liveChecksPending = "%s | IN ATTESA",
+    liveChecksErrors = "Errori Lua durante il collaudo",
+    liveChecksNoErrors = "Nessun errore registrato nella finestra di collaudo.",
     commands = {
         diagnostics = "diagnosi",
         liveChecks = "collaudo",

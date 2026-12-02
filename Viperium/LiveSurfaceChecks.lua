@@ -421,12 +421,17 @@ end
 function Surface.append(report, lines)
     local L = addon.L
     for _, section in ipairs(sections) do
-        lines[#lines + 1] = L.liveSurfaceTitles[section.key]
+        local sectionStarted = false
         for _, probe in ipairs(section.probes) do
-            lines[#lines + 1] = L.liveSurfaceLabels[probe]
-                .. " | "
-                .. L.liveSurfaceStates[report.surfaces[probe] or "waiting"]
+            local state = report.surfaces[probe]
+            if state then
+                if not sectionStarted then
+                    lines[#lines + 1] = ""
+                    lines[#lines + 1] = L.liveSurfaceTitles[section.key]
+                    sectionStarted = true
+                end
+                lines[#lines + 1] = L.liveSurfaceLabels[probe] .. " | " .. L.liveSurfaceStates[state]
+            end
         end
-        lines[#lines + 1] = ""
     end
 end

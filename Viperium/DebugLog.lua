@@ -360,6 +360,32 @@ function Log.attach(saved)
     return { format = 1, entries = entries }
 end
 
+local function formatEntry(row)
+    local location = row.site and (" [" .. row.site .. "]") or ""
+    local stack = row.stack and row.stack ~= "" and (" <- " .. row.stack) or ""
+    local version = row.version ~= addon.version and (" | addon " .. row.version) or ""
+    return ("%d %s %s%s x%d%s%s"):format(
+        row.at,
+        row.site and "ERROR" or "EVENT",
+        row.code,
+        location,
+        row.count,
+        stack,
+        version
+    )
+end
+
+function Log.appendErrors(lines, first, last)
+    local found = false
+    for _, row in ipairs(entries) do
+        if row.site and row.version == addon.version and row.at >= first and row.at <= last then
+            lines[#lines + 1] = formatEntry(row)
+            found = true
+        end
+    end
+    return found
+end
+
 function Log.export()
     local lines = { "Viperium " .. addon.version .. " | debug | time=Unix UTC" }
     if type(api.GetBuildInfo) == "function" then
@@ -378,18 +404,7 @@ function Log.export()
         end
     end
     for _, row in ipairs(entries) do
-        local location = row.site and (" [" .. row.site .. "]") or ""
-        local stack = row.stack and row.stack ~= "" and (" <- " .. row.stack) or ""
-        local version = row.version ~= addon.version and (" | addon " .. row.version) or ""
-        lines[#lines + 1] = ("%d %s %s%s x%d%s%s"):format(
-            row.at,
-            row.site and "ERROR" or "EVENT",
-            row.code,
-            location,
-            row.count,
-            stack,
-            version
-        )
+        lines[#lines + 1] = formatEntry(row)
     end
     return table.concat(lines, "\n")
 end
