@@ -33,6 +33,7 @@ local signals = {
     loot_slots_snapshot = true,
     loot_slot_confirmed = true,
     loot_self_receipt = true,
+    loot_resource_receipt_confirmed = true,
     loot_correlated = true,
     loot_score_recorded = true,
     loot_ambiguous = true,

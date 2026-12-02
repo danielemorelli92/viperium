@@ -114,6 +114,7 @@ local function snapshot(service, kind, now, first, creatureDrop)
         zone = zone,
         kind = kind,
         source = first and first.guid,
+        resourceNode = kind == 2 and first and first.node,
         creatureDrop = creatureDrop,
         slots = {},
     }
@@ -172,9 +173,11 @@ function Evidence.ready(service)
     if not kind then
         if
             current
-            and current.early
             and not sameSource(current, kind, source)
-            and (current.kind == 1 or source or hasUncleared(current))
+            and (
+                (current.resourceNode and (source or current.closed))
+                or (current.early and (current.kind == 1 or source or hasUncleared(current)))
+            )
         then
             service.lootWindow = nil
         end
@@ -225,15 +228,22 @@ function Evidence.open(service, fromItem)
 end
 
 local function correlate(service, window, slot, data)
-    if
-        data.used
-        or not data.cleared
-        or not data.receipt
-        or math.abs(data.cleared - data.receipt) > matchWindow
-    then
+    if data.used or not data.receipt then
+        return
+    end
+    local confirmedClear = data.cleared and math.abs(data.cleared - data.receipt) <= matchWindow
+    -- Some node loot closes without a slot-clear event. The exact personal loot receipt
+    -- can corroborate an already verified resource slot around the native closure.
+    local confirmedNode = window.resourceNode
+        and window.closed
+        and math.abs(window.closed - data.receipt) <= matchWindow
+    if not confirmedClear and not confirmedNode then
         return
     end
     data.used = true
+    if not confirmedClear then
+        signal("loot_resource_receipt_confirmed")
+    end
     signal("loot_correlated")
     if not window.creatureDrop then
         addon.CompetitionLoot.observe(service.core.settings, window.kind, window.zone, data.item)
@@ -315,7 +325,17 @@ end
 
 function Evidence.close(service)
     local window = service.lootWindow
-    if window then
-        window.closed = service.platform:time() or 0
+    if not window or window.closed then
+        return
+    end
+    local now = service.platform:time()
+    if not now then
+        return
+    end
+    window.closed = now
+    if window.resourceNode and now - window.now <= lootLifetime then
+        for slot, data in pairs(window.slots) do
+            correlate(service, window, slot, data)
+        end
     end
 end

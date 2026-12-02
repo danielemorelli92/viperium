@@ -376,6 +376,114 @@ test("early gathering scores a known node and rejects ordinary and ambiguous sou
     equal(core.settings.fishingLoot, nil)
 end)
 
+test("Peacebloom scores from a verified node and personal receipt without a profession cast", function()
+    local world = World.new()
+    local player = world:player("Organizer", 1)
+    local core = world:connect(player)
+    player.zone = 41
+    location(core, player)
+    world:step(8)
+    local key = create(core, { kind = 2, creatureDrops = true, rules = { { id = 2447, points = 3 } } })
+    local api, service, loot = core.platform.api, core.competitions, addon.LootEvidence
+    local record = service:get(key)
+    equal(service:join(record, 0), "competitionJoined")
+    setTime(world, core, record.event.start + 1)
+
+    local node = "GameObject-0-1-2-3-1618-000000AB"
+    local origin, otherSource, count = node, nil, 1
+    local link = "|Hitem:2447:0|h[Peacebloom]|h"
+    local message = "Ricevi bottino: " .. link .. "x2"
+    api.GetNumLootItems = function()
+        return count
+    end
+    api.GetLootSlotLink = function()
+        return link
+    end
+    api.GetLootSlotInfo = function()
+        return nil, "Peacebloom", 2
+    end
+    api.GetLootSourceInfo = function()
+        return origin, 2, otherSource
+    end
+    api.LOOT_ITEM_SELF_MULTIPLE = "Ricevi bottino: %sx%d"
+    api.LOOT_ITEM_PUSHED_SELF_MULTIPLE = "Ricevi oggetto: %sx%d"
+
+    loot.ready(service)
+    loot.open(service, false)
+    loot.ready(service)
+    loot.close(service)
+    loot.chat(service, message, 1, player.guid)
+    loot.chat(service, message, 1, player.guid)
+    loot.clear(service, 1)
+    equal(record.head, 1)
+    equal(record.ledger[1].amount, 2)
+
+    loot.ready(service)
+    loot.chat(service, message, 2, player.guid)
+    equal(record.head, 1)
+    loot.close(service)
+    loot.close(service)
+    equal(record.head, 2)
+    equal(Model.board(record)[1].total, 12)
+
+    loot.ready(service)
+    loot.open(service, false)
+    loot.clear(service, 1)
+    loot.chat(service, message, 3, player.guid)
+    loot.close(service)
+    equal(record.head, 3)
+
+    loot.ready(service)
+    loot.close(service)
+    loot.chat(service, message, 4, "Player-1-000000AD")
+    loot.chat(service, "Ricevi oggetto: " .. link .. "x2", 5, player.guid)
+    loot.chat(service, "Ricevi bottino: " .. link .. "x1", 6, player.guid)
+    equal(record.head, 3)
+    world:step(4)
+    loot.chat(service, message, 7, player.guid)
+    equal(record.head, 3)
+
+    loot.ready(service)
+    loot.close(service)
+    loot.ready(service)
+    loot.open(service, true)
+    loot.chat(service, message, 8, player.guid)
+    equal(record.head, 3)
+
+    origin = "Creature-0-1-2-3-7-000000AD"
+    loot.ready(service)
+    loot.close(service)
+    loot.chat(service, message, 9, player.guid)
+    equal(record.head, 3)
+
+    origin, otherSource = node, "GameObject-0-1-2-3-1618-000000AE"
+    loot.ready(service)
+    loot.close(service)
+    loot.chat(service, message, 10, player.guid)
+    equal(record.head, 3)
+
+    otherSource, count = nil, 2
+    loot.ready(service)
+    loot.close(service)
+    loot.chat(service, message, 11, player.guid)
+    equal(record.head, 3)
+
+    count = 1
+    loot.ready(service)
+    loot.close(service)
+    origin = nil
+    loot.ready(service)
+    loot.chat(service, message, 12, player.guid)
+    equal(record.head, 3)
+
+    origin = node
+    setTime(world, core, Model.finish(record.event))
+    loot.ready(service)
+    loot.close(service)
+    loot.chat(service, message, 13, player.guid)
+    equal(record.head, 3)
+end)
+
 test("creature drops score only in opted-in gathering competitions and sync once", function()
     local world = World.new()
     local owner, player = world:player("Organizer", 1), world:player("Participant", 6)

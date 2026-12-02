@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.12
+
+- Score an exact personal loot receipt around the native closure of a verified resource node even when the client omits the slot-clear event. This supports Peacebloom gathered by a Tauren without Herbalism.
+
 ## 1.0.0-rc.11
 
 - Focus the playtest export on observed events, exercised checks and Lua errors from the capture window.

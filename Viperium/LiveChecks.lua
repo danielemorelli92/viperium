@@ -92,6 +92,7 @@ local domainSignals = {
     "loot_slots_snapshot",
     "loot_slot_confirmed",
     "loot_self_receipt",
+    "loot_resource_receipt_confirmed",
     "loot_correlated",
     "loot_score_recorded",
     "loot_ambiguous",

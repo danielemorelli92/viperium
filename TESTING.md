@@ -224,6 +224,12 @@ The owner reported seeing personal point notices on RC.10. A subsequent 478-seco
 
 The capture exports observed counters and exercised surface checks, with explicit pending states for attempted reads. It reuses the scoring pipeline's evidence for fishing and records current-version Lua errors within the capture window. The full persistent debug history stays available through `/vm log`. The profession specialization status is included after opening a profession. Native export presentation remains pending on RC.11.
 
+### RC.12 gathering without Herbalism
+
+The owner reported that Peacebloom gathered through the Tauren racial did not update a gathering competition on RC.10. The full log shows a recent gathering snapshot and matching personal receipt without a slot clear, with item identity redacted. The regression fixture exercises Peacebloom from a verified node with no profession cast and no slot clear, both receipt orders around closure, deduplication, different recipients, pushed items, wrong quantities, late receipts and uncertain sources.
+
+On RC.12, set Peacebloom (item 2447) to one point per unit. Join before the start and gather it on the Tauren without Herbalism. Check that the personal notice and standings gain exactly the quantity received. In the same capture, leave one node without taking its loot and move an existing Peacebloom stack between bags. Both controls must leave the score unchanged. Export the capture from **Diagnostica**. Live RC.12 results are **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 1. **Next single-client session.** Start `/vm collaudo nuovo`. Configure a gathering competition with one available node material worth one point per item. Join before the start, then gather that material once with manual loot and once with automatic loot. Check the points, then move an existing unit between bags. Observe start and end notices. In the same capture, open and close the personal bank, run an auction search and view owned listings and bids, then open the mail inbox and an empty draft. Export one report and record the two gathering outcomes separately.
