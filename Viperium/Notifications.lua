@@ -5,11 +5,14 @@ addon.Notifications = Notifications
 local MAX_NOTICES = 20
 local RETENTION = 30 * 86400
 local COOLDOWN = 60
+Notifications.boundaryGrace = 60
 local known = {
     noticeAnnouncement = true,
     noticeGroup = true,
     noticeCompetition = true,
     noticeCompetitionResult = true,
+    noticeCompetitionStart = true,
+    noticeCompetitionEnd = true,
     noticeEvent = true,
     noticeCompatibleOrder = true,
     noticeChat = true,
@@ -32,6 +35,8 @@ local known = {
     noticeCalendar60 = true,
     noticeCalendar15 = true,
     noticeCalendarChanged = true,
+    noticeCalendarStart = true,
+    noticeCalendarEnd = true,
 }
 
 local categories = {
@@ -47,9 +52,13 @@ local categories = {
     noticeCalendar60 = "calendar",
     noticeCalendar15 = "calendar",
     noticeCalendarChanged = "calendar",
+    noticeCalendarStart = "calendar",
+    noticeCalendarEnd = "calendar",
     noticeAnnouncement = "announcements",
     noticeGroup = "groups",
     noticeCompetition = "competitions",
+    noticeCompetitionStart = "competitions",
+    noticeCompetitionEnd = "competitions",
     noticeCompetitionResult = "results",
     noticeEvent = "events",
     noticeCompatibleOrder = "orders",
@@ -94,6 +103,48 @@ function Notifications.categoryMode(settings, category)
     return Notifications.mode(settings)
 end
 
+local boundaryKeys = {
+    calendar = { start = "noticeCalendarStart", finish = "noticeCalendarEnd" },
+    competitions = { start = "noticeCompetitionStart", finish = "noticeCompetitionEnd" },
+}
+
+function Notifications.eventBoundary(core, page, entity, event, joined, at, centerOnly)
+    if not joined or at < event.start then
+        return
+    end
+    local finish = event.start + event.duration * 60
+    local phase = at >= finish and "finish" or "start"
+    local boundary = phase == "finish" and finish or event.start
+    local key = boundaryKeys[page][phase]
+    if at - boundary > Notifications.boundaryGrace or joined > boundary then
+        return
+    end
+    local settings, guid, guild = core.settings, core.character, core.identity.key
+    if type(settings.eventBoundaries) ~= "table" then
+        settings.eventBoundaries = {}
+    end
+    local own = settings.eventBoundaries[guid]
+    if type(own) ~= "table" then
+        own = {}
+        settings.eventBoundaries[guid] = own
+    end
+    if type(own[guild]) ~= "table" then
+        own[guild] = {}
+    end
+    local markers = own[guild]
+    local scope = ("%s:%s:%s:%d"):format(page, entity, phase, boundary)
+    if markers[scope] == boundary then
+        return
+    end
+    for previous, stamp in pairs(markers) do
+        if not addon.isInteger(stamp, math.max(1, at - Notifications.boundaryGrace), at) then
+            markers[previous] = nil
+        end
+    end
+    markers[scope] = boundary
+    core:notify(key, centerOnly, event.title, scope, page, entity, boundary)
+end
+
 function Notifications.visible(core, entry)
     if Notifications.category(entry.key) == "technical" then
         return true
@@ -107,17 +158,31 @@ function Notifications.visible(core, entry)
             return at and core.announcements:get(entry.entity, at) ~= nil
         end
         local record = core.calendar:get(entry.entity)
+        if entry.key == "noticeCalendarEnd" then
+            local row = record and record.current
+            return at and row and not row.cancelled and row.start + row.duration * 60 == entry.occurredAt
+        end
         return at
             and record
             and record.current.start + record.current.duration * 60 > at
             and (entry.key == "noticeCalendarChanged" or not record.current.cancelled)
+            and (entry.key ~= "noticeCalendarStart" or record.current.start == entry.occurredAt)
     end
     if entry.page == "groups" then
         local at, record = core.platform:serverTime(), core.groups:get(entry.entity)
         return at and record and addon.GroupModel.active(record, at)
-    elseif entry.key == "noticeCompetition" and entry.entity then
+    elseif (entry.key == "noticeCompetition" or entry.key == "noticeCompetitionStart") and entry.entity then
         local at, record = core.platform:serverTime(), core.competitions:get(entry.entity)
-        return at and record and not record.cancelled and addon.CompetitionModel.finish(record.event) > at
+        return at
+            and record
+            and not record.cancelled
+            and addon.CompetitionModel.finish(record.event) > at
+            and (entry.key ~= "noticeCompetitionStart" or record.event.start == entry.occurredAt)
+    elseif entry.key == "noticeCompetitionEnd" and entry.entity then
+        local record = core.competitions:get(entry.entity)
+        return record
+            and not record.cancelled
+            and addon.CompetitionModel.finish(record.event) == entry.occurredAt
     elseif entry.key == "noticeCompatibleOrder" and entry.entity then
         local owner, id = entry.entity:match("^([^/]+)/([^/]+)$")
         local at, row = core.platform:serverTime(), owner and core.crafting:get(owner, id)

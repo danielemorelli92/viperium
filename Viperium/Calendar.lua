@@ -589,6 +589,7 @@ local reminderWindows = {
     { seconds = 3600, key = "noticeCalendar60" },
     { seconds = 86400, key = "noticeCalendarDay" },
 }
+local Notice = addon.Notifications
 
 function Calendar:reminderMode()
     local preferences = self.core.settings.calendarReminderMode
@@ -628,7 +629,8 @@ function Calendar:remind(at)
             own[key] = nil
         end
     end
-    for _, row in ipairs(self:list(at + 1, at + Date.day + 1)) do
+    local first = math.max(0, at - Event.maxDuration * 60 - Notice.boundaryGrace)
+    for _, row in ipairs(self:list(first, at + Date.day + 1)) do
         local record = row.record
         local event, response = record.current, record.responses[me]
         if
@@ -641,21 +643,29 @@ function Calendar:remind(at)
             local left = event.start - at
             local key = self.core.identity.key .. ":" .. row.key
             local previous = own[key]
-            for _, window in ipairs(reminderWindows) do
-                if left <= window.seconds then
-                    if not previous or previous.start ~= event.start or window.seconds < previous.seconds then
-                        own[key] = { start = event.start, seconds = window.seconds }
-                        self.core:notify(
-                            window.key,
-                            mode == "center",
-                            event.title,
-                            event.id .. ":" .. event.start,
-                            "calendar",
-                            row.key,
-                            event.start - window.seconds
-                        )
+            if left <= 0 then
+                Notice.eventBoundary(self.core, "calendar", row.key, event, response.at, at, mode == "center")
+            else
+                for _, window in ipairs(reminderWindows) do
+                    if left <= window.seconds then
+                        if
+                            not previous
+                            or previous.start ~= event.start
+                            or window.seconds < previous.seconds
+                        then
+                            own[key] = { start = event.start, seconds = window.seconds }
+                            self.core:notify(
+                                window.key,
+                                mode == "center",
+                                event.title,
+                                event.id .. ":" .. event.start,
+                                "calendar",
+                                row.key,
+                                event.start - window.seconds
+                            )
+                        end
+                        break
                     end
-                    break
                 end
             end
         end

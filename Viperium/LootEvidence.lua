@@ -2,7 +2,7 @@ local _, addon = ...
 local Evidence = {}
 addon.LootEvidence = Evidence
 
-local gathering = { [2366] = true, [2575] = true, [8613] = true }
+local Source = addon.GatheringSource
 local matchWindow, lootLifetime = 3, 120
 
 local function signal(key)
@@ -65,16 +65,32 @@ function Evidence.cast(service, unit, cast, spell)
         return
     end
     cast, spell = platform:plain(cast), platform:plain(spell)
-    if gathering[spell] and type(cast) == "string" and #cast <= 64 then
+    local source = Source.spells[spell]
+    if source and type(cast) == "string" and #cast <= 64 then
         local now = platform:time()
         if now then
-            service.gatherCast = { at = now, source = spell == 8613 and "Creature" or "GameObject" }
+            service.gatherCast = { at = now, source = source }
             signal("loot_gather_cast")
         end
     end
 end
 
-local function snapshot(service, kind, now, cast)
+local function classify(platform, now, cast)
+    if platform:read(platform.api.IsFishingLoot) == true then
+        return 1
+    end
+    cast = cast and now >= cast.at and now - cast.at <= 1.5 and cast or nil
+    local source = Source.read(platform, 1)
+    if Source.matches(source, cast) then
+        return 2, cast, source
+    end
+    if cast then
+        signal("loot_gather_source_unverified")
+    end
+    return nil, nil, source
+end
+
+local function snapshot(service, kind, now, cast, first)
     local platform = service.platform
     local api = platform.api
     signal(kind == 1 and "loot_fishing_context" or "loot_gather_context")
@@ -84,22 +100,15 @@ local function snapshot(service, kind, now, cast)
     if not zone or not at or not addon.isInteger(count, 1, 24) or type(api.GetLootSlotInfo) ~= "function" then
         return
     end
-    local window = { now = now, at = at, zone = zone, kind = kind, slots = {} }
+    local window = { now = now, at = at, zone = zone, kind = kind, source = first and first.guid, slots = {} }
     for slot = 1, count do
         local ok, _, _, size, currency = pcall(api.GetLootSlotInfo, slot)
         local item, variant = addon.Order.item(platform:read(api.GetLootSlotLink, slot))
         local quantity = platform:plain(size)
         local origin = kind == 1
-        if kind == 2 and type(api.GetLootSourceInfo) == "function" then
-            local sourceOK, source, sourceSize, secondSource = pcall(api.GetLootSourceInfo, slot)
-            source = platform:plain(source)
-            origin = sourceOK
-                and type(source) == "string"
-                and #source <= 64
-                and source:match("^([A-Za-z]+)%-") == cast.source
-                and platform:plain(sourceSize) == quantity
-                and (not api.issecretvalue or not api.issecretvalue(secondSource))
-                and secondSource == nil
+        if first then
+            local source = slot == 1 and first or Source.read(platform, slot)
+            origin = Source.matches(source, cast) and source.guid == first.guid and source.amount == quantity
         end
         if
             ok
@@ -118,29 +127,59 @@ local function snapshot(service, kind, now, cast)
     end
 end
 
+local function hasUncleared(window)
+    for _, slot in pairs(window.slots) do
+        if not slot.cleared then
+            return true
+        end
+    end
+    return false
+end
+
+local function sameSource(window, kind, source)
+    if window.kind == 1 then
+        return kind == 1
+    end
+    return source and source.guid == window.source
+end
+
 function Evidence.ready(service)
     local platform, current = service.platform, service.lootWindow
-    if platform:read(platform.api.IsFishingLoot) ~= true then
-        if current and current.early then
+    local now = platform:time()
+    if not now then
+        return
+    end
+    local kind, cast, source = classify(platform, now, service.gatherCast)
+    if not kind then
+        if
+            current
+            and current.early
+            and not sameSource(current, kind, source)
+            and (current.kind == 1 or source or hasUncleared(current))
+        then
             service.lootWindow = nil
         end
         return
     end
-    local now = platform:time()
-    if not now or not service:ready() then
+    if not service:ready() then
         return
     end
-    if current and current.kind == 1 and not current.closed and now - current.now <= lootLifetime then
-        for _, slot in pairs(current.slots) do
-            if not slot.cleared then
-                return
-            end
-        end
+    if
+        current
+        and not current.closed
+        and now - current.now <= lootLifetime
+        and sameSource(current, kind, source)
+        and hasUncleared(current)
+    then
+        return
     end
-    local window = snapshot(service, 1, now)
+    local window = snapshot(service, kind, now, cast, source)
     if window then
         window.early = true
         service.lootWindow = window
+        service.gatherCast = nil
+    elseif current and not sameSource(current, kind, source) then
+        service.lootWindow = nil
     end
 end
 
@@ -154,19 +193,21 @@ function Evidence.open(service, fromItem)
     if not now then
         return
     end
-    local kind = platform:read(platform.api.IsFishingLoot) == true and 1
-        or (cast and now >= cast.at and now - cast.at <= 1.5 and 2)
+    local kind, recentCast, source = classify(platform, now, cast)
     if
-        kind == 1
-        and current
+        current
         and current.early
         and not current.closed
         and now - current.now <= matchWindow
+        and (
+            sameSource(current, kind, source)
+            or (current.kind == 2 and not kind and not source and not hasUncleared(current))
+        )
     then
         current.early = nil
         service.lootWindow = current
     elseif kind then
-        service.lootWindow = snapshot(service, kind, now, cast)
+        service.lootWindow = snapshot(service, kind, now, recentCast, source)
     end
 end
 
@@ -181,9 +222,7 @@ local function correlate(service, window, slot, data)
     end
     data.used = true
     signal("loot_correlated")
-    if window.kind == 1 then
-        addon.FishingLoot.observe(service.core.settings, window.zone, data.item)
-    end
+    addon.CompetitionLoot.observe(service.core.settings, window.kind, window.zone, data.item)
     if
         service:lootScore(
             window.kind,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.8
+
+- Share the named loot and points editor between fishing and gathering. Include mining, herbalism and skinning materials and retain item links and batch entry.
+- Read gathering loot before the window opens when the source is corroborated by a documented node or a recent compatible gathering cast. Keep the personal receipt and slot-clear requirements.
+- Notify enrolled players at the scheduled start and end of calendar events and competitions, using their existing notification preferences.
+
 ## 1.0.0-rc.7
 
 - Add a fishing loot picker with localized item names, name search and per-item points. Keep batch entry as an alternate editor for the same rules.

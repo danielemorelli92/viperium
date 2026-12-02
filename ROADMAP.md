@@ -170,3 +170,5 @@ RC.4 adds slot-scoped local equipment reads and separate pacing for gear-only no
 RC.4 live evidence confirmed the native personal fishing receipt in one direct catch and reproduced a missed fishing capture while using World of Tools Fishing+. RC.5 observed two complete personal loot correlations through the early event. RC.6 corrects ordinary Diagnostics with guild synchronization enabled. Competition scoring and abandoned-loot verification remain open. [Fishing follow-up](TESTING.md#rc6-scoring-and-diagnostics-retest).
 
 The RC.6 live report confirms two accepted fishing results and captures outside the competition window with no corresponding score. RC.7 adds the requested fishing rule picker and keeps batch entry. Native verification of the form remains open. [Fishing rule checks](TESTING.md#rc7-fishing-rule-editor).
+
+RC.8 shares the picker with gathering, reads corroborated gathering loot before the normal opening event, and adds enrolled-player start and end notifications. Live gathering recognition, the shared form and notifications remain pending on build 71139. [Gathering and notice checks](TESTING.md#rc8-gathering-and-event-notices).

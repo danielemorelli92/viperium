@@ -162,3 +162,13 @@ The Forever fishing tables for Orgrimmar and Mulgore contain ordinary fish, rare
 
 [forever-org-fish]: https://www.wowhead.com/forever/zone=1637/orgrimmar#fishing
 [forever-mulgore-fish]: https://www.wowhead.com/forever/zone=215/mulgore#fishing
+
+## RC.8 gathering source checks
+
+The Forever spell pages identify the first four ranks of Herbalism, Mining and Skinning. The Forever object pages identify resource entries including Copper Vein, Peacebloom and Silverleaf. The documented `LOOT_READY` event makes it possible to read the slot when automatic looting skips the later opening. A known node can establish source context without cast timing. Other sources require a recent compatible player cast. All awards retain the single-source, slot-clear and personal-receipt checks. Live gathering on 71139 remains pending. [Herbalism][gather-herb] · [Mining][gather-mining] · [Skinning][gather-skin] · [Copper Vein][gather-copper] · [Peacebloom][gather-peacebloom] · [Native loot events][loot-events].
+
+[gather-herb]: https://www.wowhead.com/forever/spell=2366
+[gather-mining]: https://www.wowhead.com/forever/spell=2575
+[gather-skin]: https://www.wowhead.com/forever/spell=8613
+[gather-copper]: https://www.wowhead.com/forever/object=1731
+[gather-peacebloom]: https://www.wowhead.com/forever/object=1618

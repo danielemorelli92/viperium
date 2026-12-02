@@ -9,6 +9,7 @@ Event.horizon = 180 * day
 Event.maxEvents = 384
 Event.maxPerOwner = 32
 Event.maxParticipants = 100
+Event.maxDuration = 720
 Event.roles = { "T", "H", "D" }
 Event.rsvps = { "C", "U", "R", "N" }
 Event.kindOrder = { "dungeon", "pvp", "progression", "social", "custom", "raid", "competition" }
@@ -67,7 +68,7 @@ function Event.valid(event, at)
         and addon.isInteger(event.created, 1, max)
         and addon.isInteger(event.changed, event.created, at + 120)
         and addon.isInteger(event.start, event.created, math.min(max, event.changed + Event.horizon))
-        and addon.isInteger(event.duration, 15, 720)
+        and addon.isInteger(event.duration, 15, Event.maxDuration)
         and event.start + event.duration * 60 <= max
         and event.start + event.duration * 60 >= at - Event.retention
         and addon.isInteger(event.cutoff, event.created, event.start)

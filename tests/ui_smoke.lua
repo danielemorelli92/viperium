@@ -710,9 +710,9 @@ for index, widget in ipairs(widgets) do
         batchInput = widgets[index + 1]
     elseif widget.text == runtime.L.competitionZoneID and not competitionZone then
         competitionZone = widgets[index + 1]
-    elseif widget.text == runtime.L.fishingSearch then
+    elseif widget.text == runtime.L.lootSearch then
         lootSearch = widgets[index + 1]
-    elseif widget.text == runtime.L.fishingPoints then
+    elseif widget.text == runtime.L.lootPoints then
         lootPoints = widgets[index + 1]
     end
 end
@@ -733,7 +733,7 @@ env.C_Item = {
     end,
     RequestLoadItemDataByID = function() end,
 }
-local picker = assert(findControl(runtime.L.fishingRules))
+local picker = assert(findControl(runtime.L.lootRules))
 picker.scripts.OnClick(picker)
 lootNames[6291] = "Pesciolino di prova"
 fire("GET_ITEM_INFO_RECEIVED", 6291, true)
@@ -742,7 +742,7 @@ lootSearch.scripts.OnTextChanged(lootSearch)
 tick()
 local catch = assert(findControl("Pesciolino di prova"))
 catch.scripts.OnClick(catch)
-local applyPoints = assert(findControl(runtime.L.fishingApply))
+local applyPoints = assert(findControl(runtime.L.lootApply))
 lootPoints:SetText("0")
 applyPoints.scripts.OnClick(applyPoints)
 assert(assert(findControl("Pesciolino di prova")).visible)
@@ -750,10 +750,10 @@ lootPoints:SetText("7")
 applyPoints.scripts.OnClick(applyPoints)
 assert(assert(findControl("Pesciolino di prova · 7 pt")).visible)
 
-local batch = assert(findControl(runtime.L.fishingBatch))
+local batch = assert(findControl(runtime.L.lootBatch))
 batch.scripts.OnClick(batch)
 equal(batchInput:GetText(), "6291:7")
-local applyBatch = assert(findControl(runtime.L.fishingBatchApply))
+local applyBatch = assert(findControl(runtime.L.lootBatchApply))
 batchInput:SetText("6291:6, 6291:11")
 applyBatch.scripts.OnClick(applyBatch)
 assert(applyBatch.parent.visible)
@@ -761,12 +761,12 @@ batchInput:SetText("6291:7, 6289:3")
 applyBatch.scripts.OnClick(applyBatch)
 assert(not applyBatch.parent.visible)
 lootSearch:SetText("|Hitem:77:0|h[Oggetto di prova]|h")
-local useLink = assert(findControl(runtime.L.fishingUseLink))
+local useLink = assert(findControl(runtime.L.lootUseLink))
 useLink.scripts.OnClick(useLink)
 lootPoints:SetText("11")
 applyPoints.scripts.OnClick(applyPoints)
 assert(assert(findControl("Oggetto di prova · 11 pt")).visible)
-local remove = assert(findControl(runtime.L.fishingRemove))
+local remove = assert(findControl(runtime.L.lootRemove))
 remove.scripts.OnClick(remove)
 batch.scripts.OnClick(batch)
 equal(batchInput:GetText(), "6291:7, 6289:3")
@@ -799,6 +799,47 @@ local function checkFishingRules()
     end
     error("Expected the configured fishing competition")
 end
+checkFishingRules()
+local duplicate = assert(findControl(runtime.L.competitionDuplicate))
+duplicate.scripts.OnClick(duplicate)
+local kind = assert(findControl(runtime.L.competitionKinds[1]))
+kind.scripts.OnClick(kind)
+equal(kind:GetText(), runtime.L.competitionKinds[2])
+competitionTitle:SetText("Raccolta di prova")
+lootNames[2770] = "Minerale di prova"
+picker.scripts.OnClick(picker)
+batch.scripts.OnClick(batch)
+equal(batchInput:GetText(), "")
+applyBatch.scripts.OnClick(applyBatch)
+lootSearch:SetText("minerale")
+lootSearch.scripts.OnTextChanged(lootSearch)
+tick()
+local material = assert(findControl("Minerale di prova · Suggerito"))
+material.scripts.OnClick(material)
+lootPoints:SetText("4")
+applyPoints.scripts.OnClick(applyPoints)
+batch.scripts.OnClick(batch)
+equal(batchInput:GetText(), "2770:4")
+applyBatch.scripts.OnClick(applyBatch)
+for _, widget in ipairs(widgets) do
+    if widget.parent == batch.parent and widget.text == runtime.L.calendarBack then
+        widget.scripts.OnClick(widget)
+        break
+    end
+end
+publishCompetition.scripts.OnClick(publishCompetition)
+local gatheringRules
+for _, guild in pairs(env.ViperiumDB.guilds) do
+    for _, record in pairs(guild.competitions or {}) do
+        if record.event.title == "Raccolta di prova" then
+            equal(record.event.kind, 2)
+            gatheringRules = record.event.rules
+        end
+    end
+end
+equal(#gatheringRules, 1)
+equal(gatheringRules[1].id, 2770)
+equal(gatheringRules[1].points, 4)
 checkFishingRules()
 local history = assert(findControl(runtime.L.competitionHistory))
 history.scripts.OnClick(history)

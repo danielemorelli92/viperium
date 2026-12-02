@@ -87,13 +87,21 @@ function Service:touch()
     end
 end
 
-function Service:prune(at)
+function Service:prune(at, notifyParticipants)
+    local core = self.core
     for key, record in pairs(self:data() or {}) do
-        if Model.finish(record.event) < at - Model.retention then
+        local event = record.event
+        local finish = Model.finish(event)
+        if finish < at - Model.retention then
             if record.seal then
                 self:storeOutcome(record)
             end
             self.core.guild.competitions[key] = nil
+        elseif notifyParticipants and not record.cancelled then
+            local player = record.players[core.character]
+            if player and core.roster.members[event.owner] then
+                addon.Notifications.eventBoundary(core, "competitions", key, event, player.at, at, false)
+            end
         end
     end
     for key, row in pairs(self.early) do
@@ -943,7 +951,7 @@ function Service:tick(now, canSend)
         self.nextRetry = now + 12
         local at = self.platform:serverTime()
         if at then
-            self:prune(at)
+            self:prune(at, true)
             self:retryPending(at)
         end
     end

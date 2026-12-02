@@ -199,3 +199,9 @@ The owner's RC.6 live report on 71139 recorded two accepted fishing results. A s
 The simulated form opens the picker, resolves a late item name, filters by name, rejects zero points, saves a valid score, rejects a duplicate batch entry, applies a replacement list, adds an item link, removes it and publishes the expected weights. The fishing fixture also verifies local catalogue deduplication and zone isolation.
 
 On RC.7, open **Competizioni → Nuova gara → Bottino e punteggi** in Orgrimmar or Mulgore. Select a listed item, assign points and check that **Inserimento in blocco** contains the same item and points. Change its score through the batch field, apply it and verify the resulting selection before publishing. The native picker check is **NOT RUN**.
+
+### RC.8 gathering and event notices
+
+The simulated form switches from a copied fishing competition to gathering, selects copper ore by name, verifies batch round-trip and publishes independent weights. Gathering fixtures cover a known node without a cast or a loot-opening event, duplicate event suppression, abandoned loot, ordinary and mixed sources, and a higher-rank skinning cast. The calendar and competition fixture checks participant-only start and end notices, deduplication across a reload and continued visibility of end notices.
+
+On RC.8, start a normal capture, create and join a five-minute **Raccolta** competition in a zone with a known vein or herb. Use the named picker and set one point per item. While the competition is active, collect from the node and check that the provisional standings rise by the observed quantity. Move an already owned matching item between bags and check that the score remains unchanged. Observe the start and end notices under the current notification preferences, then export the capture. Repeat the boundary check for a calendar event when practical. The native RC.8 checks are **NOT RUN**.

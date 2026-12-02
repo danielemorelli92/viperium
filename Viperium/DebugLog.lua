@@ -26,6 +26,7 @@ local signals = {
     order_delivery_pending = true,
     order_delivery_manual = true,
     loot_gather_cast = true,
+    loot_gather_source_unverified = true,
     loot_fishing_context = true,
     loot_gather_context = true,
     loot_slots_snapshot = true,

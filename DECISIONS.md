@@ -210,3 +210,9 @@ Open questions / risks:
 - Configure fishing rules through a named loot picker with explicit points. Batch entry replaces the selected rules only after validation. Both paths use the existing item ID and points model.
 - Start with a curated set of Forever fishing drops for Orgrimmar and Mulgore. Prioritize verified local catches by map and label general suggestions. Resolve names in the client and accept item links for entries outside the catalogue.
 - Keep a bounded private collection of observed item IDs by zone. Use the existing personal-receipt correlation and store no player identifiers, quantities or timestamps in the collection.
+
+## 1.0 RC.8 gathering and scheduled notices
+
+- Reuse the loot editor for fishing and gathering. Keep their draft rules and observed item catalogues independent while preserving the original fishing data.
+- Recognize documented Forever resource nodes from a single readable loot source. Use a recent matching player cast for other sources and continue to require a matching slot removal and personal receipt. Uncertain origins remain eligible for assisted verification.
+- Emit an enrolled player's start or end notice on the existing maintenance cadence when within sixty seconds of the scheduled boundary. Deduplicate per character, guild, event and boundary across reload. Apply the registered calendar and competition notice preferences. A competition result remains a separate notification.

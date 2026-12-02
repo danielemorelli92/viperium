@@ -292,6 +292,59 @@ test("calendar reminders only reach enrolled characters at the configured delive
     equal(noticeCount(c, "noticeCalendarChanged"), 0)
 end)
 
+test("event and competition boundaries notify enrolled members once across reload", function()
+    local world = World.new()
+    local owner, joiner, viewer =
+        world:player("Owner", 1), world:player("Joiner", 6), world:player("Viewer", 6)
+    local a, b, c = world:connect(owner), world:connect(joiner), world:connect(viewer)
+    world:step(8)
+    local start = a.platform:serverTime() + 90
+    local calendarKey = create(a, { start = start, cutoff = start - 20, duration = 15 })
+    local status, competitionKey = a.competitions:create({
+        title = "Raccolta di prova",
+        description = "",
+        prize = "",
+        start = start,
+        duration = 5,
+        zone = 41,
+        kind = 2,
+        teams = 0,
+        hidden = false,
+        minimum = 0,
+        maximum = 0,
+        rules = { { id = 2770, points = 1 } },
+    })
+    equal(status, "competitionSaved")
+    world:step(24)
+    equal(b.calendar:respond(b.calendar:get(calendarKey), "C", "D"), "calendarResponseSaved")
+    equal(b.competitions:join(b.competitions:get(competitionKey), 0), "competitionJoined")
+    local function advance(to)
+        world.now = world.now + to - a.platform:serverTime()
+        world:step(13)
+    end
+    advance(start)
+    equal(noticeCount(b, "noticeCalendarStart"), 1)
+    equal(noticeCount(b, "noticeCompetitionStart"), 1)
+    equal(noticeCount(c, "noticeCalendarStart"), 0)
+    equal(noticeCount(c, "noticeCompetitionStart"), 0)
+    b = world:connect(joiner, b.db)
+    world:step(15)
+    equal(noticeCount(b, "noticeCalendarStart"), 1)
+    equal(noticeCount(b, "noticeCompetitionStart"), 1)
+    advance(start + 300)
+    equal(noticeCount(b, "noticeCompetitionEnd"), 1)
+    equal(noticeCount(b, "noticeCalendarEnd"), 0)
+    advance(start + 900)
+    equal(noticeCount(b, "noticeCalendarEnd"), 1)
+    equal(noticeCount(c, "noticeCalendarEnd"), 0)
+    equal(noticeCount(c, "noticeCompetitionEnd"), 0)
+    for _, entry in ipairs(addon.Notifications.list(b.settings, b.character, b.platform:serverTime())) do
+        if entry.key == "noticeCompetitionEnd" or entry.key == "noticeCalendarEnd" then
+            assert(addon.Notifications.visible(b, entry))
+        end
+    end
+end)
+
 test(
     "calendar assisted invite uses a verified confirmed name and requires an explicit permitted action",
     function()

@@ -90,6 +90,7 @@ local domainSignals = {
     "order_delivery_pending",
     "order_delivery_manual",
     "loot_gather_cast",
+    "loot_gather_source_unverified",
     "loot_fishing_context",
     "loot_gather_context",
     "loot_slots_snapshot",

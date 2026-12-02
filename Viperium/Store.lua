@@ -235,9 +235,11 @@ function Store.retire(db, guid, currentGuildKey, region)
             if type(guild.finalizationBackfill) == "table" then
                 guild.finalizationBackfill[guid] = nil
             end
-            local noticeSessions = db["local"].noticeSessions
-            if type(noticeSessions) == "table" and type(noticeSessions[guid]) == "table" then
-                noticeSessions[guid][key] = nil
+            for _, name in ipairs({ "noticeSessions", "eventBoundaries" }) do
+                local notices = db["local"][name]
+                if type(notices) == "table" and type(notices[guid]) == "table" then
+                    notices[guid][key] = nil
+                end
             end
             local notices = db["local"].notices
             local entries = type(notices) == "table" and notices[guid]

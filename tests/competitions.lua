@@ -282,6 +282,88 @@ test("native loot scoring corroborates context, slot and personal receipt before
     equal(second.ledger[1].delta, 20)
 end)
 
+test("early gathering scores a known node and rejects ordinary and ambiguous sources", function()
+    local world = World.new()
+    local player = world:player("Organizer", 1)
+    local core = world:connect(player)
+    player.zone = 41
+    location(core, player)
+    world:step(8)
+    local key = create(core, { kind = 2, rules = { { id = 2770, points = 3 } } })
+    local api, service, loot = core.platform.api, core.competitions, addon.LootEvidence
+    local record = service:get(key)
+    equal(service:join(record, 0), "competitionJoined")
+    setTime(world, core, record.event.start + 1)
+
+    local node = "GameObject-0-1-2-3-1731-000000AB"
+    local origin, quantity, secondSource = node, 2, nil
+    local link = "|Hitem:2770:0|h[Fixture]|h"
+    local message = "Ricevi: 2 x " .. link
+    api.GetNumLootItems = function()
+        return 1
+    end
+    api.GetLootSlotLink = function()
+        return link
+    end
+    api.GetLootSlotInfo = function()
+        return nil, "Fixture", 2
+    end
+    api.GetLootSourceInfo = function()
+        return origin, quantity, secondSource
+    end
+    api.LOOT_ITEM_SELF_MULTIPLE = "Ricevi: %d x %s"
+
+    loot.ready(service)
+    local first = assert(service.lootWindow)
+    loot.ready(service)
+    equal(service.lootWindow, first)
+    loot.clear(service, 1)
+    loot.close(service)
+    loot.chat(service, message, 1, player.guid)
+    loot.chat(service, message, 1, player.guid)
+    equal(record.head, 1)
+
+    loot.ready(service)
+    loot.open(service, false)
+    loot.chat(service, message, 2, player.guid)
+    loot.clear(service, 1)
+    loot.close(service)
+    equal(record.head, 2)
+
+    loot.ready(service)
+    loot.close(service)
+    equal(record.head, 2)
+
+    origin = "GameObject-0-1-2-3-7-000000AB"
+    loot.ready(service)
+    loot.open(service, false)
+    loot.clear(service, 1)
+    loot.chat(service, message, 3, player.guid)
+    equal(record.head, 2)
+
+    origin, quantity, secondSource = node, 2, "GameObject-0-1-2-3-1731-000000AC"
+    loot.cast(service, "player", "Cast-fixture-mining-rank", 2576)
+    loot.ready(service)
+    loot.clear(service, 1)
+    loot.chat(service, message, 4, player.guid)
+    equal(record.head, 2)
+
+    origin, quantity, secondSource = "Creature-0-1-2-3-12-000000AD", 2, nil
+    loot.cast(service, "player", "Cast-fixture-skinning-rank", 8617)
+    loot.ready(service)
+    local skinning = assert(service.lootWindow)
+    loot.ready(service)
+    loot.open(service, false)
+    equal(service.lootWindow, skinning)
+    loot.chat(service, message, 5, player.guid)
+    loot.clear(service, 1)
+    equal(record.head, 3)
+    equal(Model.board(record)[1].total, 18)
+    equal(#core.settings.gatheringLoot[1].items, 1)
+    equal(core.settings.gatheringLoot[1].items[1], 2770)
+    equal(core.settings.fishingLoot, nil)
+end)
+
 test("fishing slots can be verified before an ordinary or suppressed loot opening", function()
     local world = World.new()
     local player = world:player("Organizer", 1)
@@ -354,11 +436,11 @@ test("fishing slots can be verified before an ordinary or suppressed loot openin
     loot.chat(service, message, 5, player.guid)
     equal(record.head, 2)
     equal(Model.board(record)[1].total, 20)
-    local suggestions = addon.FishingLoot.candidates(core.settings, player.zone, "Mulgore", {})
+    local suggestions = addon.CompetitionLoot.candidates(core.settings, 1, player.zone, "Mulgore", {})
     equal(suggestions[1].id, 77)
     equal(suggestions[1].localLoot, true)
     equal(#core.settings.fishingLoot[1].items, 1)
-    for _, suggestion in ipairs(addon.FishingLoot.candidates(core.settings, player.zone + 1, nil, {})) do
+    for _, suggestion in ipairs(addon.CompetitionLoot.candidates(core.settings, 1, player.zone + 1, nil, {})) do
         assert(suggestion.id ~= 77 and not suggestion.localLoot)
     end
 end)
