@@ -236,9 +236,21 @@ The fixture scores both documented cultivated Peacebloom objects when the harves
 
 On 2026-12-02, the owner confirmed that gathering cultivated Peacebloom (item 2447) with the Tauren racial awarded the correct points in RC.13. Live scoring in this scenario is **PASS** by owner report. Verification of the personal point notice in this scenario and the separate loot-mode and negative controls remains open.
 
+### RC.13 bank, auction and mailbox
+
+The owner's 305-second capture on Forever 1.60.1 build 71139 recorded the following:
+
+| Surface | Verified in the capture | Remaining checks |
+|---|---|---|
+| Character bank | Tabs, a fresh snapshot, recipe exchange cache availability, refresh after a change, and scan stop on close. | Confirm that a known banked recipe blocks a duplicate request. |
+| Auction house | Native request channel readiness, browse results, search updates and owned listings. The bids panel returned a verified empty result. | Complete browse result pagination stayed pending. This flag is separate from readable results. |
+| Mailbox | Readable draft fields and attachments, a staged send and the native send confirmation. At the final sample, the inbox and order attachment view were empty. | Verify order draft preparation, the recipient's pickup, order reconciliation, returns and cancellation with the paired procedure. |
+
+No Lua errors were recorded. The addon maintenance cycle peaked at 4.50 ms in 602 samples, with none reaching 16 ms. The capture covered one installation.
+
 ### Remaining 1.0 client checks
 
-1. **Next single-client session.** Start `/vm collaudo nuovo`. Configure a gathering competition with one available node material worth one point per item. Join before the start, then gather that material once with manual loot and once with automatic loot. Check the points, then move an existing unit between bags. Observe start and end notices. In the same capture, open and close the personal bank, run an auction search and view owned listings and bids, then open the mail inbox and an empty draft. Export one report and record the two gathering outcomes separately.
-2. **Remaining single-client coverage.** Compare burst equipment updates against the native profile, validate a known profession specialization, compare eligible and ineligible upgrades, and exercise recipe request guards against already learned and banked items. Check Rome-time calendar recurrence, the dashboard and preferences after reload, and the competition register and history. Validate hunting attribution or the assisted path, and test with World of Tools enabled.
+1. **Next single-client session.** Start `/vm collaudo nuovo`. With the character's Viperium equipment profile open, switch equipment several times in quick succession, then compare the final item with the native pane. Open one owned crafting profession with its recipe list visible. If the character has a known specialization, include it. Export one report with the equipment comparison.
+2. **Remaining single-client coverage.** Compare eligible and ineligible upgrades and exercise recipe request guards against already learned and banked items. Check Rome-time calendar recurrence, the dashboard and preferences after reload, and the competition register and history. Test the outstanding gathering controls for manual loot, automatic loot and moving an existing item between bags. Observe participant start and end notices, validate hunting attribution or the assisted path, and test with World of Tools enabled.
 3. **Paired coverage.** Use the same candidate on both installations. Check native rank and delegated permissions, profile and recipe exchange, public and personal order privacy, partial shipment and pickup, successful and cancelled trade, recipe upgrade notices, calendar signup and grouping with explicit invites, duels and public and hidden points. A public score can update the other participant's standings while each positive notice remains local to its beneficiary. Check recovery after reloading and after an absence.
 4. **Three clients and release.** Validate concurrent discovery, contention for one public order and public copy recovery with the author offline. The synthetic network rehearsal is explicitly started with `/vm collaudo rete`. Run the configured clean install, upgrade and rollback on Windows and verify the production package in the client. Distribution and publication follow the approval gates in [RELEASE.md](RELEASE.md).

@@ -177,6 +177,8 @@ RC.9 adds optional creature drops to gathering, using the existing item picker a
 
 RC.10 adds personal notifications for confirmed gains in all competition kinds. Native notification presentation and a two-client hidden-competition notice remain pending. [Personal point checks](TESTING.md#rc10-personal-competition-points).
 
-The RC.10 live report confirms seven creature-drop awards. The owner reported that personal point notifications work. RC.11 trims the capture export and removes duplicate loot reads. The next live session targets configured gathering materials and the bank, auction and mailbox surfaces. [Current acceptance checks](TESTING.md#remaining-10-client-checks).
+The RC.10 live report confirms seven creature-drop awards. The owner reported that personal point notifications work. RC.11 trims the capture export and removes duplicate loot reads.
 
 RC.12 covers personal loot from a verified node when the native slot-clear event is absent. Its Tauren retest reached the native loot events and failed source classification. RC.13 adds the documented cultivated object types and harvest spell, and the owner confirmed correct scoring for Peacebloom gathered through the racial. [Targeted retest](TESTING.md#rc13-cultivated-herbs).
+
+The RC.13 native capture verifies the personal bank snapshot lifecycle, auction search and account panels, and readable mail attachments with native send confirmation. Order delivery still requires paired testing. The next solo capture checks equipment bursts and a live profession pane. [Surface evidence](TESTING.md#rc13-bank-auction-and-mailbox) · [Current acceptance checks](TESTING.md#remaining-10-client-checks).
