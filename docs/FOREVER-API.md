@@ -34,6 +34,8 @@ These entry points were inventoried against the same exports. The presence of an
 
 The [follow-up research](FOREVER-RESEARCH.md) records the pinned source comparison, armor and recipe candidates, and trade and mail evidence with pending client checks.
 
+The RC.15 minimap launcher uses standard Blizzard button textures and native cursor and frame coordinates. The circular button convention and the three Blizzard file IDs were cross-checked against the [LibDBIcon reference](https://github.com/wowace-clone/LibDBIcon-1.0/blob/cf61a961979ad54910a402aedf0b9bb45200959f/LibDBIcon-1.0/LibDBIcon-1.0.lua#L217-L237). Viperium bundles its own button and interactions. Its exact position and appearance remain pending in Forever.
+
 | Area | Forever source candidates | Verification and fallback |
 |---|---|---|
 | Talents | Camelot's talent frame selects a group via `C_SpecializationInfo.GetActiveSpecGroup()` and resolves it through `GetCombatConfigIDForSpecGroup(group)`. `C_Traits.GetConfigInfo(configID).treeIDs` and `GetTreeNodes(treeID)` identify the nodes. Use `GetNodeInfo(configID, nodeID).activeRank` and `.activeEntry` only when `ConfigHasStagedChanges(configID)` is false. Get names through `GetEntryInfo`, `GetDefinitionInfo` and `C_Spell.GetSpellName` or subtree metadata. [Camelot talents pane][camelotTalents] · [Trait docs][traits] · [Specialization docs][specialization] | Source + mock. Capture one snapshot of the active committed configuration. An incomplete read or a node with multiple committed choices retains the prior observation. Verify live tree access, rank and group updates in Forever. |

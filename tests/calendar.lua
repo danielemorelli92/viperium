@@ -299,7 +299,8 @@ test("event and competition boundaries notify enrolled members once across reloa
     local a, b, c = world:connect(owner), world:connect(joiner), world:connect(viewer)
     world:step(8)
     local start = a.platform:serverTime() + 90
-    local calendarKey = create(a, { start = start, cutoff = start - 20, duration = 15 })
+    equal(a.calendar:save(draft(a, { duration = 0 }), nil, 1), "calendarInvalid")
+    local calendarKey = create(a, { start = start, cutoff = start - 20, duration = 1 })
     local status, competitionKey = a.competitions:create({
         title = "Raccolta di prova",
         description = "",
@@ -316,7 +317,9 @@ test("event and competition boundaries notify enrolled members once across reloa
     })
     equal(status, "competitionSaved")
     world:step(24)
-    equal(b.calendar:respond(b.calendar:get(calendarKey), "C", "D"), "calendarResponseSaved")
+    local shortEvent = assert(b.calendar:get(calendarKey))
+    equal(shortEvent.current.duration, 1)
+    equal(b.calendar:respond(shortEvent, "C", "D"), "calendarResponseSaved")
     equal(b.competitions:join(b.competitions:get(competitionKey), 0), "competitionJoined")
     local function advance(to)
         world.now = world.now + to - a.platform:serverTime()
@@ -331,12 +334,13 @@ test("event and competition boundaries notify enrolled members once across reloa
     world:step(15)
     equal(noticeCount(b, "noticeCalendarStart"), 1)
     equal(noticeCount(b, "noticeCompetitionStart"), 1)
-    advance(start + 300)
-    equal(noticeCount(b, "noticeCompetitionEnd"), 1)
     equal(noticeCount(b, "noticeCalendarEnd"), 0)
-    advance(start + 900)
+    advance(start + 60)
     equal(noticeCount(b, "noticeCalendarEnd"), 1)
     equal(noticeCount(c, "noticeCalendarEnd"), 0)
+    equal(noticeCount(b, "noticeCompetitionEnd"), 0)
+    advance(start + 300)
+    equal(noticeCount(b, "noticeCompetitionEnd"), 1)
     equal(noticeCount(c, "noticeCompetitionEnd"), 0)
     for _, entry in ipairs(addon.Notifications.list(b.settings, b.character, b.platform:serverTime())) do
         if entry.key == "noticeCompetitionEnd" or entry.key == "noticeCalendarEnd" then

@@ -5,7 +5,7 @@ local function makeWidget()
     local widget = { events = {}, scripts = {}, visible = true }
     local setters = {
         "SetSize",
-        "SetPoint",
+        "ClearAllPoints",
         "SetFrameStrata",
         "SetClampedToScreen",
         "SetMovable",
@@ -29,6 +29,7 @@ local function makeWidget()
         "HighlightText",
         "SetColorTexture",
         "EnableMouse",
+        "RegisterForClicks",
         "RegisterForDrag",
         "SetJustifyH",
         "SetJustifyV",
@@ -37,6 +38,7 @@ local function makeWidget()
         "SetHighlightTexture",
         "SetTexture",
         "SetTexCoord",
+        "SetVertexColor",
         "GenerateMenu",
         "SetDefaultText",
     }
@@ -44,6 +46,9 @@ local function makeWidget()
         widget[method] = function() end
     end
     widgets[#widgets + 1] = widget
+    widget.SetPoint = function(self, ...)
+        self.point = { ... }
+    end
     widget.SetEnabled = function(self, enabled)
         self.enabled = enabled
     end
@@ -135,6 +140,20 @@ env._G = env
 env.SlashCmdList = {}
 env.UIParent = makeWidget()
 env.Minimap = makeWidget()
+env.Minimap.GetWidth = function()
+    return 140
+end
+env.Minimap.GetHeight = env.Minimap.GetWidth
+env.Minimap.GetCenter = function()
+    return 100, 100
+end
+env.Minimap.GetEffectiveScale = function()
+    return 2
+end
+env.GetCursorPosition = function()
+    return 200, 300
+end
+env.ViperiumDB["local"].minimapAngle = 0
 env.GameTooltip = makeWidget()
 local frames, lines, tick = {}, {}
 env.CreateFrame = function(kind, _, parent, template)
@@ -180,6 +199,22 @@ equal(env.SLASH_VIPERIUM2, "/vm")
 env.ViperiumDB["local"].guildHash = string.rep("a", 64)
 player.combat, player.registerCode = true, 2
 fire("PLAYER_ENTERING_WORLD")
+local minimap
+for _, frame in ipairs(frames) do
+    if frame.kind == "Button" and frame.parent == env.Minimap then
+        assert(not minimap)
+        minimap = frame
+    end
+end
+assert(minimap)
+equal(minimap.point[4], 75)
+equal(minimap.point[5], 0)
+minimap.scripts.OnDragStart()
+assert(minimap.scripts.OnUpdate)
+minimap.scripts.OnDragStop()
+equal(minimap.scripts.OnUpdate, nil)
+equal(minimap.point[5], 75)
+equal(env.ViperiumDB["local"].minimapAngle, math.pi / 2)
 world.now = world.now + 1
 tick()
 equal(env.ViperiumDB.schemaVersion, addon.Store.schema)
@@ -652,14 +687,18 @@ calendarTab.scripts.OnClick(calendarTab)
 local newEvent = assert(findControl(runtime.L.calendarNew))
 assert(newEvent.visible)
 newEvent.scripts.OnClick(newEvent)
-local titleField
+local titleField, durationField
 for index, widget in ipairs(widgets) do
     if widget.text == runtime.L.calendarTitle then
         titleField = widgets[index + 1]
+    elseif widget.text == runtime.L.calendarDurationForm then
+        durationField = widgets[index + 1]
     end
 end
 assert(titleField and titleField.kind == "EditBox")
 titleField:SetText("Evento di prova")
+assert(durationField and durationField.kind == "EditBox")
+durationField:SetText("1")
 local saveEvent = assert(findControl(runtime.L.calendarSave))
 saveEvent.scripts.OnClick(saveEvent)
 local savedEvent = false
@@ -877,7 +916,12 @@ local copies = assert(findControl(runtime.L.publicCopies))
 copies.scripts.OnClick(copies)
 assert(findControl(runtime.L.relayRequest).visible)
 local notices = assert(findControl(runtime.L.notifications))
-notices.scripts.OnClick(notices)
+minimap.scripts.OnClick(minimap, "RightButton")
+equal(notices.enabled, false)
+minimap.scripts.OnClick(minimap, "LeftButton")
+equal(notices.parent.visible, false)
+minimap.scripts.OnClick(minimap, "LeftButton")
+equal(notices.parent.visible, true)
 admin.scripts.OnClick(admin)
 
 player.order = 6

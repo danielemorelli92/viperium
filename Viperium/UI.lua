@@ -38,11 +38,76 @@ function UI:attachMinimap()
     if self.minimap or not Minimap then
         return
     end
-    local control = button(Minimap, L.title:sub(1, 1), 28, function()
-        self:toggle()
-    end)
-    control:SetPoint("TOPLEFT", Minimap, "TOPLEFT", 4, -1)
+    local map, settings = Minimap, self.core.settings
+    local control = CreateFrame("Button", nil, map)
+    control:SetSize(31, 31)
     control:SetFrameStrata("MEDIUM")
+    control:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    control:RegisterForDrag("LeftButton")
+    control:SetHighlightTexture(136477) -- Blizzard minimap highlight.
+
+    local background = control:CreateTexture(nil, "BACKGROUND")
+    background:SetSize(21, 21)
+    background:SetPoint("CENTER", 0, 1)
+    background:SetTexture(136467) -- Blizzard minimap button background.
+    background:SetVertexColor(0.35, 0.75, 0.55)
+    local ring = control:CreateTexture(nil, "OVERLAY")
+    ring:SetSize(53, 53)
+    ring:SetPoint("TOPLEFT")
+    ring:SetTexture(136430) -- Blizzard minimap tracking border.
+    local mark = control:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+    mark:SetPoint("CENTER", 0, 1)
+    mark:SetText(L.title:sub(1, 1))
+
+    local function position(angle)
+        control:ClearAllPoints()
+        control:SetPoint(
+            "CENTER",
+            map,
+            "CENTER",
+            math.cos(angle) * (map:GetWidth() / 2 + 5),
+            math.sin(angle) * (map:GetHeight() / 2 + 5)
+        )
+    end
+    local angle = settings and settings.minimapAngle
+    position(type(angle) == "number" and angle >= -math.pi and angle <= math.pi and angle or 2.4)
+
+    local getCursorPosition = self.core.platform.api.GetCursorPosition
+    local function followCursor()
+        local centerX, centerY = map:GetCenter()
+        if not centerX or not centerY then
+            return
+        end
+        local x, y = getCursorPosition()
+        local scale = map:GetEffectiveScale()
+        local nextAngle = math.atan2(y / scale - centerY, x / scale - centerX)
+        position(nextAngle)
+        return nextAngle
+    end
+    if type(getCursorPosition) == "function" then
+        control:SetScript("OnDragStart", function()
+            GameTooltip:Hide()
+            control:SetScript("OnUpdate", followCursor)
+        end)
+        control:SetScript("OnDragStop", function()
+            control:SetScript("OnUpdate", nil)
+            local nextAngle = followCursor()
+            if settings and nextAngle then
+                settings.minimapAngle = nextAngle
+            end
+        end)
+        control:SetScript("OnHide", function()
+            control:SetScript("OnUpdate", nil)
+        end)
+    end
+    control:SetScript("OnClick", function(_, mouseButton)
+        if mouseButton == "RightButton" then
+            self.page = "notifications"
+            self:show()
+        else
+            self:toggle()
+        end
+    end)
     tooltip(control, L.minimap)
     self.minimap = control
 end

@@ -260,6 +260,16 @@ The owner's screenshots confirm the main-hand replacement of Heavehammer with Al
 
 The owner confirmed that the request for Pattern: White Leather Jerkin (2407), an unowned and unlearned recipe, appeared in the list. The owner also confirmed all three rejection checks on RC.13: Glowing Brightwood Staff (812) was rejected for its level requirement, a request for the banked Pattern: Mender's Mail Boots (252899) was blocked, and a request for the already-learned Pattern: Forceful Medium Armor Kit (252784) was blocked. The local checks passed. Peer receipt remains open.
 
+### RC.14 calendar capture
+
+The owner's 1,574-second capture on build 71139 recorded two calendar saves, three signups, one lineup update and two reload or login sequences. It also recorded one recovered offline notice. The report does not identify that notice, the event start and end notices, the dates of the weekly occurrences or the selected preferences after reload. Those checks require confirmation from the client UI. Across 3,101 maintenance samples the peak was 9.60 ms, and no Lua errors were recorded.
+
+### RC.15 short events and minimap
+
+The UI fixture saves a one-minute event. The calendar fixture rejects a zero-minute event, synchronizes a one-minute event and verifies both notices for an enrolled player, with a reload between them. The minimap fixture checks restoration of the saved angle, dragging with a scaled minimap, and navigation to Notifications from the right click.
+
+In Forever, drag the round minimap button to a free position. Check both click actions, then reload and check the position. Create and join a one-minute calendar event. Use two weekly occurrences to check the scheduled hour and observe both notices for the first occurrence. Use RC.15 or later on peers that need to receive events shorter than fifteen minutes. Live RC.15 results are **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 1. **Next single-client session.** Check that weekly calendar occurrences retain the selected hour, the enrolled player's start and end notices, and dashboard and notification preferences across reload.

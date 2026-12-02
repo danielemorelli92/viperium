@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.15
+
+- Allow calendar events to last as little as one minute.
+- Use a circular minimap button with a saved position. Left click toggles Viperium and right click opens Notifications.
+
 ## 1.0.0-rc.14
 
 - Simplify scheduling labels throughout the addon. Dates and times use Italian civil time by default.

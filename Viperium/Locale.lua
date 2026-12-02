@@ -239,7 +239,7 @@ addon.L = {
     calendarLocation = "Ritrovo",
     calendarStartForm = "Inizio (GG/MM/AAAA hh:mm)",
     calendarCutoffForm = "Termine iscrizioni (facoltativo)",
-    calendarDurationForm = "Durata in minuti (15–720)",
+    calendarDurationForm = "Durata in minuti (1–720)",
     calendarCapacity = "Posti (1–40)",
     calendarMinimum = "Livello min.",
     calendarMaximum = "Livello max.",
@@ -960,5 +960,5 @@ addon.L = {
     },
     help = "/viperium e /vm aprono la finestra. Comandi: diagnosi, cerca, hash, autorizza.",
     resize = "Ridimensiona",
-    minimap = "Apri Viperium",
+    minimap = "Viperium\nSinistro: apri o chiudi\nDestro: impostazioni notifiche\nTrascina per spostare",
 }
