@@ -1,6 +1,4 @@
-local _, addon = ...
-local Models = {}
-addon.LiveCheckModels = Models
+local addon, test = ...
 
 local at = 1800000000
 local owner, artisan = "Player-1-A", "Player-1-B"
@@ -49,7 +47,7 @@ local function order()
     }
 end
 
-Models.cases = {
+local cases = {
     {
         key = "access",
         run = function()
@@ -500,16 +498,6 @@ Models.cases = {
     },
 }
 
-function Models.step(results)
-    for _, case in ipairs(Models.cases) do
-        if results[case.key] == nil then
-            local ok, issue = pcall(case.run)
-            results[case.key] = ok
-            if not ok then
-                addon.DebugLog.capture(issue, true)
-            end
-            return true
-        end
-    end
-    return false
+for _, case in ipairs(cases) do
+    test("model rehearsal: " .. case.key, case.run)
 end

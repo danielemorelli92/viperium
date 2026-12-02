@@ -15,6 +15,7 @@ function Network.new(core)
 end
 
 function Network:start(report)
+    report = report and report.network and report
     self.report, self.peers, self.group = report, {}, nil
     self.nextHello, self.registerAt = 0, 0
     self.owner = self.core.character

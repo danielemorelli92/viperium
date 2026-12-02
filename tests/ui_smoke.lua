@@ -234,6 +234,7 @@ if runtime.LiveChecks then
     action.scripts.OnClick(action)
     equal(action:GetText(), runtime.L.liveChecksExport)
     assert(env.ViperiumTestReport)
+    equal(env.ViperiumTestReport.network, nil)
     env.C_AuctionHouse = {
         IsThrottledMessageSystemReady = function()
             return true
@@ -245,18 +246,30 @@ if runtime.LiveChecks then
     fire("AUCTION_HOUSE_SHOW")
     tick()
     fire("AUCTION_HOUSE_CLOSED")
-    fire("LOOT_SLOT_CLEARED", 1)
-    runtime.DebugLog.event("calendar_sync_applied")
-    for _ = 1, #runtime.LiveCheckModels.cases do
-        tick()
+    env.IsFishingLoot = function()
+        return true
     end
+    fire("LOOT_READY", true)
+    fire("LOOT_SLOT_CLEARED", 1)
+    fire("LOOT_CLOSED")
+    fire("CHAT_MSG_LOOT", "Private chat fixture")
+    runtime.DebugLog.event("calendar_sync_applied")
     action.scripts.OnClick(action)
     local report = runtime.DebugLog.edit:GetText()
+    assert(report:find("fishing_loot_ready | OSSERVATO x1", 1, true))
+    assert(report:find("loot_chat | OSSERVATO x1", 1, true))
+    assert(report:find("loot_closed | OSSERVATO x1", 1, true))
     assert(report:find("loot_slot_cleared | OSSERVATO x1", 1, true))
     assert(report:find(runtime.L.liveSurfaceLabels.auctionTransport .. " | OK", 1, true))
     assert(report:find("calendar_sync_applied | OSSERVATO x1", 1, true))
-    assert(report:find(runtime.L.liveChecksModelNames.gear .. " | OK", 1, true))
+    assert(not report:find(runtime.L.liveChecksNetwork, 1, true))
     assert(not report:find(world.guildName, 1, true))
+    assert(not report:find("Private chat fixture", 1, true))
+    env.SlashCmdList.VIPERIUM("collaudo rete")
+    assert(env.ViperiumTestReport.network)
+    assert(runtime.DebugLog.edit:GetText():find(runtime.L.liveChecksNetwork, 1, true))
+    env.SlashCmdList.VIPERIUM("collaudo nuovo")
+    equal(env.ViperiumTestReport.network, nil)
 end
 assert(membersTab and membersTab.visible and membersTab.enabled)
 membersTab.scripts.OnClick(membersTab)

@@ -49,8 +49,11 @@ local events = {
     MAIL_INBOX_UPDATE = "mail_inbox_update",
     MAIL_FAILED = "mail_failed_event",
     MAIL_CLOSED = "mail_closed",
+    LOOT_READY = "loot_ready",
     LOOT_OPENED = "loot_open",
     LOOT_SLOT_CLEARED = "loot_slot_cleared",
+    LOOT_CLOSED = "loot_closed",
+    CHAT_MSG_LOOT = "loot_chat",
     QUEST_TURNED_IN = "quest_turn_in",
     QUEST_LOG_UPDATE = "quest_update",
     GROUP_ROSTER_UPDATE = "group_roster_update",
@@ -60,6 +63,7 @@ local events = {
 local codes = {
     trade_complete = true,
     trade_cancel = true,
+    fishing_loot_ready = true,
     fishing_loot_open = true,
     fishing_item_readable = true,
     loot_item_readable = true,
@@ -155,7 +159,6 @@ function Checks.attach(saved)
         and saved.version == addon.version
         and addon.isInteger(saved.started, 1, 4294967295)
         and type(saved.counts) == "table"
-        and addon.isHex(saved.ticket, 16)
     then
         local counts = {}
         for _, code in ipairs(ordered) do
@@ -178,8 +181,9 @@ function Checks.attach(saved)
             local value = timing[name]
             cleaned[name] = addon.isInteger(value, 0, 10000000) and value or 0
         end
-        local network, models = {}, {}
-        if type(saved.network) == "table" then
+        local network
+        if type(saved.network) == "table" and addon.isHex(saved.ticket, 16) then
+            network = {}
             for _, key in ipairs(networkKeys) do
                 network[key] = saved.network[key] == true or nil
             end
@@ -190,22 +194,14 @@ function Checks.attach(saved)
             network.peers = addon.isInteger(saved.network.peers, 0, 6) and saved.network.peers or nil
             network.role = addon.isInteger(saved.network.role, 1, 3) and saved.network.role or nil
         end
-        if type(saved.models) == "table" then
-            for _, case in ipairs(addon.LiveCheckModels.cases) do
-                if type(saved.models[case.key]) == "boolean" then
-                    models[case.key] = saved.models[case.key]
-                end
-            end
-        end
         return {
             version = addon.version,
             started = saved.started,
             counts = counts,
             timeline = timeline,
             timing = cleaned,
-            ticket = saved.ticket,
+            ticket = network and saved.ticket,
             network = network,
-            models = models,
             surfaces = Surface.attach(saved.surfaces),
         }
     end
@@ -235,12 +231,6 @@ function Checks.observeSignal(report, code, at)
     if domains[code] and active(report, at) then
         increment(report, code, at)
         Surface.signal(report, code)
-    end
-end
-
-function Checks.runLocal(report, platform)
-    if not report.modelsDone and active(report, platform:serverTime()) then
-        report.modelsDone = not addon.LiveCheckModels.step(report.models)
     end
 end
 
@@ -299,7 +289,7 @@ end
 function Checks.observe(report, core, event, first, second)
     local code = events[event]
     local surface = Surface.relevant(event)
-    if not code and not surface and event ~= "LOOT_CLOSED" then
+    if not code and not surface then
         return
     end
     local at = core.platform:serverTime()
@@ -323,6 +313,10 @@ function Checks.observe(report, core, event, first, second)
             code = "trade_complete"
         elseif api.LE_GAME_ERR_TRADE_CANCELLED and first == api.LE_GAME_ERR_TRADE_CANCELLED then
             code = "trade_cancel"
+        end
+    elseif event == "LOOT_READY" then
+        if core.platform:read(api.IsFishingLoot) == true then
+            increment(report, "fishing_loot_ready", at)
         end
     elseif event == "LOOT_OPENED" then
         report.fishingSlots = nil
@@ -361,65 +355,9 @@ function Checks.observe(report, core, event, first, second)
     increment(report, code, at)
 end
 
-function Checks.export(report, core, at)
-    local lines = {
-        L.liveChecksHeader:format(addon.version),
-        L.liveChecksWindow:format(
-            report.started,
-            at,
-            active(report, at) and L.liveChecksRunning or L.liveChecksFinished
-        ),
-    }
-    local function probe(label, result)
-        lines[#lines + 1] = label .. " | " .. (result and L.liveChecksOk or L.liveChecksCheck)
-    end
-    local verified = core:verified() and not core.rosterStaleAt
-    probe(L.liveChecksClient, core.build.project == addon.project and core.build.interface == 16001)
-    probe(L.liveChecksClock, at > 0)
-    probe(L.liveChecksGuild, core.state == "authorized")
-    probe(L.liveChecksRoster, verified)
-    probe(L.liveChecksPrefix, verified and core.registered)
-    local profile = verified and core.profiles:localProfile(core.character)
-    local private = core.private.sessionRecord
-    probe(L.liveChecksEquipment, profile and next(profile.equipment or {}))
-    probe(L.liveChecksProfessions, profile and profile.professions)
-    probe(L.liveChecksTalents, profile and profile.talents)
-    probe(L.liveChecksCombat, profile and profile.combat)
-    local combat = profile and profile.combat
-    probe(L.liveChecksSpecialization, combat and combat.specialization)
-    probe(L.liveChecksPrimary, combat and combat.primary)
-    probe(L.liveChecksProfessionSpec, combat and next(combat.professionSpecs or {}))
-    local api = core.platform.api
-    probe(
-        L.liveChecksLootAPI,
-        type(api.GetLootSlotInfo) == "function"
-            and type(api.GetLootSlotLink) == "function"
-            and type(api.LOOT_ITEM_SELF) == "string"
-    )
-    probe(L.liveChecksGatherAPI, type(api.GetLootSourceInfo) == "function")
-    probe(
-        L.liveChecksMailAttachmentsAPI,
-        type(api.ClickSendMailItemButton) == "function"
-            and type(api.GetCursorInfo) == "function"
-            and api.C_Container
-            and type(api.C_Container.SplitContainerItem) == "function"
-    )
-    probe(L.liveChecksBags, private and type(private.bags) == "table" and private.bags.complete)
-    probe(L.liveChecksBank, private and type(private.bank) == "table" and private.bank.complete)
-    for _, line in ipairs(core:report()) do
-        lines[#lines + 1] = line
-    end
-    local timing = report.timing
-    if timing.samples > 0 then
-        lines[#lines + 1] =
-            L.liveChecksTiming:format(timing.samples, timing.peak / 1000, timing.over16, timing.over50)
-    end
-    lines[#lines + 1] = ""
-    lines[#lines + 1] = L.liveChecksModels
-    for _, case in ipairs(addon.LiveCheckModels.cases) do
-        local result = report.models[case.key]
-        local status = result == nil and L.liveChecksCheck or result and L.liveChecksOk or L.liveChecksFailed
-        lines[#lines + 1] = L.liveChecksModelNames[case.key] .. " | " .. status
+local function appendNetwork(report, core, at, lines)
+    if not report.network then
+        return
     end
     lines[#lines + 1] = ""
     lines[#lines + 1] = L.liveChecksNetwork
@@ -434,7 +372,8 @@ function Checks.export(report, core, at)
         report.network.throttled or 0
     )
     local function networkProbe(key)
-        probe(L.liveChecksNetworkSteps[key], report.network[key])
+        local status = report.network[key] and L.liveChecksOk or L.liveChecksCheck
+        lines[#lines + 1] = L.liveChecksNetworkSteps[key] .. " | " .. status
     end
     networkProbe("prefix")
     networkProbe("guild")
@@ -449,6 +388,33 @@ function Checks.export(report, core, at)
         networkProbe("sourceOffline")
         networkProbe("recovered")
     end
+end
+
+function Checks.export(report, core, at)
+    local lines = {
+        L.liveChecksHeader:format(addon.version),
+        L.liveChecksWindow:format(
+            report.started,
+            at,
+            active(report, at) and L.liveChecksRunning or L.liveChecksFinished
+        ),
+    }
+    for _, line in ipairs(core:report()) do
+        lines[#lines + 1] = line
+    end
+    local profile = core:ready() and core.profiles:localProfile(core.character)
+    local combat = profile and profile.combat
+    local specialization = combat and next(combat.professionSpecs or {})
+    lines[#lines + 1] = L.liveChecksProfessionSpec
+        .. " | "
+        .. (specialization and L.liveChecksOk or L.liveChecksCheck)
+    local timing = report.timing
+    if timing.samples > 0 then
+        lines[#lines + 1] =
+            L.liveChecksTiming:format(timing.samples, timing.peak / 1000, timing.over16, timing.over50)
+    end
+    appendNetwork(report, core, at, lines)
+
     lines[#lines + 1] = ""
     Surface.append(report, lines)
     local function observation(code)
@@ -477,7 +443,7 @@ function Checks.export(report, core, at)
     return table.concat(lines, "\n")
 end
 
-function Checks.open(core, restart)
+function Checks.open(core, restart, network)
     local at = core.platform:serverTime()
     if not at or not core.platform:time() then
         return "clockUnavailable"
@@ -487,18 +453,18 @@ function Checks.open(core, restart)
         report = {
             version = addon.version,
             started = at,
-            ticket = core.platform:nonce("live checks:" .. (core.character or "")),
-            models = {},
             surfaces = {},
-            network = {},
             counts = {},
             timeline = {},
             timing = { samples = 0, peak = 0, over16 = 0, over50 = 0 },
         }
+        if network then
+            report.ticket = core.platform:nonce("live checks:" .. (core.character or ""))
+            report.network = {}
+        end
         _G.ViperiumTestReport = report
         core.liveCheckNetwork:start(report)
         Surface.begin(report, core, core.platform:time())
-        Checks.runLocal(report, core.platform)
         addon.DebugLog.event("live_checks_started")
     end
     addon.DebugLog.showReport(Checks.export(report, core, at), L.liveChecksCopy)

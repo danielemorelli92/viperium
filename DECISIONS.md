@@ -199,3 +199,8 @@ Open questions / risks:
 - Batch equipment slot events on the existing half-second ticker. Save readable observations immediately and invalidate upgrade calculations when the observed item, variant or link readiness changes. Retry incomplete combat reads once combat ends.
 - After two seconds of stable observations, allow a gear-only profile invalidation outside combat and at least five minutes after the last invalidation covering a gear change. Reuse an ordinary profile invalidation if it is already due. Full profile replies remain available on demand.
 - Run private bag scans outside combat with a two-second minimum interval. Keep bank scan scheduling independent.
+
+## 1.0 RC.5 fishing and focused diagnostics
+
+- Observe positively classified fishing slots at the documented native `LOOT_READY` event. Reuse an early snapshot when the normal loot window opens. Keep the existing personal-receipt, slot-clear, competition and duplicate checks. Where the client never provides a readable snapshot, use assisted scoring.
+- Run synthetic model fixtures in the development suite. The regular debug capture observes game events and surface outcomes. Start the dedicated multiplayer rehearsal explicitly to avoid synthetic traffic during a normal capture.

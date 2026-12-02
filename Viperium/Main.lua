@@ -45,7 +45,6 @@ local function initialize(loadedName)
             private:tick()
             ui:refresh()
             if report then
-                addon.LiveChecks.runLocal(report, platform)
                 addon.LiveChecks.sampleSurfaces(report, core)
             end
             if started then
@@ -142,6 +141,9 @@ local handlers = {
             core.upgrades:itemChanged(item)
             core.recipes:itemChanged(item)
         end
+    end,
+    LOOT_READY = function()
+        addon.LootEvidence.ready(core.competitions)
     end,
     LOOT_OPENED = function(_, _, fromItem)
         addon.LootEvidence.open(core.competitions, platform:plain(fromItem))

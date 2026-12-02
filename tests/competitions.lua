@@ -282,6 +282,80 @@ test("native loot scoring corroborates context, slot and personal receipt before
     equal(second.ledger[1].delta, 20)
 end)
 
+test("fishing slots can be verified before an ordinary or suppressed loot opening", function()
+    local world = World.new()
+    local player = world:player("Organizer", 1)
+    local core = world:connect(player)
+    player.zone = 41
+    location(core, player)
+    world:step(8)
+    local key = create(core, { kind = 1 })
+    local api, service, loot = core.platform.api, core.competitions, addon.LootEvidence
+    local record = service:get(key)
+    equal(service:join(record, 0), "competitionJoined")
+    setTime(world, core, record.event.start + 1)
+
+    local fishing, count = true, 1
+    local link = "|Hitem:77:0|h[Fixture]|h"
+    local message = "Ricevi: " .. link
+    api.IsFishingLoot = function()
+        return fishing
+    end
+    api.GetNumLootItems = function()
+        return count
+    end
+    api.GetLootSlotLink = function()
+        return link
+    end
+    api.GetLootSlotInfo = function()
+        return nil, "Fixture", 1
+    end
+    api.LOOT_ITEM_SELF = "Ricevi: %s"
+
+    loot.ready(service)
+    local first = assert(service.lootWindow)
+    loot.ready(service)
+    equal(service.lootWindow, first)
+    loot.clear(service, 1)
+    count = 0
+    loot.ready(service)
+    loot.close(service)
+    loot.chat(service, message, 1, player.guid)
+    loot.chat(service, message, 1, player.guid)
+    equal(record.head, 1)
+
+    count = 1
+    loot.ready(service)
+    local second = assert(service.lootWindow)
+    loot.chat(service, message, 2, player.guid)
+    loot.open(service, false)
+    equal(service.lootWindow, second)
+    loot.clear(service, 1)
+    loot.clear(service, 1)
+    loot.close(service)
+    equal(record.head, 2)
+
+    loot.ready(service)
+    loot.close(service)
+    loot.chat(service, message, 3, player.guid)
+    loot.clear(service, 1)
+    equal(record.head, 2)
+
+    loot.ready(service)
+    loot.open(service, true)
+    loot.clear(service, 1)
+    loot.chat(service, message, 4, player.guid)
+    equal(record.head, 2)
+
+    loot.ready(service)
+    fishing = false
+    loot.ready(service)
+    loot.clear(service, 1)
+    loot.chat(service, message, 5, player.guid)
+    equal(record.head, 2)
+    equal(Model.board(record)[1].total, 20)
+end)
+
 test("hidden competitions keep moderator corrections and final results private", function()
     local world = World.new()
     local owner, officer, player =

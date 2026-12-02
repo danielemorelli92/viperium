@@ -14,7 +14,8 @@ function Commands.run(self, input)
     elseif command == "log" and addon.DebugLog then
         addon.DebugLog.command(args)
     elseif command == commands.liveChecks and addon.LiveChecks then
-        status = addon.LiveChecks.open(core, args == commands.liveChecksRestart)
+        local network = args == commands.liveChecksNetwork
+        status = addon.LiveChecks.open(core, network or args == commands.liveChecksRestart, network)
     elseif command == commands.diagnostics then
         self.page = "diagnostics"
         self:show()

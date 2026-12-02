@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.5
+
+- Read fishing loot at `LOOT_READY` when the game identifies a fishing source. Require the existing matching slot removal and personal receipt before scoring, including when the loot window does not open.
+- Keep synthetic model scenarios in CI. Start the optional three-client network rehearsal explicitly with `/vm collaudo rete`.
+- Remove repeated availability checks from the game report and add anonymous event markers for early loot, chat, and loot closure.
+
 ## 1.0.0-rc.4
 
 - Coalesce gear changes and read only the slots named by the native event. Keep the local view current and retry incomplete reads after combat.

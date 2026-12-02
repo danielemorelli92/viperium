@@ -3,7 +3,7 @@ local Evidence = {}
 addon.LootEvidence = Evidence
 
 local gathering = { [2366] = true, [2575] = true, [8613] = true }
-local matchWindow = 3
+local matchWindow, lootLifetime = 3, 120
 
 local function signal(key)
     if addon.DebugLog then
@@ -74,21 +74,9 @@ function Evidence.cast(service, unit, cast, spell)
     end
 end
 
-function Evidence.open(service, fromItem)
-    service.lootWindow = nil
+local function snapshot(service, kind, now, cast)
     local platform = service.platform
-    local cast = service.gatherCast
-    service.gatherCast = nil
-    if fromItem ~= false or not service:ready() then
-        return
-    end
-    local now = platform:time()
     local api = platform.api
-    local kind = platform:read(api.IsFishingLoot) == true and 1
-        or (cast and now and now >= cast.at and now - cast.at <= 1.5 and 2)
-    if not kind or not now then
-        return
-    end
     signal(kind == 1 and "loot_fishing_context" or "loot_gather_context")
     addon.CompetitionEvidence.hint(service, kind)
     local zone, at = service:zone(), platform:serverTime()
@@ -125,8 +113,60 @@ function Evidence.open(service, fromItem)
     end
     if next(window.slots) then
         window.key = platform:nonce(tostring(kind) .. ":" .. tostring(zone) .. ":loot")
-        service.lootWindow = window
         signal("loot_slots_snapshot")
+        return window
+    end
+end
+
+function Evidence.ready(service)
+    local platform, current = service.platform, service.lootWindow
+    if platform:read(platform.api.IsFishingLoot) ~= true then
+        if current and current.early then
+            service.lootWindow = nil
+        end
+        return
+    end
+    local now = platform:time()
+    if not now or not service:ready() then
+        return
+    end
+    if current and current.kind == 1 and not current.closed and now - current.now <= lootLifetime then
+        for _, slot in pairs(current.slots) do
+            if not slot.cleared then
+                return
+            end
+        end
+    end
+    local window = snapshot(service, 1, now)
+    if window then
+        window.early = true
+        service.lootWindow = window
+    end
+end
+
+function Evidence.open(service, fromItem)
+    local platform, cast, current = service.platform, service.gatherCast, service.lootWindow
+    service.lootWindow, service.gatherCast = nil, nil
+    if fromItem ~= false or not service:ready() then
+        return
+    end
+    local now = platform:time()
+    if not now then
+        return
+    end
+    local kind = platform:read(platform.api.IsFishingLoot) == true and 1
+        or (cast and now >= cast.at and now - cast.at <= 1.5 and 2)
+    if
+        kind == 1
+        and current
+        and current.early
+        and not current.closed
+        and now - current.now <= matchWindow
+    then
+        current.early = nil
+        service.lootWindow = current
+    elseif kind then
+        service.lootWindow = snapshot(service, kind, now, cast)
     end
 end
 
@@ -159,7 +199,7 @@ function Evidence.clear(service, slot)
     local window, now = service.lootWindow, service.platform:time()
     slot = service.platform:plain(slot)
     local data = window and window.slots[slot]
-    if data and now and not window.closed and not data.cleared and now - window.now <= 120 then
+    if data and now and not window.closed and not data.cleared and now - window.now <= lootLifetime then
         data.cleared = now
         signal("loot_slot_confirmed")
         correlate(service, window, slot, data)
@@ -174,7 +214,11 @@ function Evidence.chat(service, text, line, guid)
     local platform = service.platform
     local now = platform:time()
     line, guid = platform:plain(line), platform:plain(guid)
-    if not now or now - window.now > 120 or (window.closed and now - window.closed > matchWindow) then
+    if
+        not now
+        or now - window.now > lootLifetime
+        or (window.closed and now - window.closed > matchWindow)
+    then
         service.lootWindow = nil
         return
     end

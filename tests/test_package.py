@@ -49,7 +49,7 @@ class PackagingTests(unittest.TestCase):
                 self.assertIn("Viperium/DebugLog.lua", debug.namelist())
                 self.assertIn(b"ViperiumTestReport", debug.read("Viperium/Viperium.toc"))
                 self.assertIn("Viperium/LiveChecks.lua", debug.namelist())
-                self.assertIn("Viperium/LiveCheckModels.lua", debug.namelist())
+                self.assertNotIn("Viperium/LiveCheckModels.lua", debug.namelist())
                 self.assertIn("Viperium/LiveCheckNetwork.lua", debug.namelist())
                 self.assertIn("Viperium/LiveSurfaceChecks.lua", debug.namelist())
             prod = PACKAGE.package(PACKAGE.ROOT, output / "prod", "a" * 64, "production")

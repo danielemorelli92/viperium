@@ -1,18 +1,6 @@
 local addon, World, equal, test = ...
 local Network, Checks = addon.LiveCheckNetwork, addon.LiveChecks
 
-test("every bundled debug model check runs successfully in the same manifest as the addon", function()
-    local results = {}
-    local cases = addon.LiveCheckModels.cases
-    for _ = 1, #cases do
-        addon.LiveCheckModels.step(results)
-    end
-    for _, case in ipairs(cases) do
-        assert(results[case.key] == true, case.key)
-        assert(addon.L.liveChecksModelNames[case.key], case.key)
-    end
-end)
-
 local function start(core, symbol)
     local report = {
         ticket = string.rep(symbol, 16),
@@ -137,7 +125,7 @@ test("the test prefix remains idle without opt-in and stops on expiry or guild a
     equal(probes(), previous)
 end)
 
-test("test report restores only known localized results and anonymous timings", function()
+test("test report restores only known events and anonymous timings", function()
     local stored = {
         version = addon.version,
         started = 1800000001,
@@ -151,9 +139,7 @@ test("test report restores only known localized results and anonymous timings", 
         network = { role = 3, recovered = true, peers = 2, name = "Private member", delivered = 1 },
     }
     local report = assert(Checks.attach(stored))
-    equal(report.models.access, false)
-    equal(report.models.profile, true)
-    equal(report.models.unknown, nil)
+    equal(report.models, nil)
     equal(report.network.role, 3)
     equal(report.network.name, nil)
     equal(report.network.delivered, nil)
@@ -161,6 +147,10 @@ test("test report restores only known localized results and anonymous timings", 
     equal(report.counts["Private event or member"], nil)
     equal(#report.timeline, 1)
     equal(report.timeline[1].player, nil)
+    stored.ticket = nil
+    report = assert(Checks.attach(stored))
+    equal(report.network, nil)
+    equal(report.ticket, nil)
 end)
 
 test("surface probes distinguish readiness, records and user-triggered native outcomes", function()
