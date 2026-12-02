@@ -234,7 +234,7 @@ The RC.12 capture on build 71139 recorded a separate loot window with a slot cle
 
 The fixture scores both documented cultivated Peacebloom objects when the harvest cast is late or absent. It also checks the separately identified harvest spell, an ordinary chest after the racial activation, and a loot window explicitly opened from an inventory item.
 
-On RC.13, set Peacebloom (item 2447) to one point per unit. Join before the start, then use the Tauren racial on a Peacebloom and harvest the new copy. A matching personal notice and standings increase must equal the quantity received. Export the capture from **Diagnostica**. Live RC.13 results are **NOT RUN**.
+On 2026-12-02, the owner confirmed that gathering cultivated Peacebloom (item 2447) with the Tauren racial awarded the correct points in RC.13. Live scoring in this scenario is **PASS** by owner report. Verification of the personal point notice in this scenario and the separate loot-mode and negative controls remains open.
 
 ### Remaining 1.0 client checks
 
