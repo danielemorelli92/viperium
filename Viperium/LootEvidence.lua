@@ -181,6 +181,9 @@ local function correlate(service, window, slot, data)
     end
     data.used = true
     signal("loot_correlated")
+    if window.kind == 1 then
+        addon.FishingLoot.observe(service.core.settings, window.zone, data.item)
+    end
     if
         service:lootScore(
             window.kind,

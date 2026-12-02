@@ -140,6 +140,9 @@ local handlers = {
             core.profiles:itemInfoUpdated(item)
             core.upgrades:itemChanged(item)
             core.recipes:itemChanged(item)
+            if item and ui.competitions then
+                ui.competitions:itemInfoUpdated(item)
+            end
         end
     end,
     LOOT_READY = function()

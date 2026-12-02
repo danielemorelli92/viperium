@@ -354,6 +354,13 @@ test("fishing slots can be verified before an ordinary or suppressed loot openin
     loot.chat(service, message, 5, player.guid)
     equal(record.head, 2)
     equal(Model.board(record)[1].total, 20)
+    local suggestions = addon.FishingLoot.candidates(core.settings, player.zone, "Mulgore", {})
+    equal(suggestions[1].id, 77)
+    equal(suggestions[1].localLoot, true)
+    equal(#core.settings.fishingLoot[1].items, 1)
+    for _, suggestion in ipairs(addon.FishingLoot.candidates(core.settings, player.zone + 1, nil, {})) do
+        assert(suggestion.id ~= 77 and not suggestion.localLoot)
+    end
 end)
 
 test("hidden competitions keep moderator corrections and final results private", function()

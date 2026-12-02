@@ -6,6 +6,7 @@ Model.kinds = { "fishing", "gathering", "hunting", "duel", "custom" }
 Model.maximumPlayers = 64
 Model.maximumLedger = 512
 Model.maximumRules = 50
+Model.maximumRulePoints = 1000
 Model.reconciliation = 30
 Model.retention = 14 * 86400
 Model.horizon = 90 * 86400
@@ -35,19 +36,25 @@ function Model.valid(row, now)
         or not text(row.title, 1, 60)
         or not text(row.description, 0, 200)
         or not text(row.prize, 0, 80)
-        or type(row.rules) ~= "table"
-        or #row.rules < 1
-        or #row.rules > Model.maximumRules
+        or not Model.validRules(row.rules, row.kind)
     then
         return false
     end
+    return true
+end
+
+function Model.validRules(rules, kind)
+    if type(rules) ~= "table" or #rules < 1 or #rules > Model.maximumRules then
+        return false
+    end
     local seen = {}
-    for _, rule in ipairs(row.rules) do
+    for _, rule in ipairs(rules) do
         if
-            not int(rule.id, 1, maximum)
-            or not int(rule.points, 1, 1000)
+            type(rule) ~= "table"
+            or not addon.isInteger(rule.id, 1, maximum)
+            or not addon.isInteger(rule.points, 1, Model.maximumRulePoints)
             or seen[rule.id]
-            or (row.kind == 4 and rule.id ~= 1)
+            or (kind == 4 and rule.id ~= 1)
         then
             return false
         end

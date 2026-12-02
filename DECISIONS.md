@@ -204,3 +204,9 @@ Open questions / risks:
 
 - Observe positively classified fishing slots at the documented native `LOOT_READY` event. Reuse an early snapshot when the normal loot window opens. Keep the existing personal-receipt, slot-clear, competition and duplicate checks. Where the client never provides a readable snapshot, use assisted scoring.
 - Run synthetic model fixtures in the development suite. The regular debug capture observes game events and surface outcomes. Start the dedicated multiplayer rehearsal explicitly to avoid synthetic traffic during a normal capture.
+
+## 1.0 RC.7 fishing rule editor
+
+- Configure fishing rules through a named loot picker with explicit points. Batch entry replaces the selected rules only after validation. Both paths use the existing item ID and points model.
+- Start with a curated set of Forever fishing drops for Orgrimmar and Mulgore. Prioritize verified local catches by map and label general suggestions. Resolve names in the client and accept item links for entries outside the catalogue.
+- Keep a bounded private collection of observed item IDs by zone. Use the existing personal-receipt correlation and store no player identifiers, quantities or timestamps in the collection.

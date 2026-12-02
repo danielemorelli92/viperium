@@ -155,3 +155,10 @@ World of Tools 1.2.7 advertises one-key fishing and fast loot on Forever 1.60.1.
 The RC.4 report saw a readable slot and matched personal receipt for a direct catch from the separate Professions pane. During Fishing+, a second slot cleared without a second loot opening. The 71139 API defines `LOOT_READY(autoloot)` independently of `LOOT_OPENED(autoLoot, isFromItem)`. RC.5 uses the earlier event only when `IsFishingLoot()` is positively readable. Its live report confirms two readable snapshots and matching personal receipts through the earlier event. Competition scoring and an abandoned-loot control remain pending. [Native loot events][loot-events] · [Test record](../TESTING.md#rc4-fishing-observation-and-rc5-retest).
 
 [wot-forever]: https://www.curseforge.com/wow/addons/world-of-tools/files/9940116
+
+## RC.7 fishing picker catalogue
+
+The Forever fishing tables for Orgrimmar and Mulgore contain ordinary fish, rare fish and other items caught while fishing. The picker uses a small selection of item IDs from those two tables. It also suggests locally observed catches by the actual UI map ID and resolves item display names through the native item API. Item links cover additional fishing drops and zones. [Orgrimmar fishing][forever-org-fish] · [Mulgore fishing][forever-mulgore-fish].
+
+[forever-org-fish]: https://www.wowhead.com/forever/zone=1637/orgrimmar#fishing
+[forever-mulgore-fish]: https://www.wowhead.com/forever/zone=215/mulgore#fishing

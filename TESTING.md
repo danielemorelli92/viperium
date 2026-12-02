@@ -192,4 +192,10 @@ The owner's RC.5 capture on build 71139 recorded two fishing `LOOT_READY` events
 
 The UI regression fixture enables guild synchronization and opens Diagnostics while an ordinary capture is active. It reproduces the RC.5 nil access and verifies the ordinary status and export action in RC.6.
 
-On RC.6, run `/vm collaudo nuovo` before creating a short **Fishing** competition. Use the actual zone and give eligible local fish one point each. Join, wait for the competition start and collect one eligible fish with **Fishing+**. Open and close a second loot window without collecting as a zero-credit control. Check for one point in the provisional standings and export the capture. RC.6 native scoring and the abandoned-loot control are **NOT RUN**.
+The owner's RC.6 live report on 71139 recorded two accepted fishing results. A separately corroborated catch did not produce score, consistent with the owner's reported out-of-window control. Two loot openings closed without a matched personal receipt or a recorded score. The capture shows no new Diagnostics errors on RC.6.
+
+### RC.7 fishing rule editor
+
+The simulated form opens the picker, resolves a late item name, filters by name, rejects zero points, saves a valid score, rejects a duplicate batch entry, applies a replacement list, adds an item link, removes it and publishes the expected weights. The fishing fixture also verifies local catalogue deduplication and zone isolation.
+
+On RC.7, open **Competizioni → Nuova gara → Bottino e punteggi** in Orgrimmar or Mulgore. Select a listed item, assign points and check that **Inserimento in blocco** contains the same item and points. Change its score through the batch field, apply it and verify the resulting selection before publishing. The native picker check is **NOT RUN**.

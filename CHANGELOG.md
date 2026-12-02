@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.7
+
+- Add a fishing loot picker with localized item names, name search and per-item points. Keep batch entry as an alternate editor for the same rules.
+- Suggest catches documented for Orgrimmar and Mulgore. Add private zone suggestions from verified personal catches and accept other items by their game link.
+
 ## 1.0.0-rc.6
 
 - Show ordinary capture status in Diagnostics when the multiplayer rehearsal is inactive. Keep the report export available while guild synchronization is running.

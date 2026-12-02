@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 1.0.0-rc.6
+## Version: 1.0.0-rc.7
 ## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
@@ -65,6 +65,7 @@ CompetitionModel.lua
 CompetitionWire.lua
 Competitions.lua
 CompetitionEvidence.lua
+FishingLoot.lua
 LootEvidence.lua
 RelayRecords.lua
 PublicRelay.lua

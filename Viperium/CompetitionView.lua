@@ -39,6 +39,38 @@ local function panel(parent)
     return frame
 end
 
+local function formatRules(rules)
+    local entries = {}
+    for _, rule in ipairs(rules) do
+        entries[#entries + 1] = ("%d:%d"):format(rule.id, rule.points)
+    end
+    return table.concat(entries, ", ")
+end
+
+local function parseRules(text, kind)
+    local rules = {}
+    text = addon.trim(text)
+    if text == "" then
+        return rules
+    end
+    for entry in (text .. ","):gmatch("([^,]*),") do
+        local id, points = entry:match("^%s*(%d+)%s*:%s*(%d+)%s*$")
+        if not id or #rules == Model.maximumRules then
+            return nil
+        end
+        rules[#rules + 1] = { id = tonumber(id), points = tonumber(points) }
+    end
+    return Model.validRules(rules, kind) and rules or nil
+end
+
+local function ruleIndex(rules, id)
+    for index, rule in ipairs(rules) do
+        if rule.id == id then
+            return index, rule.points
+        end
+    end
+end
+
 function View.new(core, parent, heading)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
@@ -53,6 +85,7 @@ function View.new(core, parent, heading)
     }, View)
     self:buildBoard()
     self:buildForm()
+    self:buildFishingRules()
     self:buildDetail()
     self:buildScore()
     self:buildResults()
@@ -151,6 +184,15 @@ function View:buildForm()
     }
     self.formRuleText = label(frame, 226, -214)
     self.formFields.rules = field(frame, "", 226, -214, 212, Model.maximumRules * 17)
+    self.fishingChooser = button(frame, L.fishingRules, 212, 226, -232, function()
+        self.fishingZone = addon.Profile.id(tonumber(self.formFields.zone:GetText()))
+        local maps = self.core.platform.api.C_Map
+        local info = maps and self.fishingZone and self.core.platform:read(maps.GetMapInfo, self.fishingZone)
+        local name = type(info) == "table" and self.core.platform:plain(info.name)
+        self.fishingZoneName = addon.Profile.validText(name, 90) and name or nil
+        self.fishingDirty = true
+        self:show("fishing")
+    end)
     button(frame, L.competitionCurrentZone, 149, 0, -271, function()
         local zone = self.service:zone()
         if zone then
@@ -168,9 +210,13 @@ function View:openForm(template)
         template and template.teams or 0,
         template and template.hidden or false
     local at = self.core.platform:serverTime()
-    local rules = {}
-    for _, rule in ipairs(template and template.rules or {}) do
-        rules[#rules + 1] = ("%d:%d"):format(rule.id, rule.points)
+    self.fishingDraft, self.fishingNames, self.fishingRequests, self.fishingPending = {}, {}, {}, {}
+    self.fishingPick, self.fishingOnlySelected, self.fishingLoadIndex = nil, false, 1
+    self.fishingSearch:SetText("")
+    if self.kind == 1 and template then
+        for index, rule in ipairs(template.rules) do
+            self.fishingDraft[index] = { id = rule.id, points = rule.points }
+        end
     end
     local values = {
         title = template and template.title or "",
@@ -181,7 +227,7 @@ function View:openForm(template)
         zone = (template and template.zone) or self.service:zone() or "",
         minimum = template and template.minimum or 0,
         maximum = template and template.maximum or 0,
-        rules = table.concat(rules, ", "),
+        rules = self.kind ~= 1 and formatRules(template and template.rules or {}) or "",
     }
     for name, control in pairs(self.formFields) do
         control:SetText(tostring(values[name]))
@@ -199,16 +245,10 @@ end
 
 function View:publish()
     local f = values(self.formFields)
-    local rules = {}
-    if f.rules:match("^%d+:%d+[%d,: ]*$") then
-        for pair in (f.rules .. ","):gmatch("([^,]*),") do
-            local id, points = pair:match("^%s*(%d+):(%d+)%s*$")
-            if not id then
-                self:show("form", "competitionInvalid")
-                return
-            end
-            rules[#rules + 1] = { id = tonumber(id), points = tonumber(points) }
-        end
+    local rules = self.kind == 1 and self.fishingDraft or parseRules(f.rules, self.kind)
+    if not Model.validRules(rules, self.kind) then
+        self:show("form", self.kind == 1 and "fishingMissingRules" or "competitionInvalid")
+        return
     end
     local status, key = self.service:create({
         title = f.title,
@@ -231,6 +271,219 @@ function View:publish()
     else
         self:show("form", status)
     end
+end
+
+function View:fishingName(id)
+    local name = self.fishingNames[id]
+    if name == nil then
+        local platform = self.core.platform
+        local items = platform.api.C_Item
+        local native = items and platform:read(items.GetItemNameByID, id)
+        name = addon.Profile.validText(native, 128) and native or false
+        self.fishingNames[id] = name
+        if not name and items and not self.fishingRequests[id] then
+            self.fishingRequests[id] = true
+            self.fishingPending[#self.fishingPending + 1] = id
+        end
+    end
+    return name or L.fishingUnknownItem:format(id)
+end
+
+function View:itemInfoUpdated(id)
+    if self.fishingNames and self.fishingNames[id] == false then
+        self.fishingNames[id] = nil
+        self.fishingDirty = true
+    end
+end
+
+function View:selectFishing(id)
+    self.fishingPick = id
+    local _, points = ruleIndex(self.fishingDraft, id)
+    self.fishingPoints:SetText(tostring(points or 1))
+    self.fishingDirty, self.message = true, nil
+    self:refresh()
+end
+
+function View:saveFishing(remove)
+    local id = self.fishingPick
+    if not id then
+        return
+    end
+    local index = ruleIndex(self.fishingDraft, id)
+    local points = tonumber(self.fishingPoints:GetText())
+    if remove then
+        if index then
+            table.remove(self.fishingDraft, index)
+        end
+        self.fishingPick = nil
+    elseif not addon.isInteger(points, 1, Model.maximumRulePoints) then
+        self.message = "fishingPointsInvalid"
+        self:refresh()
+        return
+    elseif not index and #self.fishingDraft == Model.maximumRules then
+        self.message = "fishingRulesLimit"
+        self:refresh()
+        return
+    else
+        self.fishingDraft[index or #self.fishingDraft + 1] = { id = id, points = points }
+    end
+    self.fishingDirty, self.message = true, nil
+    self:refresh()
+end
+
+function View:buildFishingRules()
+    local frame = panel(self.pane)
+    self.fishing = frame
+    self:back(frame, "form")
+    button(frame, L.fishingBatch, 175, 94, 0, function()
+        self.fishingBatchInput:SetText(formatRules(self.fishingDraft))
+        self:show("fishingBatch")
+    end)
+    self.fishingFilter = button(frame, L.fishingOnlySelected, 154, 277, 0, function()
+        self.fishingOnlySelected = not self.fishingOnlySelected
+        self.page, self.fishingDirty = 1, true
+        self:refresh()
+    end)
+    self.fishingSearch = field(frame, L.fishingSearch, 0, -32, 294, 240)
+    self.fishingSearch:SetScript("OnTextChanged", function()
+        self.page, self.fishingDirty = 1, true
+    end)
+    button(frame, L.fishingUseLink, 132, 301, -51, function()
+        local value = addon.trim(self.fishingSearch:GetText())
+        local id = addon.Order.item(value)
+        if not id then
+            self.message = "fishingLinkInvalid"
+            self:refresh()
+            return
+        end
+        local name = value:match("|h%[(.-)%]|h")
+        if addon.Profile.validText(name, 128) then
+            self.fishingNames[id] = name
+        end
+        self.fishingSearch:SetText("")
+        self:selectFishing(id)
+    end)
+    self.fishingScope = label(frame, 0, -77)
+    self.fishingRows, self.fishingShown = {}, {}
+    for index = 1, 5 do
+        self.fishingRows[index] = button(frame, "", 433, 0, -98 - (index - 1) * 24, function()
+            local row = self.fishingShown[index]
+            if row then
+                self:selectFishing(row.id)
+            end
+        end)
+    end
+    self.fishingPages = self:pages(frame, -222)
+    self.fishingSelected = label(frame, 0, -251)
+    self.fishingPoints = field(frame, L.fishingPoints, 0, -268, 115, 4)
+    self.fishingPoints:SetNumeric(true)
+    self.fishingSave = button(frame, L.fishingApply, 124, 129, -286, function()
+        self:saveFishing(false)
+    end)
+    self.fishingRemove = button(frame, L.fishingRemove, 121, 260, -286, function()
+        self:saveFishing(true)
+    end)
+
+    frame = panel(self.pane)
+    self.fishingBatch = frame
+    self:back(frame, "fishing")
+    self.fishingBatchInput = field(frame, L.competitionRuleFormats[1], 0, -39, 434, Model.maximumRules * 17)
+    label(frame, 0, -94):SetText(L.fishingBatchHelp)
+    button(frame, L.fishingBatchApply, 176, 0, -145, function()
+        local rules = parseRules(self.fishingBatchInput:GetText(), 1)
+        if not rules then
+            self:show("fishingBatch", "fishingBatchInvalid")
+            return
+        end
+        self.fishingDraft, self.fishingPick, self.fishingDirty = rules, nil, true
+        self:show("fishing")
+    end)
+end
+
+function View:refreshFishing()
+    local repaint = self.fishingDirty or self.fishingPage ~= self.page
+    if self.fishingDirty then
+        self.fishingDirty = false
+        local names, selected = {}, {}
+        for _, rule in ipairs(self.fishingDraft) do
+            selected[rule.id] = rule.points
+        end
+        local candidates = addon.FishingLoot.candidates(
+            self.core.settings,
+            self.fishingZone,
+            self.fishingZoneName,
+            self.fishingDraft
+        )
+        local query = addon.asciiLower(addon.trim(self.fishingSearch:GetText()))
+        local rows = {}
+        for _, entry in ipairs(candidates) do
+            local points = selected[entry.id]
+            if not self.fishingOnlySelected or points then
+                local name = self:fishingName(entry.id)
+                if
+                    query == ""
+                    or addon.asciiLower(name):find(query, 1, true)
+                    or tostring(entry.id) == query
+                then
+                    entry.name, entry.points = Widget.display(name), points
+                    names[entry.id] = addon.asciiLower(name)
+                    rows[#rows + 1] = entry
+                end
+            end
+        end
+        table.sort(rows, function(a, b)
+            if (a.points ~= nil) ~= (b.points ~= nil) then
+                return a.points ~= nil
+            elseif a.localLoot ~= b.localLoot then
+                return a.localLoot
+            end
+            return names[a.id] < names[b.id] or (names[a.id] == names[b.id] and a.id < b.id)
+        end)
+        self.fishingValues = rows
+    end
+    if repaint then
+        self:layoutFishing()
+        self.fishingPage = self.page
+    end
+    local platform = self.core.platform
+    local items = platform.api.C_Item
+    for _ = 1, 6 do
+        local request = self.fishingPending[self.fishingLoadIndex]
+        if not request then
+            break
+        end
+        self.fishingLoadIndex = self.fishingLoadIndex + 1
+        if items and self.fishingNames[request] == false then
+            platform:read(items.RequestLoadItemDataByID, request)
+        end
+    end
+end
+
+function View:layoutFishing()
+    local rows = self.fishingValues
+    local offset = self:paginate(rows, #self.fishingRows, self.fishingPages)
+    self.fishingFilter:SetText(self.fishingOnlySelected and L.fishingAll or L.fishingOnlySelected)
+    local zone = self.fishingZoneName or tostring(self.fishingZone or L.none)
+    self.fishingScope:SetText(
+        #rows == 0 and L.fishingNoResults or L.fishingScope:format(Widget.display(zone))
+    )
+    for index, control in ipairs(self.fishingRows) do
+        local row = rows[offset + index]
+        self.fishingShown[index] = row
+        control:SetShown(row ~= nil)
+        if row then
+            local title = row.points and L.fishingItemScore:format(row.name, row.points)
+                or (row.localLoot and row.name or L.fishingSuggestion:format(row.name))
+            control:SetText(title)
+            control:SetEnabled(row.id ~= self.fishingPick)
+        end
+    end
+    local id = self.fishingPick
+    self.fishingSelected:SetText(id and Widget.display(self:fishingName(id)) or "")
+    self.fishingPoints:SetShown(id ~= nil)
+    self.fishingPoints.viperiumCaption:SetShown(id ~= nil)
+    self.fishingSave:SetShown(id ~= nil)
+    self.fishingRemove:SetShown(id ~= nil and ruleIndex(self.fishingDraft, id) ~= nil)
 end
 
 function View:buildDetail()
@@ -485,7 +738,13 @@ function View:refreshForm()
         self.teamCount == 0 and L.competitionSolo or L.competitionTeams:format(self.teamCount)
     )
     self.hiddenControl:SetText(self.hidden and L.competitionHidden or L.competitionPublic)
-    self.formRuleText:SetText(L.competitionRuleFormats[self.kind])
+    local fishing = self.kind == 1
+    self.fishingChooser:SetShown(fishing)
+    self.formFields.rules:SetShown(not fishing)
+    self.formRuleText:SetText(
+        fishing and L.fishingRuleCount:format(#self.fishingDraft, Model.maximumRules)
+            or L.competitionRuleFormats[self.kind]
+    )
 end
 
 function View:refreshDetail(record, at)
@@ -629,11 +888,23 @@ function View:refresh()
         and not record
         and self.screen ~= "board"
         and self.screen ~= "form"
+        and self.screen ~= "fishing"
+        and self.screen ~= "fishingBatch"
         and self.screen ~= "history"
     then
         self.screen = "board"
     end
-    for _, name in ipairs({ "board", "form", "detail", "score", "results", "final", "history" }) do
+    for _, name in ipairs({
+        "board",
+        "form",
+        "fishing",
+        "fishingBatch",
+        "detail",
+        "score",
+        "results",
+        "final",
+        "history",
+    }) do
         self[name]:SetShown(ready and self.screen == name or false)
     end
     if ready then
@@ -644,6 +915,8 @@ function View:refresh()
             self:refreshHistory()
         elseif self.screen == "form" then
             self:refreshForm()
+        elseif self.screen == "fishing" then
+            self:refreshFishing()
         elseif self.screen == "detail" then
             self:refreshDetail(record, at)
         elseif self.screen == "results" then

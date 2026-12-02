@@ -702,27 +702,104 @@ competitionsTab.scripts.OnClick(competitionsTab)
 local newCompetition = assert(findControl(runtime.L.competitionNew))
 assert(newCompetition.visible)
 newCompetition.scripts.OnClick(newCompetition)
-local competitionTitle, competitionZone, competitionRules
+local competitionTitle, competitionZone, lootSearch, lootPoints, batchInput
 for index, widget in ipairs(widgets) do
     if widget.text == runtime.L.calendarTitle then
         competitionTitle = widgets[index + 1]
     elseif widget.text == runtime.L.competitionRuleFormats[1] then
-        competitionRules = widgets[index + 2]
+        batchInput = widgets[index + 1]
     elseif widget.text == runtime.L.competitionZoneID and not competitionZone then
         competitionZone = widgets[index + 1]
+    elseif widget.text == runtime.L.fishingSearch then
+        lootSearch = widgets[index + 1]
+    elseif widget.text == runtime.L.fishingPoints then
+        lootPoints = widgets[index + 1]
     end
 end
-assert(competitionTitle and competitionZone and competitionRules)
+assert(competitionTitle and competitionZone and lootSearch and lootPoints and batchInput)
 competitionTitle:SetText("Gara di prova")
 competitionZone:SetText("41")
-competitionRules:SetText("77:10")
+env.C_Map = {
+    GetMapInfo = function(zone)
+        if zone == 41 then
+            return { name = "Mulgore" }
+        end
+    end,
+}
+local lootNames = { [6289] = "Pesce di prova" }
+env.C_Item = {
+    GetItemNameByID = function(id)
+        return lootNames[id]
+    end,
+    RequestLoadItemDataByID = function() end,
+}
+local picker = assert(findControl(runtime.L.fishingRules))
+picker.scripts.OnClick(picker)
+lootNames[6291] = "Pesciolino di prova"
+fire("GET_ITEM_INFO_RECEIVED", 6291, true)
+lootSearch:SetText("pesciolino")
+lootSearch.scripts.OnTextChanged(lootSearch)
+tick()
+local catch = assert(findControl("Pesciolino di prova"))
+catch.scripts.OnClick(catch)
+local applyPoints = assert(findControl(runtime.L.fishingApply))
+lootPoints:SetText("0")
+applyPoints.scripts.OnClick(applyPoints)
+assert(assert(findControl("Pesciolino di prova")).visible)
+lootPoints:SetText("7")
+applyPoints.scripts.OnClick(applyPoints)
+assert(assert(findControl("Pesciolino di prova · 7 pt")).visible)
+
+local batch = assert(findControl(runtime.L.fishingBatch))
+batch.scripts.OnClick(batch)
+equal(batchInput:GetText(), "6291:7")
+local applyBatch = assert(findControl(runtime.L.fishingBatchApply))
+batchInput:SetText("6291:6, 6291:11")
+applyBatch.scripts.OnClick(applyBatch)
+assert(applyBatch.parent.visible)
+batchInput:SetText("6291:7, 6289:3")
+applyBatch.scripts.OnClick(applyBatch)
+assert(not applyBatch.parent.visible)
+lootSearch:SetText("|Hitem:77:0|h[Oggetto di prova]|h")
+local useLink = assert(findControl(runtime.L.fishingUseLink))
+useLink.scripts.OnClick(useLink)
+lootPoints:SetText("11")
+applyPoints.scripts.OnClick(applyPoints)
+assert(assert(findControl("Oggetto di prova · 11 pt")).visible)
+local remove = assert(findControl(runtime.L.fishingRemove))
+remove.scripts.OnClick(remove)
+batch.scripts.OnClick(batch)
+equal(batchInput:GetText(), "6291:7, 6289:3")
+applyBatch.scripts.OnClick(applyBatch)
+for _, widget in ipairs(widgets) do
+    if widget.parent == batch.parent and widget.text == runtime.L.calendarBack then
+        widget.scripts.OnClick(widget)
+        break
+    end
+end
+equal(competitionTitle:GetText(), "Gara di prova")
 local publishCompetition = assert(findControl(runtime.L.competitionPublish))
+assert(publishCompetition.parent.visible)
 publishCompetition.scripts.OnClick(publishCompetition)
 local savedCompetition = false
 for _, widget in ipairs(widgets) do
     savedCompetition = savedCompetition or widget.text == runtime.L.competitionSaved
 end
 assert(savedCompetition)
+local function checkFishingRules()
+    for _, guild in pairs(env.ViperiumDB.guilds) do
+        for _, record in pairs(guild.competitions or {}) do
+            if record.event.title == "Gara di prova" then
+                equal(#record.event.rules, 2)
+                equal(runtime.CompetitionModel.rule(record.event, 6291), 7)
+                equal(runtime.CompetitionModel.rule(record.event, 6289), 3)
+                return
+            end
+        end
+    end
+    error("Expected the configured fishing competition")
+end
+checkFishingRules()
 local history = assert(findControl(runtime.L.competitionHistory))
 history.scripts.OnClick(history)
 local emptyHistory = false
