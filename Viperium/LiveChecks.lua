@@ -88,6 +88,7 @@ local domainSignals = {
     "loot_gather_source_unverified",
     "loot_fishing_context",
     "loot_gather_context",
+    "loot_cultivated_context",
     "loot_creature_context",
     "loot_slots_snapshot",
     "loot_slot_confirmed",

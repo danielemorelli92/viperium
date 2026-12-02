@@ -180,3 +180,5 @@ RC.10 adds personal notifications for confirmed gains in all competition kinds. 
 The RC.10 live report confirms seven creature-drop awards. The owner reported that personal point notifications work. RC.11 trims the capture export and removes duplicate loot reads. The next live session targets configured gathering materials and the bank, auction and mailbox surfaces. [Current acceptance checks](TESTING.md#remaining-10-client-checks).
 
 RC.12 covers personal Peacebloom loot from a verified node when the native slot-clear event is absent. Live scoring by a Tauren without Herbalism remains pending. [Targeted test](TESTING.md#rc12-gathering-without-herbalism).
+
+The RC.12 retest reached the native loot events and failed source classification. RC.13 adds the documented cultivated object types and harvest spell. [Targeted retest](TESTING.md#rc13-cultivated-herbs).

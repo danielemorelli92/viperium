@@ -228,7 +228,13 @@ The capture exports observed counters and exercised surface checks, with explici
 
 The owner reported that Peacebloom gathered through the Tauren racial did not update a gathering competition on RC.10. The full log shows a recent gathering snapshot and matching personal receipt without a slot clear, with item identity redacted. The regression fixture exercises Peacebloom from a verified node with no profession cast and no slot clear, both receipt orders around closure, deduplication, different recipients, pushed items, wrong quantities, late receipts and uncertain sources.
 
-On RC.12, set Peacebloom (item 2447) to one point per unit. Join before the start and gather it on the Tauren without Herbalism. Check that the personal notice and standings gain exactly the quantity received. In the same capture, leave one node without taking its loot and move an existing Peacebloom stack between bags. Both controls must leave the score unchanged. Export the capture from **Diagnostica**. Live RC.12 results are **NOT RUN**.
+The RC.12 capture on build 71139 recorded a separate loot window with a slot clear, closure, chat and bag update. Viperium never classified that window as gathering. No score was recorded and no Lua errors occurred during the capture.
+
+### RC.13 cultivated herbs
+
+The fixture scores both documented cultivated Peacebloom objects when the harvest cast is late or absent. It also checks the separately identified harvest spell, an ordinary chest after the racial activation, and a loot window explicitly opened from an inventory item.
+
+On RC.13, set Peacebloom (item 2447) to one point per unit. Join before the start, then use the Tauren racial on a Peacebloom and harvest the new copy. A matching personal notice and standings increase must equal the quantity received. Export the capture from **Diagnostica**. Live RC.13 results are **NOT RUN**.
 
 ### Remaining 1.0 client checks
 

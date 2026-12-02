@@ -29,6 +29,7 @@ local signals = {
     loot_gather_source_unverified = true,
     loot_fishing_context = true,
     loot_gather_context = true,
+    loot_cultivated_context = true,
     loot_creature_context = true,
     loot_slots_snapshot = true,
     loot_slot_confirmed = true,

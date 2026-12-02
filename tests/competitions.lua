@@ -484,6 +484,81 @@ test("Peacebloom scores from a verified node and personal receipt without a prof
     equal(record.head, 3)
 end)
 
+test("Forever Cultivation identifies copied herb loot independently of the cast order", function()
+    local world = World.new()
+    local player = world:player("Organizer", 1)
+    local core = world:connect(player)
+    player.zone = 41
+    location(core, player)
+    world:step(8)
+    local key = create(core, { kind = 2, rules = { { id = 2447, points = 3 } } })
+    local api, service, loot = core.platform.api, core.competitions, addon.LootEvidence
+    local record = service:get(key)
+    equal(service:join(record, 0), "competitionJoined")
+    setTime(world, core, record.event.start + 1)
+
+    local origin
+    local link = "|Hitem:2447:0|h[Peacebloom]|h"
+    local message = "Ricevi bottino: " .. link
+    api.GetNumLootItems = function()
+        return 1
+    end
+    api.GetLootSlotLink = function()
+        return link
+    end
+    api.GetLootSlotInfo = function()
+        return nil, "Peacebloom", 1
+    end
+    api.GetLootSourceInfo = function()
+        return origin, 1
+    end
+    api.LOOT_ITEM_SELF = "Ricevi bottino: %s"
+
+    origin = "GameObject-0-1-2-3-657382-000000AB"
+    loot.ready(service)
+    loot.open(service, false)
+    loot.cast(service, "player", "Cast-harvest-after-opening", 1312650)
+    loot.clear(service, 1)
+    loot.close(service)
+    loot.chat(service, message, 1, player.guid)
+    equal(record.head, 1)
+
+    origin = "GameObject-0-1-2-3-657456-000000AC"
+    world:step(2)
+    loot.ready(service)
+    loot.close(service)
+    loot.chat(service, message, 2, player.guid)
+    equal(record.head, 2)
+
+    origin = "GameObject-0-1-2-3-2849-000000AD"
+    loot.cast(service, "player", "Cast-grow-one", 20552)
+    loot.cast(service, "player", "Cast-grow-two", 1312643)
+    loot.ready(service)
+    loot.open(service, false)
+    loot.clear(service, 1)
+    loot.close(service)
+    loot.chat(service, message, 3, player.guid)
+    equal(record.head, 2)
+
+    origin = "GameObject-0-1-2-3-658001-000000AE"
+    loot.cast(service, "player", "Cast-harvest-before-opening", 1312650)
+    loot.ready(service)
+    loot.open(service, false)
+    loot.clear(service, 1)
+    loot.chat(service, message, 4, player.guid)
+    loot.close(service)
+    equal(record.head, 3)
+    equal(Model.board(record)[1].total, 9)
+
+    origin = "GameObject-0-1-2-3-657382-000000AF"
+    loot.ready(service)
+    loot.open(service, true)
+    loot.clear(service, 1)
+    loot.chat(service, message, 5, player.guid)
+    loot.close(service)
+    equal(record.head, 3)
+end)
+
 test("creature drops score only in opted-in gathering competitions and sync once", function()
     local world = World.new()
     local owner, player = world:player("Organizer", 1), world:player("Participant", 6)

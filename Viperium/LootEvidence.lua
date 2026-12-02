@@ -100,6 +100,7 @@ local function snapshot(service, kind, now, first, creatureDrop)
     signal(
         kind == 1 and "loot_fishing_context"
             or creatureDrop and "loot_creature_context"
+            or first and first.cultivated and "loot_cultivated_context"
             or "loot_gather_context"
     )
     addon.CompetitionEvidence.hint(service, kind, creatureDrop)

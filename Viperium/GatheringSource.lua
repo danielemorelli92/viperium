@@ -11,6 +11,7 @@ Source.spells = {
     [2576] = "GameObject",
     [3564] = "GameObject",
     [10248] = "GameObject",
+    [1312650] = "GameObject", -- Harvests a cultivated herb.
     [8613] = "Creature",
     [8617] = "Creature",
     [8618] = "Creature",
@@ -31,6 +32,7 @@ for _, id in ipairs({
     175404,
     1617,
     1618,
+    3724,
     1619,
     1620,
     1621,
@@ -61,6 +63,56 @@ for _, id in ipairs({
     nodes[id] = true
 end
 
+-- Forever objects opened with the Cultivation harvest spell. The racial that grows
+-- these copies is a separate cast.
+local cultivatedNodes = {
+    [657380] = true,
+    [657382] = true,
+    [657383] = true,
+    [657384] = true,
+    [657385] = true,
+    [657386] = true,
+    [657387] = true,
+    [657388] = true,
+    [657389] = true,
+    [657390] = true,
+    [657391] = true,
+    [657392] = true,
+    [657393] = true,
+    [657394] = true,
+    [657395] = true,
+    [657396] = true,
+    [657397] = true,
+    [657398] = true,
+    [657399] = true,
+    [657400] = true,
+    [657401] = true,
+    [657402] = true,
+    [657403] = true,
+    [657404] = true,
+    [657405] = true,
+    [657406] = true,
+    [657408] = true,
+    [657409] = true,
+    [657410] = true,
+    [657411] = true,
+    [657454] = true,
+    [657455] = true,
+    [657456] = true,
+    [657457] = true,
+    [657458] = true,
+    [657459] = true,
+    [657460] = true,
+    [657461] = true,
+    [657462] = true,
+    [657463] = true,
+    [657464] = true,
+    [657465] = true,
+    [657466] = true,
+    [657467] = true,
+    [657468] = true,
+}
+
 function Source.read(platform, slot)
     local api = platform.api
     if type(api.GetLootSourceInfo) ~= "function" then
@@ -80,11 +132,14 @@ function Source.read(platform, slot)
     end
     local kind, id = guid:match("^([A-Za-z]+)%-%d+%-%d+%-%d+%-%d+%-(%d+)%-[%x]+$")
     if kind == "GameObject" or kind == "Creature" then
+        local entry = tonumber(id)
+        local cultivated = kind == "GameObject" and cultivatedNodes[entry]
         return {
             guid = guid,
             kind = kind,
             amount = amount,
-            node = kind == "GameObject" and nodes[tonumber(id)],
+            node = kind == "GameObject" and (nodes[entry] or cultivated),
+            cultivated = cultivated,
         }
     end
 end
