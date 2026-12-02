@@ -244,10 +244,13 @@ function Checks.sampleSurfaces(report, core)
     end
 end
 
-function Checks.networkStatus(report, core, at)
-    local result = report.network
+function Checks.status(report, core, at)
     if not active(report, at) then
-        return L.liveChecksNetworkEnded
+        return L.liveChecksEnded
+    end
+    local result = report.network
+    if not result then
+        return L.liveChecksActive
     elseif not core:ready() or not core.sync or core.rosterStaleAt then
         return L.liveChecksNetworkUnavailable
     elseif result.role == 1 and result.ready then
@@ -361,7 +364,7 @@ local function appendNetwork(report, core, at, lines)
     end
     lines[#lines + 1] = ""
     lines[#lines + 1] = L.liveChecksNetwork
-    lines[#lines + 1] = Checks.networkStatus(report, core, at)
+    lines[#lines + 1] = Checks.status(report, core, at)
     if report.network.role then
         lines[#lines + 1] = L.liveChecksNetworkRoles[report.network.role]
     end

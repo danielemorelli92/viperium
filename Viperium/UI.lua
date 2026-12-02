@@ -386,7 +386,7 @@ function UI:refresh()
             local report = _G.ViperiumTestReport
             label = report and L.liveChecksExport or L.liveChecksStart
             if report then
-                lines[#lines + 1] = addon.LiveChecks.networkStatus(report, core, core.platform:serverTime())
+                lines[#lines + 1] = addon.LiveChecks.status(report, core, core.platform:serverTime())
             end
         end
     elseif self.page == "administration" then

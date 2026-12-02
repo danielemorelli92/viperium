@@ -622,6 +622,17 @@ player.registerCode = 0
 fire("GUILD_ROSTER_UPDATE")
 world.now = world.now + 1
 tick()
+if runtime.LiveChecks then
+    env.SlashCmdList.VIPERIUM("diagnosi")
+    tick()
+    equal(action:GetText(), runtime.L.liveChecksExport)
+    local visibleStatus = false
+    for _, widget in ipairs(widgets) do
+        visibleStatus = visibleStatus
+            or (widget.visible and widget.text and widget.text:find(runtime.L.liveChecksActive, 1, true))
+    end
+    assert(visibleStatus)
+end
 local recipeExchange = assert(findControl(runtime.L.recipeExchange))
 recipeExchange.scripts.OnClick(recipeExchange)
 local recipeSearch = assert(findControl(runtime.L.recipeSearch))

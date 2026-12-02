@@ -186,4 +186,10 @@ The owner opened Fishing through the separate **Professions** pane on Forever 1.
 
 RC.5 reads fishing loot on the [documented ready event](docs/FOREVER-API.md#competition-evidence). Automated coverage includes a fast catch without a loot opening, paired ready and opened events, either receipt or slot clear first, repeated events, abandoned loot, and ordinary or item-container events. Runtime probes remain passive. The same 25 synthetic model scenarios run in the test suite. An ordinary capture sends no synthetic rehearsal traffic. Use `/vm collaudo rete` on all three clients for step 8.
 
-On RC.5, run `/vm collaudo nuovo` before starting one short competition with matching local fish rules. Once it starts, catch and collect one eligible fish from **Professions → Fishing** and one through **Fishing+**. Open and close a third loot window without collecting as a zero-credit control. Check the provisional standings and export the capture. Each collected fish contributes the configured points once. RC.5 native coexistence and scoring are **NOT RUN**.
+The owner's RC.5 capture on build 71139 recorded two fishing `LOOT_READY` events, two readable slot snapshots, two matching personal receipts and two correlations. Neither catch produced a normal loot opening. No accepted score or new competition appeared in that capture. The report also recorded a nil access when Diagnostics rendered the inactive network rehearsal in a normal capture.
+
+### RC.6 scoring and diagnostics retest
+
+The UI regression fixture enables guild synchronization and opens Diagnostics while an ordinary capture is active. It reproduces the RC.5 nil access and verifies the ordinary status and export action in RC.6.
+
+On RC.6, run `/vm collaudo nuovo` before creating a short **Fishing** competition. Use the actual zone and give eligible local fish one point each. Join, wait for the competition start and collect one eligible fish with **Fishing+**. Open and close a second loot window without collecting as a zero-credit control. Check for one point in the provisional standings and export the capture. RC.6 native scoring and the abandoned-loot control are **NOT RUN**.

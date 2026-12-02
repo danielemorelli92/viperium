@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.6
+
+- Show ordinary capture status in Diagnostics when the multiplayer rehearsal is inactive. Keep the report export available while guild synchronization is running.
+
 ## 1.0.0-rc.5
 
 - Read fishing loot at `LOOT_READY` when the game identifies a fishing source. Require the existing matching slot removal and personal receipt before scoring, including when the loot window does not open.

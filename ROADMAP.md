@@ -167,4 +167,4 @@ RC.3 implements corroborated fishing and gathering scores, exact attachment draf
 
 RC.4 adds slot-scoped local equipment reads and separate pacing for gear-only notices and private bag scans. Run the existing acceptance procedure on RC.4 and include the equipment burst scenario. [Equipment burst](TESTING.md#rc4-equipment-burst).
 
-RC.4 live evidence confirmed the native personal fishing receipt in one direct catch and reproduced a missed fishing capture while using World of Tools Fishing+. RC.5 covers the documented early-loot event and moves model-only checks out of the game. Scoring and coexistence on the new candidate remain open. [Fishing follow-up](TESTING.md#rc4-fishing-observation-and-rc5-retest).
+RC.4 live evidence confirmed the native personal fishing receipt in one direct catch and reproduced a missed fishing capture while using World of Tools Fishing+. RC.5 observed two complete personal loot correlations through the early event. RC.6 corrects ordinary Diagnostics with guild synchronization enabled. Competition scoring and abandoned-loot verification remain open. [Fishing follow-up](TESTING.md#rc6-scoring-and-diagnostics-retest).
