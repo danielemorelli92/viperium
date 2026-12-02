@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.10
+
+- Notify each recipient of their confirmed positive score changes in fishing, gathering, hunting, duels and custom competitions. Show the gained points and competition title and respect individual notification preferences.
+- Deliver personal point notices for hidden competitions by a targeted whisper that carries only the recipient's own award.
+
 ## 1.0.0-rc.9
 
 - Add an opt-in for personally looted enemy drops in gathering competitions. Suggest boar meat and ribs in the existing loot picker and score configured items by received quantity.

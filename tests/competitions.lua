@@ -41,6 +41,18 @@ local function setTime(world, core, at)
     world:step(2)
 end
 
+local function scoreNotices(core)
+    local notices = {}
+    for _, entry in
+        ipairs(addon.Notifications.list(core.settings, core.character, core.platform:serverTime()))
+    do
+        if entry.key == "noticeCompetitionPoints" then
+            notices[#notices + 1] = entry
+        end
+    end
+    return notices
+end
+
 test("fifty competition rules and maximum escaped metadata synchronize through bounded fragments", function()
     local world = World.new()
     local a = world:connect(world:player("Organizer", 1))
@@ -437,6 +449,9 @@ test("creature drops score only in opted-in gathering competitions and sync once
     equal(score.ledger[1].delta, 6)
     equal(contest.ledger[1].source, "D")
     equal(disabled.head, 0)
+    equal(#scoreNotices(b), 1)
+    equal(scoreNotices(b)[1].points, 6)
+    equal(#scoreNotices(a), 0)
     local now = a.platform:serverTime()
     local packet = Codec.action("N", disabled.event, ("abcdef0123456789|769|41|%d|2|D"):format(now))
     local lead, row = Codec.decodeAction(packet, now)
@@ -532,7 +547,67 @@ test("fishing slots can be verified before an ordinary or suppressed loot openin
     end
 end)
 
-test("hidden competitions keep moderator corrections and final results private", function()
+test("positive credits use the same personal notice for every competition kind", function()
+    local world = World.new()
+    local owner, opponent = world:player("Organizer", 1), world:player("Opponent", 6)
+    local a, b = world:connect(owner), world:connect(opponent)
+    world:step(8)
+    local first = a.platform:serverTime() + 120
+    local records = {}
+    for kind = 1, #Model.kinds do
+        local key = create(a, {
+            kind = kind,
+            start = first,
+            title = "Gara " .. kind,
+            rules = { { id = 1, points = 1 } },
+        })
+        records[kind] = a.competitions:get(key)
+        equal(a.competitions:join(records[kind], 0), "competitionJoined")
+    end
+    world:step(36)
+    local duelKey = Model.key(records[4].event)
+    equal(b.competitions:join(assert(b.competitions:get(duelKey)), 0), "competitionJoined")
+    world:step(12)
+    setTime(world, a, first)
+    local at = a.platform:serverTime()
+    for kind = 1, 3 do
+        assert(a.competitions:nativeScore(kind, 1, 1, 41, at, "Fixture " .. kind))
+    end
+    equal(
+        a.competitions:score(records[4], owner.guid, 1, 1, "Duello", at, 41, false, opponent.guid),
+        "competitionSaved"
+    )
+    equal(a.competitions:score(records[5], owner.guid, 1, 1, "Verifica", at, 41), "competitionSaved")
+    equal(a.competitions:score(records[5], owner.guid, 1, 1, "Verifica", at, 41), "competitionSaved")
+    equal(
+        a.competitions:score(records[5], owner.guid, nil, 2, "Aggiunta", nil, nil, true),
+        "competitionSaved"
+    )
+    equal(a.competitions:score(records[5], owner.guid, nil, -1, "Storno", nil, nil, true), "competitionSaved")
+
+    local notices = scoreNotices(a)
+    equal(#notices, 7)
+    for kind = 1, 5 do
+        equal(notices[kind].entity, Model.key(records[kind].event))
+        equal(notices[kind].points, 1)
+    end
+    equal(notices[6].points, 1)
+    equal(notices[7].points, 2)
+    equal(
+        addon.Notifications.text(notices[7].key, notices[7].subject, notices[7].points),
+        "+2 punti · Gara 5"
+    )
+    equal(
+        addon.Notifications.text(notices[1].key, notices[1].subject, notices[1].points),
+        "+1 punto · Gara 1"
+    )
+    equal(#scoreNotices(b), 0)
+    addon.Notifications.preferences(a.settings, true).competitionPoints = "off"
+    equal(a.competitions:score(records[5], owner.guid, 1, 1, "Verifica", at, 41), "competitionSaved")
+    equal(#scoreNotices(a), 7)
+end)
+
+test("hidden competitions keep moderator corrections, personal awards and final results private", function()
     local world = World.new()
     local owner, officer, player =
         world:player("Owner", 1), world:player("Officer", 3), world:player("Player", 6)
@@ -545,7 +620,13 @@ test("hidden competitions keep moderator corrections and final results private",
     local rec = a.competitions:get(key)
     setTime(world, a, rec.event.start + 5)
     local now = a.platform:serverTime()
+    local outbox = a.competitions.transport.outbox
+    outbox.enqueue = function()
+        return false
+    end
     equal(a.competitions:score(rec, player.guid, 77, 2, "Verifica", now, 41), "competitionSaved")
+    assert(rec.pendingGains[rec.ledger[1].id])
+    outbox.enqueue = nil
     equal(
         c.competitions:score(c.competitions:get(key), player.guid, 77, 1, "Verifica", now, 41),
         "competitionDenied"
@@ -569,6 +650,22 @@ test("hidden competitions keep moderator corrections and final results private",
     equal(next(b.competitions:get(key).pending), nil)
     equal(c.competitions:get(key).head, 0)
     equal(c.competitions:canSeeScores(c.competitions:get(key)), false)
+    equal(next(rec.pendingGains), nil)
+    equal(#scoreNotices(a), 0)
+    equal(#scoreNotices(b), 0)
+    equal(#scoreNotices(c), 1)
+    equal(scoreNotices(c)[1].points, 20)
+    local gain = Codec.gain(rec.event, rec.ledger[1])
+    local lead, body = Codec.decodeAction(gain, a.platform:serverTime())
+    c = world:connect(player, c.db)
+    world:step(8)
+    equal(c.competitions:acceptAction(lead, body, owner.guid, now, "WHISPER"), false)
+    equal(#scoreNotices(c), 1)
+    local different = { id = string.rep("a", 16), target = player.guid, at = now, delta = 20 }
+    lead, body = Codec.decodeAction(Codec.gain(rec.event, different), now)
+    equal(c.competitions:acceptAction(lead, body, officer.guid, now, "WHISPER"), false)
+    equal(c.competitions:acceptAction(lead, body, owner.guid, now, "GUILD"), false)
+    equal(b.competitions:acceptAction(lead, body, owner.guid, now, "WHISPER"), false)
     setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
     equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
     world:step(12)
@@ -577,6 +674,10 @@ test("hidden competitions keep moderator corrections and final results private",
     local outcome = assert(a.guild.competitionResults[key])
     assert(outcome.participants[player.guid].won)
     for _, frame in ipairs(world.traffic) do
+        if frame.prefix == Codec.prefix and frame.message:match("^G|") then
+            equal(frame.channel, "WHISPER")
+            equal(frame.target, player.name)
+        end
         if frame.prefix == Codec.prefix and frame.message:find("Motivo riservato", 1, true) then
             equal(frame.channel, "WHISPER")
             equal(frame.target, owner.name)

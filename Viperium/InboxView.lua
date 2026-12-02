@@ -98,7 +98,7 @@ function View:refresh()
         card.notice = entry
         card:SetShown(entry ~= nil)
         if entry then
-            local title = Notice.text(entry.key, entry.subject)
+            local title = Notice.text(entry.key, entry.subject, entry.points)
             local count = entry.count and entry.count > 1 and (" ×%d"):format(entry.count) or ""
             card:SetText((entry.read and "" or "• ") .. title .. count)
         end

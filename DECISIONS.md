@@ -222,3 +222,8 @@ Open questions / risks:
 - Keep the gathering category and add an optional source in its existing editor. The organizer chooses item IDs and points per unit. A selected item can score from a verified creature source inside the event scope.
 - Require one readable creature source and matching amount per awarded slot, a slot-clear event and unambiguous personal loot confirmation. Route loot with compatible skinning evidence through the existing gathering path. Keep multi-source results in the assisted workflow.
 - Encode the opt-in only on new competitions that enable it. Older clients cannot join those competitions and continue to exchange the previous format for other competitions. Validate the new ledger source at receipt and preserve its distinction in the audit.
+
+## 1.0 RC.10 personal competition points
+
+- Notify the beneficiary of each accepted positive result or correction using the shared ledger. Personal notice preferences inherit the competition setting until explicitly changed. Keep rapid popups in the existing bounded queue and recent notices in the notification center.
+- Use the accepted public ledger to deliver public score notices. Hidden competitions send only the recipient's gain, timestamp and event and entry identifiers using the paced durable whisper outbox. Retain recipient-scoped deduplication through reload and keep the hidden standings scoped to the organizer.

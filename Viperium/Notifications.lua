@@ -13,6 +13,7 @@ local known = {
     noticeCompetitionResult = true,
     noticeCompetitionStart = true,
     noticeCompetitionEnd = true,
+    noticeCompetitionPoints = true,
     noticeEvent = true,
     noticeCompatibleOrder = true,
     noticeChat = true,
@@ -59,6 +60,7 @@ local categories = {
     noticeCompetition = "competitions",
     noticeCompetitionStart = "competitions",
     noticeCompetitionEnd = "competitions",
+    noticeCompetitionPoints = "competitionPoints",
     noticeCompetitionResult = "results",
     noticeEvent = "events",
     noticeCompatibleOrder = "orders",
@@ -72,6 +74,7 @@ Notifications.categories = {
     "announcements",
     "groups",
     "competitions",
+    "competitionPoints",
     "results",
     "events",
 }
@@ -92,6 +95,9 @@ function Notifications.categoryMode(settings, category)
     local mode = settings and Notifications.preferences(settings)[category]
     if Notifications.nextMode[mode] then
         return mode
+    end
+    if category == "competitionPoints" then
+        return Notifications.categoryMode(settings, "competitions")
     end
     if
         (category == "upgrades" or category == "results" or category == "events")
@@ -208,6 +214,7 @@ function Notifications.list(settings, guid, at)
             if
                 type(entry) == "table"
                 and known[entry.key]
+                and (entry.key ~= "noticeCompetitionPoints" or addon.isInteger(entry.points, 1, 1000000))
                 and addon.isInteger(entry.at, 1, at)
                 and at - entry.at <= RETENTION
                 and (entry.entity == nil or type(entry.entity) == "string" and #entry.entity <= 128)
@@ -224,17 +231,40 @@ function Notifications.isCalendar(key)
     return type(key) == "string" and key:match("^noticeCalendar") ~= nil
 end
 
-function Notifications.text(key, subject)
+function Notifications.text(key, subject, points)
     local text = addon.L[key]
+    if key == "noticeCompetitionPoints" and addon.isInteger(points, 1, 1000000) then
+        text = points == 1 and addon.L.noticeCompetitionOnePoint or text:format(points)
+    end
     if addon.Profile.validText(subject, 70) then
         text = text .. " · " .. addon.Widgets.display(subject)
     end
     return text
 end
 
-function Notifications.add(settings, guid, key, at, subject, scope, page, entity, guild, offline, occurredAt)
+function Notifications.add(
+    settings,
+    guid,
+    key,
+    at,
+    subject,
+    scope,
+    page,
+    entity,
+    guild,
+    offline,
+    occurredAt,
+    points
+)
     local mode = Notifications.categoryMode(settings, Notifications.category(key))
-    if not settings or not guid or not at or not known[key] or mode == "off" then
+    if
+        not settings
+        or not guid
+        or not at
+        or not known[key]
+        or mode == "off"
+        or (key == "noticeCompetitionPoints" and not addon.isInteger(points, 1, 1000000))
+    then
         return false
     end
     local entries = Notifications.list(settings, guid, at)
@@ -263,6 +293,7 @@ function Notifications.add(settings, guid, key, at, subject, scope, page, entity
         key = key,
         at = at,
         subject = subject,
+        points = points,
         scope = scope,
         page = page,
         entity = entity,

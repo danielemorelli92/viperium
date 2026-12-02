@@ -28,8 +28,8 @@ end
 
 function UI.new(core)
     local self = setmetatable({ core = core, page = "overview", admin = addon.AdminView.new(core) }, UI)
-    core.toast = function(key, subject)
-        self:notify(key, subject)
+    core.toast = function(key, subject, points)
+        self:notify(key, subject, points)
     end
     return self
 end
@@ -530,7 +530,7 @@ function UI:toggle()
     end
 end
 
-function UI:notify(key, subject)
+function UI:notify(key, subject, points)
     local core, Notice = self.core, addon.Notifications
     local category = Notice.category(key)
     local guild = core.identity and core.identity.key
@@ -540,13 +540,13 @@ function UI:notify(key, subject)
     if Notice.categoryMode(core.settings, category) ~= "popup" then
         return
     end
-    if core.platform:inCombat() then
+    if core.platform:inCombat() or (points and self.toast and self.toast:IsShown()) then
         local pending = self.pendingNotices or {}
         self.pendingNotices = pending
         if #pending >= 5 then
             table.remove(pending, 1)
         end
-        pending[#pending + 1] = { key = key, subject = subject, guild = guild }
+        pending[#pending + 1] = { key = key, subject = subject, guild = guild, points = points }
         return
     end
     if not self.toast then
@@ -559,7 +559,10 @@ function UI:notify(key, subject)
         body:SetPoint("BOTTOMRIGHT", -12, 10)
         self.toast, self.toastBody = frame, body
     end
-    local medium = category == "groups" or category == "competitions" or key == "noticeCompatibleOrder"
+    local medium = category == "groups"
+        or category == "competitions"
+        or points
+        or key == "noticeCompatibleOrder"
     self.toast:SetSize(medium and 310 or 350, medium and 46 or 52)
     local prefs = core.settings and Notice.preferences(core.settings) or {}
     local anchor = prefs.bottom and "BOTTOM" or "TOP"
@@ -575,7 +578,7 @@ function UI:notify(key, subject)
     end
     local marker = {}
     self.toastMarker, self.toastCategory, self.toastGuild = marker, category, guild
-    self.toastBody:SetText(Notice.text(key, subject))
+    self.toastBody:SetText(Notice.text(key, subject, points))
     self.toast:Show()
     local duration = prefs.duration == 3 and 3 or prefs.duration == 8 and 8 or 5
     C_Timer.After(duration, function()
@@ -587,7 +590,7 @@ function UI:notify(key, subject)
 end
 
 function UI:combatEnded()
-    if self.core.platform:inCombat() then
+    if self.core.platform:inCombat() or (self.toast and self.toast:IsShown()) then
         return
     end
     local pending = self.pendingNotices
@@ -599,7 +602,7 @@ function UI:combatEnded()
             (category == "technical" or notice.guild == guild and self.core:verified())
             and addon.Notifications.categoryMode(self.core.settings, category) == "popup"
         then
-            self:notify(notice.key, notice.subject)
+            self:notify(notice.key, notice.subject, notice.points)
             return
         end
     end

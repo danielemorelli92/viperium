@@ -261,11 +261,15 @@ function Codec.action(lead, row, suffix)
     return lead .. "|" .. row.owner .. "|" .. row.id .. "|" .. suffix
 end
 
+function Codec.gain(row, entry)
+    return Codec.action("G", row, ("%s|%s|%d|%d"):format(entry.id, entry.target, entry.at, entry.delta))
+end
+
 function Codec.decodeAction(text, now)
     if text == "Y" then
         return "Y"
     end
-    local lead, owner, id, payload = text:match("^([JPNARX])|([^|]+)|([^|]+)|(.+)$")
+    local lead, owner, id, payload = text:match("^([JPNARXG])|([^|]+)|([^|]+)|(.+)$")
     if not addon.isGUID(owner) or not addon.isHex(id, 16) then
         return nil
     end
@@ -296,6 +300,17 @@ function Codec.decodeAction(text, now)
             return nil
         end
         row.entry = payload
+    elseif lead == "G" then
+        local entry, target, stamp, points = payload:match("^([^|]+)|([^|]+)|(%d+)|(%d+)$")
+        row.entry, row.target, row.at, row.points = entry, target, n(stamp), n(points)
+        if
+            not addon.isHex(entry, 16)
+            or not addon.isGUID(target)
+            or not addon.isInteger(row.at, 1, now + 120)
+            or not addon.isInteger(row.points, 1, 1000000)
+        then
+            return nil
+        end
     elseif lead == "N" then
         if payload:sub(-2) == "|D" then
             row.creatureDrop, payload = true, payload:sub(1, -3)

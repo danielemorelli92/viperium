@@ -211,3 +211,9 @@ On RC.8, start a normal capture, create and join a five-minute **Raccolta** comp
 The simulated form enables enemy drops and saves boar meat alongside ore. A two-client fixture synchronizes the opt-in and one two-unit score through the organizer while an ordinary gathering competition in the same zone stays at zero. It checks out-of-window loot, item containers, multiple sources, a different player's receipt, replay, rejection by an ordinary competition and finalized attendance.
 
 On RC.9, start `/vm collaudo nuovo` and create a **Raccolta** competition with **Drop nemici: sì**. Select **Chunk of Boar Meat** (769) in the loot picker, give it one point per item, use the actual zone and enroll. After the start, loot a single boar. The score should rise by the number of eligible items collected. Move existing meat between bags and verify the score stays where it is. Export the report when done. Opted-in competitions require RC.9 or later on participants' clients. Native RC.9 checks are **NOT RUN**.
+
+### RC.10 personal competition points
+
+The simulated ledger applies gains in all five competition kinds. It checks matching amounts and titles, consecutive equal gains, positive and negative corrections, muted notices, and a remote enemy-drop award. A hidden competition fixture checks targeted delivery, recovery from a full outbox, recipient isolation and replay after reload.
+
+On RC.10, include the notice in an existing fishing or gathering check. Verify that a confirmed score produces a personal `+N punti` message with the title and appears in **Notifiche**. On a paired hidden competition, use RC.10 on both clients and verify that the beneficiary sees the award while the other client retains the hidden standings policy. The native RC.10 checks are **NOT RUN**.

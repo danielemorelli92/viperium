@@ -174,3 +174,5 @@ The RC.6 live report confirms two accepted fishing results and captures outside 
 RC.8 shares the picker with gathering, reads corroborated gathering loot before the normal opening event, and adds enrolled-player start and end notifications. Live gathering recognition, the shared form and notifications remain pending on build 71139. [Gathering and notice checks](TESTING.md#rc8-gathering-and-event-notices).
 
 RC.9 adds optional creature drops to gathering, using the existing item picker and personal loot checks. Native single-corpse scoring and mixed-version discovery of ordinary competitions remain pending. [Enemy drop checks](TESTING.md#rc9-enemy-drop-competitions).
+
+RC.10 adds personal notifications for confirmed gains in all competition kinds. Native notification presentation and a two-client hidden-competition notice remain pending. [Personal point checks](TESTING.md#rc10-personal-competition-points).

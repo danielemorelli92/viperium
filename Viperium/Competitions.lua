@@ -316,6 +316,40 @@ function Service:submissionStatus(record)
     return pending, accepted, rejected, legacy
 end
 
+function Service:notifyGain(event, entryID, points, at)
+    local key = Model.key(event)
+    self.core:notify(
+        "noticeCompetitionPoints",
+        false,
+        event.title,
+        key .. ":" .. entryID,
+        "competitions",
+        key,
+        at,
+        points
+    )
+end
+
+function Service:receiveGain(record, row)
+    if
+        not record.event.hidden
+        or row.at < record.event.created
+        or (record.seal and row.at > record.seal.at)
+        or (record.cancelled and row.at > record.cancelled.at)
+    then
+        return false
+    end
+    local me = self.core.character
+    record.personalGains = record.personalGains or {}
+    local gains = record.personalGains[me] or {}
+    if gains[row.entry] or count(gains) >= Model.maximumLedger then
+        return false
+    end
+    gains[row.entry], record.personalGains[me] = true, gains
+    self:notifyGain(record.event, row.entry, row.points, row.at)
+    return true
+end
+
 function Service:acceptAction(lead, row, actor, at, channel, now)
     if lead == "Y" then
         if channel == "GUILD" and now and self:ready() then
@@ -331,6 +365,7 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         ((lead == "N" or lead == "A" or lead == "R") and channel ~= "WHISPER")
         or ((lead == "P" or lead == "A" or lead == "R") and actor ~= row.owner)
         or (lead == "N" and own ~= row.owner)
+        or (lead == "G" and (channel ~= "WHISPER" or actor ~= row.owner or row.target ~= own))
         or (lead == "X" and actor ~= row.owner and not self:can(actor, "moderatePublic"))
     then
         return false
@@ -395,6 +430,8 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         end
     elseif lead == "A" or lead == "R" then
         return self:recordReceipt(record, row.entry, lead, at)
+    elseif lead == "G" then
+        return self:receiveGain(record, row)
     elseif
         lead == "N"
         and (event.kind == 3 and not row.amount or event.kind <= 2 and row.amount)
@@ -473,6 +510,9 @@ function Service:mergeEntry(record, entry)
     if entry.actor == self.core.character then
         self:recordReceipt(record, entry.id, "A", entry.at)
     end
+    if entry.target == self.core.character and entry.delta > 0 then
+        self:notifyGain(record.event, entry.id, entry.delta, entry.at)
+    end
     self:storeOutcome(record)
     return true
 end
@@ -524,6 +564,11 @@ function Service:commitEntry(record, entry, submitter)
         end
         if not record.event.hidden then
             self.transport:enqueue(Codec.entry(record.event, entry))
+        elseif entry.target ~= self.core.character and entry.delta > 0 then
+            if not self.transport.outbox:enqueue({ Codec.gain(record.event, entry) }, entry.target) then
+                record.pendingGains = record.pendingGains or {}
+                record.pendingGains[entry.id] = true
+            end
         end
     end
     if submitter ~= self.core.character then
@@ -953,7 +998,24 @@ function Service:retryPending(at)
         return
     end
     local work, me = {}, self.core.character
+    local queuedGains = 0
     for _, record in pairs(self:data() or {}) do
+        if record.event.owner == me and record.pendingGains then
+            for id in pairs(record.pendingGains) do
+                if queuedGains >= 6 then
+                    break
+                end
+                local entry = record.ledger[record.index[id]]
+                if not entry or not self.core.roster.members[entry.target] then
+                    record.pendingGains[id] = nil
+                elseif self.transport.outbox:enqueue({ Codec.gain(record.event, entry) }, entry.target) then
+                    record.pendingGains[id] = nil
+                    queuedGains = queuedGains + 1
+                else
+                    queuedGains = 6
+                end
+            end
+        end
         for id, pending in pairs(record.pending) do
             if pending.actor == me and (not pending.lastTry or at - pending.lastTry >= 12) then
                 work[#work + 1] = { id = id, owner = record.event.owner, pending = pending }

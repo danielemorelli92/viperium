@@ -98,7 +98,7 @@ function Core:rosterChanged(urgent)
     end
 end
 
-function Core:notify(key, centerOnly, subject, scope, page, entity, occurredAt)
+function Core:notify(key, centerOnly, subject, scope, page, entity, occurredAt, points)
     local guid = self.character
     local at = self.platform:serverTime()
     local guild = self.identity and self.identity.key
@@ -115,13 +115,14 @@ function Core:notify(key, centerOnly, subject, scope, page, entity, occurredAt)
             entity or scope,
             guild,
             offline,
-            occurredAt
+            occurredAt,
+            points
         )
         and not offline
         and not centerOnly
         and self.toast
     then
-        self.toast(key, subject)
+        self.toast(key, subject, points)
     end
 end
 
@@ -326,7 +327,7 @@ function Core:sendAddon(message, guid, prefix)
                 and not addon.UpgradeRecipeNotice.isPacket(message)
             )
             or (prefix == addon.RecipeExchange.prefix and message:match("^F|"))
-            or (prefix == addon.CompetitionWire.prefix and message:match("^[ANR]|"))
+            or (prefix == addon.CompetitionWire.prefix and message:match("^[ANRG]|"))
             or (prefix == addon.OrderWire.prefix and message:match("^[PAQEKLJ]|"))
         )
     then
