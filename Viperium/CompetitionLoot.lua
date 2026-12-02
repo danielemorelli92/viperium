@@ -57,6 +57,7 @@ local materials = {
 }
 local sets = { [1] = { orgrimmar, mulgore }, [2] = { materials } }
 local storage = { [1] = "fishingLoot", [2] = "gatheringLoot" }
+local boarDrops = { 769, 2886 }
 
 local function findZone(zones, zone)
     if not addon.Profile.id(zone) or type(zones) ~= "table" or #zones > maxZones then
@@ -103,7 +104,7 @@ function Loot.observe(settings, kind, zone, id)
     items[#items + 1] = id
 end
 
-function Loot.candidates(settings, kind, zone, name, rules)
+function Loot.candidates(settings, kind, zone, name, rules, creatureDrops)
     local entries, seen = {}, {}
     local function add(id, localLoot)
         if addon.Profile.id(id) and not seen[id] then
@@ -119,6 +120,11 @@ function Loot.candidates(settings, kind, zone, name, rules)
     end
     for _, rule in ipairs(rules) do
         add(rule.id, false)
+    end
+    if kind == 2 and creatureDrops then
+        for _, id in ipairs(boarDrops) do
+            add(id, false)
+        end
     end
     for _, list in ipairs(sets[kind] or {}) do
         for _, id in ipairs(list) do

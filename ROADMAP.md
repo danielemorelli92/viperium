@@ -172,3 +172,5 @@ RC.4 live evidence confirmed the native personal fishing receipt in one direct c
 The RC.6 live report confirms two accepted fishing results and captures outside the competition window with no corresponding score. RC.7 adds the requested fishing rule picker and keeps batch entry. Native verification of the form remains open. [Fishing rule checks](TESTING.md#rc7-fishing-rule-editor).
 
 RC.8 shares the picker with gathering, reads corroborated gathering loot before the normal opening event, and adds enrolled-player start and end notifications. Live gathering recognition, the shared form and notifications remain pending on build 71139. [Gathering and notice checks](TESTING.md#rc8-gathering-and-event-notices).
+
+RC.9 adds optional creature drops to gathering, using the existing item picker and personal loot checks. Native single-corpse scoring and mixed-version discovery of ordinary competitions remain pending. [Enemy drop checks](TESTING.md#rc9-enemy-drop-competitions).

@@ -201,6 +201,10 @@ function View:buildForm()
             self.formFields.zone:SetText(tostring(zone))
         end
     end)
+    self.creatureDropsControl = button(frame, "", 116, 154, -271, function()
+        self.creatureDrops = not self.creatureDrops
+        self:refresh()
+    end)
     button(frame, L.competitionPublish, 161, 277, -271, function()
         self:publish()
     end)
@@ -211,6 +215,7 @@ function View:openForm(template)
         template and template.kind or 1,
         template and template.teams or 0,
         template and template.hidden or false
+    self.creatureDrops = template and template.creatureDrops == true or false
     local at = self.core.platform:serverTime()
     self.lootDrafts, self.lootNames, self.lootRequests, self.lootPending = { {}, {} }, {}, {}, {}
     self.lootPick, self.lootOnlySelected, self.lootLoadIndex = nil, false, 1
@@ -262,6 +267,7 @@ function View:publish()
         kind = self.kind,
         teams = self.teamCount,
         hidden = self.hidden,
+        creatureDrops = (self.kind == 2 and self.creatureDrops) or nil,
         minimum = tonumber(f.minimum == "" and "0" or f.minimum),
         maximum = tonumber(f.maximum == "" and "0" or f.maximum),
         rules = rules,
@@ -418,7 +424,8 @@ function View:refreshLootRules()
             self.kind,
             self.lootZone,
             self.lootZoneName,
-            rules
+            rules,
+            self.creatureDrops
         )
         local query = addon.asciiLower(addon.trim(self.lootSearch:GetText()))
         local rows = {}
@@ -742,6 +749,8 @@ function View:refreshForm()
         self.teamCount == 0 and L.competitionSolo or L.competitionTeams:format(self.teamCount)
     )
     self.hiddenControl:SetText(self.hidden and L.competitionHidden or L.competitionPublic)
+    self.creatureDropsControl:SetShown(self.kind == 2)
+    self.creatureDropsControl:SetText(self.creatureDrops and L.competitionDropsOn or L.competitionDropsOff)
     local rules = self.lootDrafts[self.kind]
     self.lootChooser:SetShown(rules ~= nil)
     self.formFields.rules:SetShown(rules == nil)
@@ -772,6 +781,9 @@ function View:refreshDetail(record, at)
     lines[#lines + 1] = row.kind == 3 and L.competitionHuntEvidence
         or row.kind <= 2 and L.competitionLootEvidence
         or L.competitionManualEvidence
+    if row.creatureDrops then
+        lines[#lines + 1] = L.competitionDropsEnabled
+    end
     if row.minimum > 0 or row.maximum > 0 then
         lines[#lines + 1] = L.calendarLevelRange:format(
             row.minimum > 0 and row.minimum or L.none,

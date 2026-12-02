@@ -75,32 +75,48 @@ function Evidence.cast(service, unit, cast, spell)
     end
 end
 
-local function classify(platform, now, cast)
+local function classify(service, now, cast)
+    local platform = service.platform
     if platform:read(platform.api.IsFishingLoot) == true then
         return 1
     end
     cast = cast and now >= cast.at and now - cast.at <= 1.5 and cast or nil
     local source = Source.read(platform, 1)
     if Source.matches(source, cast) then
-        return 2, cast, source
+        return 2, source
+    end
+    if source and source.kind == "Creature" and service:tracksCreatureDrops() then
+        return 2, source, true
     end
     if cast then
         signal("loot_gather_source_unverified")
     end
-    return nil, nil, source
+    return nil, source
 end
 
-local function snapshot(service, kind, now, cast, first)
+local function snapshot(service, kind, now, first, creatureDrop)
     local platform = service.platform
     local api = platform.api
-    signal(kind == 1 and "loot_fishing_context" or "loot_gather_context")
-    addon.CompetitionEvidence.hint(service, kind)
+    signal(
+        kind == 1 and "loot_fishing_context"
+            or creatureDrop and "loot_creature_context"
+            or "loot_gather_context"
+    )
+    addon.CompetitionEvidence.hint(service, kind, creatureDrop)
     local zone, at = service:zone(), platform:serverTime()
     local count = platform:read(api.GetNumLootItems)
     if not zone or not at or not addon.isInteger(count, 1, 24) or type(api.GetLootSlotInfo) ~= "function" then
         return
     end
-    local window = { now = now, at = at, zone = zone, kind = kind, source = first and first.guid, slots = {} }
+    local window = {
+        now = now,
+        at = at,
+        zone = zone,
+        kind = kind,
+        source = first and first.guid,
+        creatureDrop = creatureDrop,
+        slots = {},
+    }
     for slot = 1, count do
         local ok, _, _, size, currency = pcall(api.GetLootSlotInfo, slot)
         local item, variant = addon.Order.item(platform:read(api.GetLootSlotLink, slot))
@@ -108,7 +124,7 @@ local function snapshot(service, kind, now, cast, first)
         local origin = kind == 1
         if first then
             local source = slot == 1 and first or Source.read(platform, slot)
-            origin = Source.matches(source, cast) and source.guid == first.guid and source.amount == quantity
+            origin = source and source.guid == first.guid and source.amount == quantity
         end
         if
             ok
@@ -149,7 +165,10 @@ function Evidence.ready(service)
     if not now then
         return
     end
-    local kind, cast, source = classify(platform, now, service.gatherCast)
+    if current and now - current.now > lootLifetime then
+        current, service.lootWindow = nil, nil
+    end
+    local kind, source, creatureDrop = classify(service, now, service.gatherCast)
     if not kind then
         if
             current
@@ -164,16 +183,10 @@ function Evidence.ready(service)
     if not service:ready() then
         return
     end
-    if
-        current
-        and not current.closed
-        and now - current.now <= lootLifetime
-        and sameSource(current, kind, source)
-        and hasUncleared(current)
-    then
+    if current and not current.closed and sameSource(current, kind, source) and hasUncleared(current) then
         return
     end
-    local window = snapshot(service, kind, now, cast, source)
+    local window = snapshot(service, kind, now, source, creatureDrop)
     if window then
         window.early = true
         service.lootWindow = window
@@ -193,7 +206,7 @@ function Evidence.open(service, fromItem)
     if not now then
         return
     end
-    local kind, recentCast, source = classify(platform, now, cast)
+    local kind, source, creatureDrop = classify(service, now, cast)
     if
         current
         and current.early
@@ -207,7 +220,7 @@ function Evidence.open(service, fromItem)
         current.early = nil
         service.lootWindow = current
     elseif kind then
-        service.lootWindow = snapshot(service, kind, now, recentCast, source)
+        service.lootWindow = snapshot(service, kind, now, source, creatureDrop)
     end
 end
 
@@ -222,7 +235,9 @@ local function correlate(service, window, slot, data)
     end
     data.used = true
     signal("loot_correlated")
-    addon.CompetitionLoot.observe(service.core.settings, window.kind, window.zone, data.item)
+    if not window.creatureDrop then
+        addon.CompetitionLoot.observe(service.core.settings, window.kind, window.zone, data.item)
+    end
     if
         service:lootScore(
             window.kind,
@@ -230,7 +245,8 @@ local function correlate(service, window, slot, data)
             data.quantity,
             window.zone,
             window.at,
-            window.key .. ":" .. slot
+            window.key .. ":" .. slot,
+            window.creatureDrop
         )
     then
         signal("loot_score_recorded")

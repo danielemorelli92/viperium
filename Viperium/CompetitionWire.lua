@@ -18,27 +18,25 @@ function Codec.event(row)
     for index, rule in ipairs(row.rules) do
         rules[index] = rule.id .. ":" .. rule.points
     end
-    return Record.frames(
-        table.concat({
-            "E",
-            row.owner,
-            row.id,
-            row.kind,
-            row.created,
-            row.start,
-            row.duration,
-            row.zone,
-            row.teams,
-            row.minimum,
-            row.maximum,
-            row.hidden and "1" or "0",
-            escape(row.title),
-            escape(row.description),
-            escape(row.prize),
-            table.concat(rules, ","),
-        }, "|"),
-        Codec.maxParts
-    )
+    local body = table.concat({
+        "E",
+        row.owner,
+        row.id,
+        row.kind,
+        row.created,
+        row.start,
+        row.duration,
+        row.zone,
+        row.teams,
+        row.minimum,
+        row.maximum,
+        row.hidden and "1" or "0",
+        escape(row.title),
+        escape(row.description),
+        escape(row.prize),
+        table.concat(rules, ","),
+    }, "|")
+    return Record.frames(row.creatureDrops and body .. "|D" or body, Codec.maxParts)
 end
 
 function Codec.entry(row, entry, request)
@@ -144,7 +142,7 @@ local function unpackArchive(f, now)
 end
 
 local function unpackEvent(f, now)
-    if #f ~= 16 or (f[12] ~= "0" and f[12] ~= "1") then
+    if (#f ~= 16 and not (#f == 17 and f[17] == "D")) or (f[12] ~= "0" and f[12] ~= "1") then
         return nil
     end
     local rules = {}
@@ -165,6 +163,7 @@ local function unpackEvent(f, now)
         minimum = n(f[10]),
         maximum = n(f[11]),
         hidden = f[12] == "1",
+        creatureDrops = f[17] == "D" or nil,
         title = unescape(f[13]),
         description = unescape(f[14]),
         prize = unescape(f[15]),
@@ -181,6 +180,7 @@ local function unpackEntry(f, now)
     local seq, at, observed, zone, rule = n(f[4]), n(f[8]), n(f[9]), n(f[10]), n(f[11])
     local amount, delta = n(f[12]), #f[13] <= 9 and f[13]:match("^%-?%d+$") and tonumber(f[13])
     local reason = unescape(f[15])
+    local native = f[14] == "N" or f[14] == "D"
     if
         not int(seq, f[1] == "M" and 0 or 1, f[1] == "M" and 0 or Model.maximumLedger)
         or not addon.isHex(f[5], 16)
@@ -192,8 +192,8 @@ local function unpackEntry(f, now)
         or not int(rule, 0, max)
         or not int(amount, 0, 1000)
         or not int(delta, -1000000, 1000000)
-        or not (f[14] == "N" or f[14] == "M" or f[14] == "C")
-        or not addon.CalendarEvent.validText(reason, f[14] == "N" and 0 or 1, 120)
+        or not (native or f[14] == "M" or f[14] == "C")
+        or not addon.CalendarEvent.validText(reason, native and 0 or 1, 120)
     then
         return nil
     end
@@ -297,6 +297,9 @@ function Codec.decodeAction(text, now)
         end
         row.entry = payload
     elseif lead == "N" then
+        if payload:sub(-2) == "|D" then
+            row.creatureDrop, payload = true, payload:sub(1, -3)
+        end
         local key, target, zone, stamp = payload:match("^([^|]+)|(%d+)|(%d+)|(%d+)$")
         local amount
         if not key then
@@ -310,6 +313,7 @@ function Codec.decodeAction(text, now)
             or not addon.isInteger(row.zone, 1, max)
             or not addon.isInteger(row.at, 1, now + 120)
             or (amount and not addon.isInteger(row.amount, 1, 1000))
+            or (row.creatureDrop and not row.amount)
         then
             return nil
         end

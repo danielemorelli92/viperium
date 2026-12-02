@@ -90,6 +90,8 @@ Richieste assistenza asincrone persistenti (12h/1g/3g/7g proposte) anche richied
 
 Contare azioni effettive durante intervallo e zona validi, non semplice presenza item in borsa. Distinguere pesca da trade/mail, raccolta da trasferimenti, kill accreditate da altri eventi; usare solo prove API verificabili. Se non determinabile, modalità assistita/manuale dichiarata. Registro evento per partecipante, deduplica, recupero disconnessioni, snapshot e correzioni autorizzate con motivazione. Non ricostruire attività avvenute senza addon attivo se non verificabili. Classifica live non definitiva; finalizzazione organizzatore, gestione pareggi, premi manuali. Nessun anticheat assoluto lato client. Registrare vittoria/partecipazione finalizzata per futuro sistema punti senza attribuire saldo in 1.0.
 
+Nelle gare di Raccolta, il responsabile può includere il bottino personale verificato dei nemici. I punti dipendono dagli oggetti selezionati nel regolamento e dalla quantità ricevuta. L'opzione è disattivata per impostazione iniziale.
+
 ## S11. Dashboard, UI e notifiche
 
 Finestra unica con navigazione laterale: panoramica, membri, artigianato/ordini, ricette, eventi, gruppi/assistenza, competizioni, amministrazione se autorizzati. Catalogo accessibile da artigianato. Centro notifiche e impostazioni. Comando /viperium, icona minimappa, eventuale tasto configurabile. Ridimensionamento/posizione persistenti; stile WoW essenziale geometrico, smeraldo #32694E, oro #C1A36A, antracite #141B18; componenti nativi, localizzazione italiana per tutte le stringhe proprie, link e nomi di gioco dal client (non tradurre arbitrariamente contenuti mancanti).

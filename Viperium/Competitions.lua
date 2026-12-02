@@ -221,6 +221,7 @@ function Service:acceptSnapshot(row, actor, at, channel)
             or row.actor ~= actor
             or not self:can(actor, "moderatePublic")
             or row.source == "N"
+            or row.source == "D"
         )
     then
         return false
@@ -394,7 +395,11 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         end
     elseif lead == "A" or lead == "R" then
         return self:recordReceipt(record, row.entry, lead, at)
-    elseif lead == "N" and (event.kind == 3 and not row.amount or event.kind <= 2 and row.amount) then
+    elseif
+        lead == "N"
+        and (event.kind == 3 and not row.amount or event.kind <= 2 and row.amount)
+        and (not row.creatureDrop or event.kind == 2 and event.creatureDrops)
+    then
         local points = Model.rule(event, row.rule)
         if points then
             local amount = row.amount or 1
@@ -408,7 +413,7 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
                 rule = row.rule,
                 delta = points * amount,
                 amount = amount,
-                source = "N",
+                source = row.creatureDrop and "D" or "N",
                 reason = "",
             }, actor)
         end
@@ -431,6 +436,9 @@ local function validScore(record, entry)
             return false
         end
     elseif entry.opponent then
+        return false
+    end
+    if entry.source == "D" and (row.kind ~= 2 or not row.creatureDrops or entry.actor ~= entry.target) then
         return false
     end
     local points = Model.rule(row, entry.rule)
@@ -581,7 +589,28 @@ function Service:score(record, target, rule, amount, reason, observed, zone, cor
     return "competitionSubmitted"
 end
 
-function Service:nativeScore(kind, item, amount, zone, at, evidence)
+function Service:tracksCreatureDrops()
+    local me = self.core.character
+    local zone, at
+    for _, record in pairs(self:data() or {}) do
+        local event = record.event
+        local player = record.players[me]
+        if event.creatureDrops and player and not record.cancelled and not record.seal then
+            if not at then
+                zone, at = self:zone(), self.platform:serverTime()
+                if not zone or not at then
+                    return false
+                end
+            end
+            if event.zone == zone and at >= player.at and at >= event.start and at < Model.finish(event) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+function Service:nativeScore(kind, item, amount, zone, at, evidence, creatureDrop)
     local me = self.core.character
     if not at or not zone or not self:ready() or not addon.isInteger(amount, 1, 1000) then
         return false
@@ -592,6 +621,7 @@ function Service:nativeScore(kind, item, amount, zone, at, evidence)
         local points = row.kind == kind and Model.rule(row, item)
         if
             points
+            and (not creatureDrop or row.creatureDrops)
             and record.players[me]
             and not record.cancelled
             and not record.seal
@@ -616,7 +646,7 @@ function Service:nativeScore(kind, item, amount, zone, at, evidence)
                         rule = item,
                         delta = points * amount,
                         amount = amount,
-                        source = "N",
+                        source = creatureDrop and "D" or "N",
                         reason = "",
                     }, me)
                     accepted = accepted or applied
@@ -624,6 +654,9 @@ function Service:nativeScore(kind, item, amount, zone, at, evidence)
                     local suffix = ("%s|%d|%d|%d"):format(id, item, zone, at)
                     if kind <= 2 then
                         suffix = suffix .. "|" .. amount
+                    end
+                    if creatureDrop then
+                        suffix = suffix .. "|D"
                     end
                     record.pending[id] = {
                         actor = me,
@@ -638,9 +671,9 @@ function Service:nativeScore(kind, item, amount, zone, at, evidence)
     return accepted
 end
 
-function Service:lootScore(kind, item, amount, zone, at, evidence)
-    if kind == 1 or kind == 2 then
-        return self:nativeScore(kind, item, amount, zone, at, evidence)
+function Service:lootScore(kind, item, amount, zone, at, evidence, creatureDrop)
+    if kind == 1 and not creatureDrop or kind == 2 then
+        return self:nativeScore(kind, item, amount, zone, at, evidence, creatureDrop)
     end
 end
 
@@ -676,7 +709,7 @@ function Service:storeOutcome(record)
     if not result then
         local participants, attended = {}, {}
         for _, entry in pairs(record.ledger) do
-            if entry.source == "N" or entry.source == "M" then
+            if entry.source == "N" or entry.source == "D" or entry.source == "M" then
                 attended[entry.target] = true
                 if entry.opponent then
                     attended[entry.opponent] = true

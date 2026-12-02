@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.9
+
+- Add an opt-in for personally looted enemy drops in gathering competitions. Suggest boar meat and ribs in the existing loot picker and score configured items by received quantity.
+- Distinguish verified enemy drops in the competition ledger and check the opt-in on both the participant and organizer.
+
 ## 1.0.0-rc.8
 
 - Share the named loot and points editor between fishing and gathering. Include mining, herbalism and skinning materials and retain item links and batch entry.

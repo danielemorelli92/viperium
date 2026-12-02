@@ -33,6 +33,7 @@ function Model.valid(row, now)
         or not int(row.maximum, 0, 255)
         or (row.maximum > 0 and row.maximum < row.minimum)
         or type(row.hidden) ~= "boolean"
+        or (row.creatureDrops ~= nil and (type(row.creatureDrops) ~= "boolean" or row.kind ~= 2))
         or not text(row.title, 1, 60)
         or not text(row.description, 0, 200)
         or not text(row.prize, 0, 80)

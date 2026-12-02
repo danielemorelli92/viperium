@@ -172,3 +172,10 @@ The Forever spell pages identify the first four ranks of Herbalism, Mining and S
 [gather-skin]: https://www.wowhead.com/forever/spell=8613
 [gather-copper]: https://www.wowhead.com/forever/object=1731
 [gather-peacebloom]: https://www.wowhead.com/forever/object=1618
+
+## RC.9 boar loot candidates
+
+The Forever item pages identify Chunk of Boar Meat (769) and Crag Boar Rib (2886) as creature drops. The chooser suggests those IDs when enemy drops are enabled and resolves the names in the client. The live test uses a single creature and the existing personal-receipt correlation. [Boar meat][boar-meat] · [Boar rib][boar-rib].
+
+[boar-meat]: https://www.wowhead.com/forever/item=769
+[boar-rib]: https://www.wowhead.com/forever/item=2886

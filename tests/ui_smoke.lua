@@ -807,6 +807,11 @@ kind.scripts.OnClick(kind)
 equal(kind:GetText(), runtime.L.competitionKinds[2])
 competitionTitle:SetText("Raccolta di prova")
 lootNames[2770] = "Minerale di prova"
+lootNames[769] = "Carne di cinghiale di prova"
+local drops = assert(findControl(runtime.L.competitionDropsOff))
+assert(drops.visible)
+drops.scripts.OnClick(drops)
+equal(drops:GetText(), runtime.L.competitionDropsOn)
 picker.scripts.OnClick(picker)
 batch.scripts.OnClick(batch)
 equal(batchInput:GetText(), "")
@@ -818,8 +823,15 @@ local material = assert(findControl("Minerale di prova · Suggerito"))
 material.scripts.OnClick(material)
 lootPoints:SetText("4")
 applyPoints.scripts.OnClick(applyPoints)
+lootSearch:SetText("cinghiale")
+lootSearch.scripts.OnTextChanged(lootSearch)
+tick()
+local meat = assert(findControl("Carne di cinghiale di prova · Suggerito"))
+meat.scripts.OnClick(meat)
+lootPoints:SetText("2")
+applyPoints.scripts.OnClick(applyPoints)
 batch.scripts.OnClick(batch)
-equal(batchInput:GetText(), "2770:4")
+equal(batchInput:GetText(), "2770:4, 769:2")
 applyBatch.scripts.OnClick(applyBatch)
 for _, widget in ipairs(widgets) do
     if widget.parent == batch.parent and widget.text == runtime.L.calendarBack then
@@ -833,13 +845,16 @@ for _, guild in pairs(env.ViperiumDB.guilds) do
     for _, record in pairs(guild.competitions or {}) do
         if record.event.title == "Raccolta di prova" then
             equal(record.event.kind, 2)
+            equal(record.event.creatureDrops, true)
             gatheringRules = record.event.rules
         end
     end
 end
-equal(#gatheringRules, 1)
+equal(#gatheringRules, 2)
 equal(gatheringRules[1].id, 2770)
 equal(gatheringRules[1].points, 4)
+equal(gatheringRules[2].id, 769)
+equal(gatheringRules[2].points, 2)
 checkFishingRules()
 local history = assert(findControl(runtime.L.competitionHistory))
 history.scripts.OnClick(history)

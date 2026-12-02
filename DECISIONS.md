@@ -216,3 +216,9 @@ Open questions / risks:
 - Reuse the loot editor for fishing and gathering. Keep their draft rules and observed item catalogues independent while preserving the original fishing data.
 - Recognize documented Forever resource nodes from a single readable loot source. Use a recent matching player cast for other sources and continue to require a matching slot removal and personal receipt. Uncertain origins remain eligible for assisted verification.
 - Emit an enrolled player's start or end notice on the existing maintenance cadence when within sixty seconds of the scheduled boundary. Deduplicate per character, guild, event and boundary across reload. Apply the registered calendar and competition notice preferences. A competition result remains a separate notification.
+
+## 1.0 RC.9 enemy drops in gathering
+
+- Keep the gathering category and add an optional source in its existing editor. The organizer chooses item IDs and points per unit. A selected item can score from a verified creature source inside the event scope.
+- Require one readable creature source and matching amount per awarded slot, a slot-clear event and unambiguous personal loot confirmation. Route loot with compatible skinning evidence through the existing gathering path. Keep multi-source results in the assisted workflow.
+- Encode the opt-in only on new competitions that enable it. Older clients cannot join those competitions and continue to exchange the previous format for other competitions. Validate the new ledger source at receipt and preserve its distinction in the audit.

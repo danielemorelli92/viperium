@@ -364,6 +364,93 @@ test("early gathering scores a known node and rejects ordinary and ambiguous sou
     equal(core.settings.fishingLoot, nil)
 end)
 
+test("creature drops score only in opted-in gathering competitions and sync once", function()
+    local world = World.new()
+    local owner, player = world:player("Organizer", 1), world:player("Participant", 6)
+    local a, b = world:connect(owner), world:connect(player)
+    player.zone = 41
+    location(b, player)
+    world:step(8)
+    local rules = { { id = 769, points = 3 } }
+    equal(a.competitions:create(draft(a, { kind = 1, creatureDrops = true })), "competitionInvalid")
+    local enabled = create(a, { kind = 2, rules = rules, creatureDrops = true })
+    local ordinary = create(a, { kind = 2, rules = rules })
+    world:step(24)
+    local service, api, loot = b.competitions, b.platform.api, addon.LootEvidence
+    local contest = assert(service:get(enabled))
+    equal(contest.event.creatureDrops, true)
+    equal(service:get(ordinary).event.creatureDrops, nil)
+    equal(service:join(contest, 0), "competitionJoined")
+    equal(service:join(service:get(ordinary), 0), "competitionJoined")
+    world:step(14)
+
+    local creature = "Creature-0-1-2-3-7-000000AB"
+    local another
+    local link = "|Hitem:769:0|h[Boar meat]|h"
+    local receipt = "Ricevi: 2 x " .. link
+    api.GetNumLootItems = function()
+        return 1
+    end
+    api.GetLootSlotLink = function()
+        return link
+    end
+    api.GetLootSlotInfo = function()
+        return nil, "Boar meat", 2
+    end
+    api.GetLootSourceInfo = function()
+        return creature, 2, another
+    end
+    api.LOOT_ITEM_SELF_MULTIPLE = "Ricevi: %d x %s"
+
+    loot.ready(service)
+    equal(service.lootWindow, nil)
+    setTime(world, a, contest.event.start + 1)
+    loot.ready(service)
+    loot.open(service, true)
+    loot.clear(service, 1)
+    loot.chat(service, receipt, 1, player.guid)
+    equal(next(contest.pending), nil)
+
+    another = "Creature-0-1-2-3-8-000000AC"
+    loot.ready(service)
+    equal(service.lootWindow, nil)
+    another = nil
+    loot.ready(service)
+    local early = assert(service.lootWindow)
+    equal(early.creatureDrop, true)
+    loot.ready(service)
+    equal(service.lootWindow, early)
+    loot.clear(service, 1)
+    loot.close(service)
+    loot.chat(service, receipt, 2, owner.guid)
+    equal(next(contest.pending), nil)
+    loot.chat(service, receipt, 2, player.guid)
+    loot.chat(service, receipt, 2, player.guid)
+    assert(next(contest.pending))
+    equal(next(service:get(ordinary).pending), nil)
+    world:step(15)
+
+    local score, disabled = a.competitions:get(enabled), a.competitions:get(ordinary)
+    equal(score.head, 1)
+    equal(score.ledger[1].source, "D")
+    equal(score.ledger[1].amount, 2)
+    equal(score.ledger[1].delta, 6)
+    equal(contest.ledger[1].source, "D")
+    equal(disabled.head, 0)
+    local now = a.platform:serverTime()
+    local packet = Codec.action("N", disabled.event, ("abcdef0123456789|769|41|%d|2|D"):format(now))
+    local lead, row = Codec.decodeAction(packet, now)
+    equal(row.creatureDrop, true)
+    equal(a.competitions:acceptAction(lead, row, player.guid, now, "WHISPER"), false)
+    equal(disabled.head, 0)
+
+    setTime(world, a, Model.finish(contest.event) + Model.reconciliation)
+    loot.ready(service)
+    equal(service.lootWindow, nil)
+    equal(a.competitions:finalize(score, nil, ""), "competitionFinalized")
+    equal(a.guild.competitionResults[enabled].participants[player.guid].attended, true)
+end)
+
 test("fishing slots can be verified before an ordinary or suppressed loot opening", function()
     local world = World.new()
     local player = world:player("Organizer", 1)

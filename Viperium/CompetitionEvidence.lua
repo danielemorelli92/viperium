@@ -2,7 +2,7 @@ local _, addon = ...
 local Evidence = {}
 addon.CompetitionEvidence = Evidence
 
-function Evidence.hint(service, kind)
+function Evidence.hint(service, kind, creatureDrop)
     local at = service.platform:serverTime()
     local zone = service:zone()
     if not at or not zone or not service:ready() then
@@ -12,6 +12,7 @@ function Evidence.hint(service, kind)
         local record, row = entry.record, entry.record.event
         if
             row.kind == kind
+            and (not creatureDrop or row.creatureDrops)
             and row.zone == zone
             and not record.cancelled
             and not record.seal
