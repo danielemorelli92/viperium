@@ -963,12 +963,16 @@ do
         return 32
     end
     env.C_LFGList = {
-        GetAvailableActivities = function(category)
-            return category == 2 and { 77 } or {}
+        GetAvailableActivityGroups = function(category)
+            return category == 2 and { 402 } or {}
+        end,
+        GetAvailableActivities = function(category, group)
+            return category == 2 and group == 402 and { 77 } or {}
         end,
         GetActivityInfoTable = function()
             return {
-                fullName = "Caverne dei Lamenti",
+                fullName = "Caverne dei Lamenti (normale)",
+                shortName = "Caverne dei Lamenti",
                 categoryID = 2,
                 minLevel = 12,
                 minLevelSuggestion = 15,
@@ -976,9 +980,25 @@ do
             }
         end,
     }
-    local chooseGroup = assert(activeControl(runtime.L.signalChooseDungeon))
-    chooseGroup.scripts.OnClick(chooseGroup)
-    pickName("lamenti", "Caverne dei Lamenti")
+    local dungeonSelected
+    for _, widget in ipairs(frames) do
+        if widget.defaultText == runtime.L.signalChooseDungeon and shown(widget) then
+            widget.menuGenerator(widget, {
+                SetScrollMode = function(_, height)
+                    assert(height > 0)
+                end,
+                CreateRadio = function(_, title, _, chooseDungeon)
+                    equal(title, "Caverne dei Lamenti · Livelli 15–25")
+                    chooseDungeon()
+                    dungeonSelected = widget
+                end,
+            })
+            break
+        end
+    end
+    assert(dungeonSelected)
+    equal(dungeonSelected:GetText(), "Caverne dei Lamenti")
+    assert(not activeControl(runtime.L.pickerSearch))
     do
         local quest = env.C_QuestLog or {}
         env.C_QuestLog = quest
@@ -987,7 +1007,7 @@ do
         end
         quest.GetInfo = function(index)
             return index == 1 and { title = "Mulgore", isHeader = true }
-                or { title = "La caccia comincia", questID = 33 }
+                or { title = "La caccia comincia", questID = 33, difficultyLevel = 23 }
         end
         quest.IsOnQuest = function(id)
             return id == 33
@@ -1116,6 +1136,28 @@ do
     equal(visibleGroupSections(), runtime.L.signalKinds.dungeon .. "," .. runtime.L.signalKinds.pvp)
     membersWindow:SetSize(savedWidth, savedHeight)
     tick()
+    newGroup.scripts.OnClick(newGroup)
+    local helpForm = assert(activeControl(runtime.L.signalKinds.help))
+    helpForm.scripts.OnClick(helpForm)
+    local helpQuest = assert(activeControl(runtime.L.signalChooseHelp))
+    helpQuest.scripts.OnClick(helpQuest)
+    local questRow = assert(activeControl("La caccia comincia · Mulgore"))
+    questRow.scripts.OnClick(questRow)
+    for _, widget in ipairs(frames) do
+        assert(widget.kind ~= "EditBox" or widget.parent ~= helpQuest.parent or not shown(widget))
+    end
+    local submitHelp = assert(activeControl(runtime.L.signalPublish.help))
+    submitHelp.scripts.OnClick(submitHelp)
+    local foundHelp = false
+    for _, guild in pairs(env.ViperiumDB.guilds) do
+        for _, signal in pairs(guild.signals) do
+            if signal.kind == "help" then
+                equal(signal.minimum, 23)
+                foundHelp = true
+            end
+        end
+    end
+    assert(foundHelp)
 end
 local competitionsTab = assert(findControl(runtime.L.competitions))
 competitionsTab.scripts.OnClick(competitionsTab)

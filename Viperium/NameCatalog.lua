@@ -198,7 +198,13 @@ function Catalog.quests(platform)
                 if platform:plain(info.isHeader) == true then
                     header = name
                 elseif addon.Profile.id(id) and platform:read(api.IsOnQuest, id) == true then
-                    rows[#rows + 1] = { id = id, name = name, detail = header }
+                    rows[#rows + 1] = {
+                        id = id,
+                        name = name,
+                        detail = header,
+                        difficultyLevel = platform:plain(info.difficultyLevel),
+                        level = platform:plain(info.level),
+                    }
                 end
             end
         end
@@ -215,22 +221,4 @@ function Catalog.questName(platform, id)
         name = type(info) == "table" and platform:plain(info.title)
     end
     return addon.Profile.validText(name, 160) and name or nil
-end
-
-function Catalog.dungeons(platform)
-    local category = 2
-    local api, rows = platform.api.C_LFGList, {}
-    local ids = api and platform:read(api.GetAvailableActivities, category, 0)
-    if type(ids) ~= "table" or type(api.GetActivityInfoTable) ~= "function" then
-        return nil, addon.L.groupActivitiesUnavailable
-    end
-    for i = 1, math.min(type(ids) == "table" and #ids or 0, 256) do
-        local id = platform:plain(ids[i])
-        local info = addon.Profile.id(id) and platform:read(api.GetActivityInfoTable, id)
-        local name = type(info) == "table" and platform:plain(info.fullName)
-        if addon.Profile.validText(name, 70) then
-            rows[#rows + 1] = { id = id, name = name }
-        end
-    end
-    return rows
 end

@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 1.0.0-rc.23
+## Version: 1.0.0-rc.24
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
 ## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport

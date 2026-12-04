@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.24
+
+- Derive the quest assistance alert threshold from the selected quest and remove the manual level field.
+- Select a dungeon from a scrollable native catalogue that includes grouped activities and their suggested levels.
+
 ## 1.0.0-rc.23
 
 - Give the group board direct category tabs. Group active searches by category in the All view and keep the category headings next to their results on each page.

@@ -23,7 +23,11 @@ local function player(world, name, order, level, zone, quests, mapped)
         end,
         GetInfo = function(index)
             local id = fixture.quests[index]
-            return { questID = id, title = "Missione " .. id }
+            return {
+                questID = id,
+                title = "Missione " .. id,
+                difficultyLevel = fixture.questLevels and fixture.questLevels[id],
+            }
         end,
         IsOnQuest = function(id)
             for _, active in ipairs(fixture.quests) do
@@ -115,16 +119,25 @@ test(
     end
 )
 
-test("help uses the explicit minimum and carries the quest name to members without the quest", function()
+test("help uses the quest requirement and carries the quest name to members without the quest", function()
     local world = World.new()
-    local a = player(world, "Author", 1, 20, 10, { 81 })
-    local b = player(world, "Helper", 6, 19)
+    local a, author = player(world, "Author", 1, 20, 10, { 81 })
+    local b = player(world, "Helper", 6, 14)
     local c = player(world, "Too low", 6, 9)
+    author.questLevels = { [81] = 18 }
+    a.platform.api.LibQuestieDB = {
+        Quest = {
+            requiredLevel = function(id)
+                return id == 81 and 10
+            end,
+        },
+    }
     world:step(4)
-    equal(a.groups:publish({ kind = "help", minimum = 10, quests = { 7 } }), "signalSelectHelpQuest")
-    local key = publish(a, { kind = "help", minimum = 10, quests = { 81 } })
+    equal(a.groups:publish({ kind = "help", quests = { 7 } }), "signalSelectHelpQuest")
+    local key = publish(a, { kind = "help", minimum = 1, quests = { 81 } })
     world:step(7)
     equal(b.groups:label(b.groups:get(key)), "Missione 81")
+    equal(b.groups:get(key).minimum, 10)
     equal(noticeCount(b, "noticeSignalHelp"), 1)
     equal(noticeCount(c, "noticeSignalHelp"), 0)
     equal(boardEntry(c, key).dashboard, false)
@@ -134,6 +147,65 @@ test("help uses the explicit minimum and carries the quest name to members witho
     world:step(5)
     equal(b.groups:get(key), nil)
 end)
+
+test("help falls back to quest difficulty and keeps unreadable requirements on the board", function()
+    local world = World.new()
+    local a, author = player(world, "Author", 1, 20, 10, { 82, 83 })
+    local b = player(world, "Helper", 6, 20)
+    local c = player(world, "Too low", 6, 19)
+    author.questLevels = { [82] = 22 }
+    world:step(4)
+    local known = publish(a, { kind = "help", quests = { 82 } })
+    local unknown = publish(a, { kind = "help", quests = { 83 } })
+    world:step(15)
+    equal(b.groups:get(known).minimum, 20)
+    equal(b.groups:get(unknown).minimum, 0)
+    equal(boardEntry(c, unknown).dashboard, true)
+    equal(noticeCount(b, "noticeSignalHelp"), 1)
+    equal(noticeCount(c, "noticeSignalHelp"), 0)
+end)
+
+test(
+    "the native dungeon catalogue includes grouped activities, deduplicates entries and prefers short names",
+    function()
+        local world = World.new()
+        local a = player(world, "Author", 1, 20)
+        local api = a.platform.api.C_LFGList
+        local getActivity = api.GetActivityInfoTable
+        api.GetAvailableActivityGroups = function(category)
+            equal(category, 2)
+            return { 400, 401 }
+        end
+        api.GetAvailableActivities = function(category, group)
+            equal(category, 2)
+            return ({ [0] = {}, [400] = { 81 }, [401] = { 81, 82 } })[group]
+        end
+        api.GetActivityInfoTable = function(id)
+            if id == 82 then
+                return {
+                    categoryID = 2,
+                    shortName = "Bastioni",
+                    fullName = "Spedizione dei Bastioni",
+                    minLevel = 24,
+                    minLevelSuggestion = 30,
+                    maxLevelSuggestion = 40,
+                }
+            end
+            return getActivity(id)
+        end
+        local rows = assert(addon.SignalReader.dungeons(a.platform, 20))
+        equal(#rows, 2)
+        equal(rows[1].id, 81)
+        equal(rows[1].recommended, true)
+        equal(rows[2].name, "Bastioni")
+        api.GetAvailableActivities = function()
+            return {}
+        end
+        equal(#assert(addon.SignalReader.dungeons(a.platform, 20)), 0)
+        api.GetAvailableActivityGroups = nil
+        equal(addon.SignalReader.dungeons(a.platform, 20), nil)
+    end
+)
 
 test("dungeon goals, offered roles and optional schedules travel without booking state", function()
     local world = World.new()

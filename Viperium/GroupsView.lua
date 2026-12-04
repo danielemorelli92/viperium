@@ -269,8 +269,32 @@ function View:buildForm()
     self.formInfo = label(form, 0, -77, colors.muted)
     self.formInfo:SetPoint("TOPRIGHT", 0, -77)
     self.formInfo:SetText(L.signalQuestingInfo)
-    self.selectActivity = button(form, "", 250, 0, -75, function()
-        self:pickActivity()
+    self.selectDungeon = Picker.dropdown(form, L.signalChooseDungeon, 250, 0, -75, function(_, menu)
+        if not self.input or self.input.kind ~= "dungeon" then
+            return
+        end
+        local rows = Reader.dungeons(self.core.platform, self.service:level())
+        if not rows or #rows == 0 then
+            menu:CreateTitle(not rows and L.groupActivitiesUnavailable or L.groupDungeonsEmpty)
+            return
+        end
+        menu:SetScrollMode(320)
+        for _, row in ipairs(rows) do
+            local caption = row.name
+            if row.low then
+                local range = row.high and row.high > row.low and L.signalLevelRange:format(row.low, row.high)
+                    or L.signalLevelValue:format(row.low)
+                caption = L.signalListRow:format(caption, range)
+            end
+            menu:CreateRadio(Widgets.display(caption), function()
+                return self.input.activity == row.id
+            end, function()
+                self:chooseDungeon(row)
+            end)
+        end
+    end)
+    self.selectPvp = button(form, "", 250, 0, -75, function()
+        self:pickPvp()
     end)
     self.selectHelp = button(form, L.signalChooseHelp, 290, 0, -75, function()
         self:pickQuests()
@@ -315,6 +339,9 @@ function View:buildForm()
     self.questSummary:SetPoint("TOPRIGHT", 0, -208)
     self.questSummary:SetWordWrap(false)
     self.roles = Picker.dropdown(form, L.signalRoles, 180, 260, -75, function(_, menu)
+        if not self.input or self.input.kind ~= "dungeon" then
+            return
+        end
         for _, role in ipairs(Model.roles) do
             menu:CreateCheckbox(L.calendarRoles[role.name], function()
                 return Model.hasRole(self.input.roles, role.bit)
@@ -407,26 +434,20 @@ function View:begin(kind)
     self:refresh()
 end
 
-function View:pickActivity()
-    local kind = self.input.kind
-    local title = kind == "dungeon" and L.signalChooseDungeon or L.signalChoosePvp
-    self.picker:open(title, function(query)
-        local rows, issue
-        if kind == "pvp" then
-            rows = Reader.pvpActivities()
-        else
-            rows, issue = Catalog.dungeons(self.core.platform)
-        end
-        return rows and Catalog.results(rows, query), issue
+function View:chooseDungeon(row)
+    self.input.activity, self.input.dungeon = row.id, row
+    self.minimum:SetText(row.minimum and tostring(row.minimum) or "")
+    self.low:SetText(row.low and tostring(row.low) or "")
+    self.high:SetText(row.high and tostring(row.high) or "")
+    self.message = nil
+    self:refresh()
+end
+
+function View:pickPvp()
+    self.picker:open(L.signalChoosePvp, function(query)
+        return Catalog.results(Reader.pvpActivities(), query)
     end, function(choice)
         self.input.activity, self.input.activityName = choice.id, choice.name
-        if kind == "dungeon" then
-            local row = Reader.activity(self.core.platform, choice.id)
-            self.input.dungeon = row
-            self.minimum:SetText(row and row.minimum and tostring(row.minimum) or "")
-            self.low:SetText(row and row.low and tostring(row.low) or "")
-            self.high:SetText(row and row.high and tostring(row.high) or "")
-        end
         self.message = nil
         self:refresh()
     end)
@@ -577,11 +598,10 @@ function View:refreshForm()
     Theme.setText(self.formTitle, L.signalDraft[kind])
     Theme.setText(self.publishButton, L.signalPublish[kind])
     self.formInfo:SetShown(questing)
-    self.selectActivity:SetShown(dungeon or pvp)
-    self.selectActivity:SetText(
-        input.activityName and Widgets.display(input.activityName)
-            or (dungeon and L.signalChooseDungeon or L.signalChoosePvp)
-    )
+    self.selectDungeon:SetShown(dungeon)
+    Picker.caption(self.selectDungeon, activity and Widgets.display(activity.name) or L.signalChooseDungeon)
+    self.selectPvp:SetShown(pvp)
+    self.selectPvp:SetText(input.activityName and Widgets.display(input.activityName) or L.signalChoosePvp)
     self.selectHelp:SetShown(help)
     self.selectHelp:SetText(Widgets.display(input.questNames[input.quests[1]] or L.signalChooseHelp))
     local complete = activity ~= nil
@@ -589,8 +609,8 @@ function View:refreshForm()
         and activity.low ~= nil
         and activity.high ~= nil
     local showLevels = activity ~= nil and not complete
-    self.minimumTitle:SetShown(help or showLevels)
-    self.minimum:SetShown(help or showLevels)
+    self.minimumTitle:SetShown(showLevels)
+    self.minimum:SetShown(showLevels)
     self.minimum:SetEnabled(not activity or not activity.minimum)
     self.recommended:SetShown(showLevels)
     self.low:SetShown(showLevels)
@@ -650,7 +670,8 @@ function View:refreshDetails(row, at)
     if row.kind == "questing" then
         lines[#lines + 1] = L.signalActiveQuests:format(#row.quests)
     elseif row.kind == "help" then
-        lines[#lines + 1] = L.signalHelpLevel:format(row.minimum)
+        lines[#lines + 1] = row.minimum > 0 and L.signalHelpLevel:format(row.minimum)
+            or L.signalHelpLevelUnknown
     elseif row.kind == "pvp" then
         lines[#lines + 1] = row.activity == Model.pvp.world and L.signalPvpWorld
             or L.signalBracketDetail:format(row.low, row.high)

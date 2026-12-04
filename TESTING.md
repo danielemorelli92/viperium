@@ -321,6 +321,12 @@ The model, transport and UI fixtures cover these paths in simulation. Native For
 
 Publish searches in at least two categories, including a scheduled dungeon. In **Gruppi e aiuto → Tutti**, check that each occupied category has one heading per page, the heading stays with its first result, and the time appears next to the correct search. Shrink the window to its minimum size, change pages, and verify that each category tab filters the same results. Open a new dungeon search and confirm that the checkboxes, optional schedule and gold **Pubblica ricerca** action fit at minimum height. Select **Missioni** and **Aiuto** in the form to verify their different primary labels. Native rendering remains pending.
 
+### RC.24 automatic quest levels and dungeon selection
+
+Open **Nuova ricerca → Aiuto**, select an active quest and click **Chiedi aiuto**. The unscheduled form has no numeric inputs. Open the published request and check the alert threshold. With QuestieDB available, test a quest whose actual entry level differs from its logged difficulty. A request whose level is unknown remains visible in the board without a level-based alert.
+
+Open **Nuova ricerca → Spedizioni**, expand **Seleziona spedizione** and compare the entries with the native group finder, including dungeons that belong to an activity group. Click a dungeon in the list and publish a search. The catalogue should open without a text box. Native client checks are pending.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

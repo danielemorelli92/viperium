@@ -340,15 +340,12 @@ function Groups:publish(input)
         row.zone, row.quests = context.zone, context.ids
     elseif row.kind == "help" then
         local chosen = input.quests and input.quests[1]
-        local context = Reader.context(self.platform)
-        if not chosen or not context.quests[chosen] then
+        local name, minimum = Reader.helpQuest(self.platform, chosen, level)
+        if not name then
             return "signalSelectHelpQuest"
         end
-        if not Model.level(input.minimum) or input.minimum > level then
-            return "signalMinimumInvalid"
-        end
-        row.questNames = { context.names[chosen] }
-        row.quests, row.minimum, row.low, row.high = { chosen }, input.minimum, input.minimum, 100
+        row.questNames = { name }
+        row.quests, row.minimum, row.low, row.high = { chosen }, minimum, minimum, 100
     else
         local activity = input.activity
             and (

@@ -115,7 +115,7 @@ function Model.valid(row, at)
     if row.kind == "pvp" and row.activity == Model.pvp.world then
         return row.high == 0 and #row.quests == 0 and not row.xp and not row.loot
     end
-    if row.zone ~= 0 or row.minimum == 0 then
+    if row.zone ~= 0 then
         return false
     end
     if row.kind == "help" then
@@ -126,7 +126,7 @@ function Model.valid(row, at)
             and not row.xp
             and not row.loot
     end
-    if row.activity == 0 then
+    if row.activity == 0 or row.minimum == 0 then
         return false
     end
     if row.kind == "pvp" then
@@ -166,7 +166,7 @@ function Model.relevance(row, level, context)
     elseif level < row.minimum then
         return "signalLevelLow", false, false
     elseif row.kind == "help" then
-        return nil, true, true
+        return nil, true, row.minimum > 0
     elseif level > row.high and row.xp then
         return "signalXpMismatch", true, false
     end
