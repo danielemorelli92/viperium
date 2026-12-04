@@ -40,7 +40,6 @@ local function makeWidget()
         "SetTexCoord",
         "SetVertexColor",
         "GenerateMenu",
-        "SetDefaultText",
     }
     for _, method in ipairs(setters) do
         widget[method] = function() end
@@ -78,6 +77,12 @@ local function makeWidget()
     end
     widget.SetupMenu = function(self, generator)
         self.menuGenerator = generator
+    end
+    widget.SetDefaultText = function(self, value)
+        self.defaultText = value
+    end
+    widget.SetSelectionText = function(self, formatter)
+        self.selectionText = formatter
     end
     widget.IsShown = function(self)
         return self.visible
@@ -279,7 +284,7 @@ local dropdowns, levelInputs, recipesToggle = {}, {}, nil
 for _, widget in ipairs(widgets) do
     if widget.text == runtime.L.administration then
         admin = widget
-    elseif widget.text == runtime.L.discover or widget.text == runtime.L.liveChecksStart then
+    elseif widget.text == runtime.L.liveChecksStart then
         action = widget
     elseif widget.text == runtime.L.adminCheckingRoster then
         adminStatus = widget
@@ -1056,12 +1061,85 @@ assert(includesRow(tournamentStages.parent, player.name .. " · 18 punti"))
 local overview = assert(findControl(runtime.L.overview))
 overview.scripts.OnClick(overview)
 assert(env.ViperiumDB["local"].dashboard.shared)
-local function visibleCards()
-    local count = 0
+local discovery = assert(findControl(runtime.L.discover))
+assert(not discovery.visible)
+local dashboardMenu
+for _, widget in ipairs(widgets) do
+    if widget.defaultText == runtime.L.dashboardLayout then
+        dashboardMenu = widget
+    end
+end
+assert(dashboardMenu)
+equal(dashboardMenu.selectionText(), runtime.L.dashboardLayout)
+local function displayedCards()
+    local cards = {}
     for _, widget in ipairs(widgets) do
         if widget.cardID and widget.visible then
-            count = count + 1
+            cards[widget.cardID] = widget
         end
+    end
+    return cards
+end
+local function menuBranch()
+    local branch = { entries = {} }
+    function branch:CreateButton(label, callback)
+        local child = menuBranch()
+        child.select = callback
+        self.entries[label] = child
+        return child
+    end
+    function branch:CreateRadio(label, isSelected, callback, value)
+        self.entries[label] = {
+            selected = isSelected(value),
+            select = function()
+                callback(value)
+            end,
+        }
+    end
+    branch.CreateDivider = function() end
+    return branch
+end
+local function configuration()
+    local tree = menuBranch()
+    dashboardMenu.menuGenerator(dashboardMenu, tree)
+    return tree.entries
+end
+local initial = displayedCards()
+assert(initial.online and not initial.shortcuts)
+for _, card in pairs(initial) do
+    assert(tonumber(card.value.text) > 0)
+end
+local cards = configuration()[runtime.L.dashboardCardsMenu].entries
+local orders = cards[runtime.L.dashboardCards.orders].entries
+assert(orders[runtime.L.dashboardWhenActive].selected)
+orders[runtime.L.dashboardAlways].select()
+equal(displayedCards().orders.value.text, "0")
+cards[runtime.L.dashboardCards.online].entries[runtime.L.dashboardHide].select()
+equal(displayedCards().online, nil)
+for _, card in pairs(cards) do
+    card.entries[runtime.L.dashboardHide].select()
+end
+equal(next(displayedCards()), nil)
+local emptyDashboard = false
+for _, widget in ipairs(widgets) do
+    emptyDashboard = emptyDashboard or widget.visible and widget.text == runtime.L.dashboardEmpty
+end
+assert(emptyDashboard)
+local order = configuration()[runtime.L.dashboardOrder].entries
+assert(order[runtime.L.dashboardAutomatic].selected)
+order[runtime.L.dashboardManual].select()
+local scope = configuration()[runtime.L.dashboardScope].entries
+scope[runtime.L.dashboardCharacter].select()
+assert(displayedCards().online)
+scope[runtime.L.dashboardShared].select()
+equal(next(displayedCards()), nil)
+for _, card in pairs(configuration()[runtime.L.dashboardCardsMenu].entries) do
+    card.entries[runtime.L.dashboardAlways].select()
+end
+local function visibleCards()
+    local count = 0
+    for _ in pairs(displayedCards()) do
+        count = count + 1
     end
     return count
 end
@@ -1069,7 +1147,7 @@ local window = overview.parent
 local width, height = window:GetWidth(), window:GetHeight()
 window:SetSize(872, 520)
 tick()
-equal(visibleCards(), 12)
+equal(visibleCards(), 11)
 window:SetSize(680, 440)
 tick()
 equal(visibleCards(), 8)
@@ -1077,6 +1155,10 @@ assert(tournamentsTab.visible and admin.visible)
 assert(-admin.point[3] + admin:GetHeight() <= window:GetHeight() - 8)
 window:SetSize(width, height)
 tick()
+configuration()[runtime.L.dashboardReset].select()
+assert(displayedCards().online and not displayedCards().orders)
+env.SlashCmdList.VIPERIUM("diagnosi")
+assert(discovery.visible)
 local ann = assert(findControl(runtime.L.announcements))
 ann.scripts.OnClick(ann)
 assert(findControl(runtime.L.announcementPublish).visible)

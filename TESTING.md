@@ -292,6 +292,10 @@ Open **Tornei** and select an existing tournament from RC.17. Open **Competizion
 
 Install with the bundled installer and check that the minimap launcher shows a centered green serpent inside the native gold bezel. Check it at your normal UI scale beside other minimap buttons. Drag it to a free position, reload and verify that the position persists. Left click opens or closes Viperium and right click opens Notifications. The fixture verifies the artwork path and native alignment anchor as well as both actions and drag persistence. Packaging and installer checks require both runtime textures. Native rendering is **NOT RUN**.
 
+### RC.20 focused overview
+
+Open **Panoramica**. Only cards with positive counts appear by default. In **Configura panoramica → Schede**, set an inactive card to **Mostra sempre**, check its count, and switch it back to **Solo con attività**. Hide an active card, change ordering modes and verify a hidden card stays hidden. Use **Ripristina disposizione** to restore the current profile defaults. In **Diagnostica**, verify role information and **Cerca altri client** remain available. Native rendering is **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

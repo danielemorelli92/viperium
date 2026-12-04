@@ -45,14 +45,27 @@ test(
             pinned = { calendar = true },
             hidden = { orders = true },
         }
-        local shown = Dashboard.rank(layout, { orders = 5 }, 1800000000)
+        local values = { orders = 5, online = 2, calendar = 1 }
+        local shown = Dashboard.rank(layout, values, 1800000000)
         equal(shown[1], "calendar")
         equal(shown[2], "online")
         for _, row in ipairs(shown) do
             assert(row ~= "orders")
         end
+        equal(#Dashboard.visibleCards(shown, layout, values), 2)
         layout.manual = false
-        equal(Dashboard.rank(layout, { orders = 1 }, 1800000000)[1], "orders")
+        layout.visibility = { orders = "activity", help = "always", online = "hidden" }
+        local order = Dashboard.rank(layout, values, 1800000000)
+        shown = Dashboard.visibleCards(order, layout, values)
+        equal(shown[1], "orders")
+        equal(shown[2], "calendar")
+        equal(shown[3], "help")
+        equal(#shown, 3)
+        values.calendar, values.recipes = 0, 2
+        shown = Dashboard.visibleCards(order, layout, values)
+        equal(shown[1], "orders")
+        equal(shown[2], "recipes")
+        equal(shown[3], "help")
         local service = setmetatable({ core = { settings = {}, character = "Player-1-A" } }, Dashboard)
         local shared, root = service:layout()
         shared.manual = true

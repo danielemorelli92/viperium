@@ -16,7 +16,6 @@ local ids = {
     "competitions",
     "online",
     "announcements",
-    "shortcuts",
 }
 local pages = {
     orders = "crafting",
@@ -30,9 +29,16 @@ local pages = {
     competitions = "competitions",
     online = "members",
     announcements = "announcements",
-    shortcuts = "diagnostics",
 }
 local weights = { action = 0.30, frequency = 0.20, recent = 0.20, relevance = 0.15, urgency = 0.15 }
+
+local function visibility(layout, id)
+    local setting = layout.visibility and layout.visibility[id]
+    if setting then
+        return setting
+    end
+    return layout.hidden and layout.hidden[id] and "hidden" or "activity"
+end
 
 local function ordered(layout)
     local result, seen = {}, {}
@@ -51,7 +57,7 @@ end
 
 function Dashboard.rank(layout, values, now)
     local order = ordered(layout)
-    local hidden, pinned, usage = layout.hidden or {}, layout.pinned or {}, layout.usage or {}
+    local pinned, usage = layout.pinned or {}, layout.usage or {}
     local position, scores, visible = {}, {}, {}
     for index, id in ipairs(order) do
         position[id] = index
@@ -63,7 +69,7 @@ function Dashboard.rank(layout, values, now)
             + weights.recent * math.max(0, 1 - math.max(0, now - last) / 604800)
             + weights.relevance * math.min(number / 5, 1)
             + weights.urgency * (id == "calendar" and action or 0)
-        if layout.manual ~= true or not hidden[id] then
+        if visibility(layout, id) ~= "hidden" then
             visible[#visible + 1] = id
         end
     end
@@ -80,6 +86,16 @@ function Dashboard.rank(layout, values, now)
         end
         return position[a] < position[b]
     end)
+    return visible
+end
+
+function Dashboard.visibleCards(order, layout, values)
+    local visible = {}
+    for _, id in ipairs(order) do
+        if visibility(layout, id) == "always" or (values[id] or 0) > 0 then
+            visible[#visible + 1] = id
+        end
+    end
     return visible
 end
 
@@ -199,48 +215,73 @@ end
 
 function Dashboard:menu(menu)
     local layout, root = self:layout()
-    menu:CreateButton(layout.manual and L.dashboardAutomatic or L.dashboardManual, function()
-        if not layout.manual then
+    local order = menu:CreateButton(L.dashboardOrder)
+    local function chooseOrder(manual)
+        if manual and not layout.order then
             layout.order = self.order
         end
-        layout.manual = not layout.manual
-        self.order = nil
-        self:refresh(true)
-    end)
-    menu:CreateButton(root.perCharacter and L.dashboardShared or L.dashboardCharacter, function()
-        root.perCharacter = not root.perCharacter
+        layout.manual = manual
         self.order, self.page = nil, 1
         self:refresh(true)
-    end)
-    if not layout.manual then
-        return
     end
-    layout.pinned, layout.hidden, layout.wide = layout.pinned or {}, layout.hidden or {}, layout.wide or {}
+    local function isOrder(manual)
+        return (layout.manual == true) == manual
+    end
+    order:CreateRadio(L.dashboardAutomatic, isOrder, chooseOrder, false)
+    order:CreateRadio(L.dashboardManual, isOrder, chooseOrder, true)
+
+    local scope = menu:CreateButton(L.dashboardScope)
+    local function chooseScope(perCharacter)
+        root.perCharacter = perCharacter
+        self.order, self.page = nil, 1
+        self:refresh(true)
+    end
+    local function isScope(perCharacter)
+        return (root.perCharacter == true) == perCharacter
+    end
+    scope:CreateRadio(L.dashboardShared, isScope, chooseScope, false)
+    scope:CreateRadio(L.dashboardCharacter, isScope, chooseScope, true)
+
+    menu:CreateDivider()
+    local cards = menu:CreateButton(L.dashboardCardsMenu)
     for _, id in ipairs(ids) do
-        local entry = menu:CreateButton(L.dashboardCards[id])
-        entry:CreateButton(layout.hidden[id] and L.dashboardAdd or L.dashboardHide, function()
-            layout.hidden[id] = not layout.hidden[id]
-            self.order = nil
+        local entry = cards:CreateButton(L.dashboardCards[id])
+        local function setVisibility(setting)
+            layout.visibility = layout.visibility or {}
+            layout.visibility[id] = setting
+            self.order, self.page = nil, 1
             self:refresh(true)
-        end)
-        entry:CreateButton(layout.pinned[id] and L.dashboardUnpin or L.dashboardPin, function()
-            layout.pinned[id] = not layout.pinned[id]
-            self.order = nil
-            self:refresh(true)
-        end)
-        entry:CreateButton(L.dashboardEarlier, function()
-            self:moveAdjacent(id, -1)
-        end)
-        entry:CreateButton(L.dashboardLater, function()
-            self:moveAdjacent(id, 1)
-        end)
-        entry:CreateButton(layout.wide[id] and L.dashboardNarrow or L.dashboardWide, function()
-            layout.wide[id] = not layout.wide[id]
-            self:refresh(true)
-        end)
+        end
+        local function isVisibleAs(setting)
+            return visibility(layout, id) == setting
+        end
+        entry:CreateRadio(L.dashboardWhenActive, isVisibleAs, setVisibility, "activity")
+        entry:CreateRadio(L.dashboardAlways, isVisibleAs, setVisibility, "always")
+        entry:CreateRadio(L.dashboardHide, isVisibleAs, setVisibility, "hidden")
+        if layout.manual then
+            entry:CreateDivider()
+            entry:CreateButton((layout.pinned or {})[id] and L.dashboardUnpin or L.dashboardPin, function()
+                layout.pinned = layout.pinned or {}
+                layout.pinned[id] = not layout.pinned[id]
+                self.order = nil
+                self:refresh(true)
+            end)
+            entry:CreateButton(L.dashboardEarlier, function()
+                self:moveAdjacent(id, -1)
+            end)
+            entry:CreateButton(L.dashboardLater, function()
+                self:moveAdjacent(id, 1)
+            end)
+            entry:CreateButton((layout.wide or {})[id] and L.dashboardNarrow or L.dashboardWide, function()
+                layout.wide = layout.wide or {}
+                layout.wide[id] = not layout.wide[id]
+                self:refresh(true)
+            end)
+        end
     end
     menu:CreateButton(L.dashboardReset, function()
-        layout.order, layout.hidden, layout.pinned, layout.wide = nil, nil, nil, nil
+        layout.manual, layout.order, layout.hidden, layout.visibility = nil, nil, nil, nil
+        layout.pinned, layout.wide = nil, nil
         self.order, self.page = nil, 1
         self:refresh(true)
     end)
@@ -251,23 +292,19 @@ function Dashboard.new(core, frame, heading, open)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
     local self = setmetatable({ core = core, frame = frame, pane = pane, cards = {}, page = 1 }, Dashboard)
 
-    local summary = Theme.rectangle(pane, colors.selected)
-    summary:SetPoint("TOPLEFT")
-    summary:SetPoint("TOPRIGHT")
-    summary:SetHeight(40)
-    local role = Theme.label(pane, "GameFontHighlight", colors.text)
-    role:SetPoint("LEFT", summary, "LEFT", 12, 0)
-    local peers = Theme.label(pane, "GameFontHighlightSmall", colors.mint)
-    peers:SetPoint("RIGHT", summary, "RIGHT", -12, 0)
-    self.role, self.peers = role, peers
-
     local menu = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
-    menu:SetPoint("TOPLEFT", 0, -50)
+    menu:SetPoint("TOPLEFT")
     menu:SetSize(182, 24)
     menu:SetDefaultText(L.dashboardLayout)
+    menu:SetSelectionText(function()
+        return L.dashboardLayout
+    end)
     menu:SetupMenu(function(_, root)
         self:menu(root)
     end)
+    local empty = Theme.label(pane, "GameFontHighlight", colors.muted)
+    empty:SetPoint("TOPLEFT", 4, -41)
+    self.empty = empty
     for index = 1, #ids do
         local card = Theme.surface(pane, function(card)
             local id = card.cardID
@@ -317,8 +354,8 @@ function Dashboard.new(core, frame, heading, open)
         self.page = self.page + 1
         self:refresh(true)
     end)
-    self.back:SetPoint("TOPRIGHT", -125, -50)
-    self.next:SetPoint("TOPRIGHT", 0, -50)
+    self.back:SetPoint("TOPRIGHT", -125, 0)
+    self.next:SetPoint("TOPRIGHT")
     local pageNumber = Theme.label(pane, "GameFontHighlightSmall", colors.muted)
     pageNumber:SetPoint("RIGHT", self.next, "LEFT", -10, 0)
     self.pageNumber = pageNumber
@@ -361,10 +398,6 @@ function Dashboard:refresh(force)
     if not at or not core:ready() then
         return
     end
-    local role = core.policy:role()
-    Theme.setText(self.role, role and L.currentRole:format(L.rankNames[role]) or L[core.reason] or "")
-    local peers = core.sync and core.sync.peerCount or 0
-    Theme.setText(self.peers, peers > 0 and L.reportPeers:format(peers) or L.dashboardNoPeers)
     local width, height = math.floor(self.frame:GetWidth() - 214), math.floor(self.frame:GetHeight())
     local resized = self.width ~= width or self.height ~= height
     if resized then
@@ -381,12 +414,19 @@ function Dashboard:refresh(force)
     end
     local layout = self:layout()
     self.order = self.order or Dashboard.rank(layout, self.values, at)
-    local columns = width >= 600 and 3 or 2
+    local visible = Dashboard.visibleCards(self.order, layout, self.values)
+    self.empty:SetShown(#visible == 0)
+    Theme.setText(
+        self.empty,
+        self.values.recipes == nil and visibility(layout, "recipes") == "activity" and L.dashboardRefreshing
+            or L.dashboardEmpty
+    )
+    local columns = math.min(width >= 600 and 3 or 2, math.max(1, #visible))
     local gap = 8
-    local cardWidth = math.floor((width - gap * (columns - 1)) / columns)
-    local cardHeight = math.min(63, math.max(41, math.floor((height - 240) / 4) - gap))
+    local cardWidth = math.min(320, math.floor((width - gap * (columns - 1)) / columns))
+    local cardHeight = math.min(60, math.floor((height - 165) / 4) - gap)
     local positions, column, row, page = {}, 0, 0, 1
-    for _, id in ipairs(self.order) do
+    for _, id in ipairs(visible) do
         local wide = layout.manual and (layout.wide or {})[id]
         if wide and column > 0 then
             column, row = 0, row + 1
@@ -418,24 +458,20 @@ function Dashboard:refresh(force)
             card:SetPoint(
                 "TOPLEFT",
                 position.column * (cardWidth + gap),
-                -83 - position.row * (cardHeight + gap)
+                -34 - position.row * (cardHeight + gap)
             )
             card:SetSize(position.wide and width or cardWidth, cardHeight)
             local number = self.values[position.id]
             local emphasis = number and number > 0
             Theme.setText(card.title, L.dashboardCards[position.id])
-            Theme.setText(
-                card.value,
-                number and tostring(number)
-                    or position.id == "recipes" and L.dashboardLoading
-                    or L.dashboardOpen
-            )
+            Theme.setText(card.value, number and tostring(number) or L.dashboardLoading)
             card.stripe:SetColorTexture(unpack(emphasis and colors.mint or colors.divider))
             card.value:SetTextColor(unpack(emphasis and colors.mint or colors.muted))
             card:Show()
         end
     end
     for i = index + 1, #self.cards do
+        self.cards[i].cardID = nil
         self.cards[i]:Hide()
     end
 end

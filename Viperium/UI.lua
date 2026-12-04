@@ -330,14 +330,12 @@ function UI:build()
         self:openComparison(guid)
     end)
 
-    local action = Theme.button(frame, L.discover, 234, 24, function()
+    local action = Theme.button(frame, L.liveChecksStart, 234, 24, function()
         local status
         if self.page == "diagnostics" and addon.LiveChecks then
             status = addon.LiveChecks.open(self.core)
         elseif self.page == "administration" then
             status = self.core.policy:defaultRanks()
-        else
-            status = self.core:discover()
         end
         if status then
             printLine(L[status])
@@ -346,6 +344,12 @@ function UI:build()
     end)
     action:SetPoint("BOTTOMLEFT", 190, 20)
     self.action = action
+    local discovery = button(frame, L.discover, 152, function()
+        printLine(L[self.core:discover()])
+        self:refresh()
+    end)
+    discovery:SetPoint("BOTTOMLEFT", action, "BOTTOMRIGHT", 8, 0)
+    self.discovery = discovery
     local adminStatus = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     adminStatus:SetPoint("BOTTOMRIGHT", -28, 27)
     adminStatus:SetText(L.adminCheckingRoster)
@@ -531,6 +535,10 @@ function UI:refresh()
         lines = {}
     elseif self.page == "diagnostics" then
         lines = core:report()
+        local role = core.policy:role()
+        if role then
+            lines[#lines + 1] = L.currentRole:format(L.rankNames[role])
+        end
         if addon.LiveChecks then
             local report = _G.ViperiumTestReport
             label = report and L.liveChecksExport or L.liveChecksStart
@@ -550,7 +558,7 @@ function UI:refresh()
         self.inbox:refresh()
         lines = {}
     elseif showDashboard then
-        lines, label = {}, core.sync and L.discover
+        lines = {}
     else
         lines = { L.status:format(L[core.reason]) }
         local role = core.policy:role()
@@ -559,12 +567,6 @@ function UI:refresh()
         end
         if core.reason == "needsHash" then
             lines[#lines + 1] = L.configHelp
-        elseif core:ready() and core.sync then
-            lines[#lines + 1] = L.reportPeers:format(core.sync.peerCount)
-            if core.sync.peerCount == 0 then
-                lines[#lines + 1] = L.noPeers
-            end
-            label = L.discover
         end
     end
     local content = table.concat(lines, "\n")
@@ -575,6 +577,7 @@ function UI:refresh()
     self.adminStatus:SetShown(adminWaiting)
     self.action:SetEnabled(not adminWaiting)
     self.action:SetShown(label ~= nil)
+    self.discovery:SetShown(self.page == "diagnostics" and core.sync ~= nil and core:ready())
     if label then
         Theme.setText(self.action, label)
     end

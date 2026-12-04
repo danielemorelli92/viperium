@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.20
+
+- Show active overview cards by default and put role and peer discovery in Diagnostics.
+- Give each card activity-only, always-visible and hidden options in both dashboard ordering modes.
+
 ## 1.0.0-rc.19
 
 - Replace the minimap launcher letter with dedicated emerald serpent artwork aligned to the native round bezel.
