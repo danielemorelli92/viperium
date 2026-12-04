@@ -70,17 +70,20 @@ function UI:attachMinimap()
     control:SetHighlightTexture(136477) -- Blizzard minimap highlight.
 
     local background = control:CreateTexture(nil, "BACKGROUND")
-    background:SetSize(21, 21)
-    background:SetPoint("CENTER", 0, 1)
+    background:SetSize(20, 20)
+    background:SetPoint("TOPLEFT", 7, -5)
     background:SetTexture(136467) -- Blizzard minimap button background.
-    background:SetVertexColor(0.35, 0.75, 0.55)
+    local icon = control:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(22, 22)
+    icon:SetPoint("CENTER", background, "CENTER")
+    if not icon:SetTexture("Interface\\AddOns\\Viperium\\MinimapIcon.tga") then
+        icon:SetSize(17, 17)
+        icon:SetTexture("Interface\\AddOns\\Viperium\\Emblem.tga")
+    end
     local ring = control:CreateTexture(nil, "OVERLAY")
     ring:SetSize(53, 53)
     ring:SetPoint("TOPLEFT")
     ring:SetTexture(136430) -- Blizzard minimap tracking border.
-    local mark = control:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    mark:SetPoint("CENTER", 0, 1)
-    mark:SetText(L.title:sub(1, 1))
 
     local function position(angle)
         control:ClearAllPoints()

@@ -184,9 +184,9 @@ try {
     $files = @('Viperium.toc')
     foreach ($line in $manifest) {
         $entry = $line.Trim()
-        if ($entry.StartsWith('## IconTexture:')) {
-            if ($entry -cnotmatch '^## IconTexture:\s*Interface\\AddOns\\Viperium\\([A-Za-z][A-Za-z0-9_]*\.tga)$') {
-                throw "Invalid Viperium manifest icon: $entry"
+        if ($entry.StartsWith('## IconTexture:') -or $entry.StartsWith('## X-Viperium-Texture:')) {
+            if ($entry -cnotmatch '^## (?:IconTexture|X-Viperium-Texture):\s*Interface\\AddOns\\Viperium\\([A-Za-z][A-Za-z0-9_]*\.tga)$') {
+                throw "Invalid Viperium manifest texture: $entry"
             }
             $entry = $Matches[1]
         } elseif ($entry.Length -eq 0 -or $entry.StartsWith('#')) {

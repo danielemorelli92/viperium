@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.19
+
+- Replace the minimap launcher letter with dedicated emerald serpent artwork aligned to the native round bezel.
+
 ## 1.0.0-rc.18
 
 - Give Competitions and Tournaments independent entries in the Activities sidebar. Keep both entries reachable at the minimum window height.

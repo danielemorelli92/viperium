@@ -37,7 +37,6 @@ local function makeWidget()
         "SetSpacing",
         "SetNormalTexture",
         "SetHighlightTexture",
-        "SetTexture",
         "SetTexCoord",
         "SetVertexColor",
         "GenerateMenu",
@@ -99,7 +98,15 @@ local function makeWidget()
         assert(type(value) == "string")
         self.text = value
     end
-    widget.CreateTexture = makeWidget
+    widget.SetTexture = function(self, asset)
+        self.texture = asset
+        return true
+    end
+    widget.CreateTexture = function(self, _, layer)
+        local texture = makeWidget()
+        texture.parent, texture.layer = self, layer
+        return texture
+    end
     widget.CreateFontString = function(self)
         local font = makeWidget()
         font.parent = self
@@ -223,6 +230,25 @@ for _, frame in ipairs(frames) do
     end
 end
 assert(minimap)
+local artwork, background, ring
+for _, widget in ipairs(widgets) do
+    if widget.parent == minimap then
+        if widget.layer == "ARTWORK" then
+            artwork = widget
+        elseif widget.layer == "BACKGROUND" then
+            background = widget
+        elseif widget.layer == "OVERLAY" then
+            ring = widget
+        end
+    end
+end
+assert(artwork and background and ring)
+equal(artwork.texture, "Interface\\AddOns\\Viperium\\MinimapIcon.tga")
+equal(artwork.point[1], "CENTER")
+equal(artwork.point[2], background)
+equal(background.point[2], 7)
+equal(background.point[3], -5)
+equal(ring.texture, 136430)
 equal(minimap.point[4], 75)
 equal(minimap.point[5], 0)
 minimap.scripts.OnDragStart()

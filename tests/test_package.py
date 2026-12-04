@@ -28,6 +28,7 @@ class PackagingTests(unittest.TestCase):
                 self.assertEqual([f"Viperium/{name}" for name in entries], archive.namelist())
                 self.assertIn(b"## Interface: 16001", archive.read("Viperium/Viperium.toc"))
                 self.assertEqual(archive.read("Viperium/Emblem.tga"), (runtime / "Emblem.tga").read_bytes())
+                self.assertEqual(archive.read("Viperium/MinimapIcon.tga"), (runtime / "MinimapIcon.tga").read_bytes())
                 self.assertNotIn("Viperium/Local.lua", archive.namelist())
                 self.assertNotIn("Viperium/Draft.tga", archive.namelist())
 
@@ -78,6 +79,8 @@ class PackagingTests(unittest.TestCase):
             "../AGENTS.md", "Base.lua", "BASE.lua", "Missing.lua",
             r"## IconTexture: Interface\AddOns\Viperium\..\External.tga",
             r"## IconTexture: Interface\AddOns\Viperium\Emblem.tga",
+            r"## X-Viperium-Texture: Interface\AddOns\Viperium\..\External.tga",
+            r"## X-Viperium-Texture: Interface\AddOns\Viperium\Emblem.tga",
         ):
             with self.subTest(entry=entry), tempfile.TemporaryDirectory() as directory:
                 runtime = Path(directory) / "Viperium"

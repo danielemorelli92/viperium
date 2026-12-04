@@ -288,6 +288,10 @@ At minimum width and after expanding, check that the Members controls fit, long 
 
 Open **Tornei** and select an existing tournament from RC.17. Open **Competizioni** from the sidebar, then return to **Tornei**. The first page shows the competition list, and the second returns to the tournament standings. Shrink the window to its minimum height and confirm both tabs and the Administration tab fit when authorized. The smoke fixture checks both routes, saved data access after switching pages, navigation height and access loss. Native rendering is **NOT RUN**.
 
+### RC.19 minimap artwork
+
+Install with the bundled installer and check that the minimap launcher shows a centered green serpent inside the native gold bezel. Check it at your normal UI scale beside other minimap buttons. Drag it to a free position, reload and verify that the position persists. Left click opens or closes Viperium and right click opens Notifications. The fixture verifies the artwork path and native alignment anchor as well as both actions and drag persistence. Packaging and installer checks require both runtime textures. Native rendering is **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).
