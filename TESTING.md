@@ -26,7 +26,7 @@ Use unit tests for deterministic logic, mock adapter integration tests, reproduc
 | T20 | Dashboard manual/adaptive/pin/reset and per-character/shared profiles; stable while open; notification categories, cooldown, offline reconciliation, expiry, combat suppression. |
 | T21 | Italian UI strings complete; layout/resizing, minimap, slash command; coexist with World of Tools, no duplicated map features. |
 | T22 | Stress simulated roster, repeated logins, large recipe catalog; report CPU/memory/network/UI metrics and fixes; no excessive messages or frame stalls. |
-| T23 | Clean install/upgrade from previous milestone and restore backup; package contains only runtime files, assets and required licenses. |
+| T23 | Clean installation, upgrade and removal of the replaced runtime; package contains only runtime files, assets and required licenses. |
 | T24 | Unlisted distribution trial on actual CurseForge app; direct install and update verified, otherwise document alternative before rollout. |
 
 Release gate: all mandatory tests pass or explicit owner-approved limitation with safe fallback, no unverified automatic completion advertised as working, no critical errors or privacy violations. Tests not run must be labeled NOT RUN. Regression tests required for bugs.
@@ -327,6 +327,14 @@ Open **Nuova ricerca → Aiuto**, select an active quest and click **Chiedi aiut
 
 Open **Nuova ricerca → Spedizioni**, expand **Seleziona spedizione** and compare the entries with the native group finder, including dungeons that belong to an activity group. Click a dungeon in the list and publish a search. The catalogue should open without a text box. Native client checks are pending.
 
+### RC.25 dungeon filtering, date controls and installation
+
+1. Open a dungeon search at a level with native matches. Verify that the list initially contains dungeons whose recommended range includes the character. Enable **Mostra tutte** and look for dungeons above and below that range. On an activity with a suggested range and no native minimum, select a goal and publish directly.
+2. Enable **Programma partenza** and verify today’s date. Open the calendar, pick a different day and choose an hour and minute. Check the published departure. Repeat for a calendar event, a competition and a tournament. Test an optional event signup cutoff and the competition result time separately.
+3. With the game closed, use the bundled installer to update a recognized installation. Check that the old runtime files and temporary swap directory are gone and that the SavedVariables file is intact.
+
+The simulated UI covers today’s default, selecting a departure day and hour, filtered and unrestricted dungeon lists and a missing native dungeon minimum. The fixture verifies installer cleanup and preservation of SavedVariables. Native client rendering remains pending.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).
@@ -340,7 +348,7 @@ The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources
 | T17–T19 | Retire repeated basic catches, the out-of-window fishing control, enemy drops and Tauren Cultivation scoring. Keep hashing and replay, full loot ordering and rejection fixtures, ties, corrections, archive retention and currency exclusion in automation. | Keep one ordinary node in a configured zone, one hunting attribution or assisted result, and one paired public/hidden score visibility and finalization check. Use a completed duel as the assisted case in the paired session. Keep World of Tools enabled for the relevant capture. |
 | T20–T21 | Keep notification cooldowns, isolated preferences, bounded dashboard work and debug export fixture cases automated. Retire repeated slash and basic export checks. The RC.13 and RC.14 captures also close the separate auction diagnostics checklist. | Combine short-event notices, the RC.15 minimap clicks and drag, and one dashboard or notification preference across the same reload. |
 | T22 | Keep stress, fairness, retry, and queue accounting in automation. The 100-client and 500-recipe fixtures exercise the application bounds. | Collect elapsed times, errors, message failures and throttling during normal and paired play. Attribute a recurring spike before concluding which phase caused it. |
-| T23–T24 | Keep ZIP contents and Windows installer scenarios in CI. | Do one live production installation/upgrade and backup rollback on the release candidate. Keep the CurseForge app install/update trial for the selected release route and owner approval. [Release gate](RELEASE.md#internal-10-release-candidate) |
+| T23–T24 | Keep ZIP contents and Windows installer scenarios in CI. | Do one live production installation and upgrade on the release candidate. Verify that only the new runtime remains and SavedVariables persist. Keep the CurseForge app install/update trial for the selected release route and owner approval. [Release gate](RELEASE.md#internal-10-release-candidate) |
 
 #### Consolidated client sessions
 

@@ -45,9 +45,9 @@ try {
     [System.IO.File]::WriteAllText((Join-Path $destination 'old.txt'), 'Previous installation')
     $null = & $installer -AddOnsPath $addons
     Assert (-not (Test-Path -LiteralPath (Join-Path $destination 'old.txt'))) 'Reinstall left stale files.'
-    $backup = @(Get-ChildItem -LiteralPath $interface -Directory -Filter 'Viperium-backup-*')
-    Assert ($backup.Count -eq 1) 'Reinstall did not create exactly one backup.'
-    Assert (Test-Path -LiteralPath (Join-Path $backup[0].FullName 'old.txt')) 'Backup lost the previous files.'
+    $leftovers = @(Get-ChildItem -LiteralPath $interface -Force -Directory |
+        Where-Object { $_.Name -like 'Viperium-backup-*' -or $_.Name -like '.Viperium-*' })
+    Assert ($leftovers.Count -eq 0) 'Reinstall retained a previous installation or a working directory.'
     Assert (Test-Path -LiteralPath $sibling) 'Reinstall affected a sibling addon.'
     Assert ([System.IO.File]::ReadAllText($savedData) -eq 'Private fixture') 'Reinstall changed SavedVariables.'
 
@@ -115,12 +115,12 @@ esac
         $env:VIPERIUM_INSTALL_TEST_ARCHIVE = $newZip
         $null = & $portable -AddOnsPath $addons -FromGitHub
         Assert (([IO.File]::ReadAllText($installedToc)).Contains('## Version: 0.1.0-alpha.11')) 'GitHub update did not install the downloaded runtime.'
-        $before = @(Get-ChildItem -LiteralPath $interface -Directory -Filter 'Viperium-backup-*').Count
+        $skipProbe = Join-Path $destination 'skip-probe.txt'
+        [IO.File]::WriteAllText($skipProbe, 'Keep on skipped updates')
         $null = & $portable -AddOnsPath $addons -FromGitHub
         $env:VIPERIUM_INSTALL_TEST_ARCHIVE = $olderZip
         $null = & $portable -AddOnsPath $addons -FromGitHub
-        $after = @(Get-ChildItem -LiteralPath $interface -Directory -Filter 'Viperium-backup-*').Count
-        Assert ($before -eq $after) 'GitHub update replaced an equal or newer installation.'
+        Assert (Test-Path -LiteralPath $skipProbe) 'GitHub update replaced an equal or newer installation.'
         Assert (([IO.File]::ReadAllText($installedToc)).Contains('## Version: 0.1.0-alpha.11')) 'GitHub update downgraded Viperium.'
         $productionRoot = Join-Path $root 'production'
         [IO.Directory]::CreateDirectory($productionRoot) | Out-Null
@@ -169,7 +169,10 @@ esac
     [System.IO.File]::WriteAllText($toc, '## Title: Unrelated addon')
     Expect-Rejection { & $installer -AddOnsPath $addons }
     Assert ([System.IO.File]::ReadAllText($toc) -eq '## Title: Unrelated addon') 'Unknown installation was overwritten.'
-    Write-Output 'Installer checks passed (WhatIf, install, backup, refusal, SavedVariables).'
+    $leftovers = @(Get-ChildItem -LiteralPath $interface -Force -Directory |
+        Where-Object { $_.Name -like 'Viperium-backup-*' -or $_.Name -like '.Viperium-*' })
+    Assert ($leftovers.Count -eq 0) 'An update left a backup or a working directory.'
+    Write-Output 'Installer checks passed (WhatIf, install, cleanup, refusal, SavedVariables).'
 } finally {
     if (Test-Path -LiteralPath $root) {
         Remove-Item -LiteralPath $root -Recurse -Force

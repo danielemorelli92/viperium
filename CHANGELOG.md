@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.25
+
+- Filter the dungeon list by recommended level by default and offer an all-levels toggle. Derive search levels from the native activity, using its suggested entry level when the minimum is missing.
+- Use a clickable calendar and hour and minute selectors in group departures, events, competitions and tournament dates.
+- Remove the replaced runtime directory after a successful update and preserve SavedVariables.
+
 ## 1.0.0-rc.24
 
 - Derive the quest assistance alert threshold from the selected quest and remove the manual level field.

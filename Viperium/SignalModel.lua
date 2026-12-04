@@ -126,7 +126,7 @@ function Model.valid(row, at)
             and not row.xp
             and not row.loot
     end
-    if row.activity == 0 or row.minimum == 0 then
+    if row.activity == 0 then
         return false
     end
     if row.kind == "pvp" then
@@ -170,5 +170,6 @@ function Model.relevance(row, level, context)
     elseif level > row.high and row.xp then
         return "signalXpMismatch", true, false
     end
-    return nil, true, level >= row.low and level <= row.high
+    local hasRange = row.low > 0 or row.high < 100
+    return nil, true, hasRange and level >= row.low and level <= row.high
 end

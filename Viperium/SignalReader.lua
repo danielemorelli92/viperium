@@ -116,23 +116,19 @@ function Reader.activity(platform, id)
         platform:plain(info.minLevel),
         platform:plain(info.minLevelSuggestion),
         platform:plain(info.maxLevelSuggestion)
-    return {
-        id = id,
-        name = name,
-        kind = "dungeon",
-        minimum = Model.level(minimum) and minimum or nil,
-        low = Model.level(low) and low or nil,
-        high = Model.level(high) and high or nil,
-    }
+    minimum = Model.level(minimum) and minimum or Model.level(low) and low or 0
+    low = Model.level(low) and math.max(low, minimum) or minimum
+    high = Model.level(high) and math.max(high, low) or 100
+    return { id = id, name = name, kind = "dungeon", minimum = minimum, low = low, high = high }
 end
 
-function Reader.dungeons(platform, playerLevel)
+function Reader.dungeons(platform, playerLevel, showAll)
     local native = platform.api.C_LFGList
     if not native or not native.GetAvailableActivities or not native.GetActivityInfoTable then
         return nil
     end
     local limit = 256
-    local rows, seen, unreadable = {}, {}, false
+    local rows, seen, unreadable, total = {}, {}, false, 0
     local function collect(group)
         local ids = platform:read(native.GetAvailableActivities, dungeonCategory, group)
         if type(ids) ~= "table" then
@@ -145,12 +141,16 @@ function Reader.dungeons(platform, playerLevel)
                 seen[id] = true
                 local activity = Reader.activity(platform, id)
                 if activity then
+                    total = total + 1
+                    local hasRange = activity.low > 0 or activity.high < 100
                     activity.recommended = Model.level(playerLevel)
-                        and activity.low ~= nil
+                        and hasRange
                         and playerLevel >= activity.low
-                        and (not activity.high or playerLevel <= activity.high)
-                    rows[#rows + 1] = activity
-                    if #rows == limit then
+                        and playerLevel <= activity.high
+                    if showAll or activity.recommended then
+                        rows[#rows + 1] = activity
+                    end
+                    if total == limit then
                         return
                     end
                 else
@@ -164,12 +164,12 @@ function Reader.dungeons(platform, playerLevel)
     if type(groups) == "table" then
         for index = 1, math.min(#groups, 64) do
             local group = platform:plain(groups[index])
-            if addon.Profile.id(group) and #rows < limit then
+            if addon.Profile.id(group) and total < limit then
                 collect(group)
             end
         end
     end
-    if #rows == 0 and (unreadable or type(groups) ~= "table") then
+    if total == 0 and (unreadable or type(groups) ~= "table") then
         return nil
     end
     table.sort(rows, function(a, b)

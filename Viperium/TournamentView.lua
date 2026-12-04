@@ -42,15 +42,6 @@ local function field(parent, text, width, x, y, limit)
     return input
 end
 
-local function day(input)
-    return Date.parseRome(addon.trim(input:GetText() or "") .. " 00:00")
-end
-
-local function through(input)
-    local midnight = day(input)
-    return midnight and Date.fromRome(Date.toRome(midnight) + Date.day)
-end
-
 local function showDay(at)
     return Date.formatRome(at):sub(1, 10)
 end
@@ -64,6 +55,7 @@ function View.new(core, parent, heading)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
     pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -21, 11)
     local self = setmetatable({ core = core, pane = pane }, View)
+    self.dates = addon.DatePicker.new(pane, core.platform)
     self.content = panel(pane)
     self.editor = panel(pane)
     self.status = label(pane, "", 0, -306, addon.Theme.colors.gold)
@@ -73,6 +65,7 @@ function View.new(core, parent, heading)
 end
 
 function View:open(screen, message)
+    self.dates:close()
     self.screen, self.message, self.page = screen, message, 1
     self.lastDraw = nil
     if screen == "list" then
@@ -104,8 +97,8 @@ end
 function View:select(record)
     self.key = Model.key(record.header)
     self.first, self.finish = record.header.first, record.header.finish
-    self.filterFirst:SetText(showDay(self.first))
-    self.filterFinish:SetText(showDay(self.finish - 1))
+    self.filterFirst:set(self.first)
+    self.filterFinish:set(self.finish - 1)
     self:open("board")
 end
 
@@ -116,15 +109,15 @@ function View:applyDates(clear)
         return
     end
     local header = record.header
-    local first = clear and header.first or day(self.filterFirst)
-    local finish = clear and header.finish or through(self.filterFinish)
+    local first = clear and header.first or self.filterFirst:value()
+    local finish = clear and header.finish or self.filterFinish:value(true)
     if not first or not finish or first >= finish or first < header.first or finish > header.finish then
         self:open("board", "tournamentInvalidFilter")
         return
     end
     self.first, self.finish = first, finish
-    self.filterFirst:SetText(showDay(first))
-    self.filterFinish:SetText(showDay(finish - 1))
+    self.filterFirst:set(first)
+    self.filterFinish:set(finish - 1)
     self:open("board")
 end
 
@@ -153,9 +146,10 @@ function View:buildContent()
     self.title = label(frame, "", 0, -37, addon.Theme.colors.gold)
     self.summary = label(frame, "", 0, -58, addon.Theme.colors.muted)
     self.filters = panel(frame)
-    -- The overlay contains edit boxes and buttons only. The row buttons stay clickable.
-    self.filterFirst = field(self.filters, L.tournamentFrom, 131, 0, -82, 10)
-    self.filterFinish = field(self.filters, L.tournamentThrough, 131, 145, -82, 10)
+    label(self.filters, L.tournamentFrom, 0, -82)
+    label(self.filters, L.tournamentThrough, 145, -82)
+    self.filterFirst = self.dates:field(self.filters, 0, -100)
+    self.filterFinish = self.dates:field(self.filters, 145, -100)
     button(self.filters, L.tournamentFilter, 75, 287, -100, function()
         self:applyDates(false)
     end)
@@ -192,9 +186,11 @@ function View:buildEditor()
     self.editorTitle = label(frame, "", 0, -39, addon.Theme.colors.gold)
     self.form = panel(frame)
     self.titleInput = field(self.form, L.calendarTitle, nil, 0, -65, 60)
-    self.startInput = field(self.form, L.tournamentFrom, 167, 0, -117, 10)
+    self.startCaption = label(self.form, L.tournamentFrom, 0, -117)
+    self.startInput = self.dates:field(self.form, 0, -135)
     self.endFields = panel(self.form)
-    self.finishInput = field(self.endFields, L.tournamentThrough, 167, 181, -117, 10)
+    label(self.endFields, L.tournamentThrough, 181, -117)
+    self.finishInput = self.dates:field(self.endFields, 181, -135)
     self.batch = panel(frame)
     label(self.batch, L.tournamentBatchHelp, 0, -66)
     local scroll = CreateFrame("ScrollFrame", nil, self.batch, "UIPanelScrollFrameTemplate")
@@ -224,8 +220,11 @@ end
 function View:addEditor(screen)
     local now = self.core.platform:serverTime()
     self.titleInput:SetText("")
-    self.startInput:SetText(showDay(now))
-    self.finishInput:SetText(showDay(now))
+    if not now then
+        return
+    end
+    self.startInput:set(now)
+    self.finishInput:set(now)
     self:open(screen)
 end
 
@@ -252,8 +251,8 @@ function View:save()
     if screen == "create" then
         status, key = self.service:create(
             addon.trim(self.titleInput:GetText()),
-            day(self.startInput),
-            through(self.finishInput)
+            self.startInput:value(),
+            self.finishInput:value(true)
         )
         if key then
             self:select(self.service:get(key))
@@ -261,7 +260,7 @@ function View:save()
         end
     elseif screen == "newStage" then
         status, key =
-            self.service:addStage(record, addon.trim(self.titleInput:GetText()), day(self.startInput))
+            self.service:addStage(record, addon.trim(self.titleInput:GetText()), self.startInput:value())
         if key then
             self.stageID = key
             self:open("stage")
@@ -352,7 +351,7 @@ function View:refreshEditor()
     addon.Theme.setText(self.warning, screen == "remove" and L.tournamentRemoveHelp or L.tournamentCloseHelp)
     if isForm then
         addon.Theme.setText(
-            self.startInput.caption,
+            self.startCaption,
             screen == "newStage" and L.tournamentStageDate or L.tournamentFrom
         )
     end

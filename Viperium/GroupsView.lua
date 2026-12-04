@@ -16,15 +16,6 @@ local function label(parent, left, top, color, font)
     return text
 end
 
-local function edit(parent, left, top, width, count)
-    local field = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
-    field:SetSize(width, 22)
-    field:SetPoint("TOPLEFT", left, top)
-    field:SetMaxLetters(count)
-    field:SetAutoFocus(false)
-    return field
-end
-
 local function button(parent, text, width, left, top, action)
     local control = Widgets.button(parent, text, width, action)
     control:SetPoint("TOPLEFT", left, top)
@@ -148,13 +139,15 @@ local function roleNames(mask)
     return table.concat(result, ", ")
 end
 
-local function schedule(value, at)
-    local Date = addon.CalendarDate
-    if value:match("^%d%d:%d%d$") then
-        value = Date.formatRome(at):sub(1, 10) .. " " .. value
+local function dungeonRange(low, high)
+    if low > 0 and high < 100 then
+        return L.signalDungeonRange:format(low, high)
+    elseif low > 0 then
+        return L.signalDungeonLowRange:format(low)
+    elseif high < 100 then
+        return L.signalDungeonHighRange:format(high)
     end
-    local start = Date.parseRome(value, at)
-    return start and start > at and start <= at + 7 * 86400 and start or nil
+    return L.signalDungeonNoRange
 end
 
 function View.new(core, frame, heading)
@@ -175,6 +168,7 @@ function View.new(core, frame, heading)
     self.status:ClearAllPoints()
     self.status:SetPoint("BOTTOMLEFT", 0, 0)
     self.status:SetPoint("BOTTOMRIGHT", 0, 0)
+    self.dates = addon.DatePicker.new(pane, core.platform)
     self:buildBoard()
     self:buildForm()
     self:buildDetails()
@@ -273,18 +267,24 @@ function View:buildForm()
         if not self.input or self.input.kind ~= "dungeon" then
             return
         end
-        local rows = Reader.dungeons(self.core.platform, self.service:level())
+        local rows = Reader.dungeons(self.core.platform, self.service:level(), self.input.allDungeons)
         if not rows or #rows == 0 then
-            menu:CreateTitle(not rows and L.groupActivitiesUnavailable or L.groupDungeonsEmpty)
+            menu:CreateTitle(
+                not rows and L.groupActivitiesUnavailable
+                    or self.input.allDungeons and L.groupDungeonsEmpty
+                    or L.signalDungeonNoMatch
+            )
             return
         end
         menu:SetScrollMode(320)
         for _, row in ipairs(rows) do
             local caption = row.name
-            if row.low then
-                local range = row.high and row.high > row.low and L.signalLevelRange:format(row.low, row.high)
-                    or L.signalLevelValue:format(row.low)
+            if row.low > 0 and row.high < 100 then
+                local range = row.low == row.high and L.signalLevelValue:format(row.low)
+                    or L.signalLevelRange:format(row.low, row.high)
                 caption = L.signalListRow:format(caption, range)
+            elseif row.low > 0 or row.high < 100 then
+                caption = L.signalListRow:format(caption, dungeonRange(row.low, row.high))
             end
             menu:CreateRadio(Widgets.display(caption), function()
                 return self.input.activity == row.id
@@ -299,18 +299,13 @@ function View:buildForm()
     self.selectHelp = button(form, L.signalChooseHelp, 290, 0, -75, function()
         self:pickQuests()
     end)
-    self.minimumTitle = label(form, 0, -115, colors.muted)
-    self.minimumTitle:SetText(L.signalMinimum)
-    self.minimum = edit(form, 112, -112, 42, 3)
-    self.minimum:SetNumeric(true)
-    self.recommended = label(form, 168, -115, colors.muted)
-    self.recommended:SetText(L.signalRecommended)
-    self.low = edit(form, 296, -112, 42, 3)
-    self.high = edit(form, 349, -112, 42, 3)
-    self.low:SetNumeric(true)
-    self.high:SetNumeric(true)
+    self.allDungeons = checkbox(form, L.signalDungeonAllLevels, 112, 0, -109, function(checked)
+        self.input.allDungeons = checked
+    end)
     self.activityRange = label(form, 0, -114, colors.muted)
     self.activityRange:SetPoint("TOPRIGHT", 0, -114)
+    self.dungeonRange = label(form, 150, -114, colors.muted)
+    self.dungeonRange:SetPoint("TOPRIGHT", 0, -114)
     self.zone = button(form, L.signalZoneOptional, 255, 0, -145, function()
         self:pickZone()
     end)
@@ -355,13 +350,8 @@ function View:buildForm()
     self.scheduleToggle = checkbox(form, L.signalSchedule, 139, 0, -237, function(checked)
         self.input.planned = checked
         self:refreshForm()
-        if checked then
-            self.clock:SetFocus()
-        end
     end)
-    self.clockTitle = label(form, 183, -228, colors.muted, "GameFontHighlightSmall")
-    self.clockTitle:SetText(L.signalScheduleField)
-    self.clock = edit(form, 185, -242, 165, 16)
+    self.departure = self.dates:field(form, 180, -237, true)
 
     rule(form, "BOTTOM", 53)
     self.formStatus = Theme.label(form, "GameFontHighlightSmall", colors.gold)
@@ -426,19 +416,18 @@ function View:select(key)
 end
 
 function View:begin(kind)
+    local now = self.core.platform:serverTime()
+    if not now then
+        return
+    end
     self.screen, self.message, self.input =
         "form", nil, { kind = kind, quests = {}, questNames = {}, roles = 0 }
-    for _, field in ipairs({ self.clock, self.minimum, self.low, self.high }) do
-        field:SetText("")
-    end
+    self.departure:set(addon.DatePicker.upcoming(now))
     self:refresh()
 end
 
 function View:chooseDungeon(row)
     self.input.activity, self.input.dungeon = row.id, row
-    self.minimum:SetText(row.minimum and tostring(row.minimum) or "")
-    self.low:SetText(row.low and tostring(row.low) or "")
-    self.high:SetText(row.high and tostring(row.high) or "")
     self.message = nil
     self:refresh()
 end
@@ -492,17 +481,16 @@ end
 function View:publish()
     local input, at = self.input, self.core.platform:serverTime()
     if input.planned then
-        input.start = at and schedule(addon.trim(self.clock:GetText()), at)
-        if not input.start then
+        local start = self.departure:value()
+        if not start or not at or start <= at or start > at + 7 * addon.CalendarDate.day then
             self.message = "signalScheduleInvalid"
             self:refresh()
             return
         end
+        input.start = start
     else
         input.start = nil
     end
-    input.minimum, input.low, input.high =
-        tonumber(self.minimum:GetText()), tonumber(self.low:GetText()), tonumber(self.high:GetText())
     local result, key = self.service:publish(input)
     if key then
         self:select(key)
@@ -604,20 +592,13 @@ function View:refreshForm()
     self.selectPvp:SetText(input.activityName and Widgets.display(input.activityName) or L.signalChoosePvp)
     self.selectHelp:SetShown(help)
     self.selectHelp:SetText(Widgets.display(input.questNames[input.quests[1]] or L.signalChooseHelp))
-    local complete = activity ~= nil
-        and activity.minimum ~= nil
-        and activity.low ~= nil
-        and activity.high ~= nil
-    local showLevels = activity ~= nil and not complete
-    self.minimumTitle:SetShown(showLevels)
-    self.minimum:SetShown(showLevels)
-    self.minimum:SetEnabled(not activity or not activity.minimum)
-    self.recommended:SetShown(showLevels)
-    self.low:SetShown(showLevels)
-    self.high:SetShown(showLevels)
-    self.low:SetEnabled(not activity or not activity.low)
-    self.high:SetEnabled(not activity or not activity.high)
-    self.activityRange:SetShown(complete or pvp and input.activity ~= nil)
+    self.allDungeons:SetShown(dungeon)
+    self.allDungeons:SetChecked(input.allDungeons == true)
+    self.dungeonRange:SetShown(dungeon and activity ~= nil)
+    if activity then
+        Theme.setText(self.dungeonRange, dungeonRange(activity.low, activity.high))
+    end
+    self.activityRange:SetShown(pvp and input.activity ~= nil)
     local low, high
     if pvp and input.activity and not world then
         low, high = Model.bracket(input.activity, self.service:level())
@@ -627,9 +608,6 @@ function View:refreshForm()
         or L.signalBracketInvalid
     if low and input.activity == Model.pvp.battleground and self.service:level() >= 51 then
         range = L.signalListRow:format(range, L.signalExtraAlterac)
-    end
-    if complete then
-        range = L.signalDungeonRange:format(activity.minimum, activity.low, activity.high)
     end
     Theme.setText(self.activityRange, range)
     self.zone:SetShown(world)
@@ -654,8 +632,7 @@ function View:refreshForm()
     self.questSummary:SetShown(dungeon and #names > 0)
     self.scheduleToggle:SetShown(not questing)
     self.scheduleToggle:SetChecked(input.planned == true)
-    self.clockTitle:SetShown(input.planned == true)
-    self.clock:SetShown(input.planned == true)
+    self.departure.frame:SetShown(input.planned == true)
 end
 
 function View:refreshDetails(row, at)
@@ -679,7 +656,7 @@ function View:refreshDetails(row, at)
             lines[#lines + 1] = L.signalExtraAlterac
         end
     else
-        lines[#lines + 1] = L.signalDungeonRange:format(row.minimum, row.low, row.high)
+        lines[#lines + 1] = dungeonRange(row.low, row.high)
         if row.xp or row.loot then
             lines[#lines + 1] = row.xp and row.loot and L.signalListRow:format(L.signalXp, L.signalLoot)
                 or row.xp and L.signalXp

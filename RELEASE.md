@@ -15,7 +15,7 @@ Archive root `Viperium/` with correctly named TOC and runtime modules, approved 
 
 ## Internal 1.0 release candidate
 
-Use the configured debug artifact for the consolidated acceptance session and export only the built-in report. Keep the final native client results, coexistence with World of Tools, clean install, upgrade and rollback checks, and publication approval as explicit release gates. Production packaging comes from the same commit and removes the debug logger, probes, rehearsal transport and test report. Run the existing Windows installer fixture and check the same candidate on all participating clients.
+Use the configured debug artifact for the consolidated acceptance session and export only the built-in report. Keep the final native client results, coexistence with World of Tools, clean installation and upgrade checks, and publication approval as explicit release gates. Production packaging comes from the same commit and removes the debug logger, probes, rehearsal transport and test report. Run the existing Windows installer fixture and check the same candidate on all participating clients.
 
 ## CurseForge
 Confirm the unlisted workflow below before scheduling multi-client tests through CurseForge. Run the install and update trial after the owner approves distribution and reviews the license and [Blizzard addon policy][blizzard-policy]. For future automated publishing, use a restricted publishing token in GitHub Actions Secrets and a manually approved trigger. Verify the package and its download hash locally, then document the tested update procedure.

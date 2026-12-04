@@ -40,14 +40,25 @@ function Form.new(view)
     settings:SetAllPoints()
     self.general, self.settings = general, settings
     self.zonePicker = Picker.new(frame)
+    self.dates = addon.DatePicker.new(frame, view.core.platform)
+    self.start = self.dates:field(general, 1, -209, true)
+    self.cutoff = self.dates:field(general, 223, -258, true)
+    local when = addon.Theme.label(general, "GameFontNormal")
+    when:SetPoint("TOPLEFT", 1, -190)
+    when:SetText(L.calendarStartForm)
+    self.cutoffToggle = button(general, L.calendarCutoffForm, 223, 223, -234, function()
+        local start = self.start:value()
+        if not self.customCutoff and start then
+            self.cutoff:set(start)
+        end
+        self.customCutoff = not self.customCutoff
+        self:refresh()
+    end)
     self.fields = {
         title = field(general, L.calendarTitle, nil, 1, -40, 70),
         description = field(general, L.calendarDescription, nil, 1, -91, 240),
         location = field(general, L.calendarLocation, 296, 1, -142, 70),
-        startDay = field(general, L.calendarStartDay, 152, 1, -190, 10),
-        startTime = field(general, L.calendarStartClock, 110, 169, -190, 5),
         duration = field(general, L.calendarDurationForm, 125, 296, -190, 3),
-        cutoff = field(general, L.calendarCutoffForm, 208, 223, -239, 22),
         capacity = field(settings, L.calendarCapacity, 212, 1, -40, 2),
         minimum = field(settings, L.calendarMinimum, 104, 223, -40, 3),
         maximum = field(settings, L.calendarMaximum, 103, 333, -40, 3),
@@ -105,7 +116,7 @@ function Form:open(record, at, day)
             self.kinds[#self.kinds + 1] = kind
         end
     end
-    local initial = math.ceil((at + 1800) / 3600) * 3600
+    local initial = addon.DatePicker.upcoming(at)
     if day and day > Date.midnight(Date.toRome(at)) then
         initial = Date.fromRome(day + 19 * 3600)
     end
@@ -132,9 +143,9 @@ function Form:open(record, at, day)
         local assistant = current.assistant and service.core.roster.members[current.assistant]
         defaults.assistant = assistant and assistant.target or ""
     end
-    local start = Date.formatRome(defaults.start)
-    defaults.startDay, defaults.startTime = start:sub(1, 10), start:sub(12)
-    defaults.cutoff = type(defaults.cutoff) == "number" and Date.formatRome(defaults.cutoff) or ""
+    self.start:set(defaults.start)
+    self.customCutoff = type(defaults.cutoff) == "number" and defaults.cutoff ~= defaults.start
+    self.cutoff:set(self.customCutoff and defaults.cutoff or defaults.start)
     defaults.repeats = 1
     for key, input in pairs(self.fields) do
         input:SetText(tostring(defaults[key] or ""))
@@ -153,6 +164,11 @@ function Form:refresh()
     Picker.caption(self.kind, kind and L.calendarKinds[kind] or L.none)
     self.kind:SetEnabled(not self.record and #self.kinds > 1)
     self.saveButton:SetEnabled(kind ~= nil)
+    self.cutoff.frame:SetShown(self.customCutoff == true)
+    addon.Theme.setText(
+        self.cutoffToggle,
+        self.customCutoff and L.calendarCutoffClear or L.calendarCutoffForm
+    )
 end
 
 function Form:save()
@@ -165,17 +181,12 @@ function Form:save()
     for key, input in pairs(self.fields) do
         fields[key] = addon.trim(input:GetText() or "")
     end
-    local current = self.record and self.record.current
-    local start = Date.parseRome(fields.startDay .. " " .. fields.startTime, current and current.start)
+    local start = self.start:value()
     local cutoff = start
-    if fields.cutoff ~= "" then
-        cutoff = Date.parseRome(fields.cutoff, current and current.cutoff)
-        if not cutoff then
-            self.view:result("calendarInvalidDate")
-            return
-        end
+    if self.customCutoff then
+        cutoff = self.cutoff:value()
     end
-    if not start then
+    if not start or not cutoff then
         self.view:result("calendarInvalidDate")
         return
     end

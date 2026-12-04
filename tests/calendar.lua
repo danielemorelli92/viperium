@@ -81,6 +81,10 @@ test("Rome calendar inputs, local midnight and weekly events respect daylight sa
     local left = Date.parseRome("29/03/2026 00:00")
     local right = Date.parseRome("30/03/2026 00:00")
     equal(right - left, 23 * 3600)
+    local springDefault = addon.DatePicker.upcoming(Date.parseRome("29/03/2026 01:55"))
+    equal(Date.formatRome(springDefault), "29/03/2026 03:00")
+    local late = Date.parseRome("31/12/2026 23:59") + 30
+    equal(Date.formatRome(addon.DatePicker.upcoming(late)), "31/12/2026 23:59")
 
     local world = World.new()
     local core = world:connect(world:player("Owner", 1))

@@ -246,7 +246,7 @@ try {
     $interface = $addonDirectory.Parent.FullName
     $operation = [Guid]::NewGuid().ToString('N')
     $stage = Join-Path $interface ".Viperium-stage-$operation"
-    $backup = Join-Path $interface "Viperium-backup-$operation"
+    $previous = Join-Path $interface ".Viperium-replace-$operation"
     $movedPrevious = $false
 
     try {
@@ -255,14 +255,14 @@ try {
             [System.IO.File]::Copy((Join-Path $source $file), (Join-Path $stage $file))
         }
         if ($hasPrevious) {
-            [System.IO.Directory]::Move($destination, $backup)
+            [System.IO.Directory]::Move($destination, $previous)
             $movedPrevious = $true
         }
         try {
             [System.IO.Directory]::Move($stage, $destination)
         } catch {
             if ($movedPrevious -and -not (Test-Path -LiteralPath $destination)) {
-                [System.IO.Directory]::Move($backup, $destination)
+                [System.IO.Directory]::Move($previous, $destination)
             }
             throw
         }
@@ -272,10 +272,10 @@ try {
         }
     }
 
-    Write-Output "Installed $sourceLabel in $destination"
     if ($movedPrevious) {
-        Write-Output "Previous installation: $backup"
+        [System.IO.Directory]::Delete($previous, $true)
     }
+    Write-Output "Installed $sourceLabel in $destination"
 } finally {
     if ($work -and (Test-Path -LiteralPath $work)) {
         Remove-Item -LiteralPath $work -Recurse -Force

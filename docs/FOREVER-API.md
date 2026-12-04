@@ -255,3 +255,6 @@ RC.23 uses `UICheckButtonArtTemplate` for option checkboxes, the native checked-
 [rc24-camelot-quests]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_FrameXMLUtil/Camelot/QuestUtilsOverrides.lua#L6-L9
 [rc24-questiedb]: https://www.curseforge.com/wow/addons/questiedb/files/9979998
 [rc24-native-lfg]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Listing.lua#L996-L1054
+
+
+RC.25 derives a dungeon search’s lower bound from `minLevel` or `minLevelSuggestion` when the required level is missing. The selector filters by the suggested range by default and accepts any known native activity in all-levels mode. The shared date picker uses standard buttons and the documented scrollable menu methods with the existing civil-time conversion. The test suite also covers the spring clock change and a default kept on the current date at midnight. [LFG metadata][signal-lfg] · [Native menu documentation](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_Menu/11_0_0_MenuImplementationGuide.lua).

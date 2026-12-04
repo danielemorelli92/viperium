@@ -66,6 +66,7 @@ function View.new(core, parent, heading)
         team = 1,
     }, View)
     self.picker, self.creatures = Picker.new(pane), {}
+    self.dates = addon.DatePicker.new(pane, core.platform)
     self:buildBoard()
     self:buildForm()
     self:buildLootRules()
@@ -80,6 +81,7 @@ end
 
 function View:show(screen, message)
     self.picker:close()
+    self.dates:close()
     self.screen, self.message, self.page = screen, message, 1
     self:refresh()
 end
@@ -167,11 +169,12 @@ function View:buildForm()
         title = field(frame, L.calendarTitle, 0, -34, nil, 60),
         description = field(frame, L.competitionRules, 0, -79, nil, 200),
         prize = field(frame, L.competitionPrize, 0, -124, 218, 80),
-        start = field(frame, L.calendarStartForm, 227, -124, 210, 22),
         duration = field(frame, L.competitionDuration, 0, -169, 219, 4),
         minimum = field(frame, L.calendarMinimum, 0, -214, 104, 3),
         maximum = field(frame, L.calendarMaximum, 113, -214, 104, 3),
     }
+    label(frame, 227, -124):SetText(L.calendarStartForm)
+    self.start = self.dates:field(frame, 227, -143, true)
     label(frame, 227, -169):SetText(L.competitionZone)
     self.zoneChoice = button(frame, L.pickerZone, 210, 227, -188, function()
         local zones, issue = Catalog.zones(self.core.platform, self.service:zone())
@@ -212,6 +215,10 @@ function View:openForm(template)
         template and template.hidden or false
     self.creatureDrops = template and template.creatureDrops == true or false
     local at = self.core.platform:serverTime()
+    if not at then
+        return
+    end
+    self.start:set(addon.DatePicker.upcoming(at))
     self.lootDrafts, self.lootNames, self.lootRequests, self.lootPending =
         { {}, {}, {}, { { id = 1, points = 1 } }, {} }, {}, {}, {}
     self.formZone = template and template.zone or self.service:zone()
@@ -227,7 +234,6 @@ function View:openForm(template)
         title = template and template.title or "",
         description = template and template.description or "",
         prize = template and template.prize or "",
-        start = Date.formatRome(math.ceil((at + 1800) / 3600) * 3600),
         duration = template and template.duration or 60,
         minimum = template and template.minimum or 0,
         maximum = template and template.maximum or 0,
@@ -253,11 +259,16 @@ function View:publish()
         self:show("form", self.kind <= 2 and "lootMissingRules" or "competitionInvalid")
         return
     end
+    local start = self.start:value()
+    if not start then
+        self:show("form", "calendarInvalidDate")
+        return
+    end
     local status, key = self.service:create({
         title = f.title,
         description = f.description,
         prize = f.prize,
-        start = Date.parseRome(f.start),
+        start = start,
         duration = tonumber(f.duration),
         zone = self.formZone,
         kind = self.kind,
@@ -565,9 +576,18 @@ function View:buildScore()
     self.scoreFields = {
         target = field(frame, L.competitionMember, 0, -40, nil, 80),
         amount = field(frame, L.competitionAmount, 220, -88, 213, 8),
-        observed = field(frame, L.competitionWhen, 0, -137, 212, 22),
         reason = field(frame, L.competitionReason, 0, -186, nil, 120),
     }
+    label(frame, 0, -137):SetText(L.competitionWhen)
+    self.observed = self.dates:field(frame, 0, -155, true)
+    self.observedNow = button(frame, L.competitionUseNow, 194, 0, -155, function()
+        self.useNow = false
+        self:refresh()
+    end)
+    self.resetObserved = button(frame, L.dateNow, 85, 230, -155, function()
+        self.useNow = true
+        self:refresh()
+    end)
     self.scoreChoice = Picker.dropdown(frame, L.competitionChooseRule, 209, 0, -106, function(_, menu)
         local record = self.service:get(self.key)
         if record then
@@ -586,7 +606,7 @@ function View:buildScore()
             end
         end
     end)
-    self.scoreZone = label(frame, 222, -155)
+    self.scoreZone = label(frame, 229, -137)
     self.opponent = field(frame, L.competitionOpponent, 0, -228, nil, 80)
     self.scoreHelp = label(frame, 0, -231)
     button(frame, L.calendarSave, 139, 285, -270, function()
@@ -595,7 +615,12 @@ function View:buildScore()
 end
 
 function View:openScore()
-    self.correction = false
+    local at = self.core.platform:serverTime()
+    if not at then
+        return
+    end
+    self.correction, self.useNow = false, true
+    self.observed:set(at)
     self.opponent:SetText("")
     for key, control in pairs(self.scoreFields) do
         control:SetText(key == "amount" and "1" or "")
@@ -615,7 +640,11 @@ function View:saveScore()
         opponent = member and member.guid
     end
     local at = self.core.platform:serverTime()
-    local observed = f.observed == "" and at or Date.parseRome(f.observed)
+    local observed = self.useNow and at or self.observed:value()
+    if not observed then
+        self:show("score", "calendarInvalidDate")
+        return
+    end
     local result = target
             and self.service:score(
                 record,
@@ -990,6 +1019,9 @@ function View:refresh()
         elseif self.screen == "results" then
             self:refreshResults(record)
         elseif self.screen == "score" then
+            self.observed.frame:SetShown(not self.useNow)
+            self.observedNow:SetShown(self.useNow)
+            self.resetObserved:SetShown(not self.useNow)
             self.scoreMode:SetText(self.correction and L.competitionCorrection or L.competitionRecord)
             self.scoreChoice:SetShown(not self.correction)
             Picker.caption(

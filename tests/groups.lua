@@ -193,7 +193,10 @@ test(
             end
             return getActivity(id)
         end
-        local rows = assert(addon.SignalReader.dungeons(a.platform, 20))
+        local suitable = assert(addon.SignalReader.dungeons(a.platform, 20))
+        equal(#suitable, 1)
+        equal(suitable[1].id, 81)
+        local rows = assert(addon.SignalReader.dungeons(a.platform, 20, true))
         equal(#rows, 2)
         equal(rows[1].id, 81)
         equal(rows[1].recommended, true)
@@ -228,6 +231,7 @@ test("dungeon goals, offered roles and optional schedules travel without booking
     local key = publish(a, input)
     world:step(18)
     local offer = b.groups:get(key)
+    equal(offer.minimum, 12)
     equal(offer.xp, true)
     equal(offer.loot, true)
     equal(offer.roles, 5)

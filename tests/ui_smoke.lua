@@ -959,45 +959,82 @@ do
     local dungeonForm = assert(activeControl(runtime.L.signalKinds.dungeon))
     dungeonForm.scripts.OnClick(dungeonForm)
     assert(dungeonForm.underline.visible)
+    local function groupCheckbox(caption)
+        for _, widget in ipairs(widgets) do
+            if
+                widget.text == caption
+                and widget.parent
+                and widget.parent.kind == "CheckButton"
+                and shown(widget)
+            then
+                return widget.parent
+            end
+        end
+    end
     env.UnitLevel = function()
-        return 32
+        return 24
     end
     env.C_LFGList = {
         GetAvailableActivityGroups = function(category)
             return category == 2 and { 402 } or {}
         end,
         GetAvailableActivities = function(category, group)
-            return category == 2 and group == 402 and { 77 } or {}
+            return category == 2 and group == 402 and { 77, 78, 79 } or {}
         end,
-        GetActivityInfoTable = function()
-            return {
-                fullName = "Caverne dei Lamenti (normale)",
-                shortName = "Caverne dei Lamenti",
-                categoryID = 2,
-                minLevel = 12,
-                minLevelSuggestion = 15,
-                maxLevelSuggestion = 25,
+        GetActivityInfoTable = function(id)
+            local ranges = {
+                [77] = { "Caverne dei Lamenti", 15, 25 },
+                [78] = { "Abissi Neri", 10, 18 },
+                [79] = { "Fortezza", 40, 50 },
             }
+            local entry = ranges[id]
+            if entry then
+                return {
+                    fullName = entry[1] .. " (normale)",
+                    shortName = entry[1],
+                    categoryID = 2,
+                    minLevel = 0,
+                    minLevelSuggestion = entry[2],
+                    maxLevelSuggestion = entry[3],
+                }
+            end
         end,
     }
-    local dungeonSelected
+    local dungeonSelector
     for _, widget in ipairs(frames) do
         if widget.defaultText == runtime.L.signalChooseDungeon and shown(widget) then
-            widget.menuGenerator(widget, {
-                SetScrollMode = function(_, height)
-                    assert(height > 0)
-                end,
-                CreateRadio = function(_, title, _, chooseDungeon)
-                    equal(title, "Caverne dei Lamenti · Livelli 15–25")
-                    chooseDungeon()
-                    dungeonSelected = widget
-                end,
-            })
+            dungeonSelector = widget
             break
         end
     end
-    assert(dungeonSelected)
-    equal(dungeonSelected:GetText(), "Caverne dei Lamenti")
+    assert(dungeonSelector)
+    local function dungeonMenu()
+        local options, counts = {}, 0
+        dungeonSelector.menuGenerator(dungeonSelector, {
+            SetScrollMode = function(_, height)
+                assert(height > 0)
+            end,
+            CreateRadio = function(_, title, _, chooseDungeon)
+                options[title], counts = chooseDungeon, counts + 1
+            end,
+        })
+        return options, counts
+    end
+    local options, count = dungeonMenu()
+    equal(count, 1)
+    assert(options["Caverne dei Lamenti · Livelli 15–25"])
+    local allDungeons = assert(groupCheckbox(runtime.L.signalDungeonAllLevels))
+    allDungeons:SetChecked(true)
+    allDungeons.scripts.OnClick(allDungeons)
+    options, count = dungeonMenu()
+    equal(count, 3)
+    assert(options["Abissi Neri · Livelli 10–18"])
+    assert(options["Fortezza · Livelli 40–50"])
+    options["Caverne dei Lamenti · Livelli 15–25"]()
+    equal(dungeonSelector:GetText(), "Caverne dei Lamenti")
+    for _, widget in ipairs(frames) do
+        assert(widget.kind ~= "EditBox" or widget.parent ~= dungeonSelector.parent or not shown(widget))
+    end
     assert(not activeControl(runtime.L.pickerSearch))
     do
         local quest = env.C_QuestLog or {}
@@ -1034,18 +1071,6 @@ do
         end
     end
     assert(roleChosen)
-    local function groupCheckbox(caption)
-        for _, widget in ipairs(widgets) do
-            if
-                widget.text == caption
-                and widget.parent
-                and widget.parent.kind == "CheckButton"
-                and shown(widget)
-            then
-                return widget.parent
-            end
-        end
-    end
     local xp = assert(groupCheckbox(runtime.L.signalXp))
     equal(xp:GetChecked(), false)
     xp:SetChecked(true)
@@ -1060,6 +1085,7 @@ do
     for _, guild in pairs(env.ViperiumDB.guilds) do
         for _, signal in pairs(guild.signals) do
             equal(signal.activity, 77)
+            equal(signal.minimum, 15)
             equal(signal.quests[1], 33)
             equal(signal.roles, 2)
             equal(signal.xp, true)
@@ -1095,14 +1121,43 @@ do
     local plan = assert(groupCheckbox(runtime.L.signalSchedule))
     plan:SetChecked(true)
     plan.scripts.OnClick(plan)
-    local clockFound = false
+    local civil = runtime.CalendarDate.toRome(env.GetServerTime())
+    local dateControl = assert(activeControl(runtime.CalendarDate.format(civil):sub(1, 10)))
+    dateControl.scripts.OnClick(dateControl)
+    local calendarToday = assert(activeControl(runtime.L.dateToday))
+    local tomorrow = runtime.CalendarDate.midnight(civil) + runtime.CalendarDate.day
+    local calendarDay = calendarToday.parent
+    local selected
     for _, widget in ipairs(frames) do
-        if widget.kind == "EditBox" and shown(widget) then
-            widget:SetText(runtime.CalendarDate.formatRome(env.GetServerTime() + 7200))
-            clockFound = true
+        if widget.day == tomorrow and widget.parent == calendarDay and shown(widget) then
+            widget.scripts.OnClick(widget)
+            selected = true
+            break
         end
     end
-    assert(clockFound)
+    assert(selected)
+    equal(dateControl:GetText(), runtime.CalendarDate.format(tomorrow):sub(1, 10))
+    local hourSelector
+    for _, widget in ipairs(frames) do
+        if
+            widget.kind == "DropdownButton"
+            and widget.parent == dateControl.parent
+            and widget.point[2] == 111
+        then
+            hourSelector = widget
+            break
+        end
+    end
+    assert(hourSelector)
+    hourSelector.menuGenerator(hourSelector, {
+        SetScrollMode = function() end,
+        CreateRadio = function(_, _, _, selectHour, hour)
+            if hour == 21 then
+                selectHour(hour)
+            end
+        end,
+    })
+    equal(hourSelector:GetText(), "21")
     activeControl(runtime.L.signalPublish.pvp).scripts.OnClick(saveGroup)
     assert(activeControl(runtime.L.signalWithdraw))
     groupBack.scripts.OnClick(groupBack)
@@ -1113,6 +1168,10 @@ do
     for _, widget in ipairs(frames) do
         if widget.entry and widget.entry.row.kind == "pvp" and shown(widget) then
             assert(widget.timing.text:find("In programma", 1, true))
+            equal(
+                select(4, runtime.CalendarDate.parts(runtime.CalendarDate.toRome(widget.entry.row.start))),
+                21
+            )
         end
     end
     allGroups.scripts.OnClick(allGroups)
@@ -1309,6 +1368,18 @@ equal(gatheringRules[2].points, 2)
 checkFishingRules()
 local joinCompetition = assert(findControl(runtime.L.competitionJoin))
 joinCompetition.scripts.OnClick(joinCompetition)
+do
+    local recordScore = assert(activeControl(runtime.L.competitionRecord))
+    recordScore.scripts.OnClick(recordScore)
+    local nowChoice = assert(activeControl(runtime.L.competitionUseNow))
+    nowChoice.scripts.OnClick(nowChoice)
+    assert(activeControl(runtime.CalendarDate.formatRome(env.GetServerTime()):sub(1, 10)))
+    local restoreNow = assert(activeControl(runtime.L.dateNow))
+    restoreNow.scripts.OnClick(restoreNow)
+    assert(activeControl(runtime.L.competitionUseNow))
+    local scoreBack = assert(activeControl(runtime.L.calendarBack))
+    scoreBack.scripts.OnClick(scoreBack)
+end
 local finishedBy = 0
 for _, guild in pairs(env.ViperiumDB.guilds) do
     for _, record in pairs(guild.competitions or {}) do
@@ -1366,17 +1437,17 @@ equal(competitionsTab.enabled, true)
 assert(not history.parent.parent.visible)
 local newTournament = assert(findControl(runtime.L.tournamentNew))
 newTournament.scripts.OnClick(newTournament)
-local titleInput, tournamentSave, dates
+local titleInput, tournamentSave
 for _, widget in ipairs(frames) do
     if widget.caption and widget.caption.text == runtime.L.calendarTitle then
         titleInput = widget
-    elseif widget.caption and widget.caption.text == runtime.L.tournamentFrom then
-        dates = widget
     elseif widget.kind == "Button" and widget.text == runtime.L.tournamentSave then
         tournamentSave = widget
     end
 end
-assert(titleInput and dates and tournamentSave)
+assert(titleInput and tournamentSave)
+local tournamentToday = runtime.CalendarDate.formatRome(env.GetServerTime()):sub(1, 10)
+assert(activeControl(tournamentToday))
 titleInput:SetText("Torneo di collaudo")
 tournamentSave.scripts.OnClick(tournamentSave)
 local tournamentStages = assert(findControl(runtime.L.tournamentStages))

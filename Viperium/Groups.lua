@@ -368,17 +368,7 @@ function Groups:publish(input)
             end
         else
             row.activityName = activity.name
-            row.minimum, row.low, row.high =
-                activity.minimum or input.minimum, activity.low or input.low, activity.high or input.high
-            if
-                not Model.level(row.minimum)
-                or not Model.level(row.low)
-                or not Model.level(row.high)
-                or row.low < row.minimum
-                or row.high < row.low
-            then
-                return "signalRangeInvalid"
-            end
+            row.minimum, row.low, row.high = activity.minimum, activity.low, activity.high
             row.roles = input.roles or 0
             row.xp, row.loot = input.xp == true, input.loot == true
             if input.quests and #input.quests > Model.maxSelected then
