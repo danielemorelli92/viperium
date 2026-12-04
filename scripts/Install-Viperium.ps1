@@ -128,7 +128,7 @@ function Expand-ViperiumRuntime($Candidate, [string]$Work) {
         foreach ($entry in $zip.Entries) {
             $path = $entry.FullName.Replace('\', '/')
             if ($path -ceq 'Viperium/') { continue }
-            if ($path -cnotmatch '^Viperium/(Viperium\.toc|[A-Za-z][A-Za-z0-9_]*\.lua)$') {
+            if ($path -cnotmatch '^Viperium/(Viperium\.toc|[A-Za-z][A-Za-z0-9_]*\.(?:lua|tga))$') {
                 throw "Unexpected path in the Viperium archive: $path"
             }
             [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $source $Matches[1]))
@@ -184,11 +184,18 @@ try {
     $files = @('Viperium.toc')
     foreach ($line in $manifest) {
         $entry = $line.Trim()
-        if ($entry.Length -eq 0 -or $entry.StartsWith('#')) {
+        if ($entry.StartsWith('## IconTexture:')) {
+            if ($entry -cnotmatch '^## IconTexture:\s*Interface\\AddOns\\Viperium\\([A-Za-z][A-Za-z0-9_]*\.tga)$') {
+                throw "Invalid Viperium manifest icon: $entry"
+            }
+            $entry = $Matches[1]
+        } elseif ($entry.Length -eq 0 -or $entry.StartsWith('#')) {
             continue
+        } elseif ($entry -cnotmatch '^[A-Za-z][A-Za-z0-9_]*\.lua$') {
+            throw "Invalid Viperium manifest entry: $entry"
         }
-        if ($entry -cnotmatch '^[A-Za-z][A-Za-z0-9_]*\.lua$' -or $files -contains $entry) {
-            throw "Invalid or duplicate Viperium manifest entry: $entry"
+        if ($files -contains $entry) {
+            throw "Duplicate Viperium manifest entry: $entry"
         }
         $files += $entry
     }

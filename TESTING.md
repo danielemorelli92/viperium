@@ -270,6 +270,12 @@ The UI fixture saves a one-minute event. The calendar fixture rejects a zero-min
 
 In Forever, drag the round minimap button to a free position. Check both click actions, then reload and check the position. Create and join a one-minute calendar event. Use two weekly occurrences to check the scheduled hour and observe both notices for the first occurrence. Use RC.15 or later on peers that need to receive events shorter than fifteen minutes. Live RC.15 results are **NOT RUN**.
 
+### RC.16 window, dashboard and notifications
+
+The native UI fixture opens the themed window and continues through every existing page. It checks the dashboard at the default and minimum widths, plus unread filtering and bulk read without exposing notices from another guild. The package and installer check the declared emblem file.
+
+On the live candidate, open the window from the minimap and check the sidebar, the selected page and readable button labels. Resize the Overview to its minimum and expand it again. Confirm the card count and paging, then customize or drag a card and reopen the same layout. In Notifications, use the unread filter, open one notice and check that it leaves the filtered view. Use bulk read on the remaining notices. Combine these checks with the planned reload. Native visual verification is **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

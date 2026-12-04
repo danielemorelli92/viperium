@@ -1,7 +1,8 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 1.0.0-rc.15
+## Version: 1.0.0-rc.16
+## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
@@ -72,6 +73,7 @@ RelayRecords.lua
 PublicRelay.lua
 LiveCheckNetwork.lua
 Core.lua
+Theme.lua
 Widgets.lua
 MemberDirectory.lua
 ProfileView.lua

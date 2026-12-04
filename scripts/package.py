@@ -10,6 +10,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1] / "Viperium"
 TOC = "Viperium.toc"
 LUA_FILE = re.compile(r"[A-Za-z][A-Za-z0-9_]*\.lua")
+ICON_PATH = re.compile(r"Interface\\AddOns\\Viperium\\([A-Za-z][A-Za-z0-9_]*\.tga)")
 
 
 def manifest(runtime: Path) -> tuple[str, list[str]]:
@@ -26,6 +27,16 @@ def manifest(runtime: Path) -> tuple[str, list[str]]:
             version = line.split(":", 1)[1].strip()
         elif line == "## X-Viperium-Project: Viperium":
             project = True
+        elif line.startswith("## IconTexture:"):
+            icon = ICON_PATH.fullmatch(line.split(":", 1)[1].strip())
+            if not icon:
+                raise ValueError(f"Invalid manifest icon: {line!r}")
+            name = icon[1]
+            path = runtime / name
+            if name.casefold() in seen or not path.is_file() or path.is_symlink():
+                raise ValueError(f"Invalid or duplicate manifest icon: {path}")
+            entries.append(name)
+            seen.add(name.casefold())
         elif line and not line.startswith("#"):
             if not LUA_FILE.fullmatch(line) or line.casefold() in seen:
                 raise ValueError(f"Invalid or duplicate manifest entry: {line!r}")

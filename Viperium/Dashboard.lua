@@ -3,7 +3,7 @@ local Dashboard = {}
 Dashboard.__index = Dashboard
 addon.Dashboard = Dashboard
 
-local L, button = addon.L, addon.Widgets.button
+local L, Theme, colors = addon.L, addon.Theme, addon.Theme.colors
 local ids = {
     "orders",
     "personal",
@@ -248,19 +248,28 @@ end
 
 function Dashboard.new(core, frame, heading, open)
     local pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -57)
-    pane:SetSize(464, 246)
-    local self = setmetatable({ core = core, pane = pane, cards = {}, page = 1 }, Dashboard)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
+    local self = setmetatable({ core = core, frame = frame, pane = pane, cards = {}, page = 1 }, Dashboard)
+
+    local summary = Theme.rectangle(pane, colors.selected)
+    summary:SetPoint("TOPLEFT")
+    summary:SetPoint("TOPRIGHT")
+    summary:SetHeight(40)
+    local role = Theme.label(pane, "GameFontHighlight", colors.text)
+    role:SetPoint("LEFT", summary, "LEFT", 12, 0)
+    local peers = Theme.label(pane, "GameFontHighlightSmall", colors.mint)
+    peers:SetPoint("RIGHT", summary, "RIGHT", -12, 0)
+    self.role, self.peers = role, peers
+
     local menu = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
-    menu:SetPoint("TOPLEFT", 0, 0)
-    menu:SetSize(200, 24)
+    menu:SetPoint("TOPLEFT", 0, -50)
+    menu:SetSize(182, 24)
     menu:SetDefaultText(L.dashboardLayout)
     menu:SetupMenu(function(_, root)
         self:menu(root)
     end)
-    for index = 1, 8 do
-        local card
-        card = button(pane, "", 220, function()
+    for index = 1, #ids do
+        local card = Theme.surface(pane, function(card)
             local id = card.cardID
             if not id then
                 return
@@ -272,7 +281,17 @@ function Dashboard.new(core, frame, heading, open)
                 { at = core.platform:serverTime(), count = math.min(100, (before.count or 0) + 1) }
             open(pages[id], id)
         end)
-        card:SetHeight(34)
+        local stripe = Theme.rectangle(card, colors.divider, "BORDER")
+        stripe:SetPoint("TOPLEFT", 0, -3)
+        stripe:SetPoint("BOTTOMLEFT", 0, 3)
+        stripe:SetWidth(2)
+        local title = Theme.label(card, "GameFontHighlight", colors.text)
+        title:SetPoint("TOPLEFT", 12, -6)
+        title:SetPoint("TOPRIGHT", -10, -6)
+        title:SetWordWrap(false)
+        local value = Theme.label(card, "GameFontNormalLarge", colors.mint)
+        value:SetPoint("BOTTOMLEFT", 12, 6)
+        card.title, card.value, card.stripe = title, value, stripe
         card:RegisterForDrag("LeftButton")
         card:SetScript("OnEnter", function()
             self.over = card.cardID
@@ -290,16 +309,19 @@ function Dashboard.new(core, frame, heading, open)
         end)
         self.cards[index] = card
     end
-    self.back = button(pane, L.membersPrevious, 100, function()
+    self.back = Theme.button(pane, L.membersPrevious, 76, 24, function()
         self.page = self.page - 1
         self:refresh(true)
     end)
-    self.next = button(pane, L.membersNext, 100, function()
+    self.next = Theme.button(pane, L.membersNext, 68, 24, function()
         self.page = self.page + 1
         self:refresh(true)
     end)
-    self.back:SetPoint("TOPLEFT", 222, 0)
-    self.next:SetPoint("TOPLEFT", 331, 0)
+    self.back:SetPoint("TOPRIGHT", -125, -50)
+    self.next:SetPoint("TOPRIGHT", 0, -50)
+    local pageNumber = Theme.label(pane, "GameFontHighlightSmall", colors.muted)
+    pageNumber:SetPoint("RIGHT", self.next, "LEFT", -10, 0)
+    self.pageNumber = pageNumber
     return self
 end
 
@@ -334,13 +356,24 @@ function Dashboard:scanRecipes(at)
 end
 
 function Dashboard:refresh(force)
-    local at = self.core.platform:serverTime()
-    if not at or not self.core:ready() then
+    local core = self.core
+    local at = core.platform:serverTime()
+    if not at or not core:ready() then
         return
     end
-    self.core.announcements:touch()
+    local role = core.policy:role()
+    Theme.setText(self.role, role and L.currentRole:format(L.rankNames[role]) or L[core.reason] or "")
+    local peers = core.sync and core.sync.peerCount or 0
+    Theme.setText(self.peers, peers > 0 and L.reportPeers:format(peers) or L.dashboardNoPeers)
+    local width, height = math.floor(self.frame:GetWidth() - 214), math.floor(self.frame:GetHeight())
+    local resized = self.width ~= width or self.height ~= height
+    if resized then
+        self.width, self.height = width, height
+        self.pane:SetSize(width, height - 112)
+    end
+    core.announcements:touch()
     self:scanRecipes(at)
-    if not force and self.order and at < (self.nextRead or 0) then
+    if not force and not resized and self.order and at < (self.nextRead or 0) then
         return
     end
     if at >= (self.nextRead or 0) or not self.values then
@@ -348,39 +381,57 @@ function Dashboard:refresh(force)
     end
     local layout = self:layout()
     self.order = self.order or Dashboard.rank(layout, self.values, at)
+    local columns = width >= 600 and 3 or 2
+    local gap = 8
+    local cardWidth = math.floor((width - gap * (columns - 1)) / columns)
+    local cardHeight = math.min(63, math.max(41, math.floor((height - 240) / 4) - gap))
     local positions, column, row, page = {}, 0, 0, 1
     for _, id in ipairs(self.order) do
         local wide = layout.manual and (layout.wide or {})[id]
-        if wide and column == 1 then
+        if wide and column > 0 then
             column, row = 0, row + 1
         end
         if row == 4 then
             row, page = 0, page + 1
         end
         positions[#positions + 1] = { id = id, page = page, row = row, column = column, wide = wide }
-        if wide or column == 1 then
+        if wide or column + 1 == columns then
             column, row = 0, row + 1
         else
-            column = 1
+            column = column + 1
         end
     end
     self.page = math.max(1, math.min(self.page, page))
     self.back:SetEnabled(self.page > 1)
     self.next:SetEnabled(self.page < page)
+    self.back:SetShown(page > 1)
+    self.next:SetShown(page > 1)
+    self.pageNumber:SetShown(page > 1)
+    Theme.setText(self.pageNumber, ("%d / %d"):format(self.page, page))
     local index = 0
     for _, position in ipairs(positions) do
         if position.page == self.page then
             index = index + 1
             local card = self.cards[index]
             card.cardID = position.id
-            if card.ClearAllPoints then
-                card:ClearAllPoints()
-            end
-            card:SetPoint("TOPLEFT", position.column * 226, -31 - position.row * 39)
-            card:SetWidth(position.wide and 446 or 220)
+            card:ClearAllPoints()
+            card:SetPoint(
+                "TOPLEFT",
+                position.column * (cardWidth + gap),
+                -83 - position.row * (cardHeight + gap)
+            )
+            card:SetSize(position.wide and width or cardWidth, cardHeight)
             local number = self.values[position.id]
-            local title = L.dashboardCards[position.id]
-            card:SetText(number and L.dashboardCount:format(title, number) or title)
+            local emphasis = number and number > 0
+            Theme.setText(card.title, L.dashboardCards[position.id])
+            Theme.setText(
+                card.value,
+                number and tostring(number)
+                    or position.id == "recipes" and L.dashboardLoading
+                    or L.dashboardOpen
+            )
+            card.stripe:SetColorTexture(unpack(emphasis and colors.mint or colors.divider))
+            card.value:SetTextColor(unpack(emphasis and colors.mint or colors.muted))
             card:Show()
         end
     end

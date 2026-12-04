@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.16
+
+- Restyle the native window and shared controls, with a grouped sidebar, a visible selection and the Viperium emblem.
+- Show dashboard counts on responsive cards while retaining automatic and manual layouts.
+- Show notification categories and unread state in a readable inbox, with a filter and a bulk read action.
+
 ## 1.0.0-rc.15
 
 - Allow calendar events to last as little as one minute.

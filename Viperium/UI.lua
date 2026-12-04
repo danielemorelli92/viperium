@@ -1,9 +1,24 @@
 local _, addon = ...
 local L = addon.L
 local button, printLine = addon.Widgets.button, addon.Widgets.printLine
+local Theme, colors = addon.Theme, addon.Theme.colors
 local UI = {}
 UI.__index = UI
 addon.UI = UI
+
+local navigation = {
+    { pages = { "overview" } },
+    { label = "navigationGuild", guild = true, pages = { "members", "announcements" } },
+    {
+        label = "navigationActivities",
+        guild = true,
+        pages = { "crafting", "upgrades", "recipeExchange", "calendar", "groups", "competitions" },
+    },
+    {
+        label = "navigationTools",
+        pages = { "notifications", "publicCopies", "diagnostics", "administration" },
+    },
+}
 
 local function backdrop(frame)
     frame:SetBackdrop({
@@ -11,8 +26,8 @@ local function backdrop(frame)
         edgeFile = "Interface\\Buttons\\WHITE8X8",
         edgeSize = 1,
     })
-    frame:SetBackdropColor(0.078, 0.106, 0.094, 0.98)
-    frame:SetBackdropBorderColor(0.76, 0.64, 0.42, 0.9)
+    frame:SetBackdropColor(unpack(colors.window))
+    frame:SetBackdropBorderColor(unpack(colors.edge))
 end
 
 local function tooltip(frame, text)
@@ -142,6 +157,84 @@ function UI:saveBounds()
     end
 end
 
+function UI:buildNavigation(frame)
+    local rail = Theme.rectangle(frame, colors.rail)
+    rail:SetPoint("TOPLEFT", 1, -54)
+    rail:SetPoint("BOTTOMLEFT", 1, 1)
+    rail:SetWidth(172)
+    local border = Theme.rectangle(frame, colors.divider)
+    border:SetPoint("TOPLEFT", rail, "TOPRIGHT")
+    border:SetPoint("BOTTOMLEFT", rail, "BOTTOMRIGHT")
+    border:SetWidth(1)
+
+    self.tabs, self.navigationLabels = {}, {}
+    for index, group in ipairs(navigation) do
+        if group.label then
+            local label = Theme.label(frame, "GameFontHighlightSmall", colors.gold)
+            label:SetText(L[group.label])
+            self.navigationLabels[index] = label
+        end
+        for _, page in ipairs(group.pages) do
+            local tab = Theme.button(frame, L[page], 151, 22, function()
+                self:navigate(page)
+            end)
+            local marker = Theme.rectangle(tab, colors.mint, "OVERLAY")
+            marker:SetWidth(2)
+            marker:SetPoint("TOPLEFT", 0, -3)
+            marker:SetPoint("BOTTOMLEFT", 0, 3)
+            tab.marker = marker
+            self.tabs[page] = tab
+        end
+    end
+end
+
+function UI:refreshNavigation(memberAccess, adminVisible, authority)
+    if
+        self.navigationPage == self.page
+        and self.navigationAccess == memberAccess
+        and self.navigationAdmin == adminVisible
+        and self.navigationAuthority == authority
+    then
+        return
+    end
+    local y = -63
+    for index, group in ipairs(navigation) do
+        local groupVisible = not group.guild or memberAccess
+        local label = self.navigationLabels[index]
+        if label then
+            label:SetShown(groupVisible)
+            if groupVisible then
+                y = y - 5
+                label:ClearAllPoints()
+                label:SetPoint("TOPLEFT", 19, y)
+                y = y - 16
+            end
+        end
+        for _, page in ipairs(group.pages) do
+            local tab = self.tabs[page]
+            local visible = groupVisible
+                and (page ~= "publicCopies" or memberAccess)
+                and (page ~= "administration" or adminVisible)
+            local selected = page == self.page
+            tab:SetShown(visible)
+            if visible then
+                tab:ClearAllPoints()
+                tab:SetPoint("TOPLEFT", 11, y)
+                y = y - 23
+                tab:SetEnabled(not selected and (page ~= "administration" or authority ~= nil))
+                tab.fill:SetColorTexture(unpack(selected and colors.selected or colors.rail))
+                tab.marker:SetShown(selected)
+                tab.label:SetTextColor(unpack(selected and colors.text or colors.muted))
+            elseif selected then
+                self.page = "overview"
+                return self:refreshNavigation(memberAccess, adminVisible, authority)
+            end
+        end
+    end
+    self.navigationPage, self.navigationAccess = self.page, memberAccess
+    self.navigationAdmin, self.navigationAuthority = adminVisible, authority
+end
+
 function UI:build()
     local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
     self.frame = frame
@@ -155,7 +248,7 @@ function UI:build()
         local value = type(bounds) == "table" and bounds[key]
         return type(value) == "number" and value >= minimum and value <= maximum and value or default
     end
-    frame:SetSize(dimension("width", 680, 1100, 740), dimension("height", 440, 760, 480))
+    frame:SetSize(dimension("width", 680, 1100, 872), dimension("height", 440, 760, 520))
     frame:SetPoint(
         "CENTER",
         UIParent,
@@ -169,9 +262,12 @@ function UI:build()
     titleBar:SetPoint("TOPLEFT", 1, -1)
     titleBar:SetPoint("TOPRIGHT", -1, -1)
     titleBar:SetHeight(53)
-    local fill = titleBar:CreateTexture(nil, "BACKGROUND")
+    local fill = Theme.rectangle(titleBar, colors.header)
     fill:SetAllPoints()
-    fill:SetColorTexture(0.196, 0.412, 0.306, 1)
+    local seam = Theme.rectangle(titleBar, colors.edge, "BORDER")
+    seam:SetHeight(1)
+    seam:SetPoint("BOTTOMLEFT")
+    seam:SetPoint("BOTTOMRIGHT")
     titleBar:EnableMouse(true)
     titleBar:RegisterForDrag("LeftButton")
     titleBar:SetScript("OnDragStart", function()
@@ -181,8 +277,12 @@ function UI:build()
         frame:StopMovingOrSizing()
         self:saveBounds()
     end)
-    local title = titleBar:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("LEFT", 18, 0)
+    local emblem = titleBar:CreateTexture(nil, "ARTWORK")
+    emblem:SetSize(38, 38)
+    emblem:SetPoint("LEFT", 13, 0)
+    emblem:SetTexture("Interface\\AddOns\\Viperium\\Emblem.tga")
+    local title = Theme.label(titleBar, "GameFontNormalLarge", colors.gold)
+    title:SetPoint("LEFT", emblem, "RIGHT", 10, 0)
     title:SetText(L.title)
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     close:SetPoint("RIGHT", titleBar, "RIGHT", -10, 0)
@@ -190,34 +290,15 @@ function UI:build()
         frame:Hide()
     end)
 
-    local navigation = {
-        "overview",
-        "members",
-        "crafting",
-        "upgrades",
-        "recipeExchange",
-        "calendar",
-        "groups",
-        "competitions",
-        "announcements",
-        "publicCopies",
-        "notifications",
-        "diagnostics",
-        "administration",
-    }
-    self.tabs = {}
-    for index, page in ipairs(navigation) do
-        local tab = button(frame, L[page], 148, function()
-            self:navigate(page)
-        end)
-        tab:SetPoint("TOPLEFT", 16, -62 - 27 * index)
-        self.tabs[page] = tab
-    end
+    local content = Theme.rectangle(frame, colors.content)
+    content:SetPoint("TOPLEFT", 174, -54)
+    content:SetPoint("BOTTOMRIGHT", -1, 1)
+    self:buildNavigation(frame)
 
-    local heading = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    local heading = Theme.label(frame, "GameFontNormalLarge", colors.gold)
     heading:SetPoint("TOPLEFT", 190, -70)
     self.heading = heading
-    local body = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local body = Theme.label(frame, "GameFontHighlight")
     body:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
     body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 56)
     body:SetJustifyH("LEFT")
@@ -234,7 +315,7 @@ function UI:build()
         self:openComparison(guid)
     end)
 
-    local action = button(frame, L.discover, 234, function()
+    local action = Theme.button(frame, L.discover, 234, 24, function()
         local status
         if self.page == "diagnostics" and addon.LiveChecks then
             status = addon.LiveChecks.open(self.core)
@@ -284,39 +365,15 @@ function UI:refresh()
         return
     end
     local adminVisible, authority = self.admin:refreshAccess()
-    self.tabs.administration:SetShown(adminVisible)
     local memberAccess = core.state == "authorized"
     if not memberAccess then
         self.members:clearSelection()
     end
-    self.tabs.members:SetShown(memberAccess)
-    self.tabs.crafting:SetShown(memberAccess)
-    self.tabs.upgrades:SetShown(memberAccess)
-    self.tabs.recipeExchange:SetShown(memberAccess)
-    self.tabs.calendar:SetShown(memberAccess)
-    self.tabs.groups:SetShown(memberAccess)
-    self.tabs.competitions:SetShown(memberAccess)
-    self.tabs.announcements:SetShown(memberAccess)
-    self.tabs.publicCopies:SetShown(memberAccess)
-    local memberPage = self.page == "members"
-        or self.page == "crafting"
-        or self.page == "upgrades"
-        or self.page == "recipeExchange"
-        or self.page == "calendar"
-        or self.page == "groups"
-        or self.page == "competitions"
-        or self.page == "announcements"
-        or self.page == "publicCopies"
-    if (self.page == "administration" and not adminVisible) or (memberPage and not memberAccess) then
-        self.page = "overview"
-    end
-    for page, tab in pairs(self.tabs) do
-        tab:SetEnabled(page ~= self.page and (page ~= "administration" or authority ~= nil))
-    end
+    self:refreshNavigation(memberAccess, adminVisible, authority)
     local lines, label
     local showMembers = self.page == "members"
     if not showMembers then
-        self.heading:SetText(L[self.page])
+        Theme.setText(self.heading, L[self.page])
     end
     self.members:setShown(showMembers)
     local showCrafting = self.page == "crafting"
@@ -412,6 +469,7 @@ function UI:refresh()
     end
     self.body:SetShown(
         not showRelay
+            and not showDashboard
             and not showInbox
             and not showAnnouncements
             and not showCompetitions
@@ -465,6 +523,8 @@ function UI:refresh()
     elseif showInbox then
         self.inbox:refresh()
         lines = {}
+    elseif showDashboard then
+        lines, label = {}, core.sync and L.discover
     else
         lines = { L.status:format(L[core.reason]) }
         local role = core.policy:role()
@@ -490,7 +550,7 @@ function UI:refresh()
     self.action:SetEnabled(not adminWaiting)
     self.action:SetShown(label ~= nil)
     if label then
-        self.action:SetText(label)
+        Theme.setText(self.action, label)
     end
 end
 

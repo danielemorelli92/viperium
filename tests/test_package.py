@@ -18,6 +18,7 @@ class PackagingTests(unittest.TestCase):
             runtime = root / "Viperium"
             shutil.copytree(PACKAGE.ROOT, runtime)
             (runtime / "Local.lua").write_text("Private fixture\n", encoding="utf-8")
+            (runtime / "Draft.tga").write_bytes(b"Unlisted asset")
             zip_a = PACKAGE.package(runtime, root / "a")
             zip_b = PACKAGE.package(runtime, root / "b")
             self.assertEqual(zip_a.read_bytes(), zip_b.read_bytes())
@@ -26,7 +27,9 @@ class PackagingTests(unittest.TestCase):
                 _, entries = PACKAGE.manifest(runtime)
                 self.assertEqual([f"Viperium/{name}" for name in entries], archive.namelist())
                 self.assertIn(b"## Interface: 16001", archive.read("Viperium/Viperium.toc"))
+                self.assertEqual(archive.read("Viperium/Emblem.tga"), (runtime / "Emblem.tga").read_bytes())
                 self.assertNotIn("Viperium/Local.lua", archive.namelist())
+                self.assertNotIn("Viperium/Draft.tga", archive.namelist())
 
     def test_configured_archive_embeds_only_a_valid_digest(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -71,7 +74,11 @@ class PackagingTests(unittest.TestCase):
                 PACKAGE.package(PACKAGE.ROOT, output, mode="invalid")
 
     def test_manifest_rejects_external_files_and_duplicate_entries(self):
-        for entry in ("../AGENTS.md", "Base.lua", "BASE.lua", "Missing.lua"):
+        for entry in (
+            "../AGENTS.md", "Base.lua", "BASE.lua", "Missing.lua",
+            r"## IconTexture: Interface\AddOns\Viperium\..\External.tga",
+            r"## IconTexture: Interface\AddOns\Viperium\Emblem.tga",
+        ):
             with self.subTest(entry=entry), tempfile.TemporaryDirectory() as directory:
                 runtime = Path(directory) / "Viperium"
                 shutil.copytree(PACKAGE.ROOT, runtime)

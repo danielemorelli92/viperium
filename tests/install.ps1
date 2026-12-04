@@ -24,7 +24,7 @@ $sibling = Join-Path $addons 'OtherAddon'
 $saved = Join-Path $root 'WTF/Account/Fixture/SavedVariables'
 $expected = @(
     Get-Content -LiteralPath (Join-Path $PSScriptRoot '../Viperium/Viperium.toc') |
-        ForEach-Object { $_.Trim() } | Where-Object { $_ -match '\.lua$' }
+        ForEach-Object { $_.Trim() } | Where-Object { $_ -match '\.lua$|^## IconTexture:' }
 ).Count + 1
 
 try {
@@ -40,6 +40,7 @@ try {
     $null = & $installer -AddOnsPath $addons
     $files = @(Get-ChildItem -LiteralPath $destination -File)
     Assert ($files.Count -eq $expected) 'Installed files did not match the manifest.'
+    Assert (Test-Path -LiteralPath (Join-Path $destination 'Emblem.tga')) 'Installed files did not include the addon icon.'
     [System.IO.File]::WriteAllText((Join-Path $destination 'old.txt'), 'Previous installation')
     $null = & $installer -AddOnsPath $addons
     Assert (-not (Test-Path -LiteralPath (Join-Path $destination 'old.txt'))) 'Reinstall left stale files.'
@@ -72,6 +73,7 @@ try {
     $null = & $portable -AddOnsPath $addons
     $installedToc = Join-Path $destination 'Viperium.toc'
     Assert (([IO.File]::ReadAllText($installedToc)).Contains('## Version: 0.1.0-alpha.10')) 'Newest archive was not chosen.'
+    Assert (Test-Path -LiteralPath (Join-Path $destination 'Emblem.tga')) 'ZIP install omitted the addon icon.'
     Assert ([IO.File]::ReadAllText($savedData) -eq 'Private fixture') 'ZIP install changed SavedVariables.'
 
     $fixtureBin = Join-Path $root 'bin'

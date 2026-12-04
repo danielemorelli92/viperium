@@ -4,7 +4,6 @@ local widgets = {}
 local function makeWidget()
     local widget = { events = {}, scripts = {}, visible = true }
     local setters = {
-        "SetSize",
         "ClearAllPoints",
         "SetFrameStrata",
         "SetClampedToScreen",
@@ -14,8 +13,6 @@ local function makeWidget()
         "SetBackdrop",
         "SetBackdropColor",
         "SetBackdropBorderColor",
-        "SetHeight",
-        "SetWidth",
         "SetMaxLetters",
         "SetNumeric",
         "SetAutoFocus",
@@ -23,6 +20,10 @@ local function makeWidget()
         "SetWordWrap",
         "SetAllPoints",
         "SetFontObject",
+        "SetNormalFontObject",
+        "SetDisabledFontObject",
+        "SetFontString",
+        "SetTextColor",
         "SetMultiLine",
         "SetScrollChild",
         "SetFocus",
@@ -46,6 +47,21 @@ local function makeWidget()
         widget[method] = function() end
     end
     widgets[#widgets + 1] = widget
+    widget.SetSize = function(self, width, height)
+        self.width, self.height = width, height
+    end
+    widget.SetWidth = function(self, width)
+        self.width = width
+    end
+    widget.SetHeight = function(self, height)
+        self.height = height
+    end
+    widget.GetWidth = function(self)
+        return self.width
+    end
+    widget.GetHeight = function(self)
+        return self.height
+    end
     widget.SetPoint = function(self, ...)
         self.point = { ... }
     end
@@ -434,7 +450,8 @@ local row
 for _, widget in ipairs(frames) do
     if
         widget.parent == search.parent
-        and not widget.template
+        and widget.kind == "Button"
+        and widget:GetText() == nil
         and widget.scripts.OnClick
         and not headerButtons[widget]
     then
@@ -909,6 +926,25 @@ assert(emptyHistory)
 local overview = assert(findControl(runtime.L.overview))
 overview.scripts.OnClick(overview)
 assert(env.ViperiumDB["local"].dashboard.shared)
+local function visibleCards()
+    local count = 0
+    for _, widget in ipairs(widgets) do
+        if widget.cardID and widget.visible then
+            count = count + 1
+        end
+    end
+    return count
+end
+local window = overview.parent
+local width, height = window:GetWidth(), window:GetHeight()
+window:SetSize(872, 520)
+tick()
+equal(visibleCards(), 12)
+window:SetSize(680, 440)
+tick()
+equal(visibleCards(), 8)
+window:SetSize(width, height)
+tick()
 local ann = assert(findControl(runtime.L.announcements))
 ann.scripts.OnClick(ann)
 assert(findControl(runtime.L.announcementPublish).visible)
@@ -916,8 +952,29 @@ local copies = assert(findControl(runtime.L.publicCopies))
 copies.scripts.OnClick(copies)
 assert(findControl(runtime.L.relayRequest).visible)
 local notices = assert(findControl(runtime.L.notifications))
+local settings = env.ViperiumDB["local"]
+local previousNotices = settings.notices[player.guid]
+local at = env.GetServerTime()
+settings.notices[player.guid] = {
+    { key = "noticeChat", at = at },
+    { key = "noticeSend", at = at, read = true },
+    { key = "noticeOrder", at = at, guild = "Other guild" },
+}
 minimap.scripts.OnClick(minimap, "RightButton")
 equal(notices.enabled, false)
+local filterUnread = assert(findControl(runtime.L.noticeUnread:format(1)))
+filterUnread.scripts.OnClick(filterUnread)
+equal(filterUnread.text, runtime.L.noticeShowAll)
+local markRead = assert(findControl(runtime.L.noticeMarkRead))
+markRead.scripts.OnClick(markRead)
+equal(settings.notices[player.guid][1].read, true)
+equal(settings.notices[player.guid][3].read, nil)
+local emptyInbox = false
+for _, widget in ipairs(widgets) do
+    emptyInbox = emptyInbox or widget.text == runtime.L.noticeNoUnread and widget.visible
+end
+assert(emptyInbox)
+settings.notices[player.guid] = previousNotices
 minimap.scripts.OnClick(minimap, "LeftButton")
 equal(notices.parent.visible, false)
 minimap.scripts.OnClick(minimap, "LeftButton")
