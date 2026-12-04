@@ -19,6 +19,7 @@ function Service.new(core)
 end
 
 function Service:reset()
+    self.tournaments = addon.Tournaments.new(self)
     self.transport, self.guild, self.probe = nil, nil, nil
     self.nextProbe, self.nextReply, self.nextRetry = 0, 0, 0
     self.nextArchiveProbe, self.nextArchiveReply, self.archiveCursor = 0, 0, {}
@@ -191,6 +192,11 @@ function Service:defer(key, lead, row, sender, at, channel)
 end
 
 function Service:acceptSnapshot(row, actor, at, channel)
+    if row.packet == "T" or row.packet == "U" then
+        return self.tournaments:accept(row, actor)
+    elseif row.packet == "I" and channel == "WHISPER" then
+        return self.tournaments:acceptSource(row, actor)
+    end
     if not self:ready() or not self.core.roster.members[row.owner] then
         return false
     end
@@ -351,7 +357,17 @@ function Service:receiveGain(record, row)
 end
 
 function Service:acceptAction(lead, row, actor, at, channel, now)
-    if lead == "Y" then
+    if lead == "I" then
+        if now and channel == "WHISPER" and self:ready() then
+            self.tournaments:recoverSource(row, actor, now)
+        end
+        return true
+    elseif lead == "K" then
+        if now and self:ready() then
+            self.tournaments:recover(row, actor, now, channel)
+        end
+        return true
+    elseif lead == "Y" then
         if channel == "GUILD" and now and self:ready() then
             self:recoverArchive(actor, now, at)
         end
@@ -776,6 +792,10 @@ function Service:storeOutcome(record)
         result.teams, result.hidden = row.teams, row.hidden
         self.history = nil
     end
+    if result.hidden == false and not result.tournamentScores then
+        result.start = record.event.start
+        result.tournamentScores = addon.TournamentModel.scoreTotals(record)
+    end
     addon.Finalizations.competition(self.core, result)
     for _, entry in pairs(record.ledger) do
         if entry.source == "C" then
@@ -1047,6 +1067,7 @@ function Service:tick(now, canSend)
         local at = self.platform:serverTime()
         if at then
             self:prune(at, true)
+            self.tournaments:maintain(at)
             self:retryPending(at)
         end
     end

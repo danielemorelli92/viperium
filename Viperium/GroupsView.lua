@@ -29,7 +29,12 @@ local function field(parent, text, x, y, width, maximum)
     label(parent, x, y):SetText(text)
     local input = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
     input:SetPoint("TOPLEFT", x + 4, y - 19)
-    input:SetSize(width - 6, 22)
+    if width then
+        input:SetSize(width - 6, 22)
+    else
+        input:SetHeight(22)
+        input:SetPoint("TOPRIGHT", -4, y - 19)
+    end
     input:SetMaxLetters(maximum)
     input:SetAutoFocus(false)
     input:SetScript("OnEnterPressed", input.ClearFocus)
@@ -115,6 +120,7 @@ function View:buildBoard()
                 self:select(row.key)
             end
         end)
+        Widgets.span(self.boardRows[i], self.board, 0, -35 - (i - 1) * 28, 4)
     end
     self.boardPrev, self.boardNext, self.boardPage = previousAndNext(self.board, self, -278)
     button(self.board, L.groupQuestShare, 144, 292, -278, function()
@@ -130,7 +136,7 @@ function View:buildQuests()
         self:open("board")
     end)
     label(pane, 0, -38):SetText(L.groupQuestShareHelp)
-    self.questSelection = field(pane, L.groupQuestIDs, 0, -79, 431, 512)
+    self.questSelection = field(pane, L.groupQuestIDs, 0, -79, nil, 512)
     button(pane, L.groupQuestShareStart, 152, 0, -126, function()
         self:open("quests", self.service.questShare:select(self.questSelection:GetText()))
     end)
@@ -180,8 +186,8 @@ function View:buildForm()
         self:refresh()
     end)
     self.fields = {
-        title = field(pane, L.calendarTitle, 0, -36, 438, 70),
-        description = field(pane, L.calendarDescription, 0, -84, 438, 210),
+        title = field(pane, L.calendarTitle, 0, -36, nil, 70),
+        description = field(pane, L.calendarDescription, 0, -84, nil, 210),
         quests = field(pane, L.groupQuestIDs, 0, -132, 213, 512),
         start = field(pane, L.groupStartForm, 225, -132, 213, 22),
         minimum = field(pane, L.calendarMinimum, 0, -181, 100, 3),

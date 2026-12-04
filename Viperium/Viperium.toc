@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 1.0.0-rc.16
+## Version: 1.0.0-rc.17
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
@@ -63,7 +63,10 @@ GroupWire.lua
 QuestShare.lua
 Groups.lua
 CompetitionModel.lua
+TournamentModel.lua
+TournamentWire.lua
 CompetitionWire.lua
+Tournaments.lua
 Competitions.lua
 CompetitionEvidence.lua
 CompetitionLoot.lua
@@ -85,6 +88,7 @@ RecipeExchangeView.lua
 CalendarForm.lua
 CalendarView.lua
 GroupsView.lua
+TournamentView.lua
 CompetitionView.lua
 Dashboard.lua
 InboxView.lua

@@ -113,3 +113,9 @@ An organizer accepts entries from verified participants or moderating officers. 
 
 
 Pending score operations and acknowledgements are isolated by character within the guild record. A verified organizer can confirm a committed entry or reject an excluded submission using a private receipt. The archive view uses the immutable final participation and winner records and enforces each competition's original visibility.
+
+## Tournament runtime
+
+`TournamentModel` aggregates points by individual character across selected stage start dates. The Italian civil date range becomes an inclusive first day and an exclusive next midnight. `Tournaments` persists the owner's revisioned tournament header and exact stage revisions in the guild partition. The transport publishes the small header and only the changed stage. Recovery locates headers, then requests the missing tournament from its verified organizer. A reader with incomplete revisions displays a partial board without a definitive winner. Older clients ignore tournament records and continue to exchange existing competition packets.
+
+A stage can contain an organizer's verified manual totals or the individual totals from a public finalized competition. Confirmed stages preserve these totals independently of the live competition ledger. If its tournament organizer missed the finalized source, they can recover the public totals from that competition's organizer after the ledger expires. Active public stages contribute provisional points while their ledger is available. The final tournament closes only after the referenced stage versions are all confirmed. Its result has no effect on future guild currency. `TournamentView` provides the stage controls and per-member breakdown with native frames.

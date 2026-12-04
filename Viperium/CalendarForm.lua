@@ -11,7 +11,12 @@ local function field(parent, label, width, x, y, maximum)
     caption:SetText(label)
     local input = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
     input:SetPoint("TOPLEFT", x + 4, y - 19)
-    input:SetSize(width - 6, 22)
+    if width then
+        input:SetSize(width - 6, 22)
+    else
+        input:SetHeight(22)
+        input:SetPoint("TOPRIGHT", -4, y - 19)
+    end
     input:SetMaxLetters(maximum)
     input:SetAutoFocus(false)
     input:SetScript("OnEnterPressed", input.ClearFocus)
@@ -34,8 +39,8 @@ function Form.new(view)
     settings:SetAllPoints()
     self.general, self.settings = general, settings
     self.fields = {
-        title = field(general, L.calendarTitle, 434, 1, -40, 70),
-        description = field(general, L.calendarDescription, 434, 1, -91, 240),
+        title = field(general, L.calendarTitle, nil, 1, -40, 70),
+        description = field(general, L.calendarDescription, nil, 1, -91, 240),
         location = field(general, L.calendarLocation, 212, 1, -142, 70),
         start = field(general, L.calendarStartForm, 208, 223, -142, 22),
         duration = field(general, L.calendarDurationForm, 212, 1, -193, 3),
@@ -46,7 +51,7 @@ function Form.new(view)
         tanks = field(settings, L.calendarTanks, 137, 1, -91, 2),
         healers = field(settings, L.calendarHealers, 137, 149, -91, 2),
         damage = field(settings, L.calendarDamage, 136, 298, -91, 2),
-        assistant = field(settings, L.calendarAssistant, 434, 1, -142, 72),
+        assistant = field(settings, L.calendarAssistant, nil, 1, -142, 72),
         repeats = field(settings, L.calendarRepeats, 212, 1, -193, 1),
     }
     self.kind = button(general, "", 178, 1, -254, function()

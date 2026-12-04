@@ -50,6 +50,9 @@ function View.new(core, parent, heading, order)
     self.compareButton = button(pane, L.upgradeCompare, 112, 288, -57, function()
         self:compare(self.input:GetText(), nil, self.recipient)
     end)
+    self.compareButton:ClearAllPoints()
+    self.compareButton:SetPoint("TOPRIGHT", -4, -57)
+    self.input:SetPoint("TOPRIGHT", self.compareButton, "TOPLEFT", -9, -2)
     self.body = label(pane, -88)
     self.orderButton = button(pane, L.craftPersonalWith, 155, 0, -296, function()
         if self.offer and self.core.upgrades:canOrder(self.offer) then
@@ -78,6 +81,7 @@ function View.new(core, parent, heading, order)
                 self:compare(self.recipientItem.link, nil, entry)
             end
         end)
+        addon.Widgets.span(self.rows[index], pane, 0, -62 - (index - 1) * 31, 4)
     end
     self.previous = button(pane, L.membersPrevious, 91, 0, -284, function()
         self.page = self.page - 1

@@ -12,6 +12,7 @@ addon.MembersView = MembersView
 function MembersView.new(core, frame, heading, openCrafting, openComparison)
     local self = setmetatable({
         core = core,
+        frame = frame,
         heading = heading,
         profileView = addon.ProfileView.new(core),
         openCrafting = openCrafting,
@@ -38,15 +39,10 @@ function MembersView:clearSelection()
 end
 
 function MembersView:buildMemberFilters(pane)
-    local function dropdown(key, field, labelField, offset, allLabel, optionLabel, top)
+    local function dropdown(key, field, labelField, allLabel, optionLabel)
         self[key] = false
         local control = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
-        if offset then
-            control:SetPoint("TOPLEFT", offset, top or -26)
-        else
-            control:SetPoint("TOPLEFT", self.membersFilter, "TOPRIGHT", 7, 0)
-        end
-        control:SetSize(offset and 129 or 145, 22)
+        control:SetHeight(22)
         control:SetupMenu(function(_, menu)
             local function selected(value)
                 return self[key] == value
@@ -96,25 +92,26 @@ function MembersView:buildMemberFilters(pane)
         return control
     end
     local class =
-        dropdown("memberClassFilter", "className", "className", 0, L.membersAllClasses, L.membersClassOption)
+        dropdown("memberClassFilter", "className", "className", L.membersAllClasses, L.membersClassOption)
     local rank =
-        dropdown("memberRankFilter", "rankOrder", "rankLabel", 136, L.membersAllRanks, L.membersRankOption)
+        dropdown("memberRankFilter", "rankOrder", "rankLabel", L.membersAllRanks, L.membersRankOption)
     local profession = dropdown(
         "memberProfessionFilter",
         "professions",
         nil,
-        nil,
         L.membersAllProfessions,
         L.membersProfessionOption
     )
-    local role = dropdown("memberCombatFilter", "combat", nil, 0, L.membersAllCombatRoles, "%s", -52)
+    local role = dropdown("memberCombatFilter", "combat", nil, L.membersAllCombatRoles, "%s")
+    class:SetPoint("TOPLEFT", 0, -26)
+    rank:SetPoint("TOPLEFT", class, "TOPRIGHT", 8, 0)
+    profession:SetPoint("TOPRIGHT")
+    role:SetPoint("TOPLEFT", 0, -52)
     local levels = pane:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    levels:SetPoint("TOPLEFT", 274, -32)
     levels:SetText(L.membersLevelRange)
-    local function levelInput(key, relative)
+    local function levelInput(key)
         local field = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
         field:SetSize(35, 22)
-        field:SetPoint("LEFT", relative, "RIGHT", 10, 0)
         field:SetNumeric(true)
         field:SetMaxLetters(3)
         field:SetAutoFocus(false)
@@ -131,14 +128,18 @@ function MembersView:buildMemberFilters(pane)
         field:SetScript("OnEnterPressed", field.ClearFocus)
         return field
     end
-    local minimum = levelInput("memberMinLevel", levels)
-    local maximum = levelInput("memberMaxLevel", minimum)
+    local minimum = levelInput("memberMinLevel")
+    local maximum = levelInput("memberMaxLevel")
+    maximum:SetPoint("TOPRIGHT", -3, -26)
+    minimum:SetPoint("RIGHT", maximum, "LEFT", -9, 0)
+    levels:SetPoint("RIGHT", minimum, "LEFT", -9, 0)
     local recipeLabel = pane:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    recipeLabel:SetPoint("TOPLEFT", 136, -58)
+    recipeLabel:SetPoint("LEFT", role, "RIGHT", 8, 0)
     recipeLabel:SetText(L.membersRecipeSearch)
     local recipe = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
-    recipe:SetSize(160, 22)
+    recipe:SetHeight(22)
     recipe:SetPoint("LEFT", recipeLabel, "RIGHT", 10, 0)
+    recipe:SetPoint("RIGHT", pane, "TOPRIGHT", -3, -63)
     recipe:SetMaxLetters(160)
     recipe:SetAutoFocus(false)
     self.memberRecipeQuery = ""
@@ -151,6 +152,27 @@ function MembersView:buildMemberFilters(pane)
     recipe:SetScript("OnEnterPressed", recipe.ClearFocus)
     self.memberFilterControls =
         { class, rank, profession, levels, minimum, maximum, role, recipeLabel, recipe }
+    self.memberFilterWidths = { class, rank, role }
+    self.membersProfession = profession
+    self.membersFilter:SetPoint("TOPRIGHT", profession, "TOPLEFT", -8, 0)
+    self.membersSearch:SetPoint("TOPRIGHT", self.membersFilter, "TOPLEFT", -12, 0)
+end
+
+function MembersView:layout()
+    local width = math.floor(self.frame:GetWidth() - 214)
+    if self.layoutWidth == width then
+        return
+    end
+    self.layoutWidth = width
+    local extra = math.max(0, width - 466)
+    self.membersProfession:SetWidth(162 + math.floor(extra * 0.25))
+    self.membersFilter:SetWidth(105 + math.floor(extra * 0.10))
+    for _, filter in ipairs(self.memberFilterWidths) do
+        filter:SetWidth(135 + math.floor(extra / 2))
+    end
+    self.memberHeaders.className.button:SetWidth(83 + math.floor(extra * 0.07))
+    self.memberHeaders.rankOrder.button:SetWidth(91 + math.floor(extra * 0.22))
+    self.memberHeaders.presence.button:SetWidth(112 + math.floor(extra * 0.27))
 end
 
 function MembersView:buildCharacterLinks(pane)
@@ -236,7 +258,7 @@ function MembersView:build(frame, heading)
     self.membersSearchLabel = searchLabel
     local search = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
     search:SetPoint("TOPLEFT", searchLabel, "TOPRIGHT", 10, 6)
-    search:SetSize(112, 22)
+    search:SetHeight(22)
     search:SetMaxLetters(72)
     search:SetAutoFocus(false)
     search:SetScript("OnTextChanged", function(box)
@@ -252,7 +274,6 @@ function MembersView:build(frame, heading)
         self.membersPage = 1
         self:refresh()
     end)
-    filter:SetPoint("TOPLEFT", search, "TOPRIGHT", 12, 1)
     self.membersFilter = filter
     self:buildMemberFilters(pane)
 
@@ -625,6 +646,7 @@ function MembersView:refresh()
     if not self.membersPane:IsShown() then
         return
     end
+    self:layout()
     local members, full = self.core:visibleMembers()
     local selected = self:selectedMember(members)
     local profile = self.memberGuid ~= nil

@@ -16,7 +16,7 @@ end
 function View.new(core, frame, heading)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -14)
-    pane:SetSize(455, 320)
+    pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 16)
     local self = setmetatable({ core = core, pane = pane, rows = {}, page = 1 }, View)
     local function text(x, y)
         local label = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -24,10 +24,11 @@ function View.new(core, frame, heading)
         return label
     end
     self.body = text(2, -143)
-    self.body:SetWidth(440)
+    self.body:SetPoint("TOPRIGHT", -8, -143)
     self.body:SetJustifyH("LEFT")
     self.body:SetWordWrap(true)
     self.message = edit(pane, 440, 180, 5, -223)
+    addon.Widgets.span(self.message, pane, 5, -223, 8)
     self.hours = edit(pane, 48, 3, 5, -254)
     self.hours:SetNumeric(true)
     self.hours:SetText("24")
@@ -81,7 +82,7 @@ function View.new(core, frame, heading)
                 self:select(row.record)
             end
         end)
-        row:SetPoint("TOPLEFT", 0, -28 - (index - 1) * 27)
+        addon.Widgets.span(row, pane, 0, -28 - (index - 1) * 27, 4)
         self.rows[index] = row
     end
     return self

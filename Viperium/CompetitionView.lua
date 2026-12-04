@@ -24,7 +24,12 @@ local function field(parent, text, x, y, width, limit)
     caption:SetText(text)
     local input = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
     input:SetPoint("TOPLEFT", x + 4, y - 19)
-    input:SetSize(width - 6, 22)
+    if width then
+        input:SetSize(width - 6, 22)
+    else
+        input:SetHeight(22)
+        input:SetPoint("TOPRIGHT", -4, y - 19)
+    end
     input:SetAutoFocus(false)
     input:SetMaxLetters(limit)
     input:SetScript("OnEnterPressed", input.ClearFocus)
@@ -137,13 +142,22 @@ end
 function View:buildBoard()
     local frame = panel(self.pane)
     self.board = frame
-    self.new = button(frame, L.competitionNew, 154, 0, 0, function()
+    self.new = button(frame, L.competitionNew, 118, 0, 0, function()
         self:openForm()
     end)
-    button(frame, L.competitionHistory, 136, 162, 0, function()
+    button(frame, L.competitionHistory, 114, 124, 0, function()
         self.historyEntry = nil
         self.service:touchArchive()
         self:show("history")
+    end)
+    button(frame, L.tournaments, 89, 244, 0, function()
+        self.tournamentView = self.tournamentView or addon.TournamentView.new(self)
+        self.tournamentView:open("list")
+        self:show("tournaments")
+    end)
+    self.boardFilter = button(frame, L.competitionPending, 120, 339, 0, function()
+        self.showPending = not self.showPending
+        self:show("board")
     end)
     self.boardRows, self.noRows, self.boardPages = {}, label(frame, 0, -40), self:pages(frame, -276)
     for i = 1, 8 do
@@ -153,6 +167,7 @@ function View:buildBoard()
                 self:open(row.key)
             end
         end)
+        Widget.span(self.boardRows[i], frame, 0, -35 - (i - 1) * 28, 4)
     end
 end
 
@@ -175,8 +190,8 @@ function View:buildForm()
         self:refresh()
     end)
     self.formFields = {
-        title = field(frame, L.calendarTitle, 0, -34, 439, 60),
-        description = field(frame, L.competitionRules, 0, -79, 439, 200),
+        title = field(frame, L.calendarTitle, 0, -34, nil, 60),
+        description = field(frame, L.competitionRules, 0, -79, nil, 200),
         prize = field(frame, L.competitionPrize, 0, -124, 218, 80),
         start = field(frame, L.calendarStartForm, 227, -124, 210, 22),
         duration = field(frame, L.competitionDuration, 0, -169, 219, 4),
@@ -397,7 +412,7 @@ function View:buildLootRules()
     frame = panel(self.pane)
     self.lootBatch = frame
     self:back(frame, "lootRules")
-    self.lootBatchInput = field(frame, L.competitionRuleFormats[1], 0, -39, 434, Model.maximumRules * 17)
+    self.lootBatchInput = field(frame, L.competitionRuleFormats[1], 0, -39, nil, Model.maximumRules * 17)
     label(frame, 0, -94):SetText(L.lootBatchHelp)
     button(frame, L.lootBatchApply, 176, 0, -145, function()
         local rules = parseRules(self.lootBatchInput:GetText(), self.kind)
@@ -540,14 +555,14 @@ function View:buildScore()
         self:refresh()
     end)
     self.scoreFields = {
-        target = field(frame, L.competitionMember, 0, -40, 425, 80),
+        target = field(frame, L.competitionMember, 0, -40, nil, 80),
         rule = field(frame, L.competitionRuleID, 0, -88, 210, 10),
         amount = field(frame, L.competitionAmount, 220, -88, 213, 8),
         observed = field(frame, L.competitionWhen, 0, -137, 212, 22),
         zone = field(frame, L.competitionZoneID, 222, -137, 212, 10),
-        reason = field(frame, L.competitionReason, 0, -186, 432, 120),
+        reason = field(frame, L.competitionReason, 0, -186, nil, 120),
     }
-    self.opponent = field(frame, L.competitionOpponent, 0, -228, 432, 80)
+    self.opponent = field(frame, L.competitionOpponent, 0, -228, nil, 80)
     self.scoreHelp = label(frame, 0, -231)
     button(frame, L.calendarSave, 139, 285, -270, function()
         self:saveScore()
@@ -618,8 +633,8 @@ function View:buildFinal()
     self.final = frame
     self:back(frame, "detail")
     self.finalFields = {
-        winner = field(frame, L.competitionTieWinner, 0, -48, 432, 80),
-        reason = field(frame, L.competitionReason, 0, -101, 432, 120),
+        winner = field(frame, L.competitionTieWinner, 0, -48, nil, 80),
+        reason = field(frame, L.competitionReason, 0, -101, nil, 120),
     }
     label(frame, 0, -154):SetText(L.competitionTieHelp)
     label(frame, 0, -180):SetText(L.competitionFinalReview)
@@ -665,6 +680,7 @@ function View:buildHistory()
             self.historyEntry = self.historyRows[i]
             self:show("history")
         end)
+        Widget.span(self.historyList[i], frame, 0, -64 - (i - 1) * 27, 4)
         self.historyDetails[i] = label(frame, 0, -72 - (i - 1) * 27)
     end
 end
@@ -728,7 +744,22 @@ end
 
 function View:refreshBoard(at)
     self.new:SetShown(self.service:canCreate() == true)
-    local entries = self.service:list(math.max(0, at - Model.retention - 86400), at + Model.horizon + 1)
+    local entries, pending = {}, {}
+    for _, entry in
+        ipairs(self.service:list(math.max(0, at - Model.retention - 86400), at + Model.horizon + 1))
+    do
+        local record = entry.record
+        if not record.cancelled and not record.seal then
+            if at < Model.finish(record.event) then
+                entries[#entries + 1] = entry
+            elseif record.event.owner == self.core.character and next(record.players) then
+                pending[#pending + 1] = entry
+            end
+        end
+    end
+    self.boardFilter:SetShown(self.showPending or #pending > 0)
+    self.boardFilter:SetText(self.showPending and L.competitionActive or L.competitionPending)
+    entries = self.showPending and pending or entries
     local offset = self:paginate(entries, #self.boardRows, self.boardPages)
     self.rows = {}
     for i, control in ipairs(self.boardRows) do
@@ -740,7 +771,9 @@ function View:refreshBoard(at)
             control:SetText(L.competitionRow:format(Date.formatRome(row.start), Widget.display(row.title)))
         end
     end
-    self.noRows:SetText(#entries == 0 and L.competitionEmpty or "")
+    self.noRows:SetText(
+        #entries == 0 and (self.showPending and L.competitionPendingEmpty or L.competitionEmpty) or ""
+    )
 end
 
 function View:refreshForm()
@@ -896,6 +929,7 @@ function View:refresh()
     local ready = at ~= nil and self.service:ready()
     if self.character ~= self.core.character then
         self.character, self.screen, self.key, self.historyEntry = self.core.character, "board", nil, nil
+        self.showPending = nil
     end
     local record = ready and self.key and self.service:get(self.key)
     if
@@ -906,6 +940,7 @@ function View:refresh()
         and self.screen ~= "lootRules"
         and self.screen ~= "lootBatch"
         and self.screen ~= "history"
+        and self.screen ~= "tournaments"
     then
         self.screen = "board"
     end
@@ -922,10 +957,15 @@ function View:refresh()
     }) do
         self[name]:SetShown(ready and self.screen == name or false)
     end
+    if self.tournamentView then
+        self.tournamentView.frame:SetShown(ready and self.screen == "tournaments" or false)
+    end
     if ready then
         self.service:touch()
         if self.screen == "board" then
             self:refreshBoard(at)
+        elseif self.screen == "tournaments" then
+            self.tournamentView:refresh(at)
         elseif self.screen == "history" then
             self:refreshHistory()
         elseif self.screen == "form" then

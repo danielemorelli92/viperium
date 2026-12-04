@@ -46,6 +46,7 @@ function View.new(core, parent, heading, openCompetition)
     local self = setmetatable({
         core = core,
         service = core.calendar,
+        parent = parent,
         openCompetition = openCompetition,
         pane = pane,
         screen = "board",
@@ -91,11 +92,11 @@ function View:buildBoard()
     end)
     self.boardCaption = label(board, -65)
     self.grid, self.rows = frame(board), frame(board)
-    self.cells, self.eventButtons = {}, {}
+    self.cells, self.eventButtons, self.weekdayHeaders = {}, {}, {}
     for column, weekday in ipairs(L.calendarWeekdays) do
         local header = self.grid:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        header:SetPoint("TOPLEFT", 16 + 62 * (column - 1), -89)
         header:SetText(weekday)
+        self.weekdayHeaders[column] = header
     end
     for index = 1, 42 do
         self.cells[index] = button(
@@ -122,6 +123,7 @@ function View:buildBoard()
                 self:openEvent(row.key)
             end
         end)
+        Widgets.span(self.eventButtons[index], self.rows, 0, -88 - (index - 1) * 27, 4)
     end
     self.pageCaption = label(self.rows, -281)
     self.monthBack = button(self.rows, L.calendarMonthBack, 135, 302, -276, function()
@@ -277,6 +279,20 @@ function View:entries(first, finish)
 end
 
 function View:refreshGrid(at)
+    local width = math.floor(self.parent:GetWidth() - 215)
+    if self.gridWidth ~= width then
+        self.gridWidth = width
+        local columnWidth = math.floor(width / 7)
+        for column, header in ipairs(self.weekdayHeaders) do
+            header:ClearAllPoints()
+            header:SetPoint("TOP", self.grid, "TOPLEFT", (column - 0.5) * columnWidth - 3, -89)
+        end
+        for index, cell in ipairs(self.cells) do
+            cell:ClearAllPoints()
+            cell:SetPoint("TOPLEFT", (index - 1) % 7 * columnWidth, -107 - math.floor((index - 1) / 7) * 27)
+            cell:SetWidth(columnWidth - 5)
+        end
+    end
     local first, limit = Date.month(self.focus, 0), Date.month(self.focus, 1)
     local year, month = Date.parts(first)
     self.boardCaption:SetText(L.calendarMonthHeading:format(L.calendarMonths[month], year))

@@ -26,7 +26,12 @@ local function edit(parent, label, width, x, y, limit)
     text(parent, x, y, "GameFontNormalSmall"):SetText(label)
     local field = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
     field:SetPoint("TOPLEFT", x + 4, y - 14)
-    field:SetSize(width, 22)
+    if width then
+        field:SetSize(width, 22)
+    else
+        field:SetHeight(22)
+        field:SetPoint("TOPRIGHT", -4, y - 14)
+    end
     field:SetAutoFocus(false)
     field:SetMaxLetters(limit)
     return field
@@ -283,6 +288,7 @@ function View:buildList(parent)
                 self:selectOrder(choices[index])
             end
         end)
+        addon.Widgets.span(rows[index], parent, 0, -80 - (index - 1) * 27, 4)
     end
     self.pageText = text(parent, 112, -304)
     self.previous = control(parent, L.membersPrevious, 90, 0, -298, function()
@@ -346,9 +352,9 @@ function View:build()
         profession = edit(create, L.craftCreateProfession, 90, 181, -38, 10),
         recipe = edit(create, L.craftCreateRecipe, 76, 285, -38, 10),
         quantity = edit(create, L.craftCreateQty, 55, 370, -38, 5),
-        reason = edit(create, L.craftCreateReason, 415, 0, -80, 60),
-        notes = edit(create, L.craftCreateNotes, 415, 0, -122, 100),
-        materials = edit(create, L.craftCreateMaterials, 415, 0, -164, 236),
+        reason = edit(create, L.craftCreateReason, nil, 0, -80, 60),
+        notes = edit(create, L.craftCreateNotes, nil, 0, -122, 100),
+        materials = edit(create, L.craftCreateMaterials, nil, 0, -164, 236),
     }
     self.inputs.quantity:SetScript("OnTextChanged", function()
         self:scaleMaterials()

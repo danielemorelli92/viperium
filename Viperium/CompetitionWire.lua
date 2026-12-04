@@ -1,6 +1,6 @@
 local _, addon = ...
 local Record, Model = addon.RecordWire, addon.CompetitionModel
-local Codec = { prefix = "VIPERIUMX1", maxParts = 16 }
+local Codec = { prefix = "VIPERIUMX1", maxParts = 18 }
 addon.CompetitionWire = Codec
 local n, escape, unescape = Record.number, Record.escape, Record.unescape
 local max = 4294967295
@@ -221,6 +221,10 @@ function Codec.unpack(body, now)
     if #body > Record.partSize * Codec.maxParts then
         return nil
     end
+    local marker = body:sub(1, 2)
+    if marker == "T|" or marker == "U|" or marker == "I|" then
+        return addon.TournamentWire.unpack(body, now)
+    end
     local f = fields(body, "|")
     if not addon.isGUID(f[2]) or not addon.isHex(f[3], 16) then
         return nil
@@ -268,6 +272,15 @@ end
 function Codec.decodeAction(text, now)
     if text == "Y" then
         return "Y"
+    end
+    if text == "K" then
+        return "K"
+    elseif text:sub(1, 2) == "K|" or text:sub(1, 2) == "I|" then
+        local owner, id = addon.TournamentModel.source(text:sub(3))
+        if owner then
+            return text:sub(1, 1), { owner = owner, id = id }
+        end
+        return nil
     end
     local lead, owner, id, payload = text:match("^([JPNARXG])|([^|]+)|([^|]+)|(.+)$")
     if not addon.isGUID(owner) or not addon.isHex(id, 16) then

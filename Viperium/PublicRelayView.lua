@@ -8,7 +8,7 @@ local perPage = 6
 function View.new(core, frame, heading)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -13)
-    pane:SetSize(455, 315)
+    pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 16)
     local self = setmetatable({ core = core, pane = pane, kind = "A", page = 1, cards = {} }, View)
     local menu = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
     menu:SetSize(188, 24)
@@ -40,12 +40,12 @@ function View.new(core, frame, heading)
     self.next:SetPoint("TOPLEFT", 405, 0)
     self.notice = pane:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     self.notice:SetPoint("TOPLEFT", 2, -33)
-    self.notice:SetWidth(450)
+    self.notice:SetPoint("TOPRIGHT", -4, -33)
     self.notice:SetJustifyH("LEFT")
     self.notice:SetWordWrap(true)
     self.detail = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     self.detail:SetPoint("TOPLEFT", 2, -245)
-    self.detail:SetWidth(448)
+    self.detail:SetPoint("TOPRIGHT", -4, -245)
     self.detail:SetJustifyH("LEFT")
     self.detail:SetWordWrap(true)
     for index = 1, perPage do
@@ -54,7 +54,7 @@ function View.new(core, frame, heading)
             self.selected = row.copy
             self:refresh()
         end)
-        row:SetPoint("TOPLEFT", 0, -61 - (index - 1) * 28)
+        addon.Widgets.span(row, pane, 0, -61 - (index - 1) * 28, 4)
         self.cards[index] = row
     end
     return self

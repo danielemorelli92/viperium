@@ -70,6 +70,9 @@ function View.new(core, parent, heading)
     end
     self.input:SetScript("OnEnterPressed", search)
     self.search = button(pane, L.recipeSearch, 123, 273, -60, search)
+    self.search:ClearAllPoints()
+    self.search:SetPoint("TOPRIGHT", -4, -60)
+    self.input:SetPoint("TOPRIGHT", self.search, "TOPLEFT", -9, -1)
 
     self.durationButton = button(pane, "", 120, 0, -195, function()
         self.duration = self.duration % #durations + 1
@@ -105,6 +108,7 @@ function View.new(core, parent, heading)
                 self:open(entry.recipe.item, entry.owner, entry.row)
             end
         end)
+        Widgets.span(self.rows[index], pane, 0, -91 - (index - 1) * 27, 4)
     end
     self.previous = button(pane, L.membersPrevious, 92, 0, -266, function()
         self.page = self.page - 1

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.17
+
+- Add guild tournaments with linked public competitions, manual stages, inclusive date filters, member breakdowns and durable final standings.
+- Keep scheduled and live competitions on the main board. List unfinished competitions with entrants separately for their organizer.
+- Adapt Members filters and columns, shared lists, calendar columns and full-width inputs to the available window width.
+
 ## 1.0.0-rc.16
 
 - Restyle the native window and shared controls, with a grouped sidebar, a visible selection and the Viperium emblem.

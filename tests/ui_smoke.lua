@@ -329,6 +329,16 @@ end
 assert(membersTab and membersTab.visible and membersTab.enabled)
 membersTab.scripts.OnClick(membersTab)
 assert(nextPage and nextPage.visible and nextPage.enabled)
+local membersWindow = membersTab.parent
+local savedWidth, savedHeight = membersWindow:GetWidth(), membersWindow:GetHeight()
+membersWindow:SetSize(680, 440)
+tick()
+local compactProfession, compactClass = dropdowns[3]:GetWidth(), dropdowns[1]:GetWidth()
+membersWindow:SetSize(1000, 605)
+tick()
+assert(dropdowns[3]:GetWidth() > compactProfession and dropdowns[1]:GetWidth() > compactClass)
+membersWindow:SetSize(savedWidth, savedHeight)
+tick()
 local cell, secondCell, levelCell, classCell
 local headers, headerButtons = {}, {}
 local headerLabels = {
@@ -916,13 +926,95 @@ equal(gatheringRules[1].points, 4)
 equal(gatheringRules[2].id, 769)
 equal(gatheringRules[2].points, 2)
 checkFishingRules()
+local joinCompetition = assert(findControl(runtime.L.competitionJoin))
+joinCompetition.scripts.OnClick(joinCompetition)
+local finishedBy = 0
+for _, guild in pairs(env.ViperiumDB.guilds) do
+    for _, record in pairs(guild.competitions or {}) do
+        finishedBy = math.max(finishedBy, runtime.CompetitionModel.finish(record.event))
+    end
+end
+world.now = world.now + finishedBy - env.GetServerTime() + 1
+tick()
+local function clickIn(parent, text)
+    for _, widget in ipairs(widgets) do
+        if widget.parent == parent and widget.text == text and widget.scripts.OnClick then
+            widget.scripts.OnClick(widget)
+            return widget
+        end
+    end
+    error("Missing control: " .. text)
+end
+clickIn(joinCompetition.parent, runtime.L.calendarBack)
+local pendingFilter = assert(findControl(runtime.L.competitionPending))
+assert(pendingFilter.visible)
+local function includesRow(parent, name)
+    for _, widget in ipairs(widgets) do
+        if
+            widget.parent == parent
+            and widget.kind == "Button"
+            and widget.visible
+            and widget.text
+            and widget.text:find(name, 1, true)
+        then
+            return true
+        end
+    end
+    return false
+end
+assert(not includesRow(pendingFilter.parent, "Raccolta di prova"))
+pendingFilter.scripts.OnClick(pendingFilter)
+assert(includesRow(pendingFilter.parent, "Raccolta di prova"))
+assert(not includesRow(pendingFilter.parent, "Gara di prova"))
+pendingFilter.scripts.OnClick(pendingFilter)
 local history = assert(findControl(runtime.L.competitionHistory))
 history.scripts.OnClick(history)
-local emptyHistory = false
+local historyPane
 for _, widget in ipairs(widgets) do
-    emptyHistory = emptyHistory or widget.text == runtime.L.competitionHistoryEmpty
+    if widget.text == runtime.L.competitionHistoryEmpty then
+        historyPane = widget.parent
+    end
 end
-assert(emptyHistory)
+clickIn(assert(historyPane), runtime.L.calendarBack)
+clickIn(history.parent, runtime.L.tournaments)
+local newTournament = assert(findControl(runtime.L.tournamentNew))
+newTournament.scripts.OnClick(newTournament)
+local titleInput, tournamentSave, dates
+for _, widget in ipairs(frames) do
+    if widget.caption and widget.caption.text == runtime.L.calendarTitle then
+        titleInput = widget
+    elseif widget.caption and widget.caption.text == runtime.L.tournamentFrom then
+        dates = widget
+    elseif widget.kind == "Button" and widget.text == runtime.L.tournamentSave then
+        tournamentSave = widget
+    end
+end
+assert(titleInput and dates and tournamentSave)
+titleInput:SetText("Torneo di collaudo")
+tournamentSave.scripts.OnClick(tournamentSave)
+local tournamentStages = assert(findControl(runtime.L.tournamentStages))
+tournamentStages.scripts.OnClick(tournamentStages)
+local manualStage = assert(findControl(runtime.L.tournamentManual))
+manualStage.scripts.OnClick(manualStage)
+titleInput:SetText("Pesca verificata")
+tournamentSave.scripts.OnClick(tournamentSave)
+local enterPoints = assert(findControl(runtime.L.tournamentEnterPoints))
+enterPoints.scripts.OnClick(enterPoints)
+local scoreEntry
+for _, widget in ipairs(frames) do
+    if widget.kind == "EditBox" and widget.parent and widget.parent.kind == "ScrollFrame" then
+        scoreEntry = widget
+    end
+end
+assert(scoreEntry)
+scoreEntry:SetText(player.name .. " = 18")
+tournamentSave.scripts.OnClick(tournamentSave)
+assert(includesRow(tournamentStages.parent, player.name .. " · 18 punti"))
+local confirmStage = assert(findControl(runtime.L.tournamentConfirmStage))
+confirmStage.scripts.OnClick(confirmStage)
+clickIn(tournamentStages.parent, runtime.L.calendarBack)
+clickIn(tournamentStages.parent, runtime.L.calendarBack)
+assert(includesRow(tournamentStages.parent, player.name .. " · 18 punti"))
 local overview = assert(findControl(runtime.L.overview))
 overview.scripts.OnClick(overview)
 assert(env.ViperiumDB["local"].dashboard.shared)
@@ -1001,9 +1093,9 @@ assert(#frames > before) -- Deferred toast is constructed only after combat.
 fire("PLAYER_GUILD_UPDATE", "player")
 
 player.guild = nil
-world.now = 20
+world.now = world.now + 12
 tick()
-world.now = 28
+world.now = world.now + 8
 tick()
 env.SlashCmdList.VIPERIUM("diagnosi")
 assert(table.concat(lines, "\n"):find(runtime.L.noGuild, 1, true))

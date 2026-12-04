@@ -227,3 +227,8 @@ Open questions / risks:
 
 - Notify the beneficiary of each accepted positive result or correction using the shared ledger. Personal notice preferences inherit the competition setting until explicitly changed. Keep rapid popups in the existing bounded queue and recent notices in the notification center.
 - Use the accepted public ledger to deliver public score notices. Hidden competitions send only the recipient's gain, timestamp and event and entry identifiers using the paced durable whisper outbox. Retain recipient-scoped deduplication through reload and keep the hidden standings scoped to the organizer.
+
+## 1.0 RC.17 multi-stage tournaments
+
+- The organizer sets inclusive Italian civil dates. A stage belongs to the day it starts. Add individual totals across selected stages, with shared first place at equal totals. Linked team competitions contribute each character's own accepted results.
+- Permit previously played stages with organizer-entered totals. Link public competitions only. Preserve confirmed scores and stage metadata independently of the live competition ledger, and recover missed public totals from the original competition organizer.

@@ -276,6 +276,14 @@ The native UI fixture opens the themed window and continues through every existi
 
 On the live candidate, open the window from the minimap and check the sidebar, the selected page and readable button labels. Resize the Overview to its minimum and expand it again. Confirm the card count and paging, then customize or drag a card and reopen the same layout. In Notifications, use the unread filter, open one notice and check that it leaves the filtered view. Use bulk read on the remaining notices. Combine these checks with the planned reload. Native visual verification is **NOT RUN**.
 
+### RC.17 tournaments, active competitions and resize
+
+In **Competizioni → Tornei**, create a tournament whose inclusive dates cover a past day and today. Add a **Tappa manuale** on the past day, paste two roster names as `Full Name = 20` and `Other Name = 12`, then confirm. Link an eligible public competition in the same interval. Score it and finalize the competition. Check that the tournament table sums both stages and that selecting a member shows their contribution per stage. Filter just the first day and verify that the second stage contributes no points there. Restore the full interval, close the tournament after both stages are confirmed and reload. The same final totals must remain visible. A second updated client should obtain the archived standings from the organizer, including both stages.
+
+The main **Competizioni** list should only contain scheduled and live entries. An ended, finalized competition appears in **Storico gare**. An ended contest with an entrant and pending finalization appears under **Da finalizzare** for its organizer. An expired contest without any entrants is absent from both active and pending lists.
+
+At minimum width and after expanding, check that the Members controls fit, long profession and rank labels have more space, and the recipe and name inputs grow. Check the calendar grid, the competition lists and an announcement or recipe field at both sizes. Live Forever rendering and multi-client sync are **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).
