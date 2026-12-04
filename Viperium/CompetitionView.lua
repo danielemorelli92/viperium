@@ -150,12 +150,7 @@ function View:buildBoard()
         self.service:touchArchive()
         self:show("history")
     end)
-    button(frame, L.tournaments, 89, 244, 0, function()
-        self.tournamentView = self.tournamentView or addon.TournamentView.new(self)
-        self.tournamentView:open("list")
-        self:show("tournaments")
-    end)
-    self.boardFilter = button(frame, L.competitionPending, 120, 339, 0, function()
+    self.boardFilter = button(frame, L.competitionPending, 120, 244, 0, function()
         self.showPending = not self.showPending
         self:show("board")
     end)
@@ -940,7 +935,6 @@ function View:refresh()
         and self.screen ~= "lootRules"
         and self.screen ~= "lootBatch"
         and self.screen ~= "history"
-        and self.screen ~= "tournaments"
     then
         self.screen = "board"
     end
@@ -957,15 +951,10 @@ function View:refresh()
     }) do
         self[name]:SetShown(ready and self.screen == name or false)
     end
-    if self.tournamentView then
-        self.tournamentView.frame:SetShown(ready and self.screen == "tournaments" or false)
-    end
     if ready then
         self.service:touch()
         if self.screen == "board" then
             self:refreshBoard(at)
-        elseif self.screen == "tournaments" then
-            self.tournamentView:refresh(at)
         elseif self.screen == "history" then
             self:refreshHistory()
         elseif self.screen == "form" then

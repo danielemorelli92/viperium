@@ -12,7 +12,15 @@ local navigation = {
     {
         label = "navigationActivities",
         guild = true,
-        pages = { "crafting", "upgrades", "recipeExchange", "calendar", "groups", "competitions" },
+        pages = {
+            "crafting",
+            "upgrades",
+            "recipeExchange",
+            "calendar",
+            "groups",
+            "competitions",
+            "tournaments",
+        },
     },
     {
         label = "navigationTools",
@@ -189,11 +197,13 @@ function UI:buildNavigation(frame)
 end
 
 function UI:refreshNavigation(memberAccess, adminVisible, authority)
+    local step = self.frame:GetHeight() < 456 and 21 or 23
     if
         self.navigationPage == self.page
         and self.navigationAccess == memberAccess
         and self.navigationAdmin == adminVisible
         and self.navigationAuthority == authority
+        and self.navigationStep == step
     then
         return
     end
@@ -220,7 +230,8 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
             if visible then
                 tab:ClearAllPoints()
                 tab:SetPoint("TOPLEFT", 11, y)
-                y = y - 23
+                tab:SetHeight(step - 1)
+                y = y - step
                 tab:SetEnabled(not selected and (page ~= "administration" or authority ~= nil))
                 tab.fill:SetColorTexture(unpack(selected and colors.selected or colors.rail))
                 tab.marker:SetShown(selected)
@@ -233,6 +244,7 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
     end
     self.navigationPage, self.navigationAccess = self.page, memberAccess
     self.navigationAdmin, self.navigationAuthority = adminVisible, authority
+    self.navigationStep = step
 end
 
 function UI:build()
@@ -430,6 +442,13 @@ function UI:refresh()
     if self.competitions then
         self.competitions.pane:SetShown(showCompetitions)
     end
+    local showTournaments = self.page == "tournaments"
+    if showTournaments and not self.tournaments then
+        self.tournaments = addon.TournamentView.new(core, self.frame, self.heading)
+    end
+    if self.tournaments then
+        self.tournaments.pane:SetShown(showTournaments)
+    end
     local showDashboard = self.page == "overview" and core:ready()
     local showInbox = self.page == "notifications"
     local showAnnouncements = self.page == "announcements"
@@ -473,6 +492,7 @@ function UI:refresh()
             and not showInbox
             and not showAnnouncements
             and not showCompetitions
+            and not showTournaments
             and not showGroups
             and (
                 not showMembers
@@ -502,6 +522,9 @@ function UI:refresh()
         lines = {}
     elseif showCompetitions then
         self.competitions:refresh()
+        lines = {}
+    elseif showTournaments then
+        self.tournaments:refresh()
         lines = {}
     elseif self.page == "diagnostics" then
         lines = core:report()

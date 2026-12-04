@@ -284,6 +284,10 @@ The main **Competizioni** list should only contain scheduled and live entries. A
 
 At minimum width and after expanding, check that the Members controls fit, long profession and rank labels have more space, and the recipe and name inputs grow. Check the calendar grid, the competition lists and an announcement or recipe field at both sizes. Live Forever rendering and multi-client sync are **NOT RUN**.
 
+### RC.18 separate competition and tournament pages
+
+Open **Tornei** and select an existing tournament from RC.17. Open **Competizioni** from the sidebar, then return to **Tornei**. The first page shows the competition list, and the second returns to the tournament standings. Shrink the window to its minimum height and confirm both tabs and the Administration tab fit when authorized. The smoke fixture checks both routes, saved data access after switching pages, navigation height and access loss. Native rendering is **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

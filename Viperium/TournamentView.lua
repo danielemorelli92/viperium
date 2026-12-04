@@ -59,14 +59,16 @@ local function pageText(index, pages)
     return pages > 1 and ("%d / %d"):format(index, pages) or ""
 end
 
-function View.new(parent)
-    local self = setmetatable({ core = parent.core, parent = parent, frame = panel(parent.pane) }, View)
-    self.content = panel(self.frame)
-    self.editor = panel(self.frame)
-    self.status = label(self.frame, "", 0, -306, addon.Theme.colors.gold)
+function View.new(core, parent, heading)
+    local pane = CreateFrame("Frame", nil, parent)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
+    pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -21, 11)
+    local self = setmetatable({ core = core, pane = pane }, View)
+    self.content = panel(pane)
+    self.editor = panel(pane)
+    self.status = label(pane, "", 0, -306, addon.Theme.colors.gold)
     self:buildContent()
     self:buildEditor()
-    self.frame:Hide()
     return self
 end
 
@@ -76,9 +78,7 @@ function View:open(screen, message)
     if screen == "list" then
         self.needsDiscovery = true
     end
-    if self.parent.screen == "tournaments" then
-        self.parent:refresh()
-    end
+    self:refresh()
 end
 
 function View:back()
@@ -94,11 +94,7 @@ function View:back()
         points = "stage",
         remove = "stage",
     }
-    if self.screen == "list" then
-        self.parent:show("board")
-    else
-        self:open(routes[self.screen])
-    end
+    self:open(routes[self.screen])
 end
 
 function View:record()
@@ -139,8 +135,11 @@ end
 
 function View:buildContent()
     local frame = self.content
-    button(frame, L.calendarBack, 82, 0, 0, function()
+    self.backButton = button(frame, L.calendarBack, 82, 0, 0, function()
         self:back()
+    end)
+    self.new = button(frame, L.tournamentNew, 146, 0, 0, function()
+        self:addEditor("create")
     end)
     self.primary = button(frame, "", 146, 90, 0, function()
         self.primaryAction()
@@ -171,7 +170,6 @@ function View:buildContent()
                 row.action()
             end
         end)
-        Widget.span(self.rows[i], frame, 0, -124 - (i - 1) * 25, 4)
     end
     self.previous = button(frame, L.membersPrevious, 90, 0, -276, function()
         self.page = self.page - 1
@@ -307,7 +305,11 @@ function View:showRows(rows)
     self.next:SetEnabled(self.page < pages)
     addon.Theme.setText(self.pageNumber, pageText(self.page, pages))
     self.items = {}
+    local top = self.screen == "list" and -42 or -124
     for index, control in ipairs(self.rows) do
+        if self.rowTop ~= top then
+            Widget.span(control, self.content, 0, top - (index - 1) * 25, 4)
+        end
         local row = rows[(self.page - 1) * size + index]
         self.items[index] = row
         control:SetShown(row ~= nil)
@@ -317,6 +319,7 @@ function View:showRows(rows)
             control.label:SetTextColor(unpack(addon.Theme.colors.text))
         end
     end
+    self.rowTop = top
 end
 
 local function showAction(control, text, action)
@@ -441,7 +444,9 @@ end
 function View:refreshContent(record, at)
     local screen, rows = self.screen, {}
     local canEdit = self.service:canEdit(record)
-    local title, summary = L.tournaments, ""
+    local title, summary = "", ""
+    self.backButton:SetShown(screen ~= "list")
+    self.new:SetShown(screen == "list" and self.core.competitions:canCreate() == true)
     self.primary:Hide()
     self.secondary:Hide()
     self.tertiary:Hide()
@@ -449,12 +454,6 @@ function View:refreshContent(record, at)
     if screen == "list" then
         if self.needsDiscovery and self.service:discover(self.core.platform:time()) then
             self.needsDiscovery = nil
-        end
-        if self.parent.service:canCreate() then
-            self.primaryAction = function()
-                self:addEditor("create")
-            end
-            showAction(self.primary, L.tournamentNew, self.primaryAction)
         end
         for _, row in ipairs(self.service:list()) do
             local header = row.header
@@ -531,14 +530,22 @@ function View:refreshContent(record, at)
     self:showRows(rows)
 end
 
-function View:refresh(at)
-    local service = self.parent.service.tournaments
+function View:refresh()
+    local competitions = self.core.competitions
+    local service = competitions.tournaments
     if self.service ~= service then
         self.service, self.screen, self.key, self.page = service, "list", nil, 1
         self.lastDraw = nil
         self.needsDiscovery = true
     end
-    at = at or self.core.platform:serverTime()
+    local at = self.core.platform:serverTime()
+    if not at or not competitions:ready() then
+        self.content:Hide()
+        self.editor:Hide()
+        self.lastDraw = nil
+        addon.Theme.setText(self.status, L.unavailable)
+        return
+    end
     if self.lastDraw == at then
         return
     end

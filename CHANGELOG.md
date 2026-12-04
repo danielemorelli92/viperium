@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.18
+
+- Give Competitions and Tournaments independent entries in the Activities sidebar. Keep both entries reachable at the minimum window height.
+
 ## 1.0.0-rc.17
 
 - Add guild tournaments with linked public competitions, manual stages, inclusive date filters, member breakdowns and durable final standings.
