@@ -51,15 +51,29 @@ function QuestShare:activeIDs(ids)
 end
 
 function QuestShare:select(text)
+    return self:selectIDs(QuestShare.parse(text))
+end
+
+function QuestShare:selectIDs(ids)
     local at = self.groups.platform:serverTime()
     if not at or not self.groups.core:transportReady() or not self.groups.transport then
         return "unavailable"
     end
-    local ids = QuestShare.parse(text)
-    if not ids or #ids == 0 or #self:activeIDs(ids) ~= #ids then
+    if type(ids) ~= "table" or #ids == 0 or #ids > 3 then
         return "groupQuestShareInvalid"
     end
-    self.ids, self.expires, self.nextAt = ids, at + session, at
+    local seen = {}
+    for _, id in ipairs(ids) do
+        if not addon.Profile.id(id) or seen[id] then
+            return "groupQuestShareInvalid"
+        end
+        seen[id] = true
+    end
+    if #self:activeIDs(ids) ~= #ids then
+        return "groupQuestShareInvalid"
+    end
+    self.ids, self.expires, self.nextAt = { unpack(ids) }, at + session, at
+    table.sort(self.ids)
     self.matchReported = nil
     return "groupQuestShareOn"
 end

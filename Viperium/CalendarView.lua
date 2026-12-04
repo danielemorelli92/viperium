@@ -68,12 +68,19 @@ function View:buildBoard()
     self.board = board
     self.modes = {}
     for index, mode in ipairs({ "month", "week", "list" }) do
-        self.modes[mode] = button(board, L.calendarModes[mode], 89, (index - 1) * 94, 0, function()
-            self.mode, self.day, self.page, self.message = mode, nil, 1, nil
-            self:refresh()
-        end)
+        self.modes[mode] = button(
+            board,
+            L.calendarModes[mode],
+            index == 3 and 112 or 89,
+            (index - 1) * 94,
+            0,
+            function()
+                self.mode, self.day, self.page, self.message = mode, nil, 1, nil
+                self:refresh()
+            end
+        )
     end
-    self.create = button(board, L.calendarNew, 145, 282, 0, function()
+    self.create = button(board, L.calendarNew, 145, 307, 0, function()
         self:openForm()
     end)
     self.previous = button(board, L.calendarPrev, 91, 0, -30, function()
@@ -91,8 +98,31 @@ function View:buildBoard()
         self:refresh()
     end)
     self.boardCaption = label(board, -65)
+    self.nativeToggle = button(board, L.calendarShowGame, 186, 0, -277, function()
+        if self.nativeEnabled then
+            self.nativeEnabled = false
+            board:UnregisterEvent("CALENDAR_UPDATE_EVENT_LIST")
+        elseif addon.CalendarNative.open(self.core.platform) then
+            self.nativeEnabled = true
+            pcall(board.RegisterEvent, board, "CALENDAR_UPDATE_EVENT_LIST")
+        else
+            self.message = "calendarGameUnavailable"
+            self:refresh()
+            return
+        end
+        self.nativeCache, self.message, self.page = nil, nil, 1
+        self:refresh()
+    end)
+    board:SetScript("OnEvent", function()
+        self.nativeCache = nil
+        if board:IsShown() and self.pane:IsShown() then
+            self:refresh()
+        end
+    end)
     self.grid, self.rows = frame(board), frame(board)
     self.cells, self.eventButtons, self.weekdayHeaders = {}, {}, {}
+    self.agendaHeading = label(self.rows, -65)
+    self.agendaStatus = label(self.rows, -106)
     for column, weekday in ipairs(L.calendarWeekdays) do
         local header = self.grid:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         header:SetText(weekday)
@@ -114,30 +144,29 @@ function View:buildBoard()
             end
         )
     end
-    for index = 1, 7 do
+    for index = 1, 6 do
         self.eventButtons[index] = button(self.rows, "", 440, 0, -88 - (index - 1) * 27, function()
             local row = self.visible[index]
             if row and row.competition then
                 self.openCompetition(row.key)
-            elseif row then
+            elseif row and not row.native then
                 self:openEvent(row.key)
             end
         end)
-        Widgets.span(self.eventButtons[index], self.rows, 0, -88 - (index - 1) * 27, 4)
     end
     self.pageCaption = label(self.rows, -281)
-    self.monthBack = button(self.rows, L.calendarMonthBack, 135, 302, -276, function()
-        self.day, self.page = nil, 1
-        self:refresh()
-    end)
-    self.listPrev = button(self.rows, L.calendarPrev, 91, 105, -276, function()
+    self.listPrev = button(self.rows, "‹", 36, 0, -276, function()
         self.page = self.page - 1
         self:refresh()
     end)
-    self.listNext = button(self.rows, L.calendarNext, 91, 204, -276, function()
+    self.listNext = button(self.rows, "›", 36, 0, -276, function()
         self.page = self.page + 1
         self:refresh()
     end)
+    self.listNext:ClearAllPoints()
+    self.listNext:SetPoint("TOPRIGHT", -4, -276)
+    self.listPrev:ClearAllPoints()
+    self.listPrev:SetPoint("RIGHT", self.listNext, "LEFT", -5, 0)
 end
 
 function View:buildDetail()
@@ -278,8 +307,7 @@ function View:entries(first, finish)
     return rows
 end
 
-function View:refreshGrid(at)
-    local width = math.floor(self.parent:GetWidth() - 215)
+function View:refreshGrid(at, width)
     if self.gridWidth ~= width then
         self.gridWidth = width
         local columnWidth = math.floor(width / 7)
@@ -296,12 +324,15 @@ function View:refreshGrid(at)
     local first, limit = Date.month(self.focus, 0), Date.month(self.focus, 1)
     local year, month = Date.parts(first)
     self.boardCaption:SetText(L.calendarMonthHeading:format(L.calendarMonths[month], year))
-    local counts = {}
+    local counts, selected = {}, {}
     for _, row in ipairs(self:entries(Date.fromRome(first), limit and Date.fromRome(limit) or 4294967296)) do
         local event = row.record.current
+        local day = Date.midnight(Date.toRome(event.start))
         if not event.cancelled then
-            local day = Date.midnight(Date.toRome(event.start))
             counts[day] = (counts[day] or 0) + 1
+        end
+        if day == self.day then
+            selected[#selected + 1] = row
         end
     end
     local gridStart = Date.week(first)
@@ -317,12 +348,66 @@ function View:refreshGrid(at)
             local count = counts[day]
             local text = count and L.calendarDayCount:format(dayNumber, count) or tostring(dayNumber)
             cell:SetText(day == today and "|cff9be3bc" .. text .. "|r" or text)
+            local colors = addon.Theme.colors
+            cell.fill:SetColorTexture(unpack(day == self.day and colors.selected or colors.surface))
         end
     end
+    return selected
 end
 
-function View:refreshList(first, finish)
-    local entries = self:entries(Date.fromRome(first), Date.fromRome(finish))
+function View:gameRows(day, at)
+    if not self.nativeEnabled then
+        return {}
+    end
+    local cache = self.nativeCache
+    if not cache or cache.day ~= day or cache.untilAt <= at then
+        local rows, partial, loading = addon.CalendarNative.day(self.core.platform, day)
+        cache = {
+            day = day,
+            untilAt = at + (loading and 2 or 15),
+            rows = rows,
+            partial = partial,
+            loading = loading,
+        }
+        self.nativeCache = cache
+    end
+    return cache.rows, cache.partial, cache.loading
+end
+
+function View:refreshList(first, finish, month, at, selected)
+    local entries = selected or self:entries(Date.fromRome(first), Date.fromRome(finish))
+    local game, partial, loading
+    local dayStatus
+    if month then
+        game, partial, loading = self:gameRows(first, at)
+        self.agendaHeading:SetText(shortDate(first))
+        if loading then
+            dayStatus = L.calendarGameLoading
+        elseif self.nativeEnabled and not game then
+            dayStatus = L.calendarGameUnavailable
+        elseif partial then
+            dayStatus = L.calendarGamePartial
+        end
+        for index, row in ipairs(game or {}) do
+            entries[#entries + 1] = { native = row, key = "game" .. index }
+        end
+        local function clock(row)
+            if row.native then
+                return row.native.hour * 60 + row.native.minute
+            end
+            local _, _, _, hour, minute = Date.parts(Date.toRome(row.record.current.start))
+            return hour * 60 + minute
+        end
+        table.sort(entries, function(a, b)
+            local left, right = clock(a), clock(b)
+            return left < right or (left == right and a.key < b.key)
+        end)
+    end
+    self.agendaHeading:SetShown(month)
+    self.agendaStatus:SetText(dayStatus or (#entries == 0 and L.calendarEmpty or ""))
+    self.agendaStatus:ClearAllPoints()
+    self.agendaStatus:SetPoint("TOPLEFT", 2, dayStatus and -249 or -101)
+    self.agendaStatus:SetPoint("TOPRIGHT", -4, dayStatus and -249 or -101)
     local total
     self.page, total = pages(self.page, #entries, #self.eventButtons)
     self.visible = {}
@@ -330,16 +415,30 @@ function View:refreshList(first, finish)
         local row = entries[(self.page - 1) * #self.eventButtons + index]
         self.visible[index] = row
         control:SetShown(row ~= nil)
-        if row then
+        if row and row.native then
+            local gameEvent = row.native
+            control:SetText(
+                L.calendarGameRow:format(gameEvent.hour, gameEvent.minute, display(gameEvent.title))
+            )
+            control:SetEnabled(false)
+        elseif row then
             local event = row.record.current
             local name = event.cancelled and L.calendarCancelledRow:format(display(event.title))
                 or display(event.title)
             local _, _, day, hour, minute, weekday = Date.parts(Date.toRome(event.start))
-            control:SetText(L.calendarListRow:format(L.calendarWeekdays[weekday], day, hour, minute, name))
+            control:SetText(
+                month and L.calendarAgendaRow:format(hour, minute, name)
+                    or L.calendarListRow:format(L.calendarWeekdays[weekday], day, hour, minute, name)
+            )
+            control:SetEnabled(true)
+        end
+        if row then
+            control.label:SetTextColor(
+                unpack(row.native and addon.Theme.colors.muted or addon.Theme.colors.text)
+            )
         end
     end
-    self.pageCaption:SetText(#entries == 0 and L.calendarEmpty or ("%d / %d"):format(self.page, total))
-    self.monthBack:SetShown(self.day ~= nil)
+    self.pageCaption:SetText(total > 1 and ("%d / %d"):format(self.page, total) or "")
     self.listPrev:SetShown(total > 1)
     self.listNext:SetShown(total > 1)
     self.listPrev:SetEnabled(self.page > 1)
@@ -347,34 +446,45 @@ function View:refreshList(first, finish)
 end
 
 function View:refreshBoard(at)
-    self.focus = math.max(Date.day * 7, math.min(self.focus or Date.midnight(Date.toRome(at)), 4294310400))
+    local today = Date.midnight(Date.toRome(at))
+    self.focus = math.max(Date.day * 7, math.min(self.focus or today, 4294310400))
     for mode, control in pairs(self.modes) do
-        control:SetEnabled(mode ~= self.mode or self.day ~= nil)
+        control:SetEnabled(mode ~= self.mode)
     end
-    local canCreate = self.service:canCreate("dungeon", self.core.character)
-    self.create:SetShown(canCreate)
+    self.create:SetShown(self.service:canCreate("dungeon", self.core.character))
     self.reminders:SetText(
         L.calendarReminderMode:format(L.calendarReminderLabels[self.service:reminderMode()])
     )
     self.previous:SetShown(self.mode ~= "list")
     self.next:SetShown(self.mode ~= "list")
-    local grid = self.mode == "month" and self.day == nil
-    self.grid:SetShown(grid)
-    self.rows:SetShown(not grid)
-    if grid then
-        self:refreshGrid(at)
-    elseif self.day then
-        self.boardCaption:SetText(shortDate(self.day))
-        self:refreshList(self.day, self.day + Date.day)
+    local month = self.mode == "month"
+    self.grid:SetShown(month)
+    self.nativeToggle:SetShown(month)
+    self.nativeToggle:SetText(self.nativeEnabled and L.calendarHideGame or L.calendarShowGame)
+    local width = math.floor(self.parent:GetWidth() - 215)
+    local gridWidth = math.floor(width * 0.53)
+    if self.agendaLeft ~= (month and gridWidth + 10 or 0) then
+        self.agendaLeft = month and gridWidth + 10 or 0
+        self.rows:ClearAllPoints()
+        self.rows:SetPoint("TOPLEFT", self.agendaLeft, 0)
+        self.rows:SetPoint("BOTTOMRIGHT")
+        for index, row in ipairs(self.eventButtons) do
+            Widgets.span(row, self.rows, 0, -90 - (index - 1) * 27, 4)
+        end
+    end
+    if month then
+        self.day = self.day or self.focus
+        local selected = self:refreshGrid(at, gridWidth)
+        self:refreshList(self.day, self.day + Date.day, true, at, selected)
     elseif self.mode == "week" then
         local first = Date.week(self.focus)
         self.boardCaption:SetText(
             L.calendarWeekHeading:format(shortDate(first), shortDate(first + Date.day * 6))
         )
-        self:refreshList(first, first + Date.day * 7)
+        self:refreshList(first, first + Date.day * 7, false, at)
     else
         self.boardCaption:SetText(L.calendarUpcoming)
-        self:refreshList(Date.midnight(Date.toRome(at)), Date.toRome(at + Event.horizon + 1))
+        self:refreshList(today, Date.toRome(at + Event.horizon + 1), false, at)
     end
 end
 

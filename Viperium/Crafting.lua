@@ -285,6 +285,9 @@ function Crafting:create(input)
     then
         return nil, "craftInvalid"
     end
+    if not self.transport then
+        return nil, "unavailable"
+    end
     local target = input.target
     if
         target

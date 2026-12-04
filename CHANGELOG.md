@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.21
+
+- Select named items, recipes, materials, zones and quests in the player-facing workflows. Keep stable identifiers in storage and transport.
+- Put the monthly calendar beside the selected day's agenda, split dates and times in the editor and show game events on demand as read-only entries.
+- Add activity and text filters to the guild group board and generate listing titles from the selected activity or quest.
+
 ## 1.0.0-rc.20
 
 - Show active overview cards by default and put role and peer discovery in Diagnostics.

@@ -1,6 +1,7 @@
 local _, addon = ...
 local L, Widgets = addon.L, addon.Widgets
 local Date, Event = addon.CalendarDate, addon.CalendarEvent
+local Catalog, Picker = addon.NameCatalog, addon.NamePicker
 local Form = {}
 Form.__index = Form
 addon.CalendarForm = Form
@@ -38,13 +39,15 @@ function Form.new(view)
     general:SetAllPoints()
     settings:SetAllPoints()
     self.general, self.settings = general, settings
+    self.zonePicker = Picker.new(frame)
     self.fields = {
         title = field(general, L.calendarTitle, nil, 1, -40, 70),
         description = field(general, L.calendarDescription, nil, 1, -91, 240),
-        location = field(general, L.calendarLocation, 212, 1, -142, 70),
-        start = field(general, L.calendarStartForm, 208, 223, -142, 22),
-        duration = field(general, L.calendarDurationForm, 212, 1, -193, 3),
-        cutoff = field(general, L.calendarCutoffForm, 208, 223, -193, 22),
+        location = field(general, L.calendarLocation, 296, 1, -142, 70),
+        startDay = field(general, L.calendarStartDay, 152, 1, -190, 10),
+        startTime = field(general, L.calendarStartClock, 110, 169, -190, 5),
+        duration = field(general, L.calendarDurationForm, 125, 296, -190, 3),
+        cutoff = field(general, L.calendarCutoffForm, 208, 223, -239, 22),
         capacity = field(settings, L.calendarCapacity, 212, 1, -40, 2),
         minimum = field(settings, L.calendarMinimum, 104, 223, -40, 3),
         maximum = field(settings, L.calendarMaximum, 103, 333, -40, 3),
@@ -54,11 +57,26 @@ function Form.new(view)
         assistant = field(settings, L.calendarAssistant, nil, 1, -142, 72),
         repeats = field(settings, L.calendarRepeats, 212, 1, -193, 1),
     }
-    self.kind = button(general, "", 178, 1, -254, function()
-        if not self.record then
-            self.kindIndex = self.kindIndex % #self.kinds + 1
-            self:refresh()
+    self.kind = Picker.dropdown(general, L.calendarActivity, 205, 1, -257, function(_, menu)
+        for index, kind in ipairs(self.kinds) do
+            menu:CreateRadio(L.calendarKinds[kind], function(value)
+                return self.kindIndex == value
+            end, function(value)
+                self.kindIndex = value
+                self:refresh()
+            end, index)
         end
+    end)
+    button(general, L.pickerZone, 119, 310, -161, function()
+        local platform = self.view.core.platform
+        local maps = platform.api.C_Map
+        local current = maps and platform:read(maps.GetBestMapForUnit, "player")
+        local rows, issue = Catalog.zones(platform, current)
+        self.zonePicker:open(L.pickerZone, function(query)
+            return rows and Catalog.results(rows, query), issue
+        end, function(row)
+            self.fields.location:SetText(row.name)
+        end)
     end)
     self.generalButton = button(frame, L.calendarGeneral, 132, 0, 0, function()
         self.page = "general"
@@ -71,7 +89,7 @@ function Form.new(view)
     button(frame, L.calendarBack, 111, 308, 0, function()
         view:returnFromForm()
     end)
-    self.saveButton = button(frame, L.calendarSave, 152, 275, -272, function()
+    self.saveButton = button(frame, L.calendarSave, 152, 275, -288, function()
         self:save()
     end)
     return self
@@ -114,7 +132,8 @@ function Form:open(record, at, day)
         local assistant = current.assistant and service.core.roster.members[current.assistant]
         defaults.assistant = assistant and assistant.target or ""
     end
-    defaults.start = Date.formatRome(defaults.start)
+    local start = Date.formatRome(defaults.start)
+    defaults.startDay, defaults.startTime = start:sub(1, 10), start:sub(12)
     defaults.cutoff = type(defaults.cutoff) == "number" and Date.formatRome(defaults.cutoff) or ""
     defaults.repeats = 1
     for key, input in pairs(self.fields) do
@@ -131,7 +150,7 @@ function Form:refresh()
     self.generalButton:SetEnabled(not active)
     self.settingsButton:SetEnabled(active)
     local kind = self.record and self.record.current.kind or self.kinds[self.kindIndex]
-    self.kind:SetText(kind and L.calendarKinds[kind] or L.none)
+    Picker.caption(self.kind, kind and L.calendarKinds[kind] or L.none)
     self.kind:SetEnabled(not self.record and #self.kinds > 1)
     self.saveButton:SetEnabled(kind ~= nil)
 end
@@ -147,7 +166,7 @@ function Form:save()
         fields[key] = addon.trim(input:GetText() or "")
     end
     local current = self.record and self.record.current
-    local start = Date.parseRome(fields.start, current and current.start)
+    local start = Date.parseRome(fields.startDay .. " " .. fields.startTime, current and current.start)
     local cutoff = start
     if fields.cutoff ~= "" then
         cutoff = Date.parseRome(fields.cutoff, current and current.cutoff)

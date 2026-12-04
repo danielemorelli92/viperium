@@ -678,6 +678,37 @@ local function findControl(label)
     end
 end
 
+local function shown(widget)
+    while widget do
+        if widget.visible == false then
+            return false
+        end
+        widget = widget.parent
+    end
+    return true
+end
+
+local function activeControl(wanted)
+    for _, widget in ipairs(widgets) do
+        if widget.text == wanted and widget.scripts.OnClick and shown(widget) then
+            return widget
+        end
+    end
+end
+
+local function pickName(name, result)
+    local find = assert(activeControl(runtime.L.pickerSearch))
+    for _, widget in ipairs(frames) do
+        if widget.kind == "EditBox" and widget.parent == find.parent then
+            widget:SetText(name)
+            break
+        end
+    end
+    find.scripts.OnClick(find)
+    local choice = assert(activeControl(result or name), result or name)
+    choice.scripts.OnClick(choice)
+end
+
 local upgrades = assert(findControl(runtime.L.upgrades))
 assert(upgrades.visible)
 upgrades.scripts.OnClick(upgrades)
@@ -715,6 +746,83 @@ for _, widget in ipairs(widgets) do
     end
 end
 assert(hasInvalidForm)
+do
+    local nativeItems, nativeBind = env.C_Item, env.Enum.ItemBind
+    local names = { [101] = "Guanti artigiani", [102] = "Tela di lino" }
+    env.Enum.ItemBind = { None = 0, OnEquip = 2, OnUse = 3 }
+    env.C_Item = {
+        GetItemIDForItemInfo = function(name)
+            for id, item in pairs(names) do
+                if item == name then
+                    return id
+                end
+            end
+        end,
+        GetItemNameByID = function(id)
+            return names[id]
+        end,
+        GetItemInfo = function(input)
+            local id = tonumber(input) or type(input) == "string" and tonumber(input:match("item:(%d+)"))
+            if names[id] then
+                return names[id],
+                    ("|Hitem:%d|h[%s]|h"):format(id, names[id]),
+                    1,
+                    10,
+                    1,
+                    nil,
+                    nil,
+                    1,
+                    nil,
+                    nil,
+                    0,
+                    0,
+                    0,
+                    0
+            end
+        end,
+    }
+    local function click(label)
+        local button = assert(activeControl(label), label)
+        button.scripts.OnClick(button)
+    end
+    click(runtime.L.pickerItem)
+    pickName("Guanti artigiani")
+    click(runtime.L.craftMaterialCount:format(0))
+    local empty = false
+    for _, widget in ipairs(widgets) do
+        empty = empty or widget.text == runtime.L.craftNoMaterials and shown(widget)
+    end
+    assert(empty)
+    click(runtime.L.craftAddMaterial)
+    pickName("Tela di lino")
+    click(runtime.L.craftSaveMaterial)
+    assert(activeControl(runtime.L.craftMaterialDraft:format("Tela di lino", 1, 0)))
+    click(runtime.L.calendarBack)
+    assert(activeControl(runtime.L.craftMaterialCount:format(1)))
+    assert(activeControl("Guanti artigiani"))
+    create.scripts.OnClick(create)
+    local unavailable = false
+    for _, widget in ipairs(widgets) do
+        unavailable = unavailable or widget.text == runtime.L.unavailable and shown(widget)
+    end
+    assert(unavailable)
+    player.registerCode = 0
+    fire("GUILD_ROSTER_UPDATE")
+    world.now = world.now + 31
+    tick()
+    create.scripts.OnClick(create)
+    local saved = false
+    for _, guild in pairs(env.ViperiumDB.guilds) do
+        for _, order in pairs(guild.crafting and guild.crafting.shared or {}) do
+            if order.item == 101 then
+                equal(order.materials[1].item, 102)
+                saved = true
+            end
+        end
+    end
+    assert(saved)
+    env.C_Item, env.Enum.ItemBind = nativeItems, nativeBind
+end
 player.registerCode = 0
 fire("GUILD_ROSTER_UPDATE")
 world.now = world.now + 1
@@ -732,16 +840,64 @@ if runtime.LiveChecks then
 end
 local recipeExchange = assert(findControl(runtime.L.recipeExchange))
 recipeExchange.scripts.OnClick(recipeExchange)
-local recipeSearch = assert(findControl(runtime.L.recipeSearch))
-assert(recipeSearch.visible)
-recipeSearch.scripts.OnClick(recipeSearch)
-local missingRecipe = false
-for _, widget in ipairs(widgets) do
-    missingRecipe = missingRecipe or widget.text == runtime.L.recipeEnterItem
+do
+    local nativeItems = env.C_Item
+    local recipeSearch = assert(activeControl(runtime.L.recipeSearch))
+    local function expectPickerMessage(expected)
+        recipeSearch.scripts.OnClick(recipeSearch)
+        local found = false
+        for _, widget in ipairs(widgets) do
+            found = found or widget.text == expected and shown(widget)
+        end
+        assert(found)
+        local closePicker = assert(activeControl(runtime.L.calendarBack))
+        closePicker.scripts.OnClick(closePicker)
+    end
+    env.C_Item = nil
+    expectPickerMessage(runtime.L.pickerItemsUnavailable)
+    env.C_Item = { GetItemNameByID = function() end }
+    expectPickerMessage(runtime.L.pickerItemsEmpty)
+    env.C_Item = nativeItems
 end
-assert(missingRecipe)
 local calendarTab = assert(findControl(runtime.L.calendar))
 calendarTab.scripts.OnClick(calendarTab)
+env.C_Calendar = {
+    OpenCalendar = function() end,
+    GetMonthInfo = function()
+        local year, month = runtime.CalendarDate.parts(runtime.CalendarDate.toRome(env.GetServerTime()))
+        return { year = year, month = month }
+    end,
+    GetNumDayEvents = function()
+        return 1
+    end,
+    GetDayEvent = function()
+        return { title = "Festa del calendario", startTime = { hour = 20, minute = 30 } }
+    end,
+}
+local gameCalendar = assert(activeControl(runtime.L.calendarShowGame))
+gameCalendar.scripts.OnClick(gameCalendar)
+assert(activeControl("20:30 · Festa del calendario [Gioco]"))
+gameCalendar.scripts.OnClick(gameCalendar)
+assert(not activeControl("20:30 · Festa del calendario [Gioco]"))
+do
+    local function expectAgenda(status)
+        local found = false
+        for _, widget in ipairs(widgets) do
+            found = found or widget.text == status and shown(widget)
+        end
+        assert(found)
+    end
+    env.C_Calendar.GetNumDayEvents = function()
+        return 0
+    end
+    gameCalendar.scripts.OnClick(gameCalendar)
+    expectAgenda(runtime.L.calendarEmpty)
+    gameCalendar.scripts.OnClick(gameCalendar)
+    env.C_Calendar.GetNumDayEvents = function() end
+    gameCalendar.scripts.OnClick(gameCalendar)
+    expectAgenda(runtime.L.calendarGameUnavailable)
+    gameCalendar.scripts.OnClick(gameCalendar)
+end
 local newEvent = assert(findControl(runtime.L.calendarNew))
 assert(newEvent.visible)
 newEvent.scripts.OnClick(newEvent)
@@ -776,14 +932,46 @@ groupsTab.scripts.OnClick(groupsTab)
 local newGroup = assert(findControl(runtime.L.groupNew))
 assert(newGroup.visible)
 newGroup.scripts.OnClick(newGroup)
-local groupTitle
-for index, widget in ipairs(widgets) do
-    if widget.text == runtime.L.calendarTitle then
-        groupTitle = widgets[index + 1]
+env.C_LFGList = {
+    GetAvailableActivities = function(category)
+        return category == 2 and { 77 } or {}
+    end,
+    GetActivityInfoTable = function()
+        return { fullName = "Caverne dei Lamenti" }
+    end,
+}
+local chooseGroup = assert(activeControl(runtime.L.groupChooseActivity))
+chooseGroup.scripts.OnClick(chooseGroup)
+pickName("lamenti", "Caverne dei Lamenti")
+do
+    local quest = env.C_QuestLog or {}
+    env.C_QuestLog = quest
+    quest.GetNumQuestLogEntries = function()
+        return 2
+    end
+    quest.GetInfo = function(index)
+        return index == 1 and { title = "Mulgore", isHeader = true }
+            or { title = "La caccia comincia", questID = 33 }
+    end
+    quest.IsOnQuest = function(id)
+        return id == 33
+    end
+    quest.GetTitleForQuestID = function(id)
+        return id == 33 and "La caccia comincia" or nil
+    end
+    for _, widget in ipairs(frames) do
+        if widget.defaultText == runtime.L.pickerQuest and shown(widget) then
+            widget.menuGenerator(widget, {
+                CreateCheckbox = function(_, title, _, selectQuest, id)
+                    equal(title, "La caccia comincia · Mulgore")
+                    selectQuest(id)
+                end,
+            })
+            equal(widget:GetText(), "La caccia comincia")
+            break
+        end
     end
 end
-assert(groupTitle and groupTitle.kind == "EditBox")
-groupTitle:SetText("Annuncio di prova")
 local saveGroup = assert(findControl(runtime.L.groupSave))
 saveGroup.scripts.OnClick(saveGroup)
 local savedGroup = false
@@ -791,6 +979,12 @@ for _, widget in ipairs(widgets) do
     savedGroup = savedGroup or widget.text == runtime.L.groupSaved
 end
 assert(savedGroup)
+for _, guild in pairs(env.ViperiumDB.guilds) do
+    for _, group in pairs(guild.groups or {}) do
+        equal(group.current.title, "Caverne dei Lamenti")
+        equal(group.current.quests[1], 33)
+    end
+end
 local candidates = assert(findControl(runtime.L.groupCandidates))
 candidates.scripts.OnClick(candidates)
 local emptyCandidates = false
@@ -800,37 +994,42 @@ end
 assert(emptyCandidates)
 local competitionsTab = assert(findControl(runtime.L.competitions))
 competitionsTab.scripts.OnClick(competitionsTab)
+env.C_Map = {
+    GetBestMapForUnit = function()
+        return 42
+    end,
+    GetMapInfo = function(zone)
+        local names = { [41] = "Mulgore", [42] = "Durotar" }
+        return names[zone] and { name = names[zone] } or nil
+    end,
+    GetMapChildrenInfo = function()
+        return { { mapID = 41, name = "Mulgore" } }
+    end,
+}
 local newCompetition = assert(findControl(runtime.L.competitionNew))
-assert(newCompetition.visible)
 newCompetition.scripts.OnClick(newCompetition)
-local competitionTitle, competitionZone, lootSearch, lootPoints, batchInput
+local competitionTitle, lootSearch, lootPoints
 for index, widget in ipairs(widgets) do
     if widget.text == runtime.L.calendarTitle then
         competitionTitle = widgets[index + 1]
-    elseif widget.text == runtime.L.competitionRuleFormats[1] then
-        batchInput = widgets[index + 1]
-    elseif widget.text == runtime.L.competitionZoneID and not competitionZone then
-        competitionZone = widgets[index + 1]
     elseif widget.text == runtime.L.lootSearch then
         lootSearch = widgets[index + 1]
     elseif widget.text == runtime.L.lootPoints then
         lootPoints = widgets[index + 1]
     end
 end
-assert(competitionTitle and competitionZone and lootSearch and lootPoints and batchInput)
+assert(competitionTitle and lootSearch and lootPoints)
 competitionTitle:SetText("Gara di prova")
-competitionZone:SetText("41")
-env.C_Map = {
-    GetMapInfo = function(zone)
-        if zone == 41 then
-            return { name = "Mulgore" }
-        end
-    end,
-}
-local lootNames = { [6289] = "Pesce di prova" }
+local zone = assert(activeControl("Durotar"))
+zone.scripts.OnClick(zone)
+pickName("mulg", "Mulgore")
+local lootNames = { [6289] = "Pesce di prova", [77] = "Oggetto di prova" }
 env.C_Item = {
     GetItemNameByID = function(id)
         return lootNames[id]
+    end,
+    GetItemIDForItemInfo = function(name)
+        return name == "Oggetto di prova" and 77 or nil
     end,
     RequestLoadItemDataByID = function() end,
 }
@@ -851,33 +1050,27 @@ lootPoints:SetText("7")
 applyPoints.scripts.OnClick(applyPoints)
 assert(assert(findControl("Pesciolino di prova · 7 pt")).visible)
 
-local batch = assert(findControl(runtime.L.lootBatch))
-batch.scripts.OnClick(batch)
-equal(batchInput:GetText(), "6291:7")
-local applyBatch = assert(findControl(runtime.L.lootBatchApply))
-batchInput:SetText("6291:6, 6291:11")
-applyBatch.scripts.OnClick(applyBatch)
-assert(applyBatch.parent.visible)
-batchInput:SetText("6291:7, 6289:3")
-applyBatch.scripts.OnClick(applyBatch)
-assert(not applyBatch.parent.visible)
-lootSearch:SetText("|Hitem:77:0|h[Oggetto di prova]|h")
-local useLink = assert(findControl(runtime.L.lootUseLink))
-useLink.scripts.OnClick(useLink)
+lootSearch:SetText("Pesce di prova")
+lootSearch.scripts.OnTextChanged(lootSearch)
+tick()
+local fish = assert(activeControl("Pesce di prova"))
+fish.scripts.OnClick(fish)
+lootPoints:SetText("3")
+applyPoints.scripts.OnClick(applyPoints)
+lootSearch:SetText("")
+lootSearch.scripts.OnTextChanged(lootSearch)
+local usePicker = assert(activeControl(runtime.L.pickerItem))
+usePicker.scripts.OnClick(usePicker)
+pickName("Oggetto di prova")
+lootSearch:SetText("Oggetto di prova")
+lootSearch.scripts.OnTextChanged(lootSearch)
 lootPoints:SetText("11")
 applyPoints.scripts.OnClick(applyPoints)
-assert(assert(findControl("Oggetto di prova · 11 pt")).visible)
-local remove = assert(findControl(runtime.L.lootRemove))
+assert(activeControl("Oggetto di prova · 11 pt"))
+local remove = assert(activeControl(runtime.L.lootRemove))
 remove.scripts.OnClick(remove)
-batch.scripts.OnClick(batch)
-equal(batchInput:GetText(), "6291:7, 6289:3")
-applyBatch.scripts.OnClick(applyBatch)
-for _, widget in ipairs(widgets) do
-    if widget.parent == batch.parent and widget.text == runtime.L.calendarBack then
-        widget.scripts.OnClick(widget)
-        break
-    end
-end
+local lootBack = assert(activeControl(runtime.L.calendarBack))
+lootBack.scripts.OnClick(lootBack)
 equal(competitionTitle:GetText(), "Gara di prova")
 local publishCompetition = assert(findControl(runtime.L.competitionPublish))
 assert(publishCompetition.parent.visible)
@@ -891,6 +1084,7 @@ local function checkFishingRules()
     for _, guild in pairs(env.ViperiumDB.guilds) do
         for _, record in pairs(guild.competitions or {}) do
             if record.event.title == "Gara di prova" then
+                equal(record.event.zone, 41)
                 equal(#record.event.rules, 2)
                 equal(runtime.CompetitionModel.rule(record.event, 6291), 7)
                 equal(runtime.CompetitionModel.rule(record.event, 6289), 3)
@@ -914,9 +1108,6 @@ assert(drops.visible)
 drops.scripts.OnClick(drops)
 equal(drops:GetText(), runtime.L.competitionDropsOn)
 picker.scripts.OnClick(picker)
-batch.scripts.OnClick(batch)
-equal(batchInput:GetText(), "")
-applyBatch.scripts.OnClick(applyBatch)
 lootSearch:SetText("minerale")
 lootSearch.scripts.OnTextChanged(lootSearch)
 tick()
@@ -931,15 +1122,7 @@ local meat = assert(findControl("Carne di cinghiale di prova · Suggerito"))
 meat.scripts.OnClick(meat)
 lootPoints:SetText("2")
 applyPoints.scripts.OnClick(applyPoints)
-batch.scripts.OnClick(batch)
-equal(batchInput:GetText(), "2770:4, 769:2")
-applyBatch.scripts.OnClick(applyBatch)
-for _, widget in ipairs(widgets) do
-    if widget.parent == batch.parent and widget.text == runtime.L.calendarBack then
-        widget.scripts.OnClick(widget)
-        break
-    end
-end
+lootBack.scripts.OnClick(lootBack)
 publishCompetition.scripts.OnClick(publishCompetition)
 local gatheringRules
 for _, guild in pairs(env.ViperiumDB.guilds) do

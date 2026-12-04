@@ -1,6 +1,7 @@
 local _, addon = ...
 local L, Widgets = addon.L, addon.Widgets
-local Reader, Model = addon.RecipeItemReader, addon.RecipeExchangeModel
+local Model = addon.RecipeExchangeModel
+local Catalog, Picker = addon.NameCatalog, addon.NamePicker
 local View = {}
 View.__index = View
 addon.RecipeExchangeView = View
@@ -29,7 +30,7 @@ local function label(parent, y)
 end
 
 local function nameOf(recipe)
-    return recipe.name and Widgets.display(recipe.name) or L.recipeItemID:format(recipe.item)
+    return recipe.name and Widgets.display(recipe.name) or L.pickerUnknownItem
 end
 
 function View.new(core, parent, heading)
@@ -40,6 +41,7 @@ function View.new(core, parent, heading)
         { core = core, recipes = core.recipes, pane = pane, mode = "bags", page = 1, duration = 2 },
         View
     )
+    self.picker = Picker.new(pane)
     self.tabs = {}
     for index, entry in ipairs({
         { "bags", L.recipeBags },
@@ -55,24 +57,31 @@ function View.new(core, parent, heading)
     self.body = label(pane, -82)
     self.statusText = label(pane, -302)
 
-    self.input = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
-    self.input:SetPoint("TOPLEFT", 5, -61)
-    self.input:SetSize(260, 22)
-    self.input:SetAutoFocus(false)
-    self.input:SetMaxLetters(512)
-    local function search()
-        self.input:ClearFocus()
-        local item = Reader.itemID(self.input:GetText())
-        if item then
-            self.recipes:itemChanged(item)
+    self.search = button(pane, L.recipeSearch, 160, 0, -60, function()
+        local seeds = {}
+        for _, row in ipairs(self.recipes:find(self.mode)) do
+            local item = row.item or (row.recipe and row.recipe.item)
+            if item then
+                seeds[#seeds + 1] = item
+            end
         end
-        self:open(item)
-    end
-    self.input:SetScript("OnEnterPressed", search)
-    self.search = button(pane, L.recipeSearch, 123, 273, -60, search)
-    self.search:ClearAllPoints()
-    self.search:SetPoint("TOPRIGHT", -4, -60)
-    self.input:SetPoint("TOPRIGHT", self.search, "TOPLEFT", -9, -1)
+        self.picker:open(L.recipeSearch, function(query)
+            local rows, issue = Catalog.items(core, query, seeds)
+            if not rows then
+                return nil, issue
+            end
+            local recipes = {}
+            for _, row in ipairs(rows) do
+                if Catalog.isRecipe(core.platform, row.id) ~= false then
+                    recipes[#recipes + 1] = row
+                end
+            end
+            return recipes
+        end, function(row)
+            self.recipes:itemChanged(row.id)
+            self:open(row.id)
+        end, nil, L.pickerItemsEmpty)
+    end)
 
     self.durationButton = button(pane, "", 120, 0, -195, function()
         self.duration = self.duration % #durations + 1
@@ -145,7 +154,6 @@ end
 function View:setView(ready)
     local detail = ready and self.selection ~= nil
     local listing = ready and not detail
-    self.input:SetShown(listing)
     self.search:SetShown(listing)
     self.back:SetShown(detail)
     self.body:SetShown(ready)
@@ -282,7 +290,7 @@ function View:refresh()
         self.statusText:SetText("")
         if self.core.state ~= "authorized" then
             self.selection, self.status, self.candidates = nil, nil, nil
-            self.input:SetText("")
+            self.picker:close()
         end
         return
     end

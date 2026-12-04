@@ -184,6 +184,14 @@ The Camelot 70938 runtime globals list `geterrorhandler`, `seterrorhandler`, and
 
 ## Group board and quest assistance
 
+RC.21 enumerates the player's active quests with `C_QuestLog.GetNumQuestLogEntries()` and `GetInfo(index)`, with `IsOnQuest(id)` as the active check. The group editor reads activity names through `C_LFGList.GetAvailableActivities(category, 0)` and `GetActivityInfoTable(activityID)`, as used by the native Classic group finder. The verified source uses category 2 for dungeons and 118 for battlegrounds. An unavailable activity catalogue leaves the guild listing available with its category name. No native listing is created. [Classic categories](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Classic/LFGVanilla_Constants.lua) · [Native lookup](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_ParentFrame.lua#L246-L263).
+
+## RC.21 selectors and native calendar agenda
+
+Item search uses `C_Item.GetItemInfo` and `GetItemIDForItemInfo` for exact cached names and supplements those with known native bag, saved bank and module entries. The API does not expose a complete name index. Zone search reads `C_Map.GetMapChildrenInfo(root, UIMapType.Zone, true)` and the active map hierarchy. Fallbacks remain names-only and show an unavailable or empty state. [Item API][item] · [Map API][groups-map-api].
+
+On an explicit click, `C_Calendar.OpenCalendar()` initializes the native calendar. The agenda reads `GetMonthInfo(0)`, `GetNumDayEvents(offset, date)` and `GetDayEvent(offset, date, index)` for the selected day. It uses the client's displayed wall time, stores only a 15-second UI cache and leaves guild synchronization to Viperium's own calendar. Availability and display on the live 71139 client remain pending. [Calendar API][calendar-api].
+
 | Capability | Forever 1.60.1.71139 evidence | Behavior and remaining verification |
 |---|---|---|
 | Party status | `GROUP_ROSTER_UPDATE`, `GetNumGroupMembers()`, `IsInGroup()`, `UnitGUID("partyN")`. [Party API][calendar-party-api] · [Runtime globals][globals] | Source + mock. Share aggregate status only. Reconcile accepted characters against readable native party units. An unreadable count remains unknown. |

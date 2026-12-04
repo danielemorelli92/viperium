@@ -296,6 +296,14 @@ Install with the bundled installer and check that the minimap launcher shows a c
 
 Open **Panoramica**. Only cards with positive counts appear by default. In **Configura panoramica → Schede**, set an inactive card to **Mostra sempre**, check its count, and switch it back to **Solo con attività**. Hide an active card, change ordering modes and verify a hidden card stays hidden. Use **Ripristina disposizione** to restore the current profile defaults. In **Diagnostica**, verify role information and **Cerca altri client** remain available. Native rendering is **NOT RUN**.
 
+### RC.21 named selectors, calendar and group board
+
+In **Competizioni**, create a fishing competition. Select the location by name, or use **Usa la zona attuale**, then add a fish and its points by name. Open **Migliorie**, **Scambio ricette** and **Artigianato** and select a known item by name. In an order draft, add a material, set required and promised quantities, then check the saved order uses the selected material. Missing native item metadata should leave the picker open with an explanation.
+
+In **Calendario**, choose a day on the month grid, check the adjacent agenda, create an event and check the selected day fills the form. Use **Mostra eventi di gioco** on a day with a known native entry. These rows are read-only and use the game's displayed time. Confirm a guild event can still be opened and joined. In **Gruppi e aiuto**, choose a dungeon or an active quest by name and publish a listing, then find it with the activity and text filters. Native visual and API behavior are **NOT RUN**.
+
+A valid day without events shows an empty agenda. If native event data cannot be read, the agenda identifies that source as unavailable. The item picker fixture independently checks an available source with no match and a missing native object API. The group editor distinguishes an empty quest journal from an unavailable one.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

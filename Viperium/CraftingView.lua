@@ -1,6 +1,7 @@
 local _, addon = ...
 local L, Order, Audit, Catalog = addon.L, addon.Order, addon.OrderAudit, addon.CraftCatalog
 local button, display, printLine = addon.Widgets.button, addon.Widgets.display, addon.Widgets.printLine
+local Names, Picker = addon.NameCatalog, addon.NamePicker
 local View = {}
 View.__index = View
 addon.CraftingView = View
@@ -64,18 +65,20 @@ function View.new(core, parent, heading, openUpgrade)
         duration = Order.defaultDuration,
         method = 0,
     }, View)
+    self.picker = Picker.new(pane)
     self:build()
     return self
 end
 
 function View:show(screen)
+    self.picker:close()
     self.screen, self.page, self.confirmPublic = screen, 1, nil
     self:refresh()
 end
 
 function View:itemName(id)
     local value = addon.DeliveryReader.itemInfo(self.core.platform, id)
-    return value or L.craftUnknown:format(id)
+    return value or L.pickerUnknownItem
 end
 
 function View:name(guid)
@@ -97,7 +100,7 @@ function View:selectOrder(order)
     self.historyNext:Hide()
     self.reference:ClearFocus()
     self.quantity:SetText("")
-    self.material:SetText("")
+    self.selectedMaterial = nil
     self.detailPage = 1
     self.service:request(order)
     self:show("detail")
@@ -106,11 +109,12 @@ end
 function View:openForm(row, personal)
     self.target = personal and row.guid or nil
     local form = self.inputs
-    form.item:SetText(row and row.item and tostring(row.item) or "")
-    form.recipe:SetText(row and tostring(row.recipe) or "")
-    form.profession:SetText(row and tostring(row.profession) or "")
-    self.recipeOutput, self.generatedMaterials, self.partialMaterials = row and row.output, "", nil
-    form.materials:SetText(self.generatedMaterials)
+    self.formItem = row and row.item
+    self.formItemLink = nil
+    self.formRecipe, self.formProfession = row and row.recipe, row and row.profession
+    self.professionName = row and row.professionName
+    self.recipeOutput, self.partialMaterials = row and row.output, nil
+    self.formMaterials, self.materialsModified = {}, false
     form.quantity:SetText("1")
     form.reason:SetText("")
     form.notes:SetText("")
@@ -123,47 +127,119 @@ function View:scaleMaterials()
     local quantity = tonumber(self.inputs.quantity:GetText())
     if
         self.recipeOutput
+        and not self.materialsModified
         and addon.isInteger(quantity, 1, Order.maxQuantity)
-        and self.inputs.materials:GetText() == self.generatedMaterials
     then
-        self.generatedMaterials, self.partialMaterials = Order.recipeMaterials(self.recipeOutput, quantity)
-        self.inputs.materials:SetText(self.generatedMaterials)
+        local fields, partial = Order.recipeMaterials(self.recipeOutput, quantity)
+        self.formMaterials, self.partialMaterials = Order.materials(fields) or {}, partial
     end
 end
 
 function View:submit()
-    local f = self.inputs
-    local function optionalID(field)
-        local value = addon.trim(field:GetText())
-        return value == "" and 0 or tonumber(value)
-    end
-    local recipe, profession = optionalID(f.recipe), optionalID(f.profession)
-    if not recipe or not profession then
-        self:setStatus("craftInvalid")
-        return
+    local f, materials = self.inputs, {}
+    for i, row in ipairs(self.formMaterials) do
+        materials[i] = ("%d:%d:%d"):format(row.item, row.needed, row.promised)
     end
     local order, status = self.service:create({
         target = self.target,
-        item = f.item:GetText(),
-        recipe = recipe,
-        profession = profession,
+        item = self.formItemLink or (self.formItem and tostring(self.formItem)) or "",
+        recipe = self.formRecipe or 0,
+        profession = self.formProfession or 0,
         quantity = tonumber(f.quantity:GetText()),
         reason = f.reason:GetText(),
         notes = f.notes:GetText(),
-        materials = f.materials:GetText(),
+        materials = table.concat(materials, ","),
         method = self.method,
         duration = self.duration,
     })
     self:setStatus(status)
     if order then
         self:selectOrder(order)
-    else
-        local id = Order.item(f.item:GetText())
+    elseif status == "craftTransferUnknown" and self.formItem then
         local items = self.core.platform.api.C_Item
-        if status == "craftTransferUnknown" and id and items then
-            self.core.platform:read(items.RequestLoadItemDataByID, id)
+        if items then
+            self.core.platform:read(items.RequestLoadItemDataByID, self.formItem)
         end
     end
+end
+
+function View:chooseItem(callback)
+    self.picker:open(L.pickerItem, function(query)
+        return Names.items(self.core, query)
+    end, callback, nil, L.pickerItemsEmpty)
+end
+
+function View:editMaterial(index, item)
+    local row = index and self.formMaterials[index]
+    self.materialEditIndex, self.materialEditItem = index, row and row.item or item
+    self.materialNeeded:SetText(tostring(row and row.needed or 1))
+    self.materialPromised:SetText(tostring(row and row.promised or 0))
+    self:show("materials")
+end
+
+function View:saveMaterial()
+    local item, index = self.materialEditItem, self.materialEditIndex
+    local needed, promised =
+        tonumber(self.materialNeeded:GetText()), tonumber(self.materialPromised:GetText())
+    if
+        not item
+        or not addon.isInteger(needed, 1, Order.maxQuantity)
+        or not addon.isInteger(promised, 0, needed)
+    then
+        self:setStatus("craftMaterialInvalid")
+        return
+    end
+    if not index and #self.formMaterials >= Order.maxMaterials then
+        self:setStatus("craftMaterialLimit")
+        return
+    end
+    self.formMaterials[index or (#self.formMaterials + 1)] =
+        { item = item, needed = needed, promised = promised }
+    self.materialsModified, self.materialEditItem = true, nil
+    self:setStatus(nil)
+    self:refresh()
+end
+
+function View:buildMaterials(parent)
+    control(parent, L.calendarBack, 90, 0, 0, function()
+        self.materialEditItem = nil
+        self:show("create")
+    end)
+    control(parent, L.craftAddMaterial, 155, 99, 0, function()
+        self:chooseItem(function(item)
+            for i, row in ipairs(self.formMaterials) do
+                if row.item == item.id then
+                    self:editMaterial(i)
+                    return
+                end
+            end
+            self:editMaterial(nil, item.id)
+        end)
+    end)
+    self.materialEmpty = text(parent, 2, -39)
+    self.materialEmpty:SetText(L.craftNoMaterials)
+    self.materialRows = {}
+    for index = 1, Order.maxMaterials do
+        local row = control(parent, "", 430, 0, -31 - (index - 1) * 23, function()
+            self:editMaterial(index)
+        end)
+        row:SetHeight(22)
+        self.materialRows[index] = row
+    end
+    local editPane = group(parent)
+    self.materialEditor, self.materialTitle = editPane, text(editPane, 0, -224)
+    self.materialNeeded = edit(editPane, L.craftMaterialNeeded, 88, 0, -247, 5)
+    self.materialPromised = edit(editPane, L.craftMaterialPromised, 88, 102, -247, 5)
+    control(editPane, L.craftSaveMaterial, 122, 200, -261, function()
+        self:saveMaterial()
+    end)
+    self.materialRemove = control(editPane, L.lootRemove, 100, 331, -261, function()
+        if self.materialEditIndex then
+            table.remove(self.formMaterials, self.materialEditIndex)
+            self.materialsModified, self.materialEditItem = true, nil
+            self:refresh()
+        end
+    end)
 end
 
 function View:setStatus(key)
@@ -184,11 +260,11 @@ function View:run(action, argument)
     end
     self.confirmPublic = nil
     local quantity = argument or tonumber(self.quantity:GetText())
-    local row = tonumber(self.material:GetText())
+    local row = self.selectedMaterial
     local status = self.service:act(order, action, quantity, row)
     if status == "craftSaved" or status == "craftAwaiting" then
         self.quantity:SetText("")
-        self.material:SetText("")
+        self.selectedMaterial = nil
     end
     self:setStatus(status)
     self:refresh()
@@ -348,14 +424,45 @@ function View:build()
         self:searchCatalog()
     end)
     self.inputs = {
-        item = edit(create, L.craftCreateItem, 168, 0, -38, 200),
-        profession = edit(create, L.craftCreateProfession, 90, 181, -38, 10),
-        recipe = edit(create, L.craftCreateRecipe, 76, 285, -38, 10),
         quantity = edit(create, L.craftCreateQty, 55, 370, -38, 5),
         reason = edit(create, L.craftCreateReason, nil, 0, -80, 60),
         notes = edit(create, L.craftCreateNotes, nil, 0, -122, 100),
-        materials = edit(create, L.craftCreateMaterials, nil, 0, -164, 236),
     }
+    self.itemChoice = control(create, L.pickerItem, 170, 0, -51, function()
+        self:chooseItem(function(item)
+            if self.recipeOutput and not self.materialsModified then
+                self.formMaterials = {}
+            end
+            self.formItem, self.formRecipe, self.recipeOutput = item.id, nil, nil
+            self.formItemLink, self.partialMaterials = item.link, nil
+            self:refresh()
+        end)
+    end)
+    self.professionChoice = Picker.dropdown(create, L.craftCreateProfession, 176, 181, -51, function(_, menu)
+        local profile = self.core.profiles:localProfile(self.core.character)
+        local skills = profile and profile.professions and profile.professions.values or {}
+        menu:CreateButton(L.craftAnyProfession, function()
+            self.formProfession, self.formRecipe, self.professionName = nil, nil, nil
+            self:refresh()
+        end)
+        for _, skill in ipairs(skills) do
+            if addon.Profile.id(skill.id) and addon.Profile.validText(skill.name, 90) then
+                menu:CreateButton(display(skill.name), function()
+                    if self.formProfession ~= skill.id then
+                        self.formRecipe = nil
+                    end
+                    self.formProfession, self.professionName = skill.id, skill.name
+                    self:refresh()
+                end)
+            end
+        end
+    end)
+    self.materialChoice = control(create, L.craftCreateMaterials, 190, 0, -174, function()
+        self.materialEditItem = nil
+        self:show("materials")
+    end)
+    self.groups.materials = group(pane)
+    self:buildMaterials(self.groups.materials)
     self.inputs.quantity:SetScript("OnTextChanged", function()
         self:scaleMaterials()
     end)
@@ -434,15 +541,26 @@ function View:build()
     self.reference = reference
     reference:Hide()
     self.quantity = edit(detail, L.craftAmountInput, 65, 0, -273, 5)
-    self.material = edit(detail, L.craftMaterialInput, 70, 84, -273, 1)
+    self.material = Picker.dropdown(detail, L.craftMaterialInput, 137, 82, -290, function(_, menu)
+        local key = self.selected
+        local order = key and self.service:get(key.owner, key.id)
+        for index, row in ipairs(order and order.materials or {}) do
+            menu:CreateRadio(display(self:itemName(row.item)), function(value)
+                return value == self.selectedMaterial
+            end, function(value)
+                self.selectedMaterial = value
+                self:refresh()
+            end, index)
+        end
+    end)
     local actions = CreateFrame("DropdownButton", nil, detail, "WowStyle1DropdownTemplate")
-    actions:SetPoint("TOPLEFT", 178, -290)
+    actions:SetPoint("TOPLEFT", 224, -290)
     actions:SetSize(135, 22)
     actions:SetDefaultText(L.craftActions)
     actions:SetupMenu(function(_, menu)
         self:orderMenu(menu)
     end)
-    control(detail, L.craftBack, 94, 323, -287, function()
+    control(detail, L.craftBack, 93, 365, -287, function()
         self:show("board")
     end)
     self.recipeBody = text(recipe, 0, -42)
@@ -665,10 +783,18 @@ function View:refreshDetail()
     if order.notes ~= "" then
         lines[#lines + 1] = display(order.notes)
     end
-    for i, row in ipairs(order.materials) do
-        lines[#lines + 1] =
-            L.craftMaterialRow:format(i, row.item, row.promised, row.needed, row.received, row.returned)
+    for _, row in ipairs(order.materials) do
+        lines[#lines + 1] = L.craftMaterialRow:format(
+            display(self:itemName(row.item)),
+            row.promised,
+            row.needed,
+            row.received,
+            row.returned
+        )
     end
+    local material = self.selectedMaterial and order.materials[self.selectedMaterial]
+    self.material:SetShown(#order.materials > 0)
+    Picker.caption(self.material, material and display(self:itemName(material.item)) or L.craftMaterialInput)
     if
         (state == "cancelled" or state == "expired" or not order.assignee)
         and Order.materialBalance(order) > 0
@@ -724,11 +850,33 @@ function View:refresh()
     if self.screen == "board" or self.screen == "catalog" then
         self:refreshList()
     elseif self.screen == "create" then
+        self.itemChoice:SetText(self.formItem and display(self:itemName(self.formItem)) or L.pickerItem)
+        Picker.caption(
+            self.professionChoice,
+            self.professionName and display(self.professionName) or L.craftCreateProfession
+        )
+        self.materialChoice:SetText(L.craftMaterialCount:format(#self.formMaterials))
         self.durationButton:SetText(L.craftDurations[self.duration])
         self.methodButton:SetText(L.craftMethods[self.method])
         self.createScope:SetText(
             L.craftScope:format(self.target and display(self:name(self.target)) or L.craftPublic)
                 .. (self.partialMaterials and ("\n" .. L.craftPartialMaterials) or "")
+        )
+    elseif self.screen == "materials" then
+        self.materialEmpty:SetShown(#self.formMaterials == 0)
+        for index, buttonRow in ipairs(self.materialRows) do
+            local row = self.formMaterials[index]
+            buttonRow:SetShown(row ~= nil)
+            if row then
+                buttonRow:SetText(
+                    L.craftMaterialDraft:format(display(self:itemName(row.item)), row.needed, row.promised)
+                )
+            end
+        end
+        self.materialEditor:SetShown(self.materialEditItem ~= nil)
+        self.materialRemove:SetShown(self.materialEditIndex ~= nil)
+        self.materialTitle:SetText(
+            self.materialEditItem and display(self:itemName(self.materialEditItem)) or ""
         )
     elseif self.screen == "detail" then
         self:refreshDetail()
@@ -833,8 +981,9 @@ function View:refreshHistory()
     for index = first, math.max(1, first - PAGE_SIZE + 1), -1 do
         local entry = entries[index]
         local action = L.craftActionNames[entry.action]
-        if entry.row > 0 then
-            action = action .. " · " .. L.craftHistoryMaterial:format(entry.row)
+        local material = order.materials[entry.row]
+        if material then
+            action = action .. " · " .. display(self:itemName(material.item))
         end
         lines[#lines + 1] = L.craftHistoryRow:format(
             date(L.profileDateFormat, entry.at),

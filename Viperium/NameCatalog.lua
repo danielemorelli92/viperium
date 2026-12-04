@@ -1,0 +1,236 @@
+local _, addon = ...
+local Catalog = {}
+addon.NameCatalog = Catalog
+
+local accents = {
+    ["à"] = "a",
+    ["è"] = "e",
+    ["é"] = "e",
+    ["ì"] = "i",
+    ["ò"] = "o",
+    ["ù"] = "u",
+    ["À"] = "a",
+    ["È"] = "e",
+    ["É"] = "e",
+    ["Ì"] = "i",
+    ["Ò"] = "o",
+    ["Ù"] = "u",
+}
+
+function Catalog.key(text)
+    return addon.asciiLower(addon.trim(text or ""):gsub("\195[\128-\191]", accents))
+end
+
+function Catalog.results(rows, query)
+    local key, matches = Catalog.key(query), {}
+    for _, row in ipairs(rows) do
+        if Catalog.key(row.name):find(key, 1, true) or Catalog.key(row.detail):find(key, 1, true) then
+            matches[#matches + 1] = row
+        end
+    end
+    table.sort(matches, function(a, b)
+        local left, right = Catalog.key(a.name), Catalog.key(b.name)
+        if (left == key) ~= (right == key) then
+            return left == key
+        end
+        if left ~= right then
+            return left < right
+        end
+        if (a.detail or "") ~= (b.detail or "") then
+            return (a.detail or "") < (b.detail or "")
+        end
+        return a.id < b.id
+    end)
+    return matches
+end
+
+function Catalog.itemName(platform, id)
+    local items = platform.api.C_Item
+    local name = items and platform:read(items.GetItemNameByID, id)
+    if not name and items then
+        name = platform:read(items.GetItemInfo, id)
+    end
+    return addon.Profile.validText(name, 180) and name or nil
+end
+
+function Catalog.isRecipe(platform, id)
+    local api = platform.api
+    local classes = api.Enum and api.Enum.ItemClass
+    local native = api.C_Item and api.C_Item.GetItemInfoInstant
+    if classes and type(native) == "function" then
+        local ok, _, _, _, _, _, class = pcall(native, id)
+        class = ok and platform:plain(class)
+        if type(class) == "number" and type(classes.Recipe) == "number" then
+            return class == classes.Recipe
+        end
+    end
+end
+
+function Catalog.items(core, query, seeds)
+    local platform, rows, seen = core.platform, {}, {}
+    local native = platform.api.C_Item
+    local key = Catalog.key(query)
+    local function add(id, cachedLink)
+        if not addon.Profile.id(id) or seen[id] then
+            return
+        end
+        seen[id] = true
+        local name, link = addon.DeliveryReader.itemInfo(platform, cachedLink or id)
+        name = name
+            or Catalog.itemName(platform, id)
+            or (type(cachedLink) == "string" and cachedLink:match("|h%[([^|]+)%]|h"))
+        if addon.Profile.validText(name, 180) and Catalog.key(name):find(key, 1, true) then
+            local level = native and platform:read(native.GetDetailedItemLevelInfo, cachedLink or link or id)
+            local detail
+            if addon.isInteger(level, 1, 100000) then
+                detail = addon.L.pickerItemLevel:format(level)
+            end
+            rows[#rows + 1] = { id = id, name = name, detail = detail, link = cachedLink or link }
+        end
+    end
+    if native and #query > 1 and not query:match("^%d+$") and not query:find("|", 1, true) then
+        local id = platform:read(native.GetItemIDForItemInfo, query)
+        if not addon.Profile.id(id) then
+            local _, link = addon.DeliveryReader.itemInfo(platform, query)
+            id = type(link) == "string" and tonumber(link:match("|Hitem:(%d+)"))
+        end
+        add(id)
+    end
+    for _, id in ipairs(seeds or {}) do
+        add(id)
+    end
+    local private = core.private and core.private:record()
+    for _, category in ipairs({ "bags", "bank" }) do
+        local snapshot = private and private[category]
+        for _, container in pairs(snapshot and snapshot.containers or {}) do
+            for _, item in pairs(container.slots or {}) do
+                add(item.id, item.link)
+            end
+        end
+    end
+    local bags = addon.ContainerReader.indices(platform, "bags") or {}
+    local container = platform.api.C_Container
+    for _, bag in ipairs(bags) do
+        local size = platform:read(container and container.GetContainerNumSlots, bag)
+        if addon.isInteger(size, 0, 128) then
+            for slot = 1, size do
+                local entry = platform:read(container.GetContainerItemInfo, bag, slot)
+                if type(entry) == "table" then
+                    add(platform:plain(entry.itemID), platform:plain(entry.hyperlink))
+                end
+            end
+        end
+    end
+    if #rows == 0 and (not native or (not native.GetItemInfo and not native.GetItemNameByID)) then
+        return nil, addon.L.pickerItemsUnavailable
+    end
+    return Catalog.results(rows, query)
+end
+
+function Catalog.zoneName(platform, id)
+    local map = platform.api.C_Map
+    local info = map and id and platform:read(map.GetMapInfo, id)
+    local name = type(info) == "table" and platform:plain(info.name)
+    return addon.Profile.validText(name, 110) and name or nil
+end
+
+function Catalog.zones(platform, current)
+    local map, rows, seen = platform.api.C_Map, {}, {}
+    if not map or (not map.GetMapInfo and not map.GetMapChildrenInfo) then
+        return nil, addon.L.pickerZonesUnavailable
+    end
+    local function add(id, name, parent)
+        if addon.Profile.id(id) and not seen[id] and addon.Profile.validText(name, 110) then
+            seen[id] = true
+            rows[#rows + 1] = { id = id, name = name, detail = parent }
+        end
+    end
+    local roots = { 947, 946, 1414, 1415 }
+    local id = current
+    for _ = 1, 10 do
+        local info = id and platform:read(map.GetMapInfo, id)
+        if type(info) ~= "table" then
+            break
+        end
+        local parent = platform:plain(info.parentMapID)
+        add(id, platform:plain(info.name), Catalog.zoneName(platform, parent))
+        if not addon.Profile.id(parent) or parent == id then
+            break
+        end
+        roots[#roots + 1], id = parent, parent
+    end
+    local enum = platform.api.Enum and platform.api.Enum.UIMapType
+    local visited, parents = {}, {}
+    for _, root in ipairs(roots) do
+        if not visited[root] then
+            visited[root] = true
+            local children = platform:read(map.GetMapChildrenInfo, root, enum and enum.Zone or nil, true)
+            for i = 1, math.min(type(children) == "table" and #children or 0, 1000) do
+                local info = platform:plain(children[i])
+                if type(info) == "table" then
+                    local child, parent = platform:plain(info.mapID), platform:plain(info.parentMapID)
+                    if addon.Profile.id(child) and not seen[child] then
+                        if addon.Profile.id(parent) and parents[parent] == nil then
+                            parents[parent] = Catalog.zoneName(platform, parent) or false
+                        end
+                        add(child, platform:plain(info.name), parents[parent] or nil)
+                    end
+                end
+            end
+        end
+    end
+    add(current, Catalog.zoneName(platform, current))
+    return rows
+end
+
+function Catalog.quests(platform)
+    local api, rows = platform.api.C_QuestLog, {}
+    local count = api and platform:read(api.GetNumQuestLogEntries)
+    if not addon.isInteger(count, 0, 500) or not api.GetInfo or not api.IsOnQuest then
+        return nil, addon.L.groupQuestsUnavailable
+    end
+    local header
+    for index = 1, count do
+        local info = platform:read(api.GetInfo, index)
+        if type(info) == "table" then
+            local name, id = platform:plain(info.title), platform:plain(info.questID)
+            if addon.Profile.validText(name, 160) then
+                if platform:plain(info.isHeader) == true then
+                    header = name
+                elseif addon.Profile.id(id) and platform:read(api.IsOnQuest, id) == true then
+                    rows[#rows + 1] = { id = id, name = name, detail = header }
+                end
+            end
+        end
+    end
+    return rows
+end
+
+function Catalog.questName(platform, id)
+    local api = platform.api.C_QuestLog
+    local name = api and platform:read(api.GetTitleForQuestID, id)
+    if api and not addon.Profile.validText(name, 160) then
+        local index = platform:read(api.GetLogIndexForQuestID, id)
+        local info = addon.isInteger(index, 1, 500) and platform:read(api.GetInfo, index)
+        name = type(info) == "table" and platform:plain(info.title)
+    end
+    return addon.Profile.validText(name, 160) and name or nil
+end
+
+function Catalog.activities(platform, kind)
+    local category = ({ dungeon = 2, pvp = 118 })[kind]
+    local api, rows = platform.api.C_LFGList, {}
+    local ids = category and api and platform:read(api.GetAvailableActivities, category, 0)
+    if type(ids) ~= "table" or type(api.GetActivityInfoTable) ~= "function" then
+        return nil, addon.L.groupActivitiesUnavailable
+    end
+    for i = 1, math.min(type(ids) == "table" and #ids or 0, 256) do
+        local id = platform:plain(ids[i])
+        local info = addon.Profile.id(id) and platform:read(api.GetActivityInfoTable, id)
+        local name = type(info) == "table" and platform:plain(info.fullName)
+        if addon.Profile.validText(name, 70) then
+            rows[#rows + 1] = { id = id, name = name }
+        end
+    end
+    return rows
+end

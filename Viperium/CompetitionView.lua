@@ -1,5 +1,6 @@
 local _, addon = ...
 local L, Widget, Date, Model = addon.L, addon.Widgets, addon.CalendarDate, addon.CompetitionModel
+local Catalog, Picker = addon.NameCatalog, addon.NamePicker
 local View = {}
 View.__index = View
 addon.CompetitionView = View
@@ -44,30 +45,6 @@ local function panel(parent)
     return frame
 end
 
-local function formatRules(rules)
-    local entries = {}
-    for _, rule in ipairs(rules) do
-        entries[#entries + 1] = ("%d:%d"):format(rule.id, rule.points)
-    end
-    return table.concat(entries, ", ")
-end
-
-local function parseRules(text, kind)
-    local rules = {}
-    text = addon.trim(text)
-    if text == "" then
-        return rules
-    end
-    for entry in (text .. ","):gmatch("([^,]*),") do
-        local id, points = entry:match("^%s*(%d+)%s*:%s*(%d+)%s*$")
-        if not id or #rules == Model.maximumRules then
-            return nil
-        end
-        rules[#rules + 1] = { id = tonumber(id), points = tonumber(points) }
-    end
-    return Model.validRules(rules, kind) and rules or nil
-end
-
 local function ruleIndex(rules, id)
     for index, rule in ipairs(rules) do
         if rule.id == id then
@@ -88,6 +65,7 @@ function View.new(core, parent, heading)
         page = 1,
         team = 1,
     }, View)
+    self.picker, self.creatures = Picker.new(pane), {}
     self:buildBoard()
     self:buildForm()
     self:buildLootRules()
@@ -101,6 +79,7 @@ function View.new(core, parent, heading)
 end
 
 function View:show(screen, message)
+    self.picker:close()
     self.screen, self.message, self.page = screen, message, 1
     self:refresh()
 end
@@ -190,25 +169,31 @@ function View:buildForm()
         prize = field(frame, L.competitionPrize, 0, -124, 218, 80),
         start = field(frame, L.calendarStartForm, 227, -124, 210, 22),
         duration = field(frame, L.competitionDuration, 0, -169, 219, 4),
-        zone = field(frame, L.competitionZoneID, 227, -169, 210, 10),
         minimum = field(frame, L.calendarMinimum, 0, -214, 104, 3),
         maximum = field(frame, L.calendarMaximum, 113, -214, 104, 3),
     }
+    label(frame, 227, -169):SetText(L.competitionZone)
+    self.zoneChoice = button(frame, L.pickerZone, 210, 227, -188, function()
+        local zones, issue = Catalog.zones(self.core.platform, self.service:zone())
+        self.picker:open(L.pickerZone, function(query)
+            return zones and Catalog.results(zones, query), issue
+        end, function(row)
+            self.formZone = row.id
+            self:refresh()
+        end)
+    end)
     self.formRuleText = label(frame, 226, -214)
-    self.formFields.rules = field(frame, "", 226, -214, 212, Model.maximumRules * 17)
     self.lootChooser = button(frame, L.lootRules, 212, 226, -232, function()
-        self.lootZone = addon.Profile.id(tonumber(self.formFields.zone:GetText()))
-        local maps = self.core.platform.api.C_Map
-        local info = maps and self.lootZone and self.core.platform:read(maps.GetMapInfo, self.lootZone)
-        local name = type(info) == "table" and self.core.platform:plain(info.name)
-        self.lootZoneName = addon.Profile.validText(name, 90) and name or nil
+        self.lootZone = self.formZone
+        self.lootZoneName = Catalog.zoneName(self.core.platform, self.lootZone)
         self.lootDirty = true
         self:show("lootRules")
     end)
     button(frame, L.competitionCurrentZone, 149, 0, -271, function()
         local zone = self.service:zone()
         if zone then
-            self.formFields.zone:SetText(tostring(zone))
+            self.formZone = zone
+            self:refresh()
         end
     end)
     self.creatureDropsControl = button(frame, "", 116, 154, -271, function()
@@ -227,10 +212,13 @@ function View:openForm(template)
         template and template.hidden or false
     self.creatureDrops = template and template.creatureDrops == true or false
     local at = self.core.platform:serverTime()
-    self.lootDrafts, self.lootNames, self.lootRequests, self.lootPending = { {}, {} }, {}, {}, {}
+    self.lootDrafts, self.lootNames, self.lootRequests, self.lootPending =
+        { {}, {}, {}, { { id = 1, points = 1 } }, {} }, {}, {}, {}
+    self.formZone = template and template.zone or self.service:zone()
     self.lootPick, self.lootOnlySelected, self.lootLoadIndex = nil, false, 1
     self.lootSearch:SetText("")
-    if self.kind <= 2 and template then
+    if template then
+        self.lootDrafts[self.kind] = {}
         for index, rule in ipairs(template.rules) do
             self.lootDrafts[self.kind][index] = { id = rule.id, points = rule.points }
         end
@@ -241,10 +229,8 @@ function View:openForm(template)
         prize = template and template.prize or "",
         start = Date.formatRome(math.ceil((at + 1800) / 3600) * 3600),
         duration = template and template.duration or 60,
-        zone = (template and template.zone) or self.service:zone() or "",
         minimum = template and template.minimum or 0,
         maximum = template and template.maximum or 0,
-        rules = self.kind > 2 and formatRules(template and template.rules or {}) or "",
     }
     for name, control in pairs(self.formFields) do
         control:SetText(tostring(values[name]))
@@ -262,7 +248,7 @@ end
 
 function View:publish()
     local f = values(self.formFields)
-    local rules = self.lootDrafts[self.kind] or parseRules(f.rules, self.kind)
+    local rules = self.lootDrafts[self.kind]
     if not Model.validRules(rules, self.kind) then
         self:show("form", self.kind <= 2 and "lootMissingRules" or "competitionInvalid")
         return
@@ -273,7 +259,7 @@ function View:publish()
         prize = f.prize,
         start = Date.parseRome(f.start),
         duration = tonumber(f.duration),
-        zone = tonumber(f.zone),
+        zone = self.formZone,
         kind = self.kind,
         teams = self.teamCount,
         hidden = self.hidden,
@@ -292,6 +278,8 @@ function View:publish()
 end
 
 function View:lootName(id)
+    self.lootNames, self.lootRequests, self.lootPending =
+        self.lootNames or {}, self.lootRequests or {}, self.lootPending or {}
     local name = self.lootNames[id]
     if name == nil then
         local platform = self.core.platform
@@ -304,7 +292,7 @@ function View:lootName(id)
             self.lootPending[#self.lootPending + 1] = id
         end
     end
-    return name or L.lootUnknownItem:format(id)
+    return name or L.pickerUnknownItem
 end
 
 function View:itemInfoUpdated(id)
@@ -350,15 +338,46 @@ function View:saveLootPoints(remove)
     self:refresh()
 end
 
+function View:ruleName(kind, id, index)
+    if kind <= 2 then
+        return self:lootName(id)
+    elseif kind == 3 then
+        return self.creatures[id] or L.competitionCreatureUnknown
+    elseif kind == 4 then
+        return L.competitionDuelWin
+    end
+    return L.competitionCustomRules[id] or L.competitionGenericRule:format(index or 1)
+end
+
+function View:chooseRule()
+    if self.kind == 3 then
+        local platform = self.core.platform
+        local api = platform.api
+        local guid = platform:read(api.UnitGUID, "target")
+        local id = type(guid) == "string"
+            and tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-[%x]+$"))
+        local name = platform:read(api.UnitName, "target")
+        if not addon.Profile.id(id) or not addon.Profile.validText(name, 128) then
+            self.message = "competitionPickCreature"
+            self:refresh()
+            return
+        end
+        self.creatures[id] = name
+        self:selectLootItem(id)
+    elseif self.kind <= 2 then
+        self.picker:open(L.pickerItem, function(query)
+            return Catalog.items(self.core, query)
+        end, function(row)
+            self.lootNames[row.id] = row.name
+            self:selectLootItem(row.id)
+        end, self.lootSearch:GetText(), L.pickerItemsEmpty)
+    end
+end
+
 function View:buildLootRules()
     local frame = panel(self.pane)
     self.lootRules = frame
     self:back(frame, "form")
-    button(frame, L.lootBatch, 175, 94, 0, function()
-        self.lootBatchInput.viperiumCaption:SetText(L.competitionRuleFormats[self.kind])
-        self.lootBatchInput:SetText(formatRules(self.lootDrafts[self.kind]))
-        self:show("lootBatch")
-    end)
     self.lootFilter = button(frame, L.lootOnlySelected, 154, 277, 0, function()
         self.lootOnlySelected = not self.lootOnlySelected
         self.page, self.lootDirty = 1, true
@@ -368,20 +387,8 @@ function View:buildLootRules()
     self.lootSearch:SetScript("OnTextChanged", function()
         self.page, self.lootDirty = 1, true
     end)
-    button(frame, L.lootUseLink, 132, 301, -51, function()
-        local value = addon.trim(self.lootSearch:GetText())
-        local id = addon.Order.item(value)
-        if not id then
-            self.message = "lootLinkInvalid"
-            self:refresh()
-            return
-        end
-        local name = value:match("|h%[(.-)%]|h")
-        if addon.Profile.validText(name, 128) then
-            self.lootNames[id] = name
-        end
-        self.lootSearch:SetText("")
-        self:selectLootItem(id)
+    self.moreLoot = button(frame, L.pickerItem, 132, 301, -51, function()
+        self:chooseRule()
     end)
     self.lootScope = label(frame, 0, -77)
     self.lootRows, self.lootShown = {}, {}
@@ -403,21 +410,6 @@ function View:buildLootRules()
     self.lootRemove = button(frame, L.lootRemove, 121, 260, -286, function()
         self:saveLootPoints(true)
     end)
-
-    frame = panel(self.pane)
-    self.lootBatch = frame
-    self:back(frame, "lootRules")
-    self.lootBatchInput = field(frame, L.competitionRuleFormats[1], 0, -39, nil, Model.maximumRules * 17)
-    label(frame, 0, -94):SetText(L.lootBatchHelp)
-    button(frame, L.lootBatchApply, 176, 0, -145, function()
-        local rules = parseRules(self.lootBatchInput:GetText(), self.kind)
-        if not rules then
-            self:show("lootBatch", "lootBatchInvalid")
-            return
-        end
-        self.lootDrafts[self.kind], self.lootPick, self.lootDirty = rules, nil, true
-        self:show("lootRules")
-    end)
 end
 
 function View:refreshLootRules()
@@ -429,27 +421,37 @@ function View:refreshLootRules()
         for _, rule in ipairs(rules) do
             selected[rule.id] = rule.points
         end
-        local candidates = addon.CompetitionLoot.candidates(
-            self.core.settings,
-            self.kind,
-            self.lootZone,
-            self.lootZoneName,
-            rules,
-            self.creatureDrops
-        )
-        local query = addon.asciiLower(addon.trim(self.lootSearch:GetText()))
+        local candidates = {}
+        if self.kind <= 2 then
+            candidates = addon.CompetitionLoot.candidates(
+                self.core.settings,
+                self.kind,
+                self.lootZone,
+                self.lootZoneName,
+                rules,
+                self.creatureDrops
+            )
+        else
+            for _, rule in ipairs(rules) do
+                candidates[#candidates + 1] = { id = rule.id, localLoot = true }
+            end
+            if self.kind == 5 then
+                for id in ipairs(L.competitionCustomRules) do
+                    if not selected[id] then
+                        candidates[#candidates + 1] = { id = id, localLoot = true }
+                    end
+                end
+            end
+        end
+        local query = Catalog.key(self.lootSearch:GetText())
         local rows = {}
-        for _, entry in ipairs(candidates) do
+        for index, entry in ipairs(candidates) do
             local points = selected[entry.id]
             if not self.lootOnlySelected or points then
-                local name = self:lootName(entry.id)
-                if
-                    query == ""
-                    or addon.asciiLower(name):find(query, 1, true)
-                    or tostring(entry.id) == query
-                then
+                local name = self:ruleName(self.kind, entry.id, index)
+                if (points or name ~= L.pickerUnknownItem) and Catalog.key(name):find(query, 1, true) then
                     entry.name, entry.points = Widget.display(name), points
-                    names[entry.id] = addon.asciiLower(name)
+                    names[entry.id] = Catalog.key(name)
                     rows[#rows + 1] = entry
                 end
             end
@@ -470,6 +472,7 @@ function View:refreshLootRules()
     end
     local platform = self.core.platform
     local items = platform.api.C_Item
+    local queued = self.lootPending[self.lootLoadIndex] ~= nil
     for _ = 1, 6 do
         local request = self.lootPending[self.lootLoadIndex]
         if not request then
@@ -480,14 +483,24 @@ function View:refreshLootRules()
             platform:read(items.RequestLoadItemDataByID, request)
         end
     end
+    if queued and not self.lootPending[self.lootLoadIndex] then
+        self.lootPage = nil
+    end
 end
 
 function View:layoutLootRules()
     local rows = self.lootValues
     local offset = self:paginate(rows, #self.lootRows, self.lootPages)
     self.lootFilter:SetText(self.lootOnlySelected and L.lootAll or L.lootOnlySelected)
-    local zone = self.lootZoneName or tostring(self.lootZone or L.none)
-    self.lootScope:SetText(#rows == 0 and L.lootNoResults or L.lootScope:format(Widget.display(zone)))
+    self.moreLoot:SetShown(self.kind < 4)
+    self.moreLoot:SetText(self.kind == 3 and L.competitionUseCreature or L.pickerItem)
+    local zone = self.lootZoneName or L.pickerUnknownZone
+    local missing = self.lootPending[self.lootLoadIndex] ~= nil
+    local items = self.core.platform.api.C_Item
+    local empty = self.kind <= 2 and not items and L.pickerItemsUnavailable
+        or self.kind == 3 and L.competitionPickCreature
+        or (missing and L.lootLoadingNames or L.lootNoResults)
+    self.lootScope:SetText(#rows == 0 and empty or L.lootScope:format(Widget.display(zone)))
     for index, control in ipairs(self.lootRows) do
         local row = rows[offset + index]
         self.lootShown[index] = row
@@ -500,7 +513,7 @@ function View:layoutLootRules()
         end
     end
     local id = self.lootPick
-    self.lootSelected:SetText(id and Widget.display(self:lootName(id)) or "")
+    self.lootSelected:SetText(id and Widget.display(self:ruleName(self.kind, id)) or "")
     self.lootPoints:SetShown(id ~= nil)
     self.lootPoints.viperiumCaption:SetShown(id ~= nil)
     self.lootSave:SetShown(id ~= nil)
@@ -551,12 +564,29 @@ function View:buildScore()
     end)
     self.scoreFields = {
         target = field(frame, L.competitionMember, 0, -40, nil, 80),
-        rule = field(frame, L.competitionRuleID, 0, -88, 210, 10),
         amount = field(frame, L.competitionAmount, 220, -88, 213, 8),
         observed = field(frame, L.competitionWhen, 0, -137, 212, 22),
-        zone = field(frame, L.competitionZoneID, 222, -137, 212, 10),
         reason = field(frame, L.competitionReason, 0, -186, nil, 120),
     }
+    self.scoreChoice = Picker.dropdown(frame, L.competitionChooseRule, 209, 0, -106, function(_, menu)
+        local record = self.service:get(self.key)
+        if record then
+            for index, rule in ipairs(record.event.rules) do
+                menu:CreateRadio(
+                    Widget.display(self:ruleName(record.event.kind, rule.id, index)),
+                    function(value)
+                        return value == self.scoreRule
+                    end,
+                    function(value)
+                        self.scoreRule = value
+                        self:refresh()
+                    end,
+                    rule.id
+                )
+            end
+        end
+    end)
+    self.scoreZone = label(frame, 222, -155)
     self.opponent = field(frame, L.competitionOpponent, 0, -228, nil, 80)
     self.scoreHelp = label(frame, 0, -231)
     button(frame, L.calendarSave, 139, 285, -270, function()
@@ -570,10 +600,8 @@ function View:openScore()
     for key, control in pairs(self.scoreFields) do
         control:SetText(key == "amount" and "1" or "")
     end
-    local current = self.service:zone()
-    if current then
-        self.scoreFields.zone:SetText(tostring(current))
-    end
+    local rules = self.service:get(self.key).event.rules
+    self.scoreRule = #rules == 1 and rules[1].id or nil
     self:show("score")
 end
 
@@ -592,11 +620,11 @@ function View:saveScore()
             and self.service:score(
                 record,
                 target.guid,
-                tonumber(f.rule),
+                self.scoreRule,
                 tonumber(f.amount),
                 f.reason,
                 observed,
-                tonumber(f.zone),
+                record.event.zone,
                 self.correction,
                 opponent
             )
@@ -780,11 +808,12 @@ function View:refreshForm()
     self.creatureDropsControl:SetShown(self.kind == 2)
     self.creatureDropsControl:SetText(self.creatureDrops and L.competitionDropsOn or L.competitionDropsOff)
     local rules = self.lootDrafts[self.kind]
-    self.lootChooser:SetShown(rules ~= nil)
-    self.formFields.rules:SetShown(rules == nil)
-    self.formRuleText:SetText(
-        rules and L.lootRuleCount:format(#rules, Model.maximumRules) or L.competitionRuleFormats[self.kind]
+    self.zoneChoice:SetText(
+        self.formZone
+                and Widget.display(Catalog.zoneName(self.core.platform, self.formZone) or L.pickerUnknownZone)
+            or L.pickerZone
     )
+    self.formRuleText:SetText(L.lootRuleCount:format(#rules, Model.maximumRules))
 end
 
 function View:refreshDetail(record, at)
@@ -795,15 +824,12 @@ function View:refreshDetail(record, at)
         L.calendarEventWhen:format(Date.formatRome(row.start), row.duration),
         L.competitionOwner:format(self:member(row.owner)),
     }
-    local maps = self.core.platform.api.C_Map
-    local info = maps and self.core.platform:read(maps.GetMapInfo, row.zone)
-    local zoneName = type(info) == "table" and self.core.platform:plain(info.name)
-    lines[#lines + 1] = L.groupZone:format(
-        addon.Profile.validText(zoneName, 90) and Widget.display(zoneName) or tostring(row.zone)
-    )
+    local zone = Catalog.zoneName(self.core.platform, row.zone) or L.pickerUnknownZone
+    lines[#lines + 1] = L.groupZone:format(Widget.display(zone))
     local rules = {}
-    for _, rule in ipairs(row.rules) do
-        rules[#rules + 1] = ("%d × %d"):format(rule.id, rule.points)
+    for index, rule in ipairs(row.rules) do
+        rules[#rules + 1] =
+            L.lootItemScore:format(Widget.display(self:ruleName(row.kind, rule.id, index)), rule.points)
     end
     lines[#lines + 1] = L.competitionWeights:format(table.concat(rules, ", "))
     lines[#lines + 1] = row.kind == 3 and L.competitionHuntEvidence
@@ -933,7 +959,6 @@ function View:refresh()
         and self.screen ~= "board"
         and self.screen ~= "form"
         and self.screen ~= "lootRules"
-        and self.screen ~= "lootBatch"
         and self.screen ~= "history"
     then
         self.screen = "board"
@@ -942,7 +967,6 @@ function View:refresh()
         "board",
         "form",
         "lootRules",
-        "lootBatch",
         "detail",
         "score",
         "results",
@@ -967,6 +991,14 @@ function View:refresh()
             self:refreshResults(record)
         elseif self.screen == "score" then
             self.scoreMode:SetText(self.correction and L.competitionCorrection or L.competitionRecord)
+            self.scoreChoice:SetShown(not self.correction)
+            Picker.caption(
+                self.scoreChoice,
+                self.scoreRule and Widget.display(self:ruleName(record.event.kind, self.scoreRule))
+                    or L.competitionChooseRule
+            )
+            local zone = Catalog.zoneName(self.core.platform, record.event.zone)
+            self.scoreZone:SetText(zone and Widget.display(zone) or L.pickerUnknownZone)
             local duel = record.event.kind == 4 and not self.correction
             self.opponent:SetShown(duel)
             self.opponent.viperiumCaption:SetShown(duel)

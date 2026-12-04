@@ -1,5 +1,6 @@
 local _, addon = ...
 local L, Widgets = addon.L, addon.Widgets
+local Catalog, Picker = addon.NameCatalog, addon.NamePicker
 local View = {}
 View.__index = View
 addon.UpgradeView = View
@@ -38,21 +39,18 @@ function View.new(core, parent, heading, order)
     end)
 
     self.tip = label(pane, -35)
-    self.input = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
-    self.input:SetPoint("TOPLEFT", 5, -59)
-    self.input:SetSize(275, 22)
-    self.input:SetAutoFocus(false)
-    self.input:SetMaxLetters(220)
-    self.input:SetScript("OnEnterPressed", function(field)
-        field:ClearFocus()
-        self:compare(field:GetText(), nil, self.recipient)
+    self.picker = Picker.new(pane)
+    self.compareButton = button(pane, L.pickerItem, 200, 0, -57, function()
+        local seeds = {}
+        for _, craft in ipairs(core.upgrades.crafted) do
+            seeds[#seeds + 1] = craft.id
+        end
+        self.picker:open(L.pickerItem, function(query)
+            return Catalog.items(core, query, seeds)
+        end, function(row)
+            self:compare(row.link or tostring(row.id), nil, self.recipient)
+        end, nil, L.pickerItemsEmpty)
     end)
-    self.compareButton = button(pane, L.upgradeCompare, 112, 288, -57, function()
-        self:compare(self.input:GetText(), nil, self.recipient)
-    end)
-    self.compareButton:ClearAllPoints()
-    self.compareButton:SetPoint("TOPRIGHT", -4, -57)
-    self.input:SetPoint("TOPRIGHT", self.compareButton, "TOPLEFT", -9, -2)
     self.body = label(pane, -88)
     self.orderButton = button(pane, L.craftPersonalWith, 155, 0, -296, function()
         if self.offer and self.core.upgrades:canOrder(self.offer) then
@@ -112,7 +110,6 @@ end
 function View:compare(input, offer, recipient)
     self.query, self.offer, self.recipient = addon.trim(input or ""), offer, recipient
     self.effectPage = 0
-    self.input:SetText(self.query)
     self.lastRevision, self.nextRefresh = nil, nil
     self:switch("compare")
 end
@@ -341,7 +338,7 @@ function View:refreshList()
                 )
             else
                 local item = self.source:resolve(entry.link, false)
-                control:SetText(Widgets.display(item and item.name or L.craftUnknown:format(entry.id)))
+                control:SetText(Widgets.display(item and item.name or L.pickerUnknownItem))
             end
         end
         control:SetShown(entry ~= nil)
@@ -352,7 +349,6 @@ function View:refresh()
     local ready, service = self.core:verified(), self.core.upgrades
     local now = self.core.platform:time() or 0
     local compare = ready and self.screen == "compare"
-    self.input:SetShown(compare)
     self.compareButton:SetShown(compare)
     self.body:SetShown(compare)
     local bagChanged = self.lastBagRevision ~= service.bagRevision
