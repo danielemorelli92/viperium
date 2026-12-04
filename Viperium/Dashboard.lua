@@ -156,12 +156,31 @@ function Dashboard:measure(at)
             values.calendar = values.calendar + 1
         end
     end
-    for _, row in pairs(core.groups:data() or {}) do
-        if addon.GroupModel.active(row, at) and core.roster.members[row.current.owner] then
-            local kind = row.current.kind == "help" and "help" or "groups"
-            values[kind] = values[kind] + 1
+    local previews = {}
+    local atGroup = core.groups:ready() and core.groups:list(nil, at) or {}
+    for _, entry in ipairs(atGroup) do
+        if entry.dashboard then
+            local row = entry.row
+            local id = row.kind == "help" and "help" or "groups"
+            values[id] = values[id] + 1
+            previews[id] = previews[id] or {}
+            local preview = previews[id]
+            if #preview < 8 or (row.start > at and not preview.upcoming) then
+                local label = core.groups:label(row)
+                local timing = row.start > 0 and core.groups:timing(row, at)
+                local item = {
+                    title = label,
+                    timing = timing,
+                    warning = entry.reason == "signalXpMismatch" and L.signalXpMismatch or nil,
+                }
+                if row.start > at and not preview.upcoming then
+                    preview.upcoming = item
+                end
+                preview[#preview + 1] = item
+            end
         end
     end
+    self.signalPreviews = previews
     for _, row in pairs(core.competitions:data() or {}) do
         if
             not row.seal
@@ -328,13 +347,32 @@ function Dashboard.new(core, frame, heading, open)
         title:SetWordWrap(false)
         local value = Theme.label(card, "GameFontNormalLarge", colors.mint)
         value:SetPoint("BOTTOMLEFT", 12, 6)
+        value:SetPoint("BOTTOMRIGHT", -10, 6)
+        value:SetWordWrap(false)
         card.title, card.value, card.stripe = title, value, stripe
         card:RegisterForDrag("LeftButton")
         card:SetScript("OnEnter", function()
             self.over = card.cardID
+            local preview = card.signals
+            if preview and GameTooltip then
+                GameTooltip:SetOwner(card, "ANCHOR_RIGHT")
+                GameTooltip:SetText(L.dashboardCards[card.cardID])
+                for _, entry in ipairs(preview) do
+                    local text = entry.timing and L.signalListRow:format(entry.timing, entry.title)
+                        or entry.title
+                    GameTooltip:AddLine(addon.Widgets.display(text), 1, 1, 1, true)
+                    if entry.warning then
+                        GameTooltip:AddLine(entry.warning, 0.72, 0.73, 0.72, true)
+                    end
+                end
+                GameTooltip:Show()
+            end
         end)
         card:SetScript("OnLeave", function()
             self.over = nil
+            if card.signals and GameTooltip then
+                GameTooltip:Hide()
+            end
         end)
         card:SetScript("OnDragStart", function()
             self.dragged = card.cardID
@@ -464,9 +502,20 @@ function Dashboard:refresh(force)
             local number = self.values[position.id]
             local emphasis = number and number > 0
             Theme.setText(card.title, L.dashboardCards[position.id])
-            Theme.setText(card.value, number and tostring(number) or L.dashboardLoading)
+            local preview = self.signalPreviews and self.signalPreviews[position.id]
+            card.signals = preview
+            local upcoming = preview and (preview.upcoming or preview[1])
+            if upcoming then
+                card.value:SetFontObject("GameFontHighlightSmall")
+                Theme.setText(card.value, addon.Widgets.display(upcoming.timing or upcoming.title))
+            else
+                card.value:SetFontObject("GameFontNormalLarge")
+                Theme.setText(card.value, number and tostring(number) or L.dashboardLoading)
+            end
             card.stripe:SetColorTexture(unpack(emphasis and colors.mint or colors.divider))
-            card.value:SetTextColor(unpack(emphasis and colors.mint or colors.muted))
+            card.value:SetTextColor(
+                unpack(emphasis and not (upcoming and upcoming.warning) and colors.mint or colors.muted)
+            )
             card:Show()
         end
     end

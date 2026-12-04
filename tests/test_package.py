@@ -65,6 +65,8 @@ class PackagingTests(unittest.TestCase):
                 self.assertNotIn(b"ViperiumDebugLog", toc)
                 self.assertNotIn(b"DebugLog.lua", toc)
                 self.assertNotIn("Viperium/DebugLog.lua", production.namelist())
+                self.assertNotIn("Viperium/DebugRole.lua", production.namelist())
+                self.assertNotIn(b"DebugRole.lua", toc)
                 self.assertNotIn(b"ViperiumTestReport", toc)
                 self.assertNotIn(b"LiveChecks.lua", toc)
                 self.assertNotIn("Viperium/LiveChecks.lua", production.namelist())

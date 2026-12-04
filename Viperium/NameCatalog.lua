@@ -217,10 +217,10 @@ function Catalog.questName(platform, id)
     return addon.Profile.validText(name, 160) and name or nil
 end
 
-function Catalog.activities(platform, kind)
-    local category = ({ dungeon = 2, pvp = 118 })[kind]
+function Catalog.dungeons(platform)
+    local category = 2
     local api, rows = platform.api.C_LFGList, {}
-    local ids = category and api and platform:read(api.GetAvailableActivities, category, 0)
+    local ids = api and platform:read(api.GetAvailableActivities, category, 0)
     if type(ids) ~= "table" or type(api.GetActivityInfoTable) ~= "function" then
         return nil, addon.L.groupActivitiesUnavailable
     end

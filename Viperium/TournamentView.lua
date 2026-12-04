@@ -446,7 +446,7 @@ function View:refreshContent(record, at)
     local canEdit = self.service:canEdit(record)
     local title, summary = "", ""
     self.backButton:SetShown(screen ~= "list")
-    self.new:SetShown(screen == "list" and self.core.competitions:canCreate() == true)
+    self.new:SetShown(screen == "list" and self.core.competitions:canCreate(true) == true)
     self.primary:Hide()
     self.secondary:Hide()
     self.tertiary:Hide()

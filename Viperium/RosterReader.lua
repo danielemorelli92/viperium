@@ -23,7 +23,6 @@ function RosterReader.same(left, right)
         or left.size ~= right.size
         or left.rankCount ~= right.rankCount
         or left.leader ~= right.leader
-        or left.testLeader ~= right.testLeader
     then
         return false
     end
@@ -257,11 +256,6 @@ function RosterReader.read(platform, identity)
         if #ranks == 6 then
             roster.automaticRanks = { unpack(ranks, 2) }
         end
-    end
-    -- Temporary authority for the private 0.1 client tests. Resolve only a
-    -- unique native roster entry and use its GUID for all policy checks.
-    if addon.debugBuild and not repeatedMember then
-        roster.testLeader = roster.byName["muzio visconti"] or nil
     end
     return roster
 end

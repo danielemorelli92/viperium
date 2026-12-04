@@ -167,12 +167,6 @@ local handlers = {
     DUEL_FINISHED = function()
         addon.CompetitionEvidence.hint(core.competitions, 4)
     end,
-    GROUP_ROSTER_UPDATE = function()
-        core.groups.nextScan = 0
-    end,
-    QUEST_LOG_UPDATE = function()
-        core.groups.nextScan = 0
-    end,
     QUEST_TURNED_IN = function(_, id)
         core.groups:questTurnedIn(platform:plain(id))
     end,

@@ -56,6 +56,10 @@ end
 function AdminView:refreshAccess()
     local core = self.core
     local authority = core.policy:manage()
+    local preview = addon.DebugRole and addon.DebugRole.get(core)
+    if preview then
+        authority = preview == 1 and "master" or preview == 2 and "deputy" or nil
+    end
     local identity, previous = core.identity, self.identity
     local sameIdentity = identity
         and previous
@@ -91,6 +95,11 @@ function AdminView:content(authority)
             and table.concat(core.policy.master.ranks, ",") ~= table.concat(automatic, ",")
         then
             label = L.defaultRanks
+        end
+        local preview = addon.DebugRole and addon.DebugRole.get(core)
+        if preview then
+            table.insert(lines, 1, L.debugRolePreview:format(L.rankNames[preview]))
+            label = nil
         end
         self.details = { lines = lines, label = label }
         return lines, label

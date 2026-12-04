@@ -18,7 +18,7 @@ end
 Permissions.defaultCaps = table.concat(defaults)
 
 local function masterRole(roster, guid)
-    return roster and (roster.leader == guid or roster.testLeader == guid) and roster.members[guid] ~= nil
+    return roster and roster.leader == guid and roster.members[guid] ~= nil
 end
 
 function Permissions.rankMapping(roster, master)
@@ -112,7 +112,7 @@ function Permissions.canManage(roster, master, guid)
     end
 end
 
-function Permissions.can(roster, master, deputy, guid, capability)
+function Permissions.can(roster, master, deputy, guid, capability, previewRole)
     local member = roster and roster.members[guid]
     if not member then
         return false
@@ -124,10 +124,13 @@ function Permissions.can(roster, master, deputy, guid, capability)
         return false
     end
     if capability == "managePolicy" then
+        if previewRole then
+            return previewRole <= 2
+        end
         return Permissions.canManage(roster, master, guid) ~= nil
     end
     local caps = deputy and deputy.caps or master and master.caps or Permissions.defaultCaps
-    local role = Permissions.roleFor(roster, master, guid)
+    local role = previewRole or Permissions.roleFor(roster, master, guid)
     for i, definition in ipairs(Permissions.capabilities) do
         if capability == definition.key then
             return role <= tonumber(caps:sub(i, i))

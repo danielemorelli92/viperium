@@ -121,9 +121,9 @@ function View:refresh()
         end
     end
     local active = ready and self.selected and service:get(self.selected.owner .. ":" .. self.selected.id, at)
-    local publish = ready and service:can(core.character, "publishAnnouncement")
+    local publish = ready and core.policy:displayCan("publishAnnouncement")
     local editOwn = publish and (not self.selected or active and active.owner == core.character)
-    local withdraw = active and (editOwn or service:can(core.character, "moderatePublic"))
+    local withdraw = active and (editOwn or core.policy:displayCan("moderatePublic"))
     local body = #rows == 0 and L.announcementEmpty or L.announcementSelect
     if active then
         body = addon.Widgets.display(active.text)

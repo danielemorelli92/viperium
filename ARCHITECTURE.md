@@ -96,14 +96,15 @@ The new prefix leaves older prefixes and schema 2 intact. The journal is scoped 
 Schema 2 persists calendar records in the verified guild partition and reminder preferences locally per character. The sender supplies its own versioned RSVP directly. Only the organizer, scoped co-organizer and officers with the relevant capability can update an event or select the lineup. Seat selections target one signup revision. No earlier module needs a protocol or data migration.
 
 
-## Groups and assistance runtime
+## Guild activity signals
 
-`GroupModel` defines listing validation, duration and eligibility. `GroupWire` uses the common record framing on `VIPERIUMG1`. `Groups` owns the guild board, direct participant applications, owner decisions, authorized cancellation, and local quest completion evidence. `GroupsView` displays the board and records player actions. The reusable framing and buffered transport preserve the calendar packet encoding.
+`SignalModel` validates four signal types and determines dashboard and notification eligibility. `SignalReader` reads the native journal, map and dungeon catalogue. `Groups` manages publication, withdrawal, local matching and expiry. `GroupsView` offers named selection, optional time and roles, and the level or experience explanation. Organization and chat remain player actions.
 
-`QuestShare` adds session-only opt-in discovery independent of listings. Each advertisement includes up to three player-selected active IDs and a server timestamp. The group channel shares the existing transport budget. Revocation and expiry remove candidates without altering group or assistance records.
+`SignalWire` uses the common bounded record framing on `VIPERIUMG2`. Direct snapshots belong to the verified sender, use durable outbox retries, and supersede any tentative copy. `SignalCopies` asks at most two recently verified peers for a small batch of scheduled signals from offline authors. Copied records appear with provenance. They stay in memory and trigger neither a popup nor further relay. Schema 2 retains the old group history for finalization backfill and stores new signals in `guild.signals`.
 
-Public listings include specific selected quest IDs, and only a deliberately selected help zone. Local quest matches, native party GUIDs, and completion evidence never travel. Owner snapshots report the observed party count and number of reserved spots outside it. Cancellation authority derives from the verified sender. Keep the same SavedVariables schema and use no third-party dependencies.
+Questing shares a coarse zone and a bounded set of active quest IDs only after the author's explicit opt-in. Recipient matching is local. The service refreshes changed questing signals at most every 30 seconds, coalesces native reads and uses the existing guild-wide send budget. Withdrawal records expire alongside their original signals.
 
+The debug build includes a session-local guild role preview for the designated character. The role shown by the UI and the displayed permissions can be previewed. Authorization of state changes, the guild policy and packet validation use the native roster.
 
 ## Competition runtime
 

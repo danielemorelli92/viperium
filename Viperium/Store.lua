@@ -46,11 +46,21 @@ function Store.open(saved)
         end
         for _, name in ipairs({
             "announcements",
+            "signals",
             "finalizations",
             "privateFinalizations",
             "finalizationBackfill",
         }) do
             if guild[name] ~= nil and type(guild[name]) ~= "table" then
+                return nil, "invalid"
+            end
+        end
+        for key, row in pairs(guild.signals or {}) do
+            if
+                type(row) ~= "table"
+                or not addon.SignalModel.valid(row, 4294967295)
+                or key ~= addon.SignalModel.key(row)
+            then
                 return nil, "invalid"
             end
         end
@@ -200,6 +210,11 @@ function Store.retire(db, guid, currentGuildKey, region)
                             event.decisions[target] = nil
                         end
                     end
+                end
+            end
+            for id, row in pairs(guild.signals or {}) do
+                if row.owner == guid then
+                    guild.signals[id] = nil
                 end
             end
             for groupKey, record in pairs(type(guild.groups) == "table" and guild.groups or {}) do

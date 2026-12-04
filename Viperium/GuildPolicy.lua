@@ -26,6 +26,14 @@ function GuildPolicy:can(capability)
         and Permissions.can(self.core.roster, self.master, self.deputy, self.core.identity.guid, capability)
 end
 
+-- Access previews are confined to view code. Received and stored policy uses the native roster.
+function GuildPolicy:displayCan(capability)
+    local core = self.core
+    local preview = addon.DebugRole and addon.DebugRole.get(core)
+    return core:verified()
+        and Permissions.can(core.roster, self.master, self.deputy, core.identity.guid, capability, preview)
+end
+
 function GuildPolicy:authoredPolicy()
     local me = self.core.identity.guid
     if self.master and self.master.actor == me then
@@ -102,7 +110,8 @@ end
 
 function GuildPolicy:role()
     if self.core:verified() then
-        return Permissions.roleFor(self.core.roster, self.master, self.core.identity.guid)
+        return (addon.DebugRole and addon.DebugRole.get(self.core))
+            or Permissions.roleFor(self.core.roster, self.master, self.core.identity.guid)
     end
 end
 

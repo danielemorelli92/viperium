@@ -46,14 +46,16 @@ function Calendar:can(actor, capability)
     return addon.Permissions.can(core.roster, policy.master, policy.deputy, actor, capability)
 end
 
-function Calendar:canCreate(kind, actor)
+function Calendar:canCreate(kind, actor, preview)
     local capability = Event.kinds[kind]
-    if not capability or not self:can(actor, capability) then
+    -- Competitions need a linked competition record and a playable Forever raid is unverified.
+    if not capability or kind == "raid" or kind == "competition" then
         return false
     end
-    -- The client has yet to prove playable Forever raid content. Competitions
-    -- need an actual linked competition record and its dedicated workflow.
-    return kind ~= "raid" and kind ~= "competition"
+    if preview then
+        return self.core.policy:displayCan(capability)
+    end
+    return self:can(actor, capability)
 end
 
 function Calendar:mayManage(event, actor)
@@ -65,8 +67,19 @@ function Calendar:ready()
     return self.transport and self.core:verified()
 end
 
-function Calendar:canAct(event)
-    return self:ready() and self:mayManage(event, self.core.character)
+function Calendar:canAct(event, preview)
+    local core = self.core
+    if preview then
+        return self:ready()
+            and (
+                core.policy:displayCan("moderatePublic")
+                or (
+                    (core.character == event.owner or core.character == event.assistant)
+                    and core.policy:displayCan("manageOwnEvent")
+                )
+            )
+    end
+    return self:ready() and self:mayManage(event, core.character)
 end
 
 function Calendar:publish(event)

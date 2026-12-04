@@ -101,7 +101,7 @@ function Form:open(record, at, day)
     self.kinds = {}
     local service = self.view.service
     for _, kind in ipairs(Event.kindOrder) do
-        if service:canCreate(kind, service.core.character) then
+        if service:canCreate(kind, service.core.character, true) then
             self.kinds[#self.kinds + 1] = kind
         end
     end

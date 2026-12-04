@@ -26,6 +26,7 @@ local function makeWidget()
         "SetTextColor",
         "SetMultiLine",
         "SetScrollChild",
+        "SetVerticalScroll",
         "SetFocus",
         "HighlightText",
         "SetColorTexture",
@@ -95,6 +96,9 @@ local function makeWidget()
     end
     widget.Hide = function(self)
         self.visible = false
+    end
+    widget.GetStringHeight = function()
+        return 58
     end
     widget.GetText = function(self)
         return self.text
@@ -929,18 +933,38 @@ end
 assert(signedUp)
 local groupsTab = assert(findControl(runtime.L.groups))
 groupsTab.scripts.OnClick(groupsTab)
-local newGroup = assert(findControl(runtime.L.groupNew))
-assert(newGroup.visible)
+local newGroup = assert(activeControl(runtime.L.signalNew))
 newGroup.scripts.OnClick(newGroup)
+for _, widget in ipairs(frames) do
+    if widget.defaultText == runtime.L.signalKinds.questing and shown(widget) then
+        widget.menuGenerator(widget, {
+            CreateRadio = function(_, text, _, chooseSignalOption)
+                if text == runtime.L.signalKinds.dungeon then
+                    chooseSignalOption()
+                end
+            end,
+        })
+        break
+    end
+end
+env.UnitLevel = function()
+    return 32
+end
 env.C_LFGList = {
     GetAvailableActivities = function(category)
         return category == 2 and { 77 } or {}
     end,
     GetActivityInfoTable = function()
-        return { fullName = "Caverne dei Lamenti" }
+        return {
+            fullName = "Caverne dei Lamenti",
+            categoryID = 2,
+            minLevel = 12,
+            minLevelSuggestion = 15,
+            maxLevelSuggestion = 25,
+        }
     end,
 }
-local chooseGroup = assert(activeControl(runtime.L.groupChooseActivity))
+local chooseGroup = assert(activeControl(runtime.L.signalChooseDungeon))
 chooseGroup.scripts.OnClick(chooseGroup)
 pickName("lamenti", "Caverne dei Lamenti")
 do
@@ -959,39 +983,39 @@ do
     quest.GetTitleForQuestID = function(id)
         return id == 33 and "La caccia comincia" or nil
     end
-    for _, widget in ipairs(frames) do
-        if widget.defaultText == runtime.L.pickerQuest and shown(widget) then
-            widget.menuGenerator(widget, {
-                CreateCheckbox = function(_, title, _, selectQuest, id)
-                    equal(title, "La caccia comincia · Mulgore")
-                    selectQuest(id)
-                end,
-            })
-            equal(widget:GetText(), "La caccia comincia")
-            break
-        end
+end
+local chooseQuest = assert(activeControl(runtime.L.signalChooseQuest))
+chooseQuest.scripts.OnClick(chooseQuest)
+pickName("caccia", "La caccia comincia · Mulgore")
+local roleChosen = false
+for _, widget in ipairs(frames) do
+    if widget.defaultText == runtime.L.signalRoles and shown(widget) then
+        widget.menuGenerator(widget, {
+            CreateCheckbox = function(_, title, _, chooseSignalOption)
+                if title == runtime.L.calendarRoles.H then
+                    chooseSignalOption()
+                    roleChosen = true
+                end
+            end,
+        })
+        break
     end
 end
-local saveGroup = assert(findControl(runtime.L.groupSave))
+assert(roleChosen)
+local xp = assert(activeControl(runtime.L.signalXp))
+xp.scripts.OnClick(xp)
+local saveGroup = assert(activeControl(runtime.L.signalPublish))
 saveGroup.scripts.OnClick(saveGroup)
-local savedGroup = false
-for _, widget in ipairs(widgets) do
-    savedGroup = savedGroup or widget.text == runtime.L.groupSaved
-end
-assert(savedGroup)
+assert(activeControl(runtime.L.signalWithdraw))
 for _, guild in pairs(env.ViperiumDB.guilds) do
-    for _, group in pairs(guild.groups or {}) do
-        equal(group.current.title, "Caverne dei Lamenti")
-        equal(group.current.quests[1], 33)
+    for _, signal in pairs(guild.signals) do
+        equal(signal.activity, 77)
+        equal(signal.quests[1], 33)
+        equal(signal.roles, 2)
+        equal(signal.xp, true)
+        equal(signal.start, 0)
     end
 end
-local candidates = assert(findControl(runtime.L.groupCandidates))
-candidates.scripts.OnClick(candidates)
-local emptyCandidates = false
-for _, widget in ipairs(widgets) do
-    emptyCandidates = emptyCandidates or widget.text == runtime.L.groupNoCandidates
-end
-assert(emptyCandidates)
 local competitionsTab = assert(findControl(runtime.L.competitions))
 competitionsTab.scripts.OnClick(competitionsTab)
 env.C_Map = {
@@ -1290,7 +1314,7 @@ end
 local initial = displayedCards()
 assert(initial.online and not initial.shortcuts)
 for _, card in pairs(initial) do
-    assert(tonumber(card.value.text) > 0)
+    assert(card.signals or tonumber(card.value.text) > 0)
 end
 local cards = configuration()[runtime.L.dashboardCardsMenu].entries
 local orders = cards[runtime.L.dashboardCards.orders].entries

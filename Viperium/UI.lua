@@ -277,6 +277,7 @@ function UI:build()
     titleBar:SetPoint("TOPLEFT", 1, -1)
     titleBar:SetPoint("TOPRIGHT", -1, -1)
     titleBar:SetHeight(53)
+    self.titleBar = titleBar
     local fill = Theme.rectangle(titleBar, colors.header)
     fill:SetAllPoints()
     local seam = Theme.rectangle(titleBar, colors.edge, "BORDER")
@@ -382,6 +383,11 @@ function UI:refresh()
     end
     if not self.frame or not self.frame:IsShown() then
         return
+    end
+    if addon.DebugRole then
+        self.debugRole = addon.DebugRole.refresh(self.debugRole, self.titleBar, core, function()
+            self:refresh()
+        end)
     end
     local adminVisible, authority = self.admin:refreshAccess()
     local memberAccess = core.state == "authorized"
@@ -586,6 +592,9 @@ end
 function UI:navigate(page, card)
     self.page = page
     self:refresh()
+    if page == "groups" and self.page == page then
+        self.core.groups:touch()
+    end
     if not card or self.page ~= page then
         return
     end
@@ -593,8 +602,8 @@ function UI:navigate(page, card)
         self.crafting.filter = card == "orders" and 3 or card == "personal" and 4 or 5
         self.crafting:show("board")
     elseif page == "groups" then
-        self.groups.tab = card == "help" and "help" or "group"
-        self.groups:open("board")
+        self.groups.kind = card == "help" and "help" or nil
+        self.groups:open()
     elseif page == "upgrades" then
         self.upgrades:load("offers")
     end
@@ -694,7 +703,9 @@ function UI:notify(key, subject, points)
     if Notice.categoryMode(core.settings, category) ~= "popup" then
         return
     end
-    if core.platform:inCombat() or (points and self.toast and self.toast:IsShown()) then
+    if
+        core.platform:inCombat() or ((points or category == "groups") and self.toast and self.toast:IsShown())
+    then
         local pending = self.pendingNotices or {}
         self.pendingNotices = pending
         if #pending >= 5 then
@@ -717,7 +728,11 @@ function UI:notify(key, subject, points)
         or category == "competitions"
         or points
         or key == "noticeCompatibleOrder"
-    self.toast:SetSize(medium and 310 or 350, medium and 46 or 52)
+    if category == "groups" then
+        self.toast:SetSize(390, 66)
+    else
+        self.toast:SetSize(medium and 310 or 350, medium and 46 or 52)
+    end
     local prefs = core.settings and Notice.preferences(core.settings) or {}
     local anchor = prefs.bottom and "BOTTOM" or "TOP"
     if self.toast.ClearAllPoints then

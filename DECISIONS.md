@@ -29,7 +29,7 @@ Open questions / risks:
 
 - Superseding decision for alpha.5 and later. Use the `VIPERIUM_GUILD_HASH` repository secret at GitHub Actions packaging time. The tracked source has an empty placeholder and the review archive contains the expected digest.
 
-- The owner approved temporary leader-equivalent authority for the designated test character in the private alpha. Each receiver resolves that character to a unique native guild roster GUID. Remove the override before distributing beyond the private test group. Policy revisions authored solely under the override require native leader reapplication after removal.
+- Earlier private alphas assigned temporary leader-equivalent authority to the designated test character. RC.22 replaces it with a local session preview. The actual guild leader can reapply policy revisions that depended on the old exception.
 
 - Default role mapping is automatic when the native roster verifies the leader and exactly six configured ranks. A saved guild policy takes precedence. The leader still selects the deputy explicitly.
 
@@ -232,3 +232,8 @@ Open questions / risks:
 
 - The organizer sets inclusive Italian civil dates. A stage belongs to the day it starts. Add individual totals across selected stages, with shared first place at equal totals. Linked team competitions contribute each character's own accepted results.
 - Permit previously played stages with organizer-entered totals. Link public competitions only. Preserve confirmed scores and stage metadata independently of the live competition ledger, and recover missed public totals from the original competition organizer.
+
+
+## RC.22 guild activity signals
+
+Use a lightweight guild board for opt-in quest matching, single-quest help, dungeon interest and PvP. Keep manual coordination in chat and in the native client. Schedule future activities for up to seven days ahead and display the start on both the board and Overview. The owner supplied Forever's battleground entry levels and brackets, including the 51–60 Alterac Valley exception. A generic battleground signal may match through Alterac even when the ordinary brackets differ.

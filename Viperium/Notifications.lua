@@ -9,6 +9,10 @@ Notifications.boundaryGrace = 60
 local known = {
     noticeAnnouncement = true,
     noticeGroup = true,
+    noticeSignalQuesting = true,
+    noticeSignalHelp = true,
+    noticeSignalDungeon = true,
+    noticeSignalPvp = true,
     noticeCompetition = true,
     noticeCompetitionResult = true,
     noticeCompetitionStart = true,
@@ -57,6 +61,10 @@ local categories = {
     noticeCalendarEnd = "calendar",
     noticeAnnouncement = "announcements",
     noticeGroup = "groups",
+    noticeSignalQuesting = "groups",
+    noticeSignalHelp = "groups",
+    noticeSignalDungeon = "groups",
+    noticeSignalPvp = "groups",
     noticeCompetition = "competitions",
     noticeCompetitionStart = "competitions",
     noticeCompetitionEnd = "competitions",
@@ -175,8 +183,8 @@ function Notifications.visible(core, entry)
             and (entry.key ~= "noticeCalendarStart" or record.current.start == entry.occurredAt)
     end
     if entry.page == "groups" then
-        local at, record = core.platform:serverTime(), core.groups:get(entry.entity)
-        return at and record and addon.GroupModel.active(record, at)
+        local signal = core.groups:get(entry.entity)
+        return signal ~= nil and signal.copy == nil
     elseif (entry.key == "noticeCompetition" or entry.key == "noticeCompetitionStart") and entry.entity then
         local at, record = core.platform:serverTime(), core.competitions:get(entry.entity)
         return at
@@ -236,7 +244,8 @@ function Notifications.text(key, subject, points)
     if key == "noticeCompetitionPoints" and addon.isInteger(points, 1, 1000000) then
         text = points == 1 and addon.L.noticeCompetitionOnePoint or text:format(points)
     end
-    if addon.Profile.validText(subject, 70) then
+    local limit = categories[key] == "groups" and 260 or 70
+    if addon.Profile.validText(subject, limit) then
         text = text .. " · " .. addon.Widgets.display(subject)
     end
     return text

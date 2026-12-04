@@ -78,7 +78,7 @@ function Transport:snapshot(message, sender, now, at, channel)
                 if accepted and addon.DebugLog then
                     if self.codec == addon.CalendarWire then
                         addon.DebugLog.event("calendar_sync_applied")
-                    elseif self.codec == addon.GroupWire then
+                    elseif self.codec == addon.SignalWire then
                         addon.DebugLog.event("group_sync_applied")
                     elseif self.codec == addon.CompetitionWire then
                         addon.DebugLog.event("competition_sync_applied")

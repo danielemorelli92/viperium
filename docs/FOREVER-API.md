@@ -198,6 +198,16 @@ On an explicit click, `C_Calendar.OpenCalendar()` initializes the native calenda
 | Quest comparison and completion | `C_QuestLog.IsOnQuest`, `GetTitleForQuestID`, `IsQuestFlaggedCompleted`, `QUEST_LOG_UPDATE`, `QUEST_TURNED_IN(questID, xpReward, moneyReward)`. [Quest API][groups-quest-api] | Source + mock. Evaluate only selected quest IDs and persist positive local evidence. Observe the native event and cache behavior on the live client. |
 | Map suggestion | `C_Map.GetBestMapForUnit("player")`, `C_Map.GetMapInfo(uiMapID)`. [Map API][groups-map-api] | Source + mock. Compare the local map to a deliberately attached help zone. The game map is unmodified and membership positions stay local. |
 
+
+### RC.22 guild activity signals
+
+| Capability | Build 71139 evidence | Runtime handling |
+|---|---|---|
+| Active quests and same-zone questing | `C_QuestLog.GetNumQuestLogEntries()`, `GetInfo(index)`, `IsOnQuest(questID)`, `GetQuestsOnMap(uiMapID)`. `C_Map.GetBestMapForUnit("player")` and `GetMapInfo(uiMapID)` provide the map and its parent. [Quest API][groups-quest-api] · [Map API][groups-map-api] | Source and mock. Match a local active quest on the current map or a matching journal section. Unavailable map or journal evidence rules out same-zone alerts. Shared quest matching still uses independently readable active IDs. Help authors supply the minimum level. |
+| Dungeon catalogue and levels | `C_LFGList.GetAvailableActivities(2, 0)` and `GetActivityInfoTable(activityID)`. `GroupFinderActivityInfo` exposes `minLevel`, `minLevelSuggestion` and `maxLevelSuggestion`. [LFG documentation][signal-lfg] | Source and mock. Display readable valid levels. The author can supply a missing value. The selected name is carried as a fallback for readers whose local catalogue has no entry. |
+| Forever PvP bracket | `C_PvP.GetLevelUpBattlegrounds(level)` returns IDs, names, icons and epic flags. `GetBattlegroundInfo(index)` exposes availability and map metadata. Their documented results omit matchmaking bracket boundaries. [PvP documentation][signal-pvp] | Model rules use the owner-confirmed Forever bracket table. Mock coverage includes entry levels, the level 60 bracket and the 51–60 Alterac Valley exception. Native queue comparison pending. |
+| Player-initiated whisper | `ChatFrameUtil.SendTell(name [, chatFrame])` opens a native whisper draft. [Chat source][signal-whisper] | Source. The action appears when the function and a roster recipient are available. Native interaction pending. |
+
 [groups-quest-api]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/QuestLogDocumentation.lua
 [groups-map-api]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua
 
@@ -225,3 +235,8 @@ The pinned generated definitions list `AUCTION_HOUSE_SHOW`, `AUCTION_HOUSE_CLOSE
 ## RC.4 equipment refresh
 
 `PLAYER_EQUIPMENT_CHANGED` provides the numeric `equipmentSlot` and the Boolean `hasCurrent`. RC.4 maps the slot with the documented `C_PaperDollInfo.GetInventorySlotInfo` result and checks actual inventory data before recording an item or an empty slot. An unavailable event slot requests a full local read. Source and mock validated. [Equipment event](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/PaperDollInfoDocumentation.lua#L383-L392) · [Slot lookup](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/PaperDollInfoDocumentation.lua#L163-L178).
+
+
+[signal-lfg]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/LFGListInfoDocumentation.lua
+[signal-pvp]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua
+[signal-whisper]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua#L367-L386

@@ -1088,58 +1088,43 @@ test(
     end
 )
 
-test("the temporary test leader is verified by the receiver's guild roster", function()
+test("the debug role picker is opt-in and never replaces native policy authorities", function()
     local world = World.new()
     local leader = world:connect(world:player("Leader", 1))
     local player = world:player("Muzio Visconti", 2)
     local tester = world:connect(player)
     local observer = world:connect(world:player("Observer", 6))
-    world:step(2)
+    world:step(3)
     equal(leader.policy:manage(), "master")
-    if not addon.debugBuild then
-        equal(tester.policy:role(), 2)
-        equal(tester.policy:manage(), nil)
-        equal(tester.policy:changeCapability("createEvent", 5), "policyInvalid")
+    equal(tester.policy:role(), 2)
+    equal(tester.policy:manage(), nil)
+    equal(tester.policy:changeCapability("createEvent", 5), "policyInvalid")
+    if not addon.DebugRole then
         return
     end
-    equal(tester.policy:manage(), "master")
-    equal(observer.policy:manage(), nil)
-    equal(tester.policy:changeCapability("createEvent", 5), "policySaved")
-    world:step(4)
-    equal(observer.policy.master.actor, player.guid)
-    equal(leader.policy.master.actor, player.guid)
-
-    world:player("Muzio-Visconti", 6)
-    for _, core in ipairs({ leader, tester, observer }) do
-        core:invalidate(false)
-    end
-    world:step(2)
-    equal(tester.policy:manage(), nil)
+    local Debug = addon.DebugRole
+    equal(Debug.set(observer, 1), false)
+    equal(Debug.set(tester, 1), true)
+    equal(tester.policy:role(), 1)
+    equal(tester.policy:displayCan("managePolicy"), true)
+    equal(tester.policy:can("managePolicy"), false)
+    equal(tester.policy:changeCapability("createEvent", 5), "policyInvalid")
     equal(observer.policy.master, nil)
-    equal(leader.policy:manage(), "master")
-end)
-
-test("production roster never grants or accepts the debug leader override", function()
-    local world = World.new()
-    local player = world:player("Muzio Visconti", 2)
-    world:connect(world:player("Leader", 1))
-    local tester = world:connect(player)
-    world:step(2)
+    equal(Debug.set(tester, 6), true)
+    equal(tester.policy:displayCan("createEvent"), false)
+    equal(Debug.set(tester, 0), true)
+    equal(tester.policy:role(), 2)
+    equal(Debug.set(tester, 1), true)
     local debugBuild = addon.debugBuild
-    addon.debugBuild = true
-    tester:rosterChanged()
-    equal(tester.policy:changeCapability("createEvent", 5), "policySaved")
-    local old = tester.guild.master
     addon.debugBuild = false
-    tester:rosterChanged()
-    local role, manage = tester.policy:role(), tester.policy:manage()
-    local policy = tester.policy.master
-    local result = tester.policy:apply(player.guid, addon.Wire.unpackPolicy(old.raw), world.now)
+    equal(tester.policy:role(), 2)
+    equal(Debug.set(tester, 1), false)
     addon.debugBuild = debugBuild
-    equal(role, 2)
-    equal(manage, nil)
-    equal(policy, nil)
-    equal(result, "rejected")
+    world:player("Muzio-Visconti", 6)
+    tester:rosterChanged()
+    world:step(2)
+    equal(Debug.get(tester), nil)
+    equal(Debug.set(tester, 1), false)
 end)
 
 test("policy rejects wrong lineages, stale revisions, future stamps and out-of-order replays", function()

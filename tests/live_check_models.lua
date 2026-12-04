@@ -275,33 +275,34 @@ local cases = {
     {
         key = "groups",
         run = function()
-            local Codec = addon.GroupWire
+            local Codec, Model = addon.SignalWire, addon.SignalModel
             local row = {
                 owner = owner,
                 id = id,
                 revision = 1,
                 kind = "pvp",
+                level = 55,
                 created = at,
                 changed = at,
-                expires = at + 900,
                 start = at + 1200,
-                minimum = 10,
-                maximum = 40,
-                capacity = 10,
-                size = 1,
+                activity = Model.pvp.alterac,
+                activityName = "",
                 zone = 0,
-                roles = "THD",
-                state = "O",
-                auto = false,
-                quests = { 12, 21 },
-                title = "Gruppo",
-                description = "",
-                reserved = 0,
+                minimum = 51,
+                low = 51,
+                high = 60,
+                roles = 0,
+                closed = false,
+                xp = false,
+                loot = false,
+                quests = {},
+                questNames = {},
             }
             local result = assert(unpackFrames(Codec.fragments(row), nil, Codec.unpack))
-            verify(result.capacity == 10 and result.quests[2] == 21)
-            verify(not addon.GroupModel.eligible(result, { level = 9 }, "T"))
-            verify(addon.GroupModel.eligible(result, { level = 10 }, "T"))
+            verify(result.start == row.start and result.high == 60)
+            local _, _, below = Model.relevance(result, 50, {})
+            local _, _, eligible = Model.relevance(result, 60, {})
+            verify(not below and eligible)
         end,
     },
     {

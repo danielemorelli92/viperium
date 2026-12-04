@@ -132,6 +132,9 @@ function Core:clearSession()
     end
     self.guild, self.roster, self.sync, self.rosterStaleAt = nil, nil, nil, nil
     self.policy:reset()
+    if addon.DebugRole then
+        addon.DebugRole.set(self, 0)
+    end
     self.profiles:reset()
     self.crafting:reset()
     self.recipes:reset()
@@ -419,7 +422,7 @@ function Core:receive(prefix, message, channel, sender)
     local calendarPacket = prefix == addon.CalendarWire.prefix
         and (channel == "WHISPER" or channel == "GUILD")
         and self.calendar.transport
-    local groupPacket = prefix == addon.GroupWire.prefix
+    local groupPacket = prefix == addon.SignalWire.prefix
         and (channel == "WHISPER" or channel == "GUILD")
         and self.groups.transport
     local competitionPacket = prefix == addon.CompetitionWire.prefix

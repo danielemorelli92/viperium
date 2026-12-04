@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.22
+
+- Replace the group workflows with signals for questing together, quest assistance, dungeons and PvP. Show relevant requests and planned times in Overview, with targeted alerts.
+- Offer named dungeon goals and optional roles. Add specific and generic Forever battlegrounds, compatibility hints for linked alts, and unrestricted World PvP with an optional zone.
+- Replace automatic test leadership with a session-local debug role selector. Guild authorization uses the native roster.
+
 ## 1.0.0-rc.21
 
 - Select named items, recipes, materials, zones and quests in the player-facing workflows. Keep stable identifiers in storage and transport.

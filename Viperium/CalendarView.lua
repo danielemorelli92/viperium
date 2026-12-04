@@ -451,7 +451,7 @@ function View:refreshBoard(at)
     for mode, control in pairs(self.modes) do
         control:SetEnabled(mode ~= self.mode)
     end
-    self.create:SetShown(self.service:canCreate("dungeon", self.core.character))
+    self.create:SetShown(self.service:canCreate("dungeon", self.core.character, true))
     self.reminders:SetText(
         L.calendarReminderMode:format(L.calendarReminderLabels[self.service:reminderMode()])
     )
@@ -538,7 +538,7 @@ function View:refreshDetail(record, at)
     end
     self.detailText:SetText(table.concat(lines, "\n"))
     local active = not event.cancelled and at < event.start + event.duration * 60
-    local manage = active and self.service:canAct(event)
+    local manage = active and self.service:canAct(event, true)
     self.edit:SetShown(manage == true)
     self.cancel:SetShown(manage == true)
     self.cancel:SetText(self.awaitingCancel and L.calendarCancelConfirm or L.calendarCancel)
@@ -586,7 +586,7 @@ function View:refreshLineup(record, at)
     local event = record.current
     local canManage = not event.cancelled
         and at < event.start + event.duration * 60
-        and self.service:canAct(event)
+        and self.service:canAct(event, true)
     local response = selected and record.responses[selected.guid]
     for _, control in ipairs(self.lineupActions) do
         control:SetShown(canManage == true)

@@ -161,6 +161,10 @@ The [Forever source follow-up](docs/FOREVER-RESEARCH.md#10-follow-up-on-remainin
 | Calendar, groups and competitions | Italian scheduling and weekly recurrence, controlled group invitations, shared quests without a listing, expanded scoring rules, assisted fish/gather results, reconciliation and retained historical outcomes are implemented. Fully automatic fish/gather attribution and high-volume action aggregation remain open. Raid-specific behavior requires affirmative availability evidence. |
 | Dashboard, release and diagnostics | Adaptive and manual layouts, notifications, announcements, finalization events, private installation and debug capture are implemented. Native game validation, World of Tools coexistence and the distribution gate remain open. |
 
+### RC.22 guild activity signals
+
+RC.22 supersedes the 0.7 group workflows with the owner's six activity scenarios and the PvP and role follow-ups. The board and Overview show relevant requests and planned times. The next acceptance session exercises the [RC.22 checks](TESTING.md#rc22-guild-activity-signals).
+
 ### RC.3 native automation candidate
 
 RC.3 implements corroborated fishing and gathering scores, exact attachment drafting, narrowly scoped automatic delivery association, observed specialization fields and proactive recipe upgrade notices. The diagnostic report traces the evidence without exporting chat, item IDs, names or mail contents. The adapter behavior is covered in simulation. Native validation, build-weight calibration and the existing competition scale limit remain open. [Ordered client procedure](TESTING.md#10-rc3-ordered-client-procedure).

@@ -54,7 +54,7 @@ function Final.help(core, source)
     if type(row) ~= "table" or row.kind ~= "help" or row.state ~= "F" then
         return
     end
-    local entity = addon.GroupModel.key(row)
+    local entity = row.owner .. ":" .. row.id
     record(core, "helpConfirmed", entity, row.owner, row.changed, row.owner, false)
     local moderated = source.moderated
     if moderated and moderated.at <= row.changed then

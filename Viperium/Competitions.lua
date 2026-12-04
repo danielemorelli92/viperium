@@ -56,12 +56,18 @@ function Service:can(actor, capability)
     return addon.Permissions.can(core.roster, core.policy.master, core.policy.deputy, actor, capability)
 end
 
-function Service:canCreate()
+function Service:canCreate(preview)
+    if preview then
+        return self:ready() and self.core.policy:displayCan("createRestrictedEvent")
+    end
     return self:ready() and self:can(self.core.character, "createRestrictedEvent")
 end
 
-function Service:canRecord(record)
+function Service:canRecord(record, preview)
     local me = self.core.character
+    if preview then
+        return me == record.event.owner or self.core.policy:displayCan("moderatePublic")
+    end
     return me == record.event.owner or self:can(me, "moderatePublic")
 end
 

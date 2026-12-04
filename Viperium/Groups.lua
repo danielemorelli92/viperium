@@ -1,12 +1,10 @@
 local _, addon = ...
-local Model, Codec = addon.GroupModel, addon.GroupWire
+local Model, Codec, Reader = addon.SignalModel, addon.SignalWire, addon.SignalReader
 local Groups = {}
 Groups.__index = Groups
 addon.Groups = Groups
 
-local max = 4294967295
-local roles = { TANK = "T", HEALER = "H", DAMAGER = "D" }
-
+local window, maxPerOwner, maxRows = 30, 16, 512
 local function copy(row)
     local result = {}
     for key, value in pairs(row) do
@@ -15,6 +13,14 @@ local function copy(row)
     return result
 end
 
+local noContext = { quests = {} }
+local notices = {
+    questing = "noticeSignalQuesting",
+    help = "noticeSignalHelp",
+    dungeon = "noticeSignalDungeon",
+    pvp = "noticeSignalPvp",
+}
+
 function Groups.new(core)
     local self = setmetatable({ core = core, platform = core.platform, serial = 0 }, Groups)
     self:reset()
@@ -22,631 +28,499 @@ function Groups.new(core)
 end
 
 function Groups:reset()
-    self.questShare = addon.QuestShare.new(self)
-    self.transport, self.guild, self.probe, self.matches = nil, nil, nil, nil
-    self.pending, self.nextProbe, self.nextReply, self.nextScan = {}, 0, 0, 0
+    self.transport, self.probe, self.nextProbe, self.nextReply = nil, nil, nil, nil
+    self.context, self.contextAt, self.nextScan, self.listCache = nil, nil, nil, nil
+    self.copies = addon.SignalCopies.new(self)
+    self.labels = setmetatable({}, { __mode = "k" })
 end
 
 function Groups:data(create)
     local guild = self.core.guild
-    if guild and type(guild.groups) ~= "table" and create then
-        guild.groups = {}
+    if guild and guild.signals == nil and create then
+        guild.signals = {}
     end
-    return guild and type(guild.groups) == "table" and guild.groups or nil
+    return guild and guild.signals
 end
 
 function Groups:ready()
-    return self.transport and self.core:verified()
+    return self.transport ~= nil and self.core:ready() and not self.core.rosterStaleAt
 end
 
 function Groups:start(now)
     if not self.transport and self.platform:register(Codec.prefix) then
         self.transport = addon.RecordTransport.new(self.core, self, Codec)
-    end
-    if self.transport and self.guild ~= self.core.guild then
-        self.guild = self.core.guild
-        if next(self:data() or {}) then
-            self.probe = now + self.platform.jitter()
+        self.probe = now + self.platform.jitter()
+        if self.core.roster.size > 1 then
+            self.copies.nextQuery = now + 18 + self.platform.jitter()
         end
     end
 end
 
 function Groups:touch()
     local now = self.platform:time()
-    if now and now >= self.nextProbe and self:ready() and self.transport:enqueue({ "H" }) then
-        self.nextProbe = now + 45 + self.platform.jitter()
+    if
+        now
+        and now >= (self.nextProbe or 0)
+        and self:ready()
+        and self.core.roster.size > 1
+        and self.transport:enqueue({ "H" })
+    then
+        self.nextProbe = now + 90
     end
+end
+
+function Groups:active(row, at)
+    local member = row and self.core.roster and self.core.roster.members[row.owner]
+    return member ~= nil
+        and Model.active(row, at)
+        and (
+            row.kind ~= "questing"
+            or row.owner == self.core.character
+            or member.presence == "memberStatusOnline"
+        )
 end
 
 function Groups:get(key)
-    local data = self:data()
-    local record = data and data[key]
-    if self:ready() and record and self.core.roster.members[record.current.owner] then
-        return record
-    end
+    local data, at = self:data(), self.platform:serverTime()
+    local row = (data and data[key]) or (key and self.copies.rows[key])
+    return self.core:ready() and self:active(row, at) and row or nil
 end
 
-function Groups:canModerate(actor)
+function Groups:level()
     local core = self.core
-    return addon.Permissions.can(core.roster, core.policy.master, core.policy.deputy, actor, "moderatePublic")
+    local level = self.platform:read(self.platform.api.UnitLevel, "player")
+    local member = core.roster and core.roster.members[core.character]
+    return Model.level(level) and level or member and member.level
 end
 
-function Groups:capacity()
-    local platform, api = self.platform, self.platform.api
-    local count = platform:read(api.GetNumGroupMembers)
-    if addon.isInteger(count, 1, 40) then
-        return count
+function Groups:questContext(at)
+    if not self.contextAt or at >= self.contextAt then
+        self.context, self.contextAt = Reader.context(self.platform), at + window
     end
-    return platform:read(api.IsInGroup) == false and 1 or 0
+    return self.context
 end
 
-function Groups:zone()
-    local api = self.platform.api.C_Map
-    local zone = api and self.platform:read(api.GetBestMapForUnit, "player")
-    return addon.isInteger(zone, 1, max) and zone or 0
-end
-
-function Groups:role()
-    local profile = self.core.profiles:localProfile(self.core.character)
-    return roles[addon.MemberDirectory.combatRole(profile)]
-end
-
-function Groups:partyMembers(size)
-    local members = {}
-    for i = 1, math.min(size - 1, 4) do
-        local guid = self.platform:read(self.platform.api.UnitGUID, "party" .. i)
-        if addon.isGUID(guid) then
-            members[guid] = true
+function Groups:label(row)
+    local cached = self.labels[row]
+    if cached then
+        return cached
+    end
+    local L, Catalog = addon.L, addon.NameCatalog
+    local name
+    if row.kind == "questing" then
+        name = Catalog.zoneName(self.platform, row.zone) or L.signalKinds.questing
+    elseif row.kind == "help" then
+        name = Catalog.questName(self.platform, row.quests[1]) or row.questNames[1]
+    elseif row.kind == "pvp" then
+        name = L.signalPvpActivities[row.activity]
+        local zone = row.zone > 0 and Catalog.zoneName(self.platform, row.zone)
+        if zone then
+            name = L.signalListRow:format(name, zone)
         end
+    else
+        local activity = Reader.activity(self.platform, row.activity)
+        name = activity and activity.name or row.activityName
     end
-    return members
+    self.labels[row] = name
+    return name
 end
 
-function Groups:reservations(record, size)
-    local row, confirmed = record.current, 0
-    local counted = self:partyMembers(size)
-    for guid, app in pairs(record.applications) do
-        local decision = record.decisions[guid]
+function Groups.timing(_, row, at)
+    if row.start == 0 then
+        return addon.L.signalNow
+    end
+    return (at < row.start and addon.L.signalScheduled or addon.L.signalSince):format(
+        addon.CalendarDate.formatRome(row.start)
+    )
+end
+
+function Groups:altNames(row)
+    local core, names = self.core, {}
+    local links = core.guild and core.guild.characterLinks
+    local role, main = core.profiles:characterLink(core.character)
+    if not role or not main then
+        return names
+    end
+    for guid, member in pairs(core.roster.members) do
         if
-            not counted[guid]
-            and app.status == "A"
-            and decision
-            and decision.status == "A"
-            and decision.application == app.revision
-            and Model.eligible(row, self.core.roster.members[guid], app.role)
+            guid ~= core.character
+            and (guid == main.guid or (links.alts and links.alts[guid] == true))
+            and core.profiles:localProfile(guid)
+            and Model.pvpCompatible(row, member.level)
+            and member.target
         then
-            confirmed = confirmed + 1
+            names[#names + 1] = member.target
         end
     end
-    return confirmed
+    table.sort(names)
+    return names
 end
 
-function Groups:available(record)
-    local row = record.current
-    local size, reserved = row.size, row.reserved
-    if row.owner == self.core.character then
-        local current = self:capacity()
-        size = current > 0 and current or size
-        reserved = self:reservations(record, size)
+function Groups:board(at)
+    local cached, roster, level = self.listCache, self.core.roster, self:level()
+    if cached and cached.at == at and cached.roster == roster and cached.level == level then
+        return cached.rows
     end
-    return math.max(0, row.capacity - math.max(1, size) - reserved)
-end
-
-function Groups:prune(at)
-    local data = self:data()
-    for key, record in pairs(data or {}) do
-        if record.current.expires < at - Model.retention then
-            addon.Finalizations.help(self.core, record)
-            data[key] = nil
+    local rows, direct = {}, self:data() or {}
+    local function collect(key, row)
+        if self:active(row, at) then
+            local context = row.kind == "questing" and self:questContext(at) or noContext
+            local reason, dashboard = Model.relevance(row, level, context)
+            local own = row.owner == self.core.character
+            if own then
+                reason, dashboard = nil, true
+            end
+            rows[#rows + 1] = { key = key, row = row, reason = reason, dashboard = dashboard, own = own }
         end
     end
-    for key, pending in pairs(self.pending) do
-        if pending.untilAt < at then
-            self.pending[key] = nil
+    for key, row in pairs(direct) do
+        collect(key, row)
+    end
+    for key, row in pairs(self.copies.rows) do
+        if not direct[key] then
+            collect(key, row)
         end
     end
+    table.sort(rows, function(a, b)
+        if a.dashboard ~= b.dashboard then
+            return a.dashboard
+        end
+        local first, second = a.row, b.row
+        if first.start ~= second.start then
+            return first.start < second.start
+        elseif first.created ~= second.created then
+            return first.created > second.created
+        end
+        return a.key < b.key
+    end)
+    self.listCache = { at = at, roster = roster, level = level, rows = rows }
+    return rows
 end
 
-function Groups:acceptSnapshot(row, actor, at)
-    if
-        not self:ready()
-        or row.owner ~= actor
-        or not self.core.roster.members[actor]
-        or not Model.valid(row, at)
-        or Model.raidText(row.title)
-    then
+function Groups:list(kind, at)
+    local rows = self:board(at)
+    if not kind then
+        return rows
+    end
+    local filtered = {}
+    for _, entry in ipairs(rows) do
+        if entry.row.kind == kind then
+            filtered[#filtered + 1] = entry
+        end
+    end
+    return filtered
+end
+
+local function hasRoom(data, owner, at)
+    local owned, total = 0, 0
+    for _, row in pairs(data) do
+        if Model.expires(row) > at then
+            total = total + 1
+            owned = owned + (row.owner == owner and 1 or 0)
+        end
+    end
+    return owned < maxPerOwner and total < maxRows
+end
+
+local function sameQuests(a, b)
+    if #a ~= #b then
         return false
     end
-    local key, data = Model.key(row), self:data(true)
-    local record = data[key]
-    if record then
-        local previous = record.current
-        if
-            row.kind ~= previous.kind
-            or row.created ~= previous.created
-            or row.expires ~= previous.expires
-            or row.changed < previous.changed
-            or row.revision <= previous.revision
-            or previous.state ~= "O"
-        then
+    for i, id in ipairs(a) do
+        if id ~= b[i] then
             return false
-        end
-        record.current = row
-        addon.Finalizations.help(self.core, record)
-        return true
-    end
-    local count = 0
-    self:prune(at)
-    for _ in pairs(data) do
-        count = count + 1
-    end
-    if count >= Model.maxEntries then
-        return false
-    end
-    data[key] = { current = row, applications = {}, decisions = {} }
-    addon.Finalizations.help(self.core, data[key])
-    local role = actor ~= self.core.character and self:role()
-    if
-        role
-        and row.state == "O"
-        and Model.eligible(row, self.core.roster.members[self.core.character], role)
-    then
-        self.core:notify("noticeGroup", false, row.title, key, "groups", key, row.changed)
-    end
-    for pendingKey, pending in pairs(self.pending) do
-        if pending.key == key then
-            self.pending[pendingKey] = nil
-            self:acceptAction(pending.lead, pending.action, pending.actor, at)
         end
     end
     return true
 end
 
-function Groups:publish(row)
-    self.transport:enqueue(Codec.fragments(row))
+function Groups:acceptSnapshot(row, actor, at, channel)
+    if channel == "COPY" then
+        return self.copies:accept(row, actor, at)
+    end
+    if
+        not self:ready()
+        or not self.core.roster.members[actor]
+        or actor ~= row.owner
+        or not Model.valid(row, at)
+        or Model.expires(row) <= at
+    then
+        return false
+    end
+    local data, key = self:data(true), Model.key(row)
+    local old = data[key]
+    if old then
+        if
+            old.closed
+            or old.revision >= row.revision
+            or old.changed > row.changed
+            or old.kind ~= row.kind
+            or old.created ~= row.created
+            or old.start ~= row.start
+            or old.activity ~= row.activity
+            or old.activityName ~= row.activityName
+            or old.minimum ~= row.minimum
+            or old.low ~= row.low
+            or old.high ~= row.high
+            or old.roles ~= row.roles
+            or (row.kind ~= "questing" and old.zone ~= row.zone)
+            or old.xp ~= row.xp
+            or old.loot ~= row.loot
+            or (row.kind ~= "questing" and (old.level ~= row.level or not sameQuests(old.quests, row.quests)))
+        then
+            return false
+        end
+    elseif not hasRoom(data, row.owner, at) then
+        return false
+    end
+    data[key], self.listCache = row, nil
+    self.copies.rows[key] = nil
+    local now = self.platform:time()
+    if now then
+        self.nextScan = math.min(self.nextScan or now + 1, now + 1)
+    end
+    return true
 end
 
-function Groups:save(input, expected)
-    if not self:ready() then
-        return "unavailable"
+function Groups:queue(row)
+    return self.transport:enqueue(Codec.fragments(row), nil, Model.key(row))
+end
+
+function Groups:publish(input)
+    local core, at = self.core, self.platform:serverTime()
+    if not at or not core:verified() or not self:ready() then
+        return "signalUnavailable"
     end
-    local at, me = self.platform:serverTime(), self.core.character
-    if not at or not Model.kinds[input.kind] then
-        return "groupInvalid"
+    local me, level = core.character, self:level()
+    if not Model.level(level) then
+        return "signalUnknownLevel"
     end
-    local row = copy(input)
-    if expected then
-        local record = self:get(Model.key(expected))
-        if
-            not record
-            or not Model.sameListing(record.current, expected)
-            or expected.owner ~= me
-            or not Model.active(record, at)
-        then
-            return "groupConflict"
+    local data = self:data(true)
+    if not hasRoom(data, me, at) then
+        return "signalLimit"
+    end
+    self.serial = self.serial + 1
+    local row = {
+        owner = me,
+        level = level,
+        id = addon
+            .sha256(("%s:%d:%s:%d"):format(me, at, tostring(self.platform:time()), self.serial))
+            :sub(1, 16),
+        kind = input.kind,
+        revision = 1,
+        created = at,
+        changed = at,
+        start = input.start or 0,
+        closed = false,
+        activity = 0,
+        activityName = "",
+        zone = 0,
+        minimum = 0,
+        low = 0,
+        high = 0,
+        quests = {},
+        questNames = {},
+        roles = 0,
+        xp = false,
+        loot = false,
+    }
+    if data[Model.key(row)] then
+        return "signalRetry"
+    end
+    if row.kind == "questing" then
+        for _, existing in pairs(data) do
+            if existing.owner == me and existing.kind == "questing" and Model.active(existing, at) then
+                return "signalQuestingExists"
+            end
         end
-        expected = record.current
-        row.id, row.created, row.kind, row.expires =
-            expected.id, expected.created, expected.kind, expected.expires
-        row.revision = expected.revision + 1
+        local context = Reader.context(self.platform, Model.maxQuests)
+        if not context.available or context.zone == 0 then
+            return "signalContextUnavailable"
+        end
+        row.zone, row.quests = context.zone, context.ids
+    elseif row.kind == "help" then
+        local chosen = input.quests and input.quests[1]
+        local context = Reader.context(self.platform)
+        if not chosen or not context.quests[chosen] then
+            return "signalSelectHelpQuest"
+        end
+        if not Model.level(input.minimum) or input.minimum > level then
+            return "signalMinimumInvalid"
+        end
+        row.questNames = { context.names[chosen] }
+        row.quests, row.minimum, row.low, row.high = { chosen }, input.minimum, input.minimum, 100
     else
-        if not Model.duration(row.kind, input.duration) then
-            return "groupInvalid"
+        local activity = input.activity
+            and (
+                row.kind == "pvp" and Reader.pvpActivity(input.activity)
+                or Reader.activity(self.platform, input.activity)
+            )
+        if not activity or activity.kind ~= row.kind then
+            return "signalSelectActivity"
         end
-        self.serial = self.serial + 1
-        row.id, row.created, row.revision = self.platform:nonce(me .. ":group:" .. self.serial), at, 1
-        row.expires = at + input.duration
+        row.activity = activity.id
+        if row.kind == "pvp" then
+            if row.activity == Model.pvp.world then
+                row.zone = input.zone or 0
+            else
+                local low, high = Model.bracket(row.activity, level)
+                if not low then
+                    return "signalBracketInvalid"
+                end
+                row.minimum, row.low, row.high = low, low, high
+            end
+        else
+            row.activityName = activity.name
+            row.minimum, row.low, row.high =
+                activity.minimum or input.minimum, activity.low or input.low, activity.high or input.high
+            if
+                not Model.level(row.minimum)
+                or not Model.level(row.low)
+                or not Model.level(row.high)
+                or row.low < row.minimum
+                or row.high < row.low
+            then
+                return "signalRangeInvalid"
+            end
+            row.roles = input.roles or 0
+            row.xp, row.loot = input.xp == true, input.loot == true
+            if input.quests and #input.quests > Model.maxSelected then
+                return "signalQuestLimit"
+            end
+            if input.quests and #input.quests > 0 then
+                local context = Reader.context(self.platform)
+                local seen = {}
+                for _, id in ipairs(input.quests) do
+                    if not context.quests[id] or seen[id] then
+                        return "signalQuestUnavailable"
+                    end
+                    row.quests[#row.quests + 1], seen[id] = id, true
+                end
+                table.sort(row.quests)
+                for _, id in ipairs(row.quests) do
+                    row.questNames[#row.questNames + 1] = context.names[id]
+                end
+            end
+            if not row.xp and not row.loot and #row.quests == 0 then
+                return "signalChooseGoal"
+            end
+        end
     end
-    row.owner, row.changed, row.state, row.size = me, at, "O", self:capacity()
-    row.start = row.start or (expected and expected.start or at)
-    row.reserved = expected and expected.reserved or 0
-    if not self.transport.outbox:canEnqueue() then
-        return "syncQueueFull"
+    if not Model.valid(row, at) then
+        return "signalInvalid"
     end
-    if not self:acceptSnapshot(row, me, at) then
-        return "groupInvalid"
+    if not self:queue(row) then
+        return "signalRetry"
     end
-    self:publish(row)
-    self:observeQuests(self:get(Model.key(row)))
+    self:acceptSnapshot(row, me, at)
     if addon.DebugLog then
         addon.DebugLog.event("group_published")
     end
-    return "groupSaved", Model.key(row)
+    return "signalPublished", Model.key(row)
 end
 
-function Groups:sendAction(lead, record, data)
-    if not self.transport.outbox:canEnqueue() then
-        return false
-    end
-    local packet = Codec.action(lead, record.current, data)
-    local kind, action = Codec.decodeAction(packet, data.at)
-    if kind and self:acceptAction(kind, action, self.core.character, data.at) then
-        self.transport:enqueue({ packet })
-        return true
-    end
-    return false
-end
-
-function Groups:close(record, completed)
-    local at = self.platform:serverTime()
-    if not record or not self:ready() or not at or not Model.active(record, at) then
-        return "groupClosed"
-    end
-    if not self.transport.outbox:canEnqueue() then
-        return "syncQueueFull"
-    end
-    local me, row = self.core.character, copy(record.current)
-    if row.owner == me then
-        row.state, row.changed, row.revision = completed and "F" or "X", at, row.revision + 1
-        if self:acceptSnapshot(row, me, at) then
-            self:publish(row)
-            if addon.DebugLog then
-                addon.DebugLog.event("group_closed")
-            end
-            return "groupClosed"
-        end
-    elseif
-        not completed
-        and self:canModerate(me)
-        and self:sendAction("M", record, { at = at, revision = 1 })
-    then
-        return "groupClosed"
-    end
-    return "groupDenied"
-end
-
-function Groups:acceptAction(lead, action, actor, at)
-    if not self:ready() then
-        return false
-    end
-    local members = self.core.roster.members
+function Groups:withdraw(key)
+    local at, row = self.platform:serverTime(), self:get(key)
     if
-        not members[actor]
-        or not members[action.owner]
-        or (lead == "P" and (actor ~= action.owner or not members[action.target]))
-        or (lead == "M" and not self:canModerate(actor))
-        or (lead == "R" and actor == action.owner)
-    then
-        return false
-    end
-    local key = Model.key(action)
-    local record = self:get(key)
-    if not record then
-        self:prune(at)
-        local slot = table.concat({ key, actor, lead, action.target or "" }, ":")
-        local previous, count = self.pending[slot], 0
-        for _ in pairs(self.pending) do
-            count = count + 1
-        end
-        if (not previous and count < 64) or (previous and action.revision > previous.action.revision) then
-            self.pending[slot] = { key = key, lead = lead, action = action, actor = actor, untilAt = at + 90 }
-        end
-        return false
-    end
-    local row = record.current
-    if action.at < row.created or action.at >= row.expires then
-        return false
-    end
-    if lead == "M" then
-        local previous = record.moderated
-        if
-            (row.state ~= "O" and action.at > row.changed)
-            or (
-                previous
-                and (action.at > previous.at or (action.at == previous.at and actor >= previous.actor))
-            )
-        then
-            return false
-        end
-        action.actor = actor
-        record.moderated = action
-        addon.Finalizations.help(self.core, record)
-        return true
-    end
-    if not Model.active(record, at) then
-        return false
-    end
-    local rows, target = record.applications, actor
-    if lead == "P" then
-        rows, target = record.decisions, action.target
-    end
-    local previous = rows[target]
-    if previous and (action.revision <= previous.revision or action.at < previous.at) then
-        return false
-    elseif not previous then
-        local count = 0
-        for _ in pairs(rows) do
-            count = count + 1
-        end
-        if count >= Model.maxApplications then
-            return false
-        end
-    end
-    rows[target] = action
-    return true
-end
-
-function Groups:apply(record, role, withdraw)
-    local at = self.platform:serverTime()
-    if not record or not at or not self:ready() or not Model.active(record, at) then
-        return "groupClosed"
-    end
-    local previous = record.applications[self.core.character]
-    local status = withdraw and "W" or "A"
-    if
-        (role ~= "T" and role ~= "H" and role ~= "D")
-        or (
-            not withdraw
-            and not Model.eligible(record.current, self.core.roster.members[self.core.character], role)
-        )
-    then
-        return "groupDenied"
-    end
-    if previous and previous.status == status and previous.role == role then
-        return "groupApplicationSaved"
-    end
-    if
-        self:sendAction(
-            "R",
-            record,
-            { at = at, revision = previous and previous.revision + 1 or 1, status = status, role = role }
-        )
-    then
-        return "groupApplicationSaved"
-    end
-    return "groupDenied"
-end
-
-function Groups:decide(record, target, approve)
-    local at = self.platform:serverTime()
-    if
-        not record
-        or not at
+        not at
+        or not self.core:verified()
         or not self:ready()
-        or record.current.owner ~= self.core.character
-        or not Model.active(record, at)
+        or not row
+        or row.owner ~= self.core.character
     then
-        return "groupDenied"
+        return "signalUnavailable"
     end
-    local application = record.applications[target]
-    if not application or application.status ~= "A" then
-        return "groupDenied"
+    local closed = copy(row)
+    closed.closed, closed.changed, closed.revision = true, at, row.revision + 1
+    if not self:queue(closed) then
+        return "signalRetry"
     end
-    local previous = record.decisions[target]
-    local status = approve and "A" or "D"
-    if previous and previous.application == application.revision and previous.status == status then
-        return "groupDecisionSaved"
+    self:acceptSnapshot(closed, row.owner, at)
+    if addon.DebugLog then
+        addon.DebugLog.event("group_closed")
     end
-    if
-        approve
-        and (
-            self:available(record) == 0
-            or not Model.eligible(record.current, self.core.roster.members[target], application.role)
-        )
-    then
-        return "groupFull"
-    end
-    if
-        self:sendAction("P", record, {
-            at = at,
-            revision = previous and previous.revision + 1 or 1,
-            status = status,
-            target = target,
-            application = application.revision,
-        })
-    then
-        self:refreshCapacity(record, at, self:capacity())
-        return "groupDecisionSaved"
-    end
-    return "groupDenied"
-end
-
-function Groups:invite(record, target)
-    local at = self.platform:serverTime()
-    if
-        not record
-        or not at
-        or not self:ready()
-        or not Model.active(record, at)
-        or record.current.owner ~= self.core.character
-        or Model.status(record, target) ~= "A"
-    then
-        return "calendarInviteUnavailable"
-    end
-    if self:partyMembers(self:capacity())[target] then
-        return "groupAlreadyInParty"
-    end
-    local member = self.core.roster.members[target]
-    local application = record.applications[target]
-    if
-        member
-        and member.presence == "memberStatusOnline"
-        and Model.eligible(record.current, member, application.role)
-        and self.platform:inviteToParty(member.target)
-    then
-        return "calendarInviteRequested"
-    end
-    return "calendarInviteUnavailable"
-end
-
-function Groups:observeQuests(record)
-    local row, questLog = record.current, self.platform.api.C_QuestLog
-    if row.kind ~= "help" or row.owner ~= self.core.character or not questLog then
-        return
-    end
-    record.questEvidence = record.questEvidence or {}
-    for _, id in ipairs(row.quests) do
-        if
-            not record.questEvidence[id]
-            and self.platform:read(questLog.IsOnQuest, id) == true
-            and self.platform:read(questLog.IsQuestFlaggedCompleted, id) == false
-        then
-            record.questEvidence[id] = "active"
-        end
-    end
+    return "signalWithdrawn"
 end
 
 function Groups:questTurnedIn(id)
     local at = self.platform:serverTime()
-    if not at or not self:ready() or not addon.isInteger(id, 1, max) then
-        return
-    end
-    for _, record in pairs(self:data() or {}) do
-        local row = record.current
-        if row.kind == "help" and row.owner == self.core.character and Model.active(record, at) then
-            for _, quest in ipairs(row.quests) do
-                if quest == id then
-                    record.questEvidence = record.questEvidence or {}
-                    record.questEvidence[id] = "done"
-                    break
-                end
-            end
-        end
-    end
-    self.nextScan = 0
-end
-
-function Groups:checkHelp(record)
-    local row, questLog = record.current, self.platform.api.C_QuestLog
-    if row.kind ~= "help" or #row.quests == 0 then
-        return
-    end
-    self:observeQuests(record)
-    local evidence = record.questEvidence or {}
-    for _, id in ipairs(row.quests) do
-        if evidence[id] ~= "done" then
-            if
-                evidence[id] ~= "active"
-                or not questLog
-                or self.platform:read(questLog.IsQuestFlaggedCompleted, id) ~= true
-            then
-                return
-            end
-            evidence[id] = "done"
-        end
-    end
-    self:close(record, true)
-end
-
-function Groups:list(kind, at)
-    local matches = self.matches
-    if not matches or at >= matches.untilAt then
-        matches = { untilAt = at + 2, role = self:role(), zone = self:zone(), quests = {} }
-        self.matches = matches
-    end
-    local rows, role, zone = {}, matches.role, matches.zone
-    local api = self.platform.api.C_QuestLog
-    local questMatches = matches.quests
-    for key, record in pairs(self:data() or {}) do
-        local row = record.current
+    for key, row in pairs(self:data() or {}) do
         if
-            self.core.roster.members[row.owner]
-            and (kind == "all" or (kind == "help") == (row.kind == "help"))
+            row.owner == self.core.character
+            and row.kind == "help"
+            and row.quests[1] == id
+            and Model.active(row, at)
         then
-            local active, score = Model.active(record, at), 0
-            if active then
-                if role and Model.eligible(row, self.core.roster.members[self.core.character], role) then
-                    score = 1
-                end
-                if addon.CalendarEvent.eligible(row, self.core.roster.members[self.core.character].level) then
-                    for _, id in ipairs(row.quests) do
-                        if questMatches[id] == nil then
-                            questMatches[id] = api and self.platform:read(api.IsOnQuest, id) == true or false
-                        end
-                        if questMatches[id] then
-                            score = score + 2
-                        end
-                    end
-                    if row.zone > 0 and row.zone == zone then
-                        score = score + 1
-                    end
-                end
-            end
-            if active or row.owner == self.core.character or record.applications[self.core.character] then
-                rows[#rows + 1] = { key = key, record = record, score = score, active = active }
-            end
+            self:withdraw(key)
         end
     end
-    table.sort(rows, function(a, b)
-        if a.active ~= b.active then
-            return a.active
-        elseif a.score ~= b.score then
-            return a.score > b.score
-        elseif a.record.current.created ~= b.record.current.created then
-            return a.record.current.created > b.record.current.created
-        end
-        return a.key < b.key
-    end)
-    return rows
 end
 
 function Groups:recover(recipient, now, at)
-    if now < self.nextReply or not self:ready() then
+    if now < (self.nextReply or 0) or not self:ready() then
         return
     end
-    self.nextReply = now + 5
-    local me = self.core.character
-    local rows = self:list("all", at)
-    for _, record in pairs(self:data() or {}) do
-        local row = record.current
-        if row.owner == me and self.core.roster.members[me] then
+    self.nextReply = now + 2
+    for _, row in pairs(self:data() or {}) do
+        if row.owner == self.core.character and at < Model.expires(row) then
             self.transport:enqueue(Codec.fragments(row), recipient)
-        elseif record.moderated and record.moderated.actor == me then
-            self.transport:enqueue({ Codec.action("M", row, record.moderated) }, recipient)
-        end
-    end
-    for _, entry in ipairs(rows) do
-        if entry.active then
-            local record, row = entry.record, entry.record.current
-            local application = record.applications[me]
-            if application then
-                self.transport:enqueue({ Codec.action("R", row, application) }, recipient)
-            elseif row.owner == me then
-                for _, decision in pairs(record.decisions) do
-                    self.transport:enqueue({ Codec.action("P", row, decision) }, recipient)
-                end
-            end
-        end
-    end
-end
-
-function Groups:refreshCapacity(record, at, size)
-    local row = record.current
-    local reserved = self:reservations(record, size)
-    if (row.size ~= size or row.reserved ~= reserved) and self.transport.outbox:canEnqueue() then
-        row = copy(row)
-        row.size, row.reserved, row.changed, row.revision = size, reserved, at, row.revision + 1
-        if self:acceptSnapshot(row, self.core.character, at) then
-            self:publish(row)
         end
     end
 end
 
 function Groups:maintain(at)
-    self:prune(at)
-    local size, me = self:capacity(), self.core.character
-    for _, record in pairs(self:data() or {}) do
-        local row = record.current
-        if row.owner == me and Model.active(record, at) then
-            self:refreshCapacity(record, at, size)
-            self:checkHelp(record)
-            if row.auto and Model.active(record, at) and self:available(record) > 0 then
-                local nextGUID, nextApplication
-                for guid, application in pairs(record.applications) do
+    local core, me = self.core, self.core.character
+    local data = self:data()
+    if not data or not next(data) then
+        return
+    end
+    local localState = core.settings and core.settings.signalNotices
+    if type(localState) ~= "table" then
+        localState = {}
+        core.settings.signalNotices = localState
+    end
+    if type(localState[me]) ~= "table" then
+        localState[me] = {}
+    end
+    local notified, level = localState[me], self:level()
+    for key, expiry in pairs(notified) do
+        if type(expiry) ~= "number" or expiry <= at then
+            notified[key] = nil
+        end
+    end
+    for key, row in pairs(data) do
+        if Model.expires(row) <= at then
+            data[key] = nil
+        elseif self:active(row, at) then
+            if row.owner == me and row.kind == "questing" and row.changed + window <= at then
+                local context = self:questContext(at)
+                if context.available and context.zone > 0 then
+                    local ids = { unpack(context.ids, 1, math.min(#context.ids, Model.maxQuests)) }
                     if
-                        Model.status(record, guid) == "P"
-                        and Model.eligible(row, self.core.roster.members[guid], application.role)
-                        and (
-                            not nextApplication
-                            or application.at < nextApplication.at
-                            or (application.at == nextApplication.at and guid < nextGUID)
-                        )
+                        row.zone ~= context.zone
+                        or not sameQuests(row.quests, ids)
+                        or (Model.level(level) and row.level ~= level)
                     then
-                        nextGUID, nextApplication = guid, application
+                        local update = copy(row)
+                        update.zone, update.quests = context.zone, ids
+                        update.level = Model.level(level) and level or row.level
+                        update.changed, update.revision = at, row.revision + 1
+                        if self:queue(update) then
+                            self:acceptSnapshot(update, me, at)
+                        end
                     end
                 end
-                if nextGUID then
-                    self:decide(record, nextGUID, true)
+            elseif row.owner ~= me and not notified[key] then
+                local context = row.kind == "questing" and self:questContext(at) or noContext
+                local _, _, announce = Model.relevance(row, level, context)
+                local member = core.roster.members[row.owner]
+                if announce then
+                    notified[key] = Model.expires(row)
+                    local subject = (member.target or addon.L.none) .. " · " .. self:label(row)
+                    if row.start > 0 then
+                        subject = subject .. " · " .. self:timing(row, at)
+                    end
+                    core:notify(notices[row.kind], false, subject, key, "groups", key, at)
                 end
             end
         end
@@ -654,10 +528,15 @@ function Groups:maintain(at)
 end
 
 function Groups:receive(message, channel, sender, now)
-    if type(message) == "string" and message:sub(1, 2) == "Q|" then
-        local at = channel == "GUILD" and self.platform:serverTime()
-        if at then
-            self.questShare:receive(message, sender, at)
+    if channel == "WHISPER" and message == "K" then
+        local at = self.platform:serverTime()
+        if at and self:ready() then
+            self.copies:respond(sender, now, at)
+        end
+    elseif channel == "WHISPER" and type(message) == "string" and message:sub(1, 2) == "Y|" then
+        local at = self.platform:serverTime()
+        if at and self.copies:requested(sender, now) and addon.RecordWire.packet(message) then
+            self.transport:snapshot("D" .. message:sub(2), sender, now, at, "COPY")
         end
     else
         self.transport:receive(message, channel, sender, now)
@@ -672,15 +551,13 @@ function Groups:tick(now, canSend)
         self.probe = nil
         self:touch()
     end
-    if now >= self.nextScan then
-        self.nextScan = now + 5
+    if now >= (self.nextScan or 0) then
         local at = self.platform:serverTime()
+        self.nextScan = now + window
         if at then
-            self.questShare:tick(at)
-        end
-        if at and next(self:data() or {}) then
             self:maintain(at)
         end
     end
+    self.copies:tick(now)
     return self.transport:tick(now, canSend)
 end

@@ -76,7 +76,7 @@ def package(runtime: Path, output: Path, guild_hash: str | None = None, mode: st
             "## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport", "## SavedVariables: ViperiumDB"
         )
         debug_files = (
-            "DebugLog.lua", "LiveCheckNetwork.lua",
+            "DebugLog.lua", "DebugRole.lua", "LiveCheckNetwork.lua",
             "LiveSurfaceChecks.lua", "LiveChecks.lua",
         )
         for name in debug_files:

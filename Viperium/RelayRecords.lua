@@ -85,7 +85,7 @@ function Records.direct(core, row)
         return guild.calendar and guild.calendar[id]
     end
     if kind == "G" then
-        return guild.groups and guild.groups[id]
+        return guild.signals and guild.signals[id]
     end
     if kind == "R" then
         return core.recipes:row(row.owner, row.id)
@@ -161,17 +161,19 @@ function Records.visit(core, kind, at, offer, recipeStart)
             end
         end
     elseif kind == "G" then
-        for _, record in pairs(guild.groups or {}) do
-            local row = record.current
-            consider(
-                row.owner,
-                row.id,
-                row.revision,
-                math.max(row.changed, record.moderated and record.moderated.at or 0),
-                row.expires,
-                addon.GroupModel.active(record, at),
-                row.title
-            )
+        for _, row in pairs(guild.signals or {}) do
+            if row.kind ~= "questing" then
+                local active = addon.SignalModel.active(row, at)
+                consider(
+                    row.owner,
+                    row.id,
+                    row.revision,
+                    row.changed,
+                    addon.SignalModel.expires(row),
+                    active,
+                    active and core.groups:label(row) or ""
+                )
+            end
         end
     elseif kind == "R" then
         local reviewed, eligible = 0, 0

@@ -766,7 +766,7 @@ function View:member(guid)
 end
 
 function View:refreshBoard(at)
-    self.new:SetShown(self.service:canCreate() == true)
+    self.new:SetShown(self.service:canCreate(true) == true)
     local entries, pending = {}, {}
     for _, entry in
         ipairs(self.service:list(math.max(0, at - Model.retention - 86400), at + Model.horizon + 1))
@@ -882,9 +882,9 @@ function View:refreshDetail(record, at)
     self.joinTeam:SetText(L.competitionTeam:format(self.team))
     self.join:SetShown(canJoin)
     self.join:SetEnabled(Model.eligible(row, self.core.roster.members[me]) == true)
-    self.duplicate:SetShown(self.service:canCreate() == true)
-    self.cancel:SetShown(active and self.service:canRecord(record) and at <= Model.finish(row))
-    self.manual:SetShown(active and self.service:canRecord(record))
+    self.duplicate:SetShown(self.service:canCreate(true) == true)
+    self.cancel:SetShown(active and self.service:canRecord(record, true) and at <= Model.finish(row))
+    self.manual:SetShown(active and self.service:canRecord(record, true))
     local ended = active and row.owner == me and at >= Model.finish(row)
     self.seal:SetShown(ended)
     local waiting = ended and at < Model.finish(row) + Model.reconciliation
