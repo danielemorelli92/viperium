@@ -317,6 +317,10 @@ Run the following on updated clients on the verified guild roster.
 
 The model, transport and UI fixtures cover these paths in simulation. Native Forever rendering, bracket behavior and cross-client delivery remain **NOT RUN** for RC.22.
 
+### RC.23 group board layout
+
+Publish searches in at least two categories, including a scheduled dungeon. In **Gruppi e aiuto → Tutti**, check that each occupied category has one heading per page, the heading stays with its first result, and the time appears next to the correct search. Shrink the window to its minimum size, change pages, and verify that each category tab filters the same results. Open a new dungeon search and confirm that the checkboxes, optional schedule and gold **Pubblica ricerca** action fit at minimum height. Select **Missioni** and **Aiuto** in the form to verify their different primary labels. Native rendering remains pending.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

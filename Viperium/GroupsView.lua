@@ -31,6 +31,113 @@ local function button(parent, text, width, left, top, action)
     return control
 end
 
+local tabWidths = { all = 51, questing = 66, help = 52, dungeon = 95, pvp = 47 }
+local rowHeight, sectionHeight = 46, 26
+local maxRows = 12
+
+local function tabs(pane, left, all, select)
+    local controls = {}
+    local function add(kind, caption)
+        local width = tabWidths[kind]
+        local tab = Theme.button(pane, caption, width, 28, function()
+            select(kind)
+        end, true)
+        tab:SetPoint("TOPLEFT", left, 0)
+        tab.underline = Theme.rectangle(tab, colors.gold, "ARTWORK")
+        tab.underline:SetHeight(2)
+        tab.underline:SetPoint("BOTTOMLEFT", 5, 0)
+        tab.underline:SetPoint("BOTTOMRIGHT", -5, 0)
+        controls[kind], left = tab, left + width + 3
+    end
+    if all then
+        add("all", L.signalAll)
+    end
+    for _, kind in ipairs(Model.kinds) do
+        add(kind, L.signalKinds[kind])
+    end
+    return controls
+end
+
+local function selectTab(controls, selected)
+    for kind, tab in pairs(controls) do
+        local active = kind == selected
+        tab.fill:SetColorTexture(unpack(active and colors.selected or colors.content))
+        tab.label:SetTextColor(unpack(active and colors.gold or colors.muted))
+        tab.underline:SetShown(active)
+    end
+end
+
+local function rule(parent, point, offset)
+    local line = Theme.rectangle(parent, colors.divider)
+    line:SetPoint(point .. "LEFT", 0, offset)
+    line:SetPoint(point .. "RIGHT", 0, offset)
+    line:SetHeight(1)
+end
+
+local function checkbox(parent, caption, width, x, y, onToggle)
+    local control = CreateFrame("CheckButton", nil, parent, "UICheckButtonArtTemplate")
+    control:SetSize(23, 23)
+    control:SetHitRectInsets(0, -width, 0, 0)
+    control:SetPoint("TOPLEFT", x, y)
+    local text = Theme.label(control, "GameFontHighlight")
+    text:SetPoint("LEFT", control, "RIGHT", 2, 0)
+    text:SetText(caption)
+    control:SetScript("OnClick", function(box)
+        onToggle(box:GetChecked())
+    end)
+    return control
+end
+
+local function pageButton(parent, glyph, tooltip, onClick)
+    local control = Widgets.button(parent, glyph, 29, onClick)
+    control:SetScript("OnEnter", function(anchor)
+        GameTooltip:SetOwner(anchor, "ANCHOR_TOP")
+        GameTooltip:SetText(tooltip)
+        GameTooltip:Show()
+    end)
+    control:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+    return control
+end
+
+local function boardPages(entries, kind, height)
+    local pages, page, used = {}, nil, 0
+    local function add(rows, heading)
+        local showHeading = heading ~= nil
+        for _, entry in ipairs(rows) do
+            local required = rowHeight + (showHeading and sectionHeight or 0)
+            if not page or used + required > height or #page.rows == maxRows then
+                page, used = { rows = {}, headings = {} }, 0
+                pages[#pages + 1] = page
+                showHeading = heading ~= nil
+            end
+            if showHeading then
+                page.headings[#page.headings + 1] = { top = used, kind = heading }
+                used, showHeading = used + sectionHeight, false
+            end
+            page.rows[#page.rows + 1] = { top = used, entry = entry }
+            used = used + rowHeight
+        end
+    end
+
+    local buckets = {}
+    for _, entry in ipairs(entries) do
+        local category = entry.row.kind
+        buckets[category] = buckets[category] or {}
+        local bucket = buckets[category]
+        bucket[#bucket + 1] = entry
+    end
+    if kind then
+        add(buckets[kind] or {})
+    else
+        for _, category in ipairs(Model.kinds) do
+            add(buckets[category] or {}, category)
+        end
+    end
+    return pages
+end
+
 local function roleNames(mask)
     local result = {}
     for _, role in ipairs(Model.roles) do
@@ -79,37 +186,44 @@ function View:buildBoard()
     local pane = CreateFrame("Frame", nil, self.pane)
     pane:SetAllPoints()
     self.board = pane
-    self.filter = Picker.dropdown(pane, L.signalAll, 205, 0, 0, function(_, menu)
-        local function option(title, kind)
-            menu:CreateRadio(title, function()
-                return self.kind == kind
-            end, function()
-                self.kind, self.page = kind, 1
-                self:refresh()
-            end)
-        end
-        option(L.signalAll)
-        for _, kind in ipairs(Model.kinds) do
-            option(L.signalKinds[kind], kind)
-        end
+    self.filters = tabs(pane, 0, true, function(kind)
+        self.kind, self.page = kind ~= "all" and kind or nil, 1
+        self:refresh()
     end)
-    local create = Widgets.button(pane, L.signalNew, 165, function()
+    local create = Widgets.button(pane, L.signalNew, 132, function()
         self:begin(self.kind or "questing")
     end)
-    create:SetPoint("TOPRIGHT")
-    self.empty = label(pane, 0, -43, colors.muted)
-    for index = 1, 9 do
+    create:SetPoint("TOPRIGHT", 0, -1)
+    rule(pane, "TOP", -31)
+    self.empty = label(pane, 3, -54, colors.muted)
+
+    self.sections = {}
+    for index = 1, #Model.kinds do
+        local section = CreateFrame("Frame", nil, pane)
+        section:SetHeight(21)
+        local fill = Theme.rectangle(section, colors.header)
+        fill:SetAllPoints()
+        section.title = label(section, 9, -4, colors.gold)
+        self.sections[index] = section
+    end
+    for index = 1, maxRows do
         local row = Theme.surface(pane, function(control)
             self:select(control.entry.key)
         end)
-        Widgets.span(row, pane, 0, -34 - (index - 1) * 41, 0)
-        row:SetHeight(38)
-        row.title = label(row, 10, -5)
-        row.title:SetPoint("TOPRIGHT", -9, -5)
+        row:SetHeight(rowHeight - 4)
+        row.title = label(row, 10, -6)
+        row.title:SetPoint("TOPRIGHT", -184, -6)
         row.title:SetWordWrap(false)
-        row.subtitle = label(row, 10, -21, colors.muted, "GameFontHighlightSmall")
-        row.subtitle:SetPoint("TOPRIGHT", -9, -21)
+        row.subtitle = label(row, 10, -24, colors.muted, "GameFontHighlightSmall")
+        row.subtitle:SetPoint("TOPRIGHT", -184, -24)
         row.subtitle:SetWordWrap(false)
+        row.timing = Theme.label(row, "GameFontHighlightSmall", colors.muted)
+        row.timing:SetPoint("TOPRIGHT", -10, -7)
+        row.timing:SetPoint("TOPLEFT", row.title, "TOPRIGHT", 6, -1)
+        row.timing:SetJustifyH("RIGHT")
+        row.timing:SetWordWrap(false)
+        row.warning = Theme.label(row, "GameFontHighlightSmall", dim)
+        row.warning:SetPoint("BOTTOMRIGHT", -10, 6)
         row:SetScript("OnEnter", function(control)
             if control.tooltip and GameTooltip then
                 GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
@@ -124,18 +238,18 @@ function View:buildBoard()
         end)
         self.rows[index] = row
     end
-    self.back = Widgets.button(pane, L.membersPrevious, 90, function()
+    self.back = pageButton(pane, "‹", L.membersPrevious, function()
         self.page = self.page - 1
         self:refresh()
     end)
-    self.back:SetPoint("BOTTOMLEFT", 0, 19)
-    self.forward = Widgets.button(pane, L.membersNext, 90, function()
+    self.back:SetPoint("BOTTOMRIGHT", -82, 15)
+    self.forward = pageButton(pane, "›", L.membersNext, function()
         self.page = self.page + 1
         self:refresh()
     end)
-    self.forward:SetPoint("BOTTOMLEFT", 151, 19)
+    self.forward:SetPoint("BOTTOMRIGHT", 0, 15)
     self.pageText = Theme.label(pane, "GameFontHighlightSmall", colors.muted)
-    self.pageText:SetPoint("BOTTOMLEFT", 103, 26)
+    self.pageText:SetPoint("LEFT", self.back, "RIGHT", 9, 0)
 end
 
 function View:buildForm()
@@ -145,60 +259,62 @@ function View:buildForm()
     button(form, L.calendarBack, 90, 0, 0, function()
         self:open()
     end)
-    self.formKind = Picker.dropdown(form, L.signalSelectKind, 235, 98, 0, function(_, menu)
-        for _, kind in ipairs(Model.kinds) do
-            menu:CreateRadio(L.signalKinds[kind], function()
-                return self.input.kind == kind
-            end, function()
-                self:begin(kind)
-            end)
+    self.formTabs = tabs(form, 98, false, function(kind)
+        if self.input.kind ~= kind then
+            self:begin(kind)
         end
     end)
-    self.formInfo = label(form, 0, -34, colors.muted)
-    self.formInfo:SetPoint("TOPRIGHT", 0, -34)
-    self.selectActivity = button(form, "", 280, 0, -67, function()
+    rule(form, "TOP", -31)
+    self.formTitle = label(form, 0, -43, colors.gold, "GameFontNormalLarge")
+    self.formInfo = label(form, 0, -77, colors.muted)
+    self.formInfo:SetPoint("TOPRIGHT", 0, -77)
+    self.formInfo:SetText(L.signalQuestingInfo)
+    self.selectActivity = button(form, "", 250, 0, -75, function()
         self:pickActivity()
     end)
-    self.selectHelp = button(form, L.signalChooseHelp, 280, 0, -67, function()
+    self.selectHelp = button(form, L.signalChooseHelp, 290, 0, -75, function()
         self:pickQuests()
     end)
-    self.minimumTitle = label(form, 0, -100, colors.gold)
+    self.minimumTitle = label(form, 0, -115, colors.muted)
     self.minimumTitle:SetText(L.signalMinimum)
-    self.minimum = edit(form, 112, -98, 42, 3)
+    self.minimum = edit(form, 112, -112, 42, 3)
     self.minimum:SetNumeric(true)
-    self.recommended = label(form, 168, -100, colors.gold)
+    self.recommended = label(form, 168, -115, colors.muted)
     self.recommended:SetText(L.signalRecommended)
-    self.low = edit(form, 296, -98, 42, 3)
-    self.high = edit(form, 349, -98, 42, 3)
+    self.low = edit(form, 296, -112, 42, 3)
+    self.high = edit(form, 349, -112, 42, 3)
     self.low:SetNumeric(true)
     self.high:SetNumeric(true)
-    self.pvpRange = label(form, 0, -103, colors.muted)
-    self.zone = button(form, L.signalZoneOptional, 255, 0, -125, function()
+    self.activityRange = label(form, 0, -114, colors.muted)
+    self.activityRange:SetPoint("TOPRIGHT", 0, -114)
+    self.zone = button(form, L.signalZoneOptional, 255, 0, -145, function()
         self:pickZone()
     end)
-    self.clearZone = button(form, L.signalClearZone, 119, 264, -125, function()
+    self.clearZone = button(form, L.signalClearZone, 119, 264, -145, function()
         self.input.zone, self.input.zoneName = nil, nil
         self:refreshForm()
     end)
-    self.xp = button(form, L.signalXp, 118, 0, -126, function()
-        self.input.xp = not self.input.xp
+    self.goals = label(form, 0, -152, colors.gold)
+    self.goals:SetText(L.signalGoals)
+    self.xp = checkbox(form, L.signalXp, 84, 105, -146, function(checked)
+        self.input.xp = checked
         self:refreshForm()
     end)
-    self.loot = button(form, L.signalLoot, 88, 125, -126, function()
-        self.input.loot = not self.input.loot
+    self.loot = checkbox(form, L.signalLoot, 72, 222, -146, function(checked)
+        self.input.loot = checked
         self:refreshForm()
     end)
-    self.quest = button(form, L.signalChooseQuest, 230, 0, -156, function()
+    self.quest = button(form, L.signalChooseQuest, 178, 0, -177, function()
         self:pickQuests()
     end)
-    self.clearQuests = button(form, L.signalClearQuests, 150, 238, -156, function()
+    self.clearQuests = button(form, L.signalClearQuests, 125, 186, -177, function()
         self.input.quests, self.input.questNames = {}, {}
         self:refreshForm()
     end)
-    self.questSummary = label(form, 0, -185, colors.muted)
-    self.questSummary:SetPoint("TOPRIGHT", 0, -185)
+    self.questSummary = label(form, 0, -208, colors.muted)
+    self.questSummary:SetPoint("TOPRIGHT", 0, -208)
     self.questSummary:SetWordWrap(false)
-    self.roles = Picker.dropdown(form, L.signalRoles, 250, 0, -207, function(_, menu)
+    self.roles = Picker.dropdown(form, L.signalRoles, 180, 260, -75, function(_, menu)
         for _, role in ipairs(Model.roles) do
             menu:CreateCheckbox(L.calendarRoles[role.name], function()
                 return Model.hasRole(self.input.roles, role.bit)
@@ -209,24 +325,25 @@ function View:buildForm()
             end)
         end
     end)
-    self.scheduleToggle = Widgets.button(form, L.signalSchedule, 162, function()
-        self.input.planned = not self.input.planned
+    self.scheduleToggle = checkbox(form, L.signalSchedule, 139, 0, -237, function(checked)
+        self.input.planned = checked
         self:refreshForm()
-        if self.input.planned then
+        if checked then
             self.clock:SetFocus()
         end
     end)
-    self.scheduleToggle:SetPoint("BOTTOMLEFT", 0, 53)
-    self.clockTitle = Theme.label(form, "GameFontHighlightSmall", colors.gold)
-    self.clockTitle:SetPoint("BOTTOMLEFT", 177, 80)
+    self.clockTitle = label(form, 183, -228, colors.muted, "GameFontHighlightSmall")
     self.clockTitle:SetText(L.signalScheduleField)
-    self.clock = edit(form, 0, 0, 190, 16)
-    self.clock:ClearAllPoints()
-    self.clock:SetPoint("BOTTOMLEFT", 177, 53)
-    local publish = Widgets.button(form, L.signalPublish, 170, function()
+    self.clock = edit(form, 185, -242, 165, 16)
+
+    rule(form, "BOTTOM", 53)
+    self.formStatus = Theme.label(form, "GameFontHighlightSmall", colors.gold)
+    self.formStatus:SetPoint("BOTTOMLEFT", 0, 14)
+    self.formStatus:SetPoint("BOTTOMRIGHT", -188, 14)
+    self.publishButton = Theme.primaryButton(form, "", 173, function()
         self:publish()
     end)
-    publish:SetPoint("BOTTOMLEFT", 0, 19)
+    self.publishButton:SetPoint("BOTTOMRIGHT", 0, 9)
 end
 
 function View:buildDetails()
@@ -254,7 +371,7 @@ function View:buildDetails()
             self.core.platform:read(util.SendTell, self.target)
         end
     end)
-    self.contact:SetPoint("BOTTOMLEFT", 0, 20)
+    self.contact:SetPoint("BOTTOMRIGHT", 0, 20)
     self.withdraw = Widgets.button(pane, L.signalWithdraw, 182, function()
         local status = self.service:withdraw(self.key)
         if status == "signalWithdrawn" then
@@ -389,47 +506,63 @@ function View:warning(entry)
 end
 
 function View:refreshBoard(at)
-    local entries = self.service:list(self.kind, at)
-    local visible = math.min(
-        #self.rows,
-        math.max(4, math.floor(((self.pane:GetHeight() or self.frame:GetHeight() - 110) - 82) / 41))
-    )
-    local pages = math.max(1, math.ceil(#entries / visible))
-    self.page = math.min(self.page, pages)
-    Picker.caption(self.filter, self.kind and L.signalKinds[self.kind] or L.signalAll)
-    self.empty:SetText(#entries == 0 and L.signalEmpty or "")
+    local entries = self.service:board(at)
+    local height = (self.pane:GetHeight() or self.frame:GetHeight() - 110) - 78
+    local cache = self.boardLayout
+    if not cache or cache.entries ~= entries or cache.kind ~= self.kind or cache.height ~= height then
+        cache = {
+            entries = entries,
+            kind = self.kind,
+            height = height,
+            pages = boardPages(entries, self.kind, height),
+        }
+        self.boardLayout = cache
+    end
+    local pages = #cache.pages
+    self.page = math.max(1, math.min(self.page, pages))
+    local page = cache.pages[self.page]
+    selectTab(self.filters, self.kind or "all")
+    self.empty:SetText(not page and L.signalEmpty or "")
     self.back:SetShown(pages > 1)
     self.forward:SetShown(pages > 1)
     self.back:SetEnabled(self.page > 1)
     self.forward:SetEnabled(self.page < pages)
     self.pageText:SetText(pages > 1 and L.membersPage:format(self.page, pages) or "")
-    for index, control in ipairs(self.rows) do
-        local entry = index <= visible and entries[(self.page - 1) * visible + index]
-        control.entry = entry
-        control:SetShown(entry and true or false)
-        if entry then
-            local row = entry.row
-            local title = self.service:label(row)
-            if row.kind == "questing" then
-                title = L.signalListRow:format(L.signalKinds.questing, title)
+    for index, control in ipairs(self.sections) do
+        local section = page and page.headings[index]
+        control:SetShown(section ~= nil)
+        if section then
+            if control.layoutTop ~= section.top then
+                Widgets.span(control, self.board, 0, -41 - section.top, 0)
+                control.layoutTop = section.top
             end
+            Theme.setText(control.title, L.signalKinds[section.kind])
+        end
+    end
+    for index, control in ipairs(self.rows) do
+        local position = page and page.rows[index]
+        control:SetShown(position ~= nil)
+        control.entry = position and position.entry
+        if position then
+            if control.layoutTop ~= position.top then
+                Widgets.span(control, self.board, 0, -41 - position.top, 0)
+                control.layoutTop = position.top
+            end
+            local entry = position.entry
+            local row = entry.row
             local author = entry.own and L.signalOwn or self.core.roster.members[row.owner].target or L.none
-            local timing = self.service:timing(row, at)
             if row.copy then
                 author = L.signalListRow:format(author, L.signalCopy)
             end
-            local reason = entry.reason
-            local incompatible = reason == "signalXpMismatch"
-                or reason == "signalPvpMismatch"
-                or reason == "signalLevelLow"
-                or reason == "signalUnknownLevel"
-            Theme.setText(control.title, Widgets.display(title))
-            Theme.setText(control.subtitle, Widgets.display(L.signalListRow:format(timing, author)))
-            control.title:SetTextColor(unpack(incompatible and dim or colors.text))
-            control.subtitle:SetTextColor(
-                unpack(incompatible and dim or row.start > at and colors.gold or colors.muted)
-            )
-            control.fill:SetColorTexture(unpack(incompatible and dimBackground or colors.surface))
+            local warning = L.signalShortWarning[entry.reason]
+            Theme.setText(control.title, Widgets.display(self.service:label(row)))
+            Theme.setText(control.subtitle, Widgets.display(author))
+            Theme.setText(control.timing, self.service:timing(row, at))
+            Theme.setText(control.warning, warning or "")
+            control.title:SetTextColor(unpack(warning and dim or colors.text))
+            control.subtitle:SetTextColor(unpack(warning and dim or colors.muted))
+            control.timing:SetTextColor(unpack(row.start > at and colors.gold or colors.muted))
+            control.fill:SetColorTexture(unpack(warning and dimBackground or colors.surface))
             control.tooltip = self:warning(entry)
         end
     end
@@ -440,25 +573,31 @@ function View:refreshForm()
     local dungeon, help, pvp = kind == "dungeon", kind == "help", kind == "pvp"
     local questing, world = kind == "questing", pvp and input.activity == Model.pvp.world
     local activity = input.dungeon
-    Picker.caption(self.formKind, L.signalKinds[kind])
-    self.formInfo:SetText(
-        L[questing and "signalQuestingInfo" or help and "signalHelpInfo" or dungeon and "signalDungeonInfo" or "signalPvpInfo"]
-    )
+    selectTab(self.formTabs, kind)
+    Theme.setText(self.formTitle, L.signalDraft[kind])
+    Theme.setText(self.publishButton, L.signalPublish[kind])
+    self.formInfo:SetShown(questing)
     self.selectActivity:SetShown(dungeon or pvp)
     self.selectActivity:SetText(
-        input.activityName or (dungeon and L.signalChooseDungeon or L.signalChoosePvp)
+        input.activityName and Widgets.display(input.activityName)
+            or (dungeon and L.signalChooseDungeon or L.signalChoosePvp)
     )
     self.selectHelp:SetShown(help)
     self.selectHelp:SetText(Widgets.display(input.questNames[input.quests[1]] or L.signalChooseHelp))
-    self.minimumTitle:SetShown(help or activity ~= nil)
-    self.minimum:SetShown(help or activity ~= nil)
+    local complete = activity ~= nil
+        and activity.minimum ~= nil
+        and activity.low ~= nil
+        and activity.high ~= nil
+    local showLevels = activity ~= nil and not complete
+    self.minimumTitle:SetShown(help or showLevels)
+    self.minimum:SetShown(help or showLevels)
     self.minimum:SetEnabled(not activity or not activity.minimum)
-    self.recommended:SetShown(activity ~= nil)
-    self.low:SetShown(activity ~= nil)
-    self.high:SetShown(activity ~= nil)
+    self.recommended:SetShown(showLevels)
+    self.low:SetShown(showLevels)
+    self.high:SetShown(showLevels)
     self.low:SetEnabled(not activity or not activity.low)
     self.high:SetEnabled(not activity or not activity.high)
-    self.pvpRange:SetShown(pvp and input.activity ~= nil)
+    self.activityRange:SetShown(complete or pvp and input.activity ~= nil)
     local low, high
     if pvp and input.activity and not world then
         low, high = Model.bracket(input.activity, self.service:level())
@@ -469,14 +608,18 @@ function View:refreshForm()
     if low and input.activity == Model.pvp.battleground and self.service:level() >= 51 then
         range = L.signalListRow:format(range, L.signalExtraAlterac)
     end
-    self.pvpRange:SetText(range)
+    if complete then
+        range = L.signalDungeonRange:format(activity.minimum, activity.low, activity.high)
+    end
+    Theme.setText(self.activityRange, range)
     self.zone:SetShown(world)
     self.zone:SetText(Widgets.display(input.zoneName or L.signalZoneOptional))
     self.clearZone:SetShown(world and input.zone ~= nil)
+    self.goals:SetShown(dungeon)
     self.xp:SetShown(dungeon)
     self.loot:SetShown(dungeon)
-    self.xp.fill:SetColorTexture(unpack(input.xp and colors.selected or colors.surface))
-    self.loot.fill:SetColorTexture(unpack(input.loot and colors.selected or colors.surface))
+    self.xp:SetChecked(input.xp == true)
+    self.loot:SetChecked(input.loot == true)
     self.roles:SetShown(dungeon)
     Picker.caption(self.roles, input.roles > 0 and roleNames(input.roles) or L.signalRoles)
     self.quest:SetShown(dungeon)
@@ -490,7 +633,7 @@ function View:refreshForm()
     )
     self.questSummary:SetShown(dungeon and #names > 0)
     self.scheduleToggle:SetShown(not questing)
-    self.scheduleToggle.fill:SetColorTexture(unpack(input.planned and colors.selected or colors.surface))
+    self.scheduleToggle:SetChecked(input.planned == true)
     self.clockTitle:SetShown(input.planned == true)
     self.clock:SetShown(input.planned == true)
 end
@@ -573,5 +716,8 @@ function View:refresh()
     else
         self:refreshBoard(at)
     end
-    Theme.setText(self.status, not ready and L.signalUnavailable or (self.message and L[self.message] or ""))
+    local message = not ready and L.signalUnavailable or (self.message and L[self.message] or "")
+    local form = ready and self.screen == "form"
+    Theme.setText(self.status, form and "" or message)
+    Theme.setText(self.formStatus, form and message or "")
 end

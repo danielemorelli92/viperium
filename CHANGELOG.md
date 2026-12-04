@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.23
+
+- Give the group board direct category tabs. Group active searches by category in the All view and keep the category headings next to their results on each page.
+- Separate activity names, authors, start times and eligibility hints. Use native checkboxes for search options and a distinct primary action to publish each kind of search.
+
 ## 1.0.0-rc.22
 
 - Replace the group workflows with signals for questing together, quest assistance, dungeons and PvP. Show relevant requests and planned times in Overview, with targeted alerts.

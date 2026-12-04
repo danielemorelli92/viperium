@@ -66,6 +66,14 @@ function Theme.button(parent, label, width, height, onClick, centered)
     return control
 end
 
+function Theme.primaryButton(parent, caption, width, onClick)
+    local control = Theme.button(parent, caption, width, 34, onClick, true)
+    control.fill:SetColorTexture(unpack(Theme.colors.gold))
+    control:SetNormalFontObject("GameFontBlack")
+    control.label:SetTextColor(unpack(Theme.colors.window))
+    return control
+end
+
 function Theme.setText(region, text)
     if region:GetText() ~= text then
         region:SetText(text)

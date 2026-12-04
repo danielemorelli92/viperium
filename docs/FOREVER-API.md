@@ -240,3 +240,6 @@ The pinned generated definitions list `AUCTION_HOUSE_SHOW`, `AUCTION_HOUSE_CLOSE
 [signal-lfg]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/LFGListInfoDocumentation.lua
 [signal-pvp]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/PvpInfoDocumentation.lua
 [signal-whisper]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_ChatFrameBase/Shared/ChatFrameUtil.lua#L367-L386
+
+
+RC.23 uses `UICheckButtonArtTemplate` for option checkboxes, the native checked-state methods and `GameFontBlack` on the filled primary button. The build 71139 UI export includes the checkbox template and the font object. The group board smoke fixture exercises the checked state and both form and board tabs. Native rendering remains pending. [Checkbox template](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_SharedXML/Shared/Button/CheckButtonTemplates.xml#L42-L60).
