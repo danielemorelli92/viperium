@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.28
+
+- Preselect active quests that belong to the selected dungeon. Let players deselect individual quests and adjust the selection before publishing.
+
 ## 1.0.0-rc.27
 
 - Separate battleground and World PvP searches in the form, board and targeted alerts. Existing PvP searches appear in the matching category.

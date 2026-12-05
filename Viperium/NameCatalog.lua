@@ -194,18 +194,17 @@ function Catalog.quests(platform)
         local info = platform:read(api.GetInfo, index)
         if type(info) == "table" then
             local name, id = platform:plain(info.title), platform:plain(info.questID)
-            if addon.Profile.validText(name, 160) then
-                if platform:plain(info.isHeader) == true then
-                    header = name
-                elseif addon.Profile.id(id) and platform:read(api.IsOnQuest, id) == true then
-                    rows[#rows + 1] = {
-                        id = id,
-                        name = name,
-                        detail = header,
-                        difficultyLevel = platform:plain(info.difficultyLevel),
-                        level = platform:plain(info.level),
-                    }
-                end
+            local named = addon.Profile.validText(name, 160)
+            if platform:plain(info.isHeader) == true then
+                header = named and name or nil
+            elseif named and addon.Profile.id(id) and platform:read(api.IsOnQuest, id) == true then
+                rows[#rows + 1] = {
+                    id = id,
+                    name = name,
+                    detail = header,
+                    difficultyLevel = platform:plain(info.difficultyLevel),
+                    level = platform:plain(info.level),
+                }
             end
         end
     end

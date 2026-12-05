@@ -336,18 +336,31 @@ end
 
 function View:pickQuests()
     local input = self.input
-    self.picker:open(input.kind == "help" and L.signalChooseHelp or L.signalChooseQuest, function(query)
+    local help = input.kind == "help"
+    self.picker:open(help and L.signalChooseHelp or L.signalManageQuests, function(query)
         local rows, issue = Catalog.quests(self.core.platform)
-        local matches = {}
-        for _, row in ipairs(rows or {}) do
-            if input.kind == "help" or not input.questNames[row.id] then
-                matches[#matches + 1] = row
+        local matches = rows and Catalog.results(rows, query)
+        if not help then
+            for _, row in ipairs(matches or {}) do
+                if input.questNames[row.id] then
+                    row.detail = row.detail and (row.detail .. " · " .. L.signalQuestSelected)
+                        or L.signalQuestSelected
+                end
             end
         end
-        return rows and Catalog.results(matches, query), issue
+        return matches, issue
     end, function(choice)
-        if input.kind == "help" then
+        self.message = nil
+        if help then
             input.quests, input.questNames = { choice.id }, { [choice.id] = choice.name }
+        elseif input.questNames[choice.id] then
+            for index, id in ipairs(input.quests) do
+                if id == choice.id then
+                    table.remove(input.quests, index)
+                    break
+                end
+            end
+            input.questNames[choice.id] = nil
         elseif #input.quests < Model.maxSelected then
             input.quests[#input.quests + 1], input.questNames[choice.id] = choice.id, choice.name
         else

@@ -1047,35 +1047,51 @@ do
     assert(available[84] and not available[77])
     dungeonScroll:SetVerticalScroll(0)
     available = visibleActivities()
-    available[79].scripts.OnClick(available[79])
-    assert(available[79].mark.visible)
-    allDungeons:SetChecked(false)
-    allDungeons.scripts.OnClick(allDungeons)
-    available = visibleActivities()
-    assert(available[77] and not available[79] and not available[77].mark.visible)
-    available[77].scripts.OnClick(available[77])
-    assert(available[77].mark.visible)
-    assert(not activeControl(runtime.L.pickerSearch))
     do
         local quest = env.C_QuestLog or {}
         env.C_QuestLog = quest
+        local journal = {
+            { title = "Mulgore", isHeader = true },
+            { title = "La caccia comincia", questID = 33, difficultyLevel = 23 },
+            { title = "Caverne dei Lamenti", isHeader = true },
+            { title = "Il sentiero dei Druidi", questID = 34 },
+            { title = "Nel cuore delle caverne", questID = 35 },
+            { title = "Fortezza", isHeader = true },
+            { title = "Dentro le mura", questID = 36 },
+        }
         quest.GetNumQuestLogEntries = function()
-            return 2
+            return #journal
         end
         quest.GetInfo = function(index)
-            return index == 1 and { title = "Mulgore", isHeader = true }
-                or { title = "La caccia comincia", questID = 33, difficultyLevel = 23 }
+            return journal[index]
         end
         quest.IsOnQuest = function(id)
-            return id == 33
+            return id >= 33 and id <= 36
         end
         quest.GetTitleForQuestID = function(id)
             return id == 33 and "La caccia comincia" or nil
         end
     end
-    local chooseQuest = assert(activeControl(runtime.L.signalChooseQuest))
+    available[79].scripts.OnClick(available[79])
+    assert(available[79].mark.visible)
+    assert(activeControl(runtime.L.signalQuestCount:format(1)))
+    allDungeons:SetChecked(false)
+    allDungeons.scripts.OnClick(allDungeons)
+    available = visibleActivities()
+    assert(available[77] and not available[79] and not available[77].mark.visible)
+    assert(activeControl(runtime.L.signalChooseQuest))
+    available[77].scripts.OnClick(available[77])
+    assert(available[77].mark.visible)
+    assert(not activeControl(runtime.L.pickerSearch))
+    local chooseQuest = assert(activeControl(runtime.L.signalQuestCount:format(2)))
+    chooseQuest.scripts.OnClick(chooseQuest)
+    pickName("sentiero", "Il sentiero dei Druidi · Caverne dei Lamenti · Selezionata")
+    equal(chooseQuest.text, runtime.L.signalQuestCount:format(1))
+    available[77].scripts.OnClick(available[77])
+    equal(chooseQuest.text, runtime.L.signalQuestCount:format(1))
     chooseQuest.scripts.OnClick(chooseQuest)
     pickName("caccia", "La caccia comincia · Mulgore")
+    equal(chooseQuest.text, runtime.L.signalQuestCount:format(2))
     local healerRole = assert(activeControl(runtime.L.calendarRoles.H))
     equal(healerRole.icon.atlas, "groupfinder-icon-role-large-heal")
     healerRole.scripts.OnClick(healerRole)
@@ -1100,7 +1116,7 @@ do
         for _, signal in pairs(guild.signals) do
             equal(signal.activity, 77)
             equal(signal.minimum, 15)
-            equal(signal.quests[1], 33)
+            equal(table.concat(signal.quests, ","), "33,35")
             equal(signal.roles, 2)
             equal(signal.xp, true)
             equal(signal.start, 0)

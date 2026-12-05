@@ -157,8 +157,9 @@ end
 function Draft:row()
     local control = Theme.surface(self.content, function(button)
         local activity = button.activity
-        if activity then
+        if activity and self.input.activity ~= activity.id then
             self.input.activity = activity.id
+            self.input.quests, self.input.questNames = Reader.dungeonQuests(self.view.core.platform, activity)
             self.view.message = nil
             self.view:refresh()
         end
@@ -284,8 +285,8 @@ function Draft:refresh(input)
                 break
             end
         end
-        if activities and not exists then
-            input.activity = nil
+        if activities and input.activity and not exists then
+            input.activity, input.quests, input.questNames = nil, {}, {}
         end
         self.offset = 0
         self.content:SetHeight(math.max(1, #self.activities * rowHeight))

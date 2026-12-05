@@ -349,6 +349,12 @@ The simulated client covers role toggles, filtered rows, scroll recycling, selec
 
 The simulated client covers both publishing paths, a locked battleground, the current-zone shortcut, clearing the zone, scheduling and category filters. Native client rendering and alert delivery remain pending.
 
+### RC.28 dungeon quest defaults
+
+Open **Gruppi e aiuto → Nuova ricerca → Spedizioni** with two unfinished quests for one dungeon and another quest in the journal. Select the dungeon. **Missioni (2)** should appear. Click it and select one marked **Selezionata** to remove it. Select the dungeon again and check that the removal persists. Choose a different dungeon and check that its own quests replace the previous selection. Publish and verify the quest names on the published search.
+
+The fixtures cover exact journal and map matches, a different dungeon wing, an outdoor map with the same name, a quest ready for turn-in, and removing or adding individual quests before publishing. Native journal coverage remains pending.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

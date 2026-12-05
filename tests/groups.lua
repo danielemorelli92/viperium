@@ -210,6 +210,69 @@ test(
     end
 )
 
+test("dungeon defaults use the active quest section or dungeon map", function()
+    local world = World.new()
+    local a = player(world, "Author", 1, 20)
+    local api = a.platform.api
+    local journal = {
+        { title = "Bastioni", isHeader = true },
+        { title = "Prima incursione", questID = 10 },
+        { title = "Da consegnare", questID = 11 },
+        { title = "Non attiva", questID = 12 },
+        { title = "Bastioni superiori", isHeader = true },
+        { title = "Altra ala", questID = 13 },
+        { title = "Spedizione dei Bastioni", isHeader = true },
+        { title = "Avanguardia", questID = 14 },
+        { isHeader = true },
+        { title = "Non eredita la sezione precedente", questID = 15 },
+        { title = "Piano inferiore", questID = 16 },
+        { title = "Un altro obiettivo al piano inferiore", questID = 17 },
+        { title = "Sulla strada", questID = 18 },
+    }
+    api.C_QuestLog.GetNumQuestLogEntries = function()
+        return #journal
+    end
+    api.C_QuestLog.GetInfo = function(index)
+        return journal[index]
+    end
+    api.C_QuestLog.IsOnQuest = function(id)
+        return id ~= 12
+    end
+    api.C_QuestLog.ReadyForTurnIn = function(id)
+        return id == 11
+    end
+    api.GetQuestUiMapID = function(id, ignoreWaypoints)
+        equal(ignoreWaypoints, true)
+        return ({ [16] = 100, [17] = 100, [18] = 200 })[id]
+    end
+    api.Enum = { UIMapType = { Dungeon = 4, Micro = 5 } }
+    local maps = {
+        [100] = { name = "Piano inferiore", mapType = 4, parentMapID = 101 },
+        [101] = { name = "Bastioni", mapType = 4 },
+        [200] = { name = "Bastioni", mapType = 3 },
+    }
+    local reads = 0
+    api.C_Map.GetMapInfo = function(id)
+        reads = reads + 1
+        return maps[id]
+    end
+    local activity = { name = "Bastioni", fullName = "Spedizione dei Bastioni" }
+    local ids, names = addon.SignalReader.dungeonQuests(a.platform, activity)
+    equal(table.concat(ids, ","), "10,14,16,17")
+    equal(names[14], "Avanguardia")
+    equal(reads, 3)
+    journal[#journal + 1] = { title = "Bastioni", isHeader = true }
+    for id = 100, 110 do
+        journal[#journal + 1] = { title = "Missione " .. id, questID = id }
+    end
+    ids = addon.SignalReader.dungeonQuests(a.platform, activity)
+    equal(#ids, Model.maxSelected)
+    api.C_QuestLog = nil
+    ids, names = addon.SignalReader.dungeonQuests(a.platform, activity)
+    equal(#ids, 0)
+    equal(next(names), nil)
+end)
+
 test("dungeon goals, offered roles and optional schedules travel without booking state", function()
     local world = World.new()
     local a = player(world, "Author", 1, 20, 10, { 8, 3 })

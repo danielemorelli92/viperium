@@ -104,9 +104,9 @@ function Reader.activity(platform, id)
     if type(info) ~= "table" then
         return
     end
-    local name = platform:plain(info.shortName)
+    local name, fullName = platform:plain(info.shortName), platform:plain(info.fullName)
     if not addon.Profile.validText(name, 70) then
-        name = platform:plain(info.fullName)
+        name = fullName
     end
     local category = platform:plain(info.categoryID)
     if not addon.Profile.validText(name, 70) or category ~= dungeonCategory then
@@ -119,7 +119,75 @@ function Reader.activity(platform, id)
     minimum = Model.level(minimum) and minimum or Model.level(low) and low or 0
     low = Model.level(low) and math.max(low, minimum) or minimum
     high = Model.level(high) and math.max(high, low) or 100
-    return { id = id, name = name, kind = "dungeon", minimum = minimum, low = low, high = high }
+    return {
+        id = id,
+        name = name,
+        fullName = addon.Profile.validText(fullName, 160) and fullName or nil,
+        kind = "dungeon",
+        minimum = minimum,
+        low = low,
+        high = high,
+    }
+end
+
+local function dungeonMapMatches(platform, id, names)
+    local map = platform.api.C_Map
+    local mapType = platform.api.Enum and platform.api.Enum.UIMapType
+    if not map or not mapType or not mapType.Dungeon then
+        return false
+    end
+    for _ = 1, 4 do
+        local info = platform:read(map.GetMapInfo, id)
+        if type(info) ~= "table" then
+            break
+        end
+        local kind, name = platform:plain(info.mapType), platform:plain(info.name)
+        if kind == mapType.Dungeon and type(name) == "string" and names[Catalog.key(name)] then
+            return true
+        end
+        local parent = platform:plain(info.parentMapID)
+        -- Dungeon floors can point to their parent map. Stop at outdoor maps.
+        local inside = kind == mapType.Dungeon or (mapType.Micro and kind == mapType.Micro)
+        if not inside or not addon.Profile.id(parent) or parent == id then
+            break
+        end
+        id = parent
+    end
+    return false
+end
+
+function Reader.dungeonQuests(platform, activity)
+    local ids, selected = {}, {}
+    local journal = Catalog.quests(platform)
+    if not journal then
+        return ids, selected
+    end
+    local api = platform.api
+    local names, maps = { [Catalog.key(activity.name)] = true }, {}
+    if activity.fullName then
+        names[Catalog.key(activity.fullName)] = true
+    end
+    for _, quest in ipairs(journal) do
+        if not selected[quest.id] then
+            local matches = names[Catalog.key(quest.detail)]
+            if not matches then
+                local map = platform:read(api.GetQuestUiMapID, quest.id, true)
+                if addon.Profile.id(map) then
+                    if maps[map] == nil then
+                        maps[map] = dungeonMapMatches(platform, map, names)
+                    end
+                    matches = maps[map]
+                end
+            end
+            if matches and platform:read(api.C_QuestLog.ReadyForTurnIn, quest.id) ~= true then
+                ids[#ids + 1], selected[quest.id] = quest.id, quest.name
+                if #ids == Model.maxSelected then
+                    break
+                end
+            end
+        end
+    end
+    return ids, selected
 end
 
 function Reader.dungeons(platform, playerLevel, showAll)
