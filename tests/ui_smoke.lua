@@ -1603,8 +1603,27 @@ do
         IsOnQuest = function(id)
             return id == 101
         end,
+        IsQuestFlaggedCompleted = function()
+            return false
+        end,
     }
-    local opened
+    env.C_QuestLine = {
+        GetAvailableQuestLines = function()
+            return {
+                {
+                    questID = 102,
+                    questName = "Missione da prendere",
+                    isQuestStart = true,
+                    isHidden = false,
+                    inProgress = false,
+                },
+            }
+        end,
+    }
+    local opened, mapOpened
+    env.OpenWorldMap = function(id)
+        mapOpened = id
+    end
     env.QuestMapFrame_OpenToQuestDetails = function(id)
         opened = id
     end
@@ -1623,6 +1642,13 @@ do
     openQuest.scripts.OnClick(openQuest)
     player.combat = combat
     equal(opened, 101)
+    local offers = assert(activeControl(runtime.L.activityFilters.offers))
+    offers.scripts.OnClick(offers)
+    local openMap = assert(activeControl(runtime.L.activityOpenMap))
+    player.combat = false
+    openMap.scripts.OnClick(openMap)
+    player.combat = combat
+    equal(mapOpened, 42)
     local expedition = assert(activeControl(runtime.L.activityFilters.dungeons))
     expedition.scripts.OnClick(expedition)
     local findGroup = assert(activeControl(runtime.L.activityOpenGroup))
@@ -1636,6 +1662,7 @@ do
     end
     equal(selected, 77)
     env.C_QuestLog, env.QuestMapFrame_OpenToQuestDetails = journal, nil
+    env.C_QuestLine, env.OpenWorldMap = nil, nil
     fire("QUEST_LOG_UPDATE")
     overview.scripts.OnClick(overview)
 end

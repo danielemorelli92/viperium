@@ -199,11 +199,18 @@ local handlers = {
         addon.CompetitionEvidence.hint(core.competitions, 4)
     end,
     QUEST_TURNED_IN = function(_, id)
-        core.groups:questTurnedIn(platform:plain(id))
-        core.activities:invalidate()
+        id = platform:plain(id)
+        core.groups:questTurnedIn(id)
+        core.activities:turnedIn(id)
     end,
     QUEST_LOG_UPDATE = function()
         core.activities:invalidate()
+    end,
+    QUESTLINE_UPDATE = function()
+        core.activities:invalidate()
+    end,
+    GOSSIP_SHOW = function()
+        core.activities:observeNpc()
     end,
     QUEST_DATA_LOAD_RESULT = function(_, id, success)
         if platform:plain(success) == true then

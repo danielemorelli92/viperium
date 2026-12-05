@@ -10,7 +10,8 @@ end
 
 function Service:reset()
     self.result, self.job, self.nextRead, self.dungeons = nil, nil, nil, nil
-    self.questRequests, self.items = {}, nil
+    self.questRequests, self.items, self.npc, self.mapRequest = {}, nil, nil, nil
+    self.followUp = nil
 end
 
 function Service:invalidate()
@@ -30,6 +31,46 @@ function Service:itemChanged(id)
     if self.items and self.items[id] then
         self:invalidate()
     end
+end
+
+function Service:observeNpc()
+    local core = self.core
+    local now = core.platform:time()
+    if not now or not core:ready() then
+        return
+    end
+    local zone = Signals.zone(core.platform)
+    local rows = Reader.npcOffers(core.platform, zone)
+    if rows and #rows > 0 then
+        self.npc = { rows = rows, zone = zone, expires = now + 120, owner = core.character }
+        self:invalidate()
+    end
+end
+
+function Service:turnedIn(id)
+    local core = self.core
+    local now = core.platform:time()
+    if now and core:ready() and addon.Profile.id(id) then
+        local nextQuest = Reader.followUp(core.platform, id)
+        if nextQuest then
+            self.followUp = { quest = nextQuest, owner = core.character, expires = now + 300 }
+        end
+    end
+    self:invalidate()
+end
+
+function Service:mapOffers(zone, now)
+    local platform = self.core.platform
+    local provider = platform.api.C_QuestLine
+    if not provider or not addon.Profile.id(zone) then
+        return
+    end
+    local last = self.mapRequest
+    if not last or last.zone ~= zone or now >= last.at + 45 then
+        self.mapRequest = { zone = zone, at = now }
+        platform:read(provider.RequestQuestLinesForMap, zone)
+    end
+    return Reader.mapOffers(platform, zone)
 end
 
 local function better(a, b)
@@ -76,7 +117,7 @@ function Service:scan(member, level, now)
     local api, log = platform.api, platform.api.C_QuestLog
     self.items = items
     local journal = Catalog.quests(platform)
-    local result = { quests = {}, dungeons = {}, all = {}, hasJournal = journal ~= nil }
+    local result = { quests = {}, dungeons = {}, offers = {}, all = {}, hasJournal = journal ~= nil }
     local remaining = 6
     local function step()
         remaining = remaining - 1
@@ -114,19 +155,40 @@ function Service:scan(member, level, now)
         end
     end
 
-    local byDungeon = {}
-    local requests = {}
-    for _, quest in ipairs(journal or {}) do
+    local byDungeon, preparation, requests = {}, {}, {}
+    local candidates, seen = journal or {}, {}
+    for _, quest in ipairs(candidates) do
+        seen[quest.id] = true
+    end
+    local mapOffers = self:mapOffers(zoneID, now)
+    local npc = self.npc
+    local recent = npc and npc.zone == zoneID and now < npc.expires and npc.rows
+    local followUp = self.followUp
+    local continuation = followUp and now < followUp.expires and followUp.quest
+    result.hasOffers = mapOffers ~= nil or type(recent) == "table" or type(continuation) == "table"
+    for _, rows in ipairs({ recent or {}, mapOffers or {}, continuation and { continuation } or {} }) do
+        for _, offer in ipairs(rows) do
+            if not seen[offer.id] and Reader.canSuggest(platform, offer, member, level) then
+                candidates[#candidates + 1], seen[offer.id] = offer, true
+            end
+            step()
+        end
+    end
+    local mapNames = {}
+    for _, quest in ipairs(candidates) do
         local id = quest.id
-        local ready = platform:read(log.ReadyForTurnIn, id) == true
+        local offered = quest.source ~= nil
+        local ready = not offered and platform:read(log.ReadyForTurnIn, id) == true
         local xp, reward, unlock, alreadyKnown
         if platform:read(api.HaveQuestRewardData, id) == false then
-            local requested = self.questRequests[id]
-            if not requested or requested <= now - 60 then
-                requested, self.questRequests[id] = now, now
-                platform:read(log.RequestLoadQuestByID, id)
+            if not offered then
+                local requested = self.questRequests[id]
+                if not requested or requested <= now - 60 then
+                    requested, self.questRequests[id] = now, now
+                    platform:read(log.RequestLoadQuestByID, id)
+                end
+                requests[id] = requested
             end
-            requests[id] = requested
         else
             xp = xpMax ~= 0 and platform:read(api.GetQuestLogRewardXP, id) or nil
             xp = addon.isInteger(xp, 1, 10000000) and xp or nil
@@ -134,18 +196,37 @@ function Service:scan(member, level, now)
             unlock, alreadyKnown = Reader.unlock(platform, id)
         end
         local class = Reader.isClassQuest(platform, id, member.classID)
-        local dungeon = not ready and match(id, quest.detail) or nil
+        local dungeon = not ready and match(id, quest.detail or Reader.area(platform, id)) or nil
         local chain, futureUnlock
         if not dungeon and not unlock then
-            chain, futureUnlock = Reader.chainTarget(platform, id, match)
+            chain, futureUnlock = Reader.chainTarget(platform, id, match, member, level)
         end
-        if dungeon then
+        if dungeon and not offered then
             local rows = byDungeon[dungeon.id] or {}
             byDungeon[dungeon.id] = rows
             rows[#rows + 1] = { name = quest.name, reward = reward }
         end
+        local destination = offered and dungeon or chain
+        if destination then
+            local rows = preparation[destination.id] or {}
+            preparation[destination.id] = rows
+            rows[#rows + 1] = {
+                name = quest.name,
+                source = quest.source,
+                npc = quest.npc,
+                chain = chain ~= nil,
+            }
+        end
+        local area = quest.detail
+        if offered and quest.map then
+            if mapNames[quest.map] == nil then
+                mapNames[quest.map] = Catalog.zoneName(platform, quest.map) or false
+            end
+            area = mapNames[quest.map] or nil
+        end
         if
-            ready
+            offered
+            or ready
             or xp
             or reward
             or unlock
@@ -154,7 +235,7 @@ function Service:scan(member, level, now)
             or (class and not alreadyKnown)
             or dungeon
         then
-            local nearby = zoneKey ~= nil and Catalog.key(quest.detail) == zoneKey
+            local nearby = zoneKey ~= nil and Catalog.key(area) == zoneKey
             local priority = (
                 unlock and 88
                 or futureUnlock and 78
@@ -169,11 +250,19 @@ function Service:scan(member, level, now)
             if xp and addon.isInteger(xpMax, 1, 10000000) then
                 priority = priority + math.min(12, 100 * xp / xpMax)
             end
-            result.quests[#result.quests + 1] = {
+            if quest.source == "map" or quest.source == "chain" then
+                priority = priority - 4
+            elseif quest.trivial and not (unlock or futureUnlock or class) then
+                priority = priority - 8
+            end
+            local row = {
                 id = id,
                 name = quest.name,
                 kind = "quest",
-                area = quest.detail,
+                area = area,
+                source = quest.source,
+                map = quest.map,
+                npc = quest.npc,
                 ready = ready,
                 xp = xp,
                 class = class,
@@ -184,12 +273,17 @@ function Service:scan(member, level, now)
                 chain = chain ~= nil and not dungeon,
                 priority = priority,
             }
+            result.quests[#result.quests + 1] = row
+            if offered then
+                result.offers[#result.offers + 1] = row
+            end
         end
         step()
     end
     self.questRequests = requests
     for _, activity in ipairs(activityCache.rows or {}) do
         local quests = byDungeon[activity.id] or {}
+        local prepare = preparation[activity.id] or {}
         local count, best = #quests, nil
         for _, quest in ipairs(quests) do
             if quest.reward and (not best or quest.reward.delta > best.delta) then
@@ -202,8 +296,10 @@ function Service:scan(member, level, now)
             kind = "dungeon",
             activity = activity,
             quests = quests,
+            preparation = prepare,
             reward = best,
             priority = (count > 0 and 28 + math.min(32, count * 8) or 4)
+                + math.min(9, #prepare * 3)
                 + (best and math.min(10, best.delta) or 0)
                 - math.abs(level - (activity.low + activity.high) / 2) / 10,
         }
@@ -216,6 +312,7 @@ function Service:scan(member, level, now)
         end
     end
     table.sort(result.all, better)
+    table.sort(result.offers, better)
     self.result = result
 end
 
@@ -231,8 +328,23 @@ function Service:snapshot()
         return nil, false
     end
     if self.owner ~= guid or self.level ~= level then
+        local npc, followUp = self.npc, self.followUp
         self:reset()
+        if npc and npc.owner == guid then
+            self.npc = npc
+        end
+        if followUp and followUp.owner == guid then
+            self.followUp = followUp
+        end
         self.owner, self.level = guid, level
+    end
+    if self.npc and now >= self.npc.expires then
+        self.npc = nil
+        self:invalidate()
+    end
+    if self.followUp and now >= self.followUp.expires then
+        self.followUp = nil
+        self:invalidate()
     end
     if not self.job and (not self.nextRead or now >= self.nextRead) then
         self.nextRead = now + (self.result and 60 or 15)

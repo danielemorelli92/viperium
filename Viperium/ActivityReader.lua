@@ -12,6 +12,137 @@ function Reader.isClassQuest(platform, id, class)
     return addon.isInteger(class, 1, 16) and mask == 2 ^ (class - 1)
 end
 
+function Reader.area(platform, id)
+    local api = platform.api
+    local database = questDatabase(api)
+    local area = type(database) == "table" and platform:read(database.zoneOrSort, id)
+    local name = addon.Profile.id(area) and api.C_Map and platform:read(api.C_Map.GetAreaInfo, area)
+    return addon.Profile.validText(name, 110) and name or nil
+end
+
+local function allowsMask(mask, id)
+    return not addon.isInteger(mask, 1, 4294967295)
+        or not addon.isInteger(id, 1, 32)
+        or math.floor(mask / 2 ^ (id - 1)) % 2 == 1
+end
+
+local function eligible(platform, database, id, member, level)
+    local minimum = platform:read(database.requiredLevel, id)
+    local maximum = platform:read(database.requiredMaxLevel, id)
+    return (not addon.SignalModel.level(minimum) or level >= minimum)
+        and (not addon.SignalModel.level(maximum) or level <= maximum)
+        and allowsMask(platform:read(database.requiredClasses, id), member.classID)
+        and allowsMask(platform:read(database.requiredRaces, id), member.raceID)
+end
+
+local function completed(platform, id)
+    return addon.Profile.id(id) and platform:read(platform.api.C_QuestLog.IsQuestFlaggedCompleted, id) == true
+end
+
+local function prerequisites(platform, database, id)
+    local all = platform:read(database.preQuestGroup, id)
+    if type(all) == "table" then
+        for index = 1, #all do
+            if index > 32 or not completed(platform, platform:plain(all[index])) then
+                return false
+            end
+        end
+    end
+    local any = platform:read(database.preQuestSingle, id)
+    if type(any) == "table" and #any > 0 then
+        for index = 1, math.min(32, #any) do
+            if completed(platform, platform:plain(any[index])) then
+                return true
+            end
+        end
+        return false
+    end
+    return true
+end
+
+function Reader.canSuggest(platform, offer, member, level)
+    local log = platform.api.C_QuestLog
+    if
+        not log
+        or platform:read(log.IsOnQuest, offer.id) ~= false
+        or platform:read(log.IsQuestFlaggedCompleted, offer.id) ~= false
+    then
+        return false
+    end
+    if offer.source == "npc" then
+        return true
+    end
+    local database = questDatabase(platform.api)
+    return type(database) ~= "table"
+        or (
+            eligible(platform, database, offer.id, member, level)
+            and prerequisites(platform, database, offer.id)
+        )
+end
+
+local function offers(platform, rows, zone, source, npc, limit)
+    if type(rows) ~= "table" then
+        return
+    end
+    local result, seen = {}, {}
+    for index = 1, math.min(#rows, limit) do
+        local row = platform:plain(rows[index])
+        if type(row) == "table" then
+            local id = platform:plain(row.questID)
+            local name = platform:plain(source == "npc" and row.title or row.questName)
+            local relevant = source == "npc" and platform:plain(row.isIgnored) ~= true
+                or source == "map"
+                    and platform:plain(row.isQuestStart) == true
+                    and platform:plain(row.isHidden) == false
+                    and platform:plain(row.inProgress) == false
+            if relevant and addon.Profile.id(id) and not seen[id] and addon.Profile.validText(name, 160) then
+                local map = source == "map" and platform:plain(row.startMapID)
+                result[#result + 1] = {
+                    id = id,
+                    name = name,
+                    source = source,
+                    map = addon.Profile.id(map) and map or zone,
+                    npc = npc,
+                    trivial = platform:plain(row.isTrivial) == true,
+                }
+                seen[id] = true
+            end
+        end
+    end
+    return result
+end
+
+function Reader.mapOffers(platform, zone)
+    local quests = platform.api.C_QuestLine
+    if quests and addon.Profile.id(zone) then
+        return offers(platform, platform:read(quests.GetAvailableQuestLines, zone), zone, "map", nil, 96)
+    end
+end
+
+function Reader.npcOffers(platform, zone)
+    local api = platform.api
+    local gossip = api.C_GossipInfo
+    if gossip and addon.Profile.id(zone) then
+        local npc = platform:read(api.UnitName, "npc")
+        npc = addon.Profile.validText(npc, 100) and npc or nil
+        return offers(platform, platform:read(gossip.GetAvailableQuests), zone, "npc", npc, 24)
+    end
+end
+
+function Reader.followUp(platform, completedID)
+    local database = questDatabase(platform.api)
+    local id = type(database) == "table" and platform:read(database.nextQuestInChain, completedID)
+    if addon.Profile.id(id) and id ~= completedID then
+        local title = addon.NameCatalog.questName(platform, id) or platform:read(database.name, id)
+        if addon.Profile.validText(title, 160) then
+            local lines = platform.api.C_QuestLine
+            local data = lines and platform:read(lines.GetQuestLineInfo, id)
+            local map = type(data) == "table" and platform:plain(data.startMapID)
+            return { id = id, name = title, source = "chain", map = addon.Profile.id(map) and map or nil }
+        end
+    end
+end
+
 function Reader.unlock(platform, id)
     local api = platform.api
     local system, book = api.C_QuestInfoSystem, api.C_SpellBook
@@ -73,7 +204,7 @@ function Reader.rewards(platform, id, kind)
     return rewards
 end
 
-function Reader.chainTarget(platform, id, match)
+function Reader.chainTarget(platform, id, match, member, level)
     local api = platform.api
     local database = questDatabase(api)
     local nextQuest = type(database) == "table" and database.nextQuestInChain
@@ -86,13 +217,14 @@ function Reader.chainTarget(platform, id, match)
         if
             not addon.Profile.id(nextID)
             or seen[nextID]
+            or not eligible(platform, database, nextID, member, level)
             or platform:read(api.C_QuestLog.IsQuestFlaggedCompleted, nextID) ~= false
             or platform:read(api.C_QuestLog.IsOnQuest, nextID) ~= false
         then
             break
         end
         seen[nextID], id = true, nextID
-        local dungeon, unlock = match(id), Reader.unlock(platform, id)
+        local dungeon, unlock = match(id, Reader.area(platform, id)), Reader.unlock(platform, id)
         if dungeon or unlock then
             return dungeon, unlock
         end

@@ -147,3 +147,153 @@ test("suggestions rank unlocks, turn-ins, compatible rewards and in-range dungeo
     equal(#result.dungeons, 1)
     equal(result.dungeons[1].name, "Torre")
 end)
+
+test("available activities distinguish map evidence, NPC offers and dungeon preparation", function()
+    local world = World.new()
+    local player = world:player("Scout", 1)
+    player.classID, player.level = 11, 24
+    local core = world:connect(player)
+    local api = core.platform.api
+    api.UnitLevel = function()
+        return player.level
+    end
+    api.C_Map = {
+        GetBestMapForUnit = function()
+            return 7
+        end,
+        GetMapInfo = function()
+            return { name = "Mulgore", mapType = 3 }
+        end,
+        GetAreaInfo = function(id)
+            return id == 500 and "Caverne" or nil
+        end,
+    }
+    api.C_LFGList = {
+        GetAvailableActivities = function()
+            return { 31 }
+        end,
+        GetAvailableActivityGroups = function()
+            return {}
+        end,
+        GetActivityInfoTable = function()
+            return activity("Caverne", 21, 29)
+        end,
+    }
+    local active = {}
+    api.C_QuestLog = {
+        GetNumQuestLogEntries = function()
+            return active[5] and 1 or 0
+        end,
+        GetInfo = function()
+            return { questID = 5, title = "Missione attiva" }
+        end,
+        IsOnQuest = function(id)
+            return active[id] == true
+        end,
+        IsQuestFlaggedCompleted = function(id)
+            return id == 3 or id == 80
+        end,
+    }
+    local function marker(id)
+        return {
+            questID = id,
+            questName = "Missione " .. id,
+            isQuestStart = true,
+            isHidden = false,
+            inProgress = false,
+        }
+    end
+    local requests = 0
+    api.C_QuestLine = {
+        RequestQuestLinesForMap = function(zone)
+            equal(zone, 7)
+            requests = requests + 1
+        end,
+        GetAvailableQuestLines = function()
+            return {
+                marker(1),
+                marker(2),
+                marker(3),
+                marker(4),
+                marker(5),
+                marker(6),
+                marker(7),
+                {
+                    questID = 8,
+                    questName = "Nascosta",
+                    isQuestStart = true,
+                    isHidden = true,
+                    inProgress = false,
+                },
+            }
+        end,
+    }
+    api.C_GossipInfo = {
+        GetAvailableQuests = function()
+            return { { questID = 1, title = "Offerta dalle Caverne" } }
+        end,
+    }
+    api.LibQuestieDB = {
+        Quest = {
+            requiredLevel = function(id)
+                return id == 2 and 40 or 20
+            end,
+            requiredClasses = function(id)
+                return id == 4 and 1 or 0
+            end,
+            preQuestGroup = function(id)
+                return id == 6 and { 81 } or {}
+            end,
+            preQuestSingle = function(id)
+                return id == 7 and { 81, 80 } or {}
+            end,
+            zoneOrSort = function(id)
+                return id == 1 and 500 or nil
+            end,
+            nextQuestInChain = function(id)
+                return id == 80 and 9 or nil
+            end,
+            name = function(id)
+                return id == 9 and "Tappa successiva" or nil
+            end,
+        },
+    }
+    local function read()
+        for _ = 1, 25 do
+            world:step(0.5)
+            local snapshot, loading = core.activities:snapshot()
+            if snapshot and not loading then
+                return snapshot
+            end
+        end
+    end
+    world:step(2)
+    core.activities:observeNpc()
+    local result = assert(read())
+    equal(result.hasOffers, true)
+    equal(#result.offers, 3)
+    equal(result.offers[1].source, "npc")
+    equal(result.offers[1].name, "Offerta dalle Caverne")
+    equal(result.offers[1].dungeon.name, "Caverne")
+    equal(#result.dungeons[1].quests, 0)
+    equal(#result.dungeons[1].preparation, 1)
+    equal(requests, 1)
+
+    active[5] = true
+    core.activities:invalidate()
+    world:step(2)
+    result = assert(read())
+    equal(#result.offers, 2)
+    equal(requests, 1)
+    core.activities:turnedIn(80)
+    world:step(2)
+    result = assert(read())
+    equal(#result.offers, 3)
+    local continuation
+    for _, offer in ipairs(result.offers) do
+        if offer.id == 9 then
+            continuation = offer
+        end
+    end
+    equal(assert(continuation).source, "chain")
+end)

@@ -19,7 +19,7 @@ function View.new(core, frame, heading, openDungeon)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
     local self = setmetatable({ core = core, pane = pane, filter = "all", index = 1, tabs = {} }, View)
     local x = 0
-    for _, filter in ipairs({ "all", "quests", "dungeons" }) do
+    for _, filter in ipairs({ "all", "quests", "offers", "dungeons" }) do
         local tab = Theme.button(pane, L.activityFilters[filter], 105, 25, function()
             self.filter, self.index, self.selected = filter, 1, nil
             self:refresh()
@@ -62,11 +62,12 @@ function View.new(core, frame, heading, openDungeon)
         local platform = self.core.platform
         local api = platform.api
         local row = self.selected
-        if
-            row
-            and not platform:inCombat()
-            and platform:read(api.C_QuestLog and api.C_QuestLog.IsOnQuest, row.id) == true
-        then
+        if not row or platform:inCombat() then
+            return
+        end
+        if row.source and row.map then
+            platform:read(api.OpenWorldMap, row.map)
+        elseif platform:read(api.C_QuestLog and api.C_QuestLog.IsOnQuest, row.id) == true then
             platform:read(api.QuestMapFrame_OpenToQuestDetails, row.id)
         end
     end)
@@ -93,6 +94,13 @@ local function description(row)
     if row.kind == "quest" then
         if row.ready then
             lines[#lines + 1] = L.activityTurnIn
+        elseif row.source == "npc" then
+            lines[#lines + 1] = row.npc and L.activityNpcOffer:format(Widgets.display(row.npc))
+                or L.activityNpcOfferUnknown
+        elseif row.source == "map" then
+            lines[#lines + 1] = L.activityMapOffer
+        elseif row.source == "chain" then
+            lines[#lines + 1] = L.activityChainOffer
         end
         if row.area then
             lines[#lines + 1] = Widgets.display(row.area)
@@ -125,6 +133,16 @@ local function description(row)
         end
         if row.reward then
             lines[#lines + 1] = rewardLine(row.reward, true)
+        end
+        if #row.preparation > 0 then
+            lines[#lines + 1] = L.activityPreparation:format(#row.preparation)
+            for index = 1, math.min(2, #row.preparation) do
+                local entry = row.preparation[index]
+                local caption = (entry.chain or entry.source == "chain") and L.activityPrepChain
+                    or entry.source == "npc" and L.activityPrepNpc
+                    or L.activityPrepMap
+                lines[#lines + 1] = "• " .. caption:format(Widgets.display(entry.name))
+            end
         end
     end
     return table.concat(lines, "\n")
@@ -163,8 +181,10 @@ function View:refresh()
     self.empty:SetShown(row == nil)
     local read = snapshot
         and (
-            (self.filter ~= "dungeons" and snapshot.hasJournal)
-            or (self.filter ~= "quests" and snapshot.hasDungeons)
+            (self.filter == "offers" and snapshot.hasOffers)
+            or (self.filter == "quests" and (snapshot.hasJournal or snapshot.hasOffers))
+            or (self.filter == "dungeons" and snapshot.hasDungeons)
+            or (self.filter == "all" and (snapshot.hasJournal or snapshot.hasDungeons or snapshot.hasOffers))
         )
     Theme.setText(
         self.empty,
@@ -176,12 +196,19 @@ function View:refresh()
     self.prev:SetEnabled(self.index > 1)
     self.next:SetEnabled(self.index < #rows)
     Theme.setText(self.counter, ("%d / %d"):format(self.index, #rows))
-    self.group:SetShown(row ~= nil and (row.kind == "dungeon" or (row.dungeon ~= nil and not row.chain)))
+    self.group:SetShown(
+        row ~= nil and (row.kind == "dungeon" or (row.dungeon ~= nil and not row.chain and not row.source))
+    )
+    local pickup = row and row.source ~= nil
     self.journal:SetShown(
         row ~= nil
             and row.kind == "quest"
-            and type(platform.api.QuestMapFrame_OpenToQuestDetails) == "function"
+            and (
+                (pickup and row.map and type(platform.api.OpenWorldMap) == "function")
+                or (not pickup and type(platform.api.QuestMapFrame_OpenToQuestDetails) == "function")
+            )
     )
+    Theme.setText(self.journal, pickup and L.activityOpenMap or L.activityOpenQuest)
     if row then
         Theme.setText(
             self.category,

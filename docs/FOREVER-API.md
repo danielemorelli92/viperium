@@ -270,6 +270,8 @@ RC.23 uses `UICheckButtonArtTemplate` for option checkboxes, the native checked-
 [activity-quest-utils]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/QuestUtils.lua#L1006-L1034
 [activity-adventure-map]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_AdventureMap/AM_QuestDialog.lua#L104-L129
 [activity-quest-rewards]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.lua#L654-L673
+
+2.2 reads starts on the current map from `C_QuestLine.GetAvailableQuestLines` and direct offers through `C_GossipInfo.GetAvailableQuests()` on `GOSSIP_SHOW`. It distinguishes map indications from recent NPC offers. A map indication remains conditional. QuestieDB adds eligibility checks, and its positive `zoneOrSort` AreaTable IDs are resolved through `C_Map.GetAreaInfo` before an exact dungeon-name match. Source and mock verified. Live Forever coverage and drop tables remain pending. [Native map offer provider](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_SharedMapDataProviders/QuestOfferDataProvider.lua#L173-L182) · [Gossip API](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/GossipInfoDocumentation.lua) · [QuestieDB][rc24-questiedb].
 [rc24-native-lfg]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Listing.lua#L996-L1054
 
 

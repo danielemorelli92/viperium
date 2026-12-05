@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0
+
+- Suggest nearby quest starts from readable map offers and recent NPC dialogue, and show an explicit continuation after a quest turn-in.
+- Distinguish dungeon quests already in the journal from quests to pick up and preparation steps. Check known class, race, level and prerequisite constraints when optional QuestieDB data is available.
+
 ## 2.1.0
 
 - Add a local activity carousel and Overview preview for journal quests, class rewards and suitable dungeons.

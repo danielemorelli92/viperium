@@ -806,6 +806,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "2.2.0",
+            lines = {
+                "Attività consigliate mostra le missioni da accettare e come preparare una spedizione.",
+            },
+        },
+        {
             version = "2.1.0",
             lines = {
                 "La Panoramica suggerisce missioni, ricompense e spedizioni per il tuo personaggio.",
@@ -1002,7 +1008,7 @@ addon.L = {
     navigationActivities = "Attività",
     navigationTools = "Strumenti",
     activities = "Attività consigliate",
-    activityFilters = { all = "Tutte", quests = "Missioni", dungeons = "Spedizioni" },
+    activityFilters = { all = "Tutte", quests = "Missioni", offers = "Da accettare", dungeons = "Spedizioni" },
     activityClass = "Missione di classe",
     activityReading = "Sto leggendo il diario e le spedizioni disponibili…",
     activityEmpty = "Nessun suggerimento per questo filtro.",
@@ -1019,6 +1025,15 @@ addon.L = {
     activityChainDungeon = "Prosegui la catena che porta a %s",
     activityQuestCount = "Missioni nel diario da completare · %d",
     activityOpenQuest = "Apri nel diario",
+    activityOpenMap = "Apri la mappa",
+    activityMapOffer = "Segnalata sulla mappa. Verifica la disponibilità dal PNG.",
+    activityChainOffer = "Prossima tappa della catena. Verifica la disponibilità dal PNG.",
+    activityNpcOffer = "Offerta di recente da %s",
+    activityNpcOfferUnknown = "Offerta di recente da un PNG",
+    activityPreparation = "Missioni di preparazione · %d",
+    activityPrepChain = "%s · tappa della catena",
+    activityPrepNpc = "%s · offerta dal PNG",
+    activityPrepMap = "%s · segnalata sulla mappa",
     activityOpenGroup = "Cerca gruppo",
     dashboardCards = {
         orders = "Ordini disponibili",

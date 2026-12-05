@@ -377,6 +377,13 @@ On the next paired Forever session use 2.0.0 and 2.0.1 in the same guild. Publis
 
 The fixtures cover ranking, known spell exclusion, unusable alternatives, quest chains, level changes and the Overview, native quest and group draft entry points. Native coverage is **NOT RUN**.
 
+### 2.2 quest offers and dungeon preparation
+
+1. In a questing zone, open **Attività consigliate → Da accettare**. Compare map-sourced entries with the game map and verify **Apri la mappa**. Speak to a quest giver without accepting, then check whether **Offerta di recente** appears for a quest exposed by the native gossip API.
+2. With QuestieDB loaded, compare characters at a different level or of a different class. For an eligible dungeon, compare quests already in the journal with pickups and prerequisite steps. Accept a suggested quest and verify that it leaves the pickup filter. Turn in a quest with an explicit next step and check the new suggestion. **Cerca gruppo** should still seed only the active journal quests.
+
+The fixtures exercise completed and active quests, hidden map markers, class and level eligibility, all-of and any-of prerequisites, NPC precedence and the map button. Native coverage is **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).
