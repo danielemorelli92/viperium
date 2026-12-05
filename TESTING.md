@@ -335,6 +335,12 @@ Open **Nuova ricerca → Spedizioni**, expand **Seleziona spedizione** and compa
 
 The simulated UI covers today’s default, selecting a departure day and hour, filtered and unrestricted dungeon lists and a missing native dungeon minimum. The fixture verifies installer cleanup and preservation of SavedVariables. Native client rendering remains pending.
 
+### RC.26 dungeon search layout
+
+Open **Nuova ricerca → Spedizioni** at the narrowest and widest addon sizes. Check that the three role cards fit above the catalogue and that each dungeon has a readable level range in the right column. Toggle two roles, scroll the list with the wheel and scrollbar, and click a dungeon. It should have the gold selection mark and keep its place when an objective changes. Enable **Mostra tutte**, pick an out-of-range dungeon, then turn the filter off. The hidden choice should clear. Add a quest and check the count and names on hover, then remove the quests with **×**. Publish a search with a selected dungeon, at least one goal and an optional planned departure.
+
+The simulated client covers role toggles, filtered rows, scroll recycling, selection and publication. Native rendering and mouse behaviour remain pending.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

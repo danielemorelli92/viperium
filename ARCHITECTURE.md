@@ -98,7 +98,7 @@ Schema 2 persists calendar records in the verified guild partition and reminder 
 
 ## Guild activity signals
 
-`SignalModel` validates four signal types and determines dashboard and notification eligibility. `SignalReader` reads the native journal, map and dungeon catalogue. `Groups` manages publication, withdrawal, local matching and expiry. `GroupsView` offers named selection, optional time and roles, and the level or experience explanation. Organization and chat remain player actions.
+`SignalModel` validates four signal types and determines dashboard and notification eligibility. `SignalReader` reads the native journal, map and dungeon catalogue. `Groups` manages publication, withdrawal, local matching and expiry. `GroupsView` offers named selection, optional time and roles, and the level or experience explanation. `DungeonDraftView` owns the dungeon form’s role cards and bounded pool of scrollable catalogue rows. Organization and chat remain player actions.
 
 `SignalWire` uses the common bounded record framing on `VIPERIUMG2`. Direct snapshots belong to the verified sender, use durable outbox retries, and supersede any tentative copy. `SignalCopies` asks at most two recently verified peers for a small batch of scheduled signals from offline authors. Copied records appear with provenance. They stay in memory and trigger neither a popup nor further relay. Schema 2 retains the old group history for finalization backfill and stores new signals in `guild.signals`.
 

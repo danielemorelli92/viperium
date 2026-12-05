@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.26
+
+- Place the dungeon catalogue directly in the search form. Align recommended levels in their own column and make the active selection visible inside the list.
+- Put role toggles in a compact icon row and place goals, optional departure and publication together at the bottom.
+
 ## 1.0.0-rc.25
 
 - Filter the dungeon list by recommended level by default and offer an all-levels toggle. Derive search levels from the native activity, using its suggested entry level when the minimum is missing.

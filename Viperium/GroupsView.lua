@@ -65,20 +65,6 @@ local function rule(parent, point, offset)
     line:SetHeight(1)
 end
 
-local function checkbox(parent, caption, width, x, y, onToggle)
-    local control = CreateFrame("CheckButton", nil, parent, "UICheckButtonArtTemplate")
-    control:SetSize(23, 23)
-    control:SetHitRectInsets(0, -width, 0, 0)
-    control:SetPoint("TOPLEFT", x, y)
-    local text = Theme.label(control, "GameFontHighlight")
-    text:SetPoint("LEFT", control, "RIGHT", 2, 0)
-    text:SetText(caption)
-    control:SetScript("OnClick", function(box)
-        onToggle(box:GetChecked())
-    end)
-    return control
-end
-
 local function pageButton(parent, glyph, tooltip, onClick)
     local control = Widgets.button(parent, glyph, 29, onClick)
     control:SetScript("OnEnter", function(anchor)
@@ -137,17 +123,6 @@ local function roleNames(mask)
         end
     end
     return table.concat(result, ", ")
-end
-
-local function dungeonRange(low, high)
-    if low > 0 and high < 100 then
-        return L.signalDungeonRange:format(low, high)
-    elseif low > 0 then
-        return L.signalDungeonLowRange:format(low)
-    elseif high < 100 then
-        return L.signalDungeonHighRange:format(high)
-    end
-    return L.signalDungeonNoRange
 end
 
 function View.new(core, frame, heading)
@@ -263,49 +238,15 @@ function View:buildForm()
     self.formInfo = label(form, 0, -77, colors.muted)
     self.formInfo:SetPoint("TOPRIGHT", 0, -77)
     self.formInfo:SetText(L.signalQuestingInfo)
-    self.selectDungeon = Picker.dropdown(form, L.signalChooseDungeon, 250, 0, -75, function(_, menu)
-        if not self.input or self.input.kind ~= "dungeon" then
-            return
-        end
-        local rows = Reader.dungeons(self.core.platform, self.service:level(), self.input.allDungeons)
-        if not rows or #rows == 0 then
-            menu:CreateTitle(
-                not rows and L.groupActivitiesUnavailable
-                    or self.input.allDungeons and L.groupDungeonsEmpty
-                    or L.signalDungeonNoMatch
-            )
-            return
-        end
-        menu:SetScrollMode(320)
-        for _, row in ipairs(rows) do
-            local caption = row.name
-            if row.low > 0 and row.high < 100 then
-                local range = row.low == row.high and L.signalLevelValue:format(row.low)
-                    or L.signalLevelRange:format(row.low, row.high)
-                caption = L.signalListRow:format(caption, range)
-            elseif row.low > 0 or row.high < 100 then
-                caption = L.signalListRow:format(caption, dungeonRange(row.low, row.high))
-            end
-            menu:CreateRadio(Widgets.display(caption), function()
-                return self.input.activity == row.id
-            end, function()
-                self:chooseDungeon(row)
-            end)
-        end
-    end)
+    self.dungeonDraft = addon.DungeonDraftView.new(self, form)
     self.selectPvp = button(form, "", 250, 0, -75, function()
         self:pickPvp()
     end)
     self.selectHelp = button(form, L.signalChooseHelp, 290, 0, -75, function()
         self:pickQuests()
     end)
-    self.allDungeons = checkbox(form, L.signalDungeonAllLevels, 112, 0, -109, function(checked)
-        self.input.allDungeons = checked
-    end)
     self.activityRange = label(form, 0, -114, colors.muted)
     self.activityRange:SetPoint("TOPRIGHT", 0, -114)
-    self.dungeonRange = label(form, 150, -114, colors.muted)
-    self.dungeonRange:SetPoint("TOPRIGHT", 0, -114)
     self.zone = button(form, L.signalZoneOptional, 255, 0, -145, function()
         self:pickZone()
     end)
@@ -313,45 +254,14 @@ function View:buildForm()
         self.input.zone, self.input.zoneName = nil, nil
         self:refreshForm()
     end)
-    self.goals = label(form, 0, -152, colors.gold)
-    self.goals:SetText(L.signalGoals)
-    self.xp = checkbox(form, L.signalXp, 84, 105, -146, function(checked)
-        self.input.xp = checked
-        self:refreshForm()
-    end)
-    self.loot = checkbox(form, L.signalLoot, 72, 222, -146, function(checked)
-        self.input.loot = checked
-        self:refreshForm()
-    end)
-    self.quest = button(form, L.signalChooseQuest, 178, 0, -177, function()
-        self:pickQuests()
-    end)
-    self.clearQuests = button(form, L.signalClearQuests, 125, 186, -177, function()
-        self.input.quests, self.input.questNames = {}, {}
-        self:refreshForm()
-    end)
-    self.questSummary = label(form, 0, -208, colors.muted)
-    self.questSummary:SetPoint("TOPRIGHT", 0, -208)
-    self.questSummary:SetWordWrap(false)
-    self.roles = Picker.dropdown(form, L.signalRoles, 180, 260, -75, function(_, menu)
-        if not self.input or self.input.kind ~= "dungeon" then
-            return
-        end
-        for _, role in ipairs(Model.roles) do
-            menu:CreateCheckbox(L.calendarRoles[role.name], function()
-                return Model.hasRole(self.input.roles, role.bit)
-            end, function()
-                self.input.roles = self.input.roles
-                    + (Model.hasRole(self.input.roles, role.bit) and -role.bit or role.bit)
-                self:refreshForm()
-            end)
-        end
-    end)
-    self.scheduleToggle = checkbox(form, L.signalSchedule, 139, 0, -237, function(checked)
+    self.scheduleToggle = Widgets.checkbox(form, L.signalSchedule, 139, function(checked)
         self.input.planned = checked
         self:refreshForm()
     end)
-    self.departure = self.dates:field(form, 180, -237, true)
+    self.scheduleToggle:SetPoint("BOTTOMLEFT", 0, 55)
+    self.departure = self.dates:field(form, 180, 0, true)
+    self.departure.frame:ClearAllPoints()
+    self.departure.frame:SetPoint("BOTTOMLEFT", 180, 55)
 
     rule(form, "BOTTOM", 53)
     self.formStatus = Theme.label(form, "GameFontHighlightSmall", colors.gold)
@@ -423,12 +333,6 @@ function View:begin(kind)
     self.screen, self.message, self.input =
         "form", nil, { kind = kind, quests = {}, questNames = {}, roles = 0 }
     self.departure:set(addon.DatePicker.upcoming(now))
-    self:refresh()
-end
-
-function View:chooseDungeon(row)
-    self.input.activity, self.input.dungeon = row.id, row
-    self.message = nil
     self:refresh()
 end
 
@@ -581,23 +485,19 @@ function View:refreshForm()
     local input, kind = self.input, self.input.kind
     local dungeon, help, pvp = kind == "dungeon", kind == "help", kind == "pvp"
     local questing, world = kind == "questing", pvp and input.activity == Model.pvp.world
-    local activity = input.dungeon
     selectTab(self.formTabs, kind)
-    Theme.setText(self.formTitle, L.signalDraft[kind])
+    self.formTitle:SetShown(not dungeon)
+    Theme.setText(self.formTitle, L.signalDraft[kind] or "")
     Theme.setText(self.publishButton, L.signalPublish[kind])
     self.formInfo:SetShown(questing)
-    self.selectDungeon:SetShown(dungeon)
-    Picker.caption(self.selectDungeon, activity and Widgets.display(activity.name) or L.signalChooseDungeon)
+    self.dungeonDraft.pane:SetShown(dungeon)
+    if dungeon then
+        self.dungeonDraft:refresh(input)
+    end
     self.selectPvp:SetShown(pvp)
     self.selectPvp:SetText(input.activityName and Widgets.display(input.activityName) or L.signalChoosePvp)
     self.selectHelp:SetShown(help)
     self.selectHelp:SetText(Widgets.display(input.questNames[input.quests[1]] or L.signalChooseHelp))
-    self.allDungeons:SetShown(dungeon)
-    self.allDungeons:SetChecked(input.allDungeons == true)
-    self.dungeonRange:SetShown(dungeon and activity ~= nil)
-    if activity then
-        Theme.setText(self.dungeonRange, dungeonRange(activity.low, activity.high))
-    end
     self.activityRange:SetShown(pvp and input.activity ~= nil)
     local low, high
     if pvp and input.activity and not world then
@@ -613,23 +513,6 @@ function View:refreshForm()
     self.zone:SetShown(world)
     self.zone:SetText(Widgets.display(input.zoneName or L.signalZoneOptional))
     self.clearZone:SetShown(world and input.zone ~= nil)
-    self.goals:SetShown(dungeon)
-    self.xp:SetShown(dungeon)
-    self.loot:SetShown(dungeon)
-    self.xp:SetChecked(input.xp == true)
-    self.loot:SetChecked(input.loot == true)
-    self.roles:SetShown(dungeon)
-    Picker.caption(self.roles, input.roles > 0 and roleNames(input.roles) or L.signalRoles)
-    self.quest:SetShown(dungeon)
-    self.clearQuests:SetShown(dungeon and #input.quests > 0)
-    local names = {}
-    for _, id in ipairs(input.quests) do
-        names[#names + 1] = input.questNames[id]
-    end
-    self.questSummary:SetText(
-        #names > 0 and Widgets.display(L.signalQuestChoices:format(table.concat(names, ", "))) or ""
-    )
-    self.questSummary:SetShown(dungeon and #names > 0)
     self.scheduleToggle:SetShown(not questing)
     self.scheduleToggle:SetChecked(input.planned == true)
     self.departure.frame:SetShown(input.planned == true)
@@ -656,7 +539,7 @@ function View:refreshDetails(row, at)
             lines[#lines + 1] = L.signalExtraAlterac
         end
     else
-        lines[#lines + 1] = dungeonRange(row.low, row.high)
+        lines[#lines + 1] = addon.DungeonDraftView.range(row.low, row.high)
         if row.xp or row.loot then
             lines[#lines + 1] = row.xp and row.loot and L.signalListRow:format(L.signalXp, L.signalLoot)
                 or row.xp and L.signalXp

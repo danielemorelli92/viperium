@@ -25,7 +25,7 @@ local function makeWidget()
         "SetTextColor",
         "SetMultiLine",
         "SetScrollChild",
-        "SetVerticalScroll",
+        "SetAlpha",
         "SetFocus",
         "HighlightText",
         "EnableMouse",
@@ -86,6 +86,24 @@ local function makeWidget()
     end
     widget.SetScript = function(self, event, fn)
         self.scripts[event] = fn
+    end
+    widget.HookScript = function(self, event, fn)
+        local before = self.scripts[event]
+        self.scripts[event] = function(...)
+            if before then
+                before(...)
+            end
+            fn(...)
+        end
+    end
+    widget.SetVerticalScroll = function(self, offset)
+        if self.scripts.OnVerticalScroll then
+            self.scripts.OnVerticalScroll(self, offset)
+        end
+    end
+    widget.SetAtlas = function(self, atlas)
+        self.atlas = atlas
+        return true
     end
     widget.SetupMenu = function(self, generator)
         self.menuGenerator = generator
@@ -957,8 +975,6 @@ do
     equal(questingSubmit.fill.color[1], runtime.Theme.colors.gold[1])
     equal(questingSubmit:GetHeight(), 34)
     local dungeonForm = assert(activeControl(runtime.L.signalKinds.dungeon))
-    dungeonForm.scripts.OnClick(dungeonForm)
-    assert(dungeonForm.underline.visible)
     local function groupCheckbox(caption)
         for _, widget in ipairs(widgets) do
             if
@@ -979,13 +995,18 @@ do
             return category == 2 and { 402 } or {}
         end,
         GetAvailableActivities = function(category, group)
-            return category == 2 and group == 402 and { 77, 78, 79 } or {}
+            return category == 2 and group == 402 and { 77, 78, 79, 80, 81, 82, 83, 84 } or {}
         end,
         GetActivityInfoTable = function(id)
             local ranges = {
                 [77] = { "Caverne dei Lamenti", 15, 25 },
                 [78] = { "Abissi Neri", 10, 18 },
                 [79] = { "Fortezza", 40, 50 },
+                [80] = { "Riserva", 45, 50 },
+                [81] = { "Santuario", 46, 50 },
+                [82] = { "Torre", 47, 50 },
+                [83] = { "Valle", 48, 50 },
+                [84] = { "Ziggurat", 49, 50 },
             }
             local entry = ranges[id]
             if entry then
@@ -1000,41 +1021,40 @@ do
             end
         end,
     }
-    local dungeonSelector
-    for _, widget in ipairs(frames) do
-        if widget.defaultText == runtime.L.signalChooseDungeon and shown(widget) then
-            dungeonSelector = widget
-            break
+    dungeonForm.scripts.OnClick(dungeonForm)
+    assert(dungeonForm.underline.visible)
+    local function visibleActivities()
+        local rows = {}
+        for _, widget in ipairs(frames) do
+            if widget.activity and shown(widget) then
+                rows[widget.activity.id] = widget
+            end
         end
+        return rows
     end
-    assert(dungeonSelector)
-    local function dungeonMenu()
-        local options, counts = {}, 0
-        dungeonSelector.menuGenerator(dungeonSelector, {
-            SetScrollMode = function(_, height)
-                assert(height > 0)
-            end,
-            CreateRadio = function(_, title, _, chooseDungeon)
-                options[title], counts = chooseDungeon, counts + 1
-            end,
-        })
-        return options, counts
-    end
-    local options, count = dungeonMenu()
-    equal(count, 1)
-    assert(options["Caverne dei Lamenti · Livelli 15–25"])
+    local available = visibleActivities()
+    assert(available[77] and not available[78] and not available[79])
+    equal(available[77].label.text, "Caverne dei Lamenti")
+    equal(available[77].range.text, "Livelli 15–25")
     local allDungeons = assert(groupCheckbox(runtime.L.signalDungeonAllLevels))
     allDungeons:SetChecked(true)
     allDungeons.scripts.OnClick(allDungeons)
-    options, count = dungeonMenu()
-    equal(count, 3)
-    assert(options["Abissi Neri · Livelli 10–18"])
-    assert(options["Fortezza · Livelli 40–50"])
-    options["Caverne dei Lamenti · Livelli 15–25"]()
-    equal(dungeonSelector:GetText(), "Caverne dei Lamenti")
-    for _, widget in ipairs(frames) do
-        assert(widget.kind ~= "EditBox" or widget.parent ~= dungeonSelector.parent or not shown(widget))
-    end
+    available = visibleActivities()
+    assert(available[78] and available[79])
+    local dungeonScroll = available[77].parent.parent
+    dungeonScroll:SetVerticalScroll(24 * 4)
+    available = visibleActivities()
+    assert(available[84] and not available[77])
+    dungeonScroll:SetVerticalScroll(0)
+    available = visibleActivities()
+    available[79].scripts.OnClick(available[79])
+    assert(available[79].mark.visible)
+    allDungeons:SetChecked(false)
+    allDungeons.scripts.OnClick(allDungeons)
+    available = visibleActivities()
+    assert(available[77] and not available[79] and not available[77].mark.visible)
+    available[77].scripts.OnClick(available[77])
+    assert(available[77].mark.visible)
     assert(not activeControl(runtime.L.pickerSearch))
     do
         local quest = env.C_QuestLog or {}
@@ -1056,21 +1076,15 @@ do
     local chooseQuest = assert(activeControl(runtime.L.signalChooseQuest))
     chooseQuest.scripts.OnClick(chooseQuest)
     pickName("caccia", "La caccia comincia · Mulgore")
-    local roleChosen = false
-    for _, widget in ipairs(frames) do
-        if widget.defaultText == runtime.L.signalRoles and shown(widget) then
-            widget.menuGenerator(widget, {
-                CreateCheckbox = function(_, title, _, chooseSignalOption)
-                    if title == runtime.L.calendarRoles.H then
-                        chooseSignalOption()
-                        roleChosen = true
-                    end
-                end,
-            })
-            break
-        end
-    end
-    assert(roleChosen)
+    local healerRole = assert(activeControl(runtime.L.calendarRoles.H))
+    equal(healerRole.icon.atlas, "groupfinder-icon-role-large-heal")
+    healerRole.scripts.OnClick(healerRole)
+    assert(healerRole.mark.visible)
+    local damageRole = assert(activeControl(runtime.L.calendarRoles.D))
+    damageRole.scripts.OnClick(damageRole)
+    assert(healerRole.mark.visible and damageRole.mark.visible)
+    damageRole.scripts.OnClick(damageRole)
+    assert(healerRole.mark.visible and not damageRole.mark.visible)
     local xp = assert(groupCheckbox(runtime.L.signalXp))
     equal(xp:GetChecked(), false)
     xp:SetChecked(true)
