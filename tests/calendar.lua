@@ -32,7 +32,7 @@ end
 
 local function inject(core, event, player)
     for _, frame in ipairs(Codec.fragments(event)) do
-        core:receive(Codec.prefix, frame, "GUILD", player.name)
+        core:receive(Codec.prefix, core.release:encode(frame), "GUILD", player.name)
     end
 end
 

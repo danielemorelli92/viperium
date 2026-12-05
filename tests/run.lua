@@ -835,7 +835,12 @@ test("chat sender resolution rejects outsiders, ambiguous short names and hidden
     equal(addon.RosterReader.resolve(core.roster, "Beta-Other").guid, remoteMember.guid)
     world.secret = {}
     equal(core.platform:plain(world.secret), nil)
-    core:receive(addon.prefix, addon.Wire.encode("H", "aabbccddeeff0000"), "GUILD", "Outsider")
+    core:receive(
+        addon.prefix,
+        core.release:encode(addon.Wire.encode("H", "aabbccddeeff0000")),
+        "GUILD",
+        "Outsider"
+    )
     equal(core.sync.heard, 0)
     world:player("Beta-Fixture", 6)
     core:invalidate(false)
@@ -1073,7 +1078,7 @@ test(
         equal(member.policy:changeCapability("createEvent", 1), "policyInvalid")
         member:receive(
             addon.prefix,
-            addon.Wire.encode("P", nil, leader.policy.master.raw),
+            deputy.release:encode(addon.Wire.encode("P", nil, leader.policy.master.raw)),
             "GUILD",
             "Deputy Fixture"
         )
@@ -1197,18 +1202,27 @@ test("throttling uses a bounded backoff and membership loss cancels queued outbo
     local world = World.new()
     local p = world:player("Alpha", 6)
     local blocks = 0
-    world.sendResult = function()
-        blocks = blocks + 1
-        return blocks <= 2 and 3 or 0
+    world.sendResult = function(packet)
+        if packet.prefix == addon.prefix then
+            blocks = blocks + 1
+            return blocks <= 2 and 3 or 0
+        end
     end
     local core = world:connect(p)
     world:step(22)
     equal(blocks, 3)
-    equal(#world.traffic, 1)
+    local sent = 0
+    for _, packet in ipairs(world.traffic) do
+        if packet.prefix == addon.prefix then
+            sent = sent + 1
+        end
+    end
+    equal(sent, 1)
+    local traffic = #world.traffic
     core:discover()
     p.guild = nil
     world:step(45)
-    equal(#world.traffic, 1)
+    equal(#world.traffic, traffic)
     equal(core.state, "denied")
     equal(core.sync, nil)
 end)
@@ -1421,6 +1435,7 @@ assert(loadfile("tests/calendar.lua"))(addon, World, equal, test)
 assert(loadfile("tests/groups.lua"))(addon, World, equal, test)
 assert(loadfile("tests/competitions.lua"))(addon, World, equal, test)
 assert(loadfile("tests/tournaments.lua"))(addon, World, equal, test)
+assert(loadfile("tests/releases.lua"))(addon, World, equal, test)
 assert(loadfile("tests/live_check_models.lua"))(addon, test)
 if addon.DebugLog then
     assert(loadfile("tests/debug_log.lua"))(addon, equal, test)

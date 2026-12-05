@@ -1,7 +1,21 @@
 local name, addon = ...
 local frame = CreateFrame("Frame")
 local platform = addon.Platform.new(_G)
-local core, ui, private
+local core, ui, private, ticker
+
+local function suspend(required)
+    addon.releaseBlocked = true
+    _G.SLASH_VIPERIUM1, _G.SLASH_VIPERIUM2, _G.SLASH_VIPERIUMLOG1 = nil, nil, nil
+    SlashCmdList.VIPERIUM, SlashCmdList.VIPERIUMLOG = nil, nil
+    local aliases = platform.api.hash_SlashCmdList
+    if type(aliases) == "table" then
+        aliases["/VM"], aliases["/VIPERIUM"], aliases["/VIPERIUMLOG"] = nil, nil, nil
+    end
+    if ticker and ticker.Cancel then
+        ticker:Cancel()
+    end
+    ui:suspendRelease(required)
+end
 
 local function initialize(loadedName)
     if loadedName ~= name then
@@ -17,10 +31,14 @@ local function initialize(loadedName)
         core.liveCheckNetwork:start(_G.ViperiumTestReport)
     end
     ui = addon.UI.new(core)
+    core.onReleaseBlocked = suspend
     private = core.private
     local api = platform.api
     if type(api.hooksecurefunc) == "function" and type(api.SendMail) == "function" then
         platform:read(api.hooksecurefunc, "SendMail", function(recipient, subject)
+            if addon.releaseBlocked then
+                return
+            end
             core.crafting:observe("MAIL_SEND_ATTEMPT", platform:plain(recipient), platform:plain(subject))
             if addon.LiveChecks and _G.ViperiumTestReport then
                 addon.LiveChecks.observe(_G.ViperiumTestReport, core, "MAIL_SEND_ATTEMPT")
@@ -29,20 +47,31 @@ local function initialize(loadedName)
     end
     if type(api.hooksecurefunc) == "function" and type(api.TakeInboxItem) == "function" then
         platform:read(api.hooksecurefunc, "TakeInboxItem", function(index, slot)
-            core.crafting:observe("MAIL_PICKUP_ATTEMPT", platform:plain(index), platform:plain(slot))
+            if not addon.releaseBlocked then
+                core.crafting:observe("MAIL_PICKUP_ATTEMPT", platform:plain(index), platform:plain(slot))
+            end
         end)
     end
     _G.SLASH_VIPERIUM1 = "/viperium"
     _G.SLASH_VIPERIUM2 = "/vm"
     SlashCmdList.VIPERIUM = function(input)
-        addon.Commands.run(ui, input)
+        if not addon.releaseBlocked then
+            addon.Commands.run(ui, input)
+        end
     end
     if type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
-        C_Timer.NewTicker(0.5, function()
+        ticker = C_Timer.NewTicker(0.5, function()
+            if addon.releaseBlocked then
+                return
+            end
             local report = addon.LiveChecks and _G.ViperiumTestReport
             local started = report and addon.LiveChecks.measureStart(report, platform)
             core:tick()
+            if addon.releaseBlocked then
+                return
+            end
             private:tick()
+            ui:releaseNotices()
             ui:refresh()
             if report then
                 addon.LiveChecks.sampleSurfaces(report, core)
@@ -296,12 +325,12 @@ end
 frame:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then
         initialize(...)
-    elseif core then
+    elseif core and not addon.releaseBlocked then
         local handler = handlers[event]
         if handler then
             handler(event, ...)
         end
-        if addon.LiveChecks and _G.ViperiumTestReport then
+        if not addon.releaseBlocked and addon.LiveChecks and _G.ViperiumTestReport then
             addon.LiveChecks.observe(_G.ViperiumTestReport, core, event, ...)
         end
     end

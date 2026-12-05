@@ -76,6 +76,28 @@ class PackagingTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 PACKAGE.package(PACKAGE.ROOT, output, mode="invalid")
 
+    def test_deploy_embeds_the_release_and_its_compatibility_floor(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            package = PACKAGE.package(
+                PACKAGE.ROOT, output, version="2.55.67", minimum_version="2.55.67"
+            )
+            self.assertEqual(package.name, "Viperium-2.55.67.zip")
+            with zipfile.ZipFile(package) as archive:
+                self.assertIn(b'addon.version = "2.55.67"', archive.read("Viperium/Base.lua"))
+                self.assertIn(b'addon.minimumVersion = "2.55.67"', archive.read("Viperium/Base.lua"))
+                self.assertIn(
+                    b"## X-Viperium-Minimum-Version: 2.55.67", archive.read("Viperium/Viperium.toc")
+                )
+            major = PACKAGE.package(PACKAGE.ROOT, output, version="3.5.1")
+            with zipfile.ZipFile(major) as archive:
+                self.assertIn(b'addon.minimumVersion = "3.0.0"', archive.read("Viperium/Base.lua"))
+            for version, floor in (
+                ("2.1a.1", "2.0.0"), ("02.1.1", "2.0.0"), ("2.1.1", "2.1.10"), ("3.5.1", "2.55.67"),
+            ):
+                with self.subTest(version=version, floor=floor), self.assertRaises(ValueError):
+                    PACKAGE.package(PACKAGE.ROOT, output, version=version, minimum_version=floor)
+
     def test_manifest_rejects_external_files_and_duplicate_entries(self):
         for entry in (
             "../AGENTS.md", "Base.lua", "BASE.lua", "Missing.lua",

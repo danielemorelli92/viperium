@@ -921,7 +921,7 @@ test("a stale public roster waits for organizer evidence before storing the fina
     world:step(8)
     local rec = a.competitions:get(key)
     local fake = Codec.action("J", rec.event, ("0|%d|1"):format(a.platform:serverTime()))
-    c:receive(Codec.prefix, fake, "GUILD", extra.name)
+    c:receive(Codec.prefix, c.release:encode(fake), "GUILD", extra.name)
     assert(c.competitions:get(key).players[extra.guid])
     setTime(world, a, rec.event.start + 1)
     equal(

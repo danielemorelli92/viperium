@@ -154,6 +154,7 @@ local function makeWidget()
 end
 
 local world = World.new()
+local homeGuild = world.guildName
 local player = world:player("Leader", 1)
 player.presence = 1
 player.classID, player.raceID, player.level = 1, 1, 31
@@ -1738,3 +1739,43 @@ equal(calendarTab.visible, false)
 equal(groupsTab.visible, false)
 equal(competitionsTab.visible, false)
 equal(tournamentsTab.visible, false)
+
+world.guildName, player.guild = homeGuild, 17
+local nativeLeader = world.players[6]
+nativeLeader.order = 1
+fire("PLAYER_GUILD_UPDATE", "player")
+world.now = world.now + 2
+tick()
+local options = assert(activeControl(runtime.L.options))
+options.scripts.OnClick(options)
+local changes
+for _, widget in ipairs(widgets) do
+    if widget.text == runtime.L.releaseShowChanges and shown(widget) then
+        changes = widget.parent
+    end
+end
+assert(changes and changes:GetChecked())
+changes:SetChecked(false)
+changes.scripts.OnClick(changes)
+equal(settings.hideReleaseNotes, true)
+assert(not activeControl(runtime.L.releaseWhatsNew))
+
+fire("CHAT_MSG_ADDON", runtime.Release.prefix, "V1|P|2.0.1|2.0.0", "GUILD", nativeLeader.name)
+tick()
+local availability = runtime.L.releaseUpdate:format("2.0.1", "2.0.0")
+assert(lines[#lines]:find(availability, 1, true))
+local outputCount = #lines
+tick()
+equal(#lines, outputCount)
+local cachedCommand = env.SlashCmdList.VIPERIUM
+env.hash_SlashCmdList = { ["/VM"] = cachedCommand }
+fire("CHAT_MSG_ADDON", runtime.Release.prefix, "V1|P|2.0.1|2.0.1", "GUILD", nativeLeader.name)
+assert(runtime.releaseBlocked)
+assert(lines[#lines]:find(runtime.L.releaseBlocked:format("2.0.0", "2.0.1"), 1, true))
+equal(minimap.visible, false)
+equal(env.SlashCmdList.VIPERIUM, nil)
+equal(env.SlashCmdList.VIPERIUMLOG, nil)
+equal(env.hash_SlashCmdList["/VM"], nil)
+cachedCommand("")
+tick()
+equal(minimap.visible, false)

@@ -355,6 +355,14 @@ Open **Gruppi e aiuto → Nuova ricerca → Spedizioni** with two unfinished que
 
 The fixtures cover exact journal and map matches, a different dungeon wing, an outdoor map with the same name, a quest ready for turn-in, and removing or adding individual quests before publishing. Native journal coverage remains pending.
 
+### 2.0 release compatibility
+
+1. Use 2.0.0 on a tester and 2.0.1 with minimum 2.0.0 on the native leader. Log in on both. Check that the tester gets one compatible update notice per login and that a public record still synchronizes.
+2. Set the leader's 2.0.1 build minimum to 2.0.1. On the tester check the chat notice, missing minimap button and inactive slash commands. Log the leader out, reload the tester and check that suspension persists. Install 2.0.1 and check access returns. Repeat with the leader on 3.0.0 and verify major isolation.
+3. Use a debug tester and open **Opzioni** on a native leader, mapped deputy and regular member. Verify that only the first two see the test character and its reported version. Use the operational build at the same numeric version and check the report clears on observation. Check first-login notes in an operational build, reload it, and exercise the notes preference. Debug builds skip the changelog.
+
+The test fixtures exercise receiver-side rejection, authority, offline reload, options and packaging. Native Forever delivery and suspension are **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

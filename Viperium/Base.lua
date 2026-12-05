@@ -1,6 +1,7 @@
 local _, addon = ...
 
-addon.version = "1.0.0-rc.28"
+addon.version = "2.0.0"
+addon.minimumVersion = "2.0.0"
 addon.configuredGuildHash = nil
 addon.debugBuild = true
 addon.project = 18 -- Camelot (Forever)

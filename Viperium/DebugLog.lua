@@ -272,6 +272,9 @@ local function classify(text)
 end
 
 function Log.capture(message, caught)
+    if addon.releaseBlocked then
+        return
+    end
     if not plainString(message) then
         return
     end
@@ -449,6 +452,9 @@ function Log.showReport(report, instruction)
 end
 
 function Log.command(args)
+    if addon.releaseBlocked then
+        return
+    end
     local L = addon.L
     if addon.trim(args or "") == L.debugProbeCommand then
         local ok, message = pcall(function()
@@ -478,7 +484,7 @@ if type(api.CreateFrame) == "function" then
     frame:RegisterEvent("ADDON_ACTION_BLOCKED")
     frame:RegisterEvent("ADDON_ACTION_FORBIDDEN")
     frame:SetScript("OnEvent", function(self, event, source)
-        if not plainString(source) or source ~= name then
+        if addon.releaseBlocked or not plainString(source) or source ~= name then
             return
         end
         if event == "ADDON_LOADED" then

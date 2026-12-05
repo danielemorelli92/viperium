@@ -5,6 +5,17 @@ local Core = {}
 Core.__index = Core
 addon.Core = Core
 
+local dataPrefixes = {
+    [addon.prefix] = true,
+    [addon.PublicRelay.prefix] = true,
+    [addon.ProfileSync.prefix] = true,
+    [addon.OrderWire.prefix] = true,
+    [addon.RecipeExchange.prefix] = true,
+    [addon.CalendarWire.prefix] = true,
+    [addon.SignalWire.prefix] = true,
+    [addon.CompetitionWire.prefix] = true,
+    [addon.Announcements.prefix] = true,
+}
 local featureOrder = {
     "crafting",
     "calendar",
@@ -16,6 +27,7 @@ local featureOrder = {
     "publicRelay",
 }
 if addon.LiveCheckNetwork then
+    dataPrefixes[addon.LiveCheckNetwork.prefix] = true
     featureOrder[#featureOrder + 1] = "liveCheckNetwork"
 end
 
@@ -38,6 +50,7 @@ function Core.new(platform, saved)
         retry = 1,
         requestAt = 0,
     }, Core)
+    self.release = addon.Release.new(self)
     self.policy = addon.GuildPolicy.new(self)
     self.profiles = addon.MemberProfiles.new(self)
     self.crafting = addon.Crafting.new(self)
@@ -131,6 +144,7 @@ function Core:clearSession()
         self:notify("noticeAccess")
     end
     self.guild, self.roster, self.sync, self.rosterStaleAt = nil, nil, nil, nil
+    self.release:reset()
     self.policy:reset()
     if addon.DebugRole then
         addon.DebugRole.set(self, 0)
@@ -211,6 +225,10 @@ function Core:refresh(now)
     end
     Store.retire(self.db, identity.guid, identity.key, identity.region)
     self.guild = Store.associate(self.db, identity.key, identity.guid)
+    self.release:bind(self.guild)
+    if self.release.blocked then
+        return
+    end
     if self.guild.characterLinks and not self.guild.characterLinksAt then
         self.guild.characterLinksAt = self.platform:serverTime()
     end
@@ -267,10 +285,16 @@ function Core:refresh(now)
 end
 
 function Core:ready()
-    return self.state == "authorized" and self.guild ~= nil and self.roster ~= nil
+    return not self.release.blocked
+        and self.state == "authorized"
+        and self.guild ~= nil
+        and self.roster ~= nil
 end
 
 function Core:verified()
+    if self.release.blocked then
+        return false
+    end
     if self.rosterDirty then
         local now = self.platform:time()
         if now and (self.rosterUrgent or self.lastRosterRead ~= now) then
@@ -343,8 +367,15 @@ function Core:sendAddon(message, guid, prefix)
     if guid and not (member and member.target) then
         return "dropped"
     end
-    local result =
-        self.platform:send(message, guid and "WHISPER" or "GUILD", member and member.target, prefix)
+    if type(message) ~= "string" or #message > Wire.maxBytes then
+        return "dropped"
+    end
+    local result = self.platform:send(
+        self.release:encode(message),
+        guid and "WHISPER" or "GUILD",
+        member and member.target,
+        prefix
+    )
     if prefix and prefix ~= addon.prefix then
         self.sync:paceBackground(self.platform:time(), result)
         local traffic = self.featureTraffic or { sent = 0, failed = 0, throttled = 0 }
@@ -357,7 +388,7 @@ function Core:sendAddon(message, guid, prefix)
 end
 
 function Core:tick()
-    if not self.entered or not self.db then
+    if not self.entered or not self.db or self.release.blocked then
         return
     end
     local now = self.platform:time()
@@ -366,6 +397,9 @@ function Core:tick()
     end
     if self.refreshAt and now >= self.refreshAt and (self.rosterUrgent or self.lastRosterRead ~= now) then
         self:refresh(now)
+    end
+    if self.release.blocked then
+        return
     end
     self.profiles:refreshProfile(now)
     if self:ready() and self.sync and not self.rosterStaleAt then
@@ -385,6 +419,7 @@ function Core:tick()
         addon.Finalizations.tick(self, now)
         self.upgrades:tick(now)
         self.sync:tick(now)
+        self.release:tick(now)
         local canSend = self.sync:canSendBackground(now)
         local first = self.nextFeature or 1
         for offset = 0, #featureOrder - 1 do
@@ -401,6 +436,19 @@ function Core:tick()
 end
 
 function Core:receive(prefix, message, channel, sender)
+    if self.release.blocked then
+        return
+    end
+    local releasePacket = prefix == addon.Release.prefix and channel == "GUILD" and self.release.registered
+    if not releasePacket then
+        if not dataPrefixes[prefix] then
+            return
+        end
+        message = self.release:accept(message, channel)
+        if not message then
+            return
+        end
+    end
     local relayPacket = prefix == addon.PublicRelay.prefix
         and channel == "WHISPER"
         and self.publicRelay.registered
@@ -433,7 +481,8 @@ function Core:receive(prefix, message, channel, sender)
         and (channel == "GUILD" or channel == "WHISPER")
     if
         (
-            not relayPacket
+            not releasePacket
+            and not relayPacket
             and not announcementPacket
             and not debugPacket
             and not competitionPacket
@@ -451,7 +500,9 @@ function Core:receive(prefix, message, channel, sender)
     local member = addon.RosterReader.resolve(self.roster, sender)
     local now = self.platform:time()
     if member and member.guid ~= self.identity.guid and now then
-        if relayPacket then
+        if releasePacket then
+            self.release:receive(message, member.guid, now)
+        elseif relayPacket then
             self.publicRelay:receive(message, member.guid, now)
         elseif announcementPacket then
             self.announcements.transport:receive(message, channel, member.guid, now)
@@ -484,6 +535,7 @@ function Core:discover()
     local now = self.platform:time()
     if now and self:transportReady() then
         self.sync:discover(now)
+        self.release:prompt(now)
         return "nextDiscovery"
     end
     return "unavailable"

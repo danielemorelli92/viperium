@@ -1,7 +1,8 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 1.0.0-rc.28
+## Version: 2.0.0
+## X-Viperium-Minimum-Version: 2.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
 ## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
@@ -15,6 +16,7 @@ Digest.lua
 Store.lua
 Auth.lua
 Wire.lua
+Release.lua
 Permissions.lua
 Sync.lua
 Platform.lua
@@ -103,6 +105,7 @@ InboxView.lua
 AnnouncementsView.lua
 PublicRelayView.lua
 DebugRole.lua
+ReleaseView.lua
 UI.lua
 Commands.lua
 LiveSurfaceChecks.lua

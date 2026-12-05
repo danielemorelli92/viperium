@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0
+
+- Use numeric major, minor and patch versions with separate debug and operational modes. Require matching major versions and enforce the minimum release on incoming data before routing by feature.
+- Advertise the deployed version in the guild. Persist the native leader's release policy and suspend builds below the required version.
+- Add Options for first-login release notes and a list of observed debug builds for the native leader and deputy ranks.
+
 ## 1.0.0-rc.28
 
 - Preselect active quests that belong to the selected dungeon. Let players deselect individual quests and adjust the selection before publishing.

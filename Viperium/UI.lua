@@ -24,7 +24,7 @@ local navigation = {
     },
     {
         label = "navigationTools",
-        pages = { "notifications", "publicCopies", "diagnostics", "administration" },
+        pages = { "notifications", "publicCopies", "diagnostics", "administration", "options" },
     },
 }
 
@@ -200,7 +200,7 @@ function UI:buildNavigation(frame)
 end
 
 function UI:refreshNavigation(memberAccess, adminVisible, authority)
-    local step = self.frame:GetHeight() < 456 and 21 or 23
+    local step = math.min(23, math.floor((self.frame:GetHeight() - 132) / 15))
     if
         self.navigationPage == self.page
         and self.navigationAccess == memberAccess
@@ -395,6 +395,12 @@ function UI:refresh()
         self.members:clearSelection()
     end
     self:refreshNavigation(memberAccess, adminVisible, authority)
+    if self.page == "options" and not self.releaseView then
+        self.releaseView = addon.ReleaseView.new(core, self.frame, self.heading)
+    end
+    if self.releaseView then
+        self.releaseView.panel:SetShown(self.page == "options")
+    end
     local lines, label
     local showMembers = self.page == "members"
     if not showMembers then
@@ -539,6 +545,9 @@ function UI:refresh()
     elseif showTournaments then
         self.tournaments:refresh()
         lines = {}
+    elseif self.page == "options" then
+        self.releaseView:refresh(self.releaseNotes)
+        lines = {}
     elseif self.page == "diagnostics" then
         lines = core:report()
         local role = core.policy:role()
@@ -675,6 +684,9 @@ function UI:openUpgrade(row)
 end
 
 function UI:show()
+    if self.core.release.blocked then
+        return
+    end
     if not self.frame then
         self:build()
     end
@@ -683,6 +695,47 @@ function UI:show()
         self.dashboard.order = nil
     end
     self:refresh()
+end
+
+function UI:releaseNotices()
+    local core = self.core
+    local release = core.release
+    if not core:ready() then
+        return
+    end
+    local latest = release.latest
+    if latest and latest.code > release.current.code and self.reportedRelease ~= latest.text then
+        self.reportedRelease = latest.text
+        printLine(L.releaseUpdate:format(latest.text, release.current.text))
+    end
+    if not self.checkedReleaseNotes and release.mode == "P" and not core.platform:inCombat() then
+        self.checkedReleaseNotes = true
+        local settings = core.settings
+        local previous = addon.Release.parse(settings.lastOperationalVersion)
+        if not previous or previous.code < release.current.code then
+            settings.lastOperationalVersion = release.current.text
+            if settings.hideReleaseNotes ~= true then
+                self.releaseNotes = release:notesSince(previous and previous.text)
+                if self.releaseNotes then
+                    self.page = "options"
+                    self:show()
+                end
+            end
+        end
+    end
+end
+
+function UI:suspendRelease(required)
+    for _, frame in pairs({
+        self.frame,
+        self.minimap,
+        self.mailOrder,
+        self.toast,
+        addon.DebugLog and addon.DebugLog.window,
+    }) do
+        frame:Hide()
+    end
+    printLine(L.releaseBlocked:format(self.core.release.current.text, required))
 end
 
 function UI:toggle()

@@ -274,10 +274,12 @@ function World:api(player)
                 return player.alreadyRegistered == true
             end,
             SendAddonMessage = function(prefix, message, channel, target)
+                local body = addon.Release.unwrap(message)
                 local packet = {
                     from = player,
                     prefix = prefix,
-                    message = message,
+                    message = body or message,
+                    wire = message,
                     channel = channel,
                     target = target,
                     at = world.now,
@@ -321,7 +323,12 @@ function World:deliver()
                 local recipientName = recipient.name:gsub("-", " ")
                 if packet.channel == "GUILD" or packet.target == recipientName then
                     local sender = packet.from.name:gsub(" ", "-")
-                    recipient.core:receive(packet.prefix, packet.message, packet.channel, sender)
+                    recipient.core:receive(
+                        packet.prefix,
+                        packet.wire or packet.message,
+                        packet.channel,
+                        sender
+                    )
                 end
             end
         end
