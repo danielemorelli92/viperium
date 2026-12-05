@@ -63,6 +63,9 @@ local function connect(world, player, saved)
         end
     end
     api.C_TradeSkillUI.GetRecipeInfo = function(spell)
+        if player.unread and player.unread[spell] then
+            return nil
+        end
         return { learned = player.learned and player.learned[spell] == true }
     end
     player.professionSlots = { 20 }
@@ -326,7 +329,7 @@ test(
     end
 )
 
-test("acquisition hints are opt-in and travel only to a verified active requester by whisper", function()
+test("recipe holders get deduplicated private alerts for both request and acquisition order", function()
     local world = World.new()
     local donor = world:player("Donor", 1)
     local seeker = world:player("Seeker", 2)
@@ -334,34 +337,93 @@ test("acquisition hints are opt-in and travel only to a verified active requeste
     local a, b, c = connect(world, donor), connect(world, seeker), connect(world, spectator)
     world:step(5)
     snapshot(a, "bags", true)
+    snapshot(a, "bank", true, { copy(105, false) })
     snapshot(b, "bags", true)
     snapshot(b, "bank", true)
     equal(b.recipes:publish("W", 105, 7), "recipeSaved")
     equal(b.recipes:publish("W", 106, 7), "recipeSaved")
     world:step(8)
-    snapshot(a, "bags", true, { copy(105, false) })
+    equal(notices(a, "noticeRecipeWanted"), 1)
+    snapshot(a, "bags", true, { copy(106, false) })
     world:step(6)
     equal(notices(a, "noticeRecipeFound"), 1)
+    equal(notices(a, "noticeRecipeWanted"), 2)
     equal(notices(b, "noticeRecipeHint"), 0)
-    a.recipes:toggleFinds()
-    snapshot(a, "bags", true, { copy(105, false), copy(106, false) })
-    world:step(8)
-    equal(notices(b, "noticeRecipeHint"), 1)
-    equal(notices(c, "noticeRecipeHint"), 0)
-    equal(b.recipes:hintAuthor(505, b.platform:serverTime()), donor.name)
-    equal(#b.recipes:find("O"), 0)
-    local count = 0
-    for _, packet in ipairs(world.traffic) do
-        if packet.prefix == prefix and packet.message:match("^F|") then
-            count = count + 1
-            equal(packet.channel, "WHISPER")
-            equal(packet.target, seeker.name)
+    equal(notices(c, "noticeRecipeWanted"), 0)
+    local notification
+    for _, row in ipairs(addon.Notifications.list(a.settings, donor.guid, a.platform:serverTime())) do
+        if row.key == "noticeRecipeWanted" and row.entity == seeker.guid .. "/505" then
+            notification = row
         end
     end
-    equal(count, 1)
-    c:receive(prefix, ("F|106|505|164|%d"):format(c.platform:serverTime()), "GUILD", donor.name)
-    equal(notices(c, "noticeRecipeHint"), 0)
+    assert(notification and notification.subject:find(seeker.name, 1, true))
+    equal(addon.Notifications.visible(a, notification), true)
+    local wish, author = addon.RecipeDemand.wish(a.recipes, notification.entity, a.platform:serverTime())
+    equal(wish.item, 106)
+    equal(author, seeker.guid)
+    snapshot(a, "bags", true)
+    world:step(5)
+    equal(addon.Notifications.visible(a, notification), false)
+    snapshot(a, "bags", true, { copy(105, false), copy(106, false) })
+    world:step(5)
+    a = connect(world, donor, a.db)
+    world:step(12)
+    equal(notices(a, "noticeRecipeWanted"), 2)
+    equal(#b.recipes:find("O"), 0)
+    for _, packet in ipairs(world.traffic) do
+        if packet.prefix == prefix and packet.from == donor then
+            equal(packet.message, "H")
+        end
+    end
 end)
+
+test(
+    "the personal checklist groups equivalent copies and distinguishes missing from unknown recipes",
+    function()
+        local world = World.new()
+        local player, donor = world:player("Learner", 1), world:player("Donor", 2)
+        local core = connect(world, player)
+        player.professions[20].rank, player.professions[20].maximum = 160, 225
+        player.learned = { [501] = true }
+        player.unread = { [505] = true }
+        world:step(4)
+        local at = core.platform:serverTime()
+        snapshot(core, "bags", true, { copy(104, true) })
+        snapshot(core, "bank", true)
+        local source = addon.RecipeItems[164]
+        addon.RecipeItems[164] = { 100, 101, 102, 104, 105, 106 }
+        local skill = core.recipes.checklist:professions(at)[1]
+        local rows, status = core.recipes.checklist:rows(skill, at)
+        addon.RecipeItems[164] = source
+        equal(status, "recipeCatalogReading")
+        equal(#rows, 3)
+        equal(rows[1].recipe.spell, 500)
+        equal(rows[1].recipe.item, 100)
+        equal(rows[1].ready, true)
+        equal(rows[3].recipe.spell, 503)
+        equal(rows[3].location, "recipeInBags")
+        equal(rows[3].ready, false)
+
+        equal(core.recipes:publish("W", 105, 14), "recipeSaved")
+        assert(core.recipes:store(donor.guid, {
+            kind = "O",
+            state = "open",
+            item = 101,
+            spell = 500,
+            profession = 164,
+            revision = 1,
+            changed = at,
+            expires = at + 7 * Model.day,
+        }))
+        rows = core.recipes.checklist:rows(skill, at)
+        equal(rows[1].offer.owner, donor.guid)
+        equal(rows[2].wish.spell, 504)
+        local old = core.recipes:rows(player.guid)[Model.key("W", 504)]
+        equal(core.recipes:cancel(old), "recipeSaved")
+        rows = core.recipes.checklist:rows(skill, at)
+        equal(rows[2].wish, nil)
+    end
+)
 
 test("old recipe closures leave active storage while retaining revision protection", function()
     local world = World.new()

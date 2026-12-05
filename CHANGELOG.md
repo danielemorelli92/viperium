@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.0
+
+- Start Recipe Exchange with a name-filtered list of missing physical recipes for each local profession. Show owned copies, active requests and the holders of explicitly offered copies.
+- Create or withdraw a request from its row. Notify the holder privately when their transferable copy matches a guild request, in either acquisition order and without repeating the notice on reload.
+- Ship a standalone catalogue of 1,701 candidate recipe item IDs. Resolve learning state, name, eligibility and equivalent items through the client.
+
 ## 2.3.0
 
 - Rank level-appropriate dungeons using boss loot as well as quest objectives and rewards. The standalone pilot covers Wailing Caverns and The Drowned City.

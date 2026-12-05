@@ -80,10 +80,12 @@ The negotiated `V` profile request adds observed specialization fields. `C` and 
 |---|---|
 | `RecipeItemReader` | Identify physical recipes, corroborate their taught spell and read native constraints. |
 | `RecipeExchangeModel` | Validate compact packets, compute expiry and sort recipient evidence. |
-| `RecipeExchange` | Read the private container snapshots, reconcile own wishes and offers, and pace recovery and targeted hints on `VIPERIUMR1`. |
-| `RecipeExchangeView` | Present the personal bag list, wishes, availability, observed requirements and suggestions. |
+| `RecipeItems` / `RecipeChecklist` | Index candidate physical recipes by profession. Read bounded batches for the selected profession and combine confirmed missing spells with private ownership and explicit guild listings. |
+| `RecipeDemand` | Match authorized active requests to transferable copies in private bag or recent bank observations. Persist local acknowledgement by requester and request revision. |
+| `RecipeExchange` | Read the private container snapshots, reconcile own wishes and offers, and pace listing recovery on `VIPERIUMR1`. |
+| `RecipeExchangeView` | Present the personal checklist, bag list, existing requests, availability and recipient suggestions. |
 
-The new prefix leaves older prefixes and schema 2 intact. The journal is scoped to the verified guild and record author. Public records contain one deliberately selected item plus its taught spell, base profession, state, revision and server times. Recovery uses direct authoritative replies. Optional acquisition hints travel only by verified whisper to active matching requesters. Raw container content, stack sizes, bank scans and inventory comparisons stay in the local partition.
+The recipe prefix and schema 2 are compatible with earlier builds. The journal is scoped to the verified guild and record author. Public records contain one deliberately selected item plus its taught spell, base profession, state, revision and server times. Recovery uses direct authoritative replies. Current builds notify the holder locally and still read verified whispers from older clients. Raw container content, stack sizes, bank scans and inventory comparisons stay in the local partition.
 
 
 ## Calendar runtime

@@ -392,6 +392,14 @@ The fixtures exercise completed and active quests, hidden map markers, class and
 
 The automated fixture covers native activity matching, level filtering, ranking, choosing the strongest item per slot, and refresh after item data arrives. Native coverage is **NOT RUN**.
 
+### 2.4 personal recipe exchange
+
+1. On a character with Leatherworking, open **Scambio ricette → Ricette mancanti** and select the profession. Search by recipe name. A learned pattern should be absent, an unlearned pattern in the bags or scanned bank should show its location, and a missing copy should show **Nessuna copia segnalata**. Compare one skill requirement with the native tooltip. If the list is partial, open the profession and revisit it.
+2. With two clients, open the requester's personal bank for a fresh scan and use **Cerca in gilda** on an unlearned recipe that the other client already owns. The holder should see an alert with the requester and recipe, with **Contatta** available from the notification. Confirm the requester still sees no public copy. Move the copy to bags if necessary, offer it explicitly, and confirm the holder's name appears on the requester's checklist.
+3. Reverse the order with a second pattern. Publish the wish first and then let the holder obtain a copy. Move it between bags and bank and reload to verify the alert stays singular. Transfer the copy manually and check that the request closes on receipt. Verify that a different active request can be withdrawn from its row.
+
+The automated checks cover both orderings, reload deduplication, equivalent items, partial data, lack of unsolicited disclosure, name filtering and existing record transport. Native coverage is **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

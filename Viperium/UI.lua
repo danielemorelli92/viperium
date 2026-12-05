@@ -583,6 +583,12 @@ function UI:openNotice(notice)
         end
     elseif page == "groups" then
         self.groups:select(notice.entity)
+    elseif page == "recipeExchange" and notice.key == "noticeRecipeWanted" then
+        local at = self.core.platform:serverTime()
+        local row, owner, copy = addon.RecipeDemand.wish(self.core.recipes, notice.entity, at)
+        if row then
+            self.recipeExchange:open(copy.item, owner, row)
+        end
     elseif page == "competitions" then
         if notice.key == "noticeCompetitionResult" then
             self.competitions:show("history")

@@ -36,6 +36,7 @@ local known = {
     noticeCraftOpportunity = true,
     noticeRecipeUpgrade = true,
     noticeRecipeFound = true,
+    noticeRecipeWanted = true,
     noticeRecipeAvailable = true,
     noticeRecipeHint = true,
     noticeCalendarDay = true,
@@ -53,6 +54,7 @@ local categories = {
     noticeCraftOpportunity = "upgrades",
     noticeRecipeUpgrade = "upgrades",
     noticeRecipeFound = "recipes",
+    noticeRecipeWanted = "recipes",
     noticeRecipeAvailable = "recipes",
     noticeRecipeHint = "recipes",
     noticeCalendarDay = "calendar",
@@ -170,6 +172,10 @@ function Notifications.visible(core, entry)
     if not core:ready() or (entry.guild and entry.guild ~= core.identity.key) then
         return false
     end
+    if entry.key == "noticeRecipeWanted" then
+        local at = core.platform:serverTime()
+        return entry.entity ~= nil and addon.RecipeDemand.wish(core.recipes, entry.entity, at) ~= nil
+    end
     if entry.page == "announcements" or entry.page == "calendar" then
         local at = core.platform:serverTime()
         if entry.page == "announcements" then
@@ -247,6 +253,9 @@ function Notifications.text(key, subject, points)
     local text = addon.L[key]
     if key == "noticeCompetitionPoints" and addon.isInteger(points, 1, 1000000) then
         text = points == 1 and addon.L.noticeCompetitionOnePoint or text:format(points)
+    end
+    if key == "noticeRecipeWanted" and addon.Profile.validText(subject, 260) then
+        return addon.Widgets.display(subject)
     end
     local limit = categories[key] == "groups" and 260 or 70
     if addon.Profile.validText(subject, limit) then

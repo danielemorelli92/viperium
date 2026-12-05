@@ -13,11 +13,14 @@ end
 function Exchange:reset()
     self.outbox = nil
     self.metadata, self.inventoryCache, self.recent = {}, {}, {}
+    self.boardItems = {}
     self.findCache = {}
     self.metadataCount = 0
+    self.checklist = addon.RecipeChecklist.new(self)
     self.queue, self.queued, self.matched = {}, {}, {}
     self.tips, self.learnedThisSession, self.pendingFinds = {}, {}, {}
     self.baseline, self.reconciled = nil, nil
+    self.demandBags, self.demandBank, self.nextDemandCleanup, self.demandRecovery = nil, nil, nil, nil
     self.nextSend, self.nextHello, self.nextReply, self.scanAt = 0, 0, 0, 0
     self.hello, self.startedGuild = false, nil
     self.archiveCursor = {}
@@ -70,6 +73,7 @@ function Exchange:metadataFor(item)
     if not cached then
         if self.metadataCount >= 4096 then
             self.metadata, self.metadataCount = {}, 0
+            self.boardItems, self.findCache = {}, {}
         end
         self.metadataCount = self.metadataCount + 1
         local recipe, reason, profession = Reader.read(self.platform, item)
@@ -86,7 +90,18 @@ function Exchange:itemChanged(item)
         end
         self.metadata[item] = nil
         self.metadataCount = self.metadataCount - 1
+        local inventoryItem
+        for _, inventory in pairs(self.inventoryCache) do
+            if inventory.items[item] then
+                inventoryItem = true
+                break
+            end
+        end
+        if not inventoryItem and not self.boardItems[item] then
+            return
+        end
     else
+        self.checklist:invalidate()
         for id, value in pairs(self.metadata) do
             if value[2] == "unresolved" then
                 self.metadata[id] = nil
@@ -144,7 +159,11 @@ function Exchange:inventory(category)
         local recipe, reason, profession = self:metadataFor(item)
         if recipe then
             local transferable = inventory.transferable[recipe.spell]
-            if inventory.available[item] and (not transferable or item < transferable.item) then
+            if
+                inventory.available[item]
+                and recipe.transferable ~= false
+                and (not transferable or item < transferable.item)
+            then
                 inventory.transferable[recipe.spell] = recipe
             end
             local entry = inventory.recipes[recipe.spell]
@@ -181,29 +200,20 @@ local function knows(profile, recipe)
     return type(group) == "table" and type(group.values) == "table" and group.values[recipe.spell] ~= nil
 end
 
-function Exchange:learned(recipe)
-    return self.learnedThisSession[recipe.spell]
-        or Reader.learned(self.platform, recipe.spell)
+function Exchange:learning(recipe)
+    if
+        self.learnedThisSession[recipe.spell]
         or knows(self.core.profiles:localProfile(self.core.character), recipe)
+    then
+        return true
+    end
+    return Reader.learned(self.platform, recipe.spell)
 end
 
 function Exchange:recordLearning(spell)
     if self.core.state == "authorized" and addon.Profile.id(spell) then
         self.learnedThisSession[spell] = true
-    end
-end
-
-function Exchange:shareFinds()
-    local record = self.core.private:record()
-    return record and record.shareRecipeFinds == true
-end
-
-function Exchange:toggleFinds()
-    if self.core:verified() then
-        local record = self.core.private:record()
-        if record then
-            record.shareRecipeFinds = not record.shareRecipeFinds
-        end
+        self.checklist:invalidate()
     end
 end
 
@@ -211,41 +221,6 @@ function Exchange:hintRequest(recipe, at, owner)
     local rows = self:rows(owner)
     local row = rows and rows[Model.key("W", recipe.spell)]
     return row and Model.active(row, at) and self:validated(row) ~= nil
-end
-
-function Exchange:hint(recipe, at)
-    for owner in pairs(self.core.guild.recipeExchange or {}) do
-        if
-            owner ~= self.core.character
-            and self.core.roster.members[owner]
-            and self:hintRequest(recipe, at, owner)
-        then
-            self:enqueue({
-                kind = "F",
-                item = recipe.item,
-                spell = recipe.spell,
-                profession = recipe.profession,
-                changed = at,
-            }, owner)
-        end
-    end
-end
-
-function Exchange:hintAuthor(spell, at)
-    local rows = self.tips[spell]
-    local name, recent
-    for owner, stamp in pairs(rows or {}) do
-        local member = self.core.roster.members[owner]
-        if
-            member
-            and member.target
-            and stamp >= at - Model.hintLifetime
-            and (not recent or stamp > recent or (stamp == recent and member.target < name))
-        then
-            name, recent = member.target, stamp
-        end
-    end
-    return name
 end
 
 function Exchange:store(owner, row)
@@ -276,6 +251,7 @@ function Exchange:store(owner, row)
         end
     end
     rows[key] = row
+    self.boardItems[row.item] = true
     local old = self:rows(owner, false, true)
     if old then
         old[key] = nil
@@ -353,7 +329,10 @@ function Exchange:publish(kind, item, days)
     end
     local bags = self:inventory("bags")
     if kind == "W" then
-        if self:learned(recipe) then
+        if recipe.transferable == false then
+            return "recipePersonalOnly"
+        end
+        if self:learning(recipe) then
             return "recipeAlreadyLearned"
         end
         local professions = addon.ProfileReader.professions(self.platform, at)
@@ -449,9 +428,6 @@ function Exchange:trackDiscoveries(bags, at)
     for spell, stamped in pairs(found) do
         self.recent[spell] = stamped
         self.findCache.bags = nil
-        if bags.transferable[spell] and self:shareFinds() then
-            self:hint(bags.transferable[spell], stamped)
-        end
     end
     if next(found) then
         self.core:notify("noticeRecipeFound", true)
@@ -466,7 +442,7 @@ function Exchange:checkLocal(at)
         if Model.active(row, at) then
             local state
             if row.kind == "W" then
-                if self:learned(row) then
+                if self:learning(row) then
                     state = "learned"
                 elseif
                     (bags.complete and bags.at >= row.changed and bags.recipes[row.spell])
@@ -487,31 +463,27 @@ function Exchange:checkLocal(at)
             end
         end
     end
+    return bags, bank
 end
 
 function Exchange:validated(row)
+    self.boardItems[row.item] = true
     local recipe = self:metadataFor(row.item)
     return recipe and recipe.spell == row.spell and recipe.profession == row.profession and recipe or nil
 end
 
 function Exchange:checkMatches(at)
     local own = self:rows(self.core.character)
-    local records = self.core.guild.recipeExchange
     local marked = {}
-    for _, wish in pairs(own or {}) do
-        if wish.kind == "W" and Model.active(wish, at) then
-            for owner, rows in pairs(records) do
-                if owner ~= self.core.character and self.core.roster.members[owner] then
-                    local offer = rows[Model.key("O", wish.spell)]
-                    if Model.active(offer, at) and self:validated(offer) then
-                        local key = owner .. ":" .. wish.spell
-                        local revision = tostring(wish.revision) .. ":" .. tostring(offer.revision)
-                        marked[key] = revision
-                        if self.matched[key] ~= revision then
-                            self.core:notify("noticeRecipeAvailable")
-                        end
-                    end
-                end
+    for _, entry in ipairs(own and self:find("O") or {}) do
+        local offer = entry.row
+        local wish = own[Model.key("W", offer.spell)]
+        if entry.active and entry.owner ~= self.core.character and Model.active(wish, at) then
+            local key = entry.owner .. ":" .. wish.spell
+            local revision = tostring(wish.revision) .. ":" .. tostring(offer.revision)
+            marked[key] = revision
+            if self.matched[key] ~= revision then
+                self.core:notify("noticeRecipeAvailable", false, entry.recipe.name, key)
             end
         end
     end
@@ -620,9 +592,16 @@ function Exchange:tick(now, canSend)
         self.scanAt = now + 2
         local at = self.platform:serverTime()
         if at and self.core:verified() then
-            self:checkLocal(at)
-            if not self.reconciled or now >= self.reconciled then
+            local bags, bank = self:checkLocal(at)
+            if
+                not self.reconciled
+                or now >= self.reconciled
+                or bags ~= self.demandBags
+                or bank ~= self.demandBank
+            then
                 self:checkMatches(at)
+                addon.RecipeDemand.check(self, bags, bank, at)
+                self.demandBags, self.demandBank = bags, bank
                 self.reconciled = now + 30
             end
         end
@@ -638,23 +617,7 @@ function Exchange:tick(now, canSend)
         return false
     end
     local text = packet and Model.encode(packet.row) or "H"
-    local result = "dropped"
-    local hint = packet and packet.row.kind == "F" and packet.row
-    if not hint then
-        result = self.core:sendAddon(text, packet and packet.recipient, Exchange.prefix)
-    else
-        local at = self.platform:serverTime()
-        if
-            at
-            and hint.changed >= at - Model.hintLifetime
-            and self:shareFinds()
-            and self:hintRequest(hint, at, packet.recipient)
-            and self:inventory("bags").available[hint.item]
-            and not self.core.private.due.bags
-        then
-            result = self.core:sendAddon(text, packet.recipient, Exchange.prefix)
-        end
-    end
+    local result = self.core:sendAddon(text, packet and packet.recipient, Exchange.prefix)
     local retry = result == "throttled"
     if packet and not packet.recipient and result == "failed" then
         packet.failures = (packet.failures or 0) + 1

@@ -29,6 +29,10 @@ The 2.3 catalogue includes numeric area, creature and item identifiers from the 
 
 Viperium reads item names, statistics and usability from the client. The pilot has no runtime addon dependency or drop-rate table. Missing boss or zone drop entries should be treated as outside the curated catalogue. Before extending the catalogue, retain the source version and cross-check each selected creature and item against Forever data.
 
+## Standalone physical recipe catalogue
+
+The 2.4 build includes 1,701 item IDs from the Forever physical recipe lists reviewed 2026-12-05, grouped by the nine categories with dedicated lists. The import retains entries marked unchanged, updated or new in the Forever data and orders each group by published minimum skill, then item ID. The addon reads names, actual requirements, binding, taught spells and learning status from the game. It requires the native recipe and its profession to agree before displaying an entry. The catalogue covers physical items and can lag later additions. [Wowhead Forever recipes](https://www.wowhead.com/forever/items/recipes) · [Example source list](https://www.wowhead.com/forever/items/recipes/leatherworking).
+
 ## Capability matrix to create in milestone 0.1
 Roster and guild identity (GetGuildInfo, C_GuildInfo, roster API, last online); GUID, talents (C_Traits or other), professions (C_TradeSkillUI or other), learned recipe IDs, recipe item ↔ spell ↔ output mapping and prerequisites; inventory/equip, bank cache, item stats/effects; chat transport and prefix, sender, channel/limits, throttle; server time; quest log/completion; trade success/cancel and partner/slots; mail send success, attachments, sender, subject, retrieval/returns; crafting/loot provenance, fishing, gathering, kill, duel, zone; group and protected invite APIs; RequestTimePlayed/TIME_PLAYED_MSG; addon UI/minimap and combat lockdown. These identifiers are hypotheses, not confirmed Forever signatures. Verify partial data, async loading, offline semantics, restrictions and localization.
 

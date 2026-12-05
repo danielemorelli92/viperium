@@ -873,25 +873,48 @@ if runtime.LiveChecks then
     assert(visibleStatus)
 end
 local recipeExchange = assert(findControl(runtime.L.recipeExchange))
-recipeExchange.scripts.OnClick(recipeExchange)
 do
-    local nativeItems = env.C_Item
-    local recipeSearch = assert(activeControl(runtime.L.recipeSearch))
-    local function expectPickerMessage(expected)
-        recipeSearch.scripts.OnClick(recipeSearch)
-        local found = false
-        for _, widget in ipairs(widgets) do
-            found = found or widget.text == expected and shown(widget)
-        end
-        assert(found)
-        local closePicker = assert(activeControl(runtime.L.calendarBack))
-        closePicker.scripts.OnClick(closePicker)
+    local oldItems, oldClass = env.C_Item, env.Enum.ItemClass
+    local oldRecipeInfo = env.C_TradeSkillUI.GetRecipeInfo
+    local oldRecipeProfession = env.C_TradeSkillUI.GetProfessionInfoByRecipeID
+    local catalogue = runtime.RecipeItems[164]
+    runtime.RecipeItems[164] = { 25001 }
+    env.Enum.ItemClass = { Recipe = 9 }
+    env.C_Item = {
+        GetItemInfoInstant = function(id)
+            if id == 25001 then
+                return id, nil, nil, nil, nil, 9, 4
+            end
+        end,
+        GetItemSpell = function()
+            return nil, 25002
+        end,
+        GetItemNameByID = function()
+            return "Progetto del collaudo"
+        end,
+    }
+    env.C_TradeSkillUI.GetRecipeInfo = function()
+        return { learned = false }
     end
-    env.C_Item = nil
-    expectPickerMessage(runtime.L.pickerItemsUnavailable)
-    env.C_Item = { GetItemNameByID = function() end }
-    expectPickerMessage(runtime.L.pickerItemsEmpty)
-    env.C_Item = nativeItems
+    env.C_TradeSkillUI.GetProfessionInfoByRecipeID = function()
+        return { parentProfessionID = 164 }
+    end
+    recipeExchange.scripts.OnClick(recipeExchange)
+    local missing = assert(activeControl("Progetto del collaudo · " .. runtime.L.recipeNoOffer))
+    local request = assert(activeControl(runtime.L.recipeCreateWish))
+    request.scripts.OnClick(request)
+    for _, widget in ipairs(widgets) do
+        if widget.kind == "EditBox" and widget.parent == missing.parent and shown(widget) then
+            widget:SetText("nessuna corrispondenza")
+            widget.scripts.OnTextChanged(widget, true)
+            break
+        end
+    end
+    assert(not activeControl(runtime.L.recipeCreateWish))
+    runtime.RecipeItems[164] = catalogue
+    env.C_Item, env.Enum.ItemClass = oldItems, oldClass
+    env.C_TradeSkillUI.GetRecipeInfo = oldRecipeInfo
+    env.C_TradeSkillUI.GetProfessionInfoByRecipeID = oldRecipeProfession
 end
 local calendarTab = assert(findControl(runtime.L.calendar))
 calendarTab.scripts.OnClick(calendarTab)

@@ -91,6 +91,12 @@ Open questions / risks:
 - Keep author revisions and terminal records in schema 2. Bound the journal to 128 distinct wish or offer keys per author. Derive expiry from server time. Recover snapshots directly from the author, and exclude stale, duplicate or third-party revisions.
 
 
+## 2.4 personal recipe exchange
+
+- Start with missing physical recipes from the selected local profession. Require an explicit unlearned result for a checklist entry. Use the taught spell to group equivalent items and to close a wish when the player learns or acquires a copy.
+- Create wishes from checklist entries for 14 days by default. Keep the previous expiry choices in the recipe details and preserve existing wishes, including records from older clients. Keep the existing bank verification and explicit seven-day offers from bags. Mark a known bound-on-acquisition recipe as personal acquisition.
+- Announce possession locally to the holder when either a request or a transferable copy arrives. Keep the sender name and exact recipe in the notice and link to the request. Store the request revision per character and guild to deduplicate across logins. A recent complete bank observation can match a request and the holder moves the copy to bags before offering it.
+
 ## Milestone 0.6 calendar review candidate
 
 - Parse and display calendar dates in UTC. Use the native server epoch for deadlines and reminders. Generate up to eight distinct weekly occurrences at the same UTC time. An edit or cancellation applies to the selected occurrence.

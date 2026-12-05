@@ -1,30 +1,35 @@
 local _, addon = ...
-local L, Widgets = addon.L, addon.Widgets
-local Model = addon.RecipeExchangeModel
-local Catalog, Picker = addon.NameCatalog, addon.NamePicker
+local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
+local Model, Catalog = addon.RecipeExchangeModel, addon.NameCatalog
 local View = {}
 View.__index = View
 addon.RecipeExchangeView = View
 
-local durations = { 7, 14, 30, 60, 90, 0 }
 local states = {
     open = "recipeOpen",
     cancelled = "recipeCancelled",
     learned = "recipeLearned",
     acquired = "recipeAcquired",
 }
+local tabs = {
+    { "missing", "recipeMissing" },
+    { "bags", "recipeBags" },
+    { "W", "recipeWishes" },
+    { "O", "recipeOffers" },
+}
+local durations = { 7, 14, 30, 60, 90, 0 }
+local defaultDuration = 2
 
-local function button(parent, label, width, x, y, handler)
-    local control = Widgets.button(parent, label, width, handler)
+local function button(parent, caption, width, x, y, onClick)
+    local control = Widgets.button(parent, caption, width, onClick)
     control:SetPoint("TOPLEFT", x, y)
     return control
 end
 
 local function label(parent, y)
-    local text = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local text = Theme.label(parent, "GameFontHighlight")
     text:SetPoint("TOPLEFT", 0, y)
     text:SetPoint("TOPRIGHT", -4, y)
-    text:SetJustifyH("LEFT")
     text:SetJustifyV("TOP")
     return text
 end
@@ -38,184 +43,250 @@ function View.new(core, parent, heading)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -9)
     pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -22, 10)
     local self = setmetatable(
-        { core = core, recipes = core.recipes, pane = pane, mode = "bags", page = 1, duration = 2 },
+        { core = core, recipes = core.recipes, pane = pane, mode = "missing", page = 1, tabs = {}, rows = {} },
         View
     )
-    self.picker = Picker.new(pane)
-    self.tabs = {}
-    for index, entry in ipairs({
-        { "bags", L.recipeBags },
-        { "W", L.recipeWishes },
-        { "O", L.recipeOffers },
-    }) do
-        self.tabs[entry[1]] = button(pane, entry[2], 122, (index - 1) * 128, 0, function()
-            self.mode, self.page, self.selection, self.status = entry[1], 1, nil, nil
+    for index, entry in ipairs(tabs) do
+        local mode = entry[1]
+        self.tabs[mode] = button(pane, L[entry[2]], 105, (index - 1) * 112, 0, function()
+            self.mode, self.page, self.selection, self.status = mode, 1, nil, nil
+            self.search:SetText("")
             self:refresh()
         end)
     end
-    self.bank = label(pane, -32)
-    self.body = label(pane, -82)
-    self.statusText = label(pane, -302)
-
-    self.search = button(pane, L.recipeSearch, 160, 0, -60, function()
-        local seeds = {}
-        for _, row in ipairs(self.recipes:find(self.mode)) do
-            local item = row.item or (row.recipe and row.recipe.item)
-            if item then
-                seeds[#seeds + 1] = item
-            end
+    self.skills = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
+    self.skills:SetPoint("TOPLEFT", 0, -36)
+    self.skills:SetSize(170, 23)
+    self.skills:SetupMenu(function(_, menu)
+        for _, skill in ipairs(self.professions or {}) do
+            menu:CreateRadio(Widgets.display(skill.name), function(id)
+                return id == self.profession
+            end, function(id)
+                self.profession, self.page, self.status = id, 1, nil
+                self:refresh()
+            end, skill.id)
         end
-        self.picker:open(L.recipeSearch, function(query)
-            local rows, issue = Catalog.items(core, query, seeds)
-            if not rows then
-                return nil, issue
-            end
-            local recipes = {}
-            for _, row in ipairs(rows) do
-                if Catalog.isRecipe(core.platform, row.id) ~= false then
-                    recipes[#recipes + 1] = row
-                end
-            end
-            return recipes
-        end, function(row)
-            self.recipes:itemChanged(row.id)
-            self:open(row.id)
-        end, nil, L.pickerItemsEmpty)
     end)
-
-    self.durationButton = button(pane, "", 120, 0, -195, function()
-        self.duration = self.duration % #durations + 1
-        self:refresh()
+    self.skills:SetDefaultText(L.recipeChooseProfession)
+    self.searchLabel = Theme.label(pane, "GameFontHighlightSmall", Theme.colors.muted)
+    self.searchLabel:SetPoint("TOPLEFT", 186, -43)
+    self.searchLabel:SetText(L.recipeSearch)
+    self.search = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
+    self.search:SetHeight(22)
+    self.search:SetPoint("TOPLEFT", 246, -36)
+    self.search:SetPoint("TOPRIGHT", -3, -36)
+    self.search:SetAutoFocus(false)
+    self.search:SetMaxLetters(80)
+    self.search:SetScript("OnTextChanged", function(_, userInput)
+        if userInput then
+            self.page, self.status = 1, nil
+            self:refresh()
+        end
     end)
-    self.want = button(pane, L.recipeCreateWish, 145, 128, -195, function()
-        self.status = self.recipes:publish("W", self.selection.item, durations[self.duration])
-        self:refresh()
+    self.search:SetScript("OnEscapePressed", function(box)
+        box:ClearFocus()
     end)
-    self.offer = button(pane, L.recipeCreateOffer, 145, 280, -195, function()
-        self.status = self.recipes:publish("O", self.selection.item, 7)
-        self:refresh()
-    end)
-    self.cancel = button(pane, L.recipeCancel, 127, 280, -195, function()
-        self.status = self.recipes:cancel(self.current)
-        self:refresh()
-    end)
-    self.back = button(pane, L.recipeBack, 120, 0, -60, function()
+    self:buildRows(pane)
+    self.body = label(pane, -70)
+    self.statusText = label(pane, -288)
+    self.back = button(pane, L.recipeBack, 120, 0, -34, function()
         self.selection, self.status = nil, nil
         self:refresh()
     end)
-    self.candidateText = label(pane, -223)
-    self.candidatePage = button(pane, L.recipeMoreCandidates, 148, 277, -269, function()
+    self.durationButton = button(pane, "", 120, 0, -239, function()
+        self.duration = self.duration % #durations + 1
+        self:refresh()
+    end)
+    self.request = button(pane, L.recipeCreateWish, 120, 128, -239, function()
+        self:statusOf(self.recipes:publish("W", self.selection.item, durations[self.duration]))
+    end)
+    self.offer = button(pane, L.recipeCreateOffer, 134, 0, -239, function()
+        self:statusOf(self.recipes:publish("O", self.selection.item, 7))
+    end)
+    self.contact = button(pane, L.recipeContact, 108, 143, -239, function()
+        self:whisper(self.contactOwner)
+    end)
+    self.cancel = button(pane, L.recipeCancel, 105, 259, -239, function()
+        self:statusOf(self.recipes:cancel(self.current))
+    end)
+    self.candidatePage = button(pane, L.recipeMoreCandidates, 140, 0, -266, function()
         self.candidateOffset = self.candidateOffset + 3
         self:refresh()
     end)
-
-    self.rows = {}
-    for index = 1, 6 do
-        self.rows[index] = button(pane, "", 426, 0, -91 - (index - 1) * 27, function()
-            local entry = self.visible[index]
-            if entry then
-                self:open(entry.recipe.item, entry.owner, entry.row)
-            end
-        end)
-        Widgets.span(self.rows[index], pane, 0, -91 - (index - 1) * 27, 4)
-    end
-    self.previous = button(pane, L.membersPrevious, 92, 0, -266, function()
-        self.page = self.page - 1
-        self:refresh()
-    end)
-    self.next = button(pane, L.membersNext, 92, 185, -266, function()
-        self.page = self.page + 1
-        self:refresh()
-    end)
-    self.sharing = button(pane, "", 145, 281, -266, function()
-        self.recipes:toggleFinds()
-        self:refresh()
-    end)
-    self.pageLabel = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    self.pageLabel:SetPoint("TOPLEFT", 116, -271)
     return self
 end
 
-function View:open(item, owner, row)
-    self.status = nil
-    if not item then
-        self.status = "recipeEnterItem"
-    else
-        self.selection = { item = item, owner = owner, key = row and Model.key(row.kind, row.spell) }
-        self.candidateOffset, self.candidateItem, self.candidates = 0, nil, nil
+function View:buildRows(pane)
+    for index = 1, 6 do
+        local y = -93 - (index - 1) * 27
+        local control = Theme.button(pane, "", 300, 24, function()
+            local entry = self.visible[index]
+            self:open(entry.recipe.item, entry.owner, entry.row, self.mode == "missing")
+        end)
+        local action = Widgets.button(pane, "", 108, function()
+            self:act(self.visible[index])
+        end)
+        action:SetPoint("TOPRIGHT", -2, y)
+        self.rows[index] = { control = control, action = action, y = y }
     end
+    self.previous = button(pane, L.membersPrevious, 92, 0, -260, function()
+        self.page = self.page - 1
+        self:refresh()
+    end)
+    self.next = button(pane, L.membersNext, 92, 185, -260, function()
+        self.page = self.page + 1
+        self:refresh()
+    end)
+    self.pageLabel = Theme.label(pane, "GameFontHighlight", Theme.colors.muted)
+    self.pageLabel:SetPoint("TOPLEFT", 116, -265)
+end
+
+function View:statusOf(status)
+    self.status = status
     self:refresh()
 end
 
-function View:date(at)
-    return self.core.platform:read(self.core.platform.api.date, L.profileDateFormat, at) or L.none
-end
-
-function View:setView(ready)
-    local detail = ready and self.selection ~= nil
-    local listing = ready and not detail
-    self.search:SetShown(listing)
-    self.back:SetShown(detail)
-    self.body:SetShown(ready)
-    self.durationButton:Hide()
-    self.want:Hide()
-    self.offer:Hide()
-    self.cancel:Hide()
-    self.candidateText:Hide()
-    self.candidatePage:Hide()
-    self.pageLabel:Hide()
-    self.sharing:Hide()
-    self.previous:Hide()
-    self.next:Hide()
-    for _, row in ipairs(self.rows) do
-        row:Hide()
-    end
-    for mode, tab in pairs(self.tabs) do
-        tab:SetEnabled(ready and (detail or mode ~= self.mode))
+function View:whisper(owner)
+    local core = self.core
+    local member = core:verified() and owner and core.roster.members[owner]
+    local chat = core.platform.api.ChatFrameUtil
+    if member and chat then
+        core.platform:read(chat.SendTell, member.target)
     end
 end
 
-function View:refreshList()
-    local entries = self.recipes:find(self.mode)
-    if self.mode == "bags" then
-        self.sharing:SetText(L.recipeShareFinds:format(self.recipes:shareFinds() and L.yes or L.no))
-        self.sharing:Show()
+function View:act(entry)
+    if not entry or not self.core:verified() then
+        return
     end
-    local pages = math.max(1, math.ceil(#entries / #self.rows))
-    self.page = math.min(math.max(self.page, 1), pages)
-    self.visible = {}
-    self.body:SetText(#entries == 0 and L.recipeEmpty or "")
-    for index, buttonRow in ipairs(self.rows) do
-        local entry = entries[(self.page - 1) * #self.rows + index]
-        if entry then
-            local text = nameOf(entry.recipe)
-            if entry.row then
-                local status = entry.active and states.open
-                    or (entry.row.state == "open" and "recipeExpired" or states[entry.row.state])
-                text = L.recipeListRow:format(text, Widgets.display(entry.name or L.none), L[status])
-            elseif entry.acquired then
-                text = L.recipeNewRow:format(text)
-            end
-            self.visible[index] = entry
-            buttonRow:SetText(text)
-            buttonRow:Show()
+    if not entry.location and entry.offer then
+        self:whisper(entry.offer.owner)
+    elseif entry.wish then
+        self:statusOf(self.recipes:cancel(entry.wish))
+    elseif not entry.location and entry.recipe.transferable ~= false then
+        self:statusOf(self.recipes:publish("W", entry.recipe.item, durations[defaultDuration]))
+    end
+end
+
+function View:open(item, owner, row, fromChecklist)
+    self.status = nil
+    self.selection = {
+        item = item,
+        owner = owner,
+        key = row and Model.key(row.kind, row.spell),
+        fromChecklist = fromChecklist,
+    }
+    self.candidateOffset, self.candidateItem, self.candidates, self.duration = 0, nil, nil, defaultDuration
+    self:refresh()
+end
+
+function View:missing(at)
+    self.professions = self.recipes.checklist:professions(at)
+    self.skill = self.professions[1]
+    for _, skill in ipairs(self.professions) do
+        if skill.id == self.profession then
+            self.skill = skill
+            break
         end
     end
-    if pages > 1 then
-        self.previous:SetEnabled(self.page > 1)
-        self.next:SetEnabled(self.page < pages)
-        self.pageLabel:SetText(("%d / %d"):format(self.page, pages))
-        self.previous:Show()
-        self.next:Show()
-        self.pageLabel:Show()
+    self.profession = self.skill and self.skill.id
+    return self.recipes.checklist:rows(self.skill, at)
+end
+
+local function listingText(entry)
+    local title = nameOf(entry.recipe)
+    if entry.row then
+        local status = entry.active and states.open
+            or entry.row.state == "open" and "recipeExpired"
+            or states[entry.row.state]
+        return L.recipeListRow:format(title, Widgets.display(entry.name or L.none), L[status])
+    elseif entry.acquired then
+        return L.recipeNewRow:format(title)
     end
+    return title
+end
+
+local function missingText(entry)
+    local recipe = entry.recipe
+    local title = recipe.rank and L.recipeMissingRank:format(nameOf(recipe), recipe.rank) or nameOf(recipe)
+    local status = entry.location and L[entry.location]
+        or entry.offer and L.recipeHasOffer:format(Widgets.display(entry.offer.name or L.none))
+        or entry.wish and L.recipeYouWant
+        or recipe.transferable == false and L.recipePersonalOnly
+        or L.recipeNoOffer
+    return title .. " · " .. status
+end
+
+function View:refreshList(at)
+    local missing = self.mode == "missing"
+    local entries, status
+    if missing then
+        entries, status = self:missing(at)
+    else
+        entries, status = self.recipes:find(self.mode), "recipeEmpty"
+    end
+    local query = Catalog.key(self.search:GetText())
+    if query ~= "" then
+        local cache = self.filtered
+        if not cache or cache.source ~= entries or cache.query ~= query then
+            local filtered = {}
+            for _, entry in ipairs(entries) do
+                if Catalog.key(entry.recipe.name):find(query, 1, true) then
+                    filtered[#filtered + 1] = entry
+                end
+            end
+            cache = { source = entries, query = query, rows = filtered }
+            self.filtered = cache
+        end
+        entries = cache.rows
+    end
+    local pageSize = #self.rows
+    local pages = math.max(1, math.ceil(#entries / pageSize))
+    self.page = math.max(1, math.min(self.page, pages))
+    self.visible = {}
+    local message = (#entries == 0 and query ~= "" and (not status or status == "recipeEmpty"))
+            and L.recipeSearchEmpty
+        or status and (#entries == 0 or missing) and L[status]
+        or ""
+    Theme.setText(self.body, message)
+    for index, widgets in ipairs(self.rows) do
+        local entry = entries[(self.page - 1) * pageSize + index]
+        local action
+        if entry then
+            self.visible[index] = entry
+            if missing then
+                action = not entry.location and entry.offer and L.recipeContact
+                    or entry.wish and L.recipeCancel
+                    or not entry.location and entry.recipe.transferable ~= false and L.recipeCreateWish
+            end
+            Theme.setText(widgets.control, missing and missingText(entry) or listingText(entry))
+            local dim = missing and not entry.offer and not entry.wish and not entry.location
+            widgets.control.label:SetTextColor(unpack(dim and Theme.colors.muted or Theme.colors.text))
+            local right = action and 117 or 2
+            if widgets.right ~= right then
+                Widgets.span(widgets.control, self.pane, 0, widgets.y, right)
+                widgets.right = right
+            end
+            if action then
+                Theme.setText(widgets.action, action)
+            end
+        end
+        widgets.control:SetShown(entry ~= nil)
+        widgets.action:SetShown(not not action)
+    end
+    for _, widget in ipairs({ self.previous, self.next, self.pageLabel }) do
+        widget:SetShown(pages > 1)
+    end
+    self.previous:SetEnabled(self.page > 1)
+    self.next:SetEnabled(self.page < pages)
+    Theme.setText(self.pageLabel, ("%d / %d"):format(self.page, pages))
 end
 
 function View:refreshDetail(at)
-    local current = self.selection
-    local recipe, reason = self.recipes:metadataFor(current.item)
+    local selection = self.selection
+    local recipe, problem = self.recipes:metadataFor(selection.item)
     if not recipe then
-        self.body:SetText(L[reason == "other" and "recipeNotRecipe" or "recipeUnknown"])
+        Theme.setText(self.body, L[problem == "other" and "recipeNotRecipe" or "recipeUnknown"])
         return
     end
     local lines = { nameOf(recipe), L.recipeSkill:format(recipe.rank or L.none) }
@@ -228,79 +299,155 @@ function View:refreshDetail(at)
     if recipe.restricted then
         lines[#lines + 1] = L.recipeRestricted
     end
-    local rows = current.owner and self.recipes:rows(current.owner)
-    self.current = rows and rows[current.key]
-    local row = self.current
-    if row then
-        local member = self.core.roster.members[current.owner]
-        lines[#lines + 1] = L.recipeOwner:format(Widgets.display(member and member.target or L.none))
-        local status = Model.active(row, at) and states.open
-            or (row.state == "open" and "recipeExpired" or states[row.state])
-        lines[#lines + 1] = L.recipeState:format(L[status])
-        lines[#lines + 1] = row.expires == 0 and L.recipeNoExpiry
-            or L.recipeUntil:format(self:date(row.expires))
+    if recipe.transferable == false then
+        lines[#lines + 1] = L.recipePersonalOnly
     end
-    local bags = self.recipes:inventory("bags")
+    local bags, bank = self.recipes:inventory("bags"), self.recipes:inventory("bank")
+    local owned = bags.recipes[recipe.spell] and "recipeInBags"
+        or bank.recipes[recipe.spell] and "recipeInBank"
+    if owned then
+        lines[#lines + 1] = L[owned]
+        if owned == "recipeInBank" then
+            local status, scannedAt = self.recipes:bankStatus()
+            lines[#lines + 1] = L[status]:format(scannedAt and self:date(scannedAt) or "")
+        end
+    end
+    local records = selection.owner and self.recipes:rows(selection.owner)
+    local row = records and records[selection.key]
+    self.current, self.contactOwner = row, nil
+    if row then
+        local member = self.core.roster.members[selection.owner]
+        local status = Model.active(row, at) and states.open
+            or row.state == "open" and "recipeExpired"
+            or states[row.state]
+        lines[#lines + 1] = L.recipeListRow:format(
+            L[status],
+            Widgets.display(member and member.target or L.none),
+            row.expires == 0 and L.recipeNoExpiry or L.recipeUntil:format(self:date(row.expires))
+        )
+        if Model.active(row, at) then
+            if selection.owner == self.core.character then
+                self.cancel:Show()
+            else
+                self.contactOwner = selection.owner
+            end
+        end
+    elseif selection.fromChecklist then
+        for _, entry in ipairs(self:missing(at)) do
+            if entry.recipe.spell == recipe.spell then
+                if entry.wish then
+                    self.current = entry.wish
+                    self.cancel:Show()
+                    lines[#lines + 1] = L.recipeYouWant
+                elseif not owned and not entry.offer and recipe.transferable ~= false then
+                    local days = durations[self.duration]
+                    Theme.setText(
+                        self.durationButton,
+                        days == 0 and L.recipeNoExpiry or L.recipeDays:format(days)
+                    )
+                    self.durationButton:Show()
+                    self.request:Show()
+                end
+                for index = 1, math.min(3, #(entry.holders or {})) do
+                    local holder = entry.holders[index]
+                    self.contactOwner = self.contactOwner or holder.owner
+                    lines[#lines + 1] = L.recipeHasOffer:format(Widgets.display(holder.name or L.none))
+                end
+                break
+            end
+        end
+    end
+    self.contact:SetShown(self.contactOwner ~= nil)
     local inBags = bags.items[recipe.item]
+    self.offer:SetShown(inBags ~= nil and not (row and row.kind == "O" and self.cancel:IsShown()))
+    self.offer:SetEnabled(bags.available[recipe.item] == true)
     if inBags and not bags.available[recipe.item] then
         lines[#lines + 1] = L.recipeOfferBound
     end
-    self.body:SetText(table.concat(lines, "\n"))
-
-    local cancellable = row and current.owner == self.core.character and Model.active(row, at)
-    local days = durations[self.duration]
-    self.durationButton:SetText(days == 0 and L.recipeNoExpiry or L.recipeDays:format(days))
-    self.durationButton:SetShown(not cancellable)
-    self.want:SetShown(not cancellable)
-    self.cancel:SetShown(cancellable == true)
-    self.offer:SetShown(not cancellable and inBags ~= nil)
-    self.offer:SetEnabled(bags.available[recipe.item] == true)
-
     if inBags then
-        if self.candidateItem ~= current.item or at >= self.candidateAt + 3 then
-            self.candidateItem, self.candidateAt = current.item, at
-            self.candidates = self.recipes:candidates(recipe)
-        end
-        local candidates = self.candidates
-        if self.candidateOffset >= #candidates then
-            self.candidateOffset = 0
-        end
-        local names = { #candidates == 0 and L.recipeNoCandidates or L.recipeCandidates }
-        for index = self.candidateOffset + 1, math.min(self.candidateOffset + 3, #candidates) do
-            local candidate = candidates[index]
-            names[#names + 1] = L.recipeCandidateRow:format(
+        self:appendCandidates(recipe, lines, at)
+    end
+    Theme.setText(self.body, table.concat(lines, "\n"))
+end
+
+function View:date(at)
+    return self.core.platform:read(self.core.platform.api.date, L.profileDateFormat, at) or L.none
+end
+
+function View:appendCandidates(recipe, lines, at)
+    if self.candidateItem ~= recipe.item or at >= self.candidateAt + 3 then
+        self.candidateItem, self.candidateAt = recipe.item, at
+        self.candidates = self.recipes:candidates(recipe)
+    end
+    if self.candidateOffset >= #self.candidates then
+        self.candidateOffset = 0
+    end
+    if #self.candidates > 0 then
+        lines[#lines + 1] = L.recipeCandidates
+        for index = self.candidateOffset + 1, math.min(self.candidateOffset + 3, #self.candidates) do
+            local candidate = self.candidates[index]
+            lines[#lines + 1] = L.recipeCandidateRow:format(
                 Widgets.display(candidate.name or L.none),
                 candidate.rank or L.none,
                 L["recipeTier" .. candidate.tier],
                 candidate.evidence and L[candidate.evidence] or ""
             )
         end
-        self.candidateText:SetText(table.concat(names, "\n"))
-        self.candidateText:Show()
-        self.candidatePage:SetShown(#candidates > 3)
     end
+    self.candidatePage:SetShown(#self.candidates > 3)
 end
 
 function View:refresh()
     local at = self.core.platform:serverTime()
     local ready = at ~= nil and self.recipes.registered and self.core:verified()
-    self:setView(ready)
-    if not ready then
-        self.bank:SetText(L.unavailable)
-        self.statusText:SetText("")
-        if self.core.state ~= "authorized" then
-            self.selection, self.status, self.candidates = nil, nil, nil
-            self.picker:close()
+    local detail = ready and self.selection ~= nil
+    for mode, tab in pairs(self.tabs) do
+        tab:SetEnabled(ready and (detail or self.mode ~= mode))
+        tab.fill:SetColorTexture(unpack(self.mode == mode and Theme.colors.selected or Theme.colors.surface))
+    end
+    self.back:SetShown(detail)
+    self.skills:SetShown(ready and not detail and self.mode == "missing")
+    self.search:SetShown(ready and not detail)
+    self.searchLabel:SetShown(ready and not detail)
+    for _, control in ipairs({
+        self.offer,
+        self.contact,
+        self.cancel,
+        self.candidatePage,
+        self.request,
+        self.durationButton,
+    }) do
+        control:Hide()
+    end
+    if not ready or detail then
+        for _, row in ipairs(self.rows) do
+            row.control:Hide()
+            row.action:Hide()
         end
-        return
+        self.previous:Hide()
+        self.next:Hide()
+        self.pageLabel:Hide()
     end
-    self.recipes:touch()
-    local bankStatus, scannedAt = self.recipes:bankStatus()
-    self.bank:SetText(L[bankStatus]:format(scannedAt and self:date(scannedAt) or ""))
-    if self.selection then
-        self:refreshDetail(at)
+    if not ready then
+        if self.core.state ~= "authorized" then
+            self.selection, self.status, self.skill, self.profession = nil, nil, nil, nil
+        end
+        Theme.setText(self.body, L.unavailable)
     else
-        self:refreshList()
+        if not self.nextRecovery or at >= self.nextRecovery then
+            self.nextRecovery = at + 300
+            self.recipes:touch()
+        end
+        if detail then
+            self:refreshDetail(at)
+        else
+            self:refreshList(at)
+            local caption = self.skill and Widgets.display(self.skill.name) or L.recipeChooseProfession
+            if self.skillCaption ~= caption then
+                self.skillCaption = caption
+                self.skills:SetDefaultText(caption)
+            end
+        end
     end
-    self.statusText:SetText(self.status and L[self.status] or "")
+    Theme.setText(self.statusText, ready and self.status and L[self.status] or "")
 end

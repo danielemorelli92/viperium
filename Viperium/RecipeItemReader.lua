@@ -194,7 +194,12 @@ function Reader.read(platform, item)
     if not owner or (profession and profession ~= owner) then
         return nil, "unresolved", profession
     end
-    local name = platform:read(items.GetItemNameByID, item)
+    local name, _, bind = addon.DeliveryReader.itemInfo(platform, item)
+    name = name or platform:read(items.GetItemNameByID, item)
+    local transferable, kinds = nil, enums.ItemBind
+    if kinds and type(bind) == "number" then
+        transferable = bind == kinds.None or bind == kinds.OnEquip or bind == kinds.OnUse
+    end
     local professionName = platform:plain(native.parentProfessionName)
     if not addon.Profile.validText(professionName, 128) then
         professionName = platform:plain(native.professionName)
@@ -206,6 +211,7 @@ function Reader.read(platform, item)
         profession = owner,
         professionName = addon.Profile.validText(professionName, 128) and professionName or nil,
         name = addon.Profile.validText(name, 160) and name or nil,
+        transferable = transferable,
         rank = rank,
         level = level,
         restricted = extra == true,
@@ -216,6 +222,14 @@ end
 function Reader.learned(platform, spell)
     local api = platform.api
     local info = platform:read((api.C_TradeSkillUI or {}).GetRecipeInfo, spell)
-    return (type(info) == "table" and platform:plain(info.learned) == true)
-        or platform:read((api.C_SpellBook or {}).IsSpellKnown, spell) == true
+    local learned
+    if type(info) == "table" then
+        learned = platform:plain(info.learned)
+    end
+    if learned == true or platform:read((api.C_SpellBook or {}).IsSpellKnown, spell) == true then
+        return true
+    end
+    if learned == false then
+        return false
+    end
 end
