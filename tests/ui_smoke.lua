@@ -1127,11 +1127,53 @@ do
     end
     equal(visibleGroupSections(), runtime.L.signalKinds.dungeon)
     newGroup.scripts.OnClick(newGroup)
-    local pvpForm = assert(activeControl(runtime.L.signalKinds.pvp))
-    pvpForm.scripts.OnClick(pvpForm)
-    local choosePvp = assert(activeControl(runtime.L.signalChoosePvp))
-    choosePvp.scripts.OnClick(choosePvp)
-    pickName("mondo", runtime.L.signalPvpActivities[runtime.SignalModel.pvp.world])
+    local battlegroundForm = assert(activeControl(runtime.L.signalBattlegroundTab))
+    battlegroundForm.scripts.OnClick(battlegroundForm)
+    assert(not activeControl(runtime.L.signalZoneOptional))
+    local function stageControl(name)
+        for _, widget in ipairs(frames) do
+            if
+                widget.label
+                and widget.label.text == name
+                and widget.range
+                and widget.mark
+                and shown(widget)
+            then
+                return widget
+            end
+        end
+    end
+    local eligible = assert(stageControl(runtime.L.signalPvpActivities[runtime.SignalModel.pvp.arathi]))
+    local unavailable = assert(stageControl(runtime.L.signalPvpActivities[runtime.SignalModel.pvp.alterac]))
+    assert(eligible.enabled and not unavailable.enabled)
+    equal(eligible.range.text, "Livelli 20–29")
+    equal(unavailable.range.text, "Dal livello 51")
+    eligible.scripts.OnClick(eligible)
+    assert(eligible.mark.visible and not unavailable.mark.visible)
+    saveGroup.scripts.OnClick(saveGroup)
+    assert(activeControl(runtime.L.signalWithdraw))
+    groupBack.scripts.OnClick(groupBack)
+    equal(visibleGroupSections(), runtime.L.signalKinds.dungeon .. "," .. runtime.L.signalKinds.battleground)
+
+    newGroup.scripts.OnClick(newGroup)
+    local worldForm = assert(activeControl(runtime.L.signalKinds.world))
+    worldForm.scripts.OnClick(worldForm)
+    assert(not stageControl(runtime.L.signalPvpActivities[runtime.SignalModel.pvp.arathi]))
+    env.C_Map = {
+        GetBestMapForUnit = function()
+            return 41
+        end,
+        GetMapInfo = function(zone)
+            return zone == 41 and { name = "Mulgore", mapID = 41 } or nil
+        end,
+    }
+    local useZone = assert(activeControl(runtime.L.signalUseCurrentZone))
+    assert(not activeControl(runtime.L.signalClearZone))
+    useZone.scripts.OnClick(useZone)
+    local clearZone = assert(activeControl(runtime.L.signalClearZone))
+    clearZone.scripts.OnClick(clearZone)
+    assert(not activeControl(runtime.L.signalClearZone))
+    useZone.scripts.OnClick(useZone)
     local plan = assert(groupCheckbox(runtime.L.signalSchedule))
     plan:SetChecked(true)
     plan.scripts.OnClick(plan)
@@ -1172,41 +1214,54 @@ do
         end,
     })
     equal(hourSelector:GetText(), "21")
-    activeControl(runtime.L.signalPublish.pvp).scripts.OnClick(saveGroup)
+    saveGroup.scripts.OnClick(saveGroup)
     assert(activeControl(runtime.L.signalWithdraw))
     groupBack.scripts.OnClick(groupBack)
-    equal(visibleGroupSections(), runtime.L.signalKinds.dungeon .. "," .. runtime.L.signalKinds.pvp)
-    local pvpFilter = assert(activeControl(runtime.L.signalKinds.pvp))
-    pvpFilter.scripts.OnClick(pvpFilter)
+    local pvpSections = table.concat(
+        { runtime.L.signalKinds.dungeon, runtime.L.signalKinds.battleground, runtime.L.signalKinds.world },
+        ","
+    )
+    equal(visibleGroupSections(), pvpSections)
+    local worldFilter = assert(activeControl(runtime.L.signalKinds.world))
+    worldFilter.scripts.OnClick(worldFilter)
     equal(visibleGroupSections(), "")
+    local worldCount = 0
     for _, widget in ipairs(frames) do
-        if widget.entry and widget.entry.row.kind == "pvp" and shown(widget) then
+        if widget.entry and shown(widget) then
+            local signal = widget.entry.row
+            equal(runtime.SignalModel.category(signal), "world")
+            equal(signal.zone, 41)
             assert(widget.timing.text:find("In programma", 1, true))
-            equal(
-                select(4, runtime.CalendarDate.parts(runtime.CalendarDate.toRome(widget.entry.row.start))),
-                21
-            )
+            equal(select(4, runtime.CalendarDate.parts(runtime.CalendarDate.toRome(signal.start))), 21)
+            worldCount = worldCount + 1
+        end
+    end
+    equal(worldCount, 1)
+    local battlegroundFilter = assert(activeControl(runtime.L.signalBattlegroundTab))
+    battlegroundFilter.scripts.OnClick(battlegroundFilter)
+    for _, widget in ipairs(frames) do
+        if widget.entry and shown(widget) then
+            equal(runtime.SignalModel.category(widget.entry.row), "battleground")
+            equal(widget.entry.row.activity, runtime.SignalModel.pvp.arathi)
         end
     end
     allGroups.scripts.OnClick(allGroups)
     for _ = 1, 4 do
         world.now = world.now + 1
         newGroup.scripts.OnClick(newGroup)
-        pvpForm.scripts.OnClick(pvpForm)
-        choosePvp.scripts.OnClick(choosePvp)
-        pickName("mondo", runtime.L.signalPvpActivities[runtime.SignalModel.pvp.world])
+        worldForm.scripts.OnClick(worldForm)
         saveGroup.scripts.OnClick(saveGroup)
         groupBack.scripts.OnClick(groupBack)
     end
     membersWindow:SetSize(680, 440)
     tick()
-    equal(visibleGroupSections(), runtime.L.signalKinds.dungeon .. "," .. runtime.L.signalKinds.pvp)
+    equal(visibleGroupSections(), pvpSections)
     local nextGroups = assert(activeControl("›"))
     nextGroups.scripts.OnClick(nextGroups)
-    equal(visibleGroupSections(), runtime.L.signalKinds.pvp)
+    equal(visibleGroupSections(), runtime.L.signalKinds.world)
     local previousGroups = assert(activeControl("‹"))
     previousGroups.scripts.OnClick(previousGroups)
-    equal(visibleGroupSections(), runtime.L.signalKinds.dungeon .. "," .. runtime.L.signalKinds.pvp)
+    equal(visibleGroupSections(), pvpSections)
     membersWindow:SetSize(savedWidth, savedHeight)
     tick()
     newGroup.scripts.OnClick(newGroup)

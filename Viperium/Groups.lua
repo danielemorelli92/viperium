@@ -18,7 +18,8 @@ local notices = {
     questing = "noticeSignalQuesting",
     help = "noticeSignalHelp",
     dungeon = "noticeSignalDungeon",
-    pvp = "noticeSignalPvp",
+    battleground = "noticeSignalBattleground",
+    world = "noticeSignalWorldPvp",
 }
 
 function Groups.new(core)
@@ -507,7 +508,7 @@ function Groups:maintain(at)
                     if row.start > 0 then
                         subject = subject .. " · " .. self:timing(row, at)
                     end
-                    core:notify(notices[row.kind], false, subject, key, "groups", key, at)
+                    core:notify(notices[Model.category(row)], false, subject, key, "groups", key, at)
                 end
             end
         end

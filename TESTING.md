@@ -341,6 +341,14 @@ Open **Nuova ricerca → Spedizioni** at the narrowest and widest addon sizes. C
 
 The simulated client covers role toggles, filtered rows, scroll recycling, selection and publication. Native rendering and mouse behaviour remain pending.
 
+### RC.27 Battleground and World PvP searches
+
+1. Open **Nuova ricerca → Campi** at minimum window size. Check the current bracket at the top and the bracket or entry level beside each battlefield. Click an available row and verify the selection mark. With a character between levels 51 and 59, compare **Qualsiasi campo di battaglia** with **Alterac Valley**. Enable **Programma partenza** and publish the search.
+2. Open **Nuova ricerca → PvP nel mondo**. Check **Qualsiasi zona**, then choose a named zone, replace it using **Usa la zona attuale**, and remove it. Publish with the zone empty.
+3. Check both separate categories in **Tutti** and each category tab. On another client, check the different alert messages and verify that the battlefield uses the bracket while the World PvP search is visible and can notify at any level.
+
+The simulated client covers both publishing paths, a locked battleground, the current-zone shortcut, clearing the zone, scheduling and category filters. Native client rendering and alert delivery remain pending.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

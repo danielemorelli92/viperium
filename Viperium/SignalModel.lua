@@ -1,5 +1,9 @@
 local _, addon = ...
-local Model = { kinds = { "questing", "help", "dungeon", "pvp" }, maxQuests = 32, maxSelected = 8 }
+local Model = {
+    categories = { "questing", "help", "dungeon", "battleground", "world" },
+    maxQuests = 32,
+    maxSelected = 8,
+}
 addon.SignalModel = Model
 
 local maximum, hour = 4294967295, 3600
@@ -9,8 +13,22 @@ Model.pvp = { battleground = 1, warsong = 2, arathi = 3, darkspear = 4, alterac 
 Model.roles = { { bit = 1, name = "T" }, { bit = 2, name = "H" }, { bit = 4, name = "D" } }
 local minimums = { 10, 10, 20, 30, 51 }
 
+Model.battlegrounds =
+    { Model.pvp.battleground, Model.pvp.warsong, Model.pvp.arathi, Model.pvp.darkspear, Model.pvp.alterac }
+
+function Model.category(row)
+    if row.kind == "pvp" then
+        return row.activity == Model.pvp.world and "world" or "battleground"
+    end
+    return row.kind
+end
+
+function Model.battlegroundMinimum(activity)
+    return minimums[activity]
+end
+
 function Model.bracket(activity, level)
-    local minimum = minimums[activity]
+    local minimum = Model.battlegroundMinimum(activity)
     if not minimum or not addon.isInteger(level, minimum, 60) then
         return
     elseif activity == Model.pvp.alterac then

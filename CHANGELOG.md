@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.27
+
+- Separate battleground and World PvP searches in the form, board and targeted alerts. Existing PvP searches appear in the matching category.
+- List individual battlegrounds and their level brackets directly in the form. Give World PvP an optional named zone with a shortcut for the current zone.
+
 ## 1.0.0-rc.26
 
 - Place the dungeon catalogue directly in the search form. Align recommended levels in their own column and make the active selection visible inside the list.

@@ -1,7 +1,6 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
-local Model, Reader, Catalog, Picker =
-    addon.SignalModel, addon.SignalReader, addon.NameCatalog, addon.NamePicker
+local Model, Catalog, Picker = addon.SignalModel, addon.NameCatalog, addon.NamePicker
 local View = {}
 View.__index = View
 addon.GroupsView = View
@@ -22,7 +21,10 @@ local function button(parent, text, width, left, top, action)
     return control
 end
 
-local tabWidths = { all = 51, questing = 66, help = 52, dungeon = 95, pvp = 47 }
+local tabWidths = { all = 46, questing = 62, help = 45, dungeon = 84, battleground = 63, world = 111 }
+local function tabName(category)
+    return category == "battleground" and L.signalBattlegroundTab or L.signalKinds[category]
+end
 local rowHeight, sectionHeight = 46, 26
 local maxRows = 12
 
@@ -43,8 +45,8 @@ local function tabs(pane, left, all, select)
     if all then
         add("all", L.signalAll)
     end
-    for _, kind in ipairs(Model.kinds) do
-        add(kind, L.signalKinds[kind])
+    for _, kind in ipairs(Model.categories) do
+        add(kind, tabName(kind))
     end
     return controls
 end
@@ -100,7 +102,7 @@ local function boardPages(entries, kind, height)
 
     local buckets = {}
     for _, entry in ipairs(entries) do
-        local category = entry.row.kind
+        local category = Model.category(entry.row)
         buckets[category] = buckets[category] or {}
         local bucket = buckets[category]
         bucket[#bucket + 1] = entry
@@ -108,7 +110,7 @@ local function boardPages(entries, kind, height)
     if kind then
         add(buckets[kind] or {})
     else
-        for _, category in ipairs(Model.kinds) do
+        for _, category in ipairs(Model.categories) do
             add(buckets[category] or {}, category)
         end
     end
@@ -162,12 +164,12 @@ function View:buildBoard()
     local create = Widgets.button(pane, L.signalNew, 132, function()
         self:begin(self.kind or "questing")
     end)
-    create:SetPoint("TOPRIGHT", 0, -1)
+    create:SetPoint("BOTTOMLEFT", 0, 15)
     rule(pane, "TOP", -31)
     self.empty = label(pane, 3, -54, colors.muted)
 
     self.sections = {}
-    for index = 1, #Model.kinds do
+    for index = 1, #Model.categories do
         local section = CreateFrame("Frame", nil, pane)
         section:SetHeight(21)
         local fill = Theme.rectangle(section, colors.header)
@@ -225,11 +227,11 @@ function View:buildForm()
     local form = CreateFrame("Frame", nil, self.pane)
     form:SetAllPoints()
     self.form = form
-    button(form, L.calendarBack, 90, 0, 0, function()
+    button(form, L.calendarBack, 78, 0, 0, function()
         self:open()
     end)
-    self.formTabs = tabs(form, 98, false, function(kind)
-        if self.input.kind ~= kind then
+    self.formTabs = tabs(form, 84, false, function(kind)
+        if self.draftCategory ~= kind then
             self:begin(kind)
         end
     end)
@@ -239,20 +241,9 @@ function View:buildForm()
     self.formInfo:SetPoint("TOPRIGHT", 0, -77)
     self.formInfo:SetText(L.signalQuestingInfo)
     self.dungeonDraft = addon.DungeonDraftView.new(self, form)
-    self.selectPvp = button(form, "", 250, 0, -75, function()
-        self:pickPvp()
-    end)
+    self.pvpDraft = addon.PvpDraftView.new(self, form)
     self.selectHelp = button(form, L.signalChooseHelp, 290, 0, -75, function()
         self:pickQuests()
-    end)
-    self.activityRange = label(form, 0, -114, colors.muted)
-    self.activityRange:SetPoint("TOPRIGHT", 0, -114)
-    self.zone = button(form, L.signalZoneOptional, 255, 0, -145, function()
-        self:pickZone()
-    end)
-    self.clearZone = button(form, L.signalClearZone, 119, 264, -145, function()
-        self.input.zone, self.input.zoneName = nil, nil
-        self:refreshForm()
     end)
     self.scheduleToggle = Widgets.checkbox(form, L.signalSchedule, 139, function(checked)
         self.input.planned = checked
@@ -325,25 +316,22 @@ function View:select(key)
     self:refresh()
 end
 
-function View:begin(kind)
+function View:begin(category)
     local now = self.core.platform:serverTime()
     if not now then
         return
     end
-    self.screen, self.message, self.input =
-        "form", nil, { kind = kind, quests = {}, questNames = {}, roles = 0 }
+    local pvp = category == "battleground" or category == "world"
+    self.screen, self.message, self.draftCategory = "form", nil, category
+    self.input = {
+        kind = pvp and "pvp" or category,
+        activity = category == "world" and Model.pvp.world or nil,
+        quests = {},
+        questNames = {},
+        roles = 0,
+    }
     self.departure:set(addon.DatePicker.upcoming(now))
     self:refresh()
-end
-
-function View:pickPvp()
-    self.picker:open(L.signalChoosePvp, function(query)
-        return Catalog.results(Reader.pvpActivities(), query)
-    end, function(choice)
-        self.input.activity, self.input.activityName = choice.id, choice.name
-        self.message = nil
-        self:refresh()
-    end)
 end
 
 function View:pickQuests()
@@ -378,12 +366,18 @@ function View:pickZone()
         return rows and Catalog.results(rows, query), issue
     end, function(choice)
         self.input.zone, self.input.zoneName = choice.id, choice.name
+        self.message = nil
         self:refresh()
     end)
 end
 
 function View:publish()
     local input, at = self.input, self.core.platform:serverTime()
+    if self.draftCategory == "battleground" and not input.activity then
+        self.message = "signalChooseBattleground"
+        self:refresh()
+        return
+    end
     if input.planned then
         local start = self.departure:value()
         if not start or not at or start <= at or start > at + 7 * addon.CalendarDate.day then
@@ -482,37 +476,24 @@ function View:refreshBoard(at)
 end
 
 function View:refreshForm()
-    local input, kind = self.input, self.input.kind
-    local dungeon, help, pvp = kind == "dungeon", kind == "help", kind == "pvp"
-    local questing, world = kind == "questing", pvp and input.activity == Model.pvp.world
-    selectTab(self.formTabs, kind)
-    self.formTitle:SetShown(not dungeon)
-    Theme.setText(self.formTitle, L.signalDraft[kind] or "")
-    Theme.setText(self.publishButton, L.signalPublish[kind])
+    local input, category = self.input, self.draftCategory
+    local dungeon, help, pvp = category == "dungeon", category == "help", input.kind == "pvp"
+    local questing = category == "questing"
+    selectTab(self.formTabs, category)
+    self.formTitle:SetShown(help or questing)
+    Theme.setText(self.formTitle, L.signalDraft[category] or "")
+    Theme.setText(self.publishButton, L.signalPublish[category])
     self.formInfo:SetShown(questing)
     self.dungeonDraft.pane:SetShown(dungeon)
     if dungeon then
         self.dungeonDraft:refresh(input)
     end
-    self.selectPvp:SetShown(pvp)
-    self.selectPvp:SetText(input.activityName and Widgets.display(input.activityName) or L.signalChoosePvp)
+    self.pvpDraft.pane:SetShown(pvp)
+    if pvp then
+        self.pvpDraft:refresh(input, category)
+    end
     self.selectHelp:SetShown(help)
     self.selectHelp:SetText(Widgets.display(input.questNames[input.quests[1]] or L.signalChooseHelp))
-    self.activityRange:SetShown(pvp and input.activity ~= nil)
-    local low, high
-    if pvp and input.activity and not world then
-        low, high = Model.bracket(input.activity, self.service:level())
-    end
-    local range = world and L.signalPvpWorld
-        or low and L.signalBracketDetail:format(low, high)
-        or L.signalBracketInvalid
-    if low and input.activity == Model.pvp.battleground and self.service:level() >= 51 then
-        range = L.signalListRow:format(range, L.signalExtraAlterac)
-    end
-    Theme.setText(self.activityRange, range)
-    self.zone:SetShown(world)
-    self.zone:SetText(Widgets.display(input.zoneName or L.signalZoneOptional))
-    self.clearZone:SetShown(world and input.zone ~= nil)
     self.scheduleToggle:SetShown(not questing)
     self.scheduleToggle:SetChecked(input.planned == true)
     self.departure.frame:SetShown(input.planned == true)

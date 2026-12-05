@@ -258,6 +258,8 @@ end)
 
 test("Forever specific and generic PvP brackets handle edge levels and unrestricted world PvP", function()
     local pvp = Model.pvp
+    equal(Model.category({ kind = "pvp", activity = pvp.alterac }), "battleground")
+    equal(Model.category({ kind = "pvp", activity = pvp.world }), "world")
     equal(Model.bracket(pvp.warsong, 9), nil)
     equal(Model.bracket(pvp.arathi, 19), nil)
     equal(Model.bracket(pvp.darkspear, 29), nil)
@@ -294,8 +296,8 @@ test("Forever specific and generic PvP brackets handle edge levels and unrestric
     end
     local key = publish(a, { kind = "pvp", activity = pvp.alterac })
     world:step(18)
-    equal(noticeCount(compatible, "noticeSignalPvp"), 1)
-    equal(noticeCount(wrong, "noticeSignalPvp"), 0)
+    equal(noticeCount(compatible, "noticeSignalBattleground"), 1)
+    equal(noticeCount(wrong, "noticeSignalBattleground"), 0)
     equal(boardEntry(wrong, key).reason, "signalPvpMismatch")
     wrong.roster.members[fixtureAlt.guid].level = 55
     equal(#wrong.groups:altNames(boardEntry(wrong, key).row), 1)
@@ -304,8 +306,9 @@ test("Forever specific and generic PvP brackets handle edge levels and unrestric
     world:step(12)
     equal(boardEntry(lowbie, free).dashboard, true)
     equal(lowbie.groups:get(free).zone, 10)
-    equal(noticeCount(lowbie, "noticeSignalPvp"), 1)
-    equal(noticeCount(alt, "noticeSignalPvp"), 2)
+    equal(noticeCount(lowbie, "noticeSignalWorldPvp"), 1)
+    equal(noticeCount(alt, "noticeSignalBattleground"), 1)
+    equal(noticeCount(alt, "noticeSignalWorldPvp"), 1)
 end)
 
 test("signals recover in an author whisper, reject impersonation and keep withdrawal tombstones", function()
@@ -396,7 +399,7 @@ test("a late client can see a scheduled signal relayed from one peer while its a
     local recovered = assert(c.groups:get(key))
     equal(recovered.copy, b.character)
     equal(recovered.start, start)
-    equal(noticeCount(c, "noticeSignalPvp"), 0)
+    equal(noticeCount(c, "noticeSignalBattleground"), 0)
     equal(c.groups:data() and c.groups:data()[key], nil)
     author.presence = 1
     c:rosterChanged()

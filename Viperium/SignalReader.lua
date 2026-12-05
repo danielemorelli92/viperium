@@ -182,19 +182,6 @@ function Reader.dungeons(platform, playerLevel, showAll)
     return rows
 end
 
-function Reader.pvpActivities()
-    local rows = {}
-    for key, id in pairs(Model.pvp) do
-        rows[#rows + 1] = {
-            id = id,
-            name = addon.L.signalPvpActivities[id],
-            detail = addon.L.signalPvpAliases[key],
-            kind = "pvp",
-        }
-    end
-    return rows
-end
-
 function Reader.pvpActivity(id)
     local name = addon.L.signalPvpActivities[id]
     return name and { id = id, name = name, kind = "pvp" } or nil
