@@ -1587,6 +1587,58 @@ local function displayedCards()
     end
     return cards
 end
+do
+    local journal = env.C_QuestLog
+    local entries = {
+        { title = "Caverne dei Lamenti", isHeader = true },
+        { title = "Missione per il collaudo", questID = 101 },
+    }
+    env.C_QuestLog = {
+        GetNumQuestLogEntries = function()
+            return #entries
+        end,
+        GetInfo = function(index)
+            return entries[index]
+        end,
+        IsOnQuest = function(id)
+            return id == 101
+        end,
+    }
+    local opened
+    env.QuestMapFrame_OpenToQuestDetails = function(id)
+        opened = id
+    end
+    fire("QUEST_LOG_UPDATE")
+    for _ = 1, 7 do
+        world.now = world.now + 0.5
+        tick()
+    end
+    local suggested = assert(displayedCards().activities)
+    suggested.scripts.OnClick(suggested)
+    local missions = assert(activeControl(runtime.L.activityFilters.quests))
+    missions.scripts.OnClick(missions)
+    local openQuest = assert(activeControl(runtime.L.activityOpenQuest))
+    local combat = player.combat
+    player.combat = false
+    openQuest.scripts.OnClick(openQuest)
+    player.combat = combat
+    equal(opened, 101)
+    local expedition = assert(activeControl(runtime.L.activityFilters.dungeons))
+    expedition.scripts.OnClick(expedition)
+    local findGroup = assert(activeControl(runtime.L.activityOpenGroup))
+    findGroup.scripts.OnClick(findGroup)
+    assert(activeControl(runtime.L.signalQuestCount:format(1)))
+    local selected
+    for _, widget in ipairs(frames) do
+        if widget.activity and widget.mark.visible and shown(widget) then
+            selected = widget.activity.id
+        end
+    end
+    equal(selected, 77)
+    env.C_QuestLog, env.QuestMapFrame_OpenToQuestDetails = journal, nil
+    fire("QUEST_LOG_UPDATE")
+    overview.scripts.OnClick(overview)
+end
 local function menuBranch()
     local branch = { entries = {} }
     function branch:CreateButton(label, callback)
@@ -1654,7 +1706,7 @@ local window = overview.parent
 local width, height = window:GetWidth(), window:GetHeight()
 window:SetSize(872, 520)
 tick()
-equal(visibleCards(), 11)
+equal(visibleCards(), 12)
 window:SetSize(680, 440)
 tick()
 equal(visibleCards(), 8)

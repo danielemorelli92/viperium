@@ -316,7 +316,7 @@ function View:select(key)
     self:refresh()
 end
 
-function View:begin(category)
+function View:begin(category, dungeon)
     local now = self.core.platform:serverTime()
     if not now then
         return
@@ -330,6 +330,9 @@ function View:begin(category)
         questNames = {},
         roles = 0,
     }
+    if category == "dungeon" and dungeon then
+        addon.DungeonDraftView.select(self, dungeon)
+    end
     self.departure:set(addon.DatePicker.upcoming(now))
     self:refresh()
 end

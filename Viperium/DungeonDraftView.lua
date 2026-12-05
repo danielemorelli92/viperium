@@ -154,13 +154,18 @@ function Draft:buildCatalogue()
     end)
 end
 
+function Draft.select(view, activity)
+    local input = view.input
+    input.activity = activity.id
+    input.quests, input.questNames = Reader.dungeonQuests(view.core.platform, activity)
+    view.message = nil
+end
+
 function Draft:row()
     local control = Theme.surface(self.content, function(button)
         local activity = button.activity
         if activity and self.input.activity ~= activity.id then
-            self.input.activity = activity.id
-            self.input.quests, self.input.questNames = Reader.dungeonQuests(self.view.core.platform, activity)
-            self.view.message = nil
+            Draft.select(self.view, activity)
             self.view:refresh()
         end
     end)

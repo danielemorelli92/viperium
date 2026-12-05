@@ -13,6 +13,7 @@ local navigation = {
         label = "navigationActivities",
         guild = true,
         pages = {
+            "activities",
             "crafting",
             "upgrades",
             "recipeExchange",
@@ -27,6 +28,10 @@ local navigation = {
         pages = { "notifications", "publicCopies", "diagnostics", "administration", "options" },
     },
 }
+local pageCount = 0
+for _, section in ipairs(navigation) do
+    pageCount = pageCount + #section.pages
+end
 
 local pageViews = {
     members = addon.MembersView,
@@ -35,6 +40,7 @@ local pageViews = {
     recipeExchange = addon.RecipeExchangeView,
     calendar = addon.CalendarView,
     groups = addon.GroupsView,
+    activities = addon.ActivitiesView,
     competitions = addon.CompetitionView,
     tournaments = addon.TournamentView,
     dashboard = addon.Dashboard,
@@ -81,6 +87,13 @@ local function makePage(ui, name)
     elseif name == "notifications" then
         return view.new(core, frame, heading, function(notice)
             ui:openNotice(notice)
+        end)
+    elseif name == "activities" then
+        return view.new(core, frame, heading, function(dungeon)
+            ui:navigate("groups")
+            if ui.page == "groups" then
+                ui.groups:begin("dungeon", dungeon)
+            end
         end)
     end
     return view.new(core, frame, heading)
@@ -258,7 +271,7 @@ function UI:buildNavigation(frame)
 end
 
 function UI:refreshNavigation(memberAccess, adminVisible, authority)
-    local step = math.min(23, math.floor((self.frame:GetHeight() - 132) / 15))
+    local step = math.min(23, math.floor((self.frame:GetHeight() - 132) / pageCount))
     if
         self.navigationPage == self.page
         and self.navigationAccess == memberAccess

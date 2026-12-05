@@ -8,6 +8,7 @@ local ids = {
     "orders",
     "personal",
     "working",
+    "activities",
     "upgrades",
     "recipes",
     "calendar",
@@ -21,6 +22,7 @@ local pages = {
     orders = "crafting",
     personal = "crafting",
     working = "crafting",
+    activities = "activities",
     upgrades = "upgrades",
     recipes = "recipeExchange",
     calendar = "calendar",
@@ -128,6 +130,7 @@ function Dashboard:measure(at)
         working = 0,
         recipes = self.recipeCount,
         upgrades = #core.upgrades.crafted,
+        activities = self.suggestions and #self.suggestions.all or 0,
         calendar = 0,
         groups = 0,
         help = 0,
@@ -444,13 +447,27 @@ function Dashboard:refresh(force)
     end
     core.announcements:touch()
     self:scanRecipes(at)
-    if not force and not resized and self.order and at < (self.nextRead or 0) then
+    local layout = self:layout()
+    local suggestions = visibility(layout, "activities") ~= "hidden" and core.activities:snapshot() or nil
+    local changed = suggestions ~= self.suggestions
+    if changed then
+        self.suggestions, self.suggestionPreview = suggestions, nil
+        if suggestions and #suggestions.all > 0 then
+            local preview = {}
+            for index = 1, math.min(3, #suggestions.all) do
+                preview[index] = { title = suggestions.all[index].name }
+            end
+            self.suggestionPreview = preview
+        end
+    end
+    if not force and not resized and not changed and self.order and at < (self.nextRead or 0) then
         return
     end
     if at >= (self.nextRead or 0) or not self.values then
         self.nextRead, self.values = at + 5, self:measure(at)
+    elseif changed then
+        self.values.activities = suggestions and #suggestions.all or 0
     end
-    local layout = self:layout()
     self.order = self.order or Dashboard.rank(layout, self.values, at)
     local visible = Dashboard.visibleCards(self.order, layout, self.values)
     self.empty:SetShown(#visible == 0)
@@ -502,7 +519,8 @@ function Dashboard:refresh(force)
             local number = self.values[position.id]
             local emphasis = number and number > 0
             Theme.setText(card.title, L.dashboardCards[position.id])
-            local preview = self.signalPreviews and self.signalPreviews[position.id]
+            local preview = position.id == "activities" and self.suggestionPreview
+                or self.signalPreviews and self.signalPreviews[position.id]
             card.signals = preview
             local upcoming = preview and (preview.upcoming or preview[1])
             if upcoming then

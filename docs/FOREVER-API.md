@@ -258,6 +258,18 @@ RC.23 uses `UICheckButtonArtTemplate` for option checkboxes, the native checked-
 [rc24-camelot-quests]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_FrameXMLUtil/Camelot/QuestUtilsOverrides.lua#L6-L9
 [rc24-questiedb]: https://www.curseforge.com/wow/addons/questiedb/files/9979998
 [rc28-quest-map]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestMapFrame.lua#L1098-L1103
+
+## Personal activity suggestions
+
+| Capability | Forever build 71139 evidence | Runtime handling |
+|---|---|---|
+| Quest rewards and experience | The pinned UI calls `GetQuestLogRewardXP(questID)`, `GetNumQuestLogRewards(questID)`, `GetNumQuestLogChoices(questID)`, and the corresponding getters with item index and quest ID. The sixth return is the item ID. [Quest utilities][activity-quest-utils] · [Adventure map][activity-adventure-map] | Source and mock. Match usable equipment and use the explicit choice label for alternative rewards. Unknown data produces no claimed reward. Request active quest metadata at a bounded interval when the client reports it missing. |
+| Rewards that teach spells | `C_QuestInfoSystem.GetQuestRewardSpells` and `GetQuestRewardSpellInfo` identify spell types. The native quest panel checks `C_SpellBook.IsSpellInSpellBook` with spell overrides. [Quest reward panel][activity-quest-rewards] | Source and mock. Recommend typed ability or spell rewards absent from the spellbook. Exclude boost, tradeskill and aura rewards. QuestieDB class flags can identify eligible class-only journal quests. |
+| Quest chains and catalogue coverage | QuestieDB v1.1.10 exposes `Quest.nextQuestInChain` and `Quest.requiredClasses`. Native journal and LFG metadata provide active quest identity and dungeon level ranges. [QuestieDB Forever package][rc24-questiedb] · [Dungeon matching][rc28-quest-map] | Source and mock. Start from an active quest and require a positive match for a future target. The optional database remains external. Direct boss loot, arbitrary quest availability and farming locations need separate data coverage. |
+
+[activity-quest-utils]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_FrameXMLUtil/Mainline/QuestUtils.lua#L1006-L1034
+[activity-adventure-map]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_AdventureMap/AM_QuestDialog.lua#L104-L129
+[activity-quest-rewards]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/QuestInfo.lua#L654-L673
 [rc24-native-lfg]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Listing.lua#L996-L1054
 
 

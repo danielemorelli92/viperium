@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+
+- Add a local activity carousel and Overview preview for journal quests, class rewards and suitable dungeons.
+- Compare readable quest rewards against the current loadout. Prioritize unlearned abilities, turn-ins, experience and confirmed dungeon links.
+- Open the native quest details or start a guild group draft for a suggested dungeon.
+
 ## 2.0.1
 
 - Centralize guild message routing and share bounded snapshot assembly across orders and record transports.

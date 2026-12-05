@@ -5,8 +5,8 @@ addon.SignalReader = Reader
 
 local dungeonCategory = 2
 
-function Reader.context(platform, limit)
-    local api, quests = platform.api, {}
+function Reader.zone(platform)
+    local api = platform.api
     local map = api.C_Map
     local zone = map and platform:read(map.GetBestMapForUnit, "player")
     local zoneType = api.Enum and api.Enum.UIMapType and api.Enum.UIMapType.Zone
@@ -27,7 +27,12 @@ function Reader.context(platform, limit)
         end
         zone = parent
     end
-    zone = addon.Profile.id(zone) and zone or 0
+    return addon.Profile.id(zone) and zone or 0
+end
+
+function Reader.context(platform, limit)
+    local api, quests = platform.api, {}
+    local zone = Reader.zone(platform)
     local active, nearby, names = Catalog.quests(platform), false, {}
     if active then
         local name = Catalog.zoneName(platform, zone)
@@ -130,7 +135,7 @@ function Reader.activity(platform, id)
     }
 end
 
-local function dungeonMapMatches(platform, id, names)
+local function dungeonOnMap(platform, id, names)
     local map = platform.api.C_Map
     local mapType = platform.api.Enum and platform.api.Enum.UIMapType
     if not map or not mapType or not mapType.Dungeon then
@@ -142,8 +147,9 @@ local function dungeonMapMatches(platform, id, names)
             break
         end
         local kind, name = platform:plain(info.mapType), platform:plain(info.name)
-        if kind == mapType.Dungeon and type(name) == "string" and names[Catalog.key(name)] then
-            return true
+        local activity = kind == mapType.Dungeon and type(name) == "string" and names[Catalog.key(name)]
+        if activity then
+            return activity
         end
         local parent = platform:plain(info.parentMapID)
         -- Dungeon floors can point to their parent map. Stop at outdoor maps.
@@ -156,34 +162,56 @@ local function dungeonMapMatches(platform, id, names)
     return false
 end
 
+function Reader.dungeonMatcher(platform, activities)
+    if #activities == 0 then
+        return function() end
+    end
+    local names, maps = {}, {}
+    local function add(name, activity)
+        local key = Catalog.key(name)
+        if names[key] == nil then
+            names[key] = activity
+        elseif names[key] ~= activity then
+            names[key] = false
+        end
+    end
+    for _, activity in ipairs(activities) do
+        add(activity.name, activity)
+        if activity.fullName then
+            add(activity.fullName, activity)
+        end
+    end
+    return function(id, section)
+        local activity = names[Catalog.key(section)]
+        if activity then
+            return activity
+        end
+        local map = platform:read(platform.api.GetQuestUiMapID, id, true)
+        if addon.Profile.id(map) then
+            if maps[map] == nil then
+                maps[map] = dungeonOnMap(platform, map, names) or false
+            end
+            return maps[map] or nil
+        end
+    end
+end
+
 function Reader.dungeonQuests(platform, activity)
     local ids, selected = {}, {}
     local journal = Catalog.quests(platform)
     if not journal then
         return ids, selected
     end
-    local api = platform.api
-    local names, maps = { [Catalog.key(activity.name)] = true }, {}
-    if activity.fullName then
-        names[Catalog.key(activity.fullName)] = true
-    end
+    local match = Reader.dungeonMatcher(platform, { activity })
     for _, quest in ipairs(journal) do
-        if not selected[quest.id] then
-            local matches = names[Catalog.key(quest.detail)]
-            if not matches then
-                local map = platform:read(api.GetQuestUiMapID, quest.id, true)
-                if addon.Profile.id(map) then
-                    if maps[map] == nil then
-                        maps[map] = dungeonMapMatches(platform, map, names)
-                    end
-                    matches = maps[map]
-                end
-            end
-            if matches and platform:read(api.C_QuestLog.ReadyForTurnIn, quest.id) ~= true then
-                ids[#ids + 1], selected[quest.id] = quest.id, quest.name
-                if #ids == Model.maxSelected then
-                    break
-                end
+        if
+            not selected[quest.id]
+            and match(quest.id, quest.detail)
+            and platform:read(platform.api.C_QuestLog.ReadyForTurnIn, quest.id) ~= true
+        then
+            ids[#ids + 1], selected[quest.id] = quest.id, quest.name
+            if #ids == Model.maxSelected then
+                break
             end
         end
     end

@@ -122,6 +122,7 @@ local handlers = {
             addon.DebugLog.event("entering_world")
         end
         core:enter()
+        core.activities:invalidate()
         private:enter()
         if core.build.project == addon.project then
             ui:attachMinimap()
@@ -168,6 +169,7 @@ local handlers = {
             local item = platform:plain(id)
             core.profiles:itemInfoUpdated(item)
             core.upgrades:itemChanged(item)
+            core.activities:itemChanged(item)
             core.recipes:itemChanged(item)
             if item and ui.competitions then
                 ui.competitions:itemInfoUpdated(item)
@@ -198,6 +200,21 @@ local handlers = {
     end,
     QUEST_TURNED_IN = function(_, id)
         core.groups:questTurnedIn(platform:plain(id))
+        core.activities:invalidate()
+    end,
+    QUEST_LOG_UPDATE = function()
+        core.activities:invalidate()
+    end,
+    QUEST_DATA_LOAD_RESULT = function(_, id, success)
+        if platform:plain(success) == true then
+            core.activities:questChanged(platform:plain(id))
+        end
+    end,
+    ZONE_CHANGED_NEW_AREA = function()
+        core.activities:invalidate()
+    end,
+    SPELLS_CHANGED = function()
+        core.activities:invalidate()
     end,
     TRADE_SKILL_SHOW = function()
         core.profiles:setRecipePane(true)

@@ -19,6 +19,10 @@ Dopo 1.0: banca/tesoreria, mercato/asta, raid avanzati/loot, obiettivi collettiv
 
 Priorità: prove API rischiose subito, riuso componenti nativi, librerie mature compatibili, flussi verticali end-to-end. Evitare ottimizzazioni premature e duplicazioni World of Tools. Se API non consente automazione, progettare alternativa assistita prima di bloccare una fase. Non rinviare unilateralmente feature richieste della 1.0: proporre trade-off al committente.
 
+## 2.1 personal activity suggestions
+
+The first increment covers the active journal, class rewards and in-range dungeons with matching quests. The next data review covers quests that can be accepted, zone progression density, direct boss loot and profession farming locations in Forever. These can feed the same activity carousel as their data becomes reliable. [Native acceptance](TESTING.md#21-personal-activity-suggestions).
+
 ## Milestone 0.1 status
 
 The internal alpha and offline toolchain are available. Simulated checks cover peer discovery, policy authority, schema migration and cleanup. Two real clients confirmed peer discovery on Forever build 71139 with alpha.5. The owner confirmed recovery after reloading one client. The owner accepted the alpha.9 single-PC checks for Administration stability, policy persistence after relog, and displayed role on another character. The unguilded-alt isolation check passed, including retention of the saved mapping after switching back. The remaining live two-client policy checks are deferred. Native rank changes remain unverified. See the [development guide](docs/DEVELOPMENT.md) for the checklist.

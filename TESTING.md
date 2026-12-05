@@ -369,6 +369,14 @@ The mixed-version Lua rehearsal loads the 2.0.0 and 2.0.1 manifests side by side
 
 On the next paired Forever session use 2.0.0 and 2.0.1 in the same guild. Publish an announcement in each direction and open a received detail from Notifications. On 2.0.1 switch through Members, Overview and Options at the minimum window size, then open a competition and edit a loot rule. Check that the selected page and points remain correct on return. Native rendering and delivery are **NOT RUN**.
 
+### 2.1 personal activity suggestions
+
+1. Use a character with a quest ready for turn-in and an unfinished quest in a dungeon in its level range. Open **Panoramica → Attività consigliate** and compare the two filters. Check experience when shown, the dungeon's named quests and the selected activity when opening **Cerca gruppo**.
+2. With a known active quest that teaches an ability, compare its entry before and after the ability is learned. On an active quest with an equipment choice, confirm the highlighted reward and equipment slot through **Migliorie**. With QuestieDB already loaded, test one class-only quest and one confirmed dungeon chain.
+3. Turn in one suggested quest, switch characters or gain a level, and check the new results. Change equipment with the window open and check that the estimate follows the refreshed profile.
+
+The fixtures cover ranking, known spell exclusion, unusable alternatives, quest chains, level changes and the Overview, native quest and group draft entry points. Native coverage is **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

@@ -230,6 +230,9 @@ function MemberProfiles:refreshProfile(now)
                     end
                     if category ~= "equipment" or changed then
                         self.core.upgrades:dirty()
+                        if category == "equipment" or category == "combat" or category == "talents" then
+                            self.core.activities:invalidate()
+                        end
                     end
                 end
                 if category == "equipment" then

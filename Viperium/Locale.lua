@@ -806,6 +806,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "2.1.0",
+            lines = {
+                "La Panoramica suggerisce missioni, ricompense e spedizioni per il tuo personaggio.",
+            },
+        },
+        {
             version = "2.0.0",
             lines = {
                 "Gruppi e aiuto distingue spedizioni, campi di battaglia e PvP nel mondo.",
@@ -995,10 +1001,30 @@ addon.L = {
     navigationGuild = "Gilda",
     navigationActivities = "Attività",
     navigationTools = "Strumenti",
+    activities = "Attività consigliate",
+    activityFilters = { all = "Tutte", quests = "Missioni", dungeons = "Spedizioni" },
+    activityClass = "Missione di classe",
+    activityReading = "Sto leggendo il diario e le spedizioni disponibili…",
+    activityEmpty = "Nessun suggerimento per questo filtro.",
+    activityUnavailable = "I dati del gioco per questo filtro non sono disponibili.",
+    activityTurnIn = "Pronta da consegnare",
+    activityXP = "%d PE",
+    activityReward = "Ricompensa utile · %s (+%.1f punti)",
+    activityChoice = "Ricompensa da scegliere · %s (+%.1f punti)",
+    activityDungeonReward = "Ricompensa di missione · %s (+%.1f punti)",
+    activityEstimate = "stima parziale",
+    activityUnlock = "Sblocca %s",
+    activityChainUnlock = "Prosegui la catena per sbloccare %s",
+    activityQuestDungeon = "Missione per %s",
+    activityChainDungeon = "Prosegui la catena che porta a %s",
+    activityQuestCount = "Missioni nel diario da completare · %d",
+    activityOpenQuest = "Apri nel diario",
+    activityOpenGroup = "Cerca gruppo",
     dashboardCards = {
         orders = "Ordini disponibili",
         personal = "Ordini personali",
         working = "Ordini in lavorazione",
+        activities = "Attività consigliate",
         upgrades = "Migliorie",
         recipes = "Scambio ricette",
         calendar = "Eventi entro 24 ore",

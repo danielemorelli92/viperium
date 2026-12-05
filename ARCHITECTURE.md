@@ -109,6 +109,10 @@ Questing shares a coarse zone and a bounded set of active quest IDs only after t
 
 The debug build includes a session-local guild role preview for the designated character. The role shown by the UI and the displayed permissions can be previewed. Authorization of state changes, the guild policy and packet validation use the native roster.
 
+## Personal activity suggestions
+
+`ActivityReader` reads quest rewards and known spells through the native client. The optional, independently installed QuestieDB supplies class requirements and explicit next-quest links. `Activities` reuses `Upgrades` and the dungeon matcher in `SignalReader`. It reads the journal only when a visible surface requests suggestions, coalesces invalidations and slices reward comparisons. The dungeon list is cached by level. Results stay in the local session and never enter guild traffic. `ActivitiesView` offers a manual carousel. Its group shortcut seeds the existing editable guild draft.
+
 ## Competition runtime
 
 `CompetitionModel` validates scope and sorts standings. `CompetitionWire` and `RecordTransport` carry bounded records on the dedicated `VIPERIUMX1` prefix. `Competitions` keeps enrollments, pending verified submissions, the organizer's append-only ledger and finalized outcomes. `CompetitionEvidence` maps positive native observations and assisted hints to the service. `CompetitionView` owns the native Italian competition controls. `CompetitionRuleDraft` owns editing rules and resolving item names in bounded batches. The calendar displays references from the competition schedule, so a competition has one authoritative start time and cancellation state.
