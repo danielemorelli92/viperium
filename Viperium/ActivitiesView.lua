@@ -35,9 +35,23 @@ function View.new(core, frame, heading, openDungeon)
     self.category = label(card, "GameFontHighlightSmall", colors.mint, 14, -12)
     self.title = label(card, "GameFontNormalLarge", colors.gold, 14, -32)
     self.title:SetWordWrap(false)
-    self.details = label(card, "GameFontHighlight", colors.text, 14, -57)
+    local scroll = CreateFrame("ScrollFrame", nil, card, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 14, -57)
+    scroll:SetPoint("BOTTOMRIGHT", -29, 12)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(1, 1)
+    scroll:SetScrollChild(content)
+    self.details = label(content, "GameFontHighlight", colors.text, 0, 0)
     self.details:SetSpacing(4)
     self.details:SetWordWrap(true)
+    local function arrange(_, width)
+        if width and width > 1 then
+            content:SetWidth(width)
+            content:SetHeight(math.max(1, self.details:GetStringHeight() + 8))
+        end
+    end
+    scroll:HookScript("OnSizeChanged", arrange)
+    self.scroll, self.arrange = scroll, arrange
     self.empty = label(pane, "GameFontHighlight", colors.muted, 4, -47)
     self.empty:SetWordWrap(true)
     self.prev = Widgets.button(pane, L.membersPrevious, 90, function()
@@ -78,6 +92,27 @@ end
 function View:advance(direction)
     self.index, self.selected = self.index + direction, nil
     self:refresh()
+end
+
+local function appendLoot(lines, loot)
+    if not loot then
+        return
+    end
+    if #loot.upgrades > 0 then
+        lines[#lines + 1] = L.activityLoot
+        for index = 1, math.min(2, #loot.upgrades) do
+            local item = loot.upgrades[index]
+            local line = L.activityLootItem:format(Widgets.display(item.name), item.delta)
+            lines[#lines + 1] = item.partial and (line .. " · " .. L.activityEstimate) or line
+        end
+    end
+    if loot.noEquipment then
+        lines[#lines + 1] = L.activityLootNoEquipment
+    elseif loot.pending then
+        lines[#lines + 1] = L.activityLootLoading
+    elseif #loot.upgrades == 0 then
+        lines[#lines + 1] = L.activityLootEmpty
+    end
 end
 
 local function rewardLine(reward, dungeon)
@@ -134,6 +169,7 @@ local function description(row)
         if row.reward then
             lines[#lines + 1] = rewardLine(row.reward, true)
         end
+        appendLoot(lines, row.loot)
         if #row.preparation > 0 then
             lines[#lines + 1] = L.activityPreparation:format(#row.preparation)
             for index = 1, math.min(2, #row.preparation) do
@@ -161,6 +197,8 @@ function View:refresh()
     end
     self.index = math.max(1, math.min(self.index, #rows))
     local row = rows[self.index]
+    local switched = self.drawnFilter ~= self.filter
+        or (row and (not self.selected or self.selected.id ~= row.id or self.selected.kind ~= row.kind))
     local changed = self.snapshot ~= snapshot
         or self.selected ~= row
         or self.loading ~= loading
@@ -218,5 +256,10 @@ function View:refresh()
         )
         Theme.setText(self.title, Widgets.display(row.name))
         Theme.setText(self.details, description(row))
+        self.scroll:SetPoint("BOTTOMRIGHT", -29, self.journal:IsShown() and 44 or 12)
+        self.arrange(self.scroll, self.scroll:GetWidth())
+        if switched then
+            self.scroll:SetVerticalScroll(0)
+        end
     end
 end

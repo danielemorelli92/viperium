@@ -21,7 +21,7 @@ Priorità: prove API rischiose subito, riuso componenti nativi, librerie mature 
 
 ## 2.1 personal activity suggestions
 
-The first increment covers the active journal, class rewards and in-range dungeons with matching quests. The next data review covers quests that can be accepted, zone progression density, direct boss loot and profession farming locations in Forever. These can feed the same activity carousel as their data becomes reliable. [Native acceptance](TESTING.md#21-personal-activity-suggestions).
+The activity carousel covers the active journal, class rewards, readable nearby quest offers, and in-range dungeons with matching quests. The 2.3 pilot ships standalone boss loot for Wailing Caverns and The Drowned City. Remaining catalogue work includes standalone quest eligibility and chains, broader dungeon loot, zone progression and profession farming locations. [Native acceptance](TESTING.md#21-personal-activity-suggestions).
 
 ## Milestone 0.1 status
 

@@ -1,5 +1,6 @@
 local _, addon = ...
 local Catalog, Reader, Signals = addon.NameCatalog, addon.ActivityReader, addon.SignalReader
+local Loot = addon.DungeonLoot
 local Service = {}
 Service.__index = Service
 addon.Activities = Service
@@ -129,7 +130,12 @@ function Service:scan(member, level, now)
     local activityCache = self.dungeons
     if not activityCache or activityCache.level ~= level or now >= activityCache.expires then
         local activities = Signals.dungeons(platform, level, false)
-        activityCache = { level = level, rows = activities, expires = now + (activities and 300 or 15) }
+        activityCache = {
+            level = level,
+            rows = activities,
+            loot = activities and Loot.forActivities(platform, activities),
+            expires = now + (activities and 300 or 15),
+        }
         self.dungeons = activityCache
     end
     result.hasDungeons = activityCache.rows ~= nil
@@ -145,14 +151,11 @@ function Service:scan(member, level, now)
             if loadout == nil then
                 loadout = core.upgrades:loadout(member) or false
             end
-            local comparison, _, candidate = core.upgrades:measure(item, loadout)
-            local name = candidate and candidate.name
-            comparisons[item] = comparison and name and { comparison, name } or false
+            local comparison, problem, candidate = core.upgrades:measure(item, loadout)
+            comparisons[item] = { comparison, candidate and candidate.name, problem }
         end
         local cached = comparisons[item]
-        if cached then
-            return cached[1], cached[2]
-        end
+        return cached[1], cached[2], cached[3]
     end
 
     local byDungeon, preparation, requests = {}, {}, {}
@@ -290,6 +293,8 @@ function Service:scan(member, level, now)
                 best = quest.reward
             end
         end
+        local loot = Loot.evaluate(activityCache.loot[activity.id], measure, step)
+        local lootBest = loot and loot.upgrades[1]
         result.dungeons[#result.dungeons + 1] = {
             id = activity.id,
             name = activity.name,
@@ -298,9 +303,11 @@ function Service:scan(member, level, now)
             quests = quests,
             preparation = prepare,
             reward = best,
+            loot = loot,
             priority = (count > 0 and 28 + math.min(32, count * 8) or 4)
                 + math.min(9, #prepare * 3)
                 + (best and math.min(10, best.delta) or 0)
+                + (lootBest and math.min(12, lootBest.delta) + math.min(8, #loot.upgrades * 2) or 0)
                 - math.abs(level - (activity.low + activity.high) / 2) / 10,
         }
         step()

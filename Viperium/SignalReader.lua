@@ -128,6 +128,7 @@ function Reader.activity(platform, id)
         id = id,
         name = name,
         fullName = addon.Profile.validText(fullName, 160) and fullName or nil,
+        mapID = platform:plain(info.mapID),
         kind = "dungeon",
         minimum = minimum,
         low = low,

@@ -806,6 +806,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "2.3.0",
+            lines = {
+                "Attività consigliate confronta il bottino dei boss con il tuo equipaggiamento in due spedizioni pilota.",
+            },
+        },
+        {
             version = "2.2.0",
             lines = {
                 "Attività consigliate mostra le missioni da accettare e come preparare una spedizione.",
@@ -1018,6 +1024,11 @@ addon.L = {
     activityReward = "Ricompensa utile · %s (+%.1f punti)",
     activityChoice = "Ricompensa da scegliere · %s (+%.1f punti)",
     activityDungeonReward = "Ricompensa di missione · %s (+%.1f punti)",
+    activityLoot = "Possibili migliorie dal bottino dei boss",
+    activityLootItem = "• %s (+%.1f punti)",
+    activityLootLoading = "Alcuni oggetti del bottino sono ancora in lettura.",
+    activityLootNoEquipment = "Equipaggiamento da rilevare per confrontare il bottino.",
+    activityLootEmpty = "Nessuna miglioria rilevata nel bottino catalogato.",
     activityEstimate = "stima parziale",
     activityUnlock = "Sblocca %s",
     activityChainUnlock = "Prosegui la catena per sbloccare %s",

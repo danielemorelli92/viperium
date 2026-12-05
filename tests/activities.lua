@@ -1,4 +1,4 @@
-local _, World, equal, test = ...
+local addon, World, equal, test = ...
 
 local function activity(name, low, high)
     return {
@@ -146,6 +146,103 @@ test("suggestions rank unlocks, turn-ins, compatible rewards and in-range dungeo
     result = assert(read())
     equal(#result.dungeons, 1)
     equal(result.dungeons[1].name, "Torre")
+end)
+
+test("standalone dungeon loot ranks usable upgrades and refreshes when item data arrives", function()
+    local world = World.new()
+    local player = world:player("Scout", 1)
+    player.level = 37
+    local core = world:connect(player)
+    local api = core.platform.api
+    local drowned = activity("Città sommersa", 35, 42)
+    local classic = activity("Caverne dei Lamenti", 17, 26)
+    classic.mapID = 43
+    api.UnitLevel = function()
+        return player.level
+    end
+    api.C_LFGList = {
+        GetAvailableActivities = function()
+            return { 31, 32, 33 }
+        end,
+        GetAvailableActivityGroups = function()
+            return {}
+        end,
+        GetActivityInfoTable = function(id)
+            return ({ classic, drowned, activity("Altra spedizione", 36, 39) })[id - 30]
+        end,
+    }
+    api.C_Map = {
+        GetAreaInfo = function(id)
+            return id == 16550 and "Città sommersa" or nil
+        end,
+    }
+    world:step(2)
+    local calls = {}
+    local cached = false
+    local choices = {
+        [274598] = { slot = "MainHandSlot", delta = 9 },
+        [274603] = { slot = "MainHandSlot", delta = 8 },
+        [274599] = { slot = "WristSlot", delta = 4 },
+        [274600] = { slot = "WristSlot", delta = -2 },
+        [286658] = { slot = "WaistSlot", delta = 15, partial = true },
+    }
+    core.upgrades.loadout = function()
+        return {}
+    end
+    core.upgrades.measure = function(_, id)
+        assert(id >= 274598)
+        calls[id] = (calls[id] or 0) + 1
+        if id == 286658 and not cached then
+            return nil, "upgradeLoading"
+        end
+        if choices[id] then
+            return choices[id], nil, { name = "Oggetto " .. id }
+        end
+        return nil, "upgradeIneligible", { name = "Oggetto " .. id }
+    end
+    local function read()
+        for _ = 1, 25 do
+            world:step(0.5)
+            local result, loading = core.activities:snapshot()
+            if result and not loading then
+                return result
+            end
+        end
+    end
+    local result = assert(read())
+    equal(#result.dungeons, 2)
+    equal(result.dungeons[1].id, 32)
+    equal(result.dungeons[2].loot, nil)
+    local loot = result.dungeons[1].loot
+    equal(loot.pending, true)
+    equal(#loot.upgrades, 2)
+    equal(loot.upgrades[1].id, 274598)
+    equal(loot.upgrades[2].id, 274599)
+    local measured = 0
+    for _, count in pairs(calls) do
+        equal(count, 1)
+        measured = measured + 1
+    end
+    equal(measured, 24)
+
+    cached = true
+    core.activities:itemChanged(286658)
+    world:step(1)
+    result = assert(read())
+    loot = result.dungeons[1].loot
+    equal(loot.pending, nil)
+    equal(#loot.upgrades, 3)
+    equal(loot.upgrades[1].name, "Oggetto 286658")
+    equal(loot.upgrades[1].partial, true)
+
+    local catalog = addon.DungeonLoot.forActivities(core.platform, {
+        { id = 31, name = "Nome locale", mapID = 43 },
+        { id = 32, name = "The Drowned City" },
+        { id = 33, name = "The Drowned City outskirts" },
+    })
+    equal(catalog[31][3653][1], 6447)
+    equal(catalog[32][258905][1], 274598)
+    equal(catalog[33], nil)
 end)
 
 test("available activities distinguish map evidence, NPC offers and dungeon preparation", function()

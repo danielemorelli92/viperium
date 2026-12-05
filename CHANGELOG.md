@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.0
+
+- Rank level-appropriate dungeons using boss loot as well as quest objectives and rewards. The standalone pilot covers Wailing Caverns and The Drowned City.
+- Show up to two equipment suggestions from distinct slots, including pending item data and partial comparison states.
+
 ## 2.2.0
 
 - Suggest nearby quest starts from readable map offers and recent NPC dialogue, and show an explicit continuation after a quest turn-in.

@@ -384,6 +384,14 @@ The fixtures cover ranking, known spell exclusion, unusable alternatives, quest 
 
 The fixtures exercise completed and active quests, hidden map markers, class and level eligibility, all-of and any-of prerequisites, NPC precedence and the map button. Native coverage is **NOT RUN**.
 
+### 2.3 standalone boss loot
+
+1. Enable only Viperium. On a character within the native suggested level range for Wailing Caverns or The Drowned City, open **Panoramica → Attività consigliate → Spedizioni** and select that dungeon.
+2. Compare one named item under **Possibili migliorie dal bottino dei boss** in **Migliorie** using its in-game item link. Confirm its score and whether the comparison is partial. If the equipped gear beats all the readable catalogue items, the card shows that no improvement was found. An item still loading has a distinct status.
+3. Switch to a stronger piece for the highlighted slot. Revisit the activity and check the new priority or replacement suggestion once the profile refreshes. Use a dungeon outside the pilot to confirm it still shows its ordinary quest suggestions.
+
+The automated fixture covers native activity matching, level filtering, ranking, choosing the strongest item per slot, and refresh after item data arrives. Native coverage is **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

@@ -23,6 +23,12 @@ These are candidate sources, not verified API contracts. Earlier conversation id
 | [OneForAll - Forever](https://www.curseforge.com/wow/addons/oneforall-forever) | Equipment evaluation, staged recipe sync, and scoped performance measurement |
 | GuildOS / TOGTools | candidate references if available and relevant; verify actual functionality |
 
+## Standalone dungeon loot pilot
+
+The 2.3 catalogue includes numeric area, creature and item identifiers from the intersection of AtlasLoot Forever 1.6.0 and the named creature drops on the matching Wowhead Forever zone pages, reviewed 2026-12-05. It covers 27 pieces from nine creature sources in Wailing Caverns and 24 from nine in The Drowned City. Only matched weapons and armor from the selected boss and rare encounters were included. The addon package carries original lookup code and the selected identifiers. The source archive includes a GPLv2 license for AtlasLoot and stays outside the repository. [AtlasLoot Forever 1.6.0](https://www.curseforge.com/wow/addons/atlasloot-forever/files/10047796) · [Wailing Caverns](https://www.wowhead.com/forever/zone=718/wailing-caverns) · [The Drowned City](https://www.wowhead.com/forever/zone=16550/the-drowned-city).
+
+Viperium reads item names, statistics and usability from the client. The pilot has no runtime addon dependency or drop-rate table. Missing boss or zone drop entries should be treated as outside the curated catalogue. Before extending the catalogue, retain the source version and cross-check each selected creature and item against Forever data.
+
 ## Capability matrix to create in milestone 0.1
 Roster and guild identity (GetGuildInfo, C_GuildInfo, roster API, last online); GUID, talents (C_Traits or other), professions (C_TradeSkillUI or other), learned recipe IDs, recipe item ↔ spell ↔ output mapping and prerequisites; inventory/equip, bank cache, item stats/effects; chat transport and prefix, sender, channel/limits, throttle; server time; quest log/completion; trade success/cancel and partner/slots; mail send success, attachments, sender, subject, retrieval/returns; crafting/loot provenance, fishing, gathering, kill, duel, zone; group and protected invite APIs; RequestTimePlayed/TIME_PLAYED_MSG; addon UI/minimap and combat lockdown. These identifiers are hypotheses, not confirmed Forever signatures. Verify partial data, async loading, offline semantics, restrictions and localization.
 
