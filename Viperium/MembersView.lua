@@ -28,10 +28,6 @@ function MembersView.new(core, frame, heading, openCrafting, openComparison)
     return self
 end
 
-function MembersView:setShown(shown)
-    self.membersPane:SetShown(shown)
-end
-
 function MembersView:clearSelection()
     self.memberGuid = nil
     self.profileView:clear()
@@ -249,7 +245,7 @@ function MembersView:build(frame, heading)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
     pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 20)
     pane:Hide()
-    self.membersPane, self.membersPage, self.memberQuery, self.memberFilter = pane, 1, "", "all"
+    self.pane, self.membersPage, self.memberQuery, self.memberFilter = pane, 1, "", "all"
     self.memberSort, self.memberDescending = "nameKey", false
 
     local searchLabel = pane:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -643,7 +639,7 @@ function MembersView:selectedMember(members)
 end
 
 function MembersView:refresh()
-    if not self.membersPane:IsShown() then
+    if not self.pane:IsShown() then
         return
     end
     self:layout()

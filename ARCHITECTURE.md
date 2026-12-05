@@ -34,13 +34,14 @@ Registro di finalizzazioni con ID immutabili e correzioni per futura valuta; nes
 
 | Area | Responsibility |
 |---|---|
-| `Main` and `Core` | Bind client events, coordinate authorized sessions, and route verified guild traffic. |
+| `Main` and `Core` | Bind client events and coordinate authorized sessions and feature scheduling. |
+| `GuildTransport` | Own the prefix routes, direct-message restrictions and release envelope at the guild transport boundary. Resolve native senders before dispatch. |
 | `GuildPolicy` and `Permissions` | Track effective policy and pending edits. Apply the roster and revision rules independently of the UI. |
 | `MemberProfiles` and `Profile` | Track observation scheduling, local ownership, peer sources and receipt. Merge observations with their original timestamps. |
 | `Platform`, `RosterReader`, `ProfileReader`, `RecipeReader`, and `ContainerReader` | Read native Forever APIs and validate returned data. |
 | `Store` and `Private` | Keep the existing SavedVariables structure. Record personal containers and play time in the local partition. |
 | `Wire`, `Sync`, `ProfileCodec`, and `ProfileSync` | Encode packets, manage policy discovery and pace profile transfer. Profile synchronization uses callbacks for authorization checks, local data and receipt. |
-| `UI`, `MembersView`, `ProfileView`, `AdminView`, `MemberDirectory`, and `Commands` | Own navigation, filters, formatting and native widgets, and route player commands to the authorized services. |
+| `UI`, `MembersView`, `ProfileView`, `AdminView`, `MemberDirectory`, and `Commands` | Own navigation, filters, formatting and native widgets, and route player commands to the authorized services. The window shows and refreshes the active page and retains created page state for return navigation. |
 
 The client persists schema 2, and the policy and profile packet formats remain compatible with alpha.8. Profile transport sends exclusively to resolved whisper recipients. The profile codec consumes a whitelist of known observation records. Private data readers feed only the local persistence path.
 
@@ -50,7 +51,7 @@ The client persists schema 2, and the policy and profile packet formats remain c
 |---|---|
 | `Order` | Revisioned transitions, role checks, quantity constraints, expiry and material reconciliation. |
 | `Crafting` | Character-scoped persistence, artisan and recipe eligibility, issuer claim selection, recovery and application of authenticated intents. |
-| `OrderWire` and `OrderTransport` | Bounded versioned fragmentation, sender-scoped assembly, expiry, snapshots and targeted commands. |
+| `OrderWire`, `OrderTransport` and `FragmentBuffer` | Bounded versioned fragmentation, sender-scoped assembly, expiry, snapshots and targeted commands. `RecordTransport` shares the buffer implementation with its own capacity and transfer keys. |
 | `DeliveryReader` and `DeliveryObservations` | Read native partner, slots and mail context. Retain transient suggestions for explicit player confirmation. |
 | `CraftingView` | Native catalog, registration, order board, form and detail controls. |
 
@@ -110,7 +111,7 @@ The debug build includes a session-local guild role preview for the designated c
 
 ## Competition runtime
 
-`CompetitionModel` validates scope and sorts standings. `CompetitionWire` and `RecordTransport` carry bounded records on the dedicated `VIPERIUMX1` prefix. `Competitions` keeps enrollments, pending verified submissions, the organizer's append-only ledger and finalized outcomes. `CompetitionEvidence` maps positive native observations and assisted hints to the service. `CompetitionView` owns the native Italian competition controls. The calendar displays references from the competition schedule, so a competition has one authoritative start time and cancellation state.
+`CompetitionModel` validates scope and sorts standings. `CompetitionWire` and `RecordTransport` carry bounded records on the dedicated `VIPERIUMX1` prefix. `Competitions` keeps enrollments, pending verified submissions, the organizer's append-only ledger and finalized outcomes. `CompetitionEvidence` maps positive native observations and assisted hints to the service. `CompetitionView` owns the native Italian competition controls. `CompetitionRuleDraft` owns editing rules and resolving item names in bounded batches. The calendar displays references from the competition schedule, so a competition has one authoritative start time and cancellation state.
 
 An organizer accepts entries from verified participants or moderating officers. Native candidates and moderation requests use direct whispers with retry and receipt. Raw game GUIDs used for provenance are converted locally to scoped fingerprints. Hidden standings, audit and winners stay at the organizer. A targeted award notice shares the beneficiary's own positive score increment. Public finalization includes a roster digest and the last ledger sequence, so the receiver can wait for complete evidence before preserving the outcome. Results retain participation and winning status without a currency balance.
 

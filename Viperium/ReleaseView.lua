@@ -14,7 +14,7 @@ function View.new(core, frame, heading)
     local panel = CreateFrame("Frame", nil, frame)
     panel:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
     panel:SetPoint("BOTTOMRIGHT", -22, 22)
-    local self = setmetatable({ core = core, panel = panel }, View)
+    local self = setmetatable({ core = core, pane = panel }, View)
     self.summary = label(panel, 0, 0, "GameFontHighlight", Theme.colors.muted)
     self.preference = Widgets.checkbox(panel, L.releaseShowChanges, 310, function(checked)
         core.settings.hideReleaseNotes = not checked

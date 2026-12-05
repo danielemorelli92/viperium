@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+
+- Centralize guild message routing and share bounded snapshot assembly across orders and record transports.
+- Update only the active addon page and separate competition rule drafts and item lookups from the view.
+
 ## 2.0.0
 
 - Use numeric major, minor and patch versions with separate debug and operational modes. Require matching major versions and enforce the minimum release on incoming data before routing by feature.

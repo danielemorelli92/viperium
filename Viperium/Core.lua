@@ -5,17 +5,9 @@ local Core = {}
 Core.__index = Core
 addon.Core = Core
 
-local dataPrefixes = {
-    [addon.prefix] = true,
-    [addon.PublicRelay.prefix] = true,
-    [addon.ProfileSync.prefix] = true,
-    [addon.OrderWire.prefix] = true,
-    [addon.RecipeExchange.prefix] = true,
-    [addon.CalendarWire.prefix] = true,
-    [addon.SignalWire.prefix] = true,
-    [addon.CompetitionWire.prefix] = true,
-    [addon.Announcements.prefix] = true,
-}
+Core.sendAddon = addon.GuildTransport.send
+Core.receive = addon.GuildTransport.receive
+
 local featureOrder = {
     "crafting",
     "calendar",
@@ -27,7 +19,6 @@ local featureOrder = {
     "publicRelay",
 }
 if addon.LiveCheckNetwork then
-    dataPrefixes[addon.LiveCheckNetwork.prefix] = true
     featureOrder[#featureOrder + 1] = "liveCheckNetwork"
 end
 
@@ -341,52 +332,6 @@ function Core:startSync(now)
     }, now, self.roster.size)
 end
 
-function Core:sendAddon(message, guid, prefix)
-    if not guid and prefix == addon.PublicRelay.prefix then
-        return "dropped"
-    end
-    if
-        not guid
-        and (
-            (
-                prefix == addon.ProfileSync.prefix
-                and message ~= "I"
-                and not addon.UpgradeRecipeNotice.isPacket(message)
-            )
-            or (prefix == addon.RecipeExchange.prefix and message:match("^F|"))
-            or (prefix == addon.CompetitionWire.prefix and message:match("^[ANRG]|"))
-            or (prefix == addon.OrderWire.prefix and message:match("^[PAQEKLJ]|"))
-        )
-    then
-        return "dropped"
-    end
-    if not self:transportReady() then
-        return "dropped"
-    end
-    local member = guid and self.roster.members[guid]
-    if guid and not (member and member.target) then
-        return "dropped"
-    end
-    if type(message) ~= "string" or #message > Wire.maxBytes then
-        return "dropped"
-    end
-    local result = self.platform:send(
-        self.release:encode(message),
-        guid and "WHISPER" or "GUILD",
-        member and member.target,
-        prefix
-    )
-    if prefix and prefix ~= addon.prefix then
-        self.sync:paceBackground(self.platform:time(), result)
-        local traffic = self.featureTraffic or { sent = 0, failed = 0, throttled = 0 }
-        self.featureTraffic = traffic
-        if traffic[result] then
-            traffic[result] = traffic[result] + 1
-        end
-    end
-    return result
-end
-
 function Core:tick()
     if not self.entered or not self.db or self.release.blocked then
         return
@@ -431,102 +376,6 @@ function Core:tick()
                 canSend = false
                 self.nextFeature = index % #featureOrder + 1
             end
-        end
-    end
-end
-
-function Core:receive(prefix, message, channel, sender)
-    if self.release.blocked then
-        return
-    end
-    local releasePacket = prefix == addon.Release.prefix and channel == "GUILD" and self.release.registered
-    if not releasePacket then
-        if not dataPrefixes[prefix] then
-            return
-        end
-        message = self.release:accept(message, channel)
-        if not message then
-            return
-        end
-    end
-    local relayPacket = prefix == addon.PublicRelay.prefix
-        and channel == "WHISPER"
-        and self.publicRelay.registered
-    local debugPacket = addon.LiveCheckNetwork
-        and prefix == addon.LiveCheckNetwork.prefix
-        and (channel == "GUILD" or channel == "WHISPER")
-    local profileNotice = prefix == addon.ProfileSync.prefix
-        and channel == "GUILD"
-        and (message == "I" or addon.UpgradeRecipeNotice.isPacket(message))
-    local profilePacket = prefix == addon.ProfileSync.prefix
-        and channel == "WHISPER"
-        and self.profiles.transport
-    local orderPacket = prefix == addon.OrderWire.prefix
-        and (channel == "WHISPER" or channel == "GUILD")
-        and self.crafting.transport
-    local recipePacket = prefix == addon.RecipeExchange.prefix
-        and (channel == "WHISPER" or channel == "GUILD")
-        and self.recipes.registered
-    local calendarPacket = prefix == addon.CalendarWire.prefix
-        and (channel == "WHISPER" or channel == "GUILD")
-        and self.calendar.transport
-    local groupPacket = prefix == addon.SignalWire.prefix
-        and (channel == "WHISPER" or channel == "GUILD")
-        and self.groups.transport
-    local competitionPacket = prefix == addon.CompetitionWire.prefix
-        and (channel == "WHISPER" or channel == "GUILD")
-        and self.competitions.transport
-    local announcementPacket = prefix == addon.Announcements.prefix
-        and self.announcements.transport
-        and (channel == "GUILD" or channel == "WHISPER")
-    if
-        (
-            not releasePacket
-            and not relayPacket
-            and not announcementPacket
-            and not debugPacket
-            and not competitionPacket
-            and not groupPacket
-            and not calendarPacket
-            and not profilePacket
-            and not orderPacket
-            and not recipePacket
-            and not profileNotice
-            and (prefix ~= addon.prefix or (channel ~= "GUILD" and channel ~= "WHISPER"))
-        ) or not self:transportReady()
-    then
-        return
-    end
-    local member = addon.RosterReader.resolve(self.roster, sender)
-    local now = self.platform:time()
-    if member and member.guid ~= self.identity.guid and now then
-        if releasePacket then
-            self.release:receive(message, member.guid, now)
-        elseif relayPacket then
-            self.publicRelay:receive(message, member.guid, now)
-        elseif announcementPacket then
-            self.announcements.transport:receive(message, channel, member.guid, now)
-        elseif debugPacket then
-            self.liveCheckNetwork:receive(message, channel, member.guid, now)
-        elseif profileNotice then
-            self.profiles:invalidateRemote(member.guid)
-            if message ~= "I" then
-                addon.UpgradeRecipeNotice.receive(self.upgrades, message, member.guid)
-            end
-        elseif profilePacket then
-            profilePacket:receive(message, member.guid, now)
-        elseif orderPacket then
-            orderPacket:receive(message, channel, member.guid, now)
-        elseif recipePacket then
-            self.recipes:receive(message, channel, member.guid, now)
-        elseif calendarPacket then
-            calendarPacket:receive(message, channel, member.guid, now)
-        elseif groupPacket then
-            self.groups:receive(message, channel, member.guid, now)
-        elseif competitionPacket then
-            competitionPacket:receive(message, channel, member.guid, now)
-        else
-            self.sync:receive(message, channel, member.guid, now)
         end
     end
 end

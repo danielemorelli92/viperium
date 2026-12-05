@@ -10,7 +10,7 @@ function Transport.new(core, service, codec)
         service = service,
         codec = codec,
         queue = {},
-        buffers = {},
+        fragments = addon.FragmentBuffer.new(36, 6),
         outbox = addon.Outbox.new(core, codec.prefix),
     }, Transport)
 end
@@ -36,55 +36,12 @@ function Transport:snapshot(message, sender, now, at, channel)
         return
     end
     local key = sender .. ":" .. channel .. ":" .. digest
-    local buffer = self.buffers[key]
-    if not buffer or now >= buffer.expires then
-        local localCount, count = 0, 0
-        for oldKey, old in pairs(self.buffers) do
-            if now >= old.expires then
-                self.buffers[oldKey] = nil
-            else
-                count = count + 1
-                if old.sender == sender then
-                    localCount = localCount + 1
-                end
-            end
-        end
-        if localCount >= 6 or count >= 36 then
-            return
-        end
-        buffer = {
-            sender = sender,
-            total = total,
-            count = 0,
-            parts = {},
-            expires = now + 45,
-            deadline = now + 240,
-        }
-        self.buffers[key] = buffer
-    end
-    if buffer.total ~= total or buffer.parts[index] then
-        return
-    end
-    buffer.expires = math.min(buffer.deadline, now + 45)
-    buffer.parts[index] = part
-    buffer.count = buffer.count + 1
-    if buffer.count == total then
-        self.buffers[key] = nil
-        local body = table.concat(buffer.parts)
-        if addon.sha256(body):sub(1, 16) == digest then
-            local event = self.codec.unpack(body, at)
-            if event then
-                local accepted = self.service:acceptSnapshot(event, sender, at, channel)
-                if accepted and addon.DebugLog then
-                    if self.codec == addon.CalendarWire then
-                        addon.DebugLog.event("calendar_sync_applied")
-                    elseif self.codec == addon.SignalWire then
-                        addon.DebugLog.event("group_sync_applied")
-                    elseif self.codec == addon.CompetitionWire then
-                        addon.DebugLog.event("competition_sync_applied")
-                    end
-                end
-            end
+    local body = self.fragments:push(key, sender, digest, index, total, part, now)
+    local record = body and self.codec.unpack(body, at)
+    if record then
+        local accepted = self.service:acceptSnapshot(record, sender, at, channel)
+        if accepted and addon.DebugLog and self.codec.appliedEvent then
+            addon.DebugLog.event(self.codec.appliedEvent)
         end
     end
 end

@@ -1,6 +1,7 @@
 local _, addon = ...
 local Framing, Model = addon.RecordWire, addon.SignalModel
 local Codec = { prefix = "VIPERIUMG2", maxParts = 24 }
+Codec.appliedEvent = "group_sync_applied"
 addon.SignalWire = Codec
 
 local numbers = {

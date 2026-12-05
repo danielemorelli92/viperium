@@ -1,6 +1,7 @@
 local _, addon = ...
 local Event, Records = addon.CalendarEvent, addon.RecordWire
 local Codec = { prefix = "VIPERIUMC1" }
+Codec.appliedEvent = "calendar_sync_applied"
 addon.CalendarWire = Codec
 
 local max = 4294967295

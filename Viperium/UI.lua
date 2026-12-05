@@ -28,6 +28,64 @@ local navigation = {
     },
 }
 
+local pageViews = {
+    members = addon.MembersView,
+    crafting = addon.CraftingView,
+    upgrades = addon.UpgradeView,
+    recipeExchange = addon.RecipeExchangeView,
+    calendar = addon.CalendarView,
+    groups = addon.GroupsView,
+    competitions = addon.CompetitionView,
+    tournaments = addon.TournamentView,
+    dashboard = addon.Dashboard,
+    notifications = addon.InboxView,
+    announcements = addon.AnnouncementsView,
+    publicCopies = addon.PublicRelayView,
+    options = addon.ReleaseView,
+}
+
+local function makePage(ui, name)
+    local core, frame, heading = ui.core, ui.frame, ui.heading
+    local view = pageViews[name]
+    if name == "members" then
+        return view.new(core, frame, heading, function(guid)
+            ui:navigate("crafting")
+            if ui.page == "crafting" then
+                ui.crafting:forMember(guid)
+            end
+        end, function(guid)
+            ui:openComparison(guid)
+        end)
+    elseif name == "crafting" then
+        return view.new(core, frame, heading, function(row)
+            ui:openUpgrade(row)
+        end)
+    elseif name == "upgrades" then
+        return view.new(core, frame, heading, function(row)
+            ui:navigate("crafting")
+            if ui.page == "crafting" then
+                ui.crafting:openForm(row, true)
+            end
+        end)
+    elseif name == "calendar" then
+        return view.new(core, frame, heading, function(key)
+            ui:navigate("competitions")
+            if ui.page == "competitions" then
+                ui.competitions:open(key)
+            end
+        end)
+    elseif name == "dashboard" then
+        return view.new(core, frame, heading, function(page, card)
+            ui:navigate(page, card)
+        end)
+    elseif name == "notifications" then
+        return view.new(core, frame, heading, function(notice)
+            ui:openNotice(notice)
+        end)
+    end
+    return view.new(core, frame, heading)
+end
+
 local function backdrop(frame)
     frame:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8X8",
@@ -321,15 +379,7 @@ function UI:build()
     body:SetJustifyV("TOP")
     body:SetSpacing(3)
     self.body = body
-    self.members = addon.MembersView.new(self.core, frame, heading, function(guid)
-        self.page = "crafting"
-        self:refresh()
-        if self.page == "crafting" then
-            self.crafting:forMember(guid)
-        end
-    end, function(guid)
-        self:openComparison(guid)
-    end)
+    self.members = makePage(self, "members")
 
     local action = Theme.button(frame, L.liveChecksStart, 234, 24, function()
         local status
@@ -395,196 +445,12 @@ function UI:refresh()
         self.members:clearSelection()
     end
     self:refreshNavigation(memberAccess, adminVisible, authority)
-    if self.page == "options" and not self.releaseView then
-        self.releaseView = addon.ReleaseView.new(core, self.frame, self.heading)
-    end
-    if self.releaseView then
-        self.releaseView.panel:SetShown(self.page == "options")
-    end
+    local view = self:refreshPage()
     local lines, label
-    local showMembers = self.page == "members"
-    if not showMembers then
-        Theme.setText(self.heading, L[self.page])
+    if not view then
+        lines, label = self:pageText(authority)
     end
-    self.members:setShown(showMembers)
-    local showCrafting = self.page == "crafting"
-    if showCrafting and not self.crafting then
-        self.crafting = addon.CraftingView.new(core, self.frame, self.heading, function(row)
-            self:openUpgrade(row)
-        end)
-    end
-    if self.crafting then
-        self.crafting.pane:SetShown(showCrafting)
-    end
-    local showUpgrades = self.page == "upgrades"
-    if showUpgrades and not self.upgrades then
-        self.upgrades = addon.UpgradeView.new(core, self.frame, self.heading, function(row)
-            self.page = "crafting"
-            self:refresh()
-            self.crafting:openForm(row, true)
-        end)
-    end
-    if self.upgrades then
-        self.upgrades.pane:SetShown(showUpgrades)
-    end
-    local showRecipes = self.page == "recipeExchange"
-    if showRecipes and not self.recipes then
-        self.recipes = addon.RecipeExchangeView.new(core, self.frame, self.heading)
-    end
-    if self.recipes then
-        self.recipes.pane:SetShown(showRecipes)
-    end
-    local showCalendar = self.page == "calendar"
-    if showCalendar and not self.calendar then
-        self.calendar = addon.CalendarView.new(core, self.frame, self.heading, function(key)
-            self.page = "competitions"
-            self:refresh()
-            if self.page == "competitions" then
-                self.competitions:open(key)
-            end
-        end)
-    end
-    if self.calendar then
-        self.calendar.pane:SetShown(showCalendar)
-    end
-    local showGroups = self.page == "groups"
-    if showGroups and not self.groups then
-        self.groups = addon.GroupsView.new(core, self.frame, self.heading)
-    end
-    if self.groups then
-        self.groups.pane:SetShown(showGroups)
-    end
-    local showCompetitions = self.page == "competitions"
-    if showCompetitions and not self.competitions then
-        self.competitions = addon.CompetitionView.new(core, self.frame, self.heading)
-    end
-    if self.competitions then
-        self.competitions.pane:SetShown(showCompetitions)
-    end
-    local showTournaments = self.page == "tournaments"
-    if showTournaments and not self.tournaments then
-        self.tournaments = addon.TournamentView.new(core, self.frame, self.heading)
-    end
-    if self.tournaments then
-        self.tournaments.pane:SetShown(showTournaments)
-    end
-    local showDashboard = self.page == "overview" and core:ready()
-    local showInbox = self.page == "notifications"
-    local showAnnouncements = self.page == "announcements"
-    local showRelay = self.page == "publicCopies"
-    if showDashboard and not self.dashboard then
-        self.dashboard = addon.Dashboard.new(core, self.frame, self.heading, function(page, card)
-            self:navigate(page, card)
-        end)
-    end
-    if self.dashboard then
-        self.dashboard.pane:SetShown(showDashboard)
-        if showDashboard then
-            self.dashboard:refresh()
-        else
-            self.dashboard.order = nil
-        end
-    end
-    if showInbox and not self.inbox then
-        self.inbox = addon.InboxView.new(core, self.frame, self.heading, function(notice)
-            self:openNotice(notice)
-        end)
-    end
-    if self.inbox then
-        self.inbox.pane:SetShown(showInbox)
-    end
-    if showAnnouncements and not self.announcements then
-        self.announcements = addon.AnnouncementsView.new(core, self.frame, self.heading)
-    end
-    if self.announcements then
-        self.announcements.pane:SetShown(showAnnouncements)
-    end
-    if showRelay and not self.publicCopies then
-        self.publicCopies = addon.PublicRelayView.new(core, self.frame, self.heading)
-    end
-    if self.publicCopies then
-        self.publicCopies.pane:SetShown(showRelay)
-    end
-    self.body:SetShown(
-        not showRelay
-            and not showDashboard
-            and not showInbox
-            and not showAnnouncements
-            and not showCompetitions
-            and not showTournaments
-            and not showGroups
-            and (
-                not showMembers
-                and not showCrafting
-                and not showUpgrades
-                and not showRecipes
-                and not showCalendar
-            )
-    )
-    if showMembers then
-        self.members:refresh()
-        lines = {}
-    elseif showCrafting then
-        self.crafting:refresh()
-        lines = {}
-    elseif showUpgrades then
-        self.upgrades:refresh()
-        lines = {}
-    elseif showRecipes then
-        self.recipes:refresh()
-        lines = {}
-    elseif showCalendar then
-        self.calendar:refresh()
-        lines = {}
-    elseif showGroups then
-        self.groups:refresh()
-        lines = {}
-    elseif showCompetitions then
-        self.competitions:refresh()
-        lines = {}
-    elseif showTournaments then
-        self.tournaments:refresh()
-        lines = {}
-    elseif self.page == "options" then
-        self.releaseView:refresh(self.releaseNotes)
-        lines = {}
-    elseif self.page == "diagnostics" then
-        lines = core:report()
-        local role = core.policy:role()
-        if role then
-            lines[#lines + 1] = L.currentRole:format(L.rankNames[role])
-        end
-        if addon.LiveChecks then
-            local report = _G.ViperiumTestReport
-            label = report and L.liveChecksExport or L.liveChecksStart
-            if report then
-                lines[#lines + 1] = addon.LiveChecks.status(report, core, core.platform:serverTime())
-            end
-        end
-    elseif self.page == "administration" then
-        lines, label = self.admin:content(authority)
-    elseif showRelay then
-        self.publicCopies:refresh()
-        lines = {}
-    elseif showAnnouncements then
-        self.announcements:refresh()
-        lines = {}
-    elseif showInbox then
-        self.inbox:refresh()
-        lines = {}
-    elseif showDashboard then
-        lines = {}
-    else
-        lines = { L.status:format(L[core.reason]) }
-        local role = core.policy:role()
-        if role then
-            lines[#lines + 1] = L.currentRole:format(L.rankNames[role])
-        end
-        if core.reason == "needsHash" then
-            lines[#lines + 1] = L.configHelp
-        end
-    end
-    local content = table.concat(lines, "\n")
+    local content = lines and table.concat(lines, "\n") or ""
     if self.body:GetText() ~= content then
         self.body:SetText(content)
     end
@@ -596,6 +462,61 @@ function UI:refresh()
     if label then
         Theme.setText(self.action, label)
     end
+end
+
+function UI:refreshPage()
+    local page = self.page
+    local name = page == "overview" and self.core:ready() and "dashboard" or page
+    local view
+    if pageViews[name] then
+        view = self[name] or makePage(self, name)
+        self[name] = view
+    end
+    if page ~= "members" then
+        Theme.setText(self.heading, L[page])
+    end
+    if self.activeView ~= view then
+        if self.activeView then
+            self.activeView.pane:Hide()
+            if self.activeView == self.dashboard then
+                self.dashboard.order = nil
+            end
+        end
+        self.activeView = view
+        self.body:SetShown(view == nil)
+        if view then
+            view.pane:Show()
+        end
+    end
+    if name == "options" then
+        view:refresh(self.releaseNotes)
+    elseif view then
+        view:refresh()
+    end
+    return view
+end
+
+function UI:pageText(authority)
+    local core = self.core
+    if self.page == "administration" then
+        return self.admin:content(authority)
+    end
+    local diagnostics = self.page == "diagnostics"
+    local lines = diagnostics and core:report() or { L.status:format(L[core.reason]) }
+    local role = core.policy:role()
+    if role then
+        lines[#lines + 1] = L.currentRole:format(L.rankNames[role])
+    end
+    if diagnostics and addon.LiveChecks then
+        local report = _G.ViperiumTestReport
+        if report then
+            lines[#lines + 1] = addon.LiveChecks.status(report, core, core.platform:serverTime())
+        end
+        return lines, report and L.liveChecksExport or L.liveChecksStart
+    elseif not diagnostics and core.reason == "needsHash" then
+        lines[#lines + 1] = L.configHelp
+    end
+    return lines
 end
 
 function UI:navigate(page, card)

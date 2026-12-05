@@ -9,8 +9,7 @@ function Transport.new(core, service)
         core = core,
         service = service,
         queue = {},
-        incoming = {},
-        incomingCount = 0,
+        fragments = addon.FragmentBuffer.new(32, 4),
         outbox = addon.Outbox.new(core, Codec.prefix),
     }, Transport)
 end
@@ -40,53 +39,8 @@ function Transport:snapshot(packet, channel, sender, now, serverTime)
         return
     end
     local key = table.concat({ sender, kind, id, revision }, "|")
-    local buffer = self.incoming[key]
-    if not buffer or now >= buffer.expires then
-        local fromSender = 0
-        for oldKey, old in pairs(self.incoming) do
-            if now >= old.expires then
-                self.incoming[oldKey] = nil
-                self.incomingCount = self.incomingCount - 1
-            elseif old.sender == sender then
-                fromSender = fromSender + 1
-            end
-        end
-        if fromSender >= 4 or self.incomingCount >= 32 then
-            return
-        end
-        buffer = {
-            sender = sender,
-            total = total,
-            checksum = checksum,
-            count = 0,
-            parts = {},
-            expires = now + 45,
-            deadline = now + 240,
-        }
-        self.incoming[key] = buffer
-        self.incomingCount = self.incomingCount + 1
-    end
-    if
-        buffer.total ~= total
-        or buffer.checksum ~= checksum
-        or buffer.parts[index]
-        or now >= buffer.expires
-    then
-        return
-    end
-    buffer.expires = math.min(buffer.deadline, now + 45)
-    buffer.parts[index] = part
-    buffer.count = buffer.count + 1
-    if buffer.count ~= buffer.total then
-        return
-    end
-    self.incoming[key] = nil
-    self.incomingCount = self.incomingCount - 1
-    local body = table.concat(buffer.parts)
-    if addon.sha256(body):sub(1, 16) ~= checksum then
-        return
-    end
-    local order = Codec.unpack(body, id, revision, sender, serverTime)
+    local body = self.fragments:push(key, sender, checksum, index, total, part, now)
+    local order = body and Codec.unpack(body, id, revision, sender, serverTime)
     if
         order
         and ((kind == "S" and not order.target) or (kind == "P" and order.target == self.core.character))

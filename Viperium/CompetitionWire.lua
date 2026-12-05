@@ -1,6 +1,7 @@
 local _, addon = ...
 local Record, Model = addon.RecordWire, addon.CompetitionModel
 local Codec = { prefix = "VIPERIUMX1", maxParts = 18 }
+Codec.appliedEvent = "competition_sync_applied"
 addon.CompetitionWire = Codec
 local n, escape, unescape = Record.number, Record.escape, Record.unescape
 local max = 4294967295

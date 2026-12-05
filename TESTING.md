@@ -363,6 +363,12 @@ The fixtures cover exact journal and map matches, a different dungeon wing, an o
 
 The test fixtures exercise receiver-side rejection, authority, offline reload, options and packaging. Native Forever delivery and suspension are **NOT RUN**.
 
+### 2.0.1 internal refactor
+
+The mixed-version Lua rehearsal loads the 2.0.0 and 2.0.1 manifests side by side. It covers discovery, deputy delegation, announcements in both directions and reopening the 2.0.0 SavedVariables with 2.0.1. The shared fragment fixture covers sender and total capacity, out-of-order parts, duplicate handling, checksum rejection and idle expiry.
+
+On the next paired Forever session use 2.0.0 and 2.0.1 in the same guild. Publish an announcement in each direction and open a received detail from Notifications. On 2.0.1 switch through Members, Overview and Options at the minimum window size, then open a competition and edit a loot rule. Check that the selected page and points remain correct on return. Native rendering and delivery are **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

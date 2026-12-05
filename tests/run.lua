@@ -849,6 +849,26 @@ test("chat sender resolution rejects outsiders, ambiguous short names and hidden
     equal(core.roster.members[localMember.guid].target, nil)
 end)
 
+test("shared fragment assembly handles sender limits, duplicates, integrity and idle expiry", function()
+    local buffer = addon.FragmentBuffer.new(2, 1)
+    local digest = addon.sha256("AB"):sub(1, 16)
+    local wrong = addon.sha256("XY"):sub(1, 16)
+    equal(buffer:push("one", "alice", digest, 2, 2, "B", 0), nil)
+    equal(buffer:push("two", "alice", digest, 1, 2, "A", 1), nil)
+    equal(buffer:push("three", "bob", digest, 1, 2, "A", 1), nil)
+    equal(buffer:push("four", "carol", digest, 1, 2, "A", 1), nil)
+    equal(buffer:push("one", "alice", wrong, 1, 2, "A", 2), nil)
+    equal(buffer:push("one", "alice", digest, 1, 2, "A", 3), "AB")
+    equal(buffer:push("two", "alice", digest, 2, 2, "B", 4), nil)
+    equal(buffer:push("four", "carol", digest, 2, 2, "B", 4), nil)
+    equal(buffer:push("three", "bob", digest, 2, 2, "X", 5), nil)
+    equal(buffer:push("four", "carol", digest, 2, 2, "B", 5), nil)
+    equal(buffer:push("four", "carol", digest, 1, 2, "A", 6), "AB")
+    equal(buffer:push("two", "alice", digest, 2, 2, "B", 48), nil)
+    equal(buffer:push("two", "alice", digest, 1, 2, "A", 49), nil)
+    equal(buffer:push("two", "alice", digest, 2, 2, "B", 50), "AB")
+end)
+
 test("strict wire rejects truncated, oversized, private-channel and incompatible packets", function()
     local Wire = addon.Wire
     local nonce = "0123456789abcdef"

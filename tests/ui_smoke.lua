@@ -1760,18 +1760,32 @@ changes.scripts.OnClick(changes)
 equal(settings.hideReleaseNotes, true)
 assert(not activeControl(runtime.L.releaseWhatsNew))
 
-fire("CHAT_MSG_ADDON", runtime.Release.prefix, "V1|P|2.0.1|2.0.0", "GUILD", nativeLeader.name)
+local major, minor, patch = runtime.version:match("^(%d+)%.(%d+)%.(%d+)$")
+local newer = ("%s.%s.%d"):format(major, minor, tonumber(patch) + 1)
+fire(
+    "CHAT_MSG_ADDON",
+    runtime.Release.prefix,
+    ("V1|P|%s|%s"):format(newer, runtime.minimumVersion),
+    "GUILD",
+    nativeLeader.name
+)
 tick()
-local availability = runtime.L.releaseUpdate:format("2.0.1", "2.0.0")
+local availability = runtime.L.releaseUpdate:format(newer, runtime.version)
 assert(lines[#lines]:find(availability, 1, true))
 local outputCount = #lines
 tick()
 equal(#lines, outputCount)
 local cachedCommand = env.SlashCmdList.VIPERIUM
 env.hash_SlashCmdList = { ["/VM"] = cachedCommand }
-fire("CHAT_MSG_ADDON", runtime.Release.prefix, "V1|P|2.0.1|2.0.1", "GUILD", nativeLeader.name)
+fire(
+    "CHAT_MSG_ADDON",
+    runtime.Release.prefix,
+    ("V1|P|%s|%s"):format(newer, newer),
+    "GUILD",
+    nativeLeader.name
+)
 assert(runtime.releaseBlocked)
-assert(lines[#lines]:find(runtime.L.releaseBlocked:format("2.0.0", "2.0.1"), 1, true))
+assert(lines[#lines]:find(runtime.L.releaseBlocked:format(runtime.version, newer), 1, true))
 equal(minimap.visible, false)
 equal(env.SlashCmdList.VIPERIUM, nil)
 equal(env.SlashCmdList.VIPERIUMLOG, nil)

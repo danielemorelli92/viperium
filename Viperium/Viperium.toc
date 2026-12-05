@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 2.0.0
+## Version: 2.0.1
 ## X-Viperium-Minimum-Version: 2.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -36,6 +36,7 @@ Order.lua
 OrderWire.lua
 OrderAudit.lua
 Outbox.lua
+FragmentBuffer.lua
 OrderTransport.lua
 MailAttachments.lua
 DeliveryReader.lua
@@ -81,6 +82,7 @@ LootEvidence.lua
 RelayRecords.lua
 PublicRelay.lua
 LiveCheckNetwork.lua
+GuildTransport.lua
 Core.lua
 Theme.lua
 Widgets.lua
@@ -99,6 +101,7 @@ DungeonDraftView.lua
 PvpDraftView.lua
 GroupsView.lua
 TournamentView.lua
+CompetitionRuleDraft.lua
 CompetitionView.lua
 Dashboard.lua
 InboxView.lua
