@@ -234,7 +234,7 @@ function Service:choices(query)
                     or slot == "INVTYPE_BAG"
                     or slot == "INVTYPE_REAGENTBAG"
                 then
-                    rows[#rows + 1] = { id = id, name = name, link = link }
+                    rows[#rows + 1] = { id = id, name = name, link = link, item = true }
                 end
             end
         end

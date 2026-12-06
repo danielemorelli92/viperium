@@ -48,11 +48,13 @@ function View.new(core, parent, heading)
     )
     for index, entry in ipairs(tabs) do
         local mode = entry[1]
-        self.tabs[mode] = button(pane, L[entry[2]], 105, (index - 1) * 112, 0, function()
+        local tab = Theme.tab(pane, L[entry[2]], 105, function()
             self.mode, self.page, self.selection, self.status = mode, 1, nil, nil
             self.search:SetText("")
             self:refresh()
         end)
+        tab:SetPoint("TOPLEFT", (index - 1) * 112, 0)
+        self.tabs[mode] = tab
     end
     self.skills = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
     self.skills:SetPoint("TOPLEFT", 0, -36)
@@ -127,6 +129,8 @@ function View:buildRows(pane)
             local entry = self.visible[index]
             self:open(entry.recipe.item, entry.owner, entry.row, self.mode == "missing")
         end)
+        Widgets.itemIcon(control, 19, 5)
+        control.label:SetPoint("TOPLEFT", 31, 0)
         local action = Widgets.button(pane, "", 108, function()
             self:act(self.visible[index])
         end)
@@ -262,6 +266,7 @@ function View:refreshList(at)
         local action
         if entry then
             self.visible[index] = entry
+            Widgets.setItem(widgets.control, entry.recipe.item)
             if missing then
                 action = not entry.location and entry.offer and L.recipeContact
                     or entry.wish and L.recipeCancel
@@ -414,7 +419,7 @@ function View:refresh()
     end
     for mode, tab in pairs(self.tabs) do
         tab:SetEnabled(ready and (detail or self.mode ~= mode))
-        tab.fill:SetColorTexture(unpack(self.mode == mode and Theme.colors.selected or Theme.colors.surface))
+        Theme.selectTab(tab, self.mode == mode)
     end
     self.back:SetShown(detail)
     self.skills:SetShown(ready and not detail and self.mode == "missing")

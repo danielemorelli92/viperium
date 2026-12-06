@@ -34,17 +34,19 @@ function Highlights.new(parent, platform, open, onChange)
     local self =
         setmetatable({ platform = platform, index = 1, alternatives = {}, guildRows = {} }, Highlights)
     local banner = panel(parent, colors.selected)
-    local eventIcon = Theme.icon(banner, "calendar", 33, colors.mint)
-    eventIcon:SetPoint("LEFT", 13, 0)
+    Theme.outline(banner, colors.edge)
+    local eventIcon = Theme.icon(banner, "calendar", 36, colors.gold)
+    eventIcon:SetPoint("LEFT", 15, 0)
     self.banner, self.eventIcon = banner, eventIcon
-    self.eventWhen = text(banner, "GameFontHighlightSmall", colors.mint, 56, -10, 124)
-    self.eventTitle = text(banner, "GameFontNormalLarge", colors.text, 56, -27, 124)
-    local openEvent = Theme.button(banner, L.dashboardOpenEvent, 103, 26, function()
+    text(banner, "GameFontHighlightSmall", colors.gold, 62, -10, 124):SetText(L.dashboardGuildEvent)
+    self.eventWhen = text(banner, "GameFontHighlight", colors.mint, 62, -62, 124)
+    self.eventTitle = text(banner, "GameFontNormalHuge", colors.text, 62, -31, 124)
+    local openEvent = Theme.primaryButton(banner, L.dashboardOpenEvent, 103, function()
         local event = self.event
         if event then
             open(event.page, nil, event.key)
         end
-    end, true)
+    end)
     openEvent:SetPoint("RIGHT", -11, 0)
 
     local recommendations = CreateFrame("Frame", nil, parent)
@@ -277,15 +279,16 @@ function Highlights:arrange(width, event, rows, status, signals, at)
     local top = 0
     if event then
         self.banner:SetPoint("TOPLEFT", 0, 0)
-        self.banner:SetSize(width, 53)
-        Theme.setText(self.eventWhen, dateText(event, at))
+        self.banner:SetSize(width, 89)
+        local when = dateText(event, at)
+        Theme.setText(self.eventWhen, event.joined and (when .. " · " .. L.dashboardEventJoined) or when)
         Theme.setText(self.eventTitle, display(event.title))
         Theme.setIcon(
             self.eventIcon,
             event.page == "competitions" and "tournaments" or "calendar",
-            colors.mint
+            colors.gold
         )
-        top = 65
+        top = 102
     end
     local activityHeight = self:drawActivities(rows, status)
     local guildHeight = #signals > 0 and 74 + 53 * #signals or 0

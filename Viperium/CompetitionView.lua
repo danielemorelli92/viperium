@@ -361,6 +361,7 @@ function View:buildLootRules()
                 self:selectLootItem(row.id)
             end
         end)
+        Widget.itemIcon(self.lootRows[index], 18, 5)
     end
     self.lootPages = self:pages(frame, -222)
     self.lootSelected = label(frame, 0, -251)
@@ -414,6 +415,10 @@ function View:layoutLootRules()
         self.lootShown[index] = row
         control:SetShown(row ~= nil)
         if row then
+            local item = self.kind <= 2
+            Widget.setItem(control, item and row.id)
+            control.label:SetJustifyH("LEFT")
+            control.label:SetPoint("TOPLEFT", item and 29 or 9, 0)
             local name = Widget.display(row.name)
             local title = row.points and L.lootItemScore:format(name, row.points)
                 or (row.localLoot and name or L.lootSuggestion:format(name))

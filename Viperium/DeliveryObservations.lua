@@ -29,9 +29,11 @@ function Observations:matchPickup()
     if not update or not success or math.abs(update.at - success.at) > inboxWindow then
         return
     end
-    local candidate
+    local intent, candidate = self.pickupIntent
     for _, change in ipairs(update.items) do
-        if change.stack.item == success.item then
+        if
+            change.stack.item == success.item or (not success.item and intent and change.key == intent.key)
+        then
             if candidate then
                 candidate = nil
                 break
@@ -39,7 +41,6 @@ function Observations:matchPickup()
             candidate = change
         end
     end
-    local intent = self.pickupIntent
     self.inboxDelta, self.mailPickup, self.pickupIntent = nil, nil, nil
     if candidate then
         local known = intent
@@ -97,7 +98,7 @@ function Observations:observe(event, first, second)
     local core = self.core
     if not core:verified() then
         self.trade, self.mail, self.inbox, self.mailPickup, self.inboxDelta = nil, nil, nil, nil, nil
-        self.inboxPositions, self.pickupIntent, self.draftReference = nil, nil, nil
+        self.inboxPositions, self.pickupIntent, self.compose = nil, nil, nil
         return
     end
     local now, api = core.platform:time(), core.platform.api
@@ -135,11 +136,15 @@ function Observations:observe(event, first, second)
             end
             self.trade = nil
         end
+    elseif event == "MAIL_SEND_INFO_UPDATE" then
+        self.compose = Reader.mail(core)
     elseif event == "MAIL_SEND_ATTEMPT" then
         self.mail = Reader.mail(core, first, second)
-        if self.mail and self.mail.reference and self.mail.reference == self.draftReference then
-            self.mail.automatic = "sent"
+        if not self.mail and Reader.mailMatches(core, self.compose, first, second) then
+            self.mail = self.compose
+            self.mail.at = now
         end
+        self.compose = nil
     elseif event == "MAIL_LOCK_SEND_ITEMS" then
         local attachment, previous = Reader.mail(core, nil, nil, first, second), self.mail
         if
@@ -150,15 +155,16 @@ function Observations:observe(event, first, second)
             and now - previous.at <= 3
         then
             previous.outgoing[first], previous.at = attachment.outgoing[first], now
-        else
+        elseif attachment then
             self.mail = attachment
         end
     elseif event == "MAIL_SEND_SUCCESS" then
         local staged = self.mail
         if staged and now - staged.at <= 15 then
+            staged.automatic = "sent"
             self:record(staged)
         end
-        self.mail, self.draftReference = nil, nil
+        self.mail, self.compose = nil, nil
     elseif event == "MAIL_SHOW" then
         self.inbox, self.inboxPositions = Reader.inbox(core)
         self.inboxDelta, self.mailPickup, self.pickupIntent = nil, nil, nil
@@ -174,14 +180,16 @@ function Observations:observe(event, first, second)
             addon.DebugLog.event("mail_pickup_target_readable")
         end
     elseif event == "MAIL_SUCCESS" then
-        if addon.isInteger(first, 1, 4294967295) then
-            self.mailPickup = { at = now, item = first }
+        local item = addon.isInteger(first, 1, 4294967295) and first or nil
+        if item or self.pickupIntent then
+            self.mailPickup = { at = now, item = item }
             self:matchPickup()
         end
     elseif event == "MAIL_CLOSED" or event == "MAIL_FAILED" then
         self.mail, self.mailPickup, self.inboxDelta, self.pickupIntent = nil, nil, nil, nil
+        self.compose = nil
         if event == "MAIL_CLOSED" then
-            self.inbox, self.inboxPositions, self.draftReference = nil, nil, nil
+            self.inbox, self.inboxPositions = nil, nil
         end
     end
 end
@@ -206,7 +214,13 @@ local function addSuggestions(options, core, order, staged, server)
         amount = math.min(amount, remaining)
         if
             amount > 0
-            and Order.canApply(order, core.character, action, { quantity = amount, row = row }, server)
+            and Order.canApply(
+                order,
+                core.character,
+                action,
+                { quantity = amount, row = row, source = staged.method },
+                server
+            )
         then
             staged.keys[slotKey] = staged.keys[slotKey]
                 or addon.sha256(staged.token .. ":" .. slotKey):sub(1, 16)
@@ -275,9 +289,54 @@ local function canApplyAutomatically(order, transfer, option)
         return false
     end
     if transfer.method == "trade" then
-        return order.method ~= 2 and option.quantity == order.quantity - order.received
+        return order.method ~= 2
     end
-    return transfer.reference ~= nil and (sent or option.quantity <= order.sent - order.received)
+    return order.method ~= 1
+end
+
+local function exactMaterials(transfer, options)
+    if transfer.automatic ~= "receive" or next(transfer.outgoing or {}) or #options == 0 then
+        return false
+    end
+    local incoming, matched = 0, 0
+    for _, stack in pairs(transfer.incoming or {}) do
+        incoming = incoming + stack.quantity
+    end
+    for _, option in ipairs(options) do
+        if option.action ~= "material" or option.quantity ~= option.observed then
+            return false
+        end
+        matched = matched + option.quantity
+    end
+    return matched == incoming
+end
+
+function Observations:advanceMaterials(at)
+    local core = self.core
+    if core.rosterStaleAt then
+        return
+    end
+    for _, transfer in ipairs(self:history(false) or {}) do
+        local job = transfer.autoMaterials
+        if job then
+            local order = core.crafting:get(job.owner, job.id)
+            if not order or order.generation ~= job.generation or at - transfer.at > observationLifetime then
+                transfer.autoMaterials = nil
+            elseif not core.crafting:pendingFor(order) and order.revision >= job.revision then
+                local options = {}
+                addSuggestions(options, core, order, transfer, at)
+                local option = options[1]
+                if not option or option.action ~= "material" or option.quantity ~= option.observed then
+                    transfer.autoMaterials = nil
+                else
+                    local outcome = core.crafting:confirmDelivery(order, option)
+                    if outcome == "craftSaved" or outcome == "craftAwaiting" then
+                        job.revision = order.revision + (outcome == "craftAwaiting" and 1 or 0)
+                    end
+                end
+            end
+        end
+    end
 end
 
 function Observations:record(transfer)
@@ -287,7 +346,7 @@ function Observations:record(transfer)
     end
     transfer.at, transfer.used, transfer.keys, transfer.matches = at, {}, {}, {}
     transfer.token = self.core.platform:nonce(self.core.character .. ":delivery")
-    local automaticOrder, automaticOption
+    local automaticOrder, automaticOption, materialOrder
     for _, order in ipairs(self.core.crafting:list()) do
         if at >= order.created and (not transfer.reference or transfer.reference == order.id) then
             local options = {}
@@ -296,14 +355,14 @@ function Observations:record(transfer)
                 transfer.matches[Order.key(order.owner, order.id)] = order.generation
                 if #options == 1 and canApplyAutomatically(order, transfer, options[1]) then
                     automaticOrder, automaticOption = order, options[1]
+                elseif exactMaterials(transfer, options) then
+                    materialOrder = order
                 end
             end
         end
     end
     local match = next(transfer.matches)
-    if
-        not match or (transfer.method == "mail" and not transfer.reference and next(transfer.matches, match))
-    then
+    if not match then
         return
     end
     if addon.DebugLog then
@@ -323,6 +382,16 @@ function Observations:record(transfer)
         table.remove(history, 1)
     end
     history[#history + 1] = transfer
+    if materialOrder and not next(transfer.matches, match) then
+        transfer.autoMaterials = {
+            owner = materialOrder.owner,
+            id = materialOrder.id,
+            generation = materialOrder.generation,
+            revision = materialOrder.revision,
+        }
+        self:advanceMaterials(at)
+        return
+    end
     if automaticOrder and not self.core.rosterStaleAt and not next(transfer.matches, match) then
         local outcome = self.core.crafting:confirmDelivery(automaticOrder, automaticOption)
         if addon.DebugLog then
@@ -367,6 +436,7 @@ function Observations:release(token)
         for key, candidate in pairs(staged.keys) do
             if candidate == token then
                 staged.used[key] = nil
+                staged.autoMaterials = nil
                 return
             end
         end

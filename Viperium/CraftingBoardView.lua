@@ -106,12 +106,13 @@ function Board.new(view, pane)
         end)
         row:SetHeight(rowHeight - 4)
         Widgets.span(row, pane, 0, -113 - (index - 1) * rowHeight, 0)
+        Widgets.itemIcon(row, 24, 7)
         row.title = Theme.label(row, "GameFontHighlight", colors.text)
-        row.title:SetPoint("TOPLEFT", 11, -6)
+        row.title:SetPoint("TOPLEFT", 40, -6)
         row.title:SetPoint("TOPRIGHT", -170, -6)
         row.title:SetWordWrap(false)
         row.subtitle = Theme.label(row, "GameFontHighlightSmall", colors.muted)
-        row.subtitle:SetPoint("BOTTOMLEFT", 11, 5)
+        row.subtitle:SetPoint("BOTTOMLEFT", 40, 5)
         row.subtitle:SetPoint("BOTTOMRIGHT", -170, 5)
         row.subtitle:SetWordWrap(false)
         row.status = Theme.label(row, "GameFontHighlightSmall", colors.mint)
@@ -219,7 +220,6 @@ local function boardOrders(view)
         if (audit and not row.target) or Order.boardVisible(row, own, now) then
             local state = Order.state(row, now)
             local claim = service:publicClaim(row, now)
-            local mine = row.owner == own or row.assignee == own or row.target == own
             local matching = profile
                 and row.owner ~= own
                 and state == "open"
@@ -229,10 +229,10 @@ local function boardOrders(view)
             compatible = compatible + (matching and 1 or 0)
             if
                 filter == 1
-                or (filter == 2 and mine)
+                or (filter == 2 and row.owner == own)
                 or (filter == 3 and matching)
                 or (filter == 4 and row.target and (row.owner == own or row.target == own))
-                or (filter == 5 and row.assignee and Order.open(row, now) and (row.owner == own or row.assignee == own))
+                or (filter == 5 and row.assignee == own and Order.open(row, now))
                 or (audit and not row.target)
             then
                 local pending = service:pendingFor(row)
@@ -310,10 +310,13 @@ function Board:refresh()
         if listing then
             local entry = isBoard and listing.entry or listing
             row.entry = entry
+            Widgets.setItem(row, entry.item, entry.variant)
             local name, subtitle, status
             if isBoard then
                 name = L.craftOrderQuantity:format(view:itemName(entry.item), entry.quantity)
-                subtitle = L.craftOrderBy:format(view:name(entry.owner))
+                subtitle = entry.owner == view.core.character and L.craftAsRequester
+                    or entry.assignee == view.core.character and L.craftAsArtisan
+                    or L.craftOrderBy:format(view:name(entry.owner))
                 status = listing.status
             else
                 name = entry.name

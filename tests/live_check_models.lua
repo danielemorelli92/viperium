@@ -162,7 +162,7 @@ local cases = {
             local deadline = Order.workUntil(result)
             local amount = { quantity = 4, row = 0 }
             verify(Order.apply(result, artisan, "sent", amount, deadline + 5, false, deadline - 1))
-            verify(result.received == 0 and Order.state(result, deadline + 5) == "expired")
+            verify(result.received == 0 and Order.state(result, deadline + 5) == "completed")
             verify(Order.apply(result, owner, "receive", amount, deadline + 5))
             verify(not Order.apply(result, owner, "receive", amount, deadline + 5))
             verify(not Order.boardVisible(result, "Player-1-C", deadline + 5))

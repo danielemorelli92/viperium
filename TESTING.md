@@ -452,6 +452,10 @@ Use the [guild pilot procedure](docs/TESTER.md) as the current client checklist.
 
 The normal debug capture keeps a focused set of native signals and records applied operations. `/vm collaudo tecnico` enables the detailed probes for reproduction. A remote summary contains only the bounded diagnostic fields and is not an export of the local report.
 
+### 2.11.0 guild pilot follow-up
+
+The 2.10.1 live session confirms remote diagnostics, announcement, calendar and dungeon-listing exchange, a completed order delivered by trade, and a calendar invite on retry. One ordinary player mail was retrieved in the game while its order still displayed zero dispatched and zero received. The visible event-end notice was observed in the notification centre. On 2.11.0 repeat the [ordinary delivery and alert checks](docs/TESTER.md#sessione-2--pochi-minuti-con-il-tester-al-pc). The new native outcomes are pending.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

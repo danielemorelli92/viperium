@@ -32,14 +32,10 @@ local function tabs(pane, left, all, select)
     local controls = {}
     local function add(kind, caption)
         local width = tabWidths[kind]
-        local tab = Theme.button(pane, caption, width, 28, function()
+        local tab = Theme.tab(pane, caption, width, function()
             select(kind)
-        end, true)
+        end)
         tab:SetPoint("TOPLEFT", left, 0)
-        tab.underline = Theme.rectangle(tab, colors.gold, "ARTWORK")
-        tab.underline:SetHeight(2)
-        tab.underline:SetPoint("BOTTOMLEFT", 5, 0)
-        tab.underline:SetPoint("BOTTOMRIGHT", -5, 0)
         controls[kind], left = tab, left + width + 3
     end
     if all then
@@ -54,9 +50,7 @@ end
 local function selectTab(controls, selected)
     for kind, tab in pairs(controls) do
         local active = kind == selected
-        tab.fill:SetColorTexture(unpack(active and colors.selected or colors.content))
-        tab.label:SetTextColor(unpack(active and colors.gold or colors.muted))
-        tab.underline:SetShown(active)
+        Theme.selectTab(tab, active)
     end
 end
 
@@ -299,6 +293,11 @@ function View:buildDetails()
         self:refresh()
     end)
     self.withdraw:SetPoint("BOTTOMLEFT", 0, 20)
+    self.interest = Theme.primaryButton(pane, L.signalInterested, 157, function()
+        self.message = self.service:setInterest(self.key, not self.interested)
+        self:refresh()
+    end)
+    self.interest:SetPoint("BOTTOMLEFT", 0, 15)
 end
 
 function View:open(kind)
@@ -548,6 +547,15 @@ function View:refreshDetails(row, at)
         for index, id in ipairs(row.quests) do
             lines[#lines + 1] = "• " .. (Catalog.questName(self.core.platform, id) or row.questNames[index])
         end
+        if not row.copy then
+            local names, interested = self.service:interestRoster(self.key)
+            self.interested = interested
+            lines[#lines + 1] = ""
+            lines[#lines + 1] = L.signalInterestRoster:format(#names)
+            for _, name in ipairs(names) do
+                lines[#lines + 1] = "• " .. name
+            end
+        end
     end
     local warning = self:warning({ row = row, reason = reason })
     for i, line in ipairs(lines) do
@@ -563,6 +571,10 @@ function View:refreshDetails(row, at)
     self.detailContent:SetHeight(math.max(1, self.detailBody:GetStringHeight() + 10))
     self.target = member.target
     self.withdraw:SetShown(own)
+    local interest = row.kind == "dungeon" and not row.copy and not own
+    self.interest:SetShown(interest)
+    self.interest:SetEnabled(interest and (self.interested or (self.service:level() or 0) >= row.minimum))
+    Theme.setText(self.interest, self.interested and L.signalInterestCancel or L.signalInterested)
     local util = self.core.platform.api.ChatFrameUtil
     local canChat = not own and util and type(util.SendTell) == "function" and self.target ~= nil
     self.contact:SetShown(canChat == true)

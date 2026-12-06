@@ -24,10 +24,10 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
     local self = setmetatable({ core = core, pane = pane, filter = "all", index = 1, tabs = {} }, View)
     local x = 0
     for _, filter in ipairs({ "all", "quests", "offers", "dungeons" }) do
-        local tab = Theme.button(pane, L.activityFilters[filter], 105, 25, function()
+        local tab = Theme.tab(pane, L.activityFilters[filter], 105, function()
             self.filter, self.index, self.selected = filter, 1, nil
             self:refresh()
-        end, true)
+        end)
         tab:SetPoint("TOPLEFT", x, 0)
         self.tabs[filter], x = tab, x + 111
     end
@@ -245,7 +245,7 @@ function View:refresh()
     for filter, tab in pairs(self.tabs) do
         local selected = filter == self.filter
         tab:SetEnabled(not selected)
-        tab.fill:SetColorTexture(unpack(selected and colors.selected or colors.surface))
+        Theme.selectTab(tab, selected)
     end
     self.card:SetShown(row ~= nil)
     self.loadingView:set(not row and loading and L.activityReading or nil)

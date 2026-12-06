@@ -1,8 +1,8 @@
-# Viperium 2.10.1 per il collaudo di gilda
+# Viperium 2.11.0 per il collaudo di gilda
 
 ## Preparazione
 
-Installate entrambi lo stesso ZIP debug. Il tester entra in gioco con un personaggio della gilda e può continuare a giocare normalmente. Per la parte passiva gli basta restare collegato. Il referente controlla in **Opzioni** che la versione sia **2.10.1 · Debug** e prepara una ricetta di un artigiano registrato, un oggetto cedibile e, se disponibile, una ricetta in più da usare nello scambio.
+Installate tutti lo stesso ZIP debug. Il tester entra in gioco con un personaggio della gilda e può continuare a giocare normalmente. Per la parte passiva gli basta restare collegato. Il referente controlla in **Opzioni** che la versione sia **2.11.0 · Debug** e prepara una ricetta di un artigiano registrato, un oggetto cedibile e, se disponibile, una ricetta in più da usare nello scambio.
 
 Su **Muzio Visconti**, apri **Diagnostica → Avvia collaudo** per il rapporto locale e usa `/vm collaudo osserva Nome Tester` per avviare quello remoto. Scrivi il nome effettivo del personaggio, anche se contiene spazi. La prima sintesi conferma l’avvio. Alla fine di ogni sessione usa `/vm collaudo leggi Nome Tester` e copia la sintesi che si apre. La finestra dura 45 minuti. Se serve un secondo blocco, esporta prima il rapporto in corso.
 
@@ -23,9 +23,10 @@ Esporta il tuo collaudo e leggi una sola sintesi remota. I contatori confermano 
 ## Sessione 2 · pochi minuti con il tester al PC
 
 1. **Invito.** Chiedi al tester di iscriversi a un evento, confermalo nella formazione e invitalo dal calendario. Chiedigli di accettare l’invito e controlla che il gruppo nativo si formi. Usa la stessa occasione per verificare che una spedizione preselezioni solo le missioni pertinenti già nel diario. Se il tester ha una missione diversa o è fuori fascia PvP, verifica l’esito atteso nella lista dei gruppi.
-2. **Un ordine, due tipi di consegna.** Scegli un articolo economico disponibile nel catalogo e crea un ordine di tre unità con consegna indifferente. Controlla professione, materiali precompilati e **Note facoltative**. L’artigiano prende in carico l’ordine. Spedisci due unità in due allegati e ritirale una alla volta. Verifica che il solo invio non completi la consegna e che ogni ritiro venga contato una volta.
-3. **Completa lo stesso ordine.** Prova a scambiare l’ultima unità. Annulla il primo scambio e controlla che il conteggio non cambi. Ripeti e completa lo scambio, quindi verifica la quantità e il registro consegne. Un eventuale reso richiede un allegato di prova ancora disponibile e va concordato con il referente.
-4. **Esiti da vedere sul tester.** Chiedi un controllo alla schermata **Notifiche** per l’avviso ricetta, agli ordini per la consegna e a un’offerta equipaggiamento ricevuta. Verifica che al tester manchi il selettore **Prova grado**. Se serve verificare i risultati riservati, usa la stessa sessione per una gara nascosta e un duello assistito.
+2. **Materiali e ordine per posta.** Crea un ordine personale di un articolo economico e fai premere **Prendi in carico** all’artigiano. Conferma l’assegnazione automatica e confronta le viste dei due personaggi. Fornisci due tipi di materiali con un unico commercio. Controlla il registro prima di proseguire.
+3. **Posta ordinaria.** L’artigiano spedisce tutta la quantità in una lettera con un titolo libero. L’ordine deve risultare completato dopo l’invio confermato, con la quantità ricevuta ancora a zero. Ritira l’allegato e controlla che il registro indichi separatamente il ritiro. Se uno dei passaggi resta a zero, esporta il collaudo dal personaggio che ha appena inviato o ritirato. Usa **Prepara spedizione** in una prova distinta se vuoi isolare la bozza assistita.
+4. **Spedizione e avvisi.** Un gildano seleziona **Mi interessa** da una ricerca per spedizione e poi ritira l’interesse. L’autore controlla entrambi gli aggiornamenti. Iscriviti a un evento breve e verifica che gli avvisi di inizio e fine rimangano finché premi la X.
+5. **Esiti da vedere sul tester.** Chiedi un controllo alla schermata **Notifiche** per l’avviso ricetta, agli ordini per la consegna e a un’offerta equipaggiamento ricevuta. Verifica che al tester manchi il selettore **Prova grado**. Se serve verificare i risultati riservati, usa la stessa sessione per una gara nascosta e un duello assistito.
 
 Chiedi la seconda sintesi solo se la cattura precedente è già stata esportata o se vuoi conservare un rapporto separato. Per un errore basta annotare la pagina, l’azione appena eseguita e ciò che è apparso.
 

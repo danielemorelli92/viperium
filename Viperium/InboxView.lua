@@ -44,6 +44,12 @@ function View.new(core, frame, heading, open)
         root:CreateButton(L.noticeDuration:format(settings.duration or 5), function()
             settings.duration = ({ [3] = 5, [5] = 8, [8] = 3 })[settings.duration or 5] or 5
         end)
+        root:CreateButton(
+            settings.eventPersistent == false and L.noticeEventTimed or L.noticeEventPersistent,
+            function()
+                settings.eventPersistent = settings.eventPersistent == false
+            end
+        )
         root:CreateButton(settings.sound and L.noticeSoundOn or L.noticeSoundOff, function()
             settings.sound = not settings.sound
         end)

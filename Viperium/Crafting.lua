@@ -7,7 +7,7 @@ addon.Crafting = Crafting
 local integer = addon.isInteger
 local maxID = 4294967295
 local day = 86400
-local claimWindow = 60
+local claimWindow = 8
 local moderationActions = { moderate = true, extend = true, method = true }
 local deliverySignals = {
     confirm = "order_reserved",
@@ -599,9 +599,14 @@ function Crafting:acceptAction(actor, id, revision, action, argument, at, now)
                 guid = actor,
                 revision = revision,
                 at = at,
-                decideAt = claim and claim.revision == revision and claim.decideAt or now + claimWindow,
+                decideAt = claim and claim.revision == revision and claim.decideAt
+                    or now + (order.target and 0 or claimWindow),
             }
+            self.reconcileAt = nil
             core:notify("noticeOrderClaim")
+        end
+        if order.target then
+            self:acceptAction(core.character, id, revision, "confirm", { quantity = 0, row = 0 }, now, now)
         end
         return true
     end
@@ -788,7 +793,6 @@ function Crafting:draftMail(order)
         or status == "craftMailDraftAttachments"
         or status == "craftMailDraftReview"
     then
-        self.deliveries.draftReference = order.id
         if addon.DebugLog then
             addon.DebugLog.event("order_mail_draft_prepared")
         end
@@ -805,8 +809,9 @@ function Crafting:maintain(now)
     if not server then
         return
     end
+    self.deliveries:advanceMaterials(server)
     if now >= (self.reconcileAt or 0) then
-        self.reconcileAt = now + 15
+        self.reconcileAt = now + (next(self.claims) and 2 or 15)
         addon.OrderLifecycle.reconcile(self, server)
         addon.OrderReadiness.check(self, server)
     end

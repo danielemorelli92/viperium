@@ -4,6 +4,18 @@ local Codec = { prefix = "VIPERIUMG2", maxParts = 24 }
 Codec.appliedEvent = "group_sync_applied"
 addon.SignalWire = Codec
 
+function Codec.interest(owner, id, revision, active)
+    return table.concat({ "J", owner, id, revision, active and "1" or "0" }, "|")
+end
+
+function Codec.decodeInterest(packet)
+    local owner, id, revision, active = packet:match("^J|([^|]+)|([0-9a-f]+)|(%d+)|([01])$")
+    local number = owner and Framing.number(revision)
+    if addon.isGUID(owner) and addon.isHex(id, 16) and number and number > 0 then
+        return owner .. ":" .. id, number, active == "1"
+    end
+end
+
 local numbers = {
     "revision",
     "created",

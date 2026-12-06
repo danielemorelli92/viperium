@@ -151,6 +151,23 @@ function Theme.primaryButton(parent, caption, width, onClick)
     return control
 end
 
+function Theme.tab(parent, caption, width, onClick)
+    local control = Theme.button(parent, caption, width, 27, onClick, true)
+    local line = Theme.rectangle(control, colors.gold, "ARTWORK")
+    line:SetPoint("BOTTOMLEFT", 5, 0)
+    line:SetPoint("BOTTOMRIGHT", -5, 0)
+    line:SetHeight(2)
+    control.underline = line
+    Theme.selectTab(control, false)
+    return control
+end
+
+function Theme.selectTab(control, selected)
+    control.fill:SetColorTexture(unpack(selected and colors.selected or colors.content))
+    control.label:SetTextColor(unpack(selected and colors.gold or colors.muted))
+    control.underline:SetShown(selected)
+end
+
 function Theme.iconButton(parent, name, caption, size, onClick)
     local control = Theme.button(parent, "", size, size, onClick, true)
     control.tooltip = caption

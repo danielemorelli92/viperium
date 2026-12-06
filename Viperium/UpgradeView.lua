@@ -36,9 +36,11 @@ function View.new(core, parent, heading, order, openSource)
         { "compare", L.upgradeCompare },
         { "gear", L.upgradeGuild },
     }) do
-        self.tabs[section(tab[1])] = button(pane, tab[2], 116, (index - 1) * 123, 0, function()
+        local control = Theme.tab(pane, tab[2], 116, function()
             self:load(tab[1])
         end)
+        control:SetPoint("TOPLEFT", (index - 1) * 123, 0)
+        self.tabs[section(tab[1])] = control
     end
     self.guildGear = button(pane, L.gearOffers, 81, 0, -32, function()
         self:load("gear")
@@ -585,7 +587,7 @@ function View:refresh()
     for name, tab in pairs(self.tabs) do
         local selected = name == section(self.screen)
         tab:SetEnabled(ready and not selected)
-        tab.fill:SetColorTexture(unpack(selected and colors.selected or colors.surface))
+        Theme.selectTab(tab, selected)
     end
     self.guildOffers:SetShown(guild)
     self.guildCrafts:SetShown(guild)

@@ -648,7 +648,7 @@ function UI:navigate(page, card, target)
     elseif page == "groups" and target then
         self.groups:select(target)
     elseif page == "crafting" then
-        self.crafting.filter = card == "orders" and 3 or card == "personal" and 4 or 5
+        self.crafting.filter = card == "orders" and 3 or card == "personal" and 2 or 5
         self.crafting:show("board")
     elseif page == "groups" then
         self.groups.kind = card == "help" and "help" or nil
@@ -807,7 +807,8 @@ function UI:notify(key, subject, points)
         return
     end
     if
-        core.platform:inCombat() or ((points or category == "groups") and self.toast and self.toast:IsShown())
+        core.platform:inCombat()
+        or (self.toast and self.toast:IsShown() and (self.toastPinned or points or category == "groups"))
     then
         local pending = self.pendingNotices or {}
         self.pendingNotices = pending
@@ -824,8 +825,14 @@ function UI:notify(key, subject, points)
         backdrop(frame)
         local body = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         body:SetPoint("TOPLEFT", 12, -10)
-        body:SetPoint("BOTTOMRIGHT", -12, 10)
-        self.toast, self.toastBody = frame, body
+        body:SetPoint("BOTTOMRIGHT", -39, 10)
+        local close = Theme.iconButton(frame, "close", L.noticeClose, 24, function()
+            frame:Hide()
+            self.toastMarker, self.toastPinned = nil, nil
+            self:combatEnded()
+        end)
+        close:SetPoint("TOPRIGHT", -6, -6)
+        self.toast, self.toastBody, self.toastClose = frame, body, close
     end
     local medium = category == "groups"
         or category == "competitions"
@@ -850,15 +857,18 @@ function UI:notify(key, subject, points)
     end
     local marker = {}
     self.toastMarker, self.toastCategory, self.toastGuild = marker, category, guild
+    self.toastPinned = Notice.persistent[key] == true and prefs.eventPersistent ~= false
     self.toastBody:SetText(Notice.text(key, subject, points))
     self.toast:Show()
-    local duration = prefs.duration == 3 and 3 or prefs.duration == 8 and 8 or 5
-    C_Timer.After(duration, function()
-        if self.toastMarker == marker then
-            self.toast:Hide()
-            self:combatEnded()
-        end
-    end)
+    if not self.toastPinned then
+        local duration = prefs.duration == 3 and 3 or prefs.duration == 8 and 8 or 5
+        C_Timer.After(duration, function()
+            if self.toastMarker == marker then
+                self.toast:Hide()
+                self:combatEnded()
+            end
+        end)
+    end
 end
 
 function UI:combatEnded()

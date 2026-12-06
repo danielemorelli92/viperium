@@ -308,6 +308,7 @@ local deliveryEvents = {
     "UI_INFO_MESSAGE",
     "UI_ERROR_MESSAGE",
     "MAIL_LOCK_SEND_ITEMS",
+    "MAIL_SEND_INFO_UPDATE",
     "MAIL_SEND_SUCCESS",
     "MAIL_SHOW",
     "MAIL_INBOX_UPDATE",
@@ -341,7 +342,6 @@ then
     end
 end
 if addon.LiveChecks then
-    frame:RegisterEvent("MAIL_SEND_INFO_UPDATE")
     for _, event in ipairs(addon.LiveSurfaceChecks.optionalEvents) do
         pcall(frame.RegisterEvent, frame, event)
     end

@@ -88,7 +88,7 @@ end
 
 function Reader.mail(core, recipient, subject, slot, link)
     local platform, api = core.platform, core.platform.api
-    if slot then
+    if slot or not recipient then
         local name, title = api.SendMailNameEditBox, api.SendMailSubjectEditBox
         recipient = name and platform:read(name.GetText, name)
         subject = title and platform:read(title.GetText, title)
@@ -109,7 +109,10 @@ function Reader.mail(core, recipient, subject, slot, link)
             return nil
         end
         if actual ~= nil or platform:plain(name) ~= nil then
-            local item, variant = addon.Order.item(link or platform:read(api.GetSendMailItemLink, index))
+            local hyperlink = link
+                or platform:read(api.GetSendMailItemLink, index)
+                or (addon.Profile.id(actual) and ("item:" .. actual))
+            local item, variant = addon.Order.item(hyperlink)
             if not item or actual ~= item or not addon.isInteger(count, 1, addon.Order.maxQuantity) then
                 return nil
             end
@@ -125,6 +128,11 @@ function Reader.mail(core, recipient, subject, slot, link)
             outgoing = outgoing,
         }
     end
+end
+
+function Reader.mailMatches(core, snapshot, recipient, subject)
+    local partner = snapshot and addon.RosterReader.resolve(core.roster, recipient)
+    return partner and snapshot.partner == partner.guid and snapshot.reference == referenceFrom(subject)
 end
 
 function Reader.draft(core, target, order)
@@ -197,41 +205,51 @@ function Reader.inbox(core)
     then
         return nil
     end
+    local unreferenced
     for index = 1, count do
         local ok, _, _, sender, subject, _, _, _, slots, _, returned = pcall(api.GetInboxHeaderInfo, index)
         if not ok then
             return nil
         end
         local reference = referenceFrom(platform:plain(subject))
-        local partner = reference and addon.RosterReader.resolve(core.roster, platform:plain(sender))
+        local partner = addon.RosterReader.resolve(core.roster, platform:plain(sender))
         local attached = ok and platform:plain(slots)
-        local order = partner
+        local order = reference
+            and partner
             and (core.crafting:get(core.character, reference) or core.crafting:get(partner.guid, reference))
-        local relevant = order
-            and (
-                (order.owner == core.character and order.assignee == partner.guid)
-                or (order.assignee == core.character and order.owner == partner.guid)
-                or (order.owner == core.character and order.materialHolder == partner.guid)
-            )
+        if not reference and partner and not unreferenced then
+            unreferenced = {}
+            for _, candidate in ipairs(core.crafting:list()) do
+                if candidate.owner == core.character and candidate.assignee then
+                    unreferenced[candidate.assignee] = true
+                elseif candidate.assignee == core.character then
+                    unreferenced[candidate.owner] = true
+                end
+            end
+        end
+        local relevant = not reference and partner and unreferenced[partner.guid]
+            or order
+                and ((order.owner == core.character and order.assignee == partner.guid) or (order.assignee == core.character and order.owner == partner.guid) or (order.owner == core.character and order.materialHolder == partner.guid))
         if relevant and addon.isInteger(attached, 1, 16) then
             local resolved = 0
             positions[index] = {}
             returned = platform:plain(returned)
-            if type(returned) ~= "boolean" then
+            if returned ~= nil and type(returned) ~= "boolean" then
                 return nil
             end
             for slot = 1, 16 do
                 local read, _, itemID, _, quantity = pcall(api.GetInboxItem, index, slot)
-                local item, variant = addon.Order.item(platform:read(api.GetInboxItemLink, index, slot))
+                itemID = platform:plain(itemID)
+                local hyperlink = platform:read(api.GetInboxItemLink, index, slot)
+                local item, variant =
+                    addon.Order.item(hyperlink or (addon.Profile.id(itemID) and ("item:" .. itemID)))
                 quantity = read and platform:plain(quantity)
-                if
-                    item
-                    and item == platform:plain(itemID)
-                    and addon.isInteger(quantity, 1, addon.Order.maxQuantity)
-                then
+                if item and item == itemID and addon.isInteger(quantity, 1, addon.Order.maxQuantity) then
                     resolved = resolved + 1
-                    local key =
-                        table.concat({ partner.guid, reference, variant, returned and "R" or "P" }, "|")
+                    local key = table.concat(
+                        { partner.guid, reference or "-", variant, returned and "R" or "P" },
+                        "|"
+                    )
                     positions[index][slot] =
                         { key = key, item = item, quantity = quantity, returned = returned }
                     if entries[key] then

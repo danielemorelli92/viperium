@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.11.0
+
+- Add a primary order claim action, immediately accept valid personal claims on the issuer and offer distinct requester and artisan details.
+- Associate unambiguous reagent trades and ordinary mail with an order. Show full postal dispatch as completed and record pickups and returns separately.
+- Prioritize guild events on Overview, distinguish requested and assigned orders, restyle tabs and the calendar lineup, and add native icons and tooltips to item selection.
+- Let guild members register and retract interest in a dungeon listing. Keep event boundary alerts dismissible and group repeated technical access notices.
+
 ## 2.10.1
 
 - Explain artisan registration and voluntary order claims above the profession list. Keep the introductory text and profession controls accessible in narrow windows.

@@ -93,6 +93,12 @@ Notifications.categories = {
     "events",
 }
 Notifications.nextMode = { popup = "center", center = "off", off = "popup" }
+Notifications.persistent = {
+    noticeCalendarStart = true,
+    noticeCalendarEnd = true,
+    noticeCompetitionStart = true,
+    noticeCompetitionEnd = true,
+}
 
 function Notifications.category(key)
     return categories[key] or "orders"
@@ -185,9 +191,13 @@ function Notifications.visible(core, entry)
             return at and core.announcements:get(entry.entity, at) ~= nil
         end
         local record = core.calendar:get(entry.entity)
-        if entry.key == "noticeCalendarEnd" then
+        if entry.key == "noticeCalendarEnd" or entry.key == "noticeCalendarStart" then
             local row = record and record.current
-            return at and row and not row.cancelled and row.start + row.duration * 60 == entry.occurredAt
+            return at
+                and row
+                and not row.cancelled
+                and (entry.key == "noticeCalendarStart" and row.start or row.start + row.duration * 60)
+                    == entry.occurredAt
         end
         return at
             and record
@@ -241,6 +251,14 @@ function Notifications.list(settings, guid, at)
                 and (entry.entity == nil or type(entry.entity) == "string" and #entry.entity <= 128)
                 and (entry.count == nil or addon.isInteger(entry.count, 1, 999))
             then
+                if entry.key == "noticeAccess" then
+                    for index, previous in ipairs(valid) do
+                        if previous.key == entry.key then
+                            table.remove(valid, index)
+                            break
+                        end
+                    end
+                end
                 valid[#valid + 1] = entry
             end
         end
@@ -293,7 +311,7 @@ function Notifications.add(
         return false
     end
     local entries = Notifications.list(settings, guid, at)
-    for _, entry in ipairs(entries) do
+    for index, entry in ipairs(entries) do
         if
             entry.key == key
             and entry.subject == subject
@@ -306,6 +324,14 @@ function Notifications.add(
         then
             entry.count = math.min(999, (entry.count or 1) + 1)
             return false
+        end
+        if key == "noticeAccess" and entry.key == key then
+            entry.count, entry.at, entry.guild, entry.read =
+                math.min(999, (entry.count or 1) + 1), at, guild, nil
+            table.remove(entries, index)
+            entries[#entries + 1] = entry
+            settings.notices[guid] = entries
+            return mode == "popup", true
         end
     end
     if type(settings.notices) ~= "table" then

@@ -579,7 +579,7 @@ function Calendar:invite(record, guid)
     end
     local member = self.core.roster.members[guid]
     if not member or not member.target or member.presence ~= "memberStatusOnline" then
-        return "calendarInviteUnavailable"
+        return "calendarInviteMember"
     end
     local seated
     for _, row in ipairs(self:lineup(record)) do
@@ -591,10 +591,11 @@ function Calendar:invite(record, guid)
     if not seated then
         return "calendarInviteUnavailable"
     end
-    if self.platform:inviteToParty(member.target) then
+    local requested, failure = self.platform:inviteToParty(member.target)
+    if requested then
         return "calendarInviteRequested"
     end
-    return "calendarInviteUnavailable"
+    return failure or "calendarInviteUnavailable"
 end
 
 local reminderWindows = {

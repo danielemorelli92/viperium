@@ -2,6 +2,7 @@ local _, addon = ...
 local L, Widgets = addon.L, addon.Widgets
 local Date, Event = addon.CalendarDate, addon.CalendarEvent
 local Catalog, Picker = addon.NameCatalog, addon.NamePicker
+local Theme = addon.Theme
 local Form = {}
 Form.__index = Form
 addon.CalendarForm = Form
@@ -89,26 +90,32 @@ function Form.new(view)
             self.fields.location:SetText(row.name)
         end)
     end)
-    self.generalButton = button(frame, L.calendarGeneral, 132, 0, 0, function()
+    self.generalButton = Theme.tab(frame, L.calendarGeneral, 132, function()
         self.page = "general"
         self:refresh()
     end)
-    self.settingsButton = button(frame, L.calendarSeats, 152, 140, 0, function()
+    self.generalButton:SetPoint("TOPLEFT")
+    self.settingsButton = Theme.tab(frame, L.calendarSeats, 152, function()
         self.page = "settings"
         self:refresh()
     end)
-    button(frame, L.calendarBack, 111, 308, 0, function()
+    self.settingsButton:SetPoint("TOPLEFT", 140, 0)
+    local back = button(frame, L.calendarBack, 111, 0, 0, function()
         view:returnFromForm()
     end)
-    self.saveButton = button(frame, L.calendarSave, 152, 275, -288, function()
+    back:ClearAllPoints()
+    back:SetPoint("BOTTOMLEFT", 0, 5)
+    self.saveButton = Theme.primaryButton(frame, L.calendarSave, 156, function()
         self:save()
     end)
+    self.saveButton:SetPoint("BOTTOMRIGHT")
     return self
 end
 
 function Form:open(record, at, day)
     self.record, self.page, self.kindIndex = record, "general", 1
     self.expected = record and record.current
+    Theme.setText(self.saveButton, record and L.calendarSaveChanges or L.calendarSave)
     self.kinds = {}
     local service = self.view.service
     for _, kind in ipairs(Event.kindOrder) do
@@ -158,8 +165,8 @@ function Form:refresh()
     local active = self.page == "general"
     self.general:SetShown(active)
     self.settings:SetShown(not active)
-    self.generalButton:SetEnabled(not active)
-    self.settingsButton:SetEnabled(active)
+    Theme.selectTab(self.generalButton, active)
+    Theme.selectTab(self.settingsButton, not active)
     local kind = self.record and self.record.current.kind or self.kinds[self.kindIndex]
     Picker.caption(self.kind, kind and L.calendarKinds[kind] or L.none)
     self.kind:SetEnabled(not self.record and #self.kinds > 1)

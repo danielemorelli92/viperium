@@ -25,6 +25,39 @@ function Widgets.span(control, parent, left, top, right)
     control:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -right, top)
 end
 
+function Widgets.itemIcon(control, size, inset)
+    local icon = control:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(size, size)
+    icon:SetPoint("LEFT", inset, 0)
+    control.itemIcon = icon
+    control:HookScript("OnEnter", function(row)
+        if GameTooltip and row.itemLink then
+            GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+            GameTooltip:SetHyperlink(row.itemLink)
+            GameTooltip:Show()
+        end
+    end)
+    control:HookScript("OnLeave", function()
+        if GameTooltip and GameTooltip:IsOwned(control) then
+            GameTooltip:Hide()
+        end
+    end)
+end
+
+function Widgets.setItem(control, id, link)
+    if addon.Profile.id(id) then
+        local api = _G.C_Item
+        local getIcon = api and api.GetItemIconByID or _G.GetItemIcon
+        local icon = getIcon and getIcon(id)
+        control.itemLink = link or "item:" .. id
+        control.itemIcon:SetTexture(icon or 134400)
+        control.itemIcon:Show()
+    else
+        control.itemLink = nil
+        control.itemIcon:Hide()
+    end
+end
+
 function Widgets.printLine(message)
     print(addon.L.title .. " — " .. message)
 end

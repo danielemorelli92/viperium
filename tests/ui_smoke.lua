@@ -2092,6 +2092,42 @@ changes.scripts.OnClick(changes)
 equal(settings.hideReleaseNotes, true)
 assert(not activeControl(runtime.L.releaseWhatsNew))
 
+do
+    local timers, savedTimer = {}, env.C_Timer.After
+    env.C_Timer.After = function(_, handler)
+        timers[#timers + 1] = handler
+    end
+    local noticeSettings = {}
+    local ui = runtime.UI.new({
+        settings = noticeSettings,
+        identity = { key = "Guild" },
+        verified = function()
+            return true
+        end,
+        platform = {
+            inCombat = function()
+                return false
+            end,
+        },
+    })
+    ui:notify("noticeCalendarStart", "Prova")
+    assert(ui.toast:IsShown() and ui.toastPinned)
+    equal(#timers, 0)
+    ui:notify("noticeCalendarEnd", "Prova")
+    equal(#ui.pendingNotices, 1)
+    ui.toastClose.scripts.OnClick()
+    assert(ui.toast:IsShown() and ui.toastPinned)
+    equal(ui.toastBody:GetText(), runtime.Notifications.text("noticeCalendarEnd", "Prova"))
+    ui.toastClose.scripts.OnClick()
+    assert(not ui.toast:IsShown())
+    noticeSettings.noticePreferences = { eventPersistent = false }
+    ui:notify("noticeCalendarStart", "Prova")
+    equal(#timers, 1)
+    timers[1]()
+    assert(not ui.toast:IsShown())
+    env.C_Timer.After = savedTimer
+end
+
 local major, minor, patch = runtime.version:match("^(%d+)%.(%d+)%.(%d+)$")
 local newer = ("%s.%s.%d"):format(major, minor, tonumber(patch) + 1)
 fire(

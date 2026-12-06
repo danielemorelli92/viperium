@@ -7,6 +7,17 @@ local View = {}
 View.__index = View
 addon.CraftingView = View
 local historyPageSize = 8
+local recipeProfessions = {
+    [129] = true,
+    [164] = true,
+    [165] = true,
+    [171] = true,
+    [185] = true,
+    [186] = true,
+    [197] = true,
+    [202] = true,
+    [333] = true,
+}
 
 local function text(parent, x, y, template)
     local label = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlight")
@@ -500,14 +511,19 @@ end
 
 function View:build()
     local pane = self.pane
+    local function tab(caption, width, x, callback)
+        local widget = Theme.tab(pane, caption, width, callback)
+        widget:SetPoint("TOPLEFT", x, 0)
+        return widget
+    end
     self.tabs = {
-        board = control(pane, L.craftBoard, 97, 0, 0, function()
+        board = tab(L.craftBoard, 97, 0, function()
             self:show("board")
         end),
-        catalog = control(pane, L.craftCatalog, 134, 103, 0, function()
+        catalog = tab(L.craftCatalog, 134, 103, function()
             self:forMember()
         end),
-        registration = control(pane, L.craftRegistration, 134, 243, 0, function()
+        registration = tab(L.craftRegistration, 134, 243, function()
             self:show("registration")
         end),
     }
@@ -536,8 +552,26 @@ function View:build()
     local detailPanel = card(detail)
     detailPanel:SetPoint("TOPLEFT", 0, -39)
     detailPanel:SetPoint("BOTTOMRIGHT", 0, 110)
+    self.detailRole = Theme.label(detailPanel, "GameFontHighlightSmall", colors.mint)
+    self.detailRole:SetPoint("TOPLEFT", 12, -9)
+    self.detailTitle = Theme.label(detailPanel, "GameFontNormalLarge", colors.text)
+    self.detailTitle:SetPoint("TOPLEFT", 12, -24)
+    self.detailTitle:SetPoint("TOPRIGHT", -161, -24)
+    self.detailTitle:SetWordWrap(false)
+    self.detailPrimary = Theme.primaryButton(detailPanel, L.craftTakeOrder, 144, function()
+        local order = self.selected and self.service:get(self.selected.owner, self.selected.id)
+        if order then
+            if self.detailAction == "claim" then
+                self:run("claim")
+            elseif self.detailAction == "mail" then
+                self:setStatus(self.service:draftMail(order))
+                self:refresh()
+            end
+        end
+    end)
+    self.detailPrimary:SetPoint("TOPRIGHT", -10, -9)
     self.detailBody = Theme.label(detailPanel, "GameFontHighlight", colors.text)
-    self.detailBody:SetPoint("TOPLEFT", 12, -10)
+    self.detailBody:SetPoint("TOPLEFT", 12, -48)
     self.detailBody:SetPoint("BOTTOMRIGHT", -12, 8)
     self.detailBody:SetJustifyV("TOP")
     local footer = CreateFrame("Frame", nil, detail)
@@ -608,17 +642,24 @@ function View:build()
     self.reference = reference
     reference:Hide()
     self.quantity = edit(footer, L.craftAmountInput, 65, 0, -37, 5)
-    self.material = Picker.dropdown(footer, L.craftMaterialInput, 137, 82, -50, function(_, menu)
+    self.material = control(footer, L.craftMaterialInput, 137, 82, -50, function()
         local key = self.selected
         local order = key and self.service:get(key.owner, key.id)
+        local choices = {}
         for index, row in ipairs(order and order.materials or {}) do
-            menu:CreateRadio(display(self:itemName(row.item)), function(value)
-                return value == self.selectedMaterial
-            end, function(value)
-                self.selectedMaterial = value
-                self:refresh()
-            end, index)
+            choices[#choices + 1] = {
+                id = row.item,
+                item = true,
+                name = self:itemName(row.item),
+                index = index,
+            }
         end
+        self.picker:open(L.craftMaterialInput, function(query)
+            return Names.results(choices, query)
+        end, function(row)
+            self.selectedMaterial = row.index
+            self:refresh()
+        end)
     end)
     local actions = CreateFrame("DropdownButton", nil, footer, "WowStyle1DropdownTemplate")
     actions:SetPoint("TOPLEFT", 225, -50)
@@ -687,6 +728,11 @@ function View:build()
         label:SetPoint("LEFT", 12, 0)
         label:SetPoint("RIGHT", -158, 0)
         label:SetWordWrap(false)
+        local hint = Theme.label(row, "GameFontHighlightSmall", colors.gold)
+        hint:SetPoint("BOTTOMLEFT", 12, 4)
+        hint:SetPoint("BOTTOMRIGHT", -158, 4)
+        hint:SetWordWrap(false)
+        hint:SetText(L.craftRegistrationScan)
         local toggle = button(row, "", 132, function()
             local skill = self.regRows[index].skill
             if skill then
@@ -700,7 +746,7 @@ function View:build()
             self:refresh()
         end)
         toggle:SetPoint("RIGHT", -8, 0)
-        self.regRows[index] = { pane = row, label = label, toggle = toggle }
+        self.regRows[index] = { pane = row, label = label, hint = hint, toggle = toggle }
     end
     self.registrationEmpty = text(professions, 4, -2)
     self.registrationEmpty:SetPoint("TOPRIGHT", -4, -2)
@@ -719,18 +765,35 @@ function View:refreshDetail()
     end
     local now = self.core.platform:serverTime()
     local state = Order.state(order, now)
-    local lines = {
-        L.craftOrderRow:format(display(self:itemName(order.item)), order.quantity, L.craftStates[state]),
-        L.craftScope:format(order.target and L.craftPersonal or L.craftPublic),
-        L.craftMethodLine:format(L.craftMethods[order.method]),
-        L.craftIssuer:format(display(self:name(order.owner))),
-        L.craftDue:format(addon.CalendarDate.formatRome(Order.workUntil(order))),
-        L.craftAmounts:format(order.sent, order.received, order.quantity),
-    }
-    local candidate = order.owner == self.core.character and self.service:candidate(order)
+    local owner, artisan = order.owner == self.core.character, order.assignee == self.core.character
+    local candidate = owner and self.service:candidate(order)
     local pending = self.service:pendingFor(order)
+    Theme.setText(
+        self.detailRole,
+        owner and L.craftAsRequester or artisan and L.craftAsArtisan or L.craftBoard
+    )
+    Theme.setText(
+        self.detailTitle,
+        L.craftOrderRow:format(display(self:itemName(order.item)), order.quantity, L.craftStates[state])
+    )
+    local canClaim = not owner
+        and not pending
+        and state == "open"
+        and self.service:eligible(self.core.character, order)
+        and not self.service:publicClaim(order, now)
+    self.detailAction = canClaim and "claim" or artisan and self.service:canDraft(order) and "mail" or nil
+    self.detailPrimary:SetShown(self.detailAction ~= nil)
+    Theme.setText(self.detailPrimary, self.detailAction == "mail" and L.craftDraftMail or L.craftTakeOrder)
+    local lines = {}
+    if owner then
+        lines[#lines + 1] = L.craftAmounts:format(order.sent, order.received, order.quantity)
+    else
+        lines[#lines + 1] = L.craftIssuer:format(display(self:name(order.owner)))
+    end
     if order.assignee then
-        lines[#lines + 1] = L.craftAssignee:format(display(self:name(order.assignee)))
+        if not artisan then
+            lines[#lines + 1] = L.craftAssignee:format(display(self:name(order.assignee)))
+        end
         if Order.open(order, now) and not self.service:eligible(order.assignee, order) then
             lines[#lines + 1] = L.craftNoEligibility
         end
@@ -741,8 +804,19 @@ function View:refreshDetail()
     elseif order.target then
         lines[#lines + 1] = L.craftTarget:format(display(self:name(order.target)))
     end
+    lines[#lines + 1] = L.craftMethodLine:format(L.craftMethods[order.method])
+    if order.sent > order.received and order.lastAction == "sent" then
+        lines[#lines + 1] = L.craftDispatchedAt:format(addon.CalendarDate.formatRome(order.changed))
+    end
+    if Order.open(order, now) then
+        lines[#lines + 1] = L.craftDue:format(addon.CalendarDate.formatRome(Order.workUntil(order)))
+    end
     if order.notes ~= "" then
-        lines[#lines + 1] = display(order.notes)
+        lines[#lines + 1] = L.craftOrderNote:format(display(order.notes))
+    end
+    if #order.materials > 0 then
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = artisan and L.craftArtisanMaterials or L.craftRequesterMaterials
     end
     for _, row in ipairs(order.materials) do
         lines[#lines + 1] = L.craftMaterialRow:format(
@@ -755,7 +829,7 @@ function View:refreshDetail()
     end
     local material = self.selectedMaterial and order.materials[self.selectedMaterial]
     self.material:SetShown(#order.materials > 0)
-    Picker.caption(self.material, material and display(self:itemName(material.item)) or L.craftMaterialInput)
+    Theme.setText(self.material, material and display(self:itemName(material.item)) or L.craftMaterialInput)
     if
         (state == "cancelled" or state == "expired" or not order.assignee)
         and Order.materialBalance(order) > 0
@@ -788,11 +862,11 @@ function View:refreshDetail()
     if order.lastAction then
         lines[#lines + 1] = L.craftEvidence:format(L.craftActionNames[order.lastAction])
     end
-    self.detailPages = math.max(1, math.ceil(#lines / 11))
+    self.detailPages = math.max(1, math.ceil(#lines / 9))
     self.detailPage = math.min(self.detailPage, self.detailPages)
     self.detailNext:SetShown(self.detailPages > 1)
-    local from = (self.detailPage - 1) * 11 + 1
-    self.detailBody:SetText(table.concat(lines, "\n", from, math.min(from + 10, #lines)))
+    local from = (self.detailPage - 1) * 9 + 1
+    self.detailBody:SetText(table.concat(lines, "\n", from, math.min(from + 8, #lines)))
 end
 
 function View:refresh()
@@ -810,7 +884,7 @@ function View:refresh()
         or (screen == "catalog" or screen == "recipe") and "catalog"
         or "board"
     for key, tab in pairs(self.tabs) do
-        tab.fill:SetColorTexture(unpack(key == selected and colors.selected or colors.surface))
+        Theme.selectTab(tab, key == selected)
         tab:SetEnabled(ready)
     end
     if not ready then
@@ -859,6 +933,12 @@ function View:refresh()
             row.pane:SetShown(skill ~= nil)
             if skill then
                 local active = self.service:registered(self.core.character, skill.id)
+                local needsScan = active
+                    and recipeProfessions[skill.id]
+                    and not (profile.recipes or {})[skill.id]
+                row.hint:SetShown(needsScan == true)
+                row.label:SetPoint("LEFT", 12, needsScan and 6 or 0)
+                row.label:SetPoint("RIGHT", -158, needsScan and 6 or 0)
                 row.label:SetText(
                     L.craftRegistrationLine:format(
                         display(skill.name),

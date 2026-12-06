@@ -194,10 +194,14 @@ function Platform:inviteToParty(target)
             and (not addon.isInteger(count, 1, 4) or self:read(api.UnitIsGroupLeader, "player") ~= true)
         )
     then
-        return false
+        return false, "calendarInviteGroup"
     end
     local invite = api.C_PartyInfo and api.C_PartyInfo.InviteUnit
-    return type(invite) == "function" and pcall(invite, target)
+    if type(invite) ~= "function" then
+        return false, "calendarInviteClient"
+    end
+    local called, result = pcall(invite, target)
+    return called and result ~= false, "calendarInviteClient"
 end
 
 function Platform:nonce(salt)

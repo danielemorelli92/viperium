@@ -85,7 +85,8 @@ function Catalog.items(core, query, seeds)
             if addon.isInteger(level, 1, 100000) then
                 detail = addon.L.pickerItemLevel:format(level)
             end
-            rows[#rows + 1] = { id = id, name = name, detail = detail, link = cachedLink or link }
+            rows[#rows + 1] =
+                { id = id, name = name, detail = detail, link = cachedLink or link, item = true }
         end
     end
     if native and #query > 1 and not query:match("^%d+$") and not query:find("|", 1, true) then

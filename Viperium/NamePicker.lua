@@ -66,6 +66,7 @@ function Picker.new(parent)
             choose(match)
         end)
         Widgets.span(row, pane, 0, -76 - (i - 1) * 27, 4)
+        Widgets.itemIcon(row, 19, 5)
         self.rows[i] = row
     end
     self.previous = Widgets.button(pane, L.membersPrevious, 95, function()
@@ -118,6 +119,8 @@ function Picker:refresh()
         local match = self.matches[(self.page - 1) * #self.rows + index]
         row:SetShown(match ~= nil)
         if match then
+            Widgets.setItem(row, match.item and match.id, match.link)
+            row.label:SetPoint("TOPLEFT", match.item and 31 or 10, 0)
             row:SetText(Widgets.display(match.name .. (match.detail and " · " .. match.detail or "")))
         end
     end

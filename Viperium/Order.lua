@@ -101,6 +101,8 @@ end
 function Order.state(order, now)
     if order.status == "completed" or order.status == "cancelled" then
         return order.status
+    elseif order.method ~= 1 and order.sent == order.quantity then
+        return "completed"
     elseif now and now >= Order.workUntil(order) then
         return "expired"
     elseif order.received > 0 then
@@ -162,7 +164,7 @@ end
 -- Receiver-authored confirmations are explicit manual evidence.
 function Order.receivable(order, now)
     return order.assignee
-        and (Order.open(order, now) or (Order.state(order, now) == "expired" and order.sent > order.received))
+        and (Order.open(order, now) or order.status ~= "cancelled" and order.sent > order.received)
 end
 
 function Order.apply(order, actor, action, argument, now, canModerate, reportedAt)
@@ -173,7 +175,16 @@ function Order.apply(order, actor, action, argument, now, canModerate, reportedA
         local lateShipment = action == "sent"
             and Order.state(order, now) == "expired"
             and integer(reportedAt, math.max(order.created, now - 7 * 86400), Order.workUntil(order) - 1)
-        if not lateShipment and action ~= "refund" and action ~= "returned" and action ~= "receive" then
+        local recordedAfterReceipt = action == "sent"
+            and order.status == "completed"
+            and argument.source == "mail"
+        if
+            not lateShipment
+            and not recordedAfterReceipt
+            and action ~= "refund"
+            and action ~= "returned"
+            and action ~= "receive"
+        then
             return false
         end
     end

@@ -68,17 +68,11 @@ function View:buildBoard()
     self.board = board
     self.modes = {}
     for index, mode in ipairs({ "month", "week", "list" }) do
-        self.modes[mode] = button(
-            board,
-            L.calendarModes[mode],
-            index == 3 and 112 or 89,
-            (index - 1) * 94,
-            0,
-            function()
-                self.mode, self.day, self.page, self.message = mode, nil, 1, nil
-                self:refresh()
-            end
-        )
+        self.modes[mode] = Theme.tab(board, L.calendarModes[mode], index == 3 and 112 or 89, function()
+            self.mode, self.day, self.page, self.message = mode, nil, 1, nil
+            self:refresh()
+        end)
+        self.modes[mode]:SetPoint("TOPLEFT", (index - 1) * 94, 0)
     end
     self.create = Theme.primaryButton(board, L.calendarNew, 145, function()
         self:openForm()
@@ -219,13 +213,22 @@ function View:buildLineup()
     end)
     self.members = {}
     for index = 1, 7 do
-        self.members[index] = button(lineup, "", 436, 0, -66 - (index - 1) * 27, function()
+        local control = Theme.button(lineup, "", 436, 25, function()
             local row = self.visibleMembers[index]
             if row then
                 self.selectedMember, self.message = row.guid, nil
                 self:refresh()
             end
         end)
+        Widgets.span(control, lineup, 0, -66 - (index - 1) * 27, 0)
+        self.members[index] = control
+        local detail = Theme.label(control, "GameFontHighlightSmall", Theme.colors.muted)
+        detail:SetPoint("RIGHT", -12, 0)
+        detail:SetJustifyH("RIGHT")
+        control.label:ClearAllPoints()
+        control.label:SetPoint("LEFT", 10, 0)
+        control.label:SetPoint("RIGHT", detail, "LEFT", -10, 0)
+        control.memberDetail = detail
     end
     self.memberPrev = button(lineup, L.calendarPrev, 86, 0, -256, function()
         self.memberPage = self.memberPage - 1
@@ -247,9 +250,10 @@ function View:buildLineup()
             self:result(self.service:decide(self.service:get(self.key), self.selectedMember, option[1]))
         end)
     end
-    self.invite = button(lineup, L.calendarInvite, 103, 328, -285, function()
+    self.invite = Theme.primaryButton(lineup, L.calendarInvite, 142, function()
         self:result(self.service:invite(self.service:get(self.key), self.selectedMember))
     end)
+    self.invite:SetPoint("TOPRIGHT", 0, -276)
 end
 
 function View:result(key)
@@ -459,9 +463,7 @@ function View:refreshBoard(at)
     self.focus = math.max(Date.day * 7, math.min(self.focus or today, 4294310400))
     for mode, control in pairs(self.modes) do
         control:SetEnabled(mode ~= self.mode)
-        control.fill:SetColorTexture(
-            unpack(mode == self.mode and Theme.colors.selected or Theme.colors.surface)
-        )
+        Theme.selectTab(control, mode == self.mode)
     end
     self.create:SetShown(self.service:canCreate("dungeon", self.core.character, true))
     self.reminders:SetText(
@@ -584,10 +586,14 @@ function View:refreshLineup(record, at)
         control:SetShown(row ~= nil)
         if row then
             local name = display(members[row.guid].target or L.none)
-            control:SetText(
-                L.calendarMemberRow:format(name, L.calendarRoles[row.role], L.calendarStates[row.status])
+            local chosen = selected and row.guid == selected.guid
+            Theme.setText(control, name)
+            Theme.setText(
+                control.memberDetail,
+                L.calendarRoles[row.role] .. " · " .. L.calendarStates[row.status]
             )
-            control:SetEnabled(not selected or row.guid ~= selected.guid)
+            control.fill:SetColorTexture(unpack(chosen and Theme.colors.selected or Theme.colors.surface))
+            control.label:SetTextColor(unpack(chosen and Theme.colors.gold or Theme.colors.text))
         end
     end
     self.lineupPage:SetText(
@@ -595,16 +601,19 @@ function View:refreshLineup(record, at)
     )
     self.memberPrev:SetEnabled(self.memberPage > 1)
     self.memberNext:SetEnabled(self.memberPage < total)
+    self.memberPrev:SetShown(total > 1)
+    self.memberNext:SetShown(total > 1)
+    self.lineupPage:SetShown(total > 1 or #lineup == 0)
     local event = record.current
     local canManage = not event.cancelled
         and at < event.start + event.duration * 60
         and self.service:canAct(event, true)
     local response = selected and record.responses[selected.guid]
     for _, control in ipairs(self.lineupActions) do
-        control:SetShown(canManage == true)
+        control:SetShown(canManage == true and selected ~= nil)
         control:SetEnabled(response ~= nil and (response.status == "C" or response.status == "R"))
     end
-    self.invite:SetShown(canManage == true)
+    self.invite:SetShown(canManage == true and selected ~= nil and selected.guid ~= self.core.character)
     self.invite:SetEnabled(selected ~= nil and selected.status == "C" and not self.core.platform:inCombat())
 end
 

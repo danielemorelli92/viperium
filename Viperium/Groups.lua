@@ -430,6 +430,88 @@ function Groups:withdraw(key)
     return "signalWithdrawn"
 end
 
+function Groups:interests()
+    local guild = self.core.guild
+    guild.dungeonInterest = guild.dungeonInterest or {}
+    return guild.dungeonInterest
+end
+
+function Groups:acceptInterest(key, revision, active, sender)
+    local row = self:get(key)
+    local member = self.core.roster.members[sender]
+    if
+        not row
+        or row.copy
+        or row.kind ~= "dungeon"
+        or row.owner == sender
+        or not member
+        or (active and (member.level or 0) < row.minimum)
+    then
+        return false
+    end
+    local data = self:interests()
+    local entries = data[key]
+    if not entries then
+        entries = {}
+        data[key] = entries
+    end
+    local previous = entries[sender]
+    if previous and revision <= previous.revision then
+        return false
+    end
+    if not previous then
+        local count = 0
+        for _ in pairs(entries) do
+            count = count + 1
+        end
+        if count >= 64 then
+            return false
+        end
+    end
+    entries[sender] = { revision = revision, active = active }
+    return true
+end
+
+function Groups:setInterest(key, active)
+    local row = self:get(key)
+    local me = self.core.character
+    if
+        not self:ready()
+        or not self.core:verified()
+        or not row
+        or row.copy
+        or row.kind ~= "dungeon"
+        or row.owner == me
+        or (active and (self:level() or 0) < row.minimum)
+    then
+        return "signalUnavailable"
+    end
+    local previous = (self:interests()[key] or {})[me]
+    local revision = previous and previous.revision + 1 or 1
+    local packets = { Codec.interest(row.owner, row.id, revision, active) }
+    local outboundKey = "J/" .. key
+    if
+        self.transport.outbox:canEnqueue(1, outboundKey) and self:acceptInterest(key, revision, active, me)
+    then
+        self.transport:enqueue(packets, nil, outboundKey)
+        return active and "signalInterestAdded" or "signalInterestRemoved"
+    end
+    return "signalRetry"
+end
+
+function Groups:interestRoster(key)
+    local me, names, interested = self.core.character, {}, false
+    for guid, row in pairs(self:interests()[key] or {}) do
+        local member = self.core.roster.members[guid]
+        if member and row.active then
+            names[#names + 1] = member.name or member.target or addon.L.none
+            interested = interested or guid == me
+        end
+    end
+    table.sort(names)
+    return names, interested
+end
+
 function Groups:questTurnedIn(id)
     local at = self.platform:serverTime()
     for key, row in pairs(self:data() or {}) do
@@ -454,11 +536,26 @@ function Groups:recover(recipient, now, at)
             self.transport:enqueue(Codec.fragments(row), recipient)
         end
     end
+    for key, entries in pairs(self:interests()) do
+        local row, interest = self:get(key), entries[self.core.character]
+        if row and interest then
+            self.transport:enqueue(
+                { Codec.interest(row.owner, row.id, interest.revision, interest.active) },
+                recipient
+            )
+        end
+    end
 end
 
 function Groups:maintain(at)
     local core, me = self.core, self.core.character
     local data = self:data()
+    for key in pairs(self:interests()) do
+        local row = data and data[key]
+        if not Model.active(row, at) then
+            self:interests()[key] = nil
+        end
+    end
     if not data or not next(data) then
         return
     end
@@ -516,7 +613,12 @@ function Groups:maintain(at)
 end
 
 function Groups:receive(message, channel, sender, now)
-    if channel == "WHISPER" and message == "K" then
+    if type(message) == "string" and message:sub(1, 2) == "J|" then
+        local key, revision, active = Codec.decodeInterest(message)
+        if key and self:ready() then
+            self:acceptInterest(key, revision, active, sender)
+        end
+    elseif channel == "WHISPER" and message == "K" then
         local at = self.platform:serverTime()
         if at and self:ready() then
             self.copies:respond(sender, now, at)

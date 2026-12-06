@@ -1265,6 +1265,11 @@ test("technical notices respect per-character isolation, cooldown, retention and
     equal(#notify.list(settings, guid, 140), 2)
     notify.preferences(settings, true).technical = "popup"
     assert(notify.add(settings, guid, "noticeAccess", 150))
+    assert(notify.add(settings, guid, "noticeAccess", 250))
+    local entries = notify.list(settings, guid, 250)
+    equal(#entries, 3)
+    equal(entries[3].key, "noticeAccess")
+    equal(entries[3].count, 2)
     equal(#notify.list(settings, guid, 130 + 31 * 86400), 0)
 end)
 

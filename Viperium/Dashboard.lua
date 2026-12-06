@@ -122,14 +122,17 @@ function Dashboard:layout()
     return root.shared, root
 end
 
-local function offerCommitment(events, page, key, event)
+local function offerCommitment(events, page, key, event, joined)
     local previous = events[page]
     if
         not previous
-        or event.start < previous.start
-        or (event.start == previous.start and key < previous.key)
+        or (joined and not previous.joined)
+        or (
+            joined == previous.joined
+            and (event.start < previous.start or (event.start == previous.start and key < previous.key))
+        )
     then
-        events[page] = { page = page, key = key, start = event.start, title = event.title }
+        events[page] = { page = page, key = key, start = event.start, title = event.title, joined = joined }
     end
 end
 
@@ -151,10 +154,10 @@ function Dashboard:measure(at)
     }
     for _, row in ipairs(core.crafting:list()) do
         if addon.Order.open(row, at) then
-            if row.target and (row.owner == core.character or row.target == core.character) then
+            if row.owner == core.character then
                 values.personal = values.personal + 1
             end
-            if row.assignee and (row.owner == core.character or row.assignee == core.character) then
+            if row.assignee == core.character then
                 values.working = values.working + 1
             end
         end
@@ -172,9 +175,8 @@ function Dashboard:measure(at)
                 values.calendar = values.calendar + 1
             end
             local response = row.responses[core.character]
-            if response and response.status == "C" and response.at <= event.cutoff then
-                offerCommitment(commitments, "calendar", key, event)
-            end
+            local joined = response ~= nil and response.status == "C" and response.at <= event.cutoff
+            offerCommitment(commitments, "calendar", key, event, joined)
         end
     end
     local previews, highlights, amount = {}, {}, { groups = 0, help = 0 }
@@ -236,8 +238,17 @@ function Dashboard:measure(at)
             and core.roster.members[row.event.owner]
         then
             values.competitions = values.competitions + 1
-            if row.event.start < at + 86400 and row.players[core.character] then
-                offerCommitment(commitments, "competitions", key, row.event)
+            if
+                row.event.start < at + 86400
+                and (not row.event.hidden or row.players[core.character] or row.event.owner == core.character)
+            then
+                offerCommitment(
+                    commitments,
+                    "competitions",
+                    key,
+                    row.event,
+                    row.players[core.character] ~= nil
+                )
             end
         end
     end
@@ -538,8 +549,9 @@ function Dashboard:refresh(force)
             visibility(layout, page) ~= "hidden"
             and (
                 not commitment
-                or event.start < commitment.start
-                or event.start == commitment.start and event.page < commitment.page
+                or event.joined and not commitment.joined
+                or event.joined == commitment.joined
+                    and (event.start < commitment.start or event.start == commitment.start and event.page < commitment.page)
             )
         then
             commitment = event
