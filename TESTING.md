@@ -400,6 +400,14 @@ The automated fixture covers native activity matching, level filtering, ranking,
 
 The automated checks cover both orderings, reload deduplication, equivalent items, partial data, lack of unsolicited disclosure, name filtering and existing record transport. Native coverage is **NOT RUN**.
 
+### 2.5 Overview and visual refresh
+
+1. Open Viperium from the minimap. Check the header, sidebar, Options and close controls. Resize the window between 680×440 and a width of at least 850. On a populated Overview, verify that recommendations and guild requests sit side by side when wide and stack with scrolling when narrow.
+2. Register for a calendar event or competition starting within 24 hours. Open its banner directly from the Overview. Open a recommendation and verify the corresponding activity is selected. If The Drowned City is available for the current character, check its artwork and the legibility of its reasons.
+3. Use **Opzioni → Configura panoramica** to hide an empty summary and change shared versus character layout. Reopen Scambio ricette, Calendario and Gruppi e aiuto to check labels, focus, and button readability with the shared theme.
+
+The native client rendering check is **NOT RUN**. The frame harness checks compact and wide placement, carousel actions, options and existing page entry points.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

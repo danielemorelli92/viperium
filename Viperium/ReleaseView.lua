@@ -10,7 +10,7 @@ local function label(parent, left, top, font, color)
     return text
 end
 
-function View.new(core, frame, heading)
+function View.new(core, frame, heading, dashboardMenu)
     local panel = CreateFrame("Frame", nil, frame)
     panel:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
     panel:SetPoint("BOTTOMRIGHT", -22, 22)
@@ -20,8 +20,21 @@ function View.new(core, frame, heading)
         core.settings.hideReleaseNotes = not checked
     end)
     self.preference:SetPoint("TOPLEFT", 0, -22)
+    local layout = CreateFrame("DropdownButton", nil, panel, "WowStyle1DropdownTemplate")
+    layout:SetPoint("TOPLEFT", 0, -52)
+    layout:SetSize(182, 24)
+    layout:SetDefaultText(L.dashboardLayout)
+    layout:SetSelectionText(function()
+        return L.dashboardLayout
+    end)
+    layout:SetupMenu(function(_, menu)
+        if core:ready() then
+            dashboardMenu(menu)
+        end
+    end)
+    self.layout = layout
     local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 0, -60)
+    scroll:SetPoint("TOPLEFT", 0, -86)
     scroll:SetPoint("BOTTOMRIGHT", -24, 0)
     local child = CreateFrame("Frame", nil, scroll)
     child:SetSize(1, 1)
@@ -53,6 +66,7 @@ function View:refresh(notes)
     )
     self.preference:SetShown(core.settings ~= nil)
     self.preference:SetChecked(core.settings and core.settings.hideReleaseNotes ~= true)
+    self.layout:SetShown(core:ready())
     local privileged = release:canInspect()
     local now = core.platform:time() or 0
     if self.lastNotes == notes and self.privileged == privileged and now < (self.nextRead or 0) then

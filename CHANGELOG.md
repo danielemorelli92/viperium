@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.0
+
+- Rebuild the Overview around the next registered event, a personal activity carousel and relevant guild requests. Open the selected record directly from its card.
+- Apply the new evergreen and brass palette, navigation icons and button styles across Viperium. Illustration for The Drowned City is original.
+- Move Overview preferences to the window's Options button and stack the highlight sections vertically on narrow windows.
+
 ## 2.4.0
 
 - Start Recipe Exchange with a name-filtered list of missing physical recipes for each local profession. Show owned copies, active requests and the holders of explicitly offered copies.

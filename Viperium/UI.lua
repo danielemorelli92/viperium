@@ -25,7 +25,7 @@ local navigation = {
     },
     {
         label = "navigationTools",
-        pages = { "notifications", "publicCopies", "diagnostics", "administration", "options" },
+        pages = { "notifications", "publicCopies", "diagnostics", "administration" },
     },
 }
 local pageCount = 0
@@ -81,8 +81,16 @@ local function makePage(ui, name)
             end
         end)
     elseif name == "dashboard" then
-        return view.new(core, frame, heading, function(page, card)
-            ui:navigate(page, card)
+        return view.new(core, frame, heading, function(page, card, target)
+            ui:navigate(page, card, target)
+        end)
+    elseif name == "options" then
+        return view.new(core, frame, heading, function(menu)
+            if not ui.dashboard then
+                ui.dashboard = makePage(ui, "dashboard")
+                ui.dashboard.pane:Hide()
+            end
+            ui.dashboard:menu(menu)
         end)
     elseif name == "notifications" then
         return view.new(core, frame, heading, function(notice)
@@ -260,6 +268,11 @@ function UI:buildNavigation(frame)
             local tab = Theme.button(frame, L[page], 151, 22, function()
                 self:navigate(page)
             end)
+            tab.icon = Theme.icon(tab, page, 17)
+            tab.icon:SetPoint("LEFT", 7, 0)
+            tab.label:ClearAllPoints()
+            tab.label:SetPoint("TOPLEFT", 30, 0)
+            tab.label:SetPoint("BOTTOMRIGHT", -5, 0)
             local marker = Theme.rectangle(tab, colors.mint, "OVERLAY")
             marker:SetWidth(2)
             marker:SetPoint("TOPLEFT", 0, -3)
@@ -309,6 +322,7 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
                 tab:SetEnabled(not selected and (page ~= "administration" or authority ~= nil))
                 tab.fill:SetColorTexture(unpack(selected and colors.selected or colors.rail))
                 tab.marker:SetShown(selected)
+                tab.icon:SetVertexColor(unpack(selected and colors.mint or colors.gold))
                 tab.label:SetTextColor(unpack(selected and colors.text or colors.muted))
             elseif selected then
                 self.page = "overview"
@@ -351,6 +365,9 @@ function UI:build()
     self.titleBar = titleBar
     local fill = Theme.rectangle(titleBar, colors.header)
     fill:SetAllPoints()
+    if CreateColor then
+        fill:SetGradient("VERTICAL", CreateColor(0.048, 0.097, 0.074), CreateColor(0.122, 0.224, 0.154))
+    end
     local seam = Theme.rectangle(titleBar, colors.edge, "BORDER")
     seam:SetHeight(1)
     seam:SetPoint("BOTTOMLEFT")
@@ -368,23 +385,35 @@ function UI:build()
     emblem:SetSize(38, 38)
     emblem:SetPoint("LEFT", 13, 0)
     emblem:SetTexture("Interface\\AddOns\\Viperium\\Emblem.tga")
-    local title = Theme.label(titleBar, "GameFontNormalLarge", colors.gold)
+    local title = Theme.label(titleBar, "GameFontNormalHuge", colors.gold)
     title:SetPoint("LEFT", emblem, "RIGHT", 10, 0)
     title:SetText(L.title)
-    local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-    close:SetPoint("RIGHT", titleBar, "RIGHT", -10, 0)
-    close:SetScript("OnClick", function()
+    local close = Theme.iconButton(titleBar, "close", L.windowClose, 28, function()
         frame:Hide()
     end)
+    close:SetPoint("RIGHT", -10, 0)
+    local settings = Theme.iconButton(titleBar, "options", L.options, 28, function()
+        self:navigate("options")
+    end)
+    settings:SetPoint("RIGHT", close, "LEFT", -7, 0)
+    self.settingsButton = settings
 
     local content = Theme.rectangle(frame, colors.content)
     content:SetPoint("TOPLEFT", 174, -54)
     content:SetPoint("BOTTOMRIGHT", -1, 1)
+    if CreateColor then
+        content:SetGradient("VERTICAL", CreateColor(0.038, 0.067, 0.052), CreateColor(0.069, 0.116, 0.091))
+    end
     self:buildNavigation(frame)
 
-    local heading = Theme.label(frame, "GameFontNormalLarge", colors.gold)
+    local heading = Theme.label(frame, "GameFontNormalHuge", colors.text)
     heading:SetPoint("TOPLEFT", 190, -70)
+    heading:SetPoint("TOPRIGHT", -22, -70)
     self.heading = heading
+    local rule = Theme.rectangle(frame, colors.divider, "BORDER")
+    rule:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -6)
+    rule:SetPoint("TOPRIGHT", heading, "BOTTOMRIGHT", 0, -6)
+    rule:SetHeight(1)
     local body = Theme.label(frame, "GameFontHighlight")
     body:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
     body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 56)
@@ -458,6 +487,13 @@ function UI:refresh()
         self.members:clearSelection()
     end
     self:refreshNavigation(memberAccess, adminVisible, authority)
+    local settingsSelected = self.page == "options"
+    if self.settingsSelected ~= settingsSelected then
+        self.settingsSelected = settingsSelected
+        self.settingsButton.fill:SetColorTexture(
+            unpack(settingsSelected and colors.selected or colors.surface)
+        )
+    end
     local view = self:refreshPage()
     local lines, label
     if not view then
@@ -532,16 +568,24 @@ function UI:pageText(authority)
     return lines
 end
 
-function UI:navigate(page, card)
+function UI:navigate(page, card, target)
     self.page = page
     self:refresh()
     if page == "groups" and self.page == page then
         self.core.groups:touch()
     end
-    if not card or self.page ~= page then
+    if (not card and not target) or self.page ~= page then
         return
     end
-    if page == "crafting" then
+    if page == "activities" and target then
+        self.activities:showRecommendation(target)
+    elseif page == "calendar" and target then
+        self.calendar:openEvent(target)
+    elseif page == "competitions" and target then
+        self.competitions:open(target)
+    elseif page == "groups" and target then
+        self.groups:select(target)
+    elseif page == "crafting" then
         self.crafting.filter = card == "orders" and 3 or card == "personal" and 4 or 5
         self.crafting:show("board")
     elseif page == "groups" then

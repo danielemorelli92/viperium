@@ -3,25 +3,80 @@ local Theme = {}
 addon.Theme = Theme
 
 Theme.colors = {
-    window = { 0.045, 0.074, 0.065, 0.98 },
-    header = { 0.067, 0.145, 0.109, 1 },
-    rail = { 0.054, 0.097, 0.079, 1 },
-    content = { 0.074, 0.115, 0.099, 1 },
-    surface = { 0.105, 0.171, 0.143, 1 },
-    selected = { 0.147, 0.277, 0.214, 1 },
-    edge = { 0.42, 0.38, 0.255, 1 },
-    divider = { 0.19, 0.275, 0.221, 1 },
-    hover = { 0.44, 0.75, 0.58, 0.15 },
-    text = { 0.91, 0.93, 0.89, 1 },
-    muted = { 0.65, 0.73, 0.68, 1 },
-    gold = { 0.88, 0.75, 0.50, 1 },
-    mint = { 0.53, 0.85, 0.69, 1 },
+    window = { 0.036, 0.063, 0.053, 0.99 },
+    header = { 0.069, 0.143, 0.104, 1 },
+    rail = { 0.047, 0.091, 0.072, 1 },
+    content = { 0.052, 0.090, 0.073, 1 },
+    surface = { 0.088, 0.147, 0.118, 1 },
+    selected = { 0.139, 0.272, 0.204, 1 },
+    edge = { 0.48, 0.39, 0.23, 1 },
+    divider = { 0.22, 0.30, 0.23, 1 },
+    hover = { 0.50, 0.82, 0.62, 0.15 },
+    text = { 0.97, 0.93, 0.83, 1 },
+    muted = { 0.69, 0.75, 0.66, 1 },
+    gold = { 0.91, 0.78, 0.49, 1 },
+    mint = { 0.59, 0.88, 0.73, 1 },
+}
+local colors = Theme.colors
+local icons = {
+    overview = 0,
+    members = 1,
+    announcements = 2,
+    activities = 3,
+    crafting = 4,
+    upgrades = 5,
+    recipeExchange = 6,
+    calendar = 7,
+    groups = 8,
+    competitions = 9,
+    tournaments = 10,
+    notifications = 11,
+    publicCopies = 12,
+    diagnostics = 13,
+    administration = 14,
+    options = 15,
+    close = 16,
+    quest = 17,
+    dungeon = 18,
+    help = 19,
+    left = 20,
+    right = 21,
 }
 
 function Theme.rectangle(parent, color, layer)
     local region = parent:CreateTexture(nil, layer or "BACKGROUND")
     region:SetColorTexture(unpack(color))
     return region
+end
+
+function Theme.icon(parent, name, size, color)
+    local icon = parent:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(size, size)
+    icon:SetTexture("Interface\\AddOns\\Viperium\\InterfaceIcons.tga")
+    Theme.setIcon(icon, name, color)
+    return icon
+end
+
+function Theme.setIcon(texture, name, color)
+    local index = icons[name] or icons.activities
+    local x, y = index % 8 * 32, math.floor(index / 8) * 32
+    texture:SetTexCoord((x + 1) / 256, (x + 31) / 256, (y + 1) / 128, (y + 31) / 128)
+    texture:SetVertexColor(unpack(color or colors.gold))
+end
+
+function Theme.outline(parent, color)
+    for _, points in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" } }) do
+        local line = Theme.rectangle(parent, color, "BORDER")
+        line:SetPoint(points[1])
+        line:SetPoint(points[2])
+        line:SetHeight(1)
+    end
+    for _, points in ipairs({ { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+        local line = Theme.rectangle(parent, color, "BORDER")
+        line:SetPoint(points[1])
+        line:SetPoint(points[2])
+        line:SetWidth(1)
+    end
 end
 
 function Theme.label(parent, font, color)
@@ -39,6 +94,10 @@ function Theme.surface(parent, onClick)
     edge:SetPoint("BOTTOMLEFT")
     edge:SetPoint("BOTTOMRIGHT")
     edge:SetHeight(1)
+    local lip = Theme.rectangle(control, { 0.78, 0.82, 0.60, 0.10 }, "BORDER")
+    lip:SetPoint("TOPLEFT", 1, 0)
+    lip:SetPoint("TOPRIGHT", -1, 0)
+    lip:SetHeight(1)
     local hover = Theme.rectangle(control, Theme.colors.hover, "HIGHLIGHT")
     hover:SetAllPoints()
     control:SetHighlightTexture(hover, "BLEND")
@@ -69,8 +128,32 @@ end
 function Theme.primaryButton(parent, caption, width, onClick)
     local control = Theme.button(parent, caption, width, 34, onClick, true)
     control.fill:SetColorTexture(unpack(Theme.colors.gold))
+    if CreateColor then
+        control.fill:SetGradient("VERTICAL", CreateColor(0.69, 0.49, 0.24), CreateColor(0.96, 0.82, 0.53))
+    end
+    Theme.outline(control, colors.edge)
     control:SetNormalFontObject("GameFontBlack")
     control.label:SetTextColor(unpack(Theme.colors.window))
+    return control
+end
+
+function Theme.iconButton(parent, name, caption, size, onClick)
+    local control = Theme.button(parent, "", size, size, onClick, true)
+    control.tooltip = caption
+    control.icon = Theme.icon(control, name, size - 7)
+    control.icon:SetPoint("CENTER")
+    control:SetScript("OnEnter", function(button)
+        if GameTooltip then
+            GameTooltip:SetOwner(button, "ANCHOR_TOP")
+            GameTooltip:SetText(button.tooltip)
+            GameTooltip:Show()
+        end
+    end)
+    control:SetScript("OnLeave", function()
+        if GameTooltip then
+            GameTooltip:Hide()
+        end
+    end)
     return control
 end
 

@@ -94,6 +94,18 @@ function View:advance(direction)
     self:refresh()
 end
 
+function View:showRecommendation(target)
+    local snapshot = self.core.activities:snapshot()
+    self.filter, self.index, self.selected = "all", 1, nil
+    for index, row in ipairs(snapshot and snapshot.all or {}) do
+        if row.kind == target.kind and row.id == target.id then
+            self.index = index
+            break
+        end
+    end
+    self:refresh()
+end
+
 local function appendLoot(lines, loot)
     if not loot then
         return

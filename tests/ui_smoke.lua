@@ -1593,7 +1593,14 @@ overview.scripts.OnClick(overview)
 assert(env.ViperiumDB["local"].dashboard.shared)
 local discovery = assert(findControl(runtime.L.discover))
 assert(not discovery.visible)
-local dashboardMenu
+local dashboardMenu, settingsShortcut
+for _, widget in ipairs(widgets) do
+    if widget.tooltip == runtime.L.options and shown(widget) then
+        settingsShortcut = widget
+        break
+    end
+end
+assert(settingsShortcut).scripts.OnClick(settingsShortcut)
 for _, widget in ipairs(widgets) do
     if widget.defaultText == runtime.L.dashboardLayout then
         dashboardMenu = widget
@@ -1601,10 +1608,13 @@ for _, widget in ipairs(widgets) do
 end
 assert(dashboardMenu)
 equal(dashboardMenu.selectionText(), runtime.L.dashboardLayout)
+assert(shown(dashboardMenu))
+overview.scripts.OnClick(overview)
+assert(not shown(dashboardMenu))
 local function displayedCards()
     local cards = {}
     for _, widget in ipairs(widgets) do
-        if widget.cardID and widget.visible then
+        if widget.cardID and shown(widget) then
             cards[widget.cardID] = widget
         end
     end
@@ -1715,8 +1725,80 @@ local function configuration()
 end
 local initial = displayedCards()
 assert(initial.online and not initial.shortcuts)
-for _, card in pairs(initial) do
-    assert(card.signals or tonumber(card.value.text) > 0)
+for id, card in pairs(initial) do
+    if id ~= "activities" then
+        assert(card.signals or tonumber(card.value.text) > 0)
+    end
+end
+do
+    local host = makeWidget()
+    local route, changes
+    local highlights = runtime.DashboardHighlights.new(
+        host,
+        runtime.Platform.new(env),
+        function(page, card, key)
+            route = { page = page, card = card, key = key }
+        end,
+        function()
+            changes = true
+        end
+    )
+    local now = assert(runtime.CalendarDate.parseRome("06/12/2026 20:00"))
+    local event = { page = "calendar", key = "fixture-event", title = "Serata di gilda", start = now + 7200 }
+    local rows = {
+        {
+            id = 4,
+            name = "The Drowned City",
+            kind = "dungeon",
+            quests = { {} },
+            preparation = {},
+            loot = { upgrades = { {} } },
+            activity = { low = 35, high = 42 },
+        },
+        { id = 5, name = "Abilità nuova", kind = "quest", class = true, unlock = "Abilità di prova" },
+    }
+    local signals = {
+        {
+            key = "fixture-group",
+            section = "groups",
+            icon = "groups",
+            title = "Missioni",
+            subtitle = "In comune",
+        },
+    }
+    highlights:arrange(635, event, rows, nil, signals, now)
+    equal(highlights.eventWhen:GetText(), runtime.L.dashboardTodayAt:format(22, 0))
+    equal(highlights.title:GetText(), "The Drowned City")
+    assert(highlights.art:IsShown())
+    assert(highlights.guild.point[2] > 0)
+    equal(highlights.guild.point[3], highlights.recommendations.point[3])
+    local eventButton
+    for _, widget in ipairs(widgets) do
+        if widget.parent == highlights.banner and widget.text == runtime.L.dashboardOpenEvent then
+            eventButton = widget
+            break
+        end
+    end
+    assert(eventButton)
+    eventButton.scripts.OnClick(eventButton)
+    equal(route.key, "fixture-event")
+    highlights.guildRows[1].scripts.OnClick(highlights.guildRows[1])
+    equal(route.key, "fixture-group")
+    highlights.nextItem.scripts.OnClick(highlights.nextItem)
+    assert(changes)
+    highlights:arrange(442, event, rows, nil, signals, now)
+    equal(highlights.guild.point[2], 0)
+    assert(highlights.guild.point[3] < highlights.recommendations.point[3])
+    assert(not highlights.art:IsShown())
+    highlights.details.scripts.OnClick(highlights.details)
+    equal(route.page, "activities")
+    equal(route.key.id, 5)
+    highlights:arrange(442, nil, {}, "activityReading", {}, now)
+    assert(
+        not highlights.banner:IsShown() and not highlights.guild:IsShown() and not highlights.hero:IsShown()
+    )
+    equal(highlights.status:GetText(), runtime.L.activityReading)
+    host:Hide()
 end
 local cards = configuration()[runtime.L.dashboardCardsMenu].entries
 local orders = cards[runtime.L.dashboardCards.orders].entries
@@ -1759,7 +1841,7 @@ tick()
 equal(visibleCards(), 12)
 window:SetSize(680, 440)
 tick()
-equal(visibleCards(), 8)
+equal(visibleCards(), 9)
 assert(tournamentsTab.visible and admin.visible)
 assert(-admin.point[3] + admin:GetHeight() <= window:GetHeight() - 8)
 window:SetSize(width, height)
@@ -1848,7 +1930,7 @@ nativeLeader.order = 1
 fire("PLAYER_GUILD_UPDATE", "player")
 world.now = world.now + 2
 tick()
-local options = assert(activeControl(runtime.L.options))
+local options = assert(settingsShortcut)
 options.scripts.OnClick(options)
 local changes
 for _, widget in ipairs(widgets) do

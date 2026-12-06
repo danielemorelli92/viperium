@@ -29,6 +29,8 @@ class PackagingTests(unittest.TestCase):
                 self.assertIn(b"## Interface: 16001", archive.read("Viperium/Viperium.toc"))
                 self.assertEqual(archive.read("Viperium/Emblem.tga"), (runtime / "Emblem.tga").read_bytes())
                 self.assertEqual(archive.read("Viperium/MinimapIcon.tga"), (runtime / "MinimapIcon.tga").read_bytes())
+                for texture in ("DrownedCity.tga", "InterfaceIcons.tga"):
+                    self.assertEqual(archive.read(f"Viperium/{texture}"), (runtime / texture).read_bytes())
                 self.assertNotIn("Viperium/Local.lua", archive.namelist())
                 self.assertNotIn("Viperium/Draft.tga", archive.namelist())
 

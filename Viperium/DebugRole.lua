@@ -64,7 +64,7 @@ function DebugRole.refresh(control, parent, core, redraw)
             end
         end)
         control:ClearAllPoints()
-        control:SetPoint("RIGHT", parent, "RIGHT", -52, 0)
+        control:SetPoint("RIGHT", parent, "RIGHT", -82, 0)
     end
     addon.NamePicker.caption(control, caption(DebugRole.get(core) or 0))
     control:Show()

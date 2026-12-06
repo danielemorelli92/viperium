@@ -1,10 +1,12 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 2.4.0
+## Version: 2.5.0
 ## X-Viperium-Minimum-Version: 2.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\InterfaceIcons.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\DrownedCity.tga
 ## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
@@ -109,6 +111,7 @@ GroupsView.lua
 TournamentView.lua
 CompetitionRuleDraft.lua
 CompetitionView.lua
+DashboardHighlights.lua
 Dashboard.lua
 InboxView.lua
 AnnouncementsView.lua

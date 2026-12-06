@@ -819,6 +819,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "2.5.0",
+            lines = {
+                "La nuova Panoramica mette in evidenza i tuoi impegni, le attività consigliate e le richieste di gilda.",
+                "Navigazione, colori e pulsanti aggiornati in tutto Viperium.",
+            },
+        },
+        {
             version = "2.4.0",
             lines = {
                 "Scambio ricette mostra quelle che ti mancano e le copie offerte dai gildani.",
@@ -1026,6 +1033,24 @@ addon.L = {
     dashboardLater = "Sposta dopo",
     dashboardReset = "Ripristina disposizione",
     dashboardEmpty = "Nessuna attività da mostrare.",
+    windowClose = "Chiudi Viperium",
+    dashboardWhatNow = "Cosa fare ora",
+    dashboardInGuild = "In gilda",
+    dashboardOther = "Altre attività",
+    dashboardDetails = "Vedi dettagli",
+    dashboardOpenEvent = "Apri evento",
+    dashboardOpenRequests = "Tutte le richieste",
+    dashboardTodayAt = "Oggi alle %02d:%02d",
+    dashboardDayAt = "%02d/%02d alle %02d:%02d",
+    dashboardEventRunning = "In corso",
+    dashboardQuest = "Missione",
+    dashboardOneQuest = "1 missione nel diario",
+    dashboardQuestCount = "%d missioni nel diario",
+    dashboardOneUpgrade = "1 possibile miglioria dal bottino",
+    dashboardUpgradeCount = "%d slot con possibili migliorie",
+    dashboardUsefulReward = "Ricompensa utile",
+    dashboardOneSharedQuest = "1 missione in comune",
+    dashboardSharedQuests = "%d missioni in comune",
     dashboardRefreshing = "Aggiornamento delle attività…",
     craftPersonalFilter = "Ordini personali",
     craftWorkingFilter = "Ordini in lavorazione",
