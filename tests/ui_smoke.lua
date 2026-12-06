@@ -1726,7 +1726,8 @@ do
         end,
     }
     local opened, mapOpened
-    env.OpenWorldMap = function(id)
+    local originalMapAction = env.C_Map.OpenWorldMap
+    env.C_Map.OpenWorldMap = function(id)
         mapOpened = id
     end
     env.QuestMapFrame_OpenToQuestDetails = function(id)
@@ -1767,7 +1768,7 @@ do
     end
     equal(selected, 77)
     env.C_QuestLog, env.QuestMapFrame_OpenToQuestDetails = journal, nil
-    env.C_QuestLine, env.OpenWorldMap = nil, nil
+    env.C_QuestLine, env.C_Map.OpenWorldMap = nil, originalMapAction
     fire("QUEST_LOG_UPDATE")
     overview.scripts.OnClick(overview)
 end

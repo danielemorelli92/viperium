@@ -235,14 +235,158 @@ test("standalone dungeon loot ranks usable upgrades and refreshes when item data
     equal(loot.upgrades[1].name, "Oggetto 286658")
     equal(loot.upgrades[1].partial, true)
 
-    local catalog = addon.DungeonLoot.forActivities(core.platform, {
+    local catalogue = addon.DungeonCatalogue
+    local keys = catalogue.forActivities(core.platform, {
         { id = 31, name = "Nome locale", mapID = 43 },
         { id = 32, name = "The Drowned City" },
         { id = 33, name = "The Drowned City outskirts" },
     })
-    equal(catalog[31][3653][1], 6447)
-    equal(catalog[32][258905][1], 274598)
-    equal(catalog[33], nil)
+    equal(catalogue.bosses(keys[31])[3653][1], 6447)
+    equal(catalogue.bosses(keys[32])[258905][1], 274598)
+    equal(keys[33], nil)
+end)
+
+test("the built-in catalogue connects eligible dungeon quests and rewards without external addons", function()
+    local world = World.new()
+    local player = world:player("Scout", 1)
+    player.classID, player.level = 8, 37
+    local core = world:connect(player)
+    local api = core.platform.api
+    local faction, completed, active = "Alliance", { [205] = true }, {}
+    local function wing(name)
+        local row = activity(name, 30, 42)
+        row.mapID = 189
+        return row
+    end
+    local entries = {
+        activity("Local Drowned label", 35, 42),
+        wing("Scarlet Graveyard"),
+        wing("Scarlet Library"),
+        wing("Scarlet Armory"),
+        wing("Scarlet Cathedral"),
+        wing("Scarlet Monastery"),
+    }
+    entries[1].mapID = 2970
+    api.UnitLevel = function()
+        return player.level
+    end
+    api.UnitFactionGroup = function()
+        return faction
+    end
+    api.C_LFGList = {
+        GetAvailableActivities = function()
+            return { 31, 32, 33, 34, 35, 36 }
+        end,
+        GetAvailableActivityGroups = function()
+            return {}
+        end,
+        GetActivityInfoTable = function(id)
+            return entries[id - 30]
+        end,
+    }
+    api.C_QuestLog = {
+        GetNumQuestLogEntries = function()
+            return #active
+        end,
+        GetInfo = function(index)
+            return { questID = active[index], title = "Quest in journal" }
+        end,
+        GetTitleForQuestID = function(id)
+            return id == 95791 and "Il capitano" or nil
+        end,
+        IsOnQuest = function(id)
+            for _, current in ipairs(active) do
+                if current == id then
+                    return true
+                end
+            end
+            return false
+        end,
+        IsQuestFlaggedCompleted = function(id)
+            return completed[id] == true
+        end,
+    }
+    api.HaveQuestRewardData = function()
+        return false
+    end
+    world:step(2)
+    core.upgrades.loadout = function()
+        return {}
+    end
+    core.upgrades.measure = function(_, id)
+        if id == 279883 or id == 7710 or id == 7682 then
+            return { slot = "MainHandSlot", delta = 9 }, nil, { name = "Fixture gear " .. id }
+        end
+    end
+    local function byID(rows)
+        local lookup = {}
+        for _, row in ipairs(rows) do
+            lookup[row.id] = row
+        end
+        return lookup
+    end
+    local function read()
+        core.activities:invalidate()
+        world:step(1)
+        for _ = 1, 120 do
+            world:step(0.5)
+            local result, loading = core.activities:snapshot()
+            if result and not loading then
+                return byID(result.dungeons), byID(result.offers), result
+            end
+        end
+        error("catalogue scan did not finish")
+    end
+    equal(addon.ActivityReader.rewards(core.platform, 95791, "choice", true)[1], 279883)
+    local dungeons, offers, snapshot = read()
+    equal(api.LibQuestieDB, nil)
+    equal(offers[95791].name, "Il capitano")
+    equal(offers[95791].npc, "Krazek")
+    equal(offers[95791].map, 1434)
+    equal(offers[95791].reward.id, 279883)
+    equal(offers[95791].reward.choice, true)
+    equal(offers[95786].dungeon.id, 31)
+    equal(offers[95786].chain, true)
+    equal(offers[95787], nil)
+    equal(offers[95776], nil)
+    equal(offers[1951], nil)
+    equal(dungeons[31].reward.id, 279883)
+    equal(dungeons[32].loot.upgrades[1].id, 7682)
+    equal(dungeons[33].loot.upgrades[1].id, 7710)
+    equal(dungeons[34].loot.upgrades[1], nil)
+    equal(dungeons[36].loot, nil)
+    local _, gear = addon.UpgradeSuggestions.merge({}, snapshot, {})
+    assert(byID(gear)[279883])
+
+    completed[95786], completed[1950] = true, true
+    offers = select(2, read())
+    equal(offers[95786], nil)
+    equal(offers[95787].dungeon.id, 31)
+    equal(offers[1951].dungeon.id, 33)
+    equal(offers[1951].class, true)
+    active = { 1050, 1951, 95787 }
+    dungeons, offers = read()
+    equal(offers[1050], nil)
+    local signal = addon.SignalReader
+    local platform = core.platform
+    local quests = signal.dungeonQuests(platform, assert(signal.activity(platform, 33)))
+    equal(#quests, 2)
+    equal(quests[1], 1050)
+    equal(quests[2], 1951)
+    equal(#signal.dungeonQuests(platform, assert(signal.activity(platform, 32))), 0)
+    equal(#dungeons[33].quests, 2)
+    equal(#dungeons[32].quests, 0)
+    equal(select(2, signal.helpQuest(platform, 1050, 37)), 28)
+
+    faction, active = "Horde", {}
+    completed[95770] = true
+    offers = select(2, read())
+    equal(offers[95787], nil)
+    equal(offers[95776], nil)
+    completed[95773] = true
+    offers = select(2, read())
+    equal(offers[95776].dungeon.id, 31)
+    equal(offers[1048].dungeon.id, 33)
 end)
 
 test("available activities distinguish map evidence, NPC offers and dungeon preparation", function()

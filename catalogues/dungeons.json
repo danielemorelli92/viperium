@@ -1,0 +1,639 @@
+{
+  "instances": {
+    "wailingCaverns": {
+      "map": 43,
+      "area": 718,
+      "names": [
+        "Wailing Caverns"
+      ],
+      "bosses": {
+        "3653": [
+          6447,
+          13245,
+          273084
+        ],
+        "3654": [
+          6461,
+          6463,
+          6627
+        ],
+        "3669": [
+          6460,
+          6465,
+          10410
+        ],
+        "3670": [
+          6472,
+          6473,
+          273089
+        ],
+        "3671": [
+          5404,
+          10412,
+          273088
+        ],
+        "3673": [
+          5970,
+          6459,
+          6469,
+          10411
+        ],
+        "3674": [
+          6448,
+          6449,
+          273137
+        ],
+        "5775": [
+          6629,
+          6630,
+          6631
+        ],
+        "5912": [
+          5243,
+          6632
+        ]
+      }
+    },
+    "drownedCity": {
+      "map": 2970,
+      "area": 16550,
+      "names": [
+        "The Drowned City"
+      ],
+      "bosses": {
+        "258905": [
+          274598,
+          274599,
+          274600
+        ],
+        "258924": [
+          274601,
+          274602,
+          274613
+        ],
+        "260042": [
+          274603,
+          274604,
+          274605
+        ],
+        "260202": [
+          274606,
+          274607,
+          274614
+        ],
+        "260243": [
+          274608,
+          274609,
+          274610
+        ],
+        "260468": [
+          286650,
+          286651
+        ],
+        "263886": [
+          274611,
+          274612,
+          274615
+        ],
+        "264172": [
+          286658,
+          286662
+        ],
+        "264177": [
+          286646,
+          286649
+        ]
+      }
+    },
+    "scarletGraveyard": {
+      "names": [
+        "Scarlet Graveyard",
+        "Scarlet Monastery - Graveyard",
+        "Cimitero Scarlatto",
+        "Monastero Scarlatto - Cimitero"
+      ],
+      "bosses": {
+        "3983": [
+          7682,
+          7683,
+          274290
+        ]
+      }
+    },
+    "scarletLibrary": {
+      "names": [
+        "Scarlet Library",
+        "Scarlet Monastery - Library",
+        "Biblioteca Scarlatta",
+        "Monastero Scarlatto - Biblioteca"
+      ],
+      "bosses": {
+        "3974": [
+          7710,
+          7756
+        ],
+        "6487": [
+          7711,
+          7712,
+          7713,
+          7714
+        ]
+      }
+    },
+    "scarletArmory": {
+      "names": [
+        "Scarlet Armory",
+        "Scarlet Monastery - Armory",
+        "Armeria Scarlatta",
+        "Monastero Scarlatto - Armeria"
+      ],
+      "bosses": {
+        "3975": [
+          7717,
+          7718,
+          7719
+        ]
+      }
+    },
+    "scarletCathedral": {
+      "names": [
+        "Scarlet Cathedral",
+        "Scarlet Monastery - Cathedral",
+        "Cattedrale Scarlatta",
+        "Monastero Scarlatto - Cattedrale"
+      ],
+      "bosses": {
+        "4542": [
+          19507,
+          19508,
+          19509
+        ],
+        "3976": [
+          7723,
+          7724,
+          7726
+        ]
+      }
+    }
+  },
+  "quests": [
+    {
+      "id": 629,
+      "dungeons": [
+        "drownedCity"
+      ],
+      "map": 1434,
+      "npc": "Kin'weelay",
+      "minimum": 30,
+      "objective": false,
+      "name": "The Vile Reef",
+      "faction": "Horde"
+    },
+    {
+      "id": 865,
+      "dungeons": [
+        "wailingCaverns"
+      ],
+      "map": 1413,
+      "npc": "Mebok Mizzyrix",
+      "minimum": 13,
+      "objective": false,
+      "name": "Raptor Horns",
+      "reward": [
+        5342,
+        5343
+      ]
+    },
+    {
+      "id": 880,
+      "dungeons": [
+        "wailingCaverns"
+      ],
+      "map": 1413,
+      "npc": "Tonga Runetotem",
+      "minimum": 10,
+      "objective": false,
+      "name": "Altered Beings",
+      "faction": "Horde",
+      "all": [
+        877
+      ]
+    },
+    {
+      "id": 914,
+      "dungeons": [
+        "wailingCaverns"
+      ],
+      "map": 1456,
+      "npc": "Nara Wildmane",
+      "minimum": 15,
+      "objective": true,
+      "name": "Leaders of the Fang",
+      "faction": "Horde",
+      "all": [
+        1490
+      ],
+      "choice": [
+        6505,
+        6504,
+        270018
+      ]
+    },
+    {
+      "id": 959,
+      "dungeons": [
+        "wailingCaverns"
+      ],
+      "map": 1413,
+      "npc": "Crane Operator Bigglefuzz",
+      "minimum": 14,
+      "objective": false,
+      "name": "Trouble at the Docks"
+    },
+    {
+      "id": 962,
+      "dungeons": [
+        "wailingCaverns"
+      ],
+      "map": 1456,
+      "npc": "Apothecary Zamah",
+      "minimum": 14,
+      "objective": true,
+      "name": "Serpentbloom",
+      "faction": "Horde",
+      "choice": [
+        10919,
+        270008,
+        270009
+      ]
+    },
+    {
+      "id": 1048,
+      "dungeons": [
+        "scarletLibrary",
+        "scarletArmory",
+        "scarletCathedral"
+      ],
+      "map": 1458,
+      "npc": "Varimathras",
+      "minimum": 33,
+      "objective": true,
+      "name": "Into The Scarlet Monastery",
+      "faction": "Horde",
+      "choice": [
+        6802,
+        6803,
+        10711
+      ]
+    },
+    {
+      "id": 1050,
+      "dungeons": [
+        "scarletLibrary"
+      ],
+      "map": 1455,
+      "npc": "Librarian Mae Paledust",
+      "minimum": 28,
+      "objective": true,
+      "name": "Mythology of the Titans",
+      "faction": "Alliance",
+      "reward": [
+        7746
+      ]
+    },
+    {
+      "id": 1051,
+      "dungeons": [
+        "scarletGraveyard"
+      ],
+      "map": 1420,
+      "npc": "Vorrel Sengutz",
+      "minimum": 25,
+      "objective": false,
+      "name": "Vorrel's Revenge",
+      "faction": "Horde",
+      "choice": [
+        7750,
+        4643
+      ],
+      "reward": [
+        7751
+      ]
+    },
+    {
+      "id": 1052,
+      "dungeons": [
+        "scarletLibrary",
+        "scarletArmory",
+        "scarletCathedral"
+      ],
+      "map": 1443,
+      "npc": "Brother Anton",
+      "minimum": 34,
+      "objective": false,
+      "name": "Down the Scarlet Path",
+      "faction": "Alliance",
+      "all": [
+        261
+      ]
+    },
+    {
+      "id": 1053,
+      "dungeons": [
+        "scarletLibrary",
+        "scarletArmory",
+        "scarletCathedral"
+      ],
+      "map": 1424,
+      "npc": "Raleigh the Devout",
+      "minimum": 34,
+      "objective": true,
+      "name": "In the Name of the Light",
+      "faction": "Alliance",
+      "all": [
+        1052
+      ],
+      "choice": [
+        6829,
+        6830,
+        6831,
+        11262
+      ]
+    },
+    {
+      "id": 1113,
+      "dungeons": [
+        "scarletGraveyard",
+        "scarletLibrary",
+        "scarletArmory",
+        "scarletCathedral"
+      ],
+      "map": 1458,
+      "npc": "Master Apothecary Faranell",
+      "minimum": 30,
+      "objective": true,
+      "name": "Hearts of Zeal",
+      "faction": "Horde",
+      "all": [
+        1109
+      ]
+    },
+    {
+      "id": 1486,
+      "dungeons": [
+        "wailingCaverns"
+      ],
+      "map": 1413,
+      "npc": "Nalpak",
+      "minimum": 13,
+      "objective": true,
+      "name": "Deviate Hides",
+      "reward": [
+        918,
+        6480
+      ]
+    },
+    {
+      "id": 1487,
+      "dungeons": [
+        "wailingCaverns"
+      ],
+      "map": 1413,
+      "npc": "Ebru",
+      "minimum": 15,
+      "objective": true,
+      "name": "Deviate Eradication",
+      "choice": [
+        6476,
+        8071,
+        6481
+      ]
+    },
+    {
+      "id": 1489,
+      "dungeons": [
+        "wailingCaverns"
+      ],
+      "map": 1413,
+      "npc": "Tonga Runetotem",
+      "minimum": 10,
+      "objective": false,
+      "name": "Hamuul Runetotem",
+      "faction": "Horde",
+      "all": [
+        880
+      ]
+    },
+    {
+      "id": 1490,
+      "dungeons": [
+        "wailingCaverns"
+      ],
+      "map": 1456,
+      "npc": "Arch Druid Hamuul Runetotem",
+      "minimum": 10,
+      "objective": false,
+      "name": "Nara Wildmane",
+      "faction": "Horde",
+      "all": [
+        1489
+      ]
+    },
+    {
+      "id": 1491,
+      "dungeons": [
+        "wailingCaverns"
+      ],
+      "map": 1413,
+      "npc": "Mebok Mizzyrix",
+      "minimum": 13,
+      "objective": true,
+      "name": "Smart Drinks",
+      "all": [
+        865
+      ]
+    },
+    {
+      "id": 1951,
+      "dungeons": [
+        "scarletLibrary"
+      ],
+      "map": 1441,
+      "npc": "Magus Tirth",
+      "minimum": 30,
+      "objective": true,
+      "name": "Rituals of Power",
+      "all": [
+        1950
+      ],
+      "class": 8
+    },
+    {
+      "id": 95748,
+      "dungeons": [
+        "drownedCity"
+      ],
+      "map": 1434,
+      "npc": "Kin'weelay",
+      "minimum": 30,
+      "objective": false,
+      "name": "The Gurubashi Legends of Old",
+      "faction": "Horde",
+      "all": [
+        629
+      ]
+    },
+    {
+      "id": 95770,
+      "dungeons": [
+        "drownedCity"
+      ],
+      "map": 1434,
+      "npc": "Kin'weelay",
+      "minimum": 30,
+      "objective": false,
+      "name": "Locating the Lost City",
+      "faction": "Horde",
+      "all": [
+        95748
+      ]
+    },
+    {
+      "id": 95773,
+      "dungeons": [
+        "drownedCity"
+      ],
+      "map": 1434,
+      "npc": "Commander Aggro'gosh",
+      "minimum": 30,
+      "objective": false,
+      "name": "Enemies in the Water",
+      "faction": "Horde",
+      "all": [
+        95748
+      ]
+    },
+    {
+      "id": 95775,
+      "dungeons": [
+        "drownedCity"
+      ],
+      "map": 1434,
+      "npc": "Kin'weelay",
+      "minimum": 30,
+      "objective": true,
+      "name": "The Drowned City",
+      "faction": "Horde",
+      "all": [
+        95770
+      ]
+    },
+    {
+      "id": 95776,
+      "dungeons": [
+        "drownedCity"
+      ],
+      "map": 1434,
+      "npc": "Commander Aggro'gosh",
+      "minimum": 30,
+      "objective": true,
+      "name": "The Only Good Brinescale...",
+      "faction": "Horde",
+      "all": [
+        95770,
+        95773
+      ],
+      "choice": [
+        279888,
+        279889
+      ]
+    },
+    {
+      "id": 95786,
+      "dungeons": [
+        "drownedCity"
+      ],
+      "map": 1434,
+      "npc": "Brother Nimetz",
+      "minimum": 30,
+      "objective": false,
+      "name": "An Acquaintance in Southshore",
+      "faction": "Alliance",
+      "all": [
+        205
+      ]
+    },
+    {
+      "id": 95787,
+      "dungeons": [
+        "drownedCity"
+      ],
+      "map": 1424,
+      "npc": "Loremaster Dibbs",
+      "minimum": 30,
+      "objective": true,
+      "name": "Take Two With Water",
+      "faction": "Alliance",
+      "all": [
+        95786
+      ]
+    },
+    {
+      "id": 95788,
+      "dungeons": [
+        "drownedCity"
+      ],
+      "map": 1424,
+      "npc": "Loremaster Dibbs",
+      "minimum": 30,
+      "objective": true,
+      "name": "Magics of the Drowned City",
+      "faction": "Alliance",
+      "all": [
+        95786
+      ]
+    },
+    {
+      "id": 95789,
+      "dungeons": [
+        "drownedCity"
+      ],
+      "map": 1434,
+      "npc": "Krazek",
+      "minimum": 34,
+      "objective": true,
+      "name": "Shady Saltseers",
+      "choice": [
+        279882,
+        279930
+      ]
+    },
+    {
+      "id": 95791,
+      "dungeons": [
+        "drownedCity"
+      ],
+      "map": 1434,
+      "npc": "Krazek",
+      "minimum": 34,
+      "objective": true,
+      "name": "The Saltseer Captain",
+      "choice": [
+        279883,
+        279884
+      ]
+    },
+    {
+      "id": 96774,
+      "dungeons": [
+        "drownedCity"
+      ],
+      "map": 1412,
+      "npc": "Mazu'kon",
+      "minimum": 30,
+      "objective": true,
+      "name": "Ancient Gurubashi Idol",
+      "faction": "Horde"
+    }
+  ]
+}

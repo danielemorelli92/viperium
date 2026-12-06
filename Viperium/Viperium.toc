@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 2.8.0
+## Version: 2.9.0
 ## X-Viperium-Minimum-Version: 2.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -72,6 +72,8 @@ RecordTransport.lua
 Announcements.lua
 Calendar.lua
 NameCatalog.lua
+DungeonData.lua
+DungeonCatalogue.lua
 SignalModel.lua
 SignalWire.lua
 SignalReader.lua

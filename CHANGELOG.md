@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.0
+
+- Recommend eligible dungeon quests and preparation steps directly from a built-in Forever catalogue. Compare catalogued rewards when the game has yet to load quest reward data.
+- Include Wailing Caverns, The Drowned City and the four Scarlet Monastery wings in the pilot. Match the wings independently and preselect only relevant unfinished journal objectives in group drafts.
+
 ## 2.8.0
 
 - Score Feral Druid upgrades with distinct Bear defense and Cat damage and leveling profiles. Use observed talents, Forever weapon DPS and native combat rating conversions for the local character.

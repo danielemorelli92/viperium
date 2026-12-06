@@ -884,6 +884,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "2.9.0",
+            lines = {
+                "Attività consigliate mostra le missioni da accettare per le prime spedizioni catalogate.",
+                "Nel Monastero Scarlatto ogni ala mostra le proprie missioni e il proprio bottino.",
+            },
+        },
+        {
             version = "2.8.0",
             lines = {
                 "I Druidi Ferali hanno stime distinte per difesa in Orso e danni in Felino.",
@@ -1160,6 +1167,7 @@ addon.L = {
     activityLootLoading = "Alcuni oggetti del bottino sono ancora in lettura.",
     activityLootNoEquipment = "Equipaggiamento da rilevare per confrontare il bottino.",
     activityLootEmpty = "Nessuna miglioria rilevata nel bottino catalogato.",
+    activityLootUncatalogued = "Bottino di questa spedizione ancora da catalogare.",
     activityEstimate = "stima parziale",
     activityUnlock = "Sblocca %s",
     activityChainUnlock = "Prosegui la catena per sbloccare %s",
@@ -1170,12 +1178,14 @@ addon.L = {
     activityOpenMap = "Apri la mappa",
     activityMapOffer = "Segnalata sulla mappa. Verifica la disponibilità dal PNG.",
     activityChainOffer = "Prossima tappa della catena. Verifica la disponibilità dal PNG.",
+    activityCatalogueOffer = "Punto di partenza · %s. Verifica la disponibilità sul posto.",
     activityNpcOffer = "Offerta di recente da %s",
     activityNpcOfferUnknown = "Offerta di recente da un PNG",
-    activityPreparation = "Missioni di preparazione · %d",
+    activityPreparation = "Da accettare e passi preparatori · %d",
     activityPrepChain = "%s · tappa della catena",
     activityPrepNpc = "%s · offerta dal PNG",
     activityPrepMap = "%s · segnalata sulla mappa",
+    activityPrepCatalogue = "%s · da accettare",
     activityOpenGroup = "Cerca gruppo",
     dashboardCards = {
         orders = "Ordini disponibili",

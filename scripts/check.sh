@@ -7,6 +7,7 @@ if [[ ${1:-} == --format ]]; then
   exit
 fi
 "$tools/bin/stylua" --check Viperium tests
+python3 scripts/generate_dungeon_catalogue.py --check
 "$tools/bin/luacheck" Viperium tests
 for file in Viperium/*.lua tests/*.lua; do
   "$tools/bin/luac" -p "$file"

@@ -1,6 +1,10 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
+
+local function worldMap(api)
+    return api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap)
+end
 local View = {}
 View.__index = View
 addon.ActivitiesView = View
@@ -84,7 +88,7 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
             return
         end
         if row.source and row.map then
-            platform:read(api.OpenWorldMap, row.map)
+            platform:read(worldMap(api), row.map)
         elseif platform:read(api.C_QuestLog and api.C_QuestLog.IsOnQuest, row.id) == true then
             platform:read(api.QuestMapFrame_OpenToQuestDetails, row.id)
         end
@@ -120,6 +124,7 @@ end
 
 local function appendLoot(lines, loot)
     if not loot then
+        lines[#lines + 1] = L.activityLootUncatalogued
         return
     end
     if #loot.upgrades > 0 then
@@ -160,6 +165,8 @@ local function description(row)
             lines[#lines + 1] = L.activityMapOffer
         elseif row.source == "chain" then
             lines[#lines + 1] = L.activityChainOffer
+        elseif row.source == "catalogue" then
+            lines[#lines + 1] = L.activityCatalogueOffer:format(Widgets.display(row.npc))
         end
         if row.area then
             lines[#lines + 1] = Widgets.display(row.area)
@@ -200,6 +207,7 @@ local function description(row)
                 local entry = row.preparation[index]
                 local caption = (entry.chain or entry.source == "chain") and L.activityPrepChain
                     or entry.source == "npc" and L.activityPrepNpc
+                    or entry.source == "catalogue" and L.activityPrepCatalogue
                     or L.activityPrepMap
                 lines[#lines + 1] = "• " .. caption:format(Widgets.display(entry.name))
             end
@@ -259,15 +267,13 @@ function View:refresh()
     self.prev:SetEnabled(self.index > 1)
     self.next:SetEnabled(self.index < #rows)
     Theme.setText(self.counter, ("%d / %d"):format(self.index, #rows))
-    self.group:SetShown(
-        row ~= nil and (row.kind == "dungeon" or (row.dungeon ~= nil and not row.chain and not row.source))
-    )
+    self.group:SetShown(row ~= nil and (row.kind == "dungeon" or (row.dungeon ~= nil and not row.chain)))
     local pickup = row and row.source ~= nil
     self.journal:SetShown(
         row ~= nil
             and row.kind == "quest"
             and (
-                (pickup and row.map and type(platform.api.OpenWorldMap) == "function")
+                (pickup and row.map and type(worldMap(platform.api)) == "function")
                 or (not pickup and type(platform.api.QuestMapFrame_OpenToQuestDetails) == "function")
             )
     )

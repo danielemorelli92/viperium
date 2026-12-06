@@ -1,6 +1,6 @@
 local _, addon = ...
 local Catalog, Reader, Signals = addon.NameCatalog, addon.ActivityReader, addon.SignalReader
-local Loot = addon.DungeonLoot
+local Loot, DungeonCatalogue = addon.DungeonLoot, addon.DungeonCatalogue
 local Service = {}
 Service.__index = Service
 addon.Activities = Service
@@ -87,10 +87,10 @@ local function better(a, b)
     return a.id < b.id
 end
 
-local function bestReward(service, quest, measure, step)
+local function bestReward(service, quest, measure, step, staticOnly)
     local best
     for _, kind in ipairs({ "reward", "choice" }) do
-        for _, item in ipairs(Reader.rewards(service.core.platform, quest, kind)) do
+        for _, item in ipairs(Reader.rewards(service.core.platform, quest, kind, staticOnly)) do
             local comparison, name = measure(item)
             if
                 comparison
@@ -120,6 +120,14 @@ function Service.recommendedItem(row)
     return item and addon.Profile.id(item.id) and item or nil
 end
 
+local function trackQuest(entries, destination, quest)
+    if destination then
+        local rows = entries[destination.id] or {}
+        entries[destination.id] = rows
+        rows[#rows + 1] = quest
+    end
+end
+
 function Service:scan(member, level, now)
     local core, items = self.core, {}
     local platform = core.platform
@@ -138,16 +146,19 @@ function Service:scan(member, level, now)
     local activityCache = self.dungeons
     if not activityCache or activityCache.level ~= level or now >= activityCache.expires then
         local activities = Signals.dungeons(platform, level, false)
+        local keys, byKey = DungeonCatalogue.forActivities(platform, activities or {})
         activityCache = {
             level = level,
             rows = activities,
-            loot = activities and Loot.forActivities(platform, activities),
+            keys = keys,
+            byKey = byKey,
+            questIDs = DungeonCatalogue.questIDs(byKey),
             expires = now + (activities and 300 or 15),
         }
         self.dungeons = activityCache
     end
     result.hasDungeons = activityCache.rows ~= nil
-    local match = Signals.dungeonMatcher(platform, activityCache.rows or {})
+    local match = Signals.dungeonMatcher(platform, activityCache.rows or {}, activityCache.byKey)
     local zoneID = Signals.zone(platform)
     local zone = zoneID > 0 and Catalog.zoneName(platform, zoneID)
     local zoneKey = zone and Catalog.key(zone)
@@ -176,11 +187,24 @@ function Service:scan(member, level, now)
     local recent = npc and npc.zone == zoneID and now < npc.expires and npc.rows
     local followUp = self.followUp
     local continuation = followUp and now < followUp.expires and followUp.quest
+    local faction = platform:read(api.UnitFactionGroup, "player")
     result.hasOffers = mapOffers ~= nil or type(recent) == "table" or type(continuation) == "table"
     for _, rows in ipairs({ recent or {}, mapOffers or {}, continuation and { continuation } or {} }) do
         for _, offer in ipairs(rows) do
-            if not seen[offer.id] and Reader.canSuggest(platform, offer, member, level) then
+            if not seen[offer.id] and Reader.canSuggest(platform, offer, member, level, faction) then
                 candidates[#candidates + 1], seen[offer.id] = offer, true
+            end
+            step()
+        end
+    end
+    if #activityCache.questIDs > 0 and log and log.IsOnQuest and log.IsQuestFlaggedCompleted then
+        result.hasOffers = true
+        for _, id in ipairs(activityCache.questIDs) do
+            if not seen[id] then
+                local offer = Reader.catalogueOffer(platform, id, member, level, faction)
+                if offer then
+                    candidates[#candidates + 1], seen[id] = offer, true
+                end
             end
             step()
         end
@@ -188,10 +212,12 @@ function Service:scan(member, level, now)
     local mapNames = {}
     for _, quest in ipairs(candidates) do
         local id = quest.id
+        local configured = DungeonCatalogue.quest(id)
         local offered = quest.source ~= nil
         local ready = not offered and platform:read(log.ReadyForTurnIn, id) == true
         local xp, reward, unlock, alreadyKnown
-        if platform:read(api.HaveQuestRewardData, id) == false then
+        local rewardReady = platform:read(api.HaveQuestRewardData, id) ~= false
+        if not rewardReady then
             if not offered then
                 local requested = self.questRequests[id]
                 if not requested or requested <= now - 60 then
@@ -203,30 +229,34 @@ function Service:scan(member, level, now)
         else
             xp = xpMax ~= 0 and platform:read(api.GetQuestLogRewardXP, id) or nil
             xp = addon.isInteger(xp, 1, 10000000) and xp or nil
-            reward = bestReward(self, id, measure, step)
             unlock, alreadyKnown = Reader.unlock(platform, id)
+        end
+        if rewardReady or configured then
+            reward = bestReward(self, id, measure, step, not rewardReady)
         end
         local class = Reader.isClassQuest(platform, id, member.classID)
         local dungeon = not ready and match(id, quest.detail or Reader.area(platform, id)) or nil
         local chain, futureUnlock
-        if not dungeon and not unlock then
+        if configured and not configured.objective and not ready then
+            chain = DungeonCatalogue.destination(configured, activityCache.byKey)
+        elseif not configured and not dungeon and not unlock then
             chain, futureUnlock = Reader.chainTarget(platform, id, match, member, level)
         end
-        if dungeon and not offered then
-            local rows = byDungeon[dungeon.id] or {}
-            byDungeon[dungeon.id] = rows
-            rows[#rows + 1] = { name = quest.name, reward = reward }
-        end
-        local destination = offered and dungeon or chain
-        if destination then
-            local rows = preparation[destination.id] or {}
-            preparation[destination.id] = rows
-            rows[#rows + 1] = {
+        if not ready and (dungeon or chain) then
+            local entries = dungeon and not offered and byDungeon or preparation
+            local entry = {
                 name = quest.name,
                 source = quest.source,
-                npc = quest.npc,
                 chain = chain ~= nil,
+                reward = dungeon and reward or nil,
             }
+            if configured then
+                for _, key in ipairs(configured.dungeons) do
+                    trackQuest(entries, activityCache.byKey[key], entry)
+                end
+            else
+                trackQuest(entries, dungeon or chain, entry)
+            end
         end
         local area = quest.detail
         if offered and quest.map then
@@ -261,7 +291,7 @@ function Service:scan(member, level, now)
             if xp and addon.isInteger(xpMax, 1, 10000000) then
                 priority = priority + math.min(12, 100 * xp / xpMax)
             end
-            if quest.source == "map" or quest.source == "chain" then
+            if quest.source == "map" or quest.source == "chain" or quest.source == "catalogue" then
                 priority = priority - 4
             elseif quest.trivial and not (unlock or futureUnlock or class) then
                 priority = priority - 8
@@ -296,12 +326,14 @@ function Service:scan(member, level, now)
         local quests = byDungeon[activity.id] or {}
         local prepare = preparation[activity.id] or {}
         local count, best = #quests, nil
-        for _, quest in ipairs(quests) do
-            if quest.reward and (not best or quest.reward.delta > best.delta) then
-                best = quest.reward
+        for _, rows in ipairs({ quests, prepare }) do
+            for _, quest in ipairs(rows) do
+                if quest.reward and (not best or quest.reward.delta > best.delta) then
+                    best = quest.reward
+                end
             end
         end
-        local loot = Loot.evaluate(activityCache.loot[activity.id], measure, step)
+        local loot = Loot.evaluate(DungeonCatalogue.bosses(activityCache.keys[activity.id]), measure, step)
         local lootBest = loot and loot.upgrades[1]
         result.dungeons[#result.dungeons + 1] = {
             id = activity.id,

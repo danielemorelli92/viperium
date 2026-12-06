@@ -430,6 +430,14 @@ Simulated coverage includes the placeholder lifecycle, selection, compatible off
 
 The regression tests exercise the reported item stats, the recommendations list, rating units and two-handed swaps. The live client test is **NOT RUN**.
 
+### 2.9 standalone dungeon pilot
+
+1. Enable only Viperium. At the recommended level for The Drowned City and before accepting **The Saltseer Captain**, open **Attività consigliate → Da accettare**. Expect Krazek and the localized Stranglethorn Vale map. Open **Confronta oggetto** if a reward improves the equipped piece. Check **Migliorie → Per me** for the same acquisition opportunity. Accept the quest and verify it moves from offers to the journal list.
+2. On the Horde path, check the offers before and after the prerequisites for **The Only Good Brinescale...**. On the Alliance path, check the preparation step **An Acquaintance in Southshore** and that its two dungeon quests become available only after completion. Availability at the NPC remains the final check.
+3. Use **Cerca gruppo** and select Scarlet Graveyard and Scarlet Library in turn. Confirm that a Library-only active quest appears only in the Library draft and that quests yet to be accepted are omitted from draft defaults. Check each wing's boss loot separately in **Attività consigliate → Spedizioni**. A dungeon outside the pilot should be identified as awaiting catalogue coverage.
+
+The automated checks exercise deterministic generation, localized title preference, missing native reward data, faction and class filters, prerequisite transitions, distinct wings, journal-only group defaults and reuse of the comparison in upgrades. The live client test is **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

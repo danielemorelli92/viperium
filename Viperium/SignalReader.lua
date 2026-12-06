@@ -1,5 +1,6 @@
 local _, addon = ...
 local Catalog, Model = addon.NameCatalog, addon.SignalModel
+local DungeonCatalogue = addon.DungeonCatalogue
 local Reader = {}
 addon.SignalReader = Reader
 
@@ -83,6 +84,10 @@ function Reader.helpQuest(platform, id, playerLevel)
     for _, quest in ipairs(Catalog.quests(platform) or {}) do
         if quest.id == id then
             local api = platform.api
+            local known = DungeonCatalogue.quest(id)
+            if known then
+                return quest.name, known.minimum
+            end
             local database = api.LibQuestieDB
             local quests = type(database) == "table" and database.Quest
             local required = type(quests) == "table" and platform:read(quests.requiredLevel, id)
@@ -163,11 +168,15 @@ local function dungeonOnMap(platform, id, names)
     return false
 end
 
-function Reader.dungeonMatcher(platform, activities)
+function Reader.dungeonMatcher(platform, activities, byKey)
     if #activities == 0 then
         return function() end
     end
     local names, maps = {}, {}
+    if not byKey then
+        local _, known = DungeonCatalogue.forActivities(platform, activities)
+        byKey = known
+    end
     local function add(name, activity)
         local key = Catalog.key(name)
         if names[key] == nil then
@@ -183,6 +192,10 @@ function Reader.dungeonMatcher(platform, activities)
         end
     end
     return function(id, section)
+        local configured = DungeonCatalogue.quest(id)
+        if configured then
+            return configured.objective and DungeonCatalogue.destination(configured, byKey) or nil
+        end
         local activity = names[Catalog.key(section)]
         if activity then
             return activity

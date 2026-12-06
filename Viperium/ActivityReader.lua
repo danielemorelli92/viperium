@@ -1,4 +1,5 @@
 local _, addon = ...
+local Catalogue = addon.DungeonCatalogue
 local Reader = {}
 addon.ActivityReader = Reader
 
@@ -7,6 +8,10 @@ local function questDatabase(api)
 end
 
 function Reader.isClassQuest(platform, id, class)
+    local configured = Catalogue.quest(id)
+    if configured then
+        return configured.class ~= nil and configured.class == class
+    end
     local database = questDatabase(platform.api)
     local mask = type(database) == "table" and platform:read(database.requiredClasses, id)
     return addon.isInteger(class, 1, 16) and mask == 2 ^ (class - 1)
@@ -39,8 +44,7 @@ local function completed(platform, id)
     return addon.Profile.id(id) and platform:read(platform.api.C_QuestLog.IsQuestFlaggedCompleted, id) == true
 end
 
-local function prerequisites(platform, database, id)
-    local all = platform:read(database.preQuestGroup, id)
+local function prerequisites(platform, all, any)
     if type(all) == "table" then
         for index = 1, #all do
             if index > 32 or not completed(platform, platform:plain(all[index])) then
@@ -48,7 +52,6 @@ local function prerequisites(platform, database, id)
             end
         end
     end
-    local any = platform:read(database.preQuestSingle, id)
     if type(any) == "table" and #any > 0 then
         for index = 1, math.min(32, #any) do
             if completed(platform, platform:plain(any[index])) then
@@ -60,7 +63,7 @@ local function prerequisites(platform, database, id)
     return true
 end
 
-function Reader.canSuggest(platform, offer, member, level)
+function Reader.canSuggest(platform, offer, member, level, faction)
     local log = platform.api.C_QuestLog
     if
         not log
@@ -72,12 +75,32 @@ function Reader.canSuggest(platform, offer, member, level)
     if offer.source == "npc" then
         return true
     end
+    local configured = Catalogue.quest(offer.id)
+    if configured then
+        return level >= configured.minimum
+            and (not configured.faction or configured.faction == faction)
+            and (not configured.class or configured.class == member.classID)
+            and prerequisites(platform, configured.all, configured.any)
+    end
     local database = questDatabase(platform.api)
     return type(database) ~= "table"
         or (
             eligible(platform, database, offer.id, member, level)
-            and prerequisites(platform, database, offer.id)
+            and prerequisites(
+                platform,
+                platform:read(database.preQuestGroup, offer.id),
+                platform:read(database.preQuestSingle, offer.id)
+            )
         )
+end
+
+function Reader.catalogueOffer(platform, id, member, level, faction)
+    local quest = Catalogue.quest(id)
+    local offer = { id = id, source = "catalogue", map = quest.map, npc = quest.npc }
+    if Reader.canSuggest(platform, offer, member, level, faction) then
+        offer.name = addon.NameCatalog.questName(platform, id) or quest.name
+        return offer
+    end
 end
 
 local function offers(platform, rows, zone, source, npc, limit)
@@ -183,23 +206,30 @@ function Reader.unlock(platform, id)
     return nil, alreadyKnown
 end
 
-function Reader.rewards(platform, id, kind)
+function Reader.rewards(platform, id, kind, staticOnly)
     local api = platform.api
     local getItem, getCount = api.GetQuestLogRewardInfo, api.GetNumQuestLogRewards
     if kind == "choice" then
         getItem, getCount = api.GetQuestLogChoiceInfo, api.GetNumQuestLogChoices
     end
-    local count = platform:read(getCount, id)
+    local count = not staticOnly and platform:read(getCount, id)
     local rewards = {}
-    if not addon.isInteger(count, 1, 32) or type(getItem) ~= "function" then
-        return rewards
-    end
-    for index = 1, count do
-        local ok, _, _, _, _, usable, item = pcall(getItem, index, id)
-        item = ok and platform:plain(item)
-        if addon.Profile.id(item) and platform:plain(usable) ~= false then
-            rewards[#rewards + 1] = item
+    local read = false
+    if addon.isInteger(count, 1, 32) and type(getItem) == "function" then
+        for index = 1, count do
+            local ok, _, _, _, _, usable, item = pcall(getItem, index, id)
+            item = ok and platform:plain(item)
+            if addon.Profile.id(item) then
+                read = true
+                if platform:plain(usable) ~= false then
+                    rewards[#rewards + 1] = item
+                end
+            end
         end
+    end
+    local configured = Catalogue.quest(id)
+    if not read and configured and configured[kind] then
+        return configured[kind]
     end
     return rewards
 end
