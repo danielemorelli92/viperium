@@ -393,7 +393,7 @@ function Dashboard.new(core, frame, heading, open)
         end
         open(page, id, key)
     end
-    self.highlights = addon.DashboardHighlights.new(content, core.platform, activate, function()
+    self.highlights = addon.DashboardHighlights.new(content, activate, function()
         self:refresh(true)
     end)
     local empty = Theme.label(content, "GameFontHighlight", colors.muted)

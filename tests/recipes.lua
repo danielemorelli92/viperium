@@ -10,6 +10,7 @@ local mappings = {
     [104] = { spell = 503, profession = 164, subclass = 4, rank = 130, specialized = true },
     [105] = { spell = 504, profession = 164, subclass = 4, rank = 130 },
     [106] = { spell = 505, profession = 164, subclass = 4, rank = 130 },
+    [107] = { spell = 506, profession = 164, subclass = 4, rank = 120 },
 }
 
 local function connect(world, player, saved)
@@ -378,11 +379,17 @@ test("recipe holders get deduplicated private alerts for both request and acquis
 end)
 
 test(
-    "the personal checklist groups equivalent copies and distinguishes missing from unknown recipes",
+    "the personal checklist excludes bound copies while retaining equivalent transferable copies and unknown bindings",
     function()
         local world = World.new()
         local player, donor = world:player("Learner", 1), world:player("Donor", 2)
         local core = connect(world, player)
+        local api = core.platform.api
+        api.Enum.ItemBind = { None = 0, OnAcquire = 1, OnEquip = 2, OnUse = 3 }
+        local binds = { [100] = 1, [101] = 2, [107] = 1 }
+        api.C_Item.GetItemInfo = function(item)
+            return unpack({ [1] = api.C_Item.GetItemNameByID(item), [14] = binds[item] }, 1, 14)
+        end
         player.professions[20].rank, player.professions[20].maximum = 160, 225
         player.learned = { [501] = true }
         player.unread = { [505] = true }
@@ -391,16 +398,18 @@ test(
         snapshot(core, "bags", true, { copy(104, true) })
         snapshot(core, "bank", true)
         local source = addon.RecipeItems[164]
-        addon.RecipeItems[164] = { 100, 101, 102, 104, 105, 106 }
+        addon.RecipeItems[164] = { 100, 101, 102, 104, 105, 106, 107 }
         local skill = core.recipes.checklist:professions(at)[1]
         local rows, status = core.recipes.checklist:rows(skill, at)
         addon.RecipeItems[164] = source
         equal(status, "recipeCatalogReading")
         equal(#rows, 3)
         equal(rows[1].recipe.spell, 500)
-        equal(rows[1].recipe.item, 100)
+        equal(rows[1].recipe.item, 101)
+        equal(rows[1].recipe.transferable, true)
         equal(rows[1].ready, true)
         equal(rows[3].recipe.spell, 503)
+        equal(rows[3].recipe.transferable, nil)
         equal(rows[3].location, "recipeInBags")
         equal(rows[3].ready, false)
 

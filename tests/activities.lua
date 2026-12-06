@@ -351,6 +351,7 @@ test("the built-in catalogue connects eligible dungeon quests and rewards withou
     equal(offers[95776], nil)
     equal(offers[1951], nil)
     equal(dungeons[31].reward.id, 279883)
+    equal(dungeons[31].rewardQuest, "Il capitano")
     equal(dungeons[32].loot.upgrades[1].id, 7682)
     equal(dungeons[33].loot.upgrades[1].id, 7710)
     equal(dungeons[34].loot.upgrades[1], nil)

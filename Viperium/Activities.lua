@@ -328,8 +328,8 @@ function Service:scan(member, level, now)
         local count, best = #quests, nil
         for _, rows in ipairs({ quests, prepare }) do
             for _, quest in ipairs(rows) do
-                if quest.reward and (not best or quest.reward.delta > best.delta) then
-                    best = quest.reward
+                if quest.reward and (not best or quest.reward.delta > best.reward.delta) then
+                    best = quest
                 end
             end
         end
@@ -342,11 +342,12 @@ function Service:scan(member, level, now)
             activity = activity,
             quests = quests,
             preparation = prepare,
-            reward = best,
+            reward = best and best.reward,
+            rewardQuest = best and best.name,
             loot = loot,
             priority = (count > 0 and 28 + math.min(32, count * 8) or 4)
                 + math.min(9, #prepare * 3)
-                + (best and math.min(10, best.delta) or 0)
+                + (best and math.min(10, best.reward.delta) or 0)
                 + (lootBest and math.min(12, lootBest.delta) + math.min(8, #loot.upgrades * 2) or 0)
                 - math.abs(level - (activity.low + activity.high) / 2) / 10,
         }

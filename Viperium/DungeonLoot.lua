@@ -23,6 +23,7 @@ function Loot.evaluate(bosses, measure, step)
                         id = id,
                         name = name,
                         delta = comparison.delta,
+                        metric = comparison.metric,
                         partial = comparison.partial,
                         previous = comparison.previous,
                         slot = slot,

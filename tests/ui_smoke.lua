@@ -29,6 +29,7 @@ local function makeWidget()
         "SetFocus",
         "HighlightText",
         "EnableMouse",
+        "EnableMouseWheel",
         "RegisterForClicks",
         "RegisterForDrag",
         "SetJustifyH",
@@ -1919,16 +1920,11 @@ end
 do
     local host = makeWidget()
     local route, changes
-    local highlights = runtime.DashboardHighlights.new(
-        host,
-        runtime.Platform.new(env),
-        function(page, card, key)
-            route = { page = page, card = card, key = key }
-        end,
-        function()
-            changes = true
-        end
-    )
+    local highlights = runtime.DashboardHighlights.new(host, function(page, card, key)
+        route = { page = page, card = card, key = key }
+    end, function()
+        changes = true
+    end)
     local now = assert(runtime.CalendarDate.parseRome("06/12/2026 20:00"))
     local event = { page = "calendar", key = "fixture-event", title = "Serata di gilda", start = now + 7200 }
     local rows = {
@@ -1938,10 +1934,25 @@ do
             kind = "dungeon",
             quests = { {} },
             preparation = {},
-            loot = { upgrades = { { id = 274598 } } },
+            loot = { upgrades = { { id = 274598, name = "Arpione del Comando", delta = 14.5 } } },
             activity = { low = 35, high = 42 },
         },
-        { id = 5, name = "Abilità nuova", kind = "quest", class = true, unlock = "Abilità di prova" },
+        {
+            id = 5,
+            name = "Provviste del campo",
+            kind = "quest",
+            xp = 850,
+            reward = { id = 4498, name = "Borsa di prova", delta = 4, metric = "capacity" },
+        },
+        { id = 6, name = "Per la gilda", kind = "quest", xp = 975 },
+        { id = 7, name = "Abilità nuova", kind = "quest", class = true, unlock = "Abilità di prova" },
+        {
+            id = 8,
+            name = "Città di Dalaran",
+            kind = "dungeon",
+            reward = { id = 6309, name = "Premio di prova", delta = 5 },
+            rewardQuest = "Nelle profondità",
+        },
     }
     local signals = {
         {
@@ -1954,12 +1965,25 @@ do
     }
     highlights:arrange(635, event, rows, nil, signals, now)
     equal(highlights.eventWhen:GetText(), runtime.L.dashboardTodayAt:format(22, 0))
-    equal(highlights.title:GetText(), "The Drowned City")
-    assert(highlights.art:IsShown())
-    assert(highlights.compare:IsShown())
-    highlights.compare.scripts.OnClick(highlights.compare)
+    local first, second, third, fourth, fifth = unpack(highlights.tiles)
+    equal(first.title:GetText(), "Arpione del Comando")
+    equal(first.benefit:GetText(), runtime.L.upgradePointGain:format(14.5))
+    equal(first.category:GetText(), runtime.L.dashboardDungeonLoot)
+    equal(first.source:GetText(), "The Drowned City")
+    equal(first.width, first.height)
+    equal(first.itemLink, "item:274598")
+    assert(first.itemIcon:IsShown() and first.compare:IsShown())
+    first.scripts.OnEnter(first)
+    equal(env.GameTooltip.link, first.itemLink)
+    first.scripts.OnLeave(first)
+    first.compare.scripts.OnClick(first.compare)
     equal(route.page, "upgrades")
     equal(route.key.id, 274598)
+    equal(second.benefit:GetText(), runtime.L.upgradeCapacityGain:format(4))
+    equal(second.xp:GetText(), runtime.L.activityXP:format(850))
+    equal(second.source:GetText(), "Provviste del campo")
+    assert(not third:IsShown())
+    assert(not highlights.prevItem.enabled and highlights.nextItem.enabled)
     assert(highlights.guild.point[2] > 0)
     equal(highlights.guild.point[3], highlights.recommendations.point[3])
     local eventButton
@@ -1979,15 +2003,25 @@ do
     highlights:arrange(442, event, rows, nil, signals, now)
     equal(highlights.guild.point[2], 0)
     assert(highlights.guild.point[3] < highlights.recommendations.point[3])
-    assert(not highlights.art:IsShown())
-    assert(not highlights.compare:IsShown())
-    highlights.details.scripts.OnClick(highlights.details)
+    equal(first.row.id, 5)
+    equal(second.title:GetText(), runtime.L.activityXP:format(975))
+    equal(second.source:GetText(), "Per la gilda")
+    assert(not second.compare:IsShown() and not second.itemIcon:IsShown())
+    equal(third.title:GetText(), "Abilità di prova")
+    equal(third.category:GetText(), runtime.L.activityClass)
+    first.scripts.OnMouseWheel(first, -1)
+    highlights:arrange(442, event, rows, nil, signals, now)
+    assert(highlights.prevItem.enabled and not highlights.nextItem.enabled)
+    equal(third.category:GetText(), runtime.L.dashboardDungeonQuest)
+    equal(third.source:GetText(), "Nelle profondità")
+    first.scripts.OnClick(first)
     equal(route.page, "activities")
-    equal(route.key.id, 5)
+    equal(route.key.id, 6)
+    highlights:arrange(760, event, rows, nil, {}, now)
+    assert(fourth:IsShown() and fifth:IsShown())
+    assert(not highlights.prevItem:IsShown() and not highlights.nextItem:IsShown())
     highlights:arrange(442, nil, {}, "activityReading", {}, now)
-    assert(
-        not highlights.banner:IsShown() and not highlights.guild:IsShown() and not highlights.hero:IsShown()
-    )
+    assert(not highlights.banner:IsShown() and not highlights.guild:IsShown() and not first:IsShown())
     equal(highlights.loading.text:GetText(), runtime.L.activityReading)
     assert(highlights.loading.pane:IsShown())
     assert(highlights.loading.pane.scripts.OnUpdate)

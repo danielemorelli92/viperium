@@ -220,7 +220,6 @@ local function missingText(entry)
     local status = entry.location and L[entry.location]
         or entry.offer and L.recipeHasOffer:format(Widgets.display(entry.offer.name or L.none))
         or entry.wish and L.recipeYouWant
-        or recipe.transferable == false and L.recipePersonalOnly
         or L.recipeNoOffer
     return title .. " · " .. status
 end

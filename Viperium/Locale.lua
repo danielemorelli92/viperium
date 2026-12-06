@@ -913,6 +913,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "2.11.3",
+            lines = {
+                "La Panoramica mette in primo piano ricompense e fonti in schede scorrevoli.",
+                "Le ricette vincolate sono nascoste dalle ricette mancanti dello Scambio ricette.",
+            },
+        },
+        {
             version = "2.11.2",
             lines = {
                 "I consigli in Migliorie mostrano l’icona e il tooltip di ciascun oggetto.",
@@ -1203,7 +1210,6 @@ addon.L = {
     dashboardWhatNow = "Cosa fare ora",
     dashboardInGuild = "In gilda",
     dashboardOther = "Altre attività",
-    dashboardDetails = "Vedi dettagli",
     dashboardOpenEvent = "Apri evento",
     dashboardOpenRequests = "Tutte le richieste",
     dashboardTodayAt = "Oggi alle %02d:%02d",
@@ -1212,9 +1218,14 @@ addon.L = {
     dashboardQuest = "Missione",
     dashboardOneQuest = "1 missione nel diario",
     dashboardQuestCount = "%d missioni nel diario",
-    dashboardOneUpgrade = "1 possibile miglioria dal bottino",
-    dashboardUpgradeCount = "%d slot con possibili migliorie",
-    dashboardUsefulReward = "Ricompensa utile",
+    dashboardDungeonLoot = "Bottino di spedizione",
+    dashboardDungeonQuest = "Missione di spedizione",
+    dashboardUnlock = "Sblocco",
+    dashboardFutureUnlock = "Sblocco a fine catena",
+    dashboardExperience = "Esperienza",
+    dashboardContinueQuest = "Prosegui la missione",
+    dashboardExploreDungeon = "Esplora la spedizione",
+    dashboardPrepareDungeon = "Prepara la spedizione",
     dashboardOneSharedQuest = "1 missione in comune",
     dashboardSharedQuests = "%d missioni in comune",
     dashboardRefreshing = "Aggiornamento delle attività…",

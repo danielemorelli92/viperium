@@ -1,6 +1,7 @@
 local _, addon = ...
-local L, Theme, Date = addon.L, addon.Theme, addon.CalendarDate
-local colors, display = Theme.colors, addon.Widgets.display
+local L, Theme, Date, Widgets = addon.L, addon.Theme, addon.CalendarDate, addon.Widgets
+local colors, display = Theme.colors, Widgets.display
+local tileSize, gap, maxTiles = 140, 8, 6
 local Highlights = {}
 Highlights.__index = Highlights
 addon.DashboardHighlights = Highlights
@@ -30,9 +31,52 @@ local function item(parent, action)
     return button
 end
 
-function Highlights.new(parent, platform, open, onChange)
-    local self =
-        setmetatable({ platform = platform, index = 1, alternatives = {}, guildRows = {} }, Highlights)
+local function rewardTile(parent, open, move)
+    local tile = Theme.surface(parent, function(control)
+        if control.row then
+            open("activities", "activities", control.row)
+        end
+    end)
+    tile.cardID = "activities"
+    tile:SetSize(tileSize, tileSize)
+    tile:SetScript("OnMouseWheel", function(_, delta)
+        move(delta > 0 and -1 or 1)
+    end)
+    Theme.outline(tile, colors.divider)
+    local edge = Theme.rectangle(tile, colors.mint, "ARTWORK")
+    edge:SetPoint("TOPLEFT", 1, -1)
+    edge:SetPoint("TOPRIGHT", -1, -1)
+    edge:SetHeight(2)
+    tile.icon = Theme.icon(tile, "quest", 24, colors.mint)
+    tile.icon:SetPoint("TOPLEFT", 10, -10)
+    Widgets.itemIcon(tile, 24, 10)
+    tile.itemIcon:ClearAllPoints()
+    tile.itemIcon:SetPoint("TOPLEFT", 10, -10)
+    tile.xp = text(tile, "GameFontHighlightSmall", colors.muted, 40, -17, 33)
+    tile.title = Theme.label(tile, "GameFontNormal", colors.text)
+    tile.title:SetPoint("TOPLEFT", 10, -39)
+    tile.title:SetPoint("BOTTOMRIGHT", -10, 65)
+    tile.title:SetJustifyV("TOP")
+    tile.title:SetWordWrap(true)
+    tile.benefit = text(tile, "GameFontHighlightSmall", colors.mint, 10, -77)
+    local divider = Theme.rectangle(tile, colors.divider, "ARTWORK")
+    divider:SetPoint("TOPLEFT", 10, -95)
+    divider:SetPoint("TOPRIGHT", -10, -95)
+    divider:SetHeight(1)
+    tile.category = text(tile, "GameFontHighlightSmall", colors.gold, 10, -101)
+    tile.source = text(tile, "GameFontHighlightSmall", colors.text, 10, -118)
+    tile.compare = Theme.iconButton(tile, "upgrades", L.upgradeCompare, 22, function()
+        if tile.reward then
+            open("upgrades", nil, { id = tile.reward.id, source = tile.row })
+        end
+    end)
+    tile.compare:SetPoint("TOPRIGHT", -7, -9)
+    tile:Hide()
+    return tile
+end
+
+function Highlights.new(parent, open, onChange)
+    local self = setmetatable({ index = 1, last = 1, tiles = {}, guildRows = {} }, Highlights)
     local banner = panel(parent, colors.selected)
     Theme.outline(banner, colors.edge)
     local eventIcon = Theme.icon(banner, "calendar", 36, colors.gold)
@@ -52,13 +96,18 @@ function Highlights.new(parent, platform, open, onChange)
     local recommendations = CreateFrame("Frame", nil, parent)
     self.recommendations = recommendations
     text(recommendations, "GameFontNormalLarge", colors.text, 0, -4, 66):SetText(L.dashboardWhatNow)
+    local function move(delta)
+        local index = math.max(1, math.min(self.last, self.index + delta))
+        if index ~= self.index then
+            self.index = index
+            onChange()
+        end
+    end
     local nextItem = Theme.iconButton(recommendations, "right", L.membersNext, 25, function()
-        self.index = self.index % #self.rows + 1
-        onChange()
+        move(1)
     end)
     local prevItem = Theme.iconButton(recommendations, "left", L.membersPrevious, 25, function()
-        self.index = (self.index - 2) % #self.rows + 1
-        onChange()
+        move(-1)
     end)
     nextItem:SetPoint("TOPRIGHT", 0, 0)
     prevItem:SetPoint("RIGHT", nextItem, "LEFT", -5, 0)
@@ -70,47 +119,10 @@ function Highlights.new(parent, platform, open, onChange)
     self.loading.pane:SetPoint("TOPRIGHT", 0, -34)
     self.loading.pane:SetHeight(108)
 
-    local hero = panel(recommendations, colors.surface)
-    hero:SetPoint("TOPLEFT", 0, -34)
-    hero:SetPoint("TOPRIGHT", 0, -34)
-    hero:SetHeight(149)
-    self.hero = hero
-    local badge = hero:CreateTexture(nil, "BACKGROUND", nil, 1)
-    badge:SetTexture("Interface\\AddOns\\Viperium\\Emblem.tga")
-    badge:SetAlpha(0.16)
-    badge:SetSize(108, 108)
-    badge:SetPoint("RIGHT", -12, 0)
-    self.badge = badge
-    local art = hero:CreateTexture(nil, "BACKGROUND", nil, 2)
-    art:SetPoint("TOPLEFT", 1, -1)
-    art:SetPoint("BOTTOMRIGHT", -1, 1)
-    self.art = art
-    self.heroIcon = Theme.icon(hero, "dungeon", 31, colors.mint)
-    self.heroIcon:SetPoint("TOPLEFT", 12, -14)
-    self.title = text(hero, "GameFontNormalLarge", colors.text, 51, -14)
-    self.category = text(hero, "GameFontHighlightSmall", colors.mint, 52, -34)
-    self.summary = text(hero, "GameFontHighlight", colors.text, 15, -58)
-    self.summary:SetJustifyV("TOP")
-    self.summary:SetWordWrap(true)
-    self.details = Theme.primaryButton(hero, L.dashboardDetails, 126, function()
-        open("activities", "activities", self.selected)
-    end)
-    self.details:SetPoint("BOTTOMLEFT", 13, 11)
-    self.compare = Theme.button(hero, L.upgradeCompare, 99, 29, function()
-        local recommended = addon.Activities.recommendedItem(self.selected)
-        if recommended then
-            open("upgrades", nil, { id = recommended.id, source = self.selected })
-        end
-    end, true)
-    self.compare:SetPoint("BOTTOMLEFT", 149, 13)
-    for index = 1, 2 do
-        local alternative = item(recommendations, function()
-            open("activities", "activities", self.altRows[index])
-        end)
-        alternative:SetPoint("TOPLEFT", 0, -192 - (index - 1) * 51)
-        alternative:SetPoint("TOPRIGHT", 0, -192 - (index - 1) * 51)
-        alternative:SetHeight(44)
-        self.alternatives[index] = alternative
+    for index = 1, maxTiles do
+        local tile = rewardTile(recommendations, open, move)
+        tile:SetPoint("TOPLEFT", (index - 1) * (tileSize + gap), -34)
+        self.tiles[index] = tile
     end
     local guild = panel(parent, colors.rail)
     self.guild = guild
@@ -135,37 +147,56 @@ function Highlights.new(parent, platform, open, onChange)
     return self
 end
 
-local function activityKind(row)
-    return row.kind == "dungeon" and "dungeon" or row.class and "class" or "quest"
+local function tileReward(row, reward, xp)
+    if reward then
+        local gain = reward.metric == "capacity" and L.upgradeCapacityGain or L.upgradePointGain
+        return display(reward.name), gain:format(reward.delta)
+    elseif row.unlock then
+        return display(row.unlock), L.dashboardUnlock
+    elseif row.futureUnlock then
+        return display(row.futureUnlock), L.dashboardFutureUnlock
+    elseif xp then
+        return xp, row.ready and L.activityTurnIn or L.dashboardExperience
+    elseif row.kind == "dungeon" then
+        local count = #row.quests
+        local title = count == 1 and L.dashboardOneQuest
+            or count > 1 and L.dashboardQuestCount:format(count)
+            or #row.preparation > 0 and L.dashboardPrepareDungeon
+            or L.dashboardExploreDungeon
+        return title, addon.DungeonDraftView.range(row.activity.low, row.activity.high)
+    end
+    return row.ready and L.activityTurnIn or L.dashboardContinueQuest, row.area and display(row.area)
 end
 
-local function activityText(row)
-    local kind = activityKind(row)
-    local caption = kind == "dungeon" and L.signalKinds.dungeon
-        or kind == "class" and L.activityClass
-        or L.dashboardQuest
-    local line, secondary
-    if kind == "dungeon" then
-        local count = #row.quests
-        line = count == 1 and L.dashboardOneQuest or count > 1 and L.dashboardQuestCount:format(count)
-        local upgrades = row.loot and #row.loot.upgrades or 0
-        secondary = upgrades == 1 and L.dashboardOneUpgrade
-            or upgrades > 1 and L.dashboardUpgradeCount:format(upgrades)
-            or row.reward and L.dashboardUsefulReward
-            or #row.preparation > 0 and L.activityPreparation:format(#row.preparation)
-        line = line or secondary or addon.DungeonDraftView.range(row.activity.low, row.activity.high)
-    else
-        line = row.unlock and L.activityUnlock:format(display(row.unlock))
-            or row.futureUnlock and L.activityChainUnlock:format(display(row.futureUnlock))
-            or row.ready and L.activityTurnIn
-            or row.reward and L.dashboardUsefulReward
-            or row.dungeon and L.activityQuestDungeon:format(display(row.dungeon.name))
-            or row.area and display(row.area)
-            or nil
-        secondary = row.xp and L.activityXP:format(row.xp)
-        line = line or secondary or L.activityFilters.quests
+local function tileSource(row, reward)
+    if row.kind == "dungeon" then
+        if reward and row.loot and row.loot.upgrades[1] == reward then
+            return L.dashboardDungeonLoot, row.name
+        elseif reward and row.rewardQuest then
+            return L.dashboardDungeonQuest, row.rewardQuest
+        end
+        return L.signalKinds.dungeon, row.name
     end
-    return kind, caption, line, secondary ~= line and secondary or nil
+    return row.class and L.activityClass or L.dashboardQuest, row.name
+end
+
+local function showReward(tile, row)
+    local reward = addon.Activities.recommendedItem(row)
+    local xp = row.xp and L.activityXP:format(row.xp)
+    local title, benefit = tileReward(row, reward, xp)
+    local category, source = tileSource(row, reward)
+    tile.row, tile.reward = row, reward
+    Widgets.setItem(tile, reward and reward.id)
+    tile.icon:SetShown(reward == nil)
+    if not reward then
+        Theme.setIcon(tile.icon, row.kind, colors.mint)
+    end
+    tile.compare:SetShown(reward ~= nil)
+    Theme.setText(tile.title, title)
+    Theme.setText(tile.benefit, benefit or "")
+    Theme.setText(tile.xp, (reward or row.unlock or row.futureUnlock) and xp or "")
+    Theme.setText(tile.category, category)
+    Theme.setText(tile.source, display(source))
 end
 
 local function dateText(event, at)
@@ -184,7 +215,7 @@ function Highlights:choose(rows)
     if self.rows == rows then
         return
     end
-    local previous = self.selected
+    local previous = self.rows and self.rows[self.index]
     self.rows, self.index = rows, 1
     if previous then
         for index, row in ipairs(rows) do
@@ -196,81 +227,34 @@ function Highlights:choose(rows)
     end
 end
 
-function Highlights:drawActivities(rows, status)
+function Highlights:drawActivities(width, rows, status)
     self:choose(rows)
-    local main = rows[self.index]
-    self.selected = main
-    self.recommendations:SetShown(main ~= nil or status ~= nil)
-    self.hero:SetShown(main ~= nil)
-    self.compare:SetShown(addon.Activities.recommendedItem(main) ~= nil)
-    self.details.cardID = main and "activities" or nil
-    self.prevItem:SetShown(#rows > 1)
-    self.nextItem:SetShown(#rows > 1)
-    local reading = main == nil and status == "activityReading"
+    local count = math.min(maxTiles, math.max(1, math.floor((width + gap) / (tileSize + gap))))
+    local hasRows = #rows > 0
+    self.last = math.max(1, #rows - count + 1)
+    self.index = math.min(self.index, self.last)
+    self.recommendations:SetShown(hasRows or status ~= nil)
+    self.prevItem:SetShown(self.last > 1)
+    self.nextItem:SetShown(self.last > 1)
+    self.prevItem:SetEnabled(self.index > 1)
+    self.nextItem:SetEnabled(self.index < self.last)
+    self.prevItem.icon:SetAlpha(self.index > 1 and 1 or 0.35)
+    self.nextItem.icon:SetAlpha(self.index < self.last and 1 or 0.35)
+    local reading = not hasRows and status == "activityReading"
     self.loading:set(reading and L.activityReading or nil)
-    self.status:SetShown(main == nil and status ~= nil and not reading)
+    self.status:SetShown(not hasRows and status ~= nil and not reading)
     if status then
         Theme.setText(self.status, L[status])
     end
-    if not main then
-        for _, row in ipairs(self.alternatives) do
-            row:Hide()
+    for index, tile in ipairs(self.tiles) do
+        local row = index <= count and rows[self.index + index - 1] or nil
+        if row and row ~= tile.row then
+            showReward(tile, row)
         end
-        return reading and 142 or status and 67 or 0
+        tile:SetShown(row ~= nil)
+        tile:EnableMouseWheel(row ~= nil and self.last > 1)
     end
-    local kind, caption, first, second = activityText(main)
-    Theme.setIcon(self.heroIcon, kind == "class" and "quest" or kind, colors.mint)
-    Theme.setText(self.title, display(main.name))
-    Theme.setText(self.category, caption)
-    Theme.setText(self.summary, second and (first .. "\n" .. second) or first)
-    local drowned = false
-    if kind == "dungeon" then
-        local api = self.platform.api.C_Map
-        local key = addon.NameCatalog.key
-        self.drownedName = self.drownedName or self.platform:read(api and api.GetAreaInfo, 16550)
-        drowned = key(main.name) == "the drowned city"
-            or self.drownedName and key(main.name) == key(self.drownedName)
-    end
-    if drowned and not self.artLoaded then
-        self.art:SetTexture("Interface\\AddOns\\Viperium\\DrownedCity.tga")
-        self.artLoaded = true
-    end
-    self.art:SetShown(not not drowned)
-    self.badge:SetShown(not drowned)
-
-    local alternatives, kinds = {}, { [kind] = true }
-    for offset = 1, #rows - 1 do
-        local row = rows[(self.index + offset - 1) % #rows + 1]
-        local alternativeKind = activityKind(row)
-        if not kinds[alternativeKind] then
-            kinds[alternativeKind] = true
-            alternatives[#alternatives + 1] = row
-            if #alternatives == 2 then
-                break
-            end
-        end
-    end
-    for offset = 1, math.min(2, #rows - 1) do
-        if #alternatives >= 2 then
-            break
-        end
-        local row = rows[(self.index + offset - 1) % #rows + 1]
-        if row ~= alternatives[1] then
-            alternatives[#alternatives + 1] = row
-        end
-    end
-    self.altRows = alternatives
-    for index, control in ipairs(self.alternatives) do
-        local row = alternatives[index]
-        control:SetShown(row ~= nil)
-        if row then
-            local icon, _, line = activityText(row)
-            Theme.setIcon(control.icon, icon == "class" and "quest" or icon, colors.mint)
-            Theme.setText(control.title, display(row.name))
-            Theme.setText(control.subtitle, line)
-        end
-    end
-    return #alternatives == 0 and 183 or 185 + #alternatives * 51
+    return hasRows and (34 + tileSize) or reading and 142 or status and 67 or 0
 end
 
 function Highlights:arrange(width, event, rows, status, signals, at)
@@ -290,10 +274,10 @@ function Highlights:arrange(width, event, rows, status, signals, at)
         )
         top = 102
     end
-    local activityHeight = self:drawActivities(rows, status)
     local guildHeight = #signals > 0 and 74 + 53 * #signals or 0
-    local split = width >= 600 and activityHeight > 0 and guildHeight > 0
+    local split = width >= 600 and (#rows > 0 or status ~= nil) and guildHeight > 0
     local activityWidth = split and math.floor(width * 0.62) or width
+    local activityHeight = self:drawActivities(activityWidth, rows, status)
     self.recommendations:SetPoint("TOPLEFT", 0, -top)
     self.recommendations:SetSize(activityWidth, math.max(1, activityHeight))
     self.guild:SetShown(guildHeight > 0)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.3
+
+- Show activity rewards and their sources in compact scrollable tiles on Overview, with item tooltips and direct comparisons.
+- Exclude bound recipe items from the missing recipe exchange checklist while retaining transferable alternatives.
+
 ## 2.11.2
 
 - Show native item icons and tooltips in both sections of personal equipment recommendations.

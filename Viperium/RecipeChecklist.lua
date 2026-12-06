@@ -40,24 +40,17 @@ function Checklist:read(job, profession, clock)
     for index = job.index, math.min(job.index + 7, #job.input) do
         local item = job.input[index]
         local recipe, problem = exchange:metadataFor(item)
-        if recipe and recipe.profession == profession and recipe.name then
+        if recipe and recipe.profession == profession and recipe.transferable ~= false and recipe.name then
             local learned = exchange:learning(recipe)
             if learned == false then
                 local previous = job.missing[recipe.spell]
-                if
-                    not previous
-                    or (previous.transferable == false and recipe.transferable ~= false)
-                    or (
-                        (previous.transferable == false) == (recipe.transferable == false)
-                        and item < previous.item
-                    )
-                then
+                if not previous or item < previous.item then
                     job.missing[recipe.spell] = recipe
                 end
             elseif learned == nil then
                 job.pending[#job.pending + 1] = item
             end
-        elseif problem == "unresolved" or (recipe and not recipe.name) then
+        elseif problem == "unresolved" or (recipe and recipe.transferable ~= false and not recipe.name) then
             job.pending[#job.pending + 1] = item
         end
     end
