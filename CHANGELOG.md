@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.4
+
+- Start the member directory in the online view and group advanced filters in a collapsible panel. Adapt roster pagination to the window height and preserve list context when returning from a profile.
+- Give member profiles a consistent identity header, contextual actions, profession progress and dedicated tabs for equipment, talents and recipes. Use native item icons and tooltips in the profile lists.
+
 ## 2.11.3
 
 - Show activity rewards and their sources in compact scrollable tiles on Overview, with item tooltips and direct comparisons.

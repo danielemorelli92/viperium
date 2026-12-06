@@ -1,9 +1,18 @@
 local _, addon = ...
 local L = addon.L
 local Theme, colors = addon.Theme, addon.Theme.colors
-local button, display, printLine = addon.Widgets.button, addon.Widgets.display, addon.Widgets.printLine
-local MEMBERS_PER_PAGE = 10
-local memberStatus = addon.ProfileView.memberStatus
+local Widgets, ProfileView = addon.Widgets, addon.ProfileView
+local display, memberStatus = Widgets.display, ProfileView.memberStatus
+local rowHeight, maxRows = 27, 21
+local advancedKeys = {
+    "memberClassFilter",
+    "memberRankFilter",
+    "memberProfessionFilter",
+    "memberCombatFilter",
+    "memberMinLevel",
+    "memberMaxLevel",
+    "memberRecipeQuery",
+}
 local Directory = addon.MemberDirectory
 local professionRows, combatRole = Directory.professionRows, Directory.combatRole
 local MembersView = {}
@@ -15,8 +24,6 @@ function MembersView.new(core, frame, heading, openCrafting, openComparison)
         core = core,
         frame = frame,
         heading = heading,
-        profileView = addon.ProfileView.new(core),
-        openCrafting = openCrafting,
     }, MembersView)
     self.profileFor = function(guid)
         return core.profiles:memberProfile(guid)
@@ -24,15 +31,13 @@ function MembersView.new(core, frame, heading, openCrafting, openComparison)
     self.artisanFor = function(guid)
         return core.crafting:isArtisan(guid)
     end
-    self.openComparison = openComparison
-    self:build(frame, heading)
+    self:build(frame, heading, openCrafting, openComparison)
     return self
 end
 
 function MembersView:clearSelection()
     self.memberGuid = nil
     self.profileView:clear()
-    self.memberProfile:SetText("")
 end
 
 function MembersView:buildMemberFilters(pane)
@@ -100,430 +105,257 @@ function MembersView:buildMemberFilters(pane)
         L.membersProfessionOption
     )
     local role = dropdown("memberCombatFilter", "combat", nil, L.membersAllCombatRoles, "%s")
-    class:SetPoint("TOPLEFT", 0, -26)
-    rank:SetPoint("TOPLEFT", class, "TOPRIGHT", 8, 0)
-    profession:SetPoint("TOPRIGHT")
-    role:SetPoint("TOPLEFT", 0, -52)
-    local levels = pane:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local levels = Theme.label(pane, "GameFontHighlightSmall", colors.muted)
     levels:SetText(L.membersLevelRange)
-    local function levelInput(key)
-        local field = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
-        field:SetSize(35, 22)
+    local minimum = self:input(pane, 3, function(value)
+        self.memberMinLevel = value ~= "" and (tonumber(value) or 0) or nil
+    end)
+    local maximum = self:input(pane, 3, function(value)
+        self.memberMaxLevel = value ~= "" and (tonumber(value) or 0) or nil
+    end)
+    for _, field in ipairs({ minimum, maximum }) do
+        field:SetWidth(34)
         field:SetNumeric(true)
-        field:SetMaxLetters(3)
-        field:SetAutoFocus(false)
-        field:SetScript("OnTextChanged", function(box)
-            local text = box:GetText() or ""
-            self[key] = nil
-            if text ~= "" then
-                self[key] = tonumber(text) or 0
-            end
+    end
+    local reset = Widgets.button(pane, L.membersResetFilters, 85, function()
+        self:resetFilters()
+    end)
+    local recipeLabel = Theme.label(pane, "GameFontHighlightSmall", colors.muted)
+    recipeLabel:SetText(L.membersRecipeSearch)
+    local recipe = self:input(pane, 160, function(value)
+        self.memberRecipeQuery = addon.asciiLower(addon.trim(value))
+    end)
+    self.advancedDropdowns = { class, rank, profession, role }
+    self.advancedInputs = { minimum, maximum, recipe }
+    self.resetButton = reset
+    self.levelLabel = levels
+    self.recipeLabel = recipe
+end
+
+function MembersView:input(parent, length, update)
+    local field = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    field:SetHeight(22)
+    field:SetMaxLetters(length)
+    field:SetAutoFocus(false)
+    field:SetScript("OnTextChanged", function(box)
+        update(box:GetText() or "")
+        if not self.resetting then
             self.membersPage = 1
             self:refresh()
-        end)
-        field:SetScript("OnEscapePressed", field.ClearFocus)
-        field:SetScript("OnEnterPressed", field.ClearFocus)
-        return field
-    end
-    local minimum = levelInput("memberMinLevel")
-    local maximum = levelInput("memberMaxLevel")
-    maximum:SetPoint("TOPRIGHT", -3, -26)
-    minimum:SetPoint("RIGHT", maximum, "LEFT", -9, 0)
-    levels:SetPoint("RIGHT", minimum, "LEFT", -9, 0)
-    local recipeLabel = pane:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    recipeLabel:SetPoint("LEFT", role, "RIGHT", 8, 0)
-    recipeLabel:SetText(L.membersRecipeSearch)
-    local recipe = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
-    recipe:SetHeight(22)
-    recipe:SetPoint("LEFT", recipeLabel, "RIGHT", 10, 0)
-    recipe:SetPoint("RIGHT", pane, "TOPRIGHT", -3, -63)
-    recipe:SetMaxLetters(160)
-    recipe:SetAutoFocus(false)
-    self.memberRecipeQuery = ""
-    recipe:SetScript("OnTextChanged", function(box)
-        self.memberRecipeQuery = addon.asciiLower(addon.trim(box:GetText() or ""))
-        self.membersPage = 1
-        self:refresh()
+        end
     end)
-    recipe:SetScript("OnEscapePressed", recipe.ClearFocus)
-    recipe:SetScript("OnEnterPressed", recipe.ClearFocus)
-    self.memberFilterControls =
-        { class, rank, profession, levels, minimum, maximum, role, recipeLabel, recipe }
-    self.memberFilterWidths = { class, rank, role }
-    self.membersProfession = profession
-    self.membersFilter:SetPoint("TOPRIGHT", profession, "TOPLEFT", -8, 0)
-    self.membersSearch:SetPoint("TOPRIGHT", self.membersFilter, "TOPLEFT", -12, 0)
+    field:SetScript("OnEscapePressed", field.ClearFocus)
+    field:SetScript("OnEnterPressed", field.ClearFocus)
+    return field
 end
 
-function MembersView:layout()
-    local width = math.floor(self.frame:GetWidth() - 214)
-    if self.layoutWidth == width then
-        return
+function MembersView:resetFilters()
+    self.resetting = true
+    for _, key in ipairs(advancedKeys) do
+        self[key] = nil
     end
-    self.layoutWidth = width
-    local extra = math.max(0, width - 466)
-    self.membersProfession:SetWidth(162 + math.floor(extra * 0.25))
-    self.membersFilter:SetWidth(105 + math.floor(extra * 0.10))
-    for _, filter in ipairs(self.memberFilterWidths) do
-        filter:SetWidth(135 + math.floor(extra / 2))
+    for _, input in ipairs(self.advancedInputs) do
+        input:SetText("")
     end
-    self.memberHeaders.className.button:SetWidth(83 + math.floor(extra * 0.07))
-    self.memberHeaders.rankOrder.button:SetWidth(91 + math.floor(extra * 0.22))
-    self.memberHeaders.presence.button:SetWidth(112 + math.floor(extra * 0.27))
+    self.memberMinLevel, self.memberMaxLevel, self.memberRecipeQuery = nil, nil, ""
+    for index, control in ipairs(self.advancedDropdowns) do
+        self[advancedKeys[index]] = false
+        control:GenerateMenu()
+    end
+    self.resetting = nil
+    self.membersPage = 1
+    self:refresh()
 end
 
-function MembersView:buildCharacterLinks(pane)
-    local chooser = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
-    chooser:SetSize(186, 22)
-    chooser:SetPoint("TOPRIGHT", 0, -28)
-    chooser:SetupMenu(function(_, menu)
-        local me = self.core.identity and self.core.identity.guid
-        if not me or me ~= self.memberGuid or not self.core.profiles:localProfile(me) then
-            return
-        end
-        local role, main = self.core.profiles:characterLink(me)
-        local function selected(guid)
-            return (role and main.guid or false) == guid
-        end
-        local function selectMain(guid)
-            if not self.core.profiles:setMainCharacter(guid) then
-                printLine(L.profileCharacterLinkUnavailable)
-            end
-            self:refresh()
-        end
-        menu:CreateRadio(L.profileCharacterIndependent, selected, selectMain, false)
-        if not main or role then
-            menu:CreateRadio(L.profileCharacterMain, selected, selectMain, me)
-        end
-        if main and main.guid ~= me then
-            menu:CreateRadio(
-                L.profileCharacterAlt:format(display(main.target)),
-                selected,
-                selectMain,
-                main.guid
-            )
-        elseif not main then
-            for _, member in ipairs(self.core:visibleMembers() or {}) do
-                if member.guid ~= me and self.core.profiles:localProfile(member.guid) then
-                    menu:CreateRadio(
-                        L.profileCharacterAlt:format(display(member.target)),
-                        selected,
-                        selectMain,
-                        member.guid
-                    )
-                end
-            end
-        end
-    end)
-    self.characterLinks = chooser
-    local role = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
-    role:SetSize(186, 22)
-    role:SetPoint("TOPRIGHT", 0, -54)
-    role:SetupMenu(function(_, menu)
-        local guid = self.core.identity and self.core.identity.guid
-        local profile = guid and guid == self.memberGuid and self.core.profiles:localProfile(guid)
-        if not profile then
-            return
-        end
-        local function selected(value)
-            local combat = profile.combat
-            return (type(combat) == "table" and combat.preferred or false) == value
-        end
-        local function set(value)
-            self.core.profiles:setPreferredRole(value)
-            self:refresh()
-        end
-        menu:CreateRadio(L.profileAutomaticRole, selected, set, false)
-        for _, value in ipairs({ "TANK", "HEALER", "DAMAGER" }) do
-            menu:CreateRadio(L.combatRoles[value], selected, set, value)
-        end
-    end)
-    self.roleOverride = role
-end
+local columns = {
+    { heading = L.memberName, field = "nameKey" },
+    { heading = L.memberLevel, field = "level" },
+    { heading = L.memberClass, field = "className" },
+    { heading = L.memberRank, field = "rankOrder" },
+    { heading = L.memberPresence, field = "presence" },
+}
 
-function MembersView:build(frame, heading)
-    local pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
-    pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 20)
-    pane:Hide()
-    self.pane, self.membersPage, self.memberQuery, self.memberFilter = pane, 1, "", "all"
-    self.memberSort, self.memberDescending = "nameKey", false
-
-    local searchLabel = pane:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    searchLabel:SetPoint("TOPLEFT", 0, -6)
-    searchLabel:SetText(L.membersSearch)
-    self.membersSearchLabel = searchLabel
-    local search = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
-    search:SetPoint("TOPLEFT", searchLabel, "TOPRIGHT", 10, 6)
-    search:SetHeight(22)
-    search:SetMaxLetters(72)
-    search:SetAutoFocus(false)
-    search:SetScript("OnTextChanged", function(box)
-        self.memberQuery = addon.asciiLower((box:GetText() or ""):gsub("%-", " "):match("^%s*(.-)%s*$"))
-        self.membersPage = 1
-        self:refresh()
-    end)
-    search:SetScript("OnEscapePressed", search.ClearFocus)
-    search:SetScript("OnEnterPressed", search.ClearFocus)
-    self.membersSearch = search
-    local filter = button(pane, L.membersFilter.all, 105, function()
-        self.memberFilter = ({ all = "online", online = "offline", offline = "all" })[self.memberFilter]
-        self.membersPage = 1
-        self:refresh()
-    end)
-    self.membersFilter = filter
-    self:buildMemberFilters(pane)
-
-    local summary = Theme.label(pane, "GameFontHighlightSmall", colors.muted)
-    summary:SetPoint("TOPLEFT", 0, -78)
-    self.membersSummary = summary
-
-    local columns = {
-        { heading = L.memberName, field = "nameKey" },
-        { heading = L.memberLevel, field = "level", width = 51 },
-        { heading = L.memberClass, field = "className", width = 83 },
-        { heading = L.memberRank, field = "rankOrder", width = 91 },
-        { heading = L.memberPresence, field = "presence", width = 112 },
-    }
-    self.memberHeaders = {}
-    for index = #columns, 1, -1 do
-        local column, nextColumn = columns[index], columns[index + 1]
-        local header = CreateFrame("Button", nil, pane)
-        if nextColumn then
-            header:SetPoint("TOPRIGHT", self.memberHeaders[nextColumn.field].button, "TOPLEFT", -6, 0)
-        else
-            header:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, -94)
-        end
-        if column.width then
-            header:SetWidth(column.width)
-        else
-            header:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -94)
-        end
-        header:SetHeight(19)
-        header:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-        local label = Theme.label(header, "GameFontNormal", colors.gold)
-        label:SetPoint("LEFT")
-        label:SetText(column.heading)
-        local arrow = header:CreateTexture(nil, "OVERLAY")
-        arrow:SetSize(9, 8)
-        arrow:SetPoint("LEFT", label, "RIGHT", 5, 0)
-        arrow:SetTexture("Interface\\Buttons\\UI-SortArrow")
+function MembersView:buildTable(parent)
+    local header = CreateFrame("Frame", nil, parent)
+    header:SetHeight(23)
+    Theme.rectangle(header, colors.header):SetAllPoints()
+    self.tableHeader = header
+    self.memberHeaders, self.membersRows = {}, {}
+    for _, column in ipairs(columns) do
         local field = column.field
-        header:SetScript("OnClick", function()
+        local control = Theme.surface(header, function()
             self.memberDescending = self.memberSort == field and not self.memberDescending
             self.memberSort, self.membersPage = field, 1
             self:refresh()
         end)
-        self.memberHeaders[field] = { button = header, arrow = arrow }
+        control:SetHeight(23)
+        control.fill:SetColorTexture(unpack(colors.header))
+        local label = Theme.label(control, "GameFontHighlightSmall", colors.gold)
+        label:SetPoint("LEFT", 0, 0)
+        label:SetText(column.heading)
+        local arrow = control:CreateTexture(nil, "OVERLAY")
+        arrow:SetSize(9, 8)
+        arrow:SetPoint("LEFT", label, "RIGHT", 4, 0)
+        arrow:SetTexture("Interface\\Buttons\\UI-SortArrow")
+        self.memberHeaders[field] = { button = control, arrow = arrow }
     end
-    self.membersRows = {}
-    for row = 1, MEMBERS_PER_PAGE do
-        local cells = {}
-        self.membersRows[row] = cells
-        for index, column in ipairs(columns) do
-            local cell = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-            local header = self.memberHeaders[column.field].button
-            cell:SetPoint("LEFT", header, "LEFT", 0, -18 * row)
-            cell:SetPoint("RIGHT", header, "RIGHT", 0, -18 * row)
-            cell:SetWordWrap(false)
-            cell:SetJustifyH("LEFT")
-            cells[index] = cell
-        end
-        local hit = CreateFrame("Button", nil, pane)
-        hit:SetPoint("TOPLEFT", -2, -96 - row * 18)
-        hit:SetPoint("TOPRIGHT", 0, -96 - row * 18)
-        hit:SetHeight(16)
-        hit:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-        cells.shade = Theme.rectangle(pane, row % 2 == 0 and colors.surface or colors.content)
-        cells.shade:SetAllPoints(hit)
-        hit:SetScript("OnClick", function()
-            if cells.member then
-                self.memberGuid, self.profileView.page = cells.member.guid, 1
-                self.profileSection = nil
-                self.core.profiles:requestMemberProfile(cells.member.guid)
-                self:refresh()
+    for index = 1, maxRows do
+        local row = Theme.surface(parent, function(control)
+            if control.member then
+                self:openMember(control.member.guid)
             end
         end)
-        cells.hit = hit
-    end
-
-    local profile = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    profile:SetPoint("TOPLEFT")
-    profile:SetPoint("BOTTOMRIGHT", -4, 32)
-    profile:SetJustifyH("LEFT")
-    profile:SetJustifyV("TOP")
-    profile:SetSpacing(3)
-    self.memberProfile = profile
-    self.talentsToggle = button(pane, L.profileTalents, 98, function()
-        self.profileSection = self.profileSection ~= "talents" and "talents" or nil
-        self.profileView.page = 1
-        if self.profileSection and self.core.identity and self.memberGuid == self.core.identity.guid then
-            self.core.profiles:markProfileDirty("talents")
+        row:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -(index - 1) * rowHeight - 2)
+        row:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -(index - 1) * rowHeight - 2)
+        row:SetHeight(rowHeight - 1)
+        row.chevron = Theme.icon(row, "right", 14, colors.muted)
+        row.chevron:SetPoint("RIGHT", -4, 0)
+        row.marker = Theme.rectangle(row, colors.mint, "ARTWORK")
+        row.marker:SetWidth(2)
+        row.marker:SetPoint("TOPLEFT")
+        row.marker:SetPoint("BOTTOMLEFT")
+        for cell = 1, #columns do
+            local label = Theme.label(row, "GameFontHighlight", cell == 1 and colors.text or colors.muted)
+            label:SetWordWrap(false)
+            row[cell] = label
         end
+        row:Hide()
+        self.membersRows[index] = row
+    end
+end
+
+function MembersView:build(frame, heading, openCrafting, openComparison)
+    local pane = CreateFrame("Frame", nil, frame)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
+    pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 20)
+    pane:Hide()
+    local directory = CreateFrame("Frame", nil, pane)
+    directory:SetAllPoints()
+    self.pane, self.directoryPane = pane, directory
+    self.membersPage, self.memberQuery, self.memberRecipeQuery = 1, "", ""
+    self.memberFilter, self.memberSort, self.memberDescending = "online", "nameKey", false
+    local searchLabel = Theme.label(directory, "GameFontHighlightSmall", colors.gold)
+    searchLabel:SetText(L.membersSearch)
+    searchLabel:SetPoint("TOPLEFT", 0, -9)
+    self.membersSearch = self:input(directory, 72, function(value)
+        self.memberQuery = addon.asciiLower(addon.trim((value:gsub("%-", " "))))
+    end)
+    self.membersSearch:SetPoint("TOPLEFT", searchLabel, "TOPRIGHT", 10, 6)
+    self.filtersToggle = Widgets.button(directory, L.membersMoreFilters, 120, function()
+        self.filtersOpen = not self.filtersOpen
+        self.membersPage = 1
         self:refresh()
     end)
-    self.talentsToggle:SetPoint("TOPRIGHT")
-    self.recipesToggle = button(pane, L.profileRecipes, 98, function()
-        self.profileSection = self.profileSection ~= "recipes" and "recipes" or nil
-        self.profileView.page = 1
-        self:refresh()
-    end)
-    self.recipesToggle:SetPoint("TOPRIGHT", -105, 0)
-    self:buildCharacterLinks(pane)
-    local api = self.core.platform.api
-    local function memberAction(label, offset, method)
-        local control = button(pane, label, 94, function()
-            for _, member in ipairs(self.core:visibleMembers() or {}) do
-                if member.guid == self.memberGuid and member.guid ~= self.core.identity.guid then
-                    self.core.platform:read(method, member.target)
-                    return
-                end
-            end
+    self.filtersToggle:SetPoint("TOPRIGHT")
+    self.membersSearch:SetPoint("TOPRIGHT", self.filtersToggle, "TOPLEFT", -10, -2)
+    self.presence = {}
+    local previous
+    for _, key in ipairs({ "online", "all", "offline" }) do
+        local control = Theme.tab(directory, L.membersFilter[key], 91, function()
+            self.memberFilter, self.membersPage = key, 1
+            self:refresh()
         end)
-        control:SetPoint("TOPRIGHT", offset, -28)
-        return control
-    end
-    self.contactMember =
-        memberAction(L.profileContact, -100, api.ChatFrameUtil and api.ChatFrameUtil.SendTell)
-    self.inviteMember = memberAction(L.profileInvite, 0, api.C_PartyInfo and api.C_PartyInfo.InviteUnit)
-    self.contactMember:SetEnabled(api.ChatFrameUtil ~= nil and type(api.ChatFrameUtil.SendTell) == "function")
-    self.inviteMember:SetEnabled(api.C_PartyInfo ~= nil and type(api.C_PartyInfo.InviteUnit) == "function")
-    self.orderMember = button(pane, L.craftPersonalWith, 146, function()
-        if self.memberGuid and self.core.crafting:hasArtisanRecipes(self.memberGuid) then
-            self.openCrafting(self.memberGuid)
-        end
-    end)
-    self.orderMember:SetPoint("TOPRIGHT", -200, -28)
-    self.compareMember = button(pane, L.upgradeCompare, 106, function()
-        if self.memberGuid and self.core:verified() then
-            self.openComparison(self.memberGuid)
-        end
-    end)
-    self.compareMember:SetPoint("BOTTOMRIGHT", -151, 27)
-    self.membersBack = button(pane, L.membersBack, 144, function()
-        self.memberGuid = nil
-        self:refresh()
-    end)
-    self.membersBack:SetPoint("BOTTOMRIGHT")
-
-    self.membersPrevious = button(pane, L.membersPrevious, 94, function()
-        if self.memberGuid then
-            self.profileView.page = self.profileView.page - 1
+        if previous then
+            control:SetPoint("LEFT", previous, "RIGHT", 5, 0)
         else
-            self.membersPage = self.membersPage - 1
+            control:SetPoint("TOPLEFT", 0, -33)
         end
+        self.presence[key], previous = control, control
+    end
+    local summary = Theme.label(directory, "GameFontHighlightSmall", colors.muted)
+    summary:SetPoint("LEFT", previous, "RIGHT", 8, 0)
+    summary:SetPoint("RIGHT", directory, "TOPRIGHT", 0, -46)
+    summary:SetJustifyH("RIGHT")
+    summary:SetWordWrap(false)
+    self.membersSummary = summary
+
+    local filters = Theme.plate(directory)
+    filters:SetPoint("TOPLEFT", 0, -70)
+    filters:SetPoint("TOPRIGHT", 0, -70)
+    filters:SetHeight(92)
+    self.filtersPanel = filters
+    self:buildMemberFilters(filters)
+    self:buildTable(directory)
+    self.empty = Theme.label(directory, "GameFontHighlight", colors.muted)
+    self.empty:SetPoint("TOPLEFT", self.tableHeader, "TOPLEFT", 10, -13)
+    self.empty:SetPoint("TOPRIGHT", self.tableHeader, "TOPRIGHT", -10, -13)
+    self.empty:SetWordWrap(true)
+    self.membersPrevious = Theme.iconButton(directory, "left", L.membersPrevious, 26, function()
+        self.membersPage = self.membersPage - 1
         self:refresh()
     end)
     self.membersPrevious:SetPoint("BOTTOMLEFT")
-    self.membersNext = button(pane, L.membersNext, 124, function()
-        if self.memberGuid then
-            self.profileView.page = self.profileView.page + 1
-        else
-            self.membersPage = self.membersPage + 1
-        end
+    self.membersNext = Theme.iconButton(directory, "right", L.membersNext, 26, function()
+        self.membersPage = self.membersPage + 1
         self:refresh()
     end)
-    self.membersNext:SetPoint("BOTTOMLEFT", 174, 0)
-    self.membersPageText = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    self.membersPageText:SetPoint("CENTER", self.membersPrevious, "RIGHT", 40, 0)
+    self.membersNext:SetPoint("LEFT", self.membersPrevious, "RIGHT", 64, 0)
+    self.membersPageText = Theme.label(directory, "GameFontHighlightSmall", colors.text)
+    self.membersPageText:SetPoint("LEFT", self.membersPrevious, "RIGHT", 0, 0)
+    self.membersPageText:SetPoint("RIGHT", self.membersNext, "LEFT", 0, 0)
+    self.membersPageText:SetJustifyH("CENTER")
+    self.profileView = ProfileView.new(self.core, pane, function()
+        self:clearSelection()
+        self:refresh()
+    end, openCrafting, openComparison)
 end
 
-function MembersView:memberPageControls(page, pages)
-    local paginate = pages > 1
-    self.membersPrevious:SetShown(paginate)
-    self.membersNext:SetShown(paginate)
-    self.membersPageText:SetShown(paginate)
-    self.membersPrevious:SetEnabled(page > 1)
-    self.membersNext:SetEnabled(page < pages)
-    local equipmentNavigation = self.memberGuid and not self.profileSection
-    self.membersPrevious:SetText(equipmentNavigation and page == 2 and L.profileSummary or L.membersPrevious)
-    self.membersNext:SetText(equipmentNavigation and page == 1 and L.profileOpenEquipment or L.membersNext)
-    self.membersPageText:SetText(L.membersPage:format(page, pages))
+function MembersView:openMember(guid)
+    self.memberGuid, self.lastMemberGuid = guid, guid
+    self.membersSearch:ClearFocus()
+    self.profileView:clear()
+    self.core.profiles:requestMemberProfile(guid)
+    self:refresh()
 end
 
-function MembersView:setProfileMode(profile)
-    self.membersSearch:SetShown(not profile)
-    self.membersSearchLabel:SetShown(not profile)
-    self.membersFilter:SetShown(not profile)
-    for _, control in ipairs(self.memberFilterControls) do
-        control:SetShown(not profile)
+function MembersView:layout(width, height)
+    if
+        self.layoutWidth == width
+        and self.layoutHeight == height
+        and self.layoutFilters == self.filtersOpen
+    then
+        return
     end
-    self.membersSummary:SetShown(not profile)
-    self.memberProfile:SetShown(profile)
-    self.membersBack:SetShown(profile)
-    for field, header in pairs(self.memberHeaders) do
-        header.button:SetShown(not profile)
-        header.arrow:SetShown(self.memberSort == field)
-        if self.memberSort == field then
-            local top = self.memberDescending and 1 or 0
-            header.arrow:SetTexCoord(0, 0.5625, top, 1 - top)
+    self.layoutWidth, self.layoutHeight, self.layoutFilters = width, height, self.filtersOpen
+    local gap, inset = 8, 9
+    local columnWidth = math.floor((width - 2 * inset - 2 * gap) / 3)
+    for index, control in ipairs(self.advancedDropdowns) do
+        local x, y = inset + (index - 1) % 3 * (columnWidth + gap), index <= 3 and -8 or -36
+        control:SetPoint("TOPLEFT", x, y)
+        control:SetWidth(columnWidth)
+    end
+    local minimum, maximum, recipe = unpack(self.advancedInputs)
+    self.levelLabel:SetPoint("LEFT", self.advancedDropdowns[4], "RIGHT", 9, 0)
+    minimum:SetPoint("LEFT", self.levelLabel, "RIGHT", 8, 0)
+    maximum:SetPoint("LEFT", minimum, "RIGHT", 8, 0)
+    self.resetButton:SetPoint("TOPRIGHT", -inset, -35)
+    self.recipeLabel:SetPoint("BOTTOMLEFT", inset, 14)
+    recipe:SetPoint("LEFT", self.recipeLabel, "RIGHT", 10, 0)
+    recipe:SetPoint("RIGHT", self.filtersPanel, "BOTTOMRIGHT", -inset - 3, 19)
+    local tableTop = self.filtersOpen and 171 or 70
+    self.tableHeader:SetPoint("TOPLEFT", 0, -tableTop)
+    self.tableHeader:SetPoint("TOPRIGHT", 0, -tableTop)
+    local columnWidths = {
+        0,
+        49,
+        math.floor(width * 0.145),
+        math.floor(width * 0.215),
+        math.max(115, math.floor(width * 0.19)),
+    }
+    columnWidths[1] = width - 18 - columnWidths[2] - columnWidths[3] - columnWidths[4] - columnWidths[5]
+    local x = 10
+    for index, column in ipairs(columns) do
+        local w = columnWidths[index]
+        local control = self.memberHeaders[column.field].button
+        control:SetPoint("TOPLEFT", x, 0)
+        control:SetWidth(w - 6)
+        for _, row in ipairs(self.membersRows) do
+            row[index]:SetPoint("LEFT", x, 0)
+            row[index]:SetWidth(w - (index == #columns and 16 or 7))
         end
+        x = x + w
     end
-end
-
-function MembersView:setProfileControls(allowTalents, allowRecipes, allowLink, allowActions)
-    self.talentsToggle:SetShown(allowTalents)
-    self.recipesToggle:SetShown(allowRecipes)
-    self.contactMember:SetShown(allowActions)
-    self.inviteMember:SetShown(allowActions)
-    self.orderMember:SetShown(allowActions and self.core.crafting:hasArtisanRecipes(self.memberGuid))
-    local profile = self.memberGuid and self.profileFor(self.memberGuid)
-    local own = self.memberGuid and self.memberGuid == self.core.character
-    self.compareMember:SetShown(profile and profile.equipment ~= nil and (allowActions or own) or false)
-    local linkWasVisible = self.characterLinks:IsShown()
-    self.characterLinks:SetShown(allowLink)
-    self.roleOverride:SetShown(allowLink)
-    if allowLink and not linkWasVisible then
-        self.characterLinks:GenerateMenu()
-        self.roleOverride:GenerateMenu()
-    end
-end
-
-function MembersView:renderProfile(selected)
-    local pages = 1
-    local allowTalents, allowRecipes, allowLink, allowActions = false, false, false, false
-    self.heading:SetText(selected and display(selected.target) or L.members)
-    local lines = { L.membersPending }
-    if selected then
-        local saved = self.core.profiles:memberProfile(selected.guid)
-        local current = selected.guid == self.core.identity.guid
-        allowActions = not current and self.profileView.page == 1 and not self.profileSection
-        local talents = saved and saved.talents
-        local combat = saved and saved.combat
-        local skills = type(combat) == "table" and combat.skills
-        local recipes = saved and saved.recipes
-        allowTalents = current or type(talents) == "table" or type(skills) == "table"
-        allowRecipes = current or type(recipes) == "table"
-        if
-            (self.profileSection == "talents" and not allowTalents)
-            or (self.profileSection == "recipes" and not allowRecipes)
-        then
-            self.profileSection = nil
-        end
-        allowLink = current and saved ~= nil and self.profileView.page == 1 and self.profileSection == nil
-        self.talentsToggle:SetText(self.profileSection == "talents" and L.profileSummary or L.profileTalents)
-        self.recipesToggle:SetText(self.profileSection == "recipes" and L.profileSummary or L.profileRecipes)
-        if self.profileSection == "talents" then
-            lines, pages = self.profileView:talentLines(talents, skills)
-        elseif self.profileSection == "recipes" then
-            lines, pages = self.profileView:recipeLines(recipes, current)
-        else
-            if current or (saved and type(saved.equipment) == "table") then
-                pages = addon.ProfileView.equipmentPages
-            end
-            self.profileView.page = math.min(self.profileView.page, pages)
-            lines = self.profileView:summaryLines(selected, saved, current)
-        end
-    end
-    local content = table.concat(lines, "\n")
-    if self.memberProfile:GetText() ~= content then
-        self.memberProfile:SetText(content)
-    end
-    self:setProfileControls(allowTalents, allowRecipes, allowLink, allowActions)
-    if not selected or self.profileSection ~= "recipes" then
-        self.profileView:clear()
-    end
-    return pages
+    self.pageSize = math.max(1, math.min(maxRows, math.floor((height - tableTop - 58) / rowHeight)))
 end
 
 local function sameDirectory(cache, members, filters, revision)
@@ -585,48 +417,95 @@ function MembersView:directory(members)
 end
 
 function MembersView:renderDirectory(members, full)
-    self.heading:SetText(L.members)
-    self.membersFilter:SetText(L.membersFilter[self.memberFilter])
-    local filtered, problem, active = self:directory(members)
-    local pages = math.max(1, math.ceil(#filtered / MEMBERS_PER_PAGE))
-    self.membersPage = math.max(1, math.min(self.membersPage, pages))
-    local summary
-    if not members then
-        summary = L.membersPending
-    elseif problem == "invalidLevels" then
-        summary = L.membersInvalidLevels
-    elseif #members == 0 then
-        summary = L.membersEmpty
-    elseif #filtered == 0 then
-        summary = L.membersNoMatches
-    else
-        summary = (full and L.membersFull or L.membersLimited):format(#members)
-        if active then
-            summary = L.membersFiltered:format(summary, #filtered)
+    self.filtersPanel:SetShown(not not self.filtersOpen)
+    local count = 0
+    for _, key in ipairs(advancedKeys) do
+        if self[key] and self[key] ~= "" then
+            count = count + 1
         end
     end
-    self.membersSummary:SetText(summary)
-    return filtered, pages
+    local caption = count == 0 and L.membersMoreFilters or L.membersActiveFilters:format(count)
+    Theme.setText(self.filtersToggle, caption)
+    self.filtersToggle.fill:SetColorTexture(unpack(self.filtersOpen and colors.selected or colors.surface))
+    self.resetButton:SetEnabled(count > 0)
+    for key, control in pairs(self.presence) do
+        Theme.selectTab(control, key == self.memberFilter)
+    end
+    for field, header in pairs(self.memberHeaders) do
+        header.arrow:SetShown(self.memberSort == field)
+        if self.memberSort == field then
+            local top = self.memberDescending and 1 or 0
+            header.arrow:SetTexCoord(0, 0.5625, top, 1 - top)
+        end
+    end
+    local filtered, problem, active = self:directory(members)
+    local pages = math.max(1, math.ceil(#filtered / self.pageSize))
+    self.membersPage = math.max(1, math.min(self.membersPage, pages))
+    local message = not members and L.membersPending
+        or problem == "invalidLevels" and L.membersInvalidLevels
+        or #members == 0 and L.membersEmpty
+        or #filtered == 0 and self.memberFilter == "online" and count == 0 and self.memberQuery == "" and L.membersNobodyOnline
+        or #filtered == 0 and L.membersNoMatches
+        or nil
+    self.empty:SetShown(message ~= nil)
+    Theme.setText(self.empty, message or "")
+    local summary = members and (full and L.membersFull or L.membersLimited):format(#members) or ""
+    if members and active then
+        summary = L.membersResultCount:format(#filtered, #members)
+        if not full then
+            summary = L.membersResultLimited:format(#filtered, #members)
+        end
+    end
+    Theme.setText(self.membersSummary, summary)
+    self.tableHeader:SetShown(message == nil)
+    local paginate = pages > 1
+    self.membersPrevious:SetShown(paginate)
+    self.membersNext:SetShown(paginate)
+    self.membersPageText:SetShown(paginate)
+    self.membersPrevious:SetEnabled(self.membersPage > 1)
+    self.membersPrevious:SetAlpha(self.membersPage > 1 and 1 or 0.4)
+    self.membersNext:SetEnabled(self.membersPage < pages)
+    self.membersNext:SetAlpha(self.membersPage < pages and 1 or 0.4)
+    Theme.setText(self.membersPageText, L.membersPage:format(self.membersPage, pages))
+    self:renderRows(filtered)
 end
 
 function MembersView:renderRows(filtered)
-    local start = (self.membersPage - 1) * MEMBERS_PER_PAGE
-    for index, cells in ipairs(self.membersRows) do
-        local member = filtered[start + index]
-        cells.member = member
-        cells.hit:SetShown(member ~= nil)
-        cells.shade:SetShown(member ~= nil)
-        cells[1]:SetText(member and display(member.target) or "")
-        cells[2]:SetText(member and (member.level and tostring(member.level) or L.none) or "")
-        cells[3]:SetText(member and (member.className and display(member.className) or L.none) or "")
-        cells[4]:SetText(
-            member and (member.rankLabel and display(member.rankLabel) or L.memberRankUnknown) or ""
+    local start = (self.membersPage - 1) * self.pageSize
+    for index, row in ipairs(self.membersRows) do
+        local member = index <= self.pageSize and filtered[start + index] or nil
+        local selected = member ~= nil and member.guid == self.lastMemberGuid
+        row.member = member
+        row:SetShown(member ~= nil)
+        row.marker:SetShown(selected)
+        row.fill:SetColorTexture(
+            unpack(selected and colors.selected or index % 2 == 0 and colors.surface or colors.content)
         )
-        cells[5]:SetText(member and memberStatus(member) or "")
+        if member then
+            Theme.setText(row[1], display(member.target))
+            Theme.setText(row[2], member.level and tostring(member.level) or L.none)
+            Theme.setText(row[3], member.className and display(member.className) or L.none)
+            Theme.setText(row[4], member.rankLabel and display(member.rankLabel) or L.memberRankUnknown)
+            Theme.setText(row[5], memberStatus(member))
+            row[5]:SetTextColor(unpack(ProfileView.presenceColor(member)))
+        else
+            for _, label in ipairs(row) do
+                Theme.setText(label, "")
+            end
+        end
     end
 end
 
-function MembersView:selectedMember(members)
+function MembersView:refresh()
+    if not self.pane:IsShown() then
+        return
+    end
+    local width = math.floor(self.pane:GetWidth() or (self.frame:GetWidth() - 214))
+    local height = math.floor(self.pane:GetHeight() or (self.frame:GetHeight() - 123))
+    if width < 1 or height < 1 then
+        return
+    end
+    local members, full = self.core:visibleMembers()
     local selected
     if self.memberGuid and members then
         for _, member in ipairs(members) do
@@ -636,30 +515,17 @@ function MembersView:selectedMember(members)
             end
         end
         if not selected then
-            self.memberGuid = nil
+            self:clearSelection()
         end
     end
-    return selected
-end
-
-function MembersView:refresh()
-    if not self.pane:IsShown() then
-        return
-    end
-    self:layout()
-    local members, full = self.core:visibleMembers()
-    local selected = self:selectedMember(members)
-    local profile = self.memberGuid ~= nil
-    self:setProfileMode(profile)
-    if profile then
-        local pages = self:renderProfile(selected)
-        self:renderRows({})
-        self:memberPageControls(self.profileView.page, pages)
+    self.heading:SetText(L.members)
+    local detail = self.memberGuid ~= nil
+    self.directoryPane:SetShown(not detail)
+    self.profileView.pane:SetShown(detail)
+    if detail then
+        self.profileView:render(selected, width)
     else
-        self:setProfileControls(false, false, false, false)
-        self.profileView:clear()
-        local filtered, pages = self:renderDirectory(members, full)
-        self:renderRows(filtered)
-        self:memberPageControls(self.membersPage, pages)
+        self:layout(width, height)
+        self:renderDirectory(members, full)
     end
 end

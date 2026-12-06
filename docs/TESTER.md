@@ -1,8 +1,8 @@
-# Viperium 2.11.3 per il collaudo di gilda
+# Viperium 2.11.4 per il collaudo di gilda
 
 ## Preparazione
 
-Installate tutti lo stesso ZIP debug. Il tester entra in gioco con un personaggio della gilda e può continuare a giocare normalmente. Per la parte passiva gli basta restare collegato. Il referente controlla in **Opzioni** che la versione sia **2.11.3 · Debug** e prepara una ricetta di un artigiano registrato, un oggetto cedibile e, se disponibile, una ricetta in più da usare nello scambio.
+Installate tutti lo stesso ZIP debug. Il tester entra in gioco con un personaggio della gilda e può continuare a giocare normalmente. Per la parte passiva gli basta restare collegato. Il referente controlla in **Opzioni** che la versione sia **2.11.4 · Debug** e prepara una ricetta di un artigiano registrato, un oggetto cedibile e, se disponibile, una ricetta in più da usare nello scambio.
 
 Su **Muzio Visconti**, apri **Diagnostica → Avvia collaudo** per il rapporto locale e usa `/vm collaudo osserva Nome Tester` per avviare quello remoto. Scrivi il nome effettivo del personaggio, anche se contiene spazi. La prima sintesi conferma l’avvio. Alla fine di ogni sessione usa `/vm collaudo leggi Nome Tester` e copia la sintesi che si apre. La finestra dura 45 minuti. Se serve un secondo blocco, esporta prima il rapporto in corso.
 
@@ -37,7 +37,8 @@ Scorri la lista a finestra stretta e ripetila a finestra larga, da circa 940 px.
 | Pagine | Cosa guardare |
 |---|---|
 | **Panoramica, Attività consigliate** | Le schede quadrate mostrano premio e fonte. Prova frecce e rotellina, il tooltip di un premio e il clic sulla scheda. Allargando la finestra compaiono più schede. Il caricamento lascia spazio ai dati o a uno stato vuoto comprensibile. |
-| **Membri, profilo, Annunci** | Filtri e colonne leggibili, profilo con nome ben visibile, anteprima e pubblicazione degli annunci distinte. |
+| **Membri e profilo** | Dopo un ricaricamento la lista parte da **Solo online**. Apri **Tutti gli stati**, applica un filtro e visita il profilo di un membro. Controlla le quattro schede, passa sull’icona di un oggetto e torna alla lista. Il filtro e il membro selezionato restano riconoscibili. |
+| **Annunci** | Anteprima e pubblicazione si distinguono. |
 | **Artigianato, Migliorie, Scambio ricette** | Tabelle leggibili, spiegazione sopra le professioni, modulo ordine adattabile, confronto a due mani coerente, icone e tooltip in **Migliorie → Per me**, ricerca e azioni delle ricette accessibili. Cerca una ricetta vincolata e verifica che sia assente dalle ricette mancanti. |
 | **Calendario, Gruppi e aiuto** | Mese e agenda leggibili, vista selezionata riconoscibile, filtri e moduli di missioni, aiuto, spedizioni, battleground e PvP esterno utilizzabili. |
 | **Competizioni, Tornei** | Azione principale riconoscibile, regole e classifica leggibili, totale e dettaglio delle tappe distinguibili. |

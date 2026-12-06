@@ -326,8 +326,25 @@ assert(table.concat(lines, "\n"):find(runtime.L.status:format(runtime.L.authoriz
 env.SlashCmdList.VIPERIUM("autorizza " .. string.rep("b", 64))
 assert(lines[#lines]:find(runtime.L.hashConfigured, 1, true))
 equal(env.ViperiumDB["local"].guildHash, string.rep("a", 64))
-local admin, action, adminStatus, membersTab, nextPage, search, filter, back, talentToggle
-local dropdowns, levelInputs, recipesToggle = {}, {}, nil
+local function shown(widget)
+    while widget do
+        if widget.visible == false then
+            return false
+        end
+        widget = widget.parent
+    end
+    return true
+end
+
+local function activeControl(wanted)
+    for _, widget in ipairs(widgets) do
+        if widget.text == wanted and widget.scripts.OnClick and shown(widget) then
+            return widget
+        end
+    end
+end
+
+local admin, action, adminStatus, membersTab
 for _, widget in ipairs(widgets) do
     if widget.text == runtime.L.administration then
         admin = widget
@@ -337,24 +354,6 @@ for _, widget in ipairs(widgets) do
         adminStatus = widget
     elseif widget.text == runtime.L.members then
         membersTab = widget
-    elseif widget.text == runtime.L.membersNext then
-        nextPage = widget
-    elseif widget.template == "InputBoxTemplate" and widget.kind == "EditBox" then
-        if search then
-            levelInputs[#levelInputs + 1] = widget
-        else
-            search = widget
-        end
-    elseif widget.template == "WowStyle1DropdownTemplate" then
-        dropdowns[#dropdowns + 1] = widget
-    elseif widget.text == runtime.L.membersFilter.all then
-        filter = widget
-    elseif widget.text == runtime.L.membersBack then
-        back = widget
-    elseif widget.text == runtime.L.profileTalents then
-        talentToggle = widget
-    elseif widget.text == runtime.L.profileRecipes then
-        recipesToggle = widget
     end
 end
 assert(admin and admin.visible and admin.enabled)
@@ -405,268 +404,331 @@ if runtime.LiveChecks then
     equal(env.ViperiumTestReport.network, nil)
 end
 assert(membersTab and membersTab.visible and membersTab.enabled)
-membersTab.scripts.OnClick(membersTab)
-assert(nextPage and nextPage.visible and nextPage.enabled)
+local openRosterProfile
 local membersWindow = membersTab.parent
 local savedWidth, savedHeight = membersWindow:GetWidth(), membersWindow:GetHeight()
-membersWindow:SetSize(680, 440)
-tick()
-local compactProfession, compactClass = dropdowns[3]:GetWidth(), dropdowns[1]:GetWidth()
-membersWindow:SetSize(1000, 605)
-tick()
-assert(dropdowns[3]:GetWidth() > compactProfession and dropdowns[1]:GetWidth() > compactClass)
-membersWindow:SetSize(savedWidth, savedHeight)
-tick()
-local cell, secondCell, levelCell, classCell
-local headers, headerButtons = {}, {}
-local headerLabels = {
-    [runtime.L.memberName] = true,
-    [runtime.L.memberLevel] = true,
-    [runtime.L.memberClass] = true,
-    [runtime.L.memberRank] = true,
-    [runtime.L.memberPresence] = true,
-}
-local singular, plural = false, false
-for _, widget in ipairs(widgets) do
-    if widget.text == player.name then
-        cell = widget
-    elseif widget.text == "Tester01 Fixture" then
-        secondCell = widget
-    elseif widget.text == "31" then
-        levelCell = widget
-    elseif widget.text == "Guerriero" then
-        classCell = widget
-    elseif headerLabels[widget.text] then
-        headers[widget.text] = widget.parent
-        headerButtons[widget.parent] = true
-    elseif widget.text == "Offline da 1 ora" then
-        singular = true
-    elseif widget.text == "Offline da 2 ore" then
-        plural = true
+do
+    membersTab.scripts.OnClick(membersTab)
+    local online = assert(activeControl(runtime.L.membersFilter.online))
+    local directory = online.parent
+    local all = assert(activeControl(runtime.L.membersFilter.all))
+    local offline = assert(activeControl(runtime.L.membersFilter.offline))
+    local filter = assert(activeControl(runtime.L.membersMoreFilters))
+    local search = nil
+    local dropdowns, levelInputs, rows, headers = {}, {}, {}, {}
+    local function click(control)
+        assert(shown(control) and control.enabled ~= false)
+        control.scripts.OnClick(control)
     end
-end
-assert(cell and secondCell and levelCell and classCell and singular and plural)
-nextPage.scripts.OnClick(nextPage)
-equal(cell.text, "Tester10 Fixture")
-assert(not nextPage.enabled)
-local function sortBy(label)
-    local header = assert(headers[label])
-    assert(header.visible)
-    header.scripts.OnClick(header)
-end
-equal(runtime.L.memberName, "Nome")
-equal(runtime.L.memberRank, "Grado")
-sortBy(runtime.L.memberName)
-equal(cell.text, "Tester11 Fixture")
-sortBy(runtime.L.memberName)
-equal(cell.text, player.name)
-sortBy(runtime.L.memberRank)
-equal(secondCell.text, "Tester05 Fixture")
-sortBy(runtime.L.memberRank)
-equal(cell.text, "Tester01 Fixture")
-sortBy(runtime.L.memberPresence)
-equal(secondCell.text, "Tester08 Fixture")
-sortBy(runtime.L.memberPresence)
-equal(cell.text, "Tester01 Fixture")
-sortBy(runtime.L.memberLevel)
-equal(cell.text, "Tester01 Fixture")
-equal(levelCell.text, "9")
-sortBy(runtime.L.memberLevel)
-equal(cell.text, "Tester02 Fixture")
-equal(levelCell.text, "60")
-sortBy(runtime.L.memberClass)
-equal(cell.text, player.name)
-equal(classCell.text, "Guerriero")
-sortBy(runtime.L.memberClass)
-equal(cell.text, "Tester02 Fixture")
-equal(classCell.text, "Paladino")
-sortBy(runtime.L.memberName)
-assert(search and filter and back)
-local function searchFor(value)
-    search:SetText(value)
-    search.scripts.OnTextChanged(search)
-end
-local function choose(dropdown, label)
-    local options = {}
-    dropdown.menuGenerator(dropdown, {
-        CreateRadio = function(_, text, _, callback, value)
-            options[text] = function()
-                callback(value)
+    local function ancestor(widget, target)
+        while widget do
+            if widget == target then
+                return true
             end
-        end,
-    })
-    assert(options[label])()
-end
-local function typeLevel(field, value)
-    field:SetText(value)
-    field.scripts.OnTextChanged(field)
-end
-choose(dropdowns[1], runtime.L.membersClassOption:format("Mago"))
-choose(dropdowns[2], runtime.L.membersRankOption:format("New member"))
-searchFor("Tester")
-equal(cell.text, "Tester01 Fixture")
-typeLevel(levelInputs[2], "9")
-typeLevel(levelInputs[1], "10")
-equal(cell.text, "")
-typeLevel(levelInputs[1], "9")
-equal(cell.text, "Tester01 Fixture")
-choose(dropdowns[2], runtime.L.membersRankOption:format("Native leader"))
-equal(cell.text, "")
-choose(dropdowns[1], runtime.L.membersAllClasses)
-choose(dropdowns[2], runtime.L.membersAllRanks)
-typeLevel(levelInputs[1], "")
-typeLevel(levelInputs[2], "")
-searchFor("")
-choose(dropdowns[3], runtime.L.membersProfessionOption:format("Estrazione"))
-equal(cell.text, "Tester03 Fixture")
-choose(dropdowns[3], runtime.L.membersOnlyArtisans)
-equal(cell.text, "")
-choose(dropdowns[3], runtime.L.membersAllProfessions)
-searchFor("Tester.")
-equal(cell.text, "")
-searchFor(" tEsTeR01-Fixture ")
-equal(cell.text, "Tester01 Fixture")
-filter.scripts.OnClick(filter)
-equal(filter.text, runtime.L.membersFilter.online)
-equal(cell.text, "")
-filter.scripts.OnClick(filter)
-equal(filter.text, runtime.L.membersFilter.offline)
-equal(cell.text, "Tester01 Fixture")
-equal(levelCell.text, "9")
-equal(classCell.text, "Mago")
-local row
-for _, widget in ipairs(frames) do
-    if
-        widget.parent == search.parent
-        and widget.kind == "Button"
-        and widget:GetText() == nil
-        and widget.scripts.OnClick
-        and not headerButtons[widget]
-    then
-        row = widget
-        break
+            widget = widget.parent
+        end
+        return false
+    end
+    local function visibleText(parent, value)
+        for _, widget in ipairs(widgets) do
+            if widget.text == value and ancestor(widget, parent) and shown(widget) then
+                return widget
+            end
+        end
+    end
+    local nextPage
+    local headerLabels = {
+        [runtime.L.memberName] = true,
+        [runtime.L.memberLevel] = true,
+        [runtime.L.memberClass] = true,
+        [runtime.L.memberRank] = true,
+        [runtime.L.memberPresence] = true,
+    }
+    for _, widget in ipairs(widgets) do
+        if ancestor(widget, directory) then
+            if widget.kind == "EditBox" and widget.parent == directory then
+                search = widget
+            elseif widget.kind == "EditBox" then
+                levelInputs[#levelInputs + 1] = widget
+            elseif widget.template == "WowStyle1DropdownTemplate" then
+                dropdowns[#dropdowns + 1] = widget
+            elseif widget.chevron then
+                rows[#rows + 1] = widget
+            elseif widget.tooltip == runtime.L.membersNext then
+                nextPage = widget
+            elseif headerLabels[widget.text] then
+                headers[widget.text] = widget.parent
+            end
+        end
+    end
+    local row = rows[1]
+    local cell, levelCell, classCell = row[1], row[2], row[3]
+    local secondCell = rows[2][1]
+    assert(online.underline:IsShown() and not all.underline:IsShown())
+    equal(cell.text, player.name)
+    assert(not shown(rows[2]) and not shown(nextPage))
+    assert(not shown(dropdowns[1]))
+    local function searchFor(value)
+        search:SetText(value)
+        search.scripts.OnTextChanged(search)
+    end
+    local function choose(dropdown, label)
+        local options = {}
+        dropdown.menuGenerator(dropdown, {
+            CreateRadio = function(_, text, _, callback, value)
+                options[text] = function()
+                    callback(value)
+                end
+            end,
+        })
+        assert(options[label])()
+    end
+    local function typeLevel(field, value)
+        field:SetText(value)
+        field.scripts.OnTextChanged(field)
+    end
+    searchFor("Tester01")
+    assert(visibleText(directory, runtime.L.membersNoMatches))
+    equal(cell.text, "")
+    searchFor("")
+    click(all)
+    assert(all.underline:IsShown() and not online.underline:IsShown())
+    assert(visibleText(directory, "Offline da 1 ora") and visibleText(directory, "Offline da 2 ore"))
+    assert(shown(nextPage) and nextPage.enabled)
+    click(nextPage)
+    assert(cell.text:match("^Tester"))
+    assert(not nextPage.enabled)
+    local function sortBy(caption)
+        click(assert(headers[caption]))
+    end
+    sortBy(runtime.L.memberName)
+    equal(cell.text, "Tester11 Fixture")
+    sortBy(runtime.L.memberName)
+    equal(cell.text, player.name)
+    sortBy(runtime.L.memberRank)
+    equal(secondCell.text, "Tester05 Fixture")
+    sortBy(runtime.L.memberRank)
+    equal(cell.text, "Tester01 Fixture")
+    sortBy(runtime.L.memberPresence)
+    equal(secondCell.text, "Tester08 Fixture")
+    sortBy(runtime.L.memberPresence)
+    equal(cell.text, "Tester01 Fixture")
+    sortBy(runtime.L.memberLevel)
+    equal(cell.text, "Tester01 Fixture")
+    equal(levelCell.text, "9")
+    sortBy(runtime.L.memberLevel)
+    equal(cell.text, "Tester02 Fixture")
+    equal(levelCell.text, "60")
+    sortBy(runtime.L.memberClass)
+    equal(cell.text, player.name)
+    equal(classCell.text, "Guerriero")
+    sortBy(runtime.L.memberClass)
+    equal(cell.text, "Tester02 Fixture")
+    equal(classCell.text, "Paladino")
+    sortBy(runtime.L.memberName)
+    click(filter)
+    membersWindow:SetSize(680, 440)
+    tick()
+    assert(shown(dropdowns[1]))
+    assert(shown(rows[3]) and not shown(rows[4]))
+    local compactProfession, compactClass = dropdowns[3]:GetWidth(), dropdowns[1]:GetWidth()
+    membersWindow:SetSize(1000, 605)
+    tick()
+    assert(dropdowns[3]:GetWidth() > compactProfession and dropdowns[1]:GetWidth() > compactClass)
+    assert(shown(rows[4]))
+    membersWindow:SetSize(savedWidth, savedHeight)
+    tick()
+    choose(dropdowns[1], runtime.L.membersClassOption:format("Mago"))
+    choose(dropdowns[2], runtime.L.membersRankOption:format("New member"))
+    searchFor("Tester")
+    equal(cell.text, "Tester01 Fixture")
+    typeLevel(levelInputs[2], "9")
+    typeLevel(levelInputs[1], "10")
+    assert(visibleText(directory, runtime.L.membersInvalidLevels))
+    typeLevel(levelInputs[1], "9")
+    equal(cell.text, "Tester01 Fixture")
+    choose(dropdowns[2], runtime.L.membersRankOption:format("Native leader"))
+    equal(cell.text, "")
+    click(assert(activeControl(runtime.L.membersResetFilters)))
+    equal(cell.text, "Tester01 Fixture")
+    assert(all.underline:IsShown())
+    searchFor("")
+    choose(dropdowns[3], runtime.L.membersProfessionOption:format("Estrazione"))
+    equal(cell.text, "Tester03 Fixture")
+    click(filter)
+    assert(not shown(dropdowns[3]))
+    equal(filter.text, runtime.L.membersActiveFilters:format(1))
+    equal(cell.text, "Tester03 Fixture")
+    click(filter)
+    choose(dropdowns[3], runtime.L.membersOnlyArtisans)
+    equal(cell.text, "")
+    choose(dropdowns[3], runtime.L.membersAllProfessions)
+    searchFor("Tester.")
+    equal(cell.text, "")
+    click(offline)
+    searchFor(" tEsTeR01-Fixture ")
+    equal(cell.text, "Tester01 Fixture")
+    equal(levelCell.text, "9")
+    click(row)
+    local back = assert(activeControl(runtime.L.membersBack))
+    local profile = back.parent
+    local function profileText(text)
+        return assert(visibleText(profile, text), text)
+    end
+    local function profileTab(text)
+        local control = assert(activeControl(text), text)
+        click(control)
+        assert(control.underline:IsShown())
+    end
+    local function profileNext()
+        for _, widget in ipairs(widgets) do
+            if widget.parent == profile and widget.tooltip == runtime.L.membersNext then
+                return widget
+            end
+        end
+    end
+    local function tooltipFor(link)
+        for _, widget in ipairs(widgets) do
+            if widget.itemLink == link and ancestor(widget, profile) and shown(widget) then
+                widget.scripts.OnEnter(widget)
+                equal(env.GameTooltip.link, link)
+                widget.scripts.OnLeave(widget)
+                return
+            end
+        end
+        error(link)
+    end
+    profileText("Offline da 1 ora")
+    assert(activeControl(runtime.L.profileInvite).enabled == false)
+    assert(not shown(directory))
+    profileTab(runtime.L.profileOpenEquipment)
+    profileText(runtime.L.profileUnknown)
+    assert(not activeControl(runtime.L.upgradeCompare))
+    click(back)
+    equal(cell.text, "Tester01 Fixture")
+    assert(row.marker:IsShown() and offline.underline:IsShown())
+    searchFor("Tester03")
+    equal(levelCell.text, runtime.L.none)
+    equal(classCell.text, runtime.L.none)
+    click(row)
+    profileText("Estrazione")
+    profileText("45 / 75")
+    profileTab(runtime.L.profileTalents)
+    profileText("Talento n. 124")
+    profileText("Rango 3")
+    profileText(runtime.L.profileTalentGroup:format(2))
+    profileTab(runtime.L.profileOpenEquipment)
+    profileText(runtime.L.profileSavedEquipment)
+    profileText("Elmo dell'alt")
+    profileText(runtime.L.equipmentSlots.HeadSlot)
+    tooltipFor("|Hitem:24|h[Elmo dell'alt]|h")
+    profileText(runtime.L.profileObserved:format(os.date(runtime.L.profileDateFormat, 1800000000)))
+    local head = profileText("Elmo dell'alt").parent
+    local neck = profileText(runtime.L.equipmentSlots.NeckSlot).parent
+    membersWindow:SetSize(680, 440)
+    tick()
+    equal(head.point[2], neck.point[2])
+    membersWindow:SetSize(1000, 605)
+    tick()
+    assert(neck.point[2] > head.point[2])
+    membersWindow:SetSize(savedWidth, savedHeight)
+    tick()
+    click(back)
+    click(online)
+    searchFor("LEADER")
+    equal(cell.text, player.name)
+    click(row)
+    profileText("Livello 31 · Guerriero · Umano")
+    profileText("Forgiatura")
+    profileText("10 / 75")
+    profileText("Cucina")
+    profileText("20 / 150")
+    local settings = {}
+    for _, widget in ipairs(widgets) do
+        if widget.template == "WowStyle1DropdownTemplate" and ancestor(widget, profile) then
+            settings[#settings + 1] = widget
+        end
+    end
+    choose(settings[1], runtime.L.profileCharacterAlt:format(cached.name))
+    profileText(runtime.L.profileCharacterAlt:format(cached.name))
+    choose(settings[2], runtime.L.combatRoles.HEALER)
+    profileText(runtime.L.combatRoles.HEALER)
+    profileTab(runtime.L.profileRecipes)
+    profileText(runtime.L.profileRecipesPending)
+    player.recipePane = {
+        profession = { professionID = 164, professionName = "Forgiatura" },
+        ids = { 101 },
+        known = { [101] = { name = "Spada di prova", learned = true } },
+        outputs = { [101] = { recipeID = 101, quantityMin = 1, quantityMax = 2, outputItemID = 123 } },
+    }
+    fire("TRADE_SKILL_SHOW")
+    world.now = world.now + 0.5
+    tick()
+    profileText("Spada di prova")
+    profileText("Forgiatura · ×1–2")
+    tooltipFor("item:123")
+    fire("TRADE_SKILL_CLOSE")
+    profileTab(runtime.L.profileTalents)
+    profileText("Primo talento")
+    local nextTalent = assert(profileNext())
+    click(nextTalent)
+    profileText("Talento n. 111")
+    talents.nodes[1].activeRank = 2
+    fire("TRAIT_CONFIG_UPDATED", 101)
+    world.now = world.now + 0.5
+    tick()
+    profileTab(runtime.L.profileSummary)
+    profileTab(runtime.L.profileTalents)
+    equal(profileText("Primo talento").parent.detail.text, "Rango 2")
+    profileTab(runtime.L.profileSummary)
+    player.professions[9].rank = 21
+    fire("SKILL_LINES_CHANGED")
+    world.now = world.now + 0.5
+    tick()
+    profileText("21 / 150")
+    profileTab(runtime.L.profileOpenEquipment)
+    profileText("Elmo di prova")
+    equal(profileText(runtime.L.equipmentSlots.NeckSlot).parent.title.text, runtime.L.profileEmptySlot)
+    player.equipment.HeadSlot = { id = 11 }
+    fire("PLAYER_EQUIPMENT_CHANGED", 1, true)
+    world.now = world.now + 0.5
+    tick()
+    profileText(runtime.L.profileItemID:format(11))
+    player.equipment.HeadSlot.link = "|Hitem:11|h[Elmo sostitutivo]|h"
+    fire("GET_ITEM_INFO_RECEIVED", 11, true)
+    world.now = world.now + 0.5
+    tick()
+    profileText("Elmo sostitutivo")
+    tooltipFor(player.equipment.HeadSlot.link)
+    equal(profileText(runtime.L.equipmentSlots.MainHandSlot).parent.title.text, runtime.L.profileEmptySlot)
+    click(back)
+    equal(cell.text, player.name)
+    searchFor("")
+    choose(dropdowns[4], runtime.L.combatRoles.HEALER)
+    equal(cell.text, player.name)
+    equal(secondCell.text, "")
+    typeLevel(levelInputs[3], "|Hitem:123|h[Spada]|h")
+    equal(cell.text, player.name)
+    typeLevel(levelInputs[3], "inesistente")
+    equal(cell.text, "")
+    typeLevel(levelInputs[3], "")
+    choose(dropdowns[4], runtime.L.membersAllCombatRoles)
+    click(offline)
+    searchFor("Tester01")
+    click(row)
+    profileText("Offline da 1 ora")
+    player.order = 6
+    fire("GUILD_ROSTER_UPDATE")
+    tick()
+    assert(not shown(profile))
+    equal(cell.text, "")
+    openRosterProfile = function(name, tab)
+        click(membersTab)
+        searchFor(name)
+        click(row)
+        profileTab(tab)
     end
 end
-assert(row and row.visible)
-row.scripts.OnClick(row)
-local profile
-for _, widget in ipairs(widgets) do
-    if widget.visible and widget.text and widget.text:find("Stato: Offline da 1 ora", 1, true) then
-        profile = widget
-    end
-end
-assert(profile and not profile.text:find(runtime.L.profileProfessions, 1, true))
-assert(not nextPage.visible)
-back.scripts.OnClick(back)
-equal(cell.text, "Tester01 Fixture")
-searchFor("Tester03")
-equal(levelCell.text, runtime.L.none)
-equal(classCell.text, runtime.L.none)
-row.scripts.OnClick(row)
-assert(profile.text:find(runtime.L.profileSavedProfessions, 1, true))
-assert(profile.text:find("Estrazione: 45 / 75", 1, true))
-assert(talentToggle.visible)
-talentToggle.scripts.OnClick(talentToggle)
-assert(profile.text:find("Talento n. 124 · Rango 3", 1, true))
-assert(profile.text:find(runtime.L.profileTalentGroup:format(2), 1, true))
-talentToggle.scripts.OnClick(talentToggle)
-assert(nextPage.visible)
-nextPage.scripts.OnClick(nextPage)
-assert(profile.text:find(runtime.L.profileSavedEquipment, 1, true))
-assert(profile.text:find("Testa: Elmo dell'alt", 1, true))
-assert(
-    profile.text:find(
-        runtime.L.profileObserved:format(os.date(runtime.L.profileDateFormat, 1800000000)),
-        1,
-        true
-    )
-)
-back.scripts.OnClick(back)
-filter.scripts.OnClick(filter)
-searchFor("LEADER")
-equal(cell.text, player.name)
-assert(row.visible)
-row.scripts.OnClick(row)
-assert(profile.text:find("Classe: Guerriero", 1, true))
-assert(profile.text:find("Razza: Umano", 1, true))
-assert(profile.text:find("Livello: 31", 1, true))
-assert(profile.text:find("Forgiatura: 10 / 75", 1, true))
-assert(profile.text:find("Cucina: 20 / 150", 1, true))
-choose(dropdowns[5], runtime.L.profileCharacterAlt:format(cached.name))
-assert(profile.text:find(runtime.L.profileCharacterAlt:format(cached.name), 1, true))
-choose(dropdowns[6], runtime.L.combatRoles.HEALER)
-assert(profile.text:find(runtime.L.profileCombatRole:format(runtime.L.combatRoles.HEALER), 1, true))
-assert(recipesToggle.visible)
-recipesToggle.scripts.OnClick(recipesToggle)
-assert(profile.text:find(runtime.L.profileRecipesPending, 1, true))
-player.recipePane = {
-    profession = { professionID = 164, professionName = "Forgiatura" },
-    ids = { 101 },
-    known = { [101] = { name = "Spada di prova", learned = true } },
-    outputs = { [101] = { recipeID = 101, quantityMin = 1, quantityMax = 2, outputItemID = 123 } },
-}
-fire("TRADE_SKILL_SHOW")
-world.now = world.now + 0.5
-tick()
-assert(profile.text:find("Forgiatura · Spada di prova", 1, true))
-assert(profile.text:find("Oggetto 123", 1, true))
-fire("TRADE_SKILL_CLOSE")
-recipesToggle.scripts.OnClick(recipesToggle)
-assert(talentToggle.visible)
-talentToggle.scripts.OnClick(talentToggle)
-assert(profile.text:find("Primo talento · Rango 1", 1, true))
-assert(nextPage.visible and nextPage.enabled)
-nextPage.scripts.OnClick(nextPage)
-assert(profile.text:find("Talento n. 111 · Rango 1", 1, true))
-talentToggle.scripts.OnClick(talentToggle)
-talents.nodes[1].activeRank = 2
-fire("TRAIT_CONFIG_UPDATED", 101)
-world.now = world.now + 0.5
-tick()
-talentToggle.scripts.OnClick(talentToggle)
-assert(profile.text:find("Primo talento · Rango 2", 1, true))
-talentToggle.scripts.OnClick(talentToggle)
-player.professions[9].rank = 21
-fire("SKILL_LINES_CHANGED")
-world.now = world.now + 0.5
-tick()
-assert(profile.text:find("Cucina: 21 / 150", 1, true))
-nextPage.scripts.OnClick(nextPage)
-assert(profile.text:find("Testa: Elmo di prova", 1, true))
-assert(profile.text:find("Collo: Vuoto", 1, true))
-player.equipment.HeadSlot = { id = 11 }
-fire("PLAYER_EQUIPMENT_CHANGED", 1, true)
-world.now = world.now + 0.5
-tick()
-assert(profile.text:find("Testa: Oggetto n. 11", 1, true))
-player.equipment.HeadSlot.link = "|Hitem:11|h[Elmo sostitutivo]|h"
-fire("GET_ITEM_INFO_RECEIVED", 11, true)
-world.now = world.now + 0.5
-tick()
-assert(profile.text:find("Testa: Elmo sostitutivo", 1, true))
-nextPage.scripts.OnClick(nextPage)
-assert(profile.text:find("Mano primaria: Vuoto", 1, true))
-assert(not nextPage.enabled)
-back.scripts.OnClick(back)
-equal(cell.text, player.name)
-searchFor("")
-choose(dropdowns[4], runtime.L.combatRoles.HEALER)
-equal(cell.text, player.name)
-equal(secondCell.text, "")
-typeLevel(levelInputs[3], "|Hitem:123|h[Spada]|h")
-equal(cell.text, player.name)
-typeLevel(levelInputs[3], "inesistente")
-equal(cell.text, "")
-typeLevel(levelInputs[3], "")
-choose(dropdowns[4], runtime.L.membersAllCombatRoles)
-searchFor("Tester01")
-row.scripts.OnClick(row)
-assert(profile.text:find("Offline da 1 ora", 1, true))
-player.order = 6
-fire("GUILD_ROSTER_UPDATE")
-tick()
-assert(not profile.visible)
-equal(cell.text, "")
 player.order = 1
 fire("GUILD_ROSTER_UPDATE")
 world.now = world.now + 1
@@ -720,24 +782,6 @@ equal(action.text, runtime.L.defaultRanks)
 local function findControl(label)
     for _, widget in ipairs(widgets) do
         if widget.text == label and widget.scripts.OnClick then
-            return widget
-        end
-    end
-end
-
-local function shown(widget)
-    while widget do
-        if widget.visible == false then
-            return false
-        end
-        widget = widget.parent
-    end
-    return true
-end
-
-local function activeControl(wanted)
-    for _, widget in ipairs(widgets) do
-        if widget.text == wanted and widget.scripts.OnClick and shown(widget) then
             return widget
         end
     end
@@ -877,9 +921,7 @@ do
     assert(comparison.body:GetText():find(runtime.L.upgradeModes.feralBear, 1, true))
     parent:Hide()
 end
-membersTab.scripts.OnClick(membersTab)
-searchFor("Tester03")
-row.scripts.OnClick(row)
+openRosterProfile("Tester03", runtime.L.profileOpenEquipment)
 local compareProfile = assert(activeControl(runtime.L.upgradeCompare))
 assert(compareProfile.visible)
 compareProfile.scripts.OnClick(compareProfile)
