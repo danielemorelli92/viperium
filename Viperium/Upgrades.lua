@@ -133,9 +133,13 @@ function Service:loadout(member, mode)
                 self.ratingLevel = member.level
                 self.ratingFactors = Reader.ratingFactors(core.platform)
             end
-            context.ratingFactors = self.ratingFactors
-            for stat, factor in pairs(context.ratingFactors) do
-                context.weights[stat] = factor * context.percentWeights[stat]
+            context.ratingFactors = {}
+            for stat, weight in pairs(context.percentWeights) do
+                local factor = self.ratingFactors[stat]
+                if factor then
+                    context.ratingFactors[stat] = factor
+                    context.weights[stat] = factor * weight
+                end
             end
         end
         context.slotTimes = slotTimes
@@ -155,7 +159,7 @@ function Service:loadout(member, mode)
     return own and { own = true, level = member.level } or nil
 end
 
-function Service:measure(input, loadout)
+function Service:measure(input, loadout, manual)
     if not loadout then
         return nil, "upgradeNoEquipment"
     end
@@ -181,6 +185,10 @@ function Service:measure(input, loadout)
     if not loadout.context then
         return nil, "upgradeNoEquipment", item
     end
+    local preferred = Upgrade.recommendsArmor(item, loadout.context)
+    if not manual and not preferred then
+        return nil, "upgradeArmorMismatch", item
+    end
     local candidate = {}
     for key, value in pairs(item) do
         candidate[key] = value
@@ -197,6 +205,7 @@ function Service:measure(input, loadout)
     if not result then
         return nil, "upgradeNotComparable", candidate
     end
+    result.outsideArmorPreference = not preferred
     result.previous = {}
     for _, slot in ipairs(result.replace) do
         local equipped = result.equipped[slot]
@@ -223,7 +232,7 @@ function Service:measure(input, loadout)
     return result, "upgradeNotComparable", candidate
 end
 
-function Service:compare(input, guid, mode)
+function Service:compare(input, guid, mode, recommended)
     local core = self.core
     if not core:verified() then
         return nil, "unavailable"
@@ -232,7 +241,7 @@ function Service:compare(input, guid, mode)
     if not member then
         return nil, "upgradeNoEquipment"
     end
-    return self:measure(input, self:loadout(member, mode))
+    return self:measure(input, self:loadout(member, mode), not recommended)
 end
 
 function Service.eligibleRecipe(entry)
@@ -381,7 +390,7 @@ function Service:canOrder(row)
     if not entry or not eligibleRecipe(entry) or not artisan:eligible(row.guid, row, profile) then
         return false
     end
-    local result = self:compare(tostring(row.item))
+    local result = self:compare(tostring(row.item), nil, nil, true)
     return result and result.delta > 0 and result.item.transferable
 end
 

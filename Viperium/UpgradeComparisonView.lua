@@ -266,6 +266,9 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
             or "upgradeEqual"
         summary = L.upgradeSummary:format(L[key], result.delta, result.baseline, result.value)
         lines[#lines + 1] = L.upgradeUsingScale:format(L.upgradeModes[result.scale] or L.upgradeModes.auto)
+        if result.outsideArmorPreference then
+            lines[#lines + 1] = L.upgradeArmorMismatch
+        end
         stats(result, lines)
         if result.item.speed then
             local old = result.equipped[result.slot]

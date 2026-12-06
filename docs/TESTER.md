@@ -1,8 +1,8 @@
-# Viperium 2.11.0 per il collaudo di gilda
+# Viperium 2.11.1 per il collaudo di gilda
 
 ## Preparazione
 
-Installate tutti lo stesso ZIP debug. Il tester entra in gioco con un personaggio della gilda e può continuare a giocare normalmente. Per la parte passiva gli basta restare collegato. Il referente controlla in **Opzioni** che la versione sia **2.11.0 · Debug** e prepara una ricetta di un artigiano registrato, un oggetto cedibile e, se disponibile, una ricetta in più da usare nello scambio.
+Installate tutti lo stesso ZIP debug. Il tester entra in gioco con un personaggio della gilda e può continuare a giocare normalmente. Per la parte passiva gli basta restare collegato. Il referente controlla in **Opzioni** che la versione sia **2.11.1 · Debug** e prepara una ricetta di un artigiano registrato, un oggetto cedibile e, se disponibile, una ricetta in più da usare nello scambio.
 
 Su **Muzio Visconti**, apri **Diagnostica → Avvia collaudo** per il rapporto locale e usa `/vm collaudo osserva Nome Tester` per avviare quello remoto. Scrivi il nome effettivo del personaggio, anche se contiene spazi. La prima sintesi conferma l’avvio. Alla fine di ogni sessione usa `/vm collaudo leggi Nome Tester` e copia la sintesi che si apre. La finestra dura 45 minuti. Se serve un secondo blocco, esporta prima il rapporto in corso.
 

@@ -303,16 +303,88 @@ test("Feral recommendations handle the reported Forever tank and leveling weapon
     equal(Upgrade.context(member, profile).scale, "HEALER")
 end)
 
+test("Retribution uses hybrid damage weights and compares weapon damage for Seal of Command", function()
+    local member = { classID = 2, level = 39 }
+    local combat = { role = "DAMAGER", primary = 4 }
+    local talents = { values = { { spellID = 20375, rank = 1 }, { spellID = 20111, rank = 3 } } }
+    local context = Upgrade.context(member, { combat = combat, talents = talents }, 4)
+    equal(context.scale, "retribution")
+    assert(context.weights.strength > context.weights.spellPower)
+    assert(context.weights.spellPower > 0 and context.weights.holyDamage > 0)
+    assert(context.weights.expertise > 0)
+
+    local fast = gear(101, "INVTYPE_2HWEAPON", { weaponDps = 30 })
+    local slow = gear(102, "INVTYPE_2HWEAPON", { weaponDps = 30 })
+    fast.speed, slow.speed = 2.8, 3.6
+    local equipment = { MainHandSlot = fast, SecondaryHandSlot = false }
+    local result = assert(Upgrade.compare(slow, equipment, context))
+    assert(result.delta > 0 and result.changes.weaponHit.points > 0)
+    local untrained = Upgrade.context(member, { combat = combat, talents = { values = {} } }, 4)
+    equal(Upgrade.compare(slow, equipment, untrained).delta, 0)
+    equal(
+        Upgrade.context(member, { combat = { preferred = "HEALER" }, talents = talents }, 4).scale,
+        "HEALER"
+    )
+    equal(Upgrade.context(member, { combat = combat, talents = talents }, 4, nil, "caster").scale, "caster")
+    local fallback = Upgrade.context(member, { combat = { primary = 4 } }, 4)
+    equal(fallback.scale, "retribution")
+    assert(fallback.inferred)
+end)
+
+test(
+    "Paladin recommendations switch from mail to plate while manual comparison retains usable gear",
+    function()
+        local world = World.new()
+        local player = world:player("Paladin", 1)
+        player.classID, player.level = 2, 39
+        local core = world:connect(player)
+        world:step(4)
+        local strength = "ITEM_MOD_STRENGTH_SHORT"
+        local worn = entry(10, 10, { [strength] = 3 }, { subclass = 3 })
+        local leather = entry(11, 12, { ITEM_MOD_SPELL_POWER_SHORT = 50 }, { subclass = 2 })
+        local mail = entry(12, 14, { [strength] = 8 }, { subclass = 3 })
+        local plate = entry(13, 14, { [strength] = 12 }, { subclass = 4, required = 40 })
+        local cloak = entry(14, 14, { [strength] = 6 }, { subclass = 1, slot = "INVTYPE_CLOAK" })
+        itemAPI(core, { [10] = worn, [11] = leather, [12] = mail, [13] = plate, [14] = cloak })
+        local profile = seed(core, 10)
+        profile.combat.primary = 4
+        local at = core.platform:serverTime()
+        profile.equipment.BackSlot = { id = false, observedAt = at }
+        local record = core.private:record()
+        record.bags = {
+            observedAt = at,
+            containers = { { slots = { { id = 11 }, { id = 12 }, { id = 13 }, { id = 14 } } } },
+        }
+        local function recommended(scan)
+            local result = {}
+            for _, row in ipairs(scan.rows) do
+                result[row.id] = true
+            end
+            return result
+        end
+        local scan = addon.UpgradeSuggestions.inventory(core.upgrades, nil, core.platform:time())
+        local before = recommended(scan)
+        assert(before[12] and before[14] and not before[11] and not before[13])
+        assert(core.upgrades:compare(11).outsideArmorPreference)
+        local _, mismatch = core.upgrades:compare(11, nil, nil, true)
+        equal(mismatch, "upgradeArmorMismatch")
+        core.roster.members[core.character].level = 40
+        local after =
+            recommended(addon.UpgradeSuggestions.inventory(core.upgrades, scan, core.platform:time()))
+        assert(after[13] and after[14] and not after[11] and not after[12])
+    end
+)
+
 test("personal upgrades reuse private observations and deduplicate equipment across sources", function()
     local world = World.new()
     local player = world:player("Wearer", 1)
     player.classID, player.level = 1, 40
     local core = world:connect(player)
     world:step(4)
-    local worn = entry(10, 10, { ITEM_MOD_STRENGTH_SHORT = 3 })
-    local held = entry(11, 12, { ITEM_MOD_STRENGTH_SHORT = 9 })
-    local banked = entry(12, 14, { ITEM_MOD_STRENGTH_SHORT = 8 })
-    local reward = entry(13, 14, { ITEM_MOD_STRENGTH_SHORT = 12 })
+    local worn = entry(10, 10, { ITEM_MOD_STRENGTH_SHORT = 3 }, { subclass = 4 })
+    local held = entry(11, 12, { ITEM_MOD_STRENGTH_SHORT = 9 }, { subclass = 4 })
+    local banked = entry(12, 14, { ITEM_MOD_STRENGTH_SHORT = 8 }, { subclass = 4 })
+    local reward = entry(13, 14, { ITEM_MOD_STRENGTH_SHORT = 12 }, { subclass = 4 })
     itemAPI(core, { [10] = worn, [11] = held, [12] = banked, [13] = reward })
     seed(core, 10)
     local at = core.platform:serverTime()
@@ -356,8 +428,8 @@ test("gear offers disclose a selected copy and retire it after a complete bag re
     local from, to = world:connect(owner), world:connect(buyer)
     world:step(4)
     local exchange = from.gearOffers
-    local held = entry(11, 12, { ITEM_MOD_STRENGTH_SHORT = 9 })
-    local items = { [10] = entry(10, 10, { ITEM_MOD_STRENGTH_SHORT = 3 }), [11] = held }
+    local held = entry(11, 12, { ITEM_MOD_STRENGTH_SHORT = 9 }, { subclass = 4 })
+    local items = { [10] = entry(10, 10, { ITEM_MOD_STRENGTH_SHORT = 3 }, { subclass = 4 }), [11] = held }
     itemAPI(from, items)
     itemAPI(to, items)
     seed(to, 10)
@@ -458,10 +530,10 @@ test("craftable comparisons use provable recipe requirements and rank actual cra
     world:step(5)
     local now = ca.platform:serverTime()
     local items = {
-        [10] = entry(10, 12, { ITEM_MOD_STRENGTH_SHORT = 2 }),
-        [11] = entry(11, 30, { ITEM_MOD_STRENGTH_SHORT = 5 }),
-        [20] = entry(20, 31, { ITEM_MOD_STRENGTH_SHORT = 20 }),
-        [21] = entry(21, 32, { ITEM_MOD_STRENGTH_SHORT = 30 }),
+        [10] = entry(10, 12, { ITEM_MOD_STRENGTH_SHORT = 2 }, { subclass = 3 }),
+        [11] = entry(11, 30, { ITEM_MOD_STRENGTH_SHORT = 5 }, { subclass = 3 }),
+        [20] = entry(20, 31, { ITEM_MOD_STRENGTH_SHORT = 20 }, { subclass = 3 }),
+        [21] = entry(21, 32, { ITEM_MOD_STRENGTH_SHORT = 30 }, { subclass = 3 }),
     }
     itemAPI(ca, items)
     itemAPI(cb, items)

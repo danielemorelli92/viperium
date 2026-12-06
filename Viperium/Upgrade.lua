@@ -1,6 +1,6 @@
 local _, addon = ...
-local Druid = addon.DruidUpgrade
-local Upgrade = { version = 2 }
+local Druid, Paladin = addon.DruidUpgrade, addon.PaladinUpgrade
+local Upgrade = { version = 3 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -60,6 +60,20 @@ local classPrimary = {
     [13] = "intellect",
 }
 local primaryStats = { [1] = "strength", [2] = "agility", [4] = "intellect" }
+-- Forever's item armor subclasses. Only the eight armor slots use this preference.
+local classArmor = { [1] = 3, [2] = 3, [3] = 2, [4] = 2, [5] = 1, [7] = 2, [8] = 1, [9] = 1, [11] = 2 }
+local heavierArmor = { [1] = 4, [2] = 4, [3] = 3, [7] = 3 }
+local armorSlots = {
+    INVTYPE_HEAD = true,
+    INVTYPE_SHOULDER = true,
+    INVTYPE_CHEST = true,
+    INVTYPE_ROBE = true,
+    INVTYPE_WRIST = true,
+    INVTYPE_HAND = true,
+    INVTYPE_WAIST = true,
+    INVTYPE_LEGS = true,
+    INVTYPE_FEET = true,
+}
 local talentRules = {
     [12163] = { role = "physical", invType = "INVTYPE_2HWEAPON", stat = "weaponDps", perRank = 0.02 },
     [13715] = { role = "physical", slot = "SecondaryHandSlot", stat = "weaponDps", perRank = 0.05 },
@@ -71,12 +85,23 @@ function Upgrade.slotOptions(invType)
     return slots[invType]
 end
 
+function Upgrade.recommendsArmor(item, context)
+    local preferred = context.preferredArmor
+    return not preferred
+        or not item.armor
+        or not armorSlots[item.invType]
+        or not addon.isInteger(item.subclass, 1, 4)
+        or item.subclass == preferred
+end
+
 function Upgrade.context(member, profile, primary, dualWield, mode)
     local combat = profile.combat or {}
     local role = combat.preferred or combat.role
     local talents = profile.talents and profile.talents.values or {}
     local context = {
         level = member.level,
+        preferredArmor = member.level and member.level >= 40 and heavierArmor[member.classID]
+            or classArmor[member.classID],
         dualWield = dualWield,
         skills = combat.skills or {},
         armor = combat.armor or {},
@@ -91,6 +116,16 @@ function Upgrade.context(member, profile, primary, dualWield, mode)
         context.weights, context.percentWeights = Druid.weights(feral, talents)
         context.inferred = profile.talents == nil
         return context
+    end
+    if member.classID == Paladin.classID then
+        local ranks, identified = Paladin.retribution(combat, talents, mode)
+        if ranks then
+            context.role, context.scale = "DAMAGER", "retribution"
+            context.weights, context.percentWeights = Paladin.weights(ranks)
+            context.twoHandedWeight, context.weaponHitWeight = Paladin.weaponWeights(ranks)
+            context.inferred = not identified or profile.talents == nil
+            return context
+        end
     end
     primary = primary or combat.primary
     local stat = primaryStats[primary] or classPrimary[member.classID]
@@ -139,12 +174,14 @@ local statOrder = {
     "attackPower",
     "feralAttackPower",
     "spellPower",
+    "holyDamage",
     "healing",
     "defense",
     "dodge",
     "parry",
     "block",
     "hit",
+    "expertise",
     "crit",
     "haste",
     "mana",
@@ -156,6 +193,7 @@ local function score(item, slot, context, changes, factor)
     if not item then
         return sum
     end
+    local twoHanded = item.invType == "INVTYPE_2HWEAPON" and context.twoHandedWeight
     for _, stat in ipairs(statOrder) do
         local value, weight = item.stats[stat], context.weights[stat] or 0
         if value then
@@ -174,6 +212,8 @@ local function score(item, slot, context, changes, factor)
                 end
                 if stat == "weaponDps" and slot == "SecondaryHandSlot" then
                     weight = weight * 0.5
+                elseif stat == "weaponDps" and twoHanded then
+                    weight = weight * twoHanded
                 end
             end
             local points = value * weight
@@ -182,6 +222,14 @@ local function score(item, slot, context, changes, factor)
             line.points, line.delta = line.points + factor * points, line.delta + factor * value
             changes[stat] = line
         end
+    end
+    if twoHanded and context.weaponHitWeight and item.speed and item.stats.weaponDps then
+        local value = item.speed * item.stats.weaponDps
+        local points = value * context.weaponHitWeight * twoHanded
+        local line = changes.weaponHit or { delta = 0, points = 0 }
+        line.points, line.delta = line.points + factor * points, line.delta + factor * value
+        changes.weaponHit = line
+        sum = sum + points
     end
     return sum
 end
@@ -251,7 +299,8 @@ local function evaluate(item, slot, equipment, context)
         return nil
     end
     local removed, replaced, changes, baseline, at = {}, {}, {}, 0, nil
-    local uncertain = context.inferred or item.partial
+    local speedRequired = context.weaponHitWeight and "INVTYPE_2HWEAPON"
+    local uncertain = context.inferred or item.partial or (item.invType == speedRequired and not item.speed)
     local levels, levelCount = 0, 0
     for _, key in ipairs(replace) do
         local equipped = equipment[key]
@@ -273,7 +322,9 @@ local function evaluate(item, slot, equipment, context)
                 return nil
             end
             baseline = baseline + score(equipped, key, context, changes, -1)
-            uncertain = uncertain or equipped.partial
+            uncertain = uncertain
+                or equipped.partial
+                or (equipped.invType == speedRequired and not equipped.speed)
             replaced[key] = equipped
         end
     end

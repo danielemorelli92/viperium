@@ -456,6 +456,10 @@ The normal debug capture keeps a focused set of native signals and records appli
 
 The 2.10.1 live session confirms remote diagnostics, announcement, calendar and dungeon-listing exchange, a completed order delivered by trade, and a calendar invite on retry. One ordinary player mail was retrieved in the game while its order still displayed zero dispatched and zero received. The visible event-end notice was observed in the notification centre. On 2.11.0 repeat the [ordinary delivery and alert checks](docs/TESTER.md#sessione-2--pochi-minuti-con-il-tester-al-pc). The new native outcomes are pending.
 
+### 2.11.1 armor and Retribution
+
+On a Retribution Paladin, open **Migliorie → Per me** with a wearable leather piece with Spell Power, a mail piece and a plate piece in the bags. Below level 40 the armor suggestions can include mail. From level 40 the armor suggestions can include only usable plate. A cloak uses the ordinary eligibility check. Open the leather piece manually in **Confronta** to verify the armor note and the **Paladino · Castigo** scale. For a character with Seal of Command, compare two similar two-handed weapons and check the contribution of damage per swing. The automated fixtures cover the level boundary and scoring. Native results are pending.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

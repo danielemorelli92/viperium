@@ -517,8 +517,10 @@ addon.L = {
         caster = "Danni magici",
         feralBear = "Ferale · Orso (difesa)",
         feralCat = "Ferale · Felino (danni e livellamento)",
+        retribution = "Paladino · Castigo",
     },
     upgradeUsingScale = "Profilo di valutazione · %s",
+    upgradeArmorMismatch = "Tipo di armatura fuori dai consigli per la tua classe e il tuo livello.",
     upgradeRequiredLevel = "Richiede il livello %d",
     upgradeRawStat = "%s %+.2f",
     upgradeUnknownSet = "Set dell’equipaggiamento",
@@ -601,9 +603,11 @@ addon.L = {
         attackPower = "Potenza d’attacco",
         feralAttackPower = "Potenza d’attacco in forma ferale",
         spellPower = "Potenza magica",
+        holyDamage = "Danni sacri",
         healing = "Cure",
         crit = "Critico",
         hit = "Indice di precisione",
+        expertise = "Perizia",
         haste = "Rapidità",
         defense = "Difesa",
         dodge = "Schivata",
@@ -612,6 +616,7 @@ addon.L = {
         mana = "Rigenerazione mana",
         armor = "Armatura",
         weaponDps = "Danni al secondo dell’arma",
+        weaponHit = "Danno medio per colpo dell’arma",
     },
     noticeCraftOpportunity = "Hai creato un oggetto. Apri Migliorie → Oggetti creati per controllare i possibili destinatari.",
     noticeRecipeUpgrade = "Un artigiano ha imparato una ricetta per un possibile miglioramento. Apri le offerte per confrontarlo.",
@@ -907,6 +912,13 @@ addon.L = {
     releaseUpdate = "È disponibile Viperium %s. Stai usando la versione %s.",
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
+        {
+            version = "2.11.1",
+            lines = {
+                "I consigli di equipaggiamento rispettano il tipo di armatura di classe e livello.",
+                "Il Paladino Castigo ha una valutazione dedicata alle statistiche fisiche, ai danni sacri e all’arma.",
+            },
+        },
         {
             version = "2.11.0",
             lines = {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.1
+
+- Filter automatic equipment suggestions by class and level for conventional armor slots. Keep any usable item in manual comparisons.
+- Score Retribution Paladins separately, including physical and Holy damage, recognized talents and weapon speed for Seal of Command builds.
+
 ## 2.11.0
 
 - Add a primary order claim action, immediately accept valid personal claims on the issuer and offer distinct requester and artisan details.
