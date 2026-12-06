@@ -1,5 +1,6 @@
 local _, addon = ...
-local Upgrade = { version = 1 }
+local Druid = addon.DruidUpgrade
+local Upgrade = { version = 2 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -73,6 +74,24 @@ end
 function Upgrade.context(member, profile, primary, dualWield, mode)
     local combat = profile.combat or {}
     local role = combat.preferred or combat.role
+    local talents = profile.talents and profile.talents.values or {}
+    local context = {
+        level = member.level,
+        dualWield = dualWield,
+        skills = combat.skills or {},
+        armor = combat.armor or {},
+        talents = {},
+    }
+    local feral, feralRole
+    if member.classID == Druid.classID then
+        feral, feralRole = Druid.scale(role, talents, roleWeights[mode] and mode)
+    end
+    if feral then
+        context.role, context.scale = feralRole, feral
+        context.weights, context.percentWeights = Druid.weights(feral, talents)
+        context.inferred = profile.talents == nil
+        return context
+    end
     primary = primary or combat.primary
     local stat = primaryStats[primary] or classPrimary[member.classID]
     if role == "HEALER" then
@@ -100,23 +119,14 @@ function Upgrade.context(member, profile, primary, dualWield, mode)
     if not weights[stat] then
         weights[stat] = role == "TANK" and 0.55 or 1
     end
-    local relevant = {}
-    for _, rating in ipairs(profile.talents and profile.talents.values or {}) do
-        if talentRules[rating.spellID] then
-            relevant[#relevant + 1] = rating
+    for _, talent in ipairs(talents) do
+        if talentRules[talent.spellID] then
+            context.talents[#context.talents + 1] = talent
         end
     end
-    return {
-        level = member.level,
-        role = role,
-        scale = scale,
-        weights = weights,
-        dualWield = dualWield,
-        talents = relevant,
-        skills = combat.skills or {},
-        armor = combat.armor or {},
-        inferred = role == nil or profile.talents == nil or primaryStats[primary] == nil,
-    }
+    context.role, context.scale, context.weights = role, scale, weights
+    context.inferred = role == nil or profile.talents == nil or primaryStats[primary] == nil
+    return context
 end
 
 local statOrder = {
@@ -127,6 +137,7 @@ local statOrder = {
     "spirit",
     "armor",
     "attackPower",
+    "feralAttackPower",
     "spellPower",
     "healing",
     "defense",
@@ -175,6 +186,11 @@ local function score(item, slot, context, changes, factor)
     return sum
 end
 
+local function coversOffhand(equipment)
+    local main = equipment.MainHandSlot
+    return main and main.invType == "INVTYPE_2HWEAPON" and equipment.SecondaryHandSlot == false
+end
+
 local function replacements(item, slot, equipment, context)
     if slot == "SecondaryHandSlot" then
         local main = equipment.MainHandSlot
@@ -188,6 +204,9 @@ local function replacements(item, slot, equipment, context)
         end
     end
     if item.invType == "INVTYPE_2HWEAPON" then
+        if coversOffhand(equipment) then
+            return { "MainHandSlot" }
+        end
         if equipment.SecondaryHandSlot == nil then
             return nil
         end
@@ -265,11 +284,26 @@ local function evaluate(item, slot, equipment, context)
     if value == 0 and baseline == 0 then
         return nil
     end
+    if not uncertain and context.percentWeights then
+        for stat in pairs(context.percentWeights) do
+            if
+                changes[stat]
+                and changes[stat].delta ~= 0
+                and not (context.ratingFactors and context.ratingFactors[stat])
+            then
+                uncertain = true
+                break
+            end
+        end
+    end
     return {
         slot = slot,
         replace = replace,
         equipped = replaced,
+        offhandCovered = slot == "MainHandSlot" and coversOffhand(equipment),
         item = item,
+        scale = context.scale,
+        ratingFactors = context.ratingFactors,
         baseline = baseline,
         value = value,
         delta = value - baseline,

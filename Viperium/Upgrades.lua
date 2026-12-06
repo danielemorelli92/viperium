@@ -128,6 +128,16 @@ function Service:loadout(member, mode)
     end
     local context = Upgrade.context(member, profile, primary, dual, mode)
     if context then
+        if own and context.percentWeights then
+            if self.ratingLevel ~= member.level or not self.ratingFactors then
+                self.ratingLevel = member.level
+                self.ratingFactors = Reader.ratingFactors(core.platform)
+            end
+            context.ratingFactors = self.ratingFactors
+            for stat, factor in pairs(context.ratingFactors) do
+                context.weights[stat] = factor * context.percentWeights[stat]
+            end
+        end
         context.slotTimes = slotTimes
         local referenceAt = self.core.platform:serverTime()
         if member.presence == "memberStatusOffline" then
@@ -187,7 +197,6 @@ function Service:measure(input, loadout)
     if not result then
         return nil, "upgradeNotComparable", candidate
     end
-    result.scale = loadout.context.scale
     result.previous = {}
     for _, slot in ipairs(result.replace) do
         local equipped = result.equipped[slot]

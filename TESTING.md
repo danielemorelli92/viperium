@@ -423,6 +423,13 @@ Automated checks exercise numeric item input, shared scoring, local inventory de
 
 Simulated coverage includes the placeholder lifecycle, selection, compatible offer projection, withdrawal after a complete read, and rejection of stale replay. Client visuals and the two-client interaction are **NOT RUN**.
 
+### 2.8 Feral upgrades and two-handed weapons
+
+1. Equip Heavehammer on a Feral Druid and set the profile role to **Difesa**. Open **Migliorie → Confronta** with **Ruolo automatico** and compare Alliance Outrunner Staff, Striking Staff and Harpoon of Command. With the reported base stats, expect only Harpoon of Command to score higher on the Bear scale. Confirm the offhand is shown as occupied by the two-handed weapon.
+2. Select **Danni fisici** for the same item. Expect the Cat profile and a different score. Verify that changing the active shapeshift form leaves the automatic recommendation profile unchanged. Check the Harpoon comparison against its native dodge and hit percentages.
+
+The regression tests exercise the reported item stats, the recommendations list, rating units and two-handed swaps. The live client test is **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

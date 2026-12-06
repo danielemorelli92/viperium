@@ -23,6 +23,10 @@ These are candidate sources, not verified API contracts. Earlier conversation id
 | [OneForAll - Forever](https://www.curseforge.com/wow/addons/oneforall-forever) | Equipment evaluation, staged recipe sync, and scoped performance measurement |
 | GuildOS / TOGTools | candidate references if available and relevant; verify actual functionality |
 
+## Feral equipment scoring
+
+World of Tools 1.2.8 for Forever uses distinct Bear and Cat scales in its equipment module and uses native combat rating conversions. Reviewed the All Rights Reserved package on 2026-12-06. Viperium uses its own weights and implementation. Forever class guides document the contribution of weapon DPS in forms. The Forever talent lists provide the Feral definition spell IDs and the effect of Natural Reaction. [World of Tools 1.2.8](https://www.curseforge.com/wow/addons/world-of-tools/files/10074397) · [Bear stat priority](https://www.wowhead.com/forever/guide/classes/druid/feral/stat-priority-pve-tank) · [Cat stat priority](https://www.wowhead.com/forever/guide/classes/druid/feral/stat-priority-pve-dps) · [Feral talents](https://www.wowhead.com/forever/spells/talents/druid/feral-combat) · [Forever Druid talent descriptions](https://wowforevertalents.com/druid/).
+
 ## Standalone dungeon loot pilot
 
 The 2.3 catalogue includes numeric area, creature and item identifiers from the intersection of AtlasLoot Forever 1.6.0 and the named creature drops on the matching Wowhead Forever zone pages, reviewed 2026-12-05. It covers 27 pieces from nine creature sources in Wailing Caverns and 24 from nine in The Drowned City. Only matched weapons and armor from the selected boss and rare encounters were included. The addon package carries original lookup code and the selected identifiers. The source archive includes a GPLv2 license for AtlasLoot and stays outside the repository. [AtlasLoot Forever 1.6.0](https://www.curseforge.com/wow/addons/atlasloot-forever/files/10047796) · [Wailing Caverns](https://www.wowhead.com/forever/zone=718/wailing-caverns) · [The Drowned City](https://www.wowhead.com/forever/zone=16550/the-drowned-city).

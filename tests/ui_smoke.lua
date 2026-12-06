@@ -808,6 +808,18 @@ do
     comparison:arrange(440)
     equal(comparison.candidate.frame.point[2], 0)
     assert(comparison.candidate.frame.point[3] < comparison.current.frame.point[3])
+    result.replace[2], result.equipped.SecondaryHandSlot = nil, nil
+    result.equipped.MainHandSlot = { id = 14, name = "Martello", invType = "INVTYPE_2HWEAPON" }
+    result.item.invType = "INVTYPE_2HWEAPON"
+    result.offhandCovered, result.scale = true, "feralBear"
+    result.changes = { dodge = { delta = 12, points = 8.5 } }
+    result.ratingFactors = { dodge = 1 / 12 }
+    comparison:render(result)
+    equal(comparison.current.rows[2].name:GetText(), runtime.L.upgradeOffhandCovered)
+    equal(comparison.current.rows[2].detail:GetText(), runtime.L.equipmentSlots.SecondaryHandSlot)
+    equal(comparison.candidate.rows[1].detail:GetText(), runtime.L.upgradeTwoHanded)
+    assert(comparison.body:GetText():find("Schivata: +1.00%", 1, true))
+    assert(comparison.body:GetText():find(runtime.L.upgradeModes.feralBear, 1, true))
     parent:Hide()
 end
 membersTab.scripts.OnClick(membersTab)

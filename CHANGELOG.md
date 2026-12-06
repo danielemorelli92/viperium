@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.8.0
+
+- Score Feral Druid upgrades with distinct Bear defense and Cat damage and leveling profiles. Use observed talents, Forever weapon DPS and native combat rating conversions for the local character.
+- Show when a two-handed weapon occupies the secondary hand and count the equipped weapon once.
+
 ## 2.7.0
 
 - Show animated loading placeholders during initial roster, activity, recipe catalogue, native calendar and item data reads. Keep already loaded sections visible during refresh.

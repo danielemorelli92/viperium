@@ -67,6 +67,8 @@ RC.3 correlates narrowly matched native results with the same delivery intents. 
 
 `Upgrade` evaluates loadout changes without client calls. `UpgradeReader` reads item variants, stats, native usage and uniqueness. `Upgrades` builds a loadout from the verified guild profile, caches item metadata, and reuses the comparison for manual queries, known artisan output and post-crafting candidates. `UpgradeView` presents the comparison and hands an explicitly selected offer to the existing order form.
 
+`DruidUpgrade` selects separate Bear and Cat scales from committed Feral talents and the profile role. Both scales value weapon DPS in Forever. Bear gives more weight to mitigation. Natural Reaction increases the value of dodge for Bear, since dodges can also generate rage. The loadout caches native rating conversions by local character level. Remote character comparisons and unavailable conversions use raw rating weights and mark differing ratings as partial. Hand coverage is part of the equipment result so a known empty offhand blocked by a two-handed weapon is displayed without adding a second item to the baseline.
+
 The profile exchange prefix is `VIPERIUM-P3`. Recipe rows distinguish readable empty requirements from unknown requirements. The decoder accepts earlier recipe rows with the requirement status unknown. Profile and guild data remain in schema 2 and order message formats are unchanged. Native craft observations and computed comparisons stay local.
 
 The negotiated `V` profile request adds observed specialization fields. `C` and `Q` preserve the older representations. A bounded guild `U` packet announces a newly verified artisan recipe using its public profession, recipe and output IDs. Equipment comparison and notice deduplication stay local.

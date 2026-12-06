@@ -23,6 +23,7 @@ local statNames = {
     INTELLECT = "intellect",
     SPIRIT = "spirit",
     ATTACK_POWER = "attackPower",
+    FERAL_ATTACK_POWER = "feralAttackPower",
     SPELL_POWER = "spellPower",
     SPELL_HEALING_DONE = "healing",
     HEALING_DONE = "healing",
@@ -36,6 +37,7 @@ local statNames = {
     BLOCK_VALUE = "block",
     MANA_REGENERATION = "mana",
     ARMOR = "armor",
+    RESISTANCE0_NAME = "armor",
     DAMAGE_PER_SECOND = "weaponDps",
 }
 
@@ -59,6 +61,27 @@ local weaponSkills = {
 
 local function numeric(value, low, high)
     return type(value) == "number" and value >= low and value <= high
+end
+
+local ratingGlobals = {
+    dodge = "CR_DODGE",
+    hit = "CR_HIT_MELEE",
+    crit = "CR_CRIT_MELEE",
+    haste = "CR_HASTE_MELEE",
+}
+
+function Reader.ratingFactors(platform)
+    local api, factors = platform.api, {}
+    for stat, global in pairs(ratingGlobals) do
+        local rating = platform:plain(api[global])
+        if addon.isInteger(rating, 1, 100) then
+            local percent = platform:read(api.GetCombatRatingBonusForCombatRatingValue, rating, 100)
+            if numeric(percent, 0.0001, 1000) then
+                factors[stat] = percent / 100
+            end
+        end
+    end
+    return factors
 end
 
 local function readInfo(platform, query)

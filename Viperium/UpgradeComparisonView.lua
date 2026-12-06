@@ -117,13 +117,14 @@ function Comparison:arrange(width)
     self.content:SetHeight(math.max(1, top + (self.body:IsShown() and self.body:GetStringHeight() or 0) + 8))
 end
 
-function Comparison:showItem(control, item, detail)
+function Comparison:showItem(control, item, detail, slotStatus)
     local name = item and item.name
     local api = self.platform.api.C_Item
     local icon = item and api and self.platform:read(api.GetItemIconByID, item.id)
     control.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+    control.icon:SetShown(not slotStatus)
     control.link = item and item.link
-    Theme.setText(control.name, name and Widgets.display(name) or L.upgradeEmptySlot)
+    Theme.setText(control.name, name and Widgets.display(name) or slotStatus or L.upgradeEmptySlot)
     Theme.setText(control.detail, detail or "")
     control:Show()
 end
@@ -144,9 +145,22 @@ local function stats(result, lines)
     end)
     for _, row in ipairs(rows) do
         local change = row.change
-        local format = math.abs(change.points) > 0.005 and L.upgradeStat or L.upgradeRawStat
-        lines[#lines + 1] = format:format(L.upgradeStats[row.key], change.delta, change.points)
+        local factor = result.ratingFactors and result.ratingFactors[row.key]
+        if factor then
+            lines[#lines + 1] = L.upgradePercentStat:format(
+                L.upgradeRatingStats[row.key],
+                change.delta * factor,
+                change.points
+            )
+        else
+            local format = math.abs(change.points) > 0.005 and L.upgradeStat or L.upgradeRawStat
+            lines[#lines + 1] = format:format(L.upgradeStats[row.key], change.delta, change.points)
+        end
     end
+end
+
+local function equipmentSlot(item, slot)
+    return item and item.invType == "INVTYPE_2HWEAPON" and L.upgradeTwoHanded or L.equipmentSlots[slot]
 end
 
 function Comparison:effects(result)
@@ -200,7 +214,7 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
     local note = recipient and L.upgradeMember:format(Widgets.display(recipient.member)) or nil
     local summary
     self.hasCurrent, self.hasCandidate = result ~= nil, candidate ~= nil or result ~= nil
-    self.replacements = result and result.replace and #result.replace or 1
+    self.replacements = result and (result.offhandCovered and 2 or result.replace and #result.replace) or 1
     self.current.frame:SetShown(self.hasCurrent)
     self.candidate.frame:SetShown(self.hasCandidate)
     self.current.rows[2]:Hide()
@@ -208,7 +222,7 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
     if candidate then
         local detail = candidate.itemLevel and L.pickerItemLevel:format(candidate.itemLevel) or nil
         if result and result.slot then
-            local slot = L.equipmentSlots[result.slot]
+            local slot = equipmentSlot(candidate, result.slot)
             detail = slot and (detail and slot .. " · " .. detail or slot) or detail
         end
         self:showItem(self.candidate.rows[1], candidate, detail)
@@ -236,7 +250,16 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
         end
     else
         for index, slot in ipairs(result.replace) do
-            self:showItem(self.current.rows[index], result.equipped[slot], L.equipmentSlots[slot])
+            local item = result.equipped[slot]
+            self:showItem(self.current.rows[index], item, equipmentSlot(item, slot))
+        end
+        if result.offhandCovered then
+            self:showItem(
+                self.current.rows[2],
+                nil,
+                L.equipmentSlots.SecondaryHandSlot,
+                L.upgradeOffhandCovered
+            )
         end
         local key = result.delta > 0 and "upgradePositive"
             or result.delta < 0 and "upgradeNegative"

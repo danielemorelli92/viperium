@@ -62,8 +62,19 @@ test("rings, trinkets and weapon swaps respect uniqueness and unreadable slots",
     local two = gear(52, "INVTYPE_2HWEAPON", { weaponDps = 12 })
     local result = assert(Upgrade.compare(two, { MainHandSlot = main, SecondaryHandSlot = off }, context))
     equal(#result.replace, 2)
+    equal(result.offhandCovered, false)
     assert(result.delta < 0)
     equal(Upgrade.compare(two, { MainHandSlot = main }, context), nil)
+    local otherTwo = gear(53, "INVTYPE_2HWEAPON", { weaponDps = 14 })
+    local equipped = { MainHandSlot = two, SecondaryHandSlot = false }
+    result = assert(Upgrade.compare(otherTwo, equipped, context))
+    equal(result.offhandCovered, true)
+    equal(#result.replace, 1)
+    equal(result.baseline, 30)
+    equal(result.gearLevel, two.itemLevel)
+    result = assert(Upgrade.compare(main, equipped, context))
+    equal(result.offhandCovered, true)
+    equal(result.baseline, 30)
     local offOnly = gear(34, "INVTYPE_WEAPONOFFHAND", { agility = 100 })
     offOnly.weapon = true
     equal(Upgrade.compare(offOnly, { MainHandSlot = two, SecondaryHandSlot = false }, context), nil)
@@ -189,6 +200,108 @@ local function seed(core, equipment, recipe)
     end
     return profile
 end
+
+test("Feral recommendations handle the reported Forever tank and leveling weapon choices", function()
+    local world = World.new()
+    local player = world:player("Feral", 1)
+    player.classID, player.level = 11, 37
+    local core = world:connect(player)
+    world:step(4)
+    local function weapon(id, stats)
+        return entry(id, 38, stats, { slot = "INVTYPE_2HWEAPON", class = 2 })
+    end
+    local worn, alliance, striking, harpoon = 101, 285350, 102, 274601
+    itemAPI(core, {
+        [worn] = weapon(worn, {
+            RESISTANCE0_NAME = 60,
+            ITEM_MOD_ATTACK_POWER_SHORT = 32,
+            ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 27.7,
+        }),
+        [alliance] = weapon(alliance, {
+            ITEM_MOD_STAMINA_SHORT = 9,
+            ITEM_MOD_SPIRIT_SHORT = 9,
+            ITEM_MOD_SPELL_POWER_SHORT = 28,
+            ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 16.2,
+        }),
+        [striking] = weapon(striking, {
+            ITEM_MOD_STRENGTH_SHORT = 9,
+            ITEM_MOD_STAMINA_SHORT = 6,
+            ITEM_MOD_INTELLECT_SHORT = 14,
+            ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 31.3,
+        }),
+        [harpoon] = weapon(harpoon, {
+            ITEM_MOD_STAMINA_SHORT = 15,
+            ITEM_MOD_DODGE_RATING_SHORT = 12,
+            ITEM_MOD_HIT_RATING_SHORT = 5,
+            ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 35.7,
+        }),
+    })
+    local api = core.platform.api
+    api.CR_DODGE, api.CR_HIT_MELEE = 13, 6
+    local conversions = 0
+    api.GetCombatRatingBonusForCombatRatingValue = function(rating, value)
+        conversions = conversions + 1
+        return value / (rating == api.CR_DODGE and 12 or 10)
+    end
+    local profile = seed(core, worn)
+    local equipped = profile.equipment.ChestSlot
+    profile.equipment = { MainHandSlot = equipped, SecondaryHandSlot = { id = false } }
+    profile.combat = { role = "TANK", primary = 4 }
+    profile.talents.values = {
+        { spellID = 16934, rank = 5 },
+        { spellID = 16940, rank = 2 },
+        { spellID = 16929, rank = 3 },
+        { spellID = 16942, rank = 3 },
+        { spellID = 16947, rank = 5 },
+        { spellID = 16958, rank = 2 },
+        { spellID = 16972, rank = 3 },
+        { spellID = 1238122, rank = 1 },
+        { spellID = 417051, rank = 3 },
+    }
+
+    local staff, banked = assert(core.upgrades:compare(striking)), assert(core.upgrades:compare(alliance))
+    local spear = assert(core.upgrades:compare(harpoon))
+    equal(spear.scale, "feralBear")
+    equal(spear.offhandCovered, true)
+    equal(#spear.previous, 1)
+    equal(staff.changes.intellect.points, 0)
+    equal(staff.changes.armor.delta, -60)
+    assert(staff.changes.attackPower.points < 0 and staff.changes.weaponDps.points > 0)
+    assert(staff.delta < 0 and banked.delta < 0 and spear.delta > 0)
+    equal(spear.changes.dodge.delta * spear.ratingFactors.dodge, 1)
+    equal(spear.changes.hit.delta * spear.ratingFactors.hit, 0.5)
+    equal(spear.partial, false)
+    equal(conversions, 2)
+
+    local catSpear = assert(core.upgrades:compare(harpoon, nil, "physical"))
+    equal(catSpear.scale, "feralCat")
+    assert(catSpear.delta > 0 and catSpear.delta < spear.delta)
+    assert(core.upgrades:compare(striking, nil, "physical").delta < 0)
+    assert(core.upgrades:compare(alliance, nil, "physical").delta < 0)
+
+    local private = core.private:record()
+    private.bags = { containers = { { slots = { { id = alliance }, { id = striking }, { id = harpoon } } } } }
+    local scan = addon.UpgradeSuggestions.inventory(core.upgrades, nil, core.platform:time())
+    equal(#scan.rows, 1)
+    equal(scan.rows[1].id, harpoon)
+
+    local member = core.roster.members[core.character]
+    member.level = member.level + 1
+    assert(core.upgrades:compare(harpoon))
+    equal(conversions, 4)
+    local fallback = Upgrade.context(member, profile)
+    local ratingItem = gear(3, "INVTYPE_2HWEAPON", { dodge = 12, feralAttackPower = 20 })
+    local base = { MainHandSlot = gear(4, "INVTYPE_2HWEAPON", { stamina = 1 }), SecondaryHandSlot = false }
+    local partial = assert(Upgrade.compare(ratingItem, base, fallback))
+    equal(partial.partial, true)
+    assert(partial.changes.feralAttackPower.points > 0)
+    profile.combat.role = "DAMAGER"
+    equal(Upgrade.context(member, profile).scale, "feralCat")
+    equal(Upgrade.context(member, profile, nil, false, "TANK").scale, "feralBear")
+    equal(Upgrade.context(member, profile, nil, false, "caster").scale, "caster")
+    profile.combat.preferred = "HEALER"
+    equal(Upgrade.context(member, profile).scale, "HEALER")
+end)
 
 test("personal upgrades reuse private observations and deduplicate equipment across sources", function()
     local world = World.new()
