@@ -408,6 +408,14 @@ The automated checks cover both orderings, reload deduplication, equivalent item
 
 The native client rendering check is **NOT RUN**. The frame harness checks compact and wide placement, carousel actions, options and existing page entry points.
 
+### 2.6 upgrades and equipment comparison
+
+1. Open **Migliorie → Per me** on a character with a known spare upgrade. Check that the item in bags appears before acquisition opportunities and the bank copy shows its last observation. Choose an acquisition opportunity and open its quest or dungeon details.
+2. Open **Confronta** and choose an item by name, then repeat by dropping it onto the comparison button. Compare a two-handed weapon against a one-handed weapon and shield. Verify both replaced items, the raw stat changes and the actual scoring mode. Switch between physical and magical damage for a hybrid, then select another item to return to automatic scoring. Resize the window and check both cards remain legible.
+3. Open an item recommendation from the Overview or Activity details using **Confronta**. Use **In gilda** to open a known artisan offer and verify the prefilled personal order, or open a recently crafted item to review eligible recipients.
+
+Automated checks exercise numeric item input, shared scoring, local inventory deduplication, cursor validation, responsive comparison cards and navigation paths in the UI harness. Live client rendering and drag are **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

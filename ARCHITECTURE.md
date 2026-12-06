@@ -71,6 +71,8 @@ The profile exchange prefix is `VIPERIUM-P3`. Recipe rows distinguish readable e
 
 The negotiated `V` profile request adds observed specialization fields. `C` and `Q` preserve the older representations. A bounded guild `U` packet announces a newly verified artisan recipe using its public profession, recipe and output IDs. Equipment comparison and notice deduplication stay local.
 
+`UpgradeSuggestions` checks private inventory in bounded batches and combines the results with the existing activity snapshot and cached craftable offers. It invalidates local comparisons when the observed loadout or inventory changes. `UpgradeComparisonView` separates the equipped slots from the proposed item and renders weighted and unweighted stat changes. A temporary scoring mode is scoped to the comparison. The guild pages retain the existing crafting and recipient flows.
+
 `BagUpgrade` compares the current character's equipped containers privately by capacity and family. The same view distinguishes bag capacity from weighted equipment points. `UpgradeReader` keeps native modification and effect information beside the original stat vector. `Upgrade` counts readable set pieces before and after replacement. `Upgrades` retains a short local queue for attributed craft results awaiting item metadata.
 
 

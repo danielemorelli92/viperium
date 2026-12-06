@@ -72,6 +72,8 @@ local function makePage(ui, name)
             if ui.page == "crafting" then
                 ui.crafting:openForm(row, true)
             end
+        end, function(source)
+            ui:navigate("activities", nil, source)
         end)
     elseif name == "calendar" then
         return view.new(core, frame, heading, function(key)
@@ -102,6 +104,8 @@ local function makePage(ui, name)
             if ui.page == "groups" then
                 ui.groups:begin("dungeon", dungeon)
             end
+        end, function(row, item)
+            ui:navigate("upgrades", nil, { id = item.id, source = row })
         end)
     end
     return view.new(core, frame, heading)
@@ -592,7 +596,11 @@ function UI:navigate(page, card, target)
         self.groups.kind = card == "help" and "help" or nil
         self.groups:open()
     elseif page == "upgrades" then
-        self.upgrades:load("offers")
+        if target then
+            self.upgrades:compare(target.id, nil, nil, target.source)
+        else
+            self.upgrades:load("personal")
+        end
     end
 end
 

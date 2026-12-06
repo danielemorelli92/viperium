@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.0
+
+- Organize Upgrades into personal suggestions, equipment comparison and guild opportunities. Prioritize owned items and link quest and dungeon suggestions to their sources.
+- Compare equipped and proposed items side by side, including two replaced items when appropriate. Show raw changes alongside weighted scores and allow a temporary scoring role. Support item drops from the native cursor.
+- Open comparisons directly from the Overview and Activity details. Resolve numeric item IDs through the same metadata path as item links so quest and boss loot recommendations use the real scoring service.
+
 ## 2.5.0
 
 - Rebuild the Overview around the next registered event, a personal activity carousel and relevant guild requests. Open the selected record directly from its card.

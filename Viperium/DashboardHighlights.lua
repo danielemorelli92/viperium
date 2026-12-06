@@ -90,6 +90,13 @@ function Highlights.new(parent, platform, open, onChange)
         open("activities", "activities", self.selected)
     end)
     self.details:SetPoint("BOTTOMLEFT", 13, 11)
+    self.compare = Theme.button(hero, L.upgradeCompare, 99, 29, function()
+        local recommended = addon.Activities.recommendedItem(self.selected)
+        if recommended then
+            open("upgrades", nil, { id = recommended.id, source = self.selected })
+        end
+    end, true)
+    self.compare:SetPoint("BOTTOMLEFT", 149, 13)
     for index = 1, 2 do
         local alternative = item(recommendations, function()
             open("activities", "activities", self.altRows[index])
@@ -189,6 +196,7 @@ function Highlights:drawActivities(rows, status)
     self.selected = main
     self.recommendations:SetShown(main ~= nil or status ~= nil)
     self.hero:SetShown(main ~= nil)
+    self.compare:SetShown(addon.Activities.recommendedItem(main) ~= nil)
     self.details.cardID = main and "activities" or nil
     self.prevItem:SetShown(#rows > 1)
     self.nextItem:SetShown(#rows > 1)

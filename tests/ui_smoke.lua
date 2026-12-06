@@ -746,6 +746,10 @@ end
 local upgrades = assert(findControl(runtime.L.upgrades))
 assert(upgrades.visible)
 upgrades.scripts.OnClick(upgrades)
+assert(activeControl(runtime.L.upgradeForMe))
+assert(activeControl(runtime.L.upgradeGuild))
+local upgradeCompare = assert(activeControl(runtime.L.upgradeCompare))
+upgradeCompare.scripts.OnClick(upgradeCompare)
 local showUpgradeHelp = false
 for _, widget in ipairs(widgets) do
     if widget.text == runtime.L.upgradeInstructions then
@@ -753,10 +757,60 @@ for _, widget in ipairs(widgets) do
     end
 end
 assert(showUpgradeHelp)
+do
+    local originalCursor, originalClear = env.GetCursorInfo, env.ClearCursor
+    local cleared, kind = 0, "spell"
+    env.GetCursorInfo = function()
+        return kind, 11, "|Hitem:11:0|h[Stivali di prova]|h"
+    end
+    env.ClearCursor = function()
+        cleared = cleared + 1
+    end
+    local picker = assert(activeControl(runtime.L.upgradePickOrDrop))
+    picker.scripts.OnReceiveDrag(picker)
+    equal(cleared, 0)
+    kind = "item"
+    picker.scripts.OnReceiveDrag(picker)
+    equal(cleared, 1)
+    env.GetCursorInfo, env.ClearCursor = originalCursor, originalClear
+
+    local parent = makeWidget()
+    local comparison = runtime.UpgradeComparisonView.new(runtime.Platform.new(env), parent)
+    local result = {
+        slot = "MainHandSlot",
+        replace = { "MainHandSlot", "SecondaryHandSlot" },
+        item = { id = 13, name = "Bastone", link = "|Hitem:13|h[Bastone]|h" },
+        equipped = {
+            MainHandSlot = { id = 11, name = "Spada" },
+            SecondaryHandSlot = { id = 12, name = "Scudo" },
+        },
+        delta = 9,
+        baseline = 10,
+        value = 19,
+        scale = "caster",
+        changes = { spellPower = { delta = 28, points = 28 }, weaponDps = { delta = -11.5, points = 0 } },
+    }
+    comparison:render(result)
+    comparison:arrange(620)
+    equal(comparison.current.rows[1].name:GetText(), "Spada")
+    equal(comparison.current.rows[2].name:GetText(), "Scudo")
+    equal(comparison.candidate.rows[1].name:GetText(), "Bastone")
+    assert(comparison.current.rows[2]:IsShown())
+    assert(comparison.candidate.frame.point[2] > 0)
+    assert(
+        comparison.body
+            :GetText()
+            :find(runtime.L.upgradeRawStat:format(runtime.L.upgradeStats.weaponDps, -11.5), 1, true)
+    )
+    comparison:arrange(440)
+    equal(comparison.candidate.frame.point[2], 0)
+    assert(comparison.candidate.frame.point[3] < comparison.current.frame.point[3])
+    parent:Hide()
+end
 membersTab.scripts.OnClick(membersTab)
 searchFor("Tester03")
 row.scripts.OnClick(row)
-local compareProfile = assert(findControl(runtime.L.upgradeCompare))
+local compareProfile = assert(activeControl(runtime.L.upgradeCompare))
 assert(compareProfile.visible)
 compareProfile.scripts.OnClick(compareProfile)
 local showProfileComparison = false
@@ -1752,7 +1806,7 @@ do
             kind = "dungeon",
             quests = { {} },
             preparation = {},
-            loot = { upgrades = { {} } },
+            loot = { upgrades = { { id = 274598 } } },
             activity = { low = 35, high = 42 },
         },
         { id = 5, name = "Abilità nuova", kind = "quest", class = true, unlock = "Abilità di prova" },
@@ -1770,6 +1824,10 @@ do
     equal(highlights.eventWhen:GetText(), runtime.L.dashboardTodayAt:format(22, 0))
     equal(highlights.title:GetText(), "The Drowned City")
     assert(highlights.art:IsShown())
+    assert(highlights.compare:IsShown())
+    highlights.compare.scripts.OnClick(highlights.compare)
+    equal(route.page, "upgrades")
+    equal(route.key.id, 274598)
     assert(highlights.guild.point[2] > 0)
     equal(highlights.guild.point[3], highlights.recommendations.point[3])
     local eventButton
@@ -1790,6 +1848,7 @@ do
     equal(highlights.guild.point[2], 0)
     assert(highlights.guild.point[3] < highlights.recommendations.point[3])
     assert(not highlights.art:IsShown())
+    assert(not highlights.compare:IsShown())
     highlights.details.scripts.OnClick(highlights.details)
     equal(route.page, "activities")
     equal(route.key.id, 5)

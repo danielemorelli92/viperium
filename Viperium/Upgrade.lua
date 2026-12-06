@@ -70,7 +70,7 @@ function Upgrade.slotOptions(invType)
     return slots[invType]
 end
 
-function Upgrade.context(member, profile, primary, dualWield)
+function Upgrade.context(member, profile, primary, dualWield, mode)
     local combat = profile.combat or {}
     local role = combat.preferred or combat.role
     primary = primary or combat.primary
@@ -84,6 +84,15 @@ function Upgrade.context(member, profile, primary, dualWield)
     local scale = role == "TANK" and "TANK"
         or role == "HEALER" and "HEALER"
         or (stat == "intellect" and "caster" or "physical")
+    if roleWeights[mode] then
+        scale = mode
+        role = (mode == "TANK" or mode == "HEALER") and mode or "DAMAGER"
+        if mode == "caster" or mode == "HEALER" then
+            stat = "intellect"
+        elseif mode == "physical" and stat == "intellect" then
+            stat = classPrimary[member.classID] == "strength" and "strength" or "agility"
+        end
+    end
     local weights = { stamina = 0.2 }
     for key, value in pairs(roleWeights[scale]) do
         weights[key] = value
@@ -138,21 +147,23 @@ local function score(item, slot, context, changes, factor)
     end
     for _, stat in ipairs(statOrder) do
         local value, weight = item.stats[stat], context.weights[stat] or 0
-        if value and weight > 0 then
-            for _, talent in ipairs(context.talents) do
-                local rule = talentRules[talent.spellID]
-                if
-                    rule
-                    and rule.stat == stat
-                    and rule.role == context.scale
-                    and (not rule.slot or slot == rule.slot)
-                    and (not rule.invType or rule.invType == item.invType)
-                then
-                    weight = weight * (1 + rule.perRank * math.min(talent.rank, 5))
+        if value then
+            if weight > 0 then
+                for _, talent in ipairs(context.talents) do
+                    local rule = talentRules[talent.spellID]
+                    if
+                        rule
+                        and rule.stat == stat
+                        and rule.role == context.scale
+                        and (not rule.slot or slot == rule.slot)
+                        and (not rule.invType or rule.invType == item.invType)
+                    then
+                        weight = weight * (1 + rule.perRank * math.min(talent.rank, 5))
+                    end
                 end
-            end
-            if stat == "weaponDps" and slot == "SecondaryHandSlot" then
-                weight = weight * 0.5
+                if stat == "weaponDps" and slot == "SecondaryHandSlot" then
+                    weight = weight * 0.5
+                end
             end
             local points = value * weight
             sum = sum + points

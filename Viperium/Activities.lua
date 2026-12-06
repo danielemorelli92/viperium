@@ -99,17 +99,24 @@ local function bestReward(service, quest, measure, step)
                 and (not best or comparison.delta > best.delta)
             then
                 best = {
+                    id = item,
                     name = name,
                     delta = comparison.delta,
                     slot = comparison.slot,
                     choice = kind == "choice",
                     partial = comparison.partial,
+                    metric = comparison.metric,
                 }
             end
             step()
         end
     end
     return best
+end
+
+function Service.recommendedItem(row)
+    local item = row and ((row.loot and row.loot.upgrades[1]) or row.reward)
+    return item and addon.Profile.id(item.id) and item or nil
 end
 
 function Service:scan(member, level, now)

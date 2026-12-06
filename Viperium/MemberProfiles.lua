@@ -229,8 +229,11 @@ function MemberProfiles:refreshProfile(now)
                         end
                     end
                     if category ~= "equipment" or changed then
-                        self.core.upgrades:dirty()
-                        if category == "equipment" or category == "combat" or category == "talents" then
+                        local loadout = category == "equipment"
+                            or category == "combat"
+                            or category == "talents"
+                        self.core.upgrades:dirty(loadout)
+                        if loadout then
                             self.core.activities:invalidate()
                         end
                     end
@@ -345,7 +348,8 @@ function MemberProfiles:setPreferredRole(role)
     local data = type(profile.combat) == "table" and profile.combat or {}
     data.preferred, data.observedAt = role or nil, at
     profile.combat = data
-    self.core.upgrades:dirty()
+    self.core.upgrades:dirty(true)
+    self.core.activities:invalidate()
     return true
 end
 

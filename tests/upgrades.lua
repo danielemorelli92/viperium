@@ -71,6 +71,26 @@ test("rings, trinkets and weapon swaps respect uniqueness and unreadable slots",
     equal(Upgrade.compare(offOnly, { MainHandSlot = main, SecondaryHandSlot = false }, context), nil)
 end)
 
+test("temporary role simulations keep unweighted changes and the automatic comparison intact", function()
+    local member = { classID = 11, level = 35 }
+    local profile = { combat = { role = "DAMAGER", primary = 2 }, talents = { values = {} } }
+    local equipped = {
+        MainHandSlot = gear(5, "INVTYPE_2HWEAPON", { weaponDps = 27.7, attackPower = 32 }),
+        SecondaryHandSlot = false,
+    }
+    local staff = gear(6, "INVTYPE_2HWEAPON", { weaponDps = 16.2, spellPower = 28 })
+    local physical = assert(Upgrade.compare(staff, equipped, Upgrade.context(member, profile)))
+    local caster =
+        assert(Upgrade.compare(staff, equipped, Upgrade.context(member, profile, nil, nil, "caster")))
+    assert(physical.delta < 0 and caster.delta > 0)
+    equal(physical.changes.spellPower.delta, 28)
+    equal(physical.changes.spellPower.points, 0)
+    equal(caster.changes.weaponDps.delta, -11.5)
+    equal(caster.changes.weaponDps.points, 0)
+    equal(Upgrade.context(member, profile).scale, "physical")
+    equal(profile.combat.primary, 2)
+end)
+
 local function itemAPI(core, items)
     local api = core.platform.api
     local function configured(value)
@@ -169,6 +189,51 @@ local function seed(core, equipment, recipe)
     end
     return profile
 end
+
+test("personal upgrades reuse private observations and deduplicate equipment across sources", function()
+    local world = World.new()
+    local player = world:player("Wearer", 1)
+    player.classID, player.level = 1, 40
+    local core = world:connect(player)
+    world:step(4)
+    local worn = entry(10, 10, { ITEM_MOD_STRENGTH_SHORT = 3 })
+    local held = entry(11, 12, { ITEM_MOD_STRENGTH_SHORT = 9 })
+    local banked = entry(12, 14, { ITEM_MOD_STRENGTH_SHORT = 8 })
+    local reward = entry(13, 14, { ITEM_MOD_STRENGTH_SHORT = 12 })
+    itemAPI(core, { [10] = worn, [11] = held, [12] = banked, [13] = reward })
+    seed(core, 10)
+    local at = core.platform:serverTime()
+    local record = core.private:record()
+    record.bags = { observedAt = at, containers = { { slots = { { id = 11 } } } } }
+    record.bank = {
+        observedAt = at - 90,
+        containers = { { slots = { { id = 12, link = banked.link }, { id = 11 } } } },
+    }
+    local scan = addon.UpgradeSuggestions.inventory(core.upgrades, nil, core.platform:time())
+    equal(#scan.rows, 2)
+    equal(assert(core.upgrades:compare(13)).item.name, reward.name)
+    local quest = {
+        id = 99,
+        kind = "quest",
+        name = "Missione di prova",
+        reward = { id = 13, name = reward.name, delta = 9 },
+    }
+    local dungeon =
+        { id = 98, kind = "dungeon", loot = { upgrades = { { id = 11, name = held.name, delta = 6 } } } }
+    local owned, acquire = addon.UpgradeSuggestions.merge(
+        scan.rows,
+        { quests = { quest }, dungeons = { dungeon } },
+        {}
+    )
+    equal(owned[1].kind, "bags")
+    equal(owned[2].kind, "bank")
+    equal(owned[2].observedAt, at - 90)
+    equal(#acquire, 1)
+    equal(acquire[1].source, quest)
+    equal(acquire[1].input, 13)
+    core.upgrades:dirty()
+    equal(addon.UpgradeSuggestions.inventory(core.upgrades, scan, core.platform:time()), scan)
+end)
 
 test("Forever item metadata preserves uncertainty, restrictions and asynchronous loading", function()
     local world = World.new()

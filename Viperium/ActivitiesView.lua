@@ -13,7 +13,7 @@ local function label(parent, font, color, x, y)
     return text
 end
 
-function View.new(core, frame, heading, openDungeon)
+function View.new(core, frame, heading, openDungeon, openUpgrade)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
@@ -86,6 +86,14 @@ function View.new(core, frame, heading, openDungeon)
         end
     end)
     self.journal:SetPoint("BOTTOMLEFT", 11, 11)
+    self.upgrade = Widgets.button(card, L.upgradeCompareReward, 145, function()
+        local row = self.selected
+        local item = addon.Activities.recommendedItem(row)
+        if item then
+            openUpgrade(row, item)
+        end
+    end)
+    self.upgrade:SetPoint("BOTTOMRIGHT", -11, 11)
     return self
 end
 
@@ -259,6 +267,7 @@ function View:refresh()
             )
     )
     Theme.setText(self.journal, pickup and L.activityOpenMap or L.activityOpenQuest)
+    self.upgrade:SetShown(addon.Activities.recommendedItem(row) ~= nil)
     if row then
         Theme.setText(
             self.category,
@@ -268,7 +277,11 @@ function View:refresh()
         )
         Theme.setText(self.title, Widgets.display(row.name))
         Theme.setText(self.details, description(row))
-        self.scroll:SetPoint("BOTTOMRIGHT", -29, self.journal:IsShown() and 44 or 12)
+        self.scroll:SetPoint(
+            "BOTTOMRIGHT",
+            -29,
+            (self.journal:IsShown() or self.upgrade:IsShown()) and 44 or 12
+        )
         self.arrange(self.scroll, self.scroll:GetWidth())
         if switched then
             self.scroll:SetVerticalScroll(0)

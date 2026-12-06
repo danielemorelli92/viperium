@@ -3,6 +3,19 @@ local Bag = addon.BagUpgrade
 local Reader = {}
 addon.UpgradeReader = Reader
 
+function Reader.cursorItem(platform)
+    local read = platform.api.GetCursorInfo
+    if type(read) ~= "function" then
+        return nil
+    end
+    local ok, kind, id, link = pcall(read)
+    if not ok or platform:plain(kind) ~= "item" or not addon.Profile.id(platform:plain(id)) then
+        return nil
+    end
+    link = platform:plain(link)
+    return addon.Order.item(link) == id and link or tostring(id)
+end
+
 local statNames = {
     STRENGTH = "strength",
     AGILITY = "agility",

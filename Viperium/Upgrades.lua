@@ -21,8 +21,11 @@ function Service.new(core)
     }, Service)
 end
 
-function Service:dirty()
+function Service:dirty(loadout)
     self.revision = self.revision + 1
+    if loadout then
+        self.loadoutRevision = (self.loadoutRevision or 0) + 1
+    end
 end
 
 function Service:bagChanged()
@@ -31,10 +34,13 @@ end
 
 function Service:invalidateEligibility()
     self.items, self.cachedCount = {}, 0
-    self:dirty()
+    self:dirty(true)
 end
 
 function Service:resolve(query, request)
+    if addon.Profile.id(query) then
+        query = tostring(query)
+    end
     local cached = self.items[query]
     if cached then
         return cached
@@ -85,14 +91,14 @@ function Service:itemChanged(id)
     end
 end
 
-function Service:loadout(member)
+function Service:loadout(member, mode)
     local core = self.core
     local profile = core.profiles:memberProfile(member.guid)
     local own = member.guid == core.character
     if not profile or not profile.equipment then
         return own and { own = true, level = member.level } or nil
     end
-    local equipment, slotTimes = {}, {}
+    local equipment, slotTimes, pending = {}, {}, false
     for _, slot in ipairs(addon.Profile.slots) do
         local row = profile.equipment[slot]
         if row then
@@ -101,7 +107,7 @@ function Service:loadout(member)
         if row and row.id == false then
             equipment[slot] = false
         elseif row and row.link then
-            local item = self:resolve(row.link, true)
+            local item, issue = self:resolve(row.link, true)
             if item then
                 local copy = {}
                 for key, value in pairs(item) do
@@ -109,6 +115,8 @@ function Service:loadout(member)
                 end
                 copy.observedAt = row.observedAt
                 equipment[slot] = copy
+            elseif issue == "upgradeLoading" then
+                pending = true
             end
         end
     end
@@ -118,7 +126,7 @@ function Service:loadout(member)
     if own then
         dual = core.platform:read(core.platform.api.CanDualWield) == true
     end
-    local context = Upgrade.context(member, profile, primary, dual)
+    local context = Upgrade.context(member, profile, primary, dual, mode)
     if context then
         context.slotTimes = slotTimes
         local referenceAt = self.core.platform:serverTime()
@@ -131,6 +139,7 @@ function Service:loadout(member)
             own = own,
             referenceAt = referenceAt,
             level = member.level,
+            pending = pending,
         }
     end
     return own and { own = true, level = member.level } or nil
@@ -150,12 +159,13 @@ function Service:measure(input, loadout)
             return nil, "upgradeBagLocal"
         end
         if not Reader.player(platform, item) then
-            return nil, "upgradeIneligible"
+            return nil, "upgradeIneligible", item
         end
-        return Bag.compare(platform, item, loadout.level)
+        local comparison, reason = Bag.compare(platform, item, loadout.level)
+        return comparison, reason, item
     end
     if not loadout.context then
-        return nil, "upgradeNoEquipment"
+        return nil, "upgradeNoEquipment", item
     end
     local candidate = {}
     for key, value in pairs(item) do
@@ -171,8 +181,9 @@ function Service:measure(input, loadout)
     end
     local result = Upgrade.compare(candidate, loadout.equipment, loadout.context)
     if not result then
-        return nil, "upgradeNotComparable"
+        return nil, "upgradeNotComparable", candidate
     end
+    result.scale = loadout.context.scale
     result.sets = Upgrade.setChanges(result, loadout.equipment)
     result.temporary = {}
     if loadout.own then
@@ -192,7 +203,7 @@ function Service:measure(input, loadout)
     return result, "upgradeNotComparable", candidate
 end
 
-function Service:compare(input, guid)
+function Service:compare(input, guid, mode)
     local core = self.core
     if not core:verified() then
         return nil, "unavailable"
@@ -201,7 +212,7 @@ function Service:compare(input, guid)
     if not member then
         return nil, "upgradeNoEquipment"
     end
-    return self:measure(input, self:loadout(member))
+    return self:measure(input, self:loadout(member, mode))
 end
 
 function Service.eligibleRecipe(entry)
@@ -217,7 +228,7 @@ end
 
 local eligibleRecipe = Service.eligibleRecipe
 
-function Service:offerRows(step)
+function Service:offerRows(step, cacheOnly)
     local core = self.core
     if not core:verified() then
         return {}, 0
@@ -229,7 +240,8 @@ function Service:offerRows(step)
             if member.guid ~= core.character and core.crafting:isArtisan(member.guid) then
                 local profile = core.profiles:memberProfile(member.guid)
                 if
-                    (not profile or core.profiles.stale[member.guid])
+                    not cacheOnly
+                    and (not profile or core.profiles.stale[member.guid])
                     and member.presence ~= "memberStatusOffline"
                 then
                     core.profiles:requestMemberProfile(member.guid, true)
@@ -300,8 +312,13 @@ function Service:offers()
     return rows, pending
 end
 
-function Service:offersChunk(scan)
-    if not scan or scan.revision ~= self.revision or scan.bagRevision ~= self.bagRevision then
+function Service:offersChunk(scan, cacheOnly)
+    if
+        not scan
+        or scan.revision ~= self.revision
+        or scan.bagRevision ~= self.bagRevision
+        or scan.cacheOnly ~= cacheOnly
+    then
         local worker = coroutine.create(function()
             local count = 0
             return self:offerRows(function()
@@ -310,9 +327,14 @@ function Service:offersChunk(scan)
                     count = 1
                     coroutine.yield()
                 end
-            end)
+            end, cacheOnly)
         end)
-        scan = { worker = worker, revision = self.revision, bagRevision = self.bagRevision }
+        scan = {
+            worker = worker,
+            revision = self.revision,
+            bagRevision = self.bagRevision,
+            cacheOnly = cacheOnly,
+        }
     end
     self.budget = 8
     local ok, rows, pending = coroutine.resume(scan.worker)

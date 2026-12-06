@@ -1,286 +1,297 @@
 local _, addon = ...
-local L, Widgets = addon.L, addon.Widgets
-local Catalog, Picker = addon.NameCatalog, addon.NamePicker
-local View = {}
+local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
+local Catalog, Picker, Suggestions = addon.NameCatalog, addon.NamePicker, addon.UpgradeSuggestions
+local colors = Theme.colors
+local View = { pageSize = 6 }
 View.__index = View
 addon.UpgradeView = View
 
-local pageSize = 7
+local roles = { "auto", "TANK", "HEALER", "physical", "caster" }
 
-local function button(parent, label, width, x, y, handler)
-    local control = Widgets.button(parent, label, width, handler)
+local function button(parent, caption, width, x, y, handler)
+    local control = Widgets.button(parent, caption, width, handler)
     control:SetPoint("TOPLEFT", x, y)
     return control
 end
 
-local function label(parent, y)
-    local output = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    output:SetPoint("TOPLEFT", 0, y)
-    output:SetPoint("TOPRIGHT", -8, y)
-    output:SetJustifyH("LEFT")
-    output:SetJustifyV("TOP")
-    return output
+local function section(screen)
+    return (screen == "compare" or screen == "personal") and screen or "guild"
 end
 
-function View.new(core, parent, heading, order)
+function View.new(core, parent, heading, order, openSource)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -9)
-    pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -22, 16)
-    local self =
-        setmetatable({ core = core, pane = pane, screen = "compare", page = 1, openOrder = order }, View)
-    button(pane, L.upgradeCompare, 125, 0, 0, function()
-        self:compare(self.query or "")
-    end)
-    button(pane, L.upgradeArtisans, 143, 132, 0, function()
+    pane:SetPoint("BOTTOMRIGHT", -22, 16)
+    local self = setmetatable({
+        core = core,
+        pane = pane,
+        screen = "personal",
+        page = 1,
+        openOrder = order,
+        openSource = openSource,
+        tabs = {},
+    }, View)
+    for index, tab in ipairs({
+        { "personal", L.upgradeForMe },
+        { "compare", L.upgradeCompare },
+        { "offers", L.upgradeGuild },
+    }) do
+        self.tabs[section(tab[1])] = button(pane, tab[2], 116, (index - 1) * 123, 0, function()
+            self:load(tab[1])
+        end)
+    end
+    self.guildOffers = button(pane, L.upgradeArtisans, 142, 0, -32, function()
         self:load("offers")
     end)
-    button(pane, L.upgradeRecent, 145, 282, 0, function()
+    self.guildCrafts = button(pane, L.upgradeRecent, 136, 149, -32, function()
         self:load("crafts")
     end)
-
-    self.tip = label(pane, -35)
+    self.tip = Theme.label(pane, "GameFontHighlight", colors.muted)
+    self.tip:SetPoint("TOPLEFT", 2, -60)
+    self.tip:SetPoint("TOPRIGHT", -3, -60)
+    self.tip:SetJustifyV("TOP")
     self.picker = Picker.new(pane)
-    self.compareButton = button(pane, L.pickerItem, 200, 0, -57, function()
-        local seeds = {}
-        for _, craft in ipairs(core.upgrades.crafted) do
-            seeds[#seeds + 1] = craft.id
+    self.compareButton = button(pane, L.upgradePickOrDrop, 222, 0, -33, function()
+        if not self:drop() then
+            self:chooseItem()
         end
-        self.picker:open(L.pickerItem, function(query)
-            return Catalog.items(core, query, seeds)
-        end, function(row)
-            self:compare(row.link or tostring(row.id), nil, self.recipient)
-        end, nil, L.pickerItemsEmpty)
     end)
-    self.body = label(pane, -88)
-    self.orderButton = button(pane, L.craftPersonalWith, 155, 0, -296, function()
+    self.compareButton:SetScript("OnReceiveDrag", function()
+        self:drop()
+    end)
+    self.modeMenu = Picker.dropdown(pane, L.upgradeModes.auto, 161, 231, -33, function(_, menu)
+        for _, mode in ipairs(roles) do
+            menu:CreateRadio(L.upgradeModes[mode], function(value)
+                return (self.mode or "auto") == value
+            end, function(value)
+                self.mode = value ~= "auto" and value or nil
+                self.lastRevision = nil
+                self:refresh()
+            end, mode)
+        end
+    end)
+    self.comparison = addon.UpgradeComparisonView.new(core.platform, pane)
+    self.orderButton = Theme.primaryButton(pane, L.craftPersonalWith, 150, function()
         if self.offer and self.core.upgrades:canOrder(self.offer) then
             self.openOrder(self.offer)
         end
     end)
-
-    self.effectButton = button(pane, L.upgradeEffects, 147, 166, -296, function()
-        self.effectPage = ((self.effectPage or 0) + 1) % (self.effectPages + 1)
-        self:refresh()
+    self.orderButton:SetPoint("BOTTOMRIGHT", -3, 0)
+    self.effectButton = Widgets.button(pane, L.upgradeEffects, 145, function()
+        self.effectsOpen = not self.effectsOpen
+        self:renderComparison()
     end)
+    self.effectButton:SetPoint("BOTTOMLEFT", 0, 3)
+    self.sourceButton = Widgets.button(pane, "", 145, function()
+        if self.origin then
+            self.openSource(self.origin)
+        end
+    end)
+    self.sourceButton:SetPoint("BOTTOMLEFT", 151, 3)
 
     self.rows = {}
-    for index = 1, pageSize do
-        self.rows[index] = button(pane, "", 414, 0, -62 - (index - 1) * 31, function()
-            local entry = self.visible[index]
-            if not entry then
-                return
-            end
-            if self.screen == "offers" then
-                self:compare(tostring(entry.item), entry)
-            elseif self.screen == "crafts" then
-                self.recipientItem = entry
-                self:load("recipients")
-            elseif self.screen == "recipients" then
-                self:compare(self.recipientItem.link, nil, entry)
-            end
+    for index = 1, self.pageSize do
+        local y = -82 - (index - 1) * 31
+        local control = Theme.button(pane, "", 330, 27, function()
+            self:openEntry(self.visible[index])
         end)
-        addon.Widgets.span(self.rows[index], pane, 0, -62 - (index - 1) * 31, 4)
+        local action = Widgets.button(pane, "", 124, function()
+            self:openEntrySource(self.visible[index])
+        end)
+        action:SetPoint("TOPRIGHT", -4, y - 1)
+        local headingRow = Theme.label(pane, "GameFontNormalLarge", colors.gold)
+        headingRow:SetPoint("TOPLEFT", 3, y - 4)
+        local title = Theme.label(control, "GameFontNormal", colors.text)
+        title:SetPoint("TOPLEFT", 10, -2)
+        title:SetPoint("TOPRIGHT", -8, -2)
+        title:SetWordWrap(false)
+        local detail = Theme.label(control, "GameFontHighlightSmall", colors.muted)
+        detail:SetPoint("TOPLEFT", 10, -15)
+        detail:SetPoint("TOPRIGHT", -8, -15)
+        detail:SetWordWrap(false)
+        self.rows[index] = {
+            control = control,
+            action = action,
+            heading = headingRow,
+            title = title,
+            detail = detail,
+            top = y,
+        }
     end
-    self.previous = button(pane, L.membersPrevious, 91, 0, -284, function()
+    self.previous = Widgets.button(pane, L.membersPrevious, 91, function()
         self.page = self.page - 1
         self:refresh()
     end)
-    self.next = button(pane, L.membersNext, 91, 185, -284, function()
+    self.previous:SetPoint("BOTTOMLEFT", 0, 3)
+    self.next = Widgets.button(pane, L.membersNext, 91, function()
         self.page = self.page + 1
         self:refresh()
     end)
-    self.count = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    self.count:SetPoint("TOPLEFT", 111, -289)
+    self.next:SetPoint("BOTTOMLEFT", 186, 3)
+    self.count = Theme.label(pane, "GameFontHighlightSmall", colors.muted)
+    self.count:SetPoint("BOTTOMLEFT", 108, 10)
     return self
 end
 
-function View:switch(screen)
-    if screen ~= self.screen then
-        self.entries, self.offerScan, self.pending = nil, nil, nil
+function View:chooseItem()
+    local seeds = {}
+    for _, craft in ipairs(self.core.upgrades.crafted) do
+        seeds[#seeds + 1] = craft.id
     end
-    self.screen, self.page = screen, 1
-    self:refresh()
+    self.picker:open(L.pickerItem, function(query)
+        return Catalog.items(self.core, query, seeds)
+    end, function(row)
+        self:compare(row.link or row.id, nil, self.recipient)
+    end, nil, L.pickerItemsEmpty)
+end
+
+function View:drop()
+    if not self.core:verified() then
+        return false
+    end
+    local platform = self.core.platform
+    local item = addon.UpgradeReader.cursorItem(platform)
+    if not item then
+        return false
+    end
+    platform:read(platform.api.ClearCursor)
+    self:compare(item, nil, self.recipient)
+    return true
 end
 
 function View:load(screen)
-    self.lastRevision, self.nextRefresh = nil, nil
-    self:switch(screen)
+    if screen ~= self.screen then
+        self.entries, self.offerScan, self.pending = nil, nil, nil
+    end
+    self.screen, self.page, self.lastRevision, self.nextRefresh = screen, 1, nil, nil
+    self.picker:close()
+    self:refresh()
 end
 
-function View:compare(input, offer, recipient)
-    self.query, self.offer, self.recipient = addon.trim(input or ""), offer, recipient
-    self.effectPage = 0
-    self.lastRevision, self.nextRefresh = nil, nil
-    self:switch("compare")
+function View:compare(input, offer, recipient, origin)
+    self.query, self.offer, self.recipient, self.origin =
+        addon.trim(tostring(input or "")), offer, recipient, origin
+    self.mode, self.effectsOpen = nil, nil
+    self.comparison.pane:SetVerticalScroll(0)
+    self:load("compare")
 end
 
-local function points(result)
-    if result.delta > 0 then
-        return L.upgradePositive
+function View:openEntry(entry)
+    if not entry or entry.section then
+        return
     end
-    if result.delta < 0 then
-        return L.upgradeNegative
+    if self.screen == "personal" then
+        self:compare(entry.input, entry.offer, nil, entry.source)
+    elseif self.screen == "offers" then
+        self:compare(entry.item, entry)
+    elseif self.screen == "crafts" then
+        self.recipientItem = entry
+        self:load("recipients")
+    else
+        self:compare(self.recipientItem.link, nil, entry)
     end
-    return L.upgradeEqual
 end
 
-local function bagDetails(result)
-    local bag = result.bag
-    local slot = result.item.bagKind == "reagent" and L.upgradeReagentBag
-        or L.upgradeNormalBag:format(bag.ordinal)
-    local name = bag.name and Widgets.display(bag.name) or bag.id and L.craftUnknown:format(bag.id) or L.none
-    local lines = {
-        Widgets.display(result.item.name),
-        L.upgradeSlot:format(slot),
-        L.upgradeBagSummary:format(result.delta, result.baseline, result.value),
-        L.upgradeReplaces:format(name),
-    }
-    if bag.used then
-        lines[#lines + 1] = L.upgradeBagUsed:format(bag.used)
-        if bag.used > result.value then
-            lines[#lines + 1] = L.upgradeBagOccupied
-        end
+function View:openEntrySource(entry)
+    if not entry then
+        return
     end
-    if result.partial then
-        lines[#lines + 1] = L.upgradeBagIncomplete
+    if entry.source then
+        self.openSource(entry.source)
+    elseif entry.offer and self.core.upgrades:canOrder(entry.offer) then
+        self.openOrder(entry.offer)
+    else
+        self:openEntry(entry)
     end
-    return table.concat(lines, "\n")
 end
 
-function View:details()
-    self.result, self.effectLines, self.effectPages = nil, nil, nil
-    if not self.query or self.query == "" then
-        if self.recipient then
-            return L.upgradeMember:format(Widgets.display(self.recipient.member)) .. "\n" .. L.upgradeInput
-        end
-        return L.upgradeInstructions
-    end
-    local result, issue = self.core.upgrades:compare(self.query, self.recipient and self.recipient.guid)
-    self.result = result
-    if not result then
-        return L[issue or "upgradeNotComparable"]
-    end
-    if result.metric == "capacity" then
-        return bagDetails(result)
-    end
-    self.effectLines = self:effects(result)
-    self.effectPages = math.ceil(#self.effectLines / 8)
-    local lines = {
-        Widgets.display(result.item.name),
-        self.recipient and L.upgradeMember:format(Widgets.display(self.recipient.member))
-            or L.upgradeSlot:format(L.equipmentSlots[result.slot] or result.slot),
-        L.upgradeSummary:format(points(result), result.delta, result.baseline, result.value),
-    }
-    local replacements = {}
-    for _, slot in ipairs(result.replace) do
-        local item = result.equipped[slot]
-        if item then
-            replacements[#replacements + 1] = Widgets.display(item.name)
-        end
-    end
-    lines[#lines + 1] =
-        L.upgradeReplaces:format(#replacements > 0 and table.concat(replacements, " + ") or L.none)
-    if result.item.speed then
-        local old = result.equipped[result.slot]
-        lines[#lines + 1] = L.upgradeSpeed:format(
-            result.item.speed,
-            old and old.speed and ("%.2f"):format(old.speed) or L.none
-        )
-    end
-    local stats = {}
-    for stat, change in pairs(result.changes) do
-        if math.abs(change.points) > 0.005 then
-            stats[#stats + 1] = { stat = stat, change = change }
-        end
-    end
-    table.sort(stats, function(a, b)
-        if math.abs(a.change.points) ~= math.abs(b.change.points) then
-            return math.abs(a.change.points) > math.abs(b.change.points)
-        end
-        return a.stat < b.stat
-    end)
-    for i = 1, math.min(#stats, 6) do
-        local row = stats[i]
-        lines[#lines + 1] =
-            L.upgradeStat:format(L.upgradeStats[row.stat], row.change.delta, row.change.points)
-    end
-    if #stats > 6 then
-        lines[#lines + 1] = L.upgradeAdditionalStats:format(#stats - 6)
-    end
-    if result.observedAt then
-        lines[#lines + 1] = L.profileObserved:format(date(L.profileDateFormat, result.observedAt))
-    end
-    lines[#lines + 1] = L.upgradeModel:format(addon.Upgrade.version)
-    if result.partial then
-        lines[#lines + 1] = L.upgradePartial
-    end
-    return table.concat(lines, "\n")
+local function sourceCaption(source)
+    return source.kind == "quest" and L.upgradeViewQuest or L.upgradeViewDungeon
 end
 
-function View:effects(result)
-    local lines = {}
-    local function append(item, equipped)
-        local block = {}
-        if item.upgradeRank then
-            block[#block + 1] = L.upgradeRank:format(item.upgradeRank.current, item.upgradeRank.maximum)
+local function personalPages(owned, acquire, size)
+    local pages, page = {}, {}
+    local function append(caption, rows)
+        if #rows == 0 then
+            return
         end
-        for _, effect in ipairs(item.effects or {}) do
-            block[#block + 1] = L.upgradeEffectKind[effect.kind]:format(Widgets.display(effect.text))
+        if #page >= size - 1 then
+            page = {}
         end
-        local keys = {}
-        for key in pairs(item.enchantStats or {}) do
-            keys[#keys + 1] = key
-        end
-        table.sort(keys)
-        for _, key in ipairs(keys) do
-            block[#block + 1] = L.upgradeEnchantStat:format(L.upgradeStats[key], item.enchantStats[key])
-        end
-        if #block > 0 then
-            local heading = equipped and L.upgradeEffectEquipped or L.upgradeEffectCandidate
-            lines[#lines + 1] = heading:format(Widgets.display(item.name))
-            for _, value in ipairs(block) do
-                lines[#lines + 1] = value
+        for index, row in ipairs(rows) do
+            if #page == size then
+                page = {}
             end
+            if index == 1 or #page == 0 then
+                if #page == 0 then
+                    pages[#pages + 1] = page
+                end
+                page[#page + 1] = { section = caption }
+            end
+            page[#page + 1] = row
         end
     end
-    append(result.item, false)
-    for _, slot in ipairs(result.replace) do
-        local old = result.equipped[slot]
-        if old then
-            append(old, true)
+    append(L.upgradeAvailableNow, owned)
+    append(L.upgradeToAcquire, acquire)
+    return pages
+end
+
+function View:readPersonal(service, now)
+    self.inventory = Suggestions.inventory(service, self.inventory, now)
+    local activity, activityLoading = self.core.activities:snapshot()
+    if
+        self.personalOffersRevision ~= service.revision
+        or self.personalOffersBags ~= service.bagRevision
+        or self.personalOfferScan
+        or now >= (self.personalOffersRetry or math.huge)
+    then
+        local offers, pending
+        self.personalOfferScan, offers, pending = service:offersChunk(self.personalOfferScan, true)
+        if offers then
+            self.personalOffers = offers
+            self.personalOffersRetry = pending > 0 and now + 8 or nil
         end
-        if result.temporary[slot] then
-            lines[#lines + 1] = L.upgradeTemporary:format(L.equipmentSlots[slot])
-        end
+        self.personalOffersRevision, self.personalOffersBags = service.revision, service.bagRevision
     end
-    local platform = self.core.platform
-    local items = platform.api.C_Item
-    for _, set in ipairs(result.sets) do
-        local name = items and platform:read(items.GetItemSetInfo, set.id)
-        name = addon.Profile.validText(name, 160) and Widgets.display(name)
-            or L.upgradeNamedSet:format(set.id)
-        local format = set.complete and L.upgradeSetComplete or L.upgradeSetPartial
-        lines[#lines + 1] = format:format(name, set.before, set.after)
+    local inventory, offers = self.inventory.rows, self.personalOffers
+    local saved = self.personalProjection
+    if not saved or saved.inventory ~= inventory or saved.activity ~= activity or saved.offers ~= offers then
+        local owned, acquire = Suggestions.merge(inventory, activity, offers)
+        saved = {
+            inventory = inventory,
+            activity = activity,
+            offers = offers,
+            pages = personalPages(owned, acquire, self.pageSize),
+        }
+        self.personalProjection = saved
     end
-    return lines
+    local scanning = self.inventory.worker or activityLoading or self.personalOfferScan
+    self.pending = (scanning or self.inventory.retry or self.personalOffersRetry) and 1 or 0
+    self.nextRefresh = now + (scanning and 0.5 or 2)
 end
 
 function View:read()
-    if self.source ~= self.core.upgrades or self.screen ~= "offers" then
-        self.offerScan = nil
-    end
-    self.source = self.core.upgrades
-    self.lastRevision, self.lastBagRevision = self.source.revision, self.source.bagRevision
+    local service = self.core.upgrades
+    self.source = service
+    self.lastRevision, self.lastBagRevision = service.revision, service.bagRevision
     local now = self.core.platform:time() or 0
     self.nextRefresh = now + 4
-    if self.screen == "compare" then
-        self.text = self:details()
-        self.orderable = self.offer and self.result and self.source:canOrder(self.offer)
-        self.effectPage = math.min(self.effectPage or 0, self.effectPages or 0)
-        return
+    if self.screen == "personal" then
+        self:readPersonal(service, now)
+    elseif self.screen == "compare" then
+        self.result, self.issue, self.candidate, self.effects = nil, nil, nil, nil
+        if self.query and self.query ~= "" then
+            self.result, self.issue, self.candidate =
+                service:compare(self.query, self.recipient and self.recipient.guid, self.mode)
+        end
+        if self.result and self.result.metric ~= "capacity" then
+            self.effects = self.comparison:effects(self.result)
+        end
+        self.orderable = self.offer and self.result and service:canOrder(self.offer)
+        self:renderComparison()
     elseif self.screen == "offers" then
         local rows, pending
-        self.offerScan, rows, pending = self.source:offersChunk(self.offerScan)
+        self.offerScan, rows, pending = service:offersChunk(self.offerScan)
         if rows then
             self.entries, self.pending = rows, pending
         else
@@ -289,116 +300,203 @@ function View:read()
         end
     elseif self.screen == "recipients" then
         local pending
-        self.entries, pending = self.source:recipientStatus(self.recipientItem.link)
+        self.entries, pending = service:recipientStatus(self.recipientItem.link)
         self.pending = pending and 1 or 0
         self.nextRefresh = now + 0.5
     else
-        self.entries = self.source.crafted
+        self.entries = service.crafted
     end
 end
 
-function View:refreshList()
-    local entries = self.entries or {}
-    local pages = math.max(1, math.ceil(#entries / pageSize))
-    self.page = math.max(1, math.min(self.page, pages))
-    self.visible = {}
-    local prompt = L.upgradeListTitles[self.screen]
-    if #entries == 0 then
-        prompt = (self.screen == "offers" or self.screen == "recipients")
-                and self.pending
-                and self.pending > 0
-                and L.upgradeLoading
-            or L.upgradeEmpty
+function View:renderComparison()
+    local hasEffects = self.effects and #self.effects > 0
+    self.comparison:render(
+        self.result,
+        self.candidate,
+        self.issue,
+        self.recipient,
+        self.effectsOpen and self.effects
+    )
+    self.effectButton:SetShown(hasEffects == true)
+    Theme.setText(self.effectButton, self.effectsOpen and L.upgradeHideEffects or L.upgradeEffects)
+end
+
+local function personalText(entry)
+    local result = entry.comparison
+    local source
+    if entry.source then
+        source = Widgets.display(entry.source.name)
+    elseif entry.offer then
+        source = Widgets.display(entry.offer.member)
+    elseif entry.kind == "bank" then
+        source = entry.observedAt
+                and L.upgradeBankCopy:format(addon.CalendarDate.formatRome(entry.observedAt))
+            or L.upgradeBankUncertain
+    else
+        source = L.upgradeBagCopy
     end
-    self.tip:SetText(prompt)
+    local slot = result.metric == "capacity" and L.upgradeBagSlot
+        or L.equipmentSlots[result.slot]
+        or L.upgradeUnknownSlot
+    local change = (result.metric == "capacity" and L.upgradeCapacityGain or L.upgradePointGain):format(
+        result.delta
+    )
+    if result.partial then
+        change = change .. " · " .. L.activityEstimate
+    end
+    return Widgets.display(result.item.name) .. " · " .. change, slot .. " · " .. source
+end
+
+function View:entryText(entry)
+    local result = entry.comparison
+    if self.screen == "offers" then
+        local format = result.metric == "capacity" and L.upgradeBagOfferRow or L.upgradeOfferRow
+        return format:format(Widgets.display(result.item.name), Widgets.display(entry.member), result.delta)
+    elseif self.screen == "recipients" then
+        return L.upgradeRecipientRow:format(
+            Widgets.display(entry.member),
+            result.gearLevel and ("%.0f"):format(result.gearLevel) or L.none,
+            result.delta
+        )
+    end
+    local item = self.source:resolve(entry.link, false)
+    return Widgets.display(item and item.name or L.pickerUnknownItem)
+end
+
+function View:refreshList()
+    local entries, size = self.entries or {}, self.pageSize
+    local personal = self.screen == "personal"
+    local pageRows = personal and self.personalProjection and self.personalProjection.pages
+    local pages = math.max(1, pageRows and #pageRows or math.ceil(#entries / size))
+    self.page = math.max(1, math.min(self.page, pages))
+    local offset = pageRows and 0 or (self.page - 1) * size
+    if pageRows then
+        entries = pageRows[self.page] or {}
+    end
+    self.visible = {}
+    local loading = (self.pending or 0) > 0
+    local caption = L.upgradeListTitles[self.screen] or L.upgradePersonalIntro
+    if loading then
+        caption = personal and L.upgradePersonalReading or L.upgradeLoading
+    elseif #entries == 0 then
+        caption = personal and L.upgradePersonalEmpty or L.upgradeEmpty
+    end
+    Theme.setText(self.tip, caption)
     self.previous:SetEnabled(self.page > 1)
     self.next:SetEnabled(self.page < pages)
-    self.count:SetText(L.membersPage:format(self.page, pages))
-    for index, control in ipairs(self.rows) do
-        local entry = entries[(self.page - 1) * pageSize + index]
+    self.previous:SetShown(pages > 1)
+    self.next:SetShown(pages > 1)
+    self.count:SetShown(pages > 1)
+    Theme.setText(self.count, L.membersPage:format(self.page, pages))
+    for index, row in ipairs(self.rows) do
+        local entry = entries[offset + index]
         self.visible[index] = entry
-        if entry then
-            local comparison = entry.comparison
-            if self.screen == "offers" then
-                local format = comparison.metric == "capacity" and L.upgradeBagOfferRow or L.upgradeOfferRow
-                control:SetText(
-                    format:format(
-                        Widgets.display(comparison.item.name),
-                        Widgets.display(entry.member),
-                        comparison.delta
-                    )
-                )
-            elseif self.screen == "recipients" then
-                control:SetText(
-                    L.upgradeRecipientRow:format(
-                        Widgets.display(entry.member),
-                        comparison.gearLevel and ("%.0f"):format(comparison.gearLevel) or L.none,
-                        comparison.delta
-                    )
-                )
-            else
-                local item = self.source:resolve(entry.link, false)
-                control:SetText(Widgets.display(item and item.name or L.pickerUnknownItem))
+        local isEntry = entry ~= nil and not entry.section
+        row.heading:SetShown(entry ~= nil and not isEntry)
+        row.control:SetShown(isEntry)
+        local action = isEntry
+            and personal
+            and (entry.source and sourceCaption(entry.source) or entry.offer and L.craftPersonalWith)
+        row.action:SetShown(not not action)
+        if isEntry then
+            local inset = action and 134 or 4
+            if row.inset ~= inset then
+                Widgets.span(row.control, self.pane, 0, row.top, inset)
+                row.inset = inset
             end
+            row.control.label:SetShown(not personal)
+            row.title:SetShown(personal)
+            row.detail:SetShown(personal)
+            if personal then
+                local title, detail = personalText(entry)
+                Theme.setText(row.title, title)
+                Theme.setText(row.detail, detail)
+            else
+                Theme.setText(row.control, self:entryText(entry))
+            end
+            if action then
+                Theme.setText(row.action, action)
+            end
+        elseif entry then
+            Theme.setText(row.heading, entry.section)
         end
-        control:SetShown(entry ~= nil)
     end
 end
 
 function View:refresh()
-    local ready, service = self.core:verified(), self.core.upgrades
+    local service = self.core.upgrades
+    if self.source and self.source ~= service then
+        self.inventory, self.personalOfferScan, self.personalOffers, self.personalProjection =
+            nil, nil, nil, nil
+        self.personalOffersRevision, self.personalOffersRetry = nil, nil
+        self.offerScan, self.query, self.recipient, self.offer, self.origin = nil, nil, nil, nil, nil
+        self.screen, self.page = "personal", 1
+    end
+    local ready = self.core:verified()
+    local compare, guild = ready and self.screen == "compare", ready and section(self.screen) == "guild"
     local now = self.core.platform:time() or 0
-    local compare = ready and self.screen == "compare"
+    for name, tab in pairs(self.tabs) do
+        local selected = name == section(self.screen)
+        tab:SetEnabled(ready and not selected)
+        tab.fill:SetColorTexture(unpack(selected and colors.selected or colors.surface))
+    end
+    self.guildOffers:SetShown(guild)
+    self.guildCrafts:SetShown(guild)
+    self.guildOffers:SetEnabled(self.screen ~= "offers")
+    self.guildCrafts:SetEnabled(self.screen ~= "crafts")
     self.compareButton:SetShown(compare)
-    self.body:SetShown(compare)
-    local bagChanged = self.lastBagRevision ~= service.bagRevision
-    local comparingBag = self.text == L.upgradeBagUnknown
-        or self.text == L.upgradeBagFamily
-        or (self.result and self.result.metric == "capacity")
-    local bagPage = self.screen == "offers" or (compare and comparingBag)
-    local weaponPage = compare and self.result and self.result.item.weapon
+    self.tip:SetShown(not compare)
+    self.comparison.pane:SetShown(compare)
     if not ready then
-        self.tip:SetText(L.craftWaitingRoster)
-    elseif
-        self.source ~= service
-        or self.lastRevision ~= service.revision
-        or (bagChanged and bagPage)
-        or (
-            now >= (self.nextRefresh or 0)
-            and (
-                (self.screen == "offers" or self.screen == "recipients") and (self.pending or 0) > 0
-                or self.screen == "compare" and self.text == L.upgradeLoading
-                or weaponPage
+        Theme.setText(self.tip, L.craftWaitingRoster)
+    else
+        local bagChanged = self.lastBagRevision ~= service.bagRevision
+        local due = now >= (self.nextRefresh or 0)
+        local bagPage = self.screen == "personal"
+            or self.screen == "offers"
+            or (compare and self.query ~= nil)
+        if
+            self.source ~= service
+            or self.lastRevision ~= service.revision
+            or (bagChanged and bagPage)
+            or (
+                due
+                and (
+                    self.screen == "personal"
+                    or ((self.pending or 0) > 0 and not compare)
+                    or (
+                        compare
+                        and (self.issue == "upgradeLoading" or self.result and self.result.item.weapon)
+                    )
+                )
             )
-        )
-    then
-        self:read()
-    end
-    self.orderButton:SetShown(compare and self.orderable == true)
-    self.effectButton:SetShown(compare and (self.effectPages or 0) > 0)
-    self.previous:SetShown(ready and not compare)
-    self.next:SetShown(ready and not compare)
-    self.count:SetShown(ready and not compare)
-    if compare then
-        self.tip:SetText(L.upgradeInput)
-        if (self.effectPage or 0) > 0 then
-            local from = 1 + (self.effectPage - 1) * 8
-            local lines = table.concat(self.effectLines, "\n", from, math.min(#self.effectLines, from + 7))
-            self.tip:SetText(L.upgradeEffectPage:format(self.effectPage, self.effectPages))
-            self.body:SetText(lines)
-            self.effectButton:SetText(
-                self.effectPage == self.effectPages and L.upgradeCompare or L.craftMoreDetails
-            )
-        else
-            self.body:SetText(self.text or "")
-            self.effectButton:SetText(L.upgradeEffects)
+        then
+            self:read()
         end
-    elseif ready then
-        self:refreshList()
     end
-    if not ready or compare then
+    self.modeMenu:SetShown(
+        compare
+            and self.query ~= nil
+            and self.query ~= ""
+            and (not self.result or self.result.metric ~= "capacity")
+    )
+    Picker.caption(self.modeMenu, L.upgradeModes[self.mode or "auto"])
+    self.orderButton:SetShown(compare and self.orderable == true)
+    self.effectButton:SetShown(compare and self.effects ~= nil and #self.effects > 0)
+    self.sourceButton:SetShown(compare and self.origin ~= nil)
+    if compare and self.origin then
+        Theme.setText(self.sourceButton, sourceCaption(self.origin))
+    end
+    if ready and not compare then
+        self:refreshList()
+    else
+        self.previous:Hide()
+        self.next:Hide()
+        self.count:Hide()
         for _, row in ipairs(self.rows) do
-            row:Hide()
+            row.control:Hide()
+            row.heading:Hide()
+            row.action:Hide()
         end
     end
 end
