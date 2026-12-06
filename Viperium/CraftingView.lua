@@ -659,10 +659,27 @@ function View:build()
         self:show("catalog", self.recipeListPage)
     end)
     closeRecipe:SetPoint("BOTTOMLEFT", 0, 5)
+
+    local intro = Theme.label(registration, "GameFontHighlight", colors.muted)
+    addon.Widgets.span(intro, registration, 4, -40, 4)
+    intro:SetWordWrap(true)
+    intro:SetText(L.craftRegistrationIntro)
+    local scroll = CreateFrame("ScrollFrame", nil, registration, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", intro, "BOTTOMLEFT", -4, -10)
+    scroll:SetPoint("BOTTOMRIGHT", -25, 28)
+    local professions = CreateFrame("Frame", nil, scroll)
+    professions:SetSize(1, 1)
+    scroll:SetScrollChild(professions)
+    scroll:HookScript("OnSizeChanged", function(_, width)
+        if width > 0 then
+            professions:SetWidth(width)
+        end
+    end)
+    self.registrationList = professions
     self.regRows = {}
     for index = 1, 7 do
-        local offset = -40 - (index - 1) * 39
-        local row = card(registration)
+        local offset = -(index - 1) * 39
+        local row = card(professions)
         row:SetPoint("TOPLEFT", 0, offset)
         row:SetPoint("TOPRIGHT", 0, offset)
         row:SetHeight(35)
@@ -685,7 +702,9 @@ function View:build()
         toggle:SetPoint("RIGHT", -8, 0)
         self.regRows[index] = { pane = row, label = label, toggle = toggle }
     end
-    self.registrationEmpty = text(registration, 0, -38)
+    self.registrationEmpty = text(professions, 4, -2)
+    self.registrationEmpty:SetPoint("TOPRIGHT", -4, -2)
+    self.registrationEmpty:SetWordWrap(true)
     self.registrationEmpty:SetText(L.craftNoProfession)
     self.waiting = text(pane, 0, -48)
     self.waiting:SetText(L.craftWaitingRoster)
@@ -832,6 +851,7 @@ function View:refresh()
     elseif self.screen == "registration" then
         local profile = self.core.profiles:localProfile(self.core.character)
         local skills = profile and profile.professions and profile.professions.values or {}
+        self.registrationList:SetHeight(math.max(39, math.min(#skills, #self.regRows) * 39))
         self.registrationEmpty:SetShown(#skills == 0)
         for index, row in ipairs(self.regRows) do
             local skill = skills[index]

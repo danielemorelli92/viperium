@@ -611,6 +611,7 @@ addon.L = {
     craftCatalog = "Catalogo ricette",
     craftChooseRecipe = "Scegli una ricetta",
     craftRegistration = "Profili artigiano",
+    craftRegistrationIntro = "Registra le professioni per cui vuoi offrire i tuoi servizi alla gilda. Le ricette che conosci per quelle professioni compariranno nel catalogo degli ordini. Sarai tu a scegliere quali ordini prendere in carico.",
     craftNew = "Nuovo ordine",
     craftWaitingRoster = "Verifica della gilda in corso…",
     craftSaved = "Modifica registrata.",
@@ -889,6 +890,12 @@ addon.L = {
     releaseUpdate = "È disponibile Viperium %s. Stai usando la versione %s.",
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
+        {
+            version = "2.10.1",
+            lines = {
+                "Il profilo artigiano spiega come rendere disponibili le proprie ricette e scegliere gli ordini.",
+            },
+        },
         {
             version = "2.10.0",
             lines = {

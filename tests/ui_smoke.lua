@@ -839,6 +839,30 @@ local crafting = assert(findControl(runtime.L.crafting))
 assert(crafting.visible)
 crafting.scripts.OnClick(crafting)
 do
+    local registration = assert(activeControl(runtime.L.craftRegistration))
+    registration.scripts.OnClick(registration)
+    local intro, professions
+    for _, widget in ipairs(widgets) do
+        if widget.text == runtime.L.craftRegistrationIntro then
+            intro = widget
+        elseif
+            widget.text == runtime.L.craftRegistrationLine:format("Forgiatura", runtime.L.craftInactive)
+        then
+            professions = widget.parent.parent
+        end
+    end
+    assert(intro and shown(intro))
+    assert(professions and shown(professions))
+    local scroll = professions.parent
+    for _, width in ipairs({ 460, 855 }) do
+        scroll.scripts.OnSizeChanged(scroll, width)
+        equal(professions:GetWidth(), width)
+    end
+    local orders = assert(activeControl(runtime.L.craftBoard))
+    orders.scripts.OnClick(orders)
+    assert(not shown(intro))
+end
+do
     local nativeItems, nativeBind = env.C_Item, env.Enum.ItemBind
     local names = { [101] = "Guanti artigiani", [102] = "Tela di lino", [103] = "Ricetta non offerta" }
     env.Enum.ItemBind = { None = 0, OnEquip = 2, OnUse = 3 }
@@ -1582,7 +1606,7 @@ equal(gatheringRules[1].points, 4)
 equal(gatheringRules[2].id, 769)
 equal(gatheringRules[2].points, 2)
 checkFishingRules()
-local joinCompetition = assert(findControl(runtime.L.competitionJoin))
+local joinCompetition = assert(activeControl(runtime.L.competitionJoin))
 joinCompetition.scripts.OnClick(joinCompetition)
 do
     local recordScore = assert(activeControl(runtime.L.competitionRecord))

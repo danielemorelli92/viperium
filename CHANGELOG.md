@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.10.1
+
+- Explain artisan registration and voluntary order claims above the profession list. Keep the introductory text and profession controls accessible in narrow windows.
+
 ## 2.10.0
 
 - Add a focused debug capture and bounded remote summaries for private guild testing. Keep detailed native probes available on demand.
