@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.11.2
+
+- Show native item icons and tooltips in both sections of personal equipment recommendations.
+
 ## 2.11.1
 
 - Filter automatic equipment suggestions by class and level for conventional armor slots. Keep any usable item in manual comparisons.

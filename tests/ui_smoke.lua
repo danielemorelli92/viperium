@@ -217,6 +217,18 @@ env.GetCursorPosition = function()
 end
 env.ViperiumDB["local"].minimapAngle = 0
 env.GameTooltip = makeWidget()
+env.GameTooltip.SetOwner = function(self, owner)
+    self.owner = owner
+end
+env.GameTooltip.IsOwned = function(self, owner)
+    return self.owner == owner
+end
+env.GameTooltip.SetHyperlink = function(self, link)
+    self.link = link
+end
+env.GameTooltip.Hide = function(self)
+    self.visible, self.owner = false, nil
+end
 local frames, lines, tick = {}, {}
 env.CreateFrame = function(kind, _, parent, template)
     local frame = makeWidget()
@@ -747,6 +759,48 @@ local upgrades = assert(findControl(runtime.L.upgrades))
 assert(upgrades.visible)
 upgrades.scripts.OnClick(upgrades)
 assert(activeControl(runtime.L.upgradeForMe))
+do
+    local originalItems = env.C_Item
+    env.C_Item = {
+        GetItemIconByID = function(id)
+            return 1000 + id
+        end,
+    }
+    local parent = makeWidget()
+    local view = runtime.UpgradeView.new({ platform = runtime.Platform.new(env) }, parent, makeWidget())
+    local link = "|Hitem:11:72:0|h[Stivali di prova]|h"
+    local owned = { comparison = { item = { id = 11, link = link, name = "Stivali" }, delta = 2 } }
+    local reward = { comparison = { item = { id = 13, name = "Bastone" }, delta = 4 } }
+    view.personalProjection = {
+        pages = {
+            {
+                { section = runtime.L.upgradeAvailableNow },
+                owned,
+                { section = runtime.L.upgradeToAcquire },
+                reward,
+            },
+            { { section = runtime.L.upgradeToAcquire }, reward },
+            { { section = runtime.L.upgradeToAcquire } },
+        },
+    }
+    view:refreshList()
+    local itemButton = view.rows[2].control
+    equal(itemButton.itemIcon.texture, 1011)
+    equal(view.rows[4].control.itemIcon.texture, 1013)
+    assert(not view.rows[1].control.itemIcon:IsShown())
+    itemButton.scripts.OnEnter(itemButton)
+    equal(env.GameTooltip.link, link)
+    view.page = 2
+    view:refreshList()
+    equal(itemButton.itemIcon.texture, 1013)
+    equal(env.GameTooltip.link, "item:13")
+    view.page = 3
+    view:refreshList()
+    assert(not itemButton.itemIcon:IsShown())
+    assert(not env.GameTooltip:IsShown())
+    parent:Hide()
+    env.C_Item = originalItems
+end
 local upgradeGuild = assert(activeControl(runtime.L.upgradeGuild))
 upgradeGuild.scripts.OnClick(upgradeGuild)
 assert(activeControl(runtime.L.gearOffers))

@@ -913,6 +913,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "2.11.2",
+            lines = {
+                "I consigli in Migliorie mostrano l’icona e il tooltip di ciascun oggetto.",
+            },
+        },
+        {
             version = "2.11.1",
             lines = {
                 "I consigli di equipaggiamento rispettano il tipo di armatura di classe e livello.",

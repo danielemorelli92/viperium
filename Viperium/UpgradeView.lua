@@ -116,6 +116,8 @@ function View.new(core, parent, heading, order, openSource)
         local control = Theme.button(pane, "", 330, 27, function()
             self:openEntry(self.visible[index])
         end)
+        Widgets.itemIcon(control, 26, 8)
+        control.itemIcon:Hide()
         local action = Widgets.button(pane, "", 124, function()
             self:openEntrySource(self.visible[index])
         end)
@@ -123,15 +125,15 @@ function View.new(core, parent, heading, order, openSource)
         local headingRow = Theme.label(pane, "GameFontNormalLarge", colors.gold)
         headingRow:SetPoint("TOPLEFT", 3, y - 4)
         local title = Theme.label(control, "GameFontNormal", colors.text)
-        title:SetPoint("TOPLEFT", 10, -2)
+        title:SetPoint("TOPLEFT", 43, -2)
         title:SetPoint("TOPRIGHT", -8, -2)
         title:SetWordWrap(false)
         local detail = Theme.label(control, "GameFontHighlightSmall", colors.muted)
-        detail:SetPoint("TOPLEFT", 10, -15)
+        detail:SetPoint("TOPLEFT", 43, -15)
         detail:SetPoint("TOPRIGHT", -8, -15)
         detail:SetWordWrap(false)
         local replaces = Theme.label(control, "GameFontHighlightSmall", colors.muted)
-        replaces:SetPoint("TOPLEFT", 10, -27)
+        replaces:SetPoint("TOPLEFT", 43, -27)
         replaces:SetPoint("TOPRIGHT", -8, -27)
         replaces:SetWordWrap(false)
         self.rows[index] = {
@@ -534,6 +536,11 @@ function View:refreshList()
         local entry = entries[offset + index]
         self.visible[index] = entry
         local isEntry = entry ~= nil and not entry.section
+        local item = personal and isEntry and entry.comparison.item or nil
+        if row.iconItem ~= item then
+            row.iconItem = item
+            Widgets.setItem(row.control, item and item.id, item and item.link)
+        end
         row.heading:SetShown(entry ~= nil and not isEntry)
         row.control:SetShown(isEntry)
         local action = isEntry

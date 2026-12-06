@@ -1,6 +1,6 @@
 local _, addon = ...
 
-addon.version = "2.11.1"
+addon.version = "2.11.2"
 addon.minimumVersion = "2.0.0"
 addon.configuredGuildHash = nil
 addon.debugBuild = true
