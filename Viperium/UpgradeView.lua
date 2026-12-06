@@ -34,18 +34,35 @@ function View.new(core, parent, heading, order, openSource)
     for index, tab in ipairs({
         { "personal", L.upgradeForMe },
         { "compare", L.upgradeCompare },
-        { "offers", L.upgradeGuild },
+        { "gear", L.upgradeGuild },
     }) do
         self.tabs[section(tab[1])] = button(pane, tab[2], 116, (index - 1) * 123, 0, function()
             self:load(tab[1])
         end)
     end
-    self.guildOffers = button(pane, L.upgradeArtisans, 142, 0, -32, function()
+    self.guildGear = button(pane, L.gearOffers, 81, 0, -32, function()
+        self:load("gear")
+    end)
+    self.guildOffers = button(pane, L.upgradeArtisans, 123, 87, -32, function()
         self:load("offers")
     end)
-    self.guildCrafts = button(pane, L.upgradeRecent, 136, 149, -32, function()
+    self.guildCrafts = button(pane, L.upgradeRecent, 115, 216, -32, function()
         self:load("crafts")
     end)
+    self.gearAction = Theme.primaryButton(pane, L.gearOfferChoose, 112, function()
+        self:offerGear()
+    end)
+    self.gearAction:SetPoint("TOPRIGHT", -4, -28)
+    self.gearAction:SetHeight(27)
+    self.gearCancel = Widgets.button(pane, L.recipeCancel, 95, function()
+        self.gearDraft, self.gearStatus = nil, nil
+        self:refresh()
+    end)
+    self.gearCancel:SetPoint("BOTTOMRIGHT", -4, 3)
+    self.loading = addon.LoadingView.new(pane)
+    self.loading.pane:SetPoint("TOPLEFT", 0, -65)
+    self.loading.pane:SetPoint("TOPRIGHT", -5, -65)
+    self.loading.pane:SetHeight(108)
     self.tip = Theme.label(pane, "GameFontHighlight", colors.muted)
     self.tip:SetPoint("TOPLEFT", 2, -60)
     self.tip:SetPoint("TOPRIGHT", -3, -60)
@@ -85,6 +102,8 @@ function View.new(core, parent, heading, order, openSource)
     self.sourceButton = Widgets.button(pane, "", 145, function()
         if self.origin then
             self.openSource(self.origin)
+        elseif self.gearListing then
+            self:actOnGear(self.gearListing)
         end
     end)
     self.sourceButton:SetPoint("BOTTOMLEFT", 151, 3)
@@ -109,12 +128,17 @@ function View.new(core, parent, heading, order, openSource)
         detail:SetPoint("TOPLEFT", 10, -15)
         detail:SetPoint("TOPRIGHT", -8, -15)
         detail:SetWordWrap(false)
+        local replaces = Theme.label(control, "GameFontHighlightSmall", colors.muted)
+        replaces:SetPoint("TOPLEFT", 10, -27)
+        replaces:SetPoint("TOPRIGHT", -8, -27)
+        replaces:SetWordWrap(false)
         self.rows[index] = {
             control = control,
             action = action,
             heading = headingRow,
             title = title,
             detail = detail,
+            replaces = replaces,
             top = y,
         }
     end
@@ -131,6 +155,42 @@ function View.new(core, parent, heading, order, openSource)
     self.count = Theme.label(pane, "GameFontHighlightSmall", colors.muted)
     self.count:SetPoint("BOTTOMLEFT", 108, 10)
     return self
+end
+
+function View:offerGear()
+    local gear = self.core.gearOffers
+    if self.gearDraft then
+        self.gearStatus = gear:change(self.gearDraft.link)
+        if self.gearStatus == "gearOfferPublished" then
+            self.gearDraft = nil
+        end
+        self:refresh()
+        return
+    end
+    self.picker:open(L.gearOfferChoose, function(query)
+        return gear:choices(query)
+    end, function(row)
+        self.gearDraft, self.gearStatus = row, nil
+        self:refresh()
+    end, nil, L.gearOfferBagEmpty)
+end
+
+function View:actOnGear(row)
+    local core = self.core
+    local at = core.platform:serverTime()
+    if not at or not core:verified() or core.gearOffers:find(row.owner, row.id, at) ~= row then
+        return
+    end
+    if row.owner == core.character then
+        self.gearStatus = core.gearOffers:change(row.variant, true)
+        self:load("gear")
+    else
+        local member = core.roster.members[row.owner]
+        local chat = core.platform.api.ChatFrameUtil
+        if member and chat then
+            core.platform:read(chat.SendTell, member.target)
+        end
+    end
 end
 
 function View:chooseItem()
@@ -161,17 +221,19 @@ end
 
 function View:load(screen)
     if screen ~= self.screen then
-        self.entries, self.offerScan, self.pending = nil, nil, nil
+        self.entries, self.offerScan, self.pending, self.initial = nil, nil, nil, nil
     end
     self.screen, self.page, self.lastRevision, self.nextRefresh = screen, 1, nil, nil
     self.picker:close()
     self:refresh()
 end
 
-function View:compare(input, offer, recipient, origin)
+function View:compare(input, offer, recipient, origin, gearListing)
     self.query, self.offer, self.recipient, self.origin =
         addon.trim(tostring(input or "")), offer, recipient, origin
     self.mode, self.effectsOpen = nil, nil
+    self.gearListing = gearListing
+    self.compareUntil = (self.core.platform:time() or 0) + 12
     self.comparison.pane:SetVerticalScroll(0)
     self:load("compare")
 end
@@ -181,7 +243,9 @@ function View:openEntry(entry)
         return
     end
     if self.screen == "personal" then
-        self:compare(entry.input, entry.offer, nil, entry.source)
+        self:compare(entry.input, entry.offer, nil, entry.source, entry.gearListing)
+    elseif self.screen == "gear" then
+        self:compare(entry.listing.variant, nil, nil, nil, entry.listing)
     elseif self.screen == "offers" then
         self:compare(entry.item, entry)
     elseif self.screen == "crafts" then
@@ -196,7 +260,9 @@ function View:openEntrySource(entry)
     if not entry then
         return
     end
-    if entry.source then
+    if entry.listing or entry.gearListing then
+        self:actOnGear(entry.listing or entry.gearListing)
+    elseif entry.source then
         self.openSource(entry.source)
     elseif entry.offer and self.core.upgrades:canOrder(entry.offer) then
         self.openOrder(entry.offer)
@@ -239,6 +305,10 @@ end
 function View:readPersonal(service, now)
     self.inventory = Suggestions.inventory(service, self.inventory, now)
     local activity, activityLoading = self.core.activities:snapshot()
+    local gear, at = self.core.gearOffers, self.core.platform:serverTime()
+    if at and gear.outbox then
+        self.gearScan = gear:options(self.gearScan, at)
+    end
     if
         self.personalOffersRevision ~= service.revision
         or self.personalOffersBags ~= service.bagRevision
@@ -254,18 +324,33 @@ function View:readPersonal(service, now)
         self.personalOffersRevision, self.personalOffersBags = service.revision, service.bagRevision
     end
     local inventory, offers = self.inventory.rows, self.personalOffers
+    local shared = self.gearScan and self.gearScan.rows
     local saved = self.personalProjection
-    if not saved or saved.inventory ~= inventory or saved.activity ~= activity or saved.offers ~= offers then
-        local owned, acquire = Suggestions.merge(inventory, activity, offers)
+    local scanning = self.inventory.worker
+        or activityLoading
+        or self.personalOfferScan
+        or self.gearScan and self.gearScan.worker
+    self.initial = not saved and scanning and L.upgradePersonalReading or nil
+    if
+        not self.initial
+        and (
+            not saved
+            or saved.inventory ~= inventory
+            or saved.activity ~= activity
+            or saved.offers ~= offers
+            or saved.shared ~= shared
+        )
+    then
+        local owned, acquire = Suggestions.merge(inventory, activity, offers, shared)
         saved = {
             inventory = inventory,
             activity = activity,
             offers = offers,
-            pages = personalPages(owned, acquire, self.pageSize),
+            shared = shared,
+            pages = personalPages(owned, acquire, self.pageSize - 1),
         }
         self.personalProjection = saved
     end
-    local scanning = self.inventory.worker or activityLoading or self.personalOfferScan
     self.pending = (scanning or self.inventory.retry or self.personalOffersRetry) and 1 or 0
     self.nextRefresh = now + (scanning and 0.5 or 2)
 end
@@ -276,6 +361,7 @@ function View:read()
     self.lastRevision, self.lastBagRevision = service.revision, service.bagRevision
     local now = self.core.platform:time() or 0
     self.nextRefresh = now + 4
+    self.initial = nil
     if self.screen == "personal" then
         self:readPersonal(service, now)
     elseif self.screen == "compare" then
@@ -289,6 +375,20 @@ function View:read()
         end
         self.orderable = self.offer and self.result and service:canOrder(self.offer)
         self:renderComparison()
+    elseif self.screen == "gear" then
+        local gear, at = self.core.gearOffers, self.core.platform:serverTime()
+        if at and gear.outbox then
+            gear:touch(now)
+            self.gearScan = gear:options(self.gearScan, at)
+            if self.gearScan.rows then
+                self.entries = self.gearScan.rows
+            end
+        end
+        local scanning = self.gearScan and self.gearScan.worker
+        local waiting = now < (gear.waitUntil or 0) and #(self.entries or {}) == 0
+        self.initial = ((scanning and not self.entries) or waiting) and L.gearOffersReading or nil
+        self.pending = (scanning or waiting or self.gearScan and self.gearScan.pending) and 1 or 0
+        self.nextRefresh = now + ((scanning or waiting) and 0.5 or 2)
     elseif self.screen == "offers" then
         local rows, pending
         self.offerScan, rows, pending = service:offersChunk(self.offerScan)
@@ -296,6 +396,7 @@ function View:read()
             self.entries, self.pending = rows, pending
         else
             self.pending = 1
+            self.initial = not self.entries and L.upgradeLoading or nil
             self.nextRefresh = now + 0.5
         end
     elseif self.screen == "recipients" then
@@ -310,10 +411,14 @@ end
 
 function View:renderComparison()
     local hasEffects = self.effects and #self.effects > 0
+    local issue = self.issue
+    if issue == "upgradeLoading" and (self.core.platform:time() or 0) >= (self.compareUntil or 0) then
+        issue = "upgradeItemUnreadable"
+    end
     self.comparison:render(
         self.result,
         self.candidate,
-        self.issue,
+        issue,
         self.recipient,
         self.effectsOpen and self.effects
     )
@@ -328,6 +433,8 @@ local function personalText(entry)
         source = Widgets.display(entry.source.name)
     elseif entry.offer then
         source = Widgets.display(entry.offer.member)
+    elseif entry.member then
+        source = L.gearOfferedBy:format(Widgets.display(entry.member))
     elseif entry.kind == "bank" then
         source = entry.observedAt
                 and L.upgradeBankCopy:format(addon.CalendarDate.formatRome(entry.observedAt))
@@ -344,12 +451,28 @@ local function personalText(entry)
     if result.partial then
         change = change .. " · " .. L.activityEstimate
     end
-    return Widgets.display(result.item.name) .. " · " .. change, slot .. " · " .. source
+    local previous = {}
+    for _, name in ipairs(result.previous or {}) do
+        previous[#previous + 1] = Widgets.display(name)
+    end
+    local replaced = #previous > 0 and table.concat(previous, " + ")
+        or result.previous and L.upgradeEmptySlot
+        or L.upgradeUnknownSlot
+    return Widgets.display(result.item.name) .. " · " .. change,
+        slot .. " · " .. source,
+        L.upgradeReplaces:format(replaced)
 end
 
 function View:entryText(entry)
     local result = entry.comparison
-    if self.screen == "offers" then
+    if self.screen == "gear" then
+        local name = entry.item and Widgets.display(entry.item.name) or L.pickerUnknownItem
+        if entry.own then
+            return L.gearOwnRow:format(name)
+        end
+        local format = result.metric == "capacity" and L.upgradeBagOfferRow or L.upgradeOfferRow
+        return format:format(name, Widgets.display(entry.member), result.delta)
+    elseif self.screen == "offers" then
         local format = result.metric == "capacity" and L.upgradeBagOfferRow or L.upgradeOfferRow
         return format:format(Widgets.display(result.item.name), Widgets.display(entry.member), result.delta)
     elseif self.screen == "recipients" then
@@ -373,6 +496,9 @@ function View:refreshList()
     if pageRows then
         entries = pageRows[self.page] or {}
     end
+    if self.initial then
+        entries = {}
+    end
     self.visible = {}
     local loading = (self.pending or 0) > 0
     local caption = L.upgradeListTitles[self.screen] or L.upgradePersonalIntro
@@ -381,22 +507,39 @@ function View:refreshList()
     elseif #entries == 0 then
         caption = personal and L.upgradePersonalEmpty or L.upgradeEmpty
     end
-    Theme.setText(self.tip, caption)
+    if self.screen == "gear" then
+        caption = not self.core.gearOffers.outbox and L.gearOffersUnavailable
+            or self.gearStatus and L[self.gearStatus]
+            or self.gearDraft and L.gearOfferConfirm:format(Widgets.display(self.gearDraft.name))
+            or #entries == 0 and not loading and L.gearOffersEmpty
+            or caption
+    end
+    Theme.setText(self.tip, self.initial and "" or caption)
     self.previous:SetEnabled(self.page > 1)
     self.next:SetEnabled(self.page < pages)
-    self.previous:SetShown(pages > 1)
-    self.next:SetShown(pages > 1)
-    self.count:SetShown(pages > 1)
+    self.previous:SetShown(pages > 1 and not self.initial)
+    self.next:SetShown(pages > 1 and not self.initial)
+    self.count:SetShown(pages > 1 and not self.initial)
     Theme.setText(self.count, L.membersPage:format(self.page, pages))
     for index, row in ipairs(self.rows) do
+        local top = -82 - (index - 1) * (personal and 42 or 31)
+        if row.top ~= top or row.personal ~= personal then
+            row.top, row.inset, row.personal = top, nil, personal
+            row.heading:SetPoint("TOPLEFT", 3, top - 4)
+            row.action:SetPoint("TOPRIGHT", -4, top - 2)
+            row.control:SetHeight(personal and 38 or 27)
+        end
         local entry = entries[offset + index]
         self.visible[index] = entry
         local isEntry = entry ~= nil and not entry.section
         row.heading:SetShown(entry ~= nil and not isEntry)
         row.control:SetShown(isEntry)
         local action = isEntry
-            and personal
-            and (entry.source and sourceCaption(entry.source) or entry.offer and L.craftPersonalWith)
+            and (
+                entry.listing and (entry.own and L.recipeCancel or L.recipeContact)
+                or personal
+                    and (entry.gearListing and L.recipeContact or entry.source and sourceCaption(entry.source) or entry.offer and L.craftPersonalWith)
+            )
         row.action:SetShown(not not action)
         if isEntry then
             local inset = action and 134 or 4
@@ -407,10 +550,12 @@ function View:refreshList()
             row.control.label:SetShown(not personal)
             row.title:SetShown(personal)
             row.detail:SetShown(personal)
+            row.replaces:SetShown(personal)
             if personal then
-                local title, detail = personalText(entry)
+                local title, detail, replaces = personalText(entry)
                 Theme.setText(row.title, title)
                 Theme.setText(row.detail, detail)
+                Theme.setText(row.replaces, replaces)
             else
                 Theme.setText(row.control, self:entryText(entry))
             end
@@ -430,10 +575,12 @@ function View:refresh()
             nil, nil, nil, nil
         self.personalOffersRevision, self.personalOffersRetry = nil, nil
         self.offerScan, self.query, self.recipient, self.offer, self.origin = nil, nil, nil, nil, nil
+        self.gearScan, self.gearDraft, self.gearListing, self.gearStatus = nil, nil, nil, nil
         self.screen, self.page = "personal", 1
     end
     local ready = self.core:verified()
     local compare, guild = ready and self.screen == "compare", ready and section(self.screen) == "guild"
+    local gear = ready and self.screen == "gear"
     local now = self.core.platform:time() or 0
     for name, tab in pairs(self.tabs) do
         local selected = name == section(self.screen)
@@ -442,6 +589,11 @@ function View:refresh()
     end
     self.guildOffers:SetShown(guild)
     self.guildCrafts:SetShown(guild)
+    self.guildGear:SetShown(guild)
+    self.guildGear:SetEnabled(not gear)
+    self.gearAction:SetShown(gear and self.core.gearOffers.outbox ~= nil)
+    self.gearCancel:SetShown(gear and self.gearDraft ~= nil)
+    Theme.setText(self.gearAction, self.gearDraft and L.gearOfferPublish or L.gearOfferChoose)
     self.guildOffers:SetEnabled(self.screen ~= "offers")
     self.guildCrafts:SetEnabled(self.screen ~= "crafts")
     self.compareButton:SetShown(compare)
@@ -463,6 +615,7 @@ function View:refresh()
                 due
                 and (
                     self.screen == "personal"
+                    or gear
                     or ((self.pending or 0) > 0 and not compare)
                     or (
                         compare
@@ -474,6 +627,9 @@ function View:refresh()
             self:read()
         end
     end
+    local compareReading = compare and self.issue == "upgradeLoading" and now < (self.compareUntil or 0)
+    self.comparison.pane:SetShown(compare and not compareReading)
+    self.loading:set(compareReading and L.upgradeLoading or ready and not compare and self.initial or nil)
     self.modeMenu:SetShown(
         compare
             and self.query ~= nil
@@ -483,9 +639,17 @@ function View:refresh()
     Picker.caption(self.modeMenu, L.upgradeModes[self.mode or "auto"])
     self.orderButton:SetShown(compare and self.orderable == true)
     self.effectButton:SetShown(compare and self.effects ~= nil and #self.effects > 0)
-    self.sourceButton:SetShown(compare and self.origin ~= nil)
+    local listing = self.gearListing
+    local at = listing and self.core.platform:serverTime()
+    local liveListing = compare and at and self.core.gearOffers:find(listing.owner, listing.id, at) == listing
+    self.sourceButton:SetShown(compare and (self.origin ~= nil or liveListing == true))
     if compare and self.origin then
         Theme.setText(self.sourceButton, sourceCaption(self.origin))
+    elseif liveListing then
+        Theme.setText(
+            self.sourceButton,
+            listing.owner == self.core.character and L.recipeCancel or L.recipeContact
+        )
     end
     if ready and not compare then
         self:refreshList()

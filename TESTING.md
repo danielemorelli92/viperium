@@ -416,6 +416,13 @@ The native client rendering check is **NOT RUN**. The frame harness checks compa
 
 Automated checks exercise numeric item input, shared scoring, local inventory deduplication, cursor validation, responsive comparison cards and navigation paths in the UI harness. Live client rendering and drag are **NOT RUN**.
 
+### 2.7 loading and physical equipment offers
+
+1. Reload and open **Panoramica**, **Attività consigliate**, **Scambio ricette** and **Migliorie** while their first reads are pending. Confirm the loading panel gives way to data or an explicit empty state. A refresh with rows already visible should keep them usable. Enable the native calendar with an unpopulated day and check its pending agenda state.
+2. With two clients, open **Migliorie → In gilda → Offerte**. On the first client select a transferable bag item, then use **Pubblica offerta**. The second client should see the offer and **Contatta** if it is an improvement. Its **Per me** row should list the equipped piece being replaced. Move the item out of bags and verify the offer disappears after the next complete read. Repeat once using **Ritira**.
+
+Simulated coverage includes the placeholder lifecycle, selection, compatible offer projection, withdrawal after a complete read, and rejection of stale replay. Client visuals and the two-client interaction are **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

@@ -415,6 +415,10 @@ function View:build()
         self:refresh()
     end)
     self.searchPane = group(list)
+    self.catalogLoader = addon.LoadingView.new(self.searchPane)
+    self.catalogLoader.pane:SetPoint("TOPLEFT", 0, -89)
+    self.catalogLoader.pane:SetPoint("TOPRIGHT", 0, -89)
+    self.catalogLoader.pane:SetHeight(108)
     self.search = edit(self.searchPane, L.craftSearch, 264, 0, -27, 150)
     control(self.searchPane, L.craftSearchButton, 96, 276, -39, function()
         self:searchCatalog()
@@ -677,8 +681,11 @@ function View:refreshList()
     if catalog then
         self:refreshCatalog()
         list = self.catalogRows or {}
+        local loading = self.catalogScan ~= nil and self.catalogRows == nil
+        self.catalogLoader:set(loading and L.craftMissing or nil)
         self.summary:SetText(
-            #list > 0 and L.craftCatalogCount:format(#list)
+            loading and ""
+                or #list > 0 and L.craftCatalogCount:format(#list)
                 or (
                     (self.catalogScan or (self.catalogPending or 0) > 0) and L.craftMissing
                     or self.catalogRows and L.craftNoRecipe
@@ -686,6 +693,7 @@ function View:refreshList()
                 )
         )
     else
+        self.catalogLoader:set(nil)
         local total, count = 0, 0
         local profile = self.core.profiles:localProfile(own)
         for _, order in ipairs(self.service:list()) do

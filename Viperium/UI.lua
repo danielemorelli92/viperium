@@ -425,6 +425,10 @@ function UI:build()
     body:SetJustifyV("TOP")
     body:SetSpacing(3)
     self.body = body
+    self.loading = addon.LoadingView.new(frame)
+    self.loading.pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
+    self.loading.pane:SetPoint("TOPRIGHT", heading, "BOTTOMRIGHT", 0, -12)
+    self.loading.pane:SetHeight(108)
     self.members = makePage(self, "members")
 
     local action = Theme.button(frame, L.liveChecksStart, 234, 24, function()
@@ -499,6 +503,11 @@ function UI:refresh()
         )
     end
     local view = self:refreshPage()
+    local waiting = self.page == "overview"
+        and not core:ready()
+        and (core.reason == "checking" or core.state == "authorized" and not core.roster)
+    self.loading:set(waiting and L.loadingGuild or nil)
+    self.body:SetShown(not view and not waiting)
     local lines, label
     if not view then
         lines, label = self:pageText(authority)

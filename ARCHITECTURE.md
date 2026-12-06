@@ -73,6 +73,10 @@ The negotiated `V` profile request adds observed specialization fields. `C` and 
 
 `UpgradeSuggestions` checks private inventory in bounded batches and combines the results with the existing activity snapshot and cached craftable offers. It invalidates local comparisons when the observed loadout or inventory changes. `UpgradeComparisonView` separates the equipped slots from the proposed item and renders weighted and unweighted stat changes. A temporary scoring mode is scoped to the comparison. The guild pages retain the existing crafting and recipient flows.
 
+`GearOffers` sends selected physical equipment variants on `VIPERIUMG1` through the guild transport and durable outbox. The verified sender supplies the record's owner. Each owner and item ID has one revisioned entry. A withdrawal remains in the journal until the original offer expires and protects against replay. Replies come from the author. A complete bag read is required to offer or automatically withdraw a copy. Remote readers score each valid offer locally. All other inventory contents and quantities stay private.
+
+`LoadingView` is a shared native placeholder attached to the section waiting for data. It animates while visible and clears its update handler when hidden. The authorization screen distinguishes incomplete native identity data from denial. Recipe and equipment views preserve completed projections while later reads refresh, and report partial or unavailable data separately.
+
 `BagUpgrade` compares the current character's equipped containers privately by capacity and family. The same view distinguishes bag capacity from weighted equipment points. `UpgradeReader` keeps native modification and effect information beside the original stat vector. `Upgrade` counts readable set pieces before and after replacement. `Upgrades` retains a short local queue for attributed craft results awaiting item metadata.
 
 

@@ -88,6 +88,10 @@ function View.new(core, parent, heading)
     end)
     self:buildRows(pane)
     self.body = label(pane, -70)
+    self.loading = addon.LoadingView.new(pane)
+    self.loading.pane:SetPoint("TOPLEFT", 0, -70)
+    self.loading.pane:SetPoint("TOPRIGHT", 0, -70)
+    self.loading.pane:SetHeight(108)
     self.statusText = label(pane, -288)
     self.back = button(pane, L.recipeBack, 120, 0, -34, function()
         self.selection, self.status = nil, nil
@@ -219,11 +223,15 @@ end
 
 function View:refreshList(at)
     local missing = self.mode == "missing"
-    local entries, status
+    local entries, status, initial
     if missing then
-        entries, status = self:missing(at)
+        entries, status, initial = self:missing(at)
     else
         entries, status = self.recipes:find(self.mode), "recipeEmpty"
+    end
+    self.loading:set(initial and L.recipeCatalogReading or nil)
+    if initial then
+        entries, status = {}, nil
     end
     local query = Catalog.key(self.search:GetText())
     if query ~= "" then
@@ -248,7 +256,7 @@ function View:refreshList(at)
             and L.recipeSearchEmpty
         or status and (#entries == 0 or missing) and L[status]
         or ""
-    Theme.setText(self.body, message)
+    Theme.setText(self.body, initial and "" or message)
     for index, widgets in ipairs(self.rows) do
         local entry = entries[(self.page - 1) * pageSize + index]
         local action
@@ -401,6 +409,9 @@ function View:refresh()
     local at = self.core.platform:serverTime()
     local ready = at ~= nil and self.recipes.registered and self.core:verified()
     local detail = ready and self.selection ~= nil
+    if detail or not ready then
+        self.loading:set(nil)
+    end
     for mode, tab in pairs(self.tabs) do
         tab:SetEnabled(ready and (detail or self.mode ~= mode))
         tab.fill:SetColorTexture(unpack(self.mode == mode and Theme.colors.selected or Theme.colors.surface))

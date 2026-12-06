@@ -123,6 +123,10 @@ function View:buildBoard()
     self.cells, self.eventButtons, self.weekdayHeaders = {}, {}, {}
     self.agendaHeading = label(self.rows, -65)
     self.agendaStatus = label(self.rows, -106)
+    self.agendaLoader = addon.LoadingView.new(self.rows)
+    self.agendaLoader.pane:SetPoint("TOPLEFT", 2, -95)
+    self.agendaLoader.pane:SetPoint("TOPRIGHT", -4, -95)
+    self.agendaLoader.pane:SetHeight(108)
     for column, weekday in ipairs(L.calendarWeekdays) do
         local header = self.grid:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         header:SetText(weekday)
@@ -404,7 +408,9 @@ function View:refreshList(first, finish, month, at, selected)
         end)
     end
     self.agendaHeading:SetShown(month)
-    self.agendaStatus:SetText(dayStatus or (#entries == 0 and L.calendarEmpty or ""))
+    local reading = loading and #entries == 0
+    self.agendaLoader:set(reading and L.calendarGameLoading or nil)
+    self.agendaStatus:SetText(reading and "" or dayStatus or (#entries == 0 and L.calendarEmpty or ""))
     self.agendaStatus:ClearAllPoints()
     self.agendaStatus:SetPoint("TOPLEFT", 2, dayStatus and -249 or -101)
     self.agendaStatus:SetPoint("TOPRIGHT", -4, dayStatus and -249 or -101)

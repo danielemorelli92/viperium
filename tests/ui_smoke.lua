@@ -747,7 +747,10 @@ local upgrades = assert(findControl(runtime.L.upgrades))
 assert(upgrades.visible)
 upgrades.scripts.OnClick(upgrades)
 assert(activeControl(runtime.L.upgradeForMe))
-assert(activeControl(runtime.L.upgradeGuild))
+local upgradeGuild = assert(activeControl(runtime.L.upgradeGuild))
+upgradeGuild.scripts.OnClick(upgradeGuild)
+assert(activeControl(runtime.L.gearOffers))
+assert(not activeControl(runtime.L.gearOfferChoose))
 local upgradeCompare = assert(activeControl(runtime.L.upgradeCompare))
 upgradeCompare.scripts.OnClick(upgradeCompare)
 local showUpgradeHelp = false
@@ -927,6 +930,9 @@ if runtime.LiveChecks then
     assert(visibleStatus)
 end
 local recipeExchange = assert(findControl(runtime.L.recipeExchange))
+upgrades.scripts.OnClick(upgrades)
+upgradeGuild.scripts.OnClick(upgradeGuild)
+assert(activeControl(runtime.L.gearOfferChoose))
 do
     local oldItems, oldClass = env.C_Item, env.Enum.ItemClass
     local oldRecipeInfo = env.C_TradeSkillUI.GetRecipeInfo
@@ -1856,7 +1862,13 @@ do
     assert(
         not highlights.banner:IsShown() and not highlights.guild:IsShown() and not highlights.hero:IsShown()
     )
-    equal(highlights.status:GetText(), runtime.L.activityReading)
+    equal(highlights.loading.text:GetText(), runtime.L.activityReading)
+    assert(highlights.loading.pane:IsShown())
+    assert(highlights.loading.pane.scripts.OnUpdate)
+    highlights:arrange(442, nil, {}, "activityEmpty", {}, now)
+    assert(not highlights.loading.pane:IsShown())
+    equal(highlights.loading.pane.scripts.OnUpdate, nil)
+    assert(highlights.status:IsShown())
     host:Hide()
 end
 local cards = configuration()[runtime.L.dashboardCardsMenu].entries

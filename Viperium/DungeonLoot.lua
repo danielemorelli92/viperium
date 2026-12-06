@@ -67,8 +67,14 @@ function Loot.evaluate(bosses, measure, step)
                 local comparison, name, problem = measure(id)
                 local slot = comparison and comparison.slot
                 if slot and name and comparison.delta > 0 then
-                    local choice =
-                        { id = id, name = name, delta = comparison.delta, partial = comparison.partial }
+                    local choice = {
+                        id = id,
+                        name = name,
+                        delta = comparison.delta,
+                        partial = comparison.partial,
+                        previous = comparison.previous,
+                        slot = slot,
+                    }
                     if not best[slot] or better(choice, best[slot]) then
                         best[slot] = choice
                     end

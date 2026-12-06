@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.0
+
+- Show animated loading placeholders during initial roster, activity, recipe catalogue, native calendar and item data reads. Keep already loaded sections visible during refresh.
+- Show the replaced item or items on personal upgrade rows.
+- Offer a selected transferable item from bags for 24 hours. Display suitable offers in Personal Upgrades and Guild Offers. Withdraw them manually or after a complete bag observation confirms the copy is gone.
+
 ## 2.6.0
 
 - Organize Upgrades into personal suggestions, equipment comparison and guild opportunities. Prioritize owned items and link quest and dungeon suggestions to their sources.

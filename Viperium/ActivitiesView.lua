@@ -54,6 +54,10 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
     self.scroll, self.arrange = scroll, arrange
     self.empty = label(pane, "GameFontHighlight", colors.muted, 4, -47)
     self.empty:SetWordWrap(true)
+    self.loadingView = addon.LoadingView.new(pane)
+    self.loadingView.pane:SetPoint("TOPLEFT", 0, -35)
+    self.loadingView.pane:SetPoint("TOPRIGHT", 0, -35)
+    self.loadingView.pane:SetHeight(108)
     self.prev = Widgets.button(pane, L.membersPrevious, 90, function()
         self:advance(-1)
     end)
@@ -236,7 +240,8 @@ function View:refresh()
         tab.fill:SetColorTexture(unpack(selected and colors.selected or colors.surface))
     end
     self.card:SetShown(row ~= nil)
-    self.empty:SetShown(row == nil)
+    self.loadingView:set(not row and loading and L.activityReading or nil)
+    self.empty:SetShown(row == nil and not loading)
     local read = snapshot
         and (
             (self.filter == "offers" and snapshot.hasOffers)

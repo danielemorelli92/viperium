@@ -106,6 +106,7 @@ local function bestReward(service, quest, measure, step)
                     choice = kind == "choice",
                     partial = comparison.partial,
                     metric = comparison.metric,
+                    previous = comparison.previous,
                 }
             end
             step()

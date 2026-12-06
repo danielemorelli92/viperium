@@ -63,6 +63,10 @@ function Highlights.new(parent, platform, open, onChange)
     self.nextItem, self.prevItem = nextItem, prevItem
     self.status = text(recommendations, "GameFontHighlight", colors.muted, 0, -34)
     self.status:SetWordWrap(true)
+    self.loading = addon.LoadingView.new(recommendations)
+    self.loading.pane:SetPoint("TOPLEFT", 0, -34)
+    self.loading.pane:SetPoint("TOPRIGHT", 0, -34)
+    self.loading.pane:SetHeight(108)
 
     local hero = panel(recommendations, colors.surface)
     hero:SetPoint("TOPLEFT", 0, -34)
@@ -200,7 +204,9 @@ function Highlights:drawActivities(rows, status)
     self.details.cardID = main and "activities" or nil
     self.prevItem:SetShown(#rows > 1)
     self.nextItem:SetShown(#rows > 1)
-    self.status:SetShown(main == nil and status ~= nil)
+    local reading = main == nil and status == "activityReading"
+    self.loading:set(reading and L.activityReading or nil)
+    self.status:SetShown(main == nil and status ~= nil and not reading)
     if status then
         Theme.setText(self.status, L[status])
     end
@@ -208,7 +214,7 @@ function Highlights:drawActivities(rows, status)
         for _, row in ipairs(self.alternatives) do
             row:Hide()
         end
-        return status and 67 or 0
+        return reading and 142 or status and 67 or 0
     end
     local kind, caption, first, second = activityText(main)
     Theme.setIcon(self.heroIcon, kind == "class" and "quest" or kind, colors.mint)

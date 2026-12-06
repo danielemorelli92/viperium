@@ -14,6 +14,7 @@ local featureOrder = {
     "groups",
     "competitions",
     "recipes",
+    "gearOffers",
     "profiles",
     "announcements",
     "publicRelay",
@@ -46,6 +47,7 @@ function Core.new(platform, saved)
     self.profiles = addon.MemberProfiles.new(self)
     self.crafting = addon.Crafting.new(self)
     self.upgrades = addon.Upgrades.new(self)
+    self.gearOffers = addon.GearOffers.new(self)
     self.private = addon.Private.new(platform, self.settings)
     self.recipes = addon.RecipeExchange.new(self)
     self.calendar = addon.Calendar.new(self)
@@ -151,6 +153,7 @@ function Core:clearSession()
     self.finalizationBackfill, self.nextBackfill = nil, nil
     self.noticeSession = nil
     self.announcements:reset()
+    self.gearOffers:reset()
     self.publicRelay:reset()
     self.upgrades = addon.Upgrades.new(self)
     self.platform.lastSendCode = nil
@@ -260,6 +263,7 @@ function Core:refresh(now)
         self.groups:start(now)
         self.competitions:start(now)
         self.announcements:start()
+        self.gearOffers:start()
         self.publicRelay:start()
         self.sync:pruneRoster(roster.members)
         self.policy:checkPending(now)

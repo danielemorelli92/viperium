@@ -104,7 +104,7 @@ function Checklist:rows(profession, at)
         and saved.rank == profession.rank
         and saved.level == level
     then
-        return saved.rows, saved.status
+        return saved.rows, saved.status, job.input ~= nil and not job.retry
     end
 
     local bySpell, rows = {}, {}
@@ -151,5 +151,5 @@ function Checklist:rows(profession, at)
         rows = rows,
         status = status,
     }
-    return rows, status
+    return rows, status, job.input ~= nil and not job.retry
 end

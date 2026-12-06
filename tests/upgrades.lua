@@ -226,6 +226,7 @@ test("personal upgrades reuse private observations and deduplicate equipment acr
         {}
     )
     equal(owned[1].kind, "bags")
+    equal(owned[1].comparison.previous[1], worn.name)
     equal(owned[2].kind, "bank")
     equal(owned[2].observedAt, at - 90)
     equal(#acquire, 1)
@@ -233,6 +234,65 @@ test("personal upgrades reuse private observations and deduplicate equipment acr
     equal(acquire[1].input, 13)
     core.upgrades:dirty()
     equal(addon.UpgradeSuggestions.inventory(core.upgrades, scan, core.platform:time()), scan)
+end)
+
+test("gear offers disclose a selected copy and retire it after a complete bag read", function()
+    local world = World.new()
+    local owner, buyer = world:player("Owner", 1), world:player("Buyer", 2)
+    owner.level, owner.classID, buyer.level, buyer.classID = 40, 1, 40, 1
+    local from, to = world:connect(owner), world:connect(buyer)
+    world:step(4)
+    local exchange = from.gearOffers
+    local held = entry(11, 12, { ITEM_MOD_STRENGTH_SHORT = 9 })
+    local items = { [10] = entry(10, 10, { ITEM_MOD_STRENGTH_SHORT = 3 }), [11] = held }
+    itemAPI(from, items)
+    itemAPI(to, items)
+    seed(to, 10)
+    from.platform.api.C_Item.GetItemInfoInstant = function(query)
+        local id = addon.Order.item(query)
+        return id, nil, nil, items[id] and items[id].slot
+    end
+    local private = from.private:record()
+    local function bags(complete, slots)
+        private.bags = {
+            complete = complete,
+            observedAt = from.platform:serverTime(),
+            containers = { { slots = slots } },
+        }
+        from.private.due.bags = nil
+    end
+    bags(true, { { id = 11, link = held.link, bound = true } })
+    equal(exchange:change(held.link), "gearOfferMissing")
+    bags(true, { { id = 11, link = held.link, bound = false } })
+    equal(exchange:choices("fixture")[1].link, held.link)
+    equal(exchange:change(held.link), "gearOfferPublished")
+    equal(exchange:change(held.link), "gearOfferAlreadyListed")
+    world:step(12)
+    local at = to.platform:serverTime()
+    local options = to.gearOffers:options(nil, at).rows
+    equal(#options, 1)
+    equal(options[1].listing.owner, owner.guid)
+    equal(options[1].comparison.delta, 6)
+    local original
+    for _, packet in ipairs(world.traffic) do
+        if packet.prefix == exchange.prefix and packet.message:match("^G|A|") then
+            original = packet.wire or packet.message
+            assert(not packet.message:find("Fixture", 1, true))
+            break
+        end
+    end
+    assert(original)
+    bags(false, {})
+    world:step(6)
+    assert(to.gearOffers:find(owner.guid, 11, to.platform:serverTime()))
+    bags(true, { { id = 11, link = held.link } })
+    world:step(6)
+    assert(to.gearOffers:find(owner.guid, 11, to.platform:serverTime()))
+    bags(true, {})
+    world:step(12)
+    equal(to.gearOffers:find(owner.guid, 11, to.platform:serverTime()), nil)
+    to:receive(exchange.prefix, original, "GUILD", owner.name)
+    equal(to.gearOffers:find(owner.guid, 11, to.platform:serverTime()), nil)
 end)
 
 test("Forever item metadata preserves uncertainty, restrictions and asynchronous loading", function()

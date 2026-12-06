@@ -2,7 +2,7 @@ local _, addon = ...
 local Suggestions = {}
 addon.UpgradeSuggestions = Suggestions
 
-local priority = { bags = 1, bank = 2, quest = 3, dungeon = 4, artisan = 5 }
+local priority = { bags = 1, bank = 2, guild = 3, quest = 4, dungeon = 5, artisan = 6 }
 
 local function better(a, b)
     if (a.comparison.metric == "capacity") ~= (b.comparison.metric == "capacity") then
@@ -122,7 +122,7 @@ local function sorted(options)
     return rows
 end
 
-function Suggestions.merge(inventory, activities, offers)
+function Suggestions.merge(inventory, activities, offers, gear)
     local owned, acquire = {}, {}
     for _, row in ipairs(inventory or {}) do
         project(owned, row)
@@ -140,6 +140,7 @@ function Suggestions.merge(inventory, activities, offers)
                     delta = item.delta,
                     partial = item.partial,
                     metric = item.metric,
+                    previous = item.previous,
                 },
             }, owned)
         end
@@ -160,6 +161,20 @@ function Suggestions.merge(inventory, activities, offers)
             { id = row.item, input = row.item, kind = "artisan", offer = row, comparison = row.comparison },
             owned
         )
+    end
+    for _, row in ipairs(gear or {}) do
+        if row.comparison then
+            local listing = row.listing
+            local option = {
+                id = listing.id,
+                input = listing.variant,
+                kind = "guild",
+                member = row.member,
+                gearListing = listing,
+                comparison = row.comparison,
+            }
+            project(acquire, option, owned)
+        end
     end
     return sorted(owned), sorted(acquire)
 end

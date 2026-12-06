@@ -162,6 +162,10 @@ function Service:measure(input, loadout)
             return nil, "upgradeIneligible", item
         end
         local comparison, reason = Bag.compare(platform, item, loadout.level)
+        if comparison then
+            local bag = comparison.bag
+            comparison.previous = bag.name and { bag.name } or not bag.id and {} or nil
+        end
         return comparison, reason, item
     end
     if not loadout.context then
@@ -184,6 +188,13 @@ function Service:measure(input, loadout)
         return nil, "upgradeNotComparable", candidate
     end
     result.scale = loadout.context.scale
+    result.previous = {}
+    for _, slot in ipairs(result.replace) do
+        local equipped = result.equipped[slot]
+        if equipped and equipped.name then
+            result.previous[#result.previous + 1] = equipped.name
+        end
+    end
     result.sets = Upgrade.setChanges(result, loadout.equipment)
     result.temporary = {}
     if loadout.own then
