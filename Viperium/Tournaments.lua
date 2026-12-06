@@ -147,6 +147,9 @@ function Service:create(title, first, finish)
     local key = Model.key(header)
     self:data()[key].publication = { header = true, stages = {} }
     self:publish(self:data()[key])
+    if addon.DebugLog then
+        addon.DebugLog.event("tournament_saved")
+    end
     return "tournamentSaved", key
 end
 
@@ -334,6 +337,9 @@ function Service:close(record)
         end
     end
     self:change(record, nil, nil, at)
+    if addon.DebugLog then
+        addon.DebugLog.event("tournament_finalized")
+    end
     return "tournamentClosed"
 end
 

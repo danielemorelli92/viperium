@@ -1,5 +1,5 @@
 local _, addon = ...
-local L, Widgets = addon.L, addon.Widgets
+local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
 local Date, Event = addon.CalendarDate, addon.CalendarEvent
 local View = {}
 View.__index = View
@@ -80,9 +80,11 @@ function View:buildBoard()
             end
         )
     end
-    self.create = button(board, L.calendarNew, 145, 307, 0, function()
+    self.create = Theme.primaryButton(board, L.calendarNew, 145, function()
         self:openForm()
     end)
+    self.create:SetHeight(26)
+    self.create:SetPoint("TOPRIGHT")
     self.previous = button(board, L.calendarPrev, 91, 0, -30, function()
         self:move(-1)
     end)
@@ -149,7 +151,7 @@ function View:buildBoard()
         )
     end
     for index = 1, 6 do
-        self.eventButtons[index] = button(self.rows, "", 440, 0, -88 - (index - 1) * 27, function()
+        self.eventButtons[index] = Theme.button(self.rows, "", 440, 24, function()
             local row = self.visible[index]
             if row and row.competition then
                 self.openCompetition(row.key)
@@ -157,6 +159,7 @@ function View:buildBoard()
                 self:openEvent(row.key)
             end
         end)
+        self.eventButtons[index]:SetPoint("TOPLEFT", 0, -88 - (index - 1) * 27)
     end
     self.pageCaption = label(self.rows, -281)
     self.listPrev = button(self.rows, "‹", 36, 0, -276, function()
@@ -456,6 +459,9 @@ function View:refreshBoard(at)
     self.focus = math.max(Date.day * 7, math.min(self.focus or today, 4294310400))
     for mode, control in pairs(self.modes) do
         control:SetEnabled(mode ~= self.mode)
+        control.fill:SetColorTexture(
+            unpack(mode == self.mode and Theme.colors.selected or Theme.colors.surface)
+        )
     end
     self.create:SetShown(self.service:canCreate("dungeon", self.core.character, true))
     self.reminders:SetText(

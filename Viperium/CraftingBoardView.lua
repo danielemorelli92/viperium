@@ -269,6 +269,13 @@ function Board:refresh()
     else
         self:readCatalogue()
         rows = self.list or {}
+        if addon.DebugLog and #rows > 0 then
+            local capture = view.core.platform.api.ViperiumTestReport
+            if capture and capture ~= self.loggedCatalogue then
+                self.loggedCatalogue = capture
+                addon.DebugLog.event("craft_catalogue_ready")
+            end
+        end
         local loading = #rows == 0 and (self.scan or (self.pending or 0) > 0)
         self.loader:set(loading and L.craftMissing or nil)
         Picker.caption(

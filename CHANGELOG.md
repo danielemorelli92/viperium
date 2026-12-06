@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.10.0
+
+- Add a focused debug capture and bounded remote summaries for private guild testing. Keep detailed native probes available on demand.
+- Default technical notices to the notification centre and preserve explicit display preferences.
+- Refresh shared screen styling and clarify calendar, competition, announcement, member, recovery and settings controls.
+- Include the consolidated guild testing procedure with the configured review archive.
+
 ## 2.9.1
 
 - Start an order from recipes with known outputs shared by registered guild artisans. Filter by profession, group duplicate recipe offers, and prefill materials from the chosen recipe.

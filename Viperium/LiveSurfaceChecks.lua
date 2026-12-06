@@ -86,14 +86,16 @@ local signals = {
     order_mail_draft_prepared = "mailDraftPrepared",
 }
 
-function Surface.attach(saved)
+function Surface.attach(saved, extended)
     local result = {}
     if type(saved) == "table" then
         for _, section in ipairs(sections) do
-            for _, probe in ipairs(section.probes) do
-                local value = saved[probe]
-                if type(value) == "string" and values[value] then
-                    result[probe] = value
+            if extended or section.key ~= "auction" then
+                for _, probe in ipairs(section.probes) do
+                    local value = saved[probe]
+                    if type(value) == "string" and values[value] then
+                        result[probe] = value
+                    end
                 end
             end
         end
@@ -135,7 +137,7 @@ function Surface.begin(report, core, now)
     if core.private.bankOpen then
         open(state, core, "bank", now, true)
     end
-    if shown(platform, api.AuctionHouseFrame) then
+    if report.extended and shown(platform, api.AuctionHouseFrame) then
         open(state, core, "auction", now, true)
     end
     if shown(platform, api.TradeFrame) then
@@ -406,7 +408,10 @@ function Surface.observe(report, core, event, first, second, now)
     end
 end
 
-function Surface.relevant(event)
+function Surface.relevant(event, extended)
+    if openings[event] == "auction" or closings[event] == "auction" or auctions[event] then
+        return extended == true
+    end
     return openings[event]
         or closings[event]
         or auctions[event]

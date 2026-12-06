@@ -29,8 +29,14 @@ local navigation = {
     },
 }
 local pageCount = 0
+local pageAccents = { options = colors.sky }
 for _, section in ipairs(navigation) do
     pageCount = pageCount + #section.pages
+    for _, page in ipairs(section.pages) do
+        pageAccents[page] = section.label == "navigationTools" and colors.sky
+            or section.label == "navigationActivities" and colors.mint
+            or colors.gold
+    end
 end
 
 local pageViews = {
@@ -369,9 +375,7 @@ function UI:build()
     self.titleBar = titleBar
     local fill = Theme.rectangle(titleBar, colors.header)
     fill:SetAllPoints()
-    if CreateColor then
-        fill:SetGradient("VERTICAL", CreateColor(0.048, 0.097, 0.074), CreateColor(0.122, 0.224, 0.154))
-    end
+    Theme.gradient(fill, { 0.062, 0.122, 0.093, 1 }, { 0.136, 0.226, 0.167, 1 })
     local seam = Theme.rectangle(titleBar, colors.edge, "BORDER")
     seam:SetHeight(1)
     seam:SetPoint("BOTTOMLEFT")
@@ -405,36 +409,60 @@ function UI:build()
     local content = Theme.rectangle(frame, colors.content)
     content:SetPoint("TOPLEFT", 174, -54)
     content:SetPoint("BOTTOMRIGHT", -1, 1)
-    if CreateColor then
-        content:SetGradient("VERTICAL", CreateColor(0.038, 0.067, 0.052), CreateColor(0.069, 0.116, 0.091))
-    end
+    Theme.gradient(content, colors.content, { 0.092, 0.155, 0.120, 1 })
     self:buildNavigation(frame)
 
     local heading = Theme.label(frame, "GameFontNormalHuge", colors.text)
     heading:SetPoint("TOPLEFT", 190, -70)
-    heading:SetPoint("TOPRIGHT", -22, -70)
+    heading:SetPoint("TOPRIGHT", -66, -70)
     self.heading = heading
+    local pageBand = Theme.rectangle(frame, colors.surface)
+    pageBand:SetPoint("TOPLEFT", 175, -55)
+    pageBand:SetPoint("BOTTOMRIGHT", heading, "BOTTOMRIGHT", 65, -7)
+    local pageAccent = Theme.rectangle(frame, colors.gold, "BORDER")
+    pageAccent:SetPoint("TOPLEFT", heading, "TOPLEFT", -9, 1)
+    pageAccent:SetPoint("BOTTOMLEFT", heading, "BOTTOMLEFT", -9, -1)
+    pageAccent:SetWidth(2)
+    local pageIcon = Theme.icon(frame, "overview", 25)
+    pageIcon:SetPoint("RIGHT", heading, "RIGHT", 33, 0)
+    self.pageAccent, self.pageIcon = pageAccent, pageIcon
     local rule = Theme.rectangle(frame, colors.divider, "BORDER")
     rule:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -6)
-    rule:SetPoint("TOPRIGHT", heading, "BOTTOMRIGHT", 0, -6)
+    rule:SetPoint("TOPRIGHT", heading, "BOTTOMRIGHT", 44, -6)
     rule:SetHeight(1)
-    local body = Theme.label(frame, "GameFontHighlight")
-    body:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
-    body:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 56)
+    local summary = Theme.plate(frame)
+    summary:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -14)
+    summary:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -22, 65)
+    local scroll = CreateFrame("ScrollFrame", nil, summary, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 12, -10)
+    scroll:SetPoint("BOTTOMRIGHT", -25, 10)
+    local scrollBody = CreateFrame("Frame", nil, scroll)
+    scrollBody:SetSize(1, 1)
+    scroll:SetScrollChild(scrollBody)
+    local body = Theme.label(scrollBody, "GameFontHighlight")
+    body:SetPoint("TOPLEFT")
+    body:SetPoint("TOPRIGHT")
     body:SetJustifyH("LEFT")
     body:SetJustifyV("TOP")
+    body:SetWordWrap(true)
     body:SetSpacing(3)
-    self.body = body
+    self.body, self.summary, self.summaryScroll = body, summary, scroll
+    local function arrange(_, width)
+        scrollBody:SetWidth(width)
+        scrollBody:SetHeight(math.max(1, body:GetStringHeight() + 4))
+    end
+    self.arrangeSummary = arrange
+    scroll:HookScript("OnSizeChanged", arrange)
     self.loading = addon.LoadingView.new(frame)
     self.loading.pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
-    self.loading.pane:SetPoint("TOPRIGHT", heading, "BOTTOMRIGHT", 0, -12)
+    self.loading.pane:SetPoint("TOPRIGHT", heading, "BOTTOMRIGHT", 44, -12)
     self.loading.pane:SetHeight(108)
     self.members = makePage(self, "members")
 
-    local action = Theme.button(frame, L.liveChecksStart, 234, 24, function()
+    local action = Theme.primaryButton(frame, L.liveChecksStart, 207, function()
         local status
         if self.page == "diagnostics" and addon.LiveChecks then
-            status = addon.LiveChecks.open(self.core)
+            status = addon.LiveChecks.open(self.core, nil, nil, nil, true)
         elseif self.page == "administration" then
             status = self.core.policy:defaultRanks()
         end
@@ -508,6 +536,7 @@ function UI:refresh()
         and (core.reason == "checking" or core.state == "authorized" and not core.roster)
     self.loading:set(waiting and L.loadingGuild or nil)
     self.body:SetShown(not view and not waiting)
+    self.summary:SetShown(not view and not waiting)
     local lines, label
     if not view then
         lines, label = self:pageText(authority)
@@ -515,6 +544,7 @@ function UI:refresh()
     local content = lines and table.concat(lines, "\n") or ""
     if self.body:GetText() ~= content then
         self.body:SetText(content)
+        self.arrangeSummary(nil, self.summaryScroll:GetWidth() or 1)
     end
     local adminWaiting = self.page == "administration" and authority == nil
     self.adminStatus:SetShown(adminWaiting)
@@ -537,6 +567,13 @@ function UI:refreshPage()
     if page ~= "members" then
         Theme.setText(self.heading, L[page])
     end
+    if self.styledPage ~= page then
+        self.styledPage = page
+        local accent = pageAccents[page] or colors.gold
+        self.pageAccent:SetColorTexture(unpack(accent))
+        Theme.setIcon(self.pageIcon, page, accent)
+        self.summaryScroll:SetVerticalScroll(0)
+    end
     if self.activeView ~= view then
         if self.activeView then
             self.activeView.pane:Hide()
@@ -554,6 +591,18 @@ function UI:refreshPage()
         view:refresh(self.releaseNotes)
     elseif view then
         view:refresh()
+    end
+    if addon.LiveChecks and self.core:ready() then
+        local report = self.core.platform.api.ViperiumTestReport
+        local width = self.frame:GetWidth()
+        if
+            report
+            and width
+            and (self.testReport ~= report or self.testPage ~= page or self.testWide ~= (width >= 940))
+        then
+            addon.LiveChecks.observePage(report, page, width, self.core.platform:serverTime())
+            self.testReport, self.testPage, self.testWide = report, page, width >= 940
+        end
     end
     return view
 end

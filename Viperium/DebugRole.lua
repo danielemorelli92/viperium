@@ -6,6 +6,10 @@ end
 local DebugRole = {}
 addon.DebugRole = DebugRole
 
+function DebugRole.coordinator(core)
+    return core.roster and addon.RosterReader.resolve(core.roster, "Muzio Visconti")
+end
+
 local function owner(core)
     local roster, identity = core.roster, core.identity
     if
@@ -16,7 +20,7 @@ local function owner(core)
         and not core.rosterStaleAt
         and core.platform:matches(identity)
     then
-        local member = addon.RosterReader.resolve(roster, "Muzio Visconti")
+        local member = DebugRole.coordinator(core)
         return member and member.guid == identity.guid and identity.guid or nil
     end
 end

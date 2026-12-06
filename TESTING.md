@@ -446,6 +446,12 @@ The automated checks exercise deterministic generation, localized title preferen
 
 The model tests and simulated UI cover those catalogue restrictions, the responsive draft, note persistence and manual material selection. The native two-client test is **NOT RUN**.
 
+### 2.10.0 guild pilot
+
+Use the [guild pilot procedure](docs/TESTER.md) as the current client checklist. Start with one passive paired session and combine invitations, mail and trade into one short interactive session. The remaining three-client, release installation and platform-dependent cases are recorded separately. Native outcomes and appearance still require a game client. The simulated tests cover capture filtering, exact coordinator identity, remote summary exchange, notification delivery modes and the shared interface.
+
+The normal debug capture keeps a focused set of native signals and records applied operations. `/vm collaudo tecnico` enables the detailed probes for reproduction. A remote summary contains only the bounded diagnostic fields and is not an export of the local report.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

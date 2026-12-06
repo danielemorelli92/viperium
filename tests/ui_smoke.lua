@@ -375,12 +375,12 @@ if runtime.LiveChecks then
     action.scripts.OnClick(action)
     local report = runtime.DebugLog.edit:GetText()
     equal(fishingReads, 1)
-    assert(report:find("loot_ready | OSSERVATO x1", 1, true))
+    assert(not report:find("loot_ready", 1, true))
     assert(not report:find("fishing_loot_ready", 1, true))
-    assert(report:find("loot_chat | OSSERVATO x1", 1, true))
-    assert(report:find("loot_closed | OSSERVATO x1", 1, true))
-    assert(report:find("loot_slot_cleared | OSSERVATO x1", 1, true))
-    assert(report:find(runtime.L.liveSurfaceLabels.auctionTransport .. " | OK", 1, true))
+    assert(not report:find("loot_chat", 1, true))
+    assert(not report:find("loot_closed", 1, true))
+    assert(not report:find("loot_slot_cleared", 1, true))
+    assert(not report:find(runtime.L.liveSurfaceLabels.auctionTransport, 1, true))
     assert(report:find("calendar_sync_applied | OSSERVATO x1", 1, true))
     assert(not report:find(runtime.L.liveChecksNetwork, 1, true))
     assert(not report:find(world.guildName, 1, true))
@@ -1103,7 +1103,7 @@ do
     newGroup.scripts.OnClick(newGroup)
     local questingSubmit = assert(activeControl(runtime.L.signalPublish.questing))
     equal(questingSubmit.normalFont, "GameFontBlack")
-    equal(questingSubmit.fill.color[1], runtime.Theme.colors.gold[1])
+    assert(questingSubmit.fill.color[1] >= 0.75)
     equal(questingSubmit:GetHeight(), 34)
     local dungeonForm = assert(activeControl(runtime.L.signalKinds.dungeon))
     local function groupCheckbox(caption)
@@ -2011,7 +2011,7 @@ world.now = world.now + 1
 tick()
 equal(admin.visible, false)
 assert(detail.text ~= previouslyShown)
-env.SlashCmdList.VIPERIUM("") -- Close before the existing toast check.
+env.SlashCmdList.VIPERIUM("") -- Close before checking default technical notices.
 world.guildName = "Different Fixture"
 fire("PLAYER_GUILD_UPDATE", "player")
 tick()
@@ -2021,7 +2021,12 @@ env.SlashCmdList.VIPERIUM("")
 local before = #frames
 player.combat = false
 fire("PLAYER_REGEN_ENABLED")
-assert(#frames > before) -- Deferred toast is constructed only after combat.
+equal(#frames, before)
+local recordedAccess
+for _, entry in ipairs(settings.notices[player.guid]) do
+    recordedAccess = recordedAccess or entry.key == "noticeAccess"
+end
+assert(recordedAccess)
 fire("PLAYER_GUILD_UPDATE", "player")
 
 player.guild = nil

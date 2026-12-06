@@ -164,6 +164,7 @@ test("surface probes distinguish readiness, records and user-triggered native ou
         version = addon.version,
         started = core.platform:serverTime(),
         ticket = string.rep("a", 16),
+        extended = true,
         counts = {},
     }))
     local actual = report.surfaces
@@ -359,14 +360,82 @@ test("a focused live report omits unopened surfaces and unobserved event counter
     local at = core.platform:serverTime()
     local report = assert(Checks.attach({ version = addon.version, started = at, counts = {} }))
     Checks.observe(report, core, "LOOT_CLOSED")
+    Checks.observe(report, core, "AUCTION_HOUSE_SHOW")
+    Checks.observe(report, core, "GUILD_ROSTER_UPDATE")
+    Checks.observePage(report, "crafting", 700, at)
+    Checks.observePage(report, "crafting", 980, at)
+    Checks.observePage(report, "Private title", 980, at)
     local text = Checks.export(report, core, at)
     for _, title in pairs(addon.L.liveSurfaceTitles) do
         assert(not text:find(title, 1, true))
     end
-    assert(text:find("loot_closed | OSSERVATO x1", 1, true))
+    assert(not text:find("loot_closed", 1, true))
+    assert(not text:find("roster_update", 1, true))
+    assert(not text:find("Private title", 1, true))
+    equal(report.pages.crafting, 3)
+    assert(text:find(addon.L.liveChecksPagesWide:format(addon.L.crafting), 1, true))
     assert(not text:find("trade_open", 1, true))
     assert(text:find(addon.L.liveChecksNoErrors, 1, true))
     assert(not text:find("EVENT ", 1, true))
     Checks.observe(report, core, "TRADE_SKILL_SHOW")
-    assert(Checks.export(report, core, at):find(addon.L.liveChecksProfessionSpec, 1, true))
+    assert(not Checks.export(report, core, at):find(addon.L.liveChecksProfessionSpec, 1, true))
+end)
+
+test("the named debug coordinator can start and read a passive numeric snapshot", function()
+    local world = World.new()
+    local owner = world:player("Muzio Visconti", 6)
+    local tester = world:player("Fixture Tester", 6)
+    local outsider = world:player("Other Member", 1)
+    local a, b, c = world:connect(owner), world:connect(tester), world:connect(outsider)
+    world:step(6)
+    local share = addon.LiveCheckShare
+    local originalOpen, originalShow = Checks.open, addon.DebugLog.showReport
+    local summaries = {}
+    Checks.open = function(core)
+        local api = core.platform.api
+        api.ViperiumTestReport = assert(Checks.attach({
+            version = addon.version,
+            started = core.platform:serverTime(),
+            counts = {},
+        }))
+        return "liveChecksActive"
+    end
+    addon.DebugLog.showReport = function(text)
+        summaries[#summaries + 1] = text
+    end
+    local denied = c.liveCheckShare:request(tester.name, true)
+    local requested = a.liveCheckShare:request(tester.name, true)
+    world:step(11)
+    local report = b.platform.api.ViperiumTestReport
+    if report then
+        report.counts.profile_received = 2
+        report.counts.private = 19
+        report.timing.samples, report.timing.peak = 120, 41500
+        report.timing.over16 = 3
+    end
+    local forgedRequest = c:sendAddon("Q|" .. string.rep("a", 16), tester.guid, share.prefix)
+    world:step(3)
+    local read = a.liveCheckShare:request(tester.name)
+    world:step(4)
+    Checks.open, addon.DebugLog.showReport = originalOpen, originalShow
+
+    equal(denied, "liveShareDenied")
+    equal(requested, "liveShareStartRequested")
+    equal(forgedRequest, "sent")
+    equal(read, "liveShareRequested")
+    assert(report and report.remote and report.remote.owner == tester.guid)
+    equal(#summaries, 2)
+    assert(summaries[2]:find("profile_received | OSSERVATO x2", 1, true))
+    assert(summaries[2]:find("120 campioni · picco 41.50 ms", 1, true))
+    assert(not summaries[2]:find("private", 1, true))
+    assert(not summaries[2]:find(tester.name, 1, true))
+    assert(not summaries[2]:find(world.guildName, 1, true))
+    for _, packet in ipairs(world.traffic) do
+        if packet.prefix == share.prefix then
+            equal(packet.channel, "WHISPER")
+            if packet.from == tester then
+                equal(packet.target, owner.name)
+            end
+        end
+    end
 end)

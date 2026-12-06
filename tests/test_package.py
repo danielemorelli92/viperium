@@ -58,6 +58,7 @@ class PackagingTests(unittest.TestCase):
                 self.assertNotIn("Viperium/LiveCheckModels.lua", debug.namelist())
                 self.assertIn("Viperium/LiveCheckNetwork.lua", debug.namelist())
                 self.assertIn("Viperium/LiveSurfaceChecks.lua", debug.namelist())
+                self.assertIn("Viperium/LiveCheckShare.lua", debug.namelist())
             prod = PACKAGE.package(PACKAGE.ROOT, output / "prod", "a" * 64, "production")
             self.assertEqual(default.name, prod.name)
             with zipfile.ZipFile(prod) as production:
@@ -75,6 +76,8 @@ class PackagingTests(unittest.TestCase):
                 self.assertNotIn("Viperium/LiveCheckModels.lua", production.namelist())
                 self.assertNotIn("Viperium/LiveCheckNetwork.lua", production.namelist())
                 self.assertNotIn("Viperium/LiveSurfaceChecks.lua", production.namelist())
+                self.assertNotIn("Viperium/LiveCheckShare.lua", production.namelist())
+                self.assertNotIn(b"LiveCheckShare.lua", toc)
             with self.assertRaises(ValueError):
                 PACKAGE.package(PACKAGE.ROOT, output, mode="invalid")
 

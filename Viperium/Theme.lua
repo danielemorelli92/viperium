@@ -6,8 +6,8 @@ Theme.colors = {
     window = { 0.036, 0.063, 0.053, 0.99 },
     header = { 0.069, 0.143, 0.104, 1 },
     rail = { 0.047, 0.091, 0.072, 1 },
-    content = { 0.052, 0.090, 0.073, 1 },
-    surface = { 0.088, 0.147, 0.118, 1 },
+    content = { 0.061, 0.104, 0.087, 1 },
+    surface = { 0.104, 0.174, 0.139, 1 },
     selected = { 0.139, 0.272, 0.204, 1 },
     edge = { 0.48, 0.39, 0.23, 1 },
     divider = { 0.22, 0.30, 0.23, 1 },
@@ -16,6 +16,7 @@ Theme.colors = {
     muted = { 0.69, 0.75, 0.66, 1 },
     gold = { 0.91, 0.78, 0.49, 1 },
     mint = { 0.59, 0.88, 0.73, 1 },
+    sky = { 0.65, 0.80, 0.88, 1 },
 }
 local colors = Theme.colors
 local icons = {
@@ -47,6 +48,22 @@ function Theme.rectangle(parent, color, layer)
     local region = parent:CreateTexture(nil, layer or "BACKGROUND")
     region:SetColorTexture(unpack(color))
     return region
+end
+
+function Theme.gradient(texture, bottom, top)
+    if CreateColor then
+        texture:SetColorTexture(1, 1, 1, 1)
+        texture:SetGradient("VERTICAL", CreateColor(unpack(bottom)), CreateColor(unpack(top)))
+    else
+        texture:SetColorTexture(unpack(bottom))
+    end
+end
+
+function Theme.plate(parent)
+    local panel = CreateFrame("Frame", nil, parent)
+    Theme.rectangle(panel, colors.surface):SetAllPoints()
+    Theme.outline(panel, colors.divider)
+    return panel
 end
 
 function Theme.icon(parent, name, size, color)
@@ -127,10 +144,7 @@ end
 
 function Theme.primaryButton(parent, caption, width, onClick)
     local control = Theme.button(parent, caption, width, 34, onClick, true)
-    control.fill:SetColorTexture(unpack(Theme.colors.gold))
-    if CreateColor then
-        control.fill:SetGradient("VERTICAL", CreateColor(0.69, 0.49, 0.24), CreateColor(0.96, 0.82, 0.53))
-    end
+    Theme.gradient(control.fill, { 0.80, 0.61, 0.34, 1 }, { 0.96, 0.84, 0.60, 1 })
     Theme.outline(control, colors.edge)
     control:SetNormalFontObject("GameFontBlack")
     control.label:SetTextColor(unpack(Theme.colors.window))

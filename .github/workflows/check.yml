@@ -45,6 +45,7 @@ jobs:
           if [[ -n "$VIPERIUM_MINIMUM_VERSION" ]]; then args+=(--minimum-version "$VIPERIUM_MINIMUM_VERSION"); fi
           python3 scripts/package.py "${args[@]}"
           cp scripts/Install-Viperium.ps1 dist/
+          cp docs/TESTER.md dist/Collaudo-Viperium.md
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: github.event_name != 'pull_request'
         with:
@@ -52,6 +53,7 @@ jobs:
           path: |
             dist/Viperium-*.zip
             dist/Install-Viperium.ps1
+            dist/Collaudo-Viperium.md
           if-no-files-found: error
           retention-days: 14
 

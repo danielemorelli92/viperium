@@ -3,6 +3,7 @@ local View = {}
 View.__index = View
 addon.AnnouncementsView = View
 local L, button = addon.L, addon.Widgets.button
+local Theme, colors = addon.Theme, addon.Theme.colors
 
 local function edit(pane, width, max, x, y)
     local field = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
@@ -23,9 +24,15 @@ function View.new(core, frame, heading)
         label:SetPoint("TOPLEFT", x, y)
         return label
     end
-    self.body = text(2, -143)
-    self.body:SetPoint("TOPRIGHT", -8, -143)
+    local preview = Theme.plate(pane)
+    preview:SetPoint("TOPLEFT", 0, -149)
+    preview:SetPoint("TOPRIGHT", -4, -149)
+    preview:SetHeight(66)
+    self.body = Theme.label(preview, "GameFontHighlight", colors.text)
+    self.body:SetPoint("TOPLEFT", 12, -9)
+    self.body:SetPoint("BOTTOMRIGHT", -12, 8)
     self.body:SetJustifyH("LEFT")
+    self.body:SetJustifyV("TOP")
     self.body:SetWordWrap(true)
     self.message = edit(pane, 440, 180, 5, -223)
     addon.Widgets.span(self.message, pane, 5, -223, 8)
@@ -41,7 +48,7 @@ function View.new(core, frame, heading)
         self:refresh()
     end)
     self.new:SetPoint("TOPLEFT", 0, 0)
-    self.save = button(pane, L.announcementPublish, 140, function()
+    self.save = Theme.primaryButton(pane, L.announcementPublish, 140, function()
         local status =
             core.announcements:save(self.message:GetText(), tonumber(self.hours:GetText()), self.selected)
         self.status:SetText(L[status])
@@ -51,7 +58,8 @@ function View.new(core, frame, heading)
         end
         self:refresh()
     end)
-    self.save:SetPoint("TOPLEFT", 145, -253)
+    self.save:SetHeight(29)
+    self.save:SetPoint("TOPRIGHT", -4, -253)
     self.remove = button(pane, L.announcementWithdraw, 140, function()
         if self.selected then
             local status = core.announcements:save("", nil, self.selected, true)
@@ -63,7 +71,7 @@ function View.new(core, frame, heading)
             self:refresh()
         end
     end)
-    self.remove:SetPoint("TOPLEFT", 296, -253)
+    self.remove:SetPoint("RIGHT", self.save, "LEFT", -8, 0)
     self.status = text(2, -287)
     self.previous = button(pane, L.membersPrevious, 105, function()
         self.page = self.page - 1
@@ -73,11 +81,11 @@ function View.new(core, frame, heading)
         self.page = self.page + 1
         self:refresh()
     end)
-    self.previous:SetPoint("TOPLEFT", 226, 0)
-    self.next:SetPoint("TOPLEFT", 339, 0)
+    self.previous:SetPoint("RIGHT", self.next, "LEFT", -8, 0)
+    self.next:SetPoint("TOPRIGHT", -4, 0)
     for index = 1, 4 do
         local row
-        row = button(pane, "", 446, function()
+        row = Theme.button(pane, "", 446, 24, function()
             if row.record then
                 self:select(row.record)
             end
@@ -107,6 +115,8 @@ function View:refresh()
     self.page = math.max(1, math.min(self.page, pages))
     self.previous:SetEnabled(self.page > 1)
     self.next:SetEnabled(self.page < pages)
+    self.previous:SetShown(pages > 1)
+    self.next:SetShown(pages > 1)
     for index, widget in ipairs(self.rows) do
         local row = rows[(self.page - 1) * #self.rows + index]
         widget.record = row
@@ -114,10 +124,9 @@ function View:refresh()
         if row then
             local author = core.roster.members[row.owner]
             widget:SetText(
-                addon.Widgets.display(author.target or L.none)
-                    .. " · "
-                    .. addon.CalendarDate.formatRome(row.changed)
+                addon.Widgets.display(row.text) .. "  ·  " .. addon.Widgets.display(author.target or L.none)
             )
+            widget.fill:SetColorTexture(unpack(row == self.selected and colors.selected or colors.surface))
         end
     end
     local active = ready and self.selected and service:get(self.selected.owner .. ":" .. self.selected.id, at)

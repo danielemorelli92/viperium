@@ -1,6 +1,7 @@
 local _, addon = ...
 local L, Widget, Date, Model = addon.L, addon.Widgets, addon.CalendarDate, addon.CompetitionModel
 local Catalog, Picker = addon.NameCatalog, addon.NamePicker
+local Theme, colors = addon.Theme, addon.Theme.colors
 local View = {}
 View.__index = View
 addon.CompetitionView = View
@@ -116,26 +117,29 @@ end
 function View:buildBoard()
     local frame = panel(self.pane)
     self.board = frame
-    self.new = button(frame, L.competitionNew, 118, 0, 0, function()
+    self.new = Theme.primaryButton(frame, L.competitionNew, 126, function()
         self:openForm()
     end)
-    button(frame, L.competitionHistory, 114, 124, 0, function()
+    self.new:SetHeight(28)
+    self.new:SetPoint("TOPRIGHT", -4, 0)
+    button(frame, L.competitionHistory, 114, 0, 0, function()
         self.historyEntry = nil
         self.service:touchArchive()
         self:show("history")
     end)
-    self.boardFilter = button(frame, L.competitionPending, 120, 244, 0, function()
+    self.boardFilter = button(frame, L.competitionPending, 137, 121, 0, function()
         self.showPending = not self.showPending
         self:show("board")
     end)
     self.boardRows, self.noRows, self.boardPages = {}, label(frame, 0, -40), self:pages(frame, -276)
     for i = 1, 8 do
-        self.boardRows[i] = button(frame, "", 432, 0, -35 - (i - 1) * 28, function()
+        self.boardRows[i] = Theme.button(frame, "", 432, 24, function()
             local row = self.rows[i]
             if row then
                 self:open(row.key)
             end
         end)
+        self.boardRows[i].fill:SetColorTexture(unpack(i % 2 == 0 and colors.content or colors.surface))
         Widget.span(self.boardRows[i], frame, 0, -35 - (i - 1) * 28, 4)
     end
 end
@@ -196,9 +200,11 @@ function View:buildForm()
         self.creatureDrops = not self.creatureDrops
         self:refresh()
     end)
-    button(frame, L.competitionPublish, 161, 277, -271, function()
+    local publish = Theme.primaryButton(frame, L.competitionPublish, 161, function()
         self:publish()
     end)
+    publish:SetHeight(28)
+    publish:SetPoint("TOPRIGHT", -4, -269)
 end
 
 function View:openForm(template)

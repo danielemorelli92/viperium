@@ -14,8 +14,17 @@ function Commands.run(self, input)
     elseif command == "log" and addon.DebugLog then
         addon.DebugLog.command(args)
     elseif command == commands.liveChecks and addon.LiveChecks then
-        local network = args == commands.liveChecksNetwork
-        status = addon.LiveChecks.open(core, network or args == commands.liveChecksRestart, network)
+        local verb, name = args:match("^(%S+)%s*(.*)$")
+        if core.liveCheckShare and verb == commands.liveChecksObserve then
+            status = core.liveCheckShare:request(name, true)
+        elseif core.liveCheckShare and verb == commands.liveChecksRead then
+            status = core.liveCheckShare:request(name)
+        else
+            local network = args == commands.liveChecksNetwork
+            local extended = args == commands.liveChecksExtended
+            local fresh = args == commands.liveChecksRestart
+            status = addon.LiveChecks.open(core, network or extended or fresh, network, extended, fresh)
+        end
     elseif command == commands.diagnostics then
         self.page = "diagnostics"
         self:show()

@@ -366,6 +366,9 @@ function Crafting:create(input)
         return nil, "craftLimit"
     end
     self:publish(order)
+    if addon.DebugLog then
+        addon.DebugLog.event("order_created")
+    end
     return order, "craftSaved"
 end
 

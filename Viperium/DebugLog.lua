@@ -81,6 +81,18 @@ local signals = {
     group_closed = true,
     competition_created = true,
     competition_finalized = true,
+    order_created = true,
+    craft_catalogue_ready = true,
+    gear_offer_changed = true,
+    gear_offer_received = true,
+    recipe_request_notified = true,
+    tournament_saved = true,
+    tournament_finalized = true,
+    tournament_received = true,
+    calendar_notice_start = true,
+    calendar_notice_end = true,
+    competition_points_notified = true,
+    announcement_received = true,
 }
 local categories = {
     lua = true,
@@ -96,6 +108,9 @@ local sources = {
     relayrecords = true,
     publicrelay = true,
     publicrelayview = true,
+    craftingboardview = true,
+    dungeoncatalogue = true,
+    livecheckshare = true,
     base = true,
     locale = true,
     digest = true,
@@ -389,6 +404,16 @@ function Log.appendErrors(lines, first, last)
         end
     end
     return found
+end
+
+function Log.errorCount(first)
+    local count = 0
+    for _, row in ipairs(entries) do
+        if row.site and row.version == addon.version and row.at >= first then
+            count = count + row.count
+        end
+    end
+    return count
 end
 
 function Log.export()

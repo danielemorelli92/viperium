@@ -293,6 +293,9 @@ function Service:change(variant, remove)
         return "gearOfferLimit"
     end
     self.outbox:enqueue({ encode(row) }, nil, key)
+    if addon.DebugLog then
+        addon.DebugLog.event("gear_offer_changed")
+    end
     return remove and "gearOfferRemoved" or "gearOfferPublished"
 end
 
@@ -324,8 +327,8 @@ function Service:receive(message, channel, sender, now)
         return
     end
     local row = decode(message, sender, at)
-    if row then
-        self:store(row, at)
+    if row and self:store(row, at) and addon.DebugLog then
+        addon.DebugLog.event("gear_offer_received")
     end
 end
 

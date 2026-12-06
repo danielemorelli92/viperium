@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 2.9.1
+## Version: 2.10.0
 ## X-Viperium-Minimum-Version: 2.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -95,6 +95,7 @@ LootEvidence.lua
 RelayRecords.lua
 PublicRelay.lua
 LiveCheckNetwork.lua
+LiveCheckShare.lua
 GuildTransport.lua
 Core.lua
 Theme.lua

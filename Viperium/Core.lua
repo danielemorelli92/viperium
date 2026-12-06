@@ -22,6 +22,9 @@ local featureOrder = {
 if addon.LiveCheckNetwork then
     featureOrder[#featureOrder + 1] = "liveCheckNetwork"
 end
+if addon.LiveCheckShare then
+    featureOrder[#featureOrder + 1] = "liveCheckShare"
+end
 
 function Core.new(platform, saved)
     local build = platform:build()
@@ -58,6 +61,9 @@ function Core.new(platform, saved)
     self.publicRelay = addon.PublicRelay.new(self)
     if addon.LiveCheckNetwork then
         self.liveCheckNetwork = addon.LiveCheckNetwork.new(self)
+    end
+    if addon.LiveCheckShare then
+        self.liveCheckShare = addon.LiveCheckShare.new(self)
     end
     return self
 end
@@ -105,31 +111,39 @@ function Core:rosterChanged(urgent)
     end
 end
 
+local noticeEvidence = {
+    noticeCalendarStart = "calendar_notice_start",
+    noticeCalendarEnd = "calendar_notice_end",
+    noticeCompetitionPoints = "competition_points_notified",
+    noticeRecipeWanted = "recipe_request_notified",
+}
+
 function Core:notify(key, centerOnly, subject, scope, page, entity, occurredAt, points)
     local guid = self.character
     local at = self.platform:serverTime()
     local guild = self.identity and self.identity.key
     local offline = addon.NoticeSession.wasOffline(self, occurredAt)
-    if
-        Notifications.add(
-            self.settings,
-            guid,
-            key,
-            at,
-            subject,
-            scope,
-            page,
-            entity or scope,
-            guild,
-            offline,
-            occurredAt,
-            points
-        )
-        and not offline
-        and not centerOnly
-        and self.toast
-    then
-        self.toast(key, subject, points)
+    local popup, recorded = Notifications.add(
+        self.settings,
+        guid,
+        key,
+        at,
+        subject,
+        scope,
+        page,
+        entity or scope,
+        guild,
+        offline,
+        occurredAt,
+        points
+    )
+    if recorded then
+        if addon.DebugLog and noticeEvidence[key] then
+            addon.DebugLog.event(noticeEvidence[key])
+        end
+        if popup and not offline and not centerOnly and self.toast then
+            self.toast(key, subject, points)
+        end
     end
 end
 

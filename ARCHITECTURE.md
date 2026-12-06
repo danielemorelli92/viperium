@@ -32,6 +32,8 @@ Registro di finalizzazioni con ID immutabili e correzioni per futura valuta; nes
 
 ## Runtime module boundaries
 
+The debug package can request a bounded collation of observed counters using `LiveCheckShare`. Requests use an individual addon whisper validated against the coordinator character in the verified guild roster. The active capture is scoped to the tester character and guild, expires after 45 minutes, and shares enumerated diagnostic counts and timings. Raw logs and gameplay data remain local. The operational packager excludes this module and its debug dependencies.
+
 | Area | Responsibility |
 |---|---|
 | `Main` and `Core` | Bind client events and coordinate authorized sessions and feature scheduling. |

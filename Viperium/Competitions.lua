@@ -199,7 +199,11 @@ end
 
 function Service:acceptSnapshot(row, actor, at, channel)
     if row.packet == "T" or row.packet == "U" then
-        return self.tournaments:accept(row, actor)
+        local accepted = self.tournaments:accept(row, actor)
+        if accepted and addon.DebugLog then
+            addon.DebugLog.event("tournament_received")
+        end
+        return accepted
     elseif row.packet == "I" and channel == "WHISPER" then
         return self.tournaments:acceptSource(row, actor)
     end

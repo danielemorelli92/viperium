@@ -170,6 +170,9 @@ function Service:acceptSnapshot(row, actor, at)
     self.listCache = nil
     if row.state == "A" and actor ~= core.character then
         core:notify("noticeAnnouncement", false, nil, id, "announcements", id, row.changed)
+        if addon.DebugLog then
+            addon.DebugLog.event("announcement_received")
+        end
     end
     return true
 end

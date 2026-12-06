@@ -106,6 +106,14 @@ if addon.LiveCheckNetwork then
         end,
     }
 end
+if addon.LiveCheckShare then
+    routes[addon.LiveCheckShare.prefix] = {
+        service = function(core, channel)
+            return channel == "WHISPER" and core.liveCheckShare.registered and core.liveCheckShare
+        end,
+        whisperOnly = true,
+    }
+end
 
 function Transport.send(core, message, guid, prefix)
     local route = routes[prefix or addon.prefix]

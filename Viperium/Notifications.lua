@@ -110,6 +110,9 @@ function Notifications.categoryMode(settings, category)
     if Notifications.nextMode[mode] then
         return mode
     end
+    if category == "technical" then
+        return settings and settings.noticeMode == "off" and "off" or "center"
+    end
     if category == "competitionPoints" then
         return Notifications.categoryMode(settings, "competitions")
     end
@@ -327,5 +330,5 @@ function Notifications.add(
     if offline and addon.DebugLog then
         addon.DebugLog.event("offline_notice_recovered")
     end
-    return mode == "popup"
+    return mode == "popup", true
 end

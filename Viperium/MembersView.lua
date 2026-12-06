@@ -1,5 +1,6 @@
 local _, addon = ...
 local L = addon.L
+local Theme, colors = addon.Theme, addon.Theme.colors
 local button, display, printLine = addon.Widgets.button, addon.Widgets.display, addon.Widgets.printLine
 local MEMBERS_PER_PAGE = 10
 local memberStatus = addon.ProfileView.memberStatus
@@ -273,7 +274,7 @@ function MembersView:build(frame, heading)
     self.membersFilter = filter
     self:buildMemberFilters(pane)
 
-    local summary = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local summary = Theme.label(pane, "GameFontHighlightSmall", colors.muted)
     summary:SetPoint("TOPLEFT", 0, -78)
     self.membersSummary = summary
 
@@ -300,7 +301,7 @@ function MembersView:build(frame, heading)
         end
         header:SetHeight(19)
         header:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-        local label = header:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local label = Theme.label(header, "GameFontNormal", colors.gold)
         label:SetPoint("LEFT")
         label:SetText(column.heading)
         local arrow = header:CreateTexture(nil, "OVERLAY")
@@ -333,6 +334,8 @@ function MembersView:build(frame, heading)
         hit:SetPoint("TOPRIGHT", 0, -96 - row * 18)
         hit:SetHeight(16)
         hit:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+        cells.shade = Theme.rectangle(pane, row % 2 == 0 and colors.surface or colors.content)
+        cells.shade:SetAllPoints(hit)
         hit:SetScript("OnClick", function()
             if cells.member then
                 self.memberGuid, self.profileView.page = cells.member.guid, 1
@@ -612,6 +615,7 @@ function MembersView:renderRows(filtered)
         local member = filtered[start + index]
         cells.member = member
         cells.hit:SetShown(member ~= nil)
+        cells.shade:SetShown(member ~= nil)
         cells[1]:SetText(member and display(member.target) or "")
         cells[2]:SetText(member and (member.level and tostring(member.level) or L.none) or "")
         cells[3]:SetText(member and (member.className and display(member.className) or L.none) or "")

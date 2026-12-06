@@ -65,6 +65,42 @@ local codes = {
     trade_cancel = true,
     mail_success_item_readable = true,
 }
+local focusedEvents = {
+    equipment_change = true,
+    profession_open = true,
+    recipe_learned = true,
+    bank_open = true,
+    trade_open = true,
+    trade_cancel = true,
+    trade_complete = true,
+    mail_open = true,
+    mail_sent_event = true,
+    mail_failed_event = true,
+    quest_turn_in = true,
+    duel_finish = true,
+}
+local pageOrder = {
+    "overview",
+    "members",
+    "announcements",
+    "activities",
+    "crafting",
+    "upgrades",
+    "recipeExchange",
+    "calendar",
+    "groups",
+    "competitions",
+    "tournaments",
+    "notifications",
+    "publicCopies",
+    "diagnostics",
+    "administration",
+    "options",
+}
+local pageKeys = {}
+for _, key in ipairs(pageOrder) do
+    pageKeys[key] = true
+end
 for _, code in pairs(events) do
     codes[code] = true
 end
@@ -125,6 +161,18 @@ local domainSignals = {
     "competition_finalized",
     "send_failed",
     "order_sync_applied",
+    "order_created",
+    "craft_catalogue_ready",
+    "gear_offer_changed",
+    "recipe_request_notified",
+    "tournament_saved",
+    "tournament_finalized",
+    "calendar_notice_start",
+    "calendar_notice_end",
+    "competition_points_notified",
+    "announcement_received",
+    "gear_offer_received",
+    "tournament_received",
     "calendar_sync_applied",
     "group_sync_applied",
     "competition_sync_applied",
@@ -193,21 +241,59 @@ function Checks.attach(saved)
             network.peers = addon.isInteger(saved.network.peers, 0, 6) and saved.network.peers or nil
             network.role = addon.isInteger(saved.network.role, 1, 3) and saved.network.role or nil
         end
+        local remote, scope = nil, saved.remote
+        if
+            type(scope) == "table"
+            and type(scope.guild) == "string"
+            and #scope.guild <= 80
+            and scope.guild:match("^%d+:%d+:%d+$")
+            and addon.isGUID(scope.owner)
+        then
+            remote = { guild = scope.guild, owner = scope.owner }
+        end
         return {
             version = addon.version,
             started = saved.started,
+            extended = saved.extended == true or nil,
             counts = counts,
             timeline = timeline,
             timing = cleaned,
             ticket = network and saved.ticket,
             network = network,
-            surfaces = Surface.attach(saved.surfaces),
+            remote = remote,
+            surfaces = Surface.attach(saved.surfaces, saved.extended == true),
+            pages = Checks.restorePages(saved.pages),
         }
     end
 end
 
 local function active(report, at)
     return report and at and at >= report.started and at - report.started <= duration
+end
+
+function Checks.restorePages(saved)
+    local pages = {}
+    if type(saved) == "table" then
+        for key in pairs(pageKeys) do
+            local layout = saved[key]
+            if addon.isInteger(layout, 1, 3) then
+                pages[key] = layout
+            end
+        end
+    end
+    return pages
+end
+
+function Checks.observePage(report, key, width, at)
+    if active(report, at) and pageKeys[key] and addon.isInteger(math.floor(width or 0), 1, 8192) then
+        local pages = report.pages
+        local current, layout = pages[key] or 0, width >= 940 and 2 or 1
+        if current == 0 then
+            pages[key] = layout
+        elseif current ~= layout then
+            pages[key] = 3
+        end
+    end
 end
 
 local function increment(report, code, at)
@@ -227,7 +313,11 @@ local function increment(report, code, at)
 end
 
 function Checks.observeSignal(report, code, at)
-    if domains[code] and active(report, at) then
+    if
+        domains[code]
+        and active(report, at)
+        and (report.extended or code == "loot_score_recorded" or code:sub(1, 5) ~= "loot_")
+    then
         increment(report, code, at)
         Surface.signal(report, code)
     end
@@ -249,6 +339,9 @@ function Checks.status(report, core, at)
     end
     local result = report.network
     if not result then
+        if core.liveCheckShare and core.liveCheckShare:capturing(report) then
+            return L.liveShareActive
+        end
         return L.liveChecksActive
     elseif not core:ready() or not core.sync or core.rosterStaleAt then
         return L.liveChecksNetworkUnavailable
@@ -290,8 +383,8 @@ end
 
 function Checks.observe(report, core, event, first, second)
     local code = events[event]
-    local surface = Surface.relevant(event)
-    if not code and not surface then
+    local surface = Surface.relevant(event, report.extended)
+    if not (code and (report.extended or focusedEvents[code])) and not surface then
         return
     end
     local at = core.platform:serverTime()
@@ -316,10 +409,38 @@ function Checks.observe(report, core, event, first, second)
         elseif api.LE_GAME_ERR_TRADE_CANCELLED and first == api.LE_GAME_ERR_TRADE_CANCELLED then
             code = "trade_cancel"
         end
-    elseif event == "MAIL_SUCCESS" and addon.isInteger(core.platform:plain(first), 1, 4294967295) then
+    elseif
+        report.extended
+        and event == "MAIL_SUCCESS"
+        and addon.isInteger(core.platform:plain(first), 1, 4294967295)
+    then
         increment(report, "mail_success_item_readable", at)
     end
-    increment(report, code, at)
+    if report.extended or focusedEvents[code] then
+        increment(report, code, at)
+    end
+end
+
+local function appendPages(report, lines)
+    local compact, wide = {}, {}
+    for _, key in ipairs(pageOrder) do
+        local layout = report.pages and report.pages[key]
+        if layout == 1 or layout == 3 then
+            compact[#compact + 1] = L[key]
+        end
+        if layout == 2 or layout == 3 then
+            wide[#wide + 1] = L[key]
+        end
+    end
+    if #compact > 0 or #wide > 0 then
+        lines[#lines + 1] = ""
+        if #compact > 0 then
+            lines[#lines + 1] = L.liveChecksPagesCompact:format(table.concat(compact, ", "))
+        end
+        if #wide > 0 then
+            lines[#lines + 1] = L.liveChecksPagesWide:format(table.concat(wide, ", "))
+        end
+    end
 end
 
 local function appendNetwork(report, core, at, lines)
@@ -384,7 +505,7 @@ function Checks.export(report, core, at)
     for _, line in ipairs(core:report()) do
         lines[#lines + 1] = line
     end
-    if report.counts.profession_open then
+    if report.extended and report.counts.profession_open then
         local profile = core:ready() and core.profiles:localProfile(core.character)
         local combat = profile and profile.combat
         local specialization = combat and next(combat.professionSpecs or {})
@@ -398,6 +519,7 @@ function Checks.export(report, core, at)
             L.liveChecksTiming:format(timing.samples, timing.peak / 1000, timing.over16, timing.over50)
     end
     appendNetwork(report, core, at, lines)
+    appendPages(report, lines)
 
     Surface.append(report, lines)
     appendObserved(report, lines, L.liveChecksEvents, ordered, true)
@@ -417,7 +539,7 @@ function Checks.export(report, core, at)
     return table.concat(lines, "\n")
 end
 
-function Checks.open(core, restart, network)
+function Checks.open(core, restart, network, extended, quiet)
     local at = core.platform:serverTime()
     if not at or not core.platform:time() then
         return "clockUnavailable"
@@ -427,8 +549,10 @@ function Checks.open(core, restart, network)
         report = {
             version = addon.version,
             started = at,
+            extended = extended == true or nil,
             surfaces = {},
             counts = {},
+            pages = {},
             timeline = {},
             timing = { samples = 0, peak = 0, over16 = 0, over50 = 0 },
         }
@@ -440,6 +564,9 @@ function Checks.open(core, restart, network)
         core.liveCheckNetwork:start(report)
         Surface.begin(report, core, core.platform:time())
         addon.DebugLog.event("live_checks_started")
+        if quiet then
+            return "liveChecksActive"
+        end
     end
     addon.DebugLog.showReport(Checks.export(report, core, at), L.liveChecksCopy)
 end
