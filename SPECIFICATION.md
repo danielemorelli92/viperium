@@ -29,13 +29,13 @@ Statistiche private: registrare tempo totale e per livello se disponibile tramit
 
 ## S4. Professioni e artigiani
 
-Catalogo ricette sempre pubblico in gilda, anche per non artigiani. Identità canonica tramite ID e professione, stato appresa/non appresa/sconosciuta, requisiti, ingredienti, output/quantità, eventuali vincoli di specializzazione. Ricerca per nome/link/ID, professione e risultato. Mostrare aggiornamento. Non dedurre che una ricetta manca da un elenco incompleto.
+Il catalogo delle ricette degli artigiani registrati è accessibile a tutti i gildani. Usa la ricetta appresa, la professione associata e il risultato osservato per proporre un nuovo ordine. Mostra requisiti, ingredienti, quantità del risultato ed eventuali vincoli di specializzazione. Consenti ricerca per nome e filtro per professione. Un elenco incompleto lascia aperta la possibilità che altre ricette siano disponibili.
 
 L'utente si registra come artigiano per professione e personaggio; accetta sia ordini personali sia pubblici senza opzioni distinte. Non dichiara disponibilità materiali propri: è l'emittente a indicare cosa fornisce o chiede. Può uscire e rientrare facilmente dall'elenco; gli ordini già accettati restano assegnati salvo rinuncia o annullamento. Se perde la professione o la ricetta, segnalare incompatibilità. Dashboard automatica include il widget degli ordini disponibili per gli artigiani.
 
 ## S5. Ordini di artigianato
 
-Qualsiasi membro può richiedere un oggetto per upgrade, quest o qualunque altro motivo. Personale: rivolto a un artigiano idoneo; visibile soltanto ai soggetti interessati. Pubblico: disponibile in gilda, accettabile dagli artigiani compatibili. Nessun mercato/asta, nessuna transazione automatica di oro. Compenso facoltativo (proposta; non imporre tariffa). Oggetto e quantità, eventuale variante/ricetta, motivazione e note, materiali promessi dal richiedente e mancanti, destinatario, metodo preferito (trade/mail/indifferente), scadenza. Non trasmettere l'intero inventario. Escludere output non trasferibili dal flusso standard; incantamenti o servizi diretti richiedono un flusso assistito se supportato, senza fingere una consegna normale.
+Qualsiasi membro può scegliere una ricetta che un altro artigiano registrato in gilda risulta in grado di produrre. L’ordine personale è rivolto a un artigiano idoneo e visibile ai soggetti interessati. Quello pubblico è disponibile in gilda agli artigiani compatibili. L’ordine include ricetta, oggetto e quantità, materiali promessi e mancanti, destinatario, metodo preferito, scadenza e note facoltative. Il flusso standard richiede un risultato trasferibile. Incantamenti e altri servizi diretti richiedono un flusso assistito se supportato. Restano applicabili i vincoli del progetto su inventario, oro e transazioni.
 
 Durate proposte: 12h, 24h, 3g (default), 7g, 14g. Proroga del richiedente. UTC/tempo server, scadenza valutata al login e durante l'uso, nessun job mentre tutti sono offline. Avvisi non invasivi.
 

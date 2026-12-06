@@ -53,7 +53,7 @@ The client persists schema 2, and the policy and profile packet formats remain c
 | `Crafting` | Character-scoped persistence, artisan and recipe eligibility, issuer claim selection, recovery and application of authenticated intents. |
 | `OrderWire`, `OrderTransport` and `FragmentBuffer` | Bounded versioned fragmentation, sender-scoped assembly, expiry, snapshots and targeted commands. `RecordTransport` shares the buffer implementation with its own capacity and transfer keys. |
 | `DeliveryReader` and `DeliveryObservations` | Read native partner, slots and mail context. Retain transient suggestions for explicit player confirmation. |
-| `CraftingView` | Native catalog, registration, order board, form and detail controls. |
+| `CraftingBoardView` and `CraftingView` | Responsive board and recipe selector, registration, order drafts, details and delivery history. |
 
 The `VIPERIUMO1` prefix leaves the 0.2 policy and profile protocols intact. Schema 2 adds optional crafting records inside the verified guild partition. Public order state originates from the issuer and is published on GUILD or sent directly for recovery. Personal snapshots and operation intents require verified whisper routing and matching recipient identity. Claimed revisions are updated by the issuer, with retries of the same base revision and actor. Expiry is derived from server time and terminal evidence is retained. Native transaction observations never apply an order transition.
 
@@ -62,6 +62,8 @@ The order prefix also accepts targeted evidence requests and receipts. The issue
 RC.3 correlates narrowly matched native results with the same delivery intents. An explicit draft can populate exact attachments with `MailAttachments`, which validates every slot and can stop for review. A secure observation of the native pickup attempt supplies a candidate inbox position. Receipt confirmation also requires the matching snapshot delta and an outstanding shipment.
 
 `OrderAudit` exposes a revision-bound whisper for recent public movements. The issuer checks the requesting officer's current authority. Each event records its visibility when written, including across conversion from personal to public. `CraftCatalog` reads profile groups independently of order mutations and works with `SlicedSort` to spread large queries over several frames.
+
+The catalogue and order picker require an active registration for a profession still known by the artisan and a learned recipe with an observed output. Catalogue refresh tracks roster changes, registration revisions and relevant profile changes. The order picker groups identical recipe and profession pairs from eligible peers. It uses the best available reagent metadata to prefill the draft. The order service rechecks guild membership, registration, learned output and transferability before saving. Existing order wire fields support older clients. New drafts expose optional notes and encode an empty reason.
 
 ## Equipment comparison runtime
 

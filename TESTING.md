@@ -438,6 +438,14 @@ The regression tests exercise the reported item stats, the recommendations list,
 
 The automated checks exercise deterministic generation, localized title preference, missing native reward data, faction and class filters, prerequisite transitions, distinct wings, journal-only group defaults and reuse of the comparison in upgrades. The live client test is **NOT RUN**.
 
+### 2.9.1 crafting usability and eligibility
+
+1. On a second guild character, open an owned profession with a known tradeable output and register under **Artigianato → Profili artigiano**. Keep another learned profession unregistered. On the requester, open **Nuovo ordine** and select the registered profession. Confirm that the actual output recipe appears and that an unrelated item or a recipe from the unregistered profession gives an empty search result.
+2. Select the real recipe. Confirm the prefilled materials, change the quantity, and inspect them again. Resize from minimum to maximum and confirm the draft changes from a stacked layout to two panels. Add optional notes and check the same notes in the order detail after creation. Review the catalogue and the order board at both sizes.
+3. Before submitting a fresh draft, unregister the only other artisan offering that recipe. Once the requester receives the update, submitting the draft should report that no eligible registered artisan remains. Verify that previously created orders still open and retain their delivery history.
+
+The model tests and simulated UI cover those catalogue restrictions, the responsive draft, note persistence and manual material selection. The native two-client test is **NOT RUN**.
+
 ### Remaining 1.0 client checks
 
 The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).

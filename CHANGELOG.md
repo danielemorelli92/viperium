@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.1
+
+- Start an order from recipes with known outputs shared by registered guild artisans. Filter by profession, group duplicate recipe offers, and prefill materials from the chosen recipe.
+- Adapt the order board, catalogue and draft to the window. Place creation and submission on prominent controls, provide direct filter and delivery choices, and keep notes optional.
+
 ## 2.9.0
 
 - Recommend eligible dungeon quests and preparation steps directly from a built-in Forever catalogue. Compare catalogued rewards when the game has yet to load quest reward data.

@@ -28,6 +28,7 @@ function Crafting.new(core)
         queries = {},
         retries = {},
         outcomes = {},
+        catalogueRevision = 0,
         deliveries = addon.DeliveryObservations.new(core),
     }, Crafting)
 end
@@ -179,6 +180,10 @@ function Crafting:registered(guid, profession)
     return rows and rows[profession] and rows[profession].active or false
 end
 
+function Crafting:invalidateCatalogue()
+    self.catalogueRevision = self.catalogueRevision + 1
+end
+
 function Crafting:acceptRegistration(guid, profession, revision, active)
     local data = self:data(true)
     local rows = data.artisans[guid]
@@ -198,6 +203,7 @@ function Crafting:acceptRegistration(guid, profession, revision, active)
     end
     if not previous or revision > previous.revision then
         rows[profession] = { revision = revision, active = active }
+        self:invalidateCatalogue()
         self.core.upgrades:dirty()
     end
 end
@@ -256,6 +262,16 @@ function Crafting:eligible(guid, order, profile)
     return false
 end
 
+function Crafting:hasSupplier(order)
+    local core, data = self.core, self:data(false)
+    for guid in pairs(data and data.artisans or {}) do
+        if guid ~= core.character and core.roster.members[guid] and self:eligible(guid, order) then
+            return true
+        end
+    end
+    return false
+end
+
 function Crafting:create(input)
     local core = self.core
     local now = core.platform:serverTime()
@@ -301,6 +317,9 @@ function Crafting:create(input)
     end
     if not addon.DeliveryReader.transferable(core.platform, variant or item) then
         return nil, "craftTransferUnknown"
+    end
+    if not target and not self:hasSupplier({ profession = profession, recipe = recipe, item = item }) then
+        return nil, "craftIneligible"
     end
     local active = 0
     for _, existing in ipairs(self:list()) do

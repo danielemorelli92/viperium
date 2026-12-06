@@ -267,7 +267,10 @@ test("catalog search produces the same sorted rows with bounded batches", functi
     for index = 1, 500 do
         values[index] = { name = ("Recipe %03d"):format(index), output = { item = index } }
     end
-    local profile = { recipes = { [171] = { name = "Alchemy", values = values } } }
+    local profile = {
+        professions = { values = { { id = 171 } } },
+        recipes = { [171] = { name = "Alchemy", values = values } },
+    }
     local service = {
         core = {
             character = members[1].guid,
@@ -284,6 +287,9 @@ test("catalog search produces the same sorted rows with bounded batches", functi
         registered = function()
             return true
         end,
+        isArtisan = function()
+            return true
+        end,
     }
     local Catalog = addon.CraftCatalog
     local worker = Catalog.start(service, "Recipe 001")
@@ -294,7 +300,7 @@ test("catalog search produces the same sorted rows with bounded batches", functi
         current = rows
         slices = slices + 1
     end
-    equal(slices, math.ceil(50000 / 512))
+    equal(slices, math.ceil(50000 / 256))
     local expected = Catalog.search(service, "Recipe 001")
     equal(#current, #members)
     for index, row in ipairs(expected) do
@@ -312,6 +318,36 @@ test("catalog search produces the same sorted rows with bounded batches", functi
     equal(current[100].guid, members[100].guid)
     equal(current[101].item, 2)
     equal(current[50000].item, 500)
+end)
+
+test("the order catalogue only offers known outputs from registered guild artisans", function()
+    local _, cores = setup()
+    local owner, artisan, contender = unpack(cores)
+    local service = owner.crafting
+    local known = owner.profiles:memberProfile(artisan.character)
+    local requesterProfile = addon.Store.profile(owner.db, owner.identity.key, owner.character, true)
+    requesterProfile.professions, requesterProfile.recipes = known.professions, known.recipes
+    service:acceptRegistration(owner.character, 197, 1, true)
+    known.recipes[197].values[15] = { name = "Unresolved" }
+    known.recipes[165] = known.recipes[197]
+    service:acceptRegistration(artisan.character, 165, 1, true)
+    local rows, _, professions = addon.CraftCatalog.search(service, "", nil, nil, { combine = true })
+    equal(#rows, 1)
+    equal(rows[1].item, 123)
+    equal(rows[1].count, 2)
+    equal(rows[1].profession, 197)
+    equal(professions[165], nil)
+    equal(#addon.CraftCatalog.search(service, "123", nil, nil, { combine = true, profession = 165 }), 0)
+    equal(#addon.CraftCatalog.search(service, "654", nil, nil, { combine = true }), 0)
+    local unrelated, result = service:create(input(nil, nil, "654"))
+    equal(unrelated, nil)
+    equal(result, "craftIneligible")
+    service:acceptRegistration(artisan.character, 197, 50, false)
+    service:acceptRegistration(contender.character, 197, 50, false)
+    equal(#addon.CraftCatalog.search(service, "", nil, nil, { combine = true }), 0)
+    local noSupplier, reason = service:create(input())
+    equal(noSupplier, nil)
+    equal(reason, "craftIneligible")
 end)
 
 test("public crafting claims, materials and partial delivery converge once per revision", function()

@@ -838,20 +838,9 @@ assert(showProfileComparison)
 local crafting = assert(findControl(runtime.L.crafting))
 assert(crafting.visible)
 crafting.scripts.OnClick(crafting)
-local newOrder = assert(findControl(runtime.L.craftNew))
-newOrder.scripts.OnClick(newOrder)
-local create = assert(findControl(runtime.L.craftCreateSubmit))
-create.scripts.OnClick(create)
-local hasInvalidForm = false
-for _, widget in ipairs(widgets) do
-    if widget.text == runtime.L.craftInvalid then
-        hasInvalidForm = true
-    end
-end
-assert(hasInvalidForm)
 do
     local nativeItems, nativeBind = env.C_Item, env.Enum.ItemBind
-    local names = { [101] = "Guanti artigiani", [102] = "Tela di lino" }
+    local names = { [101] = "Guanti artigiani", [102] = "Tela di lino", [103] = "Ricetta non offerta" }
     env.Enum.ItemBind = { None = 0, OnEquip = 2, OnUse = 3 }
     env.C_Item = {
         GetItemIDForItemInfo = function(name)
@@ -884,12 +873,53 @@ do
             end
         end,
     }
+    local _, craftingGuild = next(env.ViperiumDB.guilds)
+    local supplier = world.players[11].guid
+    local supplierProfile = runtime.Store.remoteProfile(craftingGuild, supplier, true)
+    supplierProfile.professions = { values = { { id = 165 }, { id = 185 } } }
+    supplierProfile.recipes = {
+        [165] = {
+            name = "Conciatura",
+            values = { [410] = { name = names[101], output = { item = 101, minimum = 1, maximum = 1 } } },
+        },
+        [185] = {
+            name = "Cucina",
+            values = { [420] = { name = names[103], output = { item = 103, minimum = 1, maximum = 1 } } },
+        },
+    }
+    local craftData = craftingGuild.crafting or { shared = {}, personal = {}, artisans = {}, intents = {} }
+    craftingGuild.crafting = craftData
+    craftData.artisans[supplier] = { [165] = { active = true, revision = 1 } }
     local function click(label)
         local button = assert(activeControl(label), label)
         button.scripts.OnClick(button)
     end
-    click(runtime.L.pickerItem)
-    pickName("Guanti artigiani")
+    local newOrder = assert(activeControl(runtime.L.craftNew))
+    local pane = newOrder.parent.parent
+    newOrder.scripts.OnClick(newOrder)
+    local offer
+    for _, widget in ipairs(frames) do
+        if widget.entry and widget.title and shown(widget) and widget.parent == newOrder.parent then
+            equal(widget.title:GetText(), "Guanti artigiani")
+            equal(widget.subtitle:GetText(), "Conciatura")
+            offer = widget
+        end
+    end
+    assert(offer)
+    offer.scripts.OnClick(offer)
+    local details = assert(activeControl("Guanti artigiani")).parent
+    pane.scripts.OnSizeChanged(pane, 780, 560)
+    assert(details:GetWidth() < 470)
+    pane.scripts.OnSizeChanged(pane, 470, 355)
+    equal(details:GetWidth(), 470)
+    local notes
+    for _, field in ipairs(frames) do
+        if field.kind == "EditBox" and field.parent == details then
+            assert(not notes)
+            notes = field
+        end
+    end
+    assert(notes):SetText("Note di prova")
     click(runtime.L.craftMaterialCount:format(0))
     local empty = false
     for _, widget in ipairs(widgets) do
@@ -903,6 +933,7 @@ do
     click(runtime.L.calendarBack)
     assert(activeControl(runtime.L.craftMaterialCount:format(1)))
     assert(activeControl("Guanti artigiani"))
+    local create = assert(activeControl(runtime.L.craftCreateSubmit))
     create.scripts.OnClick(create)
     local unavailable = false
     for _, widget in ipairs(widgets) do
@@ -919,6 +950,10 @@ do
         for _, order in pairs(guild.crafting and guild.crafting.shared or {}) do
             if order.item == 101 then
                 equal(order.materials[1].item, 102)
+                equal(order.profession, 165)
+                equal(order.recipe, 410)
+                equal(order.reason, "")
+                equal(order.notes, "Note di prova")
                 saved = true
             end
         end

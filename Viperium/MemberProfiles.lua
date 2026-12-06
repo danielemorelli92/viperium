@@ -106,6 +106,9 @@ function MemberProfiles:invalidateRemote(guid)
     local now = self.platform:time()
     if now and Store.remoteProfile(self.core.guild, guid, false) then
         self.stale[guid] = now
+        if self.core.crafting:isArtisan(guid) then
+            self.core.crafting:invalidateCatalogue()
+        end
         self.core.upgrades:dirty()
     end
 end
@@ -226,6 +229,9 @@ function MemberProfiles:refreshProfile(now)
                         profile[category] = data
                         if category == "recipes" then
                             addon.UpgradeRecipeNotice.observeRecipes(self, profile, at)
+                        end
+                        if category == "recipes" or category == "professions" then
+                            self.core.crafting:invalidateCatalogue()
                         end
                     end
                     if category ~= "equipment" or changed then
@@ -373,6 +379,9 @@ function MemberProfiles:receiveProfile(guid, incoming, sender, at, complete, sta
         incoming.link = nil
     end
     Profile.merge(Store.remoteProfile(core.guild, guid, true), incoming, guid == sender, at)
+    if incoming.recipes or incoming.professions then
+        core.crafting:invalidateCatalogue()
+    end
     if complete and addon.DebugLog then
         addon.DebugLog.event("profile_received")
     end
