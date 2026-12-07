@@ -15,7 +15,7 @@ The bootstrap caches verified files in `.tools/` using the script digest. It pin
 
 Configure the `VIPERIUM_GUILD_HASH` repository secret once for GitHub Actions. On pushes and manual runs, the workflow injects the expected guild digest into the ZIP. Pull requests run checks without the secret. For a configured local build, pass `VIPERIUM_GUILD_HASH` in the environment for `python3 scripts/package.py`. Without it, local builds use the manual authorization path. The configured ZIP contains the digest, which the client compares with the guild digest computed at runtime. Both `/vm` and `/viperium` invoke the same commands.
 
-The ZIP in `dist/` contains `Viperium/Viperium.toc` and the Lua files named in the TOC. Entry order, times and permissions are fixed for reproducible bytes. The concept artwork remains a design asset until the icon is approved and tested in game. GitHub Actions runs the checks and retains a review artifact. The Windows job exercises the installer in a temporary directory. Workflows have read-only repository permissions and have no release or CurseForge step.
+The ZIP in `dist/` contains `Viperium/Viperium.toc` and the Lua files named in the TOC. Entry order, times and permissions are fixed for reproducible bytes. The concept artwork remains a design asset until the icon is approved and tested in game. GitHub Actions runs the checks and retains a review artifact with the addon ZIP and Windows installer. Share build-specific testing instructions with the owner in chat. The Windows job exercises the installer in a temporary directory. Workflows have read-only repository permissions and have no release or CurseForge step.
 
 ## Architecture and operating constraints
 
