@@ -44,23 +44,38 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
     card:SetPoint("BOTTOMRIGHT", 0, 49)
     Theme.rectangle(card, colors.surface):SetAllPoints()
     self.card = card
-    self.category = label(card, "GameFontHighlightSmall", colors.mint, 14, -12)
-    self.title = label(card, "GameFontNormalLarge", colors.gold, 14, -32)
-    self.title:SetWordWrap(false)
+    local hero = CreateFrame("Frame", nil, card)
+    hero:SetPoint("TOPLEFT", 0, 0)
+    hero:SetPoint("TOPRIGHT", 0, 0)
+    hero:SetHeight(84)
+    Theme.gradient(Theme.rectangle(hero, colors.selected), colors.surface, colors.selected)
+    local rule = Theme.rectangle(hero, colors.divider, "BORDER")
+    rule:SetPoint("BOTTOMLEFT", 0, 0)
+    rule:SetPoint("BOTTOMRIGHT", 0, 0)
+    rule:SetHeight(1)
+    self.heroIcon = Theme.icon(hero, "activities", 35, colors.mint)
+    self.heroIcon:SetPoint("LEFT", 15, 0)
+    self.heroArt = addon.ActivityDetails.artwork(hero, core.platform)
+    self.category = label(hero, "GameFontHighlightSmall", colors.mint, 63, -12)
+    self.title = label(hero, "GameFontNormalLarge", colors.gold, 63, -30)
+    self.subtitle = label(hero, "GameFontHighlightSmall", colors.text, 63, -58)
+    for index, text in ipairs({ self.category, self.title, self.subtitle }) do
+        text:SetPoint("TOPRIGHT", -162, ({ -12, -28, -63 })[index])
+        text:SetWordWrap(text == self.title)
+    end
+    self.title:SetPoint("TOPLEFT", 63, -28)
+    self.title:SetPoint("BOTTOMRIGHT", -162, 25)
+    self.title:SetJustifyV("TOP")
+    self.subtitle:SetPoint("TOPLEFT", 63, -63)
     local scroll = CreateFrame("ScrollFrame", nil, card, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 14, -57)
+    scroll:SetPoint("TOPLEFT", 12, -95)
     scroll:SetPoint("BOTTOMRIGHT", -29, 12)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(1, 1)
     scroll:SetScrollChild(content)
-    self.details = label(content, "GameFontHighlight", colors.text, 0, 0)
-    self.details:SetSpacing(4)
-    self.details:SetWordWrap(true)
+    self.details = addon.ActivityDetails.new(content, core.platform)
     local function arrange(_, width)
-        if width and width > 1 then
-            content:SetWidth(width)
-            content:SetHeight(math.max(1, self.details:GetStringHeight() + 8))
-        end
+        self.details:arrange(width)
     end
     scroll:HookScript("OnSizeChanged", arrange)
     self.scroll, self.arrange = scroll, arrange
@@ -153,37 +168,79 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
     self.lootButton = Widgets.button(card, L.activityOpenLoot, 133, function()
         self:showLoot()
     end)
-    self.lootButton:SetPoint("BOTTOMLEFT", 11, 11)
+    self.lootButton:SetPoint("BOTTOMLEFT", 151, 11)
     return self
 end
 
 function View:showLoot()
     local row = self.selected
-    local items = row and addon.DungeonCatalogue.drops(row.dungeonKey)
-    if not items then
+    local catalogue, picker = addon.DungeonCatalogue, addon.NamePicker
+    local journal = row and catalogue.lootGroups(row.dungeonKey)
+    if not journal then
         return
     end
-    self.lootPicker = self.lootPicker or addon.NamePicker.new(self.pane)
-    local platform, catalogue = self.core.platform, addon.NameCatalog
+    if not self.lootPicker then
+        self.lootPicker = picker.new(self.pane, true)
+        local panel = self.lootPicker
+        panel.journal = journal
+        panel.search:SetPoint("TOPLEFT", 224, -42)
+        panel.source = picker.dropdown(panel.pane, L.activityLootAllSources, 211, 0, -41, function(_, menu)
+            menu:CreateTitle(L.activityLootSourceTitle)
+            local function add(caption, group)
+                menu:CreateRadio(caption, function()
+                    return panel.group == group
+                end, function()
+                    panel.group = group
+                    picker.caption(panel.source, caption)
+                    panel:run()
+                end)
+            end
+            add(L.activityLootAllSources)
+            for _, group in ipairs(panel.journal.groups) do
+                add(Widgets.display(catalogue.sourceName(group)), group)
+            end
+        end)
+    end
+    local panel = self.lootPicker
+    panel.journal, panel.group = journal, nil
+    picker.caption(panel.source, L.activityLootAllSources)
+    local platform, names = self.core.platform, addon.NameCatalog
     local requested = {}
-    self.lootPicker:open(
+    panel.requested, panel.dirty = requested, false
+    panel:open(
         L.activityLootTitle:format(Widgets.display(row.name)),
         function(query)
-            local matches, key = {}, catalogue.key(query)
-            for _, id in ipairs(items) do
-                local name = catalogue.itemName(platform, id)
-                if key == "" or (name and catalogue.key(name):find(key, 1, true)) then
-                    matches[#matches + 1] = { id = id, item = true, name = name or L.activityLootItemLoading }
+            local matches, key, pending = {}, names.key(query), false
+            for _, id in ipairs(panel.group and panel.group.items or journal.items) do
+                local name = names.itemName(platform, id)
+                if key == "" or (name and names.key(name):find(key, 1, true)) then
+                    local sources = {}
+                    for _, group in ipairs(journal.sources[id]) do
+                        sources[#sources + 1] = catalogue.sourceName(group)
+                    end
+                    matches[#matches + 1] = {
+                        id = id,
+                        item = true,
+                        name = name or L.activityLootItemLoading,
+                        detail = table.concat(sources, ", "),
+                    }
+                elseif not name then
+                    if requested[id] == nil then
+                        requested[id] = true
+                        local api = platform.api.C_Item
+                        platform:read(api and api.RequestLoadItemDataByID, id)
+                    end
+                    pending = pending or requested[id] == true
                 end
             end
-            return matches
+            return matches, pending and L.activityLootSearchLoading or nil
         end,
         nil,
         nil,
         L.activityLootSearchEmpty,
         function(id)
-            local name = catalogue.itemName(platform, id)
-            if not name and not requested[id] then
+            local name = names.itemName(platform, id)
+            if not name and requested[id] == nil then
                 requested[id] = true
                 local api = platform.api.C_Item
                 platform:read(api and api.RequestLoadItemDataByID, id)
@@ -192,7 +249,6 @@ function View:showLoot()
         end
     )
 end
-
 function View:advance(direction)
     self.index, self.selected = self.index + direction, nil
     self:refresh()
@@ -213,211 +269,28 @@ function View:showRecommendation(target)
     self:refresh()
 end
 
-local function appendLoot(lines, loot, reading)
-    if reading then
-        lines[#lines + 1] = L.activityLootLoading
-        return
+function View:itemInfoUpdated(id, available)
+    local picker = self.lootPicker
+    if picker and picker.pane:IsShown() and picker.requested[id] then
+        picker.requested[id], picker.dirty = false, true
     end
-    if not loot then
-        lines[#lines + 1] = L.activityLootUncatalogued
-        return
+    if available and self.selected and self.details.requested[id] then
+        self.details.requested[id] = false
+        self.arrange(self.scroll, self.scroll:GetWidth())
     end
-    if #loot.upgrades > 0 then
-        lines[#lines + 1] = L.activityLoot
-        for index = 1, math.min(2, #loot.upgrades) do
-            local item = loot.upgrades[index]
-            local line = L.activityLootItem:format(Widgets.display(item.name), item.delta)
-            lines[#lines + 1] = item.partial and (line .. " · " .. L.activityEstimate) or line
-        end
-    end
-    if loot.noEquipment then
-        lines[#lines + 1] = L.activityLootNoEquipment
-    elseif loot.pending then
-        lines[#lines + 1] = L.activityLootLoading
-    elseif #loot.upgrades == 0 then
-        lines[#lines + 1] = L.activityLootEmpty
-    end
-end
-
-local function rewardLine(reward, dungeon)
-    local key = dungeon and "activityDungeonReward" or reward.choice and "activityChoice" or "activityReward"
-    local line = L[key]:format(Widgets.display(reward.name), reward.delta)
-    if not dungeon and reward.slot and L.equipmentSlots[reward.slot] then
-        line = line .. " · " .. L.equipmentSlots[reward.slot]
-    end
-    return reward.partial and (line .. " · " .. L.activityEstimate) or line
-end
-
-local function itemsName(platform, id)
-    return Widgets.display(addon.NameCatalog.itemName(platform, id) or L.pickerUnknownItem)
-end
-
-local function professionDetails(platform, row, lines)
-    local profession, target = row.profession, row.source
-    local zone = row.map and addon.NameCatalog.zoneName(platform, row.map)
-    lines[#lines + 1] =
-        L.activitySkill:format(Widgets.display(profession.name), profession.rank, profession.maximum)
-    if target then
-        lines[#lines + 1] = target.quest and L.activityRankQuest
-            or target.item and L.activityRankBook
-            or L.activityRankTrainer
-        if row.locked then
-            lines[#lines + 1] = L.activityRankLevel:format(row.requiredLevel)
-        elseif row.ready then
-            lines[#lines + 1] = L.activityTurnIn
-        end
-        local location = zone and (" · " .. Widgets.display(zone)) or ""
-        if target.x then
-            location = location .. (" · %.1f, %.1f"):format(target.x, target.y)
-        end
-        lines[#lines + 1] = L.activityRankNPC:format(Widgets.display(target.npc)) .. location
-        if target.estimate then
-            lines[#lines + 1] = L.activityRankTrainerEstimate
-        end
-        if target.quest and not row.ready and L.activityRankObjectives[target.quest] then
-            lines[#lines + 1] = L.activityRankObjectives[target.quest]
-        end
-        for _, material in ipairs(target.materials or {}) do
-            lines[#lines + 1] = L.activityCraftReagent:format(material[2], itemsName(platform, material[1]))
-        end
-    elseif row.kind == "gather" then
-        lines[#lines + 1] = zone and L.activityGather:format(Widgets.display(zone))
-            or profession.id == 356 and L.activityGatherFishing
-            or L.activityUnavailable
-    elseif row.options and #row.options > 0 then
-        lines[#lines + 1] = L.activityCraftTitle
-        for _, option in ipairs(row.options) do
-            local recipe = option.recipe
-            lines[#lines + 1] = "• "
-                .. Widgets.display(recipe.name)
-                .. " · "
-                .. L.activityCraftDifficulty[recipe.difficulty]
-            for _, material in ipairs(option.materials) do
-                local reagent = L.activityCraftReagent:format(material.need, itemsName(platform, material.id))
-                local availability = not material.missing and L.activityCraftStockUnknown
-                    or material.missing == 0 and L.activityCraftAvailable
-                    or L.activityCraftMissing:format(material.missing)
-                lines[#lines + 1] = reagent .. availability
-            end
-        end
-        if row.farm and zone then
-            local alternative = addon.NameCatalog.zoneName(platform, row.farm.alternative)
-            local places = Widgets.display(zone)
-                .. (alternative and (" / " .. Widgets.display(alternative)) or "")
-            lines[#lines + 1] =
-                L.activityFarm:format(itemsName(platform, row.farm.item), row.farm.quantity, places)
-        end
-    else
-        lines[#lines + 1] = L.activityCraftRead
-    end
-end
-
-local function description(platform, row)
-    local lines = {}
-    if row.kind == "zone" then
-        lines[#lines + 1] = addon.DungeonDraftView.range(row.low, row.high)
-        if row.active + row.available > 0 then
-            lines[#lines + 1] = L.activityZoneWork:format(row.active, row.available)
-        elseif row.potential == 0 then
-            lines[#lines + 1] = L.activityZoneUnknown
-        end
-        if row.potential > 0 then
-            lines[#lines + 1] = L.activityZonePossible:format(row.potential)
-            if row.potentialWork > 0 then
-                lines[#lines + 1] = L.activityZoneObjectives:format(row.potentialWork)
-            end
-        end
-        local remote = {}
-        for id in pairs(row.remoteStarts) do
-            local place = addon.NameCatalog.zoneName(platform, id)
-            if place then
-                remote[#remote + 1] = Widgets.display(place)
-            end
-        end
-        table.sort(remote)
-        if #remote > 0 then
-            lines[#lines + 1] = L.activityZoneSources:format(table.concat(remote, ", "))
-        end
-        for _, example in ipairs(row.examples) do
-            local caption = Widgets.display(example.name)
-            if example.catalogued then
-                local zone = example.start and addon.NameCatalog.zoneName(platform, example.start)
-                if zone then
-                    caption = L.activityZoneExamplePickup:format(caption, Widgets.display(zone))
-                end
-            end
-            lines[#lines + 1] = "• " .. caption
-        end
-        if row.readyCount > 0 then
-            local ready = L.activityZoneReady:format(row.readyCount)
-            lines[#lines + 1] = row.xp and (ready .. " · " .. L.activityXP:format(row.xp)) or ready
-        end
-    elseif row.family == "profession" then
-        professionDetails(platform, row, lines)
-    elseif row.kind == "quest" then
-        if row.ready then
-            lines[#lines + 1] = L.activityTurnIn
-        elseif row.source == "npc" then
-            lines[#lines + 1] = row.npc and L.activityNpcOffer:format(Widgets.display(row.npc))
-                or L.activityNpcOfferUnknown
-        elseif row.source == "map" then
-            lines[#lines + 1] = L.activityMapOffer
-        elseif row.source == "chain" then
-            lines[#lines + 1] = L.activityChainOffer
-        elseif row.source == "catalogue" then
-            lines[#lines + 1] = L.activityCatalogueOffer:format(Widgets.display(row.npc))
-        end
-        if row.area then
-            lines[#lines + 1] = Widgets.display(row.area)
-        end
-        if row.unlock then
-            lines[#lines + 1] = L.activityUnlock:format(Widgets.display(row.unlock))
-        end
-        if row.futureUnlock then
-            lines[#lines + 1] = L.activityChainUnlock:format(Widgets.display(row.futureUnlock))
-        end
-        if row.reward then
-            lines[#lines + 1] = rewardLine(row.reward)
-        end
-        if row.dungeon then
-            lines[#lines + 1] = (row.chain and L.activityChainDungeon or L.activityQuestDungeon):format(
-                Widgets.display(row.dungeon.name)
-            )
-        end
-        if row.xp then
-            lines[#lines + 1] = L.activityXP:format(row.xp)
-        end
-    else
-        local activity = row.activity
-        lines[#lines + 1] = addon.DungeonDraftView.range(activity.low, activity.high)
-        if #row.quests > 0 then
-            lines[#lines + 1] = L.activityQuestCount:format(#row.quests)
-            for index = 1, math.min(3, #row.quests) do
-                lines[#lines + 1] = "• " .. Widgets.display(row.quests[index].name)
-            end
-        end
-        if row.reward then
-            lines[#lines + 1] = rewardLine(row.reward, true)
-        end
-        appendLoot(lines, row.loot, row.lootReading)
-        if #row.preparation > 0 then
-            lines[#lines + 1] = L.activityPreparation:format(#row.preparation)
-            for index = 1, math.min(2, #row.preparation) do
-                local entry = row.preparation[index]
-                local caption = (entry.chain or entry.source == "chain") and L.activityPrepChain
-                    or entry.source == "npc" and L.activityPrepNpc
-                    or entry.source == "catalogue" and L.activityPrepCatalogue
-                    or L.activityPrepMap
-                lines[#lines + 1] = "• " .. caption:format(Widgets.display(entry.name))
-            end
-        end
-    end
-    return table.concat(lines, "\n")
 end
 
 function View:refresh()
-    if self.lootPicker and self.lootPicker.pendingNames and self.lootPicker.pane:IsShown() then
-        self.lootPicker:refresh()
+    local picker = self.lootPicker
+    if picker and picker.pane:IsShown() then
+        if picker.dirty then
+            picker.dirty = false
+            if addon.NameCatalog.key(picker.query) == "" then
+                picker:refresh()
+            else
+                picker:refreshMatches()
+            end
+        end
     end
     local snapshot, loading = self.core.activities:snapshot()
     local rows = snapshot and snapshot[self.filter] or {}
@@ -481,14 +354,16 @@ function View:refresh()
     self.next:SetEnabled(self.index < #rows)
     Theme.setText(self.counter, ("%d / %d"):format(self.index, #rows))
     self.group:SetShown(row ~= nil and (row.kind == "dungeon" or (row.dungeon ~= nil and not row.chain)))
-    local journal = row
-        and (row.active or (row.kind == "quest" and not row.source))
+    local quest = row and (row.questID or (row.kind == "quest" and row.id))
+    local journal = quest
         and type(platform.api.QuestMapFrame_OpenToQuestDetails) == "function"
+        and platform:read(platform.api.C_QuestLog and platform.api.C_QuestLog.IsOnQuest, quest) == true
     local map = row and row.map and type(worldMap(platform.api)) == "function"
-    self.journal:SetShown(journal or map ~= nil and map ~= false)
+    self.journal:SetShown(not not (journal or map))
     Theme.setText(self.journal, journal and L.activityOpenQuest or L.activityOpenMap)
     self.upgrade:SetShown(addon.Activities.recommendedItem(row) ~= nil)
     self.lootButton:SetShown(row ~= nil and row.dungeonKey ~= nil)
+    self.lootButton:SetPoint("BOTTOMLEFT", self.journal:IsShown() and 151 or 11, 11)
     if row then
         Theme.setText(
             self.category,
@@ -498,7 +373,30 @@ function View:refresh()
                 or L.activityFilters.quests
         )
         Theme.setText(self.title, Widgets.display(row.name))
-        Theme.setText(self.details, description(platform, row))
+        local profession, activity = row.profession, row.activity
+        Theme.setText(
+            self.subtitle,
+            profession
+                    and L.activitySkill:format(
+                        Widgets.display(profession.name),
+                        profession.rank,
+                        profession.maximum
+                    )
+                or activity and addon.DungeonDraftView.range(activity.low, activity.high)
+                or row.kind == "zone" and addon.DungeonDraftView.range(row.low, row.high)
+                or row.ready and L.activityTurnIn
+                or ""
+        )
+        Theme.setIcon(
+            self.heroIcon,
+            profession and "crafting"
+                or row.kind == "dungeon" and "dungeon"
+                or row.kind == "zone" and "activities"
+                or "quest",
+            colors.mint
+        )
+        self.heroArt:set(row)
+        self.details:set(row)
         self.scroll:SetPoint(
             "BOTTOMRIGHT",
             -29,

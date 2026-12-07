@@ -216,18 +216,18 @@ test("dungeon defaults use the active quest section or dungeon map", function()
     local api = a.platform.api
     local journal = {
         { title = "Bastioni", isHeader = true },
-        { title = "Prima incursione", questID = 10 },
-        { title = "Da consegnare", questID = 11 },
-        { title = "Non attiva", questID = 12 },
+        { title = "Prima incursione", questID = 900010 },
+        { title = "Da consegnare", questID = 900011 },
+        { title = "Non attiva", questID = 900012 },
         { title = "Bastioni superiori", isHeader = true },
-        { title = "Altra ala", questID = 13 },
+        { title = "Altra ala", questID = 900013 },
         { title = "Spedizione dei Bastioni", isHeader = true },
-        { title = "Avanguardia", questID = 14 },
+        { title = "Avanguardia", questID = 900014 },
         { isHeader = true },
-        { title = "Non eredita la sezione precedente", questID = 15 },
-        { title = "Piano inferiore", questID = 16 },
-        { title = "Un altro obiettivo al piano inferiore", questID = 17 },
-        { title = "Sulla strada", questID = 18 },
+        { title = "Non eredita la sezione precedente", questID = 900015 },
+        { title = "Piano inferiore", questID = 900016 },
+        { title = "Un altro obiettivo al piano inferiore", questID = 900017 },
+        { title = "Sulla strada", questID = 900018 },
     }
     api.C_QuestLog.GetNumQuestLogEntries = function()
         return #journal
@@ -236,14 +236,14 @@ test("dungeon defaults use the active quest section or dungeon map", function()
         return journal[index]
     end
     api.C_QuestLog.IsOnQuest = function(id)
-        return id ~= 12
+        return id ~= 900012
     end
     api.C_QuestLog.ReadyForTurnIn = function(id)
-        return id == 11
+        return id == 900011
     end
     api.GetQuestUiMapID = function(id, ignoreWaypoints)
         equal(ignoreWaypoints, true)
-        return ({ [16] = 100, [17] = 100, [18] = 200 })[id]
+        return ({ [900016] = 100, [900017] = 100, [900018] = 200 })[id]
     end
     api.Enum = { UIMapType = { Dungeon = 4, Micro = 5 } }
     local maps = {
@@ -258,11 +258,11 @@ test("dungeon defaults use the active quest section or dungeon map", function()
     end
     local activity = { name = "Bastioni", fullName = "Spedizione dei Bastioni" }
     local ids, names = addon.SignalReader.dungeonQuests(a.platform, activity)
-    equal(table.concat(ids, ","), "10,14,16,17")
-    equal(names[14], "Avanguardia")
+    equal(table.concat(ids, ","), "900010,900014,900016,900017")
+    equal(names[900014], "Avanguardia")
     equal(reads, 3)
     journal[#journal + 1] = { title = "Bastioni", isHeader = true }
-    for id = 100, 110 do
+    for id = 900100, 900110 do
         journal[#journal + 1] = { title = "Missione " .. id, questID = id }
     end
     ids = addon.SignalReader.dungeonQuests(a.platform, activity)

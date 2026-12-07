@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.14.1
+
+- Promote the active Horde breadcrumb in Fishing, Cooking and First Aid rank advice. Keep the final rank mission as a follow-up until it is in the journal.
+- Rebuild activity details as scrollable sections with contextual artwork, native item tooltips and visible quest starts, rewards and materials.
+- Browse dungeon loot by boss, container or general drops. Add named encounter sources and 320 dungeon quest and preparation records to the standalone catalogue.
+
 ## 2.14.0
 
 - Keep the last activity results across navigation and refresh only on relevant changes. Compute dungeon equipment comparisons after publishing the first recommendations.

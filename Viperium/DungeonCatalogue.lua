@@ -3,13 +3,31 @@ local Data = addon.DungeonData
 local Catalogue = {}
 addon.DungeonCatalogue = Catalogue
 
-local questsByDungeon = {}
+local questsByDungeon, chainSteps = {}, {}
 for id, quest in pairs(Data.quests) do
     for _, key in ipairs(quest.dungeons) do
         local ids = questsByDungeon[key] or {}
         questsByDungeon[key] = ids
         ids[#ids + 1] = id
+        local steps = chainSteps[key] or {}
+        chainSteps[key] = steps
+        for _, prerequisites in ipairs({ quest.all or {}, quest.any or {} }) do
+            for _, prerequisite in ipairs(prerequisites) do
+                local nextSteps = steps[prerequisite] or {}
+                steps[prerequisite] = nextSteps
+                nextSteps[#nextSteps + 1] = id
+            end
+        end
     end
+end
+for _, steps in pairs(chainSteps) do
+    for _, ids in pairs(steps) do
+        table.sort(ids)
+    end
+end
+
+function Catalogue.nextQuests(key, id)
+    return chainSteps[key] and chainSteps[key][id] or {}
 end
 
 function Catalogue.quest(id)
@@ -25,29 +43,54 @@ function Catalogue.equipment(key)
 end
 
 local dropLists = {}
-function Catalogue.drops(key)
-    if not key then
+function Catalogue.lootGroups(key)
+    if not key or not Data.instances[key] then
         return nil
     end
     if not dropLists[key] then
-        local entry, items, seen = Data.instances[key], {}, {}
-        local function collect(ids)
-            for _, id in ipairs(ids) do
-                if not seen[id] then
-                    items[#items + 1], seen[id] = id, true
+        local entry, groups, sources = Data.instances[key], {}, {}
+        local function collect(kind, list, names)
+            local ordered = {}
+            for id, items in pairs(list or {}) do
+                ordered[#ordered + 1] = { id = id, kind = kind, items = items, name = names and names[id] }
+            end
+            table.sort(ordered, function(a, b)
+                return (a.name or "") == (b.name or "") and a.id < b.id or (a.name or "") < (b.name or "")
+            end)
+            for _, group in ipairs(ordered) do
+                groups[#groups + 1] = group
+                for _, item in ipairs(group.items) do
+                    local itemSources = sources[item] or {}
+                    itemSources[#itemSources + 1] = group
+                    sources[item] = itemSources
                 end
             end
         end
-        for _, maps in ipairs({ entry.bosses, entry.containers or {} }) do
-            for _, ids in pairs(maps) do
-                collect(ids)
-            end
+        collect("boss", entry.bosses, Data.bossNames)
+        collect("container", entry.containers, Data.containerNames)
+        collect("zone", entry.zoneDrops and { [1] = entry.zoneDrops })
+        local items = {}
+        for id in pairs(sources) do
+            items[#items + 1] = id
         end
-        collect(entry.zoneDrops or {})
         table.sort(items)
-        dropLists[key] = items
+        dropLists[key] = { groups = groups, sources = sources, items = items }
     end
     return dropLists[key]
+end
+
+function Catalogue.drops(key)
+    local journal = Catalogue.lootGroups(key)
+    return journal and journal.items
+end
+
+function Catalogue.sources(key, id)
+    local journal = Catalogue.lootGroups(key)
+    return journal and journal.sources[id] or {}
+end
+
+function Catalogue.sourceName(group)
+    return group.name or addon.L.activityLootSources[group.kind]
 end
 
 function Catalogue.questIDs(byKey)

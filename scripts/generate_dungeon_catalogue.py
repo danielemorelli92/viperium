@@ -32,6 +32,10 @@ def text(value):
 def validate(data):
     instances, quest_rows = data["instances"], data["quests"]
     maps, names, quests = set(), set(), {}
+    for field in ("bossNames", "containerNames"):
+        for source, name in data.get(field, {}).items():
+            if not source.isdecimal() or not positive_id(int(source)) or not text(name):
+                raise ValueError(f"invalid {field} entry {source}")
     for key, instance in instances.items():
         if not re.fullmatch(r"[a-z][A-Za-z]+", key):
             raise ValueError(f"invalid instance key {key}")
@@ -59,6 +63,12 @@ def validate(data):
         if not ids(equipment) or not set(equipment) <= drops:
             raise ValueError(f"invalid equipment for {key}")
 
+    for sources, labels in (("bosses", "bossNames"), ("containers", "containerNames")):
+        referenced = {source for instance in instances.values() for source in instance.get(sources, {})}
+        named = set(data.get(labels, {}))
+        if referenced != named:
+            raise ValueError(f"{labels} must match {sources}: missing {referenced - named}, unused {named - referenced}")
+
     for quest in quest_rows:
         quest_id = quest["id"]
         if not positive_id(quest_id) or quest_id in quests:
@@ -79,11 +89,13 @@ def validate(data):
             raise ValueError(f"invalid class for quest {quest_id}")
         if type(quest["objective"]) is not bool:
             raise ValueError(f"invalid objective status for quest {quest_id}")
-        for field in ("all", "any", "reward", "choice"):
+        for field in ("all", "any", "races", "excluded", "reward", "choice"):
             if not ids(quest.get(field, [])):
                 raise ValueError(f"invalid {field} IDs for quest {quest_id}")
         if set(quest.get("all", [])) & set(quest.get("any", [])):
             raise ValueError(f"contradictory prerequisites for quest {quest_id}")
+        if "maximum" in quest and (not positive_id(quest["maximum"]) or quest["maximum"] < quest["minimum"]):
+            raise ValueError(f"invalid maximum level for {quest_id}")
 
     visited, visiting = set(), set()
 
@@ -129,11 +141,17 @@ def render(data):
                     lines.append(f"                [{source}] = {lua(sorted(items))},")
                 lines.append("            },")
         lines.append("        },")
-    lines.extend(("    },", "    quests = {"))
+    lines.append("    },")
+    for field in ("bossNames", "containerNames"):
+        lines.append(f"    {field} = {{")
+        for source, name in sorted(data.get(field, {}).items(), key=lambda row: int(row[0])):
+            lines.append(f"        [{source}] = {lua(name)},")
+        lines.append("    },")
+    lines.append("    quests = {")
     for record in sorted(data["quests"], key=lambda quest: quest["id"]):
         lines.append(f"        [{record['id']}] = {{")
         for field in ("name", "npc", "map", "minimum", "faction", "class", "objective", "dungeons",
-                      "all", "any", "reward", "choice"):
+                      "all", "any", "races", "excluded", "maximum", "reward", "choice"):
             if field in record:
                 lines.append(f"            {field} = {lua(record[field])},")
         lines.append("        },")

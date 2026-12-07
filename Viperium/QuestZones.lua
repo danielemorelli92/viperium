@@ -131,7 +131,8 @@ function Zones.plan(platform, level, current, faction, quests, readOffers, eligi
                 row.remoteStarts[started] = true
             end
             if not quest.zoneFact and #row.examples < 4 then
-                row.examples[#row.examples + 1] = { name = quest.name, start = started }
+                row.examples[#row.examples + 1] =
+                    { name = quest.name, start = started, id = not quest.source and quest.id }
             end
         end
     end

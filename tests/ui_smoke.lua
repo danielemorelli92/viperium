@@ -2012,6 +2012,84 @@ local function menuBranch()
     branch.CreateDivider = function() end
     return branch
 end
+do
+    local itemID, nearby =
+        274385, {
+            name = "Razorfen Downs",
+            id = 1001,
+            kind = "dungeon",
+            dungeonKey = "razorfenDowns",
+            activity = { low = 37, high = 46, mapID = 129 },
+            quests = {},
+            preparation = { { id = 3341, name = "Bring the End", npc = "Andrew Brownell", chain = false } },
+            loot = { upgrades = { { id = 274385, name = "Abomination Chain", delta = 2.5 } } },
+        }
+    local platform = runtime.Platform.new({
+        C_Item = {
+            GetItemNameByID = function(id)
+                return id == itemID and "Abomination Chain" or "Loot " .. id
+            end,
+        },
+        C_Map = {
+            GetMapArtLayers = function(id)
+                equal(id, 129)
+                return { { layerWidth = 256, layerHeight = 256, tileWidth = 256, tileHeight = 256 } }
+            end,
+            GetMapArtLayerTextures = function(id, layer)
+                equal(id, 129)
+                equal(layer, 1)
+                return { 155000 }
+            end,
+        },
+    })
+    local frame = makeWidget()
+    local view = runtime.ActivitiesView.new({
+        platform = platform,
+        activities = {
+            snapshot = function()
+                return { all = { nearby }, hasDungeons = true }
+            end,
+        },
+        groups = {
+            ready = function()
+                return true
+            end,
+        },
+    }, frame, frame, function() end, function() end)
+    view.scroll:SetWidth(480)
+    view:refresh()
+    local pickup, loot = view.details.panels[1], view.details.panels[2]
+    equal(pickup.title:GetText(), runtime.L.activityDetailPickupTitle)
+    equal(pickup.rows[1].sub:GetText(), "Andrew Brownell")
+    equal(loot.rows[1].main:GetText(), "Abomination Chain")
+    assert(loot.rows[1].sub:GetText():find("Glutton", 1, true))
+    loot.rows[1].scripts.OnEnter(loot.rows[1])
+    equal(env.GameTooltip.link, "item:" .. itemID)
+    loot.rows[1].scripts.OnLeave(loot.rows[1])
+    local hasMap
+    for _, widget in ipairs(widgets) do
+        if widget.parent == view.heroArt and widget.texture == 155000 then
+            hasMap = widget:IsShown()
+        end
+    end
+    assert(hasMap)
+    view:showLoot()
+    local lootBrowser = assert(view.lootPicker)
+    local menu = menuBranch()
+    menu.CreateTitle = function() end
+    lootBrowser.source.menuGenerator(lootBrowser.source, menu)
+    assert(menu.entries.Glutton).select()
+    equal(lootBrowser.source.selection, "Glutton")
+    equal(#lootBrowser.matches, 3)
+    for _, result in ipairs(lootBrowser.matches) do
+        equal(result.detail, "Glutton")
+    end
+    local itemRow = lootBrowser.rows[3]
+    assert(itemRow.itemIcon:IsShown())
+    itemRow.scripts.OnEnter(itemRow)
+    equal(env.GameTooltip.link, "item:" .. itemID)
+    itemRow.scripts.OnLeave(itemRow)
+end
 local function configuration()
     local tree = menuBranch()
     dashboardMenu.menuGenerator(dashboardMenu, tree)

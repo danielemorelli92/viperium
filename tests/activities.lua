@@ -413,6 +413,27 @@ test("the built-in catalogue connects eligible dungeon quests and rewards withou
     equal(offers[1048].dungeon.id, 33)
 end)
 
+test("the dungeon journal resolves named sources and prerequisite destinations", function()
+    local catalogue = addon.DungeonCatalogue
+    local source = catalogue.sources("razorfenDowns", 274385)[1]
+    equal(source.id, 8567)
+    equal(source.kind, "boss")
+    equal(catalogue.sourceName(source), "Glutton")
+    equal(catalogue.sourceName(catalogue.sources("razorfenDowns", 10776)[1]), "Tuten'kash")
+    local tribute
+    for _, group in ipairs(catalogue.lootGroups("direMaulNorth").groups) do
+        if group.id == 179564 then
+            tribute = group
+        end
+    end
+    equal(assert(tribute).kind, "container")
+    equal(catalogue.sourceName(tribute), "Gordok Tribute")
+    equal(catalogue.quest(3341).npc, "Andrew Brownell")
+    equal(catalogue.quest(3341).faction, "Horde")
+    local nextSteps = catalogue.nextQuests("drownedCity", 95786)
+    equal(nextSteps[1], 95787)
+end)
+
 test("available activities distinguish map evidence, NPC offers and dungeon preparation", function()
     local world = World.new()
     local player = world:player("Scout", 1)
@@ -670,10 +691,12 @@ test(
         api.GetProfessionInfo = function()
             return "Fishing", nil, 225, 225, 0, 0, 356
         end
+        local lead, final = true, false
         local journal = {
             { title = "Stranglethorn Vale", isHeader = true },
             { title = "Finished", questID = 10, level = 35 },
             { title = "In progress", questID = 11, level = 37 },
+            { title = "You Too Good.", questID = 6608, level = 45 },
         }
         api.C_QuestLog = {
             GetNumQuestLogEntries = function()
@@ -683,13 +706,13 @@ test(
                 return journal[index]
             end,
             IsOnQuest = function(id)
-                return id == 10 or id == 11
+                return id == 10 or id == 11 or (id == 6608 and lead) or (id == 6607 and final)
             end,
             IsQuestFlaggedCompleted = function(id)
-                return id == 23 or (id > 25 and id ~= 6607)
+                return id == 23 or (id > 25 and id ~= 6607 and id ~= 6608)
             end,
             ReadyForTurnIn = function(id)
-                return id == 10
+                return id == 10 or id == 6608
             end,
             GetQuestDifficultyLevel = function(id)
                 return id == 24 and 22 or 37
@@ -739,8 +762,25 @@ test(
         equal(result.zones[2].readyCount, 1)
         equal(result.zones[2].active, 1)
         equal(result.zones[2].xp, 1300)
-        equal(result.overview[1].questID, 6607)
+        equal(result.overview[1].questID, 6608)
+        equal(result.overview[1].name, "You Too Good.")
+        equal(result.overview[1].nextQuestID, 6607)
+        equal(result.overview[1].nextQuest, "Nat Pagle, Angler Extreme")
+        equal(result.overview[1].ready, true)
         equal(result.overview[1].map, 1445)
+        for _, row in ipairs(result.quests) do
+            assert(row.id ~= 6608 and row.id ~= 6607)
+        end
+        local function plan()
+            return addon.ProfessionAdvice.plan(core.platform, nil, player.level, "Horde", function() end)[1]
+        end
+        final = true
+        equal(plan().questID, 6607)
+        equal(plan().nextQuest, nil)
+        equal(plan().active, true)
+        lead, final = false, false
+        equal(plan().questID, 6607)
+        equal(plan().active, false)
         for _, row in ipairs(result.overview) do
             assert(row.kind ~= "quest" or not row.ready)
         end

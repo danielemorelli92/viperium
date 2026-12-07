@@ -171,8 +171,11 @@ local handlers = {
         core.profiles:equipmentChanged(platform:plain(slot))
     end,
     GET_ITEM_INFO_RECEIVED = function(_, id, success)
-        if platform:plain(success) == true then
-            local item = platform:plain(id)
+        local item, available = platform:plain(id), platform:plain(success) == true
+        if item and ui.activities then
+            ui.activities:itemInfoUpdated(item, available)
+        end
+        if available then
             core.profiles:itemInfoUpdated(item)
             core.upgrades:itemChanged(item)
             core.activities:itemChanged(item)

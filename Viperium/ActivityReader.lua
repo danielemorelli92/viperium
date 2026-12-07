@@ -110,6 +110,24 @@ local function catalogueEligible(quest, member, level, faction)
         and raceAllowed(quest, member.raceID)
 end
 
+function Reader.dungeonSteps(platform, key, questID, member, level, faction)
+    local names, seen = {}, {}
+    local catalogue, log = addon.DungeonCatalogue, platform.api.C_QuestLog
+    for _, id in ipairs(catalogue.nextQuests(key, questID)) do
+        local quest = catalogue.quest(id)
+        if
+            not seen[id]
+            and catalogueEligible(quest, member, level, faction)
+            and log
+            and not completed(platform, id)
+        then
+            names[#names + 1] = addon.NameCatalog.questName(platform, id) or quest.name
+            seen[id] = true
+        end
+    end
+    return names
+end
+
 local function catalogueRequirements(platform, quest, log)
     for _, id in ipairs(quest.active or {}) do
         if platform:read(log.IsOnQuest, id) ~= true then

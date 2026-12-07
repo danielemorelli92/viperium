@@ -13,6 +13,8 @@ local ranks = {
             npc = "Dirge Quikcleave",
             quest = 6610,
             title = "Clamlette Surprise",
+            lead = 6611,
+            leadTitle = "To Gadgetzan You Go!",
             level = 35,
             materials = { { 12207, 12 }, { 7974, 10 }, { 8932, 20 } },
         },
@@ -33,6 +35,8 @@ local ranks = {
             npc = "Doctor Gregory Victor",
             quest = 6622,
             title = "Triage",
+            lead = 6623,
+            leadTitle = "Horde Trauma",
             level = 35,
         },
     },
@@ -53,6 +57,8 @@ local ranks = {
             npc = "Nat Pagle",
             quest = 6607,
             title = "Nat Pagle, Angler Extreme",
+            lead = 6608,
+            leadTitle = "You Too Good.",
             level = 35,
         },
     },
@@ -122,7 +128,12 @@ local function rankPlan(platform, profession, level)
                 return
             end
             row.active = active == true
-            row.ready = row.active and platform:read(log.ReadyForTurnIn, source.quest) == true
+            if not row.active and source.lead and platform:read(log.IsOnQuest, source.lead) == true then
+                row.nextQuestID, row.nextQuest = source.quest, row.name
+                row.questID, row.active = source.lead, true
+                row.name = addon.NameCatalog.questName(platform, source.lead) or source.leadTitle
+            end
+            row.ready = row.active and platform:read(log.ReadyForTurnIn, row.questID) == true
         end
     else
         local index = ({ [75] = 1, [150] = 2, [225] = 3 })[maximum]
@@ -142,6 +153,20 @@ local function rankPlan(platform, profession, level)
         row.locked, row.priority = true, 28
     end
     return row
+end
+
+function Advice.guidedQuests(rows)
+    local ids = {}
+    for _, row in ipairs(rows or {}) do
+        local source = row.source
+        if source and source.quest then
+            ids[source.quest] = true
+            if source.lead then
+                ids[source.lead] = true
+            end
+        end
+    end
+    return ids
 end
 
 function Advice.capture(platform, skill, recipes)

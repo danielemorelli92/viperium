@@ -24,7 +24,7 @@ function Picker.caption(control, caption)
     end
 end
 
-function Picker.new(parent)
+function Picker.new(parent, detailRows)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetAllPoints(parent)
     pane:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -58,8 +58,9 @@ function Picker.new(parent)
     self.status = Theme.label(pane, "GameFontHighlight", Theme.colors.muted)
     self.status:SetPoint("TOPLEFT", 3, -75)
     self.status:SetPoint("TOPRIGHT", -4, -75)
-    for i = 1, 7 do
-        local row = Theme.button(pane, "", 300, 24, function()
+    local rowCount, height = detailRows and 5 or 7, detailRows and 36 or 24
+    for i = 1, rowCount do
+        local row = Theme.button(pane, "", 300, height, function()
             local match = self.matches[(self.page - 1) * #self.rows + i]
             local choose = self.choose
             if choose then
@@ -67,22 +68,30 @@ function Picker.new(parent)
                 choose(match)
             end
         end)
-        Widgets.span(row, pane, 0, -76 - (i - 1) * 27, 4)
-        Widgets.itemIcon(row, 19, 5)
+        Widgets.span(row, pane, 0, -76 - (i - 1) * (height + 3), 4)
+        Widgets.itemIcon(row, detailRows and 25 or 19, 5)
+        if detailRows then
+            row.label:SetPoint("BOTTOMRIGHT", -7, 15)
+            row.sourceText = Theme.label(row, "GameFontHighlightSmall", Theme.colors.muted)
+            row.sourceText:SetPoint("BOTTOMLEFT", 38, 4)
+            row.sourceText:SetPoint("BOTTOMRIGHT", -7, 4)
+            row.sourceText:SetWordWrap(false)
+        end
         self.rows[i] = row
     end
     self.previous = Widgets.button(pane, L.membersPrevious, 95, function()
         self.page = self.page - 1
         self:refresh()
     end)
-    self.previous:SetPoint("TOPLEFT", 0, -277)
+    local footer = -88 - rowCount * (height + 3)
+    self.previous:SetPoint("TOPLEFT", 0, footer)
     self.next = Widgets.button(pane, L.membersNext, 95, function()
         self.page = self.page + 1
         self:refresh()
     end)
-    self.next:SetPoint("TOPLEFT", 191, -277)
+    self.next:SetPoint("TOPLEFT", 191, footer)
     self.pageText = Theme.label(pane, "GameFontHighlightSmall", Theme.colors.muted)
-    self.pageText:SetPoint("TOPLEFT", 119, -282)
+    self.pageText:SetPoint("TOPLEFT", 119, footer - 5)
     pane:Hide()
     return self
 end
@@ -103,15 +112,21 @@ end
 
 function Picker:run()
     self.search:ClearFocus()
-    local matches, issue = self.find(addon.trim(self.search:GetText() or ""))
-    self.matches, self.issue = matches or {}, issue
+    self.query = addon.trim(self.search:GetText() or "")
     self.page = 1
+    self:refreshMatches()
+end
+
+function Picker:refreshMatches()
+    local matches, issue = self.find(self.query)
+    self.matches, self.issue = matches or {}, issue
     self:refresh()
 end
 
 function Picker:refresh()
     self.pendingNames = false
     local pages = math.max(1, math.ceil(#self.matches / #self.rows))
+    self.page = math.min(self.page, pages)
     self.previous:SetShown(pages > 1)
     self.next:SetShown(pages > 1)
     self.previous:SetEnabled(self.page > 1)
@@ -123,14 +138,19 @@ function Picker:refresh()
         row:SetShown(match ~= nil)
         if match then
             Widgets.setItem(row, match.item and match.id, match.link)
-            row.label:SetPoint("TOPLEFT", match.item and 31 or 10, 0)
+            row.label:SetPoint("TOPLEFT", match.item and (row.sourceText and 38 or 31) or 10, 0)
             local name = match.name
             if self.itemName then
                 name = self.itemName(match.id)
                 self.pendingNames = self.pendingNames or name == nil
                 name = name or match.name
             end
-            Theme.setText(row, Widgets.display(name .. (match.detail and " · " .. match.detail or "")))
+            if row.sourceText then
+                Theme.setText(row.sourceText, Widgets.display(match.detail or ""))
+                Theme.setText(row, Widgets.display(name))
+            else
+                Theme.setText(row, Widgets.display(name .. (match.detail and " · " .. match.detail or "")))
+            end
         end
     end
 end

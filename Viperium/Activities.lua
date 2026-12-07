@@ -105,9 +105,13 @@ local function better(a, b)
 end
 
 local function bestReward(service, quest, measure, step, staticOnly)
-    local best
+    local best, rewards = nil, {}
     for _, kind in ipairs({ "reward", "choice" }) do
-        for _, item in ipairs(Reader.rewards(service.core.platform, quest, kind, staticOnly)) do
+        local items = Reader.rewards(service.core.platform, quest, kind, staticOnly)
+        if #items > 0 then
+            rewards[kind] = items
+        end
+        for _, item in ipairs(items) do
             local comparison, name = measure(item)
             if
                 comparison
@@ -129,7 +133,7 @@ local function bestReward(service, quest, measure, step, staticOnly)
             step()
         end
     end
-    return best
+    return best, rewards
 end
 
 function Service.recommendedItem(row)
@@ -150,6 +154,7 @@ function Service:scan(member, level, now)
     local platform = core.platform
     local api, log = platform.api, platform.api.C_QuestLog
     self.items = items
+    local faction = platform:read(api.UnitFactionGroup, "player")
     local journal = Catalog.quests(platform)
     local result =
         { quests = {}, dungeons = {}, offers = {}, class = {}, all = {}, hasJournal = journal ~= nil }
@@ -164,6 +169,10 @@ function Service:scan(member, level, now)
             remaining, started = 80, platform:read(timer)
         end
     end
+    local observed = self.professionOwner == core.character and self.professionRecipes or nil
+    result.professions, result.hasProfessions =
+        addon.ProfessionAdvice.plan(platform, observed, level, faction, step)
+    local guided = addon.ProfessionAdvice.guidedQuests(result.professions)
     local activityCache = self.dungeons
     if not activityCache or activityCache.level ~= level or now >= activityCache.expires then
         local activities = Signals.dungeons(platform, level, false)
@@ -209,20 +218,25 @@ function Service:scan(member, level, now)
         end
         requests[id] = previous
     end
-    local candidates, seen = journal or {}, {}
-    for _, quest in ipairs(candidates) do
-        seen[quest.id] = true
+    local candidates, seen = {}, {}
+    for _, quest in ipairs(journal or {}) do
+        if not guided[quest.id] then
+            candidates[#candidates + 1], seen[quest.id] = quest, true
+        end
     end
     local mapOffers = self:mapOffers(zoneID, now)
     local npc = self.npc
     local recent = npc and npc.zone == zoneID and now < npc.expires and npc.rows
     local followUp = self.followUp
     local continuation = followUp and now < followUp.expires and followUp.quest
-    local faction = platform:read(api.UnitFactionGroup, "player")
     result.hasOffers = mapOffers ~= nil or type(recent) == "table" or type(continuation) == "table"
     for _, rows in ipairs({ recent or {}, mapOffers or {}, continuation and { continuation } or {} }) do
         for _, offer in ipairs(rows) do
-            if not seen[offer.id] and Reader.canSuggest(platform, offer, member, level, faction) then
+            if
+                not guided[offer.id]
+                and not seen[offer.id]
+                and Reader.canSuggest(platform, offer, member, level, faction)
+            then
                 candidates[#candidates + 1], seen[offer.id] = offer, true
             end
             step()
@@ -232,7 +246,7 @@ function Service:scan(member, level, now)
         local general, class = Reader.directLists(member.classID)
         for _, ids in ipairs({ activityCache.questIDs, general, class or {} }) do
             for _, id in ipairs(ids) do
-                if not seen[id] then
+                if not guided[id] and not seen[id] then
                     local offer, checked = Reader.catalogueOffer(platform, id, member, level, faction)
                     if offer then
                         candidates[#candidates + 1], seen[id] = offer, true
@@ -252,7 +266,7 @@ function Service:scan(member, level, now)
         local dungeonEntry = DungeonCatalogue.quest(id)
         local offered = quest.source ~= nil
         local ready = not offered and platform:read(log.ReadyForTurnIn, id) == true
-        local xp, reward, unlock, alreadyKnown
+        local xp, reward, rewards, unlock, alreadyKnown
         local rewardReady = platform:read(api.HaveQuestRewardData, id) ~= false
         if not rewardReady then
             if not offered then
@@ -269,7 +283,7 @@ function Service:scan(member, level, now)
             alreadyKnown = alreadyKnown or known
         end
         if rewardReady or configured then
-            reward = bestReward(self, id, measure, step, not rewardReady)
+            reward, rewards = bestReward(self, id, measure, step, not rewardReady)
         end
         local class = Reader.isClassQuest(platform, id, member.classID)
         local dungeon = not ready and match(id, quest.detail or Reader.area(platform, id)) or nil
@@ -285,9 +299,20 @@ function Service:scan(member, level, now)
             local entries = dungeon and not offered and byDungeon or preparation
             local entry = {
                 name = quest.name,
+                id = id,
+                npc = quest.npc or (dungeonEntry and dungeonEntry.npc),
+                map = quest.map or (dungeonEntry and dungeonEntry.map),
                 source = quest.source,
                 chain = chain ~= nil,
                 reward = dungeon and reward or nil,
+                steps = (dungeon or chain) and Reader.dungeonSteps(
+                    platform,
+                    activityCache.keys[(dungeon or chain).id],
+                    id,
+                    member,
+                    level,
+                    faction
+                ),
             }
             if dungeonEntry then
                 for _, key in ipairs(dungeonEntry.dungeons) do
@@ -362,6 +387,7 @@ function Service:scan(member, level, now)
                 xp = xp,
                 class = class,
                 reward = reward,
+                rewards = rewards,
                 unlock = unlock,
                 futureUnlock = futureUnlock,
                 dungeon = dungeon or chain,
@@ -414,7 +440,11 @@ function Service:scan(member, level, now)
         local offers = {}
         if map ~= zoneID then
             for index, offer in ipairs(self:mapOffers(map, now) or {}) do
-                if not seen[offer.id] and Reader.canSuggest(platform, offer, member, level, faction) then
+                if
+                    not guided[offer.id]
+                    and not seen[offer.id]
+                    and Reader.canSuggest(platform, offer, member, level, faction)
+                then
                     offers[#offers + 1] = offer
                 end
                 if index % 8 == 0 then
@@ -424,7 +454,8 @@ function Service:scan(member, level, now)
         end
         return offers
     end, function(fact)
-        return not DungeonCatalogue.quest(fact.id)
+        return not guided[fact.id]
+            and not DungeonCatalogue.quest(fact.id)
             and Reader.canSuggest(
                 platform,
                 { id = fact.id, source = "zone", zoneFact = fact },
@@ -440,9 +471,6 @@ function Service:scan(member, level, now)
         return name
     end, step)
     self.questRequests = requests
-    local observed = self.professionOwner == core.character and self.professionRecipes or nil
-    result.professions, result.hasProfessions =
-        addon.ProfessionAdvice.plan(platform, observed, level, faction, step)
     local function requestReagent(id)
         items[id] = true
         local last = self.reagentRequests[id]
