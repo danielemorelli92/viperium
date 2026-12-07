@@ -639,6 +639,63 @@ do
     equal(cell.text, player.name)
     click(row)
     profileText("Livello 31 · Guerriero · Umano")
+
+    do
+        env.GetMoney = function()
+            return 23027
+        end
+        env.UnitLevel = function()
+            return player.level
+        end
+        env.Enum.SpellBookSpellBank, env.Enum.SpellBookItemType = { Player = 0 }, { Spell = 1 }
+        env.C_SpellBook = {
+            GetNumSpellBookSkillLines = function()
+                return 1
+            end,
+            GetSpellBookSkillLineInfo = function()
+                return { itemIndexOffset = 0, numSpellBookItems = 1 }
+            end,
+            GetSpellBookItemInfo = function()
+                return { spellID = 6673, itemType = 1, name = "Urlo di battaglia", subName = "Rango 1" }
+            end,
+        }
+        fire("PLAYER_MONEY")
+        fire("SPELLS_CHANGED")
+        world.now = world.now + 0.5
+        tick()
+        profileTab(runtime.L.profileTraining)
+        profileText(runtime.L.trainingBalance:format("2 oro, 30 argento, 27 rame"))
+        profileText(runtime.L.trainingCatalogueSample)
+        click(assert(activeControl(runtime.L.trainingKnown)))
+        profileText("Urlo di battaglia")
+        env.Enum.TrainerType = { General = 0 }
+        env.C_Trainer = {
+            GetTrainerType = function()
+                return 0
+            end,
+        }
+        env.GetNumTrainerServices = function()
+            return 1
+        end
+        env.GetTrainerServiceInfo = function()
+            return "Carica", "available", 123, 8, "Rango 1"
+        end
+        env.GetTrainerServiceCost = function()
+            return 95
+        end
+        fire("TRAINER_SHOW")
+        world.now = world.now + 0.5
+        tick()
+        click(assert(activeControl(runtime.L.trainingBuy)))
+        profileText("Carica")
+        profileText(runtime.L.trainingTotal:format("0 oro, 0 argento, 95 rame"))
+        fire("TRAINER_CLOSED")
+        env.GetMoney, env.UnitLevel, env.C_SpellBook = nil, nil, nil
+        env.C_Trainer, env.GetNumTrainerServices, env.GetTrainerServiceInfo, env.GetTrainerServiceCost =
+            nil, nil, nil, nil
+        profileTab(runtime.L.profileSummary)
+    end
+
     profileText("Forgiatura")
     profileText("10 / 75")
     profileText("Cucina")

@@ -1,16 +1,43 @@
 local _, addon = ...
 local Catalogue = addon.DungeonCatalogue
+local Data = addon.QuestData
 local Reader = {}
 addon.ActivityReader = Reader
+
+local classes, direct = {}, { [0] = {} }
+for class, rows in pairs(Data.classes) do
+    direct[class] = {}
+    for _, id in ipairs(rows) do
+        classes[id] = class
+    end
+end
+for id, quest in pairs(Data.quests) do
+    if quest.recommend then
+        local ids = direct[quest.class or 0]
+        ids[#ids + 1] = id
+    end
+end
+for _, ids in pairs(direct) do
+    table.sort(ids)
+end
+
+function Reader.configured(id)
+    return Catalogue.quest(id) or Data.quests[id]
+end
+
+function Reader.directLists(class)
+    return direct[0], direct[class]
+end
 
 local function questDatabase(api)
     return type(api.LibQuestieDB) == "table" and api.LibQuestieDB.Quest
 end
 
 function Reader.isClassQuest(platform, id, class)
-    local configured = Catalogue.quest(id)
-    if configured then
-        return configured.class ~= nil and configured.class == class
+    local configured = Reader.configured(id)
+    local indexed = configured and configured.class or classes[id]
+    if indexed then
+        return indexed == class
     end
     local database = questDatabase(platform.api)
     local mask = type(database) == "table" and platform:read(database.requiredClasses, id)
@@ -53,7 +80,7 @@ local function prerequisites(platform, all, any)
         end
     end
     if type(any) == "table" and #any > 0 then
-        for index = 1, math.min(32, #any) do
+        for index = 1, math.min(64, #any) do
             if completed(platform, platform:plain(any[index])) then
                 return true
             end
@@ -61,6 +88,43 @@ local function prerequisites(platform, all, any)
         return false
     end
     return true
+end
+
+local function raceAllowed(quest, race)
+    if not quest.races then
+        return true
+    end
+    for _, id in ipairs(quest.races) do
+        if id == race then
+            return true
+        end
+    end
+    return false
+end
+
+local function catalogueEligible(quest, member, level, faction)
+    return level >= quest.minimum
+        and (not quest.maximum or level <= quest.maximum)
+        and (not quest.faction or quest.faction == faction)
+        and (not quest.class or quest.class == member.classID)
+        and raceAllowed(quest, member.raceID)
+end
+
+local function catalogueRequirements(platform, quest, log)
+    for _, id in ipairs(quest.active or {}) do
+        if platform:read(log.IsOnQuest, id) ~= true then
+            return false
+        end
+    end
+    for _, id in ipairs(quest.excluded or {}) do
+        if
+            platform:read(log.IsOnQuest, id) ~= false
+            or platform:read(log.IsQuestFlaggedCompleted, id) ~= false
+        then
+            return false
+        end
+    end
+    return prerequisites(platform, quest.all, quest.any)
 end
 
 function Reader.canSuggest(platform, offer, member, level, faction)
@@ -75,12 +139,10 @@ function Reader.canSuggest(platform, offer, member, level, faction)
     if offer.source == "npc" then
         return true
     end
-    local configured = Catalogue.quest(offer.id)
+    local configured = Reader.configured(offer.id)
     if configured then
-        return level >= configured.minimum
-            and (not configured.faction or configured.faction == faction)
-            and (not configured.class or configured.class == member.classID)
-            and prerequisites(platform, configured.all, configured.any)
+        return catalogueEligible(configured, member, level, faction)
+            and catalogueRequirements(platform, configured, log)
     end
     local database = questDatabase(platform.api)
     return type(database) ~= "table"
@@ -95,12 +157,31 @@ function Reader.canSuggest(platform, offer, member, level, faction)
 end
 
 function Reader.catalogueOffer(platform, id, member, level, faction)
-    local quest = Catalogue.quest(id)
-    local offer = { id = id, source = "catalogue", map = quest.map, npc = quest.npc }
+    local quest = Reader.configured(id)
+    local standalone = Catalogue.quest(id) == nil
+    if not catalogueEligible(quest, member, level, faction) then
+        return nil, false
+    end
+    if standalone then
+        local preferredLevel = quest.level or quest.minimum
+        if not quest.class and level > preferredLevel + 12 then
+            return nil, false
+        end
+        local goals = quest.spells or quest.goal
+        if goals then
+            local _, known = Reader.staticUnlock(platform, goals)
+            if known and not (quest.reward or quest.choice) then
+                return nil, true
+            end
+        end
+    end
+    local offer =
+        { id = id, source = "catalogue", map = quest.map, npc = quest.npc, progression = standalone }
     if Reader.canSuggest(platform, offer, member, level, faction) then
         offer.name = addon.NameCatalog.questName(platform, id) or quest.name
-        return offer
+        return offer, true
     end
+    return nil, true
 end
 
 local function offers(platform, rows, zone, source, npc, limit)
@@ -153,6 +234,17 @@ function Reader.npcOffers(platform, zone)
 end
 
 function Reader.followUp(platform, completedID)
+    local reviewed = Data.quests[completedID]
+    local nextQuest = reviewed and Data.quests[reviewed.next]
+    if nextQuest then
+        return {
+            id = reviewed.next,
+            name = addon.NameCatalog.questName(platform, reviewed.next) or nextQuest.name,
+            source = "chain",
+            map = nextQuest.map,
+            npc = nextQuest.npc,
+        }
+    end
     local database = questDatabase(platform.api)
     local id = type(database) == "table" and platform:read(database.nextQuestInChain, completedID)
     if addon.Profile.id(id) and id ~= completedID then
@@ -206,6 +298,27 @@ function Reader.unlock(platform, id)
     return nil, alreadyKnown
 end
 
+function Reader.staticUnlock(platform, spells)
+    local api = platform.api
+    local enum, book = api.Enum, api.C_SpellBook
+    local bank = enum and enum.SpellBookSpellBank and enum.SpellBookSpellBank.Player
+    if not spells or not book or bank == nil then
+        return nil, false
+    end
+    local knownAll = true
+    for _, id in ipairs(spells) do
+        local known = platform:read(book.IsSpellInSpellBook, id, bank, true)
+        knownAll = knownAll and known == true
+        if known == false then
+            local name = api.C_Spell and platform:read(api.C_Spell.GetSpellName, id)
+            if addon.Profile.validText(name, 128) then
+                return name, false
+            end
+        end
+    end
+    return nil, knownAll
+end
+
 function Reader.rewards(platform, id, kind, staticOnly)
     local api = platform.api
     local getItem, getCount = api.GetQuestLogRewardInfo, api.GetNumQuestLogRewards
@@ -227,7 +340,7 @@ function Reader.rewards(platform, id, kind, staticOnly)
             end
         end
     end
-    local configured = Catalogue.quest(id)
+    local configured = Reader.configured(id)
     if not read and configured and configured[kind] then
         return configured[kind]
     end

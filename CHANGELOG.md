@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.12.0
+
+- Add a private money and spellbook tab with per-rank trainer prices from Forever. Use a dated native trainer snapshot when observed at the character's level and a clearly marked base-price estimate otherwise.
+- Index quests in all nine Forever class categories and add reviewed class and cross-class rewards. Show a dedicated class quest filter and prefer its native journal, completion, eligibility and spellbook evidence when advising the character.
+
 ## 2.11.4
 
 - Start the member directory in the online view and group advanced filters in a collapsible panel. Adapt roster pagination to the window height and preserve list context when returning from a profile.

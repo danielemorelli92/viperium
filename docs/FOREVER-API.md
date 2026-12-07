@@ -287,3 +287,13 @@ RC.25 derives a dungeon search’s lower bound from `minLevel` or `minLevelSugge
 
 
 RC.26 references the game client’s `groupfinder-icon-role-large-{tank,heal,dps}` atlases for the compact role controls and uses `UIPanelScrollFrameTemplate` with native size and vertical-scroll callbacks. The original form keeps its own framing and color palette. The simulation verifies the atlas names passed to the texture objects and reuse of the visible row pool. Live texture and scroll rendering remain pending. [Role atlas identifiers](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_GroupFinder_VanillaStyle/Blizzard_LFGVanilla_Browse.lua#L13-L20).
+
+## Private money, spellbook and training
+
+| Surface | Evidence and fallback |
+|---|---|
+| Wallet | `GetMoney()` returns the logged-in character's copper. The Camelot trainer UI reads the same wallet when enabling an explicit purchase. Viperium reads on login and `PLAYER_MONEY`, with a final logout sample when readable. Source and simulated, with bank money excluded. |
+| Known spells | `C_SpellBook.GetNumSpellBookSkillLines()`, `GetSpellBookSkillLineInfo(index)` and `GetSpellBookItemInfo(slot, Enum.SpellBookSpellBank.Player)` provide spell IDs, base action IDs, names, subnames and icons. Exclude guild and off-spec entries. An incomplete read retains its dated predecessor. Source and simulated. |
+| Trainer | `TRAINER_SHOW`, `TRAINER_UPDATE` and `TRAINER_CLOSED`; `C_Trainer.GetTrainerType()`, `GetNumTrainerServices()`, `GetTrainerServiceInfo(index)`, `GetTrainerServiceCost(index)` and `GetTrainerServiceTypeFilter("available")`. Distinguish learnable, level-eligible with prerequisites and already used. Preserve native filters. Read only the open general trainer and use the explicitly marked public baseline when a current-level reading is absent. Source and simulated. |
+
+The reads remain in private character SavedVariables on the local installation. The public profile codec, network and debug summaries do not obtain these fields. Client confirmation of loading, rank subtext and trainer availability remains pending. [Pinned SpellBook API](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpellBookDocumentation.lua) · [Pinned native trainer UI](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI.lua) · [Camelot trainer overrides](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_TrainerUI/Mainline/Blizzard_TrainerUI_Camelot.lua).

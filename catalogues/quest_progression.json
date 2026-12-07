@@ -1,0 +1,2766 @@
+{
+  "classIndex": {
+    "1": [
+      1498,
+      1502,
+      1503,
+      1505,
+      1638,
+      1639,
+      1640,
+      1665,
+      1666,
+      1667,
+      1678,
+      1679,
+      1680,
+      1681,
+      1682,
+      1683,
+      1684,
+      1686,
+      1692,
+      1693,
+      1698,
+      1699,
+      1700,
+      1701,
+      1702,
+      1703,
+      1704,
+      1705,
+      1706,
+      1708,
+      1709,
+      1710,
+      1711,
+      1712,
+      1713,
+      1714,
+      1718,
+      1719,
+      1791,
+      1792,
+      1818,
+      1819,
+      1820,
+      1821,
+      1822,
+      1823,
+      1824,
+      1825,
+      1838,
+      1839,
+      1840,
+      1841,
+      1842,
+      1843,
+      1844,
+      1845,
+      1846,
+      1847,
+      1848,
+      2383,
+      3065,
+      3091,
+      3095,
+      3100,
+      3106,
+      3112,
+      3116,
+      8417,
+      8423,
+      8424,
+      8425,
+      84124,
+      92479,
+      92532,
+      94003
+    ],
+    "2": [
+      1442,
+      1641,
+      1642,
+      1643,
+      1644,
+      1645,
+      1646,
+      1647,
+      1648,
+      1649,
+      1650,
+      1651,
+      1652,
+      1653,
+      1654,
+      1655,
+      1661,
+      1778,
+      1779,
+      1780,
+      1781,
+      1783,
+      1784,
+      1785,
+      1786,
+      1787,
+      1788,
+      1789,
+      1790,
+      1793,
+      1794,
+      1806,
+      2997,
+      2998,
+      2999,
+      3000,
+      3101,
+      3107,
+      3681,
+      4485,
+      4486,
+      7637,
+      7638,
+      7639,
+      7640,
+      7641,
+      7642,
+      7643,
+      7644,
+      7645,
+      7646,
+      7647,
+      7648,
+      7666,
+      7670,
+      8414,
+      8415,
+      8416,
+      8418,
+      78088,
+      78089,
+      78090,
+      78091,
+      78092,
+      78093,
+      79939,
+      79940,
+      79945,
+      79946,
+      79963,
+      79970,
+      81762,
+      81764,
+      81765,
+      81766,
+      81790,
+      81885,
+      81944,
+      82135,
+      84318,
+      84319,
+      84330,
+      84332,
+      84414,
+      90902,
+      91208,
+      91209,
+      91282,
+      91285,
+      91294,
+      91316,
+      91317,
+      91858,
+      91859,
+      91860,
+      91861,
+      91862,
+      94427,
+      94434,
+      94435,
+      94436,
+      94438,
+      94440,
+      94441,
+      94971,
+      95034,
+      95036,
+      95042,
+      95111,
+      95125,
+      95126,
+      95140,
+      95803,
+      96204,
+      96438,
+      96449,
+      96476,
+      97022,
+      97174,
+      97175,
+      97176,
+      97177,
+      97178,
+      97179,
+      97180,
+      97182,
+      97183,
+      97184,
+      97185,
+      97186,
+      98601,
+      99187
+    ],
+    "3": [
+      3082,
+      3087,
+      3092,
+      3108,
+      3117,
+      6061,
+      6062,
+      6063,
+      6064,
+      6065,
+      6066,
+      6067,
+      6068,
+      6069,
+      6070,
+      6071,
+      6072,
+      6073,
+      6074,
+      6075,
+      6076,
+      6081,
+      6082,
+      6083,
+      6084,
+      6085,
+      6086,
+      6087,
+      6088,
+      6089,
+      6101,
+      6102,
+      6103,
+      7632,
+      8151,
+      8153,
+      8231,
+      8232,
+      92482,
+      94007,
+      94013,
+      94050,
+      94792,
+      94793,
+      94863,
+      94864,
+      94978,
+      94979
+    ],
+    "4": [
+      1858,
+      1859,
+      1885,
+      1886,
+      1898,
+      1899,
+      1963,
+      1978,
+      1998,
+      1999,
+      2000,
+      2205,
+      2206,
+      2218,
+      2238,
+      2239,
+      2241,
+      2242,
+      2259,
+      2260,
+      2281,
+      2282,
+      2298,
+      2299,
+      2300,
+      2359,
+      2360,
+      2378,
+      2379,
+      2380,
+      2381,
+      2382,
+      2458,
+      2460,
+      2478,
+      2479,
+      2480,
+      2607,
+      2608,
+      2609,
+      3083,
+      3088,
+      3096,
+      3102,
+      3109,
+      3113,
+      3118,
+      6681,
+      6701,
+      8233,
+      8234,
+      8235,
+      8236,
+      8249,
+      78261,
+      78270,
+      78307,
+      78676,
+      78699,
+      80411,
+      80453,
+      80454,
+      80455,
+      80526,
+      92483,
+      96779,
+      96781,
+      96782,
+      96783,
+      96784,
+      96785,
+      96786,
+      98529
+    ],
+    "5": [
+      3085,
+      3097,
+      3103,
+      3110,
+      3119,
+      5621,
+      5622,
+      5623,
+      5624,
+      5625,
+      5626,
+      5627,
+      5628,
+      5629,
+      5630,
+      5631,
+      5632,
+      5633,
+      5634,
+      5635,
+      5636,
+      5637,
+      5638,
+      5639,
+      5640,
+      5641,
+      5642,
+      5643,
+      5644,
+      5645,
+      5646,
+      5647,
+      5648,
+      5649,
+      5650,
+      5651,
+      5652,
+      5653,
+      5654,
+      5655,
+      5656,
+      5657,
+      5658,
+      5659,
+      5660,
+      5661,
+      5662,
+      5663,
+      5668,
+      5669,
+      5670,
+      5671,
+      5672,
+      5673,
+      5674,
+      5675,
+      5676,
+      5677,
+      5678,
+      5679,
+      5680,
+      5685,
+      5686,
+      5687,
+      5688,
+      5689,
+      5690,
+      5691,
+      5692,
+      5693,
+      5698,
+      5699,
+      5700,
+      5701,
+      5702,
+      5703,
+      5704,
+      5705,
+      5706,
+      5707,
+      5708,
+      5709,
+      5710,
+      5711,
+      5712,
+      7621,
+      8254,
+      8255,
+      8256,
+      8257,
+      79731,
+      94773,
+      94774,
+      94775,
+      94776,
+      94777,
+      94778,
+      94779,
+      94817,
+      94818,
+      94819,
+      94820,
+      94821,
+      94822,
+      94823,
+      94824,
+      94825,
+      94826,
+      98574
+    ],
+    "7": [
+      63,
+      96,
+      100,
+      220,
+      972,
+      1103,
+      1462,
+      1463,
+      1464,
+      1516,
+      1517,
+      1518,
+      1519,
+      1520,
+      1521,
+      1522,
+      1523,
+      1524,
+      1525,
+      1526,
+      1527,
+      1528,
+      1529,
+      1530,
+      1531,
+      1532,
+      1533,
+      1534,
+      1535,
+      1536,
+      2983,
+      2984,
+      2985,
+      2986,
+      3084,
+      3089,
+      3093,
+      7667,
+      7668,
+      7669,
+      8258,
+      8259,
+      8410,
+      8411,
+      8412,
+      8413,
+      79358,
+      79360,
+      79361,
+      79364,
+      79365,
+      79366,
+      79442,
+      92484,
+      94373,
+      94374,
+      94375,
+      94449,
+      94465,
+      94466,
+      94467,
+      94468,
+      94472,
+      94473,
+      94494,
+      94495,
+      94497,
+      94499,
+      94500,
+      94501,
+      94502,
+      94503,
+      94505,
+      94616,
+      94789,
+      95751,
+      95753,
+      96016,
+      96135,
+      96136,
+      96243,
+      96264,
+      97168,
+      97169,
+      97243,
+      97244,
+      97245,
+      97257,
+      98517,
+      98581,
+      100282
+    ],
+    "8": [
+      1860,
+      1861,
+      1879,
+      1880,
+      1881,
+      1882,
+      1883,
+      1884,
+      1919,
+      1920,
+      1921,
+      1938,
+      1939,
+      1940,
+      1941,
+      1942,
+      1943,
+      1944,
+      1945,
+      1946,
+      1947,
+      1948,
+      1949,
+      1950,
+      1951,
+      1952,
+      1953,
+      1954,
+      1955,
+      1956,
+      1957,
+      1958,
+      1959,
+      1960,
+      1961,
+      1962,
+      3086,
+      3098,
+      3104,
+      3114,
+      8250,
+      8251,
+      8252,
+      8253,
+      9362,
+      9364,
+      82084,
+      90789,
+      92481,
+      93791,
+      93797,
+      97286,
+      98576
+    ],
+    "9": [
+      1470,
+      1471,
+      1472,
+      1473,
+      1474,
+      1476,
+      1478,
+      1485,
+      1499,
+      1501,
+      1504,
+      1506,
+      1507,
+      1508,
+      1509,
+      1510,
+      1511,
+      1512,
+      1513,
+      1515,
+      1598,
+      1599,
+      1685,
+      1688,
+      1689,
+      1715,
+      1716,
+      1717,
+      1738,
+      1739,
+      1740,
+      1758,
+      1795,
+      1796,
+      1798,
+      1799,
+      1801,
+      1802,
+      1803,
+      1804,
+      1805,
+      2996,
+      3001,
+      3090,
+      3099,
+      3105,
+      3115,
+      3631,
+      4487,
+      4488,
+      4489,
+      4490,
+      4736,
+      4737,
+      4738,
+      4739,
+      4781,
+      4782,
+      4783,
+      4784,
+      4785,
+      4786,
+      4961,
+      4962,
+      4963,
+      4964,
+      4965,
+      4967,
+      4968,
+      4969,
+      4975,
+      4976,
+      7562,
+      7563,
+      7564,
+      7581,
+      7582,
+      7583,
+      7601,
+      7602,
+      7603,
+      7623,
+      7624,
+      7625,
+      7626,
+      7627,
+      7628,
+      7629,
+      7630,
+      7631,
+      8419,
+      8420,
+      8421,
+      8422,
+      65593,
+      65597,
+      65601,
+      65602,
+      65603,
+      65604,
+      65610,
+      96020,
+      98575
+    ],
+    "11": [
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      272,
+      3094,
+      3120,
+      5061,
+      5921,
+      5922,
+      5923,
+      5924,
+      5925,
+      5926,
+      5927,
+      5928,
+      5929,
+      5930,
+      5931,
+      5932,
+      6001,
+      6002,
+      6121,
+      6122,
+      6123,
+      6124,
+      6125,
+      6126,
+      6127,
+      6128,
+      6129,
+      6130,
+      9051,
+      9052,
+      9053,
+      9063,
+      81924,
+      92485,
+      94006,
+      94638,
+      94911,
+      94912,
+      94913,
+      94914,
+      98340,
+      98341,
+      98342,
+      98362,
+      98393,
+      98394,
+      98396,
+      98397,
+      98404,
+      98405,
+      98731,
+      98738,
+      98739
+    ]
+  },
+  "quests": [
+    {
+      "id": 151,
+      "name": "Poor Old Blanchy",
+      "npc": "Verna Furlbrow",
+      "minimum": 9,
+      "level": 14,
+      "faction": "Alliance",
+      "map": 1436,
+      "recommend": true,
+      "reward": [
+        2165,
+        1537
+      ]
+    },
+    {
+      "id": 188,
+      "name": "Tiger Mastery (Part 4)",
+      "npc": "Ajeck Rouack",
+      "minimum": 28,
+      "level": 37,
+      "map": 1434,
+      "recommend": true,
+      "all": [
+        187
+      ],
+      "reward": [
+        4107
+      ]
+    },
+    {
+      "id": 197,
+      "name": "Raptor Mastery (Part 4)",
+      "npc": "Hemet Nesingwary",
+      "minimum": 28,
+      "level": 43,
+      "map": 1434,
+      "recommend": true,
+      "all": [
+        196
+      ],
+      "reward": [
+        4119
+      ]
+    },
+    {
+      "id": 208,
+      "name": "Big Game Hunter",
+      "npc": "Hemet Nesingwary",
+      "minimum": 28,
+      "level": 43,
+      "map": 1434,
+      "recommend": true,
+      "all": [
+        188,
+        193,
+        197
+      ],
+      "choice": [
+        17686,
+        17687,
+        270084,
+        270085
+      ]
+    },
+    {
+      "id": 214,
+      "name": "Red Silk Bandanas",
+      "npc": "Scout Riell",
+      "minimum": 14,
+      "level": 17,
+      "faction": "Alliance",
+      "map": 1436,
+      "recommend": true,
+      "choice": [
+        2074,
+        2089,
+        6094,
+        270005
+      ],
+      "any": [
+        155
+      ]
+    },
+    {
+      "id": 396,
+      "name": "An Audience with the King",
+      "npc": "Baros Alexston",
+      "minimum": 16,
+      "level": 31,
+      "faction": "Alliance",
+      "map": 1453,
+      "recommend": true,
+      "all": [
+        395
+      ],
+      "reward": [
+        2933
+      ]
+    },
+    {
+      "id": 564,
+      "name": "Costly Menace",
+      "npc": "Darren Malvew",
+      "minimum": 30,
+      "level": 34,
+      "faction": "Alliance",
+      "map": 1424,
+      "recommend": true,
+      "choice": [
+        3753,
+        3754
+      ],
+      "reward": [
+        3736,
+        3728
+      ]
+    },
+    {
+      "id": 628,
+      "name": "Excelsior",
+      "npc": "Drizzlik",
+      "minimum": 31,
+      "level": 38,
+      "map": 1434,
+      "recommend": true,
+      "all": [
+        577
+      ],
+      "reward": [
+        4109,
+        252452
+      ]
+    },
+    {
+      "id": 786,
+      "name": "Thwarting Kolkar Aggression",
+      "npc": "Lar Prowltusk",
+      "minimum": 5,
+      "level": 8,
+      "faction": "Horde",
+      "map": 1411,
+      "recommend": true,
+      "choice": [
+        4933,
+        6062
+      ]
+    },
+    {
+      "id": 791,
+      "name": "Carry Your Weight",
+      "npc": "Furl Scornbrow",
+      "minimum": 4,
+      "level": 7,
+      "faction": "Horde",
+      "map": 1411,
+      "recommend": true,
+      "reward": [
+        11845
+      ]
+    },
+    {
+      "id": 855,
+      "name": "Centaur Bracers",
+      "npc": "Regthar Deathgate",
+      "minimum": 9,
+      "level": 14,
+      "faction": "Horde",
+      "map": 1413,
+      "recommend": true,
+      "choice": [
+        5346,
+        5344,
+        5345
+      ]
+    },
+    {
+      "id": 893,
+      "name": "Weapons of Choice",
+      "npc": "Tatternack Steelforge",
+      "minimum": 17,
+      "level": 24,
+      "faction": "Horde",
+      "map": 1413,
+      "recommend": true,
+      "choice": [
+        5322,
+        5323
+      ]
+    },
+    {
+      "id": 1089,
+      "name": "The Den",
+      "npc": "Braelyn Firehand",
+      "minimum": 20,
+      "level": 29,
+      "faction": "Horde",
+      "map": 1442,
+      "recommend": true,
+      "all": [
+        1088
+      ],
+      "reward": [
+        6669,
+        6670,
+        6671
+      ]
+    },
+    {
+      "id": 1092,
+      "name": "Gerenzo's Orders (Part 2)",
+      "npc": "Piznik",
+      "minimum": 17,
+      "level": 22,
+      "faction": "Horde",
+      "map": 1442,
+      "recommend": true,
+      "all": [
+        1090
+      ],
+      "reward": [
+        6666
+      ]
+    },
+    {
+      "id": 1136,
+      "name": "Frostmaw",
+      "npc": "Melor Stonehoof",
+      "minimum": 26,
+      "level": 37,
+      "faction": "Horde",
+      "map": 1456,
+      "recommend": true,
+      "all": [
+        1131
+      ],
+      "reward": [
+        6720
+      ]
+    },
+    {
+      "id": 1166,
+      "name": "Overlord Mok'Morokk's Concern",
+      "npc": "Overlord Mok'Morokk",
+      "minimum": 38,
+      "level": 43,
+      "faction": "Horde",
+      "map": 1445,
+      "recommend": true,
+      "choice": [
+        10702,
+        270086,
+        270087
+      ]
+    },
+    {
+      "id": 1498,
+      "name": "Path of Defense",
+      "npc": "Uzzek",
+      "minimum": 10,
+      "level": 10,
+      "class": 1,
+      "faction": "Horde",
+      "map": 1413,
+      "recommend": true,
+      "all": [
+        1505
+      ],
+      "spells": [
+        71,
+        7386,
+        355
+      ],
+      "excluded": [
+        1819
+      ]
+    },
+    {
+      "id": 1501,
+      "name": "Creature of the Void (Orgrimmar)",
+      "npc": "Gan'rul Bloodeye",
+      "minimum": 10,
+      "level": 11,
+      "class": 9,
+      "faction": "Horde",
+      "map": 1454,
+      "recommend": true,
+      "next": 1504,
+      "goal": [
+        697
+      ],
+      "all": [
+        1506
+      ],
+      "races": [
+        2
+      ]
+    },
+    {
+      "id": 1504,
+      "name": "The Binding (Orgrimmar, Lvl 11)",
+      "npc": "Gan'rul Bloodeye",
+      "minimum": 10,
+      "level": 11,
+      "class": 9,
+      "faction": "Horde",
+      "map": 1454,
+      "recommend": true,
+      "all": [
+        1501
+      ],
+      "spells": [
+        697
+      ],
+      "races": [
+        2
+      ]
+    },
+    {
+      "id": 1522,
+      "name": "Call of Fire (Orgrimmar)",
+      "npc": "Searn Firewarder",
+      "minimum": 10,
+      "level": 10,
+      "class": 7,
+      "faction": "Horde",
+      "map": 1454,
+      "recommend": true,
+      "goal": [
+        3599
+      ],
+      "excluded": [
+        1523,
+        2983,
+        2984
+      ]
+    },
+    {
+      "id": 1527,
+      "name": "Call of Fire (Horde, Part 5)",
+      "npc": "Brazier of the Dormant Flame",
+      "minimum": 10,
+      "level": 13,
+      "class": 7,
+      "faction": "Horde",
+      "all": [
+        1526
+      ],
+      "reward": [
+        5176,
+        263412
+      ],
+      "spells": [
+        3599
+      ]
+    },
+    {
+      "id": 1638,
+      "name": "A Warrior's Training",
+      "npc": "Lyria Du Lac",
+      "minimum": 10,
+      "level": 10,
+      "class": 1,
+      "faction": "Alliance",
+      "map": 1453,
+      "recommend": true,
+      "next": 1639,
+      "goal": [
+        71,
+        7386,
+        355
+      ],
+      "excluded": [
+        1639,
+        1678,
+        1683
+      ]
+    },
+    {
+      "id": 1639,
+      "name": "Bartleby the Drunk",
+      "npc": "Harry Burlguard",
+      "minimum": 10,
+      "level": 10,
+      "class": 1,
+      "faction": "Alliance",
+      "map": 1453,
+      "recommend": true,
+      "all": [
+        1638
+      ],
+      "next": 1640,
+      "goal": [
+        71,
+        7386,
+        355
+      ],
+      "excluded": [
+        1678,
+        1683
+      ]
+    },
+    {
+      "id": 1640,
+      "name": "Beat Bartleby",
+      "npc": "Bartleby",
+      "minimum": 10,
+      "level": 10,
+      "class": 1,
+      "faction": "Alliance",
+      "map": 1453,
+      "recommend": true,
+      "all": [
+        1639
+      ],
+      "next": 1665,
+      "goal": [
+        71,
+        7386,
+        355
+      ]
+    },
+    {
+      "id": 1641,
+      "name": "The Tome of Divinity (Human, Lvl 12)",
+      "npc": "Duthorian Rall",
+      "minimum": 12,
+      "level": 12,
+      "class": 2,
+      "races": [
+        1
+      ],
+      "faction": "Alliance",
+      "map": 1453,
+      "recommend": true,
+      "next": 1642,
+      "goal": [
+        7328
+      ],
+      "reward": [
+        6775
+      ]
+    },
+    {
+      "id": 1642,
+      "name": "The Tome of Divinity (Human, Part 1)",
+      "minimum": 12,
+      "level": 12,
+      "class": 2,
+      "races": [
+        1
+      ],
+      "faction": "Alliance",
+      "map": 1453,
+      "all": [
+        1641
+      ],
+      "next": 1643,
+      "goal": [
+        7328
+      ]
+    },
+    {
+      "id": 1643,
+      "name": "The Tome of Divinity (Stormwind City, Part 2)",
+      "npc": "Duthorian Rall",
+      "minimum": 12,
+      "level": 12,
+      "class": 2,
+      "races": [
+        1
+      ],
+      "faction": "Alliance",
+      "map": 1453,
+      "recommend": true,
+      "all": [
+        1642
+      ],
+      "next": 1644,
+      "goal": [
+        7328
+      ]
+    },
+    {
+      "id": 1644,
+      "name": "The Tome of Divinity (Stormwind City, Part 3)",
+      "npc": "Stephanie Turner",
+      "minimum": 12,
+      "level": 13,
+      "class": 2,
+      "races": [
+        1
+      ],
+      "faction": "Alliance",
+      "map": 1453,
+      "recommend": true,
+      "all": [
+        1643
+      ],
+      "next": 1780,
+      "goal": [
+        7328
+      ]
+    },
+    {
+      "id": 1665,
+      "name": "Bartleby's Mug",
+      "npc": "Bartleby",
+      "minimum": 10,
+      "level": 10,
+      "class": 1,
+      "faction": "Alliance",
+      "map": 1453,
+      "recommend": true,
+      "all": [
+        1640
+      ],
+      "spells": [
+        71,
+        7386,
+        355
+      ]
+    },
+    {
+      "id": 1740,
+      "name": "The Orb of Soran'ruk",
+      "npc": "Doan Karhan",
+      "minimum": 20,
+      "level": 25,
+      "class": 9,
+      "map": 1413,
+      "recommend": true,
+      "choice": [
+        6898,
+        15109
+      ]
+    },
+    {
+      "id": 1780,
+      "name": "The Tome of Divinity (Stormwind City, Part 4)",
+      "npc": "Stephanie Turner",
+      "minimum": 12,
+      "level": 13,
+      "class": 2,
+      "races": [
+        1
+      ],
+      "faction": "Alliance",
+      "map": 1453,
+      "recommend": true,
+      "all": [
+        1644
+      ],
+      "next": 1781,
+      "goal": [
+        7328
+      ]
+    },
+    {
+      "id": 1781,
+      "name": "The Tome of Divinity (Stormwind City, Part 5)",
+      "npc": "Duthorian Rall",
+      "minimum": 12,
+      "level": 13,
+      "class": 2,
+      "races": [
+        1
+      ],
+      "faction": "Alliance",
+      "map": 1453,
+      "recommend": true,
+      "all": [
+        1780
+      ],
+      "next": 1786,
+      "goal": [
+        7328
+      ]
+    },
+    {
+      "id": 1786,
+      "name": "The Tome of Divinity (Stormwind City, Part 6)",
+      "npc": "Gazin Tenorm",
+      "minimum": 12,
+      "level": 13,
+      "class": 2,
+      "races": [
+        1
+      ],
+      "faction": "Alliance",
+      "map": 1429,
+      "recommend": true,
+      "all": [
+        1781
+      ],
+      "next": 1787,
+      "goal": [
+        7328
+      ]
+    },
+    {
+      "id": 1787,
+      "name": "The Tome of Divinity (Elwynn Forest)",
+      "npc": "Henze Faulk",
+      "minimum": 12,
+      "level": 13,
+      "class": 2,
+      "races": [
+        1
+      ],
+      "faction": "Alliance",
+      "map": 1429,
+      "recommend": true,
+      "all": [
+        1786
+      ],
+      "next": 1788,
+      "goal": [
+        7328
+      ]
+    },
+    {
+      "id": 1788,
+      "name": "The Tome of Divinity (Stormwind City, Part 8)",
+      "npc": "Gazin Tenorm",
+      "minimum": 12,
+      "level": 13,
+      "class": 2,
+      "races": [
+        1
+      ],
+      "faction": "Alliance",
+      "map": 1429,
+      "recommend": true,
+      "all": [
+        1787
+      ],
+      "spells": [
+        7328
+      ]
+    },
+    {
+      "id": 1792,
+      "name": "Whirlwind Weapon",
+      "npc": "Bath'rah the Windwatcher",
+      "minimum": 30,
+      "level": 40,
+      "class": 1,
+      "map": 1416,
+      "recommend": true,
+      "all": [
+        1713
+      ],
+      "choice": [
+        6975,
+        6977,
+        6976
+      ]
+    },
+    {
+      "id": 1858,
+      "name": "The Shattered Hand (Part 2)",
+      "npc": "Therzok",
+      "minimum": 10,
+      "level": 13,
+      "class": 4,
+      "races": [
+        2,
+        8
+      ],
+      "faction": "Horde",
+      "map": 1454,
+      "recommend": true,
+      "all": [
+        1963
+      ],
+      "reward": [
+        7298
+      ]
+    },
+    {
+      "id": 1956,
+      "name": "Power in Uldaman",
+      "npc": "Tabetha",
+      "minimum": 35,
+      "level": 40,
+      "class": 8,
+      "any": [
+        1955
+      ]
+    },
+    {
+      "id": 2458,
+      "name": "Deep Cover",
+      "npc": "Shenthul",
+      "minimum": 20,
+      "level": 20,
+      "class": 4,
+      "faction": "Horde",
+      "map": 1454,
+      "recommend": true,
+      "all": [
+        2460
+      ],
+      "next": 2478,
+      "reward": [
+        8066
+      ]
+    },
+    {
+      "id": 2460,
+      "name": "The Shattered Salute",
+      "npc": "Shenthul",
+      "minimum": 20,
+      "level": 20,
+      "class": 4,
+      "faction": "Horde",
+      "map": 1454,
+      "recommend": true,
+      "next": 2458
+    },
+    {
+      "id": 2478,
+      "name": "Mission: Possible But Not Probable",
+      "npc": "Taskmaster Fizzule",
+      "minimum": 20,
+      "level": 24,
+      "class": 4,
+      "faction": "Horde",
+      "map": 1413,
+      "recommend": true,
+      "all": [
+        2458
+      ],
+      "reward": [
+        18160
+      ]
+    },
+    {
+      "id": 3378,
+      "name": "Prayer to Elune (Part 2)",
+      "npc": "Zamael Lunthistle",
+      "minimum": 40,
+      "level": 50,
+      "faction": "Alliance",
+      "map": 1427,
+      "recommend": true,
+      "all": [
+        3377
+      ],
+      "choice": [
+        10745,
+        10746
+      ]
+    },
+    {
+      "id": 3514,
+      "name": "Horde Presence",
+      "npc": "Kadrak",
+      "minimum": 15,
+      "level": 29,
+      "faction": "Horde",
+      "map": 1413,
+      "recommend": true,
+      "all": [
+        3513
+      ],
+      "choice": [
+        10653,
+        10654,
+        270038
+      ]
+    },
+    {
+      "id": 3962,
+      "name": "It's Dangerous to Go Alone",
+      "npc": "Linken",
+      "minimum": 47,
+      "level": 56,
+      "map": 1449,
+      "recommend": true,
+      "all": [
+        3961
+      ],
+      "choice": [
+        11902,
+        11904
+      ],
+      "reward": [
+        11905
+      ]
+    },
+    {
+      "id": 4450,
+      "name": "Ledger from Tanaris",
+      "npc": "Wooden Outhouse",
+      "minimum": 43,
+      "level": 46,
+      "map": 1427,
+      "recommend": true,
+      "all": [
+        4449
+      ],
+      "choice": [
+        11860,
+        11861
+      ]
+    },
+    {
+      "id": 4964,
+      "name": "The Completed Orb of Dar'Orahil",
+      "npc": "Menara Voidrender",
+      "minimum": 35,
+      "level": 40,
+      "class": 9,
+      "map": 1413,
+      "recommend": true,
+      "all": [
+        4976
+      ],
+      "choice": [
+        15108,
+        15106
+      ],
+      "active": [
+        4962
+      ],
+      "excluded": [
+        4963
+      ]
+    },
+    {
+      "id": 4974,
+      "name": "For The Horde!",
+      "npc": "Thrall",
+      "minimum": 55,
+      "level": 60,
+      "faction": "Horde",
+      "map": 1454,
+      "recommend": true,
+      "all": [
+        4941
+      ],
+      "choice": [
+        13966,
+        13968,
+        13965
+      ]
+    },
+    {
+      "id": 5121,
+      "name": "High Chief Winterfall",
+      "npc": "Donova Snowden",
+      "minimum": 52,
+      "level": 59,
+      "map": 1452,
+      "recommend": true,
+      "all": [
+        5087
+      ],
+      "choice": [
+        15784,
+        15786,
+        15787
+      ]
+    },
+    {
+      "id": 5634,
+      "name": "Desperate Prayer (Stormwind City)",
+      "npc": "High Priestess Laurena",
+      "minimum": 10,
+      "level": 10,
+      "class": 5,
+      "races": [
+        3
+      ],
+      "faction": "Alliance",
+      "map": 1453,
+      "recommend": true,
+      "spells": [
+        13908
+      ],
+      "excluded": [
+        5635,
+        5636,
+        5637,
+        5638,
+        5639,
+        5640
+      ]
+    },
+    {
+      "id": 5921,
+      "name": "Moonglade (Darnassus)",
+      "npc": "Mathrengyl Bearwalker",
+      "minimum": 10,
+      "level": 10,
+      "class": 11,
+      "races": [
+        4
+      ],
+      "faction": "Alliance",
+      "map": 1457,
+      "recommend": true,
+      "any": [
+        5923,
+        5924,
+        5925
+      ],
+      "next": 5929,
+      "goal": [
+        5487,
+        6795,
+        6807
+      ]
+    },
+    {
+      "id": 5922,
+      "name": "Moonglade (Thunder Bluff, Tauren)",
+      "npc": "Turak Runetotem",
+      "minimum": 10,
+      "level": 10,
+      "class": 11,
+      "races": [
+        6
+      ],
+      "faction": "Horde",
+      "map": 1456,
+      "recommend": true,
+      "any": [
+        5926,
+        5927,
+        5928
+      ],
+      "next": 5930,
+      "goal": [
+        5487,
+        6795,
+        6807
+      ]
+    },
+    {
+      "id": 5929,
+      "name": "Great Bear Spirit (Alliance)",
+      "npc": "Dendrite Starblaze",
+      "minimum": 10,
+      "level": 10,
+      "class": 11,
+      "races": [
+        4
+      ],
+      "faction": "Alliance",
+      "map": 1450,
+      "recommend": true,
+      "all": [
+        5921
+      ],
+      "goal": [
+        5487,
+        6795,
+        6807
+      ]
+    },
+    {
+      "id": 5930,
+      "name": "Great Bear Spirit (Horde)",
+      "npc": "Dendrite Starblaze",
+      "minimum": 10,
+      "level": 10,
+      "class": 11,
+      "races": [
+        6
+      ],
+      "faction": "Horde",
+      "map": 1450,
+      "recommend": true,
+      "all": [
+        5922
+      ],
+      "goal": [
+        5487,
+        6795,
+        6807
+      ]
+    },
+    {
+      "id": 5944,
+      "name": "In Dreams",
+      "npc": "Highlord Taelan Fordring",
+      "minimum": 52,
+      "level": 60,
+      "map": 1422,
+      "recommend": true,
+      "all": [
+        5862
+      ],
+      "choice": [
+        15411,
+        15413,
+        15418,
+        15421,
+        16058
+      ]
+    },
+    {
+      "id": 6001,
+      "name": "Body and Heart (Darnassus)",
+      "npc": "Mathrengyl Bearwalker",
+      "minimum": 10,
+      "level": 10,
+      "class": 11,
+      "races": [
+        4
+      ],
+      "faction": "Alliance",
+      "map": 1457,
+      "recommend": true,
+      "all": [
+        5931
+      ],
+      "spells": [
+        5487,
+        6795,
+        6807
+      ]
+    },
+    {
+      "id": 6002,
+      "name": "Body and Heart (Thunder Bluff)",
+      "npc": "Turak Runetotem",
+      "minimum": 10,
+      "level": 10,
+      "class": 11,
+      "races": [
+        6
+      ],
+      "faction": "Horde",
+      "map": 1456,
+      "recommend": true,
+      "all": [
+        5932
+      ],
+      "spells": [
+        5487,
+        6795,
+        6807
+      ]
+    },
+    {
+      "id": 6024,
+      "name": "Hameya's Plea",
+      "npc": "Torn Scroll",
+      "minimum": 54,
+      "level": 60,
+      "map": 1423,
+      "recommend": true,
+      "reward": [
+        15814,
+        15815
+      ]
+    },
+    {
+      "id": 6061,
+      "name": "Taming the Beast (Mulgore, Part 1)",
+      "npc": "Yaw Sharpmane",
+      "minimum": 10,
+      "level": 10,
+      "class": 3,
+      "races": [
+        6
+      ],
+      "faction": "Horde",
+      "map": 1412,
+      "recommend": true,
+      "any": [
+        6065,
+        6066,
+        6067
+      ],
+      "goal": [
+        5149,
+        6991,
+        982
+      ]
+    },
+    {
+      "id": 6062,
+      "name": "Taming the Beast (Durotar, Part 1)",
+      "npc": "Thotar",
+      "minimum": 10,
+      "level": 10,
+      "class": 3,
+      "races": [
+        2,
+        8
+      ],
+      "faction": "Horde",
+      "map": 1411,
+      "recommend": true,
+      "any": [
+        6068,
+        6069,
+        6070
+      ],
+      "goal": [
+        5149,
+        6991,
+        982
+      ]
+    },
+    {
+      "id": 6063,
+      "name": "Taming the Beast (Teldrassil, Part 1)",
+      "npc": "Dazalar",
+      "minimum": 10,
+      "level": 10,
+      "class": 3,
+      "races": [
+        4
+      ],
+      "faction": "Alliance",
+      "map": 1438,
+      "recommend": true,
+      "any": [
+        6071,
+        6072,
+        6073
+      ],
+      "goal": [
+        5149,
+        6991,
+        982
+      ],
+      "excluded": [
+        94013
+      ]
+    },
+    {
+      "id": 6064,
+      "name": "Taming the Beast (Dun Morogh, Dwarf, Part 1)",
+      "npc": "Grif Wildheart",
+      "minimum": 10,
+      "level": 10,
+      "class": 3,
+      "races": [
+        3
+      ],
+      "faction": "Alliance",
+      "map": 1426,
+      "recommend": true,
+      "any": [
+        6074,
+        6075,
+        6076
+      ],
+      "goal": [
+        5149,
+        6991,
+        982
+      ]
+    },
+    {
+      "id": 6065,
+      "name": "The Hunter's Path (Thunder Bluff, Tauren)",
+      "npc": "Kary Thunderhorn",
+      "minimum": 10,
+      "level": 10,
+      "class": 3,
+      "races": [
+        6
+      ],
+      "faction": "Horde",
+      "map": 1456,
+      "recommend": true,
+      "next": 6061,
+      "goal": [
+        5149,
+        6991,
+        982
+      ],
+      "excluded": [
+        6066,
+        6067
+      ]
+    },
+    {
+      "id": 6068,
+      "name": "The Hunter's Path (Orgrimmar, Orc, Troll)",
+      "npc": "Sian'dur",
+      "minimum": 10,
+      "level": 10,
+      "class": 3,
+      "races": [
+        2,
+        8
+      ],
+      "faction": "Horde",
+      "map": 1454,
+      "recommend": true,
+      "next": 6062,
+      "goal": [
+        5149,
+        6991,
+        982
+      ],
+      "excluded": [
+        6069,
+        6070
+      ]
+    },
+    {
+      "id": 6071,
+      "name": "The Hunter's Path (Darnassus)",
+      "npc": "Jocaste",
+      "minimum": 10,
+      "level": 10,
+      "class": 3,
+      "races": [
+        4
+      ],
+      "faction": "Alliance",
+      "map": 1457,
+      "recommend": true,
+      "next": 6063,
+      "goal": [
+        5149,
+        6991,
+        982
+      ],
+      "excluded": [
+        6072,
+        6073,
+        6721,
+        6722
+      ]
+    },
+    {
+      "id": 6074,
+      "name": "The Hunter's Path (Ironforge, Hunter)",
+      "npc": "Olmin Burningbeard",
+      "minimum": 10,
+      "level": 10,
+      "class": 3,
+      "races": [
+        3
+      ],
+      "faction": "Alliance",
+      "map": 1455,
+      "recommend": true,
+      "next": 6064,
+      "goal": [
+        5149,
+        6991,
+        982
+      ],
+      "excluded": [
+        6075,
+        6076
+      ]
+    },
+    {
+      "id": 6081,
+      "name": "Training the Beast (Durotar)",
+      "npc": "Thotar",
+      "minimum": 10,
+      "level": 10,
+      "class": 3,
+      "races": [
+        2,
+        5,
+        8
+      ],
+      "faction": "Horde",
+      "map": 1411,
+      "recommend": true,
+      "all": [
+        6082
+      ],
+      "spells": [
+        5149,
+        6991,
+        982
+      ]
+    },
+    {
+      "id": 6086,
+      "name": "Training the Beast (Dun Morogh)",
+      "npc": "Grif Wildheart",
+      "minimum": 10,
+      "level": 10,
+      "class": 3,
+      "races": [
+        3
+      ],
+      "faction": "Alliance",
+      "map": 1426,
+      "recommend": true,
+      "all": [
+        6085
+      ],
+      "spells": [
+        5149,
+        6991,
+        982
+      ]
+    },
+    {
+      "id": 6089,
+      "name": "Training the Beast (Mulgore)",
+      "npc": "Yaw Sharpmane",
+      "minimum": 10,
+      "level": 10,
+      "class": 3,
+      "races": [
+        6
+      ],
+      "faction": "Horde",
+      "map": 1412,
+      "recommend": true,
+      "all": [
+        6088
+      ],
+      "spells": [
+        5149,
+        6991,
+        982
+      ]
+    },
+    {
+      "id": 6103,
+      "name": "Training the Beast (Teldrassil)",
+      "npc": "Dazalar",
+      "minimum": 10,
+      "level": 10,
+      "class": 3,
+      "races": [
+        4
+      ],
+      "faction": "Alliance",
+      "map": 1438,
+      "recommend": true,
+      "all": [
+        6102
+      ],
+      "spells": [
+        5149,
+        6991,
+        982
+      ]
+    },
+    {
+      "id": 6134,
+      "name": "Ghost-o-plasm Round Up",
+      "npc": "Hornizz Brimbuzzle",
+      "minimum": 34,
+      "level": 39,
+      "map": 1443,
+      "recommend": true,
+      "choice": [
+        15864,
+        15865
+      ]
+    },
+    {
+      "id": 6521,
+      "name": "An Unholy Alliance (Part 2)",
+      "npc": "Varimathras",
+      "minimum": 28,
+      "level": 36,
+      "faction": "Horde",
+      "map": 1458,
+      "recommend": true,
+      "all": [
+        6522
+      ],
+      "choice": [
+        17039,
+        17042,
+        17043,
+        270054
+      ]
+    },
+    {
+      "id": 7064,
+      "name": "Corruption of Earth and Seed (Horde)",
+      "npc": "Selendra",
+      "minimum": 45,
+      "level": 51,
+      "faction": "Horde",
+      "map": 1443,
+      "recommend": true,
+      "choice": [
+        17705,
+        17743,
+        17753
+      ],
+      "excluded": [
+        7065
+      ]
+    },
+    {
+      "id": 7065,
+      "name": "Corruption of Earth and Seed (Alliance)",
+      "npc": "Keeper Marandis",
+      "minimum": 45,
+      "level": 51,
+      "faction": "Alliance",
+      "map": 1443,
+      "recommend": true,
+      "choice": [
+        17705,
+        17743,
+        17753
+      ],
+      "excluded": [
+        7064
+      ]
+    },
+    {
+      "id": 7488,
+      "name": "Lethtendris's Web",
+      "npc": "Latronicus Moonspear",
+      "minimum": 54,
+      "level": 57,
+      "faction": "Alliance",
+      "map": 1444,
+      "recommend": true,
+      "all": [
+        7494
+      ],
+      "choice": [
+        18491,
+        270124,
+        270125
+      ]
+    },
+    {
+      "id": 7489,
+      "name": "Lethtendris's Web",
+      "npc": "Talo Thornhoof",
+      "minimum": 54,
+      "level": 57,
+      "faction": "Horde",
+      "map": 1444,
+      "recommend": true,
+      "all": [
+        7492
+      ],
+      "choice": [
+        18491,
+        270124,
+        270125
+      ]
+    },
+    {
+      "id": 7647,
+      "name": "Judgment and Redemption",
+      "npc": "Lord Grayson Shadowbreaker",
+      "minimum": 60,
+      "level": 60,
+      "class": 2,
+      "faction": "Alliance",
+      "all": [
+        7648
+      ],
+      "spells": [
+        23214
+      ],
+      "races": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": 91285,
+      "name": "Murlocs at the Gates",
+      "npc": "Breton Samuels",
+      "minimum": 7,
+      "level": 11,
+      "class": 2,
+      "races": [
+        5
+      ],
+      "faction": "Horde",
+      "map": 1420,
+      "recommend": true,
+      "next": 91294,
+      "choice": [
+        246164,
+        246165
+      ]
+    },
+    {
+      "id": 91294,
+      "name": "Touring the Grounds",
+      "npc": "Breton Samuels",
+      "minimum": 8,
+      "level": 11,
+      "class": 2,
+      "races": [
+        5
+      ],
+      "faction": "Horde",
+      "map": 1420,
+      "recommend": true,
+      "all": [
+        91285
+      ],
+      "next": 91317
+    },
+    {
+      "id": 91317,
+      "name": "The Tarnished",
+      "npc": "Danitha Morr",
+      "minimum": 9,
+      "level": 12,
+      "class": 2,
+      "races": [
+        5
+      ],
+      "faction": "Horde",
+      "map": 1420,
+      "recommend": true,
+      "all": [
+        91294
+      ],
+      "next": 95803
+    },
+    {
+      "id": 93791,
+      "name": "Speak with Belann",
+      "npc": "Anathamaas Aetherwind",
+      "minimum": 10,
+      "level": 10,
+      "class": 8,
+      "faction": "Alliance",
+      "recommend": true,
+      "next": 93797
+    },
+    {
+      "id": 93797,
+      "name": "Boughs in the Wind",
+      "npc": "Belann Windwood",
+      "minimum": 10,
+      "level": 10,
+      "class": 8,
+      "faction": "Alliance",
+      "recommend": true,
+      "all": [
+        93791
+      ],
+      "reward": [
+        263430,
+        250344
+      ]
+    },
+    {
+      "id": 94003,
+      "name": "The Skybreaker Bulwark",
+      "npc": "Seena Skybreaker",
+      "minimum": 10,
+      "level": 10,
+      "class": 1,
+      "races": [
+        33,
+        34
+      ],
+      "recommend": true,
+      "reward": [
+        275290
+      ],
+      "spells": [
+        71,
+        7386,
+        355
+      ]
+    },
+    {
+      "id": 94373,
+      "name": "Call of Earth (Dun Morogh, Alliance, Part 2)",
+      "npc": "Teo Hammerstorm",
+      "minimum": 4,
+      "level": 4,
+      "class": 7,
+      "faction": "Alliance",
+      "map": 1426,
+      "recommend": true,
+      "all": [
+        96243
+      ],
+      "next": 94374,
+      "races": [
+        3
+      ],
+      "excluded": [
+        1516,
+        1519,
+        92466
+      ]
+    },
+    {
+      "id": 94374,
+      "name": "Call of Earth (Dun Morogh, Alliance, Part 3)",
+      "npc": "Teo Hammerstorm",
+      "minimum": 4,
+      "level": 4,
+      "class": 7,
+      "faction": "Alliance",
+      "map": 1426,
+      "recommend": true,
+      "all": [
+        94373
+      ],
+      "next": 94375,
+      "excluded": [
+        1517,
+        1520,
+        92467
+      ]
+    },
+    {
+      "id": 94375,
+      "name": "Call of Earth (Dun Morogh, Alliance, Part 4)",
+      "npc": "Minor Manifestation of Earth",
+      "minimum": 4,
+      "level": 4,
+      "class": 7,
+      "faction": "Alliance",
+      "map": 1426,
+      "recommend": true,
+      "all": [
+        94374
+      ],
+      "reward": [
+        5175
+      ],
+      "spells": [
+        8071
+      ],
+      "excluded": [
+        1518,
+        1521,
+        92468
+      ]
+    },
+    {
+      "id": 94774,
+      "name": "Divine Grace (Elwynn Forest)",
+      "npc": "Priestess Josetta",
+      "minimum": 10,
+      "level": 10,
+      "class": 5,
+      "races": [
+        1
+      ],
+      "faction": "Alliance",
+      "map": 1429,
+      "recommend": true,
+      "spells": [
+        1277370
+      ],
+      "excluded": [
+        94773,
+        94775,
+        94776,
+        94777,
+        94778,
+        94779
+      ]
+    },
+    {
+      "id": 94789,
+      "name": "Call of Air (Ironforge)",
+      "npc": "Eldrun Stormbreaker",
+      "minimum": 30,
+      "level": 30,
+      "class": 7,
+      "faction": "Alliance",
+      "map": 1455,
+      "recommend": true,
+      "reward": [
+        5178
+      ]
+    },
+    {
+      "id": 94792,
+      "name": "Taming the Beast (Elwynn Forest, Part 1)",
+      "npc": "Josephine Carson",
+      "minimum": 10,
+      "level": 10,
+      "class": 3,
+      "faction": "Alliance",
+      "map": 1429
+    },
+    {
+      "id": 94793,
+      "name": "Training the Beast (Elwynn Forest)",
+      "npc": "Josephine Carson",
+      "minimum": 10,
+      "level": 10,
+      "class": 3,
+      "faction": "Alliance",
+      "map": 1429,
+      "recommend": true,
+      "all": [
+        94864
+      ],
+      "spells": [
+        23357
+      ],
+      "races": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": 94822,
+      "name": "Confounding Flash (Elwynn Forest)",
+      "npc": "Priestess Josetta",
+      "minimum": 10,
+      "level": 10,
+      "class": 5,
+      "races": [
+        7
+      ],
+      "faction": "Alliance",
+      "map": 1429,
+      "recommend": true,
+      "spells": [
+        1277455
+      ],
+      "excluded": [
+        94817,
+        94821,
+        94823,
+        94824,
+        94825,
+        94826
+      ]
+    },
+    {
+      "id": 95803,
+      "name": "A Token of Good Faith",
+      "npc": "Danitha Morr",
+      "minimum": 9,
+      "level": 12,
+      "class": 2,
+      "races": [
+        5
+      ],
+      "faction": "Horde",
+      "map": 1420,
+      "recommend": true,
+      "all": [
+        91317
+      ]
+    },
+    {
+      "id": 96136,
+      "name": "Call of Air (Mulgore)",
+      "npc": "Alaana Stormwalker",
+      "minimum": 30,
+      "level": 35,
+      "class": 7,
+      "races": [
+        34
+      ],
+      "faction": "Horde",
+      "map": 1412,
+      "recommend": true,
+      "reward": [
+        5178
+      ],
+      "excluded": [
+        1531,
+        1532
+      ]
+    },
+    {
+      "id": 96243,
+      "name": "Call of Earth (Ironforge)",
+      "npc": "Eldrun Stormbreaker",
+      "minimum": 4,
+      "level": 4,
+      "class": 7,
+      "faction": "Alliance",
+      "map": 1455,
+      "recommend": true,
+      "next": 94373,
+      "races": [
+        3,
+        7
+      ],
+      "excluded": [
+        94373
+      ]
+    },
+    {
+      "id": 96779,
+      "name": "Syndicate Sabotage",
+      "npc": "Myrokos Silentform",
+      "minimum": 24,
+      "level": 24,
+      "class": 4,
+      "map": 1416,
+      "recommend": true,
+      "all": [
+        6681
+      ]
+    },
+    {
+      "id": 97286,
+      "name": "Research Access",
+      "npc": "Owen Thadd",
+      "minimum": 1,
+      "level": 20,
+      "class": 8,
+      "recommend": true,
+      "spells": [
+        1302508
+      ],
+      "any": [
+        78124,
+        78127,
+        78142,
+        78143,
+        78145,
+        78146,
+        78147,
+        78148,
+        78149,
+        79091,
+        79092,
+        79093,
+        79094,
+        79095,
+        79096,
+        79097,
+        79535,
+        79947,
+        79948,
+        79949,
+        79950,
+        79951,
+        79952,
+        79953,
+        81947,
+        81949,
+        81951,
+        81952,
+        81953,
+        81954,
+        81955,
+        81956,
+        84395,
+        84396,
+        84397,
+        84398,
+        84399,
+        84400,
+        84401,
+        84402
+      ]
+    },
+    {
+      "id": 98340,
+      "name": "The Great Cat Spirit (Thunder Bluff)",
+      "npc": "Turak Runetotem",
+      "minimum": 20,
+      "level": 20,
+      "class": 11,
+      "races": [
+        6,
+        34
+      ],
+      "faction": "Horde",
+      "map": 1456,
+      "recommend": true,
+      "goal": [
+        768
+      ],
+      "excluded": [
+        98393
+      ]
+    },
+    {
+      "id": 98362,
+      "name": "To Thunder Bluff",
+      "npc": "Dendrite Starblaze",
+      "minimum": 20,
+      "level": 20,
+      "class": 11,
+      "races": [
+        6,
+        34
+      ],
+      "faction": "Horde",
+      "map": 1450,
+      "all": [
+        98739
+      ],
+      "spells": [
+        768
+      ],
+      "excluded": [
+        98397
+      ]
+    },
+    {
+      "id": 98393,
+      "name": "The Great Cat Spirit (Darnassus)",
+      "npc": "Mathrengyl Bearwalker",
+      "minimum": 20,
+      "level": 20,
+      "class": 11,
+      "races": [
+        4,
+        33
+      ],
+      "faction": "Alliance",
+      "map": 1457,
+      "recommend": true,
+      "goal": [
+        768
+      ],
+      "excluded": [
+        98340
+      ]
+    },
+    {
+      "id": 98397,
+      "name": "To Darnassus",
+      "npc": "Dendrite Starblaze",
+      "minimum": 20,
+      "level": 20,
+      "class": 11,
+      "races": [
+        4,
+        33
+      ],
+      "faction": "Alliance",
+      "map": 1450,
+      "all": [
+        98731
+      ],
+      "spells": [
+        768
+      ],
+      "excluded": [
+        98362
+      ]
+    },
+    {
+      "id": 98731,
+      "name": "Blessings of the Great Cat Spirit (Alliance)",
+      "npc": "Great Cat Spirit",
+      "minimum": 20,
+      "level": 20,
+      "class": 11,
+      "races": [
+        4
+      ],
+      "faction": "Alliance",
+      "map": 1450,
+      "next": 98397,
+      "goal": [
+        768
+      ],
+      "any": [
+        98396
+      ],
+      "excluded": [
+        98738,
+        98739
+      ]
+    },
+    {
+      "id": 98739,
+      "name": "Blessings of the Great Cat Spirit (Horde)",
+      "npc": "Great Cat Spirit",
+      "minimum": 20,
+      "level": 20,
+      "class": 11,
+      "races": [
+        6
+      ],
+      "faction": "Horde",
+      "map": 1450,
+      "next": 98362,
+      "goal": [
+        768
+      ],
+      "any": [
+        98342
+      ],
+      "excluded": [
+        98731,
+        98738
+      ]
+    }
+  ]
+}

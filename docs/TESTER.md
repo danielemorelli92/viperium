@@ -1,8 +1,8 @@
-# Viperium 2.11.4 per il collaudo di gilda
+# Viperium 2.12.0 per il collaudo di gilda
 
 ## Preparazione
 
-Installate tutti lo stesso ZIP debug. Il tester entra in gioco con un personaggio della gilda e può continuare a giocare normalmente. Per la parte passiva gli basta restare collegato. Il referente controlla in **Opzioni** che la versione sia **2.11.4 · Debug** e prepara una ricetta di un artigiano registrato, un oggetto cedibile e, se disponibile, una ricetta in più da usare nello scambio.
+Installate tutti lo stesso ZIP debug. Il tester entra in gioco con un personaggio della gilda e può continuare a giocare normalmente. Per la parte passiva gli basta restare collegato. Il referente controlla in **Opzioni** che la versione sia **2.12.0 · Debug** e prepara una ricetta di un artigiano registrato, un oggetto cedibile e, se disponibile, una ricetta in più da usare nello scambio.
 
 Su **Muzio Visconti**, apri **Diagnostica → Avvia collaudo** per il rapporto locale e usa `/vm collaudo osserva Nome Tester` per avviare quello remoto. Scrivi il nome effettivo del personaggio, anche se contiene spazi. La prima sintesi conferma l’avvio. Alla fine di ogni sessione usa `/vm collaudo leggi Nome Tester` e copia la sintesi che si apre. La finestra dura 45 minuti. Se serve un secondo blocco, esporta prima il rapporto in corso.
 
@@ -44,6 +44,12 @@ Scorri la lista a finestra stretta e ripetila a finestra larga, da circa 940 px.
 | **Competizioni, Tornei** | Azione principale riconoscibile, regole e classifica leggibili, totale e dettaglio delle tappe distinguibili. |
 | **Notifiche, Copie condivise, Diagnostica** | Dettagli leggibili, provenienza delle copie visibile, rapporto scorrevole nelle due larghezze, avvisi tecnici nel centro notifiche. |
 | **Amministrazione, Opzioni** | Le azioni seguono il grado effettivo, l’utente trova la versione e le preferenze, il selettore debug resta riservato a Muzio. |
+
+## Magie, oro e missioni di classe
+
+1. Apri **Membri → tuo personaggio → Magie e oro** e confronta il saldo con le borse. In **Conosciute**, confronta un rango con il Grimorio.
+2. Visita un istruttore di classe. I prezzi nella scheda devono passare dal listino indicativo ai costi mostrati dall’istruttore. Se acquisti una magia, verifica che scompaia da **Da acquistare**, compaia tra le **Conosciute** e aggiorni il saldo. Un’abilità bloccata dai prerequisiti resta separata dal totale acquistabile.
+3. Apri il profilo di un altro gildano da un secondo client e verifica che **Magie e oro** sia riservata ai personaggi già rilevati localmente. In **Attività consigliate → Di classe**, confronta una missione con il Diario e controlla che una ricompensa già imparata dai talenti o dal Grimorio non sia riproposta come sblocco.
 
 ## Verifiche da completare con la combinazione adatta
 

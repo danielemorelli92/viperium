@@ -7,10 +7,11 @@ addon.ProfileView = ProfileView
 
 local listPageSize = 10
 local tabs = {
-    { key = "summary", text = L.profileSummary, width = 93 },
-    { key = "equipment", text = L.profileOpenEquipment, width = 132 },
-    { key = "talents", text = L.profileTalents, width = 77 },
-    { key = "recipes", text = L.profileRecipes, width = 77 },
+    { key = "summary", text = L.profileSummary, width = 82 },
+    { key = "equipment", text = L.profileOpenEquipment, width = 117 },
+    { key = "talents", text = L.profileTalents, width = 65 },
+    { key = "recipes", text = L.profileRecipes, width = 65 },
+    { key = "training", text = L.profileTraining, width = 100 },
 }
 
 local function label(parent, font, color, x, y, right)
@@ -63,12 +64,17 @@ local function itemRow(parent)
     return row
 end
 
-local function drawRow(row, title, detail, id, link)
+local function drawRow(row, title, detail, id, link, icon)
     local itemLink = id and (link or "item:" .. id)
-    if row.itemLink ~= itemLink then
+    if row.itemLink ~= itemLink or row.spellIcon ~= icon then
         Widgets.setItem(row, id, link)
+        row.spellIcon = icon
+        if icon then
+            row.itemIcon:SetTexture(icon)
+            row.itemIcon:Show()
+        end
     end
-    local inset = id and 42 or 10
+    local inset = (id or icon) and 42 or 10
     row.title:SetPoint("TOPLEFT", inset, -6)
     row.detail:SetPoint("TOPLEFT", inset, -22)
     setText(row.title, title)
@@ -284,6 +290,21 @@ function ProfileView:buildList()
     self.listNote = label(list, "GameFontHighlightSmall", colors.muted, 0, -27)
     self.listNote:SetWordWrap(true)
     self.listDate = label(list, "GameFontHighlightSmall", colors.muted, 0, -52)
+    local function trainingTab(mode)
+        self.trainingMode, self.page = mode, 1
+        self.scroll:SetVerticalScroll(0)
+        self:render(self.selected, self.width)
+    end
+    self.trainingBuy = Theme.tab(list, L.trainingBuy, 116, function()
+        trainingTab("buy")
+    end)
+    self.trainingBuy:SetPoint("TOPLEFT", 0, -49)
+    self.trainingKnown = Theme.tab(list, L.trainingKnown, 105, function()
+        trainingTab("known")
+    end)
+    self.trainingKnown:SetPoint("LEFT", self.trainingBuy, "RIGHT", 5, 0)
+    self.trainingSource = label(list, "GameFontHighlightSmall", colors.muted, 0, -83)
+    self.trainingSource:SetWordWrap(true)
     self.rows = {}
     for index = 1, #addon.Profile.slots do
         self.rows[index] = itemRow(list)
@@ -296,6 +317,8 @@ function ProfileView:clear()
     end
     self.selected, self.settingsReady = nil, nil
     self.section, self.page = "summary", 1
+    self.trainingMode = nil
+    self.trainingProjection = nil
     self.recipeSource, self.recipeRows = nil, nil
     self.talentProjection = nil
 end
@@ -586,16 +609,76 @@ function ProfileView:recipes(saved, current)
         math.max(1, math.ceil(#rows / listPageSize))
 end
 
-function ProfileView:renderList(saved, current, width)
+function ProfileView:trainingEntries(progress, mode)
+    local money = progress and progress.money
+    local book = progress and progress.spells
+    local trainer = progress and progress.trainer
+    local class, level = self.selected.classID, self.selected.level
+    local cached = self.trainingProjection
+    if
+        not cached
+        or cached.money ~= money
+        or cached.book ~= book
+        or cached.trainer ~= trainer
+        or cached.mode ~= mode
+        or cached.class ~= class
+        or cached.level ~= level
+    then
+        local title, note, entries, sample, estimate =
+            addon.ProfileTraining.entries(money, book, trainer, mode, class, level)
+        cached = {
+            money = money,
+            book = book,
+            trainer = trainer,
+            mode = mode,
+            class = class,
+            level = level,
+            title = title,
+            note = note,
+            entries = entries,
+            sample = sample,
+            estimate = estimate,
+        }
+        self.trainingProjection = cached
+    end
+    return cached
+end
+
+function ProfileView:renderList(saved, current, width, progress)
     local title, note, entries, pages
+    local training = self.section == "training"
+    local source
+    self.trainingBuy:SetShown(training)
+    self.trainingKnown:SetShown(training)
     if self.section == "equipment" then
         title, note, entries, pages = equipment(saved, current)
     elseif self.section == "talents" then
         title = L.profileTalents
         note, entries, pages = self:talentEntries(saved)
+    elseif training then
+        local mode = self.trainingMode or "buy"
+        Theme.selectTab(self.trainingBuy, mode == "buy")
+        Theme.selectTab(self.trainingKnown, mode == "known")
+        local projection = self:trainingEntries(progress, mode)
+        title, note, entries = projection.title, projection.note, projection.entries
+        pages = math.max(1, math.ceil(#entries / listPageSize))
+        local trainer = projection.sample
+        if trainer then
+            source = L.trainingTrainerSample:format(trainer.level)
+            local stamp = observedLine(self.core.platform, trainer.observedAt)
+            source = stamp and (source .. "\n" .. stamp) or source
+        elseif projection.estimate then
+            source = L.trainingCatalogueSample
+        elseif not current then
+            local money = projection.money
+            source = observedLine(self.core.platform, type(money) == "table" and money.observedAt)
+        end
     else
         title, note, entries, pages = self:recipes(saved, current)
     end
+    self.trainingSource:SetShown(source ~= nil)
+    setText(self.trainingSource, source or "")
+    local top = training and (source and 117 or 83) or 49
     self.page = math.min(self.page, pages)
     local all = self.section == "equipment"
     local start = all and 1 or (self.page - 1) * listPageSize + 1
@@ -610,15 +693,21 @@ function ProfileView:renderList(saved, current, width)
             row:SetPoint(
                 "TOPLEFT",
                 (index - 1) % columns * (size + 8),
-                -49 - math.floor((index - 1) / columns) * 43
+                -top - math.floor((index - 1) / columns) * 43
             )
-            local name = entry.title
+            local name, icon = entry.title, entry.icon
             if entry.talent then
                 local talent = entry.talent
                 local observed = addon.ProfileReader.talentName(self.core.platform, talent)
                 name = observed and display(observed) or L.profileTalentID:format(talent.entryID)
+            elseif entry.spell then
+                local platform = self.core.platform
+                local spells = platform.api.C_Spell
+                local nativeName = spells and platform:read(spells.GetSpellName, entry.spell)
+                name = addon.Profile.validText(nativeName, 160) and display(nativeName) or name
+                icon = spells and platform:read(spells.GetSpellTexture, entry.spell)
             end
-            drawRow(row, name, entry.detail, entry.item, entry.link)
+            drawRow(row, name, entry.detail, entry.item, entry.link, icon)
             if addon.isInteger(entry.observedAt, 1, 4294967295) then
                 observedAt = math.max(observedAt, entry.observedAt)
             end
@@ -626,7 +715,7 @@ function ProfileView:renderList(saved, current, width)
             row:Hide()
         end
     end
-    local height = 49 + math.ceil(count / columns) * 43
+    local height = top + math.ceil(count / columns) * 43
     local stamp = observedLine(self.core.platform, observedAt)
     setText(self.listTitle, title)
     setText(self.listNote, note)
@@ -663,6 +752,12 @@ function ProfileView:render(member, width)
     local core = self.core
     local saved = core.profiles:memberProfile(member.guid)
     local current = member.guid == core.character
+    local progress = core.private:progression(member.guid)
+    local canReadTraining = current or progress ~= nil
+    self.tabs.training:SetShown(canReadTraining)
+    if not canReadTraining and self.section == "training" then
+        self.section, self.page = "summary", 1
+    end
     local race = addon.RosterReader.raceName(core.platform, member)
     local details = { L.profileLevelShort:format(member.level or L.none) }
     if member.className then
@@ -696,7 +791,7 @@ function ProfileView:render(member, width)
         self:renderSummary(member, saved, current, width)
         pages = 1
     else
-        pages = self:renderList(saved, current, width)
+        pages = self:renderList(saved, current, width, progress)
     end
     self.pages = pages
     self.scroll:SetPoint("BOTTOMRIGHT", -25, (compare or pages > 1) and 37 or 2)

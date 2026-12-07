@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 2.11.4
+## Version: 2.12.0
 ## X-Viperium-Minimum-Version: 2.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -29,6 +29,8 @@ RecipeReader.lua
 ProfileCodec.lua
 ProfileSync.lua
 ContainerReader.lua
+TrainingData.lua
+TrainingReader.lua
 Private.lua
 Notifications.lua
 NoticeSession.lua
@@ -74,6 +76,7 @@ Announcements.lua
 Calendar.lua
 NameCatalog.lua
 DungeonData.lua
+QuestData.lua
 DungeonCatalogue.lua
 SignalModel.lua
 SignalWire.lua
@@ -105,6 +108,7 @@ Widgets.lua
 NamePicker.lua
 DatePicker.lua
 MemberDirectory.lua
+ProfileTraining.lua
 ProfileView.lua
 MembersView.lua
 AdminView.lua

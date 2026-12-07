@@ -1,5 +1,5 @@
 local _, addon = ...
-local ContainerReader = addon.ContainerReader
+local ContainerReader, TrainingReader = addon.ContainerReader, addon.TrainingReader
 local Private = {}
 Private.__index = Private
 addon.Private = Private
@@ -8,26 +8,61 @@ function Private.new(platform, settings)
     return setmetatable({ platform = platform, settings = settings, due = {} }, Private)
 end
 
-function Private:record()
+function Private:record(guid)
     if not self.settings then
         return nil
     end
     local api = self.platform.api
-    local guid = self.platform:read(api.UnitGUID, "player")
+    local current = guid == nil
+    guid = guid or self.platform:read(api.UnitGUID, "player")
     local region = self.platform:read(api.GetCurrentRegion)
     if not addon.isGUID(guid) or not addon.isInteger(region, 1, 100) then
         return nil
     end
     local records = self.settings.privateCharacters
     if type(records) ~= "table" then
+        if not current then
+            return nil
+        end
         records = {}
         self.settings.privateCharacters = records
     end
     local key = ("%d:%s"):format(region, guid)
     if type(records[key]) ~= "table" then
+        if not current then
+            return nil
+        end
         records[key] = {}
     end
     return records[key]
+end
+
+function Private:progression(guid)
+    local record = self:record(guid)
+    return record and type(record.progression) == "table" and record.progression or nil
+end
+
+function Private:trainer(open)
+    self.trainerOpen = open
+    if open then
+        self:dirty("trainer")
+    end
+end
+
+function Private:observeProgression(record, category, at)
+    local value
+    if category == "money" then
+        value = TrainingReader.money(self.platform)
+    elseif category == "spells" then
+        value = TrainingReader.spells(self.platform)
+    elseif self.trainerOpen then
+        value = TrainingReader.trainer(self.platform, at)
+    end
+    if value ~= nil then
+        local progression = type(record.progression) == "table" and record.progression or {}
+        progression[category] = { value = value, observedAt = at }
+        record.progression = progression
+    end
 end
 
 function Private:dirty(category)
@@ -90,6 +125,8 @@ function Private:enter()
             self.sessionBase = record.sessionSeconds
         end
         self:dirty("bags")
+        self:dirty("money")
+        self:dirty("spells")
     end
 end
 
@@ -150,7 +187,11 @@ function Private:tick()
             self.due[category] = nil
             local observedAt, record = self.platform:serverTime(), self:record()
             if observedAt and record then
-                self:scan(record, category, observedAt)
+                if category == "bags" or category == "bank" then
+                    self:scan(record, category, observedAt)
+                else
+                    self:observeProgression(record, category, observedAt)
+                end
                 if category == "bags" then
                     self.nextBagScan = now + 2
                 end

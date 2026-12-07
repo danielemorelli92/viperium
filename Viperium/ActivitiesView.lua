@@ -23,13 +23,14 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
     local self = setmetatable({ core = core, pane = pane, filter = "all", index = 1, tabs = {} }, View)
     local x = 0
-    for _, filter in ipairs({ "all", "quests", "offers", "dungeons" }) do
-        local tab = Theme.tab(pane, L.activityFilters[filter], 105, function()
+    for _, filter in ipairs({ "all", "quests", "class", "offers", "dungeons" }) do
+        local width = filter == "all" and 64 or 94
+        local tab = Theme.tab(pane, L.activityFilters[filter], width, function()
             self.filter, self.index, self.selected = filter, 1, nil
             self:refresh()
         end)
         tab:SetPoint("TOPLEFT", x, 0)
-        self.tabs[filter], x = tab, x + 111
+        self.tabs[filter], x = tab, x + width + 5
     end
     local card = CreateFrame("Frame", nil, pane)
     card:SetPoint("TOPLEFT", 0, -35)
@@ -253,7 +254,7 @@ function View:refresh()
     local read = snapshot
         and (
             (self.filter == "offers" and snapshot.hasOffers)
-            or (self.filter == "quests" and (snapshot.hasJournal or snapshot.hasOffers))
+            or ((self.filter == "quests" or self.filter == "class") and (snapshot.hasJournal or snapshot.hasOffers))
             or (self.filter == "dungeons" and snapshot.hasDungeons)
             or (self.filter == "all" and (snapshot.hasJournal or snapshot.hasDungeons or snapshot.hasOffers))
         )

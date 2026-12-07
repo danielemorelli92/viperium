@@ -134,6 +134,11 @@ local handlers = {
         end
         core.profiles:recordLogout()
         private:checkpoint(platform:time())
+        local record, at = private:record(), platform:serverTime()
+        if record and at then
+            private:observeProgression(record, "money", at)
+            private:observeProgression(record, "spells", at)
+        end
         addon.NoticeSession.checkpoint(core, platform:serverTime(), true)
     end,
     TIME_PLAYED_MSG = function(_, total, level)
@@ -222,6 +227,24 @@ local handlers = {
     end,
     SPELLS_CHANGED = function()
         core.activities:invalidate()
+        private:dirty("spells")
+        if private.trainerOpen then
+            private:dirty("trainer")
+        end
+    end,
+    PLAYER_MONEY = function()
+        private:dirty("money")
+    end,
+    TRAINER_SHOW = function()
+        private:trainer(true)
+    end,
+    TRAINER_UPDATE = function()
+        if private.trainerOpen then
+            private:dirty("trainer")
+        end
+    end,
+    TRAINER_CLOSED = function()
+        private:trainer(false)
     end,
     TRADE_SKILL_SHOW = function()
         core.profiles:setRecipePane(true)
@@ -284,6 +307,8 @@ local handlers = {
     end,
     PLAYER_LEVEL_UP = function()
         talentChanged()
+        core.activities:invalidate()
+        private:dirty("spells")
         core:rosterChanged()
     end,
     CLUB_ADDED = clubChanged,

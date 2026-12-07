@@ -134,7 +134,8 @@ function Service:scan(member, level, now)
     local api, log = platform.api, platform.api.C_QuestLog
     self.items = items
     local journal = Catalog.quests(platform)
-    local result = { quests = {}, dungeons = {}, offers = {}, all = {}, hasJournal = journal ~= nil }
+    local result =
+        { quests = {}, dungeons = {}, offers = {}, class = {}, all = {}, hasJournal = journal ~= nil }
     local remaining = 6
     local function step()
         remaining = remaining - 1
@@ -197,22 +198,28 @@ function Service:scan(member, level, now)
             step()
         end
     end
-    if #activityCache.questIDs > 0 and log and log.IsOnQuest and log.IsQuestFlaggedCompleted then
-        result.hasOffers = true
-        for _, id in ipairs(activityCache.questIDs) do
-            if not seen[id] then
-                local offer = Reader.catalogueOffer(platform, id, member, level, faction)
-                if offer then
-                    candidates[#candidates + 1], seen[id] = offer, true
+    if log and log.IsOnQuest and log.IsQuestFlaggedCompleted then
+        local general, class = Reader.directLists(member.classID)
+        for _, ids in ipairs({ activityCache.questIDs, general, class or {} }) do
+            for _, id in ipairs(ids) do
+                if not seen[id] then
+                    local offer, checked = Reader.catalogueOffer(platform, id, member, level, faction)
+                    if offer then
+                        candidates[#candidates + 1], seen[id] = offer, true
+                    end
+                    if checked then
+                        step()
+                    end
                 end
             end
-            step()
         end
+        result.hasOffers = true
     end
     local mapNames = {}
     for _, quest in ipairs(candidates) do
         local id = quest.id
-        local configured = DungeonCatalogue.quest(id)
+        local configured = Reader.configured(id)
+        local dungeonEntry = DungeonCatalogue.quest(id)
         local offered = quest.source ~= nil
         local ready = not offered and platform:read(log.ReadyForTurnIn, id) == true
         local xp, reward, unlock, alreadyKnown
@@ -231,15 +238,22 @@ function Service:scan(member, level, now)
             xp = addon.isInteger(xp, 1, 10000000) and xp or nil
             unlock, alreadyKnown = Reader.unlock(platform, id)
         end
+        if not unlock and configured and configured.spells then
+            local known
+            unlock, known = Reader.staticUnlock(platform, configured.spells)
+            alreadyKnown = alreadyKnown or known
+        end
         if rewardReady or configured then
             reward = bestReward(self, id, measure, step, not rewardReady)
         end
         local class = Reader.isClassQuest(platform, id, member.classID)
         local dungeon = not ready and match(id, quest.detail or Reader.area(platform, id)) or nil
         local chain, futureUnlock
-        if configured and not configured.objective and not ready then
-            chain = DungeonCatalogue.destination(configured, activityCache.byKey)
-        elseif not configured and not dungeon and not unlock then
+        if dungeonEntry and not dungeonEntry.objective and not ready then
+            chain = DungeonCatalogue.destination(dungeonEntry, activityCache.byKey)
+        elseif configured and configured.goal and not unlock then
+            futureUnlock = Reader.staticUnlock(platform, configured.goal)
+        elseif not dungeonEntry and not dungeon and not unlock then
             chain, futureUnlock = Reader.chainTarget(platform, id, match, member, level)
         end
         if not ready and (dungeon or chain) then
@@ -250,8 +264,8 @@ function Service:scan(member, level, now)
                 chain = chain ~= nil,
                 reward = dungeon and reward or nil,
             }
-            if configured then
-                for _, key in ipairs(configured.dungeons) do
+            if dungeonEntry then
+                for _, key in ipairs(dungeonEntry.dungeons) do
                     trackQuest(entries, activityCache.byKey[key], entry)
                 end
             else
@@ -266,7 +280,7 @@ function Service:scan(member, level, now)
             area = mapNames[quest.map] or nil
         end
         if
-            offered
+            (offered and not quest.progression)
             or ready
             or xp
             or reward
@@ -315,6 +329,9 @@ function Service:scan(member, level, now)
                 priority = priority,
             }
             result.quests[#result.quests + 1] = row
+            if class then
+                result.class[#result.class + 1] = row
+            end
             if offered then
                 result.offers[#result.offers + 1] = row
             end
@@ -361,6 +378,7 @@ function Service:scan(member, level, now)
     end
     table.sort(result.all, better)
     table.sort(result.offers, better)
+    table.sort(result.class, better)
     self.result = result
 end
 

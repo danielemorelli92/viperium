@@ -114,8 +114,9 @@ test("suggestions rank unlocks, turn-ins, compatible rewards and in-range dungeo
         return {}
     end
     core.upgrades.measure = function(_, id)
-        equal(id, 201)
-        return { delta = 9, partial = true }, nil, { name = "Arma utile" }
+        if id == 201 then
+            return { delta = 9, partial = true }, nil, { name = "Arma utile" }
+        end
     end
     local function read()
         for _ = 1, 25 do
@@ -539,3 +540,84 @@ test("available activities distinguish map evidence, NPC offers and dungeon prep
     end
     equal(assert(continuation).source, "chain")
 end)
+
+test(
+    "the Forever quest catalogue detects each class and recommends verified spell and bag rewards",
+    function()
+        local world = World.new()
+        local player = world:player("Scout", 1)
+        player.classID, player.raceID, player.level = 1, 1, 16
+        local core = world:connect(player)
+        local api, reader = core.platform.api, addon.ActivityReader
+        api.UnitFactionGroup = function()
+            return "Alliance"
+        end
+        local alreadyKnown = false
+        api.Enum.SpellBookSpellBank = { Player = 0 }
+        api.C_SpellBook = {
+            IsSpellInSpellBook = function()
+                return alreadyKnown
+            end,
+        }
+        api.C_Spell = {
+            GetSpellName = function(id)
+                return id == 71 and "Posizione difensiva" or nil
+            end,
+        }
+        api.C_QuestLog = {
+            GetNumQuestLogEntries = function()
+                return 0
+            end,
+            IsOnQuest = function()
+                return false
+            end,
+            IsQuestFlaggedCompleted = function(id)
+                return id == 1640 or (id ~= 1665 and id ~= 151)
+            end,
+        }
+        api.HaveQuestRewardData = function()
+            return false
+        end
+        world:step(2)
+        local classCount = 0
+        for class, ids in pairs(addon.QuestData.classes) do
+            assert(#ids >= 30)
+            equal(reader.isClassQuest(core.platform, ids[1], class), true)
+            equal(reader.isClassQuest(core.platform, ids[1], 13), false)
+            classCount = classCount + 1
+        end
+        equal(classCount, 9)
+        core.upgrades.loadout = function()
+            return {}
+        end
+        core.upgrades.measure = function(_, id)
+            if id == 1537 then
+                return { delta = 2, metric = "capacity", slot = "Bag0Slot" }, nil, { name = "Sacca" }
+            end
+        end
+
+        local function read()
+            for _ = 1, 36 do
+                world:step(0.5)
+                local result, loading = core.activities:snapshot()
+                if result and not loading then
+                    return result
+                end
+            end
+            error("reviewed quest scan did not finish")
+        end
+        local projection = read()
+        equal(#projection.class, 1)
+        equal(projection.class[1].id, 1665)
+        equal(projection.class[1].unlock, "Posizione difensiva")
+        equal(projection.quests[2].id, 151)
+        equal(projection.quests[2].reward.metric, "capacity")
+        local member = core.roster.members[player.guid]
+        equal(reader.catalogueOffer(core.platform, 1665, member, 16, "Horde"), nil)
+        equal(reader.catalogueOffer(core.platform, 1665, member, 8, "Alliance"), nil)
+        alreadyKnown = true
+        core.activities:invalidate()
+        world:step(1)
+        equal(#read().class, 0)
+    end
+)
