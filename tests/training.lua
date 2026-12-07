@@ -112,3 +112,61 @@ test("the public training baseline uses spell IDs and the highest learned rank",
         assert(#rows >= 85)
     end
 end)
+
+test(
+    "reputation is stored locally with faction thresholds and refreshed through collapsed headers",
+    function()
+        local world = World.new()
+        local player = world:player("Trader", 1)
+        local core = world:connect(player)
+        local api, standing, collapsed = core.platform.api, 2000, false
+        api.UnitFactionGroup = function()
+            return "Horde"
+        end
+        local function row(id, name, rank, low, high, current)
+            return {
+                factionID = id,
+                name = name,
+                reaction = rank,
+                currentReactionThreshold = low,
+                nextReactionThreshold = high,
+                currentStanding = current,
+            }
+        end
+        api.C_Reputation = {
+            GetNumFactions = function()
+                return collapsed and 0 or 1
+            end,
+            GetFactionDataByIndex = function()
+                return row(76, "Orgrimmar", 5, 3000, 9000, 3800)
+            end,
+            GetFactionDataByID = function(id)
+                if id == 2587 then
+                    local friendly = standing >= 3000
+                    return row(
+                        id,
+                        "Durotar Supply and Logistics",
+                        friendly and 5 or 4,
+                        friendly and 3000 or 0,
+                        friendly and 9000 or 3000,
+                        standing
+                    )
+                end
+            end,
+        }
+        local record = assert(core.private:record())
+        core.private:observeProgression(record, "reputation", 100)
+        local first = core.private:progression(player.guid).reputation.value
+        equal(first[2587].standing, 2000)
+        equal(first[2587].high, 3000)
+        equal(first[76].standing, 3800)
+        standing, collapsed = 3200, true
+        core.private:observeProgression(record, "reputation", 200)
+        local nextRead = core.private:progression(player.guid).reputation.value
+        equal(nextRead[2587].low, 3000)
+        equal(nextRead[2587].high, 9000)
+        equal(nextRead[76].observedAt, 100)
+        local profile = core.profiles:localProfile(player.guid)
+        equal(profile and profile.reputation, nil)
+    end
+)

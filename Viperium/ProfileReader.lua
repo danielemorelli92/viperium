@@ -87,7 +87,7 @@ local function readProfession(platform, index, slot, observedAt)
     end
 end
 
-function ProfileReader.professions(platform, observedAt, previous)
+function ProfileReader.professions(platform, observedAt, previous, allowEmpty)
     local api = platform.api
     if type(api.GetProfessions) ~= "function" or type(api.GetProfessionInfo) ~= "function" then
         return nil
@@ -96,9 +96,11 @@ function ProfileReader.professions(platform, observedAt, previous)
     if not result[1] then
         return nil
     end
-    local slots, seen = {}, {}
+    local slots, seen, empty = {}, {}, true
     for slot = 1, 7 do
-        local row = readProfession(platform, platform:plain(result[slot + 1]), slot, observedAt)
+        local index = result[slot + 1]
+        empty = empty and readable(platform, index) and index == nil
+        local row = readProfession(platform, platform:plain(index), slot, observedAt)
         if row and not seen[row.id] then
             slots[slot], seen[row.id] = row, true
         end
@@ -132,7 +134,7 @@ function ProfileReader.professions(platform, observedAt, previous)
             end
         end
     end
-    if not next(removed) and not fresh then
+    if not next(removed) and not fresh and not (allowEmpty and empty) then
         return nil
     end
     -- Keep confirmed removals available for peers that missed an earlier scan.

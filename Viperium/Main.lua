@@ -155,6 +155,7 @@ local handlers = {
     end,
     BAG_UPDATE_DELAYED = function()
         core.upgrades:bagChanged()
+        core.activities:bagChanged()
         private:dirty("bags")
         private:dirty("bank")
     end,
@@ -235,6 +236,9 @@ local handlers = {
     PLAYER_MONEY = function()
         private:dirty("money")
     end,
+    UPDATE_FACTION = function()
+        private:dirty("reputation")
+    end,
     TRAINER_SHOW = function()
         private:trainer(true)
     end,
@@ -257,8 +261,9 @@ local handlers = {
         core.profiles:setRecipePane(false)
     end,
     SKILL_LINES_CHANGED = function()
+        core.activities:invalidate()
+        core.profiles:recipeDataChanged()
         core.upgrades:invalidateEligibility()
-        core.profiles:markProfileDirty("professions")
         core.profiles:markProfileDirty("combat")
         core.profiles:announceChange()
     end,

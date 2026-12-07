@@ -139,7 +139,7 @@ function Reader.canSuggest(platform, offer, member, level, faction)
     if offer.source == "npc" then
         return true
     end
-    local configured = Reader.configured(offer.id)
+    local configured = offer.zoneFact or Reader.configured(offer.id)
     if configured then
         return catalogueEligible(configured, member, level, faction)
             and catalogueRequirements(platform, configured, log)
@@ -208,6 +208,8 @@ local function offers(platform, rows, zone, source, npc, limit)
                     map = addon.Profile.id(map) and map or zone,
                     npc = npc,
                     trivial = platform:plain(row.isTrivial) == true,
+                    daily = platform:plain(row.isDaily) == true,
+                    meta = platform:plain(row.isMeta) == true,
                 }
                 seen[id] = true
             end

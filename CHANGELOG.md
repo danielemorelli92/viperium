@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.13.0
+
+- Recommend Horde questing zones from level-appropriate journal entries and native map offers. Combine ready quests and their known experience into the zone summary.
+- Rank outdoor zones with a bundled Horde quest index when map offers are sparse. Check native completion and prerequisites and distinguish quest pickup areas from mapped objectives.
+- Add profession progression cards for rank unlocks, readable skill-up recipes, bag materials and Leatherworking farming routes for characters with Skinning.
+- Record faction reputation privately from the Forever client.
+
 ## 2.12.0
 
 - Add a private money and spellbook tab with per-rank trainer prices from Forever. Use a dated native trainer snapshot when observed at the character's level and a clearly marked base-price estimate otherwise.

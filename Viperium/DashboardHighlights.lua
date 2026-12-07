@@ -148,7 +148,25 @@ function Highlights.new(parent, open, onChange)
 end
 
 local function tileReward(row, reward, xp)
-    if reward then
+    if row.kind == "zone" then
+        local count = row.active + row.available + row.readyCount
+        local possible = row.potential or 0
+        local benefit = possible > 0 and count > 0 and L.activityZoneMixed:format(count, possible)
+            or possible > 0 and L.activityZoneCatalogue:format(possible)
+            or count > 0 and L.activityZoneTitle:format(count)
+            or addon.DungeonDraftView.range(row.low, row.high)
+        return display(row.name), benefit
+    elseif row.family == "profession" then
+        local best = row.options and row.options[1]
+        local benefit = row.locked and L.activityRankLevel:format(row.requiredLevel)
+            or row.kind == "profession" and L.activityRankTrainer
+            or L.activitySkill:format(
+                display(row.profession.name),
+                row.profession.rank,
+                row.profession.maximum
+            )
+        return display(best and best.recipe.name or row.name), benefit
+    elseif reward then
         local gain = reward.metric == "capacity" and L.upgradeCapacityGain or L.upgradePointGain
         return display(reward.name), gain:format(reward.delta)
     elseif row.unlock then
@@ -169,7 +187,11 @@ local function tileReward(row, reward, xp)
 end
 
 local function tileSource(row, reward)
-    if row.kind == "dungeon" then
+    if row.kind == "zone" then
+        return L.activityGoals.level, addon.DungeonDraftView.range(row.low, row.high)
+    elseif row.family == "profession" then
+        return L.activityGoals.profession, row.source and row.source.npc or row.profession.name
+    elseif row.kind == "dungeon" then
         if reward and row.loot and row.loot.upgrades[1] == reward then
             return L.dashboardDungeonLoot, row.name
         elseif reward and row.rewardQuest then
@@ -182,20 +204,23 @@ end
 
 local function showReward(tile, row)
     local reward = addon.Activities.recommendedItem(row)
+    local iconItem = reward and reward.id
+        or row.product
+        or (row.family == "profession" and row.source and row.source.item)
     local xp = row.xp and L.activityXP:format(row.xp)
     local title, benefit = tileReward(row, reward, xp)
     local category, source = tileSource(row, reward)
     tile.row, tile.reward = row, reward
-    Widgets.setItem(tile, reward and reward.id)
-    tile.icon:SetShown(reward == nil)
-    if not reward then
-        Theme.setIcon(tile.icon, row.kind, colors.mint)
+    Widgets.setItem(tile, iconItem)
+    tile.icon:SetShown(not iconItem)
+    if not iconItem then
+        Theme.setIcon(tile.icon, row.family == "profession" and "crafting" or row.kind, colors.mint)
     end
     tile.compare:SetShown(reward ~= nil)
     Theme.setText(tile.title, title)
     Theme.setText(tile.benefit, benefit or "")
-    Theme.setText(tile.xp, (reward or row.unlock or row.futureUnlock) and xp or "")
-    Theme.setText(tile.category, category)
+    Theme.setText(tile.xp, (reward or row.unlock or row.futureUnlock or row.kind == "zone") and xp or "")
+    Theme.setText(tile.category, L.activityGoals[row.goal] or category)
     Theme.setText(tile.source, display(source))
 end
 

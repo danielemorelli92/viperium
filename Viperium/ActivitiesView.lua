@@ -23,14 +23,16 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
     local self = setmetatable({ core = core, pane = pane, filter = "all", index = 1, tabs = {} }, View)
     local x = 0
-    for _, filter in ipairs({ "all", "quests", "class", "offers", "dungeons" }) do
-        local width = filter == "all" and 64 or 94
+    local widths =
+        { all = 46, zones = 42, professions = 75, quests = 58, class = 55, offers = 75, dungeons = 72 }
+    for _, filter in ipairs({ "all", "zones", "professions", "quests", "class", "offers", "dungeons" }) do
+        local width = widths[filter]
         local tab = Theme.tab(pane, L.activityFilters[filter], width, function()
             self.filter, self.index, self.selected = filter, 1, nil
             self:refresh()
         end)
         tab:SetPoint("TOPLEFT", x, 0)
-        self.tabs[filter], x = tab, x + width + 5
+        self.tabs[filter], x = tab, x + width + 3
     end
     local card = CreateFrame("Frame", nil, pane)
     card:SetPoint("TOPLEFT", 0, -35)
@@ -88,10 +90,29 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
         if not row or platform:inCombat() then
             return
         end
-        if row.source and row.map then
+        local quest = row.questID or (row.kind == "quest" and row.id)
+        if
+            quest
+            and type(api.QuestMapFrame_OpenToQuestDetails) == "function"
+            and platform:read(api.C_QuestLog and api.C_QuestLog.IsOnQuest, quest) == true
+        then
+            platform:read(api.QuestMapFrame_OpenToQuestDetails, quest)
+        elseif row.map then
             platform:read(worldMap(api), row.map)
-        elseif platform:read(api.C_QuestLog and api.C_QuestLog.IsOnQuest, row.id) == true then
-            platform:read(api.QuestMapFrame_OpenToQuestDetails, row.id)
+            local source, map, point = row.family == "profession" and row.source, api.C_Map, api.UiMapPoint
+            if
+                source
+                and source.x
+                and map
+                and point
+                and platform:read(map.CanSetUserWaypointOnMap, row.map) == true
+            then
+                local position =
+                    platform:read(point.CreateFromCoordinates, row.map, source.x / 100, source.y / 100)
+                if position then
+                    platform:read(map.SetUserWaypoint, position)
+                end
+            end
         end
     end)
     self.journal:SetPoint("BOTTOMLEFT", 11, 11)
@@ -113,8 +134,11 @@ end
 
 function View:showRecommendation(target)
     local snapshot = self.core.activities:snapshot()
-    self.filter, self.index, self.selected = "all", 1, nil
-    for index, row in ipairs(snapshot and snapshot.all or {}) do
+    local filter = target.family == "profession" and "professions"
+        or target.kind == "zone" and "zones"
+        or "all"
+    self.filter, self.index, self.selected = filter, 1, nil
+    for index, row in ipairs(snapshot and snapshot[filter] or {}) do
         if row.kind == target.kind and row.id == target.id then
             self.index = index
             break
@@ -154,9 +178,113 @@ local function rewardLine(reward, dungeon)
     return reward.partial and (line .. " · " .. L.activityEstimate) or line
 end
 
-local function description(row)
+local function itemsName(platform, id)
+    return Widgets.display(addon.NameCatalog.itemName(platform, id) or L.pickerUnknownItem)
+end
+
+local function professionDetails(platform, row, lines)
+    local profession, target = row.profession, row.source
+    local zone = row.map and addon.NameCatalog.zoneName(platform, row.map)
+    lines[#lines + 1] =
+        L.activitySkill:format(Widgets.display(profession.name), profession.rank, profession.maximum)
+    if target then
+        lines[#lines + 1] = target.quest and L.activityRankQuest
+            or target.item and L.activityRankBook
+            or L.activityRankTrainer
+        if row.locked then
+            lines[#lines + 1] = L.activityRankLevel:format(row.requiredLevel)
+        elseif row.ready then
+            lines[#lines + 1] = L.activityTurnIn
+        end
+        local location = zone and (" · " .. Widgets.display(zone)) or ""
+        if target.x then
+            location = location .. (" · %.1f, %.1f"):format(target.x, target.y)
+        end
+        lines[#lines + 1] = L.activityRankNPC:format(Widgets.display(target.npc)) .. location
+        if target.estimate then
+            lines[#lines + 1] = L.activityRankTrainerEstimate
+        end
+        if target.quest and not row.ready and L.activityRankObjectives[target.quest] then
+            lines[#lines + 1] = L.activityRankObjectives[target.quest]
+        end
+        for _, material in ipairs(target.materials or {}) do
+            lines[#lines + 1] = L.activityCraftReagent:format(material[2], itemsName(platform, material[1]))
+        end
+    elseif row.kind == "gather" then
+        lines[#lines + 1] = zone and L.activityGather:format(Widgets.display(zone))
+            or profession.id == 356 and L.activityGatherFishing
+            or L.activityUnavailable
+    elseif row.options and #row.options > 0 then
+        lines[#lines + 1] = L.activityCraftTitle
+        for _, option in ipairs(row.options) do
+            local recipe = option.recipe
+            lines[#lines + 1] = "• "
+                .. Widgets.display(recipe.name)
+                .. " · "
+                .. L.activityCraftDifficulty[recipe.difficulty]
+            for _, material in ipairs(option.materials) do
+                local reagent = L.activityCraftReagent:format(material.need, itemsName(platform, material.id))
+                local availability = not material.missing and L.activityCraftStockUnknown
+                    or material.missing == 0 and L.activityCraftAvailable
+                    or L.activityCraftMissing:format(material.missing)
+                lines[#lines + 1] = reagent .. availability
+            end
+        end
+        if row.farm and zone then
+            local alternative = addon.NameCatalog.zoneName(platform, row.farm.alternative)
+            local places = Widgets.display(zone)
+                .. (alternative and (" / " .. Widgets.display(alternative)) or "")
+            lines[#lines + 1] =
+                L.activityFarm:format(itemsName(platform, row.farm.item), row.farm.quantity, places)
+        end
+    else
+        lines[#lines + 1] = L.activityCraftRead
+    end
+end
+
+local function description(platform, row)
     local lines = {}
-    if row.kind == "quest" then
+    if row.kind == "zone" then
+        lines[#lines + 1] = addon.DungeonDraftView.range(row.low, row.high)
+        if row.active + row.available > 0 then
+            lines[#lines + 1] = L.activityZoneWork:format(row.active, row.available)
+        elseif row.potential == 0 then
+            lines[#lines + 1] = L.activityZoneUnknown
+        end
+        if row.potential > 0 then
+            lines[#lines + 1] = L.activityZonePossible:format(row.potential)
+            if row.potentialWork > 0 then
+                lines[#lines + 1] = L.activityZoneObjectives:format(row.potentialWork)
+            end
+        end
+        local remote = {}
+        for id in pairs(row.remoteStarts) do
+            local place = addon.NameCatalog.zoneName(platform, id)
+            if place then
+                remote[#remote + 1] = Widgets.display(place)
+            end
+        end
+        table.sort(remote)
+        if #remote > 0 then
+            lines[#lines + 1] = L.activityZoneSources:format(table.concat(remote, ", "))
+        end
+        for _, example in ipairs(row.examples) do
+            local caption = Widgets.display(example.name)
+            if example.catalogued then
+                local zone = example.start and addon.NameCatalog.zoneName(platform, example.start)
+                if zone then
+                    caption = L.activityZoneExamplePickup:format(caption, Widgets.display(zone))
+                end
+            end
+            lines[#lines + 1] = "• " .. caption
+        end
+        if row.readyCount > 0 then
+            local ready = L.activityZoneReady:format(row.readyCount)
+            lines[#lines + 1] = row.xp and (ready .. " · " .. L.activityXP:format(row.xp)) or ready
+        end
+    elseif row.family == "profession" then
+        professionDetails(platform, row, lines)
+    elseif row.kind == "quest" then
         if row.ready then
             lines[#lines + 1] = L.activityTurnIn
         elseif row.source == "npc" then
@@ -256,7 +384,17 @@ function View:refresh()
             (self.filter == "offers" and snapshot.hasOffers)
             or ((self.filter == "quests" or self.filter == "class") and (snapshot.hasJournal or snapshot.hasOffers))
             or (self.filter == "dungeons" and snapshot.hasDungeons)
-            or (self.filter == "all" and (snapshot.hasJournal or snapshot.hasDungeons or snapshot.hasOffers))
+            or (self.filter == "zones" and (snapshot.hasJournal or snapshot.hasOffers))
+            or (self.filter == "professions" and snapshot.hasProfessions)
+            or (
+                self.filter == "all"
+                and (
+                    snapshot.hasJournal
+                    or snapshot.hasDungeons
+                    or snapshot.hasOffers
+                    or snapshot.hasProfessions
+                )
+            )
         )
     Theme.setText(
         self.empty,
@@ -269,26 +407,23 @@ function View:refresh()
     self.next:SetEnabled(self.index < #rows)
     Theme.setText(self.counter, ("%d / %d"):format(self.index, #rows))
     self.group:SetShown(row ~= nil and (row.kind == "dungeon" or (row.dungeon ~= nil and not row.chain)))
-    local pickup = row and row.source ~= nil
-    self.journal:SetShown(
-        row ~= nil
-            and row.kind == "quest"
-            and (
-                (pickup and row.map and type(worldMap(platform.api)) == "function")
-                or (not pickup and type(platform.api.QuestMapFrame_OpenToQuestDetails) == "function")
-            )
-    )
-    Theme.setText(self.journal, pickup and L.activityOpenMap or L.activityOpenQuest)
+    local journal = row
+        and (row.active or (row.kind == "quest" and not row.source))
+        and type(platform.api.QuestMapFrame_OpenToQuestDetails) == "function"
+    local map = row and row.map and type(worldMap(platform.api)) == "function"
+    self.journal:SetShown(journal or map ~= nil and map ~= false)
+    Theme.setText(self.journal, journal and L.activityOpenQuest or L.activityOpenMap)
     self.upgrade:SetShown(addon.Activities.recommendedItem(row) ~= nil)
     if row then
         Theme.setText(
             self.category,
-            row.kind == "dungeon" and L.signalKinds.dungeon
+            L.activityGoals[row.goal]
+                or row.kind == "dungeon" and L.signalKinds.dungeon
                 or row.class and L.activityClass
                 or L.activityFilters.quests
         )
         Theme.setText(self.title, Widgets.display(row.name))
-        Theme.setText(self.details, description(row))
+        Theme.setText(self.details, description(platform, row))
         self.scroll:SetPoint(
             "BOTTOMRIGHT",
             -29,

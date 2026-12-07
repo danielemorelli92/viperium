@@ -55,6 +55,13 @@ function Private:observeProgression(record, category, at)
         value = TrainingReader.money(self.platform)
     elseif category == "spells" then
         value = TrainingReader.spells(self.platform)
+    elseif category == "reputation" then
+        local previous = self:progression()
+        value = addon.ReputationReader.read(
+            self.platform,
+            at,
+            previous and previous.reputation and previous.reputation.value
+        )
     elseif self.trainerOpen then
         value = TrainingReader.trainer(self.platform, at)
     end
@@ -127,6 +134,7 @@ function Private:enter()
         self:dirty("bags")
         self:dirty("money")
         self:dirty("spells")
+        self:dirty("reputation")
     end
 end
 

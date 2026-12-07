@@ -621,3 +621,261 @@ test(
         equal(#read().class, 0)
     end
 )
+
+test(
+    "Horde Overview ranks zones by verified quests and puts profession unlocks above ordinary turn-ins",
+    function()
+        local world = World.new()
+        local player = world:player("Scout", 1)
+        player.level = 37
+        local core = world:connect(player)
+        local api = core.platform.api
+        api.UnitLevel = function()
+            return player.level
+        end
+        api.UnitFactionGroup = function()
+            return "Horde"
+        end
+        api.UnitXPMax = function()
+            return 80000
+        end
+        api.GetQuestLogRewardXP = function(id)
+            return id == 10 and 1300 or 0
+        end
+        api.GetProfessions = function()
+            return nil, nil, nil, 1
+        end
+        api.GetProfessionInfo = function()
+            return "Fishing", nil, 225, 225, 0, 0, 356
+        end
+        local journal = {
+            { title = "Stranglethorn Vale", isHeader = true },
+            { title = "Finished", questID = 10, level = 35 },
+            { title = "In progress", questID = 11, level = 37 },
+        }
+        api.C_QuestLog = {
+            GetNumQuestLogEntries = function()
+                return #journal
+            end,
+            GetInfo = function(index)
+                return journal[index]
+            end,
+            IsOnQuest = function(id)
+                return id == 10 or id == 11
+            end,
+            IsQuestFlaggedCompleted = function(id)
+                return id == 23 or (id > 25 and id ~= 6607)
+            end,
+            ReadyForTurnIn = function(id)
+                return id == 10
+            end,
+            GetQuestDifficultyLevel = function(id)
+                return id == 24 and 22 or 37
+            end,
+        }
+        api.C_Map = {
+            GetBestMapForUnit = function()
+                return 1434
+            end,
+            GetMapInfo = function(id)
+                return ({ [1434] = { name = "Stranglethorn Vale" }, [1417] = { name = "Arathi Highlands" } })[id]
+            end,
+        }
+        api.C_QuestLine = {
+            GetAvailableQuestLines = function(id)
+                if id ~= 1417 then
+                    return {}
+                end
+                local quests = {}
+                for quest = 20, 25 do
+                    quests[#quests + 1] = {
+                        questID = quest,
+                        questName = "Offer " .. quest,
+                        isQuestStart = true,
+                        isHidden = false,
+                        inProgress = false,
+                        startMapID = 1417,
+                        isDaily = quest == 25,
+                    }
+                end
+                return quests
+            end,
+        }
+        local result
+        for _ = 1, 50 do
+            world:step(0.5)
+            local snapshot, loading = core.activities:snapshot()
+            if snapshot and not loading then
+                result = snapshot
+                break
+            end
+        end
+        assert(result)
+        equal(result.zones[1].id, 1417)
+        equal(result.zones[1].available, 3)
+        equal(result.zones[2].id, 1434)
+        equal(result.zones[2].readyCount, 1)
+        equal(result.zones[2].active, 1)
+        equal(result.zones[2].xp, 1300)
+        equal(result.overview[1].questID, 6607)
+        equal(result.overview[1].map, 1445)
+        for _, row in ipairs(result.overview) do
+            assert(row.kind ~= "quest" or not row.ready)
+        end
+    end
+)
+
+test("profession advice uses an owned recipe scan and only suggests accessible matching leather", function()
+    local platform = addon.Platform.new({})
+    local api = platform.api
+    local rank, stock = 152, 1
+    api.GetProfessions = function()
+        return 1, 2
+    end
+    api.GetProfessionInfo = function(index)
+        if index == 1 then
+            return "Leatherworking", nil, rank, 225, 0, 0, 165
+        end
+        return "Skinning", nil, 160, 225, 0, 0, 393
+    end
+    api.C_Item = {
+        GetItemCount = function(id, bank)
+            equal(bank, false)
+            return id == 4234 and stock or 0
+        end,
+    }
+    local trades = {
+        IsTradeSkillReady = function()
+            return true
+        end,
+        GetChildProfessionInfo = function()
+            return { professionID = 165, professionName = "Leatherworking" }
+        end,
+        GetAllRecipeIDs = function()
+            return { 31, 32, 33 }
+        end,
+        GetRecipeInfo = function(id)
+            return { name = "Recipe " .. id, learned = id ~= 33, relativeDifficulty = id == 32 and 3 or 0 }
+        end,
+        GetProfessionInfoByRecipeID = function()
+            return { professionID = 165 }
+        end,
+        GetRecipeSchematic = function(id)
+            return {
+                recipeID = id,
+                quantityMin = 1,
+                quantityMax = 1,
+                outputItemID = 123,
+                reagentSlotSchematics = {
+                    { required = true, quantityRequired = 4, reagents = { { itemID = 4234 } } },
+                },
+            }
+        end,
+    }
+    for _, key in ipairs({
+        "IsTradeSkillLinked",
+        "IsTradeSkillGuild",
+        "IsTradeSkillGuildMember",
+        "IsNPCCrafting",
+    }) do
+        trades[key] = function()
+            return false
+        end
+    end
+    api.C_TradeSkillUI = trades
+    local observations = {}
+    local recipes = addon.RecipeReader.scan(platform, 100, nil, function(id, items)
+        observations[id] = addon.ProfessionAdvice.capture(platform, id, items)
+    end)
+    equal(recipes[165].values[31].difficulty, nil)
+    local function plan()
+        return addon.ProfessionAdvice.plan(platform, observations, 34, "Horde", function() end)
+    end
+    local rows = plan()
+    equal(#rows[1].options, 1)
+    equal(rows[1].farm.item, 4234)
+    equal(rows[1].farm.quantity, 3)
+    equal(rows[1].farm.map, 1434)
+    stock = 4
+    rows = plan()
+    equal(rows[1].options[1].materials[1].missing, 0)
+    equal(rows[1].farm, nil)
+    rank = rank + 1
+    rows = plan()
+    equal(rows[1].options, nil)
+end)
+
+test(
+    "the bundled zone catalogue resolves remote work, native offers and gated chains without a map feed",
+    function()
+        local level = 25
+        local zones = { [1413] = "Savane", [1441] = "Mille Aghi" }
+        local complete = { [893] = true }
+        local known = { [1153] = true }
+        local unreadable = {}
+        local active = {}
+        local platform = addon.Platform.new({
+            C_Map = {
+                GetMapInfo = function(id)
+                    return zones[id] and { name = zones[id] }
+                end,
+            },
+            C_QuestLog = {
+                IsOnQuest = function(id)
+                    return active[id] == true
+                end,
+                IsQuestFlaggedCompleted = function(id)
+                    if unreadable[id] then
+                        return nil
+                    end
+                    return not known[id] or complete[id] == true
+                end,
+            },
+        })
+        local offers = {}
+        local member = { raceID = 6, classID = 11 }
+        local function plan()
+            local result = addon.QuestZones.plan(platform, level, 1413, "Horde", {}, function()
+                return offers
+            end, function(fact)
+                return fact.id == 1153
+                    and addon.ActivityReader.canSuggest(
+                        platform,
+                        { id = fact.id, source = "zone", zoneFact = fact },
+                        member,
+                        level,
+                        "Horde"
+                    )
+            end, function(id)
+                if id == 1153 then
+                    return "A New Ore Sample"
+                end
+            end, function() end)
+            return result[1]
+        end
+        local row = plan()
+        equal(row.id, 1441)
+        equal(row.potential, 1)
+        equal(row.potentialWork, 1)
+        equal(row.examples[1].start, 1413)
+        equal(row.examples[1].catalogued, true)
+
+        offers[1] = { id = 1153, source = "map", name = "A New Ore Sample", level = 29, map = 1413 }
+        row = plan()
+        equal(row.id, 1441)
+        equal(row.available, 1)
+        equal(row.potential, 0)
+        equal(row.examples[1].start, 1413)
+
+        offers = {}
+        complete[893], known[893] = nil, true
+        row = plan()
+        equal(row.potential, 0)
+        complete[893], unreadable[1153] = true, true
+        equal(plan().potential, 0)
+        unreadable[1153], complete[1153] = nil, true
+        equal(plan().potential, 0)
+        complete[1153], active[1153] = nil, true
+        equal(plan().potential, 0)
+    end
+)

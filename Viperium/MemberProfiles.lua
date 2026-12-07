@@ -10,7 +10,6 @@ local profileReaders = {
     professions = Reader.professions,
     talents = Reader.talents,
     combat = Reader.combat,
-    recipes = addon.RecipeReader.scan,
 }
 
 function MemberProfiles.new(core)
@@ -211,6 +210,15 @@ function MemberProfiles:refreshProfile(now)
                     if self.equipmentChangedByPlayer and not complete and self.platform:inCombat() then
                         self.retryEquipmentAfterCombat = true
                     end
+                elseif category == "recipes" then
+                    data = addon.RecipeReader.scan(
+                        self.platform,
+                        at,
+                        profile and profile.recipes,
+                        function(skill, rows)
+                            self.core.activities:observeProfession(skill, rows)
+                        end
+                    )
                 else
                     data = profileReaders[category](self.platform, at, profile and profile[category])
                 end

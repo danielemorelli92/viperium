@@ -557,14 +557,19 @@ function Dashboard:refresh(force)
             commitment = event
         end
     end
-    local rows = suggestions and suggestions.all or {}
+    local rows = suggestions and (suggestions.overview or suggestions.all) or {}
     local status
     if activityVisibility ~= "hidden" and #rows == 0 then
         if loading then
             status = "activityReading"
         elseif
             not suggestions
-            or not (suggestions.hasDungeons or suggestions.hasJournal or suggestions.hasOffers)
+            or not (
+                suggestions.hasDungeons
+                or suggestions.hasJournal
+                or suggestions.hasOffers
+                or suggestions.hasProfessions
+            )
         then
             status = "activityUnavailable"
         elseif activityVisibility == "always" then

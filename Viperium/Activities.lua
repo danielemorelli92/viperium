@@ -11,8 +11,24 @@ end
 
 function Service:reset()
     self.result, self.job, self.nextRead, self.dungeons = nil, nil, nil, nil
-    self.questRequests, self.items, self.npc, self.mapRequest = {}, nil, nil, nil
+    self.questRequests, self.items, self.npc, self.mapRequests = {}, nil, nil, {}
+    self.reagentRequests = {}
     self.followUp = nil
+end
+
+function Service:observeProfession(skill, rows)
+    if self.professionOwner ~= self.core.character then
+        self.professionOwner, self.professionRecipes = self.core.character, {}
+    end
+    self.professionRecipes = self.professionRecipes or {}
+    self.professionRecipes[skill] = addon.ProfessionAdvice.capture(self.core.platform, skill, rows)
+    self:invalidate()
+end
+
+function Service:bagChanged()
+    if self.professionRecipes and next(self.professionRecipes) then
+        self:invalidate()
+    end
 end
 
 function Service:invalidate()
@@ -66,9 +82,9 @@ function Service:mapOffers(zone, now)
     if not provider or not addon.Profile.id(zone) then
         return
     end
-    local last = self.mapRequest
-    if not last or last.zone ~= zone or now >= last.at + 45 then
-        self.mapRequest = { zone = zone, at = now }
+    local last = self.mapRequests[zone]
+    if not last or now >= last + 45 then
+        self.mapRequests[zone] = now
         platform:read(provider.RequestQuestLinesForMap, zone)
     end
     return Reader.mapOffers(platform, zone)
@@ -179,6 +195,14 @@ function Service:scan(member, level, now)
     end
 
     local byDungeon, preparation, requests = {}, {}, {}
+    local function requestQuest(id)
+        local previous = self.questRequests[id]
+        if not previous or previous <= now - 60 then
+            previous, self.questRequests[id] = now, now
+            platform:read(log and log.RequestLoadQuestByID, id)
+        end
+        requests[id] = previous
+    end
     local candidates, seen = journal or {}, {}
     for _, quest in ipairs(candidates) do
         seen[quest.id] = true
@@ -215,7 +239,7 @@ function Service:scan(member, level, now)
         end
         result.hasOffers = true
     end
-    local mapNames = {}
+    local mapNames, zoneQuests = {}, {}
     for _, quest in ipairs(candidates) do
         local id = quest.id
         local configured = Reader.configured(id)
@@ -226,12 +250,7 @@ function Service:scan(member, level, now)
         local rewardReady = platform:read(api.HaveQuestRewardData, id) ~= false
         if not rewardReady then
             if not offered then
-                local requested = self.questRequests[id]
-                if not requested or requested <= now - 60 then
-                    requested, self.questRequests[id] = now, now
-                    platform:read(log.RequestLoadQuestByID, id)
-                end
-                requests[id] = requested
+                requestQuest(id)
             end
         else
             xp = xpMax ~= 0 and platform:read(api.GetQuestLogRewardXP, id) or nil
@@ -278,6 +297,21 @@ function Service:scan(member, level, now)
                 mapNames[quest.map] = Catalog.zoneName(platform, quest.map) or false
             end
             area = mapNames[quest.map] or nil
+        end
+        if not dungeonEntry and not dungeon then
+            zoneQuests[#zoneQuests + 1] = {
+                id = id,
+                name = quest.name,
+                source = quest.source,
+                map = quest.map,
+                area = area,
+                ready = ready,
+                xp = xp,
+                level = quest.level or (configured and configured.level),
+                trivial = quest.trivial,
+                daily = quest.daily,
+                meta = quest.meta,
+            }
         end
         if
             (offered and not quest.progression)
@@ -327,6 +361,7 @@ function Service:scan(member, level, now)
                 dungeon = dungeon or chain,
                 chain = chain ~= nil and not dungeon,
                 priority = priority,
+                goal = (class or unlock or futureUnlock) and "unlock" or reward and "gear" or "level",
             }
             result.quests[#result.quests + 1] = row
             if class then
@@ -338,7 +373,6 @@ function Service:scan(member, level, now)
         end
         step()
     end
-    self.questRequests = requests
     for _, activity in ipairs(activityCache.rows or {}) do
         local quests = byDungeon[activity.id] or {}
         local prepare = preparation[activity.id] or {}
@@ -367,16 +401,87 @@ function Service:scan(member, level, now)
                 + (best and math.min(10, best.reward.delta) or 0)
                 + (lootBest and math.min(12, lootBest.delta) + math.min(8, #loot.upgrades * 2) or 0)
                 - math.abs(level - (activity.low + activity.high) / 2) / 10,
+            goal = lootBest and "gear" or "level",
         }
         step()
     end
-    for _, rows in ipairs({ result.quests, result.dungeons }) do
+    result.zones = addon.QuestZones.plan(platform, level, zoneID, faction, zoneQuests, function(map)
+        local offers = {}
+        if map ~= zoneID then
+            for index, offer in ipairs(self:mapOffers(map, now) or {}) do
+                if not seen[offer.id] and Reader.canSuggest(platform, offer, member, level, faction) then
+                    offers[#offers + 1] = offer
+                end
+                if index % 8 == 0 then
+                    step()
+                end
+            end
+        end
+        return offers
+    end, function(fact)
+        return not DungeonCatalogue.quest(fact.id)
+            and Reader.canSuggest(
+                platform,
+                { id = fact.id, source = "zone", zoneFact = fact },
+                member,
+                level,
+                faction
+            )
+    end, function(id)
+        local name = Catalog.questName(platform, id)
+        if not name then
+            requestQuest(id)
+        end
+        return name
+    end, step)
+    self.questRequests = requests
+    local observed = self.professionOwner == core.character and self.professionRecipes or nil
+    result.professions, result.hasProfessions =
+        addon.ProfessionAdvice.plan(platform, observed, level, faction, step)
+    local function requestReagent(id)
+        items[id] = true
+        local last = self.reagentRequests[id]
+        if api.C_Item and (not last or last <= now - 60) and not Catalog.itemName(platform, id) then
+            self.reagentRequests[id] = now
+            platform:read(api.C_Item.RequestLoadItemDataByID, id)
+        end
+    end
+    for _, row in ipairs(result.professions) do
+        for _, option in ipairs(row.options or {}) do
+            for _, material in ipairs(option.materials) do
+                requestReagent(material.id)
+            end
+        end
+        for _, material in ipairs(row.source and row.source.materials or {}) do
+            requestReagent(material[1])
+        end
+        if row.source and row.source.item then
+            requestReagent(row.source.item)
+        end
+        step()
+    end
+    for _, rows in ipairs({ result.quests, result.dungeons, result.zones, result.professions }) do
         table.sort(rows, better)
         for _, row in ipairs(rows) do
             result.all[#result.all + 1] = row
         end
     end
     table.sort(result.all, better)
+    result.overview = {}
+    for _, row in ipairs(result.all) do
+        if row.kind ~= "quest" or (not row.ready and (row.goal == "unlock" or row.reward)) then
+            result.overview[#result.overview + 1] = row
+        end
+    end
+    for index, row in ipairs(result.overview) do
+        if row.goal == "profession" then
+            if index > 2 then
+                table.remove(result.overview, index)
+                table.insert(result.overview, 2, row)
+            end
+            break
+        end
+    end
     table.sort(result.offers, better)
     table.sort(result.class, better)
     self.result = result
