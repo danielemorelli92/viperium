@@ -47,9 +47,17 @@ def validate(data):
             if not text(name) or name.casefold() in names:
                 raise ValueError(f"duplicate or invalid instance name for {key}")
             names.add(name.casefold())
-        for boss, items in instance["bosses"].items():
-            if not boss.isdecimal() or not positive_id(int(boss)) or not ids(items) or not items:
-                raise ValueError(f"invalid drops for boss {boss} in {key}")
+        drops = set(instance.get("zoneDrops", []))
+        if not ids(instance.get("zoneDrops", [])):
+            raise ValueError(f"invalid zone drops for {key}")
+        for field in ("bosses", "containers"):
+            for source, items in instance.get(field, {}).items():
+                if not source.isdecimal() or not positive_id(int(source)) or not ids(items) or not items:
+                    raise ValueError(f"invalid {field} drops for {source} in {key}")
+                drops.update(items)
+        equipment = instance.get("equipment", [])
+        if not ids(equipment) or not set(equipment) <= drops:
+            raise ValueError(f"invalid equipment for {key}")
 
     for quest in quest_rows:
         quest_id = quest["id"]
@@ -111,13 +119,16 @@ def render(data):
     ]
     for key, instance in sorted(data["instances"].items()):
         lines.append(f"        {key} = {{")
-        for field in ("map", "area", "names"):
+        for field in ("map", "area", "names", "zoneDrops", "equipment"):
             if field in instance:
                 lines.append(f"            {field} = {lua(instance[field])},")
-        lines.append("            bosses = {")
-        for boss, items in sorted(instance["bosses"].items(), key=lambda row: int(row[0])):
-            lines.append(f"                [{boss}] = {lua(sorted(items))},")
-        lines.extend(("            },", "        },"))
+        for field in ("bosses", "containers"):
+            if field in instance:
+                lines.append(f"            {field} = {{")
+                for source, items in sorted(instance[field].items(), key=lambda row: int(row[0])):
+                    lines.append(f"                [{source}] = {lua(sorted(items))},")
+                lines.append("            },")
+        lines.append("        },")
     lines.extend(("    },", "    quests = {"))
     for record in sorted(data["quests"], key=lambda quest: quest["id"]):
         lines.append(f"        [{record['id']}] = {{")

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.14.0
+
+- Keep the last activity results across navigation and refresh only on relevant changes. Compute dungeon equipment comparisons after publishing the first recommendations.
+- Give activity tabs room for their full text and wrap them on narrow windows.
+- Expand the Forever dungeon catalogue to 34 dungeons and wings and add a browsable loot list with native item tooltips.
+
 ## 2.13.0
 
 - Recommend Horde questing zones from level-appropriate journal entries and native map offers. Combine ready quests and their known experience into the zone summary.

@@ -933,6 +933,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "2.14.0",
+            lines = {
+                "Attività consigliate conserva gli ultimi risultati e adatta le tab alla larghezza della finestra.",
+                "La scheda Spedizioni mostra il bottino catalogato. Apri Bottino per consultare gli oggetti e i relativi tooltip.",
+            },
+        },
+        {
             version = "2.13.0",
             lines = {
                 "La Panoramica propone zone in cui fare più missioni adatte al tuo livello.",
@@ -1338,6 +1345,10 @@ addon.L = {
     activityLootNoEquipment = "Equipaggiamento da rilevare per confrontare il bottino.",
     activityLootEmpty = "Nessuna miglioria rilevata nel bottino catalogato.",
     activityLootUncatalogued = "Bottino di questa spedizione ancora da catalogare.",
+    activityOpenLoot = "Bottino",
+    activityLootTitle = "Bottino · %s",
+    activityLootItemLoading = "Caricamento oggetto…",
+    activityLootSearchEmpty = "Nessun oggetto corrisponde alla ricerca.",
     activityEstimate = "stima parziale",
     activityUnlock = "Sblocca %s",
     activityChainUnlock = "Prosegui la catena per sbloccare %s",

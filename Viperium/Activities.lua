@@ -11,6 +11,7 @@ end
 
 function Service:reset()
     self.result, self.job, self.nextRead, self.dungeons = nil, nil, nil, nil
+    self.lastStep = nil
     self.questRequests, self.items, self.npc, self.mapRequests = {}, nil, nil, {}
     self.reagentRequests = {}
     self.followUp = nil
@@ -152,12 +153,15 @@ function Service:scan(member, level, now)
     local journal = Catalog.quests(platform)
     local result =
         { quests = {}, dungeons = {}, offers = {}, class = {}, all = {}, hasJournal = journal ~= nil }
-    local remaining = 6
+    local remaining = 80
+    local timer = api.debugprofilestop
+    local started = platform:read(timer)
     local function step()
         remaining = remaining - 1
-        if remaining == 0 then
-            remaining = 6
+        local elapsed = started and remaining % 8 == 0 and platform:read(timer)
+        if remaining == 0 or (elapsed and elapsed - started >= 2.5) then
             coroutine.yield()
+            remaining, started = 80, platform:read(timer)
         end
     end
     local activityCache = self.dungeons
@@ -182,13 +186,15 @@ function Service:scan(member, level, now)
     local xpMax = platform:read(api.UnitXPMax, "player")
     local loadout, comparisons = nil, {}
     local function measure(item)
-        items[item] = true
         if comparisons[item] == nil then
             if loadout == nil then
                 loadout = core.upgrades:loadout(member) or false
             end
             local comparison, problem, candidate = core.upgrades:measure(item, loadout)
             comparisons[item] = { comparison, candidate and candidate.name, problem }
+            if problem == "upgradeLoading" then
+                items[item] = true
+            end
         end
         local cached = comparisons[item]
         return cached[1], cached[2], cached[3]
@@ -384,8 +390,7 @@ function Service:scan(member, level, now)
                 end
             end
         end
-        local loot = Loot.evaluate(DungeonCatalogue.bosses(activityCache.keys[activity.id]), measure, step)
-        local lootBest = loot and loot.upgrades[1]
+        local dungeonKey = activityCache.keys[activity.id]
         result.dungeons[#result.dungeons + 1] = {
             id = activity.id,
             name = activity.name,
@@ -395,13 +400,13 @@ function Service:scan(member, level, now)
             preparation = prepare,
             reward = best and best.reward,
             rewardQuest = best and best.name,
-            loot = loot,
+            lootReading = DungeonCatalogue.equipment(dungeonKey) ~= nil,
+            dungeonKey = dungeonKey,
             priority = (count > 0 and 28 + math.min(32, count * 8) or 4)
                 + math.min(9, #prepare * 3)
                 + (best and math.min(10, best.reward.delta) or 0)
-                + (lootBest and math.min(12, lootBest.delta) + math.min(8, #loot.upgrades * 2) or 0)
                 - math.abs(level - (activity.low + activity.high) / 2) / 10,
-            goal = lootBest and "gear" or "level",
+            goal = "level",
         }
         step()
     end
@@ -460,6 +465,47 @@ function Service:scan(member, level, now)
         end
         step()
     end
+    if not self.result then
+        self:publish(result)
+    end
+    if not result.hasJournal or not result.hasDungeons then
+        self.nextRead = math.min(self.nextRead or now + 15, now + 15)
+    end
+    local withLoot
+    for index, row in ipairs(result.dungeons) do
+        if row.lootReading then
+            withLoot = withLoot or { unpack(result.dungeons) }
+            local completed = {}
+            for key, value in pairs(row) do
+                completed[key] = value
+            end
+            completed.loot = Loot.evaluate(DungeonCatalogue.equipment(row.dungeonKey), measure, step)
+            completed.lootReading = nil
+            local loot = completed.loot
+            local best = loot and loot.upgrades[1]
+            if best then
+                completed.goal = "gear"
+                completed.priority = completed.priority
+                    + math.min(12, best.delta)
+                    + math.min(8, #loot.upgrades * 2)
+            end
+            withLoot[index] = completed
+        end
+    end
+    if withLoot then
+        local completed = {}
+        for key, value in pairs(result) do
+            completed[key] = value
+        end
+        completed.dungeons = withLoot
+        self:publish(completed)
+    elseif self.result ~= result then
+        self:publish(result)
+    end
+end
+
+function Service:publish(result)
+    result.all = {}
     for _, rows in ipairs({ result.quests, result.dungeons, result.zones, result.professions }) do
         table.sort(rows, better)
         for _, row in ipairs(rows) do
@@ -517,19 +563,23 @@ function Service:snapshot()
         self.followUp = nil
         self:invalidate()
     end
-    if not self.job and (not self.nextRead or now >= self.nextRead) then
-        self.nextRead = now + (self.result and 60 or 15)
+    if not self.job and (not self.result and not self.nextRead or self.nextRead and now >= self.nextRead) then
+        self.nextRead = nil
         self.job = coroutine.create(function()
             self:scan(member, level, now)
         end)
     end
-    if self.job and self.lastStep ~= now then
+    self:continueScan(now)
+    return self.result, self.job ~= nil
+end
+
+function Service:continueScan(now)
+    if self.job and (not self.lastStep or now >= self.lastStep + 0.1) then
         self.lastStep = now
         local ok, issue = coroutine.resume(self.job)
         if not ok or coroutine.status(self.job) == "dead" then
             self.job = nil
             if not ok then
-                self.result = nil
                 self.nextRead = now + 15
                 if addon.DebugLog then
                     addon.DebugLog.capture(issue, true)
@@ -537,5 +587,4 @@ function Service:snapshot()
             end
         end
     end
-    return self.result, self.job ~= nil
 end

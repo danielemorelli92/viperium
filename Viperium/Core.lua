@@ -367,6 +367,9 @@ function Core:tick()
         return
     end
     self.profiles:refreshProfile(now)
+    if self:ready() then
+        self.activities:continueScan(now)
+    end
     if self:ready() and self.sync and not self.rosterStaleAt then
         if now >= (self.noticeCheckpointAt or 0) then
             self.noticeCheckpointAt = now + 5

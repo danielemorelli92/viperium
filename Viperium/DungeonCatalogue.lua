@@ -20,6 +20,36 @@ function Catalogue.bosses(key)
     return key and Data.instances[key].bosses or nil
 end
 
+function Catalogue.equipment(key)
+    return key and Data.instances[key].equipment or nil
+end
+
+local dropLists = {}
+function Catalogue.drops(key)
+    if not key then
+        return nil
+    end
+    if not dropLists[key] then
+        local entry, items, seen = Data.instances[key], {}, {}
+        local function collect(ids)
+            for _, id in ipairs(ids) do
+                if not seen[id] then
+                    items[#items + 1], seen[id] = id, true
+                end
+            end
+        end
+        for _, maps in ipairs({ entry.bosses, entry.containers or {} }) do
+            for _, ids in pairs(maps) do
+                collect(ids)
+            end
+        end
+        collect(entry.zoneDrops or {})
+        table.sort(items)
+        dropLists[key] = items
+    end
+    return dropLists[key]
+end
+
 function Catalogue.questIDs(byKey)
     local ids, seen = {}, {}
     for key in pairs(byKey) do

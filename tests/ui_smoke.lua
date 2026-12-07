@@ -1954,6 +1954,14 @@ do
     local suggested = assert(displayedCards().activities)
     suggested.scripts.OnClick(suggested)
     local missions = assert(activeControl(runtime.L.activityFilters.quests))
+    local activitiesPane = missions.parent
+    local professionsTab = assert(activeControl(runtime.L.activityFilters.professions))
+    local dungeonsTab = assert(activeControl(runtime.L.activityFilters.dungeons))
+    activitiesPane.scripts.OnSizeChanged(activitiesPane, 440)
+    assert(professionsTab:GetWidth() >= 95)
+    assert(dungeonsTab.point[3] < professionsTab.point[3])
+    activitiesPane.scripts.OnSizeChanged(activitiesPane, 720)
+    equal(dungeonsTab.point[3], professionsTab.point[3])
     missions.scripts.OnClick(missions)
     local openQuest = assert(activeControl(runtime.L.activityOpenQuest))
     local combat = player.combat

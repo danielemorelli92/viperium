@@ -177,6 +177,15 @@ test("standalone dungeon loot ranks usable upgrades and refreshes when item data
             return id == 16550 and "Città sommersa" or nil
         end,
     }
+    api.C_QuestLog = {
+        GetNumQuestLogEntries = function()
+            return 0
+        end,
+        GetInfo = function() end,
+        IsOnQuest = function()
+            return false
+        end,
+    }
     world:step(2)
     local calls = {}
     local cached = false
@@ -191,7 +200,6 @@ test("standalone dungeon loot ranks usable upgrades and refreshes when item data
         return {}
     end
     core.upgrades.measure = function(_, id)
-        assert(id >= 274598)
         calls[id] = (calls[id] or 0) + 1
         if id == 286658 and not cached then
             return nil, "upgradeLoading"
@@ -224,7 +232,7 @@ test("standalone dungeon loot ranks usable upgrades and refreshes when item data
         equal(count, 1)
         measured = measured + 1
     end
-    equal(measured, 24)
+    equal(measured, #addon.DungeonCatalogue.equipment("drownedCity"))
 
     cached = true
     core.activities:itemChanged(286658)
@@ -235,6 +243,10 @@ test("standalone dungeon loot ranks usable upgrades and refreshes when item data
     equal(#loot.upgrades, 3)
     equal(loot.upgrades[1].name, "Oggetto 286658")
     equal(loot.upgrades[1].partial, true)
+    world:step(90)
+    local reopened, loading = core.activities:snapshot()
+    equal(reopened, result)
+    equal(loading, false)
 
     local catalogue = addon.DungeonCatalogue
     local keys = catalogue.forActivities(core.platform, {
@@ -245,6 +257,16 @@ test("standalone dungeon loot ranks usable upgrades and refreshes when item data
     equal(catalogue.bosses(keys[31])[3653][1], 6447)
     equal(catalogue.bosses(keys[32])[258905][1], 274598)
     equal(keys[33], nil)
+    local downs =
+        catalogue.forActivities(core.platform, { { id = 42, name = "Razorfen Downs", mapID = 129 } })
+    equal(downs[42], "razorfenDowns")
+    local drops = {}
+    for _, id in ipairs(catalogue.drops(downs[42])) do
+        equal(drops[id], nil)
+        drops[id] = true
+    end
+    equal(drops[274385], true)
+    equal(drops[10776], true)
 end)
 
 test("the built-in catalogue connects eligible dungeon quests and rewards without external addons", function()

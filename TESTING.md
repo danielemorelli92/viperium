@@ -493,3 +493,11 @@ Live checks on Forever are pending.
 3. On a Leatherworker with Skinning, open the native profession window and return to **Attività consigliate → Professioni**. Compare the suggested recipes with their native colours. Move a required leather stack into the bags, then gain a skill point with the profession window open. Check that the shortfall and recipe choices update.
 4. With the native reputation panel closed, hand in a writ or crate that explicitly grants DSL reputation. During a local developer inspection, compare the private character's standing and thresholds with the native faction panel. Verify the values stay out of public member profiles and diagnostic exports.
 5. With QuestieDB disabled, open **Attività consigliate → Zone** on a Horde character with few quest-log entries. Look for an out-of-zone candidate from the bundled index. Check the different labels for native offers and catalogued candidates. Accept one named quest and verify that it moves into the active count once. Check a cross-zone example to confirm the displayed pickup area and the work-zone map action refer to the correct maps.
+
+## 2.14 activity results and dungeon loot
+
+Automated tests cover retained activity results after reopening, a background refresh after an item arrives, tab wrapping at narrow widths, and the standalone Razorfen Downs loot catalogue. Client verification is pending.
+
+1. Open **Attività consigliate → Di classe** and let the initial reading finish. Open **Panoramica**, return to **Di classe**, and check that the previous result or empty state appears immediately. Repeat after changing equipment. The previous result should stay visible while the comparison updates.
+2. Resize the addon to its minimum width and expand it again. The seven tabs should wrap and return to one row, with the full labels visible at each size.
+3. On a character in range for **Razorfen Downs**, open **Spedizioni → Bottino**. Check that the list includes **Silky Spider Cape** and **Abomination Chain**, that their icons show their native tooltips, and that closing the list returns to the same activity. Also check a custom dungeon such as **City of Dalaran** when the character is in its suggested range.

@@ -1,6 +1,9 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
+local tabs = { "all", "zones", "professions", "quests", "class", "offers", "dungeons" }
+local minTabWidths =
+    { all = 58, zones = 57, professions = 98, quests = 84, class = 79, offers = 102, dungeons = 94 }
 
 local function worldMap(api)
     return api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap)
@@ -22,17 +25,19 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
     local self = setmetatable({ core = core, pane = pane, filter = "all", index = 1, tabs = {} }, View)
-    local x = 0
-    local widths =
-        { all = 46, zones = 42, professions = 75, quests = 58, class = 55, offers = 75, dungeons = 72 }
-    for _, filter in ipairs({ "all", "zones", "professions", "quests", "class", "offers", "dungeons" }) do
-        local width = widths[filter]
+    for _, filter in ipairs(tabs) do
+        local width = minTabWidths[filter]
         local tab = Theme.tab(pane, L.activityFilters[filter], width, function()
             self.filter, self.index, self.selected = filter, 1, nil
             self:refresh()
         end)
-        tab:SetPoint("TOPLEFT", x, 0)
-        self.tabs[filter], x = tab, x + width + 3
+        local caption = tab.label
+        local measure = caption.GetUnboundedStringWidth or caption.GetStringWidth
+        if measure then
+            width = math.max(width, math.ceil(measure(caption) or 0) + 18)
+        end
+        tab:SetWidth(width)
+        self.tabs[filter] = tab
     end
     local card = CreateFrame("Frame", nil, pane)
     card:SetPoint("TOPLEFT", 0, -35)
@@ -65,6 +70,27 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
     self.loadingView.pane:SetPoint("TOPLEFT", 0, -35)
     self.loadingView.pane:SetPoint("TOPRIGHT", 0, -35)
     self.loadingView.pane:SetHeight(108)
+    local function arrangeTabs(_, width)
+        width = width and width > 1 and width or 450
+        local x, y = 0, 0
+        for _, filter in ipairs(tabs) do
+            local tab = self.tabs[filter]
+            local size = tab:GetWidth()
+            if x > 0 and x + size > width then
+                x, y = 0, y + 31
+            end
+            tab:ClearAllPoints()
+            tab:SetPoint("TOPLEFT", x, -y)
+            x = x + size + 4
+        end
+        self.card:SetPoint("TOPLEFT", 0, -y - 35)
+        self.empty:SetPoint("TOPLEFT", 4, -y - 47)
+        self.empty:SetPoint("TOPRIGHT", -4, -y - 47)
+        self.loadingView.pane:SetPoint("TOPLEFT", 0, -y - 35)
+        self.loadingView.pane:SetPoint("TOPRIGHT", 0, -y - 35)
+    end
+    pane:HookScript("OnSizeChanged", arrangeTabs)
+    arrangeTabs(pane, pane:GetWidth())
     self.prev = Widgets.button(pane, L.membersPrevious, 90, function()
         self:advance(-1)
     end)
@@ -124,7 +150,47 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
         end
     end)
     self.upgrade:SetPoint("BOTTOMRIGHT", -11, 11)
+    self.lootButton = Widgets.button(card, L.activityOpenLoot, 133, function()
+        self:showLoot()
+    end)
+    self.lootButton:SetPoint("BOTTOMLEFT", 11, 11)
     return self
+end
+
+function View:showLoot()
+    local row = self.selected
+    local items = row and addon.DungeonCatalogue.drops(row.dungeonKey)
+    if not items then
+        return
+    end
+    self.lootPicker = self.lootPicker or addon.NamePicker.new(self.pane)
+    local platform, catalogue = self.core.platform, addon.NameCatalog
+    local requested = {}
+    self.lootPicker:open(
+        L.activityLootTitle:format(Widgets.display(row.name)),
+        function(query)
+            local matches, key = {}, catalogue.key(query)
+            for _, id in ipairs(items) do
+                local name = catalogue.itemName(platform, id)
+                if key == "" or (name and catalogue.key(name):find(key, 1, true)) then
+                    matches[#matches + 1] = { id = id, item = true, name = name or L.activityLootItemLoading }
+                end
+            end
+            return matches
+        end,
+        nil,
+        nil,
+        L.activityLootSearchEmpty,
+        function(id)
+            local name = catalogue.itemName(platform, id)
+            if not name and not requested[id] then
+                requested[id] = true
+                local api = platform.api.C_Item
+                platform:read(api and api.RequestLoadItemDataByID, id)
+            end
+            return name
+        end
+    )
 end
 
 function View:advance(direction)
@@ -147,7 +213,11 @@ function View:showRecommendation(target)
     self:refresh()
 end
 
-local function appendLoot(lines, loot)
+local function appendLoot(lines, loot, reading)
+    if reading then
+        lines[#lines + 1] = L.activityLootLoading
+        return
+    end
     if not loot then
         lines[#lines + 1] = L.activityLootUncatalogued
         return
@@ -329,7 +399,7 @@ local function description(platform, row)
         if row.reward then
             lines[#lines + 1] = rewardLine(row.reward, true)
         end
-        appendLoot(lines, row.loot)
+        appendLoot(lines, row.loot, row.lootReading)
         if #row.preparation > 0 then
             lines[#lines + 1] = L.activityPreparation:format(#row.preparation)
             for index = 1, math.min(2, #row.preparation) do
@@ -346,6 +416,9 @@ local function description(platform, row)
 end
 
 function View:refresh()
+    if self.lootPicker and self.lootPicker.pendingNames and self.lootPicker.pane:IsShown() then
+        self.lootPicker:refresh()
+    end
     local snapshot, loading = self.core.activities:snapshot()
     local rows = snapshot and snapshot[self.filter] or {}
     if self.snapshot ~= snapshot and self.selected then
@@ -377,8 +450,6 @@ function View:refresh()
         Theme.selectTab(tab, selected)
     end
     self.card:SetShown(row ~= nil)
-    self.loadingView:set(not row and loading and L.activityReading or nil)
-    self.empty:SetShown(row == nil and not loading)
     local read = snapshot
         and (
             (self.filter == "offers" and snapshot.hasOffers)
@@ -396,9 +467,12 @@ function View:refresh()
                 )
             )
         )
+    local waiting = not snapshot and loading
+    self.loadingView:set(waiting and L.activityReading or nil)
+    self.empty:SetShown(row == nil and not waiting)
     Theme.setText(
         self.empty,
-        loading and L.activityReading or read and L.activityEmpty or L.activityUnavailable
+        waiting and L.activityReading or read and L.activityEmpty or L.activityUnavailable
     )
     self.prev:SetShown(#rows > 1)
     self.next:SetShown(#rows > 1)
@@ -414,6 +488,7 @@ function View:refresh()
     self.journal:SetShown(journal or map ~= nil and map ~= false)
     Theme.setText(self.journal, journal and L.activityOpenQuest or L.activityOpenMap)
     self.upgrade:SetShown(addon.Activities.recommendedItem(row) ~= nil)
+    self.lootButton:SetShown(row ~= nil and row.dungeonKey ~= nil)
     if row then
         Theme.setText(
             self.category,
@@ -427,7 +502,7 @@ function View:refresh()
         self.scroll:SetPoint(
             "BOTTOMRIGHT",
             -29,
-            (self.journal:IsShown() or self.upgrade:IsShown()) and 44 or 12
+            (self.journal:IsShown() or self.upgrade:IsShown() or self.lootButton:IsShown()) and 44 or 12
         )
         self.arrange(self.scroll, self.scroll:GetWidth())
         if switched then

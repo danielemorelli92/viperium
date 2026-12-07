@@ -62,8 +62,10 @@ function Picker.new(parent)
         local row = Theme.button(pane, "", 300, 24, function()
             local match = self.matches[(self.page - 1) * #self.rows + i]
             local choose = self.choose
-            self:close()
-            choose(match)
+            if choose then
+                self:close()
+                choose(match)
+            end
         end)
         Widgets.span(row, pane, 0, -76 - (i - 1) * 27, 4)
         Widgets.itemIcon(row, 19, 5)
@@ -85,8 +87,8 @@ function Picker.new(parent)
     return self
 end
 
-function Picker:open(title, search, choose, initial, empty)
-    self.find, self.choose, self.empty = search, choose, empty
+function Picker:open(title, search, choose, initial, empty, itemName)
+    self.find, self.choose, self.empty, self.itemName = search, choose, empty, itemName
     self.title:SetText(title)
     self.search:SetText(initial or "")
     self.pane:Show()
@@ -108,6 +110,7 @@ function Picker:run()
 end
 
 function Picker:refresh()
+    self.pendingNames = false
     local pages = math.max(1, math.ceil(#self.matches / #self.rows))
     self.previous:SetShown(pages > 1)
     self.next:SetShown(pages > 1)
@@ -121,7 +124,13 @@ function Picker:refresh()
         if match then
             Widgets.setItem(row, match.item and match.id, match.link)
             row.label:SetPoint("TOPLEFT", match.item and 31 or 10, 0)
-            row:SetText(Widgets.display(match.name .. (match.detail and " · " .. match.detail or "")))
+            local name = match.name
+            if self.itemName then
+                name = self.itemName(match.id)
+                self.pendingNames = self.pendingNames or name == nil
+                name = name or match.name
+            end
+            Theme.setText(row, Widgets.display(name .. (match.detail and " · " .. match.detail or "")))
         end
     end
 end
