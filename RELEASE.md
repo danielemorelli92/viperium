@@ -19,7 +19,7 @@ Archive root `Viperium/` with correctly named TOC and runtime modules, approved 
 
 ## Internal 1.0 release candidate
 
-Use the configured debug artifact for the consolidated acceptance session and export only the built-in report. Keep the final native client results, coexistence with World of Tools, clean installation and upgrade checks, and publication approval as explicit release gates. Production packaging comes from the same commit and removes the debug logger, probes, rehearsal transport and test report. Run the existing Windows installer fixture and check the same candidate on all participating clients.
+Use the configured debug artifact for the consolidated acceptance session and export only the built-in report. Keep the final native client results, both optional integration with World of Tools and standalone operation without it, clean installation and upgrade checks, and publication approval as explicit release gates. Production packaging comes from the same commit and removes the debug logger, probes, rehearsal transport and test report. Run the existing Windows installer fixture and check the same candidate on all participating clients.
 
 ## CurseForge
 Confirm the unlisted workflow below before scheduling multi-client tests through CurseForge. Run the install and update trial after the owner approves distribution and reviews the license and [Blizzard addon policy][blizzard-policy]. For future automated publishing, use a restricted publishing token in GitHub Actions Secrets and a manually approved trigger. Verify the package and its download hash locally, then document the tested update procedure.
@@ -62,3 +62,7 @@ Use the GitHub updater on the maintainer's PCs. It downloads the configured GitH
 [example-install]: https://www.curseforge.com/wow/addons/tradeskill-master/install/9718554
 [wow-faq]: https://support.curseforge.com/support/solutions/articles/9000198422-world-of-warcraft-addons-faq-and-troubleshooting
 [github-releases]: https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases
+
+### Optional addon release gate (2026-12-08)
+
+The guild candidate must install and operate without World of Tools, including the approved standalone equivalents. Test the identical member artifact with the companion active, absent and disabled per character, and exercise unsupported capabilities and late-load cases. Confirm no hard TOC dependency, no duplicate active overlays/hooks, no bundled restricted external code/data, local-only capability diagnostics and no interference with security or native protected actions. Record actual client evidence; the documentation change alone is not a passed gate.

@@ -74,7 +74,7 @@ The archives stayed outside the checkout. Viperium includes original runtime cod
 |---|---|
 | [GuildTool 1.14.5][guildtool], GPLv3 | Uses separate discovery and sync paths, guild and whisper channels, compressed batches, chunking and acknowledgements. Viperium adopts the request/response pattern with small fixed packets. |
 | [Guild Muster 0.31.69][muster], all rights reserved | Separates communication from roster/rank handling and uses addon prefix, guild/whisper messages and acknowledgements. The distinction between transport and receiver-side authority is relevant. |
-| [World of Tools 1.2.5][wot], all rights reserved | Ships a Forever-compatible manifest and a dedicated minimap module. Viperium adds a window shortcut, with no map, POI or tracking integration. Test placement with both enabled during the client phase. |
+| [World of Tools 1.2.5][wot], all rights reserved | Ships a Forever-compatible manifest and a dedicated minimap module. At the time of this review Viperium added a window shortcut, with no map, POI or tracking integration. Under the 2026-12-08 decision, verify optional integration and standalone equivalents; see the new capability research below. |
 | [TOGTools v0.19.1][tog], MIT | Ships a Camelot-specific manifest and a minimap button implementation. Useful for product identification and coexistence. |
 
 Pawn 2.14.8 (custom license) and Altoholic 12.1.007 (all rights reserved) were inventoried for later milestones. The candidate GuildOS slug did not resolve. The [follow-up research](FOREVER-RESEARCH.md) covers GuildTool's recipe adapter, TradeSkillMaster 4.15.9, and Postal 4.3.5. References to review with subsequent milestones remain in [REFERENCES.md](../REFERENCES.md).
@@ -309,3 +309,7 @@ The reads remain in private character SavedVariables on the local installation. 
 ### Activity detail artwork
 
 Build 71139 documents `C_Map.GetMapArtLayers(uiMapID)` with layer and tile dimensions and `C_Map.GetMapArtLayerTextures(uiMapID, layerIndex)` with ordered texture file IDs. Viperium uses the first layer for the small activity map preview, with a sixteen-tile limit and an icon fallback for unavailable art. The Drowned City uses the manifest-declared Viperium illustration. The source and missing-map fallback are covered by the shared simulated UI. Map appearance and tile ordering still need verification in game. [Generated map API](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua).
+
+## Optional companion addon capability matrix — pending verification
+
+For the owner-confirmed adaptive integration, verify the Forever signatures and return values of native addon enumeration, enabled state for the current character, loaded state, metadata/version and relevant lifecycle events (including ADDON_LOADED where supported). Candidate C_AddOns APIs must be checked against the pinned Camelot source and live client; no specific signature or World of Tools integration interface is asserted here. For each capability document source, version, available/active distinction, public interface, native evidence, fallback, error behavior, privacy and license. No global existence check alone is sufficient. Keep this matrix separate from historical API observations.

@@ -2,7 +2,7 @@
 
 Il repository contiene la progettazione 1.0 e il prototipo interno `0.1.0-alpha.1`. La build di sviluppo è verificata offline, con la validazione nel client Forever prevista nella fase successiva. Il nome e il logo restano preliminari.
 
-Obiettivo: favorire la crescita reciproca dei membri di una gilda di World of Warcraft: Forever, in italiano, con suggerimenti utili e collaborazione volontaria. Nessun sistema punitivo, nessun server esterno, nessuna duplicazione del tracking sulla mappa di World of Tools.
+Obiettivo: favorire la crescita reciproca dei membri di una gilda di World of Warcraft: Forever, in italiano, con suggerimenti utili e collaborazione volontaria. Nessun sistema punitivo, nessun server esterno, integrazione opzionale con World of Tools quando attivo sul personaggio; modalità standalone con le funzionalità equivalenti di interesse quando assente o non attivo, senza sovrapposizioni quando entrambi sono in uso.
 
 ## Come usare il pacchetto
 1. Estrarre i file nella radice del futuro repository GitHub (preferibilmente privato durante lo sviluppo).

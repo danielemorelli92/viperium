@@ -117,7 +117,7 @@ Use two consenting Forever players from the same test guild for transport and a 
 | Step | Expected observation |
 |---|---|
 | Client identification | `/run local v,b,d,i=GetBuildInfo();print(v,b,i,WOW_PROJECT_ID)` matches the recorded version, build, Interface and project. Capture any difference before proceeding. |
-| Load and UI | Turn on Lua errors with `/console scriptErrors 1`. Log in with Viperium enabled. Use `/viperium` and the minimap shortcut. The shell opens in Italian without a Lua error. Resize it, reload with `/reload`, and check the bounds. Enable World of Tools for the coexistence check. |
+| Load and UI | Turn on Lua errors with `/console scriptErrors 1`. Log in with Viperium enabled. Use `/viperium` and the minimap shortcut. The shell opens in Italian without a Lua error. Resize it, reload with `/reload`, and check the bounds. Repeat with World of Tools active and absent or disabled for the current character; test integrated and standalone capabilities. |
 | Access gate | The private alpha verifies membership on login. On the intended guild, each client reports authorization, roster confirmation and a registered prefix. |
 | Two-way discovery | On both ordinary clients use `/viperium cerca` and wait about a minute. Each shows a recent confirmed peer and sends nothing to visible chat. Use a third consenting client if available for concurrent login. Use `/viperium diagnosi` on each client for counts. |
 | Policy | Verify automatic role assignment in Overview. A leader can set a manual mapping with `/viperium rango <2–6> <native order>` when needed. Use `/viperium delega <First Surname>` while the candidate is mapped to Vicario. Check that the authorized deputy can tighten a capability such as `/viperium permesso eventi 3`. An ordinary member's attempt leaves the policy unchanged. Verify that the deputy loses access after a native rank change. Log in to a fresh authorized client after an edit and check recovery while the author is online. |
@@ -229,3 +229,7 @@ Record the actual observation, game build and addon version. Native invitation, 
 7. Reuse the [0.7 groups and assistance checks](#groups-and-assistance-checks-for-070-alpha2) and follow their calendar and earlier links in the same session. Export the debug log from `/vm log` if any step fails.
 
 On `0.8.0-alpha.3`, verify that six actual scoring rules survive publish, duplication and receipt by another installation. Wait 30 seconds after a competition ends before finalizing. For archived public results, open **Storico gare** on a fresh installation while the organizer is online, then use **Cerca nello storico di gilda** to request a further page if needed. Check that hidden results stay with the organizer.
+
+## Optional addon development workflow
+
+Follow the 2026-12-08 decision and architecture contract: first establish actual client addon-state APIs and public companion capabilities, then test an isolated provider resolver and original standalone equivalents. Compare active/absent/disabled/late-load/error cases using the same build. Keep the provider matrix, native evidence, source/license review, cache/teardown benchmarks and per-capability acceptance tests current. Never infer that installing another addon grants access to its private data or API.

@@ -453,3 +453,7 @@ For the first import, prioritize rank and location rows with a Forever NPC train
 [weaponsmith-ref]: https://www.wow-professions.com/classic/weaponsmith-specialization-wow-classic
 [engineering-spec]: https://www.wow-professions.com/classic/gnomish-and-goblin-engineering-specialization-guide-wow-classic
 [questiedb]: https://www.curseforge.com/wow/addons/questiedb/files/9979998
+
+## Shared farming/navigation providers (2026-12-08)
+
+The standalone Professioni page and its material/farming catalogue must operate without World of Tools. When the companion is active on the current character, reuse verified public integration interfaces where useful or complement its visible functionality; otherwise provide original standalone navigation, material-source and farming guidance for the approved capability set. No competing pins or trackers, no forced load, no copying restricted maps or route data. Use a shared material/quest source model with native checks and provenance; missing coordinates, yield or drop evidence remain unknown. Test both modes and their transitions, including absent/disabled companion and per-capability fallback.

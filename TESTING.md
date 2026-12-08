@@ -24,7 +24,7 @@ Use unit tests for deterministic logic, mock adapter integration tests, reproduc
 | T18 | Duel and custom competition assisted, organizer finalization, score/visibility, history; excluded types absent in 1.0. |
 | T19 | Finalized event IDs deduped and preserved after compaction; no currency/points balances shown or assigned. |
 | T20 | Dashboard manual/adaptive/pin/reset and per-character/shared profiles; stable while open; notification categories, cooldown, offline reconciliation, expiry, combat suppression. |
-| T21 | Italian UI strings complete; layout/resizing, minimap, slash command; coexist with World of Tools, no duplicated map features. |
+| T21 | Italian UI strings complete; layout/resizing, minimap, slash command; optional integration with World of Tools and standalone coverage of approved features; no duplicated active map features. |
 | T22 | Stress simulated roster, repeated logins, large recipe catalog; report CPU/memory/network/UI metrics and fixes; no excessive messages or frame stalls. |
 | T23 | Clean installation, upgrade and removal of the replaced runtime; package contains only runtime files, assets and required licenses. |
 | T24 | Unlisted distribution trial on actual CurseForge app; direct install and update verified, otherwise document alternative before rollout. |
@@ -501,3 +501,23 @@ Automated tests cover retained activity results after reopening, a background re
 1. Open **Attività consigliate → Di classe** and let the initial reading finish. Open **Panoramica**, return to **Di classe**, and check that the previous result or empty state appears immediately. Repeat after changing equipment. The previous result should stay visible while the comparison updates.
 2. Resize the addon to its minimum width and expand it again. The seven tabs should wrap and return to one row, with the full labels visible at each size.
 3. On a character in range for **Razorfen Downs**, open **Spedizioni → Bottino**. Check that the list includes **Silky Spider Cape** and **Abomination Chain**, that their icons show their native tooltips, and that closing the list returns to the same activity. Also check a custom dungeon such as **City of Dalaran** when the character is in its suggested range.
+
+## Optional World of Tools / standalone acceptance (new scope, 2026-12-08)
+
+These are additional requirements, not completed tests. Historical NOT RUN and previously observed Fishing+ evidence remain unchanged.
+
+| Scenario | Expected result |
+|---|---|
+| Companion not installed | Viperium starts independently; every approved overlapping utility works via its standalone provider. |
+| Installed, disabled on current character | Same standalone behavior; no forced enable/load. |
+| Enabled, not yet loaded; relevant ADDON_LOADED | Safe initialization and transition; no stale callbacks or duplicate pins/hooks. |
+| Loaded, compatible capability | Integration or complementary handoff; one effective map/overlay/action owner. |
+| Loaded but particular feature missing, disabled or incompatible | Per-capability fallback; if equivalent external UI already works without API, avoid duplication and provide manual/native handoff. |
+| Provider exception, malformed/stale data | Bounded local diagnostic, validated fallback or explicit unavailable status; no corruption or privilege effects. |
+| Reload, switching zone or character with different configuration | Provider selection, cleanup and cache invalidation correct; settings isolated. |
+| Mixed clients in one guild | Orders, permissions, profiles, events and scoring remain independent of provider; no addon-list broadcasts. |
+| Farming, profession plan, quest and trainer navigation | Same canonical material/quest facts and appropriate standalone or integrated presentation; no invented coordinates or drop rates. |
+| Fishing/fast loot/gathering where relevant | Native evidence, no duplicate competition credits or automation of protected actions. |
+| Stress and packaging | Bounded UI/marker work, performance compared in both modes, no required dependency or restricted external content. |
+
+Mock provider state transitions, precedence and teardown; repeat representative scenarios in actual Forever clients on the exact candidate. Record companion version, build, capability and result, with redacted local diagnostic evidence. The owner-approved capability matrix determines required standalone coverage. No alpha until the gate is satisfied or the owner explicitly approves a documented residual limitation.

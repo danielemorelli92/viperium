@@ -218,3 +218,7 @@ Reviewed on 2026-12-03. The build 71139 generated documentation and Blizzard UI 
 [audit-combat]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/CombatLogDocumentation.lua#L130-L137
 [audit-duel]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/DuelInfoDocumentation.lua#L14-L22
 [audit-auction]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_AuctionHouseUI/Shared/Blizzard_AuctionHouseBrowseResultsFrame.lua#L108-L125
+
+## Updated companion-addon scope (2026-12-08)
+
+Earlier World of Tools comparisons addressed coexistence only. The owner now requires optional integration when active and standalone equivalents for approved capabilities when absent/inactive. Research supported public interfaces and original native fallbacks before implementation; distinguish visible companion behavior from callable supported APIs. Do not treat Fishing+ counters or other external data as authoritative competition evidence. Revisit native loot deduplication in mixed configurations, retain existing observed results and test new behavior separately.

@@ -243,3 +243,9 @@ Open questions / risks:
 ## RC.22 guild activity signals
 
 Use a lightweight guild board for opt-in quest matching, single-quest help, dungeon interest and PvP. Keep manual coordination in chat and in the native client. Schedule future activities for up to seven days ahead and display the start on both the board and Overview. The owner supplied Forever's battleground entry levels and brackets, including the 51–60 Alterac Valley exception. A generic battleground signal may match through Alterac even when the ordinary brackets differ.
+
+## Owner decision — adaptive World of Tools support (2026-12-08)
+
+Confirmed by the owner: replace the previous absolute non-duplication rule with optional integration and standalone fallback. Detect whether World of Tools is active on the current character; if active, continue to complement it and integrate supported capabilities where useful. If absent or inactive, enable equivalent functions of interest in Viperium itself. Apply this at capability level when the companion is incomplete or incompatible, and avoid duplicate simultaneously active functionality. No mandatory external runtime dependency.
+
+The exact feature inventory, API contract, original fallback design and UI are implementation proposals to verify and review, not assertions about external APIs or completed work. Preserve privacy, native evidence, licensing and security constraints. This decision applies to all later roadmap milestones and overrides older conflicting scope language. Prior testing records remain historical evidence, not proof of standalone completion.
