@@ -5,18 +5,6 @@ on:
   push:
     branches: [main, milestone/0.1-foundations]
   workflow_dispatch:
-    inputs:
-      mode:
-        description: Addon build mode
-        type: choice
-        options: [debug, production]
-        default: debug
-      version:
-        description: Numeric release version (defaults to the source version)
-        type: string
-      minimum_version:
-        description: Oldest usable version of this major (set to the build version for a mandatory update)
-        type: string
 
 permissions:
   contents: read
@@ -31,29 +19,6 @@ jobs:
           persist-credentials: false
       - name: Check format and lint, compile and test
         run: bash scripts/check.sh
-      - name: Build review archive
-        if: github.event_name != 'pull_request'
-        env:
-          VIPERIUM_BUILD_MODE: ${{ inputs.mode || vars.VIPERIUM_BUILD_MODE || 'debug' }}
-          VIPERIUM_GUILD_HASH: ${{ secrets.VIPERIUM_GUILD_HASH }}
-          VIPERIUM_VERSION: ${{ inputs.version }}
-          VIPERIUM_MINIMUM_VERSION: ${{ inputs.minimum_version }}
-        run: |
-          : "${VIPERIUM_GUILD_HASH:?Set the VIPERIUM_GUILD_HASH repository secret}"
-          args=(--mode "$VIPERIUM_BUILD_MODE")
-          if [[ -n "$VIPERIUM_VERSION" ]]; then args+=(--version "$VIPERIUM_VERSION"); fi
-          if [[ -n "$VIPERIUM_MINIMUM_VERSION" ]]; then args+=(--minimum-version "$VIPERIUM_MINIMUM_VERSION"); fi
-          python3 scripts/package.py "${args[@]}"
-          cp scripts/Install-Viperium.ps1 dist/
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: github.event_name != 'pull_request'
-        with:
-          name: Viperium-review-configured
-          path: |
-            dist/Viperium-*.zip
-            dist/Install-Viperium.ps1
-          if-no-files-found: error
-          retention-days: 14
 
   installer:
     runs-on: windows-2025
