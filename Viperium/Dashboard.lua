@@ -8,7 +8,6 @@ local ids = {
     "orders",
     "personal",
     "working",
-    "activities",
     "upgrades",
     "recipes",
     "calendar",
@@ -22,7 +21,6 @@ local pages = {
     orders = "crafting",
     personal = "crafting",
     working = "crafting",
-    activities = "activities",
     upgrades = "upgrades",
     recipes = "recipeExchange",
     calendar = "calendar",
@@ -144,7 +142,6 @@ function Dashboard:measure(at)
         working = 0,
         recipes = self.recipeCount,
         upgrades = #core.upgrades.crafted,
-        activities = self.suggestions and #self.suggestions.all or 0,
         calendar = 0,
         groups = 0,
         help = 0,
@@ -288,11 +285,7 @@ end
 function Dashboard:moveAdjacent(id, direction)
     for index, card in ipairs(self.order or {}) do
         if id == card then
-            local adjacent = self.order[index + direction]
-            if adjacent == "activities" then
-                adjacent = self.order[index + 2 * direction]
-            end
-            self:move(id, adjacent)
+            self:move(id, self.order[index + direction])
             return
         end
     end
@@ -343,7 +336,7 @@ function Dashboard:menu(menu)
         entry:CreateRadio(L.dashboardWhenActive, isVisibleAs, setVisibility, "activity")
         entry:CreateRadio(L.dashboardAlways, isVisibleAs, setVisibility, "always")
         entry:CreateRadio(L.dashboardHide, isVisibleAs, setVisibility, "hidden")
-        if layout.manual and id ~= "activities" then
+        if layout.manual then
             entry:CreateDivider()
             entry:CreateButton((layout.pinned or {})[id] and L.dashboardUnpin or L.dashboardPin, function()
                 layout.pinned = layout.pinned or {}
@@ -374,7 +367,7 @@ end
 
 function Dashboard.new(core, frame, heading, open)
     local pane = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -18)
     pane:SetPoint("BOTTOMRIGHT", -44, 18)
     local content = CreateFrame("Frame", nil, pane)
     content:SetSize(1, 1)
@@ -393,12 +386,55 @@ function Dashboard.new(core, frame, heading, open)
         end
         open(page, id, key)
     end
-    self.highlights = addon.DashboardHighlights.new(content, activate, function()
+    local goalsTitle = Theme.label(content, "GameFontNormalLarge", colors.text)
+    goalsTitle:SetPoint("TOPLEFT", 0, 0)
+    goalsTitle:SetText(L.dashboardWhatNow)
+    self.goals = {}
+    local goals = {
+        { "rewardEquipment", "upgrades", colors.gold },
+        { "rewardAccess", "dungeon", colors.sky },
+        { "rewardExperience", "quest", colors.mint },
+        { "rewardRecipeMaterials", "crafting", colors.gold },
+    }
+    for i, goal in ipairs(goals) do
+        local page, iconName, accent = unpack(goal)
+        local card = Theme.button(content, L.rewardGoalTitle[page] or L[page], 1, 96, function(button)
+            local target = button.rewardGoal == "rewardAccess" and self.goalAttunement or nil
+            activate(button.rewardGoal, nil, target)
+        end)
+        card.rewardGoal = page
+        Theme.gradient(card.fill, colors.content, colors.selected)
+        Theme.outline(card, colors.divider)
+        local band = Theme.rectangle(card, colors.header, "BORDER")
+        band:SetPoint("TOPLEFT", 1, -1)
+        band:SetPoint("BOTTOMLEFT", 1, 1)
+        band:SetWidth(90)
+        local stripe = Theme.rectangle(card, accent, "ARTWORK")
+        stripe:SetPoint("TOPLEFT", 1, -1)
+        stripe:SetPoint("BOTTOMLEFT", 1, 1)
+        stripe:SetWidth(2)
+        local emblem = Theme.icon(card, iconName, 56, accent)
+        emblem:SetPoint("LEFT", 18, 0)
+
+        card.label:ClearAllPoints()
+        card.label:SetPoint("TOPLEFT", 104, -16)
+        card.label:SetPoint("TOPRIGHT", -12, -16)
+        card.label:SetWordWrap(true)
+        card:SetNormalFontObject("GameFontNormalLarge")
+        local preview = Theme.label(card, "GameFontHighlight", colors.muted)
+        preview:SetPoint("TOPLEFT", card.label, "BOTTOMLEFT", 0, -7)
+        preview:SetPoint("TOPRIGHT", card.label, "BOTTOMRIGHT", 0, -7)
+        preview:SetWordWrap(true)
+        preview:SetText(L.rewardPreview[page])
+        self.goals[i] = card
+    end
+    self.highlightsHost = CreateFrame("Frame", nil, content)
+    self.highlightsHost:SetSize(1, 1)
+    self.highlights = addon.DashboardHighlights.new(self.highlightsHost, activate, function()
         self:refresh(true)
+    end, function()
+        return core.upgrades
     end)
-    local empty = Theme.label(content, "GameFontHighlight", colors.muted)
-    empty:SetPoint("TOPLEFT", 3, -5)
-    self.empty = empty
     self.other = Theme.label(content, "GameFontNormalLarge", colors.text)
     self.other:SetText(L.dashboardOther)
     for index = 1, #ids do
@@ -500,6 +536,31 @@ function Dashboard:scanRecipes(at)
     end
 end
 
+function Dashboard:placeRewards(width)
+    local columns = width >= 600 and 2 or 1
+    local gap, height = 12, 96
+    local cardWidth = math.floor((width - gap * (columns - 1)) / columns)
+    local count = 0
+    for _, card in ipairs(self.goals) do
+        local page = card.rewardGoal
+        local visible = (page ~= "rewardAccess" or self.goalAttunement ~= nil)
+            and (page ~= "rewardExperience" or self.goalLeveling == true)
+        card:SetShown(visible)
+        if visible then
+            local x = (count % columns) * (cardWidth + gap)
+            local y = 28 + math.floor(count / columns) * (height + gap)
+            card:ClearAllPoints()
+            card:SetPoint("TOPLEFT", x, -y)
+            card:SetSize(cardWidth, height)
+            count = count + 1
+        end
+    end
+    self.goalsHeight = 28 + math.ceil(count / columns) * (height + gap) - gap
+    self.highlightsHost:ClearAllPoints()
+    self.highlightsHost:SetPoint("TOPLEFT", 0, -self.goalsHeight - 14)
+    self.highlightsHost:SetWidth(width)
+end
+
 function Dashboard:refresh(force)
     local core = self.core
     local at = core.platform:serverTime()
@@ -508,29 +569,60 @@ function Dashboard:refresh(force)
     end
     local width, height = math.floor(self.frame:GetWidth() - 234), math.floor(self.frame:GetHeight())
     local resized = self.width ~= width or self.height ~= height
+    local goalsChanged = false
+    if
+        self.frame:IsShown()
+        and self.pane:IsShown()
+        and (self.goalsDirty or self.goalOwner ~= core.character or self.goalGuild ~= core.guild)
+    then
+        local platform = core.platform
+        local level = platform:read(platform.api.UnitLevel, "player")
+        local access = addon.RewardAccess.readOnyxia(platform)
+        local leveling = addon.isInteger(level, 1, 59)
+        -- Only confirmed raid attunement actions belong on this card.
+        local attunement
+        if
+            access.status == "active"
+            and access.amulets == 0
+            and type(access.step) == "string"
+            and access.step ~= ""
+        then
+            attunement = "onyxia"
+        end
+        goalsChanged = self.goalAttunement ~= attunement or self.goalLeveling ~= leveling
+        self.goalAttunement, self.goalLeveling = attunement, leveling
+        self.goalOwner, self.goalGuild, self.goalsDirty = core.character, core.guild, nil
+    end
     if resized then
         self.width, self.height = width, height
         self.content:SetWidth(width)
     end
+    if resized or goalsChanged then
+        self:placeRewards(width)
+    end
     core.announcements:touch()
     self:scanRecipes(at)
     local layout = self:layout()
-    local activityVisibility = visibility(layout, "activities")
-    local suggestions, loading
-    if activityVisibility ~= "hidden" then
-        suggestions, loading = core.activities:snapshot()
-    end
-    local changed = suggestions ~= self.suggestions or loading ~= self.suggestionsLoading
-    if changed then
-        self.suggestions, self.suggestionsLoading = suggestions, loading
-    end
-    if not force and not resized and not changed and self.order and at < (self.nextRead or 0) then
+    local service = core.upgrades
+    local revision, bag = service and service.personalRevision, service and service.bagRevision
+    local evidenceChanged = self.personalService ~= service
+        or self.personalRevision ~= revision
+        or self.personalBagRevision ~= bag
+        or self.personalOwner ~= core.character
+    self.personalService, self.personalRevision, self.personalBagRevision, self.personalOwner =
+        service, revision, bag, core.character
+    if
+        not force
+        and not resized
+        and not goalsChanged
+        and not evidenceChanged
+        and self.order
+        and at < (self.nextRead or 0)
+    then
         return
     end
     if at >= (self.nextRead or 0) or not self.values then
         self.nextRead, self.values = at + 5, self:measure(at)
-    elseif changed then
-        self.values.activities = suggestions and #suggestions.all or 0
     end
     self.order = self.order or Dashboard.rank(layout, self.values, at)
     local signals, covered = {}, {}
@@ -557,42 +649,16 @@ function Dashboard:refresh(force)
             commitment = event
         end
     end
-    local rows = suggestions and (suggestions.overview or suggestions.all) or {}
-    local status
-    if activityVisibility ~= "hidden" and #rows == 0 then
-        if loading then
-            status = "activityReading"
-        elseif
-            not suggestions
-            or not (
-                suggestions.hasDungeons
-                or suggestions.hasJournal
-                or suggestions.hasOffers
-                or suggestions.hasProfessions
-            )
-        then
-            status = "activityUnavailable"
-        elseif activityVisibility == "always" then
-            status = "activityEmpty"
-        end
-    end
-    local offset = self.highlights:arrange(width, commitment, rows, status, signals, at)
+    local highlightsHeight = self.highlights:arrange(width, commitment, {}, nil, signals, at)
+    self.highlightsHost:SetHeight(math.max(1, highlightsHeight))
+    local offset = self.goalsHeight + (highlightsHeight > 0 and highlightsHeight + 14 or 0)
     local visible = {}
     for _, id in ipairs(Dashboard.visibleCards(self.order, layout, self.values)) do
         local summarized = commitment and commitment.page == id and self.values[id] == 1
-        if
-            id ~= "activities"
-            and (layout.manual or visibility(layout, id) == "always" or not (covered[id] or summarized))
-        then
+        if layout.manual or visibility(layout, id) == "always" or not (covered[id] or summarized) then
             visible[#visible + 1] = id
         end
     end
-    self.empty:SetShown(offset == 0 and #visible == 0)
-    Theme.setText(
-        self.empty,
-        self.values.recipes == nil and visibility(layout, "recipes") == "activity" and L.dashboardRefreshing
-            or L.dashboardEmpty
-    )
     local columns = math.min(width >= 600 and 3 or 2, math.max(1, #visible))
     local gap = 8
     local cardWidth = math.floor((width - gap * (columns - 1)) / columns)

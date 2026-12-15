@@ -25,6 +25,17 @@ function Commands.run(self, input)
             local fresh = args == commands.liveChecksRestart
             status = addon.LiveChecks.open(core, network or extended or fresh, network, extended, fresh)
         end
+    elseif command == commands.diagnostics and args == "equip" then
+        if
+            self.page == "rewardEquipment"
+            and self.rewardEquipment
+            and self.frame
+            and self.frame:IsShown()
+        then
+            printLine(self.rewardEquipment:diagnose())
+        else
+            printLine(L.rewardDiagnosisOpenSlot)
+        end
     elseif command == commands.diagnostics then
         self.page = "diagnostics"
         self:show()

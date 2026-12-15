@@ -151,18 +151,29 @@ local function professionSections(platform, row, sections)
     end
 end
 
-local function reward(rows, item, source)
+local function reward(rows, item, source, service)
     local slot = item.slot and L.equipmentSlots[item.slot]
     local score = item.delta and L.activityDetailGain:format(item.delta)
+    if item.comparisonResult then
+        local p = addon.ComparisonPresentation
+        if p.personalStale(item.comparisonResult, service) then
+            score = L.comparisonUpdating
+        else
+            local labels = p.labels(item.comparisonResult)
+            table.insert(labels, 1, (p.gain(item.comparisonResult)))
+            score = table.concat(labels, " · ")
+        end
+    end
     line(
         rows,
         item.name and Widgets.display(item.name),
         join(source, score, slot, item.partial and L.activityEstimate),
         item.id
     )
+    rows[#rows].link = item.comparisonResult and item.comparisonResult.item.link
 end
 
-local function questSections(platform, row, sections)
+local function questSections(platform, row, sections, service)
     local state = row.ready and L.activityTurnIn
         or row.source == "map" and L.activityMapOffer
         or row.source == "chain" and L.activityChainOffer
@@ -202,7 +213,8 @@ local function questSections(platform, row, sections)
             reward(
                 rewards,
                 row.reward,
-                row.reward.choice and L.activityDetailChoice or L.activityDetailGuaranteed
+                row.reward.choice and L.activityDetailChoice or L.activityDetailGuaranteed,
+                service
             )
         end
         for _, kind in ipairs({ "reward", "choice" }) do
@@ -224,7 +236,7 @@ local function questLocation(platform, entry)
     return join(entry.npc and Widgets.display(entry.npc), zone(platform, entry.map))
 end
 
-local function dungeonSections(platform, row, sections)
+local function dungeonSections(platform, row, sections, service)
     if #row.quests > 0 then
         local quests = section(sections, L.activityDetailInJournal, "quest")
         for _, entry in ipairs(row.quests) do
@@ -262,7 +274,7 @@ local function dungeonSections(platform, row, sections)
     end
     if row.reward then
         local rewards = section(sections, L.activityDetailRewards, "upgrades")
-        reward(rewards, row.reward, row.rewardQuest and Widgets.display(row.rewardQuest))
+        reward(rewards, row.reward, row.rewardQuest and Widgets.display(row.rewardQuest), service)
     end
     local loot = section(sections, L.activityOpenLoot, "dungeon")
     for _, item in ipairs(row.loot and row.loot.upgrades or {}) do
@@ -270,7 +282,7 @@ local function dungeonSections(platform, row, sections)
         for _, group in ipairs(Catalogue.sources(row.dungeonKey, item.id)) do
             sources[#sources + 1] = Widgets.display(Catalogue.sourceName(group))
         end
-        reward(loot, item, table.concat(sources, ", "))
+        reward(loot, item, table.concat(sources, ", "), service)
     end
     if row.lootReading or (row.loot and row.loot.pending) then
         line(loot, L.activityLootLoading)
@@ -326,23 +338,28 @@ local function makeLine(panel, platform)
     return button
 end
 
-function Details.new(parent, platform)
-    return setmetatable(
-        { parent = parent, platform = platform, panels = {}, sections = {}, requested = {} },
-        Details
-    )
+function Details.new(parent, platform, personalService)
+    return setmetatable({
+        parent = parent,
+        platform = platform,
+        panels = {},
+        sections = {},
+        requested = {},
+        personalService = personalService,
+    }, Details)
 end
 
 function Details:set(row)
     local sections, platform = {}, self.platform
+    local service = self.personalService and self.personalService()
     if row.kind == "zone" then
         zoneSections(platform, row, sections)
     elseif row.family == "profession" then
         professionSections(platform, row, sections)
     elseif row.kind == "quest" then
-        questSections(platform, row, sections)
+        questSections(platform, row, sections, service)
     else
-        dungeonSections(platform, row, sections)
+        dungeonSections(platform, row, sections, service)
     end
     self.sections = sections
 end
@@ -372,7 +389,7 @@ function Details:arrange(width)
             local control = panel.rows[rowIndex] or makeLine(panel, platform)
             panel.rows[rowIndex] = control
             Widgets.span(control, panel, 4, -y, 4)
-            Widgets.setItem(control, entry.item)
+            Widgets.setItem(control, entry.item, entry.link)
             local api = platform.api
             control.quest = entry.quest
                     and type(api.QuestMapFrame_OpenToQuestDetails) == "function"

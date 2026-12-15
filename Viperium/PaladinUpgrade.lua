@@ -17,7 +17,7 @@ local retTalents = {
 }
 
 function Paladin.retribution(combat, talents, mode)
-    if mode and mode ~= "physical" or (not mode and combat.preferred and combat.preferred ~= "DAMAGER") then
+    if mode and mode ~= "physical" or (not mode and combat.role and combat.role ~= "DAMAGER") then
         return nil
     end
     local ranks, total = {}, 0
@@ -33,7 +33,7 @@ function Paladin.retribution(combat, talents, mode)
         retPoints = retPoints + rank
     end
     local committed = (ranks.command or retPoints >= 3) and retPoints > total - retPoints
-    local role = combat.preferred or combat.role
+    local role = combat.role
     local damage = role == "DAMAGER"
     if mode == "physical" or damage or committed or role == nil then
         return ranks, damage or committed

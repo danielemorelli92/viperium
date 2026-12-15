@@ -29,6 +29,7 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
         local width = minTabWidths[filter]
         local tab = Theme.tab(pane, L.activityFilters[filter], width, function()
             self.filter, self.index, self.selected = filter, 1, nil
+            self.exactRecommendation = nil
             self:refresh()
         end)
         local caption = tab.label
@@ -73,7 +74,9 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(1, 1)
     scroll:SetScrollChild(content)
-    self.details = addon.ActivityDetails.new(content, core.platform)
+    self.details = addon.ActivityDetails.new(content, core.platform, function()
+        return core.upgrades
+    end)
     local function arrange(_, width)
         self.details:arrange(width)
     end
@@ -250,11 +253,22 @@ function View:showLoot()
     )
 end
 function View:advance(direction)
+    self.exactRecommendation = nil
     self.index, self.selected = self.index + direction, nil
     self:refresh()
 end
 
+function View:selectExactRecommendation(target)
+    if target.id == nil or (target.kind ~= "quest" and (target.kind ~= "dungeon" or not target.dungeonKey)) then
+        return false
+    end
+    self.filter, self.index, self.selected = "all", 1, nil
+    self.exactRecommendation = target
+    return true
+end
+
 function View:showRecommendation(target)
+    self.exactRecommendation = nil
     local snapshot = self.core.activities:snapshot()
     local filter = target.family == "profession" and "professions"
         or target.kind == "zone" and "zones"
@@ -294,7 +308,16 @@ function View:refresh()
     end
     local snapshot, loading = self.core.activities:snapshot()
     local rows = snapshot and snapshot[self.filter] or {}
-    if self.snapshot ~= snapshot and self.selected then
+    local exact = self.exactRecommendation
+    local found
+    if exact then
+        for index, row in ipairs(rows) do
+            if row.kind == exact.kind and row.id == exact.id and row.dungeonKey == exact.dungeonKey then
+                self.index, found = index, true
+                break
+            end
+        end
+    elseif self.snapshot ~= snapshot and self.selected then
         for index, row in ipairs(rows) do
             if row.kind == self.selected.kind and row.id == self.selected.id then
                 self.index = index
@@ -303,10 +326,19 @@ function View:refresh()
         end
     end
     self.index = math.max(1, math.min(self.index, #rows))
-    local row = rows[self.index]
+    local row = (not exact or found) and rows[self.index] or nil
     local switched = self.drawnFilter ~= self.filter
         or (row and (not self.selected or self.selected.id ~= row.id or self.selected.kind ~= row.kind))
-    local changed = self.snapshot ~= snapshot
+    local service = self.core.upgrades
+    local revision, bag = service and service.personalRevision, service and service.bagRevision
+    local evidenceChanged = self.personalService ~= service
+        or self.personalRevision ~= revision
+        or self.personalBagRevision ~= bag
+        or self.personalOwner ~= self.core.character
+    self.personalService, self.personalRevision, self.personalBagRevision, self.personalOwner =
+        service, revision, bag, self.core.character
+    local changed = evidenceChanged
+        or self.snapshot ~= snapshot
         or self.selected ~= row
         or self.loading ~= loading
         or self.drawnFilter ~= self.filter

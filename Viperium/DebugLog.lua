@@ -476,12 +476,59 @@ function Log.showReport(report, instruction)
     Log.edit:HighlightText()
 end
 
+-- Voluntary debug-only probe. Never retain or print an equipped link/name.
+local function setProbe(slot)
+    local L = addon.L
+    local platform = addon.Platform.new(api)
+    local build = platform:plain(platform:build().build)
+    build = type(build) == "string" and build:match("^%d%d%d%d%d%d?$") and build or "?"
+    local paperDoll = api.C_PaperDollInfo
+    local index = paperDoll and platform:read(paperDoll.GetInventorySlotInfo, slot)
+    local link = index and platform:read(api.GetInventoryItemLink, "player", index)
+    local method = api.C_Item and api.C_Item.GetItemInfo
+    local ready, state = false, L.debugSetUnknown
+    if type(link) == "string" and type(method) == "function" then
+        local result = { pcall(method, link) }
+        ready = result[1] and plainString(result[2]) and plainString(result[3])
+        if ready then
+            -- GetItemInfo's setID is return #16; pcall adds the success value.
+            local raw = result[17]
+            if platform:plain(raw) ~= nil then
+                if raw == 0 then
+                    state = "0"
+                elseif addon.isInteger(raw, 1, 4294967295) then
+                    state = ("positive (%d)"):format(raw)
+                end
+            elseif not (api.issecretvalue and api.issecretvalue(raw)) then
+                state = "nil"
+            end
+        end
+    end
+    api.print(L.debugSetResult:format(build, ready and L.debugSetReady or L.debugSetNotReady, state))
+end
+
 function Log.command(args)
     if addon.releaseBlocked then
         return
     end
     local L = addon.L
-    if addon.trim(args or "") == L.debugProbeCommand then
+    local input = addon.trim(args or "")
+    local action, slot = input:match("^(%S+)%s*(.*)$")
+    if action == L.debugSetCommand then
+        local slots = {
+            [L.debugSetHead] = "HeadSlot",
+            [L.debugSetNeck] = "NeckSlot",
+            [L.debugSetShoulder] = "ShoulderSlot",
+        }
+        local selected = slot == "" and "NeckSlot" or slots[slot]
+        if selected then
+            setProbe(selected)
+        else
+            api.print(L.debugSetHelp)
+        end
+        return
+    end
+    if input == L.debugProbeCommand then
         local ok, message = pcall(function()
             error("Viperium debug probe")
         end)

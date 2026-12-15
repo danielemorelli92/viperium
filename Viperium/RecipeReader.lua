@@ -89,8 +89,7 @@ local function recipeOutput(platform, id)
         materialsKnown and materials or nil
 end
 
-function RecipeReader.scan(platform, observedAt, previous, observe)
-    local trades = platform.api.C_TradeSkillUI
+local function ownedProfession(platform, trades)
     if
         not trades
         or platform:read(trades.IsTradeSkillReady) ~= true
@@ -102,9 +101,15 @@ function RecipeReader.scan(platform, observedAt, previous, observe)
         return nil
     end
     local skill, profession = professionIdentity(platform, platform:read(trades.GetChildProfessionInfo))
-    if not skill or not profession then
-        skill, profession = professionIdentity(platform, platform:read(trades.GetBaseProfessionInfo))
+    if skill and profession then
+        return skill, profession
     end
+    return professionIdentity(platform, platform:read(trades.GetBaseProfessionInfo))
+end
+
+function RecipeReader.scan(platform, observedAt, previous, observe)
+    local trades = platform.api.C_TradeSkillUI
+    local skill, profession = ownedProfession(platform, trades)
     local ids = skill and profession and platform:read(trades.GetAllRecipeIDs)
     if type(ids) ~= "table" or #ids < 1 or #ids > 1024 then
         return nil
@@ -130,17 +135,21 @@ function RecipeReader.scan(platform, observedAt, previous, observe)
                 local output, materials = recipeOutput(platform, id)
                 if progression then
                     local difficulty = difficulties[platform:plain(info.relativeDifficulty)]
-                    if
-                        difficulty
-                        and platform:plain(info.canSkillUp) ~= false
-                        and platform:plain(info.disabled) ~= true
-                    then
+                    local canSkillUp, disabled =
+                        platform:plain(info.canSkillUp), platform:plain(info.disabled)
+                    if difficulty and canSkillUp ~= false and disabled ~= true then
                         progression[#progression + 1] = {
                             id = id,
                             name = name,
                             difficulty = difficulty,
                             item = output and output.item,
                             materials = materials,
+                            -- Keep the stricter evidence separate from legacy suggestions.
+                            skillUpConfirmed = canSkillUp == true and disabled == false,
+                            gates = output
+                                    and output.requirementsKnown
+                                    and (next(output.requirements or {}) and "gated" or "clear")
+                                or "unknown",
                         }
                     end
                 end
@@ -158,9 +167,6 @@ function RecipeReader.scan(platform, observedAt, previous, observe)
     -- A filtered, empty, or partially loaded list cannot invalidate a previously learned recipe.
     if not next(new) then
         return nil
-    end
-    if observe then
-        observe(skill, progression)
     end
     local groups = {}
     if type(previous) == "table" then
@@ -180,6 +186,13 @@ function RecipeReader.scan(platform, observedAt, previous, observe)
     if count > 1024 then
         return nil
     end
+    local finalSkill, finalProfession = ownedProfession(platform, trades)
+    if finalSkill ~= skill or finalProfession ~= profession then
+        return nil
+    end
     groups[skill] = { name = profession, values = new }
+    if observe then
+        observe(skill, progression)
+    end
     return groups
 end

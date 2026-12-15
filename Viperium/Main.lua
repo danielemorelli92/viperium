@@ -85,11 +85,50 @@ local function initialize(loadedName)
     end
 end
 
+local function retireEquipmentPilot()
+    if ui.upgrades then
+        ui.upgrades:retirePilotIfStale()
+    end
+end
+
+local function equipmentPilotSourcesChanged()
+    if ui.upgrades then
+        ui.upgrades:pilotSourcesChanged()
+    end
+end
+
+local function equipmentQuestLogChanged()
+    local reader = addon.RewardEquipmentReader
+    local view = ui.upgrades
+    local scan = view and view.inventory
+    local observed = scan and scan.pilotEnabled and scan.itemObservation.rewardQuests
+    if observed or core.rewardTurnIns and next(core.rewardTurnIns) then
+        local changed
+        for _, id in ipairs(reader.rewardQuestIDs) do
+            local available = reader.rewardQuestAvailable(core, id)
+            if observed and available ~= (observed[id] == true) then
+                changed = true
+            end
+        end
+        if changed then
+            equipmentPilotSourcesChanged()
+        end
+    end
+end
+
 local function talentChanged()
-    core.upgrades:invalidateEligibility()
-    core.profiles:markProfileDirty("talents")
-    core.profiles:markProfileDirty("combat")
+    core.profiles:markProfileDirty("talents", true)
     core.profiles:announceChange()
+    retireEquipmentPilot()
+end
+
+local function rewardAccessChanged()
+    if ui.dashboard then
+        ui.dashboard.goalsDirty = true
+    end
+    if ui.rewardAccess then
+        ui.rewardAccess.fresh = nil
+    end
 end
 
 local function tradeSkillsChanged()
@@ -116,8 +155,22 @@ local function clubChanged(event, clubId, memberId)
     end
 end
 
+local function rewardEquipmentChanged(reputation, quest)
+    local equipment = ui.rewardEquipment
+    if
+        equipment
+        and (equipment.slot == "ShoulderSlot"
+            or reputation and equipment.slot == "HeadSlot"
+            or quest and equipment.slot == "NeckSlot")
+    then
+        equipment.fresh = nil
+    end
+end
+
 local handlers = {
     PLAYER_ENTERING_WORLD = function()
+        rewardAccessChanged()
+        rewardEquipmentChanged()
         if addon.DebugLog then
             addon.DebugLog.event("entering_world")
         end
@@ -154,10 +207,12 @@ local handlers = {
         private:dirty("bank")
     end,
     BAG_UPDATE_DELAYED = function()
+        rewardAccessChanged()
         core.upgrades:bagChanged()
         core.activities:bagChanged()
         private:dirty("bags")
         private:dirty("bank")
+        retireEquipmentPilot()
     end,
     CHAT_MSG_ADDON = function(_, prefix, message, channel, sender)
         core:receive(
@@ -168,7 +223,9 @@ local handlers = {
         )
     end,
     PLAYER_EQUIPMENT_CHANGED = function(_, slot)
+        rewardAccessChanged()
         core.profiles:equipmentChanged(platform:plain(slot))
+        retireEquipmentPilot()
     end,
     GET_ITEM_INFO_RECEIVED = function(_, id, success)
         local item, available = platform:plain(id), platform:plain(success) == true
@@ -208,11 +265,19 @@ local handlers = {
         addon.CompetitionEvidence.hint(core.competitions, 4)
     end,
     QUEST_TURNED_IN = function(_, id)
+        rewardAccessChanged()
+        rewardEquipmentChanged(false, true)
         id = platform:plain(id)
+        if addon.RewardEquipmentReader.rewardTurnedIn(core, id) then
+            equipmentPilotSourcesChanged()
+        end
         core.groups:questTurnedIn(id)
         core.activities:turnedIn(id)
     end,
     QUEST_LOG_UPDATE = function()
+        rewardAccessChanged()
+        rewardEquipmentChanged(false, true)
+        equipmentQuestLogChanged()
         core.activities:invalidate()
     end,
     QUESTLINE_UPDATE = function()
@@ -223,7 +288,12 @@ local handlers = {
     end,
     QUEST_DATA_LOAD_RESULT = function(_, id, success)
         if platform:plain(success) == true then
-            core.activities:questChanged(platform:plain(id))
+            id = platform:plain(id)
+            if id == 93848 or id == 2904 or id == 94972 then
+                rewardEquipmentChanged(false, id == 94972)
+                equipmentPilotSourcesChanged()
+            end
+            core.activities:questChanged(id)
         end
     end,
     ZONE_CHANGED_NEW_AREA = function()
@@ -240,6 +310,8 @@ local handlers = {
         private:dirty("money")
     end,
     UPDATE_FACTION = function()
+        rewardEquipmentChanged(true)
+        equipmentPilotSourcesChanged()
         private:dirty("reputation")
     end,
     TRAINER_SHOW = function()
@@ -266,9 +338,9 @@ local handlers = {
     SKILL_LINES_CHANGED = function()
         core.activities:invalidate()
         core.profiles:recipeDataChanged()
-        core.upgrades:invalidateEligibility()
-        core.profiles:markProfileDirty("combat")
+        core.profiles:markProfileDirty("combat", true)
         core.profiles:announceChange()
+        retireEquipmentPilot()
     end,
     TRADE_SKILL_LIST_UPDATE = tradeSkillsChanged,
     TRADE_SKILL_ITEM_CRAFTED_RESULT = function(_, data)
@@ -300,6 +372,7 @@ local handlers = {
     PLAYER_GUILD_UPDATE = function(_, unit)
         unit = platform:plain(unit)
         if unit == "player" or unit == nil then
+            rewardAccessChanged()
             if core.identity and core.state == "authorized" and platform:matches(core.identity) then
                 core:rosterChanged()
             else
@@ -314,6 +387,7 @@ local handlers = {
         core:rosterChanged(false)
     end,
     PLAYER_LEVEL_UP = function()
+        rewardAccessChanged()
         talentChanged()
         core.activities:invalidate()
         private:dirty("spells")

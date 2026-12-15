@@ -10,12 +10,16 @@ local navigation = {
     { pages = { "overview" } },
     { label = "navigationGuild", guild = true, pages = { "members", "announcements" } },
     {
+        label = "navigationProgression",
+        guild = true,
+        pages = { "upgrades", "rewardAccess", "rewardExperience", "rewardRecipeMaterials" },
+    },
+    {
         label = "navigationActivities",
         guild = true,
         pages = {
             "activities",
             "crafting",
-            "upgrades",
             "recipeExchange",
             "calendar",
             "groups",
@@ -28,13 +32,18 @@ local navigation = {
         pages = { "notifications", "publicCopies", "diagnostics", "administration" },
     },
 }
-local pageCount = 0
+local navigationAliases = { rewardEquipment = "upgrades" }
+local navigationIcons = {
+    rewardEquipment = "upgrades",
+    rewardAccess = "dungeon",
+    rewardExperience = "quest",
+    rewardRecipeMaterials = "crafting",
+}
 local pageAccents = { options = colors.sky }
 for _, section in ipairs(navigation) do
-    pageCount = pageCount + #section.pages
     for _, page in ipairs(section.pages) do
         pageAccents[page] = section.label == "navigationTools" and colors.sky
-            or section.label == "navigationActivities" and colors.mint
+            or (section.label == "navigationActivities" or section.label == "navigationProgression") and colors.mint
             or colors.gold
     end
 end
@@ -50,6 +59,10 @@ local pageViews = {
     competitions = addon.CompetitionView,
     tournaments = addon.TournamentView,
     dashboard = addon.Dashboard,
+    rewardEquipment = addon.RewardEquipmentView,
+    rewardAccess = addon.RewardAccessView,
+    rewardExperience = addon.RewardExperienceView,
+    rewardRecipeMaterials = addon.RewardRecipeMaterialsView,
     notifications = addon.InboxView,
     announcements = addon.AnnouncementsView,
     publicCopies = addon.PublicRelayView,
@@ -78,8 +91,14 @@ local function makePage(ui, name)
             if ui.page == "crafting" then
                 ui.crafting:openForm(row, true)
             end
-        end, function(source)
-            ui:navigate("activities", nil, source)
+        end, function(source, snapshot)
+            if snapshot then
+                ui:navigate("activities", "exactRecommendation", { source = source, snapshot = snapshot })
+            else
+                ui:navigate("activities", nil, source)
+            end
+        end, function(slot)
+            ui:navigate("rewardEquipment", "slotSources", slot)
         end)
     elseif name == "calendar" then
         return view.new(core, frame, heading, function(key)
@@ -91,6 +110,14 @@ local function makePage(ui, name)
     elseif name == "dashboard" then
         return view.new(core, frame, heading, function(page, card, target)
             ui:navigate(page, card, target)
+        end)
+    elseif name == "rewardEquipment" then
+        return view.new(core, frame, heading, function()
+            ui:navigate(ui.rewardBackToUpgrades and "upgrades" or "overview")
+        end)
+    elseif name == "rewardAccess" or name == "rewardExperience" or name == "rewardRecipeMaterials" then
+        return view.new(core, frame, heading, function()
+            ui:navigate("overview")
         end)
     elseif name == "options" then
         return view.new(core, frame, heading, function(menu)
@@ -111,7 +138,7 @@ local function makePage(ui, name)
                 ui.groups:begin("dungeon", dungeon)
             end
         end, function(row, item)
-            ui:navigate("upgrades", nil, { id = item.id, source = row })
+            ui:navigate("upgrades", nil, { id = item.id, source = row, result = item.comparisonResult })
         end)
     end
     return view.new(core, frame, heading)
@@ -267,18 +294,29 @@ function UI:buildNavigation(frame)
     border:SetPoint("BOTTOMLEFT", rail, "BOTTOMRIGHT")
     border:SetWidth(1)
 
+    local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", rail, "TOPLEFT", 7, -7)
+    scroll:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", -20, 7)
+    local list = CreateFrame("Frame", nil, scroll)
+    list:SetSize(145, 1)
+    scroll:SetScrollChild(list)
+    scroll:HookScript("OnVerticalScroll", function(_, offset)
+        self.navigationOffset = offset
+    end)
+    self.navigationScroll, self.navigationList = scroll, list
+
     self.tabs, self.navigationLabels = {}, {}
     for index, group in ipairs(navigation) do
         if group.label then
-            local label = Theme.label(frame, "GameFontHighlightSmall", colors.gold)
+            local label = Theme.label(list, "GameFontHighlightSmall", colors.gold)
             label:SetText(L[group.label])
             self.navigationLabels[index] = label
         end
         for _, page in ipairs(group.pages) do
-            local tab = Theme.button(frame, L[page], 151, 22, function()
+            local tab = Theme.button(list, L[page], 145, 22, function()
                 self:navigate(page)
             end)
-            tab.icon = Theme.icon(tab, page, 17)
+            tab.icon = Theme.icon(tab, navigationIcons[page] or page, 17)
             tab.icon:SetPoint("LEFT", 7, 0)
             tab.label:ClearAllPoints()
             tab.label:SetPoint("TOPLEFT", 30, 0)
@@ -294,17 +332,19 @@ function UI:buildNavigation(frame)
 end
 
 function UI:refreshNavigation(memberAccess, adminVisible, authority)
-    local step = math.min(23, math.floor((self.frame:GetHeight() - 132) / pageCount))
+    local height = self.frame:GetHeight() - 69
+    local step = 23
     if
         self.navigationPage == self.page
         and self.navigationAccess == memberAccess
         and self.navigationAdmin == adminVisible
         and self.navigationAuthority == authority
-        and self.navigationStep == step
+        and self.navigationHeight == height
     then
         return
     end
-    local y = -63
+    local y, selectedTop = -2
+    local selectedPage = navigationAliases[self.page] or self.page
     for index, group in ipairs(navigation) do
         local groupVisible = not group.guild or memberAccess
         local label = self.navigationLabels[index]
@@ -313,7 +353,7 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
             if groupVisible then
                 y = y - 5
                 label:ClearAllPoints()
-                label:SetPoint("TOPLEFT", 19, y)
+                label:SetPoint("TOPLEFT", 8, y)
                 y = y - 16
             end
         end
@@ -322,11 +362,14 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
             local visible = groupVisible
                 and (page ~= "publicCopies" or memberAccess)
                 and (page ~= "administration" or adminVisible)
-            local selected = page == self.page
+            local selected = page == selectedPage
             tab:SetShown(visible)
             if visible then
                 tab:ClearAllPoints()
-                tab:SetPoint("TOPLEFT", 11, y)
+                tab:SetPoint("TOPLEFT", 0, y)
+                if selected then
+                    selectedTop = -y
+                end
                 tab:SetHeight(step - 1)
                 y = y - step
                 tab:SetEnabled(not selected and (page ~= "administration" or authority ~= nil))
@@ -342,7 +385,17 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
     end
     self.navigationPage, self.navigationAccess = self.page, memberAccess
     self.navigationAdmin, self.navigationAuthority = adminVisible, authority
-    self.navigationStep = step
+    self.navigationHeight = height
+    local contentHeight = math.max(1, -y)
+    self.navigationList:SetHeight(contentHeight)
+    local offset = self.navigationOffset or 0
+    if selectedTop and selectedTop < offset then
+        offset = selectedTop
+    elseif selectedTop and selectedTop + step > offset + height then
+        offset = selectedTop + step - height
+    end
+    self.navigationOffset = math.max(0, math.min(offset, contentHeight - height))
+    self.navigationScroll:SetVerticalScroll(self.navigationOffset)
 end
 
 function UI:build()
@@ -449,10 +502,94 @@ function UI:build()
     self.body, self.summary, self.summaryScroll = body, summary, scroll
     local function arrange(_, width)
         scrollBody:SetWidth(width)
-        scrollBody:SetHeight(math.max(1, body:GetStringHeight() + 4))
+        local extra = self.equipCheckButton and self.equipCheckButton:IsShown() and 34 or 0
+        scrollBody:SetHeight(math.max(1, body:GetStringHeight() + 4 + extra))
     end
     self.arrangeSummary = arrange
     scroll:HookScript("OnSizeChanged", arrange)
+    local equipCheck = Theme.button(scrollBody, "Raccogli diagnostica", 207, 26, function()
+        local core = self.core
+        if
+            not (
+                addon.debugBuild == true
+                and addon.LiveChecks
+                and addon.DebugLog
+                and type(addon.DebugLog.showReport) == "function"
+            )
+            or self.page ~= "diagnostics"
+            or not core:ready()
+        then
+            return
+        end
+        local version = addon.version
+        if not addon.Profile.validText(version, 32) then
+            version = "ignota"
+        end
+
+        local tree = addon.privateCollaudoTree
+        if type(tree) ~= "string" or #tree ~= 40 or not tree:match("^[0-9a-f]+$") then
+            tree = "non disponibile"
+        end
+
+        local lines = {
+            "Diagnostica locale | Viperium " .. version .. " | Tree: " .. tree,
+        }
+        addon.RewardEquipmentView.appendEquipmentChecks(core, lines)
+        local profile = core.profiles:localProfile(core.character)
+        local professions = profile and profile.professions
+        local rows = professions and professions.values
+        local removed = professions and professions.removed
+
+        local function isRemoved(id)
+            return type(removed) == "table" and removed[id] == true
+        end
+
+        local function professionStatus(id)
+            if isRemoved(id) then
+                return "UNLEARNED"
+            end
+            if type(rows) == "table" then
+                for _, row in pairs(rows) do
+                    if row.id == id then
+                        return string.format(
+                            "rank=%s maximum=%s",
+                            tostring(row.rank or "UNKNOWN"),
+                            tostring(row.maximum or "UNKNOWN")
+                        )
+                    end
+                end
+            end
+            return "UNKNOWN"
+        end
+
+        lines[#lines + 1] = "PROF_SKILL 165 | " .. professionStatus(165)
+        lines[#lines + 1] = "PROF_SKILL 393 | " .. professionStatus(393)
+
+        local activities = core.activities
+        local observed = not isRemoved(165)
+            and activities
+            and core.character ~= nil
+            and activities.professionOwner == core.character
+            and type(activities.professionRecipes) == "table"
+            and type(activities.professionRecipes[165]) == "table"
+
+        lines[#lines + 1] = "PROF_RECIPES 165 | " .. (observed and "OBSERVED_TRACE" or "UNTESTED")
+
+        lines[#lines + 1] = addon.ProfileReader.dualSpecDiagnostic(core.platform)
+
+        lines[#lines + 1] = "Equipaggiamento · Per me"
+        if self.upgrades then
+            self.upgrades:appendPersonalDiagnostic(lines, profile)
+        else
+            lines[#lines + 1] = "snapshot=not_captured"
+            addon.UpgradeSuggestions.appendPilotDiagnostic(lines)
+        end
+        addon.DebugLog.showReport(table.concat(lines, "\n"), L.liveChecksCopy)
+    end)
+    equipCheck:SetPoint("TOPLEFT", body, "BOTTOMLEFT", 0, -4)
+    equipCheck:SetEnabled(false)
+    equipCheck:Hide()
+    self.equipCheckButton = equipCheck
     self.loading = addon.LoadingView.new(frame)
     self.loading.pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
     self.loading.pane:SetPoint("TOPRIGHT", heading, "BOTTOMRIGHT", 44, -12)
@@ -518,6 +655,16 @@ function UI:refresh()
         end)
     end
     local adminVisible, authority = self.admin:refreshAccess()
+    if
+        (
+            self.page == "rewardEquipment"
+            or self.page == "rewardAccess"
+            or self.page == "rewardExperience"
+            or self.page == "rewardRecipeMaterials"
+        ) and not core:ready()
+    then
+        self.page = "overview"
+    end
     local memberAccess = core.state == "authorized"
     if not memberAccess then
         self.members:clearSelection()
@@ -551,6 +698,16 @@ function UI:refresh()
     self.action:SetEnabled(not adminWaiting)
     self.action:SetShown(label ~= nil)
     self.discovery:SetShown(self.page == "diagnostics" and core.sync ~= nil and core:ready())
+    local supported = addon.debugBuild == true
+        and addon.LiveChecks
+        and addon.DebugLog
+        and type(addon.DebugLog.showReport) == "function"
+    local showEquip = supported and self.page == "diagnostics" and core:ready() or false
+    self.equipCheckButton:SetEnabled(showEquip)
+    if self.equipCheckButton:IsShown() ~= showEquip then
+        self.equipCheckButton:SetShown(showEquip)
+        self.arrangeSummary(nil, self.summaryScroll:GetWidth() or 1)
+    end
     if label then
         Theme.setText(self.action, label)
     end
@@ -565,16 +722,17 @@ function UI:refreshPage()
         self[name] = view
     end
     if page ~= "members" then
-        Theme.setText(self.heading, L[page])
+        Theme.setText(self.heading, page == "rewardEquipment" and L.upgradeSlotSources or L[page])
     end
     if self.styledPage ~= page then
         self.styledPage = page
-        local accent = pageAccents[page] or colors.gold
+        local accent = pageAccents[navigationAliases[page] or page] or colors.gold
         self.pageAccent:SetColorTexture(unpack(accent))
-        Theme.setIcon(self.pageIcon, page, accent)
+        Theme.setIcon(self.pageIcon, navigationIcons[page] or page, accent)
         self.summaryScroll:SetVerticalScroll(0)
     end
-    if self.activeView ~= view then
+    local changedView = self.activeView ~= view
+    if changedView then
         if self.activeView then
             self.activeView.pane:Hide()
             if self.activeView == self.dashboard then
@@ -589,6 +747,11 @@ function UI:refreshPage()
     end
     if name == "options" then
         view:refresh(self.releaseNotes)
+    elseif name == "rewardEquipment" then
+        view:setBackLabel(self.rewardBackToUpgrades and L.upgrades or L.overview)
+        view:refresh(changedView)
+    elseif name == "rewardAccess" or name == "rewardExperience" or name == "rewardRecipeMaterials" then
+        view:refresh(changedView)
     elseif view then
         view:refresh()
     end
@@ -631,6 +794,34 @@ function UI:pageText(authority)
 end
 
 function UI:navigate(page, card, target)
+    if page == "activities" then
+        if card == "exactRecommendation" then
+            if not self.core:ready() or not self.core.activities:currentRecommendation(target.snapshot, target.source) then
+                return
+            end
+            local view = self.activities or makePage(self, "activities")
+            if not view:selectExactRecommendation(target.source) then
+                return
+            end
+            self.activities = view
+            target = nil
+        elseif self.activities then
+            self.activities.exactRecommendation = nil
+        end
+    end
+    self.rewardBackToUpgrades = page == "rewardEquipment" and card == "slotSources" and self.page == "upgrades"
+    if self.rewardBackToUpgrades and target and self.core:ready() then
+        local view = self.rewardEquipment or makePage(self, "rewardEquipment")
+        self.rewardEquipment = view
+        view:selectSlot(target)
+    end
+    if page == "rewardAccess" and (target == "onyxia" or target == "dalaran") and self.core:ready() then
+        local view = self.rewardAccess or makePage(self, "rewardAccess")
+        self.rewardAccess = view
+        if view.target ~= target then
+            view.target, view.fresh = target, nil
+        end
+    end
     self.page = page
     self:refresh()
     if page == "groups" and self.page == page then
@@ -655,7 +846,14 @@ function UI:navigate(page, card, target)
         self.groups:open()
     elseif page == "upgrades" then
         if target then
-            self.upgrades:compare(target.id, nil, nil, target.source)
+            self.upgrades:compare(
+                target.result and target.result.item.link or target.id,
+                nil,
+                nil,
+                target.source,
+                nil,
+                target.result
+            )
         else
             self.upgrades:load("personal")
         end
@@ -673,12 +871,35 @@ function UI:openNotice(notice)
             upgrades = "upgrades",
             announcements = "announcements",
         })[category]
-    if not page or not self.tabs[page] then
+    if not page or not self.tabs[navigationAliases[page] or page] then
         return
     end
     self:navigate(page)
-    if self.page == "upgrades" and notice.key == "noticeRecipeUpgrade" and self.upgrades then
-        self.upgrades:load("offers")
+    if self.page == "upgrades" and page == "upgrades" and self.upgrades then
+        if notice.key == "noticeCraftOpportunity" then
+            self.upgrades:load("crafts")
+            return
+        elseif notice.key == "noticeRecipeUpgrade" then
+            local input = notice.entity
+            local id, variant = addon.Order.item(input)
+            local service = self.core.upgrades
+            if id and variant and self.core:verified() and addon.Notifications.visible(self.core, notice) then
+                local result = service:compare(input)
+                local link = result and result.item and result.item.link
+                local observedID, observedVariant = addon.Order.item(link)
+                if
+                    observedID == id
+                    and observedVariant
+                    and observedVariant == variant
+                    and service:currentPersonalResult(result)
+                then
+                    self.upgrades:compare(link, nil, nil, nil, nil, result)
+                    return
+                end
+            end
+            self.upgrades:load("offers")
+            return
+        end
     end
     if self.page ~= page or not notice.entity then
         return

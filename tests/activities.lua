@@ -113,9 +113,17 @@ test("suggestions rank unlocks, turn-ins, compatible rewards and in-range dungeo
         equal(member.guid, player.guid)
         return {}
     end
+    local questComparison = {
+        contractVersion = 1,
+        comparisonMetric = "score",
+        deltaRaw = 9,
+        delta = 9,
+        partial = true,
+        item = { id = 201, name = "Arma utile" },
+    }
     core.upgrades.measure = function(_, id)
         if id == 201 then
-            return { delta = 9, partial = true }, nil, { name = "Arma utile" }
+            return questComparison, nil, questComparison.item
         end
     end
     local function read()
@@ -137,12 +145,50 @@ test("suggestions rank unlocks, turn-ins, compatible rewards and in-range dungeo
     equal(result.quests[2].xp, 800)
     equal(result.quests[3].reward.name, "Arma utile")
     equal(result.quests[3].reward.choice, true)
+    equal(result.quests[3].reward.comparisonResult, questComparison)
     equal(result.quests[4].chain, true)
     equal(result.quests[4].dungeon.name, "Caverne")
     equal(#result.dungeons, 2)
     equal(result.dungeons[1].name, "Caverne")
     equal(#result.dungeons[1].quests, 1)
     equal(result.dungeons[1].quests[1].name, "Missione interna")
+
+    local count, choice = api.GetNumQuestLogChoices, api.GetQuestLogChoiceInfo
+    local onQuest, ready = api.C_QuestLog.IsOnQuest, api.C_QuestLog.ReadyForTurnIn
+    local comparison = core.upgrades.measure
+    local primary = { id = 99302, name = "Fixture primary quest reward", delta = 20 }
+    local choker = { id = 279859, name = "Indoctrinated Choker", delta = 5 }
+    journal[#journal + 1] = { title = "Tome of Twilight", questID = 94972 }
+    api.C_QuestLog.IsOnQuest = function(id) return id == 94972 or onQuest(id) end
+    api.C_QuestLog.ReadyForTurnIn = function(id) return id == 94972 or ready(id) end
+    api.GetNumQuestLogChoices = function(id) return id == 94972 and 2 or count(id) end
+    api.GetQuestLogChoiceInfo = function(index, id)
+        if id == 94972 then return nil, nil, nil, nil, true, index == 1 and primary.id or choker.id end
+        return choice(index, id)
+    end
+    core.upgrades.measure = function(self, id, ...)
+        local item = id == choker.id and choker or id == primary.id and primary
+        if item then
+            return { contractVersion = 1, comparisonMetric = "score", dataConfidence = "observed",
+                slot = "NeckSlot", delta = item.delta, item = item }, nil, item
+        end
+        return comparison(self, id, ...)
+    end
+    core.activities:invalidate()
+    world:step(2)
+    result = assert(read())
+    local twilight
+    for _, row in ipairs(result.quests) do
+        if row.id == 94972 then twilight = row end
+    end
+    assert(twilight and twilight.ready)
+    equal(twilight.reward.id, primary.id)
+    equal(twilight.alternateReward.id, choker.id)
+    equal(twilight.alternateReward.comparisonResult.item, choker)
+
+    journal[#journal] = nil
+    api.C_QuestLog.IsOnQuest, api.C_QuestLog.ReadyForTurnIn = onQuest, ready
+    api.GetNumQuestLogChoices, api.GetQuestLogChoiceInfo, core.upgrades.measure = count, choice, comparison
     player.level = 45
     result = assert(read())
     equal(#result.dungeons, 1)
@@ -190,7 +236,14 @@ test("standalone dungeon loot ranks usable upgrades and refreshes when item data
     local calls = {}
     local cached = false
     local choices = {
-        [274598] = { slot = "MainHandSlot", delta = 9 },
+        [274598] = {
+            contractVersion = 1,
+            comparisonMetric = "score",
+            slot = "MainHandSlot",
+            delta = 9,
+            deltaRaw = 9,
+            item = { id = 274598, name = "Oggetto 274598" },
+        },
         [274603] = { slot = "MainHandSlot", delta = 8 },
         [274599] = { slot = "WristSlot", delta = 4 },
         [274600] = { slot = "WristSlot", delta = -2 },
@@ -226,6 +279,7 @@ test("standalone dungeon loot ranks usable upgrades and refreshes when item data
     equal(loot.pending, true)
     equal(#loot.upgrades, 2)
     equal(loot.upgrades[1].id, 274598)
+    equal(loot.upgrades[1].comparisonResult, choices[274598])
     equal(loot.upgrades[2].id, 274599)
     local measured = 0
     for _, count in pairs(calls) do
@@ -236,6 +290,11 @@ test("standalone dungeon loot ranks usable upgrades and refreshes when item data
 
     cached = true
     core.activities:itemChanged(286658)
+    equal(core.activities.items[286658], nil)
+    local due = core.activities.nextRead
+    core.activities:itemChanged(286658)
+    core.activities:itemChanged(999999)
+    equal(core.activities.nextRead, due)
     world:step(1)
     result = assert(read())
     loot = result.dungeons[1].loot
@@ -247,6 +306,146 @@ test("standalone dungeon loot ranks usable upgrades and refreshes when item data
     local reopened, loading = core.activities:snapshot()
     equal(reopened, result)
     equal(loading, false)
+
+    -- Exercise the real loot coroutine, including its second publish boundary.
+    -- Force a deterministic timer yield after native-style measurements begin.
+    local service = core.upgrades
+    local originalMeasure = service.measure
+    local timer, measuredInJob, capacity = 0, 0, false
+    local offset, revisions = 0, {}
+    service.measure = function(self, id, loadout)
+        timer, measuredInJob = timer + 3, measuredInJob + 1
+        revisions[self.personalRevision or 0] = true
+        local comparison, problem, candidate = originalMeasure(self, id, loadout)
+        if comparison then
+            local canonical = {}
+            for key, value in pairs(comparison) do
+                canonical[key] = value
+            end
+            canonical.contractVersion = 1
+            canonical.comparisonMetric = capacity and id == 286658 and "capacity" or "score"
+            canonical.metric = canonical.comparisonMetric
+            canonical.delta = canonical.delta + offset
+            canonical.deltaRaw = canonical.delta
+            canonical.item = canonical.item or { id = id, name = candidate.name }
+            self:stampPersonalResult(canonical, { own = true })
+            return canonical, problem, candidate
+        end
+        return comparison, problem, candidate
+    end
+    local activities = core.activities
+    local function replacement(old)
+        api.debugprofilestop = nil
+        for _ = 1, 100 do
+            world:step(0.5)
+            local nextResult, busy = activities:snapshot()
+            if nextResult and nextResult ~= old and not busy then
+                return nextResult
+            end
+        end
+        error("deferred replacement did not finish")
+    end
+    local function startLootScan(old)
+        timer, measuredInJob, revisions = 0, 0, {}
+        api.debugprofilestop = function()
+            return timer
+        end
+        activities:invalidate()
+        world:step(1)
+        local previous, running = activities:snapshot()
+        equal(previous, old)
+        assert(running and activities.job)
+        for _ = 1, 100 do
+            if measuredInJob > 0 then
+                break
+            end
+            world:step(0.5)
+        end
+        assert(measuredInJob > 0 and activities.job)
+        equal(coroutine.status(activities.job), "suspended")
+        equal(activities.result, old)
+        return activities.job
+    end
+    local function finishJob(job, old, rejected)
+        for _ = 1, 100 do
+            if not activities.job then
+                break
+            end
+            equal(activities.job, job)
+            world:step(0.5)
+            if rejected then
+                equal(activities.result, old)
+            end
+        end
+        equal(activities.job, nil)
+        if rejected then
+            equal(activities.result, old)
+            assert(activities.nextRead)
+        else
+            assert(activities.result ~= old)
+        end
+        return activities.result
+    end
+    activities:invalidate()
+    result = replacement(result)
+    local oldScore = result.dungeons[1].loot.upgrades[1].comparisonResult
+    assert(service:currentPersonalResult(oldScore))
+    local job = startLootScan(result)
+    local oldRevision = service.personalRevision or 0
+    assert(revisions[oldRevision])
+    service:dirty(true)
+    offset = 2
+    assert(not service:currentPersonalResult(oldScore))
+    finishJob(job, result, true)
+    assert(revisions[oldRevision + 1])
+    result = replacement(result)
+    local newScore = result.dungeons[1].loot.upgrades[1].comparisonResult
+    assert(service:currentPersonalResult(newScore))
+    equal(newScore.deltaRaw, oldScore.deltaRaw + 2)
+
+    -- An ordinary bag signal does not retire score-only scans or evidence.
+    job = startLootScan(result)
+    service:bagChanged()
+    assert(service:currentPersonalResult(newScore))
+    result = finishJob(job, result, false)
+    equal(activities.nextRead, nil)
+
+    -- A capacity dependency, even if discovered later in the same scan, does
+    -- require the captured bag revision to match at the publish boundary.
+    capacity = true
+    activities:invalidate()
+    result = replacement(result)
+    local oldCapacity = result.dungeons[1].loot.upgrades[1].comparisonResult
+    local unaffected = result.dungeons[1].loot.upgrades[2].comparisonResult
+    equal(oldCapacity.comparisonMetric, "capacity")
+    equal(unaffected.comparisonMetric, "score")
+    job = startLootScan(result)
+    service:bagChanged()
+    assert(not service:currentPersonalResult(oldCapacity))
+    assert(service:currentPersonalResult(unaffected))
+    finishJob(job, result, true)
+    result = replacement(result)
+    assert(service:currentPersonalResult(result.dungeons[1].loot.upgrades[1].comparisonResult))
+
+    -- Simulate an owner transition before the session reset, without ticking
+    -- unrelated services against the deliberately mismatched identity.
+    job = startLootScan(result)
+    local owner = core.character
+    core.character = "other-owner-fixture"
+    for _ = 1, 100 do
+        if not activities.job then
+            break
+        end
+        equal(activities.job, job)
+        world.now = world.now + 0.5
+        activities:continueScan(core.platform:time())
+        equal(activities.result, result)
+    end
+    equal(activities.job, nil)
+    assert(activities.nextRead)
+    core.character = owner
+    result = replacement(result)
+    assert(service:currentPersonalResult(result.dungeons[1].loot.upgrades[1].comparisonResult))
 
     local catalogue = addon.DungeonCatalogue
     local keys = catalogue.forActivities(core.platform, {

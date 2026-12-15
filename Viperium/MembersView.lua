@@ -129,7 +129,7 @@ function MembersView:buildMemberFilters(pane)
     self.advancedInputs = { minimum, maximum, recipe }
     self.resetButton = reset
     self.levelLabel = levels
-    self.recipeLabel = recipe
+    self.recipeLabel = recipeLabel
 end
 
 function MembersView:input(parent, length, update)
@@ -316,7 +316,7 @@ function MembersView:layout(width, height)
     then
         return
     end
-    self.layoutWidth, self.layoutHeight, self.layoutFilters = width, height, self.filtersOpen
+    self.layoutWidth = nil
     local gap, inset = 8, 9
     local columnWidth = math.floor((width - 2 * inset - 2 * gap) / 3)
     for index, control in ipairs(self.advancedDropdowns) do
@@ -356,6 +356,7 @@ function MembersView:layout(width, height)
         x = x + w
     end
     self.pageSize = math.max(1, math.min(maxRows, math.floor((height - tableTop - 58) / rowHeight)))
+    self.layoutWidth, self.layoutHeight, self.layoutFilters = width, height, self.filtersOpen
 end
 
 local function sameDirectory(cache, members, filters, revision)

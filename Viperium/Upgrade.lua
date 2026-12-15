@@ -75,29 +75,175 @@ local armorSlots = {
     INVTYPE_FEET = true,
 }
 local talentRules = {
-    [12163] = { role = "physical", invType = "INVTYPE_2HWEAPON", stat = "weaponDps", perRank = 0.02 },
-    [13715] = { role = "physical", slot = "SecondaryHandSlot", stat = "weaponDps", perRank = 0.05 },
-    [16462] = { role = "TANK", stat = "parry", perRank = 0.05 },
-    [20138] = { role = "TANK", stat = "armor", perRank = 0.04 },
+    -- Forever 71346: Arms TraitNodeEntry 130678, distinct from Retribution's 20111.
+    [12163] = {
+        classID = 1,
+        maxRank = 3,
+        role = "physical",
+        invType = "INVTYPE_2HWEAPON",
+        stat = "weaponDps",
+        perRank = 0.02,
+    },
+    -- Forever's Warrior off-hand talent is 23584, not the Rogue's 13715.
+    [13715] = {
+        classID = 4,
+        maxRank = 2, -- Forever 71346, TraitNodeEntry 141297; values are still the legacy proxy.
+        role = "physical",
+        slot = "SecondaryHandSlot",
+        stat = "weaponDps",
+        perRank = 0.05,
+    },
+    -- Forever 71346: Deflection (16462) grants flat parry chance, not
+    -- extra rating on gear. The legacy 20138 aura is not gear Toughness.
 }
 
 function Upgrade.slotOptions(invType)
     return slots[invType]
 end
 
-function Upgrade.recommendsArmor(item, context)
-    local preferred = context.preferredArmor
-    return not preferred
-        or not item.armor
-        or not armorSlots[item.invType]
-        or not addon.isInteger(item.subclass, 1, 4)
-        or item.subclass == preferred
+function Upgrade.isArmorSlot(item)
+    return armorSlots[item.invType] == true
 end
 
-function Upgrade.context(member, profile, primary, dualWield, mode)
+-- A modeled preference, not an item-use eligibility test.
+function Upgrade.recommendsArmor(item, context)
+    return not context.preferredArmor
+        or not item.armor
+        or not Upgrade.isArmorSlot(item)
+        or not addon.isInteger(item.subclass, 1, 4)
+        or item.subclass == context.preferredArmor
+end
+
+-- Only verified native spec-to-model mappings belong in specs. Existing
+-- models use committed talent evidence until Forever's mappings are verified.
+local registry = {
+    [Druid.classID] = {
+        specs = {},
+        variants = {
+            feralBear = function(context, talents)
+                context.role = "TANK"
+                context.weights, context.percentWeights = Druid.weights("feralBear", talents)
+            end,
+            feralCat = function(context, talents)
+                context.role = "DAMAGER"
+                context.weights, context.percentWeights = Druid.weights("feralCat", talents)
+            end,
+        },
+        infer = function(combat, talents, mode)
+            if mode then
+                return Druid.scale(combat.role, talents, mode)
+            end
+            local feral = Druid.scale("DAMAGER", talents)
+            if feral and combat.role ~= "HEALER" then
+                return combat.role == "TANK" and "feralBear" or feral
+            end
+        end,
+    },
+    [Paladin.classID] = {
+        specs = {},
+        variants = {
+            retribution = function(context, _, ranks)
+                context.role = "DAMAGER"
+                context.weights, context.percentWeights = Paladin.weights(ranks)
+                context.twoHandedWeight, context.weaponHitWeight = Paladin.weaponWeights(ranks)
+            end,
+        },
+        infer = function(combat, talents, mode)
+            local ranks = Paladin.retribution(combat, talents, mode)
+            if ranks then
+                local points = 0
+                for _, rank in pairs(ranks) do
+                    points = points + rank
+                end
+                if mode == "physical" or ranks.command or points >= 3 then
+                    return "retribution", ranks
+                end
+            end
+        end,
+    },
+}
+
+local function manualChoice(classID, key)
+    if type(key) ~= "string" then return end
+    local kind, id = key:match("^(%a+):(%w+)$")
+    if kind == "model" then
+        local models = registry[classID]
+        if models and models.variants[id] then return kind, id, models.variants[id] end
+    elseif kind == "generic" and classPrimary[classID] and roleWeights[id] then
+        return kind, id
+    end
+end
+
+function Upgrade.manualProfiles(member)
+    local rows, models = {}, registry[member.classID]
+    for id in pairs(models and models.variants or {}) do
+        rows[#rows + 1] = { key = "model:" .. id, id = id, kind = "model" }
+    end
+    table.sort(rows, function(a, b) return a.id < b.id end)
+    if classPrimary[member.classID] then
+        for _, id in ipairs({ "TANK", "HEALER", "physical", "caster" }) do
+            rows[#rows + 1] = { key = "generic:" .. id, id = id, kind = "generic" }
+        end
+    end
+    return rows
+end
+
+-- Pure active-build resolution: verified native mapping (explicit model),
+-- committed evidence, then generic fallback. An explicit local simulation
+-- replaces only the comparison context, never the active profile.
+function Upgrade.resolveBuild(member, profile, mode)
     local combat = profile.combat or {}
-    local role = combat.preferred or combat.role
-    local talents = profile.talents and profile.talents.values or {}
+    local committed = profile.buildStatus == "committed" or profile.buildStatus == nil
+    local talents = committed and profile.talents and profile.talents.values or {}
+    local simulation = roleWeights[mode] and mode or nil
+    local models = registry[member.classID]
+    local variant, ranks, source
+    if models then
+        if simulation then
+            variant, ranks = models.infer(combat, talents, simulation)
+            source = "simulation"
+        elseif committed and profile.talents then
+            local explicit = models.specs[combat.specialization]
+            if explicit then
+                variant, ranks = explicit(combat, talents)
+            end
+            if variant then
+                source = "explicit"
+            else
+                variant, ranks = models.infer(combat, talents)
+                source = "inferred"
+            end
+        end
+    end
+    local model = variant and models.variants[variant]
+    return {
+        classID = member.classID,
+        specialization = committed and combat.specialization or nil,
+        group = committed and profile.talents and profile.talents.group or nil,
+        configID = committed and profile.talents and profile.talents.configID or nil,
+        level = member.level,
+        observedAt = committed and profile.talents and profile.talents.observedAt or nil,
+        role = committed and combat.role or nil,
+        talents = talents,
+        simulation = simulation,
+        variant = model and variant or nil,
+        model = model,
+        ranks = ranks,
+        source = model and source or (simulation and "simulation" or "fallback"),
+        supported = model ~= nil and not simulation and committed,
+    }
+end
+
+function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
+    local manualKind, manualId, manualModel
+    if manualKey ~= nil then
+        manualKind, manualId, manualModel = manualChoice(member.classID, manualKey)
+        if not manualKind then return nil end
+        profile, primary, dualWield = { buildStatus = "manual" }, nil, nil
+        mode = manualKind == "generic" and manualId or nil
+    end
+    local combat = profile.combat or {}
+    local fallback = profile.buildStatus ~= nil and profile.buildStatus ~= "committed"
     local context = {
         level = member.level,
         preferredArmor = member.level and member.level >= 40 and heavierArmor[member.classID]
@@ -106,28 +252,77 @@ function Upgrade.context(member, profile, primary, dualWield, mode)
         skills = combat.skills or {},
         armor = combat.armor or {},
         talents = {},
+        buildStatus = profile.buildStatus,
     }
-    local feral, feralRole
-    if member.classID == Druid.classID then
-        feral, feralRole = Druid.scale(role, talents, roleWeights[mode] and mode)
+    local build
+    if manualKind then
+        build = {
+            classID = member.classID, level = member.level, talents = {}, ranks = {},
+            model = manualModel, variant = manualModel and manualId or nil,
+            source = "simulation", supported = false, simulation = mode or "physical",
+        }
+    else
+        build = Upgrade.resolveBuild(member, profile, mode)
     end
-    if feral then
-        context.role, context.scale = feralRole, feral
-        context.weights, context.percentWeights = Druid.weights(feral, talents)
-        context.inferred = profile.talents == nil
+    local talentIdentity = {}
+    for i, talent in ipairs(build.talents) do
+        if
+            member.classID == 4
+            and profile.buildStatus == "committed"
+            and not build.simulation
+            and talent.nodeID == 105709
+            and talent.entryID == 130438
+            and talent.spellID == 399956
+            and talent.rank == 1
+        then
+            context.mutilateObserved = true
+        end
+        talentIdentity[i] = {
+            nodeID = talent.nodeID,
+            entryID = talent.entryID,
+            spellID = talent.spellID,
+            rank = talent.rank,
+        }
+    end
+    context.buildIdentity = {
+        classID = build.classID,
+        specialization = build.specialization,
+        group = build.group,
+        configID = build.configID,
+        level = build.level,
+        talents = talentIdentity,
+        role = build.role,
+    }
+    context.buildObservedAt = build.observedAt
+    context.combatObservedAt = combat.observedAt
+    context.talentsObserved = not fallback and profile.talents ~= nil and profile.talents.values ~= nil
+    context.modelKind = build.model and "specific" or "generic"
+    context.modelSource, context.modelSupported = build.source, build.supported
+    context.simulation = build.simulation
+    local role = build.role
+    local talents = build.talents
+    if build.model then
+        context.scale = build.variant
+        if manualKind then
+            -- No observed ranks are supplied to an explicitly chosen model.
+            local ok = pcall(build.model, context, talents, build.ranks)
+            if not ok or type(context.weights) ~= "table" or not next(context.weights) then
+                return nil
+            end
+            for _, weight in pairs(context.weights) do
+                if type(weight) ~= "number" or weight ~= weight or math.abs(weight) == math.huge then
+                    return nil
+                end
+            end
+            context.simulation = context.role == "TANK" and "TANK"
+                or context.role == "HEALER" and "HEALER" or "physical"
+        else
+            build.model(context, talents, build.ranks)
+        end
+        context.inferred = fallback or profile.talents == nil
         return context
     end
-    if member.classID == Paladin.classID then
-        local ranks, identified = Paladin.retribution(combat, talents, mode)
-        if ranks then
-            context.role, context.scale = "DAMAGER", "retribution"
-            context.weights, context.percentWeights = Paladin.weights(ranks)
-            context.twoHandedWeight, context.weaponHitWeight = Paladin.weaponWeights(ranks)
-            context.inferred = not identified or profile.talents == nil
-            return context
-        end
-    end
-    primary = primary or combat.primary
+    primary = not fallback and (primary or combat.primary) or nil
     local stat = primaryStats[primary] or classPrimary[member.classID]
     if role == "HEALER" then
         stat = "intellect"
@@ -154,14 +349,32 @@ function Upgrade.context(member, profile, primary, dualWield, mode)
     if not weights[stat] then
         weights[stat] = role == "TANK" and 0.55 or 1
     end
+    local invalidTalent = false
     for _, talent in ipairs(talents) do
-        if talentRules[talent.spellID] then
-            context.talents[#context.talents + 1] = talent
+        local rule = talentRules[talent.spellID]
+        if rule then
+            -- A foreign talent or impossible rank is incomplete evidence, not a bonus.
+            if rule.classID ~= member.classID or not addon.isInteger(talent.rank, 1, rule.maxRank) then
+                invalidTalent = true
+            else
+                context.talents[#context.talents + 1] = talent
+            end
         end
     end
     context.role, context.scale, context.weights = role, scale, weights
-    context.inferred = role == nil or profile.talents == nil or primaryStats[primary] == nil
+    context.primaryInput, context.primaryStat = primary, stat
+    context.inferred = fallback
+        or invalidTalent
+        or (build.source == "fallback" and registry[member.classID] ~= nil)
+        or role == nil
+        or profile.talents == nil
+        or primaryStats[primary] == nil
     return context
+end
+
+function Upgrade.manualContext(member, key)
+    if not member or not key then return nil end
+    return Upgrade.context(member, {}, nil, nil, nil, key)
 end
 
 local statOrder = {
@@ -188,6 +401,24 @@ local statOrder = {
     "weaponDps",
 }
 
+-- Legacy scoring keys whose canonical observations are combat ratings.
+-- Raw model weights are retained for diagnosis, not a level/scenario conversion.
+local ratingStats = {
+    "defense",
+    "dodge",
+    "parry",
+    "block",
+    "hit",
+    "expertise",
+    "crit",
+    "haste",
+}
+
+local ratingUnits = {}
+for _, stat in ipairs(ratingStats) do
+    ratingUnits[stat] = true
+end
+
 local function score(item, slot, context, changes, factor)
     local sum = 0
     if not item then
@@ -197,6 +428,10 @@ local function score(item, slot, context, changes, factor)
     for _, stat in ipairs(statOrder) do
         local value, weight = item.stats[stat], context.weights[stat] or 0
         if value then
+            local conversion = context.ratingFactors and context.ratingFactors[stat]
+            if conversion and context.percentWeights and context.percentWeights[stat] then
+                weight = conversion * context.percentWeights[stat]
+            end
             if weight > 0 then
                 for _, talent in ipairs(context.talents) do
                     local rule = talentRules[talent.spellID]
@@ -239,33 +474,123 @@ local function coversOffhand(equipment)
     return main and main.invType == "INVTYPE_2HWEAPON" and equipment.SecondaryHandSlot == false
 end
 
+local function oneHandMain(item)
+    return item
+        and item.weapon
+        and (item.invType == "INVTYPE_WEAPON" or item.invType == "INVTYPE_WEAPONMAINHAND")
+end
+
+local function oneHandOff(item)
+    return item
+        and item.weapon
+        and (item.invType == "INVTYPE_WEAPON" or item.invType == "INVTYPE_WEAPONOFFHAND")
+end
+
+local function shieldOrHoldable(item)
+    return item and (item.invType == "INVTYPE_SHIELD" or item.invType == "INVTYPE_HOLDABLE")
+end
+
 local function replacements(item, slot, equipment, context)
+    if slot ~= "MainHandSlot" and slot ~= "SecondaryHandSlot" then
+        return { slot }
+    end
+    local main, off = equipment.MainHandSlot, equipment.SecondaryHandSlot
+    local mainTwo = main and main.weapon and main.invType == "INVTYPE_2HWEAPON"
+    -- An exceptional or inconsistent equipped pair is not evidence that a different
+    -- two-handed weapon can coexist with an offhand. No native rule for that pair.
+    if
+        (main and not mainTwo and not oneHandMain(main))
+        or (off and not oneHandOff(off) and not shieldOrHoldable(off))
+        or (mainTwo and off)
+    then
+        return nil
+    end
+    -- Remote item-use eligibility and hand capability are inferred, not native.
+    local conditional = context.remoteHands == true
+        or (oneHandOff(off) and (main == false or context.dualWield == false))
     if slot == "SecondaryHandSlot" then
-        local main = equipment.MainHandSlot
-        if main == nil or (main and main.invType == "INVTYPE_2HWEAPON") then
+        if main == nil or mainTwo or off == nil then
             return nil
         end
-        if item.invType == "INVTYPE_WEAPON" or item.invType == "INVTYPE_WEAPONOFFHAND" then
-            if not context.dualWield or main == false or not main.weapon then
+        if oneHandOff(item) then
+            if not oneHandMain(main) or context.dualWield == false then
                 return nil
             end
-        end
-    end
-    if item.invType == "INVTYPE_2HWEAPON" then
-        if coversOffhand(equipment) then
-            return { "MainHandSlot" }
-        end
-        if equipment.SecondaryHandSlot == nil then
+            conditional = conditional or context.dualWield ~= true
+        elseif shieldOrHoldable(item) then
+            conditional = conditional or main == false
+        else
             return nil
         end
-        return { "MainHandSlot", "SecondaryHandSlot" }
+        return { slot }, conditional
     end
-    return { slot }
+    if item.invType == "INVTYPE_2HWEAPON" and item.weapon then
+        if off == nil then
+            return nil
+        end
+        if coversOffhand(equipment) then
+            return { "MainHandSlot" }, conditional
+        end
+        return { "MainHandSlot", "SecondaryHandSlot" }, conditional
+    end
+    if not oneHandMain(item) or (mainTwo and off == nil) then
+        return nil
+    end
+    if off == nil or (oneHandOff(off) and context.dualWield ~= true) then
+        conditional = true
+    end
+    return { slot }, conditional
+end
+
+local function jewelry(item)
+    return item.invType == "INVTYPE_FINGER" or item.invType == "INVTYPE_TRINKET"
+end
+
+local function ranged(item)
+    local options = slots[item.invType]
+    return options and options[1] == "RangedSlot"
 end
 
 local function uniqueConflict(item, equipment, removed)
     local relevant = slots[item.invType]
-    if #relevant > 1 or item.weapon then
+    local conditional = false
+    if jewelry(item) then
+        conditional = item.unique == nil or item.uniqueCategoryIncomplete
+        for _, slot in ipairs(relevant) do
+            if not removed[slot] and equipment[slot] == nil then
+                conditional = true
+            end
+        end
+        -- A known retained jewel can also carry a category shared with another
+        -- inventory type. Do not assume a missing category is a distinct group.
+        for slot, equipped in pairs(equipment) do
+            if equipped and not removed[slot] and (jewelry(equipped) or equipped.id == item.id) then
+                if equipped.unique == nil or equipped.uniqueCategoryIncomplete then
+                    conditional = true
+                elseif equipped.id == item.id then
+                    if
+                        item.unique ~= equipped.unique
+                        or item.category ~= equipped.category
+                        or item.limit ~= equipped.limit
+                    then
+                        conditional = true
+                    end
+                elseif item.category and item.category == equipped.category then
+                    if item.limit ~= equipped.limit then
+                        conditional = true
+                    end
+                elseif
+                    (item.unique or item.category or item.uniqueCategoryIncomplete)
+                    and (equipped.unique or equipped.category or equipped.uniqueCategoryIncomplete)
+                    and (not item.category or not equipped.category)
+                then
+                    conditional = true
+                end
+            end
+        end
+    elseif ranged(item) then
+        conditional = item.unique == nil or item.uniqueCategoryIncomplete
+    elseif #relevant > 1 or item.weapon then
         for _, slot in ipairs(relevant) do
             if not removed[slot] and equipment[slot] == nil then
                 return true
@@ -280,7 +605,7 @@ local function uniqueConflict(item, equipment, removed)
         limit = 1
     end
     if not limit then
-        return false
+        return false, conditional
     end
     local count = 1
     for slot, equipped in pairs(equipment) do
@@ -290,17 +615,701 @@ local function uniqueConflict(item, equipment, removed)
             end
         end
     end
-    return count > limit
+    return count > limit, conditional
 end
 
-local function evaluate(item, slot, equipment, context)
-    local replace = replacements(item, slot, equipment, context)
+-- Only explicit offline fixture identities and models are accepted. Native text
+-- and spell names do not establish effect equivalence or stacking semantics.
+local function effectChanges(item, replaced, context, fixture)
+    local rows, pending, partial = {}, {}, false
+    local function collect(owner, after)
+        if owner.triggerOverflow then
+            rows[#rows + 1] = { after = after, source = "reader", state = "unknown" }
+        end
+        for _, effect in ipairs(owner.effects or {}) do
+            if effect.kind == "trigger" then
+                local definition = fixture
+                    and effect.fixtureID
+                    and fixture.definitions
+                    and fixture.definitions[effect.fixtureID]
+                local verified = definition
+                    and definition.source == "syntheticFixture"
+                    and effect.source == "syntheticFixture"
+                    and definition.members
+                    and definition.members[owner.id] == true
+                    and definition.independent == true
+                    and (definition.trigger == "onUse" or definition.trigger == "onProc" or definition.trigger == "onEquip")
+                    and effect.trigger == definition.trigger
+                local row = {
+                    after = after,
+                    text = effect.text,
+                    source = effect.source,
+                    trigger = effect.trigger,
+                    duration = verified and definition.duration or effect.duration,
+                    cooldown = verified and definition.cooldown or effect.cooldown,
+                    state = "unknown",
+                }
+                local key = verified and effect.fixtureID
+                local queue = key and pending[key]
+                local opposite = queue and queue[#queue]
+                if opposite and opposite.after ~= after then
+                    opposite.state = "unchanged"
+                    table.remove(queue)
+                else
+                    rows[#rows + 1] = row
+                    if key then
+                        pending[key] = queue or {}
+                        pending[key][#pending[key] + 1] = row
+                    end
+                    if
+                        verified
+                        and fixture.scenario == definition.scenario
+                        and definition.scenario == "singleUseWindow"
+                        and definition.trigger == "onUse"
+                        and definition.unit == "points"
+                        and definition.excludedFromItemStats == true
+                        and definition.independent == true
+                        and not context.remoteHands
+                        and not context.simulation
+                        and addon.isInteger(definition.duration, 1, 3600)
+                        and addon.isInteger(definition.cooldown, definition.duration, 86400)
+                        and addon.isInteger(fixture.window, definition.duration, definition.cooldown)
+                        and ({
+                            strength = true,
+                            agility = true,
+                            stamina = true,
+                            intellect = true,
+                            spirit = true,
+                        })[definition.stat]
+                        and addon.isInteger(definition.amount, 1, 100000)
+                    then
+                        row.state = "modeled"
+                        row.stat, row.amount =
+                            definition.stat, definition.amount * definition.duration / fixture.window
+                        row.scenario, row.window, row.uptime, row.unit =
+                            fixture.scenario,
+                            fixture.window,
+                            definition.duration / fixture.window,
+                            definition.unit
+                    end
+                end
+            end
+        end
+    end
+    for _, old in pairs(replaced) do
+        collect(old, false)
+    end
+    collect(item, true)
+    for _, row in ipairs(rows) do
+        partial = partial or row.state == "unknown"
+    end
+    return rows, partial
+end
+
+-- Canonical result extends the existing consumer-facing table. Legacy metric is
+-- nil for combat score; comparisonMetric is always explicit.
+local function finite(value)
+    return type(value) == "number" and value == value and math.abs(value) < math.huge
+end
+
+-- Detached, flat evidence capture. Table boundaries are private sentinels;
+-- no source tables are kept and no nested detail tables are built until read.
+-- The reader/fixture schemas contain acyclic scalar-keyed observations.
+local openTable, closeTable = {}, {}
+local function primitive(value)
+    local kind = type(value)
+    if kind == "string" or kind == "boolean" or (kind == "number" and finite(value)) then
+        return value
+    end
+end
+
+local function capture(value)
+    if type(value) ~= "table" then
+        return primitive(value)
+    end
+    local packed, sources, keys = {}, {}, {}
+    local source, key, depth, count = value, nil, 0, 0
+    while source do
+        local nextKey, entry = next(source, key)
+        if nextKey ~= nil then
+            key = nextKey
+            if primitive(key) ~= nil then
+                if type(entry) == "table" then
+                    packed[count + 1], packed[count + 2] = key, openTable
+                    count = count + 2
+                    depth = depth + 1
+                    sources[depth], keys[depth] = source, key
+                    source, key = entry, nil
+                else
+                    local scalar = primitive(entry)
+                    if scalar ~= nil then
+                        packed[count + 1], packed[count + 2] = key, scalar
+                        count = count + 2
+                    end
+                end
+            end
+        elseif depth > 0 then
+            packed[count + 1] = closeTable
+            count = count + 1
+            source, key = sources[depth], keys[depth]
+            sources[depth], keys[depth] = nil, nil
+            depth = depth - 1
+        else
+            source = nil
+        end
+    end
+    return packed
+end
+
+local function restore(packed)
+    if type(packed) ~= "table" then
+        return packed
+    end
+    local result, parents = {}, {}
+    local target, depth, index = result, 0, 1
+    while index <= #packed do
+        local key = packed[index]
+        if key == closeTable then
+            target = parents[depth]
+            parents[depth] = nil
+            depth, index = depth - 1, index + 1
+        else
+            local value = packed[index + 1]
+            if value == openTable then
+                local child = {}
+                target[key] = child
+                depth = depth + 1
+                parents[depth], target = target, child
+            else
+                target[key] = value
+            end
+            index = index + 2
+        end
+    end
+    return result
+end
+
+local function evidenceCopy(value)
+    return restore(capture(value))
+end
+
+-- A deterministic local context key, not a cryptographic digest.
+local function fingerprint(value)
+    if type(value) ~= "table" then
+        local text = type(value) == "number" and string.format("%.17g", value) or tostring(value)
+        return type(value) .. #text .. ":" .. text
+    end
+    local entries = {}
+    for key, entry in pairs(value) do
+        entries[#entries + 1] = fingerprint(key) .. fingerprint(entry)
+    end
+    table.sort(entries)
+    return "{" .. table.concat(entries) .. "}"
+end
+
+local function identity(item)
+    if not item then
+        return false
+    end
+    return { id = item.id, identity = item.identity, link = item.link }
+end
+
+local function captureItem(item)
+    if not item then
+        return false
+    end
+    return capture({
+        identity = identity(item),
+        statData = item.statData,
+        metadata = item.metadata,
+        permanentEnchant = item.permanentEnchant,
+        enchantDelta = item.enchantDelta,
+        effects = item.effects,
+        triggerOverflow = item.triggerOverflow,
+        observedAt = item.observedAt,
+        partial = item.partial,
+        partialStats = item.partialStats,
+        capacity = item.capacity or item.size,
+        family = item.family,
+        ordinal = item.ordinal,
+    })
+end
+
+-- A prepared observation belongs to one comparison snapshot, not to an item
+-- ID or a global cache. Only detached data is retained. The closure never
+-- returns its backing tables; separate results materialize independent copies.
+function Upgrade.prepareEvidence(context, fixtureSets, fixtureEffects, equipment)
+    local captured = capture(context)
+    local sets, effects = capture(fixtureSets), capture(fixtureEffects)
+    local fixture = fixtureSets ~= nil or fixtureEffects ~= nil
+    local loadout
+    if equipment then
+        loadout = {}
+        for slot, item in pairs(equipment) do
+            -- The retained gear evidence is a fixed scalar projection; do not
+            -- clone the item or create its identity/metadata tables per candidate.
+            if item then
+                loadout[#loadout + 1] = {
+                    slot,
+                    true,
+                    primitive(item.id),
+                    primitive(item.identity),
+                    primitive(item.link),
+                    primitive(item.invType),
+                    primitive(item.weapon),
+                    primitive(item.setID),
+                    primitive(item.setIdentityUnknown),
+                    primitive(item.metadata and item.metadata.set and item.metadata.set.state),
+                    primitive(item.unique),
+                    primitive(item.category),
+                    primitive(item.limit),
+                    primitive(item.uniqueCategoryIncomplete),
+                    primitive(item.observedAt),
+                }
+            else
+                loadout[#loadout + 1] = { slot, false }
+            end
+        end
+    end
+    local function materializeContext()
+        local result = restore(captured)
+        if fixture then
+            result.fixtureSets, result.fixtureEffects = restore(sets), restore(effects)
+        end
+        if loadout then
+            result.loadout = {}
+            for _, row in ipairs(loadout) do
+                result.loadout[row[1]] = row[2]
+                        and {
+                            identity = { id = row[3], identity = row[4], link = row[5] },
+                            invType = row[6],
+                            weapon = row[7],
+                            setID = row[8],
+                            setIdentityUnknown = row[9],
+                            setState = row[10],
+                            unique = row[11],
+                            category = row[12],
+                            limit = row[13],
+                            uniqueCategoryIncomplete = row[14],
+                            observedAt = row[15],
+                        }
+                    or false
+            end
+        end
+        return result
+    end
+    local buildId, contextKey, keyModel, keyVersion, keyScenario
+    return function(field, modelId, modelVersion, scenario)
+        if field == "context" then
+            return materializeContext()
+        elseif field == "buildId" then
+            if not buildId then
+                local build = restore(captured).buildIdentity
+                buildId = build and fingerprint(build)
+            end
+            return buildId
+        elseif field == "contextFingerprint" then
+            -- Only one memoized serialization per observation, and only when
+            -- explicitly requested. There is no global index or hash on compare.
+            if
+                not contextKey
+                or keyModel ~= modelId
+                or keyVersion ~= modelVersion
+                or keyScenario ~= scenario
+            then
+                contextKey = fingerprint({
+                    modelId = modelId,
+                    modelVersion = modelVersion,
+                    scenario = scenario,
+                    context = materializeContext(),
+                })
+                keyModel, keyVersion, keyScenario = modelId, modelVersion, scenario
+            end
+            return contextKey
+        end
+    end
+end
+
+local detailFields = {
+    "context",
+    "buildId",
+    "contextFingerprint",
+    "provenance",
+    "contributions",
+    "setChanges",
+    "unsupportedEffects",
+}
+
+-- Lua 5.1 pairs does not invoke __index. Explicitly materialize when exporting
+-- or enumerating the full contract. Direct reads remain compatible; ordinary
+-- ranking and filtering never request these fields.
+function Upgrade.materializeEvidence(result)
+    for _, field in ipairs(detailFields) do
+        local value = result[field]
+        if value ~= nil then
+            rawset(result, field, value)
+        end
+    end
+    if result.partialAlternative then
+        Upgrade.materializeEvidence(result.partialAlternative)
+    end
+    return result
+end
+
+local uncertaintyFlags = {
+    "combinationPartial",
+    "uniquePartial",
+    "rangedPartial",
+    "ratingPartial",
+    "healingPowerPartial",
+    "buildTransitionPartial",
+    "setPartial",
+    "effectPartial",
+    "temporaryPartial",
+    "armorConditional",
+}
+
+-- Refresh only evidence labels after the service adds eligibility and age.
+-- Never recompute scores, change recommendation gates or read native APIs.
+function Upgrade.completeEvidence(result, referenceAt)
+    local evidence = getmetatable(result)
+    local buildStatus, talentsObserved, inferred = evidence.contextFacts()
+    local reasons = {}
+    for _, flag in ipairs(uncertaintyFlags) do
+        if result[flag] then
+            reasons[#reasons + 1] = flag
+        end
+    end
+    local function itemReasons(item, key)
+        if not item then
+            return
+        end
+        if item.partial then
+            reasons[#reasons + 1] = "itemPartial:" .. key
+        end
+        if item.partialStats then
+            reasons[#reasons + 1] = "statProjectionPartial:" .. key
+        end
+        local set = item.metadata and item.metadata.set
+        if result.comparisonMetric == "score" and set and set.state ~= "known" then
+            reasons[#reasons + 1] = "setIdentityUnverified:" .. key
+        end
+        local enchant = item.permanentEnchant
+        if enchant and (enchant.state ~= "known" or enchant.value ~= 0) then
+            reasons[#reasons + 1] = "enchantInclusionUnverified:" .. key
+        end
+    end
+    itemReasons(result.item, "candidate")
+    for _, slot in ipairs(result.replace or {}) do
+        itemReasons(result.equipped[slot], slot)
+    end
+    if result.explanationConsistent == false then
+        reasons[#reasons + 1] = "contributionMismatch"
+    end
+    if result.deltaPartial then
+        reasons[#reasons + 1] = "deltaPartial"
+    end
+    local eligibility = result.item.eligibility
+    if not eligibility or eligibility.state ~= "known" then
+        reasons[#reasons + 1] = "eligibilityNotVerified"
+    end
+    if result.comparisonMetric == "capacity" and result.partial then
+        reasons[#reasons + 1] = "bagSearchPartial"
+    end
+    if result.comparisonMetric == "score" then
+        if buildStatus ~= "committed" or not talentsObserved then
+            reasons[#reasons + 1] = "buildEvidenceUnverified"
+        end
+        if result.modelKind == "generic" and inferred then
+            reasons[#reasons + 1] = "genericInputsInferredOrIncomplete"
+        end
+        if not result.observedAt or not referenceAt or not result.observationAge then
+            reasons[#reasons + 1] = "observationAgeUnknown"
+        elseif result.observationAge > 86400 then
+            reasons[#reasons + 1] = "observationOld"
+        end
+    end
+    result.dataConfidence = #reasons == 0 and "observed" or "partial"
+    if result.modelConfidence == "generic" then
+        reasons[#reasons + 1] = "genericFallback"
+    elseif result.modelConfidence == "heuristic" then
+        reasons[#reasons + 1] = "modelNotCalibrated"
+    end
+    if result.modelSource == "inferred" then
+        reasons[#reasons + 1] = "modelInferred"
+    end
+    if result.simulation then
+        reasons[#reasons + 1] = "simulation"
+    end
+    if inferred then
+        reasons[#reasons + 1] = "buildInferredOrIncomplete"
+    end
+    result.unknownReasons = reasons
+    result.referenceAt = referenceAt
+    result.eligibility = evidenceCopy(eligibility)
+    evidence.finalizeCandidate(result, result.item.partial)
+end
+
+local function finiteResult(result)
+    if not finite(result.baseline) or not finite(result.value) or not finite(result.delta) then
+        return false
+    end
+    for _, field in ipairs({ "itemDelta", "setDelta", "effectDelta", "gearLevel", "observedAt" }) do
+        if result[field] ~= nil and not finite(result[field]) then
+            return false
+        end
+    end
+    if result.item.itemLevel ~= nil and not finite(result.item.itemLevel) then
+        return false
+    end
+    for _, item in pairs(result.equipped or {}) do
+        if item and item.itemLevel ~= nil and not finite(item.itemLevel) then
+            return false
+        end
+    end
+    for _, factor in pairs(result.ratingFactors or {}) do
+        if not finite(factor) then
+            return false
+        end
+    end
+    for _, line in pairs(result.changes or {}) do
+        if not finite(line.delta) or not finite(line.points) then
+            return false
+        end
+    end
+    return true
+end
+
+function Upgrade.comparisonResult(
+    result,
+    context,
+    fixtureSets,
+    fixtureEffects,
+    equipment,
+    prepared,
+    deferEvidence
+)
+    if not finiteResult(result) then
+        return nil
+    end
+    local capacity = result.metric == "capacity"
+    result.contractVersion = 1
+    result.comparisonMetric = capacity and "capacity" or "score"
+    result.deltaRaw = result.delta
+    if capacity then
+        result.baselineCapacity, result.candidateCapacity = result.baseline, result.value
+    else
+        result.baselineScore, result.candidateScore = result.baseline, result.value
+        result.scoreBreakdown =
+            { item = result.itemDelta, set = result.setDelta, effect = result.effectDelta }
+    end
+    result.modelId = capacity and "bagCapacity" or context.scale or "genericUnspecified"
+    result.modelVersion = Upgrade.version
+    result.modelKind = capacity and "notApplicable" or context.modelKind or "generic"
+    result.modelConfidence = capacity and "notApplicable"
+        or result.modelKind == "specific" and "heuristic"
+        or "generic"
+    result.scenario = capacity and "bagReplacement" or context.simulation or "activeBuild"
+    result.level = context.level
+    local buildStatus, talentsObserved, inferred =
+        context.buildStatus, context.talentsObserved, context.inferred
+    prepared = prepared or Upgrade.prepareEvidence(context, fixtureSets, fixtureEffects, equipment)
+    result.candidateIdentity = identity(result.item)
+    result.replacementSlots =
+        evidenceCopy(result.replace or { result.item.bagKind .. ":" .. result.bag.ordinal })
+    result.equippedIdentities = {}
+    local candidateEvidence, candidatePartial = captureItem(result.item), result.item.partial
+    local equippedEvidence = {}
+    local modelSource = capacity and "bagReplacement" or result.modelSource or "unspecified"
+    local equipmentSource = capacity and "bagSlotReader"
+        or context.remoteHands == true and "otherCharacterProfile"
+        or context.remoteHands == false and "localProfile"
+        or "unspecified"
+    if not capacity then
+        result.itemLevels =
+            { candidate = result.item.itemLevel, replacedAverage = result.gearLevel, slots = {} }
+    end
+    for _, slot in ipairs(result.replacementSlots) do
+        local old = capacity and result.bag.id and result.bag or result.equipped and result.equipped[slot]
+        result.equippedIdentities[slot] = identity(old)
+        equippedEvidence[slot] = captureItem(old)
+        if not capacity then
+            result.itemLevels.slots[slot] = not old and 0 or old.itemLevel
+        end
+    end
+    -- Only scalar contribution facts are captured on the scan path. The sum
+    -- remains diagnostic and uses the original ordered arithmetic projection.
+    local contributionData, total = {}, 0
+    if capacity then
+        contributionData = { "capacity", result.delta, result.delta, "slots", "capacityDifference" }
+        total = result.delta
+    else
+        local function contribution(stat, line)
+            if not line then
+                return
+            end
+            local unit = ratingUnits[stat] and "rating"
+                or stat == "weaponDps" and "damagePerSecond"
+                or stat == "weaponHit" and "damage"
+                or stat == "mana" and "unknownInterval"
+                or "points"
+            local rule = stat == "weaponHit" and "weaponHitProxy"
+                or context.ratingFactors and context.ratingFactors[stat] and context.percentWeights and context.percentWeights[stat] and "ratingConversion"
+                or "modelWeights"
+            local n = #contributionData
+            contributionData[n + 1], contributionData[n + 2], contributionData[n + 3], contributionData[n + 4], contributionData[n + 5] =
+                stat, line.delta, line.points, unit, rule
+            total = total + line.points
+        end
+        for _, stat in ipairs(statOrder) do
+            contribution(stat, result.changes[stat])
+        end
+        contribution("weaponHit", result.changes.weaponHit)
+    end
+    local tolerance = 1e-9 * math.max(1, math.abs(result.baseline), math.abs(result.value))
+    result.explanationConsistent = finite(total) and math.abs(total - result.deltaRaw) <= tolerance
+    -- Set/effect rows are evaluator output. Capture only existing detail,
+    -- never recompute scores or keep references to the original input.
+    local setChanges = result.sets and #result.sets > 0 and capture(result.sets)
+    local unsupported = {}
+    for _, effect in ipairs(result.effects or {}) do
+        if effect.state == "unknown" then
+            unsupported[#unsupported + 1] = capture(effect)
+        end
+    end
+    local modelId, modelVersion, scenario = result.modelId, result.modelVersion, result.scenario
+    setmetatable(result, {
+        __index = function(target, field)
+            local value
+            if field == "provenance" then
+                local candidate = restore(candidateEvidence)
+                candidate.partial = candidatePartial
+                local equipped = {}
+                for slot, packed in pairs(equippedEvidence) do
+                    equipped[slot] = restore(packed)
+                end
+                value = {
+                    candidate = candidate,
+                    equipped = equipped,
+                    model = modelSource,
+                    equipment = equipmentSource,
+                }
+            elseif field == "contributions" then
+                value = {}
+                for i = 1, #contributionData, 5 do
+                    value[#value + 1] = {
+                        stat = contributionData[i],
+                        rawChange = contributionData[i + 1],
+                        weightedChange = contributionData[i + 2],
+                        unit = contributionData[i + 3],
+                        rule = contributionData[i + 4],
+                        source = capacity and "bagReplacement" or "existingScoreProjection",
+                    }
+                end
+            elseif field == "setChanges" then
+                value = setChanges and restore(setChanges) or {}
+            elseif field == "unsupportedEffects" then
+                value = {}
+                for i, packed in ipairs(unsupported) do
+                    value[i] = restore(packed)
+                end
+            elseif field == "context" or field == "buildId" or field == "contextFingerprint" then
+                value = prepared(field, modelId, modelVersion, scenario)
+            end
+            if value ~= nil then
+                rawset(target, field, value)
+            end
+            return value
+        end,
+        contextFacts = function()
+            return buildStatus, talentsObserved, inferred
+        end,
+        finalizeCandidate = function(target, partial)
+            candidatePartial = partial
+            local provenance = rawget(target, "provenance")
+            if provenance then
+                provenance.candidate.partial = partial
+            end
+        end,
+    })
+    if not deferEvidence then
+        Upgrade.completeEvidence(result)
+    end
+    return result
+end
+
+-- An ability restriction is not a gear restriction or a point penalty.
+local function breaksMutilate(item, slot, equipment, context)
+    if
+        not context.mutilateObserved
+        or context.remoteHands ~= false
+        or (slot ~= "MainHandSlot" and slot ~= "SecondaryHandSlot")
+        or not item.weapon
+        or item.class ~= 2
+        or not addon.isInteger(item.subclass, 0, 20)
+        or item.subclass == 15
+    then
+        return nil
+    end
+    local main, off = equipment.MainHandSlot, equipment.SecondaryHandSlot
+    if oneHandMain(main) and oneHandOff(off) and main.subclass == 15 and off.subclass == 15 then
+        return true
+    end
+end
+
+-- An ambiguous damage alias alone does not establish a benefit to healing.
+-- Equal explicit general power already establishes the projected value; unequal
+-- aliases are handled by the reader as a conflict. Do not reinterpret either key.
+local function ambiguousHealingPower(item)
+    local power = item.statData and item.statData.spellPower
+    local aliases = power and power.aliases
+    if not aliases or power.state ~= "known" or power.value == 0 then
+        return false
+    end
+    return (aliases.SPELL_DAMAGE_DONE ~= nil or aliases.ITEM_MOD_SPELL_DAMAGE_DONE_SHORT ~= nil)
+        and aliases.SPELL_POWER ~= power.value
+        and aliases.ITEM_MOD_SPELL_POWER_SHORT ~= power.value
+end
+
+-- A manual caster comparison can show observed wand DPS separately even when
+-- the scoring model gives it no weight. Do not infer this from item names.
+local function wandDps(item)
+    local observed = item and item.statData and item.statData.weaponDps
+    if
+        item
+        and item.weapon
+        and item.skill == 228
+        and not item.dpsDisagreement
+        and observed
+        and observed.state == "known"
+        and observed.unit == "damagePerSecond"
+        and finite(observed.value)
+        and observed.value >= 0
+    then
+        return observed.value
+    end
+end
+
+function Upgrade.shieldBlockValue(item)
+    local observed = item and item.invType == "INVTYPE_SHIELD" and item.statData and item.statData.blockValue
+    if observed and observed.state == "known" and observed.unit == "points" and finite(observed.value) then
+        return observed.value
+    end
+end
+
+local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffects, manual)
+    local replace, combinationPartial = replacements(item, slot, equipment, context)
     if not replace then
         return nil
     end
     local removed, replaced, changes, baseline, at = {}, {}, {}, 0, nil
     local speedRequired = context.weaponHitWeight and "INVTYPE_2HWEAPON"
-    local uncertain = context.inferred or item.partial or (item.invType == speedRequired and not item.speed)
+    local deltaPartial = combinationPartial
+        or item.partial
+        or (item.invType == speedRequired and not item.speed)
+    local healer = context.scale == "HEALER" and (context.weights.spellPower or 0) > 0
+    local healingPowerPartial = healer and ambiguousHealingPower(item)
+    local temporary, temporaryPartial = {}, false
     local levels, levelCount = 0, 0
     for _, key in ipairs(replace) do
         local equipped = equipment[key]
@@ -322,117 +1331,573 @@ local function evaluate(item, slot, equipment, context)
                 return nil
             end
             baseline = baseline + score(equipped, key, context, changes, -1)
-            uncertain = uncertain
+            healingPowerPartial = healingPowerPartial or (healer and ambiguousHealingPower(equipped))
+            deltaPartial = deltaPartial
                 or equipped.partial
                 or (equipped.invType == speedRequired and not equipped.speed)
+            if key == "MainHandSlot" or key == "SecondaryHandSlot" then
+                local state = context.temporaryHands and context.temporaryHands[key]
+                temporary[key] = (state == "active" or state == "inactive") and state or "unknown"
+                temporaryPartial = temporaryPartial or temporary[key] ~= "inactive"
+            end
             replaced[key] = equipped
         end
     end
-    if uniqueConflict(item, equipment, removed) then
+    local conflict, uniquePartial = uniqueConflict(item, equipment, removed)
+    if conflict then
         return nil
     end
+    local rangedPartial = ranged(item) and context.remoteHands == true
+    deltaPartial = deltaPartial or uniquePartial or rangedPartial
     local value = score(item, slot, context, changes, 1)
-    if value == 0 and baseline == 0 then
-        return nil
-    end
-    if not uncertain and context.percentWeights then
-        for stat in pairs(context.percentWeights) do
-            if
-                changes[stat]
-                and changes[stat].delta ~= 0
-                and not (context.ratingFactors and context.ratingFactors[stat])
-            then
-                uncertain = true
-                break
+    local sets, setPartial =
+        Upgrade.setChanges({ item = item, equipped = replaced, slot = slot }, equipment, fixtureSets)
+    local itemDelta = value - baseline
+    for _, set in ipairs(sets) do
+        for _, bonus in ipairs(set.bonuses) do
+            if bonus.state == "modeled" then
+                local factor = bonus.after and 1 or -1
+                local points =
+                    score({ stats = { [bonus.stat] = bonus.amount } }, nil, context, changes, factor)
+                bonus.points = factor * points
+                if bonus.after then
+                    value = value + points
+                else
+                    baseline = baseline + points
+                end
             end
         end
     end
-    return {
+    local effects, effectPartial = effectChanges(item, replaced, context, fixtureEffects)
+    local setDelta = value - baseline - itemDelta
+    for _, effect in ipairs(effects) do
+        if effect.state == "modeled" then
+            local factor = effect.after and 1 or -1
+            local points = score({ stats = { [effect.stat] = effect.amount } }, nil, context, changes, factor)
+            effect.points = factor * points
+            if effect.after then
+                value = value + points
+            else
+                baseline = baseline + points
+            end
+        end
+    end
+    local wandDpsUnweighted
+    if
+        manual
+        and context.remoteHands == false
+        and slot == "RangedSlot"
+        and (context.scale == "caster" or context.scale == "HEALER")
+        and (context.weights.weaponDps or 0) == 0
+    then
+        local before, after = wandDps(replaced.RangedSlot), wandDps(item)
+        wandDpsUnweighted = before ~= nil and after ~= nil and before ~= after or nil
+    end
+    local shieldBlockUnweighted
+    if
+        manual
+        and context.remoteHands == false
+        and context.scale == "TANK"
+        and slot == "SecondaryHandSlot"
+    then
+        local before, after =
+            Upgrade.shieldBlockValue(replaced.SecondaryHandSlot), Upgrade.shieldBlockValue(item)
+        shieldBlockUnweighted = before ~= nil and after ~= nil and before ~= after or nil
+    end
+    if
+        value == 0
+        and baseline == 0
+        and #sets == 0
+        and #effects == 0
+        and not setPartial
+        and not wandDpsUnweighted
+        and not shieldBlockUnweighted
+    then
+        return nil
+    end
+    deltaPartial = deltaPartial or setPartial or effectPartial or temporaryPartial
+    local ratingPartial = false
+    for _, stat in ipairs(ratingStats) do
+        if
+            changes[stat]
+            and changes[stat].delta ~= 0
+            and (context.weights[stat] or 0) > 0
+            and not (context.ratingFactors and context.ratingFactors[stat])
+        then
+            ratingPartial = true
+            break
+        end
+    end
+    deltaPartial = deltaPartial or ratingPartial or healingPowerPartial
+    local result = {
         slot = slot,
         replace = replace,
         equipped = replaced,
         offhandCovered = slot == "MainHandSlot" and coversOffhand(equipment),
         item = item,
         scale = context.scale,
+        buildStatus = context.buildStatus,
+        modelSource = context.modelSource,
+        modelSupported = context.modelSupported,
+        simulation = context.simulation,
         ratingFactors = context.ratingFactors,
         baseline = baseline,
         value = value,
         delta = value - baseline,
-        partial = not not uncertain,
+        itemDelta = itemDelta,
+        setDelta = setDelta,
+        effectDelta = value - baseline - itemDelta - setDelta,
+        effects = effects,
+        effectPartial = effectPartial,
+        sets = sets,
+        setPartial = setPartial,
+        deltaPartial = not not deltaPartial,
+        combinationPartial = not not combinationPartial,
+        mutilateDaggerWarning = not combinationPartial and breaksMutilate(item, slot, equipment, context)
+            or nil,
+        uniquePartial = not not uniquePartial,
+        rangedPartial = not not rangedPartial,
+        ratingPartial = ratingPartial,
+        healingPowerPartial = healingPowerPartial,
+        mentalDexterityRatio = context.mentalDexterityRatio,
+        ancestralKnowledgeRatio = context.ancestralKnowledgeRatio,
+        spiritualGuidanceRatio = context.spiritualGuidanceRatio,
+        livingSpiritRatio = context.livingSpiritRatio,
+        heartIntellectRatio = context.heartIntellectRatio,
+        arcaneMindIntellectRatio = context.arcaneMindIntellectRatio,
+        wandDpsUnweighted = wandDpsUnweighted,
+        temporary = temporary,
+        temporaryPartial = temporaryPartial,
+        partial = not not (context.inferred or deltaPartial),
         changes = changes,
         observedAt = at,
         gearLevel = levelCount == #replace and levels / levelCount or nil,
     }
+    return finiteResult(result) and result or nil
 end
 
-function Upgrade.compare(item, equipment, context)
+function Upgrade.compare(
+    item,
+    equipment,
+    context,
+    fixtureSets,
+    fixtureEffects,
+    prepared,
+    deferEvidence,
+    manual
+)
     if
         not context
         or not item
         or item.eligible ~= true
-        or not context.level
+        or not finite(context.level)
         or context.level < item.minLevel
     then
         return nil
     end
-    local best
+    local best, completePositive
     for _, slot in ipairs(slots[item.invType] or {}) do
-        local result = evaluate(item, slot, equipment, context)
+        local result = evaluate(item, slot, equipment, context, fixtureSets, fixtureEffects, manual)
         if result and (not best or result.delta > best.delta) then
             best = result
         end
+        if
+            Upgrade.isRecommendation(result)
+            and (not completePositive or result.delta > completePositive.delta)
+        then
+            completePositive = result
+        end
     end
-    return best
+    if not best then
+        return nil
+    end
+    prepared = prepared or Upgrade.prepareEvidence(context, fixtureSets, fixtureEffects, equipment)
+    if completePositive and best ~= completePositive then
+        local result = Upgrade.comparisonResult(
+            completePositive,
+            context,
+            fixtureSets,
+            fixtureEffects,
+            equipment,
+            prepared,
+            deferEvidence
+        )
+        result.partialAlternative = Upgrade.comparisonResult(
+            best,
+            context,
+            fixtureSets,
+            fixtureEffects,
+            equipment,
+            prepared,
+            deferEvidence
+        )
+        return result
+    end
+    return Upgrade.comparisonResult(
+        best,
+        context,
+        fixtureSets,
+        fixtureEffects,
+        equipment,
+        prepared,
+        deferEvidence
+    )
 end
 
-function Upgrade.rankRecipients(rows)
+-- Incomplete numeric evidence and conditional equipment comparisons are diagnostic only. Other confidence
+-- flags (inferred build/eligibility outside these gates, observation age) retain their existing semantics.
+-- Bag capacity remains a separate metric: a known compatible positive replacement is sufficient.
+function Upgrade.isRecommendation(result)
+    return result and not result.deltaPartial and result.delta > 0
+end
+
+-- Rank only observed replacement levels. Inferred/partial score evidence may
+-- still describe a known slot level, but cannot decide a relative tie.
+local function recipientLevel(result, age)
+    if
+        not Upgrade.isRecommendation(result)
+        or not finite(result.gearLevel)
+        or result.gearLevel < 0
+        or not finite(age)
+        or age < 0
+        or age > 86400
+    then
+        return nil
+    end
+    return result.gearLevel
+end
+
+local function relativeBenefit(result)
+    if
+        result.comparisonMetric ~= "score"
+        or result.modelKind ~= "specific"
+        or result.dataConfidence ~= "observed"
+        or result.partial
+        or result.deltaPartial
+        or result.scenario ~= "activeBuild"
+        or not result.modelId
+        or not result.modelVersion
+        or not finite(result.level)
+        or not finite(result.baselineScore)
+        or result.baselineScore <= 0
+        or not finite(result.deltaRaw)
+        or result.baselineScore <= 1e-9 * math.max(math.abs(result.deltaRaw), result.baselineScore)
+    then
+        return nil
+    end
+    local relative = result.deltaRaw / result.baselineScore
+    return finite(relative) and relative or nil
+end
+
+local function sameMap(a, b)
+    for key, value in pairs(a or {}) do
+        if not b or b[key] ~= value then
+            return false
+        end
+    end
+    for key, value in pairs(b or {}) do
+        if not a or a[key] ~= value then
+            return false
+        end
+    end
+    return true
+end
+
+local function sameRecipientScale(a, b, ca, cb)
+    -- Specific models fold their talent modifiers into weights. Be conservative
+    -- about any remaining per-talent modifiers; never reconstruct the full context.
+    return ca
+        and cb
+        and ca.weights
+        and cb.weights
+        and #(ca.talents or {}) == 0
+        and #(cb.talents or {}) == 0
+        and sameMap(ca.weights, cb.weights)
+        and sameMap(ca.percentWeights, cb.percentWeights)
+        and sameMap(ca.ratingFactors, cb.ratingFactors)
+        and ca.twoHandedWeight == cb.twoHandedWeight
+        and ca.weaponHitWeight == cb.weaponHitWeight
+        and a.modelId == b.modelId
+        and a.modelVersion == b.modelVersion
+        and a.level == b.level
+        and a.scenario == b.scenario
+        and a.comparisonMetric == b.comparisonMetric
+end
+
+local function recipientAge(result, context, now)
+    if not finite(now) or not context or not result.replace or #result.replace == 0 then
+        return nil
+    end
+    local oldest
+    for _, slot in ipairs(result.replace) do
+        local at = context.slotTimes and context.slotTimes[slot]
+        if not finite(at) or at > now or at <= 0 then
+            return nil
+        end
+        oldest = oldest and math.min(oldest, at) or at
+    end
+    return now - oldest
+end
+
+function Upgrade.rankRecipients(rows, contexts, now)
+    local groups = {}
+    -- Decide tie policy once per complete group, not pairwise: a mixed-scale
+    -- or missing-baseline member disables relative ordering for everyone.
+    for _, row in ipairs(rows) do
+        local result = row.comparison
+        local context = contexts and contexts[row.guid]
+        local age = recipientAge(result, context, now)
+        local level = recipientLevel(result, age)
+        row.rankAge = age
+        row.rankLevel, row.rankRelative, row.rankMethod = level, nil, "unclassified"
+        if level ~= nil then
+            local relative = sameRecipientScale(result, result, context, context) and relativeBenefit(result)
+                or nil
+            local group = groups[level]
+            if not group then
+                group = { model = result, context = context, relative = relative ~= nil }
+                groups[level] = group
+            elseif relative == nil or not sameRecipientScale(group.model, result, group.context, context) then
+                group.relative = false
+            end
+            row.rankRelative = relative
+        end
+    end
+    for _, row in ipairs(rows) do
+        if row.rankLevel ~= nil then
+            row.rankMethod = groups[row.rankLevel].relative and "relative" or "evidence"
+            if row.rankMethod ~= "relative" then
+                row.rankRelative = nil
+            end
+        end
+    end
     table.sort(rows, function(a, b)
-        if a.comparison.gearLevel ~= b.comparison.gearLevel then
-            return (a.comparison.gearLevel or math.huge) < (b.comparison.gearLevel or math.huge)
+        if a.rankLevel ~= b.rankLevel then
+            return (a.rankLevel or math.huge) < (b.rankLevel or math.huge)
         end
-        local relativeA = a.comparison.delta / math.max(1, a.comparison.baseline)
-        local relativeB = b.comparison.delta / math.max(1, b.comparison.baseline)
-        if relativeA ~= relativeB then
-            return relativeA > relativeB
+        if a.rankMethod == "relative" and a.rankRelative ~= b.rankRelative then
+            return a.rankRelative > b.rankRelative
         end
-        if a.comparison.partial ~= b.comparison.partial then
-            return not a.comparison.partial
+        local ca, cb = a.comparison, b.comparison
+        local reliableA = ca.dataConfidence == "observed" and not ca.partial and not ca.deltaPartial
+        local reliableB = cb.dataConfidence == "observed" and not cb.partial and not cb.deltaPartial
+        if reliableA ~= reliableB then
+            return reliableA
         end
-        if a.comparison.observationAge ~= b.comparison.observationAge then
-            return (a.comparison.observationAge or math.huge) < (b.comparison.observationAge or math.huge)
+        local ageA, ageB = a.rankAge or math.huge, b.rankAge or math.huge
+        if ageA ~= ageB then
+            return ageA < ageB
         end
         return a.guid < b.guid
     end)
     return rows
 end
 
-function Upgrade.setChanges(result, equipment)
-    local counts, changes = {}, {}
-    local complete = true
+-- Only explicit synthetic fixture definitions can enter this increment. No production
+-- catalogue is admitted until native membership, thresholds, units and exclusion
+-- from item stats have been established. The optional fourth compare argument is
+-- used only by offline tests; no service, wire or saved data supplies it.
+local flatSetStats = { strength = true, agility = true, stamina = true, intellect = true, spirit = true }
+
+local function membership(item)
+    if item and addon.Profile.id(item.setID) and addon.Profile.id(item.id) then
+        return item.setID, item.id
+    end
+end
+
+local function unknownMembership(item)
+    return item and (item.setIdentityUnknown or (item.setID ~= nil and not membership(item)))
+end
+
+local function missingMembership(item)
+    return item and item.metadata and item.metadata.set and item.metadata.set.state == "missing"
+end
+
+local function snapshot(equipment)
+    local sets, complete, conflict, seen = {}, true, false, {}
     for _, slot in ipairs(addon.Profile.slots) do
-        local equipped = equipment[slot]
-        if equipped and equipped.setID then
-            counts[equipped.setID] = (counts[equipped.setID] or 0) + 1
-        elseif equipped == nil then
+        local item = equipment[slot]
+        if item == nil or unknownMembership(item) or missingMembership(item) then
             complete = false
+        end
+        if unknownMembership(item) then
+            conflict = true
+        end
+        local set, id = membership(item)
+        if set then
+            local members = sets[set] or {}
+            sets[set] = members
+            members[id] = (members[id] or 0) + 1
+        end
+        local itemID = item and addon.Profile.id(item.id)
+        if itemID then
+            local key = set or false
+            if seen[itemID] ~= nil and seen[itemID] ~= key then
+                conflict = true
+            end
+            seen[itemID] = key
+        end
+    end
+    return sets, complete and not conflict, conflict, seen
+end
+
+local function count(members)
+    local n = 0
+    for _ in pairs(members) do
+        n = n + 1
+    end
+    return n
+end
+
+local function sameMembers(before, after, copies)
+    for id, quantity in pairs(before) do
+        if not after[id] or (copies and after[id] ~= quantity) then
+            return false
+        end
+    end
+    for id in pairs(after) do
+        if not before[id] then
+            return false
+        end
+    end
+    return true
+end
+
+local function fixtureDefinition(definition, before, after)
+    if
+        type(definition) ~= "table"
+        or definition.source ~= "syntheticFixture"
+        or definition.complete ~= true
+    then
+        return false
+    end
+    if
+        type(definition.members) ~= "table"
+        or type(definition.bonuses) ~= "table"
+        or #definition.bonuses == 0
+    then
+        return false
+    end
+    for _, members in ipairs({ before, after }) do
+        for id in pairs(members) do
+            if definition.members[id] ~= true then
+                return false
+            end
+        end
+    end
+    for id, member in pairs(definition.members) do
+        if not addon.Profile.id(id) or member ~= true then
+            return false
+        end
+    end
+    local thresholds = {}
+    for _, bonus in ipairs(definition.bonuses) do
+        if
+            type(bonus) ~= "table"
+            or not addon.isInteger(bonus.threshold, 1, count(definition.members))
+            or thresholds[bonus.threshold]
+        then
+            return false
+        end
+        thresholds[bonus.threshold] = true
+    end
+    return true
+end
+
+function Upgrade.setChanges(result, equipment, fixtureSets)
+    local touched, identityUnknown, changedMissing = {}, false, false
+    local function touch(item)
+        local set = item and addon.Profile.id(item.setID)
+        if set then
+            touched[set] = true
+        end
+        if unknownMembership(item) then
+            identityUnknown = true
+        end
+        if missingMembership(item) then
+            changedMissing = true
         end
     end
     for _, item in pairs(result.equipped) do
-        if item.setID then
-            changes[item.setID] = (changes[item.setID] or 0) - 1
+        touch(item)
+    end
+    touch(result.item)
+    -- Keep the U10 path for ordinary comparisons without any observed affected
+    -- set or explicit identity conflict. A native nil setID is not verified absence.
+    if not next(touched) and not identityUnknown then
+        return {}, false
+    end
+    local afterEquipment = {}
+    for slot, item in pairs(equipment) do
+        afterEquipment[slot] = item
+    end
+    for slot in pairs(result.equipped) do
+        afterEquipment[slot] = false
+    end
+    afterEquipment[result.slot] = result.item
+    local beforeSets, beforeComplete, beforeConflict, beforeIDs = snapshot(equipment)
+    local afterSets, afterComplete, afterConflict, afterIDs = snapshot(afterEquipment)
+    identityUnknown = identityUnknown or beforeConflict or afterConflict
+    for id, set in pairs(beforeIDs) do
+        if afterIDs[id] ~= nil and afterIDs[id] ~= set then
+            identityUnknown = true
         end
     end
-    local id = result.item.setID
-    if id then
-        changes[id] = (changes[id] or 0) + 1
-    end
-    local rows = {}
-    for set, change in pairs(changes) do
-        local before = counts[set] or 0
-        rows[#rows + 1] = { id = set, before = before, after = before + change, complete = complete }
+    local complete = beforeComplete and afterComplete and not identityUnknown
+    local rows, partial = {}, identityUnknown
+    for set in pairs(touched) do
+        local before, after = beforeSets[set] or {}, afterSets[set] or {}
+        local row =
+            { id = set, before = count(before), after = count(after), complete = complete, bonuses = {} }
+        local definition = fixtureSets and fixtureSets[set]
+        local verified = fixtureDefinition(definition, before, after)
+        -- Unchanged observed copies of the same pieces cancel even with unread
+        -- retained slots. Equal counts of different pieces are not enough without
+        -- a verified distinct-piece definition and a complete snapshot.
+        local unchanged = not identityUnknown
+            and not changedMissing
+            and (
+                sameMembers(before, after, true)
+                or (verified and (sameMembers(before, after) or (complete and row.before == row.after)))
+            )
+        if unchanged then
+            row.state = "unchanged"
+        elseif not complete then
+            row.state = "unknownCount"
+        elseif not verified then
+            row.state = "unknownBonuses"
+        else
+            row.state = "modeled"
+            for _, bonus in ipairs(definition.bonuses) do
+                local was, now = row.before >= bonus.threshold, row.after >= bonus.threshold
+                if was ~= now then
+                    local supported = flatSetStats[bonus.stat]
+                        and bonus.unit == "points"
+                        and addon.isInteger(bonus.amount, 1, 100000)
+                        and bonus.excludedFromItemStats == true
+                    row.bonuses[#row.bonuses + 1] = {
+                        threshold = bonus.threshold,
+                        before = was,
+                        after = now,
+                        state = supported and "modeled" or "unknownEffect",
+                        stat = supported and bonus.stat or nil,
+                        amount = supported and bonus.amount or nil,
+                        source = definition.source,
+                    }
+                    if not supported then
+                        row.state = "unknownEffect"
+                    end
+                end
+            end
+            table.sort(row.bonuses, function(a, b)
+                return a.threshold < b.threshold
+            end)
+        end
+        partial = partial or (row.state ~= "unchanged" and row.state ~= "modeled")
+        rows[#rows + 1] = row
     end
     table.sort(rows, function(a, b)
         return a.id < b.id
     end)
-    return rows
+    return rows, partial
 end

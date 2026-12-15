@@ -1,5 +1,35 @@
 # Changelog
 
+## 2.17.0
+
+- Equipaggiamento → Per me integra dieci slot per la build attiva. Per ogni slot mostra l’oggetto indossato e, quando confermate, le alternative e le relative fonti.
+- Non duplica la stessa missione o istanza per la stessa variante e lo stesso slot. Il filtro riusa i risultati. Le fonti non confermate restano tali.
+- Mantiene Fonti per slot e le schede Gilda e Artigiani. Le seconde build e la scelta completa delle vie dalla stessa riga non fanno parte di questa tappa.
+
+## 2.16.0
+
+- Unify the equipment sidebar around the existing personal upgrades and comparison views.
+- Open acquisition sources on the slot from a current, conclusive personal comparison and return without losing it.
+- Distinguish source access and effort and filter locally without repeating the comparison.
+
+## 2.15.2
+
+- Equipaggiamento: prime fonti per Mani (Serpent Gloves) e Dorso (Glowing Lizardscale Cloak).
+- Collo: Indoctrinated Choker compare quando Tome of Twilight è pronta, la scelta è utilizzabile e il confronto conferma una miglioria.
+- La scheda Collo si aggiorna anche all’arrivo dei dati della missione, senza ricaricarla a mano.
+
+## 2.15.1
+
+- Corretto il problema di impaginazione che lasciava vuota la scheda Membri.
+- Aggiunta la prima fonte pilota per Polsi nel confronto Equipaggiamento.
+
+## 2.15.0
+
+- Organize Overview by equipment, questing, professions and relevant attunements, with links to their sidebar modules.
+- Describe the City of Dalaran key as a gate-opening option, not a dungeon entry requirement.
+- Browse 17 equipment slots and filter known rewards by source. Unsupported slots and incomplete comparisons remain distinct.
+- Show contextual Leatherworking and Skinning advice without guessing missing material counts, and gather local checks in a single diagnostic report.
+
 ## 2.14.1
 
 - Promote the active Horde breadcrumb in Fishing, Cooking and First Aid rank advice. Keep the final rank mission as a follow-up until it is in the journal.

@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 2.14.1
+## Version: 2.17.0
 ## X-Viperium-Minimum-Version: 2.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -69,6 +69,7 @@ RecipeDemand.lua
 RecipeExchange.lua
 CalendarDate.lua
 CalendarNative.lua
+RewardWorldSources.lua
 CalendarEvent.lua
 RecordWire.lua
 CalendarWire.lua
@@ -87,7 +88,14 @@ ActivityReader.lua
 QuestZones.lua
 ProfessionAdvice.lua
 DungeonLoot.lua
+RewardEvidence.lua
+RewardAccess.lua
+RewardDalaran.lua
+RewardEquipment.lua
+RewardRecipeMaterials.lua
+RewardEquipmentReader.lua
 Activities.lua
+RewardExperience.lua
 SignalCopies.lua
 Groups.lua
 CompetitionModel.lua
@@ -118,7 +126,9 @@ MembersView.lua
 AdminView.lua
 CraftingBoardView.lua
 CraftingView.lua
+ComparisonPresentation.lua
 UpgradeComparisonView.lua
+UpgradeItemDetailView.lua
 UpgradeView.lua
 RecipeExchangeView.lua
 CalendarForm.lua
@@ -130,6 +140,10 @@ TournamentView.lua
 CompetitionRuleDraft.lua
 CompetitionView.lua
 DashboardHighlights.lua
+RewardEquipmentView.lua
+RewardAccessView.lua
+RewardExperienceView.lua
+RewardRecipeMaterialsView.lua
 Dashboard.lua
 InboxView.lua
 AnnouncementsView.lua

@@ -8,8 +8,10 @@ function Service.new(core)
     return setmetatable({
         core = core,
         items = {},
+        itemAliases = {},
         requests = {},
         revision = 0,
+        temporaryCache = {},
         crafted = {},
         craftGUIDs = {},
         craftOrder = {},
@@ -21,19 +23,62 @@ function Service.new(core)
     }, Service)
 end
 
+function Service:currentPersonalResult(result, selection)
+    if not result or result.personalOwner ~= self.core.character or result.manualSelection ~= selection then
+        return false
+    end
+    if selection then
+        local member = self.core.roster.members[self.core.character]
+        if not member or selection.owner ~= self.core.character or selection.classID ~= member.classID then
+            return false
+        end
+    end
+    if result.personalRevision ~= (self.personalRevision or 0) then
+        return false
+    end
+    if result.comparisonMetric == "capacity" then
+        return result.personalBagRevision == (self.bagRevision or 0)
+    end
+    local profiles = self.core.profiles
+    return not (profiles and (profiles.equipmentComparisonPending or selection and profiles.buildTransition))
+end
+
+function Service:stampPersonalResult(result, loadout)
+    if result and loadout.own then
+        result.personalRevision = loadout.personalRevision or (self.personalRevision or 0)
+        result.personalBagRevision = self.bagRevision or 0
+        result.personalOwner = loadout.personalOwner or self.core.character
+        result.manualSelection = loadout.manualSelection
+        if not self:currentPersonalResult(result, loadout.manualSelection) then
+            result.buildTransitionPartial, result.deltaPartial, result.partial = true, true, true
+        end
+    end
+end
+
 function Service:dirty(loadout)
     self.revision = self.revision + 1
     if loadout then
+        self.personalRevision = (self.personalRevision or 0) + 1
         self.loadoutRevision = (self.loadoutRevision or 0) + 1
+        self.temporaryCache = {}
     end
 end
 
 function Service:bagChanged()
     self.bagRevision = (self.bagRevision or 0) + 1
+    -- A bag signal may accompany a temporary enchant application. Reuse the
+    -- existing consumer invalidation only when hand observations were cached.
+    if next(self.temporaryCache) then
+        self:dirty(true)
+        self.core.activities:invalidate()
+    else
+        self.temporaryCache = {}
+    end
 end
 
 function Service:invalidateEligibility()
-    self.items, self.cachedCount = {}, 0
+    self.items, self.itemAliases, self.cachedCount = {}, {}, 0
+    self.ratingLevel, self.ratingFactors = nil, nil
     self:dirty(true)
 end
 
@@ -45,12 +90,17 @@ function Service:resolve(query, request)
     if cached then
         return cached
     end
-    local item, errorKey, id = Reader.item(self.core.platform, query)
+    local item, errorKey, id, diagnostic = Reader.item(self.core.platform, query)
     if item then
         if self.cachedCount and self.cachedCount >= 512 then
-            self.items, self.cachedCount = {}, 0
+            self.items, self.itemAliases, self.cachedCount = {}, {}, 0
         end
         self.items[query] = item
+        if item.id then
+            local aliases = self.itemAliases[item.id] or {}
+            aliases[query] = true
+            self.itemAliases[item.id] = aliases
+        end
         self.cachedCount = (self.cachedCount or 0) + 1
     elseif request and id then
         local platform = self.core.platform
@@ -66,12 +116,27 @@ function Service:resolve(query, request)
             end
         end
     end
-    return item, errorKey
+    return item, errorKey, diagnostic
 end
 
 function Service:itemChanged(id)
-    if self.requests[id] then
-        self.requests[id] = nil
+    if not addon.Profile.id(id) then
+        return
+    end
+    local changed = self.requests[id] ~= nil
+    self.requests[id] = nil
+    for key in pairs(self.itemAliases[id] or {}) do
+        self.items[key] = nil
+        self.cachedCount = math.max(0, (self.cachedCount or 0) - 1)
+        changed = true
+    end
+    self.itemAliases[id] = nil
+    if changed then
+        local observed = self.inventoryItemObservation
+        if observed and observed.items[id] then
+            observed.stale = true
+        end
+        self.personalRevision = (self.personalRevision or 0) + 1
         self:dirty()
     end
     if self.core:verified() then
@@ -91,18 +156,136 @@ function Service:itemChanged(id)
     end
 end
 
-function Service:loadout(member, mode)
+-- Mental Dexterity from Shaman tree 1082, build 71346. No new score weights.
+local mentalDexterityRatios = { 0.33, 0.66, 1 }
+local spiritualGuidanceDamageRatios = { 0.01, 0.03, 0.05, 0.06, 0.08 }
+local function appliedRank(talents, node, entry, spell, maxRank)
+    local rank
+    for _, talent in ipairs(talents) do
+        if talent.nodeID == node and talent.entryID == entry and talent.spellID == spell then
+            if rank or not addon.isInteger(talent.rank, 1, maxRank) then
+                return nil
+            end
+            rank = talent.rank
+        end
+    end
+    return rank
+end
+
+local function applyLocalAttributeTalent(context, platform)
+    local build = context.buildIdentity
+    if not build or context.buildStatus ~= "committed" or context.simulation then
+        return
+    end
+    local weights, rank, kind = context.weights, nil, nil
+    if build.classID == 7 then
+        if context.scale == "physical" and context.primaryInput == 2 then
+            rank = appliedRank(build.talents, 104755, 129415, 415140, 3)
+            kind = "attack"
+        elseif (context.scale == "HEALER" or context.scale == "caster") and context.primaryInput == 4 then
+            rank = appliedRank(build.talents, 104756, 129416, 17485, 5)
+            kind = "intellect"
+        end
+    elseif build.classID == 11 and context.scale == "HEALER" then
+        -- Tree 1089, definition 134372, total Spirit aura, curve 85407.
+        rank = appliedRank(build.talents, 104911, 129571, 1309631, 3)
+        kind = "spirit"
+    elseif build.classID == 11 and context.scale == "caster" and context.primaryInput == 4 then
+        -- Tree 1089, definition 134419, Intellect curve 85361, not the legacy node.
+        rank = appliedRank(build.talents, 104958, 129618, 17003, 5)
+        kind = "druidIntellect"
+    elseif build.classID == 5 and (context.scale == "HEALER" or context.scale == "caster") then
+        -- Tree 1114, definition 135383: separate damage (83160) and healing (87617) curves.
+        rank = appliedRank(build.talents, 105853, 130582, 14901, 5)
+        kind = "spiritualGuidance"
+    elseif build.classID == 8 and context.scale == "caster" and context.primaryInput == 4 then
+        -- Tree 1112, definition 135330: use only the global Intellect effect (curve 83100).
+        rank = appliedRank(build.talents, 105800, 130529, 11232, 5)
+        kind = "arcaneIntellect"
+    end
+    if not rank then
+        return
+    end
+    local client = platform:build()
+    if client.version ~= "1.60.1" or client.build ~= "71346" then
+        return
+    end
+    if kind == "attack" then
+        local ratio = mentalDexterityRatios[rank]
+        context.mentalDexterityRatio = ratio
+        weights.intellect = (weights.intellect or 0) + ratio * weights.attackPower
+    elseif kind == "intellect" then
+        local ratio = rank * 0.02
+        context.ancestralKnowledgeRatio = ratio
+        weights.intellect = weights.intellect * (1 + ratio)
+    elseif kind == "druidIntellect" then
+        local ratio = rank * 0.02
+        context.heartIntellectRatio = ratio
+        weights.intellect = weights.intellect * (1 + ratio)
+    elseif kind == "arcaneIntellect" then
+        local ratio = rank * 0.02
+        context.arcaneMindIntellectRatio = ratio
+        weights.intellect = weights.intellect * (1 + ratio)
+    elseif kind == "spiritualGuidance" then
+        -- Value only the item Spirit delta, not the character's already modified totals.
+        local ratio = context.scale == "HEALER" and rank * 5 / 100 or spiritualGuidanceDamageRatios[rank]
+        context.spiritualGuidanceRatio = ratio
+        weights.spirit = weights.spirit + ratio * weights.spellPower
+    elseif kind == "spirit" then
+        local ratio = rank * 5 / 100
+        context.livingSpiritRatio = ratio
+        weights.spirit = weights.spirit * (1 + ratio)
+    end
+end
+
+function Service:loadout(member, mode, observedItems, trace, selection)
     local core = self.core
-    local profile = core.profiles:memberProfile(member.guid)
     local own = member.guid == core.character
+    if selection and (not own or selection.owner ~= member.guid or selection.classID ~= member.classID) then
+        return nil
+    end
+    local personalRevision = own and (self.personalRevision or 0) or nil
+    local personalOwner = own and member.guid or nil
+    local function noEquipment()
+        if own then
+            return {
+                own = true,
+                level = member.level,
+                personalRevision = personalRevision,
+                personalOwner = personalOwner,
+                manualSelection = selection,
+            }
+        end
+    end
+    if selection and (core.profiles.buildTransition or core.profiles.equipmentComparisonPending) then
+        return noEquipment()
+    end
+    local localProfile = own and core.profiles:localProfile(member.guid)
+    local profile = localProfile or not selection and core.profiles:memberProfile(member.guid)
     if not profile or not profile.equipment then
-        return own and { own = true, level = member.level } or nil
+        return noEquipment()
     end
     local equipment, slotTimes, pending = {}, {}, false
+    local handRows = {}
+    local pendingEquippedLinks = localProfile and 0 or nil
     for _, slot in ipairs(addon.Profile.slots) do
         local row = profile.equipment[slot]
+        if localProfile and (slot == "MainHandSlot" or slot == "SecondaryHandSlot") then
+            handRows[slot] = row
+        end
+        local pendingLink = localProfile and row and row.id ~= false and row.pendingLink == true
+        if pendingLink then
+            pendingEquippedLinks = pendingEquippedLinks + 1
+        end
         if row then
-            slotTimes[slot] = row.observedAt
+            if pendingLink then
+                slotTimes[slot] = row.linkObservedAt
+            else
+                slotTimes[slot] = row.observedAt
+            end
+            if observedItems and addon.Profile.id(row.id) then
+                observedItems[row.id] = true
+            end
         end
         if row and row.id == false then
             equipment[slot] = false
@@ -113,114 +296,371 @@ function Service:loadout(member, mode)
                 for key, value in pairs(item) do
                     copy[key] = value
                 end
-                copy.observedAt = row.observedAt
+                copy.observedAt = slotTimes[slot]
+                if pendingLink then
+                    copy.partial = true
+                end
                 equipment[slot] = copy
             elseif issue == "upgradeLoading" then
                 pending = true
             end
         end
-    end
-    local primary = own and Reader.primary(core.platform)
-    local off = equipment.SecondaryHandSlot
-    local dual = off and off.weapon
-    if own then
-        dual = core.platform:read(core.platform.api.CanDualWield) == true
-    end
-    local context = Upgrade.context(member, profile, primary, dual, mode)
-    if context then
-        if own and context.percentWeights then
-            if self.ratingLevel ~= member.level or not self.ratingFactors then
-                self.ratingLevel = member.level
-                self.ratingFactors = Reader.ratingFactors(core.platform)
+        if trace and trace.slot == slot then
+            if not row then
+                trace.profileState = "riga-assente"
+            elseif row.id == false then
+                trace.profileState = "vuoto-confermato"
+            elseif equipment[slot] then
+                trace.profileState = "risolto"
+            elseif row.link then
+                trace.profileState = "link-non-risolto"
+            elseif addon.Profile.id(row.id) then
+                trace.profileState = "id-senza-link"
             end
+        end
+    end
+    local lastLogoutAt = profile.lastLogoutAt
+    local context
+    if selection then
+        context = Upgrade.manualContext(member, selection.key)
+    else
+        profile = core.profiles:scoringProfile(member.guid, profile)
+        local primary = profile.combat and profile.combat.primary
+        local dual
+        if own then
+            local observed = core.platform:read(core.platform.api.CanDualWield)
+            if type(observed) == "boolean" then
+                dual = observed
+            end
+        end
+        context = Upgrade.context(member, profile, primary, dual, mode)
+    end
+    local ratingCache
+    if context then
+        context.remoteHands = not own
+        if own and not selection then
+            applyLocalAttributeTalent(context, core.platform)
+        end
+        if own and not selection and context.percentWeights then
+            local nativeLevel = core.platform:read(core.platform.api.UnitLevel, "player")
+            if not addon.isInteger(nativeLevel, 1, 255) or nativeLevel ~= member.level then
+                self.ratingLevel, self.ratingFactors = nil, nil
+            elseif self.ratingLevel ~= nativeLevel or not self.ratingFactors then
+                local factors = Reader.ratingFactors(core.platform)
+                -- The roster can lag the client, including during a level-up read.
+                if core.platform:read(core.platform.api.UnitLevel, "player") == nativeLevel then
+                    self.ratingLevel, self.ratingFactors = nativeLevel, factors
+                else
+                    self.ratingLevel, self.ratingFactors = nil, nil
+                end
+            end
+            ratingCache = self.ratingFactors
             context.ratingFactors = {}
-            for stat, weight in pairs(context.percentWeights) do
-                local factor = self.ratingFactors[stat]
+            for stat in pairs(context.percentWeights) do
+                local factor = ratingCache and ratingCache[stat]
                 if factor then
                     context.ratingFactors[stat] = factor
-                    context.weights[stat] = factor * weight
                 end
             end
         end
         context.slotTimes = slotTimes
         local referenceAt = self.core.platform:serverTime()
         if member.presence == "memberStatusOffline" then
-            referenceAt = profile.lastLogoutAt
+            referenceAt = lastLogoutAt
         end
         return {
             equipment = equipment,
             context = context,
+            manualSelection = selection,
+            evidenceOwned = true,
             own = own,
+            personalRevision = personalRevision,
+            personalOwner = personalOwner,
+            ratingCache = ratingCache,
+            temporaryCache = self.temporaryCache,
+            temporaryProfile = localProfile,
+            temporaryRows = handRows,
+            pendingEquippedLinks = pendingEquippedLinks,
             referenceAt = referenceAt,
             level = member.level,
             pending = pending,
         }
     end
-    return own and { own = true, level = member.level } or nil
+    return noEquipment()
+end
+
+-- The cache is an observation epoch, not a timeless property of an item link.
+-- Held snapshots cannot acquire a new local effect after an invalidation.
+function Service:temporaryHands(loadout)
+    local profiles = self.core.profiles
+    local profile = loadout.temporaryProfile
+    local coherent = loadout.own
+        and not loadout.context.simulation
+        and profile
+        and loadout.temporaryCache == self.temporaryCache
+        and not profiles.temporaryEquipmentPending
+        and (not profiles.due.equipment or profiles.equipmentSlots ~= nil)
+    local temporary = loadout.context.temporaryHands or {}
+    for _, slot in ipairs({ "MainHandSlot", "SecondaryHandSlot" }) do
+        local equipped = loadout.equipment[slot]
+        local state = equipped and "unknown" or nil
+        if equipped and coherent then
+            local row = profile.equipment and profile.equipment[slot]
+            local id, identity = addon.Order.item(row and row.link)
+            if
+                row
+                and row == loadout.temporaryRows[slot]
+                and not row.pendingLink
+                and row.id == id
+                and id == equipped.id
+                and identity == equipped.identity
+                and row.observedAt == equipped.observedAt
+                and addon.isInteger(row.observedAt, 1, 4294967295)
+                and row.linkObservedAt == row.observedAt
+            then
+                local cached = self.temporaryCache[slot]
+                if
+                    not cached
+                    or cached.row ~= row
+                    or cached.identity ~= identity
+                    or cached.at ~= row.observedAt
+                then
+                    cached = {
+                        row = row,
+                        identity = identity,
+                        at = row.observedAt,
+                        state = Reader.temporary(self.core.platform, slot, equipped),
+                    }
+                    self.temporaryCache[slot] = cached
+                end
+                state = cached.state
+            end
+        end
+        temporary[slot] = state
+    end
+    loadout.context.temporaryHands = temporary
+end
+
+-- 71346: Shaman TraitDefinition 134205, curves 85302/85303 (15%, 30%).
+-- Marginal contribution of the replacement's observed Intellect; not DPS or HPS.
+local function mentalQuicknessDelta(result, build)
+    local rank
+    for _, talent in ipairs(build.talents) do
+        if talent.nodeID == 104744 and talent.entryID == 129404 and talent.spellID == 30812 then
+            if rank or not addon.isInteger(talent.rank, 1, 2) then
+                return nil
+            end
+            rank = talent.rank
+        end
+    end
+    if not rank or #result.replace ~= 1 or result.combinationPartial then
+        return nil
+    end
+    local function intellect(item)
+        local observation = item and item.statData and item.statData.intellect
+        return observation
+                and observation.state == "known"
+                and observation.unit == "points"
+                and observation.value
+            or nil
+    end
+    local before, after = intellect(result.equipped[result.replace[1]]), intellect(result.item)
+    if before ~= nil and after ~= nil then
+        return (after - before) * (rank * 0.15)
+    end
 end
 
 function Service:measure(input, loadout, manual)
     if not loadout then
         return nil, "upgradeNoEquipment"
     end
-    local item, problem = self:resolve(input, true)
+    local item, problem, diagnostic = self:resolve(input, true)
     if not item then
-        return nil, problem
+        return nil, problem, nil, diagnostic
     end
     local platform = self.core.platform
+    if loadout.manualSelection then
+        -- Current item eligibility is not evidence of an alternative build's capabilities.
+        -- No manual recommendation for capacity or capability-sensitive weapon slots.
+        local options = Upgrade.slotOptions(item.invType)
+        local slot = options and options[1]
+        if item.bagKind or slot == "MainHandSlot" or slot == "SecondaryHandSlot" or slot == "RangedSlot" then
+            return nil, "upgradeEligibilityUnknown", item
+        end
+    end
     if item.bagKind then
         if not loadout.own then
             return nil, "upgradeBagLocal"
         end
-        if not Reader.player(platform, item) then
-            return nil, "upgradeIneligible", item
+        local candidate = {}
+        for key, value in pairs(item) do
+            candidate[key] = value
         end
-        local comparison, reason = Bag.compare(platform, item, loadout.level)
+        candidate.eligible, candidate.eligibility = Reader.player(platform, candidate, loadout.level)
+        if not candidate.eligible then
+            return nil, "upgradeIneligible", candidate
+        end
+        local comparison, reason = Bag.compare(platform, candidate, loadout.level)
         if comparison then
             local bag = comparison.bag
             comparison.previous = bag.name and { bag.name } or not bag.id and {} or nil
+            self:stampPersonalResult(comparison, loadout)
+            Upgrade.completeEvidence(comparison, loadout.referenceAt)
         end
-        return comparison, reason, item
+        return comparison, reason, candidate
     end
     if not loadout.context then
         return nil, "upgradeNoEquipment", item
     end
-    local preferred = Upgrade.recommendsArmor(item, loadout.context)
-    if not manual and not preferred then
-        return nil, "upgradeArmorMismatch", item
+    -- Sliced consumers can hold a loadout across an eligibility/level invalidation.
+    -- Do not let an old snapshot keep using the invalidated conversion cache.
+    if loadout.own and loadout.ratingCache then
+        local member = self.core.roster.members[self.core.character]
+        if loadout.ratingCache ~= self.ratingFactors or not member or member.level ~= self.ratingLevel then
+            loadout.context.ratingFactors, loadout.ratingCache = nil, nil
+        end
     end
+    local preferred = Upgrade.recommendsArmor(item, loadout.context)
     local candidate = {}
     for key, value in pairs(item) do
         candidate[key] = value
     end
     if loadout.own then
-        candidate.eligible = Reader.player(platform, candidate)
+        candidate.eligible, candidate.eligibility = Reader.player(platform, candidate, loadout.level)
     else
-        candidate.eligible = Reader.member(platform, candidate, loadout.equipment, loadout.context)
+        candidate.eligible, candidate.eligibility =
+            Reader.member(platform, candidate, loadout.equipment, loadout.context)
     end
     if not candidate.eligible then
-        return nil, "upgradeIneligible", candidate
+        local reason = not loadout.own
+                and Upgrade.isArmorSlot(candidate)
+                and candidate.eligibility.value == nil
+                and "upgradeEligibilityUnknown"
+            or "upgradeIneligible"
+        return nil, reason, candidate
     end
-    local result = Upgrade.compare(candidate, loadout.equipment, loadout.context)
+    -- A preference is not a proficiency. Only a supported model may override it,
+    -- and inferred remote material-armor use is not native eligibility evidence.
+    local armorConditional = Upgrade.isArmorSlot(candidate)
+        and ((not preferred and not loadout.context.modelSupported) or candidate.eligibility.state ~= "known")
+    if not manual and not preferred and armorConditional then
+        return nil, "upgradeArmorMismatch", candidate
+    end
+    local options = Upgrade.slotOptions(candidate.invType)
+    if options and (options[1] == "MainHandSlot" or options[1] == "SecondaryHandSlot") then
+        self:temporaryHands(loadout)
+    end
+    -- Only Service-created loadouts can reuse a prepared projection. The
+    -- existing revision retires it, and held loadouts may lose rating factors
+    -- or temporary hand evidence even without a new loadout object.
+    local prepared
+    if loadout.evidenceOwned then
+        local context = loadout.context
+        local hands = context.temporaryHands
+        local main = hands and hands.MainHandSlot
+        local off = hands and hands.SecondaryHandSlot
+        local evidence = loadout.comparisonEvidence
+        if
+            not evidence
+            or evidence.revision ~= self.revision
+            or evidence.ratingFactors ~= context.ratingFactors
+            or evidence.hadHands ~= (hands ~= nil)
+            or evidence.main ~= main
+            or evidence.off ~= off
+        then
+            evidence = {
+                revision = self.revision,
+                ratingFactors = context.ratingFactors,
+                hadHands = hands ~= nil,
+                main = main,
+                off = off,
+                prepared = Upgrade.prepareEvidence(context, nil, nil, loadout.equipment),
+            }
+            loadout.comparisonEvidence = evidence
+        end
+        prepared = evidence.prepared
+    end
+    local result =
+        Upgrade.compare(candidate, loadout.equipment, loadout.context, nil, nil, prepared, true, manual)
+    if candidate.eligibility.state ~= "known" then
+        candidate.partial = true
+        if result then
+            result.partial = true
+        end
+    end
     if not result then
         return nil, "upgradeNotComparable", candidate
     end
+    local context = loadout.context
+    local build = context.buildIdentity
+    local dps = result.changes.weaponDps
+    if
+        manual
+        and loadout.own
+        and result.slot == "RangedSlot"
+        and dps
+        and dps.delta ~= 0
+        and not context.simulation
+        and context.buildStatus == "committed"
+        and build
+        and build.classID == 3
+    then
+        local client = platform:build()
+        if client.version == "1.60.1" and client.build == "71346" then
+            for _, talent in ipairs(build.talents) do
+                if
+                    talent.nodeID == 104981
+                    and talent.entryID == 129645
+                    and talent.spellID == 1317257
+                    and talent.rank == 1
+                then
+                    result.striderKickMeleeNote = true
+                    break
+                end
+            end
+        end
+    end
+    if result.mutilateDaggerWarning then
+        local client = platform:build()
+        if client.version ~= "1.60.1" or client.build ~= "71346" then
+            result.mutilateDaggerWarning = nil
+        end
+    end
+    if
+        manual
+        and loadout.own
+        and build
+        and build.classID == 11
+        and not context.simulation
+        and context.buildStatus == "committed"
+    then
+        local client = platform:build()
+        if client.version == "1.60.1" and client.build == "71346" and not platform:inCombat() then
+            result.activeFormSpellID = addon.ProfileReader.activeFormSpellID(platform)
+        end
+    end
+    if
+        manual
+        and loadout.own
+        and build
+        and build.classID == 7
+        and not context.simulation
+        and context.buildStatus == "committed"
+    then
+        local client = platform:build()
+        if client.version == "1.60.1" and client.build == "71346" then
+            result.mentalQuicknessPowerDelta = mentalQuicknessDelta(result, build)
+        end
+    end
     result.outsideArmorPreference = not preferred
+    if armorConditional then
+        result.armorConditional, result.deltaPartial, result.partial = true, true, true
+    end
     result.previous = {}
     for _, slot in ipairs(result.replace) do
         local equipped = result.equipped[slot]
         if equipped and equipped.name then
             result.previous[#result.previous + 1] = equipped.name
-        end
-    end
-    result.sets = Upgrade.setChanges(result, loadout.equipment)
-    result.temporary = {}
-    if loadout.own then
-        for _, slot in ipairs(result.replace) do
-            if result.equipped[slot] and Reader.temporary(platform, slot) then
-                result.temporary[slot] = true
-                result.partial = true
-            end
         end
     end
     if result.observedAt and loadout.referenceAt and result.observedAt <= loadout.referenceAt then
@@ -229,10 +669,35 @@ function Service:measure(input, loadout, manual)
     if result.observationAge == nil or result.observationAge > 86400 then
         result.partial = true
     end
+    -- During a local spec/role change a generic estimate can describe the item,
+    -- but it must not become an automatic recommendation before the new build.
+    if loadout.own and not context.simulation and context.buildStatus == "pending" then
+        result.buildTransitionPartial, result.deltaPartial, result.partial = true, true, true
+    end
+    self:stampPersonalResult(result, loadout)
+    Upgrade.completeEvidence(result, loadout.referenceAt)
+    if result.partialAlternative then
+        local alternative = result.partialAlternative
+        if armorConditional then
+            alternative.armorConditional = true
+        end
+        if
+            alternative.observedAt
+            and loadout.referenceAt
+            and alternative.observedAt <= loadout.referenceAt
+        then
+            alternative.observationAge = loadout.referenceAt - alternative.observedAt
+        end
+        if result.buildTransitionPartial then
+            alternative.buildTransitionPartial, alternative.deltaPartial, alternative.partial =
+                true, true, true
+        end
+        Upgrade.completeEvidence(alternative, loadout.referenceAt)
+    end
     return result, "upgradeNotComparable", candidate
 end
 
-function Service:compare(input, guid, mode, recommended)
+function Service:compare(input, guid, mode, recommended, selection)
     local core = self.core
     if not core:verified() then
         return nil, "unavailable"
@@ -241,7 +706,7 @@ function Service:compare(input, guid, mode, recommended)
     if not member then
         return nil, "upgradeNoEquipment"
     end
-    return self:measure(input, self:loadout(member, mode), not recommended)
+    return self:measure(input, self:loadout(member, mode, nil, nil, selection), not recommended)
 end
 
 function Service.eligibleRecipe(entry)
@@ -298,7 +763,9 @@ function Service:offerRows(step, cacheOnly)
                                 end
                             end
                             local comparison = compared[key]
-                            if comparison and comparison.delta > 0 and comparison.item.transferable then
+                            if
+                                addon.Upgrade.isRecommendation(comparison) and comparison.item.transferable
+                            then
                                 rows[#rows + 1] = {
                                     guid = member.guid,
                                     member = member.target,
@@ -347,6 +814,7 @@ function Service:offersChunk(scan, cacheOnly)
         or scan.revision ~= self.revision
         or scan.bagRevision ~= self.bagRevision
         or scan.cacheOnly ~= cacheOnly
+        or scan.owner ~= self.core.character
     then
         local worker = coroutine.create(function()
             local count = 0
@@ -363,6 +831,7 @@ function Service:offersChunk(scan, cacheOnly)
             revision = self.revision,
             bagRevision = self.bagRevision,
             cacheOnly = cacheOnly,
+            owner = self.core.character,
         }
     end
     self.budget = 8
@@ -374,24 +843,47 @@ function Service:offersChunk(scan, cacheOnly)
         end
         return nil, {}, 0
     elseif coroutine.status(scan.worker) == "dead" then
+        if
+            scan.revision ~= self.revision
+            or scan.bagRevision ~= self.bagRevision
+            or scan.owner ~= self.core.character
+        then
+            return scan
+        end
         return nil, rows, pending
     end
     return scan
 end
 
-function Service:canOrder(row)
-    if not self.core:verified() then
+local function orderEligible(service, row)
+    if not service.core:verified() then
         return false
     end
-    local artisan = self.core.crafting
-    local profile = self.core.profiles:memberProfile(row.guid)
+    local artisan = service.core.crafting
+    local profile = service.core.profiles:memberProfile(row.guid)
     local group = profile and profile.recipes and profile.recipes[row.profession]
     local entry = group and group.values[row.recipe]
-    if not entry or not eligibleRecipe(entry) or not artisan:eligible(row.guid, row, profile) then
+    return entry and eligibleRecipe(entry) and artisan:eligible(row.guid, row, profile)
+end
+
+-- Advisory button state only. It must not sample a new scoring snapshot.
+-- Order actions still use canOrder, including its original fresh comparison.
+function Service:canPresentOrder(row, result)
+    return result
+        and result.contractVersion == 1
+        and not result.simulation
+        and result.item.id == row.item
+        and orderEligible(self, row)
+        and addon.Upgrade.isRecommendation(result)
+        and result.item.transferable
+end
+
+function Service:canOrder(row)
+    if not orderEligible(self, row) then
         return false
     end
     local result = self:compare(tostring(row.item), nil, nil, true)
-    return result and result.delta > 0 and result.item.transferable
+    return addon.Upgrade.isRecommendation(result) and result.item.transferable
 end
 
 function Service:recordCraft(data)
@@ -493,22 +985,33 @@ function Service:recipientRows(input, step)
     if not core:verified() then
         return {}
     end
-    local rows = {}
+    local rows, contexts = {}, {}
     local item = self:resolve(input, true)
-    if item and item.transferable and not item.bagKind then
+    if not item then
+        return {}, true
+    end
+    local _, variant = addon.Order.item(input)
+    if item.transferable and not item.bagKind then
         for _, member in ipairs(core:visibleMembers() or {}) do
             if member.guid ~= core.character then
                 if step then
                     step()
                 end
-                local result = self:measure(input, self:loadout(member))
-                if result and result.delta > 0 and result.observedAt then
+                local loadout = self:loadout(member)
+                local result = self:measure(input, loadout)
+                local _, observed = addon.Order.item(result and result.item and result.item.link)
+                if
+                    addon.Upgrade.isRecommendation(result)
+                    and result.observedAt
+                    and (not variant or observed == variant)
+                then
                     rows[#rows + 1] = { guid = member.guid, member = member.target, comparison = result }
+                    contexts[member.guid] = loadout and loadout.context
                 end
             end
         end
     end
-    return Upgrade.rankRecipients(rows)
+    return Upgrade.rankRecipients(rows, contexts, core.platform:serverTime())
 end
 
 function Service:recipients(input)
@@ -518,9 +1021,81 @@ function Service:recipients(input)
     return rows
 end
 
+-- Snapshot validity is independent of the ranking policy. A bounded lifetime
+-- also retires observations that age without a profile or roster event.
+function Service:recipientIdentity(snapshot, input)
+    local core = self.core
+    return snapshot
+        and core:verified()
+        and snapshot.owner == core.character
+        and snapshot.roster == core.roster
+        and snapshot.revision == self.revision
+        and snapshot.input == input
+end
+
+function Service:recipientCurrent(snapshot, input)
+    return self:recipientIdentity(snapshot, input)
+        and snapshot.untilAt ~= nil
+        and (self.core.platform:time() or 0) < snapshot.untilAt
+end
+
+-- Only the visible view renews this single, short-lived request.
+function Service:requestRecipients(input)
+    if not input then
+        self.recipientRequest = nil
+        return
+    end
+    local request = self.recipientRequest or {}
+    request.input, request.untilAt = input, (self.core.platform:time() or 0) + 1
+    self.recipientRequest = request
+end
+
+function Service:recipientDue(craft, now, visible)
+    local result = self.recipientResults[craft.link]
+    local retry = result and result.retry
+    if self:recipientIdentity(retry, craft.link) and (retry.count >= 3 or now < retry.after) then
+        return false
+    end
+    return not self:recipientIdentity(result, craft.link)
+        or (visible and not self:recipientCurrent(result, craft.link))
+end
+
 function Service:recipientStatus(input)
     local result = self.recipientResults[input]
-    return result and result.rows or {}, not result or result.revision ~= self.revision
+    if self:recipientCurrent(result, input) then
+        return result.rows, false
+    end
+    return {}, true
+end
+
+function Service:recipientComparison(input, entry)
+    local _, variant = addon.Order.item(input)
+    if not variant or not entry then
+        return nil
+    end
+    local rows, pending = self:recipientStatus(input)
+    if not pending then
+        local visible = false
+        for _, member in ipairs(self.core:visibleMembers() or {}) do
+            if member.guid == entry.guid then
+                visible = true
+                break
+            end
+        end
+        if not visible or not self:recipientCurrent(self.recipientResults[input], input) then
+            return nil
+        end
+        for _, row in ipairs(rows) do
+            if row.guid == entry.guid then
+                local result = row.comparison
+                local _, observed = addon.Order.item(result.item and result.item.link)
+                if observed == variant and row.rankAge and row.rankAge <= 86400 and row.rankAge >= 0 then
+                    return result
+                end
+                return nil
+            end
+        end
+    end
 end
 
 function Service:tick(now)
@@ -529,55 +1104,140 @@ function Service:tick(now)
         return
     end
     self.nextRecipientsAt = now + 0.5
+    if not self.core:verified() then
+        self.recipientScan, self.recipientParked, self.recipientRequest = nil, nil, nil
+        return
+    end
+    local request = self.recipientRequest
+    local visible = request and now < request.untilAt and request.input
+    local function usable(scan)
+        return scan
+            and scan.owner == self.core.character
+            and scan.roster == self.core.roster
+            and self.recipientResults[scan.input] == scan.result
+    end
     local scan = self.recipientScan
-    if scan and self.recipientResults[scan.craft.link] ~= scan.result then
-        self.recipientScan, scan = nil, nil
+    if not usable(scan) then
+        scan = nil
+    end
+    local parked = self.recipientParked
+    if not usable(parked) or parked.revision ~= self.revision then
+        parked = nil
+    end
+    local function start(craft, foreground)
+        local input = craft.link
+        local result = self.recipientResults[input] or { rows = {} }
+        local worker = coroutine.create(function()
+            local remaining = 4
+            return self:recipientRows(input, function()
+                if remaining == 0 then
+                    remaining = 4
+                    coroutine.yield()
+                end
+                remaining = remaining - 1
+            end)
+        end)
+        self.recipientResults[input] = result
+        return {
+            craft = craft,
+            worker = worker,
+            result = result,
+            revision = self.revision,
+            owner = self.core.character,
+            roster = self.core.roster,
+            input = input,
+            foreground = foreground,
+        }
+    end
+    -- Stop TTL-only work as soon as its request disappears. Background work
+    -- may still be necessary for a new craft or a changed revision.
+    if scan and scan.foreground and scan.input ~= visible then
+        if not self:recipientIdentity(scan.result, scan.input) then
+            scan.foreground = false
+        else
+            scan = nil
+        end
+    end
+    if visible and (not scan or scan.input ~= visible) then
+        for _, craft in ipairs(self.crafted) do
+            if craft.link == visible and self:recipientDue(craft, now, true) then
+                if parked and parked.input == visible then
+                    scan, parked = parked, scan
+                    scan.foreground = true
+                else
+                    if scan and not scan.foreground then
+                        parked = scan
+                    end
+                    scan = start(craft, true)
+                end
+                break
+            end
+        end
+    end
+    if not scan then
+        scan, parked = parked, nil
     end
     if not scan then
         local count = #self.crafted
         for offset = 0, count - 1 do
             local index = ((self.recipientCursor or 0) + offset) % count + 1
             local craft = self.crafted[index]
-            local result = self.recipientResults[craft.link]
-            if not result or result.revision ~= self.revision then
-                local worker = coroutine.create(function()
-                    local remaining = 4
-                    return self:recipientRows(craft.link, function()
-                        if remaining == 0 then
-                            remaining = 4
-                            coroutine.yield()
-                        end
-                        remaining = remaining - 1
-                    end)
-                end)
-                result = result or { rows = {} }
-                scan = { craft = craft, worker = worker, result = result, revision = self.revision }
-                self.recipientResults[craft.link], self.recipientScan = result, scan
+            if self:recipientDue(craft, now, false) then
+                scan = start(craft, false)
                 self.recipientCursor = index
                 break
             end
         end
     end
+    self.recipientScan, self.recipientParked = scan, parked
     if not scan then
         return
     end
     self.budget = 8
-    local ok, rows = coroutine.resume(scan.worker)
+    local ok, rows, retryNeeded = coroutine.resume(scan.worker)
     self.budget = nil
     if not ok or coroutine.status(scan.worker) == "dead" then
         self.recipientScan = nil
-        scan.result.revision = scan.revision
-        if not ok then
-            if addon.DebugLog then
+        if not ok or retryNeeded then
+            local retry = scan.result.retry
+            local count = self:recipientIdentity(retry, scan.input) and retry.count or 0
+            scan.result.retry = {
+                owner = scan.owner,
+                roster = scan.roster,
+                revision = scan.revision,
+                input = scan.input,
+                count = count + 1,
+                after = now + 2,
+            }
+            if not ok and addon.DebugLog then
                 addon.DebugLog.capture(rows, true)
             end
             return
         end
-        if scan.revision ~= self.revision then
+        if
+            not self.core:verified()
+            or scan.revision ~= self.revision
+            or scan.owner ~= self.core.character
+            or scan.roster ~= self.core.roster
+            or scan.input ~= scan.craft.link
+            or self.recipientResults[scan.input] ~= scan.result
+        then
             return
         end
+        scan.result.retry = nil
         scan.result.rows = rows
-        if #rows > 0 and not scan.craft.notified then
+        scan.result.revision, scan.result.owner, scan.result.roster = scan.revision, scan.owner, scan.roster
+        scan.result.input, scan.result.untilAt = scan.input, now + 15
+        local classified = false
+        for _, row in ipairs(rows) do
+            if row.rankLevel ~= nil then
+                classified = true
+            end
+            if row.rankAge and row.rankAge >= 0 and row.rankAge <= 86400 then
+                scan.result.untilAt = math.min(scan.result.untilAt, now + 86401 - row.rankAge)
+            end
+        end
+        if classified and not scan.craft.notified then
             scan.craft.notified = true
             self.core:notify("noticeCraftOpportunity", true, nil, scan.craft.link)
         end
