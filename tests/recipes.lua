@@ -1,0 +1,521 @@
+local addon, World, equal, test = ...
+local Model, Reader = addon.RecipeExchangeModel, addon.RecipeItemReader
+local prefix = addon.RecipeExchange.prefix
+
+local mappings = {
+    [100] = { spell = 500, profession = 164, subclass = 4, rank = 150 },
+    [101] = { spell = 500, profession = 164, subclass = 4, rank = 150 },
+    [102] = { spell = 501, profession = 164, subclass = 4, rank = 200 },
+    [103] = { spell = 502, profession = 165, subclass = 1, rank = 130 },
+    [104] = { spell = 503, profession = 164, subclass = 4, rank = 130, specialized = true },
+    [105] = { spell = 504, profession = 164, subclass = 4, rank = 130 },
+    [106] = { spell = 505, profession = 164, subclass = 4, rank = 130 },
+    [107] = { spell = 506, profession = 164, subclass = 4, rank = 120 },
+}
+
+local function connect(world, player, saved)
+    local core = world:connect(player, saved)
+    local api = core.platform.api
+    api.Enum.ItemClass = { Recipe = 9 }
+    api.Enum.ItemRecipeSubclass = { Blacksmithing = 4, Leatherworking = 1 }
+    api.Enum.TooltipDataLineType = { ItemSpellTriggerLearn = 38, UsageRequirement = 43 }
+    api.Enum.TooltipDataUsageRequirementType = { Skill = 2, Specialization = 13, NotAlreadyKnown = 14 }
+    api.ITEM_MIN_SKILL = "Richiede %s (%d)"
+    api.C_Item = {
+        GetItemInfoInstant = function(item)
+            local recipe = mappings[item]
+            if recipe then
+                return item, "", "", "", 0, 9, recipe.subclass
+            end
+            if item == 900 then
+                return item, "", "", "", 0, 4, 1
+            end
+        end,
+        GetItemSpell = function(item)
+            -- The generic Learning spell is distinct from the actual taught recipe.
+            return "Learning", item == 102 and 501 or 483
+        end,
+        GetItemNameByID = function(item)
+            return ("Ricetta di prova %d"):format(item)
+        end,
+    }
+    api.C_TooltipInfo = {
+        GetItemByID = function(item)
+            local recipe = mappings[item]
+            if not recipe or (player.loading and player.loading[item]) then
+                return nil
+            end
+            local label = ("|cffff0000Richiede Forgiatura (%d)|r"):format(recipe.rank)
+            local lines = { { type = 43, requirementType = 2, leftText = label } }
+            if item ~= 102 then
+                lines[#lines + 1] = { type = 38, args = { { field = "spellID", intVal = recipe.spell } } }
+            end
+            if recipe.specialized then
+                lines[#lines + 1] = { type = 43, requirementType = 13, leftText = "Specializzazione" }
+            end
+            return { lines = lines }
+        end,
+    }
+    api.C_TradeSkillUI.GetProfessionInfoByRecipeID = function(spell)
+        for _, recipe in pairs(mappings) do
+            if recipe.spell == spell then
+                return { parentProfessionID = recipe.profession }
+            end
+        end
+    end
+    api.C_TradeSkillUI.GetRecipeInfo = function(spell)
+        if player.unread and player.unread[spell] then
+            return nil
+        end
+        return { learned = player.learned and player.learned[spell] == true }
+    end
+    player.professionSlots = { 20 }
+    player.professions = { [20] = { id = 164, name = "Forgiatura", rank = 20, maximum = 75 } }
+    return core
+end
+
+local function snapshot(core, category, complete, items, observedAt)
+    core.private:record()[category] = {
+        complete = complete,
+        observedAt = observedAt or core.platform:serverTime(),
+        containers = { { slots = items or {} } },
+    }
+end
+
+local function copy(item, bound)
+    return { id = item, count = 1, bound = bound }
+end
+
+local function notices(core, key)
+    local count = 0
+    for _, row in ipairs(addon.Notifications.list(core.settings, core.character, core.platform:serverTime())) do
+        if row.key == key then
+            count = count + 1
+        end
+    end
+    return count
+end
+
+test("the recipe board reuses ordering only up to the next visible expiry", function()
+    local world = World.new()
+    local viewer, donor = world:player("Viewer", 1), world:player("Donor", 6)
+    local core = connect(world, viewer)
+    world:step(4)
+    local at = core.platform:serverTime()
+    local listing = {
+        kind = "O",
+        state = "open",
+        item = 100,
+        spell = 500,
+        profession = 164,
+        revision = 1,
+        changed = at + 2 - 7 * Model.day,
+        expires = at + 2,
+    }
+    assert(core.recipes:store(donor.guid, listing))
+    local visible = core.recipes:find("O")
+    equal(#visible, 1)
+    equal(core.recipes:find("O"), visible)
+    world:step(3)
+    equal(#core.recipes:find("O"), 0)
+    listing = {
+        kind = "O",
+        state = "open",
+        item = 100,
+        spell = 500,
+        profession = 164,
+        revision = 2,
+        changed = at + 3,
+        expires = at + 3 + 7 * Model.day,
+    }
+    assert(core.recipes:store(donor.guid, listing))
+    equal(#core.recipes:find("O"), 1)
+end)
+
+test(
+    "recipe items identify taught spells independently of crafted products and flag specialization",
+    function()
+        local world = World.new()
+        local player = world:player("Reader", 1)
+        local core = connect(world, player)
+        local recipe = assert(Reader.read(core.platform, 100))
+        equal(recipe.spell, 500)
+        equal(recipe.rank, 150)
+        equal(recipe.profession, 164)
+        equal(assert(Reader.read(core.platform, 101)).spell, recipe.spell)
+        equal(assert(Reader.read(core.platform, 102)).spell, 501)
+        equal(assert(Reader.read(core.platform, 104)).restricted, true)
+        equal(select(2, Reader.read(core.platform, 900)), "other")
+        player.loading = { [100] = true }
+        equal(select(2, Reader.read(core.platform, 100)), "unresolved")
+        equal(Reader.itemID("|cffff0000|Hitem:100:0|h[Oggetto]|h|r"), 100)
+        equal(Reader.itemID("|Hspell:500|h[Professione]|h"), nil)
+    end
+)
+
+test("recipe recipient suggestions rank active wants, near-threshold proficiency, and stale data", function()
+    local result = Model.rank({ rank = 150 }, {
+        { guid = "excluded", requested = true, excluded = true },
+        { guid = "first", requested = true, rank = 20, fresh = false },
+        { guid = "a", artisan = true, rank = 155, fresh = true },
+        { guid = "b", artisan = true, rank = 149, fresh = true },
+        { guid = "c", artisan = true, rank = 250, fresh = true },
+        { guid = "d", artisan = true, rank = 300, fresh = true },
+        { guid = "e", rank = 150, fresh = true },
+        { guid = "f", artisan = true, rank = 150, fresh = false },
+    })
+    local order = {}
+    for _, candidate in ipairs(result) do
+        order[#order + 1] = candidate.guid
+    end
+    equal(table.concat(order, ","), "first,a,b,c,d,e,f")
+    equal(result[1].uncertain, true)
+    equal(result[#result].tier, 5)
+    equal(
+        Model.rank({ rank = 150, restricted = true }, { { guid = "a", rank = 150, fresh = true } })[1].tier,
+        5
+    )
+    equal(
+        Model.rank({ rank = 150, restricted = true }, {
+            { guid = "a", rank = 150, fresh = true, specialization = true, artisan = true },
+        })[1].tier,
+        2
+    )
+end)
+
+test("native profession specialization can be matched and shared on negotiated profiles", function()
+    local world = World.new()
+    local artisan = world:player("Weaponsmith", 1)
+    local core = connect(world, artisan)
+    local api = core.platform.api
+    api.Enum.SpellBookSpellBank = { Player = 0 }
+    api.C_SpellBook = {
+        IsSpellKnown = function(spell)
+            return spell == 9787
+        end,
+    }
+    api.C_SpecializationInfo = {
+        GetSpecialization = function()
+            return 1
+        end,
+        GetSpecializationInfo = function()
+            return 11, "Fixture", nil, nil, "DAMAGER", 1
+        end,
+    }
+    api.ITEM_REQ_SPECIALIZATION = "Richiede: %s"
+    api.C_Spell = {
+        GetSpellName = function(spell)
+            if spell == 9787 then
+                return "Armaiolo"
+            end
+        end,
+    }
+    local tooltip = api.C_TooltipInfo.GetItemByID
+    api.C_TooltipInfo.GetItemByID = function(item)
+        local result = tooltip(item)
+        result.lines[3].leftText = "Richiede: Armaiolo"
+        return result
+    end
+    equal(assert(Reader.read(core.platform, 104)).specialization, 9787)
+    local at = core.platform:serverTime()
+    local profile = { combat = assert(addon.ProfileReader.combat(core.platform, at)) }
+    local Codec = addon.ProfileCodec
+    local decoded = assert(Codec.decode(Codec.encode(profile, nil, 0, nil, "V"), at))
+    equal(decoded.combat.specialization, 11)
+    equal(decoded.combat.primary, 1)
+    equal(decoded.combat.professionSpecs[9787], true)
+    local legacy = assert(Codec.decode(Codec.encode(profile, nil, 0, nil, true), at))
+    equal(legacy.combat.professionSpecs, nil)
+end)
+
+test(
+    "recipe requests require readable bank and bag absence and permit a current low-skill profession",
+    function()
+        local world = World.new()
+        local player = world:player("Requester", 1)
+        local core = connect(world, player)
+        world:step(4)
+        snapshot(core, "bags", true)
+        equal(core.recipes:publish("W", 100, 14), "recipeBankMissing")
+        snapshot(core, "bank", false)
+        equal(core.recipes:publish("W", 100, 14), "recipeBankMissing")
+        snapshot(core, "bank", true, { copy(101, true) })
+        equal(core.recipes:publish("W", 100, 14), "recipeAlreadyOwned")
+        snapshot(core, "bank", true, {}, core.platform:serverTime() - Model.day - 1)
+        equal(core.recipes:bankStatus(), "recipeBankOld")
+        snapshot(core, "bags", true, { copy(101, false), copy(900, false) })
+        equal(core.recipes:publish("W", 100, 14), "recipeAlreadyOwned")
+        equal(core.recipes:publish("W", 103, 14), "recipeWrongProfession")
+        player.learned = { [500] = true }
+        equal(core.recipes:publish("W", 101, 14), "recipeAlreadyLearned")
+        player.learned = {}
+        snapshot(core, "bags", true, { copy(900, false) })
+        equal(core.recipes:publish("W", 100, 14), "recipeSaved")
+        equal(core.recipes:publish("W", 101, 7), "recipeDuplicate")
+        equal(core.recipes:publish("W", 900, 7), "recipeNotRecipe")
+        snapshot(core, "bank", true, { copy(999, true) })
+        equal(core.recipes:publish("W", 102, 7), "recipeBankMissing")
+    end
+)
+
+test("learned and acquired wishes close once, survive reload and reject stale snapshots", function()
+    local world = World.new()
+    local seeker = world:player("Seeker", 1)
+    local peer = world:player("Peer", 2)
+    local core, other = connect(world, seeker), connect(world, peer)
+    world:step(6)
+    snapshot(core, "bags", true)
+    snapshot(core, "bank", true)
+    equal(core.recipes:publish("W", 100, 0), "recipeSaved")
+    equal(core.recipes:publish("W", 102, 7), "recipeSaved")
+    world:step(8)
+    local old = assert(other.recipes:rows(seeker.guid)["W:500"])
+    equal(old.state, "open")
+    snapshot(core, "bank", true, { copy(101, true) })
+    core.recipes:recordLearning(501)
+    world:step(8)
+    equal(other.recipes:rows(seeker.guid)["W:500"].state, "acquired")
+    equal(other.recipes:rows(seeker.guid)["W:501"].state, "learned")
+    other:receive(prefix, Model.encode(old), "GUILD", seeker.name)
+    equal(other.recipes:rows(seeker.guid)["W:500"].state, "acquired")
+    local saved = core.db
+    core = connect(world, seeker, saved)
+    world:step(5)
+    equal(core.recipes:rows(seeker.guid)["W:500"].state, "acquired")
+    equal(#other.recipes:find("W"), 0)
+end)
+
+test(
+    "explicit offers notify matching seekers and recover after offline joins without exposing containers",
+    function()
+        local world = World.new()
+        local donor = world:player("Donor", 1)
+        local seeker = world:player("Seeker", 2)
+        local source, target = connect(world, donor), connect(world, seeker)
+        world:step(6)
+        snapshot(source, "bags", true, { copy(101, false), copy(104, true), copy(900, false) })
+        snapshot(source, "bank", true, { copy(102, false) })
+        snapshot(target, "bags", true)
+        snapshot(target, "bank", true)
+        equal(target.recipes:publish("W", 100, 7), "recipeSaved")
+        world:step(7)
+        local saved = target.db
+        seeker.core = nil
+        equal(source.recipes:publish("O", 104, 7), "recipeOfferBound")
+        equal(source.recipes:publish("O", 102, 7), "recipeOfferMissing")
+        equal(source.recipes:publish("O", 101, 7), "recipeSaved")
+        world:step(6)
+        target = connect(world, seeker, saved)
+        world:step(18)
+        equal(#target.recipes:find("O"), 1)
+        equal(notices(target, "noticeRecipeAvailable"), 1)
+        for _, packet in ipairs(world.traffic) do
+            if packet.prefix == prefix and packet.from == donor and packet.message ~= "H" then
+                local row = assert(Model.decode(packet.message, source.platform:serverTime()))
+                equal(row.item, 101)
+            end
+        end
+        snapshot(source, "bags", true)
+        world:step(8)
+        equal(#target.recipes:find("O"), 0)
+        local at = source.platform:serverTime()
+        equal(Model.decode(("D|O|learned|101|500|164|2|%d|0"):format(at), at), nil)
+        target:receive(
+            prefix,
+            ("D|O|open|900|500|164|9|%d|%d"):format(at, at + 7 * Model.day),
+            "GUILD",
+            donor.name
+        )
+        equal(#target.recipes:find("O"), 0)
+    end
+)
+
+test("recipe holders get deduplicated private alerts for both request and acquisition order", function()
+    local world = World.new()
+    local donor = world:player("Donor", 1)
+    local seeker = world:player("Seeker", 2)
+    local spectator = world:player("Spectator", 3)
+    local a, b, c = connect(world, donor), connect(world, seeker), connect(world, spectator)
+    world:step(5)
+    snapshot(a, "bags", true)
+    snapshot(a, "bank", true, { copy(105, false) })
+    snapshot(b, "bags", true)
+    snapshot(b, "bank", true)
+    equal(b.recipes:publish("W", 105, 7), "recipeSaved")
+    equal(b.recipes:publish("W", 106, 7), "recipeSaved")
+    world:step(8)
+    equal(notices(a, "noticeRecipeWanted"), 1)
+    snapshot(a, "bags", true, { copy(106, false) })
+    world:step(6)
+    equal(notices(a, "noticeRecipeFound"), 1)
+    equal(notices(a, "noticeRecipeWanted"), 2)
+    equal(notices(b, "noticeRecipeHint"), 0)
+    equal(notices(c, "noticeRecipeWanted"), 0)
+    local notification
+    for _, row in ipairs(addon.Notifications.list(a.settings, donor.guid, a.platform:serverTime())) do
+        if row.key == "noticeRecipeWanted" and row.entity == seeker.guid .. "/505" then
+            notification = row
+        end
+    end
+    assert(notification and notification.subject:find(seeker.name, 1, true))
+    equal(addon.Notifications.visible(a, notification), true)
+    local wish, author = addon.RecipeDemand.wish(a.recipes, notification.entity, a.platform:serverTime())
+    equal(wish.item, 106)
+    equal(author, seeker.guid)
+    snapshot(a, "bags", true)
+    world:step(5)
+    equal(addon.Notifications.visible(a, notification), false)
+    snapshot(a, "bags", true, { copy(105, false), copy(106, false) })
+    world:step(5)
+    a = connect(world, donor, a.db)
+    world:step(12)
+    equal(notices(a, "noticeRecipeWanted"), 2)
+    equal(#b.recipes:find("O"), 0)
+    for _, packet in ipairs(world.traffic) do
+        if packet.prefix == prefix and packet.from == donor then
+            equal(packet.message, "H")
+        end
+    end
+end)
+
+test(
+    "the personal checklist excludes bound copies while retaining equivalent transferable copies and unknown bindings",
+    function()
+        local world = World.new()
+        local player, donor = world:player("Learner", 1), world:player("Donor", 2)
+        local core = connect(world, player)
+        local api = core.platform.api
+        api.Enum.ItemBind = { None = 0, OnAcquire = 1, OnEquip = 2, OnUse = 3 }
+        local binds = { [100] = 1, [101] = 2, [107] = 1 }
+        api.C_Item.GetItemInfo = function(item)
+            return unpack({ [1] = api.C_Item.GetItemNameByID(item), [14] = binds[item] }, 1, 14)
+        end
+        player.professions[20].rank, player.professions[20].maximum = 160, 225
+        player.learned = { [501] = true }
+        player.unread = { [505] = true }
+        world:step(4)
+        local at = core.platform:serverTime()
+        snapshot(core, "bags", true, { copy(104, true) })
+        snapshot(core, "bank", true)
+        local source = addon.RecipeItems[164]
+        addon.RecipeItems[164] = { 100, 101, 102, 104, 105, 106, 107 }
+        local skill = core.recipes.checklist:professions(at)[1]
+        local rows, status = core.recipes.checklist:rows(skill, at)
+        addon.RecipeItems[164] = source
+        equal(status, "recipeCatalogReading")
+        equal(#rows, 3)
+        equal(rows[1].recipe.spell, 500)
+        equal(rows[1].recipe.item, 101)
+        equal(rows[1].recipe.transferable, true)
+        equal(rows[1].ready, true)
+        equal(rows[3].recipe.spell, 503)
+        equal(rows[3].recipe.transferable, nil)
+        equal(rows[3].location, "recipeInBags")
+        equal(rows[3].ready, false)
+
+        equal(core.recipes:publish("W", 105, 14), "recipeSaved")
+        assert(core.recipes:store(donor.guid, {
+            kind = "O",
+            state = "open",
+            item = 101,
+            spell = 500,
+            profession = 164,
+            revision = 1,
+            changed = at,
+            expires = at + 7 * Model.day,
+        }))
+        rows = core.recipes.checklist:rows(skill, at)
+        equal(rows[1].offer.owner, donor.guid)
+        equal(rows[2].wish.spell, 504)
+        local old = core.recipes:rows(player.guid)[Model.key("W", 504)]
+        equal(core.recipes:cancel(old), "recipeSaved")
+        rows = core.recipes.checklist:rows(skill, at)
+        equal(rows[2].wish, nil)
+    end
+)
+
+test("old recipe closures leave active storage while retaining revision protection", function()
+    local world = World.new()
+    local core = connect(world, world:player("Author", 1))
+    world:step(2)
+    local at = core.platform:serverTime()
+    local owner = core.character
+    for index = 1, Model.limit do
+        assert(core.recipes:store(owner, {
+            kind = "W",
+            state = "cancelled",
+            item = 100,
+            spell = index,
+            profession = 164,
+            revision = 2,
+            changed = at - 31 * Model.day,
+            expires = 0,
+        }))
+    end
+    assert(core.recipes:store(owner, {
+        kind = "W",
+        state = "open",
+        item = 100,
+        spell = Model.limit + 1,
+        profession = 164,
+        revision = 1,
+        changed = at,
+        expires = 0,
+    }))
+    equal(core.recipes:rows(owner)["W:1"], nil)
+    equal(core.recipes:row(owner, "W:1").state, "cancelled")
+    equal(
+        core.recipes:store(owner, {
+            kind = "W",
+            state = "open",
+            item = 100,
+            spell = 1,
+            profession = 164,
+            revision = 1,
+            changed = at,
+            expires = 0,
+        }),
+        false
+    )
+end)
+
+test("cancellation and expiry retain revisions and permit deliberate reopening", function()
+    local world = World.new()
+    local player = world:player("Owner", 1)
+    local core = connect(world, player)
+    world:step(5)
+    snapshot(core, "bags", true)
+    snapshot(core, "bank", true)
+    equal(core.recipes:publish("W", 102, 7), "recipeSaved")
+    local first = core.recipes:find("W")[1]
+    equal(core.recipes:cancel(first.row), "recipeSaved")
+    equal(core.recipes:publish("W", 102, 7), "recipeSaved")
+    equal(core.recipes:find("W")[1].row.revision, 3)
+    world.now = world.now + 7 * Model.day
+    equal(core.recipes:find("W")[1].active, false)
+    equal(core.recipes:publish("W", 102, 0), "recipeSaved")
+    equal(core.recipes:find("W")[1].row.revision, 4)
+end)
+
+test("recipe discoveries survive late item metadata without treating login contents as a pickup", function()
+    local world = World.new()
+    local player = world:player("Collector", 1)
+    local core = connect(world, player)
+    player.loading = { [100] = true, [105] = true }
+    snapshot(core, "bags", true, { copy(100, false) })
+    world:step(6)
+    player.loading[100] = nil
+    core.recipes:itemChanged(100)
+    world:step(4)
+    equal(notices(core, "noticeRecipeFound"), 0)
+    snapshot(core, "bags", true, { copy(100, false), copy(105, false), copy(900, false) })
+    world:step(4)
+    equal(notices(core, "noticeRecipeFound"), 0)
+    player.loading[105] = nil
+    core.recipes:itemChanged(105)
+    world:step(4)
+    local found = core.recipes:find("bags")
+    equal(#found, 2)
+    equal(found[1].recipe.item, 105)
+    equal(notices(core, "noticeRecipeFound"), 1)
+end)

@@ -26,7 +26,478 @@ Use unit tests for deterministic logic, mock adapter integration tests, reproduc
 | T20 | Dashboard manual/adaptive/pin/reset and per-character/shared profiles; stable while open; notification categories, cooldown, offline reconciliation, expiry, combat suppression. |
 | T21 | Italian UI strings complete; layout/resizing, minimap, slash command; coexist with World of Tools, no duplicated map features. |
 | T22 | Stress simulated roster, repeated logins, large recipe catalog; report CPU/memory/network/UI metrics and fixes; no excessive messages or frame stalls. |
-| T23 | Clean install/upgrade from previous milestone and restore backup; package contains only runtime files, assets and required licenses. |
+| T23 | Clean installation, upgrade and removal of the replaced runtime; package contains only runtime files, assets and required licenses. |
 | T24 | Unlisted distribution trial on actual CurseForge app; direct install and update verified, otherwise document alternative before rollout. |
 
 Release gate: all mandatory tests pass or explicit owner-approved limitation with safe fallback, no unverified automatic completion advertised as working, no critical errors or privacy violations. Tests not run must be labeled NOT RUN. Regression tests required for bugs.
+
+## Milestone 0.1 validation scope
+
+| Check | Offline coverage | Forever client |
+|---|---|---|
+| T01 | Delayed membership, confirmed loss, wrong hash and safe alt partition preservation | Unguilded alt isolation and retention of the authorized character's mapping verified. Departure from the authorized guild is NOT RUN |
+| T02 | Prefix enum handling, ordinary peer discovery, no-officer convergence of the handshake, concurrent login | Two-client discovery passed on alpha.5. Officer availability and three-client concurrent login are NOT RUN |
+| T03 | Channel, size, version, shape, stale revision, replay and actor validation | NOT RUN |
+| T04 | Direct policy recovery, revision ordering and schema 1 fixture migration. Domain tombstones and larger snapshots remain with the corresponding domain modules | NOT RUN |
+| T05 | Verified leader/deputy authority, concurrent edits, demotion and escalation protection | Owner confirmed a Vicario without Viperium administration access was denied a policy edit on alpha.5. The private test authority applied the six-role mapping on one client. Policy receipt, native leader/deputy authority and demotion are NOT RUN |
+| T20/T21 | Native entry point with mock UI, Italian labels and deferred combat notification | NOT RUN |
+| T23 | Reproducible archive, extracted file list and PowerShell install/reinstall in a temporary directory | NOT RUN |
+
+On 2026-11-27, the owner supplied two diagnostic screenshots from alpha.5 on Forever 1.60.1, build 71139, Interface 16001, project 18. Both clients were authorized, verified the roster, registered the prefix with code 0, and confirmed one peer. Client A reported 10 valid messages received and 12 sent. Client B reported five received and five sent. Both reported zero failed sends, rejected messages and incompatible versions. The owner also confirmed that the reloaded client was authorized again and rediscovered its peer while the other client stayed online. The reload result is owner-reported. The owner also confirmed that `/vm permesso eventi 1` on a Vicario character without the Administration tab displayed the expected rejection. During the private alpha, a screenshot confirmed that the designated test character could open Administration and apply the six-role mapping locally. Receipt of that policy on another client, native leader/deputy authority and logout recovery remain NOT RUN. See the [client checklist](docs/DEVELOPMENT.md#client-verification-checklist-for-the-next-phase). Other acceptance scenarios are outside the 0.1 implementation and are NOT RUN.
+
+The offline run passed 17 Lua scenarios and three packaging tests. In the 100-client simultaneous login simulation, all clients confirmed at least one peer within 65 simulated seconds. The run emitted 100 HELLO and 365 OFFER messages, plus direct exchanges for 1,390 messages in total. The largest local queue observed contained five entries. The PowerShell installer checks passed in a temporary filesystem under Linux. GitHub Actions also passed the alpha.5 Linux checks and the Windows installer fixture.
+
+Alpha.9 single-client screenshots confirm that the temporary test character shows Signore in Overview, can open Administration, and still has its saved mapping and policy revision. The regular character's automatic role and policy receipt on a second PC are deferred until a suitable CurseForge distribution route is confirmed. The screenshots establish neither a stable refresh interval nor persistence across logout.
+
+On 2026-11-28, the owner accepted the alpha.9 single-PC checks for stable Administration during roster refresh, retention of the rank mapping and policy revisions after relog, and agreement between native guild rank and the Viperium role on another character. These are owner-accepted checks with no additional live diagnostics supplied. Policy receipt and role synchronization on a second PC remain deferred.
+
+An alpha.9 screenshot from a new unguilded character confirmed that shared access was denied, the roster and chat prefix were inactive, all network counters were zero, and Administration was unavailable. The Diagnostics tab showed the report. The owner reported no visible response from the slash command, addressed in alpha.10 by opening the Diagnostics pane. A subsequent screenshot from the authorized character confirmed that Administration still displayed the previously saved rank mapping after switching back. This completes the unguilded-alt isolation check.
+
+## Milestone 0.2 member directory
+
+The alpha.1 offline tests exercise T07's row access boundary, presence classification, removal of roster-only access after a native rank change, authorization loss, and pagination through the actual UI entry point. The owner confirmed on the live Forever client that names, native ranks and online/offline status matched the native guild roster, and that pagination worked. The comparison screenshots showed both online and offline examples and page three of six. Live verification of the ordinary-member view remains pending. If an ordinary character is available on the same account, switch to it and verify that native-only entries are hidden.
+
+Alpha.3 exercises parts of T06 and T07 with fixtures. The addon entry point is checked for literal name search, status filtering, roster-only detail access during rank changes, equipment updates and late item links, and profession rank updates. Core fixtures exercise partial observations, timestamp retention, separate local profiles, reload from SavedVariables, and retirement on confirmed guild departure. Profile data stays local. The [single-client checklist](docs/DEVELOPMENT.md#single-client-checks-for-020-alpha3) includes the relative last-online comparison from alpha.2. Alpha.3 verification on the live Forever client is NOT RUN.
+
+The owner confirmed in-game that alpha.3's current-character information matched on the test character and that equipment changed immediately when swapped. Screenshots showed the current characters' gear or professions, and guild-only fields when the other character's row was selected after switching characters. Both inactive profiles showed the relative offline age below one hour. Comparison of that age with the native roster was not reported.
+
+Alpha.4 fixtures cover sorting and reversing all three headings and reading cached equipment and professions from a prior authorized character session, with the original observation time. They also cover ordinary-member access to locally observed profiles while the other character remains on the verified roster and loss of access when that row disappears. The owner confirmed that the cached gear fix works in Forever on the same installation. This is an owner-reported result for the fix. See the [alpha.4 checklist](docs/DEVELOPMENT.md#single-client-checks-for-020-alpha4).
+
+Alpha.5 fixtures verify the **Grado** heading, rendering of known and unavailable class and level values, and both sort directions for numeric level and localized class. The owner reported the live alpha.5 checks passed.
+
+Alpha.6 fixtures cover composable directory filters, inclusive and inverted level ranges, talent capture at login, staged and incomplete data, active group changes, and talent pagination and refresh through the UI. Profile storage and roster access keep the same authority as equipment. Alpha.6 verification in Forever is NOT RUN.
+
+Alpha.7 fixtures cover explicit local character links, main changes, guild departure, the profession filter, rejection of linked or mismatched profession data, learned recipe capture, and retention of prior observations from omitted recipes. Live verification of alpha.6 and alpha.7 is deferred at the owner's request. See the [combined checklist](docs/DEVELOPMENT.md#combined-single-client-checks-for-020-alpha7).
+
+Alpha.8 fixtures exercise partial bag and character-bank data, repeated play totals, direct and alt-relayed public profile receipts, retry after a lost fragment, original observation and logout times, all 500 entries in a multi-page recipe dataset, materials and requirements round-trip, and role and recipe filters. The simulated public-profile traffic is checked for whisper-only delivery, packet size and exclusion of private fixtures. Live verification, including throttling and the offline relay case on build 71139, is NOT RUN. See the [consolidated checklist](docs/DEVELOPMENT.md#consolidated-checks-for-020).
+
+Alpha.9 keeps the previous runtime, UI and packaging fixtures and extends the existing policy and profile scenarios with stale-session and recipient checks. A separate mixed-version simulation with the alpha.8 source verified identical encoded profile bytes for the fixture, policy exchange, profiles in both directions, original timestamps and opening the alpha.8 SavedVariables without a migration. The refactored build remains pending live verification in Forever.
+
+## Milestone 0.3 crafting alpha
+
+The automated 0.3 fixtures cover T08 registration, eligibility and unregistering with an active assignment, T09 competing claims, revisions, partial materials, release, reassignment, expiry and rank-based public moderation, and T10 scoped whispers, snapshot retry, offline intents and isolation from officers and local alts. T11 and T12 use simulated trade and mail events. A successful native hint alone changes no order quantity. Local syntax checks, packaging and the UI entry point remain in the review suite. Live Forever client checks are **NOT RUN**. See the [combined alpha checklist](docs/DEVELOPMENT.md#combined-client-checks-for-030-alpha2).
+
+Alpha.2 fixtures cover an item-only order, a trade matching two orders, association once across orders, material receipt and refund, the source in issuer history, shipment without receipt, a lost evidence receipt and replay, restricted whisper routing, mail pickups in both event orders, a returned attachment and unreadable mailbox slots. In-game timing, cancellation, mailbox changes, and UI behavior remain **NOT RUN**.
+
+## Milestone 0.4 equipment alpha
+
+Automated T13 fixtures check positive and negative comparisons, role overrides, observed talents, paired slots, uniqueness, weapon layout, tooltip numbers, native eligibility, late item data and late profile data. The integrated case reuses known complete recipe data for a personal order draft and sorts recipients from a local craft result. An older recipe row with missing completeness stays readable with unknown requirements. The main entry point runs a native UI simulation. All new live Forever checks are **NOT RUN**.
+
+Alpha.2 adds ordinary, specialty and reagent bag cases, negative capacity and incomplete rows, native permanent stat deltas without double counting, a temporary weapon enhancement and known set piece changes. The live-entry simulation opens a comparison from a member profile. Craft result fixtures cover late item data and suppression for a matching active order. The combined Forever session remains pending.
+
+
+## Milestone 0.6 calendar alpha
+
+Automated T15 coverage exercises UTC date parsing, leap years, weekly occurrences, native role and configured capability limits, co-organizer and officer scope, level requirements, deterministic cap and role quotas, withdrawal after cutoff, explicit promotion, revision conflicts and cancellation replay. The multi-client fixture drops an event fragment and recovers an enrollment after the organizer reconnects. It also checks reminder thresholds and deduplication, in-combat invite refusal and the real addon entry point for event creation and signup. Forever client checks are **NOT RUN**. [Client checklist](docs/DEVELOPMENT.md#calendar-checks-for-060-alpha3).
+
+
+Alpha.2 adds automated tests for stale calendar forms, scoped Lua error capture and handler forwarding, bounded event history with priority for errors, sanitization of restored entries, and the copyable UI using a synthetic error. Packaging checks compare the two deploy modes. The installer exercises changing mode at the same version. The debug export, native Lua hook and remaining calendar checks are pending on Forever.
+
+
+Alpha.3 verifies that scheduled and change notifications survive deduplication for same-title events. It also exercises reserve, manual waitlist, promotion and automatic restoration through two simulated clients.
+
+
+## Milestone 0.7 groups alpha
+
+T16 fixtures exercise lowest-rank posting and applying, receiver authority, manual and deterministic automatic approval, level and role eligibility, native occupancy with no duplicate reservation, explicit click invitation, offline application recovery, old quest completion versus fresh local evidence, role/quest/zone sorting, public moderation recovery and expiry. The simulated addon window creates a listing and opens its application list. The Forever client checks are **NOT RUN**. [Combined checklist](docs/DEVELOPMENT.md#groups-and-assistance-checks-for-070-alpha2).
+
+
+Alpha.2 fixtures cover approval while a live party grows ahead of the published count, suppression of duplicate invitations, edit continuity during occupancy updates, delayed application after a role restriction, and both packet orders for competing terminal actions.
+
+
+## Milestone 0.8 competition alpha
+
+Automated T17–T19 scenarios exercise restricted creation, all-rank eligible enrollment, calendar linkage, own hunting credit in the expected time and map, fallback-only loot and duel hints, unique duel pair results, offline evidence retry and deduplication, hidden score privacy, moderator corrections, team ties, stale participant roster recovery and retention of finalized outcomes. The simulated addon UI creates a fishing competition. Forever client checks are **NOT RUN**. [Combined checks](docs/DEVELOPMENT.md#competition-checks-for-080-alpha2).
+
+
+Alpha.2 fixtures exercise a lost private acknowledgement before finalization, exclusion of a delayed result, character-scoped retries across one installation, safe handling of unknown legacy authors and public/hidden archive visibility after active record expiry. The simulated UI opens the competition archive.
+
+### Corrective alpha.3
+
+Mixed-traffic simulation transferred a 500-recipe profile while an organizer had 16 pending packets in each of four feature modules. The compact profile measured 12,814 bytes versus 31,783 in the legacy format. The complete profile used 78 messages instead of 191. It arrived in 79 simulated seconds with 55 members and 81 with 100 members, down from 148 and 154 seconds before the compact encoding. Minimum observed send spacing for the organizer was 0.5 seconds. Peak central queue depth was six and five respectively. This is a Lua harness measurement. Forever latency, frame time and platform throttling remain pending.
+
+### Corrective alpha.4
+
+The automated suite exercises outbox saturation before a multipublication save, queued profile replies and fixed recipe paging, conservative profession removal and combat metadata, roster continuity with suspended authorization, incomplete bank observations, delayed shipment settlement, provisional offline claims and automatic issuer reconciliation, ordinary native mail events in simulation, and draft field safety. The native UI simulation opens the live checks report and detects observed events. Packaging verifies the debug-only files and SavedVariables are absent in production.
+
+**Forever 1.60.1 build 71139: NOT RUN** for alpha.4. The live report distinguishes available read-only probes from observed events and incomplete scenarios. Actual behavior for attachment handling, trade and mail ordering, loot attribution, lost connections, real throttling and frame time requires in-game tests. Use the same alpha on all participating clients. [Current live checks instructions](docs/DEVELOPMENT.md#live-checks-on-080-alpha5).
+
+### Corrective alpha.5 live checks
+
+The debug report runs 20 isolated cases for authorization, migration, permissions, messaging, outboxes, profiles, order settlement and evidence, equipment, recipe exchange, daylight saving transitions, calendar, groups, competitions and notifications. The manifest smoke test opens the same debug button used by the game. A three-client mock exercises opt-in discovery, directed exchange, role selection, offline recovery from the cache, dropped and corrupted fragments, wrong senders and channels, acknowledgement, expiry and authorization loss. Tests also cover report sanitization and exclusion of all live test modules from the production package.
+
+**Forever 1.60.1 build 71139: NOT RUN** for alpha.5. The live three-client scenario verifies native transport on a synthetic payload. Real record recovery, mailbox and trade sequencing, and loot provenance have separate acceptance criteria. [Test and export instructions](docs/DEVELOPMENT.md#live-checks-on-080-alpha5).
+
+## Milestone 0.9 alpha.1
+
+The automated suite exercises dashboard ordering and local layout isolation, notice filtering and read state, announcement permissions, author recovery, expiry and anti-replay behavior, and deduplication and privacy of finalizations. The UI harness opens the overview, announcements, and notification screens. A synthetic recipe board with 100 roster members and 12,800 listings uses 20 scans of at most five roster members each. This measures a work bound. Game frame times are pending. Forever 1.60.1 build 71139 and coexistence with World of Tools remain **NOT RUN** under the agreed 1.0 client gate.
+
+During the acceptance session, change the dashboard layout and character scope, drag cards and reload. Open a notification linked to a calendar event, order, group or announcement and confirm that it opens the right panel. Verify the category preferences and deferred popups in combat. Use three characters to publish, update and withdraw an announcement with a second authorized officer, and verify that a member without permission can only read it. Measure the live ticker while opening the dashboard on a large populated guild and while World of Tools runs.
+
+### 0.9.0-alpha.2
+
+Regression fixtures cover the inbox on return, archiving before the 0.9 upgrade, replay-safe finalization import and late moderation reversals. The production relay simulation recovers a genuine public announcement across three clients while the author is offline, drops a fragment to exercise retry, then hides the recovered copy after withdrawal. The simulation also verifies that private orders and hidden competition results are excluded, and that accepted copies stay out of authoritative stores. The debug button independently checks offline classification and projection validation.
+
+Forever 1.60.1 build 71139 and coexistence with World of Tools remain **NOT RUN** under the agreed 1.0 acceptance gate. On that build, have A publish an announcement and let B receive it. Disconnect A. Have C, who did not receive the announcement, open **Copie condivise**, select **Annunci** and press **Cerca copie** once B has been confirmed as a peer. Select the recovered announcement to verify both names and the original time. Repeat after withdrawal, with a personal order, and with an expired listing. Separately publish an applicable notice during a character's absence and recover it on return. Check the unread summary and verify that the recovered update does not trigger a toast.
+
+## 1.0 RC.1 native surface acceptance
+
+Start a debug capture using **Diagnostica → Avvia collaudo** before opening the surfaces. The suite records availability, verified empty data, native signals and order evidence separately. Export the report at the end of the session. For tests requiring two players, export on both installations running the same RC.1 build.
+
+| Surface | One combined procedure | Expected evidence |
+| --- | --- | --- |
+| Mailbox | Open Inbox and wait for it to populate. Open the compose tab. With a matching assigned order, explicitly click **Prepara spedizione**. Review the draft, then add an approved attachment and use the native Send button. On the recipient, open the mailbox and collect the attachment. Where suitable, test a separate return and an abandoned draft. | Inbox and compose checks, draft preparation, attachment readability, send attempt, send success and pickup evidence remain distinct. A failed operation clears staged data. A record without a compatible order stays unassociated. |
+| Character bank | Open the personal bank and wait for the local cache. If appropriate, move a known test item into or out of a character-bank tab using the native UI. Close the bank. | Readable tab enumeration, a fresh local snapshot, availability to recipe exchange, change refresh and stop on close. The report excludes bank contents and transfers them to no peers. |
+| Auction house | Open the auction house. Run a native read-only search and open the owned auctions and bids panels as available. Repeat with World of Tools enabled. | Open and close events, browse or item-search responses, readable or verified empty panels, and readiness of the native message service. The addon's diagnostic sends no browse query, bid, posting or cancellation. |
+| Player trade | With a participating guild member, open Trade and add one agreed test item. Cancel the first trade, then perform a separate legitimate trade if approved. If testing an order, use a matching staged item and quantity. | Resolved partner, readable offer, acceptance signals, distinct success and cancellation, cleanup after cancellation and optional matching order evidence. |
+
+The automated fixtures simulate all four surfaces and fail if diagnostics send mail, withdraw an attachment, query, post or bid at the auction house, or accept or cancel a trade. The live client outcomes on Forever build 71139 and coexistence with World of Tools are **NOT RUN**.
+
+## 1.0 RC.2 stabilization
+
+Automated regression scenarios cover officer edits and audit visibility, assigned-order deadline reminders, transient send fairness, offline targeted work, incremental recipient comparisons, and explicit quest sharing without any group listing. Catalog fixtures use 100 members and 500 recipes each and compare sliced results with synchronous order. A local Lua 5.1 run with 50,000 matching rows reduced the largest sampled coroutine resume from 133.2 ms with a single final sort to 8.4 ms with sliced sorting. These timings describe one synthetic run on the development host. Real Forever frame timing is **NOT RUN**.
+
+For combined acceptance, verify the returned public audit as a moderator and test denial with a normal member. Check an existing personal order remains private, then publish a consenting test order and verify that its prior private events stay with the issuer. Share the same active quest on two opt-in clients, check the listing on both, then stop sharing on one. Confirm a third nonparticipating client does not get a quest match. Native confirmation and compatibility checks remain **NOT RUN**.
+
+## 1.0 RC.3 ordered client procedure
+
+Use the configured debug artifact on every participating installation. Native tests on Forever 1.60.1 build 71139 and with World of Tools are **NOT RUN**. The report collects observations during a 45-minute window. Export before starting a fresh window so the earlier capture can be retained.
+
+1. **Install.** Exit WoW, extract the Actions artifact and place the supplied PowerShell installer beside the inner ZIP. Run `powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Viperium.ps1`. On an authorized character run `/vm diagnosi` and confirm version `1.0.0-rc.3`, access and verified roster. Select **Avvia collaudo** and close the initial report. Use `/vm collaudo nuovo` if a new capture is needed.
+2. **Single-client reads.** Change one equipped item, open an owned profession, and open the personal bank, auction house and mailbox in that order. Run a read-only auction search and open the mail compose tab with an empty draft. Use a character with a known profession specialization when available. Expected report evidence includes equipment, profession, bank, auction, mail and supported specialization capability.
+3. **Fishing.** On an authorized organizer in a fishing zone create a **Pesca** competition, use **Usa la zona attuale**, set a future start and a ten-minute duration, then enroll. For a suitable local pool use `6291:1,6289:1,6308:1`. After the start, first open and close a fishing loot window without collecting, then collect a qualifying fish manually, then collect one using autoloot. The abandoned window gives no points. Readable personal receipt and slot clearing give one point per item. If the automation evidence is incomplete, preserve the finding and continue with the other scenarios.
+4. **Gathering.** In a zone with copper, herbs or both, create and join a separate **Raccolta** competition with the actual zone and a future start. Suitable rules are `2770:1,2447:1,765:1`. Gather a matching node after the start. Move an already owned matching item between bags as a control. Only corroborated own node loot counts. Export the single-client report.
+5. **Mail with two clients.** Use a requester and a registered capable artisan on the same candidate. Create a test personal order for four units of a transferable stackable output. Claim and confirm the order. Have the artisan open a blank mail draft with two matching stacks of two and seven units. Click **Prepara spedizione** in the order. The expected draft has the requester, order reference and stacks of two and two. Confirm the draft and send with the native button. Wait until the requester sees the shipment, then open the message and take one attachment at a time. Wait for the inbox update between attachments. Check the credited quantities and final state. A blocked attachment attempt leaves a draft to review and is recorded separately.
+6. **Trade with two clients.** Create and assign a new order. With the requester receiving, place exactly the ordered output and quantity in the trade. Cancel the first trade, then repeat and complete it with both players accepting. The cancellation gives zero credit. A readable unique completed trade credits exactly the expected quantity once. Partial or ambiguous exchanges stay available for explicit association.
+7. **Recipe upgrade with two clients.** Verify that a transferable recipe output would improve the recipient in **Migliorie** before learning the recipe. A registered artisan learns the recipe and opens the corresponding owned profession pane without a restrictive filter. Both clients remain online. The recipient expects one entry in **Notifiche** linking to the offers. Reopening the profession without another learned recipe gives no duplicate. Export both clients’ reports.
+8. **Optional third client.** Restart the capture on three authorized characters and follow the role instructions shown in **Diagnostica**. Keep the assigned source offline until the verifier reports recovery through the cache peer. Export all three reports.
+
+Use **Esporta collaudo**, copy with Ctrl+C and save each report as a separate text file. The report captures evidence independently from outcomes and omits chat text, item identifiers, character names, mail bodies and trade contents.
+
+### RC.4 equipment burst
+
+Use the RC.3 procedure on RC.4 and confirm `1.0.0-rc.4` at installation. During the single-client equipment step, leave the profile open, switch between two sets several times and stop on a known item. If the game permits a swap in combat, repeat with a supported slot. Compare the last slot with the native character pane after combat. Export the report. It lists raw equipment changes and separately records gear-only profile invalidations.
+
+Simulated bursts assert one affected-slot read per half-second batch, a post-combat retry for unreadable equipment, a five-minute minimum interval between gear-only invalidations, and direct profile reads during that interval. Fixtures also assert that bag scans wait for combat to end and remain at least two seconds apart. Forever testing is **NOT RUN**.
+
+### RC.4 fishing observation and RC.5 retest
+
+The owner opened Fishing through the separate **Professions** pane on Forever 1.60.1 build 71139. A five-minute competition retained all 19 rules but finalized at zero with no verified attendance while the World of Tools Fishing+ counter showed 15 catches. A separate active capture observed one direct catch end to end through the personal receipt. The second catch with Fishing+ had `LOOT_SLOT_CLEARED` and a bag event with no second `LOOT_OPENED`. Neither catch in that follow-up was a scoring test in an active competition.
+
+RC.5 reads fishing loot on the [documented ready event](docs/FOREVER-API.md#competition-evidence). Automated coverage includes a fast catch without a loot opening, paired ready and opened events, either receipt or slot clear first, repeated events, abandoned loot, and ordinary or item-container events. Runtime probes remain passive. The same 25 synthetic model scenarios run in the test suite. An ordinary capture sends no synthetic rehearsal traffic. Use `/vm collaudo rete` on all three clients for step 8.
+
+The owner's RC.5 capture on build 71139 recorded two fishing `LOOT_READY` events, two readable slot snapshots, two matching personal receipts and two correlations. Neither catch produced a normal loot opening. No accepted score or new competition appeared in that capture. The report also recorded a nil access when Diagnostics rendered the inactive network rehearsal in a normal capture.
+
+### RC.6 scoring and diagnostics retest
+
+The UI regression fixture enables guild synchronization and opens Diagnostics while an ordinary capture is active. It reproduces the RC.5 nil access and verifies the ordinary status and export action in RC.6.
+
+The owner's RC.6 live report on 71139 recorded two accepted fishing results. A separately corroborated catch did not produce score, consistent with the owner's reported out-of-window control. Two loot openings closed without a matched personal receipt or a recorded score. The capture shows no new Diagnostics errors on RC.6.
+
+### RC.7 fishing rule editor
+
+The simulated form opens the picker, resolves a late item name, filters by name, rejects zero points, saves a valid score, rejects a duplicate batch entry, applies a replacement list, adds an item link, removes it and publishes the expected weights. The fishing fixture also verifies local catalogue deduplication and zone isolation.
+
+On RC.7, open **Competizioni → Nuova gara → Bottino e punteggi** in Orgrimmar or Mulgore. Select a listed item, assign points and check that **Inserimento in blocco** contains the same item and points. Change its score through the batch field, apply it and verify the resulting selection before publishing. The native picker check is **NOT RUN**.
+
+### RC.8 gathering and event notices
+
+The simulated form switches from a copied fishing competition to gathering, selects copper ore by name, verifies batch round-trip and publishes independent weights. Gathering fixtures cover a known node without a cast or a loot-opening event, duplicate event suppression, abandoned loot, ordinary and mixed sources, and a higher-rank skinning cast. The calendar and competition fixture checks participant-only start and end notices, deduplication across a reload and continued visibility of end notices.
+
+On RC.8, start a normal capture, create and join a five-minute **Raccolta** competition in a zone with a known vein or herb. Use the named picker and set one point per item. While the competition is active, collect from the node and check that the provisional standings rise by the observed quantity. Move an already owned matching item between bags and check that the score remains unchanged. Observe the start and end notices under the current notification preferences, then export the capture. Repeat the boundary check for a calendar event when practical. The native RC.8 checks are **NOT RUN**.
+
+### RC.9 enemy drop competitions
+
+The simulated form enables enemy drops and saves boar meat alongside ore. A two-client fixture synchronizes the opt-in and one two-unit score through the organizer while an ordinary gathering competition in the same zone stays at zero. It checks out-of-window loot, item containers, multiple sources, a different player's receipt, replay, rejection by an ordinary competition and finalized attendance.
+
+On RC.9, start `/vm collaudo nuovo` and create a **Raccolta** competition with **Drop nemici: sì**. Select **Chunk of Boar Meat** (769) in the loot picker, give it one point per item, use the actual zone and enroll. After the start, loot a single boar. The score should rise by the number of eligible items collected. Move existing meat between bags and verify the score stays where it is. Export the report when done. Opted-in competitions require RC.9 or later on participants' clients. Native RC.9 checks are **NOT RUN**.
+
+### RC.10 personal competition points
+
+The simulated ledger applies gains in all five competition kinds. It checks matching amounts and titles, consecutive equal gains, positive and negative corrections, muted notices, and a remote enemy-drop award. A hidden competition fixture checks targeted delivery, recovery from a full outbox, recipient isolation and replay after reload.
+
+On RC.10, include the notice in an existing fishing or gathering check. Verify that a confirmed score produces a personal `+N punti` message with the title and appears in **Notifiche**. On a paired hidden competition, use RC.10 on both clients and verify that the beneficiary sees the award while the other client retains the hidden standings policy. The native RC.10 checks are **NOT RUN**.
+
+The owner reported seeing personal point notices on RC.10. A subsequent 478-second capture recorded seven accepted scores in creature-loot sequences. It also recorded seven gathering contexts, including personal receipts with no slot-clear event and correlations without an accepted score. The anonymized report does not include the competition's rule or item IDs, so gathering points remain unverified. Bank, auction, mail and trade were not exercised in this capture.
+
+### RC.11 focused export
+
+The capture exports observed counters and exercised surface checks, with explicit pending states for attempted reads. It reuses the scoring pipeline's evidence for fishing and records current-version Lua errors within the capture window. The full persistent debug history stays available through `/vm log`. The profession specialization status is included after opening a profession. Native export presentation remains pending on RC.11.
+
+### RC.12 gathering without Herbalism
+
+The owner reported that Peacebloom gathered through the Tauren racial did not update a gathering competition on RC.10. The full log shows a recent gathering snapshot and matching personal receipt without a slot clear, with item identity redacted. The regression fixture exercises Peacebloom from a verified node with no profession cast and no slot clear, both receipt orders around closure, deduplication, different recipients, pushed items, wrong quantities, late receipts and uncertain sources.
+
+The RC.12 capture on build 71139 recorded a separate loot window with a slot clear, closure, chat and bag update. Viperium never classified that window as gathering. No score was recorded and no Lua errors occurred during the capture.
+
+### RC.13 cultivated herbs
+
+The fixture scores both documented cultivated Peacebloom objects when the harvest cast is late or absent. It also checks the separately identified harvest spell, an ordinary chest after the racial activation, and a loot window explicitly opened from an inventory item.
+
+On 2026-12-02, the owner confirmed that gathering cultivated Peacebloom (item 2447) with the Tauren racial awarded the correct points in RC.13. Live scoring in this scenario is **PASS** by owner report. Verification of the personal point notice in this scenario and the separate loot-mode and negative controls remains open.
+
+### RC.13 bank, auction and mailbox
+
+The owner's 305-second capture on Forever 1.60.1 build 71139 recorded the following:
+
+| Surface | Verified in the capture | Remaining checks |
+|---|---|---|
+| Character bank | Tabs, a fresh snapshot, recipe exchange cache availability, refresh after a change, and scan stop on close. The owner later confirmed the banked recipe request was blocked. | Covered for the current manual pass. |
+| Auction house | Native request channel readiness, browse results, search updates and owned listings. The bids panel returned a verified empty result. RC.14 later observed the complete browse results flag for an empty list. | Covered for the current manual pass. Auction data is diagnostic only. |
+| Mailbox | Readable draft fields and attachments, a staged send and the native send confirmation. At the final sample, the inbox and order attachment view were empty. | Verify order draft preparation, the recipient's pickup, order reconciliation, returns and cancellation with the paired procedure. |
+
+No Lua errors were recorded. The addon maintenance cycle peaked at 4.50 ms in 602 samples, with none reaching 16 ms. The capture covered one installation.
+
+### RC.13 equipment burst and professions
+
+The owner's 128-second capture on build 71139 recorded 14 native equipment changes and one equipment profile announcement. The owner confirmed the equipment update worked and reported that the equipment pane was closed during the changes. This verifies the background update and observed announcement pacing in this session. Live redraw while the pane remains open and peer receipt remain separate checks.
+
+The capture recorded four profession openings and three native crafting results. It did not confirm a profession specialization or a stored recipe catalogue. The maintenance cycle took at least 16 ms in 4 of 252 samples and peaked at 36.14 ms. The RC.13 timer combines core work, private scans, UI refresh and live probes, so those timings do not identify their source. No Lua errors or send failures were recorded.
+
+### RC.13 equipment comparison and recipe request
+
+The owner's screenshots confirm the main-hand replacement of Heavehammer with Alliance Outrunner Staff and match the native values for stamina (+9), armor (-60), and weapon speed (2.50 versus 3.30). Viperium's tank weights produce +7.80 from stamina (+12.60) and armor (-4.80). This verifies the replacement and displayed inputs. The estimate's role weights still require calibration against Forever gameplay.
+
+The owner confirmed that the request for Pattern: White Leather Jerkin (2407), an unowned and unlearned recipe, appeared in the list. The owner also confirmed all three rejection checks on RC.13: Glowing Brightwood Staff (812) was rejected for its level requirement, a request for the banked Pattern: Mender's Mail Boots (252899) was blocked, and a request for the already-learned Pattern: Forceful Medium Armor Kit (252784) was blocked. The local checks passed. Peer receipt remains open.
+
+### RC.14 calendar capture
+
+The owner's 1,574-second capture on build 71139 recorded two calendar saves, three signups, one lineup update and two reload or login sequences. It also recorded one recovered offline notice. The report does not identify that notice, the event start and end notices, the dates of the weekly occurrences or the selected preferences after reload. Those checks require confirmation from the client UI. Across 3,101 maintenance samples the peak was 9.60 ms, and no Lua errors were recorded.
+
+### RC.15 short events and minimap
+
+The UI fixture saves a one-minute event. The calendar fixture rejects a zero-minute event, synchronizes a one-minute event and verifies both notices for an enrolled player, with a reload between them. The minimap fixture checks restoration of the saved angle, dragging with a scaled minimap, and navigation to Notifications from the right click.
+
+In Forever, drag the round minimap button to a free position. Check both click actions, then reload and check the position. Create and join a one-minute calendar event. Use two weekly occurrences to check the scheduled hour and observe both notices for the first occurrence. Use RC.15 or later on peers that need to receive events shorter than fifteen minutes. Live RC.15 results are **NOT RUN**.
+
+### RC.16 window, dashboard and notifications
+
+The native UI fixture opens the themed window and continues through every existing page. It checks the dashboard at the default and minimum widths, plus unread filtering and bulk read without exposing notices from another guild. The package and installer check the declared emblem file.
+
+On the live candidate, open the window from the minimap and check the sidebar, the selected page and readable button labels. Resize the Overview to its minimum and expand it again. Confirm the card count and paging, then customize or drag a card and reopen the same layout. In Notifications, use the unread filter, open one notice and check that it leaves the filtered view. Use bulk read on the remaining notices. Combine these checks with the planned reload. Native visual verification is **NOT RUN**.
+
+### RC.17 tournaments, active competitions and resize
+
+In **Competizioni → Tornei**, create a tournament whose inclusive dates cover a past day and today. Add a **Tappa manuale** on the past day, paste two roster names as `Full Name = 20` and `Other Name = 12`, then confirm. Link an eligible public competition in the same interval. Score it and finalize the competition. Check that the tournament table sums both stages and that selecting a member shows their contribution per stage. Filter just the first day and verify that the second stage contributes no points there. Restore the full interval, close the tournament after both stages are confirmed and reload. The same final totals must remain visible. A second updated client should obtain the archived standings from the organizer, including both stages.
+
+The main **Competizioni** list should only contain scheduled and live entries. An ended, finalized competition appears in **Storico gare**. An ended contest with an entrant and pending finalization appears under **Da finalizzare** for its organizer. An expired contest without any entrants is absent from both active and pending lists.
+
+At minimum width and after expanding, check that the Members controls fit, long profession and rank labels have more space, and the recipe and name inputs grow. Check the calendar grid, the competition lists and an announcement or recipe field at both sizes. Live Forever rendering and multi-client sync are **NOT RUN**.
+
+### RC.18 separate competition and tournament pages
+
+Open **Tornei** and select an existing tournament from RC.17. Open **Competizioni** from the sidebar, then return to **Tornei**. The first page shows the competition list, and the second returns to the tournament standings. Shrink the window to its minimum height and confirm both tabs and the Administration tab fit when authorized. The smoke fixture checks both routes, saved data access after switching pages, navigation height and access loss. Native rendering is **NOT RUN**.
+
+### RC.19 minimap artwork
+
+Install with the bundled installer and check that the minimap launcher shows a centered green serpent inside the native gold bezel. Check it at your normal UI scale beside other minimap buttons. Drag it to a free position, reload and verify that the position persists. Left click opens or closes Viperium and right click opens Notifications. The fixture verifies the artwork path and native alignment anchor as well as both actions and drag persistence. Packaging and installer checks require both runtime textures. Native rendering is **NOT RUN**.
+
+### RC.20 focused overview
+
+Open **Panoramica**. Only cards with positive counts appear by default. In **Configura panoramica → Schede**, set an inactive card to **Mostra sempre**, check its count, and switch it back to **Solo con attività**. Hide an active card, change ordering modes and verify a hidden card stays hidden. Use **Ripristina disposizione** to restore the current profile defaults. In **Diagnostica**, verify role information and **Cerca altri client** remain available. Native rendering is **NOT RUN**.
+
+### RC.21 named selectors, calendar and group board
+
+In **Competizioni**, create a fishing competition. Select the location by name, or use **Usa la zona attuale**, then add a fish and its points by name. Open **Migliorie**, **Scambio ricette** and **Artigianato** and select a known item by name. In an order draft, add a material, set required and promised quantities, then check the saved order uses the selected material. Missing native item metadata should leave the picker open with an explanation.
+
+In **Calendario**, choose a day on the month grid, check the adjacent agenda, create an event and check the selected day fills the form. Use **Mostra eventi di gioco** on a day with a known native entry. These rows are read-only and use the game's displayed time. Confirm a guild event can still be opened and joined. In **Gruppi e aiuto**, choose a dungeon or an active quest by name and publish a listing, then find it with the activity and text filters. Native visual and API behavior are **NOT RUN**.
+
+A valid day without events shows an empty agenda. If native event data cannot be read, the agenda identifies that source as unavailable. The item picker fixture independently checks an available source with no match and a missing native object API. The group editor distinguishes an empty quest journal from an unavailable one.
+
+### RC.22 guild activity signals
+
+Run the following on updated clients on the verified guild roster.
+
+1. With A and B sharing a quest, publish **Missioni insieme** on A. Check that B receives one alert. Try with a character who has no quest in common and has an active quest in the same zone. Then check that a similar-level character in a different zone sees the signal in Overview without an alert.
+2. Select one active group quest under **Aiuto per una missione**. Check alerts on characters above and below the chosen minimum. Turn in the quest and verify the signal closes.
+3. Publish one dungeon for experience, loot and a named quest. Select two offered roles and use **Programma un orario** with a future hour. Confirm the hour in the board and Overview. Check that a character within the range gets an alert and a higher-level character gets an experience warning.
+4. Publish one specific battleground with compatible and incompatible readers. Check the gray level warning and linked-alt names when available. Try generic battlegrounds across the ordinary level 60 boundary, using Alterac Valley as the compatible activity. Publish World PvP with a named zone and verify that a low-level character can see it and receives the alert.
+5. Connect C after A goes offline while B retains a confirmed scheduled signal. Verify that C sees the scheduled signal with the copy label and that the owner's later direct revision takes precedence. Withdraw the signal and check the disappearance on other clients.
+6. On the designated tester, open the debug build and change from the native role to Signore and Novizio. Reopen Administration and a feature with creation controls. Reload to restore the native role. Check a second character and the production build for the absence of the selector.
+
+The model, transport and UI fixtures cover these paths in simulation. Native Forever rendering, bracket behavior and cross-client delivery remain **NOT RUN** for RC.22.
+
+### RC.23 group board layout
+
+Publish searches in at least two categories, including a scheduled dungeon. In **Gruppi e aiuto → Tutti**, check that each occupied category has one heading per page, the heading stays with its first result, and the time appears next to the correct search. Shrink the window to its minimum size, change pages, and verify that each category tab filters the same results. Open a new dungeon search and confirm that the checkboxes, optional schedule and gold **Pubblica ricerca** action fit at minimum height. Select **Missioni** and **Aiuto** in the form to verify their different primary labels. Native rendering remains pending.
+
+### RC.24 automatic quest levels and dungeon selection
+
+Open **Nuova ricerca → Aiuto**, select an active quest and click **Chiedi aiuto**. The unscheduled form has no numeric inputs. Open the published request and check the alert threshold. With QuestieDB available, test a quest whose actual entry level differs from its logged difficulty. A request whose level is unknown remains visible in the board without a level-based alert.
+
+Open **Nuova ricerca → Spedizioni**, expand **Seleziona spedizione** and compare the entries with the native group finder, including dungeons that belong to an activity group. Click a dungeon in the list and publish a search. The catalogue should open without a text box. Native client checks are pending.
+
+### RC.25 dungeon filtering, date controls and installation
+
+1. Open a dungeon search at a level with native matches. Verify that the list initially contains dungeons whose recommended range includes the character. Enable **Mostra tutte** and look for dungeons above and below that range. On an activity with a suggested range and no native minimum, select a goal and publish directly.
+2. Enable **Programma partenza** and verify today’s date. Open the calendar, pick a different day and choose an hour and minute. Check the published departure. Repeat for a calendar event, a competition and a tournament. Test an optional event signup cutoff and the competition result time separately.
+3. With the game closed, use the bundled installer to update a recognized installation. Check that the old runtime files and temporary swap directory are gone and that the SavedVariables file is intact.
+
+The simulated UI covers today’s default, selecting a departure day and hour, filtered and unrestricted dungeon lists and a missing native dungeon minimum. The fixture verifies installer cleanup and preservation of SavedVariables. Native client rendering remains pending.
+
+### RC.26 dungeon search layout
+
+Open **Nuova ricerca → Spedizioni** at the narrowest and widest addon sizes. Check that the three role cards fit above the catalogue and that each dungeon has a readable level range in the right column. Toggle two roles, scroll the list with the wheel and scrollbar, and click a dungeon. It should have the gold selection mark and keep its place when an objective changes. Enable **Mostra tutte**, pick an out-of-range dungeon, then turn the filter off. The hidden choice should clear. Add a quest and check the count and names on hover, then remove the quests with **×**. Publish a search with a selected dungeon, at least one goal and an optional planned departure.
+
+The simulated client covers role toggles, filtered rows, scroll recycling, selection and publication. Native rendering and mouse behaviour remain pending.
+
+### RC.27 Battleground and World PvP searches
+
+1. Open **Nuova ricerca → Campi** at minimum window size. Check the current bracket at the top and the bracket or entry level beside each battlefield. Click an available row and verify the selection mark. With a character between levels 51 and 59, compare **Qualsiasi campo di battaglia** with **Alterac Valley**. Enable **Programma partenza** and publish the search.
+2. Open **Nuova ricerca → PvP nel mondo**. Check **Qualsiasi zona**, then choose a named zone, replace it using **Usa la zona attuale**, and remove it. Publish with the zone empty.
+3. Check both separate categories in **Tutti** and each category tab. On another client, check the different alert messages and verify that the battlefield uses the bracket while the World PvP search is visible and can notify at any level.
+
+The simulated client covers both publishing paths, a locked battleground, the current-zone shortcut, clearing the zone, scheduling and category filters. Native client rendering and alert delivery remain pending.
+
+### RC.28 dungeon quest defaults
+
+Open **Gruppi e aiuto → Nuova ricerca → Spedizioni** with two unfinished quests for one dungeon and another quest in the journal. Select the dungeon. **Missioni (2)** should appear. Click it and select one marked **Selezionata** to remove it. Select the dungeon again and check that the removal persists. Choose a different dungeon and check that its own quests replace the previous selection. Publish and verify the quest names on the published search.
+
+The fixtures cover exact journal and map matches, a different dungeon wing, an outdoor map with the same name, a quest ready for turn-in, and removing or adding individual quests before publishing. Native journal coverage remains pending.
+
+### 2.0 release compatibility
+
+1. Use 2.0.0 on a tester and 2.0.1 with minimum 2.0.0 on the native leader. Log in on both. Check that the tester gets one compatible update notice per login and that a public record still synchronizes.
+2. Set the leader's 2.0.1 build minimum to 2.0.1. On the tester check the chat notice, missing minimap button and inactive slash commands. Log the leader out, reload the tester and check that suspension persists. Install 2.0.1 and check access returns. Repeat with the leader on 3.0.0 and verify major isolation.
+3. Use a debug tester and open **Opzioni** on a native leader, mapped deputy and regular member. Verify that only the first two see the test character and its reported version. Use the operational build at the same numeric version and check the report clears on observation. Check first-login notes in an operational build, reload it, and exercise the notes preference. Debug builds skip the changelog.
+
+The test fixtures exercise receiver-side rejection, authority, offline reload, options and packaging. Native Forever delivery and suspension are **NOT RUN**.
+
+### 2.0.1 internal refactor
+
+The mixed-version Lua rehearsal loads the 2.0.0 and 2.0.1 manifests side by side. It covers discovery, deputy delegation, announcements in both directions and reopening the 2.0.0 SavedVariables with 2.0.1. The shared fragment fixture covers sender and total capacity, out-of-order parts, duplicate handling, checksum rejection and idle expiry.
+
+On the next paired Forever session use 2.0.0 and 2.0.1 in the same guild. Publish an announcement in each direction and open a received detail from Notifications. On 2.0.1 switch through Members, Overview and Options at the minimum window size, then open a competition and edit a loot rule. Check that the selected page and points remain correct on return. Native rendering and delivery are **NOT RUN**.
+
+### 2.1 personal activity suggestions
+
+1. Use a character with a quest ready for turn-in and an unfinished quest in a dungeon in its level range. Open **Panoramica → Attività consigliate** and compare the two filters. Check experience when shown, the dungeon's named quests and the selected activity when opening **Cerca gruppo**.
+2. With a known active quest that teaches an ability, compare its entry before and after the ability is learned. On an active quest with an equipment choice, confirm the highlighted reward and equipment slot through **Migliorie**. With QuestieDB already loaded, test one class-only quest and one confirmed dungeon chain.
+3. Turn in one suggested quest, switch characters or gain a level, and check the new results. Change equipment with the window open and check that the estimate follows the refreshed profile.
+
+The fixtures cover ranking, known spell exclusion, unusable alternatives, quest chains, level changes and the Overview, native quest and group draft entry points. Native coverage is **NOT RUN**.
+
+### 2.2 quest offers and dungeon preparation
+
+1. In a questing zone, open **Attività consigliate → Da accettare**. Compare map-sourced entries with the game map and verify **Apri la mappa**. Speak to a quest giver without accepting, then check whether **Offerta di recente** appears for a quest exposed by the native gossip API.
+2. With QuestieDB loaded, compare characters at a different level or of a different class. For an eligible dungeon, compare quests already in the journal with pickups and prerequisite steps. Accept a suggested quest and verify that it leaves the pickup filter. Turn in a quest with an explicit next step and check the new suggestion. **Cerca gruppo** should still seed only the active journal quests.
+
+The fixtures exercise completed and active quests, hidden map markers, class and level eligibility, all-of and any-of prerequisites, NPC precedence and the map button. Native coverage is **NOT RUN**.
+
+### 2.3 standalone boss loot
+
+1. Enable only Viperium. On a character within the native suggested level range for Wailing Caverns or The Drowned City, open **Panoramica → Attività consigliate → Spedizioni** and select that dungeon.
+2. Compare one named item under **Possibili migliorie dal bottino dei boss** in **Migliorie** using its in-game item link. Confirm its score and whether the comparison is partial. If the equipped gear beats all the readable catalogue items, the card shows that no improvement was found. An item still loading has a distinct status.
+3. Switch to a stronger piece for the highlighted slot. Revisit the activity and check the new priority or replacement suggestion once the profile refreshes. Use a dungeon outside the pilot to confirm it still shows its ordinary quest suggestions.
+
+The automated fixture covers native activity matching, level filtering, ranking, choosing the strongest item per slot, and refresh after item data arrives. Native coverage is **NOT RUN**.
+
+### 2.4 personal recipe exchange
+
+1. On a character with Leatherworking, open **Scambio ricette → Ricette mancanti** and select the profession. Search by recipe name. Learned and soulbound-only patterns should be absent. A transferable alternative that teaches the same recipe should remain visible. An unlearned transferable pattern in the bags or scanned bank should show its location, and a missing copy should show **Nessuna copia segnalata**. Compare one skill requirement with the native tooltip. If the list is partial, open the profession and revisit it.
+2. With two clients, open the requester's personal bank for a fresh scan and use **Cerca in gilda** on an unlearned recipe that the other client already owns. The holder should see an alert with the requester and recipe, with **Contatta** available from the notification. Confirm the requester still sees no public copy. Move the copy to bags if necessary, offer it explicitly, and confirm the holder's name appears on the requester's checklist.
+3. Reverse the order with a second pattern. Publish the wish first and then let the holder obtain a copy. Move it between bags and bank and reload to verify the alert stays singular. Transfer the copy manually and check that the request closes on receipt. Verify that a different active request can be withdrawn from its row.
+
+The automated checks cover both orderings, reload deduplication, equivalent items, partial data, lack of unsolicited disclosure, name filtering and existing record transport. Native coverage is **NOT RUN**.
+
+### 2.5 Overview and visual refresh
+
+1. Open Viperium from the minimap. Check the header, sidebar, Options and close controls. Resize the window between 680×440 and a width of at least 850. On a populated Overview, verify that recommendations and guild requests sit side by side when wide and stack with scrolling when narrow.
+2. Register for a calendar event or competition starting within 24 hours. Open its banner directly from the Overview. Open a recommendation and verify the corresponding activity is selected. If The Drowned City is available for the current character, check its artwork and the legibility of its reasons.
+3. Use **Opzioni → Configura panoramica** to hide an empty summary and change shared versus character layout. Reopen Scambio ricette, Calendario and Gruppi e aiuto to check labels, focus, and button readability with the shared theme.
+
+The native client rendering check is **NOT RUN**. The frame harness checks compact and wide placement, carousel actions, options and existing page entry points.
+
+### 2.6 upgrades and equipment comparison
+
+1. Open **Migliorie → Per me** on a character with a known spare upgrade. Check that the item in bags appears before acquisition opportunities and the bank copy shows its last observation. Choose an acquisition opportunity and open its quest or dungeon details.
+2. Open **Confronta** and choose an item by name, then repeat by dropping it onto the comparison button. Compare a two-handed weapon against a one-handed weapon and shield. Verify both replaced items, the raw stat changes and the actual scoring mode. Switch between physical and magical damage for a hybrid, then select another item to return to automatic scoring. Resize the window and check both cards remain legible.
+3. Open an item recommendation from the Overview or Activity details using **Confronta**. Use **In gilda** to open a known artisan offer and verify the prefilled personal order, or open a recently crafted item to review eligible recipients.
+
+Automated checks exercise numeric item input, shared scoring, local inventory deduplication, cursor validation, responsive comparison cards and navigation paths in the UI harness. Live client rendering and drag are **NOT RUN**.
+
+### 2.7 loading and physical equipment offers
+
+1. Reload and open **Panoramica**, **Attività consigliate**, **Scambio ricette** and **Migliorie** while their first reads are pending. Confirm the loading panel gives way to data or an explicit empty state. A refresh with rows already visible should keep them usable. Enable the native calendar with an unpopulated day and check its pending agenda state.
+2. With two clients, open **Migliorie → In gilda → Offerte**. On the first client select a transferable bag item, then use **Pubblica offerta**. The second client should see the offer and **Contatta** if it is an improvement. Its **Per me** row should list the equipped piece being replaced. Move the item out of bags and verify the offer disappears after the next complete read. Repeat once using **Ritira**.
+
+Simulated coverage includes the placeholder lifecycle, selection, compatible offer projection, withdrawal after a complete read, and rejection of stale replay. Client visuals and the two-client interaction are **NOT RUN**.
+
+### 2.8 Feral upgrades and two-handed weapons
+
+1. Equip Heavehammer on a Feral Druid and set the profile role to **Difesa**. Open **Migliorie → Confronta** with **Ruolo automatico** and compare Alliance Outrunner Staff, Striking Staff and Harpoon of Command. With the reported base stats, expect only Harpoon of Command to score higher on the Bear scale. Confirm the offhand is shown as occupied by the two-handed weapon.
+2. Select **Danni fisici** for the same item. Expect the Cat profile and a different score. Verify that changing the active shapeshift form leaves the automatic recommendation profile unchanged. Check the Harpoon comparison against its native dodge and hit percentages.
+
+The regression tests exercise the reported item stats, the recommendations list, rating units and two-handed swaps. The live client test is **NOT RUN**.
+
+### 2.9 standalone dungeon pilot
+
+1. Enable only Viperium. At the recommended level for The Drowned City and before accepting **The Saltseer Captain**, open **Attività consigliate → Da accettare**. Expect Krazek and the localized Stranglethorn Vale map. Open **Confronta oggetto** if a reward improves the equipped piece. Check **Migliorie → Per me** for the same acquisition opportunity. Accept the quest and verify it moves from offers to the journal list.
+2. On the Horde path, check the offers before and after the prerequisites for **The Only Good Brinescale...**. On the Alliance path, check the preparation step **An Acquaintance in Southshore** and that its two dungeon quests become available only after completion. Availability at the NPC remains the final check.
+3. Use **Cerca gruppo** and select Scarlet Graveyard and Scarlet Library in turn. Confirm that a Library-only active quest appears only in the Library draft and that quests yet to be accepted are omitted from draft defaults. Check each wing's boss loot separately in **Attività consigliate → Spedizioni**. A dungeon outside the pilot should be identified as awaiting catalogue coverage.
+
+The automated checks exercise deterministic generation, localized title preference, missing native reward data, faction and class filters, prerequisite transitions, distinct wings, journal-only group defaults and reuse of the comparison in upgrades. The live client test is **NOT RUN**.
+
+### 2.9.1 crafting usability and eligibility
+
+1. On a second guild character, open an owned profession with a known tradeable output and register under **Artigianato → Profili artigiano**. Keep another learned profession unregistered. On the requester, open **Nuovo ordine** and select the registered profession. Confirm that the actual output recipe appears and that an unrelated item or a recipe from the unregistered profession gives an empty search result.
+2. Select the real recipe. Confirm the prefilled materials, change the quantity, and inspect them again. Resize from minimum to maximum and confirm the draft changes from a stacked layout to two panels. Add optional notes and check the same notes in the order detail after creation. Review the catalogue and the order board at both sizes.
+3. Before submitting a fresh draft, unregister the only other artisan offering that recipe. Once the requester receives the update, submitting the draft should report that no eligible registered artisan remains. Verify that previously created orders still open and retain their delivery history.
+
+The model tests and simulated UI cover those catalogue restrictions, the responsive draft, note persistence and manual material selection. The native two-client test is **NOT RUN**.
+
+### 2.10.0 guild pilot
+
+Use the [guild pilot procedure](docs/TESTER.md) as the current client checklist. Start with one passive paired session and combine invitations, mail and trade into one short interactive session. The remaining three-client, release installation and platform-dependent cases are recorded separately. Native outcomes and appearance still require a game client. The simulated tests cover capture filtering, exact coordinator identity, remote summary exchange, notification delivery modes and the shared interface.
+
+The normal debug capture keeps a focused set of native signals and records applied operations. `/vm collaudo tecnico` enables the detailed probes for reproduction. A remote summary contains only the bounded diagnostic fields and is not an export of the local report.
+
+### 2.11.0 guild pilot follow-up
+
+The 2.10.1 live session confirms remote diagnostics, announcement, calendar and dungeon-listing exchange, a completed order delivered by trade, and a calendar invite on retry. One ordinary player mail was retrieved in the game while its order still displayed zero dispatched and zero received. The visible event-end notice was observed in the notification centre. On 2.11.0 repeat the [ordinary delivery and alert checks](docs/TESTER.md#sessione-2--pochi-minuti-con-il-tester-al-pc). The new native outcomes are pending.
+
+### 2.11.1 armor and Retribution
+
+On a Retribution Paladin, open **Migliorie → Per me** with a wearable leather piece with Spell Power, a mail piece and a plate piece in the bags. Below level 40 the armor suggestions can include mail. From level 40 the armor suggestions can include only usable plate. A cloak uses the ordinary eligibility check. Open the leather piece manually in **Confronta** to verify the armor note and the **Paladino · Castigo** scale. For a character with Seal of Command, compare two similar two-handed weapons and check the contribution of damage per swing. The automated fixtures cover the level boundary and scoring. Native results are pending.
+
+### Remaining 1.0 client checks
+
+The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).
+
+| Acceptance IDs | Covered by existing client evidence or automated regression | Remaining client evidence |
+| --- | --- | --- |
+| T01–T05, T07 | Retire standalone roster, prefix, unguilded-alt and basic discovery repeats. Run malformed packets, duplicate messages, revision ordering, migration cases, authorization lineage and packet privacy in automation. | Exercise one ordinary member and one authorized officer through a real role or delegation change. Verify the receiving client's permissions and recovery after reload. |
+| T06, T13–T14 | Retire repeated local gear swaps, the usable and level-restricted comparison, bank reads, and the published, already-learned and banked recipe request cases. Keep slot permutations, arithmetic, missing metadata and long catalogue pagination in automation. | Keep one open-pane redraw and one representative profession catalogue on the receiving client, plus one specialization-dependent case on a character with a known specialization. Gameplay scoring calibration stays open independently of item-stat reads. |
+| T08–T12 | Keep the full order state, expiry, replay, ambiguous matches and malformed payload matrix automated. Standalone bank and ordinary mail compose/send probes have live evidence. | Use one real order shipped with two attachments and picked up in two steps, and one trade cancelled then completed with the same matching intent. Check that the recipient credits exactly once and that the order stays incomplete after send alone. Include a return while an approved test shipment is available. The third-client run covers contention and personal-order visibility. |
+| T15–T16 | Keep calendar arithmetic, daylight saving transitions, quotas, waitlists, revision conflicts, quest-match rules and moderation permutations automated. RC.14 observed calendar saves, enrollment and lineup. | Keep one short weekly series to verify the displayed hour and start/end notices. Use the RC.22 guild signal cases for the separate group board, and keep a player-triggered invitation in Calendar. |
+| T17–T19 | Retire repeated basic catches, the out-of-window fishing control, enemy drops and Tauren Cultivation scoring. Keep hashing and replay, full loot ordering and rejection fixtures, ties, corrections, archive retention and currency exclusion in automation. | Keep one ordinary node in a configured zone, one hunting attribution or assisted result, and one paired public/hidden score visibility and finalization check. Use a completed duel as the assisted case in the paired session. Keep World of Tools enabled for the relevant capture. |
+| T20–T21 | Keep notification cooldowns, isolated preferences, bounded dashboard work and debug export fixture cases automated. Retire repeated slash and basic export checks. The RC.13 and RC.14 captures also close the separate auction diagnostics checklist. | Combine short-event notices, the RC.15 minimap clicks and drag, and one dashboard or notification preference across the same reload. |
+| T22 | Keep stress, fairness, retry, and queue accounting in automation. The 100-client and 500-recipe fixtures exercise the application bounds. | Collect elapsed times, errors, message failures and throttling during normal and paired play. Attribute a recurring spike before concluding which phase caused it. |
+| T23–T24 | Keep ZIP contents and Windows installer scenarios in CI. | Do one live production installation and upgrade on the release candidate. Verify that only the new runtime remains and SavedVariables persist. Keep the CurseForge app install/update trial for the selected release route and owner approval. [Release gate](RELEASE.md#internal-10-release-candidate) |
+
+#### Consolidated client sessions
+
+1. **Solo.** Start one capture with `/vm collaudo nuovo`. Drag the RC.15 minimap button and test both clicks. Create two weekly occurrences of a one-minute event, check the displayed hour and enroll in the first occurrence. Verify both notices and use the same reload to check the button position, preferences and notice deduplication. Use the waiting time for one equipment change with the profile open and one ordinary node or hunting result if available. Export one report and supply the visible outcomes.
+2. **Two clients.** Use the same candidate on both installations. Combine the representative profile/recipe and role checks with one calendar invitation. Run one real staged two-attachment shipment and one cancelled then completed trade. Pre-stage a known specialization or improvement recipe if available so a separate appointment is unnecessary. Use a short competition for a public update and an assisted duel for a hidden score. Check beneficiary-only notices, finalization and history. Keep one report per client for the whole session.
+3. **Three clients.** Have A publish a real public record while C is offline. Let B receive it and stay online. Disconnect A, then connect C to recover the copy from B. Verify that C cannot see the personal record used in the paired scenario. Use the same session for two concurrent claims on one public order and capture any throttling. Use `/vm collaudo rete` only if a separate transport reproduction is needed.
+4. **Release candidate.** Run the live package and distribution checks from T23–T24. Exercise a targeted regression when its branch changes, when symptoms recur, or when the Forever build changes the relevant native API.
+
+## Personal progression advice
+
+Automation checks that ready quests contribute XP to a zone without producing a separate Overview card, native offers outside the current zone rank an area, invalid offers are filtered, Fishing 225 points to Nat Pagle, owned Leatherworking suggestions follow skill-up difficulty and bag stock, and reputation enters the private character record.
+
+Live checks on Forever are pending.
+
+1. Open Overview on a Horde character below level 60 with quests in two zones. Check that the **Livellamento** cards describe zones. Confirm that completed quests contribute a delivery count and known XP in the zone detail. Click a zone and check its map.
+2. On Fishing 225/225 at level 35 or higher, open the **Professioni** recommendation. Check the quest title, Nat Pagle and the Dustwallow Marsh map pin. Accept the quest and check that the card action opens its native journal entry.
+3. On a Leatherworker with Skinning, open the native profession window and return to **Attività consigliate → Professioni**. Compare the suggested recipes with their native colours. Move a required leather stack into the bags, then gain a skill point with the profession window open. Check that the shortfall and recipe choices update.
+4. With the native reputation panel closed, hand in a writ or crate that explicitly grants DSL reputation. During a local developer inspection, compare the private character's standing and thresholds with the native faction panel. Verify the values stay out of public member profiles and diagnostic exports.
+5. With QuestieDB disabled, open **Attività consigliate → Zone** on a Horde character with few quest-log entries. Look for an out-of-zone candidate from the bundled index. Check the different labels for native offers and catalogued candidates. Accept one named quest and verify that it moves into the active count once. Check a cross-zone example to confirm the displayed pickup area and the work-zone map action refer to the correct maps.
+
+## 2.14 activity results and dungeon loot
+
+Automated tests cover retained activity results after reopening, a background refresh after an item arrives, tab wrapping at narrow widths, and the standalone Razorfen Downs loot catalogue. Client verification is pending.
+
+1. Open **Attività consigliate → Di classe** and let the initial reading finish. Open **Panoramica**, return to **Di classe**, and check that the previous result or empty state appears immediately. Repeat after changing equipment. The previous result should stay visible while the comparison updates.
+2. Resize the addon to its minimum width and expand it again. The seven tabs should wrap and return to one row, with the full labels visible at each size.
+3. On a character in range for **Razorfen Downs**, open **Spedizioni → Bottino**. Check that the list includes **Silky Spider Cape** and **Abomination Chain**, that their icons show their native tooltips, and that closing the list returns to the same activity. Also check a custom dungeon such as **City of Dalaran** when the character is in its suggested range.

@@ -1,0 +1,480 @@
+# Changelog
+
+## 2.14.1
+
+- Promote the active Horde breadcrumb in Fishing, Cooking and First Aid rank advice. Keep the final rank mission as a follow-up until it is in the journal.
+- Rebuild activity details as scrollable sections with contextual artwork, native item tooltips and visible quest starts, rewards and materials.
+- Browse dungeon loot by boss, container or general drops. Add named encounter sources and 320 dungeon quest and preparation records to the standalone catalogue.
+
+## 2.14.0
+
+- Keep the last activity results across navigation and refresh only on relevant changes. Compute dungeon equipment comparisons after publishing the first recommendations.
+- Give activity tabs room for their full text and wrap them on narrow windows.
+- Expand the Forever dungeon catalogue to 34 dungeons and wings and add a browsable loot list with native item tooltips.
+
+## 2.13.0
+
+- Recommend Horde questing zones from level-appropriate journal entries and native map offers. Combine ready quests and their known experience into the zone summary.
+- Rank outdoor zones with a bundled Horde quest index when map offers are sparse. Check native completion and prerequisites and distinguish quest pickup areas from mapped objectives.
+- Add profession progression cards for rank unlocks, readable skill-up recipes, bag materials and Leatherworking farming routes for characters with Skinning.
+- Record faction reputation privately from the Forever client.
+
+## 2.12.0
+
+- Add a private money and spellbook tab with per-rank trainer prices from Forever. Use a dated native trainer snapshot when observed at the character's level and a clearly marked base-price estimate otherwise.
+- Index quests in all nine Forever class categories and add reviewed class and cross-class rewards. Show a dedicated class quest filter and prefer its native journal, completion, eligibility and spellbook evidence when advising the character.
+
+## 2.11.4
+
+- Start the member directory in the online view and group advanced filters in a collapsible panel. Adapt roster pagination to the window height and preserve list context when returning from a profile.
+- Give member profiles a consistent identity header, contextual actions, profession progress and dedicated tabs for equipment, talents and recipes. Use native item icons and tooltips in the profile lists.
+
+## 2.11.3
+
+- Show activity rewards and their sources in compact scrollable tiles on Overview, with item tooltips and direct comparisons.
+- Exclude bound recipe items from the missing recipe exchange checklist while retaining transferable alternatives.
+
+## 2.11.2
+
+- Show native item icons and tooltips in both sections of personal equipment recommendations.
+
+## 2.11.1
+
+- Filter automatic equipment suggestions by class and level for conventional armor slots. Keep any usable item in manual comparisons.
+- Score Retribution Paladins separately, including physical and Holy damage, recognized talents and weapon speed for Seal of Command builds.
+
+## 2.11.0
+
+- Add a primary order claim action, immediately accept valid personal claims on the issuer and offer distinct requester and artisan details.
+- Associate unambiguous reagent trades and ordinary mail with an order. Show full postal dispatch as completed and record pickups and returns separately.
+- Prioritize guild events on Overview, distinguish requested and assigned orders, restyle tabs and the calendar lineup, and add native icons and tooltips to item selection.
+- Let guild members register and retract interest in a dungeon listing. Keep event boundary alerts dismissible and group repeated technical access notices.
+
+## 2.10.1
+
+- Explain artisan registration and voluntary order claims above the profession list. Keep the introductory text and profession controls accessible in narrow windows.
+
+## 2.10.0
+
+- Add a focused debug capture and bounded remote summaries for private guild testing. Keep detailed native probes available on demand.
+- Default technical notices to the notification centre and preserve explicit display preferences.
+- Refresh shared screen styling and clarify calendar, competition, announcement, member, recovery and settings controls.
+- Include the consolidated guild testing procedure with the configured review archive.
+
+## 2.9.1
+
+- Start an order from recipes with known outputs shared by registered guild artisans. Filter by profession, group duplicate recipe offers, and prefill materials from the chosen recipe.
+- Adapt the order board, catalogue and draft to the window. Place creation and submission on prominent controls, provide direct filter and delivery choices, and keep notes optional.
+
+## 2.9.0
+
+- Recommend eligible dungeon quests and preparation steps directly from a built-in Forever catalogue. Compare catalogued rewards when the game has yet to load quest reward data.
+- Include Wailing Caverns, The Drowned City and the four Scarlet Monastery wings in the pilot. Match the wings independently and preselect only relevant unfinished journal objectives in group drafts.
+
+## 2.8.0
+
+- Score Feral Druid upgrades with distinct Bear defense and Cat damage and leveling profiles. Use observed talents, Forever weapon DPS and native combat rating conversions for the local character.
+- Show when a two-handed weapon occupies the secondary hand and count the equipped weapon once.
+
+## 2.7.0
+
+- Show animated loading placeholders during initial roster, activity, recipe catalogue, native calendar and item data reads. Keep already loaded sections visible during refresh.
+- Show the replaced item or items on personal upgrade rows.
+- Offer a selected transferable item from bags for 24 hours. Display suitable offers in Personal Upgrades and Guild Offers. Withdraw them manually or after a complete bag observation confirms the copy is gone.
+
+## 2.6.0
+
+- Organize Upgrades into personal suggestions, equipment comparison and guild opportunities. Prioritize owned items and link quest and dungeon suggestions to their sources.
+- Compare equipped and proposed items side by side, including two replaced items when appropriate. Show raw changes alongside weighted scores and allow a temporary scoring role. Support item drops from the native cursor.
+- Open comparisons directly from the Overview and Activity details. Resolve numeric item IDs through the same metadata path as item links so quest and boss loot recommendations use the real scoring service.
+
+## 2.5.0
+
+- Rebuild the Overview around the next registered event, a personal activity carousel and relevant guild requests. Open the selected record directly from its card.
+- Apply the new evergreen and brass palette, navigation icons and button styles across Viperium. Illustration for The Drowned City is original.
+- Move Overview preferences to the window's Options button and stack the highlight sections vertically on narrow windows.
+
+## 2.4.0
+
+- Start Recipe Exchange with a name-filtered list of missing physical recipes for each local profession. Show owned copies, active requests and the holders of explicitly offered copies.
+- Create or withdraw a request from its row. Notify the holder privately when their transferable copy matches a guild request, in either acquisition order and without repeating the notice on reload.
+- Ship a standalone catalogue of 1,701 candidate recipe item IDs. Resolve learning state, name, eligibility and equivalent items through the client.
+
+## 2.3.0
+
+- Rank level-appropriate dungeons using boss loot as well as quest objectives and rewards. The standalone pilot covers Wailing Caverns and The Drowned City.
+- Show up to two equipment suggestions from distinct slots, including pending item data and partial comparison states.
+
+## 2.2.0
+
+- Suggest nearby quest starts from readable map offers and recent NPC dialogue, and show an explicit continuation after a quest turn-in.
+- Distinguish dungeon quests already in the journal from quests to pick up and preparation steps. Check known class, race, level and prerequisite constraints when optional QuestieDB data is available.
+
+## 2.1.0
+
+- Add a local activity carousel and Overview preview for journal quests, class rewards and suitable dungeons.
+- Compare readable quest rewards against the current loadout. Prioritize unlearned abilities, turn-ins, experience and confirmed dungeon links.
+- Open the native quest details or start a guild group draft for a suggested dungeon.
+
+## 2.0.1
+
+- Centralize guild message routing and share bounded snapshot assembly across orders and record transports.
+- Update only the active addon page and separate competition rule drafts and item lookups from the view.
+
+## 2.0.0
+
+- Use numeric major, minor and patch versions with separate debug and operational modes. Require matching major versions and enforce the minimum release on incoming data before routing by feature.
+- Advertise the deployed version in the guild. Persist the native leader's release policy and suspend builds below the required version.
+- Add Options for first-login release notes and a list of observed debug builds for the native leader and deputy ranks.
+
+## 1.0.0-rc.28
+
+- Preselect active quests that belong to the selected dungeon. Let players deselect individual quests and adjust the selection before publishing.
+
+## 1.0.0-rc.27
+
+- Separate battleground and World PvP searches in the form, board and targeted alerts. Existing PvP searches appear in the matching category.
+- List individual battlegrounds and their level brackets directly in the form. Give World PvP an optional named zone with a shortcut for the current zone.
+
+## 1.0.0-rc.26
+
+- Place the dungeon catalogue directly in the search form. Align recommended levels in their own column and make the active selection visible inside the list.
+- Put role toggles in a compact icon row and place goals, optional departure and publication together at the bottom.
+
+## 1.0.0-rc.25
+
+- Filter the dungeon list by recommended level by default and offer an all-levels toggle. Derive search levels from the native activity, using its suggested entry level when the minimum is missing.
+- Use a clickable calendar and hour and minute selectors in group departures, events, competitions and tournament dates.
+- Remove the replaced runtime directory after a successful update and preserve SavedVariables.
+
+## 1.0.0-rc.24
+
+- Derive the quest assistance alert threshold from the selected quest and remove the manual level field.
+- Select a dungeon from a scrollable native catalogue that includes grouped activities and their suggested levels.
+
+## 1.0.0-rc.23
+
+- Give the group board direct category tabs. Group active searches by category in the All view and keep the category headings next to their results on each page.
+- Separate activity names, authors, start times and eligibility hints. Use native checkboxes for search options and a distinct primary action to publish each kind of search.
+
+## 1.0.0-rc.22
+
+- Replace the group workflows with signals for questing together, quest assistance, dungeons and PvP. Show relevant requests and planned times in Overview, with targeted alerts.
+- Offer named dungeon goals and optional roles. Add specific and generic Forever battlegrounds, compatibility hints for linked alts, and unrestricted World PvP with an optional zone.
+- Replace automatic test leadership with a session-local debug role selector. Guild authorization uses the native roster.
+
+## 1.0.0-rc.21
+
+- Select named items, recipes, materials, zones and quests in the player-facing workflows. Keep stable identifiers in storage and transport.
+- Put the monthly calendar beside the selected day's agenda, split dates and times in the editor and show game events on demand as read-only entries.
+- Add activity and text filters to the guild group board and generate listing titles from the selected activity or quest.
+
+## 1.0.0-rc.20
+
+- Show active overview cards by default and put role and peer discovery in Diagnostics.
+- Give each card activity-only, always-visible and hidden options in both dashboard ordering modes.
+
+## 1.0.0-rc.19
+
+- Replace the minimap launcher letter with dedicated emerald serpent artwork aligned to the native round bezel.
+
+## 1.0.0-rc.18
+
+- Give Competitions and Tournaments independent entries in the Activities sidebar. Keep both entries reachable at the minimum window height.
+
+## 1.0.0-rc.17
+
+- Add guild tournaments with linked public competitions, manual stages, inclusive date filters, member breakdowns and durable final standings.
+- Keep scheduled and live competitions on the main board. List unfinished competitions with entrants separately for their organizer.
+- Adapt Members filters and columns, shared lists, calendar columns and full-width inputs to the available window width.
+
+## 1.0.0-rc.16
+
+- Restyle the native window and shared controls, with a grouped sidebar, a visible selection and the Viperium emblem.
+- Show dashboard counts on responsive cards while retaining automatic and manual layouts.
+- Show notification categories and unread state in a readable inbox, with a filter and a bulk read action.
+
+## 1.0.0-rc.15
+
+- Allow calendar events to last as little as one minute.
+- Use a circular minimap button with a saved position. Left click toggles Viperium and right click opens Notifications.
+
+## 1.0.0-rc.14
+
+- Simplify scheduling labels throughout the addon. Dates and times use Italian civil time by default.
+
+## 1.0.0-rc.13
+
+- Recognize Forever's cultivated herb objects and harvest spell. Award gathering points for verified personal loot from these copies, including Peacebloom gathered by a Tauren without Herbalism.
+
+## 1.0.0-rc.12
+
+- Score an exact personal loot receipt around the native closure of a verified resource node even when the client omits the slot-clear event. This supports Peacebloom gathered by a Tauren without Herbalism.
+
+## 1.0.0-rc.11
+
+- Focus the playtest export on observed events, exercised checks and Lua errors from the capture window.
+- Reuse the production loot pipeline's diagnostic signals and drop duplicate fishing API reads. Keep the full debug history available through `/vm log`.
+
+## 1.0.0-rc.10
+
+- Notify each recipient of their confirmed positive score changes in fishing, gathering, hunting, duels and custom competitions. Show the gained points and competition title and respect individual notification preferences.
+- Deliver personal point notices for hidden competitions by a targeted whisper that carries only the recipient's own award.
+
+## 1.0.0-rc.9
+
+- Add an opt-in for personally looted enemy drops in gathering competitions. Suggest boar meat and ribs in the existing loot picker and score configured items by received quantity.
+- Distinguish verified enemy drops in the competition ledger and check the opt-in on both the participant and organizer.
+
+## 1.0.0-rc.8
+
+- Share the named loot and points editor between fishing and gathering. Include mining, herbalism and skinning materials and retain item links and batch entry.
+- Read gathering loot before the window opens when the source is corroborated by a documented node or a recent compatible gathering cast. Keep the personal receipt and slot-clear requirements.
+- Notify enrolled players at the scheduled start and end of calendar events and competitions, using their existing notification preferences.
+
+## 1.0.0-rc.7
+
+- Add a fishing loot picker with localized item names, name search and per-item points. Keep batch entry as an alternate editor for the same rules.
+- Suggest catches documented for Orgrimmar and Mulgore. Add private zone suggestions from verified personal catches and accept other items by their game link.
+
+## 1.0.0-rc.6
+
+- Show ordinary capture status in Diagnostics when the multiplayer rehearsal is inactive. Keep the report export available while guild synchronization is running.
+
+## 1.0.0-rc.5
+
+- Read fishing loot at `LOOT_READY` when the game identifies a fishing source. Require the existing matching slot removal and personal receipt before scoring, including when the loot window does not open.
+- Keep synthetic model scenarios in CI. Start the optional three-client network rehearsal explicitly with `/vm collaudo rete`.
+- Remove repeated availability checks from the game report and add anonymous event markers for early loot, chat, and loot closure.
+
+## 1.0.0-rc.4
+
+- Coalesce gear changes and read only the slots named by the native event. Keep the local view current and retry incomplete reads after combat.
+- Publish gear-only profile invalidation outside combat, after changes settle and at most once every five minutes. Foreground profile reads remain available.
+- Defer pending private bag scans during combat and space them at least two seconds apart.
+
+## 1.0.0-rc.3
+
+- Correlate fishing and gathering context, loot slots and local receipts before scoring. Preserve assisted scoring when the evidence is incomplete.
+- Prepare exact mail attachments from an explicit draft action and reconcile narrowly matched shipments, pickups and trades.
+- Share observed combat and profession specializations in negotiated profile reads. Use positive profession evidence when ranking restricted recipes.
+- Publish bounded upgrade opportunities from verified newly learned artisan recipes and compare them locally before notifying.
+- Extend the debug report with sanitized evidence for loot, orders, specializations and recipe upgrades.
+
+## 1.0.0-rc.2
+
+- Add public-order audit access and deadline or delivery-method edits for authorized officers. Preserve private order history when converting an order to public.
+- Keep order reminders tied to the effective deadline and batch requester presence checks across crafted orders.
+- Add opt-in shared active quests without a group listing. Publish up to three selected quest IDs through the existing paced guild channel.
+- Split large catalog searches, result sorting and crafted-item recipient comparisons into bounded units of work. Reevaluate crafted recipients when the relevant profile state changes.
+- Reuse stable member and recipe listings across refreshes and format only the visible page of competition audit entries.
+- Share send turns between persistent publications and transient replies. Retain targeted persistent work while its recipient is offline.
+
+## 1.0.0-rc.1
+
+- Add context-driven debug checks for the mailbox, character bank, auction house and player trade windows. Report readable, empty, incomplete and unavailable data separately from actions observed by the game and evidence linked to a Viperium order.
+- Record successful order-draft preparation as a separate user action. Record cancellation and failure cleanup, and keep diagnostic output free of names, item identifiers, prices and transaction contents.
+- Keep the surface checks and test report exclusively in the debug deployment.
+
+## 0.9.0-alpha.2
+
+- Reconstruct unread updates during a verified absence from original timestamps. Keep recovered updates in the notification center and preserve read state across reload.
+- Import retained order, help and competition finalizations in bounded steps. Preserve stable IDs and isolate personal and hidden sources.
+- Add a public copies tab. Recover read-only previews for public listings through an online guild peer while the author is verifiably offline. Show the reported author, the relay and the original timestamp.
+- Add two debug checks for offline classification and public projection validation. Add accessible movement controls to the manual dashboard layout.
+
+## 0.9.0-alpha.1
+
+- Add an adaptive overview with stable ordering while open, configurable cards, pinning, two widths, and shared or character-specific layouts.
+- Add a notification center with local read state, duplicate counts, shortcuts to records, category preferences, and configurable popup placement, duration and sound.
+- Add guild announcements with author and expiry, authorized edits and withdrawal, officer moderation, and bounded recovery from the author.
+- Record deduplicated order completion, confirmed help, competition attendance, victory and score corrections for later use. Scope private records to the relevant local character.
+
+## 0.8.0-alpha.5
+
+- Run 20 isolated model checks from the debug button and report results separately from game events and accepted feature updates.
+- Add an opt-in three-client transport check with pairwise exchanges, a synthetic fragmented record and recovery from a second peer while the author is offline.
+- Report native and Viperium observations separately. Keep the report free of character names, record contents and gameplay identifiers.
+
+## 0.8.0-alpha.4
+
+- Add a debug-only live checks button with read-only probes, a bounded event timeline, explicit observations and an exportable timing summary.
+- Retain the last roster view briefly during an incomplete read, suspend network traffic and privileged actions, and coalesce passive roster events at the same timestamp.
+- Refuse capacity-limited publications before changing local shared state. Spread fragment expiry across valid progress, keep profile requesters waiting while a reply is queued, and pin the catalog across pages.
+- Preserve confirmed profession removals and read specialization and armor capability when exposed. Evaluate large artisan catalogs in bounded UI slices. Keep positive bank observations when closing prevents a complete rescan.
+- Default crafting requests to 21 days, rate-limit repeated creation and send private reminders. Publish provisional public claims, reconcile them automatically when the issuer returns and release clean 24-hour reservations.
+- Read ordinary native mail attempts, offer a shipment draft, and show a reminder after a verified craft result is found in the bags. Reconcile pre-deadline shipments that arrive late and preserve the distinction between dispatch and pickup.
+- Recover a public finalized competition archive as soon as its active record is removed. Allow larger PvP and custom listings while retaining native party invitation limits.
+
+## 0.8.0-alpha.3
+
+- Use Italian civil time for calendar, groups and competitions. Preserve stored UTC instants and keep weekly occurrences at the same local hour across daylight saving changes.
+- Keep verified roster views available while a routine refresh is pending. Revalidate before using roster authority, reuse unchanged indexes, and grant the private test override only in debug builds.
+- Share a send budget across feature modules, rotate the sending turn, and persist bounded authored publications across reload. Show feature traffic and queued changes separately from central diagnostics.
+- Queue simultaneous profile requests and announce changes without broadcasting any profile data. Refresh interested catalog views, retire recipes after a confirmed primary-profession replacement, and negotiate compact recipe pages with legacy fallback.
+- Reconcile shipped quantities after expiry, retain recent transaction evidence, prefill known recipe materials, and compact old closed order and recipe records while preserving replay protection.
+- Support up to fifty scoring rules. Allow a reconciliation window before finalization, distinguish enrollment from verified attendance, and let a fresh client request old public outcomes from their organizer.
+
+## 0.8.0-alpha.2
+
+- Resolve pending scores after finalization or cancellation with explicit organizer receipts. Retry them under the original character and deduplicate accepted native evidence.
+- Show personal submission outcomes and add the competition archive, with visibility scoped to the original organizer for hidden results.
+
+## 0.8.0-alpha.1
+
+- Add guild competitions for fishing, gathering, hunting, duels and custom rules, with calendar links, enrollment, team or individual standings and duplicable templates.
+- Record assisted scores, deduplicate duel pairs and submit private verified kill candidates where the client exposes attribution. Add reasoned score corrections and keep hidden standings with the organizer.
+- Finalize confirmed participation and winning outcomes without awarding currency. Preserve the result after the active competition journal expires.
+
+## 0.7.0-alpha.2
+
+- Recheck live party capacity on approval, refresh reserved spots immediately, and skip invites for members already present.
+- Keep listing forms usable across occupancy updates and guard against overwriting an actual content change.
+- Keep delayed applications visible when eligibility changes. Resolve completion and moderation by action time regardless of packet order.
+
+## 0.7.0-alpha.1
+
+- Add the Italian groups and help board, role-filtered applications, manual or automatic approvals, and explicit assisted invitations.
+- Keep requests for assistance available across offline sessions and close them after positive completion evidence or an explicit owner action.
+- Suggest level-compatible listings using local profile role, selected quest IDs and optional help zone. Show native party occupancy when readable.
+
+## 0.6.0-alpha.3
+
+- Keep reminders and change notices for distinct calendar occurrences with the same title.
+- Apply the waitlist action to reserve signups and preserve their original response when organizers restore automatic seat selection.
+
+## 0.6.0-alpha.2
+
+- Add a bounded local debug log with game error capture, sanitized stack locations, technical events and a copyable export.
+- Default deployment to debug. A deploy-time mode selection produces one package from the same source and removes instrumentation payload and logging persistence in production.
+- Preserve a newer calendar revision when an older edit form is submitted.
+
+## 0.6.0-alpha.1
+
+- Add the Italian guild calendar with month, week and upcoming-list views, event creation and editing, and individual weekly occurrences.
+- Reuse guild permissions for event creation and moderation. Add participant levels, role quotas, signups, deterministic waitlists and organizer-controlled seat changes.
+- Add per-character reminders at 24 hours, 1 hour and 15 minutes, change notices and a player-initiated native party invite for confirmed participants.
+- Keep raid and linked competition types unavailable until their prerequisites are verified.
+
+## 0.5.0-alpha.1
+
+- Add the Italian recipe exchange with personal bag discoveries, explicit recipe requests, transferable offers and suggested recipients.
+- Validate ownership against complete bag and character-bank scans. Compare equivalent physical items by taught spell. Close requests when an acquisition or learned spell is observed.
+- Recover revisioned requests and offers directly from their author. Keep containers private and make individual acquisition notices opt in.
+- Group the client checks for milestones 0.1 through 0.5 in a single review session.
+
+## 0.4.0-alpha.2
+
+- Compare normal, specialty and reagent bag capacity against the character's readable equipped containers.
+- Show observed enchant and reinforcement effects, native upgrade ranks, and changes in equipped set pieces. Surface readable native stat differences without counting them twice.
+- Open gear comparisons from member profiles and Overview. Retain attributed craft results briefly while item data loads and recheck active order associations before saving.
+
+## 0.4.0-alpha.1
+
+- Add the Italian equipment comparison for item links and IDs. Show signed, explained estimates with class, role, committed talent and slot context.
+- Compare known artisan output from the same evaluator and prefill a personal order for eligible improvements. Require an observed recipe result and a complete, supported requirement read.
+- Collect recent transferable equipment crafted outside active orders. Offer a local, ranked set of possible recipients.
+- Version the profile exchange to carry the recipe requirement flag. Open prior SavedVariables with schema 2. Group the open live checks into a later candidate.
+
+## 0.3.0-alpha.2
+
+- Confirm matched trade and mail observations from an order, including material receipts and returns. The issuer keeps a delivery log with quantities, participants and sources.
+- Deduplicate retried observations and acknowledge evidence by whisper. Display conflicts for manual reconciliation.
+- Expose observed recipe output, ingredients and requirements, add the artisan filter, and make recipe and profession optional on output-item orders. Prioritize active orders during recovery.
+
+## 0.3.0-alpha.1
+
+- Add the Crafting tab with recipe search, per-character artisan registration, public and personal orders, and a shortcut from eligible member profiles.
+- Synchronize issuer-confirmed claims, assignment changes, expiry, moderation and partial quantities. Keep personal records and pending operations scoped to the participating characters.
+- Add manual confirmation for materials, delivery and returns. Show correlated trade and mail observations as guidance for testing on Forever.
+
+## 0.2.0-alpha.9
+
+- Refactor the runtime into separate guild policy, member profiles, native data readers, transport and view modules.
+- Preserve SavedVariables and wire compatibility with alpha.8. Recheck current guild identity at policy application and require a whisper recipient for profile packets.
+
+## 0.2.0-alpha.8
+
+- Retrieve public profiles from verified guild members by whisper. A logged-in secondary can serve another character's locally collected profile, preserving observation times.
+- Add role and recipe filters, observed specialization and weapon skills, a manual combat role, player-initiated contact and invites, and recipe output and requirement metadata when Forever exposes it.
+- Record private bag and character-bank snapshots and per-character play totals. Keep those records in local SavedVariables.
+
+## 0.2.0-alpha.7
+
+- Add explicit local main and secondary character links, with the ability to change the main from a linked secondary character.
+- Filter the member directory by observed profession.
+- Record learned recipes from the player's own loaded profession pane and show the observations in the member profile.
+
+## 0.2.0-alpha.6
+
+- Filter visible members by class, native rank and an optional minimum or maximum level. Combine these filters with name and presence.
+- Show the active talent configuration recorded for the current character or a previously observed character on the same installation. Keep the last observation when Forever returns staged or incomplete data.
+
+## 0.2.0-alpha.5
+
+- Show sortable level and class columns in the member directory using verified roster data.
+- Shorten the native rank heading and profile label to **Grado**.
+
+## 0.2.0-alpha.4
+
+- Shorten the member name column heading and retain full character names in the directory and search.
+- Sort the directory by name, native rank or presence by clicking its headings. Click the active heading to reverse the order.
+- Show equipment and profession snapshots saved by another character on the same installation while that character remains in the verified guild roster. Keep the original observation dates.
+
+## 0.2.0-alpha.3
+
+- Search the member directory by full or partial name and filter it by online/offline status.
+- Open visible members' roster profiles for native class, race, level, rank and presence when available.
+- Read the current character's equipped items and profession ranks, retain partial observations locally, and update the profile on client events.
+
+## 0.2.0-alpha.2
+
+- Show the relative last-online age for offline members when Forever provides the data.
+
+## 0.2.0-alpha.1
+
+- Add a read-only member directory with native guild rank and presence. Roster-only member rows require the guild diagnostics capability.
+
+## 0.1.0-alpha.10
+
+- Open the Diagnostics pane directly from `/vm diagnosi`, including on characters without guild access.
+
+## 0.1.0-alpha.9
+
+- Assign the six default Viperium roles automatically from the verified guild roster and show the current role in Overview.
+
+## 0.1.0-alpha.8
+
+- Keep the last verified Administration details visible during a roster refresh while editing is paused.
+
+## 0.1.0-alpha.7
+
+- Keep the Administration tab stable during a roster refresh. Permit edits only after authority is verified again.
+
+## 0.1.0-alpha.6
+
+- Add temporary roster-verified leader authority for the designated private test character.
+
+## 0.1.0-alpha.5
+
+- Inject the expected guild digest during GitHub Actions packaging.
+
+## 0.1.0-alpha.4
+
+- Ship the private review build with the expected guild digest in the source. The ZIP is ready to install.
+
+## 0.1.0-alpha.3
+
+- Fixed roster verification when Forever returns an empty normalized realm name. Resolve guild senders by their full Camelot name.
+
+## 0.1.0-alpha.2
+
+- Added the `/vm` alias for `/viperium` and all subcommands.
+- Configured archives verify guild membership automatically at startup using the expected digest provided during packaging. Plain development archives retain manual setup.
+
+## 0.1.0-alpha.1
+
+- Added the WoW Forever TOC and an Italian native window with diagnostics, minimap access and technical notifications.
+- Added the membership hash gate, account-wide schema and migration, verified roster-based permissions and direct-peer discovery and policy sync.
+- Added pinned Lua development tools, CI checks, deterministic review packaging and a Windows installer with backup.
+- Validated the offline workflows against fixtures. The 0.1 client validation gate remains open.

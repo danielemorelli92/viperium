@@ -1,0 +1,2436 @@
+local addon, World, files, equal = ...
+
+local widgets = {}
+local function makeWidget()
+    local widget = { events = {}, scripts = {}, visible = true }
+    local setters = {
+        "ClearAllPoints",
+        "SetFrameStrata",
+        "SetClampedToScreen",
+        "SetMovable",
+        "SetResizable",
+        "SetResizeBounds",
+        "SetBackdrop",
+        "SetBackdropColor",
+        "SetBackdropBorderColor",
+        "SetMaxLetters",
+        "SetNumeric",
+        "SetAutoFocus",
+        "ClearFocus",
+        "SetWordWrap",
+        "SetAllPoints",
+        "SetFontObject",
+        "SetDisabledFontObject",
+        "SetFontString",
+        "SetTextColor",
+        "SetMultiLine",
+        "SetScrollChild",
+        "SetAlpha",
+        "SetFocus",
+        "HighlightText",
+        "EnableMouse",
+        "EnableMouseWheel",
+        "RegisterForClicks",
+        "RegisterForDrag",
+        "SetJustifyH",
+        "SetJustifyV",
+        "SetSpacing",
+        "SetNormalTexture",
+        "SetHighlightTexture",
+        "SetHitRectInsets",
+        "SetTexCoord",
+        "SetVertexColor",
+        "GenerateMenu",
+    }
+    for _, method in ipairs(setters) do
+        widget[method] = function() end
+    end
+    widgets[#widgets + 1] = widget
+    widget.SetColorTexture = function(self, ...)
+        self.color = { ... }
+    end
+    widget.SetNormalFontObject = function(self, font)
+        self.normalFont = font
+    end
+    widget.SetChecked = function(self, value)
+        self.checked = value
+    end
+    widget.GetChecked = function(self)
+        return self.checked
+    end
+    widget.SetSize = function(self, width, height)
+        self.width, self.height = width, height
+    end
+    widget.SetWidth = function(self, width)
+        self.width = width
+    end
+    widget.SetHeight = function(self, height)
+        self.height = height
+    end
+    widget.GetWidth = function(self)
+        return self.width
+    end
+    widget.GetHeight = function(self)
+        return self.height
+    end
+    widget.SetPoint = function(self, ...)
+        self.point = { ... }
+    end
+    widget.SetEnabled = function(self, enabled)
+        self.enabled = enabled
+    end
+    widget.RegisterEvent = function(self, event)
+        self.events[event] = true
+    end
+    widget.UnregisterEvent = function(self, event)
+        self.events[event] = nil
+    end
+    widget.SetScript = function(self, event, fn)
+        self.scripts[event] = fn
+    end
+    widget.HookScript = function(self, event, fn)
+        local before = self.scripts[event]
+        self.scripts[event] = function(...)
+            if before then
+                before(...)
+            end
+            fn(...)
+        end
+    end
+    widget.SetVerticalScroll = function(self, offset)
+        if self.scripts.OnVerticalScroll then
+            self.scripts.OnVerticalScroll(self, offset)
+        end
+    end
+    widget.SetAtlas = function(self, atlas)
+        self.atlas = atlas
+        return true
+    end
+    widget.SetupMenu = function(self, generator)
+        self.menuGenerator = generator
+    end
+    widget.SetDefaultText = function(self, value)
+        self.defaultText = value
+    end
+    widget.SetSelectionText = function(self, formatter)
+        self.selectionText = formatter
+    end
+    widget.IsShown = function(self)
+        return self.visible
+    end
+    widget.SetShown = function(self, visible)
+        self.visible = visible
+    end
+    widget.Show = function(self)
+        self.visible = true
+    end
+    widget.Hide = function(self)
+        self.visible = false
+    end
+    widget.GetStringHeight = function()
+        return 58
+    end
+    widget.GetText = function(self)
+        return self.text
+    end
+    widget.SetText = function(self, value)
+        assert(type(value) == "string")
+        self.text = value
+    end
+    widget.SetTexture = function(self, asset)
+        self.texture = asset
+        return true
+    end
+    widget.CreateTexture = function(self, _, layer)
+        local texture = makeWidget()
+        texture.parent, texture.layer = self, layer
+        return texture
+    end
+    widget.CreateFontString = function(self)
+        local font = makeWidget()
+        font.parent = self
+        return font
+    end
+    return widget
+end
+
+local world = World.new()
+local homeGuild = world.guildName
+local player = world:player("Leader", 1)
+player.presence = 1
+player.classID, player.raceID, player.level = 1, 1, 31
+player.equipment = { HeadSlot = { id = 10, link = "|Hitem:10|h[Elmo di prova]|h" } }
+player.professionSlots = { [1] = 4, [4] = 9 }
+player.professions = {
+    [4] = { id = 164, name = "Forgiatura", rank = 10, maximum = 75 },
+    [9] = { id = 185, name = "Cucina", rank = 20, maximum = 150 },
+}
+player.talentGroup = 1
+local talents = { nodeIDs = {}, nodes = {} }
+player.talentConfigs = { talents }
+player.talentSpellNames = { [101] = "Primo talento" }
+for index = 1, 11 do
+    talents.nodeIDs[index] = index
+    talents.nodes[index] = { ID = index, activeRank = 1, activeEntry = { entryID = 100 + index } }
+end
+for i = 1, 11 do
+    local tester = world:player(("Tester%02d Fixture"):format(i), 6)
+    tester.presence, tester.lastOnlineYear, tester.lastOnlineHour = 3, 0, i
+end
+world.players[2].classID, world.players[2].level = 8, 9
+world.players[3].classID, world.players[3].level = 2, 60
+world.players[6].order = 2 -- Tester05: the first rank after the leader.
+world.players[9].presence = 2 -- Tester08: mobile presence sorts after online.
+world.players[12].presence = 0 -- Tester11: unknown presence sorts last in either direction.
+local cached = world.players[4]
+cached.equipment = { HeadSlot = { id = 24, link = "|Hitem:24|h[Elmo dell'alt]|h" } }
+cached.professionSlots = { [1] = 7 }
+cached.professions = { [7] = { id = 186, name = "Estrazione", rank = 45, maximum = 75 } }
+cached.talentGroup = 2
+cached.talentConfigs = {
+    [2] = {
+        nodeIDs = { 24 },
+        nodes = { [24] = { ID = 24, activeRank = 3, activeEntry = { entryID = 124 } } },
+    },
+}
+local priorSession = world:connect(cached)
+world:step(1)
+cached.core = nil
+local env = world:api(player)
+env.ViperiumDB = priorSession.db
+setmetatable(env, { __index = _G })
+env._G = env
+env.SlashCmdList = {}
+env.UIParent = makeWidget()
+env.Minimap = makeWidget()
+env.Minimap.GetWidth = function()
+    return 140
+end
+env.Minimap.GetHeight = env.Minimap.GetWidth
+env.Minimap.GetCenter = function()
+    return 100, 100
+end
+env.Minimap.GetEffectiveScale = function()
+    return 2
+end
+env.GetCursorPosition = function()
+    return 200, 300
+end
+env.ViperiumDB["local"].minimapAngle = 0
+env.GameTooltip = makeWidget()
+env.GameTooltip.SetOwner = function(self, owner)
+    self.owner = owner
+end
+env.GameTooltip.IsOwned = function(self, owner)
+    return self.owner == owner
+end
+env.GameTooltip.SetHyperlink = function(self, link)
+    self.link = link
+end
+env.GameTooltip.Hide = function(self)
+    self.visible, self.owner = false, nil
+end
+local frames, lines, tick = {}, {}
+env.CreateFrame = function(kind, _, parent, template)
+    local frame = makeWidget()
+    frame.kind, frame.parent, frame.template = kind, parent, template
+    frames[#frames + 1] = frame
+    return frame
+end
+env.C_Timer = {
+    NewTicker = function(_, fn)
+        tick = fn
+    end,
+    After = function() end,
+}
+env.print = function(line)
+    lines[#lines + 1] = line
+end
+
+local runtime = {}
+for _, file in ipairs(files) do
+    local chunk = assert(loadfile("Viperium/" .. file))
+    setfenv(chunk, env)("Viperium", runtime)
+    if file == "Base.lua" then
+        runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
+    end
+end
+local root
+for _, frame in ipairs(frames) do
+    if frame.events.PLAYER_ENTERING_WORLD then
+        root = frame
+    elseif frame.events.ADDON_LOADED then
+        frame.scripts.OnEvent(frame, "ADDON_LOADED", "Viperium")
+    end
+end
+assert(root)
+local function fire(event, ...)
+    assert(root.events[event])
+    root.scripts.OnEvent(root, event, ...)
+end
+fire("ADDON_LOADED", "Viperium")
+equal(env.SLASH_VIPERIUM1, "/viperium")
+equal(env.SLASH_VIPERIUM2, "/vm")
+env.ViperiumDB["local"].guildHash = string.rep("a", 64)
+player.combat, player.registerCode = true, 2
+fire("PLAYER_ENTERING_WORLD")
+local minimap
+for _, frame in ipairs(frames) do
+    if frame.kind == "Button" and frame.parent == env.Minimap then
+        assert(not minimap)
+        minimap = frame
+    end
+end
+assert(minimap)
+local artwork, background, ring
+for _, widget in ipairs(widgets) do
+    if widget.parent == minimap then
+        if widget.layer == "ARTWORK" then
+            artwork = widget
+        elseif widget.layer == "BACKGROUND" then
+            background = widget
+        elseif widget.layer == "OVERLAY" then
+            ring = widget
+        end
+    end
+end
+assert(artwork and background and ring)
+equal(artwork.texture, "Interface\\AddOns\\Viperium\\MinimapIcon.tga")
+equal(artwork.point[1], "CENTER")
+equal(artwork.point[2], background)
+equal(background.point[2], 7)
+equal(background.point[3], -5)
+equal(ring.texture, 136430)
+equal(minimap.point[4], 75)
+equal(minimap.point[5], 0)
+minimap.scripts.OnDragStart()
+assert(minimap.scripts.OnUpdate)
+minimap.scripts.OnDragStop()
+equal(minimap.scripts.OnUpdate, nil)
+equal(minimap.point[5], 75)
+equal(env.ViperiumDB["local"].minimapAngle, math.pi / 2)
+world.now = world.now + 1
+tick()
+equal(env.ViperiumDB.schemaVersion, addon.Store.schema)
+if runtime.DebugLog then
+    env.SlashCmdList.VIPERIUM("log prova")
+    assert(runtime.DebugLog.edit:GetText():find("ERROR lua", 1, true))
+    assert(env.ViperiumDebugLog and #env.ViperiumDebugLog.entries > 0)
+else
+    equal(env.SlashCmdList.VIPERIUMLOG, nil)
+end
+env.SlashCmdList.VIPERIUM("diagnosi")
+assert(table.concat(lines, "\n"):find("71139", 1, true))
+assert(not table.concat(lines, "\n"):find(world.guildName, 1, true))
+assert(table.concat(lines, "\n"):find(runtime.L.status:format(runtime.L.authorized), 1, true))
+env.SlashCmdList.VIPERIUM("autorizza " .. string.rep("b", 64))
+assert(lines[#lines]:find(runtime.L.hashConfigured, 1, true))
+equal(env.ViperiumDB["local"].guildHash, string.rep("a", 64))
+local function shown(widget)
+    while widget do
+        if widget.visible == false then
+            return false
+        end
+        widget = widget.parent
+    end
+    return true
+end
+
+local function activeControl(wanted)
+    for _, widget in ipairs(widgets) do
+        if widget.text == wanted and widget.scripts.OnClick and shown(widget) then
+            return widget
+        end
+    end
+end
+
+local admin, action, adminStatus, membersTab
+for _, widget in ipairs(widgets) do
+    if widget.text == runtime.L.administration then
+        admin = widget
+    elseif widget.text == runtime.L.liveChecksStart then
+        action = widget
+    elseif widget.text == runtime.L.adminCheckingRoster then
+        adminStatus = widget
+    elseif widget.text == runtime.L.members then
+        membersTab = widget
+    end
+end
+assert(admin and admin.visible and admin.enabled)
+assert(action)
+if runtime.LiveChecks then
+    action.scripts.OnClick(action)
+    equal(action:GetText(), runtime.L.liveChecksExport)
+    assert(env.ViperiumTestReport)
+    equal(env.ViperiumTestReport.network, nil)
+    env.C_AuctionHouse = {
+        IsThrottledMessageSystemReady = function()
+            return true
+        end,
+        GetBrowseResults = function()
+            return {}
+        end,
+    }
+    fire("AUCTION_HOUSE_SHOW")
+    tick()
+    fire("AUCTION_HOUSE_CLOSED")
+    local fishingReads = 0
+    env.IsFishingLoot = function()
+        fishingReads = fishingReads + 1
+        return true
+    end
+    fire("LOOT_READY", true)
+    fire("LOOT_SLOT_CLEARED", 1)
+    fire("LOOT_CLOSED")
+    fire("CHAT_MSG_LOOT", "Private chat fixture")
+    runtime.DebugLog.event("calendar_sync_applied")
+    action.scripts.OnClick(action)
+    local report = runtime.DebugLog.edit:GetText()
+    equal(fishingReads, 1)
+    assert(not report:find("loot_ready", 1, true))
+    assert(not report:find("fishing_loot_ready", 1, true))
+    assert(not report:find("loot_chat", 1, true))
+    assert(not report:find("loot_closed", 1, true))
+    assert(not report:find("loot_slot_cleared", 1, true))
+    assert(not report:find(runtime.L.liveSurfaceLabels.auctionTransport, 1, true))
+    assert(report:find("calendar_sync_applied | OSSERVATO x1", 1, true))
+    assert(not report:find(runtime.L.liveChecksNetwork, 1, true))
+    assert(not report:find(world.guildName, 1, true))
+    assert(not report:find("Private chat fixture", 1, true))
+    env.SlashCmdList.VIPERIUM("collaudo rete")
+    assert(env.ViperiumTestReport.network)
+    assert(runtime.DebugLog.edit:GetText():find(runtime.L.liveChecksNetwork, 1, true))
+    env.SlashCmdList.VIPERIUM("collaudo nuovo")
+    equal(env.ViperiumTestReport.network, nil)
+end
+assert(membersTab and membersTab.visible and membersTab.enabled)
+local openRosterProfile
+local membersWindow = membersTab.parent
+local savedWidth, savedHeight = membersWindow:GetWidth(), membersWindow:GetHeight()
+do
+    membersTab.scripts.OnClick(membersTab)
+    local online = assert(activeControl(runtime.L.membersFilter.online))
+    local directory = online.parent
+    local all = assert(activeControl(runtime.L.membersFilter.all))
+    local offline = assert(activeControl(runtime.L.membersFilter.offline))
+    local filter = assert(activeControl(runtime.L.membersMoreFilters))
+    local search = nil
+    local dropdowns, levelInputs, rows, headers = {}, {}, {}, {}
+    local function click(control)
+        assert(shown(control) and control.enabled ~= false)
+        control.scripts.OnClick(control)
+    end
+    local function ancestor(widget, target)
+        while widget do
+            if widget == target then
+                return true
+            end
+            widget = widget.parent
+        end
+        return false
+    end
+    local function visibleText(parent, value)
+        for _, widget in ipairs(widgets) do
+            if widget.text == value and ancestor(widget, parent) and shown(widget) then
+                return widget
+            end
+        end
+    end
+    local nextPage
+    local headerLabels = {
+        [runtime.L.memberName] = true,
+        [runtime.L.memberLevel] = true,
+        [runtime.L.memberClass] = true,
+        [runtime.L.memberRank] = true,
+        [runtime.L.memberPresence] = true,
+    }
+    for _, widget in ipairs(widgets) do
+        if ancestor(widget, directory) then
+            if widget.kind == "EditBox" and widget.parent == directory then
+                search = widget
+            elseif widget.kind == "EditBox" then
+                levelInputs[#levelInputs + 1] = widget
+            elseif widget.template == "WowStyle1DropdownTemplate" then
+                dropdowns[#dropdowns + 1] = widget
+            elseif widget.chevron then
+                rows[#rows + 1] = widget
+            elseif widget.tooltip == runtime.L.membersNext then
+                nextPage = widget
+            elseif headerLabels[widget.text] then
+                headers[widget.text] = widget.parent
+            end
+        end
+    end
+    local row = rows[1]
+    local cell, levelCell, classCell = row[1], row[2], row[3]
+    local secondCell = rows[2][1]
+    assert(online.underline:IsShown() and not all.underline:IsShown())
+    equal(cell.text, player.name)
+    assert(not shown(rows[2]) and not shown(nextPage))
+    assert(not shown(dropdowns[1]))
+    local function searchFor(value)
+        search:SetText(value)
+        search.scripts.OnTextChanged(search)
+    end
+    local function choose(dropdown, label)
+        local options = {}
+        dropdown.menuGenerator(dropdown, {
+            CreateRadio = function(_, text, _, callback, value)
+                options[text] = function()
+                    callback(value)
+                end
+            end,
+        })
+        assert(options[label])()
+    end
+    local function typeLevel(field, value)
+        field:SetText(value)
+        field.scripts.OnTextChanged(field)
+    end
+    searchFor("Tester01")
+    assert(visibleText(directory, runtime.L.membersNoMatches))
+    equal(cell.text, "")
+    searchFor("")
+    click(all)
+    assert(all.underline:IsShown() and not online.underline:IsShown())
+    assert(visibleText(directory, "Offline da 1 ora") and visibleText(directory, "Offline da 2 ore"))
+    assert(shown(nextPage) and nextPage.enabled)
+    click(nextPage)
+    assert(cell.text:match("^Tester"))
+    assert(not nextPage.enabled)
+    local function sortBy(caption)
+        click(assert(headers[caption]))
+    end
+    sortBy(runtime.L.memberName)
+    equal(cell.text, "Tester11 Fixture")
+    sortBy(runtime.L.memberName)
+    equal(cell.text, player.name)
+    sortBy(runtime.L.memberRank)
+    equal(secondCell.text, "Tester05 Fixture")
+    sortBy(runtime.L.memberRank)
+    equal(cell.text, "Tester01 Fixture")
+    sortBy(runtime.L.memberPresence)
+    equal(secondCell.text, "Tester08 Fixture")
+    sortBy(runtime.L.memberPresence)
+    equal(cell.text, "Tester01 Fixture")
+    sortBy(runtime.L.memberLevel)
+    equal(cell.text, "Tester01 Fixture")
+    equal(levelCell.text, "9")
+    sortBy(runtime.L.memberLevel)
+    equal(cell.text, "Tester02 Fixture")
+    equal(levelCell.text, "60")
+    sortBy(runtime.L.memberClass)
+    equal(cell.text, player.name)
+    equal(classCell.text, "Guerriero")
+    sortBy(runtime.L.memberClass)
+    equal(cell.text, "Tester02 Fixture")
+    equal(classCell.text, "Paladino")
+    sortBy(runtime.L.memberName)
+    click(filter)
+    membersWindow:SetSize(680, 440)
+    tick()
+    assert(shown(dropdowns[1]))
+    assert(shown(rows[3]) and not shown(rows[4]))
+    local compactProfession, compactClass = dropdowns[3]:GetWidth(), dropdowns[1]:GetWidth()
+    membersWindow:SetSize(1000, 605)
+    tick()
+    assert(dropdowns[3]:GetWidth() > compactProfession and dropdowns[1]:GetWidth() > compactClass)
+    assert(shown(rows[4]))
+    membersWindow:SetSize(savedWidth, savedHeight)
+    tick()
+    choose(dropdowns[1], runtime.L.membersClassOption:format("Mago"))
+    choose(dropdowns[2], runtime.L.membersRankOption:format("New member"))
+    searchFor("Tester")
+    equal(cell.text, "Tester01 Fixture")
+    typeLevel(levelInputs[2], "9")
+    typeLevel(levelInputs[1], "10")
+    assert(visibleText(directory, runtime.L.membersInvalidLevels))
+    typeLevel(levelInputs[1], "9")
+    equal(cell.text, "Tester01 Fixture")
+    choose(dropdowns[2], runtime.L.membersRankOption:format("Native leader"))
+    equal(cell.text, "")
+    click(assert(activeControl(runtime.L.membersResetFilters)))
+    equal(cell.text, "Tester01 Fixture")
+    assert(all.underline:IsShown())
+    searchFor("")
+    choose(dropdowns[3], runtime.L.membersProfessionOption:format("Estrazione"))
+    equal(cell.text, "Tester03 Fixture")
+    click(filter)
+    assert(not shown(dropdowns[3]))
+    equal(filter.text, runtime.L.membersActiveFilters:format(1))
+    equal(cell.text, "Tester03 Fixture")
+    click(filter)
+    choose(dropdowns[3], runtime.L.membersOnlyArtisans)
+    equal(cell.text, "")
+    choose(dropdowns[3], runtime.L.membersAllProfessions)
+    searchFor("Tester.")
+    equal(cell.text, "")
+    click(offline)
+    searchFor(" tEsTeR01-Fixture ")
+    equal(cell.text, "Tester01 Fixture")
+    equal(levelCell.text, "9")
+    click(row)
+    local back = assert(activeControl(runtime.L.membersBack))
+    local profile = back.parent
+    local function profileText(text)
+        return assert(visibleText(profile, text), text)
+    end
+    local function profileTab(text)
+        local control = assert(activeControl(text), text)
+        click(control)
+        assert(control.underline:IsShown())
+    end
+    local function profileNext()
+        for _, widget in ipairs(widgets) do
+            if widget.parent == profile and widget.tooltip == runtime.L.membersNext then
+                return widget
+            end
+        end
+    end
+    local function tooltipFor(link)
+        for _, widget in ipairs(widgets) do
+            if widget.itemLink == link and ancestor(widget, profile) and shown(widget) then
+                widget.scripts.OnEnter(widget)
+                equal(env.GameTooltip.link, link)
+                widget.scripts.OnLeave(widget)
+                return
+            end
+        end
+        error(link)
+    end
+    profileText("Offline da 1 ora")
+    assert(activeControl(runtime.L.profileInvite).enabled == false)
+    assert(not shown(directory))
+    profileTab(runtime.L.profileOpenEquipment)
+    profileText(runtime.L.profileUnknown)
+    assert(not activeControl(runtime.L.upgradeCompare))
+    click(back)
+    equal(cell.text, "Tester01 Fixture")
+    assert(row.marker:IsShown() and offline.underline:IsShown())
+    searchFor("Tester03")
+    equal(levelCell.text, runtime.L.none)
+    equal(classCell.text, runtime.L.none)
+    click(row)
+    profileText("Estrazione")
+    profileText("45 / 75")
+    profileTab(runtime.L.profileTalents)
+    profileText("Talento n. 124")
+    profileText("Rango 3")
+    profileText(runtime.L.profileTalentGroup:format(2))
+    profileTab(runtime.L.profileOpenEquipment)
+    profileText(runtime.L.profileSavedEquipment)
+    profileText("Elmo dell'alt")
+    profileText(runtime.L.equipmentSlots.HeadSlot)
+    tooltipFor("|Hitem:24|h[Elmo dell'alt]|h")
+    profileText(runtime.L.profileObserved:format(os.date(runtime.L.profileDateFormat, 1800000000)))
+    local head = profileText("Elmo dell'alt").parent
+    local neck = profileText(runtime.L.equipmentSlots.NeckSlot).parent
+    membersWindow:SetSize(680, 440)
+    tick()
+    equal(head.point[2], neck.point[2])
+    membersWindow:SetSize(1000, 605)
+    tick()
+    assert(neck.point[2] > head.point[2])
+    membersWindow:SetSize(savedWidth, savedHeight)
+    tick()
+    click(back)
+    click(online)
+    searchFor("LEADER")
+    equal(cell.text, player.name)
+    click(row)
+    profileText("Livello 31 · Guerriero · Umano")
+
+    do
+        env.GetMoney = function()
+            return 23027
+        end
+        env.UnitLevel = function()
+            return player.level
+        end
+        env.Enum.SpellBookSpellBank, env.Enum.SpellBookItemType = { Player = 0 }, { Spell = 1 }
+        env.C_SpellBook = {
+            GetNumSpellBookSkillLines = function()
+                return 1
+            end,
+            GetSpellBookSkillLineInfo = function()
+                return { itemIndexOffset = 0, numSpellBookItems = 1 }
+            end,
+            GetSpellBookItemInfo = function()
+                return { spellID = 6673, itemType = 1, name = "Urlo di battaglia", subName = "Rango 1" }
+            end,
+        }
+        fire("PLAYER_MONEY")
+        fire("SPELLS_CHANGED")
+        world.now = world.now + 0.5
+        tick()
+        profileTab(runtime.L.profileTraining)
+        profileText(runtime.L.trainingBalance:format("2 oro, 30 argento, 27 rame"))
+        profileText(runtime.L.trainingCatalogueSample)
+        click(assert(activeControl(runtime.L.trainingKnown)))
+        profileText("Urlo di battaglia")
+        env.Enum.TrainerType = { General = 0 }
+        env.C_Trainer = {
+            GetTrainerType = function()
+                return 0
+            end,
+        }
+        env.GetNumTrainerServices = function()
+            return 1
+        end
+        env.GetTrainerServiceInfo = function()
+            return "Carica", "available", 123, 8, "Rango 1"
+        end
+        env.GetTrainerServiceCost = function()
+            return 95
+        end
+        fire("TRAINER_SHOW")
+        world.now = world.now + 0.5
+        tick()
+        click(assert(activeControl(runtime.L.trainingBuy)))
+        profileText("Carica")
+        profileText(runtime.L.trainingTotal:format("0 oro, 0 argento, 95 rame"))
+        fire("TRAINER_CLOSED")
+        env.GetMoney, env.UnitLevel, env.C_SpellBook = nil, nil, nil
+        env.C_Trainer, env.GetNumTrainerServices, env.GetTrainerServiceInfo, env.GetTrainerServiceCost =
+            nil, nil, nil, nil
+        profileTab(runtime.L.profileSummary)
+    end
+
+    profileText("Forgiatura")
+    profileText("10 / 75")
+    profileText("Cucina")
+    profileText("20 / 150")
+    local settings = {}
+    for _, widget in ipairs(widgets) do
+        if widget.template == "WowStyle1DropdownTemplate" and ancestor(widget, profile) then
+            settings[#settings + 1] = widget
+        end
+    end
+    choose(settings[1], runtime.L.profileCharacterAlt:format(cached.name))
+    profileText(runtime.L.profileCharacterAlt:format(cached.name))
+    choose(settings[2], runtime.L.combatRoles.HEALER)
+    profileText(runtime.L.combatRoles.HEALER)
+    profileTab(runtime.L.profileRecipes)
+    profileText(runtime.L.profileRecipesPending)
+    player.recipePane = {
+        profession = { professionID = 164, professionName = "Forgiatura" },
+        ids = { 101 },
+        known = { [101] = { name = "Spada di prova", learned = true } },
+        outputs = { [101] = { recipeID = 101, quantityMin = 1, quantityMax = 2, outputItemID = 123 } },
+    }
+    fire("TRADE_SKILL_SHOW")
+    world.now = world.now + 0.5
+    tick()
+    profileText("Spada di prova")
+    profileText("Forgiatura · ×1–2")
+    tooltipFor("item:123")
+    fire("TRADE_SKILL_CLOSE")
+    profileTab(runtime.L.profileTalents)
+    profileText("Primo talento")
+    local nextTalent = assert(profileNext())
+    click(nextTalent)
+    profileText("Talento n. 111")
+    talents.nodes[1].activeRank = 2
+    fire("TRAIT_CONFIG_UPDATED", 101)
+    world.now = world.now + 0.5
+    tick()
+    profileTab(runtime.L.profileSummary)
+    profileTab(runtime.L.profileTalents)
+    equal(profileText("Primo talento").parent.detail.text, "Rango 2")
+    profileTab(runtime.L.profileSummary)
+    player.professions[9].rank = 21
+    fire("SKILL_LINES_CHANGED")
+    world.now = world.now + 0.5
+    tick()
+    profileText("21 / 150")
+    profileTab(runtime.L.profileOpenEquipment)
+    profileText("Elmo di prova")
+    equal(profileText(runtime.L.equipmentSlots.NeckSlot).parent.title.text, runtime.L.profileEmptySlot)
+    player.equipment.HeadSlot = { id = 11 }
+    fire("PLAYER_EQUIPMENT_CHANGED", 1, true)
+    world.now = world.now + 0.5
+    tick()
+    profileText(runtime.L.profileItemID:format(11))
+    player.equipment.HeadSlot.link = "|Hitem:11|h[Elmo sostitutivo]|h"
+    fire("GET_ITEM_INFO_RECEIVED", 11, true)
+    world.now = world.now + 0.5
+    tick()
+    profileText("Elmo sostitutivo")
+    tooltipFor(player.equipment.HeadSlot.link)
+    equal(profileText(runtime.L.equipmentSlots.MainHandSlot).parent.title.text, runtime.L.profileEmptySlot)
+    click(back)
+    equal(cell.text, player.name)
+    searchFor("")
+    choose(dropdowns[4], runtime.L.combatRoles.HEALER)
+    equal(cell.text, player.name)
+    equal(secondCell.text, "")
+    typeLevel(levelInputs[3], "|Hitem:123|h[Spada]|h")
+    equal(cell.text, player.name)
+    typeLevel(levelInputs[3], "inesistente")
+    equal(cell.text, "")
+    typeLevel(levelInputs[3], "")
+    choose(dropdowns[4], runtime.L.membersAllCombatRoles)
+    click(offline)
+    searchFor("Tester01")
+    click(row)
+    profileText("Offline da 1 ora")
+    player.order = 6
+    fire("GUILD_ROSTER_UPDATE")
+    tick()
+    assert(not shown(profile))
+    equal(cell.text, "")
+    openRosterProfile = function(name, tab)
+        click(membersTab)
+        searchFor(name)
+        click(row)
+        profileTab(tab)
+    end
+end
+player.order = 1
+fire("GUILD_ROSTER_UPDATE")
+world.now = world.now + 1
+tick()
+admin.scripts.OnClick(admin)
+assert(not action.visible)
+local automatic = false
+for _, widget in ipairs(widgets) do
+    if widget.text and widget.text:find(runtime.L.rankMappingAutomatic, 1, true) then
+        automatic = true
+    end
+end
+assert(automatic)
+env.SlashCmdList.VIPERIUM("rango 6 0")
+equal(action.text, runtime.L.defaultRanks)
+assert(action.visible and action.enabled)
+assert(adminStatus and not adminStatus.visible)
+local detail
+for _, widget in ipairs(widgets) do
+    if widget.text and widget.text:find(runtime.L.mapCommand, 1, true) then
+        detail = widget
+    end
+end
+assert(detail)
+local previouslyShown = detail.text
+fire("GUILD_ROSTER_UPDATE")
+world.now = world.now + 0.5
+tick()
+assert(admin.visible and not admin.enabled)
+assert(action.visible and action.enabled)
+assert(not adminStatus.visible)
+equal(detail.text, previouslyShown)
+player.rosterDelayed = true
+fire("GUILD_ROSTER_UPDATE")
+world.now = world.now + 0.5
+tick()
+assert(action.visible and not action.enabled)
+assert(adminStatus.visible)
+equal(detail.text, previouslyShown)
+env.SlashCmdList.VIPERIUM("permesso eventi 5")
+assert(lines[#lines]:find(runtime.L.policyInvalid, 1, true))
+player.rosterDelayed = false
+fire("GUILD_ROSTER_UPDATE")
+world.now = world.now + 0.5
+tick()
+assert(admin.visible and action.visible and action.enabled)
+assert(not adminStatus.visible)
+equal(detail.text, previouslyShown)
+equal(action.text, runtime.L.defaultRanks)
+
+local function findControl(label)
+    for _, widget in ipairs(widgets) do
+        if widget.text == label and widget.scripts.OnClick then
+            return widget
+        end
+    end
+end
+
+local function pickName(name, result)
+    local find = assert(activeControl(runtime.L.pickerSearch))
+    for _, widget in ipairs(frames) do
+        if widget.kind == "EditBox" and widget.parent == find.parent then
+            widget:SetText(name)
+            break
+        end
+    end
+    find.scripts.OnClick(find)
+    local choice = assert(activeControl(result or name), result or name)
+    choice.scripts.OnClick(choice)
+end
+
+local upgrades = assert(findControl(runtime.L.upgrades))
+assert(upgrades.visible)
+upgrades.scripts.OnClick(upgrades)
+assert(activeControl(runtime.L.upgradeForMe))
+do
+    local originalItems = env.C_Item
+    env.C_Item = {
+        GetItemIconByID = function(id)
+            return 1000 + id
+        end,
+    }
+    local parent = makeWidget()
+    local view = runtime.UpgradeView.new({ platform = runtime.Platform.new(env) }, parent, makeWidget())
+    local link = "|Hitem:11:72:0|h[Stivali di prova]|h"
+    local owned = { comparison = { item = { id = 11, link = link, name = "Stivali" }, delta = 2 } }
+    local reward = { comparison = { item = { id = 13, name = "Bastone" }, delta = 4 } }
+    view.personalProjection = {
+        pages = {
+            {
+                { section = runtime.L.upgradeAvailableNow },
+                owned,
+                { section = runtime.L.upgradeToAcquire },
+                reward,
+            },
+            { { section = runtime.L.upgradeToAcquire }, reward },
+            { { section = runtime.L.upgradeToAcquire } },
+        },
+    }
+    view:refreshList()
+    local itemButton = view.rows[2].control
+    equal(itemButton.itemIcon.texture, 1011)
+    equal(view.rows[4].control.itemIcon.texture, 1013)
+    assert(not view.rows[1].control.itemIcon:IsShown())
+    itemButton.scripts.OnEnter(itemButton)
+    equal(env.GameTooltip.link, link)
+    view.page = 2
+    view:refreshList()
+    equal(itemButton.itemIcon.texture, 1013)
+    equal(env.GameTooltip.link, "item:13")
+    view.page = 3
+    view:refreshList()
+    assert(not itemButton.itemIcon:IsShown())
+    assert(not env.GameTooltip:IsShown())
+    parent:Hide()
+    env.C_Item = originalItems
+end
+local upgradeGuild = assert(activeControl(runtime.L.upgradeGuild))
+upgradeGuild.scripts.OnClick(upgradeGuild)
+assert(activeControl(runtime.L.gearOffers))
+assert(not activeControl(runtime.L.gearOfferChoose))
+local upgradeCompare = assert(activeControl(runtime.L.upgradeCompare))
+upgradeCompare.scripts.OnClick(upgradeCompare)
+local showUpgradeHelp = false
+for _, widget in ipairs(widgets) do
+    if widget.text == runtime.L.upgradeInstructions then
+        showUpgradeHelp = true
+    end
+end
+assert(showUpgradeHelp)
+do
+    local originalCursor, originalClear = env.GetCursorInfo, env.ClearCursor
+    local cleared, kind = 0, "spell"
+    env.GetCursorInfo = function()
+        return kind, 11, "|Hitem:11:0|h[Stivali di prova]|h"
+    end
+    env.ClearCursor = function()
+        cleared = cleared + 1
+    end
+    local picker = assert(activeControl(runtime.L.upgradePickOrDrop))
+    picker.scripts.OnReceiveDrag(picker)
+    equal(cleared, 0)
+    kind = "item"
+    picker.scripts.OnReceiveDrag(picker)
+    equal(cleared, 1)
+    env.GetCursorInfo, env.ClearCursor = originalCursor, originalClear
+
+    local parent = makeWidget()
+    local comparison = runtime.UpgradeComparisonView.new(runtime.Platform.new(env), parent)
+    local result = {
+        slot = "MainHandSlot",
+        replace = { "MainHandSlot", "SecondaryHandSlot" },
+        item = { id = 13, name = "Bastone", link = "|Hitem:13|h[Bastone]|h" },
+        equipped = {
+            MainHandSlot = { id = 11, name = "Spada" },
+            SecondaryHandSlot = { id = 12, name = "Scudo" },
+        },
+        delta = 9,
+        baseline = 10,
+        value = 19,
+        scale = "caster",
+        changes = { spellPower = { delta = 28, points = 28 }, weaponDps = { delta = -11.5, points = 0 } },
+    }
+    comparison:render(result)
+    comparison:arrange(620)
+    equal(comparison.current.rows[1].name:GetText(), "Spada")
+    equal(comparison.current.rows[2].name:GetText(), "Scudo")
+    equal(comparison.candidate.rows[1].name:GetText(), "Bastone")
+    assert(comparison.current.rows[2]:IsShown())
+    assert(comparison.candidate.frame.point[2] > 0)
+    assert(
+        comparison.body
+            :GetText()
+            :find(runtime.L.upgradeRawStat:format(runtime.L.upgradeStats.weaponDps, -11.5), 1, true)
+    )
+    comparison:arrange(440)
+    equal(comparison.candidate.frame.point[2], 0)
+    assert(comparison.candidate.frame.point[3] < comparison.current.frame.point[3])
+    result.replace[2], result.equipped.SecondaryHandSlot = nil, nil
+    result.equipped.MainHandSlot = { id = 14, name = "Martello", invType = "INVTYPE_2HWEAPON" }
+    result.item.invType = "INVTYPE_2HWEAPON"
+    result.offhandCovered, result.scale = true, "feralBear"
+    result.changes = { dodge = { delta = 12, points = 8.5 } }
+    result.ratingFactors = { dodge = 1 / 12 }
+    comparison:render(result)
+    equal(comparison.current.rows[2].name:GetText(), runtime.L.upgradeOffhandCovered)
+    equal(comparison.current.rows[2].detail:GetText(), runtime.L.equipmentSlots.SecondaryHandSlot)
+    equal(comparison.candidate.rows[1].detail:GetText(), runtime.L.upgradeTwoHanded)
+    assert(comparison.body:GetText():find("Schivata: +1.00%", 1, true))
+    assert(comparison.body:GetText():find(runtime.L.upgradeModes.feralBear, 1, true))
+    parent:Hide()
+end
+openRosterProfile("Tester03", runtime.L.profileOpenEquipment)
+local compareProfile = assert(activeControl(runtime.L.upgradeCompare))
+assert(compareProfile.visible)
+compareProfile.scripts.OnClick(compareProfile)
+local showProfileComparison = false
+for _, widget in ipairs(widgets) do
+    if widget.text and widget.text:find(runtime.L.upgradeMember:format("Tester03 Fixture"), 1, true) then
+        showProfileComparison = true
+    end
+end
+assert(showProfileComparison)
+local crafting = assert(findControl(runtime.L.crafting))
+assert(crafting.visible)
+crafting.scripts.OnClick(crafting)
+do
+    local registration = assert(activeControl(runtime.L.craftRegistration))
+    registration.scripts.OnClick(registration)
+    local intro, professions
+    for _, widget in ipairs(widgets) do
+        if widget.text == runtime.L.craftRegistrationIntro then
+            intro = widget
+        elseif
+            widget.text == runtime.L.craftRegistrationLine:format("Forgiatura", runtime.L.craftInactive)
+        then
+            professions = widget.parent.parent
+        end
+    end
+    assert(intro and shown(intro))
+    assert(professions and shown(professions))
+    local scroll = professions.parent
+    for _, width in ipairs({ 460, 855 }) do
+        scroll.scripts.OnSizeChanged(scroll, width)
+        equal(professions:GetWidth(), width)
+    end
+    local orders = assert(activeControl(runtime.L.craftBoard))
+    orders.scripts.OnClick(orders)
+    assert(not shown(intro))
+end
+do
+    local nativeItems, nativeBind = env.C_Item, env.Enum.ItemBind
+    local names = { [101] = "Guanti artigiani", [102] = "Tela di lino", [103] = "Ricetta non offerta" }
+    env.Enum.ItemBind = { None = 0, OnEquip = 2, OnUse = 3 }
+    env.C_Item = {
+        GetItemIDForItemInfo = function(name)
+            for id, item in pairs(names) do
+                if item == name then
+                    return id
+                end
+            end
+        end,
+        GetItemNameByID = function(id)
+            return names[id]
+        end,
+        GetItemInfo = function(input)
+            local id = tonumber(input) or type(input) == "string" and tonumber(input:match("item:(%d+)"))
+            if names[id] then
+                return names[id],
+                    ("|Hitem:%d|h[%s]|h"):format(id, names[id]),
+                    1,
+                    10,
+                    1,
+                    nil,
+                    nil,
+                    1,
+                    nil,
+                    nil,
+                    0,
+                    0,
+                    0,
+                    0
+            end
+        end,
+    }
+    local _, craftingGuild = next(env.ViperiumDB.guilds)
+    local supplier = world.players[11].guid
+    local supplierProfile = runtime.Store.remoteProfile(craftingGuild, supplier, true)
+    supplierProfile.professions = { values = { { id = 165 }, { id = 185 } } }
+    supplierProfile.recipes = {
+        [165] = {
+            name = "Conciatura",
+            values = { [410] = { name = names[101], output = { item = 101, minimum = 1, maximum = 1 } } },
+        },
+        [185] = {
+            name = "Cucina",
+            values = { [420] = { name = names[103], output = { item = 103, minimum = 1, maximum = 1 } } },
+        },
+    }
+    local craftData = craftingGuild.crafting or { shared = {}, personal = {}, artisans = {}, intents = {} }
+    craftingGuild.crafting = craftData
+    craftData.artisans[supplier] = { [165] = { active = true, revision = 1 } }
+    local function click(label)
+        local button = assert(activeControl(label), label)
+        button.scripts.OnClick(button)
+    end
+    local newOrder = assert(activeControl(runtime.L.craftNew))
+    local pane = newOrder.parent.parent
+    newOrder.scripts.OnClick(newOrder)
+    local offer
+    for _, widget in ipairs(frames) do
+        if widget.entry and widget.title and shown(widget) and widget.parent == newOrder.parent then
+            equal(widget.title:GetText(), "Guanti artigiani")
+            equal(widget.subtitle:GetText(), "Conciatura")
+            offer = widget
+        end
+    end
+    assert(offer)
+    offer.scripts.OnClick(offer)
+    local details = assert(activeControl("Guanti artigiani")).parent
+    pane.scripts.OnSizeChanged(pane, 780, 560)
+    assert(details:GetWidth() < 470)
+    pane.scripts.OnSizeChanged(pane, 470, 355)
+    equal(details:GetWidth(), 470)
+    local notes
+    for _, field in ipairs(frames) do
+        if field.kind == "EditBox" and field.parent == details then
+            assert(not notes)
+            notes = field
+        end
+    end
+    assert(notes):SetText("Note di prova")
+    click(runtime.L.craftMaterialCount:format(0))
+    local empty = false
+    for _, widget in ipairs(widgets) do
+        empty = empty or widget.text == runtime.L.craftNoMaterials and shown(widget)
+    end
+    assert(empty)
+    click(runtime.L.craftAddMaterial)
+    pickName("Tela di lino")
+    click(runtime.L.craftSaveMaterial)
+    assert(activeControl(runtime.L.craftMaterialDraft:format("Tela di lino", 1, 0)))
+    click(runtime.L.calendarBack)
+    assert(activeControl(runtime.L.craftMaterialCount:format(1)))
+    assert(activeControl("Guanti artigiani"))
+    local create = assert(activeControl(runtime.L.craftCreateSubmit))
+    create.scripts.OnClick(create)
+    local unavailable = false
+    for _, widget in ipairs(widgets) do
+        unavailable = unavailable or widget.text == runtime.L.unavailable and shown(widget)
+    end
+    assert(unavailable)
+    player.registerCode = 0
+    fire("GUILD_ROSTER_UPDATE")
+    world.now = world.now + 31
+    tick()
+    create.scripts.OnClick(create)
+    local saved = false
+    for _, guild in pairs(env.ViperiumDB.guilds) do
+        for _, order in pairs(guild.crafting and guild.crafting.shared or {}) do
+            if order.item == 101 then
+                equal(order.materials[1].item, 102)
+                equal(order.profession, 165)
+                equal(order.recipe, 410)
+                equal(order.reason, "")
+                equal(order.notes, "Note di prova")
+                saved = true
+            end
+        end
+    end
+    assert(saved)
+    env.C_Item, env.Enum.ItemBind = nativeItems, nativeBind
+end
+player.registerCode = 0
+fire("GUILD_ROSTER_UPDATE")
+world.now = world.now + 1
+tick()
+if runtime.LiveChecks then
+    env.SlashCmdList.VIPERIUM("diagnosi")
+    tick()
+    equal(action:GetText(), runtime.L.liveChecksExport)
+    local visibleStatus = false
+    for _, widget in ipairs(widgets) do
+        visibleStatus = visibleStatus
+            or (widget.visible and widget.text and widget.text:find(runtime.L.liveChecksActive, 1, true))
+    end
+    assert(visibleStatus)
+end
+local recipeExchange = assert(findControl(runtime.L.recipeExchange))
+upgrades.scripts.OnClick(upgrades)
+upgradeGuild.scripts.OnClick(upgradeGuild)
+assert(activeControl(runtime.L.gearOfferChoose))
+do
+    local oldItems, oldClass = env.C_Item, env.Enum.ItemClass
+    local oldRecipeInfo = env.C_TradeSkillUI.GetRecipeInfo
+    local oldRecipeProfession = env.C_TradeSkillUI.GetProfessionInfoByRecipeID
+    local catalogue = runtime.RecipeItems[164]
+    runtime.RecipeItems[164] = { 25001 }
+    env.Enum.ItemClass = { Recipe = 9 }
+    env.C_Item = {
+        GetItemInfoInstant = function(id)
+            if id == 25001 then
+                return id, nil, nil, nil, nil, 9, 4
+            end
+        end,
+        GetItemSpell = function()
+            return nil, 25002
+        end,
+        GetItemNameByID = function()
+            return "Progetto del collaudo"
+        end,
+    }
+    env.C_TradeSkillUI.GetRecipeInfo = function()
+        return { learned = false }
+    end
+    env.C_TradeSkillUI.GetProfessionInfoByRecipeID = function()
+        return { parentProfessionID = 164 }
+    end
+    recipeExchange.scripts.OnClick(recipeExchange)
+    local missing = assert(activeControl("Progetto del collaudo · " .. runtime.L.recipeNoOffer))
+    local request = assert(activeControl(runtime.L.recipeCreateWish))
+    request.scripts.OnClick(request)
+    for _, widget in ipairs(widgets) do
+        if widget.kind == "EditBox" and widget.parent == missing.parent and shown(widget) then
+            widget:SetText("nessuna corrispondenza")
+            widget.scripts.OnTextChanged(widget, true)
+            break
+        end
+    end
+    assert(not activeControl(runtime.L.recipeCreateWish))
+    runtime.RecipeItems[164] = catalogue
+    env.C_Item, env.Enum.ItemClass = oldItems, oldClass
+    env.C_TradeSkillUI.GetRecipeInfo = oldRecipeInfo
+    env.C_TradeSkillUI.GetProfessionInfoByRecipeID = oldRecipeProfession
+end
+local calendarTab = assert(findControl(runtime.L.calendar))
+calendarTab.scripts.OnClick(calendarTab)
+env.C_Calendar = {
+    OpenCalendar = function() end,
+    GetMonthInfo = function()
+        local year, month = runtime.CalendarDate.parts(runtime.CalendarDate.toRome(env.GetServerTime()))
+        return { year = year, month = month }
+    end,
+    GetNumDayEvents = function()
+        return 1
+    end,
+    GetDayEvent = function()
+        return { title = "Festa del calendario", startTime = { hour = 20, minute = 30 } }
+    end,
+}
+local gameCalendar = assert(activeControl(runtime.L.calendarShowGame))
+gameCalendar.scripts.OnClick(gameCalendar)
+assert(activeControl("20:30 · Festa del calendario [Gioco]"))
+gameCalendar.scripts.OnClick(gameCalendar)
+assert(not activeControl("20:30 · Festa del calendario [Gioco]"))
+do
+    local function expectAgenda(status)
+        local found = false
+        for _, widget in ipairs(widgets) do
+            found = found or widget.text == status and shown(widget)
+        end
+        assert(found)
+    end
+    env.C_Calendar.GetNumDayEvents = function()
+        return 0
+    end
+    gameCalendar.scripts.OnClick(gameCalendar)
+    expectAgenda(runtime.L.calendarEmpty)
+    gameCalendar.scripts.OnClick(gameCalendar)
+    env.C_Calendar.GetNumDayEvents = function() end
+    gameCalendar.scripts.OnClick(gameCalendar)
+    expectAgenda(runtime.L.calendarGameUnavailable)
+    gameCalendar.scripts.OnClick(gameCalendar)
+end
+local newEvent = assert(findControl(runtime.L.calendarNew))
+assert(newEvent.visible)
+newEvent.scripts.OnClick(newEvent)
+local titleField, durationField
+for index, widget in ipairs(widgets) do
+    if widget.text == runtime.L.calendarTitle then
+        titleField = widgets[index + 1]
+    elseif widget.text == runtime.L.calendarDurationForm then
+        durationField = widgets[index + 1]
+    end
+end
+assert(titleField and titleField.kind == "EditBox")
+titleField:SetText("Evento di prova")
+assert(durationField and durationField.kind == "EditBox")
+durationField:SetText("1")
+local saveEvent = assert(findControl(runtime.L.calendarSave))
+saveEvent.scripts.OnClick(saveEvent)
+local savedEvent = false
+for _, widget in ipairs(widgets) do
+    savedEvent = savedEvent or widget.text == runtime.L.calendarSaved
+end
+assert(savedEvent)
+local signup = assert(findControl(runtime.L.calendarStates.C))
+signup.scripts.OnClick(signup)
+local signedUp = false
+for _, widget in ipairs(widgets) do
+    signedUp = signedUp or widget.text == runtime.L.calendarResponseSaved
+end
+assert(signedUp)
+local groupsTab = assert(findControl(runtime.L.groups))
+do
+    groupsTab.scripts.OnClick(groupsTab)
+    equal(runtime.L.signalKinds.questing, "Missioni")
+    equal(runtime.L.signalKinds.help, "Aiuto")
+    local newGroup = assert(activeControl(runtime.L.signalNew))
+    local missionsFilter = assert(activeControl(runtime.L.signalKinds.questing))
+    missionsFilter.scripts.OnClick(missionsFilter)
+    assert(missionsFilter.underline.visible)
+    newGroup.scripts.OnClick(newGroup)
+    local questingSubmit = assert(activeControl(runtime.L.signalPublish.questing))
+    equal(questingSubmit.normalFont, "GameFontBlack")
+    assert(questingSubmit.fill.color[1] >= 0.75)
+    equal(questingSubmit:GetHeight(), 34)
+    local dungeonForm = assert(activeControl(runtime.L.signalKinds.dungeon))
+    local function groupCheckbox(caption)
+        for _, widget in ipairs(widgets) do
+            if
+                widget.text == caption
+                and widget.parent
+                and widget.parent.kind == "CheckButton"
+                and shown(widget)
+            then
+                return widget.parent
+            end
+        end
+    end
+    env.UnitLevel = function()
+        return 24
+    end
+    env.C_LFGList = {
+        GetAvailableActivityGroups = function(category)
+            return category == 2 and { 402 } or {}
+        end,
+        GetAvailableActivities = function(category, group)
+            return category == 2 and group == 402 and { 77, 78, 79, 80, 81, 82, 83, 84 } or {}
+        end,
+        GetActivityInfoTable = function(id)
+            local ranges = {
+                [77] = { "Caverne dei Lamenti", 15, 25 },
+                [78] = { "Abissi Neri", 10, 18 },
+                [79] = { "Fortezza", 40, 50 },
+                [80] = { "Riserva", 45, 50 },
+                [81] = { "Santuario", 46, 50 },
+                [82] = { "Torre", 47, 50 },
+                [83] = { "Valle", 48, 50 },
+                [84] = { "Ziggurat", 49, 50 },
+            }
+            local entry = ranges[id]
+            if entry then
+                return {
+                    fullName = entry[1] .. " (normale)",
+                    shortName = entry[1],
+                    categoryID = 2,
+                    minLevel = 0,
+                    minLevelSuggestion = entry[2],
+                    maxLevelSuggestion = entry[3],
+                }
+            end
+        end,
+    }
+    dungeonForm.scripts.OnClick(dungeonForm)
+    assert(dungeonForm.underline.visible)
+    local function visibleActivities()
+        local rows = {}
+        for _, widget in ipairs(frames) do
+            if widget.activity and shown(widget) then
+                rows[widget.activity.id] = widget
+            end
+        end
+        return rows
+    end
+    local available = visibleActivities()
+    assert(available[77] and not available[78] and not available[79])
+    equal(available[77].label.text, "Caverne dei Lamenti")
+    equal(available[77].range.text, "Livelli 15–25")
+    local allDungeons = assert(groupCheckbox(runtime.L.signalDungeonAllLevels))
+    allDungeons:SetChecked(true)
+    allDungeons.scripts.OnClick(allDungeons)
+    available = visibleActivities()
+    assert(available[78] and available[79])
+    local dungeonScroll = available[77].parent.parent
+    dungeonScroll:SetVerticalScroll(24 * 4)
+    available = visibleActivities()
+    assert(available[84] and not available[77])
+    dungeonScroll:SetVerticalScroll(0)
+    available = visibleActivities()
+    do
+        local quest = env.C_QuestLog or {}
+        env.C_QuestLog = quest
+        local journal = {
+            { title = "Mulgore", isHeader = true },
+            { title = "La caccia comincia", questID = 33, difficultyLevel = 23 },
+            { title = "Caverne dei Lamenti", isHeader = true },
+            { title = "Il sentiero dei Druidi", questID = 34 },
+            { title = "Nel cuore delle caverne", questID = 35 },
+            { title = "Fortezza", isHeader = true },
+            { title = "Dentro le mura", questID = 36 },
+        }
+        quest.GetNumQuestLogEntries = function()
+            return #journal
+        end
+        quest.GetInfo = function(index)
+            return journal[index]
+        end
+        quest.IsOnQuest = function(id)
+            return id >= 33 and id <= 36
+        end
+        quest.GetTitleForQuestID = function(id)
+            return id == 33 and "La caccia comincia" or nil
+        end
+    end
+    available[79].scripts.OnClick(available[79])
+    assert(available[79].mark.visible)
+    assert(activeControl(runtime.L.signalQuestCount:format(1)))
+    allDungeons:SetChecked(false)
+    allDungeons.scripts.OnClick(allDungeons)
+    available = visibleActivities()
+    assert(available[77] and not available[79] and not available[77].mark.visible)
+    assert(activeControl(runtime.L.signalChooseQuest))
+    available[77].scripts.OnClick(available[77])
+    assert(available[77].mark.visible)
+    assert(not activeControl(runtime.L.pickerSearch))
+    local chooseQuest = assert(activeControl(runtime.L.signalQuestCount:format(2)))
+    chooseQuest.scripts.OnClick(chooseQuest)
+    pickName("sentiero", "Il sentiero dei Druidi · Caverne dei Lamenti · Selezionata")
+    equal(chooseQuest.text, runtime.L.signalQuestCount:format(1))
+    available[77].scripts.OnClick(available[77])
+    equal(chooseQuest.text, runtime.L.signalQuestCount:format(1))
+    chooseQuest.scripts.OnClick(chooseQuest)
+    pickName("caccia", "La caccia comincia · Mulgore")
+    equal(chooseQuest.text, runtime.L.signalQuestCount:format(2))
+    local healerRole = assert(activeControl(runtime.L.calendarRoles.H))
+    equal(healerRole.icon.atlas, "groupfinder-icon-role-large-heal")
+    healerRole.scripts.OnClick(healerRole)
+    assert(healerRole.mark.visible)
+    local damageRole = assert(activeControl(runtime.L.calendarRoles.D))
+    damageRole.scripts.OnClick(damageRole)
+    assert(healerRole.mark.visible and damageRole.mark.visible)
+    damageRole.scripts.OnClick(damageRole)
+    assert(healerRole.mark.visible and not damageRole.mark.visible)
+    local xp = assert(groupCheckbox(runtime.L.signalXp))
+    equal(xp:GetChecked(), false)
+    xp:SetChecked(true)
+    xp.scripts.OnClick(xp)
+    equal(xp:GetChecked(), true)
+    local saveGroup = assert(activeControl(runtime.L.signalPublish.dungeon))
+    equal(saveGroup, questingSubmit)
+    equal(saveGroup.point[1], "BOTTOMRIGHT")
+    assert(saveGroup:GetHeight() > newGroup:GetHeight())
+    saveGroup.scripts.OnClick(saveGroup)
+    assert(activeControl(runtime.L.signalWithdraw))
+    for _, guild in pairs(env.ViperiumDB.guilds) do
+        for _, signal in pairs(guild.signals) do
+            equal(signal.activity, 77)
+            equal(signal.minimum, 15)
+            equal(table.concat(signal.quests, ","), "33,35")
+            equal(signal.roles, 2)
+            equal(signal.xp, true)
+            equal(signal.start, 0)
+        end
+    end
+    local groupBack = assert(activeControl(runtime.L.calendarBack))
+    groupBack.scripts.OnClick(groupBack)
+    local allGroups = assert(activeControl(runtime.L.signalAll))
+    allGroups.scripts.OnClick(allGroups)
+    local function visibleGroupSections()
+        local sections = {}
+        for _, widget in ipairs(frames) do
+            if
+                widget.kind == "Frame"
+                and widget.title
+                and widget.title.text
+                and widget.parent == allGroups.parent
+                and shown(widget)
+            then
+                sections[#sections + 1] = widget.title.text
+            end
+        end
+        return table.concat(sections, ",")
+    end
+    equal(visibleGroupSections(), runtime.L.signalKinds.dungeon)
+    newGroup.scripts.OnClick(newGroup)
+    local battlegroundForm = assert(activeControl(runtime.L.signalBattlegroundTab))
+    battlegroundForm.scripts.OnClick(battlegroundForm)
+    assert(not activeControl(runtime.L.signalZoneOptional))
+    local function stageControl(name)
+        for _, widget in ipairs(frames) do
+            if
+                widget.label
+                and widget.label.text == name
+                and widget.range
+                and widget.mark
+                and shown(widget)
+            then
+                return widget
+            end
+        end
+    end
+    local eligible = assert(stageControl(runtime.L.signalPvpActivities[runtime.SignalModel.pvp.arathi]))
+    local unavailable = assert(stageControl(runtime.L.signalPvpActivities[runtime.SignalModel.pvp.alterac]))
+    assert(eligible.enabled and not unavailable.enabled)
+    equal(eligible.range.text, "Livelli 20–29")
+    equal(unavailable.range.text, "Dal livello 51")
+    eligible.scripts.OnClick(eligible)
+    assert(eligible.mark.visible and not unavailable.mark.visible)
+    saveGroup.scripts.OnClick(saveGroup)
+    assert(activeControl(runtime.L.signalWithdraw))
+    groupBack.scripts.OnClick(groupBack)
+    equal(visibleGroupSections(), runtime.L.signalKinds.dungeon .. "," .. runtime.L.signalKinds.battleground)
+
+    newGroup.scripts.OnClick(newGroup)
+    local worldForm = assert(activeControl(runtime.L.signalKinds.world))
+    worldForm.scripts.OnClick(worldForm)
+    assert(not stageControl(runtime.L.signalPvpActivities[runtime.SignalModel.pvp.arathi]))
+    env.C_Map = {
+        GetBestMapForUnit = function()
+            return 41
+        end,
+        GetMapInfo = function(zone)
+            return zone == 41 and { name = "Mulgore", mapID = 41 } or nil
+        end,
+    }
+    local useZone = assert(activeControl(runtime.L.signalUseCurrentZone))
+    assert(not activeControl(runtime.L.signalClearZone))
+    useZone.scripts.OnClick(useZone)
+    local clearZone = assert(activeControl(runtime.L.signalClearZone))
+    clearZone.scripts.OnClick(clearZone)
+    assert(not activeControl(runtime.L.signalClearZone))
+    useZone.scripts.OnClick(useZone)
+    local plan = assert(groupCheckbox(runtime.L.signalSchedule))
+    plan:SetChecked(true)
+    plan.scripts.OnClick(plan)
+    local civil = runtime.CalendarDate.toRome(env.GetServerTime())
+    local dateControl = assert(activeControl(runtime.CalendarDate.format(civil):sub(1, 10)))
+    dateControl.scripts.OnClick(dateControl)
+    local calendarToday = assert(activeControl(runtime.L.dateToday))
+    local tomorrow = runtime.CalendarDate.midnight(civil) + runtime.CalendarDate.day
+    local calendarDay = calendarToday.parent
+    local selected
+    for _, widget in ipairs(frames) do
+        if widget.day == tomorrow and widget.parent == calendarDay and shown(widget) then
+            widget.scripts.OnClick(widget)
+            selected = true
+            break
+        end
+    end
+    assert(selected)
+    equal(dateControl:GetText(), runtime.CalendarDate.format(tomorrow):sub(1, 10))
+    local hourSelector
+    for _, widget in ipairs(frames) do
+        if
+            widget.kind == "DropdownButton"
+            and widget.parent == dateControl.parent
+            and widget.point[2] == 111
+        then
+            hourSelector = widget
+            break
+        end
+    end
+    assert(hourSelector)
+    hourSelector.menuGenerator(hourSelector, {
+        SetScrollMode = function() end,
+        CreateRadio = function(_, _, _, selectHour, hour)
+            if hour == 21 then
+                selectHour(hour)
+            end
+        end,
+    })
+    equal(hourSelector:GetText(), "21")
+    saveGroup.scripts.OnClick(saveGroup)
+    assert(activeControl(runtime.L.signalWithdraw))
+    groupBack.scripts.OnClick(groupBack)
+    local pvpSections = table.concat(
+        { runtime.L.signalKinds.dungeon, runtime.L.signalKinds.battleground, runtime.L.signalKinds.world },
+        ","
+    )
+    equal(visibleGroupSections(), pvpSections)
+    local worldFilter = assert(activeControl(runtime.L.signalKinds.world))
+    worldFilter.scripts.OnClick(worldFilter)
+    equal(visibleGroupSections(), "")
+    local worldCount = 0
+    for _, widget in ipairs(frames) do
+        if widget.entry and shown(widget) then
+            local signal = widget.entry.row
+            equal(runtime.SignalModel.category(signal), "world")
+            equal(signal.zone, 41)
+            assert(widget.timing.text:find("In programma", 1, true))
+            equal(select(4, runtime.CalendarDate.parts(runtime.CalendarDate.toRome(signal.start))), 21)
+            worldCount = worldCount + 1
+        end
+    end
+    equal(worldCount, 1)
+    local battlegroundFilter = assert(activeControl(runtime.L.signalBattlegroundTab))
+    battlegroundFilter.scripts.OnClick(battlegroundFilter)
+    for _, widget in ipairs(frames) do
+        if widget.entry and shown(widget) then
+            equal(runtime.SignalModel.category(widget.entry.row), "battleground")
+            equal(widget.entry.row.activity, runtime.SignalModel.pvp.arathi)
+        end
+    end
+    allGroups.scripts.OnClick(allGroups)
+    for _ = 1, 4 do
+        world.now = world.now + 1
+        newGroup.scripts.OnClick(newGroup)
+        worldForm.scripts.OnClick(worldForm)
+        saveGroup.scripts.OnClick(saveGroup)
+        groupBack.scripts.OnClick(groupBack)
+    end
+    membersWindow:SetSize(680, 440)
+    tick()
+    equal(visibleGroupSections(), pvpSections)
+    local nextGroups = assert(activeControl("›"))
+    nextGroups.scripts.OnClick(nextGroups)
+    equal(visibleGroupSections(), runtime.L.signalKinds.world)
+    local previousGroups = assert(activeControl("‹"))
+    previousGroups.scripts.OnClick(previousGroups)
+    equal(visibleGroupSections(), pvpSections)
+    membersWindow:SetSize(savedWidth, savedHeight)
+    tick()
+    newGroup.scripts.OnClick(newGroup)
+    local helpForm = assert(activeControl(runtime.L.signalKinds.help))
+    helpForm.scripts.OnClick(helpForm)
+    local helpQuest = assert(activeControl(runtime.L.signalChooseHelp))
+    helpQuest.scripts.OnClick(helpQuest)
+    local questRow = assert(activeControl("La caccia comincia · Mulgore"))
+    questRow.scripts.OnClick(questRow)
+    for _, widget in ipairs(frames) do
+        assert(widget.kind ~= "EditBox" or widget.parent ~= helpQuest.parent or not shown(widget))
+    end
+    local submitHelp = assert(activeControl(runtime.L.signalPublish.help))
+    submitHelp.scripts.OnClick(submitHelp)
+    local foundHelp = false
+    for _, guild in pairs(env.ViperiumDB.guilds) do
+        for _, signal in pairs(guild.signals) do
+            if signal.kind == "help" then
+                equal(signal.minimum, 23)
+                foundHelp = true
+            end
+        end
+    end
+    assert(foundHelp)
+end
+local competitionsTab = assert(findControl(runtime.L.competitions))
+competitionsTab.scripts.OnClick(competitionsTab)
+env.C_Map = {
+    GetBestMapForUnit = function()
+        return 42
+    end,
+    GetMapInfo = function(zone)
+        local names = { [41] = "Mulgore", [42] = "Durotar" }
+        return names[zone] and { name = names[zone] } or nil
+    end,
+    GetMapChildrenInfo = function()
+        return { { mapID = 41, name = "Mulgore" } }
+    end,
+}
+local newCompetition = assert(findControl(runtime.L.competitionNew))
+newCompetition.scripts.OnClick(newCompetition)
+local competitionTitle, lootSearch, lootPoints
+for index, widget in ipairs(widgets) do
+    if widget.text == runtime.L.calendarTitle then
+        competitionTitle = widgets[index + 1]
+    elseif widget.text == runtime.L.lootSearch then
+        lootSearch = widgets[index + 1]
+    elseif widget.text == runtime.L.lootPoints then
+        lootPoints = widgets[index + 1]
+    end
+end
+assert(competitionTitle and lootSearch and lootPoints)
+competitionTitle:SetText("Gara di prova")
+local zone = assert(activeControl("Durotar"))
+zone.scripts.OnClick(zone)
+pickName("mulg", "Mulgore")
+local lootNames = { [6289] = "Pesce di prova", [77] = "Oggetto di prova" }
+env.C_Item = {
+    GetItemNameByID = function(id)
+        return lootNames[id]
+    end,
+    GetItemIDForItemInfo = function(name)
+        return name == "Oggetto di prova" and 77 or nil
+    end,
+    RequestLoadItemDataByID = function() end,
+}
+local picker = assert(findControl(runtime.L.lootRules))
+picker.scripts.OnClick(picker)
+lootNames[6291] = "Pesciolino di prova"
+fire("GET_ITEM_INFO_RECEIVED", 6291, true)
+lootSearch:SetText("pesciolino")
+lootSearch.scripts.OnTextChanged(lootSearch)
+tick()
+local catch = assert(findControl("Pesciolino di prova"))
+catch.scripts.OnClick(catch)
+local applyPoints = assert(findControl(runtime.L.lootApply))
+lootPoints:SetText("0")
+applyPoints.scripts.OnClick(applyPoints)
+assert(assert(findControl("Pesciolino di prova")).visible)
+lootPoints:SetText("7")
+applyPoints.scripts.OnClick(applyPoints)
+assert(assert(findControl("Pesciolino di prova · 7 pt")).visible)
+
+lootSearch:SetText("Pesce di prova")
+lootSearch.scripts.OnTextChanged(lootSearch)
+tick()
+local fish = assert(activeControl("Pesce di prova"))
+fish.scripts.OnClick(fish)
+lootPoints:SetText("3")
+applyPoints.scripts.OnClick(applyPoints)
+lootSearch:SetText("")
+lootSearch.scripts.OnTextChanged(lootSearch)
+local usePicker = assert(activeControl(runtime.L.pickerItem))
+usePicker.scripts.OnClick(usePicker)
+pickName("Oggetto di prova")
+lootSearch:SetText("Oggetto di prova")
+lootSearch.scripts.OnTextChanged(lootSearch)
+lootPoints:SetText("11")
+applyPoints.scripts.OnClick(applyPoints)
+assert(activeControl("Oggetto di prova · 11 pt"))
+local remove = assert(activeControl(runtime.L.lootRemove))
+remove.scripts.OnClick(remove)
+local lootBack = assert(activeControl(runtime.L.calendarBack))
+lootBack.scripts.OnClick(lootBack)
+equal(competitionTitle:GetText(), "Gara di prova")
+local publishCompetition = assert(findControl(runtime.L.competitionPublish))
+assert(publishCompetition.parent.visible)
+publishCompetition.scripts.OnClick(publishCompetition)
+local savedCompetition = false
+for _, widget in ipairs(widgets) do
+    savedCompetition = savedCompetition or widget.text == runtime.L.competitionSaved
+end
+assert(savedCompetition)
+local function checkFishingRules()
+    for _, guild in pairs(env.ViperiumDB.guilds) do
+        for _, record in pairs(guild.competitions or {}) do
+            if record.event.title == "Gara di prova" then
+                equal(record.event.zone, 41)
+                equal(#record.event.rules, 2)
+                equal(runtime.CompetitionModel.rule(record.event, 6291), 7)
+                equal(runtime.CompetitionModel.rule(record.event, 6289), 3)
+                return
+            end
+        end
+    end
+    error("Expected the configured fishing competition")
+end
+checkFishingRules()
+local duplicate = assert(findControl(runtime.L.competitionDuplicate))
+duplicate.scripts.OnClick(duplicate)
+local kind = assert(findControl(runtime.L.competitionKinds[1]))
+kind.scripts.OnClick(kind)
+equal(kind:GetText(), runtime.L.competitionKinds[2])
+competitionTitle:SetText("Raccolta di prova")
+lootNames[2770] = "Minerale di prova"
+lootNames[769] = "Carne di cinghiale di prova"
+local drops = assert(findControl(runtime.L.competitionDropsOff))
+assert(drops.visible)
+drops.scripts.OnClick(drops)
+equal(drops:GetText(), runtime.L.competitionDropsOn)
+picker.scripts.OnClick(picker)
+lootSearch:SetText("minerale")
+lootSearch.scripts.OnTextChanged(lootSearch)
+tick()
+local material = assert(findControl("Minerale di prova · Suggerito"))
+material.scripts.OnClick(material)
+lootPoints:SetText("4")
+applyPoints.scripts.OnClick(applyPoints)
+lootSearch:SetText("cinghiale")
+lootSearch.scripts.OnTextChanged(lootSearch)
+tick()
+local meat = assert(findControl("Carne di cinghiale di prova · Suggerito"))
+meat.scripts.OnClick(meat)
+lootPoints:SetText("2")
+applyPoints.scripts.OnClick(applyPoints)
+lootBack.scripts.OnClick(lootBack)
+publishCompetition.scripts.OnClick(publishCompetition)
+local gatheringRules
+for _, guild in pairs(env.ViperiumDB.guilds) do
+    for _, record in pairs(guild.competitions or {}) do
+        if record.event.title == "Raccolta di prova" then
+            equal(record.event.kind, 2)
+            equal(record.event.creatureDrops, true)
+            gatheringRules = record.event.rules
+        end
+    end
+end
+equal(#gatheringRules, 2)
+equal(gatheringRules[1].id, 2770)
+equal(gatheringRules[1].points, 4)
+equal(gatheringRules[2].id, 769)
+equal(gatheringRules[2].points, 2)
+checkFishingRules()
+local joinCompetition = assert(activeControl(runtime.L.competitionJoin))
+joinCompetition.scripts.OnClick(joinCompetition)
+do
+    local recordScore = assert(activeControl(runtime.L.competitionRecord))
+    recordScore.scripts.OnClick(recordScore)
+    local nowChoice = assert(activeControl(runtime.L.competitionUseNow))
+    nowChoice.scripts.OnClick(nowChoice)
+    assert(activeControl(runtime.CalendarDate.formatRome(env.GetServerTime()):sub(1, 10)))
+    local restoreNow = assert(activeControl(runtime.L.dateNow))
+    restoreNow.scripts.OnClick(restoreNow)
+    assert(activeControl(runtime.L.competitionUseNow))
+    local scoreBack = assert(activeControl(runtime.L.calendarBack))
+    scoreBack.scripts.OnClick(scoreBack)
+end
+local finishedBy = 0
+for _, guild in pairs(env.ViperiumDB.guilds) do
+    for _, record in pairs(guild.competitions or {}) do
+        finishedBy = math.max(finishedBy, runtime.CompetitionModel.finish(record.event))
+    end
+end
+world.now = world.now + finishedBy - env.GetServerTime() + 1
+tick()
+local function clickIn(parent, text)
+    for _, widget in ipairs(widgets) do
+        if widget.parent == parent and widget.text == text and widget.scripts.OnClick then
+            widget.scripts.OnClick(widget)
+            return widget
+        end
+    end
+    error("Missing control: " .. text)
+end
+clickIn(joinCompetition.parent, runtime.L.calendarBack)
+local pendingFilter = assert(findControl(runtime.L.competitionPending))
+assert(pendingFilter.visible)
+local function includesRow(parent, name)
+    for _, widget in ipairs(widgets) do
+        if
+            widget.parent == parent
+            and widget.kind == "Button"
+            and widget.visible
+            and widget.text
+            and widget.text:find(name, 1, true)
+        then
+            return true
+        end
+    end
+    return false
+end
+assert(not includesRow(pendingFilter.parent, "Raccolta di prova"))
+pendingFilter.scripts.OnClick(pendingFilter)
+assert(includesRow(pendingFilter.parent, "Raccolta di prova"))
+assert(not includesRow(pendingFilter.parent, "Gara di prova"))
+pendingFilter.scripts.OnClick(pendingFilter)
+local history = assert(findControl(runtime.L.competitionHistory))
+history.scripts.OnClick(history)
+local historyPane
+for _, widget in ipairs(widgets) do
+    if widget.text == runtime.L.competitionHistoryEmpty then
+        historyPane = widget.parent
+    end
+end
+clickIn(assert(historyPane), runtime.L.calendarBack)
+local tournamentsTab = assert(findControl(runtime.L.tournaments))
+equal(tournamentsTab.parent, competitionsTab.parent)
+assert(tournamentsTab.visible and competitionsTab.visible)
+tournamentsTab.scripts.OnClick(tournamentsTab)
+equal(tournamentsTab.enabled, false)
+equal(competitionsTab.enabled, true)
+assert(not history.parent.parent.visible)
+local newTournament = assert(findControl(runtime.L.tournamentNew))
+newTournament.scripts.OnClick(newTournament)
+local titleInput, tournamentSave
+for _, widget in ipairs(frames) do
+    if widget.caption and widget.caption.text == runtime.L.calendarTitle then
+        titleInput = widget
+    elseif widget.kind == "Button" and widget.text == runtime.L.tournamentSave then
+        tournamentSave = widget
+    end
+end
+assert(titleInput and tournamentSave)
+local tournamentToday = runtime.CalendarDate.formatRome(env.GetServerTime()):sub(1, 10)
+assert(activeControl(tournamentToday))
+titleInput:SetText("Torneo di collaudo")
+tournamentSave.scripts.OnClick(tournamentSave)
+local tournamentStages = assert(findControl(runtime.L.tournamentStages))
+tournamentStages.scripts.OnClick(tournamentStages)
+local manualStage = assert(findControl(runtime.L.tournamentManual))
+manualStage.scripts.OnClick(manualStage)
+titleInput:SetText("Pesca verificata")
+tournamentSave.scripts.OnClick(tournamentSave)
+local enterPoints = assert(findControl(runtime.L.tournamentEnterPoints))
+enterPoints.scripts.OnClick(enterPoints)
+local scoreEntry
+for _, widget in ipairs(frames) do
+    if widget.kind == "EditBox" and widget.parent and widget.parent.kind == "ScrollFrame" then
+        scoreEntry = widget
+    end
+end
+assert(scoreEntry)
+scoreEntry:SetText(player.name .. " = 18")
+tournamentSave.scripts.OnClick(tournamentSave)
+assert(includesRow(tournamentStages.parent, player.name .. " · 18 punti"))
+local confirmStage = assert(findControl(runtime.L.tournamentConfirmStage))
+confirmStage.scripts.OnClick(confirmStage)
+clickIn(tournamentStages.parent, runtime.L.calendarBack)
+clickIn(tournamentStages.parent, runtime.L.calendarBack)
+assert(includesRow(tournamentStages.parent, player.name .. " · 18 punti"))
+competitionsTab.scripts.OnClick(competitionsTab)
+assert(history.parent.parent.visible)
+assert(not tournamentStages.parent.parent.visible)
+tournamentsTab.scripts.OnClick(tournamentsTab)
+assert(tournamentStages.parent.parent.visible)
+assert(includesRow(tournamentStages.parent, player.name .. " · 18 punti"))
+local overview = assert(findControl(runtime.L.overview))
+overview.scripts.OnClick(overview)
+assert(env.ViperiumDB["local"].dashboard.shared)
+local discovery = assert(findControl(runtime.L.discover))
+assert(not discovery.visible)
+local dashboardMenu, settingsShortcut
+for _, widget in ipairs(widgets) do
+    if widget.tooltip == runtime.L.options and shown(widget) then
+        settingsShortcut = widget
+        break
+    end
+end
+assert(settingsShortcut).scripts.OnClick(settingsShortcut)
+for _, widget in ipairs(widgets) do
+    if widget.defaultText == runtime.L.dashboardLayout then
+        dashboardMenu = widget
+    end
+end
+assert(dashboardMenu)
+equal(dashboardMenu.selectionText(), runtime.L.dashboardLayout)
+assert(shown(dashboardMenu))
+overview.scripts.OnClick(overview)
+assert(not shown(dashboardMenu))
+local function displayedCards()
+    local cards = {}
+    for _, widget in ipairs(widgets) do
+        if widget.cardID and shown(widget) then
+            cards[widget.cardID] = widget
+        end
+    end
+    return cards
+end
+do
+    local journal = env.C_QuestLog
+    local entries = {
+        { title = "Caverne dei Lamenti", isHeader = true },
+        { title = "Missione per il collaudo", questID = 101 },
+    }
+    env.C_QuestLog = {
+        GetNumQuestLogEntries = function()
+            return #entries
+        end,
+        GetInfo = function(index)
+            return entries[index]
+        end,
+        IsOnQuest = function(id)
+            return id == 101
+        end,
+        IsQuestFlaggedCompleted = function()
+            return false
+        end,
+    }
+    env.C_QuestLine = {
+        GetAvailableQuestLines = function()
+            return {
+                {
+                    questID = 102,
+                    questName = "Missione da prendere",
+                    isQuestStart = true,
+                    isHidden = false,
+                    inProgress = false,
+                },
+            }
+        end,
+    }
+    local opened, mapOpened
+    local originalMapAction = env.C_Map.OpenWorldMap
+    env.C_Map.OpenWorldMap = function(id)
+        mapOpened = id
+    end
+    env.QuestMapFrame_OpenToQuestDetails = function(id)
+        opened = id
+    end
+    fire("QUEST_LOG_UPDATE")
+    for _ = 1, 7 do
+        world.now = world.now + 0.5
+        tick()
+    end
+    local suggested = assert(displayedCards().activities)
+    suggested.scripts.OnClick(suggested)
+    local missions = assert(activeControl(runtime.L.activityFilters.quests))
+    local activitiesPane = missions.parent
+    local professionsTab = assert(activeControl(runtime.L.activityFilters.professions))
+    local dungeonsTab = assert(activeControl(runtime.L.activityFilters.dungeons))
+    activitiesPane.scripts.OnSizeChanged(activitiesPane, 440)
+    assert(professionsTab:GetWidth() >= 95)
+    assert(dungeonsTab.point[3] < professionsTab.point[3])
+    activitiesPane.scripts.OnSizeChanged(activitiesPane, 720)
+    equal(dungeonsTab.point[3], professionsTab.point[3])
+    missions.scripts.OnClick(missions)
+    local openQuest = assert(activeControl(runtime.L.activityOpenQuest))
+    local combat = player.combat
+    player.combat = false
+    openQuest.scripts.OnClick(openQuest)
+    player.combat = combat
+    equal(opened, 101)
+    local offers = assert(activeControl(runtime.L.activityFilters.offers))
+    offers.scripts.OnClick(offers)
+    local openMap = assert(activeControl(runtime.L.activityOpenMap))
+    player.combat = false
+    openMap.scripts.OnClick(openMap)
+    player.combat = combat
+    equal(mapOpened, 42)
+    local expedition = assert(activeControl(runtime.L.activityFilters.dungeons))
+    expedition.scripts.OnClick(expedition)
+    local findGroup = assert(activeControl(runtime.L.activityOpenGroup))
+    findGroup.scripts.OnClick(findGroup)
+    assert(activeControl(runtime.L.signalQuestCount:format(1)))
+    local selected
+    for _, widget in ipairs(frames) do
+        if widget.activity and widget.mark.visible and shown(widget) then
+            selected = widget.activity.id
+        end
+    end
+    equal(selected, 77)
+    env.C_QuestLog, env.QuestMapFrame_OpenToQuestDetails = journal, nil
+    env.C_QuestLine, env.C_Map.OpenWorldMap = nil, originalMapAction
+    fire("QUEST_LOG_UPDATE")
+    overview.scripts.OnClick(overview)
+end
+local function menuBranch()
+    local branch = { entries = {} }
+    function branch:CreateButton(label, callback)
+        local child = menuBranch()
+        child.select = callback
+        self.entries[label] = child
+        return child
+    end
+    function branch:CreateRadio(label, isSelected, callback, value)
+        self.entries[label] = {
+            selected = isSelected(value),
+            select = function()
+                callback(value)
+            end,
+        }
+    end
+    branch.CreateDivider = function() end
+    return branch
+end
+do
+    local itemID, nearby =
+        274385, {
+            name = "Razorfen Downs",
+            id = 1001,
+            kind = "dungeon",
+            dungeonKey = "razorfenDowns",
+            activity = { low = 37, high = 46, mapID = 129 },
+            quests = {},
+            preparation = { { id = 3341, name = "Bring the End", npc = "Andrew Brownell", chain = false } },
+            loot = { upgrades = { { id = 274385, name = "Abomination Chain", delta = 2.5 } } },
+        }
+    local platform = runtime.Platform.new({
+        C_Item = {
+            GetItemNameByID = function(id)
+                return id == itemID and "Abomination Chain" or "Loot " .. id
+            end,
+        },
+        C_Map = {
+            GetMapArtLayers = function(id)
+                equal(id, 129)
+                return { { layerWidth = 256, layerHeight = 256, tileWidth = 256, tileHeight = 256 } }
+            end,
+            GetMapArtLayerTextures = function(id, layer)
+                equal(id, 129)
+                equal(layer, 1)
+                return { 155000 }
+            end,
+        },
+    })
+    local frame = makeWidget()
+    local view = runtime.ActivitiesView.new({
+        platform = platform,
+        activities = {
+            snapshot = function()
+                return { all = { nearby }, hasDungeons = true }
+            end,
+        },
+        groups = {
+            ready = function()
+                return true
+            end,
+        },
+    }, frame, frame, function() end, function() end)
+    view.scroll:SetWidth(480)
+    view:refresh()
+    local pickup, loot = view.details.panels[1], view.details.panels[2]
+    equal(pickup.title:GetText(), runtime.L.activityDetailPickupTitle)
+    equal(pickup.rows[1].sub:GetText(), "Andrew Brownell")
+    equal(loot.rows[1].main:GetText(), "Abomination Chain")
+    assert(loot.rows[1].sub:GetText():find("Glutton", 1, true))
+    loot.rows[1].scripts.OnEnter(loot.rows[1])
+    equal(env.GameTooltip.link, "item:" .. itemID)
+    loot.rows[1].scripts.OnLeave(loot.rows[1])
+    local hasMap
+    for _, widget in ipairs(widgets) do
+        if widget.parent == view.heroArt and widget.texture == 155000 then
+            hasMap = widget:IsShown()
+        end
+    end
+    assert(hasMap)
+    view:showLoot()
+    local lootBrowser = assert(view.lootPicker)
+    local menu = menuBranch()
+    menu.CreateTitle = function() end
+    lootBrowser.source.menuGenerator(lootBrowser.source, menu)
+    assert(menu.entries.Glutton).select()
+    equal(lootBrowser.source.selection, "Glutton")
+    equal(#lootBrowser.matches, 3)
+    for _, result in ipairs(lootBrowser.matches) do
+        equal(result.detail, "Glutton")
+    end
+    local itemRow = lootBrowser.rows[3]
+    assert(itemRow.itemIcon:IsShown())
+    itemRow.scripts.OnEnter(itemRow)
+    equal(env.GameTooltip.link, "item:" .. itemID)
+    itemRow.scripts.OnLeave(itemRow)
+end
+local function configuration()
+    local tree = menuBranch()
+    dashboardMenu.menuGenerator(dashboardMenu, tree)
+    return tree.entries
+end
+local initial = displayedCards()
+assert(initial.online and not initial.shortcuts)
+for id, card in pairs(initial) do
+    if id ~= "activities" then
+        assert(card.signals or tonumber(card.value.text) > 0)
+    end
+end
+do
+    local host = makeWidget()
+    local route, changes
+    local highlights = runtime.DashboardHighlights.new(host, function(page, card, key)
+        route = { page = page, card = card, key = key }
+    end, function()
+        changes = true
+    end)
+    local now = assert(runtime.CalendarDate.parseRome("06/12/2026 20:00"))
+    local event = { page = "calendar", key = "fixture-event", title = "Serata di gilda", start = now + 7200 }
+    local rows = {
+        {
+            id = 4,
+            name = "The Drowned City",
+            kind = "dungeon",
+            quests = { {} },
+            preparation = {},
+            loot = { upgrades = { { id = 274598, name = "Arpione del Comando", delta = 14.5 } } },
+            activity = { low = 35, high = 42 },
+        },
+        {
+            id = 5,
+            name = "Provviste del campo",
+            kind = "quest",
+            xp = 850,
+            reward = { id = 4498, name = "Borsa di prova", delta = 4, metric = "capacity" },
+        },
+        { id = 6, name = "Per la gilda", kind = "quest", xp = 975 },
+        { id = 7, name = "Abilità nuova", kind = "quest", class = true, unlock = "Abilità di prova" },
+        {
+            id = 8,
+            name = "Città di Dalaran",
+            kind = "dungeon",
+            reward = { id = 6309, name = "Premio di prova", delta = 5 },
+            rewardQuest = "Nelle profondità",
+        },
+    }
+    local signals = {
+        {
+            key = "fixture-group",
+            section = "groups",
+            icon = "groups",
+            title = "Missioni",
+            subtitle = "In comune",
+        },
+    }
+    highlights:arrange(635, event, rows, nil, signals, now)
+    equal(highlights.eventWhen:GetText(), runtime.L.dashboardTodayAt:format(22, 0))
+    local first, second, third, fourth, fifth = unpack(highlights.tiles)
+    equal(first.title:GetText(), "Arpione del Comando")
+    equal(first.benefit:GetText(), runtime.L.upgradePointGain:format(14.5))
+    equal(first.category:GetText(), runtime.L.dashboardDungeonLoot)
+    equal(first.source:GetText(), "The Drowned City")
+    equal(first.width, first.height)
+    equal(first.itemLink, "item:274598")
+    assert(first.itemIcon:IsShown() and first.compare:IsShown())
+    first.scripts.OnEnter(first)
+    equal(env.GameTooltip.link, first.itemLink)
+    first.scripts.OnLeave(first)
+    first.compare.scripts.OnClick(first.compare)
+    equal(route.page, "upgrades")
+    equal(route.key.id, 274598)
+    equal(second.benefit:GetText(), runtime.L.upgradeCapacityGain:format(4))
+    equal(second.xp:GetText(), runtime.L.activityXP:format(850))
+    equal(second.source:GetText(), "Provviste del campo")
+    assert(not third:IsShown())
+    assert(not highlights.prevItem.enabled and highlights.nextItem.enabled)
+    assert(highlights.guild.point[2] > 0)
+    equal(highlights.guild.point[3], highlights.recommendations.point[3])
+    local eventButton
+    for _, widget in ipairs(widgets) do
+        if widget.parent == highlights.banner and widget.text == runtime.L.dashboardOpenEvent then
+            eventButton = widget
+            break
+        end
+    end
+    assert(eventButton)
+    eventButton.scripts.OnClick(eventButton)
+    equal(route.key, "fixture-event")
+    highlights.guildRows[1].scripts.OnClick(highlights.guildRows[1])
+    equal(route.key, "fixture-group")
+    highlights.nextItem.scripts.OnClick(highlights.nextItem)
+    assert(changes)
+    highlights:arrange(442, event, rows, nil, signals, now)
+    equal(highlights.guild.point[2], 0)
+    assert(highlights.guild.point[3] < highlights.recommendations.point[3])
+    equal(first.row.id, 5)
+    equal(second.title:GetText(), runtime.L.activityXP:format(975))
+    equal(second.source:GetText(), "Per la gilda")
+    assert(not second.compare:IsShown() and not second.itemIcon:IsShown())
+    equal(third.title:GetText(), "Abilità di prova")
+    equal(third.category:GetText(), runtime.L.activityClass)
+    first.scripts.OnMouseWheel(first, -1)
+    highlights:arrange(442, event, rows, nil, signals, now)
+    assert(highlights.prevItem.enabled and not highlights.nextItem.enabled)
+    equal(third.category:GetText(), runtime.L.dashboardDungeonQuest)
+    equal(third.source:GetText(), "Nelle profondità")
+    first.scripts.OnClick(first)
+    equal(route.page, "activities")
+    equal(route.key.id, 6)
+    highlights:arrange(760, event, rows, nil, {}, now)
+    assert(fourth:IsShown() and fifth:IsShown())
+    assert(not highlights.prevItem:IsShown() and not highlights.nextItem:IsShown())
+    highlights:arrange(442, nil, {}, "activityReading", {}, now)
+    assert(not highlights.banner:IsShown() and not highlights.guild:IsShown() and not first:IsShown())
+    equal(highlights.loading.text:GetText(), runtime.L.activityReading)
+    assert(highlights.loading.pane:IsShown())
+    assert(highlights.loading.pane.scripts.OnUpdate)
+    highlights:arrange(442, nil, {}, "activityEmpty", {}, now)
+    assert(not highlights.loading.pane:IsShown())
+    equal(highlights.loading.pane.scripts.OnUpdate, nil)
+    assert(highlights.status:IsShown())
+    host:Hide()
+end
+local cards = configuration()[runtime.L.dashboardCardsMenu].entries
+local orders = cards[runtime.L.dashboardCards.orders].entries
+assert(orders[runtime.L.dashboardWhenActive].selected)
+orders[runtime.L.dashboardAlways].select()
+equal(displayedCards().orders.value.text, "0")
+cards[runtime.L.dashboardCards.online].entries[runtime.L.dashboardHide].select()
+equal(displayedCards().online, nil)
+for _, card in pairs(cards) do
+    card.entries[runtime.L.dashboardHide].select()
+end
+equal(next(displayedCards()), nil)
+local emptyDashboard = false
+for _, widget in ipairs(widgets) do
+    emptyDashboard = emptyDashboard or widget.visible and widget.text == runtime.L.dashboardEmpty
+end
+assert(emptyDashboard)
+local order = configuration()[runtime.L.dashboardOrder].entries
+assert(order[runtime.L.dashboardAutomatic].selected)
+order[runtime.L.dashboardManual].select()
+local scope = configuration()[runtime.L.dashboardScope].entries
+scope[runtime.L.dashboardCharacter].select()
+assert(displayedCards().online)
+scope[runtime.L.dashboardShared].select()
+equal(next(displayedCards()), nil)
+for _, card in pairs(configuration()[runtime.L.dashboardCardsMenu].entries) do
+    card.entries[runtime.L.dashboardAlways].select()
+end
+local function visibleCards()
+    local count = 0
+    for _ in pairs(displayedCards()) do
+        count = count + 1
+    end
+    return count
+end
+local window = overview.parent
+local width, height = window:GetWidth(), window:GetHeight()
+window:SetSize(872, 520)
+tick()
+equal(visibleCards(), 12)
+window:SetSize(680, 440)
+tick()
+equal(visibleCards(), 9)
+assert(tournamentsTab.visible and admin.visible)
+assert(-admin.point[3] + admin:GetHeight() <= window:GetHeight() - 8)
+window:SetSize(width, height)
+tick()
+configuration()[runtime.L.dashboardReset].select()
+assert(displayedCards().online and not displayedCards().orders)
+env.SlashCmdList.VIPERIUM("diagnosi")
+assert(discovery.visible)
+local ann = assert(findControl(runtime.L.announcements))
+ann.scripts.OnClick(ann)
+assert(findControl(runtime.L.announcementPublish).visible)
+local copies = assert(findControl(runtime.L.publicCopies))
+copies.scripts.OnClick(copies)
+assert(findControl(runtime.L.relayRequest).visible)
+local notices = assert(findControl(runtime.L.notifications))
+local settings = env.ViperiumDB["local"]
+local previousNotices = settings.notices[player.guid]
+local at = env.GetServerTime()
+settings.notices[player.guid] = {
+    { key = "noticeChat", at = at },
+    { key = "noticeSend", at = at, read = true },
+    { key = "noticeOrder", at = at, guild = "Other guild" },
+}
+minimap.scripts.OnClick(minimap, "RightButton")
+equal(notices.enabled, false)
+local filterUnread = assert(findControl(runtime.L.noticeUnread:format(1)))
+filterUnread.scripts.OnClick(filterUnread)
+equal(filterUnread.text, runtime.L.noticeShowAll)
+local markRead = assert(findControl(runtime.L.noticeMarkRead))
+markRead.scripts.OnClick(markRead)
+equal(settings.notices[player.guid][1].read, true)
+equal(settings.notices[player.guid][3].read, nil)
+local emptyInbox = false
+for _, widget in ipairs(widgets) do
+    emptyInbox = emptyInbox or widget.text == runtime.L.noticeNoUnread and widget.visible
+end
+assert(emptyInbox)
+settings.notices[player.guid] = previousNotices
+minimap.scripts.OnClick(minimap, "LeftButton")
+equal(notices.parent.visible, false)
+minimap.scripts.OnClick(minimap, "LeftButton")
+equal(notices.parent.visible, true)
+admin.scripts.OnClick(admin)
+
+player.order = 6
+fire("GUILD_ROSTER_UPDATE")
+world.now = world.now + 1
+tick()
+equal(admin.visible, false)
+assert(detail.text ~= previouslyShown)
+env.SlashCmdList.VIPERIUM("") -- Close before checking default technical notices.
+world.guildName = "Different Fixture"
+fire("PLAYER_GUILD_UPDATE", "player")
+tick()
+env.SlashCmdList.VIPERIUM("diagnosi")
+assert(table.concat(lines, "\n"):find(runtime.L.hashMismatch, 1, true))
+env.SlashCmdList.VIPERIUM("")
+local before = #frames
+player.combat = false
+fire("PLAYER_REGEN_ENABLED")
+equal(#frames, before)
+local recordedAccess
+for _, entry in ipairs(settings.notices[player.guid]) do
+    recordedAccess = recordedAccess or entry.key == "noticeAccess"
+end
+assert(recordedAccess)
+fire("PLAYER_GUILD_UPDATE", "player")
+
+player.guild = nil
+world.now = world.now + 12
+tick()
+world.now = world.now + 8
+tick()
+env.SlashCmdList.VIPERIUM("diagnosi")
+assert(table.concat(lines, "\n"):find(runtime.L.noGuild, 1, true))
+assert(detail.text:find(runtime.L.noGuild, 1, true))
+equal(admin.visible, false)
+equal(membersTab.visible, false)
+
+equal(crafting.visible, false)
+equal(upgrades.visible, false)
+equal(recipeExchange.visible, false)
+equal(calendarTab.visible, false)
+equal(groupsTab.visible, false)
+equal(competitionsTab.visible, false)
+equal(tournamentsTab.visible, false)
+
+world.guildName, player.guild = homeGuild, 17
+local nativeLeader = world.players[6]
+nativeLeader.order = 1
+fire("PLAYER_GUILD_UPDATE", "player")
+world.now = world.now + 2
+tick()
+local options = assert(settingsShortcut)
+options.scripts.OnClick(options)
+local changes
+for _, widget in ipairs(widgets) do
+    if widget.text == runtime.L.releaseShowChanges and shown(widget) then
+        changes = widget.parent
+    end
+end
+assert(changes and changes:GetChecked())
+changes:SetChecked(false)
+changes.scripts.OnClick(changes)
+equal(settings.hideReleaseNotes, true)
+assert(not activeControl(runtime.L.releaseWhatsNew))
+
+do
+    local timers, savedTimer = {}, env.C_Timer.After
+    env.C_Timer.After = function(_, handler)
+        timers[#timers + 1] = handler
+    end
+    local noticeSettings = {}
+    local ui = runtime.UI.new({
+        settings = noticeSettings,
+        identity = { key = "Guild" },
+        verified = function()
+            return true
+        end,
+        platform = {
+            inCombat = function()
+                return false
+            end,
+        },
+    })
+    ui:notify("noticeCalendarStart", "Prova")
+    assert(ui.toast:IsShown() and ui.toastPinned)
+    equal(#timers, 0)
+    ui:notify("noticeCalendarEnd", "Prova")
+    equal(#ui.pendingNotices, 1)
+    ui.toastClose.scripts.OnClick()
+    assert(ui.toast:IsShown() and ui.toastPinned)
+    equal(ui.toastBody:GetText(), runtime.Notifications.text("noticeCalendarEnd", "Prova"))
+    ui.toastClose.scripts.OnClick()
+    assert(not ui.toast:IsShown())
+    noticeSettings.noticePreferences = { eventPersistent = false }
+    ui:notify("noticeCalendarStart", "Prova")
+    equal(#timers, 1)
+    timers[1]()
+    assert(not ui.toast:IsShown())
+    env.C_Timer.After = savedTimer
+end
+
+local major, minor, patch = runtime.version:match("^(%d+)%.(%d+)%.(%d+)$")
+local newer = ("%s.%s.%d"):format(major, minor, tonumber(patch) + 1)
+fire(
+    "CHAT_MSG_ADDON",
+    runtime.Release.prefix,
+    ("V1|P|%s|%s"):format(newer, runtime.minimumVersion),
+    "GUILD",
+    nativeLeader.name
+)
+tick()
+local availability = runtime.L.releaseUpdate:format(newer, runtime.version)
+assert(lines[#lines]:find(availability, 1, true))
+local outputCount = #lines
+tick()
+equal(#lines, outputCount)
+local cachedCommand = env.SlashCmdList.VIPERIUM
+env.hash_SlashCmdList = { ["/VM"] = cachedCommand }
+fire(
+    "CHAT_MSG_ADDON",
+    runtime.Release.prefix,
+    ("V1|P|%s|%s"):format(newer, newer),
+    "GUILD",
+    nativeLeader.name
+)
+assert(runtime.releaseBlocked)
+assert(lines[#lines]:find(runtime.L.releaseBlocked:format(runtime.version, newer), 1, true))
+equal(minimap.visible, false)
+equal(env.SlashCmdList.VIPERIUM, nil)
+equal(env.SlashCmdList.VIPERIUMLOG, nil)
+equal(env.hash_SlashCmdList["/VM"], nil)
+cachedCommand("")
+tick()
+equal(minimap.visible, false)

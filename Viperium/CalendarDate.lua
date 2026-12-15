@@ -1,0 +1,128 @@
+local _, addon = ...
+local Date = { day = 86400 }
+addon.CalendarDate = Date
+
+local lengths = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }
+
+local function beforeYear(year)
+    local previous = year - 1
+    local leaps = math.floor(previous / 4) - math.floor(previous / 100) + math.floor(previous / 400)
+    return 365 * (year - 1970) + leaps - 477
+end
+
+function Date.days(year, month)
+    if month == 2 and year % 4 == 0 and (year % 100 ~= 0 or year % 400 == 0) then
+        return 29
+    end
+    return lengths[month]
+end
+
+function Date.timestamp(year, month, day, hour, minute)
+    if
+        not addon.isInteger(year, 1970, 2106)
+        or not addon.isInteger(month, 1, 12)
+        or not addon.isInteger(day, 1, Date.days(year, month))
+        or not addon.isInteger(hour, 0, 23)
+        or not addon.isInteger(minute, 0, 59)
+    then
+        return nil
+    end
+    local days = beforeYear(year) + day - 1
+    for current = 1, month - 1 do
+        days = days + Date.days(year, current)
+    end
+    local at = days * Date.day + hour * 3600 + minute * 60
+    return at <= 4294967295 and at or nil
+end
+
+function Date.parts(at)
+    local days, remainder = math.floor(at / Date.day), at % Date.day
+    local weekday = (days + 3) % 7 + 1 -- Monday is 1, and the epoch was a Thursday.
+    local year, month = math.floor(days / 365.2425) + 1970, 1
+    if days < beforeYear(year) then
+        year = year - 1
+    elseif days >= beforeYear(year + 1) then
+        year = year + 1
+    end
+    days = days - beforeYear(year)
+    while days >= Date.days(year, month) do
+        days, month = days - Date.days(year, month), month + 1
+    end
+    return year, month, days + 1, math.floor(remainder / 3600), math.floor(remainder / 60) % 60, weekday
+end
+
+function Date.parse(text)
+    local day, month, year, hour, minute = text:match("^%s*(%d%d)/(%d%d)/(%d%d%d%d)%s+(%d%d):(%d%d)%s*$")
+    return Date.timestamp(tonumber(year), tonumber(month), tonumber(day), tonumber(hour), tonumber(minute))
+end
+
+function Date.format(at)
+    local year, month, day, hour, minute = Date.parts(at)
+    return ("%02d/%02d/%04d %02d:%02d"):format(day, month, year, hour, minute)
+end
+
+function Date.midnight(at)
+    return at - at % Date.day
+end
+
+function Date.week(at)
+    local _, _, _, _, _, weekday = Date.parts(at)
+    return Date.midnight(at) - (weekday - 1) * Date.day
+end
+
+function Date.month(at, offset)
+    local year, month = Date.parts(at)
+    local relative = month - 1 + offset
+    return Date.timestamp(year + math.floor(relative / 12), relative % 12 + 1, 1, 0, 0)
+end
+
+-- Rome follows the current EU rule: the last Sundays of March and October,
+-- both at 01:00 UTC. Keep these conversions at the UI and recurrence boundary.
+local transitions = {}
+
+local function romeOffset(at)
+    local year = Date.parts(at)
+    local season = transitions[year]
+    if not season then
+        local function lastSunday(month)
+            local last = Date.timestamp(year, month, 31, 1, 0)
+            if not last then
+                return math.huge
+            end
+            local _, _, _, _, _, weekday = Date.parts(last)
+            return last - weekday % 7 * Date.day
+        end
+        season = { start = lastSunday(3), finish = lastSunday(10) }
+        transitions[year] = season
+    end
+    return at >= season.start and at < season.finish and 7200 or 3600
+end
+
+function Date.toRome(at)
+    return at + romeOffset(at)
+end
+
+function Date.fromRome(civil, reference)
+    local summer, winter = civil - 7200, civil - 3600
+    local hasSummer = romeOffset(summer) == 7200
+    local hasWinter = romeOffset(winter) == 3600
+    if hasWinter and (not hasSummer or (reference and romeOffset(reference) == 3600)) then
+        return winter
+    end
+    return hasSummer and summer or nil
+end
+
+function Date.parseRome(text, reference)
+    local civil = Date.parse(text)
+    local utc = civil and Date.fromRome(civil, reference)
+    return utc and utc >= 0 and utc or nil
+end
+
+function Date.formatRome(at)
+    return Date.format(Date.toRome(at))
+end
+
+function Date.addRomeWeeks(at, weeks)
+    local civil = Date.toRome(at) + weeks * 7 * Date.day
+    return Date.fromRome(civil, at) or Date.fromRome(civil + 3600, at)
+end

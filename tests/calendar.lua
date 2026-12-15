@@ -1,0 +1,532 @@
+local addon, World, equal, test = ...
+local Date, Event, Codec = addon.CalendarDate, addon.CalendarEvent, addon.CalendarWire
+
+local function draft(core, changes)
+    local at = core.platform:serverTime()
+    local event = {
+        kind = "dungeon",
+        title = "Spedizione di prova",
+        description = "Descrizione con accenti è % e |",
+        location = "Ingresso",
+        start = at + 7200,
+        cutoff = at + 6600,
+        duration = 90,
+        capacity = 2,
+        minimum = 0,
+        maximum = 0,
+        tanks = 0,
+        healers = 0,
+        damage = 0,
+    }
+    for key, value in pairs(changes or {}) do
+        event[key] = value
+    end
+    return event
+end
+
+local function create(core, changes, count)
+    local status, key = core.calendar:save(draft(core, changes), nil, count or 1)
+    equal(status, "calendarSaved")
+    return assert(key)
+end
+
+local function inject(core, event, player)
+    for _, frame in ipairs(Codec.fragments(event)) do
+        core:receive(Codec.prefix, core.release:encode(frame), "GUILD", player.name)
+    end
+end
+
+local function statuses(core, key)
+    local list, seats = core.calendar:lineup(assert(core.calendar:get(key)))
+    local map = {}
+    for _, row in ipairs(list) do
+        map[row.guid] = row.status
+    end
+    return map, seats
+end
+
+local function noticeCount(core, key)
+    local count = 0
+    for _, entry in
+        ipairs(addon.Notifications.list(core.settings, core.character, core.platform:serverTime()))
+    do
+        if entry.key == key then
+            count = count + 1
+        end
+    end
+    return count
+end
+
+test("calendar dates round trip in UTC at leap years, days, weeks, and year transitions", function()
+    equal(Date.parse("29/02/2027 19:30"), nil)
+    equal(Date.parse("29/02/2100 19:30"), nil)
+    equal(Date.parse("21/03/2027 24:00"), nil)
+    equal(Date.timestamp(1970, 1, 1, 0, 0), 0)
+    equal(Date.timestamp(2000, 1, 1, 0, 0), 946684800)
+    local at = assert(Date.parse("29/02/2028 19:30"))
+    equal(Date.format(at), "29/02/2028 19:30")
+    equal(Date.format(Date.week(at)), "28/02/2028 00:00")
+    equal(Date.format(Date.month(Date.parse("31/12/2028 23:59"), 1)), "01/01/2029 00:00")
+    equal(Date.format(at + 60 * 60 * 24 * 7), "07/03/2028 19:30")
+end)
+
+test("Rome calendar inputs, local midnight and weekly events respect daylight saving", function()
+    equal(Date.format(Date.parseRome("29/03/2026 01:55")), "29/03/2026 00:55")
+    equal(Date.parseRome("29/03/2026 02:30"), nil)
+    equal(Date.format(Date.parseRome("29/03/2026 03:05")), "29/03/2026 01:05")
+    equal(Date.format(Date.parseRome("25/10/2026 02:30")), "25/10/2026 00:30")
+    local repeated = Date.parse("25/10/2026 01:30")
+    equal(Date.parseRome(Date.formatRome(repeated), repeated), repeated)
+    equal(Date.formatRome(Date.addRomeWeeks(Date.parseRome("22/03/2026 02:30"), 1)), "29/03/2026 03:30")
+    local left = Date.parseRome("29/03/2026 00:00")
+    local right = Date.parseRome("30/03/2026 00:00")
+    equal(right - left, 23 * 3600)
+    local springDefault = addon.DatePicker.upcoming(Date.parseRome("29/03/2026 01:55"))
+    equal(Date.formatRome(springDefault), "29/03/2026 03:00")
+    local late = Date.parseRome("31/12/2026 23:59") + 30
+    equal(Date.formatRome(addon.DatePicker.upcoming(late)), "31/12/2026 23:59")
+
+    local world = World.new()
+    local core = world:connect(world:player("Owner", 1))
+    world:step(2)
+    local first = Date.parseRome("28/03/2027 20:00")
+    local start = Date.addRomeWeeks(first, -1)
+    create(core, { start = start, cutoff = start - 1800 }, 2)
+    local pair = core.calendar:list(start, first + 1)
+    equal(#pair, 2)
+    equal(pair[2].record.current.start, first)
+    equal(Date.formatRome(pair[2].record.current.cutoff), "28/03/2027 19:30")
+end)
+
+test("calendar creator permissions and restricted titles apply locally and to direct messages", function()
+    local world = World.new()
+    local leader = world:player("Leader", 1)
+    local knight = world:player("Knight", 4)
+    local regular = world:player("Regular", 5)
+    local novice = world:player("Novice", 6)
+    local a, b, c, d =
+        world:connect(leader), world:connect(knight), world:connect(regular), world:connect(novice)
+    world:step(9)
+    equal(c.calendar:save(draft(c, { kind = "raid" }), nil, 1), "calendarDenied")
+    equal(b.calendar:save(draft(b, { kind = "competition" }), nil, 1), "calendarDenied")
+    equal(d.calendar:save(draft(d), nil, 1), "calendarDenied")
+    equal(
+        c.calendar:save(draft(c, { kind = "custom", title = "Serata RAID" }), nil, 1),
+        "calendarRestrictedName"
+    )
+    local social = create(c, { kind = "social", description = "Parliamo del raid di ieri" })
+    local key = create(c, { kind = "progression" })
+    local valid = c.calendar:get(key).current
+    local forged = draft(d)
+    for _, field in ipairs({ "revision", "created", "changed" }) do
+        forged[field] = valid[field]
+    end
+    forged.owner, forged.id, forged.cancelled = novice.guid, string.rep("a", 16), false
+    inject(a, forged, novice)
+    equal(a.calendar:get(Event.key(novice.guid, forged.id)), nil)
+    world:step(7)
+    assert(a.calendar:get(key), "ordinary event did not synchronize")
+    assert(a.calendar:get(social), "social event with an incidental raid reference did not synchronize")
+    equal(a.policy:changeCapability("createEvent", 4), "policySaved")
+    world:step(20)
+    equal(c.calendar:save(draft(c), nil, 1), "calendarDenied")
+end)
+
+test("calendar signups respect the cap and quotas and deterministically promote a waiting member", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local first = world:player("First", 6)
+    local second = world:player("Second", 6)
+    local third = world:player("Third", 6)
+    owner.level, first.level, second.level, third.level = 50, 40, 40, 40
+    local a, b, c, d = world:connect(owner), world:connect(first), world:connect(second), world:connect(third)
+    world:step(8)
+    local key = create(a, { minimum = 30, healers = 1 })
+    world:step(8)
+    equal(b.calendar:respond(b.calendar:get(key), "C", "H"), "calendarResponseSaved")
+    equal(c.calendar:respond(c.calendar:get(key), "C", "H"), "calendarResponseSaved")
+    equal(d.calendar:respond(d.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world:step(9)
+    for _, core in ipairs({ a, b, c, d }) do
+        local state, seats = statuses(core, key)
+        equal(seats, 2)
+        equal(state[first.guid], "C")
+        equal(state[second.guid], "W")
+        equal(state[third.guid], "C")
+    end
+    equal(a.calendar:decide(a.calendar:get(key), second.guid, "P"), "calendarLineupSaved")
+    world:step(7)
+    equal(statuses(b, key)[first.guid], "W")
+    equal(statuses(d, key)[second.guid], "C")
+    local event = a.calendar:get(key).current
+    world.now = world.now + event.cutoff - a.platform:serverTime() + 1
+    world:step(4)
+    equal(b.calendar:respond(b.calendar:get(key), "R", "H"), "calendarClosed")
+    equal(c.calendar:respond(c.calendar:get(key), "N", "H"), "calendarResponseSaved")
+    world:step(8)
+    equal(statuses(a, key)[first.guid], "C")
+    equal(statuses(d, key)[second.guid], "N")
+end)
+
+test(
+    "calendar levels, named assistants, officer moderation, and recurring occurrences stay scoped",
+    function()
+        local world = World.new()
+        local owner = world:player("Owner", 5)
+        local assistant = world:player("Assistant", 5)
+        local unrelated = world:player("Unrelated", 5)
+        local officer = world:player("Officer", 3)
+        local leader = world:player("Leader", 1)
+        owner.level, assistant.level, unrelated.level = 50, 50, 12
+        local a, b, c, d =
+            world:connect(owner), world:connect(assistant), world:connect(unrelated), world:connect(officer)
+        world:connect(leader)
+        world:step(9)
+        local key = create(a, { assistant = assistant.guid, minimum = 30 }, 3)
+        world:step(15)
+        local at = a.platform:serverTime()
+        local all = a.calendar:list(at, at + 28 * Date.day)
+        equal(#all, 3)
+        equal(all[2].record.current.start - all[1].record.current.start, 7 * Date.day)
+        equal(all[2].record.current.series, all[1].record.current.series)
+        equal(c.calendar:respond(c.calendar:get(key), "C", "D"), "calendarLevelDenied")
+        local changes = draft(c, { title = "Titolo non autorizzato", assistant = assistant.guid })
+        equal(c.calendar:save(changes, c.calendar:get(key), 1), "calendarDenied")
+        equal(b.calendar:save(changes, b.calendar:get(key), 1), "calendarSaved")
+        world:step(9)
+        equal(a.calendar:get(key).current.title, changes.title)
+        equal(a.calendar:get(all[2].key).current.title, "Spedizione di prova")
+        equal(d.calendar:cancel(d.calendar:get(key)), "calendarCancelled")
+        world:step(8)
+        local previous = a.calendar:get(key).current
+        equal(previous.cancelled, true)
+        local replay = {}
+        for field, value in pairs(previous) do
+            replay[field] = value
+        end
+        replay.revision, replay.cancelled = 100, false
+        inject(a, replay, assistant)
+        equal(a.calendar:get(key).current.cancelled, true)
+        equal(a.calendar:get(all[2].key).current.cancelled, false)
+    end
+)
+
+test(
+    "calendar fragmented recovery handles a missing fragment, offline signups, and malformed senders",
+    function()
+        local world = World.new()
+        local owner = world:player("Owner", 1)
+        local joiner = world:player("Joiner", 6)
+        local a, b = world:connect(owner), world:connect(joiner)
+        world:step(8)
+        local dropped
+        world.drop = function(packet)
+            if
+                packet.prefix == Codec.prefix
+                and packet.channel == "GUILD"
+                and packet.message:match("^D|")
+                and not dropped
+            then
+                dropped = true
+                return true
+            end
+        end
+        local key = create(a, { description = string.rep("è", 120) })
+        world:step(12)
+        equal(b.calendar:get(key), nil)
+        b.calendar:touch()
+        world:step(15)
+        assert(b.calendar:get(key), "calendar recovery did not assemble all fragments")
+        local event = b.calendar:get(key).current
+        equal(event.description, string.rep("è", 120))
+        local fake = Codec.action(
+            "R",
+            event,
+            { revision = 999, at = b.platform:serverTime(), status = "C", role = "D" }
+        )
+        a:receive(Codec.prefix, fake, "PARTY", joiner.name)
+        a:receive(Codec.prefix, fake, "GUILD", "Missing Person")
+        equal(a.calendar:get(key).responses[joiner.guid], nil)
+        local original = a.db
+        owner.core = nil
+        equal(b.calendar:respond(b.calendar:get(key), "C", "D"), "calendarResponseSaved")
+        world:step(8)
+        a = world:connect(owner, original)
+        world:step(25)
+        equal(statuses(a, key)[joiner.guid], "C")
+        for _, packet in ipairs(world.traffic) do
+            if packet.prefix == Codec.prefix then
+                assert(#packet.message <= addon.Wire.maxBytes)
+            end
+        end
+    end
+)
+
+test("calendar reminders only reach enrolled characters at the configured delivered thresholds", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local joiner = world:player("Joiner", 6)
+    local spectator = world:player("Spectator", 6)
+    local a, b, c = world:connect(owner), world:connect(joiner), world:connect(spectator)
+    world:step(8)
+    local start = a.platform:serverTime() + Date.day + 1800
+    local key = create(a, { start = start, cutoff = start - 60 })
+    world:step(8)
+    b.calendar:cycleReminders()
+    equal(b.calendar:reminderMode(), "center")
+    equal(b.calendar:respond(b.calendar:get(key), "U", "D"), "calendarResponseSaved")
+    local function advance(left)
+        world.now = world.now + start - a.platform:serverTime() - left
+        world:step(12)
+    end
+    advance(86400)
+    equal(noticeCount(b, "noticeCalendarDay"), 1)
+    equal(noticeCount(c, "noticeCalendarDay"), 0)
+    local saved = b.db
+    b = world:connect(joiner, saved)
+    world:step(12)
+    equal(noticeCount(b, "noticeCalendarDay"), 1)
+    advance(3600)
+    equal(noticeCount(b, "noticeCalendar60"), 1)
+    advance(900)
+    equal(noticeCount(b, "noticeCalendar15"), 1)
+    equal(a.calendar:cancel(a.calendar:get(key)), "calendarCancelled")
+    world:step(8)
+    equal(noticeCount(b, "noticeCalendarChanged"), 1)
+    equal(noticeCount(c, "noticeCalendarChanged"), 0)
+end)
+
+test("event and competition boundaries notify enrolled members once across reload", function()
+    local world = World.new()
+    local owner, joiner, viewer =
+        world:player("Owner", 1), world:player("Joiner", 6), world:player("Viewer", 6)
+    local a, b, c = world:connect(owner), world:connect(joiner), world:connect(viewer)
+    world:step(8)
+    local start = a.platform:serverTime() + 90
+    equal(a.calendar:save(draft(a, { duration = 0 }), nil, 1), "calendarInvalid")
+    local calendarKey = create(a, { start = start, cutoff = start - 20, duration = 1 })
+    local status, competitionKey = a.competitions:create({
+        title = "Raccolta di prova",
+        description = "",
+        prize = "",
+        start = start,
+        duration = 5,
+        zone = 41,
+        kind = 2,
+        teams = 0,
+        hidden = false,
+        minimum = 0,
+        maximum = 0,
+        rules = { { id = 2770, points = 1 } },
+    })
+    equal(status, "competitionSaved")
+    world:step(24)
+    local shortEvent = assert(b.calendar:get(calendarKey))
+    equal(shortEvent.current.duration, 1)
+    equal(b.calendar:respond(shortEvent, "C", "D"), "calendarResponseSaved")
+    equal(b.competitions:join(b.competitions:get(competitionKey), 0), "competitionJoined")
+    local function advance(to)
+        world.now = world.now + to - a.platform:serverTime()
+        world:step(13)
+    end
+    advance(start)
+    equal(noticeCount(b, "noticeCalendarStart"), 1)
+    equal(noticeCount(b, "noticeCompetitionStart"), 1)
+    equal(noticeCount(c, "noticeCalendarStart"), 0)
+    equal(noticeCount(c, "noticeCompetitionStart"), 0)
+    b = world:connect(joiner, b.db)
+    world:step(15)
+    equal(noticeCount(b, "noticeCalendarStart"), 1)
+    equal(noticeCount(b, "noticeCompetitionStart"), 1)
+    equal(noticeCount(b, "noticeCalendarEnd"), 0)
+    advance(start + 60)
+    equal(noticeCount(b, "noticeCalendarEnd"), 1)
+    equal(noticeCount(c, "noticeCalendarEnd"), 0)
+    equal(noticeCount(b, "noticeCompetitionEnd"), 0)
+    advance(start + 300)
+    equal(noticeCount(b, "noticeCompetitionEnd"), 1)
+    equal(noticeCount(c, "noticeCompetitionEnd"), 0)
+    for _, entry in ipairs(addon.Notifications.list(b.settings, b.character, b.platform:serverTime())) do
+        if entry.key == "noticeCompetitionEnd" or entry.key == "noticeCalendarEnd" then
+            assert(addon.Notifications.visible(b, entry))
+        end
+    end
+end)
+
+test(
+    "calendar assisted invite uses a verified confirmed name and requires an explicit permitted action",
+    function()
+        local world = World.new()
+        local owner = world:player("Owner", 1)
+        local joiner = world:player("Joiner", 6)
+        joiner.presence = 1
+        local a, b = world:connect(owner), world:connect(joiner)
+        local called = {}
+        a.platform.api.C_PartyInfo = {
+            InviteUnit = function(name)
+                called[#called + 1] = name
+            end,
+        }
+        world:step(7)
+        local key = create(a)
+        world:step(8)
+        equal(a.calendar:invite(a.calendar:get(key), joiner.guid), "calendarInviteUnavailable")
+        equal(b.calendar:respond(b.calendar:get(key), "C", "D"), "calendarResponseSaved")
+        world:step(8)
+        equal(#called, 0)
+        equal(a.calendar:invite(a.calendar:get(key), joiner.guid), "calendarInviteRequested")
+        equal(called[1], joiner.name)
+        owner.combat = true
+        equal(a.calendar:invite(a.calendar:get(key), joiner.guid), "calendarInviteUnavailable")
+        equal(#called, 1)
+    end
+)
+
+test(
+    "calendar concurrent revisions converge by timestamp and cancellation survives replay before creation",
+    function()
+        local world = World.new()
+        local organizer = world:player("Organizer", 5)
+        local moderator = world:player("Moderator", 3)
+        local observer = world:player("Observer", 6)
+        local leader = world:player("Leader", 1)
+        local a, b, c = world:connect(organizer), world:connect(moderator), world:connect(observer)
+        world:connect(leader)
+        world:step(8)
+        local key = create(a)
+        world:step(8)
+        local root = a.calendar:get(key).origin
+        local first, second, cancelled = {}, {}, {}
+        for field, value in pairs(root) do
+            first[field], second[field], cancelled[field] = value, value, value
+        end
+        first.title, first.revision, first.changed = "Prima revisione", 2, root.created + 30
+        second.title, second.revision, second.changed = "Revisione successiva", 2, root.created + 330
+        cancelled.revision, cancelled.changed, cancelled.cancelled = 3, root.created + 400, true
+        world.now = world.now + 400
+        inject(b, first, organizer)
+        inject(b, second, leader)
+        inject(c, second, leader)
+        inject(c, first, organizer)
+        equal(b.calendar:get(key).current.title, second.title)
+        equal(c.calendar:get(key).current.title, second.title)
+
+        local latePlayer = world:player("Late", 6)
+        local late = world:connect(latePlayer)
+        world:step(5)
+        inject(late, cancelled, moderator)
+        equal(late.calendar:get(key), nil)
+        inject(late, root, organizer)
+        equal(late.calendar:get(key).current.cancelled, true)
+        inject(late, second, leader)
+        equal(late.calendar:get(key).current.cancelled, true)
+    end
+)
+
+test(
+    "calendar departure retires the character's signup and event notices for a surviving authorized alt",
+    function()
+        local world = World.new()
+        local owner = world:player("Owner", 1)
+        local member = world:player("Member", 6)
+        local alt = world:player("Alt", 6)
+        local a, b = world:connect(owner), world:connect(member)
+        world:step(8)
+        local key = create(a)
+        world:step(8)
+        equal(b.calendar:respond(b.calendar:get(key), "C", "D"), "calendarResponseSaved")
+        b:notify("noticeCalendar60", true, b.calendar:get(key).current.title)
+        equal(noticeCount(b, "noticeCalendar60"), 1)
+        local c = world:connect(alt, b.db)
+        world:step(12)
+        assert(c.calendar:get(key).responses[member.guid])
+        member.guild = nil
+        b:invalidate(true)
+        world:step(16)
+        equal(b:verified(), false)
+        equal(noticeCount(b, "noticeCalendar60"), 0)
+        assert(c.calendar:get(key))
+        equal(c.calendar:get(key).responses[member.guid], nil)
+    end
+)
+
+test("calendar forms reject edits submitted after a newer snapshot arrives", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local core = world:connect(owner)
+    world:step(8)
+    local key = create(core)
+    local record = core.calendar:get(key)
+    local opened = record.current
+    equal(core.calendar:save(draft(core, { title = "Nuovo titolo" }), record, 1, opened), "calendarSaved")
+    equal(
+        core.calendar:save(draft(core, { title = "Modulo precedente" }), record, 1, opened),
+        "calendarEditConflict"
+    )
+    equal(record.current.title, "Nuovo titolo")
+end)
+
+test("calendar reminders and change notices distinguish events with the same title", function()
+    local world = World.new()
+    local a = world:connect(world:player("Owner", 1))
+    local b = world:connect(world:player("Participant", 6))
+    world:step(8)
+    local start = a.platform:serverTime() + 3700
+    local one = create(a, { start = start, cutoff = start })
+    local two = create(a, { start = start + 8, cutoff = start + 8 })
+    world:step(10)
+    equal(b.calendar:respond(b.calendar:get(one), "C", "D"), "calendarResponseSaved")
+    equal(b.calendar:respond(b.calendar:get(two), "C", "D"), "calendarResponseSaved")
+    world:step(10)
+    equal(noticeCount(b, "noticeCalendarDay"), 2)
+    world.now = world.now + start - a.platform:serverTime() - 3580
+    world:step(12)
+    equal(noticeCount(b, "noticeCalendar60"), 2)
+    world:step(12)
+    equal(noticeCount(b, "noticeCalendar60"), 2)
+    equal(a.calendar:cancel(a.calendar:get(one)), "calendarCancelled")
+    equal(a.calendar:cancel(a.calendar:get(two)), "calendarCancelled")
+    world:step(8)
+    equal(noticeCount(b, "noticeCalendarChanged"), 2)
+end)
+
+test("calendar organizers can move a reserve to the waitlist and later promote or restore it", function()
+    local world = World.new()
+    local owner, member = world:player("Owner", 1), world:player("Reserve", 6)
+    local a, b = world:connect(owner), world:connect(member)
+    world:step(8)
+    local key = create(a)
+    world:step(8)
+    equal(b.calendar:respond(b.calendar:get(key), "R", "H"), "calendarResponseSaved")
+    world:step(8)
+    local record = a.calendar:get(key)
+    equal(a.calendar:decide(record, member.guid, "W"), "calendarLineupSaved")
+    world:step(8)
+    local lineup, seats = statuses(b, key)
+    equal(lineup[member.guid], "W")
+    equal(seats, 0)
+    equal(record.responses[member.guid].status, "R")
+    equal(a.calendar:decide(record, member.guid, "P"), "calendarLineupSaved")
+    world:step(8)
+    equal(statuses(b, key)[member.guid], "C")
+    equal(a.calendar:decide(record, member.guid, "A"), "calendarLineupSaved")
+    world:step(8)
+    equal(statuses(b, key)[member.guid], "R")
+end)
+
+test("a saturated publications outbox refuses an entire calendar series before writing", function()
+    local world = World.new()
+    local core = world:connect(world:player("Organizer", 1))
+    world:step(4)
+    local outbox = core.calendar.transport.outbox
+    for index = 1, 127 do
+        assert(outbox:enqueue({ "fixture:" .. index }))
+    end
+    equal(core.calendar:save(draft(core), nil, 2), "syncQueueFull")
+    equal(next(core.calendar:data() or {}), nil)
+    equal(#outbox.rows, 127)
+    local status, key = core.calendar:save(draft(core), nil, 1)
+    equal(status, "calendarSaved")
+    assert(core.calendar:get(key))
+    equal(#outbox.rows, 128)
+end)

@@ -1,0 +1,1487 @@
+bit = require("bit")
+local addon = {}
+local toc = assert(io.open("Viperium/Viperium.toc", "r"))
+local files = {}
+for line in toc:lines() do
+    if line:match("%.lua$") then
+        files[#files + 1] = line
+        if line ~= "Main.lua" then
+            assert(loadfile("Viperium/" .. line))("Viperium", addon)
+        end
+    end
+end
+toc:close()
+assert(addon.configuredGuildHash == nil)
+local World = assert(loadfile("tests/world.lua"))(addon)
+
+local passed, failed = 0, 0
+local function equal(actual, expected)
+    if actual ~= expected then
+        error(("expected %s, got %s"):format(tostring(expected), tostring(actual)), 2)
+    end
+end
+
+local function test(name, run)
+    local ok, errorMessage = xpcall(run, debug.traceback)
+    if ok then
+        passed = passed + 1
+        print("PASS " .. name)
+    else
+        failed = failed + 1
+        io.stderr:write("FAIL ", name, "\n", errorMessage, "\n")
+    end
+end
+
+local function copy(value)
+    if type(value) ~= "table" then
+        return value
+    end
+    local result = {}
+    for key, child in pairs(value) do
+        result[key] = copy(child)
+    end
+    return result
+end
+
+test("SHA-256 normalizes ASCII and matches published vectors", function()
+    equal(addon.sha256(""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+    equal(
+        addon.Auth.nameDigest(" \tABC\r\n"),
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    )
+    equal(
+        addon.sha256("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"),
+        "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"
+    )
+    equal(addon.Auth.nameDigest("À  Casa"), addon.sha256("À  casa"))
+    equal(addon.Auth.nameDigest(" "), nil)
+end)
+
+test("schema migration retains data and future or malformed roots are kept untouched", function()
+    local v1 = {
+        schemaVersion = 1,
+        preferences = { noticeMode = "off", statistics = { minutes = 42 } },
+        guilds = {},
+    }
+    local world, saved = World.new(), copy(v1)
+    local player = world:player("Alpha", 6)
+    local core = world:connect(player, saved)
+    world:step(1)
+    equal(saved.schemaVersion, 1)
+    equal(core.db.schemaVersion, 2)
+    equal(core.db.migration.from, 1)
+    equal(core.settings.statistics.minutes, 42)
+    local future = { schemaVersion = 17, changed = "fixture" }
+    local locked = world:connect(player, future, false)
+    world:step(10)
+    equal(locked.reason, "future")
+    equal(locked:setHash(string.rep("a", 64)), "unavailable")
+    equal(future.changed, "fixture")
+    local invalid, reason = addon.Store.open({ schemaVersion = 2, ["local"] = {}, guilds = { {} } })
+    equal(invalid, nil)
+    equal(reason, "invalid")
+end)
+
+test("an uninitialized login cannot send or erase a known guild partition", function()
+    local world = World.new()
+    local player = world:player("Alpha", 4)
+    local core = world:connect(player)
+    world:step(1)
+    local key = core.identity.key
+    local saved = copy(core.db)
+    player.initialized, player.guild = false, nil
+    core = world:connect(player, saved, false)
+    world:step(18)
+    equal(core.state, "unknown")
+    equal(core.policy:can("participate"), false)
+    assert(core.db.guilds[key].members[player.guid])
+    equal(#world.traffic, 0)
+end)
+
+test(
+    "repeated equipment changes read only affected slots and publish at most one notice every five minutes",
+    function()
+        local world = World.new()
+        local owner, peer = world:player("Owner", 1), world:player("Peer", 6)
+        owner.equipment = { HeadSlot = { id = 44, link = "|Hitem:44:1|h[Fixture]|h" } }
+        local core, other = world:connect(owner), world:connect(peer)
+        world:step(5)
+        local reads, slot = 0, 1
+        local read = core.platform.api.GetInventoryItemID
+        core.platform.api.GetInventoryItemID = function(unit, index)
+            reads = reads + 1
+            equal(index, slot)
+            return read(unit, index)
+        end
+        local function notices()
+            local times = {}
+            for _, packet in ipairs(world.traffic) do
+                if
+                    packet.from == owner
+                    and packet.prefix == addon.ProfileSync.prefix
+                    and packet.message == "I"
+                then
+                    times[#times + 1] = packet.at
+                end
+            end
+            return times
+        end
+        owner.combat = true
+        for index = 1, 36 do
+            local id = 44 + index % 2
+            owner.equipment.HeadSlot = { id = id, link = ("|Hitem:%d:1|h[Fixture]|h"):format(id) }
+            core.profiles:equipmentChanged(slot)
+            core.profiles:equipmentChanged(slot)
+            world:step(0.5)
+        end
+        equal(reads, 36)
+        equal(#notices(), 0)
+        equal(core.profiles:localProfile(owner.guid).equipment.HeadSlot.id, 44)
+
+        owner.combat = false
+        core.profiles:equipmentCombatEnded()
+        world:step(5)
+        local first = assert(notices()[1])
+        equal(#notices(), 1)
+        owner.equipment.HeadSlot = { id = 46, link = "|Hitem:46:2|h[Updated]|h" }
+        core.profiles:equipmentChanged(slot)
+        world:step(1)
+        local revision = core.upgrades.revision
+        core.profiles:equipmentChanged(slot)
+        world:step(1)
+        equal(core.upgrades.revision, revision)
+
+        other.profiles:requestMemberProfile(owner.guid)
+        world:step(16)
+        equal(other.profiles:memberProfile(owner.guid).equipment.HeadSlot.id, 46)
+        equal(#notices(), 1)
+        world:step(310)
+        local sent = notices()
+        equal(#sent, 2)
+        assert(sent[2] - first >= 300)
+        core.profiles:announceChange()
+        world:step(20)
+        equal(#notices(), 3)
+    end
+)
+
+test("unreadable combat equipment is retained and reread once combat ends", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    owner.equipment = { HeadSlot = { id = 44, link = "|Hitem:44:1|h[Fixture]|h" } }
+    local core = world:connect(owner)
+    world:step(5)
+    owner.combat = true
+    world.secret = {}
+    owner.equipment.HeadSlot.id = world.secret
+    core.profiles:equipmentChanged(1)
+    world:step(2)
+    equal(core.profiles:localProfile(owner.guid).equipment.HeadSlot.id, 44)
+    owner.combat = false
+    owner.equipment.HeadSlot = { id = 45, link = "|Hitem:45:1|h[Fixture]|h" }
+    core.profiles:equipmentCombatEnded()
+    world:step(1)
+    equal(core.profiles:localProfile(owner.guid).equipment.HeadSlot.id, 45)
+end)
+
+test("private bag scans coalesce bursts across combat while bank work stays independent", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local core = world:connect(owner)
+    world:step(4)
+    local private, count = core.private, { bags = 0, bank = 0 }
+    private.scan = function(_, _, category)
+        count[category] = count[category] + 1
+    end
+    private:enter()
+    owner.combat = true
+    private:bank(true)
+    for _ = 1, 15 do
+        private:dirty("bags")
+        world.now = world.now + 0.5
+        private:tick()
+    end
+    equal(count.bags, 0)
+    equal(count.bank, 1)
+    owner.combat = false
+    private:tick()
+    equal(count.bags, 1)
+    for _ = 1, 4 do
+        private:dirty("bags")
+        world.now = world.now + 0.5
+        private:tick()
+    end
+    equal(count.bags, 2)
+end)
+
+test(
+    "local profile snapshots preserve partial data and retain dates across alts with verified guild membership",
+    function()
+        local world = World.new()
+        local player, alt = world:player("Owner", 1), world:player("Alt", 6)
+        local rosterOnly = world:player("Roster Only", 6)
+        local head = { id = 44, link = "|Hitem:44:1|h[Known helm]|h" }
+        player.equipment = { HeadSlot = head }
+        player.professionSlots = { [1] = 4, [3] = 8 }
+        player.professions = {
+            [4] = { id = 171, name = "Alchemy", rank = 20, maximum = 75 },
+            [8] = { id = 356, name = "Fishing", rank = 10, maximum = 75 },
+        }
+        local core = world:connect(player)
+        world:step(1)
+        local snapshot = core.profiles:localProfile(player.guid)
+        local firstSeen = snapshot.equipment.HeadSlot.observedAt
+        equal(snapshot.equipment.HeadSlot.link, head.link)
+        equal(snapshot.equipment.NeckSlot.id, false)
+        equal(#snapshot.professions.values, 2)
+        local originalProfessions = snapshot.professions.observedAt
+
+        world.secret = {}
+        player.equipment.HeadSlot = { id = world.secret }
+        player.professions[8] = nil
+        core.profiles:markProfileDirty("equipment")
+        core.profiles:markProfileDirty("professions")
+        world:step(1)
+        equal(snapshot.equipment.HeadSlot.link, head.link)
+        equal(snapshot.equipment.HeadSlot.observedAt, firstSeen)
+        assert(snapshot.professions.observedAt > originalProfessions)
+        equal(#snapshot.professions.values, 2)
+        equal(snapshot.professions.values[2].observedAt, originalProfessions)
+        local partialProfessions = snapshot.professions.observedAt
+
+        player.equipment.HeadSlot = { id = head.id }
+        core.profiles:markProfileDirty("equipment")
+        world:step(1)
+        equal(snapshot.equipment.HeadSlot.linkObservedAt, firstSeen)
+        assert(snapshot.equipment.HeadSlot.observedAt > firstSeen)
+        assert(snapshot.equipment.HeadSlot.pendingLink)
+        player.equipment.HeadSlot = { id = head.id, link = "|Hitem:44:2|h[Known helm]|h" }
+        core.profiles:itemInfoUpdated(head.id)
+        world:step(1)
+        equal(snapshot.equipment.HeadSlot.link, player.equipment.HeadSlot.link)
+        equal(snapshot.equipment.HeadSlot.pendingLink, nil)
+        local lastSeen = snapshot.equipment.HeadSlot.observedAt
+
+        local saved, key = copy(core.db), core.identity.key
+        player.core, player.equipment, player.professionSlots = nil, nil, nil
+        alt.equipment = { HeadSlot = { id = 35 } }
+        local alternate = world:connect(alt, saved, false)
+        world:step(1)
+        equal(alternate.profiles:localProfile(alt.guid).equipment.HeadSlot.id, 35)
+        local cached = alternate.profiles:localProfile(player.guid)
+        equal(cached.equipment.HeadSlot.id, 44)
+        equal(cached.equipment.HeadSlot.observedAt, lastSeen)
+        equal(cached.professions.observedAt, partialProfessions)
+        equal(alternate.profiles:localProfile(rosterOnly.guid), nil)
+        local visible = alternate:visibleMembers()
+        equal(#visible, 2)
+        equal(visible[2].guid, player.guid)
+
+        player.guild = nil
+        alternate:invalidate(false)
+        equal(alternate.profiles:localProfile(player.guid), nil)
+        world:step(1)
+        equal(alternate.profiles:localProfile(player.guid), nil)
+        equal(#alternate:visibleMembers(), 1)
+        assert(addon.Store.profile(saved, key, player.guid, false))
+        player.guild = 17
+        alt.core = nil
+        core = world:connect(player, saved, false)
+        world:step(1)
+        snapshot = core.profiles:localProfile(player.guid)
+        equal(snapshot.equipment.HeadSlot.id, 44)
+        equal(snapshot.professions.observedAt, partialProfessions)
+        equal(snapshot.professions.values[2].observedAt, originalProfessions)
+
+        player.equipment = {}
+        core.profiles:markProfileDirty("equipment")
+        world:step(1)
+        equal(snapshot.equipment.HeadSlot.id, false)
+        equal(snapshot.equipment.HeadSlot.link, nil)
+        player.guild = nil
+        core:invalidate(true)
+        world:step(10)
+        equal(core.profiles:localProfile(player.guid), nil)
+        equal(addon.Store.profile(saved, key, player.guid, false), nil)
+        equal(addon.Store.profile(saved, key, alt.guid, false).equipment.HeadSlot.id, 35)
+        for _, packet in ipairs(world.traffic) do
+            assert(not packet.message:find("Alchemy", 1, true))
+            assert(not packet.message:find("item:", 1, true))
+        end
+    end
+)
+
+test(
+    "confirmed departure removes the current character and preserves the authorized alt and private settings",
+    function()
+        local world = World.new()
+        local alice = world:player("Alpha", 5)
+        local alt = world:player("Alt", 6)
+        local a = world:connect(alice)
+        world:step(1)
+        local key = a.identity.key
+        local b = world:connect(alt, a.db, false)
+        world:step(1)
+        assert(b.db.guilds[key].members[alt.guid])
+        a.settings.statistics = { minutes = 42 }
+        alice.guild = nil
+        a:invalidate(true)
+        assert(not a:transportReady())
+        world:step(4)
+        assert(a.db.guilds[key].members[alice.guid])
+        world:step(5)
+        equal(a.reason, "noGuild")
+        equal(a.db.guilds[key].members[alice.guid], nil)
+        assert(a.db.guilds[key].members[alt.guid])
+        equal(a.settings.statistics.minutes, 42)
+
+        local reloaded = copy(a.db)
+        alice.core = nil
+        b = world:connect(alt, reloaded, false)
+        world:step(2)
+        assert(b.policy:can("participate"))
+        alt.guild = nil
+        b:invalidate(true)
+        world:step(9)
+        equal(b.db.guilds[key], nil)
+        equal(b.settings.statistics.minutes, 42)
+    end
+)
+
+test(
+    "talent scans retain committed snapshots across staged or incomplete reads and follow the active group",
+    function()
+        local world = World.new()
+        local player = world:player("Talent", 1)
+        local learned = { ID = 10, activeRank = 1, activeEntry = { entryID = 110 } }
+        local normal =
+            { nodeIDs = { 10, 20 }, nodes = { [10] = learned, [20] = { ID = 20, activeRank = 0 } } }
+        player.talentGroup = 1
+        player.talentConfigs =
+            { normal, { nodeIDs = { 10 }, nodes = { [10] = { ID = 10, activeRank = 0 } } } }
+        local core = world:connect(player)
+        world:step(1)
+        local profile = core.profiles:localProfile(player.guid)
+        equal(profile.talents.values[1].rank, 1)
+        equal(#profile.talents.values, 1)
+        local original = profile.talents
+
+        normal.staged, learned.activeRank = true, 2
+        core.profiles:markProfileDirty("talents")
+        world:step(1)
+        equal(profile.talents, original)
+
+        local inactive = normal.nodes[20]
+        normal.staged, normal.nodes[20] = false, nil
+        core.profiles:markProfileDirty("talents")
+        world:step(1)
+        equal(profile.talents, original)
+
+        normal.nodes[20] = inactive
+        core.profiles:markProfileDirty("talents")
+        world:step(1)
+        equal(profile.talents.values[1].rank, 2)
+        assert(profile.talents.observedAt > original.observedAt)
+
+        player.talentGroup = 2
+        core.profiles:markProfileDirty("talents")
+        world:step(1)
+        equal(profile.talents.group, 2)
+        equal(#profile.talents.values, 0)
+    end
+)
+
+test("main and alt links require explicit local ownership and support promotion and departure", function()
+    local world = World.new()
+    local main, alt, outsider = world:player("Main", 1), world:player("Alt", 6), world:player("Outsider", 6)
+    main.equipment, alt.equipment = {}, {}
+    local owner = world:connect(main)
+    world:step(1)
+    equal(owner.profiles:characterLink(main.guid), nil)
+    equal(owner.profiles:setMainCharacter(outsider.guid), false)
+    assert(owner.profiles:setMainCharacter(main.guid))
+    main.core = nil
+    local alternate = world:connect(alt, owner.db, false)
+    world:step(1)
+    equal(alternate.profiles:characterLink(alt.guid), nil)
+    assert(alternate.profiles:setMainCharacter(main.guid))
+    equal(alternate.profiles:characterLink(alt.guid), "alt")
+    assert(alternate.profiles:setMainCharacter(alt.guid))
+    equal(alternate.profiles:characterLink(alt.guid), "main")
+    local role, linked = alternate.profiles:characterLink(main.guid)
+    equal(role, "alt")
+    equal(linked.guid, alt.guid)
+    equal(alternate.profiles:setMainCharacter(false), false)
+    alt.guild = nil
+    alternate:invalidate(true)
+    world:step(10)
+    owner = world:connect(main, owner.db, false)
+    world:step(1)
+    equal(owner.profiles:characterLink(main.guid), nil)
+end)
+
+test("recipe observations require an owned profession pane and retain omitted entries", function()
+    local world = World.new()
+    local player = world:player("Crafter", 1)
+    local core = world:connect(player)
+    world:step(1)
+    local pane = {
+        profession = { professionID = 164, professionName = "Smithing" },
+        ids = { 1, 2, 3 },
+        known = {
+            [1] = { name = "Learned", learned = true },
+            [2] = { name = "Unlearned", learned = false },
+            [3] = { name = "Other skill", learned = true },
+        },
+        owners = { [3] = { professionID = 165 } },
+        linked = true,
+    }
+    player.recipePane = pane
+    core.profiles:setRecipePane(true)
+    world:step(1)
+    equal(core.profiles:localProfile(player.guid), nil)
+    pane.linked = false
+    core.profiles:markProfileDirty("recipes")
+    world:step(1)
+    local profile = core.profiles:localProfile(player.guid)
+    local first = profile.recipes[164].values[1].observedAt
+    equal(profile.recipes[164].values[2], nil)
+    equal(profile.recipes[164].values[3], nil)
+
+    pane.ids, pane.known[2].learned = { 2 }, true
+    core.profiles:markProfileDirty("recipes")
+    world:step(1)
+    equal(profile.recipes[164].values[1].observedAt, first)
+    assert(profile.recipes[164].values[2].observedAt > first)
+
+    local saved = profile.recipes
+    core.profiles:markProfileDirty("recipes")
+    core.profiles:setRecipePane(false)
+    world:step(1)
+    equal(profile.recipes, saved)
+end)
+
+test("private bag, bank, and play statistics retain partial data and remain per character", function()
+    local world = World.new()
+    local player = world:player("Private", 6)
+    local api, settings = world:api(player), {}
+    api.Enum.BagIndex = {
+        Backpack = 0,
+        Bag_1 = 1,
+        Bag_2 = 2,
+        Bag_3 = 3,
+        Bag_4 = 4,
+        CharacterBankTab_1 = 6,
+        CharacterBankTab_9 = 14,
+    }
+    api.Enum.BankType = { Character = 0 }
+    api.UnitLevel = function()
+        return 31
+    end
+    local bankReadable, itemCount = true, 12
+    api.C_Bank = {
+        CanViewBank = function()
+            return bankReadable
+        end,
+        FetchPurchasedBankTabIDs = function()
+            return { 6 }
+        end,
+    }
+    api.C_Container = {
+        GetContainerNumSlots = function(id)
+            return (id == 0 or id == 6) and 1 or 0
+        end,
+        GetContainerItemInfo = function(id)
+            return { itemID = id + 99, stackCount = itemCount }
+        end,
+    }
+    local private = addon.Private.new(addon.Platform.new(api), settings)
+    private:enter()
+    world.now = 1
+    private:tick()
+    local record = private:record()
+    assert(record.bags.complete)
+    equal(record.bags.containers[0].slots[1].count, 12)
+    equal(record.bank, nil)
+    private:bank(true)
+    world.now = 2
+    private:tick()
+    local observed = record.bank.observedAt
+    equal(record.bank.containers[6].slots[1].id, 105)
+    bankReadable = false
+    private:dirty("bank")
+    world.now = 3
+    private:tick()
+    equal(record.bank.complete, false)
+    equal(record.bank.observedAt, observed)
+    equal(record.bank.containers[6].slots[1].count, 12)
+
+    private:bank(false)
+    bankReadable, itemCount = true, 14
+    private:dirty("bank")
+    private:played(500, 20)
+    private:played(500, 20)
+    world.now = 40
+    private:tick()
+    equal(record.bank.containers[6].slots[1].count, 12)
+    equal(record.playedByLevel[31], 20)
+    equal(record.sessionSeconds, 40)
+    local reloaded = addon.Private.new(addon.Platform.new(api), settings)
+    reloaded:enter()
+    reloaded:checkpoint(50)
+    local sessions, played = reloaded:totals()
+    equal(sessions, 50)
+    equal(played, 500)
+end)
+
+test("profile whispers retry lost chunks and relay original observations through a local alt", function()
+    local world = World.new()
+    local owner, alt = world:player("Owner", 1), world:player("Local Alt", 6)
+    local reader, late = world:player("Reader", 6), world:player("Late", 6)
+    owner.presence, alt.presence, reader.presence, late.presence = 1, 1, 1, 1
+    owner.equipment = { HeadSlot = { id = 44, link = "|Hitem:44|h[Épée 100% ~]|h" } }
+    owner.professionSlots = { [1] = 4 }
+    owner.professions = { [4] = { id = 171, name = "Alchimie", rank = 9, maximum = 75 } }
+    owner.combatRole = "DAMAGER"
+    owner.weaponSkills =
+        { [43] = { skillID = 43, name = "Spade", rank = 150, maxRank = 155, isHeader = false } }
+    local a, b = world:connect(owner), world:connect(reader)
+    world:step(24)
+    local observed = a.profiles:localProfile(owner.guid).equipment.HeadSlot.observedAt
+    local traffic = #world.traffic
+    equal(a:sendAddon("profile fixture", nil, addon.ProfileSync.prefix), "dropped")
+    equal(#world.traffic, traffic)
+    assert(a.profiles:setPreferredRole("HEALER"))
+    owner.recipePane = {
+        profession = { professionID = 171, professionName = "Alchimie" },
+        ids = { 101 },
+        known = { [101] = { name = "Potion", learned = true } },
+        outputs = {
+            [101] = {
+                recipeID = 101,
+                quantityMin = 1,
+                quantityMax = 2,
+                outputItemID = 123,
+                reagentSlotSchematics = {
+                    { required = true, quantityRequired = 2, reagents = { { itemID = 456 } } },
+                },
+            },
+        },
+        requirements = { [101] = { { type = 0, name = "Exigence, épreuve" } } },
+    }
+    a.profiles:setRecipePane(true)
+    world:step(1)
+    a.settings.privateCharacters = { fixture = { marker = "PRIVATE BANK MARKER" } }
+    local lost = false
+    world.drop = function(packet)
+        if not lost and packet.prefix == addon.ProfileSync.prefix and packet.message:find("^D|[^|]+|2|") then
+            lost = true
+            return true
+        end
+    end
+    b.profiles:requestMemberProfile(owner.guid)
+    world:step(7)
+    assert(lost)
+    equal(b.profiles:memberProfile(owner.guid), nil)
+    world:step(60)
+    local received = b.profiles:memberProfile(owner.guid)
+    equal(received.equipment.HeadSlot.link, owner.equipment.HeadSlot.link)
+    equal(received.equipment.HeadSlot.observedAt, observed)
+    equal(received.equipment.HeadSlot.direct, true)
+    assert(received.syncedAt > observed)
+    equal(received.professions.values[1].rank, 9)
+    equal(received.combat.role, "DAMAGER")
+    equal(received.combat.preferred, "HEALER")
+    equal(received.combat.skills[43].rank, 150)
+    equal(received.recipes[171].values[101].output.item, 123)
+    equal(received.recipes[171].values[101].output.materials[1].options[1].id, 456)
+    equal(received.recipes[171].values[101].output.requirements[1].name, "Exigence, épreuve")
+
+    a.profiles:recordLogout()
+    owner.core, owner.presence = nil, 3
+    alt.equipment = {}
+    local relay, fresh = world:connect(alt, copy(a.db), false), world:connect(late)
+    world:step(32)
+    assert(relay.profiles:localProfile(owner.guid))
+    assert(relay.profiles:setMainCharacter(owner.guid))
+    fresh.profiles:requestMemberProfile(alt.guid)
+    world:step(25)
+    equal(fresh.profiles.sources[owner.guid], alt.guid)
+    local listed = false
+    for _, member in ipairs(fresh:visibleMembers()) do
+        listed = listed or member.guid == owner.guid
+    end
+    assert(listed)
+    fresh.profiles:requestMemberProfile(owner.guid)
+    world:step(25)
+    received = fresh.profiles:memberProfile(owner.guid)
+    equal(received.equipment.HeadSlot.observedAt, observed)
+    equal(received.equipment.HeadSlot.direct, false)
+    equal(received.lastLogoutAt, a.profiles:localProfile(owner.guid).lastLogoutAt)
+    equal(fresh.profiles:memberProfile(alt.guid).link.main, owner.guid)
+    equal(received.link.main, owner.guid)
+    owner.guild = nil
+    fresh.profiles:forgetRosterMember(owner.index)
+    equal(fresh.guild.remoteProfiles[owner.guid], nil)
+    fresh:invalidate(false)
+    world:step(1)
+    equal(fresh.profiles:memberProfile(owner.guid), nil)
+    for _, packet in ipairs(world.traffic) do
+        if packet.prefix == addon.ProfileSync.prefix then
+            equal(packet.channel, "WHISPER")
+            assert(#packet.message <= addon.Wire.maxBytes)
+            assert(not packet.message:find("PRIVATE BANK MARKER", 1, true))
+        end
+    end
+end)
+
+test("profession replacement removes old recipes while a partial read preserves them", function()
+    local at = 1800000000
+    local previous = { slot = 1, id = 197, observedAt = at }
+    local current = {
+        professions = { observedAt = at, values = { previous } },
+        recipes = { [197] = { name = "Tailoring", values = { [1] = { name = "Thread", observedAt = at } } } },
+    }
+    local other = { slot = 2, id = 164, observedAt = at + 1 }
+    addon.Profile.merge(current, {
+        professions = { observedAt = at + 1, values = { other } },
+    }, true, at + 1)
+    assert(current.recipes[197])
+    local retired = current.recipes[197]
+    addon.Profile.merge(current, {
+        professions = {
+            observedAt = at + 2,
+            values = {
+                { slot = 1, id = 165, observedAt = at + 2 },
+                { slot = 2, id = 164, observedAt = at + 2 },
+            },
+        },
+        recipes = { [197] = retired },
+    }, true, at + 2)
+    equal(current.recipes[197], nil)
+end)
+
+test("large recipe catalogs retain every observation across bounded profile pages", function()
+    local codec, now = addon.ProfileCodec, 1800000000
+    local profile, values = { recipes = {} }, {}
+    profile.recipes[164] = { name = "Fixture skill", values = values }
+    for id = 1, 500 do
+        values[id] = { name = string.rep("é", 75) .. id, observedAt = now - id }
+    end
+    local function roundTrip(compact)
+        local received, offset, pages, bytes = {}, nil, 0, 0
+        repeat
+            local body = assert(codec.encode(profile, nil, offset, nil, compact))
+            assert(#body <= codec.maxBytes)
+            local packet = assert(codec.decode(body, now))
+            assert(not packet.nextOffset or packet.nextOffset > (offset or 0))
+            offset, packet.nextOffset = packet.nextOffset, nil
+            addon.Profile.merge(received, packet, true, now + pages)
+            pages, bytes = pages + 1, bytes + #body
+        until not offset or pages >= 16
+        assert(pages > 1 and not offset)
+        equal(received.recipes[164].name, profile.recipes[164].name)
+        for id, old in pairs(values) do
+            local actual = received.recipes[164].values[id]
+            equal(actual.name, old.name)
+            equal(actual.observedAt, old.observedAt)
+        end
+        return bytes
+    end
+    assert(roundTrip(true) < roundTrip(false))
+    equal(codec.decode("B|1800000000|LEADER|-|", now), nil)
+    equal(codec.decode("R|164|1|1800000000|X|Y|7|1|2|1:a9|", now), nil)
+    equal(codec.decode("r|1||Unknown", now), nil)
+end)
+
+test("profile transport falls back to the legacy request for older peers", function()
+    local world = World.new()
+    local a = world:connect(world:player("First", 1))
+    local b = world:connect(world:player("Second", 6))
+    world:step(4)
+    local at = a.platform:serverTime()
+    local profile = addon.Store.profile(a.db, a.identity.key, a.character, true)
+    profile.recipes = {
+        [164] = {
+            name = "Blacksmithing",
+            values = {
+                [1] = { name = "Fixture recipe", observedAt = at },
+            },
+        },
+    }
+    local tried = {}
+    world.drop = function(packet)
+        local mode = packet.message:match("^([VC])|")
+        if packet.prefix == addon.ProfileSync.prefix and mode then
+            tried[mode] = true
+            return true
+        end
+    end
+    b.profiles:requestMemberProfile(a.character)
+    world:step(50)
+    assert(tried.V and tried.C)
+    local remote = assert(b.profiles:memberProfile(a.character))
+    equal(remote.recipes[164].values[1].name, "Fixture recipe")
+end)
+
+test("a rejected hash or renamed guild blocks data while preserving the current native partition", function()
+    local world = World.new()
+    local player = world:player("Alpha", 6)
+    local core = world:connect(player, nil, false)
+    world:step(1)
+    equal(core.reason, "needsHash")
+    assert(not next(core.db.guilds))
+    equal(core:setHash("wrong"), "configInvalid")
+    equal(core:setHash(core:hash()), "configSaved")
+    world:step(1)
+    local key = core.identity.key
+    world.guildName = "Renamed Fixture"
+    core:invalidate(true)
+    world:step(1)
+    equal(core.reason, "hashMismatch")
+    assert(core.db.guilds[key].members[player.guid])
+    assert(not core:transportReady())
+end)
+
+test("roster loading and prefix enum failures recover without a visible chat fallback", function()
+    local world = World.new()
+    local player = world:player("Alpha", 6)
+    player.rosterDelayed = true
+    player.registerCode = 2
+    local core = world:connect(player)
+    world:step(2)
+    equal(core.state, "authorized")
+    equal(core:ready(), false)
+    assert(player.rosterRequests > 0)
+    player.rosterDelayed = false
+    core:invalidate(false)
+    world:step(2)
+    assert(core:ready())
+    equal(core.registered, false)
+    equal(#world.traffic, 0)
+    player.registerCode, player.alreadyRegistered = 1, true
+    world:step(34)
+    assert(core:transportReady())
+    assert(#world.traffic > 0)
+end)
+
+test("normal roster events keep the active session and precise authority updates", function()
+    local world = World.new()
+    world:connect(world:player("Leader", 1))
+    local officer = world:player("Officer", 3)
+    local core = world:connect(officer)
+    world:step(2)
+    local session, roster = core.sync, core.roster
+    core:rosterChanged()
+    core:rosterChanged()
+    equal(core.roster, roster)
+    assert(core.policy:can("guildDiagnostics"))
+    equal(core.sync, session)
+    officer.order = 6
+    core:rosterChanged()
+    equal(core.policy:can("guildDiagnostics"), false)
+    equal(core.sync, session)
+end)
+
+test("feature publications survive reload and drain fairly under mixed traffic", function()
+    local world = World.new()
+    local player = world:player("Sender", 1)
+    local core = world:connect(player)
+    local receiver = world:connect(world:player("Peer", 6))
+    world:step(3)
+    local calendar, groups = core.calendar.transport, core.groups.transport
+    local calendarPrefix, groupsPrefix = calendar.codec.prefix, groups.codec.prefix
+    for index = 1, 12 do
+        assert(calendar:enqueue({ "fixture:" .. index }))
+        assert(groups:enqueue({ "fixture:" .. index }))
+    end
+    local saved = core.db
+    world:connect(player, saved)
+    world:step(25)
+    local seen, first = {}, {}
+    for index, row in ipairs(world.traffic) do
+        if row.from == player and row.message:match("^fixture:") then
+            seen[row.prefix] = (seen[row.prefix] or 0) + 1
+            first[row.prefix] = first[row.prefix] or index
+        end
+    end
+    equal(seen[calendarPrefix], 12)
+    equal(seen[groupsPrefix], 12)
+    assert(math.abs(first[calendarPrefix] - first[groupsPrefix]) < 10)
+    assert(receiver:transportReady())
+end)
+
+test("Forever verifies the roster and discovers peers with an empty normalized realm", function()
+    local world = World.new()
+    local first, second = world:player("Alpha", 1), world:player("Beta", 6)
+    local a, b = world:connect(first), world:connect(second)
+    world:step(32)
+    assert(a:ready() and b:ready())
+    equal(a.policy:manage(), "master")
+    equal(a.sync.peerCount, 1)
+    equal(b.sync.peerCount, 1)
+    equal(addon.RosterReader.resolve(a.roster, "Beta"), nil)
+end)
+
+test("chat sender resolution rejects outsiders, ambiguous short names and hidden values", function()
+    local world = World.new()
+    local p = world:player("Alpha", 6)
+    local localMember = world:player("Beta Fixture", 5)
+    local remoteMember = world:player("Beta Other", 6)
+    local core = world:connect(p)
+    world:step(1)
+    equal(addon.RosterReader.resolve(core.roster, "Beta"), nil)
+    equal(addon.RosterReader.resolve(core.roster, "bETA-fixture").guid, localMember.guid)
+    equal(addon.RosterReader.resolve(core.roster, "Beta-Other").guid, remoteMember.guid)
+    world.secret = {}
+    equal(core.platform:plain(world.secret), nil)
+    core:receive(
+        addon.prefix,
+        core.release:encode(addon.Wire.encode("H", "aabbccddeeff0000")),
+        "GUILD",
+        "Outsider"
+    )
+    equal(core.sync.heard, 0)
+    world:player("Beta-Fixture", 6)
+    core:invalidate(false)
+    world:step(1)
+    equal(addon.RosterReader.resolve(core.roster, "Beta Fixture"), nil)
+    equal(core.roster.members[localMember.guid].target, nil)
+end)
+
+test("shared fragment assembly handles sender limits, duplicates, integrity and idle expiry", function()
+    local buffer = addon.FragmentBuffer.new(2, 1)
+    local digest = addon.sha256("AB"):sub(1, 16)
+    local wrong = addon.sha256("XY"):sub(1, 16)
+    equal(buffer:push("one", "alice", digest, 2, 2, "B", 0), nil)
+    equal(buffer:push("two", "alice", digest, 1, 2, "A", 1), nil)
+    equal(buffer:push("three", "bob", digest, 1, 2, "A", 1), nil)
+    equal(buffer:push("four", "carol", digest, 1, 2, "A", 1), nil)
+    equal(buffer:push("one", "alice", wrong, 1, 2, "A", 2), nil)
+    equal(buffer:push("one", "alice", digest, 1, 2, "A", 3), "AB")
+    equal(buffer:push("two", "alice", digest, 2, 2, "B", 4), nil)
+    equal(buffer:push("four", "carol", digest, 2, 2, "B", 4), nil)
+    equal(buffer:push("three", "bob", digest, 2, 2, "X", 5), nil)
+    equal(buffer:push("four", "carol", digest, 2, 2, "B", 5), nil)
+    equal(buffer:push("four", "carol", digest, 1, 2, "A", 6), "AB")
+    equal(buffer:push("two", "alice", digest, 2, 2, "B", 48), nil)
+    equal(buffer:push("two", "alice", digest, 1, 2, "A", 49), nil)
+    equal(buffer:push("two", "alice", digest, 2, 2, "B", 50), "AB")
+end)
+
+test("strict wire rejects truncated, oversized, private-channel and incompatible packets", function()
+    local Wire = addon.Wire
+    local nonce = "0123456789abcdef"
+    local policy = assert(Wire.packPolicy({
+        kind = "M",
+        revision = 4294967295,
+        at = 4294967295,
+        delegate = "Player-1234567890-12345678901234",
+        ranks = {
+            string.rep("a", 16),
+            string.rep("b", 16),
+            string.rep("c", 16),
+            string.rep("d", 16),
+            string.rep("e", 16),
+        },
+        caps = "335453",
+    }))
+    assert(#Wire.encode("D", nonce, policy.raw) <= Wire.maxBytes)
+    for _, sample in ipairs({
+        { Wire.encode("D", nonce), "GUILD" },
+        { Wire.encode("P", nil, policy.raw), "WHISPER" },
+        { "1|2|H|" .. nonce .. "|trailer", "GUILD" },
+        { "1|2|H|" .. nonce:sub(2), "GUILD" },
+        { "1|2|H|" .. nonce .. "\0", "GUILD" },
+        { string.rep("x", Wire.maxBytes + 1), "GUILD" },
+        { "1|2|P|M|00|1800000000|-|-,-,-,-,-|335453", "GUILD" },
+        { "1|2|P|M|1|1800000000|-|-,-,-,-,-|999999", "GUILD" },
+    }) do
+        local kind, why = Wire.decode(unpack(sample))
+        equal(kind, nil)
+        equal(why, "invalid")
+    end
+    local kind, why = Wire.decode("2|2|H|" .. nonce, "GUILD")
+    equal(kind, nil)
+    equal(why, "incompatible")
+    equal(Wire.decode(Wire.encode("D", nonce, policy.raw), "WHISPER"), "D")
+end)
+
+test("three ordinary clients discover each other with bounded traffic and no officer", function()
+    local world = World.new()
+    world:player("Leader", 1)
+    local clients = {}
+    for i = 1, 3 do
+        clients[i] = world:connect(world:player("Member" .. i, 6))
+    end
+    world:step(48)
+    for _, core in ipairs(clients) do
+        equal(core.sync.peerCount, 2)
+        assert(core.policy.master == nil and not core.policy:can("managePolicy"))
+    end
+    local hellos, offers = 0, 0
+    for _, packet in ipairs(world.traffic) do
+        assert(not packet.message:find("Player", 1, true))
+        assert(not packet.message:find("Fixture", 1, true))
+        if packet.message:find("|H|", 1, true) then
+            hellos = hellos + 1
+        elseif packet.message:find("|O|", 1, true) then
+            offers = offers + 1
+        end
+    end
+    equal(hellos, 3)
+    assert(offers <= 6)
+end)
+
+test("lost DATA triggers one bounded request retry and a valid acknowledgement", function()
+    local world = World.new()
+    local a = world:player("Alpha", 6)
+    local b = world:player("Beta", 5)
+    local first = true
+    world.drop = function(packet)
+        if first and packet.from == b and packet.message:find("|D|", 1, true) then
+            first = false
+            return true
+        end
+        return false
+    end
+    local alpha, beta = world:connect(a), world:connect(b)
+    local requests = 0
+    world:step(30)
+    for _, packet in ipairs(world.traffic) do
+        if packet.from == a and packet.message:find("|R|", 1, true) then
+            requests = requests + 1
+        end
+    end
+    equal(first, false)
+    equal(requests, 2)
+    equal(alpha.sync.peerCount, 1)
+    equal(beta.sync.peerCount, 1)
+end)
+
+test("the read-only roster limits native-only rows to authorized officers", function()
+    local world = World.new()
+    local chief = world:player("Zeno Chief", 1)
+    local capt = world:player("Livia Captain", 3)
+    local recruit = world:player("Aldo Recruit", 6)
+    local officer = world:connect(capt)
+    local regular = world:connect(recruit)
+    chief.presence, capt.presence, recruit.presence = 3, 4, 2
+    world:step(1)
+
+    local all, full = officer:visibleMembers()
+    equal(full, true)
+    equal(#all, 3)
+    equal(all[1].target, recruit.name)
+    equal(all[1].presence, "memberStatusMobile")
+    equal(all[2].rankLabel, "Native officer")
+    equal(all[2].presence, "memberStatusOnline")
+    equal(all[3].presence, "memberStatusOffline")
+
+    local limited, hasFull = regular:visibleMembers()
+    equal(hasFull, false)
+    equal(#limited, 1)
+    equal(limited[1].guid, recruit.guid)
+    regular.sync:confirm(capt.guid, world.now)
+    limited = regular:visibleMembers()
+    equal(#limited, 2)
+    equal(limited[2].guid, capt.guid)
+    capt.presence = 99
+    officer:invalidate(false)
+    world:step(1)
+    all = officer:visibleMembers()
+    equal(all[2].presence, "memberStatusUnknown")
+
+    capt.order = 4
+    officer:invalidate(false)
+    equal(officer:visibleMembers(), nil)
+    world:step(1)
+    local after, hasFullAfter = officer:visibleMembers()
+    equal(hasFullAfter, false)
+    for _, member in ipairs(after) do
+        assert(member.guid ~= chief.guid)
+    end
+
+    recruit.guild = nil
+    equal(regular:visibleMembers(), nil)
+end)
+
+test(
+    "relative last online uses the largest known unit and respects presence and restricted values",
+    function()
+        local world = World.new()
+        local leader = world:connect(world:player("Leader", 1))
+        local older = world:player("Aldo Old", 6)
+        older.presence, older.lastOnlineYear, older.lastOnlineDay, older.lastOnlineHour = 3, 0, 2, 5
+        local recent = world:player("Bea Recent", 6)
+        recent.presence, recent.lastOnlineYear, recent.lastOnlineHour = 3, 0, 0
+        local unknown = world:player("Cora Missing", 6)
+        unknown.presence, unknown.lastOnlineHour = 3, 1
+        local online = world:player("Dario Online", 6)
+        online.presence, online.lastOnlineYear, online.lastOnlineHour = 1, 0, 2
+        world.secret = {}
+        local hidden = world:player("Eva Hidden", 6)
+        hidden.presence, hidden.lastOnlineYear, hidden.lastOnlineDay, hidden.lastOnlineHour =
+            3, 0, world.secret, 3
+        world:step(1)
+        local rows = leader:visibleMembers()
+        equal(rows[1].lastOnline.unit, "days")
+        equal(rows[1].lastOnline.value, 2)
+        equal(rows[2].lastOnline.unit, "recent")
+        equal(rows[3].lastOnline, nil)
+        equal(rows[4].lastOnline, nil)
+        equal(rows[5].lastOnline, nil)
+    end
+)
+
+test("six verified native ranks grant default roles before a policy is saved", function()
+    local world = World.new()
+    local players, clients = {}, {}
+    for order = 1, 6 do
+        players[order] = world:player("Member" .. order, order)
+        clients[order] = world:connect(players[order])
+    end
+    world:step(2)
+    for order, core in ipairs(clients) do
+        equal(core.policy:role(), order)
+        equal(core.policy.master, nil)
+        equal(core.policy:can("createEvent"), order <= 5)
+        equal(core.policy:can("guildDiagnostics"), order <= 3)
+    end
+    equal(clients[2].policy:manage(), nil)
+    players[3].order = 6
+    clients[3]:invalidate(false)
+    world:step(1)
+    equal(clients[3].policy:role(), 6)
+    equal(clients[3].policy:can("guildDiagnostics"), false)
+
+    players[5].rankCount = 7
+    clients[5]:invalidate(false)
+    world:step(1)
+    equal(clients[5].policy:role(), 6)
+    equal(clients[5].policy:can("createEvent"), false)
+
+    equal(clients[1].policy:delegate(players[2].name), "policySaved")
+    equal(clients[1].policy.master.ranks[1], clients[1].roster.ranks[2].key)
+    world:step(6)
+    equal(clients[2].policy:manage(), "deputy")
+    equal(clients[1].policy:mapRank(5, 0), "policySaved")
+    world:step(6)
+    equal(clients[5].policy:can("createEvent"), false)
+end)
+
+test(
+    "permission changes use fresh authority, reject escalation and converge after competing edits",
+    function()
+        local world = World.new()
+        local pMaster = world:player("Leader", 1)
+        local pDeputy = world:player("Deputy", 2)
+        local pMember = world:player("Member", 6)
+        local leader, deputy, member = world:connect(pMaster), world:connect(pDeputy), world:connect(pMember)
+        world:step(2)
+        equal(member.policy:defaultRanks(), "policyInvalid")
+        equal(leader.policy:defaultRanks(), "policySaved")
+        equal(leader.policy:delegate("Deputy-Fixture"), "policySaved")
+        world:step(4)
+        equal(deputy.policy:manage(), "deputy")
+        equal(member.policy:can("createEvent"), false)
+        equal(deputy.policy:changeCapability("createEvent", 3), "policySaved")
+        equal(deputy.policy:changeCapability("createRestrictedEvent", 5), "policyInvalid")
+        equal(deputy.policy:delegate("-"), "policyInvalid")
+        equal(leader.policy:changeCapability("createEvent", 2), "policySaved")
+        world:step(6)
+        for _, core in ipairs({ leader, deputy, member }) do
+            equal(core.policy.master.revision, 3)
+            equal(core.policy.master.caps, "332453")
+            equal(core.policy.deputy, nil)
+        end
+        equal(member.policy:changeCapability("createEvent", 1), "policyInvalid")
+        member:receive(
+            addon.prefix,
+            deputy.release:encode(addon.Wire.encode("P", nil, leader.policy.master.raw)),
+            "GUILD",
+            "Deputy Fixture"
+        )
+        equal(member.sync.rejected, 1)
+        equal(member.policy.master.revision, 3)
+
+        pDeputy.order = 6
+        deputy:invalidate(false)
+        equal(deputy.policy:changeCapability("createEvent", 1), "policyInvalid")
+        world:step(2)
+        equal(deputy.policy:manage(), nil)
+    end
+)
+
+test("the debug role picker is opt-in and never replaces native policy authorities", function()
+    local world = World.new()
+    local leader = world:connect(world:player("Leader", 1))
+    local player = world:player("Muzio Visconti", 2)
+    local tester = world:connect(player)
+    local observer = world:connect(world:player("Observer", 6))
+    world:step(3)
+    equal(leader.policy:manage(), "master")
+    equal(tester.policy:role(), 2)
+    equal(tester.policy:manage(), nil)
+    equal(tester.policy:changeCapability("createEvent", 5), "policyInvalid")
+    if not addon.DebugRole then
+        return
+    end
+    local Debug = addon.DebugRole
+    equal(Debug.set(observer, 1), false)
+    equal(Debug.set(tester, 1), true)
+    equal(tester.policy:role(), 1)
+    equal(tester.policy:displayCan("managePolicy"), true)
+    equal(tester.policy:can("managePolicy"), false)
+    equal(tester.policy:changeCapability("createEvent", 5), "policyInvalid")
+    equal(observer.policy.master, nil)
+    equal(Debug.set(tester, 6), true)
+    equal(tester.policy:displayCan("createEvent"), false)
+    equal(Debug.set(tester, 0), true)
+    equal(tester.policy:role(), 2)
+    equal(Debug.set(tester, 1), true)
+    local debugBuild = addon.debugBuild
+    addon.debugBuild = false
+    equal(tester.policy:role(), 2)
+    equal(Debug.set(tester, 1), false)
+    addon.debugBuild = debugBuild
+    world:player("Muzio-Visconti", 6)
+    tester:rosterChanged()
+    world:step(2)
+    equal(Debug.get(tester), nil)
+    equal(Debug.set(tester, 1), false)
+end)
+
+test("policy rejects wrong lineages, stale revisions, future stamps and out-of-order replays", function()
+    local world = World.new()
+    local leaderPlayer, deputyPlayer = world:player("Leader", 1), world:player("Deputy", 2)
+    local observerPlayer = world:player("Observer", 6)
+    local leader = world:connect(leaderPlayer)
+    local observer = world:connect(observerPlayer)
+    world:step(2)
+    equal(leader.policy:defaultRanks(), "policySaved")
+    equal(leader.policy:delegate("Deputy Fixture"), "policySaved")
+    local latest = leader.policy.master
+    local earlier = assert(addon.Wire.packPolicy({
+        kind = "M",
+        revision = 1,
+        at = latest.at,
+        ranks = latest.ranks,
+        caps = addon.Permissions.defaultCaps,
+    }))
+    local amendment = assert(addon.Wire.packPolicy({
+        kind = "V",
+        revision = 1,
+        at = latest.at,
+        parentActor = leaderPlayer.guid,
+        parent = latest.id,
+        caps = "332453",
+    }))
+    local savedGuild = observerPlayer.guild
+    observerPlayer.guild = nil
+    equal(observer.policy:apply(leaderPlayer.guid, latest, world.now), "rejected")
+    observerPlayer.guild = savedGuild
+    equal(observer.policy:apply(deputyPlayer.guid, amendment, world.now), "waiting")
+    equal(observer.policy.deputy, nil)
+    equal(observer.policy:apply(leaderPlayer.guid, latest, world.now), "applied")
+    equal(observer.policy.deputy.revision, 1)
+    equal(observer.policy:apply(leaderPlayer.guid, earlier, world.now), "stale")
+    equal(observer.policy:apply(leaderPlayer.guid, latest, world.now), "stale")
+    equal(observer.policy:apply(deputyPlayer.guid, amendment, world.now), "stale")
+    local future = assert(addon.Wire.packPolicy({
+        kind = "M",
+        revision = 3,
+        at = latest.at + 900,
+        ranks = latest.ranks,
+        caps = latest.caps,
+    }))
+    equal(observer.policy:apply(leaderPlayer.guid, future, world.now), "rejected")
+end)
+
+test("an offline member restores policy from its author and preserves it across reload", function()
+    local world = World.new()
+    local native = world:player("Leader", 1)
+    local delayed = world:player("Regular", 5)
+    local leader = world:connect(native)
+    world:step(2)
+    equal(leader.policy:defaultRanks(), "policySaved")
+    world:step(27)
+    local regular = world:connect(delayed)
+    world:step(48)
+    equal(regular.policy.master.revision, 1)
+    assert(regular.policy:can("createEvent") and not regular.policy:can("createRestrictedEvent"))
+    assert(regular.sync.peerCount > 0)
+    native.core = nil
+    regular = world:connect(delayed, copy(regular.db), false)
+    world:step(3)
+    equal(regular.policy.master.revision, 1)
+    assert(regular.policy:can("createEvent"))
+end)
+
+test("throttling uses a bounded backoff and membership loss cancels queued outbound work", function()
+    local world = World.new()
+    local p = world:player("Alpha", 6)
+    local blocks = 0
+    world.sendResult = function(packet)
+        if packet.prefix == addon.prefix then
+            blocks = blocks + 1
+            return blocks <= 2 and 3 or 0
+        end
+    end
+    local core = world:connect(p)
+    world:step(22)
+    equal(blocks, 3)
+    local sent = 0
+    for _, packet in ipairs(world.traffic) do
+        if packet.prefix == addon.prefix then
+            sent = sent + 1
+        end
+    end
+    equal(sent, 1)
+    local traffic = #world.traffic
+    core:discover()
+    p.guild = nil
+    world:step(45)
+    equal(#world.traffic, traffic)
+    equal(core.state, "denied")
+    equal(core.sync, nil)
+end)
+
+test("technical notices respect per-character isolation, cooldown, retention and mute modes", function()
+    local settings = {}
+    local notify = addon.Notifications
+    local guid = "Player-100-00000001"
+    local popup, stored = notify.add(settings, guid, "noticeChat", 100)
+    equal(popup, false)
+    equal(stored, true)
+    equal(notify.add(settings, guid, "noticeChat", 110), false)
+    equal(#notify.list(settings, guid, 110), 1)
+    equal(#notify.list(settings, "Player-100-00000002", 110), 0)
+    settings.noticeMode = "center"
+    equal(notify.add(settings, guid, "noticeSend", 130), false)
+    equal(#notify.list(settings, guid, 130), 2)
+    settings.noticeMode = "off"
+    equal(notify.add(settings, guid, "noticeAccess", 140), false)
+    equal(#notify.list(settings, guid, 140), 2)
+    notify.preferences(settings, true).technical = "popup"
+    assert(notify.add(settings, guid, "noticeAccess", 150))
+    assert(notify.add(settings, guid, "noticeAccess", 250))
+    local entries = notify.list(settings, guid, 250)
+    equal(#entries, 3)
+    equal(entries[3].key, "noticeAccess")
+    equal(entries[3].count, 2)
+    equal(#notify.list(settings, guid, 130 + 31 * 86400), 0)
+end)
+
+test("100 simulated guild members stay within queue limits during simultaneous login", function()
+    local world = World.new()
+    for i = 1, 100 do
+        world:connect(world:player("Member" .. i, 6))
+    end
+    world:step(65)
+    local hellos, offers, withPeers = 0, 0, 0
+    for _, packet in ipairs(world.traffic) do
+        if packet.message:find("|H|", 1, true) then
+            hellos = hellos + 1
+        elseif packet.message:find("|O|", 1, true) then
+            offers = offers + 1
+        end
+    end
+    for _, player in ipairs(world.players) do
+        if player.core.sync.peerCount > 0 then
+            withPeers = withPeers + 1
+        end
+    end
+    equal(hellos, 100)
+    print(
+        ("SIM 100 clients: %d HELLO, %d OFFER, %d packets, %d clients confirmed a peer, max queue %d"):format(
+            hellos,
+            offers,
+            #world.traffic,
+            withPeers,
+            world.maxQueue
+        )
+    )
+    assert(offers <= hellos * 5)
+    assert(world.maxQueue <= 40)
+    assert(withPeers >= 90)
+end)
+
+test("sparse bank changes invalidate negative observations without discarding known items", function()
+    local world = World.new()
+    local core = world:connect(world:player("Collector", 1))
+    world:step(2)
+    local private = core.private
+    private:enter()
+    local record = private.sessionRecord
+    local observedAt = core.platform:serverTime()
+    local containers = { [8] = { slots = { [1] = { id = 13, count = 2 } } } }
+    local old = { containers = containers, complete = true, observedAt = observedAt }
+    record.bank = old
+    private:bank(true)
+    private:dirty("bank")
+    private:bank(false)
+    assert(record.bank ~= old)
+    equal(record.bank.complete, false)
+    equal(record.bank.containers, containers)
+    equal(record.bank.observedAt, observedAt)
+end)
+
+test("failed refresh retains the verified view and pauses authority until the roster returns", function()
+    local world = World.new()
+    local player = world:player("Officer", 1)
+    local core = world:connect(player)
+    world:step(3)
+    local roster, session = core.roster, core.sync
+    player.rosterDelayed = true
+    core:rosterChanged(false)
+    world:step(2)
+    equal(core.roster, roster)
+    equal(core.sync, session)
+    equal(core:verified(), true)
+    equal(core:transportReady(), false)
+    equal(core.policy:manage(), nil)
+    assert(core:visibleMembers())
+    player.rosterDelayed = false
+    core:rosterChanged(false)
+    world:step(2)
+    equal(core.rosterStaleAt, nil)
+    equal(core.sync, session)
+    equal(core.policy:manage(), "master")
+end)
+
+test("unlearned professions require coherent evidence, then stay retired across compact sync", function()
+    local world = World.new()
+    local player = world:player("Artisan", 1)
+    local core = world:connect(player)
+    world:step(3)
+    local at = core.platform:serverTime()
+    local profession = { slot = 1, id = 171, name = "Alchemy", rank = 25, maximum = 75, observedAt = at - 5 }
+    local previous = { observedAt = at - 5, values = { profession } }
+    player.professionSlots = {}
+    local api = core.platform.api
+    api.C_SkillInfo.GetSkillLineInfoByID = function()
+        return nil
+    end
+    equal(addon.ProfileReader.professions(core.platform, at, previous), nil)
+    api.C_SkillInfo.GetSkillLineInfoByID = function(id)
+        return { skillID = id, isHeader = false, rank = 0, maxRank = 0 }
+    end
+    local removed = assert(addon.ProfileReader.professions(core.platform, at, previous))
+    local wire = addon.ProfileCodec.encode({
+        professions = removed,
+        combat = { observedAt = at, primary = 2, armor = { [8737] = true } },
+    }, nil, 0, nil, true)
+    local incoming = assert(addon.ProfileCodec.decode(wire, at))
+    equal(incoming.combat.primary, 2)
+    equal(incoming.combat.armor[8737], true)
+    local profile = { professions = previous, recipes = { [171] = { values = {} } } }
+    addon.Profile.merge(profile, incoming, true, at)
+    equal(#profile.professions.values, 0)
+    equal(profile.recipes[171], nil)
+    equal(profile.retiredProfessions[171], at)
+end)
+
+test("queued profile replies extend the requester wait and preserve the original recipe page", function()
+    local hits = {}
+    local at = 1800000000
+    local profile = { recipes = { [171] = { name = "Alchemy", values = {} } } }
+    for id = 1, 1500 do
+        profile.recipes[171].values[id] = { name = string.rep("a", 115), observedAt = at }
+    end
+    local owner, first, second = "Player-1-A", "Player-1-B", "Player-1-C"
+    local firstTicket, secondTicket = string.rep("a", 16), string.rep("b", 16)
+    local server = addon.ProfileSync.new({
+        readLocal = function()
+            return profile
+        end,
+        send = function(message, peer)
+            hits[#hits + 1] = { peer, message }
+            return "sent"
+        end,
+    })
+    local requester = addon.ProfileSync.new({})
+    requester.pending = { peer = owner, ticket = secondTicket, count = 0, expires = 15, requestedAt = 0 }
+    server:reply(firstTicket, owner, 0, first, 0, true)
+    server:reply(secondTicket, owner, 0, second, 0, true)
+    server:tick(1, true)
+    equal(hits[1][1], second)
+    equal(hits[1][2], "B|" .. secondTicket)
+    requester:receive(hits[1][2], owner, 1)
+    assert(requester.pending.expires > 15)
+    profile.recipes[171].values[1] = nil
+    equal(server.sessions[first].profile.recipes[171].values[1].observedAt, at)
+    for now = 2, 650 do
+        server:tick(now, true)
+    end
+    local delivered = false
+    for _, row in ipairs(hits) do
+        if row[1] == second and row[2]:find("^D|" .. secondTicket) then
+            delivered = true
+        end
+    end
+    assert(delivered)
+end)
+
+test("the order and record queues share send turns and skip offline whispers", function()
+    local now, sent = 1, {}
+    local member = { presence = "memberStatusOffline" }
+    local core = {
+        guild = {},
+        character = "Player-1-A",
+        roster = { members = { ["Player-1-B"] = member } },
+        platform = {
+            serverTime = function()
+                return 1800000000 + now
+            end,
+        },
+        sendAddon = function(_, packet)
+            sent[#sent + 1] = packet
+            return "sent"
+        end,
+    }
+    local box = addon.Outbox.new(core, "FIXTURE")
+    assert(box:enqueue({ "private durable" }, "Player-1-B", "scoped"))
+    assert(box:enqueue({ "publish 1", "publish 2" }, nil, "public"))
+    local queue = { { packets = { "reply 1", "reply 2" }, position = 1 } }
+    for tick = 1, 4 do
+        now = tick
+        assert(box:drain(queue, now))
+    end
+    equal(table.concat(sent, ","), "publish 1,reply 1,publish 2,reply 2")
+    equal(#box.rows, 1)
+    member.presence = "memberStatusOnline"
+    now = 5
+    assert(box:drain(queue, now))
+    equal(sent[5], "private durable")
+    equal(#box.rows, 0)
+end)
+
+assert(loadfile("tests/milestone09.lua"))(addon, World, equal, test)
+assert(loadfile("tests/crafting.lua"))(addon, World, equal, test)
+assert(loadfile("tests/upgrades.lua"))(addon, World, equal, test)
+assert(loadfile("tests/recipes.lua"))(addon, World, equal, test)
+assert(loadfile("tests/calendar.lua"))(addon, World, equal, test)
+assert(loadfile("tests/groups.lua"))(addon, World, equal, test)
+assert(loadfile("tests/activities.lua"))(addon, World, equal, test)
+assert(loadfile("tests/training.lua"))(addon, World, equal, test)
+assert(loadfile("tests/competitions.lua"))(addon, World, equal, test)
+assert(loadfile("tests/tournaments.lua"))(addon, World, equal, test)
+assert(loadfile("tests/releases.lua"))(addon, World, equal, test)
+assert(loadfile("tests/live_check_models.lua"))(addon, test)
+if addon.DebugLog then
+    assert(loadfile("tests/debug_log.lua"))(addon, equal, test)
+end
+if addon.LiveChecks then
+    assert(loadfile("tests/live_checks.lua"))(addon, World, equal, test)
+end
+
+test("the actual manifest and event entry point load with a simulated native UI", function()
+    local testMain = assert(loadfile("tests/ui_smoke.lua"))
+    testMain(addon, World, files, equal)
+end)
+
+print(("%d Lua passed, %d failed"):format(passed, failed))
+if failed > 0 then
+    os.exit(1)
+end

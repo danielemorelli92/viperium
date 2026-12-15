@@ -1,0 +1,618 @@
+local _, addon = ...
+local Catalog, Reader, Signals = addon.NameCatalog, addon.ActivityReader, addon.SignalReader
+local Loot, DungeonCatalogue = addon.DungeonLoot, addon.DungeonCatalogue
+local Service = {}
+Service.__index = Service
+addon.Activities = Service
+
+function Service.new(core)
+    return setmetatable({ core = core }, Service)
+end
+
+function Service:reset()
+    self.result, self.job, self.nextRead, self.dungeons = nil, nil, nil, nil
+    self.lastStep = nil
+    self.questRequests, self.items, self.npc, self.mapRequests = {}, nil, nil, {}
+    self.reagentRequests = {}
+    self.followUp = nil
+end
+
+function Service:observeProfession(skill, rows)
+    if self.professionOwner ~= self.core.character then
+        self.professionOwner, self.professionRecipes = self.core.character, {}
+    end
+    self.professionRecipes = self.professionRecipes or {}
+    self.professionRecipes[skill] = addon.ProfessionAdvice.capture(self.core.platform, skill, rows)
+    self:invalidate()
+end
+
+function Service:bagChanged()
+    if self.professionRecipes and next(self.professionRecipes) then
+        self:invalidate()
+    end
+end
+
+function Service:invalidate()
+    local now = self.core.platform:time()
+    if now then
+        self.nextRead = math.min(self.nextRead or now + 1, now + 1)
+    end
+end
+
+function Service:questChanged(id)
+    if self.questRequests and self.questRequests[id] then
+        self:invalidate()
+    end
+end
+
+function Service:itemChanged(id)
+    if self.items and self.items[id] then
+        self:invalidate()
+    end
+end
+
+function Service:observeNpc()
+    local core = self.core
+    local now = core.platform:time()
+    if not now or not core:ready() then
+        return
+    end
+    local zone = Signals.zone(core.platform)
+    local rows = Reader.npcOffers(core.platform, zone)
+    if rows and #rows > 0 then
+        self.npc = { rows = rows, zone = zone, expires = now + 120, owner = core.character }
+        self:invalidate()
+    end
+end
+
+function Service:turnedIn(id)
+    local core = self.core
+    local now = core.platform:time()
+    if now and core:ready() and addon.Profile.id(id) then
+        local nextQuest = Reader.followUp(core.platform, id)
+        if nextQuest then
+            self.followUp = { quest = nextQuest, owner = core.character, expires = now + 300 }
+        end
+    end
+    self:invalidate()
+end
+
+function Service:mapOffers(zone, now)
+    local platform = self.core.platform
+    local provider = platform.api.C_QuestLine
+    if not provider or not addon.Profile.id(zone) then
+        return
+    end
+    local last = self.mapRequests[zone]
+    if not last or now >= last + 45 then
+        self.mapRequests[zone] = now
+        platform:read(provider.RequestQuestLinesForMap, zone)
+    end
+    return Reader.mapOffers(platform, zone)
+end
+
+local function better(a, b)
+    if a.priority ~= b.priority then
+        return a.priority > b.priority
+    elseif a.xp ~= b.xp then
+        return (a.xp or 0) > (b.xp or 0)
+    elseif a.name ~= b.name then
+        return a.name < b.name
+    elseif a.kind ~= b.kind then
+        return a.kind < b.kind
+    end
+    return a.id < b.id
+end
+
+local function bestReward(service, quest, measure, step, staticOnly)
+    local best, rewards = nil, {}
+    for _, kind in ipairs({ "reward", "choice" }) do
+        local items = Reader.rewards(service.core.platform, quest, kind, staticOnly)
+        if #items > 0 then
+            rewards[kind] = items
+        end
+        for _, item in ipairs(items) do
+            local comparison, name = measure(item)
+            if
+                comparison
+                and comparison.delta > 0
+                and name
+                and (not best or comparison.delta > best.delta)
+            then
+                best = {
+                    id = item,
+                    name = name,
+                    delta = comparison.delta,
+                    slot = comparison.slot,
+                    choice = kind == "choice",
+                    partial = comparison.partial,
+                    metric = comparison.metric,
+                    previous = comparison.previous,
+                }
+            end
+            step()
+        end
+    end
+    return best, rewards
+end
+
+function Service.recommendedItem(row)
+    local item = row and ((row.loot and row.loot.upgrades[1]) or row.reward)
+    return item and addon.Profile.id(item.id) and item or nil
+end
+
+local function trackQuest(entries, destination, quest)
+    if destination then
+        local rows = entries[destination.id] or {}
+        entries[destination.id] = rows
+        rows[#rows + 1] = quest
+    end
+end
+
+function Service:scan(member, level, now)
+    local core, items = self.core, {}
+    local platform = core.platform
+    local api, log = platform.api, platform.api.C_QuestLog
+    self.items = items
+    local faction = platform:read(api.UnitFactionGroup, "player")
+    local journal = Catalog.quests(platform)
+    local result =
+        { quests = {}, dungeons = {}, offers = {}, class = {}, all = {}, hasJournal = journal ~= nil }
+    local remaining = 80
+    local timer = api.debugprofilestop
+    local started = platform:read(timer)
+    local function step()
+        remaining = remaining - 1
+        local elapsed = started and remaining % 8 == 0 and platform:read(timer)
+        if remaining == 0 or (elapsed and elapsed - started >= 2.5) then
+            coroutine.yield()
+            remaining, started = 80, platform:read(timer)
+        end
+    end
+    local observed = self.professionOwner == core.character and self.professionRecipes or nil
+    result.professions, result.hasProfessions =
+        addon.ProfessionAdvice.plan(platform, observed, level, faction, step)
+    local guided = addon.ProfessionAdvice.guidedQuests(result.professions)
+    local activityCache = self.dungeons
+    if not activityCache or activityCache.level ~= level or now >= activityCache.expires then
+        local activities = Signals.dungeons(platform, level, false)
+        local keys, byKey = DungeonCatalogue.forActivities(platform, activities or {})
+        activityCache = {
+            level = level,
+            rows = activities,
+            keys = keys,
+            byKey = byKey,
+            questIDs = DungeonCatalogue.questIDs(byKey),
+            expires = now + (activities and 300 or 15),
+        }
+        self.dungeons = activityCache
+    end
+    result.hasDungeons = activityCache.rows ~= nil
+    local match = Signals.dungeonMatcher(platform, activityCache.rows or {}, activityCache.byKey)
+    local zoneID = Signals.zone(platform)
+    local zone = zoneID > 0 and Catalog.zoneName(platform, zoneID)
+    local zoneKey = zone and Catalog.key(zone)
+    local xpMax = platform:read(api.UnitXPMax, "player")
+    local loadout, comparisons = nil, {}
+    local function measure(item)
+        if comparisons[item] == nil then
+            if loadout == nil then
+                loadout = core.upgrades:loadout(member) or false
+            end
+            local comparison, problem, candidate = core.upgrades:measure(item, loadout)
+            comparisons[item] = { comparison, candidate and candidate.name, problem }
+            if problem == "upgradeLoading" then
+                items[item] = true
+            end
+        end
+        local cached = comparisons[item]
+        return cached[1], cached[2], cached[3]
+    end
+
+    local byDungeon, preparation, requests = {}, {}, {}
+    local function requestQuest(id)
+        local previous = self.questRequests[id]
+        if not previous or previous <= now - 60 then
+            previous, self.questRequests[id] = now, now
+            platform:read(log and log.RequestLoadQuestByID, id)
+        end
+        requests[id] = previous
+    end
+    local candidates, seen = {}, {}
+    for _, quest in ipairs(journal or {}) do
+        if not guided[quest.id] then
+            candidates[#candidates + 1], seen[quest.id] = quest, true
+        end
+    end
+    local mapOffers = self:mapOffers(zoneID, now)
+    local npc = self.npc
+    local recent = npc and npc.zone == zoneID and now < npc.expires and npc.rows
+    local followUp = self.followUp
+    local continuation = followUp and now < followUp.expires and followUp.quest
+    result.hasOffers = mapOffers ~= nil or type(recent) == "table" or type(continuation) == "table"
+    for _, rows in ipairs({ recent or {}, mapOffers or {}, continuation and { continuation } or {} }) do
+        for _, offer in ipairs(rows) do
+            if
+                not guided[offer.id]
+                and not seen[offer.id]
+                and Reader.canSuggest(platform, offer, member, level, faction)
+            then
+                candidates[#candidates + 1], seen[offer.id] = offer, true
+            end
+            step()
+        end
+    end
+    if log and log.IsOnQuest and log.IsQuestFlaggedCompleted then
+        local general, class = Reader.directLists(member.classID)
+        for _, ids in ipairs({ activityCache.questIDs, general, class or {} }) do
+            for _, id in ipairs(ids) do
+                if not guided[id] and not seen[id] then
+                    local offer, checked = Reader.catalogueOffer(platform, id, member, level, faction)
+                    if offer then
+                        candidates[#candidates + 1], seen[id] = offer, true
+                    end
+                    if checked then
+                        step()
+                    end
+                end
+            end
+        end
+        result.hasOffers = true
+    end
+    local mapNames, zoneQuests = {}, {}
+    for _, quest in ipairs(candidates) do
+        local id = quest.id
+        local configured = Reader.configured(id)
+        local dungeonEntry = DungeonCatalogue.quest(id)
+        local offered = quest.source ~= nil
+        local ready = not offered and platform:read(log.ReadyForTurnIn, id) == true
+        local xp, reward, rewards, unlock, alreadyKnown
+        local rewardReady = platform:read(api.HaveQuestRewardData, id) ~= false
+        if not rewardReady then
+            if not offered then
+                requestQuest(id)
+            end
+        else
+            xp = xpMax ~= 0 and platform:read(api.GetQuestLogRewardXP, id) or nil
+            xp = addon.isInteger(xp, 1, 10000000) and xp or nil
+            unlock, alreadyKnown = Reader.unlock(platform, id)
+        end
+        if not unlock and configured and configured.spells then
+            local known
+            unlock, known = Reader.staticUnlock(platform, configured.spells)
+            alreadyKnown = alreadyKnown or known
+        end
+        if rewardReady or configured then
+            reward, rewards = bestReward(self, id, measure, step, not rewardReady)
+        end
+        local class = Reader.isClassQuest(platform, id, member.classID)
+        local dungeon = not ready and match(id, quest.detail or Reader.area(platform, id)) or nil
+        local chain, futureUnlock
+        if dungeonEntry and not dungeonEntry.objective and not ready then
+            chain = DungeonCatalogue.destination(dungeonEntry, activityCache.byKey)
+        elseif configured and configured.goal and not unlock then
+            futureUnlock = Reader.staticUnlock(platform, configured.goal)
+        elseif not dungeonEntry and not dungeon and not unlock then
+            chain, futureUnlock = Reader.chainTarget(platform, id, match, member, level)
+        end
+        if not ready and (dungeon or chain) then
+            local entries = dungeon and not offered and byDungeon or preparation
+            local entry = {
+                name = quest.name,
+                id = id,
+                npc = quest.npc or (dungeonEntry and dungeonEntry.npc),
+                map = quest.map or (dungeonEntry and dungeonEntry.map),
+                source = quest.source,
+                chain = chain ~= nil,
+                reward = dungeon and reward or nil,
+                steps = (dungeon or chain) and Reader.dungeonSteps(
+                    platform,
+                    activityCache.keys[(dungeon or chain).id],
+                    id,
+                    member,
+                    level,
+                    faction
+                ),
+            }
+            if dungeonEntry then
+                for _, key in ipairs(dungeonEntry.dungeons) do
+                    trackQuest(entries, activityCache.byKey[key], entry)
+                end
+            else
+                trackQuest(entries, dungeon or chain, entry)
+            end
+        end
+        local area = quest.detail
+        if offered and quest.map then
+            if mapNames[quest.map] == nil then
+                mapNames[quest.map] = Catalog.zoneName(platform, quest.map) or false
+            end
+            area = mapNames[quest.map] or nil
+        end
+        if not dungeonEntry and not dungeon then
+            zoneQuests[#zoneQuests + 1] = {
+                id = id,
+                name = quest.name,
+                source = quest.source,
+                map = quest.map,
+                area = area,
+                ready = ready,
+                xp = xp,
+                level = quest.level or (configured and configured.level),
+                trivial = quest.trivial,
+                daily = quest.daily,
+                meta = quest.meta,
+            }
+        end
+        if
+            (offered and not quest.progression)
+            or ready
+            or xp
+            or reward
+            or unlock
+            or futureUnlock
+            or chain
+            or (class and not alreadyKnown)
+            or dungeon
+        then
+            local nearby = zoneKey ~= nil and Catalog.key(area) == zoneKey
+            local priority = (
+                unlock and 88
+                or futureUnlock and 78
+                or ready and 58
+                or reward and 44
+                or chain and 38
+                or class and 34
+                or dungeon and 24
+                or 10
+            )
+            priority = priority + (nearby and 6 or 0) + (reward and math.min(8, reward.delta) or 0)
+            if xp and addon.isInteger(xpMax, 1, 10000000) then
+                priority = priority + math.min(12, 100 * xp / xpMax)
+            end
+            if quest.source == "map" or quest.source == "chain" or quest.source == "catalogue" then
+                priority = priority - 4
+            elseif quest.trivial and not (unlock or futureUnlock or class) then
+                priority = priority - 8
+            end
+            local row = {
+                id = id,
+                name = quest.name,
+                kind = "quest",
+                area = area,
+                source = quest.source,
+                map = quest.map,
+                npc = quest.npc,
+                ready = ready,
+                xp = xp,
+                class = class,
+                reward = reward,
+                rewards = rewards,
+                unlock = unlock,
+                futureUnlock = futureUnlock,
+                dungeon = dungeon or chain,
+                chain = chain ~= nil and not dungeon,
+                priority = priority,
+                goal = (class or unlock or futureUnlock) and "unlock" or reward and "gear" or "level",
+            }
+            result.quests[#result.quests + 1] = row
+            if class then
+                result.class[#result.class + 1] = row
+            end
+            if offered then
+                result.offers[#result.offers + 1] = row
+            end
+        end
+        step()
+    end
+    for _, activity in ipairs(activityCache.rows or {}) do
+        local quests = byDungeon[activity.id] or {}
+        local prepare = preparation[activity.id] or {}
+        local count, best = #quests, nil
+        for _, rows in ipairs({ quests, prepare }) do
+            for _, quest in ipairs(rows) do
+                if quest.reward and (not best or quest.reward.delta > best.reward.delta) then
+                    best = quest
+                end
+            end
+        end
+        local dungeonKey = activityCache.keys[activity.id]
+        result.dungeons[#result.dungeons + 1] = {
+            id = activity.id,
+            name = activity.name,
+            kind = "dungeon",
+            activity = activity,
+            quests = quests,
+            preparation = prepare,
+            reward = best and best.reward,
+            rewardQuest = best and best.name,
+            lootReading = DungeonCatalogue.equipment(dungeonKey) ~= nil,
+            dungeonKey = dungeonKey,
+            priority = (count > 0 and 28 + math.min(32, count * 8) or 4)
+                + math.min(9, #prepare * 3)
+                + (best and math.min(10, best.reward.delta) or 0)
+                - math.abs(level - (activity.low + activity.high) / 2) / 10,
+            goal = "level",
+        }
+        step()
+    end
+    result.zones = addon.QuestZones.plan(platform, level, zoneID, faction, zoneQuests, function(map)
+        local offers = {}
+        if map ~= zoneID then
+            for index, offer in ipairs(self:mapOffers(map, now) or {}) do
+                if
+                    not guided[offer.id]
+                    and not seen[offer.id]
+                    and Reader.canSuggest(platform, offer, member, level, faction)
+                then
+                    offers[#offers + 1] = offer
+                end
+                if index % 8 == 0 then
+                    step()
+                end
+            end
+        end
+        return offers
+    end, function(fact)
+        return not guided[fact.id]
+            and not DungeonCatalogue.quest(fact.id)
+            and Reader.canSuggest(
+                platform,
+                { id = fact.id, source = "zone", zoneFact = fact },
+                member,
+                level,
+                faction
+            )
+    end, function(id)
+        local name = Catalog.questName(platform, id)
+        if not name then
+            requestQuest(id)
+        end
+        return name
+    end, step)
+    self.questRequests = requests
+    local function requestReagent(id)
+        items[id] = true
+        local last = self.reagentRequests[id]
+        if api.C_Item and (not last or last <= now - 60) and not Catalog.itemName(platform, id) then
+            self.reagentRequests[id] = now
+            platform:read(api.C_Item.RequestLoadItemDataByID, id)
+        end
+    end
+    for _, row in ipairs(result.professions) do
+        for _, option in ipairs(row.options or {}) do
+            for _, material in ipairs(option.materials) do
+                requestReagent(material.id)
+            end
+        end
+        for _, material in ipairs(row.source and row.source.materials or {}) do
+            requestReagent(material[1])
+        end
+        if row.source and row.source.item then
+            requestReagent(row.source.item)
+        end
+        step()
+    end
+    if not self.result then
+        self:publish(result)
+    end
+    if not result.hasJournal or not result.hasDungeons then
+        self.nextRead = math.min(self.nextRead or now + 15, now + 15)
+    end
+    local withLoot
+    for index, row in ipairs(result.dungeons) do
+        if row.lootReading then
+            withLoot = withLoot or { unpack(result.dungeons) }
+            local completed = {}
+            for key, value in pairs(row) do
+                completed[key] = value
+            end
+            completed.loot = Loot.evaluate(DungeonCatalogue.equipment(row.dungeonKey), measure, step)
+            completed.lootReading = nil
+            local loot = completed.loot
+            local best = loot and loot.upgrades[1]
+            if best then
+                completed.goal = "gear"
+                completed.priority = completed.priority
+                    + math.min(12, best.delta)
+                    + math.min(8, #loot.upgrades * 2)
+            end
+            withLoot[index] = completed
+        end
+    end
+    if withLoot then
+        local completed = {}
+        for key, value in pairs(result) do
+            completed[key] = value
+        end
+        completed.dungeons = withLoot
+        self:publish(completed)
+    elseif self.result ~= result then
+        self:publish(result)
+    end
+end
+
+function Service:publish(result)
+    result.all = {}
+    for _, rows in ipairs({ result.quests, result.dungeons, result.zones, result.professions }) do
+        table.sort(rows, better)
+        for _, row in ipairs(rows) do
+            result.all[#result.all + 1] = row
+        end
+    end
+    table.sort(result.all, better)
+    result.overview = {}
+    for _, row in ipairs(result.all) do
+        if row.kind ~= "quest" or (not row.ready and (row.goal == "unlock" or row.reward)) then
+            result.overview[#result.overview + 1] = row
+        end
+    end
+    for index, row in ipairs(result.overview) do
+        if row.goal == "profession" then
+            if index > 2 then
+                table.remove(result.overview, index)
+                table.insert(result.overview, 2, row)
+            end
+            break
+        end
+    end
+    table.sort(result.offers, better)
+    table.sort(result.class, better)
+    self.result = result
+end
+
+function Service:snapshot()
+    local core, now = self.core, self.core.platform:time()
+    if not now or not core:ready() then
+        return nil, false
+    end
+    local guid = core.character
+    local member = guid and core.roster.members[guid]
+    local level = core.groups:level()
+    if not member or not addon.SignalModel.level(level) then
+        return nil, false
+    end
+    if self.owner ~= guid or self.level ~= level then
+        local npc, followUp = self.npc, self.followUp
+        self:reset()
+        if npc and npc.owner == guid then
+            self.npc = npc
+        end
+        if followUp and followUp.owner == guid then
+            self.followUp = followUp
+        end
+        self.owner, self.level = guid, level
+    end
+    if self.npc and now >= self.npc.expires then
+        self.npc = nil
+        self:invalidate()
+    end
+    if self.followUp and now >= self.followUp.expires then
+        self.followUp = nil
+        self:invalidate()
+    end
+    if not self.job and (not self.result and not self.nextRead or self.nextRead and now >= self.nextRead) then
+        self.nextRead = nil
+        self.job = coroutine.create(function()
+            self:scan(member, level, now)
+        end)
+    end
+    self:continueScan(now)
+    return self.result, self.job ~= nil
+end
+
+function Service:continueScan(now)
+    if self.job and (not self.lastStep or now >= self.lastStep + 0.1) then
+        self.lastStep = now
+        local ok, issue = coroutine.resume(self.job)
+        if not ok or coroutine.status(self.job) == "dead" then
+            self.job = nil
+            if not ok then
+                self.nextRead = now + 15
+                if addon.DebugLog then
+                    addon.DebugLog.capture(issue, true)
+                end
+            end
+        end
+    end
+end

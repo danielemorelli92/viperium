@@ -1,0 +1,91 @@
+local _, addon = ...
+local Framing, Model = addon.RecordWire, addon.SignalModel
+local Codec = { prefix = "VIPERIUMG2", maxParts = 24 }
+Codec.appliedEvent = "group_sync_applied"
+addon.SignalWire = Codec
+
+function Codec.interest(owner, id, revision, active)
+    return table.concat({ "J", owner, id, revision, active and "1" or "0" }, "|")
+end
+
+function Codec.decodeInterest(packet)
+    local owner, id, revision, active = packet:match("^J|([^|]+)|([0-9a-f]+)|(%d+)|([01])$")
+    local number = owner and Framing.number(revision)
+    if addon.isGUID(owner) and addon.isHex(id, 16) and number and number > 0 then
+        return owner .. ":" .. id, number, active == "1"
+    end
+end
+
+local numbers = {
+    "revision",
+    "created",
+    "changed",
+    "start",
+    "level",
+    "activity",
+    "zone",
+    "minimum",
+    "low",
+    "high",
+    "roles",
+}
+
+local function bit(value)
+    return value and "1" or "0"
+end
+
+function Codec.fragments(row)
+    local fields = { row.owner, row.id, row.kind }
+    for _, key in ipairs(numbers) do
+        fields[#fields + 1] = row[key]
+    end
+    fields[#fields + 1] = bit(row.closed) .. bit(row.xp) .. bit(row.loot)
+    fields[#fields + 1] = table.concat(row.quests, ",")
+    fields[#fields + 1] = Framing.escape(row.activityName)
+    for _, name in ipairs(row.questNames) do
+        fields[#fields + 1] = Framing.escape(name)
+    end
+    return Framing.frames(table.concat(fields, "|"), Codec.maxParts)
+end
+
+function Codec.unpack(body, at)
+    local fields = {}
+    for value in (body .. "|"):gmatch("([^|]*)|") do
+        fields[#fields + 1] = value
+    end
+    if #fields < 17 or #fields > 17 + Model.maxSelected or not fields[15]:match("^[01][01][01]$") then
+        return
+    end
+    local flags, raw = fields[15], fields[16]
+    local row = {
+        owner = fields[1],
+        id = fields[2],
+        kind = fields[3],
+        closed = flags:sub(1, 1) == "1",
+        xp = flags:sub(2, 2) == "1",
+        loot = flags:sub(3) == "1",
+        activityName = Framing.unescape(fields[17]),
+        quests = {},
+        questNames = {},
+    }
+    for index, key in ipairs(numbers) do
+        row[key] = Framing.number(fields[index + 3])
+    end
+    if raw ~= "" then
+        for part in (raw .. ","):gmatch("([^,]*),") do
+            local id = Framing.number(part)
+            if not id or #row.quests == Model.maxQuests then
+                return
+            end
+            row.quests[#row.quests + 1] = id
+        end
+    end
+    for index = 18, #fields do
+        local name = Framing.unescape(fields[index])
+        if not name then
+            return
+        end
+        row.questNames[#row.questNames + 1] = name
+    end
+    return Model.valid(row, at) and row or nil
+end
