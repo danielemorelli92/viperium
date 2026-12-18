@@ -1,0 +1,10 @@
+# Beta, lancio, aperture e PTR
+
+| Data | Canale | Riferimento e portata |
+| --- | --- | --- |
+| 2026-09-17 | Beta | Apertura annunciata in [Carve a New Path](https://worldofwarcraft.blizzard.com/en-us/news/24302093/carve-a-new-path-with-world-of-warcraft-forever); i [Known Issues del forum](https://us.forums.blizzard.com/en/wow/t/wow-forever-beta-known-issues-october-8/2352687) sono segnalazioni, non risoluzioni. |
+| 2026-09-24 → 2026-11-02 | Beta / pre-lancio | [Thread completo delle Development Notes](https://us.forums.blizzard.com/en/wow/t/wow-forever-beta-development-notes-%E2%80%93-updated-november-2/2360696/1); include risposte per gli aggiornamenti e note di novembre. [1 ottobre, post #4](https://us.forums.blizzard.com/en/wow/t/wow-forever-beta-development-notes-%E2%80%93-updated-november-2/2360696/4): cap beta 30 e dungeon; [8 ottobre, post #5](https://us.forums.blizzard.com/en/wow/t/wow-forever-beta-development-notes-%E2%80%93-updated-november-2/2360696/5): City of Dalaran e XP dungeon; [post #6, pubblicato 16 ottobre UTC](https://us.forums.blizzard.com/en/wow/t/wow-forever-beta-development-notes-%E2%80%93-updated-november-2/2360696/6): tutorial e impostazioni Hunter. Non usare dati beta come stato live. |
+| 2026-11-04 | Live 1.60.1 | [Lancio](https://worldofwarcraft.blizzard.com/en-us/news/24315820) e [panoramica delle novità](https://worldofwarcraft.blizzard.com/en-gb/news/24315821). |
+| 2026-12-09 | Live, apertura contenuto | [Barrow Deeps, Hyjal Summit e Onyxia’s Lair](https://worldofwarcraft.blizzard.com/en-us/news/24320506/). |
+| 2026-12-16 UTC | PTR 1.60.2 | [Apertura del PTR](https://us.forums.blizzard.com/en/wow/t/the-wow-forever-patch-1602-public-test-realm/2452142/1), poi [abilitazione del test Hardcore](https://us.forums.blizzard.com/en/wow/t/ptr-patch-1602-development-notes/2453136). [Monitor PTR](https://www.blizztrack.com/view/wow_classic_beta?type=versions) distinto dal prodotto live wowf. |
+| 2027-02-04 | Futuro annunciato | [Apertura di Hardcore](https://news.blizzard.com/en-us/article/24319210/the-world-of-warcraft-forever-hardcore-ruleset-goes-live-february-4), data annunciata, non già live. |

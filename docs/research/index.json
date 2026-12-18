@@ -299,9 +299,9 @@
       "topic": "engineering",
       "path": "engineering/builds/forever-build-log.md",
       "title": "WoW Forever build and hotfix register",
-      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "scope": "Baseline storiche e versioni live WoW Forever; ultimo riscontro 1.60.1.71542 al 18 dicembre 2026.",
       "evidence": "Historical build provenance",
-      "keywords": "wowf Camelot 16001 71139 71309 71346 71427 hotfix"
+      "keywords": "wowf Camelot 16001 71139 71309 71346 71427 hotfix 71542"
     },
     {
       "topic": "engineering",
@@ -350,6 +350,62 @@
       "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
       "evidence": "Historical; individual observations and client gates are preserved below.",
       "keywords": "RC.15 manual scope source review"
+    },
+    {
+      "topic": "forever",
+      "path": "forever/changelog/2026-11-live.md",
+      "title": "Hotfix ufficiali WoW Forever — novembre 2026",
+      "scope": "WoW Forever snapshot 2026-12-18; Classic Era come solo baseline di confronto.",
+      "evidence": "Fonti Blizzard con limiti di copertura espliciti.",
+      "keywords": "wowf changelog hotfix patch notes note di aggiornamento cronologia novembre dicembre beta PTR"
+    },
+    {
+      "topic": "forever",
+      "path": "forever/changelog/2026-12-live.md",
+      "title": "Hotfix ufficiali WoW Forever — dicembre 2026",
+      "scope": "WoW Forever snapshot 2026-12-18; Classic Era come solo baseline di confronto.",
+      "evidence": "Fonti Blizzard con limiti di copertura espliciti.",
+      "keywords": "wowf changelog hotfix patch notes note di aggiornamento cronologia novembre dicembre beta PTR"
+    },
+    {
+      "topic": "forever",
+      "path": "forever/changelog/build-71542.md",
+      "title": "Nuova build WoW Forever 1.60.1.71542",
+      "scope": "WoW Forever snapshot 2026-12-18; Classic Era come solo baseline di confronto.",
+      "evidence": "Versioni regionali, note Blizzard e diff statici tenuti distinti.",
+      "keywords": "wowf 71542 71427 live EU December 18 client build Herbalism Cooking Wild King"
+    },
+    {
+      "topic": "forever",
+      "path": "forever/changelog/pre-release-and-ptr.md",
+      "title": "WoW Forever: beta, lancio, aperture e PTR",
+      "scope": "WoW Forever snapshot 2026-12-18; Classic Era come solo baseline di confronto.",
+      "evidence": "Fonti Blizzard con limiti di copertura espliciti.",
+      "keywords": "wowf changelog hotfix patch notes note di aggiornamento cronologia novembre dicembre beta PTR"
+    },
+    {
+      "topic": "forever",
+      "path": "forever/changelog/README.md",
+      "title": "WoW Forever: indice dei changelog",
+      "scope": "WoW Forever snapshot 2026-12-18; Classic Era come solo baseline di confronto.",
+      "evidence": "Fonti Blizzard con limiti di copertura espliciti.",
+      "keywords": "wowf changelog hotfix patch notes note di aggiornamento cronologia novembre dicembre beta PTR"
+    },
+    {
+      "topic": "forever",
+      "path": "forever/classic-era.md",
+      "title": "WoW Forever vs Classic Era: matrice delle differenze",
+      "scope": "WoW Forever snapshot 2026-12-18; Classic Era come solo baseline di confronto.",
+      "evidence": "Fonti Blizzard con limiti di copertura espliciti.",
+      "keywords": "Classic Era vanilla differenze confronto Legacy Camping Skyborne classi raid PvP"
+    },
+    {
+      "topic": "forever",
+      "path": "forever/README.md",
+      "title": "WoW Forever: confronto, cronologia e fonti",
+      "scope": "WoW Forever snapshot 2026-12-18; Classic Era come solo baseline di confronto.",
+      "evidence": "Fonti Blizzard con limiti di copertura espliciti.",
+      "keywords": "wowf changelog hotfix patch notes note di aggiornamento cronologia novembre dicembre beta PTR"
     },
     {
       "topic": "gear",
@@ -1364,6 +1420,42 @@
           "wow-state",
           "UnitResistance",
           "GetPVPLifetimeStats"
+        ],
+        "ids": []
+      },
+      {
+        "key": "forever-classic-era",
+        "label": "WoW Forever vs Classic Era",
+        "target": "forever/classic-era.md",
+        "aliases": [
+          "differenze forever classic",
+          "Classic Era",
+          "Forever vs Classic",
+          "confronto vanilla"
+        ],
+        "ids": []
+      },
+      {
+        "key": "forever-changelog",
+        "label": "Changelog WoW Forever",
+        "target": "forever/changelog/README.md",
+        "aliases": [
+          "changelog",
+          "hotfix",
+          "patch notes",
+          "cronologia patch",
+          "note di aggiornamento"
+        ],
+        "ids": []
+      },
+      {
+        "key": "forever-71542",
+        "label": "Client Forever 1.60.1.71542",
+        "target": "forever/changelog/build-71542.md",
+        "aliases": [
+          "71542",
+          "1.60.1.71542",
+          "build 71542"
         ],
         "ids": []
       }
