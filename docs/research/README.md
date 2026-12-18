@@ -29,6 +29,18 @@ With jq: `jq -r '.records[] | select(.keywords | test("skinning|leatherworking";
 3. Add a short Markdown note in the relevant subfolder or update an existing note. Retain dated conflicts and negative results. Include exact source URL and revision, comparison denominator for counts, how to reproduce and what is unresolved. Add the relative path and metadata to index.json and an entry below.
 4. Do not copy raw reference add-ons, private records, user identifiers, internal chat/file links or legal claims from old notes. Reference approved public data; check licenses before copying content. No runtime import is implicit.
 
+## Additions from the second coverage audit
+
+- [Coverage audit: repository, historical research and attachments](archive/coverage-audit-2026-12-18.md)
+- [Research 02: 23-file disposition register](archive/research-02-file-register.md)
+- [World of Tools Gear+ 1.3.4–1.3.5 release evidence](ecosystem/world-of-tools/gear-plus-release-notes.md)
+- [External scoring references and version boundaries](gear/scoring/external-calibration-register.md)
+- [Equipment eligibility and stat/set evidence fixtures](gear/scoring/item-stat-set-evidence.md)
+- [Leatherworking offline evidence: quantities and source fallbacks](professions/method/leatherworking-fixture-evidence.md)
+- [City of Dalaran and staged dungeon sources](progression/dungeons/dalaran-and-loot-staging.md)
+- [Reproducing the Horde leveling coverage gate](progression/leveling/coverage-gate-71427.md)
+- [Utility quest rewards: bag, experience and light](progression/quest-rewards/utility-rewards.md)
+
 ## Index by topic
 
 ### Inventory and provenance
