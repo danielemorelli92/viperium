@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-09",
+  "sources": [
+    {
+      "id": "sim",
+      "url": "https://github.com/gunba/wow-forever-sim/tree/8a956cdd4edb51560c02c3a330f93e4b9b2459f7",
+      "status": "source_inspected_selected_files",
+      "units": [
+        "U08–U23"
+      ],
+      "notes": "Generator tools/forever_weights/generate.py; documented level-60 differential simulation, cap/weapon models; no healer profiles. Not executed."
+    },
+    {
+      "id": "clientdata_sep",
+      "url": "https://github.com/MAF2414/wow-forever-talents/tree/bab6cc7556feb95978c11ecb64aaa403a1bf19dd",
+      "status": "readme_and_professions_audit_inspected",
+      "units": [
+        "U14–U23",
+        "U31–U38"
+      ],
+      "notes": "Build 69876, data older than installed historical baseline. Full professions-data.json not retrieved into package."
+    },
+    {
+      "id": "profs",
+      "url": "https://github.com/ErikTMA/Profs/tree/76cfda3723390a92354a70fba61fc19dace395b1",
+      "status": "algorithms_inspected_previous_session",
+      "units": [
+        "U39–U45"
+      ]
+    },
+    {
+      "id": "craftinator",
+      "url": "https://github.com/MannixaDev/Craftinator/tree/6969a755df2b2e1b5f4bd8b5e116775277e2dd57",
+      "status": "algorithms_inspected_previous_session",
+      "units": [
+        "U39–U45"
+      ]
+    },
+    {
+      "id": "lazyprof",
+      "url": "https://github.com/kaldown/LazyProf/tree/6ebd987c91d0bb625f5a079be9094a5b6ce5a336",
+      "status": "algorithms_inspected_previous_session",
+      "units": [
+        "U39–U45"
+      ]
+    },
+    {
+      "id": "nodewalker",
+      "url": "https://github.com/Vx1125/Nodewalker/tree/80e7731573458fa3dbb6f83c5c807d751a904d62",
+      "status": "selected_sources_inspected_previous_session",
+      "units": [
+        "U43"
+      ]
+    },
+    {
+      "id": "whereabouts",
+      "url": "https://github.com/xSayZ/Whereabouts/tree/5e34889282bf07bbfbbc711d8b3a643c9b915f80",
+      "status": "selected_sources_inspected_previous_session",
+      "units": [
+        "U61–U64"
+      ]
+    },
+    {
+      "id": "hotfix",
+      "url": "https://news.blizzard.com/en-us/article/24315281/wow-forever-hotfixes-december-7-2026",
+      "status": "official_search_extract_full_page_not_accessible",
+      "units": [
+        "U01",
+        "U14–U23",
+        "U31–U38"
+      ],
+      "notes": "Official hotfix stream; verify patch details directly before calibrating."
+    },
+    {
+      "id": "wago",
+      "url": "https://wago.tools/builds",
+      "status": "acquisition_candidate",
+      "units": [
+        "U09",
+        "U14–U23",
+        "U31–U38"
+      ]
+    },
+    {
+      "id": "viperium",
+      "url": "https://github.com/danielemorelli92/viperium/tree/58f78b86961a5d620bd0607aade8081822bc07ae",
+      "status": "baseline_inspected",
+      "units": [
+        "all"
+      ]
+    },
+    {
+      "id": "wow_mcp",
+      "url": "https://github.com/sam-dumont/wow-mcp/tree/a763b32343252150845456e4ebc406ae800e4839",
+      "status": "selected full JSON objects parsed and source schema inspected; full raw payload not embedded",
+      "units": [
+        "U08–U23",
+        "U26–U44"
+      ],
+      "notes": "Latest corpus includes multiple builds, provenance per file; class and sets 71309; craft tables and several scoring models 71139. Do not assume latest build for every file."
+    },
+    {
+      "id": "sixtysim",
+      "url": "https://sixtysim.com/data/",
+      "status": "indexed public data description observed, export not retrieved",
+      "units": [
+        "U14–U23"
+      ],
+      "notes": "Reports 8,257 weight rows, engine ce44866d41, build 71139 with Dec 4/7 class tuning. Obtain actual download link via page; do not guess extension."
+    },
+    {
+      "id": "quests",
+      "url": "https://github.com/tyler3497/forever-quests/tree/9f4c5aac2d077854d7f4a2bdc2f8eceb8d7b23af",
+      "status": "manifest and both quest JSONs parsed; utility entries inspected",
+      "units": [
+        "U26–U29"
+      ],
+      "notes": "Prelaunch 4,630 quests plus separate ForeverDB snapshot; mixed evidence, no automatic merge."
+    },
+    {
+      "id": "forever_live_db",
+      "url": "https://wowdb.dev/",
+      "status": "indexed public description only",
+      "units": [
+        "U26–U44"
+      ],
+      "notes": "Reports build 71309, 24,741 items, 32,189 spells, 13,040 NPCs, 5,320 quests and observed loot; verify and acquire permitted data offline."
+    },
+    {
+      "id": "everloot",
+      "url": "https://github.com/Everloot/everloot/tree/22d52f2fee46f3ccfcf91506561a6e0becf56a41",
+      "status": "tree inspected, source downloads not included",
+      "units": [
+        "U31–U45"
+      ],
+      "notes": "Native recipe evidence and open drop data; use aggregated observations only, no personal data."
+    },
+    {
+      "id": "bindonforever",
+      "url": "https://bindonforever.com/professions",
+      "status": "indexed build 71139 summary, no download",
+      "units": [
+        "U31–U38"
+      ],
+      "notes": "2,212 recipe records across 12 professions; different scope from 2,485 craft-reference rows."
+    },
+    {
+      "id": "wot_guild",
+      "url": "https://www.curseforge.com/wow/addons/world-of-tools/files/9768445",
+      "status": "public feature/changelog confirmed, source archive not obtained",
+      "units": [
+        "U24–U25",
+        "U61–U64"
+      ],
+      "notes": "Functional precedent only, not Blizzard certification; separate user preference and context suspension."
+    }
+  ]
+}

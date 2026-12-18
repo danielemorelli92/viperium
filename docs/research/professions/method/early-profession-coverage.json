@@ -1,0 +1,113 @@
+{
+  "schema_version": 1,
+  "status": "catalogue_coverage_comparison_not_recipe_dataset",
+  "historical_build": "1.60.1.69876",
+  "historical_source": "https://github.com/MAF2414/wow-forever-talents/blob/bab6cc7556feb95978c11ecb64aaa403a1bf19dd/docs/professions-findings.md",
+  "historical_counts": [
+    {
+      "profession": "Alchemy",
+      "recipes": 182,
+      "new_ids": 71,
+      "changed_vs_classic": 48,
+      "camping_ids": 3
+    },
+    {
+      "profession": "Blacksmithing",
+      "recipes": 447,
+      "new_ids": 203,
+      "changed_vs_classic": 207,
+      "camping_ids": 3
+    },
+    {
+      "profession": "Enchanting",
+      "recipes": 222,
+      "new_ids": 63,
+      "changed_vs_classic": 114,
+      "camping_ids": 3
+    },
+    {
+      "profession": "Engineering",
+      "recipes": 250,
+      "new_ids": 80,
+      "changed_vs_classic": 22,
+      "camping_ids": 3
+    },
+    {
+      "profession": "Herbalism",
+      "recipes": 3,
+      "new_ids": 3,
+      "changed_vs_classic": 0,
+      "camping_ids": 3
+    },
+    {
+      "profession": "Leatherworking",
+      "recipes": 524,
+      "new_ids": 283,
+      "changed_vs_classic": 205,
+      "camping_ids": 3
+    },
+    {
+      "profession": "Mining",
+      "recipes": 18,
+      "new_ids": 5,
+      "changed_vs_classic": 0,
+      "camping_ids": 3
+    },
+    {
+      "profession": "Skinning",
+      "recipes": 3,
+      "new_ids": 3,
+      "changed_vs_classic": 0,
+      "camping_ids": 3
+    },
+    {
+      "profession": "Tailoring",
+      "recipes": 423,
+      "new_ids": 186,
+      "changed_vs_classic": 212,
+      "camping_ids": 4
+    },
+    {
+      "profession": "Cooking",
+      "recipes": 125,
+      "new_ids": 44,
+      "changed_vs_classic": 9,
+      "camping_ids": 5
+    },
+    {
+      "profession": "First Aid",
+      "recipes": 32,
+      "new_ids": 17,
+      "changed_vs_classic": 1,
+      "camping_ids": 3
+    },
+    {
+      "profession": "Fishing",
+      "recipes": 3,
+      "new_ids": 3,
+      "changed_vs_classic": 0,
+      "camping_ids": 3
+    }
+  ],
+  "other_sources": [
+    {
+      "url": "https://bindonforever.com/professions",
+      "build": "1.60.1.71139",
+      "reported_count": 2212,
+      "scope": "profession-window recipes, includes records not necessarily learnable"
+    },
+    {
+      "url": "https://forevercampfire.com/professions",
+      "build": "1.60.1.71139",
+      "reported_count": 2494,
+      "scope": "12 professions; scope requires reconciliation"
+    },
+    {
+      "url": "https://forevertome.com/professions",
+      "build": "1.60.1.70707",
+      "reported_count": 2561,
+      "scope": "includes extra skill lines"
+    }
+  ],
+  "note": "Counts differ because builds and filters differ. Reconcile by spell ID, profession, output and availability, not totals. Viperium RecipeItems physical recipe-item IDs are a different entity type."
+}

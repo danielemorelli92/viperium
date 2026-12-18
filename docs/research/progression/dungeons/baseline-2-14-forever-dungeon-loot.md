@@ -1,0 +1,10 @@
+# 2.14 Forever dungeon loot
+
+- **Scope/build:** Historical documentation at Viperium 2.14.1; follow the source build noted in the text.
+- **Evidence:** Historical; individual observations and client gates are preserved below.
+- **Provenance:** [REFERENCES.md](../../../../REFERENCES.md) at public base `00bf1c8`.
+- **Search keys:** 2.14 Forever dungeon loot
+
+The expanded catalogue contains 1,593 distinct item IDs across 34 dungeon and wing entries. AtlasLoot Forever 1.6.0 identifies encounter groupings and supplies comparison candidates, especially for shared Scarlet Monastery, Blackrock Spire and Dire Maul zone listings. The public Wowhead Forever zone lists provide item sources, including general dungeon drops. Named AtlasLoot candidates missing from the zone listing require a matching Icy Veins Forever NPC drop record. The selected Forever container records cover the Scarlet Key, Gordok Tribute, Knot Thimblejack's Cache, and several Blackrock Depths and Stratholme chests. The imported facts omit unconfirmed, unidentified, raid and expressly seasonal AtlasLoot encounters. The catalogue retains loot containers and general drops separately from named NPCs. Some shared areas, including Stratholme, use a combined catalogue. Archived addon code, art and localization stay outside the package. [AtlasLoot Forever 1.6.0](https://www.curseforge.com/wow/addons/atlasloot-forever/files/10047796) · [Forever dungeon zones](https://www.wowhead.com/forever/zones/dungeons) · [Razorfen Downs](https://www.wowhead.com/forever/zone=722/razorfen-downs) · [Gordok Tribute](https://db.icy-veins.com/wow-forever/objects/179564) · [Hall of Thanes](https://www.wowhead.com/forever/zone=16919).
+
+The addon reads names, icons, stats and tooltips from the client. The complete catalogue for an activity is browsable. Comparison scans use the deduplicated equipment candidates. New and changed sources can be added in `catalogues/dungeons.json` and validated with `python3 scripts/generate_dungeon_catalogue.py --check` after rebuilding.
