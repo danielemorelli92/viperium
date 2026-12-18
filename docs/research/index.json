@@ -296,6 +296,14 @@
       "keywords": "Subsequent capability candidates"
     },
     {
+      "path": "engineering/builds/active-module-evidence-71542.md",
+      "topic": "engineering",
+      "title": "Copertura delle fonti per i moduli attivi, 71542",
+      "scope": "WoW Forever 71542 EU, snapshot 2026-12-18; evidenza locale e native da distinguere.",
+      "evidence": "Inventario per i moduli in lavorazione, audit sorgenti pubblici e prove offline.",
+      "keywords": "audit lacune ricerca prima Professioni Thuwd 7088 Skinning 75 150 Leatherworking Orda Livellamento 4501 174682 Panoramica Calendario Pesca Honor 71542"
+    },
+    {
       "topic": "engineering",
       "path": "engineering/builds/forever-build-log.md",
       "title": "WoW Forever build and hotfix register",
@@ -1456,6 +1464,17 @@
           "71542",
           "1.60.1.71542",
           "build 71542"
+        ],
+        "ids": []
+      },
+      {
+        "key": "active-module-evidence-71542",
+        "label": "Copertura moduli attivi 71542",
+        "target": "engineering/builds/active-module-evidence-71542.md",
+        "aliases": [
+          "lacune moduli",
+          "audit moduli attivi",
+          "ricerca prima sviluppo"
         ],
         "ids": []
       }
