@@ -4,6 +4,7 @@ Research only. This folder does not change addon behavior, attest current live g
 
 ## Start here
 
+- [WoW Forever: confronto con Classic Era e changelog](forever/README.md): differenze, fonti Blizzard e build per regione.
 - [Inventory and publication boundary](archive/source-inventory.md): what was checked, provenance, retained originals, and excluded private or temporary material.
 - [Pinned U01/U02 inputs](archive/u01-inputs.md): 36 upstream files and 13 dataset definitions.
 - [Build log](engineering/builds/forever-build-log.md): match client build and hotfix before using a fact.
@@ -49,6 +50,16 @@ Quick search from the repository root: `python3 docs/research/search.py 'Fiera d
 - [Attunement: quest state and the next action](progression/attunements/quest-next-action.md)
 
 ## Index by topic
+
+### WoW Forever and Classic Era
+
+- [WoW Forever: confronto, cronologia e fonti](forever/README.md)
+- [WoW Forever vs Classic Era: matrice delle differenze](forever/classic-era.md)
+- [WoW Forever: indice dei changelog](forever/changelog/README.md)
+- [Hotfix ufficiali WoW Forever — novembre 2026](forever/changelog/2026-11-live.md)
+- [Hotfix ufficiali WoW Forever — dicembre 2026](forever/changelog/2026-12-live.md)
+- [WoW Forever: beta, lancio, aperture e PTR](forever/changelog/pre-release-and-ptr.md)
+- [Nuova build WoW Forever 1.60.1.71542](forever/changelog/build-71542.md)
 
 ### Inventory and provenance
 
