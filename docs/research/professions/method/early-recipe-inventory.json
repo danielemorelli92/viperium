@@ -1,0 +1,252 @@
+{
+  "source": "sam-dumont/wow-mcp@a763b32343252150845456e4ebc406ae800e4839:data/craft-reference.json",
+  "client_tables_build": "1.60.1.71139",
+  "status": "observed entire source JSON, extracted coverage and examples, not current live availability",
+  "total_records": 2485,
+  "groups": [
+    {
+      "skill_line": 129,
+      "name": "First Aid",
+      "records": 32,
+      "records_with_reagents": 32,
+      "records_with_output_item": 32,
+      "records_with_numeric_yellow_and_grey": 32
+    },
+    {
+      "skill_line": 164,
+      "name": "Blacksmithing",
+      "records": 506,
+      "records_with_reagents": 506,
+      "records_with_output_item": 506,
+      "records_with_numeric_yellow_and_grey": 506
+    },
+    {
+      "skill_line": 165,
+      "name": "Leatherworking",
+      "records": 593,
+      "records_with_reagents": 593,
+      "records_with_output_item": 593,
+      "records_with_numeric_yellow_and_grey": 593
+    },
+    {
+      "skill_line": 171,
+      "name": "Alchemy",
+      "records": 196,
+      "records_with_reagents": 196,
+      "records_with_output_item": 196,
+      "records_with_numeric_yellow_and_grey": 196
+    },
+    {
+      "skill_line": 185,
+      "name": "Cooking",
+      "records": 133,
+      "records_with_reagents": 133,
+      "records_with_output_item": 132,
+      "records_with_numeric_yellow_and_grey": 133
+    },
+    {
+      "skill_line": 186,
+      "name": "Mining",
+      "records": 18,
+      "records_with_reagents": 18,
+      "records_with_output_item": 18,
+      "records_with_numeric_yellow_and_grey": 18
+    },
+    {
+      "skill_line": 197,
+      "name": "Tailoring",
+      "records": 470,
+      "records_with_reagents": 470,
+      "records_with_output_item": 470,
+      "records_with_numeric_yellow_and_grey": 470
+    },
+    {
+      "skill_line": 202,
+      "name": "Engineering",
+      "records": 275,
+      "records_with_reagents": 275,
+      "records_with_output_item": 272,
+      "records_with_numeric_yellow_and_grey": 275
+    },
+    {
+      "skill_line": 333,
+      "name": "Enchanting",
+      "records": 262,
+      "records_with_reagents": 262,
+      "records_with_output_item": 82,
+      "records_with_numeric_yellow_and_grey": 262
+    }
+  ],
+  "examples": [
+    {
+      "spell_id": 3275,
+      "profession_id": 129,
+      "name": "Linen Bandage",
+      "yellow": 30,
+      "grey": 60,
+      "reagents": [
+        {
+          "item_id": 2589,
+          "quantity": 1
+        }
+      ],
+      "output_item": 1251,
+      "output_count": 1,
+      "learn_skill": null
+    },
+    {
+      "spell_id": 2660,
+      "profession_id": 164,
+      "name": "Rough Sharpening Stone",
+      "yellow": 15,
+      "grey": 55,
+      "reagents": [
+        {
+          "item_id": 2835,
+          "quantity": 1
+        }
+      ],
+      "output_item": 2862,
+      "output_count": 1,
+      "learn_skill": null
+    },
+    {
+      "spell_id": 2149,
+      "profession_id": 165,
+      "name": "Handstitched Leather Boots",
+      "yellow": 40,
+      "grey": 70,
+      "reagents": [
+        {
+          "item_id": 2318,
+          "quantity": 2
+        },
+        {
+          "item_id": 2320,
+          "quantity": 1
+        }
+      ],
+      "output_item": 2302,
+      "output_count": 1,
+      "learn_skill": null
+    },
+    {
+      "spell_id": 2329,
+      "profession_id": 171,
+      "name": "Elixir of Minor Strength",
+      "yellow": 55,
+      "grey": 95,
+      "reagents": [
+        {
+          "item_id": 2449,
+          "quantity": 1
+        },
+        {
+          "item_id": 765,
+          "quantity": 1
+        },
+        {
+          "item_id": 3371,
+          "quantity": 1
+        }
+      ],
+      "output_item": 2454,
+      "output_count": 1,
+      "learn_skill": null
+    },
+    {
+      "spell_id": 2538,
+      "profession_id": 185,
+      "name": "Charred Wolf Meat",
+      "yellow": 45,
+      "grey": 85,
+      "reagents": [
+        {
+          "item_id": 2672,
+          "quantity": 1
+        }
+      ],
+      "output_item": 2679,
+      "output_count": 1,
+      "learn_skill": null
+    },
+    {
+      "spell_id": 2657,
+      "profession_id": 186,
+      "name": "Smelt Copper",
+      "yellow": 25,
+      "grey": 70,
+      "reagents": [
+        {
+          "item_id": 2770,
+          "quantity": 1
+        }
+      ],
+      "output_item": 2840,
+      "output_count": 1,
+      "learn_skill": null
+    },
+    {
+      "spell_id": 2385,
+      "profession_id": 197,
+      "name": "Brown Linen Vest",
+      "yellow": 45,
+      "grey": 70,
+      "reagents": [
+        {
+          "item_id": 2996,
+          "quantity": 1
+        },
+        {
+          "item_id": 2320,
+          "quantity": 1
+        }
+      ],
+      "output_item": 2568,
+      "output_count": 1,
+      "learn_skill": null
+    },
+    {
+      "spell_id": 3918,
+      "profession_id": 202,
+      "name": "Rough Blasting Powder",
+      "yellow": 20,
+      "grey": 40,
+      "reagents": [
+        {
+          "item_id": 2835,
+          "quantity": 1
+        }
+      ],
+      "output_item": 4357,
+      "output_count": 1,
+      "learn_skill": null
+    },
+    {
+      "spell_id": 7421,
+      "profession_id": 333,
+      "name": "Runed Copper Rod",
+      "yellow": 5,
+      "grey": 10,
+      "reagents": [
+        {
+          "item_id": 6217,
+          "quantity": 1
+        },
+        {
+          "item_id": 247786,
+          "quantity": 1
+        }
+      ],
+      "output_item": 6218,
+      "output_count": 1,
+      "learn_skill": null
+    }
+  ],
+  "missing_gathering_skill_lines": [
+    182,
+    356,
+    393
+  ],
+  "notes": "No assumption that gatherers have no recipes; their absence in this source requires separate camping/gathering data. Enchantment can have no item output. Threshold y/g not a learn gate; source must be reconciled with native acquisition, tools, caps, books, favors, and hotfixes."
+}

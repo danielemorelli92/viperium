@@ -1,0 +1,643 @@
+{
+  "schema_version": 1,
+  "source_commit": "9daef7f44bae89271505e2f294a166da296f3c8f",
+  "target_build_historical": "1.60.1.71139",
+  "source_build_not_confirmed": true,
+  "entries": [
+    {
+      "api": "C_AddOns.GetAddOnEnableState",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/AddOnsDocumentation.lua#L98",
+      "arguments": "name: uiAddon; character: cstring (default \"0\")",
+      "returns": "state: AddOnEnableState",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U02",
+        "U24"
+      ],
+      "notes": "Check exact current-character semantics live; enum None=0, Some=1, All=2. Do not equate aggregate enabled with loaded."
+    },
+    {
+      "api": "C_AddOns.IsAddOnLoaded",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/AddOnsDocumentation.lua#L322",
+      "arguments": "name: uiAddon",
+      "returns": "loadedOrLoading: bool; loaded: bool",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U02",
+        "U24"
+      ],
+      "notes": "Distinguish both returns."
+    },
+    {
+      "api": "C_AddOns.GetAddOnInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/AddOnsDocumentation.lua#L114",
+      "arguments": "name: uiAddon",
+      "returns": "name, title, notes, loadable, reason, security",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U02",
+        "U24"
+      ],
+      "notes": "Check actual external manifest name."
+    },
+    {
+      "api": "C_AddOns.GetAddOnMetadata",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/AddOnsDocumentation.lua#L165",
+      "arguments": "name: uiAddon; variable: cstring",
+      "returns": "value: cstring",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U02",
+        "U24"
+      ],
+      "notes": "Version metadata is informational."
+    },
+    {
+      "api": "C_AddOns.GetNumAddOns",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/AddOnsDocumentation.lua#L256",
+      "arguments": "none",
+      "returns": "numAddOns: number",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U02",
+        "U24"
+      ],
+      "notes": "Enumerate only on initialization or relevant lifecycle changes."
+    },
+    {
+      "api": "C_Map.GetBestMapForUnit",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L49",
+      "arguments": "unitToken",
+      "returns": "uiMapID?: number",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U25",
+        "U61",
+        "U63",
+        "U64"
+      ],
+      "notes": "Use player only for precise position sharing."
+    },
+    {
+      "api": "C_Map.GetPlayerMapPosition",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L437",
+      "arguments": "uiMapID: number; unitToken",
+      "returns": "position?: vector2",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U25",
+        "U61",
+        "U63",
+        "U64"
+      ],
+      "notes": "Reject inaccessible, secret, invalid, unavailable; no workaround."
+    },
+    {
+      "api": "C_Map.GetMapInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L312",
+      "arguments": "uiMapID: number",
+      "returns": "info: UiMapDetails",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U25",
+        "U61",
+        "U63",
+        "U64"
+      ],
+      "notes": "Validate parent map and depth; no map ID inference."
+    },
+    {
+      "api": "C_Map.GetMapRectOnMap",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L400",
+      "arguments": "uiMapID; topUiMapID",
+      "returns": "minX,maxX,minY,maxY: number",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U25",
+        "U61",
+        "U63",
+        "U64"
+      ],
+      "notes": "Only project onto verified ancestor; validate bounds."
+    },
+    {
+      "api": "C_Map.GetWorldPosFromMapPos",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L506",
+      "arguments": "uiMapID; mapPosition: vector2",
+      "returns": "continentID; worldPosition: vector2",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U25",
+        "U61",
+        "U63",
+        "U64"
+      ],
+      "notes": "Verify projection, coordinate axes and availability."
+    },
+    {
+      "api": "C_Map.GetMapPosFromWorldPos",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L381",
+      "arguments": "continentID; worldPosition: vector2; overrideUiMapID?",
+      "returns": "uiMapID; mapPosition: vector2",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U25",
+        "U61",
+        "U63",
+        "U64"
+      ],
+      "notes": "No tactical tracking or layer inference."
+    },
+    {
+      "api": "C_Map.SetUserWaypoint",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua#L599",
+      "arguments": "point: UiMapPoint",
+      "returns": "wasSet: bool",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U25",
+        "U61",
+        "U63",
+        "U64"
+      ],
+      "notes": "Explicit user action; no automatic movement."
+    },
+    {
+      "api": "C_SpecializationInfo.GetActiveSpecGroup",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpecializationInfoDocumentation.lua#L41",
+      "arguments": "isInspect?; isPet?",
+      "returns": "groupIndex: luaIndex",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U08",
+        "U14–U23"
+      ],
+      "notes": "Never interpret preview points as committed talents; reconcile snapshot atomically."
+    },
+    {
+      "api": "C_SpecializationInfo.GetSpecialization",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpecializationInfoDocumentation.lua#L237",
+      "arguments": "isInspect?; isPet?; specGroupIndex?",
+      "returns": "specializationIndex: luaIndex",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U08",
+        "U14–U23"
+      ],
+      "notes": "Never interpret preview points as committed talents; reconcile snapshot atomically."
+    },
+    {
+      "api": "C_SpecializationInfo.GetSpecializationInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpecializationInfoDocumentation.lua#L254",
+      "arguments": "specializationIndex; isInspect=false; isPet=false; inspectTarget?; sex?; groupIndex?; classID?",
+      "returns": "specId; name?; description?; icon?; role?; primaryStat?; pointsSpent; background?; previewPointsSpent; isUnlocked",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U08",
+        "U14–U23"
+      ],
+      "notes": "Never interpret preview points as committed talents; reconcile snapshot atomically."
+    },
+    {
+      "api": "C_SpellBook.GetNumSpellBookSkillLines",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpellBookDocumentation.lua#L137",
+      "arguments": "none",
+      "returns": "numSpellBookSkillLines",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U08",
+        "U27",
+        "U31"
+      ],
+      "notes": "IsSpellKnown may also return temporarily granted abilities; separate permanent learning."
+    },
+    {
+      "api": "C_SpellBook.GetSpellBookSkillLineInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpellBookDocumentation.lua#L486",
+      "arguments": "skillLineIndex",
+      "returns": "skillLineInfo",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U08",
+        "U27",
+        "U31"
+      ],
+      "notes": "IsSpellKnown may also return temporarily granted abilities; separate permanent learning."
+    },
+    {
+      "api": "C_SpellBook.GetSpellBookItemInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpellBookDocumentation.lua#L290",
+      "arguments": "spellBookItemSlotIndex; spellBookItemSpellBank",
+      "returns": "spellBookItemInfo",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U08",
+        "U27",
+        "U31"
+      ],
+      "notes": "IsSpellKnown may also return temporarily granted abilities; separate permanent learning."
+    },
+    {
+      "api": "C_SpellBook.IsSpellKnown",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpellBookDocumentation.lua#L738",
+      "arguments": "spellID; spellBank=Player",
+      "returns": "isKnown: bool",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U08",
+        "U27",
+        "U31"
+      ],
+      "notes": "IsSpellKnown may also return temporarily granted abilities; separate permanent learning."
+    },
+    {
+      "api": "C_TradeSkillUI.GetRecipeInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua#L639",
+      "arguments": "recipeSpellID; recipeLevel?",
+      "returns": "recipeInfo?: TradeSkillRecipeInfo",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U31–U38",
+        "U41"
+      ],
+      "notes": "Validate actual native panel and returned fields; no automatic crafting."
+    },
+    {
+      "api": "C_TradeSkillUI.GetRecipeSchematic",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua#L753",
+      "arguments": "recipeSpellID; isRecraft; recipeLevel?",
+      "returns": "schematic: CraftingRecipeSchematic",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U31–U38",
+        "U41"
+      ],
+      "notes": "Validate actual native panel and returned fields; no automatic crafting."
+    },
+    {
+      "api": "C_TradeSkillUI.GetRecipeRequirements",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua#L738",
+      "arguments": "recipeID",
+      "returns": "requirements: CraftingRecipeRequirement[]",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U31–U38",
+        "U41"
+      ],
+      "notes": "Validate actual native panel and returned fields; no automatic crafting."
+    },
+    {
+      "api": "C_TradeSkillUI.GetProfessionInfoByRecipeID",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua#L473",
+      "arguments": "recipeID",
+      "returns": "info: ProfessionInfo",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U31–U38",
+        "U41"
+      ],
+      "notes": "Validate actual native panel and returned fields; no automatic crafting."
+    },
+    {
+      "api": "C_TradeSkillUI.GetBaseProfessionInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua#L130",
+      "arguments": "none",
+      "returns": "info: ProfessionInfo",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U31–U38",
+        "U41"
+      ],
+      "notes": "Validate actual native panel and returned fields; no automatic crafting."
+    },
+    {
+      "api": "C_Item.GetItemStats",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L1004",
+      "arguments": "itemLink: cstring",
+      "returns": "statTable",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U09–U11",
+        "U29",
+        "U38"
+      ],
+      "notes": "Handle deferred data, item variant identity, unknown versus zero; do not score hidden stats."
+    },
+    {
+      "api": "C_Item.GetItemInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L626",
+      "arguments": "itemInfo",
+      "returns": "name,link,quality,level,minLevel,type,subType,stackCount,equipLoc,texture,sellPrice,classID,subclassID,bindType,expansionID,setID?,isCraftingReagent,description",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U09–U11",
+        "U29",
+        "U38"
+      ],
+      "notes": "Handle deferred data, item variant identity, unknown versus zero; do not score hidden stats."
+    },
+    {
+      "api": "C_Item.GetItemInfoInstant",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L659",
+      "arguments": "itemInfo",
+      "returns": "itemID,itemType,itemSubType,itemEquipLoc,icon,classID,subClassID",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U09–U11",
+        "U29",
+        "U38"
+      ],
+      "notes": "Handle deferred data, item variant identity, unknown versus zero; do not score hidden stats."
+    },
+    {
+      "api": "C_Item.GetItemSpell",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L970",
+      "arguments": "itemInfo",
+      "returns": "spellName,spellID",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U09–U11",
+        "U29",
+        "U38"
+      ],
+      "notes": "Handle deferred data, item variant identity, unknown versus zero; do not score hidden stats."
+    },
+    {
+      "api": "C_Item.GetDetailedItemLevelInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L354",
+      "arguments": "itemInfo",
+      "returns": "actualItemLevel,previewLevel,sparseItemLevel",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U09–U11",
+        "U29",
+        "U38"
+      ],
+      "notes": "Handle deferred data, item variant identity, unknown versus zero; do not score hidden stats."
+    },
+    {
+      "api": "C_Item.RequestLoadItemDataByID",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L1710",
+      "arguments": "itemInfo",
+      "returns": "none",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U09–U11",
+        "U29",
+        "U38"
+      ],
+      "notes": "Handle deferred data, item variant identity, unknown versus zero; do not score hidden stats."
+    },
+    {
+      "api": "C_Item.GetItemInventoryTypeByID",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua#L726",
+      "arguments": "itemInfo",
+      "returns": "inventoryType?",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U09–U11",
+        "U29",
+        "U38"
+      ],
+      "notes": "Handle deferred data, item variant identity, unknown versus zero; do not score hidden stats."
+    },
+    {
+      "api": "C_Container.GetContainerNumSlots",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/ContainerDocumentation.lua#L313",
+      "arguments": "containerIndex: BagIndex",
+      "returns": "numSlots",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U38",
+        "U41"
+      ],
+      "notes": "Private local snapshot only; bank availability distinct from empty; no broadcast."
+    },
+    {
+      "api": "C_Container.GetContainerItemInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/ContainerDocumentation.lua#L192",
+      "arguments": "containerIndex; slotIndex",
+      "returns": "containerInfo",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U38",
+        "U41"
+      ],
+      "notes": "Private local snapshot only; bank availability distinct from empty; no broadcast."
+    },
+    {
+      "api": "C_Container.GetContainerItemLink",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/ContainerDocumentation.lua#L209",
+      "arguments": "containerIndex; slotIndex",
+      "returns": "itemLink",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U38",
+        "U41"
+      ],
+      "notes": "Private local snapshot only; bank availability distinct from empty; no broadcast."
+    },
+    {
+      "api": "C_PlayerInfo.CanUseItem",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/PlayerInfoDocumentation.lua#L39",
+      "arguments": "itemID",
+      "returns": "isUseable: bool",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U09",
+        "U10"
+      ],
+      "notes": "Own usability only; not a remote character oracle."
+    },
+    {
+      "api": "C_ChatInfo.RegisterAddonMessagePrefix",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua#L469",
+      "arguments": "prefix",
+      "returns": "RegisterAddonMessagePrefixResult",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U48–U54",
+        "U62"
+      ],
+      "notes": "Check return enum and registration status."
+    },
+    {
+      "api": "C_ChatInfo.SendAddonMessage",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua#L516",
+      "arguments": "prefix; message; chatType?; target?",
+      "returns": "SendAddonMessageResult",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U48–U54",
+        "U62",
+        "U76"
+      ],
+      "notes": "SecretArguments=NotAllowed; shared scheduler; respect lockdown/throttle."
+    },
+    {
+      "api": "C_Traits.GetConfigInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/SharedTraitsDocumentation.lua#L201",
+      "arguments": "configID:number",
+      "returns": "TraitConfigInfo",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U08"
+      ],
+      "notes": "Use actual committed config; never use preview ranks."
+    },
+    {
+      "api": "C_Traits.GetTreeNodes",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/SharedTraitsDocumentation.lua#L586",
+      "arguments": "treeID:number",
+      "returns": "number[]",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U08"
+      ],
+      "notes": "All class spec nodes; bound count; check secrets."
+    },
+    {
+      "api": "C_Traits.GetNodeInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/SharedTraitsDocumentation.lua#L370",
+      "arguments": "configID:number,nodeID:number",
+      "returns": "TraitNodeInfo",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U08"
+      ],
+      "notes": "Read activeEntry/ranks only after verifying shape."
+    },
+    {
+      "api": "C_Traits.GetEntryInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/SharedTraitsDocumentation.lua#L264",
+      "arguments": "configID:number,entryID:number",
+      "returns": "TraitEntryInfo",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U08"
+      ],
+      "notes": "Do not conflate entryID and definitionID."
+    },
+    {
+      "api": "C_Traits.GetDefinitionInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/SharedTraitsDocumentation.lua#L248",
+      "arguments": "definitionID:number",
+      "returns": "TraitDefinitionInfo",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U08"
+      ],
+      "notes": "Map definition to spell only with verified fields."
+    },
+    {
+      "api": "C_AuctionHouse.IsThrottledMessageSystemReady",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua#L825",
+      "arguments": "none",
+      "returns": "bool",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U42"
+      ],
+      "notes": "Readiness is not authorization for automated scans."
+    },
+    {
+      "api": "C_AuctionHouse.GetBrowseResults",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua#L216",
+      "arguments": "none",
+      "returns": "BrowseResultInfo[]",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U42"
+      ],
+      "notes": "Read existing visible native results; preserve unknown/stale."
+    },
+    {
+      "api": "C_AuctionHouse.GetNumOwnedAuctions",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/AuctionHouseDocumentation.lua#L543",
+      "arguments": "none",
+      "returns": "number",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U42"
+      ],
+      "notes": "Local-only diagnostics; not public market data."
+    },
+    {
+      "api": "C_Bank.FetchDepositedMoney",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/BankDocumentation.lua#L181",
+      "arguments": "bankType:BankType",
+      "returns": "WOWMONEY",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U38"
+      ],
+      "notes": "Private; do not transmit or needlessly read."
+    },
+    {
+      "api": "C_Bank.FetchPurchasedBankTabData",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/BankDocumentation.lua#L241",
+      "arguments": "bankType:BankType",
+      "returns": "BankTabData[]",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U38"
+      ],
+      "notes": "Do not assume all bank types exist in Forever."
+    },
+    {
+      "api": "CHAT_MSG_ADDON",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua#L803",
+      "arguments": "event:prefix,text,channel,sender,target,zoneChannelID,localID,name,instanceID",
+      "returns": "event payload",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U62"
+      ],
+      "notes": "Validate actual event, prefix, channel and roster sender; no secret values."
+    },
+    {
+      "api": "C_TradeSkillUI.GetChildProfessionInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/TradeSkillUIDocumentation.lua#L139",
+      "arguments": "none",
+      "returns": "ProfessionInfo",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U38"
+      ],
+      "notes": "Confirm current pane is local and matching skill line."
+    },
+    {
+      "api": "C_AreaPoiInfo.GetAreaPOIInfo",
+      "source": "https://github.com/reckhou/WoWBlzCode/blob/9daef7f44bae89271505e2f294a166da296f3c8f/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/AreaPoiInfoDocumentation.lua#L26",
+      "arguments": "uiMapID:number?,areaPoiID:number",
+      "returns": "AreaPOIInfo",
+      "status": "source_observed_not_live_verified",
+      "units": [
+        "U25"
+      ],
+      "notes": "Read native data only, no protected inference."
+    }
+  ],
+  "unresolved": [
+    {
+      "api": "C_TradeSkillUI.GetAllRecipeIDs",
+      "status": "not_found_in_checked_generated_file",
+      "action": "Check runtime probe and repo existing reader; absence in generated file does not establish absence at runtime."
+    },
+    {
+      "api": "C_TradeSkillUI.GetTradeSkillLineForRecipe",
+      "status": "not_found_in_checked_generated_file",
+      "action": "Check runtime probe."
+    },
+    {
+      "api": "C_Traits.GetConfigInfo/GetTreeNodes/GetNodeInfo/GetEntryInfo/GetDefinitionInfo",
+      "status": "not_verified_in_this_batch",
+      "action": "Inspect SharedTraitsDocumentation.lua and TraitConfigDocumentation.lua and pinned runtime capture."
+    },
+    {
+      "api": "GetCombatRatingBonusForCombatRatingValue",
+      "status": "runtime verification pending",
+      "action": "Verify at representative levels and per rating family, not assume level-60 conversion applies to leveling."
+    }
+  ]
+}

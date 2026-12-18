@@ -1,0 +1,951 @@
+{
+  "schema": "research-index/v1",
+  "snapshot": "2026-12-18",
+  "start": "README.md",
+  "records": [
+    {
+      "topic": "archive",
+      "path": "archive/early-reference-sources.json",
+      "title": "Early source register",
+      "scope": "Research 02, dated 2026-12-09; pre-alpha baseline 2.14.1, mixed external builds 69876–71309.",
+      "evidence": "Historical metadata/counters or research matrix; consult scope fields.",
+      "keywords": "Early source register"
+    },
+    {
+      "topic": "archive",
+      "path": "archive/early-research-map.md",
+      "title": "Early research coverage and follow-ups",
+      "scope": "Research 02, dated 2026-12-09; pre-alpha baseline 2.14.1, mixed external builds 69876–71309.",
+      "evidence": "Historical; report describes the checks performed, without upgrading them to native proof.",
+      "keywords": "Early research coverage and follow-ups"
+    },
+    {
+      "topic": "archive",
+      "path": "archive/source-inventory.md",
+      "title": "Source inventory and publication boundaries",
+      "scope": "Inventory snapshot: 2026-12-18; public baseline 00bf1c8.",
+      "evidence": "Inventory and revision record, not proof of game coverage.",
+      "keywords": "census provenance source coverage U01 U02 U03 U04 U13 old Codex 288 311"
+    },
+    {
+      "topic": "archive",
+      "path": "archive/u01-inputs.md",
+      "title": "Pre-existing research inventory (U01 and U02)",
+      "scope": "Research 02, dated 2026-12-09; pre-alpha baseline 2.14.1, mixed external builds 69876–71309.",
+      "evidence": "36 pinned references and 13 dataset definitions catalogued; no raw payload redistributed.",
+      "keywords": "inventory acquisition manifest class recipe dataset SHA-256 source baseline"
+    },
+    {
+      "topic": "ecosystem",
+      "path": "ecosystem/legacy-api-sources.md",
+      "title": "API sources",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "API sources"
+    },
+    {
+      "topic": "ecosystem",
+      "path": "ecosystem/legacy-capability-matrix-to-create-in-milestone-0-1.md",
+      "title": "Capability matrix to create in milestone 0.1",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Capability matrix to create in milestone 0.1"
+    },
+    {
+      "topic": "ecosystem",
+      "path": "ecosystem/legacy-distribution-and-tooling.md",
+      "title": "Distribution and tooling",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Distribution and tooling"
+    },
+    {
+      "topic": "ecosystem",
+      "path": "ecosystem/legacy-libraries-to-evaluate.md",
+      "title": "Libraries to evaluate",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Libraries to evaluate"
+    },
+    {
+      "topic": "ecosystem",
+      "path": "ecosystem/legacy-reference-addons-for-agent-to-study.md",
+      "title": "Reference addons for agent to study",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Reference addons for agent to study"
+    },
+    {
+      "topic": "ecosystem",
+      "path": "ecosystem/legacy-viperium-interface-artwork.md",
+      "title": "Viperium interface artwork",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Viperium interface artwork"
+    },
+    {
+      "topic": "ecosystem",
+      "path": "ecosystem/oneforall/gear-planner.md",
+      "title": "OneForAll Forever 6.17.0: item sources and comparison",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Versioned case study, no code/data import",
+      "keywords": "OFA OneForAll 6.17.0 10339483 GPLv3 Gear Planner QuestRewards QuestieDB 9420 Bigger Arsenal"
+    },
+    {
+      "topic": "ecosystem",
+      "path": "ecosystem/other-addons.md",
+      "title": "Other add-ons and integration leads",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Leads, not dependencies or imports",
+      "keywords": "QuestIT Keep or Toss Forever Profession Helper Craft Ladder AttuneBoard Get Ready DungeonQuestAtlas Discord Beacon"
+    },
+    {
+      "topic": "ecosystem",
+      "path": "ecosystem/world-of-tools/follow-up.md",
+      "title": "World of Tools: coexistence and Gear+",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Historical source review; current Gear+ open",
+      "keywords": "WorldOfTools Gear+ Guild+ TomTom Fishing+ coesistenza spec build"
+    },
+    {
+      "topic": "ecosystem",
+      "path": "ecosystem/world-of-tools/source-review-132.md",
+      "title": "World of Tools 1.3.2 source and feature matrix",
+      "scope": "U02, 2026-12-10; Forever 71346 target; World of Tools 1.3.2, data 1.2.6, maps 1.0.7.",
+      "evidence": "Historical; report describes the checks performed, without upgrading them to native proof.",
+      "keywords": "World of Tools 1.3.2 source and feature matrix"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/calendar-and-party-invitations.md",
+      "title": "Calendar and party invitations",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Calendar and party invitations"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/competition-evidence.md",
+      "title": "Competition evidence",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Competition evidence"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/debug-error-capture.md",
+      "title": "Debug error capture",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Debug error capture"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/early-capability-matrix.json",
+      "title": "Early API capability matrix",
+      "scope": "Research 02, dated 2026-12-09; pre-alpha baseline 2.14.1, mixed external builds 69876–71309.",
+      "evidence": "Historical metadata/counters or research matrix; consult scope fields.",
+      "keywords": "Early API capability matrix"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/equipment-comparison-and-crafting-events.md",
+      "title": "Equipment comparison and crafting events",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Equipment comparison and crafting events"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/group-board-and-quest-assistance.md",
+      "title": "Group board and quest assistance",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Group board and quest assistance"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/member-profiles-in-0-2-0-alpha-3.md",
+      "title": "Member profiles in 0.2.0-alpha.3",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Member profiles in 0.2.0-alpha.3"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/overview.md",
+      "title": "Forever API evidence overview",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Forever API evidence overview"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/personal-activity-suggestions.md",
+      "title": "Personal activity suggestions",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Personal activity suggestions"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/private-money-spellbook-and-training.md",
+      "title": "Private money, spellbook and training",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Private money, spellbook and training"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/questing-and-profession-progression.md",
+      "title": "Questing and profession progression",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Questing and profession progression"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/rc-1-auction-house-diagnostics.md",
+      "title": "RC.1 auction-house diagnostics",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "RC.1 auction-house diagnostics"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/rc-21-selectors-and-native-calendar-agenda.md",
+      "title": "RC.21 selectors and native calendar agenda",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "RC.21 selectors and native calendar agenda"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/rc-4-equipment-refresh.md",
+      "title": "RC.4 equipment refresh",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "RC.4 equipment refresh"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/recipe-exchange.md",
+      "title": "Recipe exchange",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Recipe exchange"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/reference-addon-findings.md",
+      "title": "Reference addon findings",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Reference addon findings"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/runtime-capability-matrix.md",
+      "title": "Runtime capability matrix",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Runtime capability matrix"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/api/subsequent-capability-candidates.md",
+      "title": "Subsequent capability candidates",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Subsequent capability candidates"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/builds/forever-build-log.md",
+      "title": "WoW Forever build and hotfix register",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Historical build provenance",
+      "keywords": "wowf Camelot 16001 71139 71309 71346 71427 hotfix"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/compliance/historical-g16.md",
+      "title": "Historical Blizzard policy source review",
+      "scope": "Research 02, dated 2026-12-09; pre-alpha baseline 2.14.1, mixed external builds 69876–71309.",
+      "evidence": "Historical; report describes the checks performed, without upgrading them to native proof.",
+      "keywords": "Historical Blizzard policy source review"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/compliance/signature-library-review.md",
+      "title": "Signature verifier research: U05-R",
+      "scope": "WoW Forever 1.60.1.71346; historical December 2026 hotfixes.",
+      "evidence": "Historical negative source review; no port, benchmark or selection",
+      "keywords": "Ed25519 Lua 5.1 CCryptoLib v1.3.1 RSA SHA256 2–3ms pure Lua coroutine"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/history/1-0-follow-up-on-remaining-automation.md",
+      "title": "1.0 follow-up on remaining automation",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "1.0 follow-up on remaining automation"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/history/milestone-0-2-profiles.md",
+      "title": "Milestone 0.2 profiles",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Milestone 0.2 profiles"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/history/pre-0-9-research-follow-up.md",
+      "title": "Pre-0.9 research follow-up",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Pre-0.9 research follow-up"
+    },
+    {
+      "topic": "engineering",
+      "path": "engineering/history/rc-15-manual-scope-source-review.md",
+      "title": "RC.15 manual scope source review",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "RC.15 manual scope source review"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/classes/druid.md",
+      "title": "Druid: form-aware comparison and Restoration detection",
+      "scope": "WoW Forever 1.60.1.71346; historical December 2026 hotfixes.",
+      "evidence": "Historical 71346 research; validate values against later hotfixes, no blanket native calibration",
+      "keywords": "Druido Cat Bear Moonkin 24858 healer Restoration feral Balance dual spec"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/classes/early-class-inventory.json",
+      "title": "Early class catalogue inventory",
+      "scope": "Research 02, dated 2026-12-09; pre-alpha baseline 2.14.1, mixed external builds 69876–71309.",
+      "evidence": "Historical metadata/counters or research matrix; consult scope fields.",
+      "keywords": "Early class catalogue inventory"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/classes/hunter.md",
+      "title": "Hunter: melee, ranged and pet stat boundaries",
+      "scope": "WoW Forever 1.60.1.71346; historical December 2026 hotfixes.",
+      "evidence": "Historical 71346 research; validate values against later hotfixes, no blanket native calibration",
+      "keywords": "Cacciatore Hunter ranged melee Survival Marksmanship Strider Kick 129645 Lone Wolf"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/classes/legacy-feral-equipment-scoring.md",
+      "title": "Feral equipment scoring",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Feral equipment scoring"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/classes/legacy-retribution-equipment-scoring.md",
+      "title": "Retribution equipment scoring",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Retribution equipment scoring"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/classes/mage.md",
+      "title": "Mage: school damage versus generic spell power",
+      "scope": "WoW Forever 1.60.1.71346; historical December 2026 hotfixes.",
+      "evidence": "Historical 71346 research; validate values against later hotfixes, no blanket native calibration",
+      "keywords": "Mago Frostfire Bolt Fire Frost Arcane Mind spell power healing"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/classes/paladin.md",
+      "title": "Paladin: Protection and Retribution boundaries",
+      "scope": "WoW Forever 1.60.1.71346; historical December 2026 hotfixes.",
+      "evidence": "Historical 71346 research; validate values against later hotfixes, no blanket native calibration",
+      "keywords": "Paladino Seal of Fury block threat Protection Retribution Holy Shockadin"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/classes/priest.md",
+      "title": "Priest: Mind Flay conflict and healer evidence",
+      "scope": "WoW Forever 1.60.1.71346; historical December 2026 hotfixes.",
+      "evidence": "Historical 71346 research; validate values against later hotfixes, no blanket native calibration",
+      "keywords": "Sacerdote Improved Mind Flay 1225139 Divine Aegis Spirit healing absorb"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/classes/rogue.md",
+      "title": "Rogue: hand, poison and Mutilate",
+      "scope": "WoW Forever 1.60.1.71346; historical December 2026 hotfixes.",
+      "evidence": "Historical 71346 research; validate values against later hotfixes, no blanket native calibration",
+      "keywords": "Ladro Rogue poison Instant Poison Deadly Poison Mutilate main hand off hand coating C_Item"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/classes/shaman.md",
+      "title": "Shaman: Maelstrom, talent spell scope and stats",
+      "scope": "WoW Forever 1.60.1.71346; historical December 2026 hotfixes.",
+      "evidence": "Historical 71346 research; validate values against later hotfixes, no blanket native calibration",
+      "keywords": "Sciamano Enhancement Elemental Restoration Maelstrom Weapon Mental Dexterity Healing Way"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/classes/warlock.md",
+      "title": "Warlock: conditional effects and Demonic Embrace",
+      "scope": "WoW Forever 1.60.1.71346; historical December 2026 hotfixes.",
+      "evidence": "Historical 71346 research; validate values against later hotfixes, no blanket native calibration",
+      "keywords": "Stregone Soul Siphon Demonic Embrace Pandemic stamina spirit 18697"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/classes/warrior.md",
+      "title": "Warrior: Arms, Fury and Protection",
+      "scope": "WoW Forever 1.60.1.71346; historical December 2026 hotfixes.",
+      "evidence": "Historical 71346 research; validate values against later hotfixes, no blanket native calibration",
+      "keywords": "Guerriero Arms Furia Protection 12163 23584 1323963 1329555 29787 1310316"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/scoring/early-profile-inventory.json",
+      "title": "Early scoring coverage, not runtime weights",
+      "scope": "Research 02, dated 2026-12-09; pre-alpha baseline 2.14.1, mixed external builds 69876–71309.",
+      "evidence": "Historical metadata/counters or research matrix; consult scope fields.",
+      "keywords": "Early scoring coverage, not runtime weights"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/scoring/early-reconciliation.md",
+      "title": "Scoring reconciliation method",
+      "scope": "Research 02, dated 2026-12-09; pre-alpha baseline 2.14.1, mixed external builds 69876–71309.",
+      "evidence": "Historical; report describes the checks performed, without upgrading them to native proof.",
+      "keywords": "Scoring reconciliation method"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/scoring/model-and-build-evidence.md",
+      "title": "Gear comparison: calibration and talent snapshots",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Comparative and offline research; no full native calibration",
+      "keywords": "Pawn ForeverGear GearGuide LibItemDB resto healer spec dual configuration weights 28 81 equipment set bonus"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/scoring/performance-and-unknowns.md",
+      "title": "Gear comparison: async data and performance baselines",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Offline reproductions and historical 2.22 observation, not a live fix",
+      "keywords": "cold 40 seconds item metadata retry 18 35 40 120 33 49 HandsSlot HeadSlot equip cache"
+    },
+    {
+      "topic": "guild",
+      "path": "guild/competitions/battleground-honor.md",
+      "title": "Battleground Honor attribution: negative native findings",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "71427 native source and offline passive counters; automatic scoring unverified",
+      "keywords": "BG-AUTO-01 PVP_MATCH_COMPLETE POST_MATCH_CURRENCY_REWARD_UPDATE Camelot Honor 1:1 replay idempotency"
+    },
+    {
+      "topic": "guild",
+      "path": "guild/competitions/evidence-and-repricing.md",
+      "title": "Competition events, evidence and derived totals",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Local offline evidence; sync and real fishing flow still open",
+      "keywords": "Pesca fishing calendar ledger punti evidence organizer repricing reload replay cache revision sync"
+    },
+    {
+      "topic": "guild",
+      "path": "guild/events/notification-severity.md",
+      "title": "Calendar notifications: identity and severity",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Identity fixture passed locally; new severity behavior not tested",
+      "keywords": "NOT-02 NOT-03 notifiche calendario pinned toast combat replay noticeCalendarStart"
+    },
+    {
+      "topic": "guild",
+      "path": "guild/history/calendar-milestone-reference-review.md",
+      "title": "Calendar milestone reference review",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Calendar milestone reference review"
+    },
+    {
+      "topic": "guild",
+      "path": "guild/history/competition-reference-review.md",
+      "title": "Competition reference review",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Competition reference review"
+    },
+    {
+      "topic": "guild",
+      "path": "guild/history/groups-and-assistance-reference-review.md",
+      "title": "Groups and assistance reference review",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Groups and assistance reference review"
+    },
+    {
+      "topic": "guild",
+      "path": "guild/history/milestone-0-3-delivery-evidence.md",
+      "title": "Milestone 0.3 delivery evidence",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Milestone 0.3 delivery evidence"
+    },
+    {
+      "topic": "guild",
+      "path": "guild/history/rc-9-boar-loot-candidates.md",
+      "title": "RC.9 boar loot candidates",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "RC.9 boar loot candidates"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/crafting/alchemy.md",
+      "title": "Alchemy · primary · SkillLine 171",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Alchemy · primary · SkillLine 171"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/crafting/blacksmithing.md",
+      "title": "Blacksmithing · primary · SkillLine 164",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Blacksmithing · primary · SkillLine 164"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/crafting/enchanting.md",
+      "title": "Enchanting · primary · SkillLine 333",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Enchanting · primary · SkillLine 333"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/crafting/engineering.md",
+      "title": "Engineering · primary · SkillLine 202",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Engineering · primary · SkillLine 202"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/crafting/leatherworking-71427.md",
+      "title": "Leatherworking 71427: reagent routes and rank gaps",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Four later recipes checked offline; not rank-range completeness",
+      "keywords": "Leatherworking 165 225 300 Guardian Gloves Heavy Armor Kit Medium Armor Kit Rugged Armor Kit Wicked Leather 4304 8170 2325 14341"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/crafting/leatherworking.md",
+      "title": "Leatherworking · primary · SkillLine 165",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Leatherworking · primary · SkillLine 165"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/crafting/tailoring.md",
+      "title": "Tailoring · primary · SkillLine 197",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Tailoring · primary · SkillLine 197"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/gathering/fishing.md",
+      "title": "Fishing · secondary · SkillLine 356",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Fishing · secondary · SkillLine 356"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/gathering/herbalism.md",
+      "title": "Herbalism · primary · SkillLine 182",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Herbalism · primary · SkillLine 182"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/gathering/history-rc-13-cultivated-herbs.md",
+      "title": "RC.13 cultivated herbs",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "RC.13 cultivated herbs"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/gathering/history-rc-5-fishing-coexistence.md",
+      "title": "RC.5 fishing coexistence",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "RC.5 fishing coexistence"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/gathering/history-rc-7-fishing-picker-catalogue.md",
+      "title": "RC.7 fishing picker catalogue",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "RC.7 fishing picker catalogue"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/gathering/history-rc-8-gathering-source-checks.md",
+      "title": "RC.8 gathering source checks",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "RC.8 gathering source checks"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/gathering/mining.md",
+      "title": "Mining · primary · SkillLine 186",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Mining · primary · SkillLine 186"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/gathering/skinning-mining-71427.md",
+      "title": "Gathering follow-ups: Skinning and Mining",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Offline route gates and external tips, not live skill-up rates",
+      "keywords": "Skinning Feralas 1444 200 250 225 300 Thick Leather Copper Vein Durotar Mining 1 50 100"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/gathering/skinning.md",
+      "title": "Skinning · primary · SkillLine 393",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Skinning · primary · SkillLine 393"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/method/bag-stock-and-sources.md",
+      "title": "Profession planning: bags and material sources",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Historical design and offline safeguards",
+      "keywords": "scorte bags stock unknown zero vendor asta raccolta workstation trainer diagnostics"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/method/baseline-standalone-physical-recipe-catalogue.md",
+      "title": "Standalone physical recipe catalogue",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Standalone physical recipe catalogue"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/method/early-planner.md",
+      "title": "Early profession planner and deterministic fixtures",
+      "scope": "Research 02, dated 2026-12-09; pre-alpha baseline 2.14.1, mixed external builds 69876–71309.",
+      "evidence": "Historical; report describes the checks performed, without upgrading them to native proof.",
+      "keywords": "Early profession planner and deterministic fixtures"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/method/early-profession-coverage.json",
+      "title": "Early profession coverage (historical comparison)",
+      "scope": "Research 02, dated 2026-12-09; pre-alpha baseline 2.14.1, mixed external builds 69876–71309.",
+      "evidence": "Historical metadata/counters or research matrix; consult scope fields.",
+      "keywords": "Early profession coverage (historical comparison)"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/method/early-recipe-inventory.json",
+      "title": "Early recipe catalogue inventory",
+      "scope": "Research 02, dated 2026-12-09; pre-alpha baseline 2.14.1, mixed external builds 69876–71309.",
+      "evidence": "Historical metadata/counters or research matrix; consult scope fields.",
+      "keywords": "Early recipe catalogue inventory"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/method/history-physical-recipe-and-character-bank-observations.md",
+      "title": "Physical recipe and character-bank observations",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Physical recipe and character-bank observations"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/method/overview.md",
+      "title": "Horde profession research overview",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Horde profession research overview"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/method/scope-and-evidence.md",
+      "title": "Scope and evidence",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Scope and evidence"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/method/viperium-development-handoff.md",
+      "title": "Viperium development handoff",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Viperium development handoff"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/method/what-to-recommend-next.md",
+      "title": "What to recommend next",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "What to recommend next"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/secondary/camping.md",
+      "title": "Camping · fires, structures, buffs and projects",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Camping · fires, structures, buffs and projects"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/secondary/cooking.md",
+      "title": "Cooking · secondary · SkillLine 185",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Cooking · secondary · SkillLine 185"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/secondary/first-aid.md",
+      "title": "First Aid · secondary · SkillLine 129",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "First Aid · secondary · SkillLine 129"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/vendors/alchemy.md",
+      "title": "Alchemy · Apothecary Durelle",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical merchant listing; verify current standing, currency and offer before use.",
+      "keywords": "Alchemy · Apothecary Durelle"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/vendors/blacksmithing.md",
+      "title": "Blacksmithing · Gor'mak",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical merchant listing; verify current standing, currency and offer before use.",
+      "keywords": "Blacksmithing · Gor'mak"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/vendors/cooking.md",
+      "title": "Cooking · Aza'bek",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical merchant listing; verify current standing, currency and offer before use.",
+      "keywords": "Cooking · Aza'bek"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/vendors/enchanting.md",
+      "title": "Enchanting · Beneris",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical merchant listing; verify current standing, currency and offer before use.",
+      "keywords": "Enchanting · Beneris"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/vendors/engineering.md",
+      "title": "Engineering · Fizzlefuse",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical merchant listing; verify current standing, currency and offer before use.",
+      "keywords": "Engineering · Fizzlefuse"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/vendors/leatherworking.md",
+      "title": "Leatherworking · Pawani",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical merchant listing; verify current standing, currency and offer before use.",
+      "keywords": "Leatherworking · Pawani"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/vendors/overview.md",
+      "title": "Horde trade hub overview",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Horde trade hub overview"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/vendors/raise-reputation-when-it-unlocks-something-you-want.md",
+      "title": "Raise reputation when it unlocks something you want",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Raise reputation when it unlocks something you want"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/vendors/start-at-level-10.md",
+      "title": "Start at level 10",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Start at level 10"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/vendors/tailoring.md",
+      "title": "Tailoring · Jim'bek",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical merchant listing; verify current standing, currency and offer before use.",
+      "keywords": "Tailoring · Jim'bek"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/vendors/turning-the-guide-into-viperium-recommendations.md",
+      "title": "Turning the guide into Viperium recommendations",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Turning the guide into Viperium recommendations"
+    },
+    {
+      "topic": "professions",
+      "path": "professions/vendors/which-recipes-to-look-at-first.md",
+      "title": "Which recipes to look at first",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Which recipes to look at first"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/attunements/access-matrix.md",
+      "title": "Dungeon and raid access evidence matrix",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Source leads and explicitly retained unknowns",
+      "keywords": "UBRS Seal of Ascension Scholomance Dalaran Razorfen Downs Uldaman Ironaya Barrow Deeps chiave cancello"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/attunements/onyxia.md",
+      "title": "Onyxia: Horde path and Drakefire Amulet",
+      "scope": "WoW Forever 1.60.1.71346; historical December 2026 hotfixes.",
+      "evidence": "Published access rule; some server prerequisites unclear",
+      "keywords": "Onyxia attunement Orda Drakefire Amulet 16309 Blood and Thunder 98325 Warlord’s Command 4903"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/dungeons/baseline-2-14-1-dungeon-journal-sources-and-quests.md",
+      "title": "2.14.1 Dungeon journal sources and quests",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "2.14.1 Dungeon journal sources and quests"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/dungeons/baseline-2-14-forever-dungeon-loot.md",
+      "title": "2.14 Forever dungeon loot",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "2.14 Forever dungeon loot"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/dungeons/baseline-2-9-standalone-dungeon-quests-and-loot.md",
+      "title": "2.9 standalone dungeon quests and loot",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "2.9 standalone dungeon quests and loot"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/dungeons/baseline-standalone-dungeon-loot-pilot.md",
+      "title": "Standalone dungeon loot pilot",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Standalone dungeon loot pilot"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/dungeons/loot-validation-71427.md",
+      "title": "Dungeon loot validation on build 71427",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Documentary and offline catalogue checks, not drop absence or rate",
+      "keywords": "Krol’dok Wailing Caverns wilderness boss trash 94 18 6459 6461 6627 10413"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/early-integration.md",
+      "title": "Early farming, quest and dungeon integration",
+      "scope": "Research 02, dated 2026-12-09; pre-alpha baseline 2.14.1, mixed external builds 69876–71309.",
+      "evidence": "Historical; report describes the checks performed, without upgrading them to native proof.",
+      "keywords": "Early farming, quest and dungeon integration"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/leveling/baseline-2-12-class-quests-and-trainer-prices.md",
+      "title": "2.12 Class quests and trainer prices",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "2.12 Class quests and trainer prices"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/leveling/baseline-outdoor-quest-index.md",
+      "title": "Outdoor quest index",
+      "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
+      "evidence": "Historical; individual observations and client gates are preserved below.",
+      "keywords": "Outdoor quest index"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/leveling/horde-coverage.md",
+      "title": "Horde leveling: coverage, optional starts and level 59",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Offline catalog/planner evidence; not native availability",
+      "keywords": "Orda 1–59 60 Zephras Isle Silithus 8283 8284 92460 4501 91920 65 quests 295"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/quest-rewards/eg-link-71427.md",
+      "title": "Quest rewards: EG Link and Threat from Below",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Pinned offline comparison; observations do not establish hard eligibility",
+      "keywords": "EG Link QuestieDB 99052 99051 286730 286731 Orgnil 3142 fixed choice"
+    },
+    {
+      "path": "progression/quest-rewards/offline-coverage-method.md",
+      "topic": "progression",
+      "title": "Typed quest reward coverage",
+      "scope": "Development branch 2a3d2db",
+      "evidence": "Offline data contract, not live coverage.",
+      "keywords": "fixed choice quest rewards denominator null unknown license"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/reputations/events-and-vendors.md",
+      "title": "Reputation, quartermasters and recurring events",
+      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "evidence": "Source observations; conflicting fields remain unresolved",
+      "keywords": "quartermaster vendor The Watchers 275968 Darkmoon Faire Fiera Friendly price currency"
+    }
+  ]
+}
