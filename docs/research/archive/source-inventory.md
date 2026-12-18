@@ -16,3 +16,7 @@
 | ChatGPT Library | 288 file entries in the project folder (including duplicates, patch/log/ZIP deliveries); additional title searches outside it located the legacy Research 02 ZIP, diaries, plans and profession guide. | The archive indexes underlying evidence and provenance, not every generated temporary file. Originals and private artifacts remain in their original locations. |
 
 Public archive only: omit private URLs, characters/rosters, SavedVariables, credentials and private run reports, compiled packages, raw third-party source and complete third-party exports. Preserve licensable derivatives or rely on metadata links. No unrestricted copy of deleted conversations or historical private Codex; only recoverable technical results are summarized. A source mentioned but not re-opened should be treated as a lead. Unpublished branches, remote Git and original work remain unchanged by the archive content.
+
+## Follow-up audit (2026-12-18)
+
+See [coverage and scope](coverage-audit-2026-12-18.md) and [Research 02’s member-by-member register](research-02-file-register.md).

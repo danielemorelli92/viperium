@@ -5,6 +5,14 @@
   "records": [
     {
       "topic": "archive",
+      "path": "archive/coverage-audit-2026-12-18.md",
+      "title": "Coverage audit: repository, historical research and attachments",
+      "scope": "WoW Forever; see the pinned build or revision in the note.",
+      "evidence": "Content sampled by evidence family; exact inventory is separate from semantic or live verification.",
+      "keywords": "inventory second audit provenance missing file WoW Forever 288 417 Viperium"
+    },
+    {
+      "topic": "archive",
       "path": "archive/early-reference-sources.json",
       "title": "Early source register",
       "scope": "Research 02, dated 2026-12-09; pre-alpha baseline 2.14.1, mixed external builds 69876–71309.",
@@ -18,6 +26,14 @@
       "scope": "Research 02, dated 2026-12-09; pre-alpha baseline 2.14.1, mixed external builds 69876–71309.",
       "evidence": "Historical; report describes the checks performed, without upgrading them to native proof.",
       "keywords": "Early research coverage and follow-ups"
+    },
+    {
+      "topic": "archive",
+      "path": "archive/research-02-file-register.md",
+      "title": "Research 02: 23-file disposition register",
+      "scope": "WoW Forever; see the pinned build or revision in the note.",
+      "evidence": "Read exact ZIP member list and checked 22 entry digests against the embedded manifest.",
+      "keywords": "Research 02 U01 U02 inputs manifest 23 Research 02 sources duplicates"
     },
     {
       "topic": "archive",
@@ -106,6 +122,14 @@
       "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
       "evidence": "Historical source review; current Gear+ open",
       "keywords": "WorldOfTools Gear+ Guild+ TomTom Fishing+ coesistenza spec build"
+    },
+    {
+      "topic": "ecosystem",
+      "path": "ecosystem/world-of-tools/gear-plus-release-notes.md",
+      "title": "World of Tools Gear+ 1.3.4–1.3.5 release evidence",
+      "scope": "WoW Forever; see the pinned build or revision in the note.",
+      "evidence": "Publisher changelog; no source or in-client validation of these releases",
+      "keywords": "Gear+ Gear Plus World of Tools 1.3.4 1.3.4.1 1.3.5 10255794 10278539 10289260 automatic dual spec"
     },
     {
       "topic": "ecosystem",
@@ -429,6 +453,22 @@
     },
     {
       "topic": "gear",
+      "path": "gear/scoring/external-calibration-register.md",
+      "title": "External scoring references and version boundaries",
+      "scope": "WoW Forever; see the pinned build or revision in the note.",
+      "evidence": "Historical external sources, not runtime calibration",
+      "keywords": "build 69913 71309 ratings combat healer HPS tank survival Forge simulation guide weights set effect"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/scoring/item-stat-set-evidence.md",
+      "title": "Equipment eligibility and stat/set evidence fixtures",
+      "scope": "WoW Forever; see the pinned build or revision in the note.",
+      "evidence": "Reviewed Viperium fixtures and datasets; no native upgrade claims",
+      "keywords": "275002 9398 9420 274642 12470 enchant set identity equipped stats GetItemStats array aliases"
+    },
+    {
+      "topic": "gear",
       "path": "gear/scoring/model-and-build-evidence.md",
       "title": "Gear comparison: calibration and talent snapshots",
       "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
@@ -685,6 +725,14 @@
     },
     {
       "topic": "professions",
+      "path": "professions/method/leatherworking-fixture-evidence.md",
+      "title": "Leatherworking offline evidence: quantities and source fallbacks",
+      "scope": "WoW Forever; see the pinned build or revision in the note.",
+      "evidence": "Verified offline rules and project-manifest anchors; no native vendor stock or station guarantees",
+      "keywords": "Medium Armor Kit 3780 4265 4234 2321 1206 4236 4291 8176 8193 Vendor Gathering Auction workstation"
+    },
+    {
+      "topic": "professions",
       "path": "professions/method/overview.md",
       "title": "Horde profession research overview",
       "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
@@ -885,6 +933,14 @@
     },
     {
       "topic": "progression",
+      "path": "progression/dungeons/dalaran-and-loot-staging.md",
+      "title": "City of Dalaran and staged dungeon sources",
+      "scope": "WoW Forever; see the pinned build or revision in the note.",
+      "evidence": "Reviewed staging artifacts, not automatic promotion",
+      "keywords": "Dalaran Construct’s Grips 286992 source 246664 6459 6460 6629 6465 7720 7724 catalogue staging"
+    },
+    {
+      "topic": "progression",
       "path": "progression/dungeons/loot-validation-71427.md",
       "title": "Dungeon loot validation on build 71427",
       "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
@@ -917,6 +973,14 @@
     },
     {
       "topic": "progression",
+      "path": "progression/leveling/coverage-gate-71427.md",
+      "title": "Reproducing the Horde leveling coverage gate",
+      "scope": "WoW Forever; see the pinned build or revision in the note.",
+      "evidence": "Verified historical offline coverage; no client or catalogue completeness claim",
+      "keywords": "295 59 5 2 5 6 8 34 Zephras 2521 4501 174682 12 planner simulation diary journal"
+    },
+    {
+      "topic": "progression",
       "path": "progression/leveling/horde-coverage.md",
       "title": "Horde leveling: coverage, optional starts and level 59",
       "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
@@ -938,6 +1002,14 @@
       "scope": "Development branch 2a3d2db",
       "evidence": "Offline data contract, not live coverage.",
       "keywords": "fixed choice quest rewards denominator null unknown license"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/quest-rewards/utility-rewards.md",
+      "title": "Utility quest rewards: bag, experience and light",
+      "scope": "WoW Forever; see the pinned build or revision in the note.",
+      "evidence": "Historical Research 02 candidates; not revalidated on build 71427",
+      "keywords": "Cozy Sleeping Bag 211527 79007 Old Toolbox 221498 79192 Torch 280612 98372"
     },
     {
       "topic": "progression",
