@@ -7,7 +7,8 @@ Research only. This folder does not change addon behavior, attest current live g
 - [Inventory and publication boundary](archive/source-inventory.md): what was checked, provenance, retained originals, and excluded private or temporary material.
 - [Pinned U01/U02 inputs](archive/u01-inputs.md): 36 upstream files and 13 dataset definitions.
 - [Build log](engineering/builds/forever-build-log.md): match client build and hotfix before using a fact.
-- [Machine-readable index](index.json): filter by folder, scope, keywords or evidence. Use the nearest topical file before opening entire historical documents.
+- [Machine-readable index](index.json): `records` maps every research file (including compatibility pointers); `lookup.concepts` maps curated names, Italian/English aliases and typed IDs to precise destinations.
+- [How to search](SEARCH.md): exact lookups, full-text fallback and how to interpret a missing result.
 
 ## Common questions
 
@@ -20,7 +21,7 @@ Research only. This folder does not change addon behavior, attest current live g
 | Why a guide weight or alternate specialization should not be used as live truth | [Scoring and snapshots](gear/scoring/model-and-build-evidence.md) · [legacy source matrix](ecosystem/world-of-tools/source-review-132.md) |
 | Can the addon credit Honor or correct a fishing event? | [Honor attribution](guild/competitions/battleground-honor.md) · [evidence and repricing](guild/competitions/evidence-and-repricing.md) |
 
-With jq: `jq -r '.records[] | select(.keywords | test("skinning|leatherworking"; "i")) | .path' docs/research/index.json`. Read the matched notes rather than loading the full archive.
+Quick search from the repository root: `python3 docs/research/search.py 'Fiera di Lunacupa'` or `python3 docs/research/search.py item:4265`. For an ordinary browse, see [search and validation examples](SEARCH.md).
 
 ## Read and update rules
 
@@ -29,22 +30,22 @@ With jq: `jq -r '.records[] | select(.keywords | test("skinning|leatherworking";
 3. Add a short Markdown note in the relevant subfolder or update an existing note. Retain dated conflicts and negative results. Include exact source URL and revision, comparison denominator for counts, how to reproduce and what is unresolved. Add the relative path and metadata to index.json and an entry below.
 4. Do not copy raw reference add-ons, private records, user identifiers, internal chat/file links or legal claims from old notes. Reference approved public data; check licenses before copying content. No runtime import is implicit.
 
-## Additions from the second coverage audit
+## Research additions and canonical destinations
 
 - [Coverage audit: repository, historical research and attachments](archive/coverage-audit-2026-12-18.md)
 - [Research 02: 23-file disposition register](archive/research-02-file-register.md)
-- [World of Tools Gear+ 1.3.4–1.3.5 release evidence](ecosystem/world-of-tools/gear-plus-release-notes.md)
+- [World of Tools Gear+ release timeline](ecosystem/world-of-tools/follow-up.md#gear-plus-release-timeline)
 - [External scoring references and version boundaries](gear/scoring/external-calibration-register.md)
 - [Equipment eligibility and stat/set evidence fixtures](gear/scoring/item-stat-set-evidence.md)
-- [Leatherworking offline evidence: quantities and source fallbacks](professions/method/leatherworking-fixture-evidence.md)
+- [Leatherworking offline material/source cases](professions/crafting/leatherworking-71427.md#medium-armor-kit-and-source-routing)
 - [City of Dalaran and staged dungeon sources](progression/dungeons/dalaran-and-loot-staging.md)
-- [Reproducing the Horde leveling coverage gate](progression/leveling/coverage-gate-71427.md)
+- [Reproducing the Horde leveling coverage gate](progression/leveling/horde-coverage.md#offline-coverage-gate)
 - [Utility quest rewards: bag, experience and light](progression/quest-rewards/utility-rewards.md)
 
 ## Historical development audit
 
 - [WoWState 1.1.3: historical Forever API comparison](ecosystem/wowstate-forever-static-audit.md)
-- [ChestSlot: historical stale upgrade after swap](gear/scoring/chest-transition-regression.md)
+- [ChestSlot: historical stale upgrade after swap](gear/scoring/performance-and-unknowns.md#chestslot-stale-recommendation)
 - [Attunement: quest state and the next action](progression/attunements/quest-next-action.md)
 
 ## Index by topic

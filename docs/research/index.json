@@ -119,9 +119,10 @@
       "topic": "ecosystem",
       "path": "ecosystem/world-of-tools/follow-up.md",
       "title": "World of Tools: coexistence and Gear+",
-      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
-      "evidence": "Historical source review; current Gear+ open",
-      "keywords": "WorldOfTools Gear+ Guild+ TomTom Fishing+ coesistenza spec build"
+      "scope": "Source 1.3.2 vs publisher notes 1.3.4–1.3.5; latest native behavior open",
+      "evidence": "Historical source analysis and dated publisher claims; no recent native validation.",
+      "keywords": "WorldOfTools Gear+ Guild+ TomTom Fishing+ coesistenza spec build World of Tools WorldOfTools WoT Gear+ Gear Plus GearPlus Gear Plus Inspect Talenti Dual Spec 10255794 10278539 10289260",
+      "status": "mixed"
     },
     {
       "topic": "ecosystem",
@@ -129,7 +130,9 @@
       "title": "World of Tools Gear+ 1.3.4–1.3.5 release evidence",
       "scope": "WoW Forever; see the pinned build or revision in the note.",
       "evidence": "Publisher changelog; no source or in-client validation of these releases",
-      "keywords": "Gear+ Gear Plus World of Tools 1.3.4 1.3.4.1 1.3.5 10255794 10278539 10289260 automatic dual spec"
+      "keywords": "Gear+ Gear Plus World of Tools 1.3.4 1.3.4.1 1.3.5 10255794 10278539 10289260 automatic dual spec",
+      "canonical": "ecosystem/world-of-tools/follow-up.md#gear-plus-release-timeline",
+      "status": "redirect"
     },
     {
       "topic": "ecosystem",
@@ -138,6 +141,15 @@
       "scope": "U02, 2026-12-10; Forever 71346 target; World of Tools 1.3.2, data 1.2.6, maps 1.0.7.",
       "evidence": "Historical; report describes the checks performed, without upgrading them to native proof.",
       "keywords": "World of Tools 1.3.2 source and feature matrix"
+    },
+    {
+      "topic": "ecosystem",
+      "path": "ecosystem/wowstate-forever-static-audit.md",
+      "title": "WoWState 1.1.3: historical Forever API comparison",
+      "scope": "Static comparison of 70790/71139; no new native check",
+      "evidence": "Historical static review; no native retest and no attribution of Honor to a match.",
+      "keywords": "WoWState UnitResistance GetPVPLifetimeStats honor highestRank dishonorableKills partial snapshot retry WoWState wow-state UnitResistance GetPVPLifetimeStats",
+      "status": "historical"
     },
     {
       "topic": "engineering",
@@ -437,6 +449,16 @@
     },
     {
       "topic": "gear",
+      "path": "gear/scoring/chest-transition-regression.md",
+      "title": "ChestSlot: historical stale upgrade after swap",
+      "scope": "Offline Viperium tree bb03d2a9d2d81781b357838b14f430a6c5aa281a; no live build conclusion.",
+      "evidence": "Historical local reproducer; the original fixture was not published. No claim about later fixes.",
+      "keywords": "ChestSlot stale upgrade chest swap +10 -10 simulation Compare cache snapshot regression",
+      "canonical": "gear/scoring/performance-and-unknowns.md#chestslot-stale-recommendation",
+      "status": "redirect"
+    },
+    {
+      "topic": "gear",
       "path": "gear/scoring/early-profile-inventory.json",
       "title": "Early scoring coverage, not runtime weights",
       "scope": "Research 02, dated 2026-12-09; pre-alpha baseline 2.14.1, mixed external builds 69876–71309.",
@@ -479,25 +501,28 @@
       "topic": "gear",
       "path": "gear/scoring/performance-and-unknowns.md",
       "title": "Gear comparison: async data and performance baselines",
-      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
-      "evidence": "Offline reproductions and historical 2.22 observation, not a live fix",
-      "keywords": "cold 40 seconds item metadata retry 18 35 40 120 33 49 HandsSlot HeadSlot equip cache"
+      "scope": "Historical 2.22 live symptoms; offline tests are separate",
+      "evidence": "Separate historical live observation, offline retry metrics and stale-swap fixture.",
+      "keywords": "cold 40 seconds item metadata retry 18 35 40 120 33 49 HandsSlot HeadSlot equip cache Equipaggiamento Per me ChestSlot HeadSlot HandsSlot chest corazza confronto stale performance 40 seconds",
+      "status": "mixed"
     },
     {
       "topic": "guild",
       "path": "guild/competitions/battleground-honor.md",
       "title": "Battleground Honor attribution: negative native findings",
-      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "scope": "71427 source and offline passive counters; automatic live attribution unverified",
       "evidence": "71427 native source and offline passive counters; automatic scoring unverified",
-      "keywords": "BG-AUTO-01 PVP_MATCH_COMPLETE POST_MATCH_CURRENCY_REWARD_UPDATE Camelot Honor 1:1 replay idempotency"
+      "keywords": "BG-AUTO-01 PVP_MATCH_COMPLETE POST_MATCH_CURRENCY_REWARD_UPDATE Camelot Honor 1:1 replay idempotency BG battleground honor onore campo di battaglia POST_MATCH_CURRENCY_REWARD_UPDATE PVP_MATCH_COMPLETE",
+      "status": "open"
     },
     {
       "topic": "guild",
       "path": "guild/competitions/evidence-and-repricing.md",
       "title": "Competition events, evidence and derived totals",
-      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "scope": "Local offline ledger evidence; live fishing path and synchronization open",
       "evidence": "Local offline evidence; sync and real fishing flow still open",
-      "keywords": "Pesca fishing calendar ledger punti evidence organizer repricing reload replay cache revision sync"
+      "keywords": "Pesca fishing calendar ledger punti evidence organizer repricing reload replay cache revision sync Pesca fishing punteggio storico torneo registro cache retroattivo punti",
+      "status": "offline"
     },
     {
       "topic": "guild",
@@ -583,9 +608,10 @@
       "topic": "professions",
       "path": "professions/crafting/leatherworking-71427.md",
       "title": "Leatherworking 71427: reagent routes and rank gaps",
-      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
-      "evidence": "Four later recipes checked offline; not rank-range completeness",
-      "keywords": "Leatherworking 165 225 300 Guardian Gloves Heavy Armor Kit Medium Armor Kit Rugged Armor Kit Wicked Leather 4304 8170 2325 14341"
+      "scope": "Forever 71427 staging; offline fixtures and scoped route evidence",
+      "evidence": "Offline known-shortage routing and four later recipe cases; not rank-range completeness.",
+      "keywords": "Leatherworking 165 225 300 Guardian Gloves Heavy Armor Kit Medium Armor Kit Rugged Armor Kit Wicked Leather 4304 8170 2325 14341 Leatherworking Conciatura Skinning Medium Armor Kit scorte Asta Rugged Armor Kit 3780 4265 4234 2321",
+      "status": "offline"
     },
     {
       "topic": "professions",
@@ -663,9 +689,10 @@
       "topic": "professions",
       "path": "professions/gathering/skinning-mining-71427.md",
       "title": "Gathering follow-ups: Skinning and Mining",
-      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "scope": "Offline Feralas route; trainer and Copper Vein comment remain leads",
       "evidence": "Offline route gates and external tips, not live skill-up rates",
-      "keywords": "Skinning Feralas 1444 200 250 225 300 Thick Leather Copper Vein Durotar Mining 1 50 100"
+      "keywords": "Skinning Feralas 1444 200 250 225 300 Thick Leather Copper Vein Durotar Mining 1 50 100 Copper Vein vena di rame Thuwd Feralas Skinning Mining Durotar",
+      "status": "mixed"
     },
     {
       "topic": "professions",
@@ -729,7 +756,9 @@
       "title": "Leatherworking offline evidence: quantities and source fallbacks",
       "scope": "WoW Forever; see the pinned build or revision in the note.",
       "evidence": "Verified offline rules and project-manifest anchors; no native vendor stock or station guarantees",
-      "keywords": "Medium Armor Kit 3780 4265 4234 2321 1206 4236 4291 8176 8193 Vendor Gathering Auction workstation"
+      "keywords": "Medium Armor Kit 3780 4265 4234 2321 1206 4236 4291 8176 8193 Vendor Gathering Auction workstation",
+      "canonical": "professions/crafting/leatherworking-71427.md#medium-armor-kit-and-source-routing",
+      "status": "redirect"
     },
     {
       "topic": "professions",
@@ -895,9 +924,19 @@
       "topic": "progression",
       "path": "progression/attunements/onyxia.md",
       "title": "Onyxia: Horde path and Drakefire Amulet",
-      "scope": "WoW Forever 1.60.1.71346; historical December 2026 hotfixes.",
+      "scope": "Forever 71346 official raid rule and candidate Horde quest sequence",
       "evidence": "Published access rule; some server prerequisites unclear",
-      "keywords": "Onyxia attunement Orda Drakefire Amulet 16309 Blood and Thunder 98325 Warlord’s Command 4903"
+      "keywords": "Onyxia attunement Orda Drakefire Amulet 16309 Blood and Thunder 98325 Warlord’s Command 4903 Onyxia Drakefire Amulet amuleto attunement orda raid 16309",
+      "status": "published"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/attunements/quest-next-action.md",
+      "title": "Attunement: quest state and the next action",
+      "scope": "71346 documented API; proposed UI contract, not live verification",
+      "evidence": "Pinned generated API and documented proposal; not a new game observation.",
+      "keywords": "attunement IsOnQuest ReadyForTurnIn IsQuestFlaggedCompleted Drakefire Amulet Dalaran Sewer Key next action Orda attunement Prosegui Consegna Completata IsOnQuest ReadyForTurnIn IsQuestFlaggedCompleted",
+      "status": "proposed"
     },
     {
       "topic": "progression",
@@ -977,23 +1016,27 @@
       "title": "Reproducing the Horde leveling coverage gate",
       "scope": "WoW Forever; see the pinned build or revision in the note.",
       "evidence": "Verified historical offline coverage; no client or catalogue completeness claim",
-      "keywords": "295 59 5 2 5 6 8 34 Zephras 2521 4501 174682 12 planner simulation diary journal"
+      "keywords": "295 59 5 2 5 6 8 34 Zephras 2521 4501 174682 12 planner simulation diary journal",
+      "canonical": "progression/leveling/horde-coverage.md#offline-coverage-gate",
+      "status": "redirect"
     },
     {
       "topic": "progression",
       "path": "progression/leveling/horde-coverage.md",
       "title": "Horde leveling: coverage, optional starts and level 59",
-      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
-      "evidence": "Offline catalog/planner evidence; not native availability",
-      "keywords": "Orda 1–59 60 Zephras Isle Silithus 8283 8284 92460 4501 91920 65 quests 295"
+      "scope": "Planner 71427 staging; offline cohort, not native availability",
+      "evidence": "Offline Horde matrix and quest observations; no demonstrated native coverage.",
+      "keywords": "Orda 1–59 60 Zephras Isle Silithus 8283 8284 92460 4501 91920 65 quests 295 Orda Horde exp XP leveling levelling livellamento diario journal Zephras Isle Silithus 8283 8284 92460 4501 91920 65 295",
+      "status": "offline"
     },
     {
       "topic": "progression",
       "path": "progression/quest-rewards/eg-link-71427.md",
       "title": "Quest rewards: EG Link and Threat from Below",
-      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "scope": "71427 pinned observed rewards; requirements not proved",
       "evidence": "Pinned offline comparison; observations do not establish hard eligibility",
-      "keywords": "EG Link QuestieDB 99052 99051 286730 286731 Orgnil 3142 fixed choice"
+      "keywords": "EG Link QuestieDB 99052 99051 286730 286731 Orgnil 3142 fixed choice EG Link Threat from Below rewards ricompensa 99052 286730 286731",
+      "status": "offline"
     },
     {
       "path": "progression/quest-rewards/offline-coverage-method.md",
@@ -1007,41 +1050,323 @@
       "topic": "progression",
       "path": "progression/quest-rewards/utility-rewards.md",
       "title": "Utility quest rewards: bag, experience and light",
-      "scope": "WoW Forever; see the pinned build or revision in the note.",
+      "scope": "Historical source candidates, not revalidated on 71427",
       "evidence": "Historical Research 02 candidates; not revalidated on build 71427",
-      "keywords": "Cozy Sleeping Bag 211527 79007 Old Toolbox 221498 79192 Torch 280612 98372"
+      "keywords": "Cozy Sleeping Bag 211527 79007 Old Toolbox 221498 79192 Torch 280612 98372 Cozy Sleeping Bag sacco a pelo Night Watchman’s Torch torcia Old Toolbox sacca 211527 221498 280612",
+      "status": "historical"
     },
     {
       "topic": "progression",
       "path": "progression/reputations/events-and-vendors.md",
       "title": "Reputation, quartermasters and recurring events",
-      "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
+      "scope": "Source observations with conflicting fields; actual event and vendor availability not proved",
       "evidence": "Source observations; conflicting fields remain unresolved",
-      "keywords": "quartermaster vendor The Watchers 275968 Darkmoon Faire Fiera Friendly price currency"
-    },
-    {
-      "topic": "ecosystem",
-      "path": "ecosystem/wowstate-forever-static-audit.md",
-      "title": "WoWState 1.1.3: historical Forever API comparison",
-      "scope": "WoW Forever exports 1.60.1.70790 and 1.60.1.71139; Viperium 2.14.1; WoWState 1.1.3.",
-      "evidence": "Historical static review; no native retest and no attribution of Honor to a match.",
-      "keywords": "WoWState UnitResistance GetPVPLifetimeStats honor highestRank dishonorableKills partial snapshot retry"
-    },
-    {
-      "topic": "gear",
-      "path": "gear/scoring/chest-transition-regression.md",
-      "title": "ChestSlot: historical stale upgrade after swap",
-      "scope": "Offline Viperium tree bb03d2a9d2d81781b357838b14f430a6c5aa281a; no live build conclusion.",
-      "evidence": "Historical local reproducer; the original fixture was not published. No claim about later fixes.",
-      "keywords": "ChestSlot stale upgrade chest swap +10 -10 simulation Compare cache snapshot regression"
-    },
-    {
-      "topic": "progression",
-      "path": "progression/attunements/quest-next-action.md",
-      "title": "Attunement: quest state and the next action",
-      "scope": "WoW Forever native API snapshot 1.60.1.71346; Onyxia and City of Dalaran examples.",
-      "evidence": "Pinned generated API and documented proposal; not a new game observation.",
-      "keywords": "attunement IsOnQuest ReadyForTurnIn IsQuestFlaggedCompleted Drakefire Amulet Dalaran Sewer Key next action Orda"
+      "keywords": "quartermaster vendor The Watchers 275968 Darkmoon Faire Fiera Friendly price currency Darkmoon Faire Fiera di Lunacupa The Watchers quartermaster reputazione",
+      "status": "open"
     }
-  ]
+  ],
+  "lookup": {
+    "status_legend": {
+      "published": "rule from publisher, within stated scope",
+      "offline": "offline evidence only",
+      "historical": "older reported data; do not assume current applicability",
+      "mixed": "multiple evidence types; read the cited section",
+      "open": "critical assertion not established",
+      "proposed": "documented plan or contract; implementation not established",
+      "redirect": "compatibility path; consult canonical section"
+    },
+    "concepts": [
+      {
+        "key": "lv-horde",
+        "label": "Livellamento Orda",
+        "target": "progression/leveling/horde-coverage.md#offline-coverage-gate",
+        "aliases": [
+          "Horde leveling",
+          "diario vuoto",
+          "quest log empty",
+          "level 59",
+          "livello 59",
+          "livello 60"
+        ],
+        "ids": []
+      },
+      {
+        "key": "lv-silithus",
+        "label": "Silithus: Deathclasp e The Twilight Mystery",
+        "target": "progression/leveling/horde-coverage.md#quest-and-zone-evidence",
+        "aliases": [
+          "Silithus",
+          "Deathclasp",
+          "The Twilight Mystery"
+        ],
+        "ids": [
+          "quest:8283",
+          "quest:8284",
+          "map:1451"
+        ]
+      },
+      {
+        "key": "lv-ungoro",
+        "label": "Un’Goro: oggetto iniziale non confermato",
+        "target": "progression/leveling/horde-coverage.md#quest-and-zone-evidence",
+        "aliases": [
+          "Ungoro",
+          "Un’Goro starter",
+          "oggetto iniziale"
+        ],
+        "ids": [
+          "quest:4501",
+          "object:174682"
+        ]
+      },
+      {
+        "key": "lw-medium",
+        "label": "Medium Armor Kit",
+        "target": "professions/crafting/leatherworking-71427.md#medium-armor-kit-and-source-routing",
+        "aliases": [
+          "Medium Armor Kit",
+          "Kit di armatura media",
+          "ricette da borse",
+          "Conciatura"
+        ],
+        "ids": [
+          "spell:3780",
+          "item:4265",
+          "item:4234",
+          "item:2321"
+        ]
+      },
+      {
+        "key": "lw-rugged",
+        "label": "Leatherworking: Rugged e Wicked Leather",
+        "target": "professions/crafting/leatherworking-71427.md#rank-gaps-and-later-reagents",
+        "aliases": [
+          "Rugged Armor Kit",
+          "Wicked Leather",
+          "Rugged Leather",
+          "Black Dye",
+          "Rune Thread"
+        ],
+        "ids": [
+          "spell:19058",
+          "item:15564",
+          "item:8170",
+          "item:2325",
+          "item:14341",
+          "spell:19049",
+          "item:15083",
+          "spell:19071",
+          "item:15086",
+          "spell:19092",
+          "item:15088"
+        ]
+      },
+      {
+        "key": "wot-gear",
+        "label": "World of Tools Gear+",
+        "target": "ecosystem/world-of-tools/follow-up.md#gear-plus-release-timeline",
+        "aliases": [
+          "Gear+",
+          "Gear Plus",
+          "WorldOfTools",
+          "WoT",
+          "World of Tools"
+        ],
+        "ids": [
+          "curseforge:10255794",
+          "curseforge:10278539",
+          "curseforge:10289260"
+        ]
+      },
+      {
+        "key": "gear-chest",
+        "label": "Equipaggiamento: confronto della corazza",
+        "target": "gear/scoring/performance-and-unknowns.md#chestslot-stale-recommendation",
+        "aliases": [
+          "ChestSlot",
+          "corazza",
+          "stale recommendation",
+          "cambio equipaggiamento"
+        ],
+        "ids": []
+      },
+      {
+        "key": "gear-spec",
+        "label": "Equipaggiamento: build e talenti",
+        "target": "gear/scoring/model-and-build-evidence.md",
+        "aliases": [
+          "dual spec",
+          "doppia specializzazione",
+          "Restoration",
+          "Restauro",
+          "healer",
+          "build automatica"
+        ],
+        "ids": []
+      },
+      {
+        "key": "honor",
+        "label": "Battleground: attribuzione dell’Honor",
+        "target": "guild/competitions/battleground-honor.md",
+        "aliases": [
+          "Honor",
+          "onore",
+          "BG",
+          "battleground",
+          "campo di battaglia",
+          "POST_MATCH_CURRENCY_REWARD_UPDATE",
+          "PVP_MATCH_COMPLETE"
+        ],
+        "ids": []
+      },
+      {
+        "key": "ledger",
+        "label": "Registro dei punteggi e correzioni",
+        "target": "guild/competitions/evidence-and-repricing.md",
+        "aliases": [
+          "Pesca",
+          "Fishing",
+          "ledger",
+          "punteggio retroattivo",
+          "correzione evento"
+        ],
+        "ids": []
+      },
+      {
+        "key": "attune-next",
+        "label": "Attunement: prossima azione",
+        "target": "progression/attunements/quest-next-action.md",
+        "aliases": [
+          "attunement",
+          "consegna missione",
+          "ReadyForTurnIn",
+          "IsQuestFlaggedCompleted"
+        ],
+        "ids": []
+      },
+      {
+        "key": "attune-onyxia",
+        "label": "Onyxia: Drakefire Amulet",
+        "target": "progression/attunements/onyxia.md",
+        "aliases": [
+          "Onyxia",
+          "Drakefire Amulet",
+          "amuleto di Onyxia"
+        ],
+        "ids": [
+          "item:16309",
+          "quest:98325",
+          "quest:4903"
+        ]
+      },
+      {
+        "key": "attune-dalaran",
+        "label": "City of Dalaran: cancello e accesso",
+        "target": "progression/attunements/access-matrix.md",
+        "aliases": [
+          "Dalaran",
+          "Dalaran Sewer Key",
+          "cancello di Dalaran",
+          "chiave di Dalaran"
+        ],
+        "ids": []
+      },
+      {
+        "key": "dalaran-loot",
+        "label": "City of Dalaran: Construct’s Grips",
+        "target": "progression/dungeons/dalaran-and-loot-staging.md",
+        "aliases": [
+          "Construct’s Grips",
+          "Dalaran loot",
+          "bottino Dalaran"
+        ],
+        "ids": [
+          "item:286992"
+        ]
+      },
+      {
+        "key": "threat-reward",
+        "label": "Threat from Below: ricompense",
+        "target": "progression/quest-rewards/eg-link-71427.md",
+        "aliases": [
+          "Threat from Below",
+          "Pristine Orcish Dagger",
+          "Aggor’s Refitted Belt"
+        ],
+        "ids": [
+          "quest:99052",
+          "quest:99051",
+          "item:286730",
+          "item:286731",
+          "npc:3142"
+        ]
+      },
+      {
+        "key": "utility",
+        "label": "Ricompense utili: sacca, luce ed XP",
+        "target": "progression/quest-rewards/utility-rewards.md",
+        "aliases": [
+          "Cozy Sleeping Bag",
+          "sacco a pelo",
+          "Old Toolbox",
+          "Night Watchman’s Torch",
+          "torcia"
+        ],
+        "ids": [
+          "item:211527",
+          "item:221498",
+          "item:280612",
+          "quest:79007",
+          "quest:79192",
+          "quest:98372"
+        ]
+      },
+      {
+        "key": "copper",
+        "label": "Rame e raccolta: soglie da verificare",
+        "target": "professions/gathering/skinning-mining-71427.md",
+        "aliases": [
+          "Copper Vein",
+          "vena di rame",
+          "Durotar",
+          "Thuwd",
+          "Feralas",
+          "Mining",
+          "Estrazione"
+        ],
+        "ids": [
+          "object:1731",
+          "npc:7088",
+          "map:1444"
+        ]
+      },
+      {
+        "key": "faire",
+        "label": "Darkmoon Faire e reputazioni",
+        "target": "progression/reputations/events-and-vendors.md",
+        "aliases": [
+          "Darkmoon Faire",
+          "Fiera di Lunacupa",
+          "The Watchers",
+          "quartermaster"
+        ],
+        "ids": [
+          "item:275968",
+          "event:264"
+        ]
+      },
+      {
+        "key": "wowstate",
+        "label": "WoWState: confronto statico delle API",
+        "target": "ecosystem/wowstate-forever-static-audit.md",
+        "aliases": [
+          "WoWState",
+          "wow-state",
+          "UnitResistance",
+          "GetPVPLifetimeStats"
+        ],
+        "ids": []
+      }
+    ]
+  }
 }
