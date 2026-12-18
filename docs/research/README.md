@@ -4,6 +4,8 @@ Research only. This folder does not change addon behavior, attest current live g
 
 ## Start here
 
+- [Copertura dei moduli attivi sulla 71542](engineering/builds/active-module-evidence-71542.md): dove ci sono prove, dove servono ricerche e cosa blocca la release.
+
 - [WoW Forever: confronto con Classic Era e changelog](forever/README.md): differenze, fonti Blizzard e build per regione.
 - [Inventory and publication boundary](archive/source-inventory.md): what was checked, provenance, retained originals, and excluded private or temporary material.
 - [Pinned U01/U02 inputs](archive/u01-inputs.md): 36 upstream files and 13 dataset definitions.
