@@ -1018,6 +1018,30 @@
       "scope": "WoW Forever 1.60.1.71427 or earlier; follow individual source revisions.",
       "evidence": "Source observations; conflicting fields remain unresolved",
       "keywords": "quartermaster vendor The Watchers 275968 Darkmoon Faire Fiera Friendly price currency"
+    },
+    {
+      "topic": "ecosystem",
+      "path": "ecosystem/wowstate-forever-static-audit.md",
+      "title": "WoWState 1.1.3: historical Forever API comparison",
+      "scope": "WoW Forever exports 1.60.1.70790 and 1.60.1.71139; Viperium 2.14.1; WoWState 1.1.3.",
+      "evidence": "Historical static review; no native retest and no attribution of Honor to a match.",
+      "keywords": "WoWState UnitResistance GetPVPLifetimeStats honor highestRank dishonorableKills partial snapshot retry"
+    },
+    {
+      "topic": "gear",
+      "path": "gear/scoring/chest-transition-regression.md",
+      "title": "ChestSlot: historical stale upgrade after swap",
+      "scope": "Offline Viperium tree bb03d2a9d2d81781b357838b14f430a6c5aa281a; no live build conclusion.",
+      "evidence": "Historical local reproducer; the original fixture was not published. No claim about later fixes.",
+      "keywords": "ChestSlot stale upgrade chest swap +10 -10 simulation Compare cache snapshot regression"
+    },
+    {
+      "topic": "progression",
+      "path": "progression/attunements/quest-next-action.md",
+      "title": "Attunement: quest state and the next action",
+      "scope": "WoW Forever native API snapshot 1.60.1.71346; Onyxia and City of Dalaran examples.",
+      "evidence": "Pinned generated API and documented proposal; not a new game observation.",
+      "keywords": "attunement IsOnQuest ReadyForTurnIn IsQuestFlaggedCompleted Drakefire Amulet Dalaran Sewer Key next action Orda"
     }
   ]
 }

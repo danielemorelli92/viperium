@@ -41,6 +41,12 @@ With jq: `jq -r '.records[] | select(.keywords | test("skinning|leatherworking";
 - [Reproducing the Horde leveling coverage gate](progression/leveling/coverage-gate-71427.md)
 - [Utility quest rewards: bag, experience and light](progression/quest-rewards/utility-rewards.md)
 
+## Historical development audit
+
+- [WoWState 1.1.3: historical Forever API comparison](ecosystem/wowstate-forever-static-audit.md)
+- [ChestSlot: historical stale upgrade after swap](gear/scoring/chest-transition-regression.md)
+- [Attunement: quest state and the next action](progression/attunements/quest-next-action.md)
+
 ## Index by topic
 
 ### Inventory and provenance
