@@ -1,0 +1,23 @@
+# Competition evidence
+
+- **Scope/build:** Historical documentation at Viperium 2.14.1; follow the source build noted in the text.
+- **Evidence:** Historical; individual observations and client gates are preserved below.
+- **Provenance:** [docs/FOREVER-API.md](../../../FOREVER-API.md) at public base `00bf1c8`.
+- **Search keys:** Competition evidence
+
+| Capability | Forever evidence | Behavior and remaining verification |
+|---|---|---|
+| Fishing and ordinary loot | On 71139, `LOOT_READY(autoloot)` signals that loot is ready. `LOOT_OPENED(autoLoot, isFromItem)` describes the container, and `LOOT_SLOT_CLEARED(lootSlot)` identifies a slot. The native loot pane uses `IsFishingLoot()` to classify a window. [Runtime globals][globals] · [Loot API][competition-loot] | RC.5 observed two readable slots, removals and matching personal receipts through the ready event without an opening event. Competition scoring and the abandoned-loot control still require live verification. Use assisted scoring for incomplete evidence. [Test record](../../../../TESTING.md#rc4-fishing-observation-and-rc5-retest). |
+| Hunting | 71139 lists restricted callback event `COMBAT_LOG_EVENT_UNFILTERED`. The native log recognizes `PARTY_KILL`. [Combat log API][competition-combat] | The legacy reader is optional and absent from the earlier reviewed global dump. Only accept a readable own credit with an exact creature GUID and configured zone. Missing or restricted evidence uses operator entry. Native delivery on Forever stays unverified. |
+| Fishing picker | `C_Map.GetMapInfo(uiMapID)` returns a localized map name. `C_Item.GetItemNameByID(itemID)` reads a cached name and `C_Item.RequestLoadItemDataByID(itemID)` requests missing metadata. [Map API][groups-map-api] · [Item APIs][item] | Resolve names in the client and retry after `GET_ITEM_INFO_RECEIVED`. Use curated suggestions and local receipt observations for catch availability. The live form remains pending. |
+| Gathering | The runtime globals list `GetLootSourceInfo`. The 71139 API defines `LOOT_READY`, `LOOT_CLOSED` and `UNIT_SPELLCAST_SUCCEEDED(unitTarget, castGUID, spellID, castBarID)`. RC.10 observed personal gathering receipts around closure without a slot-clear event. RC.12 recorded an unclassified loot window in the Cultivation test. [Runtime globals][globals] · [Loot API][competition-loot] · [Cultivation research](../../../FOREVER-RESEARCH.md#rc13-cultivated-herbs) | Check the same readable source and matching amount for each scored slot. A known resource object, including a documented cultivated herb, can score with a unique, exact personal receipt within three seconds of native closure. Other sources still need slot-clear evidence. The owner confirmed correct cultivated Peacebloom scoring on RC.13. [Live result](../../../../TESTING.md#rc13-cultivated-herbs) |
+| Enemy drops | Reuse the same loot-source read for a readable `Creature` GUID, then corroborate the source amount, slot clear and personal loot receipt. [Runtime globals][globals] · [Loot API][competition-loot] · [Chat payload][competition-chat-loot] | Enabled by the gathering organizer. One readable source per slot and the same creature across the captured window establish context. Creature source readability and ordering on build 71139 are pending. |
+| Duels | `DUEL_FINISHED` has no winner payload. [Duel API][competition-duel] | Source + mock. Use the event as a local hint. The organizer enters a verified winner and opponent. Never infer a winner from the event alone. |
+
+[competition-chat-loot]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/ChatInfoDocumentation.lua#L1813-L1838
+[competition-combat]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/CombatLogDocumentation.lua
+[competition-duel]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/DuelInfoDocumentation.lua
+[competition-loot]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/LootDocumentation.lua
+[globals]: https://github.com/Ketho/BlizzardInterfaceResources/blob/e230342a476eb4ef484ba7b34adc0da6ecc6acc1/Resources/GlobalAPI.lua
+[groups-map-api]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua
+[item]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua

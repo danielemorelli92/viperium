@@ -1,0 +1,103 @@
+{
+  "source": "sam-dumont/wow-mcp@a763b32343252150845456e4ebc406ae800e4839:data/class-reference.json",
+  "client_build": "1.60.1.71309",
+  "evidence": "entire JSON parsed via GitHub connector, counts computed from each class; not native validation",
+  "rows": [
+    {
+      "class_token": "WARRIOR",
+      "trainer_records": 21,
+      "spell_rank_records": 101,
+      "talent_records": 53
+    },
+    {
+      "class_token": "PALADIN",
+      "trainer_records": 11,
+      "spell_rank_records": 142,
+      "talent_records": 51
+    },
+    {
+      "class_token": "HUNTER",
+      "trainer_records": 18,
+      "spell_rank_records": 124,
+      "talent_records": 51
+    },
+    {
+      "class_token": "ROGUE",
+      "trainer_records": 20,
+      "spell_rank_records": 107,
+      "talent_records": 54
+    },
+    {
+      "class_token": "PRIEST",
+      "trainer_records": 17,
+      "spell_rank_records": 164,
+      "talent_records": 52
+    },
+    {
+      "class_token": "SHAMAN",
+      "trainer_records": 13,
+      "spell_rank_records": 164,
+      "talent_records": 50
+    },
+    {
+      "class_token": "MAGE",
+      "trainer_records": 16,
+      "spell_rank_records": 158,
+      "talent_records": 53
+    },
+    {
+      "class_token": "WARLOCK",
+      "trainer_records": 13,
+      "spell_rank_records": 147,
+      "talent_records": 52
+    },
+    {
+      "class_token": "DRUID",
+      "trainer_records": 12,
+      "spell_rank_records": 182,
+      "talent_records": 52
+    }
+  ],
+  "totals": {
+    "trainers": 141,
+    "spell_ranks": 1289,
+    "talents": 468
+  },
+  "sample_talents": [
+    {
+      "class": "WARRIOR",
+      "name": "Anger Management",
+      "tree": "Arms",
+      "max": 1,
+      "spell": 12296,
+      "defs": [
+        135482
+      ],
+      "needs": "Improved Tactical Mastery",
+      "gate": 10
+    },
+    {
+      "class": "WARRIOR",
+      "name": "Anticipation",
+      "tree": "Protection",
+      "max": 5,
+      "spell": 12297,
+      "defs": [
+        135506
+      ],
+      "gate": 5
+    },
+    {
+      "class": "WARRIOR",
+      "name": "Bastion",
+      "tree": "Protection",
+      "max": 5,
+      "spell": 16538,
+      "defs": [
+        135493
+      ],
+      "gate": 25
+    }
+  ],
+  "notes": "Definition ID is not a spell ID; verify actual runtime field in ProfileReader and current build. Data includes source rows with different provenance."
+}

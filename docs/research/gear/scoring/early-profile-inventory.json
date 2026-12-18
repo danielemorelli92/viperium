@@ -1,0 +1,703 @@
+{
+  "schema_version": 1,
+  "status": "profile_inventory_not_runtime_weights",
+  "profiles": [
+    {
+      "class_token": "WARRIOR",
+      "profile": "arms",
+      "role": "physical_dps",
+      "unit": "U14",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Two-handed damage, weapon category/speed, rage economy, bleed and weapon talent interactions.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/warrior"
+    },
+    {
+      "class_token": "WARRIOR",
+      "profile": "fury",
+      "role": "physical_dps",
+      "unit": "U14",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Dual-wield and two-handed variants, off-hand damage, rage, white vs special hit.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/warrior"
+    },
+    {
+      "class_token": "WARRIOR",
+      "profile": "protection",
+      "role": "tank",
+      "unit": "U14",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Threat/survival, block rating and value separately, armor, defense, avoidance, shield eligibility.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/warrior"
+    },
+    {
+      "class_token": "WARRIOR",
+      "profile": "fury_tank",
+      "role": "tank",
+      "unit": "U14",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Hybrid dual-wield tank, threat versus survival and shield alternatives.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/warrior"
+    },
+    {
+      "class_token": "ROGUE",
+      "profile": "assassination",
+      "role": "physical_dps",
+      "unit": "U15",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Poison and dagger interactions, attack speed, proc assumptions, energy.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/rogue"
+    },
+    {
+      "class_token": "ROGUE",
+      "profile": "combat",
+      "role": "physical_dps",
+      "unit": "U15",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Weapon type and skill, dual wield, white/special hit, off-hand speed.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/rogue"
+    },
+    {
+      "class_token": "ROGUE",
+      "profile": "subtlety",
+      "role": "physical_dps",
+      "unit": "U15",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Weapon requirements, burst versus sustained damage, energy and combo points.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/rogue"
+    },
+    {
+      "class_token": "HUNTER",
+      "profile": "beast_mastery",
+      "role": "physical_dps",
+      "unit": "U16",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Pet contribution and stat inheritance; ranged vs melee damage.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/hunter"
+    },
+    {
+      "class_token": "HUNTER",
+      "profile": "marksmanship",
+      "role": "physical_dps",
+      "unit": "U16",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Ranged weapon speed and DPS, ranged attack power and hit, mana.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/hunter"
+    },
+    {
+      "class_token": "HUNTER",
+      "profile": "survival",
+      "role": "physical_dps",
+      "unit": "U16",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Melee and ranged configurations, weapon type, traps, agility.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/hunter"
+    },
+    {
+      "class_token": "MAGE",
+      "profile": "arcane",
+      "role": "caster_dps",
+      "unit": "U17",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Spell coefficients, mana/throughput and Arcane/Fire hybrid.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/mage"
+    },
+    {
+      "class_token": "MAGE",
+      "profile": "fire",
+      "role": "caster_dps",
+      "unit": "U17",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Fire spell coefficient, crit/procs, resistance/penetration, mana.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/mage"
+    },
+    {
+      "class_token": "MAGE",
+      "profile": "frost",
+      "role": "caster_dps",
+      "unit": "U17",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Frost coefficient, target-condition dependent crit, mana; no live condition inference.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/mage"
+    },
+    {
+      "class_token": "WARLOCK",
+      "profile": "affliction",
+      "role": "caster_dps",
+      "unit": "U18",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Periodic damage, Wrack and other builds, pet contribution, hit.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/warlock"
+    },
+    {
+      "class_token": "WARLOCK",
+      "profile": "demonology",
+      "role": "caster_dps",
+      "unit": "U18",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Fire/Imp and Shadow/Sayaad variants; pet inheritance and spells.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/warlock"
+    },
+    {
+      "class_token": "WARLOCK",
+      "profile": "destruction",
+      "role": "caster_dps",
+      "unit": "U18",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "School and pet-dependent damage, crit, spell hit, cast throughput.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/warlock"
+    },
+    {
+      "class_token": "PRIEST",
+      "profile": "discipline",
+      "role": "healer",
+      "unit": "U19",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Healing/absorption and mana economy; separate damage contribution.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/priest"
+    },
+    {
+      "class_token": "PRIEST",
+      "profile": "holy",
+      "role": "healer",
+      "unit": "U19",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Healing throughput, regen and spell mix, overheal sensitivity.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/priest"
+    },
+    {
+      "class_token": "PRIEST",
+      "profile": "shadow",
+      "role": "caster_dps",
+      "unit": "U19",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Shadow damage, periodic scaling, mana and utility.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/priest"
+    },
+    {
+      "class_token": "PALADIN",
+      "profile": "holy",
+      "role": "healer",
+      "unit": "U20",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Healing coefficients and mana efficiency, shield versus caster offhand.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/paladin"
+    },
+    {
+      "class_token": "PALADIN",
+      "profile": "protection",
+      "role": "tank",
+      "unit": "U20",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Shield, block, threat, holy/physical split, mana and avoidance.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/paladin"
+    },
+    {
+      "class_token": "PALADIN",
+      "profile": "retribution",
+      "role": "hybrid_dps",
+      "unit": "U20",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Two-handed damage, Seal of Command, holy versus physical, weapon speed.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/paladin"
+    },
+    {
+      "class_token": "PALADIN",
+      "profile": "shockadin",
+      "role": "hybrid_dps",
+      "unit": "U20",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Holy-spell-focused build distinguished from Ret.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/paladin"
+    },
+    {
+      "class_token": "SHAMAN",
+      "profile": "elemental",
+      "role": "caster_dps",
+      "unit": "U21",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Nature spell damage, overload and hit/crit, mana.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/shaman"
+    },
+    {
+      "class_token": "SHAMAN",
+      "profile": "enhancement",
+      "role": "hybrid_dps",
+      "unit": "U21",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "One/two-handed variants as available, weapon speed/imbues, physical and spell contributions.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/shaman"
+    },
+    {
+      "class_token": "SHAMAN",
+      "profile": "restoration",
+      "role": "healer",
+      "unit": "U21",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Healing and Spirit/MP5 regen; healing mix and mana constraints.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/shaman"
+    },
+    {
+      "class_token": "DRUID",
+      "profile": "balance",
+      "role": "caster_dps",
+      "unit": "U22",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Arcane/Nature, Eclipse rules, mana and school-specific crit.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/druid"
+    },
+    {
+      "class_token": "DRUID",
+      "profile": "feral_cat",
+      "role": "physical_dps",
+      "unit": "U22",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Form weapon DPS, energy, crit, weapon skill and actual form scaling.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/druid"
+    },
+    {
+      "class_token": "DRUID",
+      "profile": "feral_bear",
+      "role": "tank",
+      "unit": "U22",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Form armor, weapon DPS, health, avoidance and threat; not Cat weights.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/druid"
+    },
+    {
+      "class_token": "DRUID",
+      "profile": "restoration",
+      "role": "healer",
+      "unit": "U22",
+      "status": "research_target_not_calibrated",
+      "mechanics_to_verify": "Periodic/direct healing, healing coefficient and mana, Spirit.",
+      "weights": null,
+      "contexts": [
+        "leveling",
+        "level_60_dungeon",
+        "level_60_raid",
+        "pvp_planning"
+      ],
+      "validation": [
+        "committed talents and level snapshot",
+        "native rating conversion and usability",
+        "representative same-slot and weapon comparisons",
+        "unknown/partial effects",
+        "canonical score consistency across consumers"
+      ],
+      "source_guide": "https://www.wowhead.com/forever/guides/classes/druid"
+    }
+  ],
+  "common_rules": [
+    "Models must be distinct where mechanically relevant; include hybrid and secondary talent contexts based on confirmed Forever data.",
+    "No fixed universal weights; context and calibration evidence needed.",
+    "Healer models require independent reference and validation: simulator explicitly excludes healing.",
+    "Use DPS/mitigation/mana/utility only as static planning inputs; no real-time combat advisor.",
+    "Specialization identification via committed talent IDs, not display text; each class unit verifies actual class/spec IDs."
+  ]
+}
