@@ -119,9 +119,9 @@
       "topic": "ecosystem",
       "path": "ecosystem/world-of-tools/follow-up.md",
       "title": "World of Tools: coexistence and Gear+",
-      "scope": "Source 1.3.2 vs publisher notes 1.3.4–1.3.5; latest native behavior open",
-      "evidence": "Historical source analysis and dated publisher claims; no recent native validation.",
-      "keywords": "WorldOfTools Gear+ Guild+ TomTom Fishing+ coesistenza spec build World of Tools WorldOfTools WoT Gear+ Gear Plus GearPlus Gear Plus Inspect Talenti Dual Spec 10255794 10278539 10289260",
+      "scope": "Core 1.3.2 and 1.3.5→1.3.6 source; Database 1.3.1, Map Pack 1.0.8; 71542 target",
+      "evidence": "Static source delta and publisher release evidence; native integration still open.",
+      "keywords": "WorldOfTools Gear+ Guild+ TomTom Fishing+ coesistenza spec build World of Tools WorldOfTools WoT Gear+ Gear Plus GearPlus Gear Plus Inspect Talenti Dual Spec 10255794 10278539 10289260 1.3.6 Journey+ profession planner Professioni Guidami Waypoint Arrow 10458154 10458122 10463475",
       "status": "mixed"
     },
     {
@@ -1477,6 +1477,23 @@
           "ricerca prima sviluppo"
         ],
         "ids": []
+      },
+      {
+        "key": "wot-136-integration",
+        "label": "World of Tools 1.3.6 source and optional integrations",
+        "target": "ecosystem/world-of-tools/follow-up.md#136-source-delta-and-integration-decisions-20-december-2026",
+        "aliases": [
+          "World of Tools 1.3.6",
+          "Journey+",
+          "Guidami World of Tools",
+          "TomTom shim",
+          "World of Tools Professioni"
+        ],
+        "ids": [
+          "curseforge:10458154",
+          "curseforge:10458122",
+          "curseforge:10463475"
+        ]
       }
     ]
   }
