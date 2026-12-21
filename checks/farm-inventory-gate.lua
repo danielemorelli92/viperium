@@ -107,6 +107,19 @@ if arg[2] == "guidami-preference" or arg[2] == "guidami-minimap" or arg[2] == "g
         control.SetChecked = function(self, checked) self.checked = checked end
         return control
     end
+    -- The restyled Options page: switches toggle on click; other theme
+    -- helpers are inert frames.
+    addon.Theme.toggle = function(_, onChange)
+        local control = surface(nil, function(self)
+            self.checked = not self.checked
+            onChange(self.checked)
+        end)
+        control.SetChecked = function(self, checked) self.checked = checked end
+        return control
+    end
+    addon.Theme.sizes = { gap = 14, padX = 24, panelPadding = 12 }
+    addon.Theme.colors.goldTitle, addon.Theme.colors.muted = {}, {}
+    setmetatable(addon.Theme, { __index = function() return surface end })
     assert(loadfile(source .. "/ReleaseView.lua"))("Viperium", addon)
 end
 for _, name in ipairs({"Store", "MemberProfiles", "RecipeReader", "Upgrades", "UI"}) do

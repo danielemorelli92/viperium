@@ -3103,11 +3103,10 @@ options.scripts.OnClick(options)
 local changes
 for _, widget in ipairs(widgets) do
     if widget.text == runtime.L.releaseShowChanges and shown(widget) then
-        changes = widget.parent
+        changes = widget.parent.control
     end
 end
 assert(changes and changes:GetChecked())
-changes:SetChecked(false)
 changes.scripts.OnClick(changes)
 equal(settings.hideReleaseNotes, true)
 assert(not activeControl(runtime.L.releaseWhatsNew))

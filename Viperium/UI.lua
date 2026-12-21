@@ -143,7 +143,24 @@ local function makePage(ui, name)
             if professions then
                 professions:guidamiPreferenceChanged(enabled)
             end
-        end)
+        end, {
+            size = function()
+                return ui.preferredWidth, ui.preferredHeight
+            end,
+            resize = function(width, height)
+                ui.preferredWidth, ui.preferredHeight = width, height
+                ui:applyWindowBounds()
+                ui:saveBounds()
+            end,
+            hasMinimap = function()
+                return ui.minimap ~= nil
+            end,
+            minimap = function(shown)
+                if ui.minimap and not addon.releaseBlocked then
+                    ui.minimap:SetShown(shown)
+                end
+            end,
+        })
     elseif name == "notifications" then
         return view.new(core, frame, heading, function(notice)
             ui:openNotice(notice)
@@ -294,6 +311,7 @@ function UI:attachMinimap()
     end)
     tooltip(control, L.minimap)
     self.minimap = control
+    control:SetShown(not (settings and settings.minimapHidden))
     self:refreshGuidamiMinimap(self.rewardRecipeMaterials)
 end
 
