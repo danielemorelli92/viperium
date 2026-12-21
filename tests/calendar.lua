@@ -24,8 +24,8 @@ local function draft(core, changes)
     return event
 end
 
-local function create(core, changes, count)
-    local status, key = core.calendar:save(draft(core, changes), nil, count or 1)
+local function create(core, changes, count, pattern)
+    local status, key = core.calendar:save(draft(core, changes), nil, count or 1, nil, pattern)
     equal(status, "calendarSaved")
     return assert(key)
 end
@@ -674,3 +674,119 @@ test(
         equal(noticeCount(e, "noticeCalendar60"), 0)
     end
 )
+
+local function romeDates(rows)
+    local dates = {}
+    for index, row in ipairs(rows) do
+        dates[index] = Date.formatRome(row.start)
+    end
+    return table.concat(dates, ", ")
+end
+
+test("daily, weekly and biweekly occurrences keep the Rome civil time across both clock changes", function()
+    local spring = assert(Date.parseRome("28/03/2026 21:00"))
+    local daily = assert(Event.occurrences(spring, spring, "daily", 3))
+    equal(romeDates(daily), "28/03/2026 21:00, 29/03/2026 21:00, 30/03/2026 21:00")
+    equal(daily[2].start - daily[1].start, 23 * 3600)
+    local gap = assert(Date.parseRome("28/03/2026 02:30"))
+    equal(
+        romeDates(assert(Event.occurrences(gap, gap, "daily", 3))),
+        "28/03/2026 02:30, 29/03/2026 03:30, 30/03/2026 02:30"
+    )
+    local autumn = assert(Date.parseRome("18/10/2026 20:00"))
+    local weekly = assert(Event.occurrences(autumn, autumn, "weekly", 2))
+    equal(romeDates(weekly), "18/10/2026 20:00, 25/10/2026 20:00")
+    equal(weekly[2].start - weekly[1].start, 7 * Date.day + 3600)
+    -- An ambiguous autumn time follows the first (summer) occurrence.
+    local repeated =
+        assert(Event.occurrences(Date.parseRome("24/10/2026 02:30"), autumn - Date.day * 7, "daily", 2))
+    equal(repeated[2].start, Date.parse("25/10/2026 00:30"))
+    local biweekly = assert(Date.parseRome("14/10/2026 21:00"))
+    equal(
+        romeDates(assert(Event.occurrences(biweekly, biweekly, "biweekly", 3))),
+        "14/10/2026 21:00, 28/10/2026 21:00, 11/11/2026 21:00"
+    )
+end)
+
+test("monthly occurrences repeat the weekday of the month and keep the last weekday at month end", function()
+    local second = assert(Date.parseRome("10/03/2026 21:00"))
+    equal(
+        romeDates(assert(Event.occurrences(second, second, "monthly", 3))),
+        "10/03/2026 21:00, 14/04/2026 21:00, 12/05/2026 21:00"
+    )
+    local autumn = assert(Date.parseRome("08/10/2026 21:00"))
+    local rows = assert(Event.occurrences(autumn, autumn, "monthly", 3))
+    equal(romeDates(rows), "08/10/2026 21:00, 12/11/2026 21:00, 10/12/2026 21:00")
+    local last = assert(Date.parseRome("31/03/2026 20:30"))
+    equal(
+        romeDates(assert(Event.occurrences(last, last, "monthly", 4))),
+        "31/03/2026 20:30, 28/04/2026 20:30, 26/05/2026 20:30, 30/06/2026 20:30"
+    )
+    local fifth = assert(Date.parseRome("29/01/2027 21:00"))
+    equal(
+        romeDates(assert(Event.occurrences(fifth, fifth, "monthly", 3))),
+        "29/01/2027 21:00, 26/02/2027 21:00, 26/03/2027 21:00"
+    )
+    local fourth = assert(Date.parseRome("26/02/2027 21:00"))
+    equal(Date.formatRome(Date.recur(fourth, "monthly", 3)), "28/05/2027 21:00")
+    equal(Date.formatRome(Date.recur(Date.parseRome("15/12/2026 21:00"), "monthly", 1)), "19/01/2027 21:00")
+end)
+
+test("series signup deadlines keep their civil lead and invalid patterns or counts are refused", function()
+    local start = assert(Date.parseRome("21/03/2027 20:00"))
+    local cutoff = assert(Date.parseRome("20/03/2027 18:00"))
+    local rows = assert(Event.occurrences(start, cutoff, "weekly", 2))
+    equal(Date.formatRome(rows[2].cutoff), "27/03/2027 18:00")
+    equal(Date.formatRome(rows[2].start), "28/03/2027 20:00")
+    local gap = assert(Event.occurrences(start, Date.parseRome("21/03/2027 02:30"), "weekly", 2))
+    equal(Date.formatRome(gap[2].cutoff), "28/03/2027 03:30")
+    equal(Event.occurrences(start, cutoff, "yearly", 2), nil)
+    equal(Event.occurrences(start, cutoff, "weekly", 9), nil)
+    equal(Event.occurrences(start, start + 60, "weekly", 2), nil)
+    equal(#assert(Event.occurrences(start, cutoff, "monthly", 1)), 1)
+end)
+
+test("a monthly series saves every occurrence in one series and refuses dates beyond the horizon", function()
+    local world = World.new()
+    local a = world:connect(world:player("Owner", 1))
+    local b = world:connect(world:player("Viewer", 6))
+    world:step(8)
+    local start = assert(Date.parseRome("09/02/2027 21:00"))
+    local status = a.calendar:save(draft(a, { start = start, cutoff = start - 3600 }), nil, 3, nil, "yearly")
+    equal(status, "calendarInvalid")
+    equal(
+        a.calendar:save(draft(a, { start = start, cutoff = start }), nil, 8, nil, "monthly"),
+        "calendarInvalid"
+    )
+    equal(next(a.calendar:data() or {}), nil)
+    local key = create(a, { start = start, cutoff = start - 3600 }, 3, "monthly")
+    world:step(10)
+    local rows = b.calendar:list(start, start + 120 * Date.day)
+    equal(#rows, 3)
+    equal(Date.formatRome(rows[2].record.current.start), "09/03/2027 21:00")
+    equal(Date.formatRome(rows[3].record.current.start), "13/04/2027 21:00")
+    equal(Date.formatRome(rows[3].record.current.cutoff), "13/04/2027 20:00")
+    for _, row in ipairs(rows) do
+        equal(row.record.current.series, a.calendar:get(key).current.series)
+    end
+    local daily = create(a, {}, 4, "daily")
+    local first = a.calendar:get(daily).current
+    equal(#a.calendar:list(first.start, first.start + 4 * Date.day), 4)
+end)
+
+test("the series form previews the generated dates and names the monthly rule", function()
+    local Form, L = addon.CalendarForm, addon.L
+    local start = assert(Date.parseRome("09/02/2027 21:00"))
+    local at = start - Date.day
+    equal(Form.patternLabel("monthly", start), "Ogni mese, 2° martedì")
+    equal(Form.patternLabel("monthly", Date.parseRome("30/03/2027 21:00")), "Ogni mese, ultimo martedì")
+    equal(Form.patternLabel("biweekly", start), L.calendarPatterns.biweekly)
+    equal(
+        Form.previewText(start, start, "monthly", 3, at),
+        "Prossime date: Mar 09/02 21:00, Mar 09/03 21:00, Mar 13/04 21:00"
+    )
+    equal(Form.previewText(start, start, "daily", 2, at), "Prossime date: Mar 09/02 21:00, Mer 10/02 21:00")
+    equal(Form.previewText(start, start, "monthly", 8, at), L.calendarPreviewInvalid)
+    equal(Form.previewText(start, start, "weekly", nil, at), L.calendarPreviewInvalid)
+    equal(Form.previewText(nil, nil, "weekly", 2, at), L.calendarPreviewInvalid)
+end)

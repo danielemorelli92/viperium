@@ -153,7 +153,11 @@ local function copy(input)
     return output
 end
 
-function Calendar:save(input, record, repeats, expected)
+--- Saves an edit of one occurrence, or creates an event. A new event with
+--- `repeats` above 1 becomes a series of individual occurrences that follow
+--- `pattern` ("daily", "weekly" by default, "biweekly" or "monthly"). Edits
+--- always apply to a single occurrence.
+function Calendar:save(input, record, repeats, expected, pattern)
     if not self:ready() then
         return "unavailable"
     end
@@ -191,7 +195,12 @@ function Calendar:save(input, record, repeats, expected)
     then
         return "calendarInvalidAssistant"
     end
-    if not addon.isInteger(repeats, 1, 8) or (previous and repeats ~= 1) then
+    pattern = pattern or "weekly"
+    if
+        not addon.isInteger(repeats, 1, Event.maxRepeats)
+        or (previous and repeats ~= 1)
+        or not Date.recurs(pattern)
+    then
         return "calendarInvalid"
     end
     if not previous and not self:space(me, at, repeats) then
@@ -215,19 +224,22 @@ function Calendar:save(input, record, repeats, expected)
     if not self.transport.outbox:canEnqueue(repeats) then
         return "syncQueueFull"
     end
+    local dates = Event.occurrences(event.start, event.cutoff, pattern, repeats)
+    if not dates then
+        return "calendarInvalid"
+    end
     local candidates = { event }
     for index = 2, repeats do
         local occurrence = copy(event)
         occurrence.id = self:nextID()
-        occurrence.start = Date.addRomeWeeks(event.start, index - 1)
-        occurrence.cutoff = math.min(occurrence.start, Date.addRomeWeeks(event.cutoff, index - 1))
+        occurrence.start, occurrence.cutoff = dates[index].start, dates[index].cutoff
         if not Event.valid(occurrence, at) then
             return "calendarInvalid"
         end
         candidates[#candidates + 1] = occurrence
     end
     -- Accept every occurrence locally before publishing any, so a refused
-    -- occurrence cannot leave part of a weekly series in the guild.
+    -- occurrence cannot leave part of a series in the guild.
     local accepted = {}
     for _, candidate in ipairs(candidates) do
         local key = Event.key(candidate.owner, candidate.id)
