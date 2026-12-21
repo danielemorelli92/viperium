@@ -220,12 +220,10 @@ test("native profession specialization can be matched and shared on negotiated p
     local at = core.platform:serverTime()
     local profile = { combat = assert(addon.ProfileReader.combat(core.platform, at)) }
     local Codec = addon.ProfileCodec
-    local decoded = assert(Codec.decode(Codec.encode(profile, nil, 0, nil, "V"), at))
+    local decoded = assert(Codec.decode(Codec.encode(profile, nil, 0, nil), at))
     equal(decoded.combat.specialization, 11)
     equal(decoded.combat.primary, 1)
     equal(decoded.combat.professionSpecs[9787], true)
-    local legacy = assert(Codec.decode(Codec.encode(profile, nil, 0, nil, true), at))
-    equal(legacy.combat.professionSpecs, nil)
 end)
 
 test(

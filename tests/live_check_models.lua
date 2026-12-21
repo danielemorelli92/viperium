@@ -140,7 +140,7 @@ local cases = {
                     },
                 },
             }
-            local compact = addon.ProfileCodec.encode(input, nil, 0, nil, true)
+            local compact = addon.ProfileCodec.encode(input, nil, 0, nil)
             local received = assert(addon.ProfileCodec.decode(compact, at))
             local profile = {}
             addon.Profile.merge(profile, received, false, at)
@@ -423,10 +423,8 @@ local cases = {
             local Codec = addon.ProfileCodec
             local profile =
                 { combat = { observedAt = at, specialization = 7, professionSpecs = { [9787] = true } } }
-            local precise = assert(Codec.decode(Codec.encode(profile, nil, 0, nil, "V"), at))
+            local precise = assert(Codec.decode(Codec.encode(profile, nil, 0, nil), at))
             verify(precise.combat.specialization == 7 and precise.combat.professionSpecs[9787])
-            local legacy = assert(Codec.decode(Codec.encode(profile, nil, 0, nil, true), at))
-            verify(not legacy.combat.specialization and not legacy.combat.professionSpecs)
         end,
     },
     {

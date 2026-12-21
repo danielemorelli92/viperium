@@ -101,7 +101,7 @@ The 2.11 order board derives completion from full postal dispatch and tracks phy
 
 The profile exchange prefix is `VIPERIUM-P3`. Recipe rows distinguish readable empty requirements from unknown requirements. The decoder accepts earlier recipe rows with the requirement status unknown. Profile and guild data remain in schema 2 and order message formats are unchanged. Native craft observations and computed comparisons stay local.
 
-The negotiated `V` profile request adds observed specialization fields. `C` and `Q` preserve the older representations. A bounded guild `U` packet announces a newly verified artisan recipe using its public profession, recipe and output IDs. Equipment comparison and notice deduplication stay local.
+Profile pages are requested with `V` and use the compact page format with observed specialization fields; the pre-3.0 `C` and `Q` requests and the uncompressed `R` recipe row were removed with the 3.0.0 minimum. A bounded guild `U` packet announces a newly verified artisan recipe using its public profession, recipe and output IDs. Equipment comparison and notice deduplication stay local.
 
 `UpgradeSuggestions` checks private inventory in bounded batches and combines the results with the existing activity snapshot and cached craftable offers. It invalidates local comparisons when the observed loadout or inventory changes. `UpgradeComparisonView` separates the equipped slots from the proposed item and renders weighted and unweighted stat changes. A temporary scoring mode is scoped to the comparison. The guild pages retain the existing crafting and recipient flows.
 

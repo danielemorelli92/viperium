@@ -61,17 +61,11 @@ function ProfileSync:tick(now, canSend)
     if pending and now >= pending.expires then
         if pending.nextPage then
             pending.nextPage = nil
-        elseif pending.ticket and pending.count == 0 and pending.mode == "V" then
-            pending.mode = "C"
         elseif pending.ticket and not pending.retried then
             pending.retried = true
-            if pending.count == 0 then
-                pending.mode = "Q"
-            end
         else
             pending.index, pending.retried = pending.index + 1, false
             pending.offset, pending.pages = 0, 0
-            pending.mode = "V"
         end
         local peer = pending.candidates[pending.index]
         if not peer then
@@ -84,12 +78,7 @@ function ProfileSync:tick(now, canSend)
                 pending.startedAt = now
             end
             pending.chunks, pending.total, pending.hash, pending.count = {}, nil, nil, 0
-            local kind = pending.mode or "Q"
-            self.callbacks.send(
-                ("%s|%s|%s|%d"):format(kind, ticket, pending.owner, pending.offset),
-                peer,
-                now
-            )
+            self.callbacks.send(("V|%s|%s|%d"):format(ticket, pending.owner, pending.offset), peer, now)
             return true
         end
     end
@@ -184,7 +173,7 @@ function ProfileSync:startReply(job, now)
         profile = session.profile
         session.expires = now + TRANSFER_LIFETIME
     end
-    local ok, body = pcall(Codec.encode, profile or {}, owners, offset, link, job.compact)
+    local ok, body = pcall(Codec.encode, profile or {}, owners, offset, link)
     if ok and body then
         self.outgoing = {
             peer = sender,
@@ -199,13 +188,12 @@ function ProfileSync:startReply(job, now)
     end
 end
 
-function ProfileSync:reply(ticket, owner, offset, sender, now, compact)
+function ProfileSync:reply(ticket, owner, offset, sender, now)
     offset = tonumber(offset)
     if not addon.isHex(ticket, 16) or not addon.isGUID(owner) or not addon.isInteger(offset, 0, 16384) then
         return
     end
-    local job =
-        { ticket = ticket, owner = owner, offset = offset, sender = sender, at = now, compact = compact }
+    local job = { ticket = ticket, owner = owner, offset = offset, sender = sender, at = now }
     for i, queued in ipairs(self.replies) do
         if queued.sender == sender then
             if queued.owner == owner and queued.offset == offset then
@@ -283,9 +271,11 @@ function ProfileSync:receive(message, sender, now)
     if type(message) ~= "string" or #message > addon.Wire.maxBytes or message:find("[^ -~]") then
         return
     end
-    local kind, ticket, owner, offset = message:match("^([QCV])|([0-9a-f]+)|([^|]+)|(%d+)$")
-    if kind then
-        self:reply(ticket, owner, offset, sender, now, kind == "V" and "V" or kind == "C")
+    -- 3.0 requests always use the `V` page format; the `Q` and `C` requests
+    -- of clients older than the 3.0.0 minimum are not answered.
+    local ticket, owner, offset = message:match("^V|([0-9a-f]+)|([^|]+)|(%d+)$")
+    if ticket then
+        self:reply(ticket, owner, offset, sender, now)
     elseif message:sub(1, 2) == "B|" then
         local pending = self.pending
         if pending and pending.peer == sender and pending.ticket == message:sub(3) and pending.count == 0 then

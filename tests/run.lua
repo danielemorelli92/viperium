@@ -822,10 +822,10 @@ test("large recipe catalogs retain every observation across bounded profile page
     for id = 1, 500 do
         values[id] = { name = string.rep("é", 75) .. id, observedAt = now - id }
     end
-    local function roundTrip(compact)
+    local function roundTrip()
         local received, offset, pages, bytes = {}, nil, 0, 0
         repeat
-            local body = assert(codec.encode(profile, nil, offset, nil, compact))
+            local body = assert(codec.encode(profile, nil, offset, nil))
             assert(#body <= codec.maxBytes)
             local packet = assert(codec.decode(body, now))
             assert(not packet.nextOffset or packet.nextOffset > (offset or 0))
@@ -842,13 +842,14 @@ test("large recipe catalogs retain every observation across bounded profile page
         end
         return bytes
     end
-    assert(roundTrip(true) < roundTrip(false))
+    roundTrip()
     equal(codec.decode("B|1800000000|LEADER|-|", now), nil)
-    equal(codec.decode("R|164|1|1800000000|X|Y|7|1|2|1:a9|", now), nil)
+    -- The pre-3.0 uncompressed recipe row is no longer part of the format.
+    equal(codec.decode("R|164|1|1800000000|X|Y|7|1|2|1:a9||0", now), nil)
     equal(codec.decode("r|1||Unknown", now), nil)
 end)
 
-test("profile transport falls back to the legacy request for older peers", function()
+test("profile transport retries the V request and ignores pre-3.0 requests", function()
     local world = World.new()
     local a = world:connect(world:player("First", 1))
     local b = world:connect(world:player("Second", 6))
@@ -863,19 +864,34 @@ test("profile transport falls back to the legacy request for older peers", funct
             },
         },
     }
-    local tried = {}
+    local requests = {}
     world.drop = function(packet)
-        local mode = packet.message:match("^([VC])|")
-        if packet.prefix == addon.ProfileSync.prefix and mode then
-            tried[mode] = true
-            return true
+        local mode = packet.prefix == addon.ProfileSync.prefix and packet.message:match("^(%u)|%x+|")
+        if mode and mode ~= "D" and mode ~= "B" then
+            requests[#requests + 1] = mode
+            -- Lose the first request: the requester retries with the same format.
+            return #requests == 1
         end
     end
     b.profiles:requestMemberProfile(a.character)
     world:step(50)
-    assert(tried.V and tried.C)
+    equal(table.concat(requests, ","), "V,V")
     local remote = assert(b.profiles:memberProfile(a.character))
     equal(remote.recipes[164].values[1].name, "Fixture recipe")
+    -- A `Q` or `C` request from a client older than the minimum gets no reply.
+    local sync, sent = a.profiles.transport, 0
+    local send = sync.callbacks.send
+    sync.callbacks.send = function(...)
+        sent = sent + 1
+        return send(...)
+    end
+    local now = a.platform:time()
+    sync:receive(("Q|%s|%s|0"):format(string.rep("a", 16), a.character), b.character, now)
+    sync:receive(("C|%s|%s|0"):format(string.rep("b", 16), a.character), b.character, now)
+    equal(#sync.replies, 0)
+    equal(sync.outgoing, nil)
+    equal(sent, 0)
+    sync.callbacks.send = send
 end)
 
 test("a rejected hash or renamed guild blocks data while preserving the current native partition", function()

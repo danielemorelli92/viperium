@@ -802,9 +802,9 @@ test("craftable comparisons use provable recipe requirements and rank actual cra
     end
 end)
 
-test("legacy recipe records remain readable while unknown requirements stay unknown", function()
-    local row = "R|197|12|1800000000|Tailoring|Fixture coat|123|1|1||"
-    local old = assert(addon.ProfileCodec.decode(row, 1800000000))
+test("compact recipe records keep unknown requirements unknown", function()
+    local row = "g|197|1800000000|Tailoring~r|12||Fixture coat|123|1|1||"
+    local old = assert(addon.ProfileCodec.decode(row .. "|0", 1800000000))
     equal(old.recipes[197].values[12].output.requirementsKnown, nil)
     local current = assert(addon.ProfileCodec.decode(row .. "|1", 1800000000))
     equal(current.recipes[197].values[12].output.requirementsKnown, true)

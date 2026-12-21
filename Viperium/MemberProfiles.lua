@@ -377,7 +377,8 @@ function MemberProfiles:memberProfile(guid)
     return localProfile(core, guid) or Store.remoteProfile(core.guild, guid, false)
 end
 
--- Wire v2.x does not prove that remote combat and talent observations share a capture.
+-- Remote combat and talent records carry separate timestamps and merge independently,
+-- so nothing proves they share a capture.
 -- Keep the historical profile intact; only the scoring view is conservative.
 function MemberProfiles:scoringProfile(guid, profile)
     local own = guid == self.core.character
