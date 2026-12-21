@@ -25,7 +25,7 @@ function Picker.new(host, platform)
 end
 
 local function clockMenu(parent, caption, x, field, key, count)
-    return NamePicker.dropdown(parent, caption, 54, x, 0, function(_, menu)
+    local menu = NamePicker.dropdown(parent, caption, 54, x, 0, function(_, menu)
         if field[key] == nil then
             return
         end
@@ -41,22 +41,53 @@ local function clockMenu(parent, caption, x, field, key, count)
             end, value)
         end
     end)
+    menu:SetHeight(30)
+    return menu
+end
+
+--- The label of a civil day: "lun 21 dic", with the year when it is not
+--- the current one.
+function Picker.label(civil, now)
+    local year, month, dayOfMonth, _, _, weekday = Date.parts(civil)
+    local text = ("%s %d %s"):format(
+        L.calendarWeekdays[weekday]:lower(),
+        dayOfMonth,
+        L.calendarMonths[month]:sub(1, 3):lower()
+    )
+    local current = now and Date.parts(Date.toRome(now))
+    if current and current ~= year then
+        text = text .. " " .. year
+    end
+    return text
 end
 
 function Picker:field(parent, x, y, withClock)
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetPoint("TOPLEFT", x, y)
-    frame:SetSize(withClock and 223 or 104, 24)
-    local field = setmetatable({ frame = frame, withClock = withClock }, Field)
-    field.button = Widgets.button(frame, L.dateChooseDay, 104, function()
+    frame:SetSize(withClock and 223 or 104, 30)
+    local field = setmetatable({ frame = frame, withClock = withClock, picker = self }, Field)
+    -- The day reads as an input well with a calendar glyph.
+    local control = Widgets.button(frame, L.dateChooseDay, 104, function()
         self:open(field)
     end)
-    field.button:SetPoint("TOPLEFT")
+    control:SetHeight(30)
+    control.fill:SetColorTexture(unpack(Theme.colors.well))
+    control.edge:Hide()
+    control.lip:Hide()
+    Theme.outline(control, Theme.colors.wellEdge)
+    control.label:ClearAllPoints()
+    control.label:SetPoint("LEFT", 8, 0)
+    control.label:SetPoint("RIGHT", -20, 0)
+    control.label:SetJustifyH("LEFT")
+    local glyph = Theme.icon(control, "calendar", 14)
+    glyph:SetPoint("RIGHT", -5, 0)
+    control:SetPoint("TOPLEFT")
+    field.button = control
     if withClock then
         field.hours = clockMenu(frame, L.dateHour, 111, field, "hour", 24)
         field.minutes = clockMenu(frame, L.dateMinute, 169, field, "minute", 60)
-        local separator = Theme.label(frame, "GameFontHighlightSmall", Theme.colors.muted)
-        separator:SetPoint("TOPLEFT", 165, -6)
+        local separator = Theme.text(frame, "body", Theme.colors.muted)
+        separator:SetPoint("TOPLEFT", 165, -8)
         separator:SetText(":")
     end
     frame:SetScript("OnHide", function()
@@ -76,7 +107,8 @@ function Field:set(at)
 end
 
 function Field:refresh()
-    Theme.setText(self.button, Date.format(self.civilDay):sub(1, 10))
+    local platform = self.picker and self.picker.platform
+    Theme.setText(self.button, Picker.label(self.civilDay, platform and platform:serverTime()))
     if self.withClock then
         NamePicker.caption(self.hours, ("%02d"):format(self.hour))
         NamePicker.caption(self.minutes, ("%02d"):format(self.minute))
@@ -99,47 +131,64 @@ local function button(pane, caption, width, x, y, action)
     return control
 end
 
+local cellWidth, cellHeight, cellGap = 38, 28, 4
+
+-- A month card over a dimmed host: month title between the arrows, the
+-- weekday initials and the day grid; today in gold, the chosen day selected.
 function Picker:build()
     local pane = CreateFrame("Frame", nil, self.host)
     pane:SetAllPoints()
     pane:SetFrameStrata("FULLSCREEN_DIALOG")
     pane:EnableMouse(true)
-    local fill = Theme.rectangle(pane, Theme.colors.content)
-    fill:SetAllPoints()
+    local shade = Theme.rectangle(pane, { 0, 0, 0, 0.55 })
+    shade:SetAllPoints()
+    local card = Theme.panel(pane, "")
+    local width = 7 * cellWidth + 6 * cellGap + 2 * Theme.sizes.panelPadding
+    card:SetSize(width, Theme.sizes.panelHeader + 48 + 6 * (cellHeight + cellGap) + 50)
+    card:SetPoint("CENTER")
+    card:EnableMouse(true)
+    self.monthTitle = card.title
+    local body = card.body
     self.pane, self.cells = pane, {}
-    self.previous = button(pane, "‹", 29, 0, -1, function()
+    self.previous = Widgets.button(card.header, "‹", 26, function()
         self:move(-1)
     end)
-    self.next = button(pane, "›", 29, 280, -1, function()
+    self.next = Widgets.button(card.header, "›", 26, function()
         self:move(1)
     end)
-    self.monthTitle = Theme.label(pane, "GameFontNormalLarge", Theme.colors.gold)
-    self.monthTitle:SetPoint("TOPLEFT", 48, -5)
-    local cancel = Widgets.button(pane, L.calendarBack, 85, function()
-        self:close()
-    end)
-    cancel:SetPoint("TOPRIGHT")
-    self.todayButton = button(pane, L.dateToday, 74, 0, -227, function()
-        self:pick(self.today)
-    end)
+    self.next:SetPoint("RIGHT", -6, 0)
+    self.previous:SetPoint("RIGHT", self.next, "LEFT", -4, 0)
     for index, name in ipairs(L.calendarWeekdays) do
-        local weekday = Theme.label(pane, "GameFontHighlightSmall", Theme.colors.muted)
-        weekday:SetPoint("TOPLEFT", (index - 1) * 45 + 8, -38)
-        weekday:SetText(name)
+        local weekday = Theme.text(body, "label", Theme.colors.muted)
+        weekday:SetPoint("TOPLEFT", (index - 1) * (cellWidth + cellGap), 0)
+        weekday:SetWidth(cellWidth)
+        weekday:SetJustifyH("CENTER")
+        weekday:SetText(name:upper())
     end
     for index = 1, 42 do
         local cell = button(
-            pane,
+            body,
             "",
-            39,
-            ((index - 1) % 7) * 45,
-            -54 - math.floor((index - 1) / 7) * 27,
+            cellWidth,
+            ((index - 1) % 7) * (cellWidth + cellGap),
+            -18 - math.floor((index - 1) / 7) * (cellHeight + cellGap),
             function(control)
                 self:pick(control.day)
             end
         )
+        cell:SetHeight(cellHeight)
+        cell.lip:Hide()
+        cell.edges = Theme.outline(cell, Theme.colors.divider)
         self.cells[index] = cell
     end
+    self.todayButton = Theme.actionButton(body, "secondary", L.dateToday, 80, function()
+        self:pick(self.today)
+    end, 28)
+    self.todayButton:SetPoint("BOTTOMLEFT")
+    local cancel = Theme.actionButton(body, "secondary", L.calendarBack, 90, function()
+        self:close()
+    end, 28)
+    cancel:SetPoint("BOTTOMRIGHT")
 end
 
 function Picker:open(field)
@@ -194,10 +243,19 @@ function Picker:refresh()
         cell:SetShown(shown)
         if shown then
             Theme.setText(cell, tostring(number))
-            cell.fill:SetColorTexture(
-                unpack(civil == self.active.civilDay and Theme.colors.selected or Theme.colors.surface)
+            local chosen, today = civil == self.active.civilDay, civil == self.today
+            cell.fill:SetColorTexture(unpack(chosen and Theme.colors.selected or Theme.colors.well))
+            Theme.setOutline(
+                cell.edges,
+                chosen and Theme.colors.selectedEdge or today and Theme.colors.gold or Theme.colors.divider
             )
-            cell.label:SetTextColor(unpack(civil == self.today and Theme.colors.gold or Theme.colors.text))
+            cell.label:SetTextColor(
+                unpack(
+                    chosen and Theme.colors.selectedText
+                        or today and Theme.colors.goldTitle
+                        or Theme.colors.text
+                )
+            )
         end
     end
 end
