@@ -458,6 +458,10 @@ function Service:loadout(member, mode, observedItems, trace, selection)
             -- Only the player's own hit and expertise are readable; other
             -- members keep uncapped values and a partial mark.
             Upgrade.applyCombatState(context, Reader.combatState(core.platform), self.ratingFactors)
+            if next(context.capState) then
+                -- Remember the conversions the cap state was built from.
+                ratingCache = self.ratingFactors
+            end
         end
         if own and not selection and context.percentWeights then
             ratingCache = self.ratingFactors
@@ -623,7 +627,9 @@ function Service:measure(input, loadout, manual, slotTrace)
     if loadout.own and loadout.ratingCache then
         local member = self.core.roster.members[self.core.character]
         if loadout.ratingCache ~= self.ratingFactors or not member or member.level ~= self.ratingLevel then
-            loadout.context.ratingFactors, loadout.ratingCache = nil, nil
+            -- The hit and expertise cap state carries the same conversions, so
+            -- a held loadout cannot keep valuing capped stats with them either.
+            loadout.context.ratingFactors, loadout.context.capState, loadout.ratingCache = nil, nil, nil
         end
     end
     local preferred, lighter = Upgrade.recommendsArmor(item, loadout.context)
