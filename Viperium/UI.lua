@@ -78,6 +78,7 @@ local pageViews = {
     announcements = addon.AnnouncementsView,
     publicCopies = addon.PublicRelayView,
     options = addon.ReleaseView,
+    administration = addon.AdminView,
 }
 
 local function makePage(ui, name)
@@ -161,6 +162,10 @@ local function makePage(ui, name)
                 end
             end,
         })
+    elseif name == "administration" then
+        return ui.admin:attach(frame, heading, function()
+            ui:refresh()
+        end)
     elseif name == "notifications" then
         return view.new(core, frame, heading, function(notice)
             ui:openNotice(notice)
@@ -1453,7 +1458,8 @@ function UI:refresh(guidamiInputsChanged)
     self.body:SetShown(not view and not waiting)
     self.summary:SetShown(not view and not waiting)
     local lines, label
-    if not view then
+    -- Diagnostics and Administration keep the page action under their view.
+    if not view or self.page == "diagnostics" or self.page == "administration" then
         lines, label = self:pageText(authority)
     end
     local content = lines and table.concat(lines, "\n") or ""

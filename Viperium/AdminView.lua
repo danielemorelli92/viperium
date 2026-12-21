@@ -119,3 +119,252 @@ function AdminView:content(authority)
         return {}
     end
 end
+
+-- The page: permissions by role with each role's native rank, and the
+-- release floor. Edits go through the same policy calls as the commands.
+local Theme = addon.Theme
+local colors = Theme.colors
+local roleColumn, rankColumn, capColumn = 96, 150, 64
+
+local function editable()
+    local list = {}
+    for i, definition in ipairs(addon.Permissions.capabilities) do
+        if not definition.administrator then
+            list[#list + 1] = { index = i, definition = definition }
+        end
+    end
+    return list
+end
+
+function AdminView:attach(frame, heading, redraw)
+    if self.pane then
+        return self
+    end
+    local sizes = Theme.sizes
+    local core = self.core
+    local pane = CreateFrame("Frame", nil, frame)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
+    pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -sizes.padX, 64)
+    self.pane, self.redraw = pane, redraw
+    local function report(status)
+        if status then
+            addon.Widgets.printLine(L[status])
+        end
+        redraw()
+    end
+
+    local banner = CreateFrame("Frame", nil, pane)
+    banner:SetPoint("TOPLEFT")
+    banner:SetPoint("TOPRIGHT")
+    banner:SetHeight(44)
+    Theme.rectangle(banner, { 0.11, 0.18, 0.22, 0.6 }):SetAllPoints()
+    Theme.outline(banner, colors.info)
+    local chip = Theme.chip(banner, "sky", L.adminRole)
+    chip:SetPoint("LEFT", 12, 0)
+    self.bannerText = Theme.text(banner, "body", colors.text)
+    self.bannerText:SetPoint("LEFT", chip, "RIGHT", 12, 0)
+    self.bannerText:SetPoint("RIGHT", -12, 0)
+    self.bannerText:SetWordWrap(false)
+
+    local permissions = Theme.panel(pane, L.adminPermissions)
+    permissions:SetPoint("TOPLEFT", banner, "BOTTOMLEFT", 0, -sizes.gap)
+    permissions:SetPoint("BOTTOMLEFT")
+    self.permissions = permissions
+    local header = Theme.tableHeader(permissions)
+    header:SetPoint("TOPLEFT", permissions.header, "BOTTOMLEFT")
+    header:SetPoint("TOPRIGHT", permissions.header, "BOTTOMRIGHT")
+    local function headerText(text, x, width)
+        local region = Theme.text(header, "label", colors.muted)
+        region:SetPoint("LEFT", x, 0)
+        region:SetWidth(width)
+        region:SetText(text:upper())
+        region:SetWordWrap(false)
+        return region
+    end
+    headerText(L.adminRoleColumn, sizes.panelPadding, roleColumn)
+    headerText(L.adminRankColumn, sizes.panelPadding + roleColumn, rankColumn)
+    self.columns = editable()
+    local x = sizes.panelPadding + roleColumn + rankColumn
+    for _, column in ipairs(self.columns) do
+        local text = headerText(L.adminCapShort[column.definition.key], x, capColumn)
+        text:SetJustifyH("CENTER")
+        x = x + capColumn
+    end
+    permissions:SetWidth(x + sizes.panelPadding)
+    self.roleRows = {}
+    for role = 1, 6 do
+        local row = Theme.tableRow(permissions)
+        row:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -(role - 1) * sizes.row)
+        row:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -(role - 1) * sizes.row)
+        row:EnableMouse(false)
+        Theme.stripeRow(row, role)
+        row.name = Theme.text(row, "body", colors.text)
+        row.name:SetPoint("LEFT", sizes.panelPadding, 0)
+        row.name:SetText(L.rankNames[role])
+        if role == 1 then
+            row.rank = Theme.text(row, "meta", colors.muted)
+            row.rank:SetPoint("LEFT", sizes.panelPadding + roleColumn, 0)
+            row.rank:SetText(L.adminLeaderRank)
+        else
+            local menu = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
+            menu:SetSize(rankColumn - 10, 24)
+            menu:SetPoint("LEFT", sizes.panelPadding + roleColumn - 4, 0)
+            menu:SetDefaultText(L.none)
+            menu:SetSelectionText(function()
+                return row.rankLabel or L.none
+            end)
+            menu:SetupMenu(function(_, root)
+                local roster = core.roster
+                if not roster or not self.authority then
+                    return
+                end
+                root:CreateRadio(L.none, function()
+                    return row.rankOrder == nil
+                end, function()
+                    report(core.policy:mapRank(role, 0))
+                end, 0)
+                for order = 2, 32 do
+                    local rank = roster.ranks[order]
+                    if rank then
+                        root:CreateRadio(addon.Widgets.display(rank.label), function(value)
+                            return row.rankOrder == value
+                        end, function()
+                            report(core.policy:mapRank(role, order))
+                        end, order)
+                    end
+                end
+            end)
+            row.rankMenu = menu
+        end
+        row.cells = {}
+        x = sizes.panelPadding + roleColumn + rankColumn
+        for index, column in ipairs(self.columns) do
+            local cell = Theme.button(row, "", capColumn - 8, 26, function()
+                local level = tonumber(core.policy:caps():sub(column.index, column.index)) or 0
+                local nextLevel = level == role and role - 1 or role
+                report(core.policy:changeCapability(column.definition.key, nextLevel))
+            end, true)
+            cell:SetPoint("LEFT", x + 4, 0)
+            cell.fill:SetColorTexture(0, 0, 0, 0)
+            cell.edge:Hide()
+            cell.lip:Hide()
+            row.cells[index] = cell
+            x = x + capColumn
+        end
+        self.roleRows[role] = row
+    end
+
+    local versions = Theme.panel(pane, L.adminVersions)
+    self.versions = versions
+    local function field(caption, anchor)
+        local line = CreateFrame("Frame", nil, versions.body)
+        line:SetHeight(24)
+        if anchor then
+            line:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -6)
+            line:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -6)
+        else
+            line:SetPoint("TOPLEFT")
+            line:SetPoint("TOPRIGHT")
+        end
+        line.caption = Theme.text(line, "body", colors.muted)
+        line.caption:SetPoint("LEFT")
+        line.caption:SetText(caption)
+        line.value = Theme.text(line, "body", colors.text)
+        line.value:SetPoint("RIGHT")
+        line.value:SetJustifyH("RIGHT")
+        return line
+    end
+    self.floorField = field(L.adminFloor)
+    self.installedField = field(L.adminInstalled, self.floorField)
+    self.raise = Theme.actionButton(versions.body, "secondary", L.adminRaiseFloor, 150, function()
+        report(core.release:setFloor(core.release.current.text))
+    end, 30)
+    self.raise:SetPoint("TOPLEFT", self.installedField, "BOTTOMLEFT", 0, -10)
+    self.debugTitle = Theme.text(versions.body, "label", colors.muted)
+    self.debugTitle:SetPoint("TOPLEFT", self.raise, "BOTTOMLEFT", 0, -16)
+    self.debugTitle:SetText(L.releaseDebugReports:upper())
+    self.debugList = Theme.text(versions.body, "body", colors.text)
+    self.debugList:SetPoint("TOPLEFT", self.debugTitle, "BOTTOMLEFT", 0, -6)
+    self.debugList:SetPoint("RIGHT")
+    self.debugList:SetJustifyV("TOP")
+    self.debugList:SetWordWrap(true)
+    return self
+end
+
+function AdminView:refresh()
+    if not self.pane then
+        return
+    end
+    local core = self.core
+    local roster = core.roster
+    local authority = core.policy:manage()
+    self.authority = authority
+    local width = self.pane:GetWidth() or 0
+    local wide = width == 0 or width >= self.permissions:GetWidth() + 240 + Theme.sizes.gap
+    if self.wide ~= wide then
+        self.wide = wide
+        self.versions:ClearAllPoints()
+        if wide then
+            self.versions:SetPoint("TOPLEFT", self.permissions, "TOPRIGHT", Theme.sizes.gap, 0)
+            self.versions:SetPoint("BOTTOMRIGHT")
+            self.permissions:SetPoint("BOTTOMLEFT")
+        else
+            self.versions:SetPoint("BOTTOMLEFT")
+            self.versions:SetPoint("BOTTOMRIGHT")
+            self.versions:SetHeight(150)
+            self.permissions:SetPoint("BOTTOMLEFT", self.versions, "TOPLEFT", 0, Theme.sizes.gap)
+        end
+    end
+    local policy = core.policy
+    Theme.setText(
+        self.bannerText,
+        policy:source() == "administrator" and L.rankMappingSaved
+            or roster and addon.Permissions.rankMapping(roster, policy.record) and L.rankMappingAutomatic
+            or L.rankMappingUnavailable
+    )
+    local mapping = roster and addon.Permissions.rankMapping(roster, policy.record)
+    local caps = policy:caps()
+    for role, row in ipairs(self.roleRows) do
+        if row.rankMenu then
+            local key = mapping and mapping[role - 1]
+            row.rankOrder, row.rankLabel = nil, nil
+            for order = 2, 32 do
+                local rank = roster and roster.ranks[order]
+                if rank and key and rank.key == key then
+                    row.rankOrder, row.rankLabel = order, addon.Widgets.display(rank.label)
+                end
+            end
+            addon.NamePicker.caption(row.rankMenu, row.rankLabel or L.none)
+            row.rankMenu:SetEnabled(authority ~= nil and roster ~= nil)
+        end
+        for index, column in ipairs(self.columns) do
+            local level = tonumber(caps:sub(column.index, column.index)) or 0
+            local cell = row.cells[index]
+            local allowed = role <= level
+            Theme.setText(cell, allowed and "✓" or "—")
+            cell.label:SetTextColor(unpack(allowed and colors.successText or Theme.chipStyles.grey[2]))
+            cell:SetEnabled(authority ~= nil)
+        end
+    end
+    local release = core.release
+    local required = release.required
+    Theme.setText(self.floorField.value, required and required.text or L.none)
+    Theme.setText(
+        self.installedField.value,
+        L.releaseInstalled:format(
+            release.current.text,
+            release.mode == "D" and L.releaseDebug or L.releaseOperational
+        )
+    )
+    self.raise:SetShown(authority ~= nil and (not required or required.code < release.current.code))
+    local reports = release:canInspect() and release:debugReports()
+    self.debugTitle:SetShown(reports ~= nil and reports ~= false)
+    self.debugList:SetShown(reports ~= nil and reports ~= false)
+    if reports then
+        local lines = {}
+        for _, row in ipairs(reports) do
+            lines[#lines + 1] = L.releaseDebugPlayer:format(addon.Widgets.display(row.name), row.version)
+        end
+        Theme.setText(self.debugList, #lines > 0 and table.concat(lines, "\n") or L.releaseDebugNone)
+    end
+end
