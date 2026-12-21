@@ -148,9 +148,14 @@ function Core:notify(key, centerOnly, subject, scope, page, entity, occurredAt, 
     end
 end
 
+--- Records a client-side fault in the technical log shown on Diagnostics.
+function Core:logTechnical(kind)
+    addon.TechnicalLog.record(self.settings, self.character, kind, self.platform:serverTime())
+end
+
 function Core:clearSession()
     if self.sync then
-        self:notify("noticeAccess")
+        self:logTechnical("access")
     end
     self.guild, self.roster, self.sync, self.rosterStaleAt = nil, nil, nil, nil
     self.release:reset()
@@ -295,7 +300,7 @@ function Core:refresh(now)
         -- A slow refresh recovers from a missed roster or club event.
         self:schedule(now + 90)
     else
-        self:notify("noticeChat")
+        self:logTechnical("chat")
         if addon.DebugLog then
             addon.DebugLog.event("prefix_failed")
         end
@@ -356,7 +361,7 @@ function Core:startSync(now)
             return self:sendAddon(message, guid)
         end,
         failed = function()
-            self:notify("noticeSend")
+            self:logTechnical("send")
         end,
     }, now, self.roster.size)
 end
@@ -506,6 +511,9 @@ function Core:report()
             backlog = backlog + #rows
         end
         lines[#lines + 1] = L.reportFeatureBacklog:format(backlog, self.outboxFull or 0)
+    end
+    for _, line in ipairs(addon.TechnicalLog.lines(self.settings, self.character, self.platform:serverTime())) do
+        lines[#lines + 1] = line
     end
     if self.policy:can("guildDiagnostics") then
         local policy = self.policy

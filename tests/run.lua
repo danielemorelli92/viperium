@@ -1338,31 +1338,38 @@ test("throttling uses a bounded backoff and membership loss cancels queued outbo
     equal(core.sync, nil)
 end)
 
-test("technical notices respect per-character isolation, cooldown, retention and mute modes", function()
+test("technical faults stay in a per-character log outside the notification center", function()
     local settings = {}
-    local notify = addon.Notifications
+    local log, notify = addon.TechnicalLog, addon.Notifications
     local guid = "Player-100-00000001"
-    -- A rejected prefix stays in the center unless the player asks for popups.
-    local popup, stored = notify.add(settings, guid, "noticeChat", 100)
-    equal(popup, false)
-    equal(stored, true)
-    equal(notify.add(settings, guid, "noticeChat", 110), false)
-    equal(#notify.list(settings, guid, 110), 1)
-    equal(#notify.list(settings, "Player-100-00000002", 110), 0)
-    settings.noticeMode = "center"
-    equal(notify.add(settings, guid, "noticeSend", 130), false)
-    equal(#notify.list(settings, guid, 130), 2)
-    settings.noticeMode = "off"
-    equal(notify.add(settings, guid, "noticeAccess", 140), false)
-    equal(#notify.list(settings, guid, 140), 2)
-    notify.preferences(settings, true).technical = "popup"
-    assert(notify.add(settings, guid, "noticeAccess", 150))
-    assert(notify.add(settings, guid, "noticeAccess", 250))
-    local entries = notify.list(settings, guid, 250)
-    equal(#entries, 3)
-    equal(entries[3].key, "noticeAccess")
-    equal(entries[3].count, 2)
-    equal(#notify.list(settings, guid, 130 + 31 * 86400), 0)
+    assert(log.record(settings, guid, "chat", 100))
+    assert(log.record(settings, guid, "chat", 110))
+    equal(#log.list(settings, guid, 110), 1)
+    equal(log.list(settings, guid, 110)[1].count, 2)
+    equal(#log.list(settings, "Player-100-00000002", 110), 0)
+    assert(log.record(settings, guid, "send", 130))
+    assert(log.record(settings, guid, "chat", 140))
+    equal(#log.list(settings, guid, 140), 3)
+    -- Past the merge window the same fault adds a row.
+    assert(log.record(settings, guid, "chat", 140 + log.merge))
+    equal(#log.list(settings, guid, 140 + log.merge), 4)
+    equal(log.record(settings, guid, "unknown", 500), false)
+    equal(notify.list(settings, guid, 500)[1], nil)
+    local lines = log.lines(settings, guid, 500)
+    equal(lines[1], addon.L.technicalLogHeading:format(4))
+    assert(lines[2]:find(addon.L.technicalLogKinds.chat, 1, true))
+    assert(lines[5]:find(addon.L.technicalLogKinds.chat .. " (×2)", 1, true))
+    for i = 1, log.limit + 5 do
+        log.record(settings, guid, i % 2 == 0 and "send" or "access", 1000 + i)
+    end
+    equal(#settings.technicalLog[guid], log.limit)
+    equal(#log.list(settings, guid, 1000 + log.retention + log.limit + 6), 0)
+    equal(log.lines({}, guid, 500)[2], addon.L.technicalLogEmpty)
+    -- Retired technical notices are dropped from saved history.
+    settings.notices = { [guid] = { { key = "noticeAccess", at = 400 }, { key = "noticeEvent", at = 400 } } }
+    notify.migrate(settings, 500)
+    equal(#settings.notices[guid], 1)
+    equal(settings.notices[guid][1].key, "noticeEvent")
 end)
 
 test("100 simulated guild members stay within queue limits during simultaneous login", function()

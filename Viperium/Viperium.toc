@@ -33,6 +33,7 @@ TrainingData.lua
 TrainingReader.lua
 ReputationReader.lua
 Private.lua
+TechnicalLog.lua
 Notifications.lua
 NoticeSession.lua
 MemberProfiles.lua

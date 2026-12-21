@@ -514,7 +514,6 @@ function UI:refresh()
     local core = self.core
     if
         self.toast
-        and self.toastCategory ~= "technical"
         and self.toast:IsShown()
         and (not core:ready() or not core.identity or self.toastGuild ~= core.identity.key)
     then
@@ -677,7 +676,6 @@ function UI:openNotice(notice)
     local category = addon.Notifications.category(notice.key)
     local page = notice.page
         or ({
-            technical = "diagnostics",
             orders = "crafting",
             recipes = "recipeExchange",
             calendar = "calendar",
@@ -822,7 +820,7 @@ function UI:notify(key, subject, points, entry)
     local core, Notice = self.core, addon.Notifications
     local category = Notice.category(key)
     local guild = core.identity and core.identity.key
-    if category ~= "technical" and not core:verified() then
+    if not core:verified() then
         return
     end
     local presentation = Notice.presentation(core.settings, key)
@@ -915,13 +913,13 @@ function UI:combatEnded()
     local Notice = addon.Notifications
     while pending and #pending > 0 do
         local notice = table.remove(pending, 1)
-        local category = Notice.category(notice.key)
         local guild = core.identity and core.identity.key
         local presentation = Notice.presentation(core.settings, notice.key)
         local entry = notice.entry
         -- Skip popups read meanwhile in the center or made obsolete.
         if
-            (category == "technical" or notice.guild == guild and core:verified())
+            notice.guild == guild
+            and core:verified()
             and (presentation == "popup" or presentation == "toast")
             and (not entry or not entry.read and Notice.visible(core, entry))
         then

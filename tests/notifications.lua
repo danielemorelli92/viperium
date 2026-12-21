@@ -39,11 +39,10 @@ test("every produced notice key has one registered category, tier and Italian te
     equal(N.tier("noticeRecipeAvailable"), "high")
     equal(N.tier("noticeCalendarChanged"), "high")
     equal(N.tier("noticeAnnouncement"), "high")
-    -- Technical notices stay in the center by default (owner, 2026-12-21).
-    equal(N.tier("noticeAccess"), "low")
-    equal(N.tier("noticeChat"), "low")
-    equal(N.presentation({}, "noticeAccess"), "center")
-    equal(N.presentation({ noticePreferences = { technical = "popup" } }, "noticeChat"), "toast")
+    -- Technical faults left the center for the technical log (owner, 2026-12-21).
+    for _, key in ipairs({ "noticeAccess", "noticeChat", "noticeSend" }) do
+        equal(N.known(key), false)
+    end
     equal(N.tier("noticeCompatibleOrder"), "medium")
     equal(N.tier("noticeRecipeUpgrade"), "medium")
     equal(N.tier("noticeSignalHelp"), "medium")
@@ -100,7 +99,7 @@ test("saved notice preferences migrate once without losing explicit choices", fu
     equal(prefs.groups, "popup")
     equal(prefs.quests, "popup")
     equal(prefs.recipes, "center")
-    equal(prefs.technical, "center")
+    equal(prefs.technical, nil)
     equal(prefs.competitionPoints, nil)
     equal(prefs.bottom, true)
     equal(prefs.duration, 8)

@@ -2374,8 +2374,9 @@ local settings = env.ViperiumDB["local"]
 local previousNotices = settings.notices[player.guid]
 local at = env.GetServerTime()
 settings.notices[player.guid] = {
-    { key = "noticeChat", at = at },
-    { key = "noticeSend", at = at, read = true },
+    { key = "noticeChat", at = at }, -- Retired technical keys are not shown.
+    { key = "noticeEvent", at = at },
+    { key = "noticeEvent", at = at - 60, read = true },
     { key = "noticeOrder", at = at, guild = "Other guild" },
 }
 minimap.scripts.OnClick(minimap, "RightButton")
@@ -2385,8 +2386,8 @@ filterUnread.scripts.OnClick(filterUnread)
 equal(filterUnread.text, runtime.L.noticeShowAll)
 local markRead = assert(findControl(runtime.L.noticeMarkRead))
 markRead.scripts.OnClick(markRead)
-equal(settings.notices[player.guid][1].read, true)
-equal(settings.notices[player.guid][3].read, nil)
+equal(settings.notices[player.guid][2].read, true)
+equal(settings.notices[player.guid][4].read, nil)
 local emptyInbox = false
 for _, widget in ipairs(widgets) do
     emptyInbox = emptyInbox or widget.text == runtime.L.noticeNoUnread and widget.visible
@@ -2449,14 +2450,17 @@ env.SlashCmdList.VIPERIUM("")
 local before = #frames
 player.combat = false
 fire("PLAYER_REGEN_ENABLED")
--- Suspended access stays in the notification center by default (owner,
--- 2026-12-21): no popup appears once combat ends, but the notice is recorded.
+-- Suspended access goes to the technical log on Diagnostics, never to the
+-- notification center (owner, 2026-12-21).
 equal(#frames, before)
-local recordedAccess
 for _, entry in ipairs(settings.notices[player.guid]) do
-    recordedAccess = recordedAccess or entry.key == "noticeAccess"
+    assert(entry.key ~= "noticeAccess")
 end
-assert(recordedAccess)
+local accessLogged
+for _, entry in ipairs(runtime.TechnicalLog.list(settings, player.guid, env.GetServerTime())) do
+    accessLogged = accessLogged or entry.kind == "access"
+end
+assert(accessLogged)
 fire("PLAYER_GUILD_UPDATE", "player")
 
 player.guild = nil
@@ -2512,6 +2516,9 @@ do
         verified = function()
             return true
         end,
+        ready = function()
+            return true
+        end,
         platform = {
             inCombat = function()
                 return false
@@ -2557,19 +2564,16 @@ do
     ui:notify("noticeOrder")
     assert(not ui.toast:IsShown())
     -- Toasts deferred during combat are dropped once read in the center.
-    -- Technical notices stay in the center unless the player opts in.
-    ui:notify("noticeAccess")
-    assert(not ui.toast:IsShown())
-    noticeSettings.noticePreferences.technical = "popup"
+    noticeSettings.noticePreferences.events = "popup"
     combat = true
-    local read, unread = { key = "noticeChat", read = true }, { key = "noticeAccess" }
-    ui:notify("noticeChat", nil, nil, read)
-    ui:notify("noticeAccess", nil, nil, unread)
+    local read, unread = { key = "noticeEvent", read = true }, { key = "noticeEvent" }
+    ui:notify("noticeEvent", nil, nil, read)
+    ui:notify("noticeEvent", nil, nil, unread)
     equal(#ui.pendingNotices, 2)
     combat = false
     ui:combatEnded()
     assert(ui.toast:IsShown())
-    equal(ui.toastBody:GetText(), runtime.L.noticeAccess)
+    equal(ui.toastBody:GetText(), runtime.L.noticeEvent)
     equal(#ui.pendingNotices, 0)
     env.C_Timer.After = savedTimer
 end

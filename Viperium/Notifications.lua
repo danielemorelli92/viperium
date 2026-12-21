@@ -42,12 +42,6 @@ local registry = {
     noticeCalendarSeated = { "calendar", "high" },
     noticeCalendarUnseated = { "calendar", "high" },
     noticeAnnouncement = { "announcements", "high" },
-    -- Technical notices stay in the center by default (owner, 2026-12-21);
-    -- diagnostics keep reporting them. An explicit popup choice for the
-    -- category still shows them as small toasts.
-    noticeChat = { "technical", "low" },
-    noticeAccess = { "technical", "low" },
-    noticeSend = { "technical", "low" },
     noticeRecipeUpgrade = { "upgrades", "medium" },
     noticeCraftOpportunity = { "upgrades", "low" },
     noticeGroup = { "groups", "medium" },
@@ -85,8 +79,9 @@ local opportunities = {
     noticeEvent = true,
 }
 
+-- Technical faults moved to TechnicalLog (owner, 2026-12-21): the center
+-- holds player notifications only.
 Notifications.categories = {
-    "technical",
     "orders",
     "recipes",
     "calendar",
@@ -181,7 +176,12 @@ local function prune(entries, at)
     local valid = {}
     for i = math.max(1, #entries - MAX_NOTICES + 1), #entries do
         local entry = entries[i]
-        if type(entry) == "table" and addon.isInteger(entry.at, 1, at) and at - entry.at <= RETENTION then
+        if
+            type(entry) == "table"
+            and registry[entry.key]
+            and addon.isInteger(entry.at, 1, at)
+            and at - entry.at <= RETENTION
+        then
             valid[#valid + 1] = entry
         end
     end
@@ -213,6 +213,7 @@ function Notifications.migrate(settings, at)
         end
         prefs.version = VERSION
     end
+    prefs.technical = nil
     if at and type(settings.notices) == "table" then
         for guid, entries in pairs(settings.notices) do
             if type(entries) == "table" then
@@ -266,9 +267,6 @@ function Notifications.eventBoundary(core, page, entity, event, joined, at, cent
 end
 
 function Notifications.visible(core, entry)
-    if Notifications.category(entry.key) == "technical" then
-        return true
-    end
     if not core:ready() or (entry.guild and entry.guild ~= core.identity.key) then
         return false
     end
@@ -334,14 +332,6 @@ function Notifications.list(settings, guid, at)
                 and (entry.entity == nil or type(entry.entity) == "string" and #entry.entity <= 128)
                 and (entry.count == nil or addon.isInteger(entry.count, 1, 999))
             then
-                if entry.key == "noticeAccess" then
-                    for index, previous in ipairs(valid) do
-                        if previous.key == entry.key then
-                            table.remove(valid, index)
-                            break
-                        end
-                    end
-                end
                 valid[#valid + 1] = entry
             end
         end
@@ -399,7 +389,7 @@ function Notifications.add(
         return false
     end
     local entries = Notifications.list(settings, guid, at)
-    for index, entry in ipairs(entries) do
+    for _, entry in ipairs(entries) do
         if
             opportunities[key]
             and scope ~= nil
@@ -422,14 +412,6 @@ function Notifications.add(
         then
             entry.count = math.min(999, (entry.count or 1) + 1)
             return false
-        end
-        if key == "noticeAccess" and entry.key == key then
-            entry.count, entry.at, entry.guild, entry.read =
-                math.min(999, (entry.count or 1) + 1), at, guild, nil
-            table.remove(entries, index)
-            entries[#entries + 1] = entry
-            settings.notices[guid] = entries
-            return shown, true, entry
         end
     end
     if type(settings.notices) ~= "table" then
