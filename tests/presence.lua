@@ -201,3 +201,27 @@ test("new and 2.14 clients exchange presence and policy in both directions", fun
     equal(new.policy.master.revision, 1)
     assert(new.sync.peers[native.guid])
 end)
+
+test("an artisan answers a crafting HELLO once per continuous presence", function()
+    local world, players = onlineWorld(2)
+    world:step(60)
+    local artisan, newcomer = players[1].core, players[2]
+    artisan.guild.crafting = {
+        shared = {},
+        personal = {},
+        artisans = { [artisan.character] = { [171] = { revision = 3, active = true } } },
+        intents = {},
+    }
+    local queue = artisan.crafting.transport.queue
+    local now = world.now
+    artisan.crafting:reply(newcomer.guid, now)
+    equal(#queue, 1)
+    artisan.crafting:reply(newcomer.guid, now + 120)
+    equal(#queue, 1)
+    artisan.sync:forget(newcomer.guid)
+    artisan.sync:seen(newcomer.guid, now + 130)
+    artisan.crafting:reply(newcomer.guid, now + 130)
+    equal(#queue, 2)
+    artisan.crafting:reply(newcomer.guid, now + 800)
+    equal(#queue, 3)
+end)
