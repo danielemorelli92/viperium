@@ -73,11 +73,20 @@ local cases = {
         key = "ranks",
         run = function()
             local roster = {
-                leader = owner,
-                members = { [owner] = {}, [artisan] = { rankKey = "six" } },
+                leader = artisan,
+                members = { [owner] = { guid = owner, rankKey = "six" }, [artisan] = { guid = artisan } },
+                byName = { [addon.asciiLower(addon.administratorName)] = owner },
                 automaticRanks = { "two", "three", "four", "five", "six" },
             }
-            verify(addon.Permissions.canManage(roster, nil, owner) == "master")
+            -- The administrator is the named character, not the native leader.
+            verify(addon.Permissions.canManage(roster, nil, owner) == "administrator")
+            verify(not addon.Permissions.canManage(roster, nil, artisan))
+            verify(addon.Permissions.can(roster, nil, nil, owner, "guildDiagnostics"))
+            verify(not addon.Permissions.can(roster, nil, nil, artisan, "guildDiagnostics"))
+            verify(addon.Permissions.roleFor(roster, nil, owner) == 6)
+            roster.leader = owner
+            roster.members[owner], roster.members[artisan] =
+                { guid = owner }, { guid = artisan, rankKey = "six" }
             verify(addon.Permissions.roleFor(roster, nil, artisan) == 6)
             verify(addon.Permissions.can(roster, nil, nil, artisan, "participate"))
             verify(not addon.Permissions.can(roster, nil, nil, artisan, "moderatePublic"))

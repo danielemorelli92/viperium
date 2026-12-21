@@ -253,6 +253,7 @@ for _, file in ipairs(files) do
     setfenv(chunk, env)("Viperium", runtime)
     if file == "Base.lua" then
         runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
+        runtime.administratorName = player.name
     end
 end
 local root
@@ -774,7 +775,8 @@ do
     searchFor("Tester01")
     click(row)
     profileText("Offline da 1 ora")
-    player.order = 6
+    -- Rows of members without the addon are reserved to the administrator.
+    runtime.administratorName = "Nessuno Fixture"
     fire("GUILD_ROSTER_UPDATE")
     tick()
     assert(not shown(profile))
@@ -786,7 +788,7 @@ do
         profileTab(tab)
     end
 end
-player.order = 1
+runtime.administratorName = player.name
 fire("GUILD_ROSTER_UPDATE")
 world.now = world.now + 1
 tick()
@@ -2335,12 +2337,15 @@ minimap.scripts.OnClick(minimap, "LeftButton")
 equal(notices.parent.visible, true)
 admin.scripts.OnClick(admin)
 
-player.order = 6
+-- Another character becomes administrator: the page stays readable without commands.
+runtime.administratorName = "Nessuno Fixture"
 fire("GUILD_ROSTER_UPDATE")
 world.now = world.now + 1
 tick()
-equal(admin.visible, false)
+equal(admin.visible, true)
 assert(detail.text ~= previouslyShown)
+assert(not detail.text:find(runtime.L.mapCommand, 1, true))
+assert(detail.text:find(runtime.L.adminAbsent:format("Nessuno Fixture"), 1, true))
 env.SlashCmdList.VIPERIUM("") -- Close before checking default technical notices.
 world.guildName = "Different Fixture"
 fire("PLAYER_GUILD_UPDATE", "player")
@@ -2383,6 +2388,8 @@ equal(tournamentsTab.visible, false)
 world.guildName, player.guild = homeGuild, 17
 local nativeLeader = world.players[6]
 nativeLeader.order = 1
+-- Release authority belongs to the administrator, here another member.
+runtime.administratorName = nativeLeader.name
 fire("PLAYER_GUILD_UPDATE", "player")
 world.now = world.now + 2
 tick()
@@ -2475,7 +2482,7 @@ local newer = ("%s.%s.%d"):format(major, minor, tonumber(patch) + 1)
 fire(
     "CHAT_MSG_ADDON",
     runtime.Release.prefix,
-    ("V1|P|%s|%s"):format(newer, runtime.minimumVersion),
+    ("V2|P|%s|%s|50|1"):format(newer, runtime.minimumVersion),
     "GUILD",
     nativeLeader.name
 )
@@ -2490,7 +2497,7 @@ env.hash_SlashCmdList = { ["/VM"] = cachedCommand }
 fire(
     "CHAT_MSG_ADDON",
     runtime.Release.prefix,
-    ("V1|P|%s|%s"):format(newer, newer),
+    ("V2|P|%s|%s|51|1"):format(newer, newer),
     "GUILD",
     nativeLeader.name
 )

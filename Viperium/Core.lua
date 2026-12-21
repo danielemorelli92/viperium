@@ -347,8 +347,8 @@ function Core:startSync(now)
         jitter = function()
             return self.platform.jitter()
         end,
-        policy = function()
-            return self.policy:authoredPolicy()
+        policy = function(kind)
+            return self.policy:authoredPolicy(kind)
         end,
         apply = function(actor, policy)
             return self.policy:apply(actor, policy, self.platform:time())
@@ -509,10 +509,11 @@ function Core:report()
         lines[#lines + 1] = L.reportFeatureBacklog:format(backlog, self.outboxFull or 0)
     end
     if self.policy:can("guildDiagnostics") then
+        local policy = self.policy
         lines[#lines + 1] = L.reportGuild:format(
             self.roster.size,
-            self.policy.master and self.policy.master.revision or 0,
-            self.policy.deputy and self.policy.deputy.revision or 0
+            policy.master and policy.master.revision or 0,
+            L.policySources[policy:source()]
         )
     end
     return lines

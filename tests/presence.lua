@@ -79,6 +79,7 @@ end)
 
 test("the policy author attaches its record to a welcome and a stale welcome is ignored", function()
     local world, players = onlineWorld(1, true)
+    world:administrator(players[1])
     local leader = players[1].core
     world:step(2)
     equal(leader.policy:defaultRanks(), "policySaved")
@@ -96,7 +97,7 @@ test("the policy author attaches its record to a welcome and a stale welcome is 
     receiver:tick(1)
     local message = addon.Wire.encode("W", receiver.outbound.nonce, policy)
     receiver:receive(message, "WHISPER", "Player-1-00000001", 2)
-    equal(applied[1], "Player-1-00000001M")
+    equal(applied[1], "Player-1-00000001A")
     receiver:receive(addon.Wire.encode("W", tagged(77), policy), "WHISPER", "Player-1-00000001", 3)
     equal(#applied, 1)
     receiver:receive(message, "WHISPER", "Player-1-00000001", 200)
@@ -172,13 +173,27 @@ test("a HELLO before the roster shows its sender online survives the grace perio
     equal(core.sync.peers[late.guid], nil)
 end)
 
+-- A 2.14 leader's record, stored before the upgrade, keeps flowing while no
+-- administrator record exists.
+local function seedLegacyPolicy(core, player)
+    local operation = assert(addon.Wire.packPolicy({
+        kind = "M",
+        revision = 1,
+        at = core.platform:serverTime(),
+        ranks = core.roster.automaticRanks,
+        caps = addon.Permissions.defaultCaps,
+    }))
+    core.guild.master = { actor = player.guid, raw = operation.raw }
+    core.policy:readRoster()
+end
+
 test("new and 2.14 clients exchange presence and policy in both directions", function()
     local world = World.new()
     local native = world:player("Leader", 1)
     local member = world:player("Old Member", 6)
     local leader = world:connect(native)
     world:step(2)
-    equal(leader.policy:defaultRanks(), "policySaved")
+    seedLegacyPolicy(leader, native)
     world:step(10)
     local old = world:connect(member)
     world:step(0.5)
@@ -194,12 +209,36 @@ test("new and 2.14 clients exchange presence and policy in both directions", fun
     world:step(0.5)
     LegacySync.adopt(leader)
     world:step(2)
-    equal(leader.policy:defaultRanks(), "policySaved")
+    seedLegacyPolicy(leader, native)
     world:step(10)
     local new = world:connect(member)
     world:step(60)
     equal(new.policy.master.revision, 1)
+    equal(new.policy:source(), "legacy")
     assert(new.sync.peers[native.guid])
+end)
+
+test("an administrator record never reaches a 2.14 client in a DATA reply", function()
+    local world = World.new()
+    local muzio = world:administrator(world:player("Muzio Visconti", 3))
+    local member = world:player("Old Member", 6)
+    local admin = world:connect(muzio)
+    world:step(2)
+    equal(admin.policy:changeCapability("createEvent", 4), "policySaved")
+    world:step(10)
+    local old = world:connect(member)
+    world:step(0.5)
+    LegacySync.adopt(old)
+    world:step(150)
+    local data = 0
+    for _, packet in ipairs(world.traffic) do
+        if packet.from == muzio and packet.message:find("|D|", 1, true) then
+            data = data + 1
+            assert(not packet.message:find("|A|", 1, true))
+        end
+    end
+    assert(data > 0)
+    assert(old.sync.peers[muzio.guid] and admin.sync.peers[member.guid])
 end)
 
 test("an artisan answers a crafting HELLO once per continuous presence", function()

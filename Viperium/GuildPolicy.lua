@@ -8,12 +8,26 @@ function GuildPolicy.new(core)
     return setmetatable({ core = core, pending = {} }, GuildPolicy)
 end
 
+-- `master` is the effective record (administrator or legacy leader) and keeps
+-- its name for the feature services that read it; `deputy` is a legacy
+-- amendment and `admin` the stored administrator record.
 function GuildPolicy:readRoster()
-    self.master, self.deputy = Permissions.current(self.core.guild, self.core.roster)
+    self.master, self.deputy, self.admin = Permissions.current(self.core.guild, self.core.roster)
 end
 
 function GuildPolicy:invalidateRoster()
-    self.master, self.deputy = nil, nil
+    self.master, self.deputy, self.admin = nil, nil, nil
+end
+
+function GuildPolicy:source()
+    if self.admin then
+        return "administrator"
+    end
+    return self.master and "legacy" or "defaults"
+end
+
+function GuildPolicy:caps()
+    return self.deputy and self.deputy.caps or self.master and self.master.caps or Permissions.defaultCaps
 end
 
 function GuildPolicy:reset()
@@ -34,8 +48,17 @@ function GuildPolicy:displayCan(capability)
         and Permissions.can(core.roster, self.master, self.deputy, core.identity.guid, capability, preview)
 end
 
-function GuildPolicy:authoredPolicy()
+-- 2.14 clients reject an administrator record, so the legacy DATA reply,
+-- which reaches only them, never carries it.
+function GuildPolicy:authoredPolicy(kind)
     local me = self.core.identity.guid
+    if self.admin then
+        if kind ~= "D" and self.admin.actor == me and Permissions.isAdministrator(self.core.roster, me) then
+            return self.admin.raw
+        end
+        return nil
+    end
+    -- An upgraded leader still serves the legacy record it authored before.
     if self.master and self.master.actor == me then
         return self.master.raw
     end
@@ -115,18 +138,18 @@ function GuildPolicy:role()
     end
 end
 
-function GuildPolicy:masterDraft()
-    if self:manage() ~= "master" then
+-- The administrator's first record starts from the policy currently in force.
+function GuildPolicy:draft()
+    if self:manage() ~= "administrator" then
         return nil
     end
     local mapping = Permissions.rankMapping(self.core.roster, self.master)
     local ranks = mapping and { unpack(mapping) } or { "-", "-", "-", "-", "-" }
     return {
-        kind = "M",
+        kind = "A",
         ranks = ranks,
-        delegate = self.master and self.master.delegate,
-        caps = self.master and self.master.caps or Permissions.defaultCaps,
-        revision = (self.master and self.master.revision or 0) + 1,
+        caps = "0" .. self:caps():sub(2),
+        revision = (self.admin and self.admin.revision or 0) + 1,
     }
 end
 
@@ -147,7 +170,7 @@ function GuildPolicy:commit(draft)
 end
 
 function GuildPolicy:mapRank(role, order)
-    local draft = self:masterDraft()
+    local draft = self:draft()
     if not draft or not addon.isInteger(role, 2, 6) or not addon.isInteger(order, 0, 32) or order == 1 then
         return "policyInvalid"
     end
@@ -155,12 +178,19 @@ function GuildPolicy:mapRank(role, order)
     if order > 0 and not rank then
         return "policyInvalid"
     end
-    draft.ranks[role - 1] = rank and rank.key or "-"
+    local key = rank and rank.key or "-"
+    for index, mapped in ipairs(draft.ranks) do
+        if key ~= "-" and mapped == key and index ~= role - 1 then
+            -- One native rank maps to one role; moving it clears the old slot.
+            draft.ranks[index] = "-"
+        end
+    end
+    draft.ranks[role - 1] = key
     return self:commit(draft)
 end
 
 function GuildPolicy:defaultRanks()
-    local draft = self:masterDraft()
+    local draft = self:draft()
     if not draft or not self.core.roster.automaticRanks then
         return "policyInvalid"
     end
@@ -168,45 +198,15 @@ function GuildPolicy:defaultRanks()
     return self:commit(draft)
 end
 
-function GuildPolicy:delegate(name)
-    local draft = self:masterDraft()
-    if not draft then
-        return "policyInvalid"
-    end
-    local member = addon.RosterReader.resolve(self.core.roster, name)
-    if name == "-" then
-        draft.delegate = nil
-    elseif member and member.rankKey and member.rankKey == draft.ranks[1] then
-        draft.delegate = member.guid
-    else
-        return "policyInvalid"
-    end
-    return self:commit(draft)
-end
-
 function GuildPolicy:changeCapability(key, level)
-    local authority = self:manage()
-    if not authority or not addon.isInteger(level, 0, 5) then
+    local draft = self:draft()
+    if not draft or not addon.isInteger(level, 0, 6) then
         return "policyInvalid"
     end
-    local draft
-    if authority == "master" then
-        draft = self:masterDraft()
-    else
-        draft = {
-            kind = "V",
-            parent = self.master.id,
-            parentActor = self.master.actor,
-            caps = self.deputy and self.deputy.caps or self.master.caps,
-            revision = (self.deputy and self.deputy.revision or 0) + 1,
-        }
-    end
-    if draft then
-        for i, capability in ipairs(Permissions.capabilities) do
-            if capability.key == key then
-                draft.caps = draft.caps:sub(1, i - 1) .. tostring(level) .. draft.caps:sub(i + 1)
-                return self:commit(draft)
-            end
+    for i, capability in ipairs(Permissions.capabilities) do
+        if capability.key == key and not capability.administrator then
+            draft.caps = draft.caps:sub(1, i - 1) .. tostring(level) .. draft.caps:sub(i + 1)
+            return self:commit(draft)
         end
     end
     return "policyInvalid"

@@ -41,7 +41,31 @@ end
 
 function Release:reset()
     self.guild, self.latest, self.required, self.nextPresence = nil, nil, nil, nil
+    self.record, self.adopted, self.bridgePending = nil, nil, nil
     self.lastPresence, self.observed = nil, {}
+end
+
+local MAX_STAMP = 4294967295
+
+local function decimal(text)
+    if type(text) == "string" and #text <= 10 and text:match("^[1-9]%d*$") then
+        local value = tonumber(text)
+        return value <= MAX_STAMP and value or nil
+    end
+end
+
+-- The administrator's latest decision wins, whether it raises or lowers the floor.
+local function newerRecord(candidate, previous)
+    if not previous then
+        return true
+    end
+    if candidate.revision ~= previous.revision then
+        return candidate.revision > previous.revision
+    end
+    if candidate.at ~= previous.at then
+        return candidate.at > previous.at
+    end
+    return candidate.floor.code > previous.floor.code
 end
 
 function Release:bind(guild)
@@ -49,20 +73,52 @@ function Release:bind(guild)
         return
     end
     self.guild = guild
-    self.latest, self.required = self.current, self.floor
+    self.latest, self.record, self.adopted = self.current, nil, nil
     local saved = guild.releasePolicy
     if type(saved) == "table" then
-        local latest, required = parse(saved.latest), parse(saved.required)
-        if latest and required and latest.major == required.major and required.code <= latest.code then
-            self.latest = latest.code > self.current.code and latest or self.current
-            self.required = required.code > self.floor.code and required or self.floor
+        local latest = parse(saved.latest)
+        if latest and latest.code > self.current.code then
+            self.latest = latest
         end
+        local floor = parse(saved.floor)
+        if
+            floor
+            and addon.isInteger(saved.revision, 1, MAX_STAMP)
+            and addon.isInteger(saved.at, 1, MAX_STAMP)
+        then
+            self.record = { floor = floor, revision = saved.revision, at = saved.at }
+        else
+            -- A floor ratcheted by a 2.14 leader stays in force as revision 0 until
+            -- the administrator publishes a record.
+            local legacy = parse(saved.required)
+            if legacy then
+                self.record = { floor = legacy, revision = 0, at = 0 }
+            end
+        end
+        self.adopted = parse(saved.compiled)
     end
     self:savePolicy()
 end
 
+-- The compiled floor is the build's own compatibility limit; the administrator's
+-- record applies above it.
+function Release:effectiveFloor()
+    local record = self.record and self.record.floor
+    return record and record.code > self.floor.code and record or self.floor
+end
+
 function Release:savePolicy()
-    self.guild.releasePolicy = { latest = self.latest.text, required = self.required.text }
+    self.required = self:effectiveFloor()
+    local record = self.record
+    local published = record and record.revision > 0 and record or nil
+    self.guild.releasePolicy = {
+        latest = self.latest.text,
+        required = self.required.text,
+        floor = published and published.floor.text,
+        revision = published and published.revision,
+        at = published and published.at,
+        compiled = self.adopted and self.adopted.text,
+    }
     self:applyFloor()
 end
 
@@ -105,15 +161,68 @@ function Release:accept(packet, channel)
     end
 end
 
--- Only the native leader's presence carries authority, so only the leader
--- broadcasts it: once per session and again, at most every PROMPT_COOLDOWN
--- seconds, when it observes a member on an older release. Members reveal their
--- release through the envelope of their ordinary packets.
+-- Only the administrator's presence carries authority, so only the
+-- administrator broadcasts it: once per session and again, at most every
+-- PROMPT_COOLDOWN seconds, when it observes a member on an older release.
+-- Members reveal their release through the envelope of their ordinary packets.
 local PROMPT_COOLDOWN = 30
 
 function Release:prompt(now)
     local nextAt = math.max(now, self.lastPresence and self.lastPresence + PROMPT_COOLDOWN or now)
     self.nextPresence = math.min(self.nextPresence or nextAt, nextAt)
+end
+
+function Release:administrator()
+    local core = self.core
+    return self.guild ~= nil
+        and core.roster ~= nil
+        and not core.roster.readOnly
+        and addon.Permissions.isAdministrator(core.roster, core.character)
+end
+
+-- The administrator's client publishes a first record from the floor in force
+-- and a new revision when a later build raises the compiled floor.
+function Release:author(at)
+    local record = self.record
+    local raised = not self.adopted or self.floor.code > self.adopted.code
+    if not record or record.revision == 0 then
+        self.record = { floor = self.required, revision = 1, at = at }
+    elseif raised and self.floor.code > record.floor.code then
+        self.record = { floor = self.floor, revision = record.revision + 1, at = math.max(at, record.at) }
+    elseif not raised then
+        return
+    end
+    self.adopted = self.floor
+    self:savePolicy()
+end
+
+function Release:setFloor(text)
+    local core = self.core
+    local at, now = core.platform:serverTime(), core.platform:time()
+    local floor = parse(addon.trim(text or ""))
+    if
+        not at
+        or not now
+        or not core:verified()
+        or not self:administrator()
+        or not floor
+        or floor.major ~= self.current.major
+        or floor.code > self.current.code
+    then
+        return "releaseFloorInvalid"
+    end
+    local record = self.record
+    self.record = {
+        floor = floor,
+        revision = (record and record.revision or 0) + 1,
+        at = math.max(at, record and record.at or 0),
+    }
+    self.adopted = self.floor
+    self:savePolicy()
+    self.bridgePending = nil
+    self.nextPresence = nil
+    self:prompt(now)
+    return "releaseFloorSaved"
 end
 
 function Release:tick(now)
@@ -128,23 +237,42 @@ function Release:tick(now)
             return
         end
     end
-    if not core.roster or core.roster.leader ~= core.character then
+    if not self:administrator() then
         return
     end
+    local at = core.platform:serverTime()
+    if not at then
+        return
+    end
+    self:author(at)
     self.nextPresence = self.nextPresence or (now + 1 + math.min(8, core.platform.jitter() * 4))
     if now < self.nextPresence or not core.sync:canSendBackground(now) or not core:transportReady() then
         return
     end
-    local result = core.platform:send(
-        table.concat({ "V1", self.mode, self.current.text, self.floor.text }, "|"),
-        "GUILD",
-        nil,
-        Release.prefix
-    )
+    local record, message = self.record
+    if self.bridgePending then
+        -- 2.14 clients trust only the native leader's V1. When the administrator
+        -- is also that leader, the bridge passes the floor on; they only raise it.
+        message = table.concat({ "V1", self.mode, self.current.text, self.required.text }, "|")
+    else
+        message = table.concat({
+            "V2",
+            self.mode,
+            self.current.text,
+            record.floor.text,
+            tostring(record.revision),
+            tostring(record.at),
+        }, "|")
+    end
+    local result = core.platform:send(message, "GUILD", nil, Release.prefix)
     core.sync:paceBackground(now, result)
     if result == "sent" then
         self.lastPresence = now
-        self.nextPresence = math.huge
+        if not self.bridgePending and core.roster.leader == core.character then
+            self.bridgePending, self.nextPresence = true, now + 2
+        else
+            self.bridgePending, self.nextPresence = nil, math.huge
+        end
     else
         self.nextPresence = now + 15
     end
@@ -162,8 +290,7 @@ function Release:observe(guid, text, mode, now)
     end
     self.observed[guid] = key
     self:observeDebug(guid, version, mode)
-    local core = self.core
-    if core.roster and core.roster.leader == core.character and version.code < self.current.code then
+    if version.code < self.current.code and self:administrator() then
         self:prompt(now)
     end
 end
@@ -190,40 +317,44 @@ function Release:observeDebug(guid, version, mode)
 end
 
 function Release:receive(packet, guid, now)
-    if type(packet) ~= "string" or #packet > 35 then
+    if type(packet) ~= "string" or #packet > 60 then
         return
     end
-    local mode, version, minimum = packet:match("^V1|([DP])|([%d%.]+)|([%d%.]+)$")
+    local mode, version, minimum, revision, at = packet:match("^V2|([DP])|([%d%.]+)|([%d%.]+)|(%d+)|(%d+)$")
+    if not mode then
+        -- Presence from 2.14 clients, including their leader, carries no authority.
+        mode, version, minimum = packet:match("^V1|([DP])|([%d%.]+)|([%d%.]+)$")
+        if declaration(version, minimum) then
+            self:observe(guid, version, mode, now)
+        end
+        return
+    end
     local latest, floor = declaration(version, minimum)
-    if not latest then
+    revision, at = decimal(revision), decimal(at)
+    if not latest or not revision or not at then
         return
     end
-    local roster = self.core.roster
-    if roster.leader ~= guid then
+    local core = self.core
+    if not addon.Permissions.isAdministrator(core.roster, guid) then
         self:observe(guid, version, mode, now)
         return
     end
+    local serverTime = core.platform:serverTime()
+    if not serverTime or at > serverTime + 300 then
+        return
+    end
     self:observeDebug(guid, latest, mode)
-    -- A confirmed leader can only raise a guild's advertised version and floor.
-    if self.latest and self.latest.code > latest.code then
-        latest = self.latest
-    end
-    if self.required and self.required.code > floor.code then
-        floor = self.required
-    end
-    if latest.code ~= self.latest.code or floor.code ~= self.required.code then
-        self.latest, self.required = latest, floor
+    local candidate = { floor = floor, revision = revision, at = at }
+    if newerRecord(candidate, self.record) then
+        self.record = candidate
+        self.latest = latest.code > self.current.code and latest or self.current
         self:savePolicy()
     end
 end
 
 function Release:canInspect()
     local core = self.core
-    if not self.guild or not core:verified() or core.roster.readOnly then
-        return false
-    end
-    return core.roster.leader == core.character
-        or addon.Permissions.roleFor(core.roster, core.policy.master, core.character) == 2
+    return self.guild ~= nil and core:verified() and self:administrator()
 end
 
 function Release:debugReports()

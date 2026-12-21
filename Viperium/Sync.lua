@@ -267,7 +267,7 @@ function Sync:dispatch(now)
             local kind = entry.kind
             local offer = kind == "O" and self.byNonce[entry.nonce]
             local carriesPolicy = kind == "D" or kind == "P" or kind == "W"
-            local policy = carriesPolicy and self.callbacks.policy() or nil
+            local policy = carriesPolicy and self.callbacks.policy(kind) or nil
             if kind == "P" and not policy then
                 table.remove(self.queue, i)
                 return

@@ -856,11 +856,11 @@ test("normal roster events keep the active session and precise authority updates
     core:rosterChanged()
     core:rosterChanged()
     equal(core.roster, roster)
-    assert(core.policy:can("guildDiagnostics"))
+    assert(core.policy:can("moderatePublic"))
     equal(core.sync, session)
     officer.order = 6
     core:rosterChanged()
-    equal(core.policy:can("guildDiagnostics"), false)
+    equal(core.policy:can("moderatePublic"), false)
     equal(core.sync, session)
 end)
 
@@ -898,7 +898,7 @@ test("Forever verifies the roster and discovers peers with an empty normalized r
     local a, b = world:connect(first), world:connect(second)
     world:step(32)
     assert(a:ready() and b:ready())
-    equal(a.policy:manage(), "master")
+    equal(a.policy:manage(), nil)
     equal(a.sync.peerCount, 1)
     equal(b.sync.peerCount, 1)
     equal(addon.RosterReader.resolve(a.roster, "Beta"), nil)
@@ -1042,7 +1042,7 @@ test("a legacy peer's lost DATA triggers one bounded request retry and an acknow
     equal(beta.sync.peerCount, 1)
 end)
 
-test("the read-only roster limits native-only rows to authorized officers", function()
+test("the read-only roster limits native-only rows to the administrator", function()
     local world = World.new()
     local chief = world:player("Zeno Chief", 1)
     local capt = world:player("Livia Captain", 3)
@@ -1050,6 +1050,13 @@ test("the read-only roster limits native-only rows to authorized officers", func
     local officer = world:connect(capt)
     local regular = world:connect(recruit)
     chief.presence, capt.presence, recruit.presence = 3, 4, 2
+    world:step(1)
+    -- A Capitano without administrator powers sees only detected clients.
+    local _, officerFull = officer:visibleMembers()
+    equal(officerFull, false)
+    equal(officer.policy:can("guildDiagnostics"), false)
+    world:administrator(capt)
+    officer:invalidate(false)
     world:step(1)
 
     local all, full = officer:visibleMembers()
@@ -1075,7 +1082,7 @@ test("the read-only roster limits native-only rows to authorized officers", func
     all = officer:visibleMembers()
     equal(all[2].presence, "memberStatusUnknown")
 
-    capt.order = 4
+    addon.administratorName = "Someone Else"
     officer:invalidate(false)
     equal(officer:visibleMembers(), nil)
     world:step(1)
@@ -1093,7 +1100,7 @@ test(
     "relative last online uses the largest known unit and respects presence and restricted values",
     function()
         local world = World.new()
-        local leader = world:connect(world:player("Leader", 1))
+        local leader = world:connect(world:administrator(world:player("Leader", 1)))
         local older = world:player("Aldo Old", 6)
         older.presence, older.lastOnlineYear, older.lastOnlineDay, older.lastOnlineHour = 3, 0, 2, 5
         local recent = world:player("Bea Recent", 6)
@@ -1129,14 +1136,16 @@ test("six verified native ranks grant default roles before a policy is saved", f
         equal(core.policy:role(), order)
         equal(core.policy.master, nil)
         equal(core.policy:can("createEvent"), order <= 5)
-        equal(core.policy:can("guildDiagnostics"), order <= 3)
+        equal(core.policy:can("moderatePublic"), order <= 3)
+        -- Diagnostics and configuration belong to the administrator alone.
+        equal(core.policy:can("guildDiagnostics"), false)
+        equal(core.policy:manage(), nil)
     end
-    equal(clients[2].policy:manage(), nil)
     players[3].order = 6
     clients[3]:invalidate(false)
     world:step(1)
     equal(clients[3].policy:role(), 6)
-    equal(clients[3].policy:can("guildDiagnostics"), false)
+    equal(clients[3].policy:can("moderatePublic"), false)
 
     players[5].rankCount = 7
     clients[5]:invalidate(false)
@@ -1144,57 +1153,84 @@ test("six verified native ranks grant default roles before a policy is saved", f
     equal(clients[5].policy:role(), 6)
     equal(clients[5].policy:can("createEvent"), false)
 
-    equal(clients[1].policy:delegate(players[2].name), "policySaved")
-    equal(clients[1].policy.master.ranks[1], clients[1].roster.ranks[2].key)
-    world:step(6)
-    equal(clients[2].policy:manage(), "deputy")
-    equal(clients[1].policy:mapRank(5, 0), "policySaved")
-    world:step(6)
-    equal(clients[5].policy:can("createEvent"), false)
+    equal(clients[1].policy:mapRank(5, 0), "policyInvalid")
+    equal(clients[2].policy:defaultRanks(), "policyInvalid")
 end)
 
-test(
-    "permission changes use fresh authority, reject escalation and converge after competing edits",
-    function()
-        local world = World.new()
-        local pMaster = world:player("Leader", 1)
-        local pDeputy = world:player("Deputy", 2)
-        local pMember = world:player("Member", 6)
-        local leader, deputy, member = world:connect(pMaster), world:connect(pDeputy), world:connect(pMember)
-        world:step(2)
-        equal(member.policy:defaultRanks(), "policyInvalid")
-        equal(leader.policy:defaultRanks(), "policySaved")
-        equal(leader.policy:delegate("Deputy-Fixture"), "policySaved")
-        world:step(4)
-        equal(deputy.policy:manage(), "deputy")
-        equal(member.policy:can("createEvent"), false)
-        equal(deputy.policy:changeCapability("createEvent", 3), "policySaved")
-        equal(deputy.policy:changeCapability("createRestrictedEvent", 5), "policyInvalid")
-        equal(deputy.policy:delegate("-"), "policyInvalid")
-        equal(leader.policy:changeCapability("createEvent", 2), "policySaved")
-        world:step(6)
-        for _, core in ipairs({ leader, deputy, member }) do
-            equal(core.policy.master.revision, 3)
-            equal(core.policy.master.caps, "332453")
-            equal(core.policy.deputy, nil)
-        end
-        equal(member.policy:changeCapability("createEvent", 1), "policyInvalid")
-        member:receive(
-            addon.prefix,
-            deputy.release:encode(addon.Wire.encode("P", nil, leader.policy.master.raw)),
-            "GUILD",
-            "Deputy Fixture"
-        )
-        equal(member.sync.rejected, 1)
-        equal(member.policy.master.revision, 3)
-
-        pDeputy.order = 6
-        deputy:invalidate(false)
-        equal(deputy.policy:changeCapability("createEvent", 1), "policyInvalid")
-        world:step(2)
-        equal(deputy.policy:manage(), nil)
+test("only the administrator configures permissions and may widen or narrow them", function()
+    local world = World.new()
+    local pAdmin = world:administrator(world:player("Muzio Visconti", 3))
+    local pMaster = world:player("Leader", 1)
+    local pMember = world:player("Member", 6)
+    local pAlt = world:player("Muzio Visconte", 6)
+    local admin, leader = world:connect(pAdmin), world:connect(pMaster)
+    local member, alt = world:connect(pMember), world:connect(pAlt)
+    world:step(2)
+    equal(admin.policy:manage(), "administrator")
+    equal(leader.policy:manage(), nil)
+    equal(member.policy:defaultRanks(), "policyInvalid")
+    equal(leader.policy:defaultRanks(), "policyInvalid")
+    equal(alt.policy:changeCapability("createEvent", 6), "policyInvalid")
+    equal(admin.policy:defaultRanks(), "policySaved")
+    world:step(4)
+    equal(member.policy.admin.revision, 1)
+    equal(member.policy:can("createEvent"), false)
+    -- Widening past the 2.14 defaults is an administrator power.
+    equal(admin.policy:changeCapability("createEvent", 6), "policySaved")
+    equal(admin.policy:changeCapability("moderatePublic", 1), "policySaved")
+    equal(admin.policy:changeCapability("guildDiagnostics", 6), "policyInvalid")
+    equal(admin.policy:changeCapability("createEvent", 7), "policyInvalid")
+    equal(admin.policy:changeCapability("unknown", 3), "policyInvalid")
+    world:step(6)
+    for _, core in ipairs({ admin, leader, member, alt }) do
+        equal(core.policy.master.revision, 3)
+        equal(core.policy.master.caps, "036451")
+        equal(core.policy:source(), "administrator")
     end
-)
+    assert(member.policy:can("createEvent"))
+    equal(admin.policy:can("moderatePublic"), false)
+    assert(leader.policy:can("moderatePublic"))
+    assert(admin.policy:can("guildDiagnostics"))
+    equal(leader.policy:can("guildDiagnostics"), false)
+
+    -- A forwarded record or one authored by the leader or an alt is rejected.
+    member:receive(
+        addon.prefix,
+        leader.release:encode(addon.Wire.encode("P", nil, admin.policy.master.raw)),
+        "GUILD",
+        "Leader-Fixture"
+    )
+    equal(member.sync.rejected, 1)
+    local forged = assert(addon.Wire.packPolicy({
+        kind = "A",
+        revision = 9,
+        at = admin.policy.master.at,
+        ranks = admin.policy.master.ranks,
+        caps = "066666",
+    }))
+    equal(member.policy:apply(pAlt.guid, forged, world.now), "rejected")
+    equal(member.policy:apply(pMaster.guid, forged, world.now), "rejected")
+    equal(member.policy:apply(pAdmin.guid, admin.policy.master, world.now), "stale")
+    local legacy = assert(addon.Wire.packPolicy({
+        kind = "M",
+        revision = 9,
+        at = admin.policy.master.at,
+        ranks = admin.policy.master.ranks,
+        caps = "000000",
+    }))
+    equal(member.policy:apply(pMaster.guid, legacy, world.now), "stale")
+    equal(member.policy.master.revision, 3)
+
+    -- Without the administrator in the roster the policy in force stays and nobody edits it.
+    pAdmin.guild = nil
+    member:invalidate(false)
+    leader:invalidate(false)
+    world:step(2)
+    assert(member.policy:can("createEvent"))
+    equal(member.policy.master.revision, 3)
+    equal(leader.policy:changeCapability("createEvent", 1), "policyInvalid")
+    equal(member.policy:apply(pAdmin.guid, forged, world.now), "rejected")
+end)
 
 test("the debug role picker is opt-in and never replaces native policy authorities", function()
     local world = World.new()
@@ -1203,10 +1239,9 @@ test("the debug role picker is opt-in and never replaces native policy authoriti
     local tester = world:connect(player)
     local observer = world:connect(world:player("Observer", 6))
     world:step(3)
-    equal(leader.policy:manage(), "master")
+    equal(leader.policy:manage(), nil)
     equal(tester.policy:role(), 2)
-    equal(tester.policy:manage(), nil)
-    equal(tester.policy:changeCapability("createEvent", 5), "policyInvalid")
+    equal(tester.policy:manage(), "administrator")
     if not addon.DebugRole then
         return
     end
@@ -1214,9 +1249,9 @@ test("the debug role picker is opt-in and never replaces native policy authoriti
     equal(Debug.set(observer, 1), false)
     equal(Debug.set(tester, 1), true)
     equal(tester.policy:role(), 1)
-    equal(tester.policy:displayCan("managePolicy"), true)
-    equal(tester.policy:can("managePolicy"), false)
-    equal(tester.policy:changeCapability("createEvent", 5), "policyInvalid")
+    -- A preview shows an ordinary member's view; real authority is unchanged.
+    equal(tester.policy:displayCan("managePolicy"), false)
+    equal(tester.policy:can("managePolicy"), true)
     equal(observer.policy.master, nil)
     equal(Debug.set(tester, 6), true)
     equal(tester.policy:displayCan("createEvent"), false)
@@ -1233,32 +1268,42 @@ test("the debug role picker is opt-in and never replaces native policy authoriti
     world:step(2)
     equal(Debug.get(tester), nil)
     equal(Debug.set(tester, 1), false)
+    -- An ambiguous administrator name grants nothing.
+    equal(tester.policy:manage(), nil)
 end)
 
-test("policy rejects wrong lineages, stale revisions, future stamps and out-of-order replays", function()
+test("a stored 2.14 leader policy stays effective until the administrator publishes", function()
     local world = World.new()
     local leaderPlayer, deputyPlayer = world:player("Leader", 1), world:player("Deputy", 2)
     local observerPlayer = world:player("Observer", 6)
+    local adminPlayer = world:administrator(world:player("Muzio Visconti", 4))
     local leader = world:connect(leaderPlayer)
     local observer = world:connect(observerPlayer)
     world:step(2)
-    equal(leader.policy:defaultRanks(), "policySaved")
-    equal(leader.policy:delegate("Deputy Fixture"), "policySaved")
-    local latest = leader.policy.master
+    local at = leader.platform:serverTime()
+    local ranks = leader.roster.automaticRanks
+    local latest = assert(addon.Wire.packPolicy({
+        kind = "M",
+        revision = 2,
+        at = at,
+        delegate = deputyPlayer.guid,
+        ranks = ranks,
+        caps = "335443",
+    }))
     local earlier = assert(addon.Wire.packPolicy({
         kind = "M",
         revision = 1,
-        at = latest.at,
-        ranks = latest.ranks,
+        at = at,
+        ranks = ranks,
         caps = addon.Permissions.defaultCaps,
     }))
     local amendment = assert(addon.Wire.packPolicy({
         kind = "V",
         revision = 1,
-        at = latest.at,
+        at = at,
         parentActor = leaderPlayer.guid,
-        parent = latest.id,
-        caps = "332453",
+        parent = addon.sha256(latest.raw):sub(1, 16),
+        caps = "332443",
     }))
     local savedGuild = observerPlayer.guild
     observerPlayer.guild = nil
@@ -1274,16 +1319,46 @@ test("policy rejects wrong lineages, stale revisions, future stamps and out-of-o
     local future = assert(addon.Wire.packPolicy({
         kind = "M",
         revision = 3,
-        at = latest.at + 900,
-        ranks = latest.ranks,
+        at = at + 900,
+        ranks = ranks,
         caps = latest.caps,
     }))
     equal(observer.policy:apply(leaderPlayer.guid, future, world.now), "rejected")
+
+    -- The stored legacy policy survives a reload as the effective policy.
+    observer = world:connect(observerPlayer, copy(observer.db), false)
+    world:step(2)
+    equal(observer.policy:source(), "legacy")
+    equal(observer.policy:caps(), "332443")
+    equal(observer.policy:can("createEvent"), false)
+    equal(observer.policy:authoredPolicy(), nil)
+
+    -- The administrator's first record starts from that policy and replaces it.
+    local admin = world:connect(adminPlayer, nil)
+    world:step(2)
+    equal(admin.policy:apply(leaderPlayer.guid, latest, world.now), "applied")
+    equal(admin.policy:changeCapability("createEvent", 6), "policySaved")
+    equal(admin.policy.master.caps, "036443")
+    equal(admin.policy.master.ranks[1], ranks[1])
+    world:step(6)
+    equal(observer.policy:source(), "administrator")
+    equal(observer.policy.deputy, nil)
+    assert(observer.policy:can("createEvent"))
+    equal(observer.policy:apply(leaderPlayer.guid, future, world.now), "rejected")
+    local newer = assert(addon.Wire.packPolicy({
+        kind = "M",
+        revision = 4,
+        at = at,
+        ranks = ranks,
+        caps = "000000",
+    }))
+    equal(observer.policy:apply(leaderPlayer.guid, newer, world.now), "stale")
+    assert(observer.policy:can("createEvent"))
 end)
 
 test("an offline member restores policy from its author and preserves it across reload", function()
     local world = World.new()
-    local native = world:player("Leader", 1)
+    local native = world:administrator(world:player("Muzio Visconti", 1))
     local delayed = world:player("Regular", 5)
     local leader = world:connect(native)
     world:step(2)
@@ -1433,7 +1508,7 @@ end)
 
 test("failed refresh retains the verified view and pauses authority until the roster returns", function()
     local world = World.new()
-    local player = world:player("Officer", 1)
+    local player = world:administrator(world:player("Officer", 1))
     local core = world:connect(player)
     world:step(3)
     local roster, session = core.roster, core.sync
@@ -1451,7 +1526,7 @@ test("failed refresh retains the verified view and pauses authority until the ro
     world:step(2)
     equal(core.rosterStaleAt, nil)
     equal(core.sync, session)
-    equal(core.policy:manage(), "master")
+    equal(core.policy:manage(), "administrator")
 end)
 
 test("unlearned professions require coherent evidence, then stay retired across compact sync", function()

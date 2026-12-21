@@ -6,8 +6,9 @@ end
 local DebugRole = {}
 addon.DebugRole = DebugRole
 
+-- The tester coordinating debug builds is the addon administrator.
 function DebugRole.coordinator(core)
-    return core.roster and addon.RosterReader.resolve(core.roster, "Muzio Visconti")
+    return addon.Permissions.administrator(core.roster)
 end
 
 local function owner(core)

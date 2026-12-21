@@ -100,7 +100,7 @@ end)
 
 test("calendar creator permissions and restricted titles apply locally and to direct messages", function()
     local world = World.new()
-    local leader = world:player("Leader", 1)
+    local leader = world:administrator(world:player("Leader", 1))
     local knight = world:player("Knight", 4)
     local regular = world:player("Regular", 5)
     local novice = world:player("Novice", 6)

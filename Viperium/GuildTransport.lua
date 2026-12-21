@@ -159,8 +159,8 @@ function Transport.receive(core, prefix, packet, channel, sender)
         local _
         _, version, mode = addon.Release.unwrap(packet)
         if not message then
-            -- An excluded release still tells the native leader that a member needs the policy.
-            if version and core.roster and core.roster.leader == core.character and core:transportReady() then
+            -- An excluded release still tells the administrator that a member needs the policy.
+            if version and core.roster and core.release:administrator() and core:transportReady() then
                 local member = addon.RosterReader.resolve(core.roster, sender)
                 local now = core.platform:time()
                 if member and member.guid ~= core.identity.guid and now then

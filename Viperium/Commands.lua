@@ -41,8 +41,8 @@ function Commands.run(self, input)
     elseif command == commands.mapRank then
         local role, order = args:match("^(%d+)%s+(%d+)$")
         status = core.policy:mapRank(tonumber(role), tonumber(order))
-    elseif command == commands.delegate then
-        status = core.policy:delegate(args)
+    elseif command == commands.releaseFloor then
+        status = core.release:setFloor(args)
     elseif command == commands.capability then
         local token, level = args:match("^([a-z]+)%s+(%d+)$")
         status = "policyInvalid"

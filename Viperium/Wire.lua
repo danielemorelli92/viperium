@@ -33,11 +33,14 @@ function Wire.unpackPolicy(raw)
     end
     local fields = split(raw, "|")
     local kind = fields[1]
-    if (kind ~= "M" and kind ~= "V") or #fields ~= 6 then
+    if (kind ~= "A" and kind ~= "M" and kind ~= "V") or #fields ~= 6 then
         return nil
     end
+    -- Administrator records (A) may extend a capability to Novizio (6). Legacy
+    -- leader (M) and deputy (V) records keep the 2.14 range.
+    local digit = kind == "A" and "[0-6]" or "[0-5]"
     local revision, at = decimal(fields[2]), decimal(fields[3])
-    if not revision or not at or not fields[6]:match("^[0-5][0-5][0-5][0-5][0-5][0-5]$") then
+    if not revision or not at or not fields[6]:match("^" .. digit:rep(6) .. "$") then
         return nil
     end
     local operation = { kind = kind, revision = revision, at = at, caps = fields[6], raw = raw }
@@ -49,7 +52,7 @@ function Wire.unpackPolicy(raw)
         return operation
     end
     if fields[4] ~= empty then
-        if not addon.isGUID(fields[4]) then
+        if kind == "A" or not addon.isGUID(fields[4]) then
             return nil
         end
         operation.delegate = fields[4]
@@ -73,7 +76,9 @@ end
 
 function Wire.packPolicy(operation)
     local fourth, fifth
-    if operation.kind == "M" then
+    if operation.kind == "A" then
+        fourth, fifth = empty, table.concat(operation.ranks, ",")
+    elseif operation.kind == "M" then
         fourth, fifth = operation.delegate or empty, table.concat(operation.ranks, ",")
     else
         fourth, fifth = operation.parentActor, operation.parent
