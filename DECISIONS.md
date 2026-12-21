@@ -381,3 +381,10 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
 - No global search in the banner; searches stay inside the pages that need them.
 - Titles use the native serif (Morpheus) at the mockup sizes; body text uses the client standard font a step below the mockup's web sizes, where Friz Quadrata runs wider than the web font. The mockup's corner gems, stone grain, rail badges, character card and "Comprimi menu" are left out of this phase.
 - Minimum window 724×542 keeps the old minimum content area; window sizes saved by the old shell are reset (the position is kept).
+
+## Restyling phase 2: Home, Avventure and loading screen (ws/pa, 2026-12-21)
+
+- Home opens with a "Da fare oggi" panel (next commitment with a date tile, guild requests for you, one button each), then the recommendation cards, the guild counters as stat tiles and the progression goals as a compact strip; the longer goal text moved to tooltips. The mockup's lists inside the summary panels (open orders, upcoming events, groups by name) and the sync/version footer need data plumbing the counters do not have, so the counters and their customisation menu stay.
+- Avventure keeps the carousel of recommendations: filters are chips, the selection is a hero on the illustration or zone map with its actions, details are panels in two columns, and dungeon loot that improves the character is grouped by boss or source. The full loot browser stays behind "Bottino".
+- The guild read shows the loading screen of the mockup; the guild name comes from the client at run time and the checklist only marks what the client has confirmed (guild, access, roster).
+- `Theme.filterChip`/`selectFilterChip` is the generic toggle chip for in-page filters.
