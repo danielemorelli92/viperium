@@ -708,6 +708,7 @@ addon.L = {
     craftProvisional = "Candidato: %s. Conferma prima di scambiare materiali.",
     craftPendingClaim = "Presa in carico provvisoria. Attendi la conferma prima di lavorare o scambiare materiali.",
     craftDue = "Scadenza: %s",
+    craftExpiredExtend = "Ordine scaduto: usa Proroga nel menu Azioni per riaprirlo.",
     craftAmounts = "Spediti: %d · Ricevuti: %d / %d",
     craftMaterialRow = "%s · Promessi %d / %d · Ricevuti %d · Restituiti %d",
     craftMaterialsOutstanding = "Materiali da riconciliare: %d (con %s)",

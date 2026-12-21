@@ -113,6 +113,10 @@ function Order.state(order, now)
     return order.status
 end
 
+function Order.revivable(order, now)
+    return Order.state(order, now) == "expired"
+end
+
 function Order.open(order, now)
     local state = Order.state(order, now)
     return state ~= "cancelled" and state ~= "completed" and state ~= "expired"
@@ -171,7 +175,9 @@ function Order.apply(order, actor, action, argument, now, canModerate, reportedA
     local owner = actor == order.owner
     local artisan = actor == order.assignee
     local manager = owner or (not order.target and canModerate)
-    if not Order.open(order, now) then
+    -- The issuer may revive an expired order; completed or cancelled orders stay closed.
+    local revive = action == "extend" and owner and Order.revivable(order, now)
+    if not revive and not Order.open(order, now) then
         local lateShipment = action == "sent"
             and Order.state(order, now) == "expired"
             and integer(reportedAt, math.max(order.created, now - 7 * 86400), Order.workUntil(order) - 1)

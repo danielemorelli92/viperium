@@ -13,7 +13,11 @@ test("expired orders reconcile only already shipped quantities", function()
         revision = 1,
         materials = {},
     }
-    equal(Order.apply(order, order.owner, "extend", { quantity = 1 }, 4), false)
+    equal(Order.apply(order, order.assignee, "extend", { quantity = 1 }, 4), false)
+    equal(Order.apply(order, order.owner, "extend", { quantity = 1 }, 4, true), true)
+    equal(order.expires, 4 + Order.durations[1])
+    equal(Order.state(order, 5), "partial")
+    order.expires = 3
     equal(Order.apply(order, order.assignee, "receive", { quantity = 1 }, 4), false)
     equal(Order.apply(order, order.owner, "receive", { quantity = 4 }, 4), false)
     equal(Order.apply(order, order.owner, "receive", { quantity = 2 }, 4), true)
@@ -487,9 +491,68 @@ test("issuer revisions and expiry reject replay while officers can moderate shar
     end
     equal(get(artisan, owner, order.id).status, "cancelled")
     local second = assert(owner.crafting:create(input()))
+    world:step(5)
     world.now = world.now + Order.durations[3] + 1
     equal(Order.state(second, owner.platform:serverTime()), "expired")
+    equal(officer.crafting:act(get(officer, owner, second.id), "extend", 5), "craftInvalidAction")
+    equal(artisan.crafting:act(get(artisan, owner, second.id), "claim"), "craftInvalidAction")
+    equal(owner.crafting:act(second, "extend", 5), "craftSaved")
+    local revived = owner.platform:serverTime()
+    equal(second.expires, revived + Order.durations[5])
+    equal(Order.state(second, revived), "open")
+    world:step(8)
+    local copy = get(artisan, owner, second.id)
+    equal(copy.revision, second.revision)
+    equal(copy.expires, second.expires)
+    equal(Order.state(copy, artisan.platform:serverTime()), "open")
+    equal(artisan.crafting:act(copy, "claim"), "craftAwaiting")
+    world:step(20)
+    equal(second.assignee, artisan.character)
+    equal(second.status, "assigned")
+    equal(owner.crafting:act(second, "cancel"), "craftSaved")
+    world.now = world.now + 1
     equal(owner.crafting:act(second, "extend", 5), "craftInvalidAction")
+end)
+
+test("a reserved order revived after expiry returns to the board once its reservation lapses", function()
+    local order = {
+        owner = "Player-1-A",
+        assignee = "Player-1-B",
+        created = 100,
+        expires = 1000,
+        reservedAt = 950,
+        status = "assigned",
+        quantity = 1,
+        sent = 0,
+        received = 0,
+        revision = 3,
+        generation = 1,
+        method = 2,
+        materials = {},
+    }
+    equal(Order.workUntil(order), 950 + 86400)
+    local now = 950 + 86400
+    equal(Order.state(order, now), "expired")
+    equal(Order.apply(order, order.owner, "extend", { quantity = 1 }, now), true)
+    equal(Order.workUntil(order), now + Order.durations[1])
+    equal(Order.state(order, now), "assigned")
+    equal(Order.apply(order, order.assignee, "release", { quantity = 0, row = 0 }, now), true)
+    equal(Order.state(order, now), "open")
+    local shipped = {
+        owner = "Player-1-A",
+        assignee = "Player-1-B",
+        created = 100,
+        expires = 1000,
+        status = "assigned",
+        method = 2,
+        quantity = 1,
+        sent = 1,
+        received = 0,
+        revision = 2,
+        materials = {},
+    }
+    equal(Order.state(shipped, 2000), "completed")
+    equal(Order.apply(shipped, shipped.owner, "extend", { quantity = 1 }, 2000), false)
 end)
 
 test("trade hints and confirmed mail keep reliable evidence across a dropped acknowledgement", function()
