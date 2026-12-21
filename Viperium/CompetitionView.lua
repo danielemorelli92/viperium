@@ -176,6 +176,11 @@ function View:buildForm()
     self.zoneCaption = label(frame, 227, -169)
     self.zoneCaption:SetText(L.competitionZone)
     self.zoneChoice = button(frame, L.pickerZone, 210, 227, -188, function()
+        if self.kind == Model.battleground then
+            self.formBattleground = View.nextBattleground(self.formBattleground)
+            self:refresh()
+            return
+        end
         local zones, issue = Catalog.zones(self.core.platform, self.service:zone())
         self.picker:open(L.pickerZone, function(query)
             return zones and Catalog.results(zones, query), issue
@@ -224,8 +229,9 @@ function View:openForm(template, editing)
     end
     self.start:set(editing and template.start or addon.DatePicker.upcoming(at))
     self.rules:reset(self.kind, template and template.rules)
-    self.formZone = template and template.zone ~= Model.anyBattleground and template.zone
-        or self.service:zone()
+    local battleground = template and template.kind == Model.battleground
+    self.formZone = not battleground and template and template.zone or self.service:zone()
+    self.formBattleground = battleground and template.zone or Model.anyBattleground
     self.lootPick, self.lootOnlySelected = nil, false
     self.lootSearch:SetText("")
     local values = {
@@ -243,7 +249,22 @@ function View:openForm(template, editing)
 end
 
 function View:formZoneFor(kind)
-    return kind == Model.battleground and Model.anyBattleground or self.formZone
+    return kind == Model.battleground and self.formBattleground or self.formZone
+end
+
+--- The battleground choice after `zone` in the form's cycle: every
+--- battleground, then each battleground in catalogue order.
+function View.nextBattleground(zone)
+    local maps = Model.battlegroundMaps
+    if zone == Model.anyBattleground then
+        return maps[1]
+    end
+    for index, id in ipairs(maps) do
+        if id == zone then
+            return maps[index + 1] or Model.anyBattleground
+        end
+    end
+    return Model.anyBattleground
 end
 
 local function values(fields)
@@ -440,7 +461,7 @@ function View:layoutLootRules()
     self.moreLoot:SetText(self.kind == 3 and L.competitionUseCreature or L.pickerItem)
     local zone = self.lootZoneName or L.pickerUnknownZone
     if self.kind == Model.battleground then
-        zone = L.competitionAnyBattleground
+        zone = self:zoneName(self.formBattleground, Model.battleground)
     end
     local missing = self.rules:loading()
     local items = self.core.platform.api.C_Item
@@ -790,7 +811,12 @@ function View:refreshBoard(at)
         control:SetShown(entry ~= nil)
         if entry then
             local row = entry.record.event
-            control:SetText(L.competitionRow:format(Date.formatRome(row.start), Widget.display(row.title)))
+            local title = row.title
+            -- A battleground competition limited to one battleground names it.
+            if row.kind == Model.battleground and row.zone ~= Model.anyBattleground then
+                title = L.competitionTitleScope:format(title, self:zoneName(row.zone, row.kind))
+            end
+            control:SetText(L.competitionRow:format(Date.formatRome(row.start), Widget.display(title)))
         end
     end
     self.noRows:SetText(
@@ -799,10 +825,12 @@ function View:refreshBoard(at)
 end
 
 -- The zone line of a competition: a battleground competition covers every
--- battleground instead of a map.
-function View:zoneName(zone)
-    if zone == Model.anyBattleground then
-        return L.competitionAnyBattleground
+-- battleground or one battleground instance instead of a map.
+function View:zoneName(zone, kind)
+    if kind == Model.battleground then
+        return zone == Model.anyBattleground and L.competitionAnyBattleground
+            or L.competitionBattlegrounds[zone]
+            or L.pickerUnknownZone
     end
     return Catalog.zoneName(self.core.platform, zone) or L.pickerUnknownZone
 end
@@ -833,7 +861,6 @@ function View:refreshForm()
         control:SetShown(not locked)
     end
     local battleground = self.kind == Model.battleground
-    self.zoneChoice:SetEnabled(not battleground)
     self.currentZone:SetShown(not locked and not battleground)
     self.publishControl:SetText(fixed and L.competitionSaveEdit or L.competitionPublish)
     if fixed and not self.message then
@@ -848,7 +875,7 @@ function View:refreshForm()
     self.creatureDropsControl:SetText(self.creatureDrops and L.competitionDropsOn or L.competitionDropsOff)
     local rules = self.rules.drafts[self.kind]
     self.zoneChoice:SetText(
-        battleground and L.competitionAnyBattleground
+        battleground and Widget.display(self:zoneName(self.formBattleground, Model.battleground))
             or self.formZone and Widget.display(self:zoneName(self.formZone))
             or L.pickerZone
     )
@@ -863,7 +890,7 @@ function View:refreshDetail(record, at)
         L.calendarEventWhen:format(Date.formatRome(row.start), row.duration),
         L.competitionOwner:format(self:member(row.owner)),
     }
-    lines[#lines + 1] = L.groupZone:format(Widget.display(self:zoneName(row.zone)))
+    lines[#lines + 1] = L.groupZone:format(Widget.display(self:zoneName(row.zone, row.kind)))
     local rules = {}
     for index, rule in ipairs(row.rules) do
         rules[#rules + 1] =
@@ -1052,7 +1079,7 @@ function View:refresh()
                 self.scoreRule and Widget.display(self.rules:name(record.event.kind, self.scoreRule))
                     or L.competitionChooseRule
             )
-            self.scoreZone:SetText(Widget.display(self:zoneName(record.event.zone)))
+            self.scoreZone:SetText(Widget.display(self:zoneName(record.event.zone, record.event.kind)))
             local duel = record.event.kind == 4 and not self.correction
             self.opponent:SetShown(duel)
             self.opponent.viperiumCaption:SetShown(duel)
