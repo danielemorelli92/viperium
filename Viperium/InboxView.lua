@@ -4,6 +4,7 @@ View.__index = View
 addon.InboxView = View
 local L, Notice, Theme, colors = addon.L, addon.Notifications, addon.Theme, addon.Theme.colors
 local size = 7
+local tierColors = { high = colors.gold, medium = colors.mint, low = colors.muted }
 
 function View.new(core, frame, heading, open)
     local pane = CreateFrame("Frame", nil, frame)
@@ -25,25 +26,45 @@ function View.new(core, frame, heading, open)
             return
         end
         local settings = Notice.preferences(core.settings, true)
-        for _, category in ipairs(Notice.categories) do
-            local mode = Notice.categoryMode(core.settings, category)
-            local group = root:CreateButton(L.noticeCategories[category] .. " · " .. L[mode])
-            for _, value in ipairs({ "popup", "center", "off" }) do
-                group:CreateButton(L[value], function()
-                    settings[category] = value
-                    self:refresh()
-                end)
+        local function choose(category)
+            return function(value)
+                settings[category] = value ~= "auto" and value or nil
+                self:refresh()
             end
         end
-        root:CreateButton(
-            L.noticePosition .. " · " .. L[settings.bottom and "noticeBottom" or "noticeTop"],
-            function()
-                settings.bottom = not settings.bottom
+        for _, category in ipairs(Notice.categories) do
+            local mode = Notice.categoryMode(core.settings, category)
+            local group = root:CreateButton(L.noticeCategories[category] .. " · " .. L.noticeModes[mode])
+            local function selected(value)
+                return (Notice.explicitMode(core.settings, category) or "auto") == value
             end
+            group:CreateRadio(L.noticeModeDefault, selected, choose(category), "auto")
+            for _, value in ipairs(Notice.modes) do
+                group:CreateRadio(L.noticeModes[value], selected, choose(category), value)
+            end
+        end
+        root:CreateDivider()
+        local position = root:CreateButton(
+            L.noticePosition .. " · " .. L[settings.bottom and "noticeBottom" or "noticeTop"]
         )
-        root:CreateButton(L.noticeDuration:format(settings.duration or 5), function()
-            settings.duration = ({ [3] = 5, [5] = 8, [8] = 3 })[settings.duration or 5] or 5
-        end)
+        local function isBottom(value)
+            return (settings.bottom == true) == value
+        end
+        local function setBottom(value)
+            settings.bottom = value or nil
+        end
+        position:CreateRadio(L.noticeTop, isBottom, setBottom, false)
+        position:CreateRadio(L.noticeBottom, isBottom, setBottom, true)
+        local duration = root:CreateButton(L.noticeDuration:format(Notice.duration(core.settings)))
+        local function isDuration(value)
+            return Notice.duration(core.settings) == value
+        end
+        local function setDuration(value)
+            settings.duration = value
+        end
+        for _, value in ipairs(Notice.durations) do
+            duration:CreateRadio(L.noticeSeconds:format(value), isDuration, setDuration, value)
+        end
         root:CreateButton(
             settings.eventPersistent == false and L.noticeEventTimed or L.noticeEventPersistent,
             function()
@@ -51,7 +72,7 @@ function View.new(core, frame, heading, open)
             end
         )
         root:CreateButton(settings.sound and L.noticeSoundOn or L.noticeSoundOff, function()
-            settings.sound = not settings.sound
+            settings.sound = not settings.sound or nil
         end)
     end)
     self.filter = Theme.button(pane, "", 119, 24, function()
@@ -159,6 +180,7 @@ function View:refresh(markRead)
             local title = Notice.text(entry.key, entry.subject, entry.points)
             local count = entry.count and entry.count > 1 and (" ×%d"):format(entry.count) or ""
             card.stripe:SetShown(not entry.read)
+            card.stripe:SetColorTexture(unpack(tierColors[Notice.tier(entry.key)]))
             card.fill:SetColorTexture(unpack(entry.read and colors.surface or colors.selected))
             Theme.setText(card.category, L.noticeCategories[Notice.category(entry.key)])
             Theme.setText(card.title, title .. count)

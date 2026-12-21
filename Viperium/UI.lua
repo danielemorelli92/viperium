@@ -796,26 +796,45 @@ function UI:toggle()
     end
 end
 
-function UI:notify(key, subject, points)
+local toastSizes = {
+    groups = { 390, 66 },
+    popup = { 350, 52 },
+    toast = { 310, 46 },
+}
+
+function UI:notify(key, subject, points, entry)
     local core, Notice = self.core, addon.Notifications
     local category = Notice.category(key)
     local guild = core.identity and core.identity.key
     if category ~= "technical" and not core:verified() then
         return
     end
-    if Notice.categoryMode(core.settings, category) ~= "popup" then
+    local presentation = Notice.presentation(core.settings, key)
+    if presentation ~= "popup" and presentation ~= "toast" then
         return
     end
+    local tier = Notice.tier(key)
     if
         core.platform:inCombat()
-        or (self.toast and self.toast:IsShown() and (self.toastPinned or points or category == "groups"))
+        or (
+            self.toast
+            and self.toast:IsShown()
+            and (
+                self.toastPinned
+                or points
+                or category == "groups"
+                or category == "quests"
+                or (self.toastTier == "high" and tier ~= "high")
+            )
+        )
     then
         local pending = self.pendingNotices or {}
         self.pendingNotices = pending
         if #pending >= 5 then
             table.remove(pending, 1)
         end
-        pending[#pending + 1] = { key = key, subject = subject, guild = guild, points = points }
+        pending[#pending + 1] =
+            { key = key, subject = subject, guild = guild, points = points, entry = entry }
         return
     end
     if not self.toast then
@@ -828,20 +847,20 @@ function UI:notify(key, subject, points)
         body:SetPoint("BOTTOMRIGHT", -39, 10)
         local close = Theme.iconButton(frame, "close", L.noticeClose, 24, function()
             frame:Hide()
-            self.toastMarker, self.toastPinned = nil, nil
+            self.toastMarker, self.toastPinned, self.toastTier = nil, nil, nil
             self:combatEnded()
         end)
         close:SetPoint("TOPRIGHT", -6, -6)
         self.toast, self.toastBody, self.toastClose = frame, body, close
     end
-    local medium = category == "groups"
-        or category == "competitions"
-        or points
-        or key == "noticeCompatibleOrder"
-    if category == "groups" then
-        self.toast:SetSize(390, 66)
-    else
-        self.toast:SetSize(medium and 310 or 350, medium and 46 or 52)
+    local size = toastSizes[(category == "groups" or category == "quests") and "groups" or presentation]
+    if points and presentation == "popup" then
+        size = toastSizes.toast
+    end
+    self.toast:SetSize(size[1], size[2])
+    if self.toast.SetBackdropBorderColor then
+        local border = presentation == "popup" and colors.gold or colors.edge
+        self.toast:SetBackdropBorderColor(unpack(border))
     end
     local prefs = core.settings and Notice.preferences(core.settings) or {}
     local anchor = prefs.bottom and "BOTTOM" or "TOP"
@@ -849,22 +868,22 @@ function UI:notify(key, subject, points)
         self.toast:ClearAllPoints()
     end
     self.toast:SetPoint(anchor, UIParent, anchor, 0, prefs.bottom and 170 or -132)
-    if prefs.sound and core.platform.api.SOUNDKIT then
+    if prefs.sound and core.platform.api and core.platform.api.SOUNDKIT then
         core.platform:read(
             core.platform.api.PlaySound,
             core.platform.api.SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON
         )
     end
     local marker = {}
-    self.toastMarker, self.toastCategory, self.toastGuild = marker, category, guild
+    self.toastMarker, self.toastCategory, self.toastGuild, self.toastTier = marker, category, guild, tier
     self.toastPinned = Notice.persistent[key] == true and prefs.eventPersistent ~= false
     self.toastBody:SetText(Notice.text(key, subject, points))
     self.toast:Show()
     if not self.toastPinned then
-        local duration = prefs.duration == 3 and 3 or prefs.duration == 8 and 8 or 5
-        C_Timer.After(duration, function()
+        C_Timer.After(Notice.duration(core.settings), function()
             if self.toastMarker == marker then
                 self.toast:Hide()
+                self.toastTier = nil
                 self:combatEnded()
             end
         end)
@@ -872,19 +891,25 @@ function UI:notify(key, subject, points)
 end
 
 function UI:combatEnded()
-    if self.core.platform:inCombat() or (self.toast and self.toast:IsShown()) then
+    local core = self.core
+    if core.platform:inCombat() or (self.toast and self.toast:IsShown()) then
         return
     end
     local pending = self.pendingNotices
+    local Notice = addon.Notifications
     while pending and #pending > 0 do
         local notice = table.remove(pending, 1)
-        local category = addon.Notifications.category(notice.key)
-        local guild = self.core.identity and self.core.identity.key
+        local category = Notice.category(notice.key)
+        local guild = core.identity and core.identity.key
+        local presentation = Notice.presentation(core.settings, notice.key)
+        local entry = notice.entry
+        -- Skip popups read meanwhile in the center or made obsolete.
         if
-            (category == "technical" or notice.guild == guild and self.core:verified())
-            and addon.Notifications.categoryMode(self.core.settings, category) == "popup"
+            (category == "technical" or notice.guild == guild and core:verified())
+            and (presentation == "popup" or presentation == "toast")
+            and (not entry or not entry.read and Notice.visible(core, entry))
         then
-            self:notify(notice.key, notice.subject, notice.points)
+            self:notify(notice.key, notice.subject, notice.points, entry)
             return
         end
     end

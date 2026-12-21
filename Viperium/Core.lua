@@ -45,6 +45,7 @@ function Core.new(platform, saved)
         retry = 1,
         requestAt = 0,
     }, Core)
+    Notifications.migrate(self.settings)
     self.release = addon.Release.new(self)
     self.policy = addon.GuildPolicy.new(self)
     self.profiles = addon.MemberProfiles.new(self)
@@ -123,7 +124,7 @@ function Core:notify(key, centerOnly, subject, scope, page, entity, occurredAt, 
     local at = self.platform:serverTime()
     local guild = self.identity and self.identity.key
     local offline = addon.NoticeSession.wasOffline(self, occurredAt)
-    local popup, recorded = Notifications.add(
+    local popup, recorded, entry = Notifications.add(
         self.settings,
         guid,
         key,
@@ -142,7 +143,7 @@ function Core:notify(key, centerOnly, subject, scope, page, entity, occurredAt, 
             addon.DebugLog.event(noticeEvidence[key])
         end
         if popup and not offline and not centerOnly and self.toast then
-            self.toast(key, subject, points)
+            self.toast(key, subject, points, entry)
         end
     end
 end

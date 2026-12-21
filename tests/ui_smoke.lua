@@ -2295,6 +2295,39 @@ for _, widget in ipairs(widgets) do
     emptyInbox = emptyInbox or widget.text == runtime.L.noticeNoUnread and widget.visible
 end
 assert(emptyInbox)
+do
+    -- The notification preferences menu stores per-category modes, a return
+    -- to the tier default, toast position and duration.
+    local noticeMenu
+    for _, widget in ipairs(frames) do
+        if widget.defaultText == runtime.L.noticeSettings then
+            noticeMenu = widget
+        end
+    end
+    assert(noticeMenu)
+    local L = runtime.L
+    local function build()
+        local branch = menuBranch()
+        noticeMenu.menuGenerator(nil, branch)
+        return branch.entries
+    end
+    equal(settings.noticePreferences.version, runtime.Notifications.version)
+    local quests = build()[L.noticeCategories.quests .. " · " .. L.noticeModes.off]
+    assert(quests.entries[L.noticeModeDefault].selected)
+    quests.entries[L.noticeModes.popup].select()
+    equal(settings.noticePreferences.quests, "popup")
+    quests = build()[L.noticeCategories.quests .. " · " .. L.noticeModes.popup]
+    quests.entries[L.noticeModeDefault].select()
+    equal(settings.noticePreferences.quests, nil)
+    local entries = build()
+    local position = entries[L.noticePosition .. " · " .. L.noticeTop]
+    position.entries[L.noticeBottom].select()
+    equal(settings.noticePreferences.bottom, true)
+    entries[L.noticeDuration:format(5)].entries[L.noticeSeconds:format(12)].select()
+    equal(settings.noticePreferences.duration, 12)
+    assert(build()[L.noticeDuration:format(12)].entries[L.noticeSeconds:format(12)].selected)
+    settings.noticePreferences.bottom, settings.noticePreferences.duration = nil, nil
+end
 settings.notices[player.guid] = previousNotices
 minimap.scripts.OnClick(minimap, "LeftButton")
 equal(notices.parent.visible, false)
@@ -2318,7 +2351,9 @@ env.SlashCmdList.VIPERIUM("")
 local before = #frames
 player.combat = false
 fire("PLAYER_REGEN_ENABLED")
-equal(#frames, before)
+-- Suspended access is a relevant technical error: the popup deferred during
+-- combat appears once combat ends.
+assert(#frames > before and frames[before + 1].visible)
 local recordedAccess
 for _, entry in ipairs(settings.notices[player.guid]) do
     recordedAccess = recordedAccess or entry.key == "noticeAccess"
@@ -2398,6 +2433,40 @@ do
     equal(#timers, 1)
     timers[1]()
     assert(not ui.toast:IsShown())
+    -- High priority uses the larger popup, medium the small toast; a medium
+    -- toast waits instead of replacing a high popup.
+    local combat = false
+    ui.core.platform.inCombat = function()
+        return combat
+    end
+    noticeSettings.noticePreferences = { version = 2, duration = 12 }
+    ui:notify("noticeOrder")
+    equal(ui.toast.width, 350)
+    equal(#timers, 2)
+    ui:notify("noticeCompatibleOrder")
+    equal(ui.toastBody:GetText(), runtime.L.noticeOrder)
+    timers[2]()
+    equal(ui.toastBody:GetText(), runtime.L.noticeCompatibleOrder)
+    equal(ui.toast.width, 310)
+    timers[3]()
+    assert(not ui.toast:IsShown())
+    -- Low priority stays in the center; explicit "off" or "center" never pops.
+    ui:notify("noticeEvent")
+    assert(not ui.toast:IsShown())
+    noticeSettings.noticePreferences.orders = "center"
+    ui:notify("noticeOrder")
+    assert(not ui.toast:IsShown())
+    -- Popups deferred during combat are dropped once read in the center.
+    combat = true
+    local read, unread = { key = "noticeChat", read = true }, { key = "noticeAccess" }
+    ui:notify("noticeChat", nil, nil, read)
+    ui:notify("noticeAccess", nil, nil, unread)
+    equal(#ui.pendingNotices, 2)
+    combat = false
+    ui:combatEnded()
+    assert(ui.toast:IsShown())
+    equal(ui.toastBody:GetText(), runtime.L.noticeAccess)
+    equal(#ui.pendingNotices, 0)
     env.C_Timer.After = savedTimer
 end
 

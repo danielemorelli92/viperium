@@ -2,83 +2,81 @@ local _, addon = ...
 local Notifications = {}
 addon.Notifications = Notifications
 
-local MAX_NOTICES = 20
+-- Time-based retention with a hard bound protects SavedVariables from a
+-- noisy producer while keeping the private 30-day history (S11).
+local MAX_NOTICES = 500
 local RETENTION = 30 * 86400
 local COOLDOWN = 60
+local VERSION = 2
 Notifications.boundaryGrace = 60
-local known = {
-    noticeAnnouncement = true,
+Notifications.limit, Notifications.retention, Notifications.version = MAX_NOTICES, RETENTION, VERSION
+
+-- Every notice key registered once: preference category and S11 priority
+-- tier. High tiers pop up, medium ones use a small toast and low ones stay in
+-- the center unless the player chooses otherwise for the category.
+local registry = {
+    -- Personal orders, updates to an own order and deadlines.
+    noticeOrder = { "orders", "high" },
+    noticeOrderClaim = { "orders", "high" },
+    noticeOrderRequesterOnline = { "orders", "high" },
+    noticeOrderUnassigned = { "orders", "high" },
+    noticeOrderExpiring = { "orders", "high" },
+    noticeOrderExpired = { "orders", "high" },
+    noticeOrderReservationEnded = { "orders", "high" },
+    noticeOrderPrepared = { "orders", "medium" },
+    noticeCompatibleOrder = { "orders", "medium" },
+    -- A wanted recipe became available.
+    noticeRecipeAvailable = { "recipes", "high" },
+    noticeRecipeHint = { "recipes", "high" },
+    noticeRecipeWanted = { "recipes", "medium" },
+    noticeRecipeFound = { "recipes", "low" },
+    -- Event reminders and changes for enrolled players.
+    noticeCalendarDay = { "calendar", "high" },
+    noticeCalendar60 = { "calendar", "high" },
+    noticeCalendar15 = { "calendar", "high" },
+    noticeCalendarChanged = { "calendar", "high" },
+    noticeCalendarStart = { "calendar", "high" },
+    noticeCalendarEnd = { "calendar", "high" },
+    noticeAnnouncement = { "announcements", "high" },
+    -- Relevant technical errors; a single failed send stays in the center.
+    noticeChat = { "technical", "high" },
+    noticeAccess = { "technical", "high" },
+    noticeSend = { "technical", "low" },
+    noticeRecipeUpgrade = { "upgrades", "medium" },
+    noticeCraftOpportunity = { "upgrades", "low" },
+    noticeGroup = { "groups", "medium" },
+    noticeSignalHelp = { "groups", "medium" },
+    noticeSignalDungeon = { "groups", "medium" },
+    noticeSignalPvp = { "groups", "medium" },
+    noticeSignalBattleground = { "groups", "medium" },
+    noticeSignalWorldPvp = { "groups", "medium" },
+    noticeSignalQuesting = { "quests", "low" },
+    noticeCompetition = { "competitions", "medium" },
+    noticeCompetitionStart = { "competitions", "high" },
+    noticeCompetitionEnd = { "competitions", "high" },
+    noticeCompetitionPoints = { "competitionPoints", "medium" },
+    noticeCompetitionResult = { "results", "low" },
+    noticeEvent = { "events", "low" },
+}
+
+-- Opportunities are offers the player may ignore. Once recorded, the same
+-- unchanged opportunity (key, scope and guild) is not announced again.
+local opportunities = {
+    noticeCompatibleOrder = true,
+    noticeRecipeWanted = true,
+    noticeRecipeUpgrade = true,
+    noticeCraftOpportunity = true,
     noticeGroup = true,
-    noticeSignalQuesting = true,
     noticeSignalHelp = true,
     noticeSignalDungeon = true,
     noticeSignalPvp = true,
     noticeSignalBattleground = true,
     noticeSignalWorldPvp = true,
+    noticeSignalQuesting = true,
     noticeCompetition = true,
-    noticeCompetitionResult = true,
-    noticeCompetitionStart = true,
-    noticeCompetitionEnd = true,
-    noticeCompetitionPoints = true,
     noticeEvent = true,
-    noticeCompatibleOrder = true,
-    noticeChat = true,
-    noticeSend = true,
-    noticeAccess = true,
-    noticeOrder = true,
-    noticeOrderClaim = true,
-    noticeOrderPrepared = true,
-    noticeOrderRequesterOnline = true,
-    noticeOrderUnassigned = true,
-    noticeOrderExpiring = true,
-    noticeOrderExpired = true,
-    noticeOrderReservationEnded = true,
-    noticeCraftOpportunity = true,
-    noticeRecipeUpgrade = true,
-    noticeRecipeFound = true,
-    noticeRecipeWanted = true,
-    noticeRecipeAvailable = true,
-    noticeRecipeHint = true,
-    noticeCalendarDay = true,
-    noticeCalendar60 = true,
-    noticeCalendar15 = true,
-    noticeCalendarChanged = true,
-    noticeCalendarStart = true,
-    noticeCalendarEnd = true,
 }
 
-local categories = {
-    noticeChat = "technical",
-    noticeSend = "technical",
-    noticeAccess = "technical",
-    noticeCraftOpportunity = "upgrades",
-    noticeRecipeUpgrade = "upgrades",
-    noticeRecipeFound = "recipes",
-    noticeRecipeWanted = "recipes",
-    noticeRecipeAvailable = "recipes",
-    noticeRecipeHint = "recipes",
-    noticeCalendarDay = "calendar",
-    noticeCalendar60 = "calendar",
-    noticeCalendar15 = "calendar",
-    noticeCalendarChanged = "calendar",
-    noticeCalendarStart = "calendar",
-    noticeCalendarEnd = "calendar",
-    noticeAnnouncement = "announcements",
-    noticeGroup = "groups",
-    noticeSignalQuesting = "groups",
-    noticeSignalHelp = "groups",
-    noticeSignalDungeon = "groups",
-    noticeSignalPvp = "groups",
-    noticeSignalBattleground = "groups",
-    noticeSignalWorldPvp = "groups",
-    noticeCompetition = "competitions",
-    noticeCompetitionStart = "competitions",
-    noticeCompetitionEnd = "competitions",
-    noticeCompetitionPoints = "competitionPoints",
-    noticeCompetitionResult = "results",
-    noticeEvent = "events",
-    noticeCompatibleOrder = "orders",
-}
 Notifications.categories = {
     "technical",
     "orders",
@@ -87,12 +85,17 @@ Notifications.categories = {
     "upgrades",
     "announcements",
     "groups",
+    "quests",
     "competitions",
     "competitionPoints",
     "results",
     "events",
 }
+Notifications.modes = { "popup", "center", "off" }
 Notifications.nextMode = { popup = "center", center = "off", off = "popup" }
+Notifications.durations = { 3, 5, 8, 12 }
+local categoryDefaults = { quests = "off" }
+local tierPresentation = { high = "popup", medium = "toast", low = "center" }
 Notifications.persistent = {
     noticeCalendarStart = true,
     noticeCalendarEnd = true,
@@ -100,8 +103,23 @@ Notifications.persistent = {
     noticeCompetitionEnd = true,
 }
 
+function Notifications.known(key)
+    return registry[key] ~= nil
+end
+
 function Notifications.category(key)
-    return categories[key] or "orders"
+    local entry = registry[key]
+    return entry and entry[1] or "orders"
+end
+
+--- Unknown keys stay quiet in the center rather than interrupting play.
+function Notifications.tier(key)
+    local entry = registry[key]
+    return entry and entry[2] or "low"
+end
+
+function Notifications.isOpportunity(key)
+    return opportunities[key] == true
 end
 
 function Notifications.preferences(settings, create)
@@ -111,25 +129,90 @@ function Notifications.preferences(settings, create)
     return type(settings.noticePreferences) == "table" and settings.noticePreferences or {}
 end
 
-function Notifications.categoryMode(settings, category)
+--- The player's explicit choice for a category, or nil for the default.
+function Notifications.explicitMode(settings, category)
     local mode = settings and Notifications.preferences(settings)[category]
-    if Notifications.nextMode[mode] then
+    return Notifications.nextMode[mode] and mode or nil
+end
+
+local function migrated(settings)
+    local prefs = settings and Notifications.preferences(settings)
+    return prefs and type(prefs.version) == "number"
+end
+
+--- Effective category mode: an explicit choice, the legacy global mode on
+--- unmigrated settings, or "auto" (presentation follows each key's tier).
+function Notifications.categoryMode(settings, category)
+    local mode = Notifications.explicitMode(settings, category)
+    if mode then
         return mode
-    end
-    if category == "technical" then
-        return settings and settings.noticeMode == "off" and "off" or "center"
     end
     if category == "competitionPoints" then
         return Notifications.categoryMode(settings, "competitions")
     end
-    if
-        (category == "upgrades" or category == "results" or category == "events")
-        and settings
-        and settings.noticeMode == nil
-    then
-        return "center"
+    local legacy = settings and not migrated(settings) and settings.noticeMode
+    if legacy == "center" or legacy == "off" then
+        return legacy
     end
-    return Notifications.mode(settings)
+    return categoryDefaults[category] or "auto"
+end
+
+--- How a key is presented: "popup", "toast", "center" or "off".
+function Notifications.presentation(settings, key)
+    local tier = Notifications.tier(key)
+    local mode = Notifications.categoryMode(settings, Notifications.category(key))
+    if mode == "popup" then
+        return tier == "high" and "popup" or "toast"
+    elseif mode == "auto" then
+        return tierPresentation[tier]
+    end
+    return mode
+end
+
+local function prune(entries, at)
+    local valid = {}
+    for i = math.max(1, #entries - MAX_NOTICES + 1), #entries do
+        local entry = entries[i]
+        if type(entry) == "table" and addon.isInteger(entry.at, 1, at) and at - entry.at <= RETENTION then
+            valid[#valid + 1] = entry
+        end
+    end
+    return valid
+end
+
+--- One-time, non-destructive migration of saved notice preferences. Explicit
+--- category choices are kept; the legacy global "center"/"off" mode becomes
+--- explicit per category; shared quests inherit an explicit group choice.
+--- Future versions are left untouched. With a time, expired history of every
+--- character is pruned.
+function Notifications.migrate(settings, at)
+    if type(settings) ~= "table" then
+        return
+    end
+    local prefs = settings.noticePreferences
+    if type(prefs) ~= "table" or type(prefs.version) ~= "number" then
+        prefs = Notifications.preferences(settings, true)
+        if prefs.quests == nil and Notifications.nextMode[prefs.groups] then
+            prefs.quests = prefs.groups
+        end
+        local legacy = settings.noticeMode
+        if legacy == "center" or legacy == "off" then
+            for _, category in ipairs(Notifications.categories) do
+                if category ~= "competitionPoints" and prefs[category] == nil then
+                    prefs[category] = legacy
+                end
+            end
+        end
+        prefs.version = VERSION
+    end
+    if at and type(settings.notices) == "table" then
+        for guid, entries in pairs(settings.notices) do
+            if type(entries) == "table" then
+                local valid = prune(entries, at)
+                settings.notices[guid] = #valid > 0 and valid or nil
+            end
+        end
+    end
 end
 
 local boundaryKeys = {
@@ -228,14 +311,6 @@ function Notifications.visible(core, entry)
     return true
 end
 
-function Notifications.mode(settings)
-    local mode = settings and settings.noticeMode
-    if mode == "center" or mode == "off" then
-        return mode
-    end
-    return "popup"
-end
-
 function Notifications.list(settings, guid, at)
     local entries = settings and type(settings.notices) == "table" and settings.notices[guid]
     local valid = {}
@@ -244,7 +319,7 @@ function Notifications.list(settings, guid, at)
             local entry = entries[i]
             if
                 type(entry) == "table"
-                and known[entry.key]
+                and registry[entry.key]
                 and (entry.key ~= "noticeCompetitionPoints" or addon.isInteger(entry.points, 1, 1000000))
                 and addon.isInteger(entry.at, 1, at)
                 and at - entry.at <= RETENTION
@@ -278,13 +353,17 @@ function Notifications.text(key, subject, points)
     if key == "noticeRecipeWanted" and addon.Profile.validText(subject, 260) then
         return addon.Widgets.display(subject)
     end
-    local limit = categories[key] == "groups" and 260 or 70
+    local category = Notifications.category(key)
+    local limit = (category == "groups" or category == "quests") and 260 or 70
     if addon.Profile.validText(subject, limit) then
         text = text .. " · " .. addon.Widgets.display(subject)
     end
     return text
 end
 
+--- Records a notice in the private per-character history.
+--- Returns the presentation ("popup" or "toast") when the notice should be
+--- shown immediately, false otherwise, and whether it was recorded.
 function Notifications.add(
     settings,
     guid,
@@ -299,19 +378,30 @@ function Notifications.add(
     occurredAt,
     points
 )
-    local mode = Notifications.categoryMode(settings, Notifications.category(key))
+    local presentation = Notifications.presentation(settings, key)
+    local shown = (presentation == "popup" or presentation == "toast") and presentation or false
     if
         not settings
         or not guid
         or not at
-        or not known[key]
-        or mode == "off"
+        or not registry[key]
+        or presentation == "off"
         or (key == "noticeCompetitionPoints" and not addon.isInteger(points, 1, 1000000))
     then
         return false
     end
     local entries = Notifications.list(settings, guid, at)
     for index, entry in ipairs(entries) do
+        if
+            opportunities[key]
+            and scope ~= nil
+            and entry.key == key
+            and entry.scope == scope
+            and entry.guild == guild
+        then
+            -- The same unchanged opportunity was already offered.
+            return false
+        end
         if
             entry.key == key
             and entry.subject == subject
@@ -331,7 +421,7 @@ function Notifications.add(
             table.remove(entries, index)
             entries[#entries + 1] = entry
             settings.notices[guid] = entries
-            return mode == "popup", true
+            return shown, true, entry
         end
     end
     if type(settings.notices) ~= "table" then
@@ -340,7 +430,7 @@ function Notifications.add(
     if #entries >= MAX_NOTICES then
         table.remove(entries, 1)
     end
-    entries[#entries + 1] = {
+    local entry = {
         key = key,
         at = at,
         subject = subject,
@@ -352,9 +442,21 @@ function Notifications.add(
         offline = offline == true or nil,
         occurredAt = addon.isInteger(occurredAt, 1, at + 120) and occurredAt or nil,
     }
+    entries[#entries + 1] = entry
     settings.notices[guid] = entries
     if offline and addon.DebugLog then
         addon.DebugLog.event("offline_notice_recovered")
     end
-    return mode == "popup", true
+    return shown, true, entry
+end
+
+--- Toast duration in seconds from the persisted preference (default 5).
+function Notifications.duration(settings)
+    local value = settings and Notifications.preferences(settings).duration
+    for _, allowed in ipairs(Notifications.durations) do
+        if value == allowed then
+            return value
+        end
+    end
+    return 5
 end

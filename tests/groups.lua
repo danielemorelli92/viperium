@@ -94,6 +94,9 @@ test(
         local idle = player(world, "Idle", 6, 24, 10, {})
         local other = player(world, "Other", 6, 40, 20, { 11 }, 11)
         world:step(4)
+        -- Shared quest notices start disabled; only opted-in members record them.
+        addon.Notifications.preferences(same.settings, true).quests = "center"
+        addon.Notifications.preferences(other.settings, true).quests = "popup"
         equal(#a.groups:list(nil, a.platform:serverTime()), 0)
         local key = publish(a, { kind = "questing" })
         world:step(22)
@@ -104,7 +107,7 @@ test(
         equal(boardEntry(other, key).dashboard, false)
         equal(noticeCount(a, "noticeSignalQuesting"), 0)
         equal(noticeCount(same, "noticeSignalQuesting"), 1)
-        equal(noticeCount(nearby, "noticeSignalQuesting"), 1)
+        equal(noticeCount(nearby, "noticeSignalQuesting"), 0)
         equal(noticeCount(idle, "noticeSignalQuesting"), 0)
         equal(noticeCount(other, "noticeSignalQuesting"), 0)
         equal(#a.groups:get(key).questNames, 0)
@@ -112,7 +115,7 @@ test(
         world:step(42)
         equal(boardEntry(other, key).row.zone, 20)
         equal(noticeCount(other, "noticeSignalQuesting"), 1)
-        equal(noticeCount(nearby, "noticeSignalQuesting"), 1)
+        equal(noticeCount(nearby, "noticeSignalQuesting"), 0)
         equal(a.groups:withdraw(key), "signalWithdrawn")
         world:step(6)
         equal(other.groups:get(key), nil)

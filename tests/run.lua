@@ -1331,8 +1331,9 @@ test("technical notices respect per-character isolation, cooldown, retention and
     local settings = {}
     local notify = addon.Notifications
     local guid = "Player-100-00000001"
+    -- A rejected prefix is a relevant technical error: high tier, popup.
     local popup, stored = notify.add(settings, guid, "noticeChat", 100)
-    equal(popup, false)
+    equal(popup, "popup")
     equal(stored, true)
     equal(notify.add(settings, guid, "noticeChat", 110), false)
     equal(#notify.list(settings, guid, 110), 1)
@@ -1538,6 +1539,7 @@ test("the order and record queues share send turns and skip offline whispers", f
 end)
 
 assert(loadfile("tests/milestone09.lua"))(addon, World, equal, test)
+assert(loadfile("tests/notifications.lua"))(addon, equal, test)
 assert(loadfile("tests/crafting.lua"))(addon, World, equal, test)
 assert(loadfile("tests/upgrades.lua"))(addon, World, equal, test)
 assert(loadfile("tests/recipes.lua"))(addon, World, equal, test)
