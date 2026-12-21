@@ -42,9 +42,11 @@ local registry = {
     noticeCalendarSeated = { "calendar", "high" },
     noticeCalendarUnseated = { "calendar", "high" },
     noticeAnnouncement = { "announcements", "high" },
-    -- Relevant technical errors; a single failed send stays in the center.
-    noticeChat = { "technical", "high" },
-    noticeAccess = { "technical", "high" },
+    -- Technical notices stay in the center by default (owner, 2026-12-21);
+    -- diagnostics keep reporting them. An explicit popup choice for the
+    -- category still shows them as small toasts.
+    noticeChat = { "technical", "low" },
+    noticeAccess = { "technical", "low" },
     noticeSend = { "technical", "low" },
     noticeRecipeUpgrade = { "upgrades", "medium" },
     noticeCraftOpportunity = { "upgrades", "low" },

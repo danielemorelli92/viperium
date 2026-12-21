@@ -39,7 +39,11 @@ test("every produced notice key has one registered category, tier and Italian te
     equal(N.tier("noticeRecipeAvailable"), "high")
     equal(N.tier("noticeCalendarChanged"), "high")
     equal(N.tier("noticeAnnouncement"), "high")
-    equal(N.tier("noticeAccess"), "high")
+    -- Technical notices stay in the center by default (owner, 2026-12-21).
+    equal(N.tier("noticeAccess"), "low")
+    equal(N.tier("noticeChat"), "low")
+    equal(N.presentation({}, "noticeAccess"), "center")
+    equal(N.presentation({ noticePreferences = { technical = "popup" } }, "noticeChat"), "toast")
     equal(N.tier("noticeCompatibleOrder"), "medium")
     equal(N.tier("noticeRecipeUpgrade"), "medium")
     equal(N.tier("noticeSignalHelp"), "medium")

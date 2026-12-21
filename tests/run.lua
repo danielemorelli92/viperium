@@ -1342,9 +1342,9 @@ test("technical notices respect per-character isolation, cooldown, retention and
     local settings = {}
     local notify = addon.Notifications
     local guid = "Player-100-00000001"
-    -- A rejected prefix is a relevant technical error: high tier, popup.
+    -- A rejected prefix stays in the center unless the player asks for popups.
     local popup, stored = notify.add(settings, guid, "noticeChat", 100)
-    equal(popup, "popup")
+    equal(popup, false)
     equal(stored, true)
     equal(notify.add(settings, guid, "noticeChat", 110), false)
     equal(#notify.list(settings, guid, 110), 1)

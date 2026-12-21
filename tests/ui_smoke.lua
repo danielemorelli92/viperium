@@ -2439,9 +2439,9 @@ env.SlashCmdList.VIPERIUM("")
 local before = #frames
 player.combat = false
 fire("PLAYER_REGEN_ENABLED")
--- Suspended access is a relevant technical error: the popup deferred during
--- combat appears once combat ends.
-assert(#frames > before and frames[before + 1].visible)
+-- Suspended access stays in the notification center by default (owner,
+-- 2026-12-21): no popup appears once combat ends, but the notice is recorded.
+equal(#frames, before)
 local recordedAccess
 for _, entry in ipairs(settings.notices[player.guid]) do
     recordedAccess = recordedAccess or entry.key == "noticeAccess"
@@ -2546,7 +2546,11 @@ do
     noticeSettings.noticePreferences.orders = "center"
     ui:notify("noticeOrder")
     assert(not ui.toast:IsShown())
-    -- Popups deferred during combat are dropped once read in the center.
+    -- Toasts deferred during combat are dropped once read in the center.
+    -- Technical notices stay in the center unless the player opts in.
+    ui:notify("noticeAccess")
+    assert(not ui.toast:IsShown())
+    noticeSettings.noticePreferences.technical = "popup"
     combat = true
     local read, unread = { key = "noticeChat", read = true }, { key = "noticeAccess" }
     ui:notify("noticeChat", nil, nil, read)
