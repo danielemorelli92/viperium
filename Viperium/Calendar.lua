@@ -446,18 +446,25 @@ function Calendar:respond(record, status, role)
         return "unavailable"
     end
     local at, event, me = self.platform:serverTime(), record.current, self.core.character
+    local previous = record.responses[me]
+    -- A member who stays signed up keeps the original signup time, so a role
+    -- or status change does not move them behind later signups. After the
+    -- signup deadline only a role change or a withdrawal remains possible.
+    local since = at
+    if at and status ~= "N" and previous and previous.status ~= "N" then
+        since = previous.at
+    end
     if
         not at
         or event.cancelled
         or at >= event.start + event.duration * 60
-        or (status ~= "N" and at > event.cutoff)
+        or (status ~= "N" and (since > event.cutoff or (at > event.cutoff and previous.status ~= status)))
     then
         return "calendarClosed"
     end
     if status ~= "N" and not Event.eligible(event, self.core.roster.members[me].level) then
         return "calendarLevelDenied"
     end
-    local previous = record.responses[me]
     if previous and previous.status == status and previous.role == role then
         return "calendarResponseSaved"
     end
@@ -465,7 +472,7 @@ function Calendar:respond(record, status, role)
     if nextRevision > max then
         return "calendarLimit"
     end
-    local draft = { revision = nextRevision, status = status, role = role, at = at }
+    local draft = { revision = nextRevision, status = status, role = role, at = since }
     local message = Codec.action("R", event, draft)
     local lead, action = Codec.decodeAction(message, at)
     if lead and self:acceptAction(lead, action, me, at) then
@@ -699,6 +706,63 @@ function Calendar:remind(at)
     end
 end
 
+local seatSettle = 60
+
+-- Derive seat changes locally from the lineup each client already computes.
+-- Gaining a seat or going back to the waiting list notifies the member.
+function Calendar:watchSeats(at)
+    local me, mode = self.core.character, self:reminderMode()
+    for _, row in ipairs(self:list(at, at + Event.horizon + 1)) do
+        local record = row.record
+        local event, response = record.current, record.responses[me]
+        local status
+        if response and not event.cancelled then
+            for _, entry in ipairs(self:lineup(record)) do
+                if entry.guid == me then
+                    status = entry.status
+                    break
+                end
+            end
+        end
+        if type(record.seats) ~= "table" then
+            record.seats = {}
+        end
+        local previous = record.seats[me]
+        previous = type(previous) == "table" and previous or nil
+        if not status then
+            record.seats[me] = nil
+        else
+            -- A new own revision needs time to meet earlier signups from other
+            -- clients, so its first lineups only set the baseline.
+            local revision, settle = response.revision, previous and previous.settle
+            if not previous or previous.revision ~= revision then
+                settle = at + seatSettle
+            end
+            record.seats[me] = { status = status, revision = revision, settle = settle }
+            local key = status == "C" and "noticeCalendarSeated"
+                or status == "W" and previous and previous.status == "C" and "noticeCalendarUnseated"
+            if
+                key
+                and previous
+                and previous.status ~= status
+                and previous.revision == revision
+                and not (previous.settle and at < previous.settle)
+                and mode ~= "off"
+            then
+                self.core:notify(
+                    key,
+                    mode == "center",
+                    event.title,
+                    ("%s:%d:%s:%d"):format(event.id, event.start, status, revision),
+                    "calendar",
+                    row.key,
+                    at
+                )
+            end
+        end
+    end
+end
+
 function Calendar:tick(now, canSend)
     if not self.transport then
         return false
@@ -709,6 +773,7 @@ function Calendar:tick(now, canSend)
         if at and next(self:data() or {}) and self:ready() then
             self:prune(at)
             self:remind(at)
+            self:watchSeats(at)
         end
     end
     if self.requestAt <= now and self.startProbe then

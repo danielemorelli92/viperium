@@ -2220,7 +2220,7 @@ local cards = configuration()[runtime.L.dashboardCardsMenu].entries
 local orders = cards[runtime.L.dashboardCards.orders].entries
 assert(orders[runtime.L.dashboardWhenActive].selected)
 orders[runtime.L.dashboardAlways].select()
-equal(displayedCards().orders.value.text, "0")
+equal(displayedCards().orders.value.text, runtime.L.dashboardOrdersEmpty)
 cards[runtime.L.dashboardCards.online].entries[runtime.L.dashboardHide].select()
 equal(displayedCards().online, nil)
 for _, card in pairs(cards) do

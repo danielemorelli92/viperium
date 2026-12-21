@@ -243,7 +243,8 @@ function Service:acceptSnapshot(row, actor, at, channel)
         end
         local guild = self.core.guild
         guild.competitionResults = guild.competitionResults or {}
-        if guild.competitionResults[row.id] then
+        local live = (self:data() or {})[row.id]
+        if guild.competitionResults[row.id] or (live and live.cancelled) then
             return false
         end
         row.packet = nil
@@ -304,10 +305,12 @@ function Service:acceptSnapshot(row, actor, at, channel)
     elseif
         row.packet == "F"
         and not record.seal
+        and not record.cancelled
         and row.at >= Model.finish(record.event)
         and row.sequence >= record.head
     then
-        record.seal, record.sealedPlayers, record.cancelled = row, {}, nil
+        -- Cancellation is final: a seal never revives a cancelled competition.
+        record.seal, record.sealedPlayers = row, {}
         self:storeOutcome(record)
         return true
     end
@@ -469,13 +472,14 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         self:storeOutcome(record)
         return true
     elseif lead == "X" then
-        if
-            not record.cancelled
-            and not record.seal
-            and row.at >= event.created
-            and row.at <= Model.finish(event)
-        then
+        if not record.cancelled and row.at >= event.created and row.at <= Model.finish(event) then
+            -- A valid cancellation predates any seal, which needs the event to
+            -- have ended. Clients that sealed first void the stored outcome so
+            -- every client converges on the cancellation.
             record.cancelled = { at = row.at, actor = actor }
+            if record.seal then
+                self:voidOutcome(record)
+            end
             return true
         end
     elseif lead == "A" or lead == "R" then
@@ -787,10 +791,23 @@ function Service:hunt(source, creature)
     end
 end
 
+function Service:voidOutcome(record)
+    local key = Model.key(record.event)
+    local results = self.core.guild.competitionResults
+    local result = results and results[key]
+    record.seal, record.sealedPlayers = nil, nil
+    if result then
+        results[key] = nil
+        self.history = nil
+        addon.Finalizations.competitionVoided(self.core, result, record.cancelled)
+    end
+end
+
 function Service:storeOutcome(record)
     local seal = record.seal
     if
         not seal
+        or record.cancelled
         or not self:canSeeScores(record)
         or count(record.players) ~= seal.players
         or count(record.ledger) ~= seal.sequence

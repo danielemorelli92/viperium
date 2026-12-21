@@ -14,6 +14,12 @@
 - Restore the prerequisites of Lethtendris's Web (7488, 7489) in the dungeon catalogue and reject overlapping quest records that disagree on eligibility.
 - Let the requester revive an expired order with Proroga. The new deadline is counted from now and the order returns to the board.
 - Tell the requester once when a shipment completes their order ("Il tuo ordine è in viaggio: ritiralo alla posta.") and archive completed postal orders after retention without waiting for pickup.
+- Keep a competition cancelled when the organizer's seal arrives after a moderator's cancellation. A client that sealed first voids the stored outcome and records a linked reversal.
+- Count hunting kills made by the player's own pet or guardian. A killing blow needs a matching death within three seconds, and each creature still counts once.
+- Keep the first signup time while a member stays signed up, so changing role or status no longer loses a seat. A seated member can still change role after the signup deadline.
+- Notify a member who gains an event seat or goes back to the waiting list.
+- Ship only quests a Horde character can take: the dungeon catalogue drops 124 of 320 quest records and the progression catalogue 45 of 101. The reviewed sources keep every record.
+- Use the specified automatic overview weights. Registered artisans always see the available orders card in automatic mode, with an empty state when no order is available.
 
 ## 2.14.1
 

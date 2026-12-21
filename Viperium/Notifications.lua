@@ -38,6 +38,8 @@ local registry = {
     noticeCalendarChanged = { "calendar", "high" },
     noticeCalendarStart = { "calendar", "high" },
     noticeCalendarEnd = { "calendar", "high" },
+    noticeCalendarSeated = { "calendar", "high" },
+    noticeCalendarUnseated = { "calendar", "high" },
     noticeAnnouncement = { "announcements", "high" },
     -- Relevant technical errors; a single failed send stays in the center.
     noticeChat = { "technical", "high" },

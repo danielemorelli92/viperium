@@ -32,7 +32,9 @@ local pages = {
     online = "members",
     announcements = "announcements",
 }
-local weights = { action = 0.30, frequency = 0.20, recent = 0.20, relevance = 0.15, urgency = 0.15 }
+-- Automatic layout weights from the specification (S11).
+local weights = { action = 0.30, frequency = 0.25, recent = 0.20, relevance = 0.15, urgency = 0.10 }
+Dashboard.weights = weights
 
 local function visibility(layout, id)
     local setting = layout.visibility and layout.visibility[id]
@@ -91,10 +93,20 @@ function Dashboard.rank(layout, values, now)
     return visible
 end
 
-function Dashboard.visibleCards(order, layout, values)
+-- A registered artisan always sees available orders in automatic mode, even
+-- with none, until the card's visibility is chosen explicitly.
+function Dashboard.artisanOrders(layout, artisan)
+    return artisan == true
+        and layout.manual ~= true
+        and not (layout.visibility and layout.visibility.orders)
+        and not (layout.hidden and layout.hidden.orders)
+end
+
+function Dashboard.visibleCards(order, layout, values, artisan)
     local visible = {}
+    local orders = Dashboard.artisanOrders(layout, artisan)
     for _, id in ipairs(order) do
-        if visibility(layout, id) == "always" or (values[id] or 0) > 0 then
+        if visibility(layout, id) == "always" or (values[id] or 0) > 0 or (id == "orders" and orders) then
             visible[#visible + 1] = id
         end
     end
@@ -578,7 +590,8 @@ function Dashboard:refresh(force)
     end
     local offset = self.highlights:arrange(width, commitment, rows, status, signals, at)
     local visible = {}
-    for _, id in ipairs(Dashboard.visibleCards(self.order, layout, self.values)) do
+    local artisan = core.crafting:isArtisan(core.character)
+    for _, id in ipairs(Dashboard.visibleCards(self.order, layout, self.values, artisan)) do
         local summarized = commitment and commitment.page == id and self.values[id] == 1
         if
             id ~= "activities"
@@ -648,7 +661,10 @@ function Dashboard:refresh(force)
             local preview = self.signalPreviews and self.signalPreviews[position.id]
             card.signals = preview
             local upcoming = preview and (preview.upcoming or preview[1])
-            if upcoming then
+            if position.id == "orders" and number == 0 then
+                card.value:SetFontObject("GameFontHighlightSmall")
+                Theme.setText(card.value, L.dashboardOrdersEmpty)
+            elseif upcoming then
                 card.value:SetFontObject("GameFontHighlightSmall")
                 Theme.setText(card.value, addon.Widgets.display(upcoming.timing or upcoming.title))
             else

@@ -13,6 +13,59 @@ SOURCE = ROOT / "catalogues" / "dungeons.json"
 OUTPUT = ROOT / "Viperium" / "DungeonData.lua"
 
 
+# The guild plays Horde only, so the shipped Lua catalogues omit quests that
+# only Alliance characters can take. The reviewed JSON keeps every record; set
+# HORDE_ONLY to False to ship the full catalogues again.
+HORDE_ONLY = True
+# Human, Dwarf, Night Elf, Gnome and Forever's High Order Skyborne (33).
+ALLIANCE_RACES = {1, 3, 4, 7, 33}
+
+
+def alliance_only(quest):
+    races = quest.get("races")
+    return quest.get("faction") == "Alliance" or bool(races) and set(races) <= ALLIANCE_RACES
+
+
+def alliance_quests(*catalogues):
+    """Return the IDs to omit: Alliance-only quests and quests that need one."""
+    rows = [quest for quests in catalogues for quest in quests]
+    removed = {quest["id"] for quest in rows if alliance_only(quest)} if HORDE_ONLY else set()
+    changed = bool(removed)
+    while changed:
+        changed = False
+        for quest in rows:
+            if quest["id"] in removed:
+                continue
+            required = set(quest.get("all", []))
+            alternatives = set(quest.get("any", []))
+            if required & removed or (alternatives and alternatives <= removed):
+                removed.add(quest["id"])
+                changed = True
+    return removed
+
+
+def horde_quests(quests, removed):
+    """Drop omitted quests and remove references to them from the others."""
+    kept = []
+    for quest in quests:
+        if quest["id"] in removed:
+            continue
+        quest = dict(quest)
+        for field in ("any", "excluded"):
+            if field in quest:
+                quest[field] = [value for value in quest[field] if value not in removed]
+                if not quest[field]:
+                    del quest[field]
+        if quest.get("next") in removed:
+            del quest["next"]
+        kept.append(quest)
+    return kept
+
+
+def horde_catalogue(data, removed):
+    return {**data, "quests": horde_quests(data["quests"], removed)}
+
+
 def positive_id(value):
     return type(value) is int and 0 < value <= 4294967295
 
@@ -165,7 +218,11 @@ def main():
     args = parser.parse_args()
     data = json.loads(SOURCE.read_text(encoding="utf-8"))
     validate(data)
-    expected = render(data)
+    progression = json.loads((ROOT / "catalogues" / "quest_progression.json").read_text(encoding="utf-8"))
+    removed = alliance_quests(data["quests"], progression["quests"])
+    shipped = horde_catalogue(data, removed)
+    validate(shipped)
+    expected = render(shipped)
     if args.check:
         if OUTPUT.read_text(encoding="utf-8") != expected:
             sys.exit("Dungeon catalogue is out of date. Run scripts/generate_dungeon_catalogue.py.")

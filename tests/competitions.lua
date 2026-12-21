@@ -1090,3 +1090,171 @@ test("a competition zone covers its child maps", function()
     equal(service:within(41, 1414), false)
     equal(service:within(42, 4101), false)
 end)
+
+test("a moderator cancellation stays final whether the organizer seal arrives before or after it", function()
+    local world = World.new()
+    local organizer, moderator, participant, observer =
+        world:player("Organizer", 1),
+        world:player("Moderator", 3),
+        world:player("Participant", 6),
+        world:player("Observer", 6)
+    local a, b, c, d =
+        world:connect(organizer),
+        world:connect(moderator),
+        world:connect(participant),
+        world:connect(observer)
+    world:step(8)
+    local key = create(a)
+    world:step(8)
+    equal(c.competitions:join(c.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    local rec = a.competitions:get(key)
+    setTime(world, a, rec.event.start + 1)
+    equal(
+        a.competitions:score(rec, participant.guid, 77, 1, "Conferma", a.platform:serverTime(), 41),
+        "competitionSaved"
+    )
+    world:step(10)
+    local cancelPacket
+    world.drop = function(packet)
+        if packet.prefix == Codec.prefix and packet.message:match("^X|") then
+            cancelPacket = packet.message
+            return true
+        end
+    end
+    equal(b.competitions:cancel(b.competitions:get(key)), "competitionCancelled")
+    world:step(4)
+    assert(cancelPacket)
+    equal(a.competitions:get(key).cancelled, nil)
+    setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
+    equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
+    world:step(8)
+    local cancelled = b.competitions:get(key)
+    assert(cancelled.cancelled)
+    equal(cancelled.seal, nil)
+    equal(b.guild.competitionResults and b.guild.competitionResults[key], nil)
+    assert(d.competitions:get(key).seal)
+    assert(d.guild.competitionResults[key])
+    assert(d.guild.finalizations["competitionWin/" .. key .. "/" .. participant.guid])
+    for _, core in ipairs({ a, d }) do
+        core:receive(Codec.prefix, core.release:encode(cancelPacket), "GUILD", moderator.name)
+        local voided = core.competitions:get(key)
+        assert(voided.cancelled)
+        equal(voided.seal, nil)
+        equal(core.guild.competitionResults[key], nil)
+        equal(#core.competitions:archives(), 0)
+    end
+    local reversal = d.guild.finalizations["competitionWinVoided/" .. key .. "/" .. participant.guid]
+    equal(reversal.supersedes, "competitionWin/" .. key .. "/" .. participant.guid)
+    equal(reversal.origin, moderator.guid)
+    world.drop = nil
+    -- A later organizer replay cannot restore the seal anywhere, and a
+    -- client that missed the cancellation learns it from the moderator.
+    for _, core in ipairs({ b, c, d }) do
+        core.competitions:touch()
+        world:step(8)
+    end
+    for _, core in ipairs({ a, b, c, d }) do
+        assert(core.competitions:get(key).cancelled)
+        equal(core.competitions:get(key).seal, nil)
+        equal(core.guild.competitionResults and core.guild.competitionResults[key], nil)
+    end
+    equal(a.competitions:finalize(a.competitions:get(key), nil, ""), "competitionDenied")
+end)
+
+test("hunting credits killing blows from the player's own pet or guardian once per creature", function()
+    local world = World.new()
+    local owner, hunter = world:player("Owner", 1), world:player("Hunter", 6)
+    local a, b = world:connect(owner), world:connect(hunter)
+    hunter.zone = 41
+    location(b, hunter)
+    world:step(8)
+    local key = create(a, { kind = 3 })
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    local row = a.competitions:get(key).event
+    setTime(world, a, row.start + 1)
+    local api = b.platform.api
+    local unitGUID = api.UnitGUID
+    local pet = "Pet-0-1-2-3-416-000000AA"
+    api.UnitGUID = function(unit)
+        if unit == "pet" then
+            return pet
+        end
+        return unitGUID(unit)
+    end
+    local ownPet, otherPet = 0x1111, 0x1112
+    local function log(...)
+        local values = { ... }
+        api.CombatLogGetCurrentEventInfo = function()
+            return unpack(values)
+        end
+        Evidence.combat(b.competitions)
+    end
+    local function creature(index)
+        return ("Creature-0-1-2-3-77-%08X"):format(index)
+    end
+    local function petBlow(source, flags, target, overkill)
+        log(
+            1,
+            "SPELL_DAMAGE",
+            false,
+            source,
+            "Pet",
+            flags,
+            0,
+            target,
+            "Boar",
+            0,
+            0,
+            3110,
+            "Fire",
+            4,
+            12,
+            overkill
+        )
+    end
+    -- A pet killing blow corroborated by the death counts.
+    petBlow(pet, ownPet, creature(1), 4)
+    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(1), "Boar", 0, 0)
+    -- Ordinary pet damage, another player's pet and a death without a blow do not.
+    petBlow(pet, ownPet, creature(2), -1)
+    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(2), "Boar", 0, 0)
+    petBlow("Pet-0-1-2-3-416-000000BB", otherPet, creature(3), 2)
+    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(3), "Boar", 0, 0)
+    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(4), "Boar", 0, 0)
+    -- A guardian's melee killing blow counts like a pet's.
+    log(
+        1,
+        "SWING_DAMAGE",
+        false,
+        "Creature-0-1-2-3-89-000000CC",
+        "Infernal",
+        0x2111,
+        0,
+        creature(5),
+        "Boar",
+        0,
+        0,
+        30,
+        0
+    )
+    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(5), "Boar", 0, 0)
+    -- A party kill reported for the pet counts once even if the player also gets it.
+    log(1, "PARTY_KILL", false, pet, "Pet", 0x1111, 0, creature(6), "Boar", 0, 0)
+    log(1, "PARTY_KILL", false, hunter.guid, "Hunter", 0x511, 0, creature(6), "Boar", 0, 0)
+    petBlow(pet, ownPet, creature(6), 1)
+    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(6), "Boar", 0, 0)
+    -- A delayed death beyond the window is not attributed to the pet.
+    petBlow(pet, ownPet, creature(7), 3)
+    world.now = world.now + Evidence.companionWindow + 1
+    log(1, "UNIT_DIED", false, "", "", 0, 0, creature(7), "Boar", 0, 0)
+    world:step(14)
+    local rec = a.competitions:get(key)
+    equal(rec.head, 3)
+    for _, entry in pairs(rec.ledger) do
+        equal(entry.target, hunter.guid)
+        equal(entry.source, "N")
+    end
+end)

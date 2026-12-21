@@ -553,3 +553,124 @@ test("a refused weekly occurrence publishes no part of the series", function()
         assert(world.traffic[index].prefix ~= Codec.prefix)
     end
 end)
+
+test("calendar seats keep the first signup time and notify waitlist promotions and demotions", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local first, second, third, fourth, late =
+        world:player("First", 6),
+        world:player("Second", 6),
+        world:player("Third", 6),
+        world:player("Fourth", 6),
+        world:player("Late", 6)
+    local a, b, c, d, e, f =
+        world:connect(owner),
+        world:connect(first),
+        world:connect(second),
+        world:connect(third),
+        world:connect(fourth),
+        world:connect(late)
+    world:step(12)
+    local key = create(a)
+    world:step(16)
+    equal(b.calendar:respond(b.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world.now = world.now + 5
+    equal(c.calendar:respond(c.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world.now = world.now + 5
+    equal(d.calendar:respond(d.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    equal(e.calendar:respond(e.calendar:get(key), "R", "D"), "calendarResponseSaved")
+    world:step(12)
+    local signed = b.calendar:get(key).responses[first.guid].at
+    world.now = world.now + 30
+    equal(b.calendar:respond(b.calendar:get(key), "C", "H"), "calendarResponseSaved")
+    world:step(12)
+    for _, core in ipairs({ a, b, c, d }) do
+        local state = statuses(core, key)
+        equal(state[first.guid], "C")
+        equal(state[second.guid], "C")
+        equal(state[third.guid], "W")
+        equal(core.calendar:get(key).responses[first.guid].at, signed)
+        equal(core.calendar:get(key).responses[first.guid].role, "H")
+    end
+    local event = a.calendar:get(key).current
+    world.now = world.now + event.cutoff - a.platform:serverTime() + 1
+    world:step(12)
+    equal(c.calendar:respond(c.calendar:get(key), "C", "T"), "calendarResponseSaved")
+    equal(e.calendar:respond(e.calendar:get(key), "C", "D"), "calendarClosed")
+    equal(f.calendar:respond(f.calendar:get(key), "C", "D"), "calendarClosed")
+    world:step(12)
+    equal(statuses(a, key)[second.guid], "C")
+    equal(statuses(d, key)[second.guid], "C")
+    equal(noticeCount(d, "noticeCalendarSeated"), 0)
+    equal(b.calendar:respond(b.calendar:get(key), "N", "H"), "calendarResponseSaved")
+    world:step(12)
+    equal(statuses(d, key)[third.guid], "C")
+    equal(noticeCount(d, "noticeCalendarSeated"), 1)
+    equal(noticeCount(c, "noticeCalendarSeated"), 0)
+    equal(noticeCount(b, "noticeCalendarUnseated"), 0)
+    equal(a.calendar:decide(a.calendar:get(key), fourth.guid, "P"), "calendarLineupSaved")
+    world:step(12)
+    equal(statuses(d, key)[third.guid], "W")
+    equal(noticeCount(d, "noticeCalendarUnseated"), 1)
+    equal(noticeCount(e, "noticeCalendarSeated"), 1)
+    world:step(24)
+    equal(noticeCount(d, "noticeCalendarSeated"), 1)
+    equal(noticeCount(d, "noticeCalendarUnseated"), 1)
+end)
+
+test("a legacy signup revision without the kept signup time still falls back to its own time", function()
+    local world = World.new()
+    local owner, first, second = world:player("Owner", 1), world:player("First", 6), world:player("Second", 6)
+    local a, b, c = world:connect(owner), world:connect(first), world:connect(second)
+    world:step(8)
+    local key = create(a, { capacity = 1 })
+    world:step(8)
+    equal(b.calendar:respond(b.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world.now = world.now + 5
+    equal(c.calendar:respond(c.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world:step(12)
+    equal(statuses(a, key)[first.guid], "C")
+    local event, previous = a.calendar:get(key).current, a.calendar:get(key).responses[first.guid]
+    local legacy = Codec.action("R", event, {
+        revision = previous.revision + 1,
+        at = a.platform:serverTime(),
+        status = "C",
+        role = "H",
+    })
+    for _, core in ipairs({ a, c }) do
+        core:receive(Codec.prefix, core.release:encode(legacy), "GUILD", first.name)
+        equal(statuses(core, key)[first.guid], "W")
+        equal(statuses(core, key)[second.guid], "C")
+    end
+end)
+
+test(
+    "calendar reminders reach every response except unavailable and skip members who never answered",
+    function()
+        local world = World.new()
+        local owner = world:player("Owner", 1)
+        local reserve, unsure, declined, silent =
+            world:player("Reserve", 6),
+            world:player("Unsure", 6),
+            world:player("Declined", 6),
+            world:player("Silent", 6)
+        local a, b, c, d, e =
+            world:connect(owner),
+            world:connect(reserve),
+            world:connect(unsure),
+            world:connect(declined),
+            world:connect(silent)
+        world:step(12)
+        local start = a.platform:serverTime() + 3000
+        local key = create(a, { start = start, cutoff = start - 60 })
+        world:step(16)
+        equal(b.calendar:respond(b.calendar:get(key), "R", "D"), "calendarResponseSaved")
+        equal(c.calendar:respond(c.calendar:get(key), "U", "D"), "calendarResponseSaved")
+        equal(d.calendar:respond(d.calendar:get(key), "N", "D"), "calendarResponseSaved")
+        world:step(12)
+        equal(noticeCount(b, "noticeCalendar60"), 1)
+        equal(noticeCount(c, "noticeCalendar60"), 1)
+        equal(noticeCount(d, "noticeCalendar60"), 0)
+        equal(noticeCount(e, "noticeCalendar60"), 0)
+    end
+)
