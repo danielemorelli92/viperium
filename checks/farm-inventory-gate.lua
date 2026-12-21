@@ -847,6 +847,10 @@ if arg[2] == "guidami-vendor" then
         local zoneChanged = upvalue(handlers.ZONE_CHANGED_NEW_AREA, "zoneContextChanged")
         upvalue(upvalue(zoneChanged, "craftingContextChanged"), "ui", ui)
         core.activities.invalidate = noop
+        -- 3.0 also maintains battleground competitions on zone change; that is
+        -- covered by tests/battleground_honor.lua and is inert here.
+        addon.BattlegroundHonor = {maintain = noop}
+        core.platform.serverTime = core.platform.serverTime or function() return 0 end
         core.release = {current = {text = "test"}, mode = "D", canInspect = function() return false end}
         ui:toggle()
         assert(not ui.frame:IsShown() and view.farmingEnabled)

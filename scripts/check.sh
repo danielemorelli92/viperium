@@ -20,4 +20,18 @@ LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" tests/run.lua
 for file in tests/attunement_barrow.lua tests/members_layout_regression.lua; do
   LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" "$file"
 done
+# Handoff fixtures (written for Lua 5.3, run under 5.1 through a compat runner).
+fixtures=0
+for file in checks/*.lua; do
+  [[ $file == checks/farm-inventory-gate.lua ]] && continue
+  LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" scripts/run_checks.lua "$file" Viperium >/dev/null
+  fixtures=$((fixtures + 1))
+done
+for mode in "" guidami-supply-stop guidami-current-batch guidami-route-scroll "guidami-vendor zone-change" \
+  guidami-vendor diagnostics objective reserve guidami-preference guidami-minimap guidami-overlay guidami-world-map; do
+  # shellcheck disable=SC2086
+  LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" scripts/run_checks.lua checks/farm-inventory-gate.lua Viperium $mode >/dev/null
+  fixtures=$((fixtures + 1))
+done
+echo "checks/: $fixtures handoff fixture runs passed"
 python3 -m unittest discover -s tests -p 'test_*.py' -v

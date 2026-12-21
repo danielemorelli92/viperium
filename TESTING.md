@@ -30,6 +30,8 @@ Use unit tests for deterministic logic, mock adapter integration tests, reproduc
 | T23 | Clean installation, upgrade and removal of the replaced runtime; package contains only runtime files, assets and required licenses. |
 | T24 | Unlisted distribution trial on actual CurseForge app; direct install and update verified, otherwise document alternative before rollout. |
 
+Automated layers in `scripts/check.sh`: the unit and mock-adapter suite (`tests/run.lua`), two standalone view fixtures, the handoff fixtures in `checks/` (through `scripts/run_checks.lua`, every fixture plus each mode of `checks/farm-inventory-gate.lua`) and the Python catalogue tests.
+
 Release gate: all mandatory tests pass or explicit owner-approved limitation with safe fallback, no unverified automatic completion advertised as working, no critical errors or privacy violations. Tests not run must be labeled NOT RUN. Regression tests required for bugs.
 
 ## Milestone 0.1 validation scope
