@@ -8,6 +8,7 @@ local integer = addon.isInteger
 local maxID = 4294967295
 local day = 86400
 local claimWindow = 8
+local maxActive = 16
 local moderationActions = { moderate = true, extend = true, method = true }
 local deliverySignals = {
     confirm = "order_reserved",
@@ -321,16 +322,12 @@ function Crafting:create(input)
     if not target and not self:hasSupplier({ profession = profession, recipe = recipe, item = item }) then
         return nil, "craftIneligible"
     end
-    local active = 0
     for _, existing in ipairs(self:list()) do
-        if existing.owner == core.character then
-            if now - existing.created < 10 then
-                return nil, "craftCreateCooldown"
-            end
-            active = active + (Order.open(existing, now) and 1 or 0)
+        if existing.owner == core.character and now - existing.created < 10 then
+            return nil, "craftCreateCooldown"
         end
     end
-    if active >= 16 then
+    if self:activeCount(now) >= maxActive then
         return nil, "craftLimit"
     end
     local id = core.platform:nonce(core.character .. ":order")
@@ -370,6 +367,16 @@ function Crafting:create(input)
         addon.DebugLog.event("order_created")
     end
     return order, "craftSaved"
+end
+
+function Crafting:activeCount(now)
+    local active = 0
+    for _, existing in ipairs(self:list()) do
+        if existing.owner == self.core.character and Order.open(existing, now) then
+            active = active + 1
+        end
+    end
+    return active
 end
 
 function Crafting:list()
@@ -627,8 +634,10 @@ function Crafting:acceptAction(actor, id, revision, action, argument, at, now)
     if not self.transport.outbox:canEnqueue(1, order.id, action ~= "public" and order.target or nil) then
         return false, "syncQueueFull"
     end
+    local before = Order.state(order, now)
     if Order.apply(order, actor, action, argument, now, moderate, at) then
         Order.recordDelivery(order, actor, action, argument, at)
+        self:noticeShipment(order, before, now)
         addon.Finalizations.order(self.core, order)
         if addon.DebugLog and deliverySignals[action] then
             addon.DebugLog.event(deliverySignals[action])
@@ -647,6 +656,22 @@ function Crafting:acceptAction(actor, id, revision, action, argument, at, now)
         return true
     end
     return false
+end
+
+-- Shipment completes an order, so the requester is told once to collect the mail.
+-- The local marker is never published and survives replays and relogs.
+function Crafting:noticeShipment(order, before, now)
+    if
+        order.owner == self.core.character
+        and order.lastAction == "sent"
+        and before ~= "completed"
+        and Order.state(order, now) == "completed"
+        and not order.shipmentNoticed
+    then
+        order.shipmentNoticed = now
+        local key = Order.key(order.owner, order.id)
+        self.core:notify("noticeOrderShipped", false, nil, key, "crafting", key, now)
+    end
 end
 
 function Crafting:act(order, action, quantity, row, evidence)
@@ -670,6 +695,9 @@ function Crafting:act(order, action, quantity, row, evidence)
     end
     local guid = core.character
     if order.owner == guid then
+        if action == "extend" and Order.revivable(order, now) and self:activeCount(now) >= maxActive then
+            return "craftLimit"
+        end
         local saved, status = self:acceptAction(guid, order.id, order.revision, action, argument, now, now)
         return saved and "craftSaved" or status or "craftInvalidAction"
     end

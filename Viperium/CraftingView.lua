@@ -351,6 +351,14 @@ function View:orderMenu(menu)
             end)
         end
     end
+    local function extendMenu()
+        local extend = menu:CreateButton(L.craftActionNames.extend)
+        for index, label in ipairs(L.craftDurations) do
+            extend:CreateButton(label, function()
+                self:run("extend", index)
+            end)
+        end
+    end
     if not self.service:pendingFor(order) then
         for _, option in ipairs(self.service:deliverySuggestions(order)) do
             local source = L.craftObservationMethods[option.source]
@@ -390,12 +398,7 @@ function View:orderMenu(menu)
         add("material", artisan and #order.materials > 0)
         local manages = owner or (not order.target and self.service:canModerate(self.core.character))
         if manages then
-            local extend = menu:CreateButton(L.craftActionNames.extend)
-            for index, label in ipairs(L.craftDurations) do
-                extend:CreateButton(label, function()
-                    self:run("extend", index)
-                end)
-            end
+            extendMenu()
             if order.sent == 0 and order.received == 0 then
                 local method = menu:CreateButton(L.craftActionNames.method)
                 for index = 0, 2 do
@@ -410,6 +413,9 @@ function View:orderMenu(menu)
         add("public", owner and order.target and order.status == "open")
         add("cancel", owner)
         add("moderate", not owner and not order.target and self.service:canModerate(self.core.character))
+    end
+    if owner and Order.revivable(order, now) then
+        extendMenu()
     end
     add("receive", owner and Order.receivable(order, now))
     add("refund", owner and Order.materialBalance(order) > 0)
@@ -810,6 +816,8 @@ function View:refreshDetail()
     end
     if Order.open(order, now) then
         lines[#lines + 1] = L.craftDue:format(addon.CalendarDate.formatRome(Order.workUntil(order)))
+    elseif owner and Order.revivable(order, now) then
+        lines[#lines + 1] = L.craftExpiredExtend
     end
     if order.notes ~= "" then
         lines[#lines + 1] = L.craftOrderNote:format(display(order.notes))
