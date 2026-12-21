@@ -114,7 +114,7 @@ function Codec.unpack(body, id, revision, owner, now)
         not profession
         or not recipe
         or not item
-        or (service and (variant or recipe == 0 or method ~= 1))
+        or (service and (variant or recipe == 0 or method ~= 1 or profession ~= Order.serviceProfession))
         or (variant and (Order.item(variant) ~= item or not variant:match("^item:")))
         or not quantity
         or not method

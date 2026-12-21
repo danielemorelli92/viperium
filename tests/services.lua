@@ -32,24 +32,36 @@ local function serviceOrder(fields)
     return order
 end
 
-test("service recipes have a readable schematic without an output item", function()
-    equal(Order.serviceRecipe({ output = { minimum = 1, maximum = 1 } }), true)
-    equal(Order.serviceRecipe({ output = { enchant = true, minimum = 0, maximum = 0 } }), true)
-    equal(Order.serviceRecipe({ output = { item = 123, minimum = 1, maximum = 1 } }), false)
-    equal(Order.serviceRecipe({ output = { minimum = 0, maximum = 0 } }), false)
-    equal(Order.serviceRecipe({ name = "Unread" }), false)
+test("service recipes are Enchanting schematics without an output item", function()
+    equal(Order.serviceRecipe({ output = { minimum = 1, maximum = 1 } }, enchanting), true)
+    equal(Order.serviceRecipe({ output = { enchant = true, minimum = 0, maximum = 0 } }, enchanting), true)
+    equal(Order.serviceRecipe({ output = { item = 123, minimum = 1, maximum = 1 } }, enchanting), false)
+    equal(Order.serviceRecipe({ output = { minimum = 0, maximum = 0 } }, enchanting), false)
+    equal(Order.serviceRecipe({ name = "Unread" }, enchanting), false)
+    -- Basic Campfire (Cooking 185) places a world object: no item, no service.
+    equal(Order.serviceRecipe({ output = { minimum = 1, maximum = 1 } }, 185), false)
+    equal(Order.serviceRecipe({ output = { enchant = true, minimum = 1, maximum = 1 } }, 202), false)
+    equal(Order.serviceRecipe({ output = { minimum = 1, maximum = 1 } }), false)
     local group = {
         values = {
             [enchantRecipe] = { output = { minimum = 1, maximum = 1 } },
             [12] = { output = { item = 123, minimum = 1, maximum = 1 } },
         },
     }
-    equal(Order.offerMatches(group, enchantRecipe, 0, true), true)
-    equal(Order.offerMatches(group, 12, 0, true), false)
-    equal(Order.offerMatches(group, 0, 0, true), false)
+    equal(Order.offerMatches(group, enchantRecipe, 0, true, enchanting), true)
+    equal(Order.offerMatches(group, enchantRecipe, 0, true, 185), false)
+    equal(Order.offerMatches(group, 12, 0, true, enchanting), false)
+    equal(Order.offerMatches(group, 0, 0, true, enchanting), false)
     -- An item order never matches an enchant recipe through a missing output.
     equal(Order.offerMatches(group, enchantRecipe, 0), false)
     equal(Order.offerMatches(group, 0, 123), true)
+end)
+
+test("a service snapshot outside Enchanting is refused on the wire", function()
+    local order = serviceOrder()
+    assert(Codec.unpack(Codec.pack(order), order.id, order.revision, order.owner, 100))
+    local cooking = serviceOrder({ profession = 185 })
+    equal(Codec.unpack(Codec.pack(cooking), cooking.id, cooking.revision, cooking.owner, 100), nil)
 end)
 
 test("a service completes only on the requester's confirmation, never on shipment", function()
@@ -136,7 +148,7 @@ test("the recipe reader marks enchant schematics as services", function()
     equal(values[enchantRecipe].output.item, nil)
     equal(values[7421].output.enchant, nil)
     equal(values[7421].output.item, 6218)
-    assert(Order.serviceRecipe(values[enchantRecipe]))
+    assert(Order.serviceRecipe(values[enchantRecipe], enchanting))
 end)
 
 local function setup()
@@ -218,6 +230,9 @@ test("registered artisans with an enchant schematic are offered services and lis
     equal(select(2, issuer.crafting:create(draft(players[3].guid))), "craftIneligible")
     local invalid = draft(players[2].guid)
     invalid.item = "123"
+    equal(select(2, issuer.crafting:create(invalid)), "craftInvalid")
+    invalid = draft(players[2].guid)
+    invalid.profession = 185
     equal(select(2, issuer.crafting:create(invalid)), "craftInvalid")
     invalid = draft(players[2].guid)
     invalid.recipe = 0
@@ -335,7 +350,7 @@ test("an enchant-slot trade offers nothing for item orders or unrelated partners
     equal(Order.state(order, issuer.platform:serverTime()), "shipped")
 end)
 
-test("an artisan who loses a registered profession is told once and orders show as incompatible", function()
+test("an artisan who loses a profession is deregistered, releases its orders and is told once", function()
     local world, cores, players = setup()
     local issuer, enchanter = cores[1], cores[2]
     local order = assert(issuer.crafting:create(draft(players[2].guid)))
@@ -345,6 +360,21 @@ test("an artisan who loses a registered profession is told once and orders show 
         "craftAwaiting"
     )
     world:step(20)
+    local public = assert(issuer.crafting:create(draft(nil)))
+    world:step(8)
+    equal(
+        enchanter.crafting:act(enchanter.crafting:get(issuer.character, public.id), "claim"),
+        "craftAwaiting"
+    )
+    world:step(30)
+    equal(public.assignee, players[2].guid)
+    equal(
+        enchanter.crafting:act(enchanter.crafting:get(issuer.character, public.id), "material", 1, 1),
+        "craftAwaiting"
+    )
+    world:step(20)
+    equal(public.materials[1].received, 1)
+    equal(order.assignee, players[2].guid)
     local copy = enchanter.crafting:get(issuer.character, order.id)
     equal(enchanter.crafting:incompatible(copy), false)
     local function notices(core)
@@ -376,6 +406,18 @@ test("an artisan who loses a registered profession is told once and orders show 
     world:step(40)
     equal(notices(enchanter), 1)
     assert(addon.Notifications.known("noticeArtisanIncompatible"))
+    -- The registration is withdrawn and both orders return to open at the issuer.
+    equal(enchanter.crafting:registered(enchanter.character, enchanting), false)
+    equal(issuer.crafting:registered(players[2].guid, enchanting), false)
+    equal(order.status, "open")
+    equal(order.assignee, nil)
+    equal(order.target, players[2].guid)
+    equal(public.status, "open")
+    equal(public.assignee, nil)
+    -- Delivered materials stay recorded with the former artisan.
+    equal(public.materials[1].received, 1)
+    equal(public.materialHolder, players[2].guid)
+    equal(enchanter.crafting:get(issuer.character, public.id).assignee, nil)
     -- The issuer derives the same flag from the artisan's shared profile.
     enchanter.profiles:requestMemberProfile(players[1].guid)
     issuer.profiles:requestMemberProfile(players[2].guid)

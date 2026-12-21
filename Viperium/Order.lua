@@ -6,6 +6,10 @@ Order.durations = { 43200, 86400, 259200, 604800, 1209600, 1814400 }
 Order.defaultDuration = #Order.durations
 Order.maxQuantity = 65535
 Order.maxMaterials = 8
+-- Only Enchanting (skill line 333) offers services. Other tradeskill entries
+-- without an output item (Cooking's Basic Campfire places a world object) are
+-- not orderable at all.
+Order.serviceProfession = 333
 Order.actions = {
     claim = true,
     confirm = true,
@@ -100,9 +104,12 @@ end
 
 -- Services (enchants applied in person) have no item to ship. They are
 -- delivered by trade and complete only on the requester's confirmation.
-function Order.serviceRecipe(entry)
+-- Remote profiles do not carry the recipe type, so an Enchanting recipe with
+-- a readable schematic and no output item counts as an enchant.
+function Order.serviceRecipe(entry, profession)
     local output = type(entry) == "table" and entry.output
-    return type(output) == "table"
+    return profession == Order.serviceProfession
+            and type(output) == "table"
             and not addon.Profile.id(output.item)
             and (output.enchant == true or integer(output.maximum, 1, 65535))
         or false
@@ -170,12 +177,12 @@ function Order.canArchive(order, at)
         and Order.materialBalance(order) == 0
 end
 
-function Order.offerMatches(group, recipe, item, service)
+function Order.offerMatches(group, recipe, item, service, profession)
     if not group or not group.values then
         return false
     end
     if service then
-        return recipe ~= 0 and Order.serviceRecipe(group.values[recipe])
+        return recipe ~= 0 and Order.serviceRecipe(group.values[recipe], profession)
     end
     if recipe ~= 0 then
         local entry = group.values[recipe]

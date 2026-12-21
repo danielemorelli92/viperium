@@ -64,10 +64,23 @@ function Model.validRules(rules, kind)
     return true
 end
 
--- Fields the organizer may change after creation. Kind, teams, level range
--- and the creation time stay fixed so enrolments and eligibility hold.
-Model.editable =
-    { "start", "duration", "zone", "hidden", "creatureDrops", "title", "description", "prize", "rules" }
+-- Fields the organizer may change after creation. Kind and the creation time
+-- stay fixed. Teams and the level range change only before the start and
+-- only when every enrolled member keeps a valid team and level.
+Model.editable = {
+    "start",
+    "duration",
+    "zone",
+    "hidden",
+    "creatureDrops",
+    "title",
+    "description",
+    "prize",
+    "rules",
+    "teams",
+    "minimum",
+    "maximum",
+}
 
 local function sameRules(first, second)
     if #first ~= #second then
@@ -94,11 +107,16 @@ function Model.revise(event, revision)
     return row
 end
 
+local function enrolment(event, row)
+    return event.teams ~= row.teams or event.minimum ~= row.minimum or event.maximum ~= row.maximum
+end
+
 -- A change that would invalidate scores, enrolment plans or reminders: the
--- interval, the zone, the scoring rules, the creature drop option and the
--- visibility of the standings.
+-- interval, the zone, the scoring rules, the creature drop option, the
+-- visibility of the standings, the teams and the level range.
 function Model.structural(event, row)
-    return event.start ~= row.start
+    return enrolment(event, row)
+        or event.start ~= row.start
         or event.duration ~= row.duration
         or event.zone ~= row.zone
         or event.hidden ~= row.hidden
@@ -106,9 +124,11 @@ function Model.structural(event, row)
         or not sameRules(event.rules, row.rules)
 end
 
--- Participants are told about changes to the schedule, the zone and the rules.
+-- Participants are told about changes to the schedule, the zone, the rules,
+-- the teams and the level range.
 function Model.meaningful(event, row)
-    return event.start ~= row.start
+    return enrolment(event, row)
+        or event.start ~= row.start
         or event.duration ~= row.duration
         or event.zone ~= row.zone
         or (event.creatureDrops == true) ~= (row.creatureDrops == true)
@@ -137,6 +157,35 @@ function Model.revisionAllowed(record, row, edited, consecutive)
     end
     for _, entry in pairs(record.ledger) do
         if entry.source ~= "C" then
+            return false
+        end
+    end
+    return true
+end
+
+-- Whether every enrolled member keeps a valid team and, when the roster
+-- knows their level, stays inside the new level range. A member already
+-- outside the previous range does not block the edit. `members` maps a GUID
+-- to a roster row with a level.
+function Model.enrolmentKept(record, row, members)
+    local event = record.event
+    if not enrolment(event, row) then
+        return true
+    end
+    for guid, player in pairs(record.players) do
+        if
+            row.teams == 0 and player.team ~= 0
+            or row.teams > 0 and (player.team < 1 or player.team > row.teams)
+        then
+            return false
+        end
+        local member = members and members[guid]
+        if
+            member
+            and addon.isInteger(member.level, 1, 255)
+            and addon.CalendarEvent.eligible(event, member.level)
+            and not addon.CalendarEvent.eligible(row, member.level)
+        then
             return false
         end
     end

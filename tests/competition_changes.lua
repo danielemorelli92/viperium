@@ -257,6 +257,50 @@ test("the organizer edits a competition before the start and participants are to
     equal(notices(b, "noticeCompetitionChanged"), 1)
 end)
 
+test("teams and the level range change before the start without excluding enrolled members", function()
+    local world, p, c = setup(3)
+    local a, b, o = c[1], c[2], c[3]
+    local function level(player, value)
+        player.level = value
+        for _, core in ipairs(c) do
+            core.roster.members[player.guid].level = value
+        end
+    end
+    level(p[2], 30)
+    level(p[3], 15)
+    local key = create(a, { teams = 2, minimum = 10, maximum = 40 })
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 2), "competitionJoined")
+    world:step(8)
+    local rec = a.competitions:get(key)
+    -- Fewer teams would orphan the member's team 2; individual play too.
+    equal(a.competitions:edit(rec, changes(rec.event, { teams = 0 })), "competitionEnrolmentKept")
+    -- A range that leaves the member's level out is refused.
+    equal(a.competitions:edit(rec, changes(rec.event, { minimum = 35 })), "competitionEnrolmentKept")
+    equal(a.competitions:edit(rec, changes(rec.event, { maximum = 25 })), "competitionEnrolmentKept")
+    -- Invalid combinations follow the creation rules.
+    equal(a.competitions:edit(rec, changes(rec.event, { teams = 1 })), "competitionInvalid")
+    equal(a.competitions:edit(rec, changes(rec.event, { minimum = 50, maximum = 40 })), "competitionInvalid")
+    equal(
+        a.competitions:edit(rec, changes(rec.event, { teams = 3, minimum = 20, maximum = 0 })),
+        "competitionEdited"
+    )
+    world:step(10)
+    for _, core in ipairs({ a, b, o }) do
+        local event = core.competitions:get(key).event
+        equal(event.teams, 3)
+        equal(event.minimum, 20)
+        equal(event.maximum, 0)
+    end
+    equal(notices(b, "noticeCompetitionChanged"), 1)
+    -- An observer below the new minimum can no longer join.
+    equal(o.competitions:join(o.competitions:get(key), 3), "competitionDenied")
+    -- From the start teams and levels are locked.
+    setTime(world, a, rec.event.start + 1)
+    equal(a.competitions:edit(rec, changes(rec.event, { teams = 4 })), "competitionEditLocked")
+    equal(a.competitions:edit(rec, changes(rec.event, { maximum = 60 })), "competitionEditLocked")
+end)
+
 test("after the start only the description and the prize can change", function()
     local world, p, c = setup(3)
     local a, b = c[1], c[2]
@@ -383,6 +427,12 @@ test("revision and departure packets round-trip and malformed ones are refused",
     equal(decoded.title, "A | b %")
     equal(decoded.revision, 3)
     equal(decoded.rules[1].id, 77)
+    equal(decoded.teams, 0)
+    equal(decoded.minimum, 0)
+    equal(decoded.maximum, 0)
+    equal(Codec.unpack(body:gsub("|0|0|0$", "|1|0|0"), now), nil)
+    equal(Codec.unpack(body:gsub("|0|0|0$", "|2|50|40"), now), nil)
+    equal(Codec.unpack(body:gsub("|0|0|0$", ""), now), nil)
     equal(Codec.unpack(body:gsub("^V|", "V|x"), now), nil)
     equal(Codec.unpack(body .. "|extra", now), nil)
     local lead, action =

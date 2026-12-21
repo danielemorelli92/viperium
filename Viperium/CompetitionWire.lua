@@ -41,7 +41,7 @@ function Codec.event(row)
 end
 
 -- An organizer revision ("V") carries only the editable fields and a revision
--- number.
+-- number, with the teams and the level range at the end.
 function Codec.revision(row)
     local rules = {}
     for index, rule in ipairs(row.rules) do
@@ -63,6 +63,9 @@ function Codec.revision(row)
             escape(row.description),
             escape(row.prize),
             table.concat(rules, ","),
+            row.teams,
+            row.minimum,
+            row.maximum,
         }, "|"),
         Codec.maxParts
     )
@@ -204,8 +207,14 @@ end
 local function unpackRevision(f, now)
     local int = addon.isInteger
     local revision, edited, start, duration, zone = n(f[4]), n(f[5]), n(f[6]), n(f[7]), n(f[8])
+    local teams, minimum, maximum = n(f[15]), n(f[16]), n(f[17])
     if
-        #f ~= 14
+        #f ~= 17
+        or not int(teams, 0, 4)
+        or teams == 1
+        or not int(minimum, 0, 255)
+        or not int(maximum, 0, 255)
+        or (maximum > 0 and maximum < minimum)
         or not int(revision, 1, max)
         or not int(edited, 1, now + 120)
         or not int(start, 1, max)
@@ -236,6 +245,9 @@ local function unpackRevision(f, now)
         description = unescape(f[12]),
         prize = unescape(f[13]),
         rules = rules,
+        teams = teams,
+        minimum = minimum,
+        maximum = maximum,
     }
     local text = addon.CalendarEvent.validText
     if

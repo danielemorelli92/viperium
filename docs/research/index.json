@@ -819,8 +819,8 @@
       "path": "professions/method/enchanting-services-71139.md",
       "title": "Enchanting services: recipe capture and the trade enchant slot",
       "scope": "WoW Forever 1.60.1 build 71139 client export; checked 2026-12-21.",
-      "evidence": "Client source and generated API docs plus one Forever add-on listing; no live observation.",
-      "keywords": "enchanting incantamento service servizio trade enchant slot TRADE_ENCHANT_SLOT CraftEnchant TradeskillRecipeType GetTradeTargetItemInfo"
+      "evidence": "Client source and generated API docs, one Forever add-on listing and web wikis on no-output recipes; no live observation.",
+      "keywords": "enchanting incantamento service servizio trade enchant slot TRADE_ENCHANT_SLOT CraftEnchant TradeskillRecipeType GetTradeTargetItemInfo campfire camping falò"
     },
     {
       "topic": "professions",

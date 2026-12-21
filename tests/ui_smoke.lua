@@ -1293,6 +1293,43 @@ for _, widget in ipairs(widgets) do
     signedUp = signedUp or widget.text == runtime.L.calendarResponseSaved
 end
 assert(signedUp)
+do
+    -- Offline changes appear in a box on the calendar page, never as a notice.
+    local original, service = runtime.Calendar.offlineChanges, nil
+    runtime.Calendar.offlineChanges = function(calendar)
+        runtime.Calendar.offlineChanges, service = original, calendar
+        for _, row in ipairs(calendar:list(0, 4294967295)) do
+            calendar:collectOffline(row.key, row.record.current)
+        end
+        return original(calendar)
+    end
+    local back = assert(activeControl(runtime.L.calendarBack))
+    back.scripts.OnClick(back)
+    local title
+    for _, widget in ipairs(widgets) do
+        if widget.text == runtime.L.calendarOfflineOne and shown(widget) then
+            title = widget
+        end
+    end
+    assert(title)
+    local entry
+    for _, widget in ipairs(widgets) do
+        if
+            type(widget.text) == "string"
+            and widget.text:find("· Evento di prova$")
+            and widget.scripts.OnClick
+            and shown(widget)
+        then
+            entry = widget
+        end
+    end
+    assert(entry)
+    entry.scripts.OnClick(entry)
+    -- Opening the event from the box removes it; the detail screen is back.
+    assert(activeControl(runtime.L.calendarStates.C))
+    assert(not shown(title))
+    equal(#service:offlineChanges(), 0)
+end
 local groupsTab = assert(findControl(runtime.L.groups))
 do
     groupsTab.scripts.OnClick(groupsTab)
