@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Leave a competition with "Abbandona la gara": before the start you can join again; after the start the choice is final, your points stay in the log but you leave the standings. The organizer can change a competition with "Modifica" (everything before the start, only description and prize afterwards) and enrolled members are notified when the schedule, zone or rules change.
 - Use the specified palette: emerald #32694E for selection, gold #C1A36A for accents and anthracite #141B18 for the window. The interface artwork is still provisional.
 - Close the main window with Escape and add a "Apri o chiudi Viperium" key binding under AddOns in the native key bindings menu.
 - Build distributed archives only with the guild digest. Packaging runs from the manual "Viperium package" workflow, separate from the checks, and the GitHub updater downloads from it.
