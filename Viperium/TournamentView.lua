@@ -360,11 +360,18 @@ end
 local function statusFor(stage)
     if stage.confirmed then
         return L.tournamentConfirmed
+    elseif stage.void == "cancelled" then
+        return L.tournamentStageCancelled
+    elseif stage.void == "outside" then
+        return L.tournamentStageOutside
+    elseif stage.hidden then
+        return L.tournamentHiddenAwaiting
     end
     return stage.source and L.tournamentAwaiting or L.tournamentProvisional
 end
 
 function View:showStage(record, stage, rows, canEdit)
+    stage = self.service:view(record, stage)
     if canEdit then
         self.tertiaryAction = function()
             self:open("remove")
@@ -400,7 +407,7 @@ end
 
 function View:showRankings(record, rows, at)
     local header = record.header
-    local stages, complete = Model.stages(record, self.first, self.finish)
+    local stages, complete = self.service:stages(record, self.first, self.finish)
     local points, byMember = Model.board(stages, function(stage)
         return self.service:points(stage)
     end)
@@ -493,7 +500,7 @@ function View:refreshContent(record, at)
             showAction(self.primary, L.tournamentLink, self.primaryAction)
             showAction(self.secondary, L.tournamentManual, self.secondaryAction)
         end
-        for _, stage in ipairs(Model.stages(record, record.header.first, record.header.finish)) do
+        for _, stage in ipairs(self.service:stages(record, record.header.first, record.header.finish)) do
             item(
                 rows,
                 ("%s · %s · %s"):format(showDay(stage.start), Widget.display(stage.title), statusFor(stage)),

@@ -716,6 +716,11 @@ function UI:openNotice(notice)
         else
             self.competitions:open(notice.entity)
         end
+    elseif page == "tournaments" then
+        local record = self.core.competitions.tournaments:get(notice.entity)
+        if record then
+            self.tournaments:select(record)
+        end
     elseif page == "announcements" then
         local at = self.core.platform:serverTime()
         local row = at and self.core.announcements:get(notice.entity, at)
