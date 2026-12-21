@@ -65,7 +65,7 @@ function View:orderMenu(menu)
     local owner, artisan = order.owner == self.core.character, order.assignee == self.core.character
     local function add(action, available)
         if available then
-            menu:CreateButton(L.craftActionNames[action], function()
+            menu:CreateButton(self:actionName(order, action), function()
                 self:run(action)
             end)
         end
@@ -83,13 +83,13 @@ function View:orderMenu(menu)
             local source = L.craftObservationMethods[option.source]
             local label = option.row > 0
                     and L.craftConfirmMaterialObservation:format(
-                        L.craftActionNames[option.action],
+                        self:actionName(order, option.action),
                         option.quantity,
                         option.row,
                         source
                     )
                 or L.craftConfirmObservation:format(
-                    L.craftActionNames[option.action],
+                    self:actionName(order, option.action),
                     option.quantity,
                     source
                 )
@@ -118,7 +118,7 @@ function View:orderMenu(menu)
         local manages = owner or (not order.target and self.service:canModerate(self.core.character))
         if manages then
             extendMenu()
-            if order.sent == 0 and order.received == 0 then
+            if order.sent == 0 and order.received == 0 and not order.service then
                 local method = menu:CreateButton(L.craftActionNames.method)
                 for index = 0, 2 do
                     if order.method ~= index then
@@ -285,7 +285,7 @@ function View:refreshDetail()
     )
     Theme.setText(
         self.detailTitle,
-        L.craftOrderRow:format(display(self:itemName(order.item)), order.quantity, L.craftStates[state])
+        L.craftOrderRow:format(display(self:orderTitle(order)), order.quantity, L.craftStates[state])
     )
     local canClaim = not owner
         and not pending
@@ -297,7 +297,11 @@ function View:refreshDetail()
     Theme.setText(self.detailPrimary, self.detailAction == "mail" and L.craftDraftMail or L.craftTakeOrder)
     local lines = {}
     if owner then
-        lines[#lines + 1] = L.craftAmounts:format(order.sent, order.received, order.quantity)
+        lines[#lines + 1] = (order.service and L.craftServiceAmounts or L.craftAmounts):format(
+            order.sent,
+            order.received,
+            order.quantity
+        )
     else
         lines[#lines + 1] = L.craftIssuer:format(display(self:name(order.owner)))
     end
@@ -305,7 +309,9 @@ function View:refreshDetail()
         if not artisan then
             lines[#lines + 1] = L.craftAssignee:format(display(self:name(order.assignee)))
         end
-        if Order.open(order, now) and not self.service:eligible(order.assignee, order) then
+        if self.service:incompatible(order, now) then
+            lines[#lines + 1] = L.craftIncompatible
+        elseif Order.open(order, now) and not self.service:eligible(order.assignee, order) then
             lines[#lines + 1] = L.craftNoEligibility
         end
     elseif candidate then
@@ -314,9 +320,16 @@ function View:refreshDetail()
         lines[#lines + 1] = pending.action == "claim" and L.craftPendingClaim or L.craftAwaiting
     elseif order.target then
         lines[#lines + 1] = L.craftTarget:format(display(self:name(order.target)))
+        if self.service:incompatible(order, now) then
+            lines[#lines + 1] = L.craftIncompatible
+        end
     end
-    lines[#lines + 1] = L.craftMethodLine:format(L.craftMethods[order.method])
-    if order.sent > order.received and order.lastAction == "sent" then
+    lines[#lines + 1] =
+        L.craftMethodLine:format(order.service and L.craftServiceMethod or L.craftMethods[order.method])
+    if order.service and Order.open(order, now) and (owner or artisan) then
+        lines[#lines + 1] = L.craftServiceHint
+    end
+    if not order.service and order.sent > order.received and order.lastAction == "sent" then
         lines[#lines + 1] = L.craftDispatchedAt:format(addon.CalendarDate.formatRome(order.changed))
     end
     if Order.open(order, now) then
@@ -373,7 +386,7 @@ function View:refreshDetail()
         and (#(order.history or {}) > 0 or #(order.auditHistory or {}) > 0)
     self.historyButton:SetShown(ownHistory or (not order.target and self:canViewAudit()))
     if order.lastAction then
-        lines[#lines + 1] = L.craftEvidence:format(L.craftActionNames[order.lastAction])
+        lines[#lines + 1] = L.craftEvidence:format(self:actionName(order, order.lastAction))
     end
     self.detailPages = math.max(1, math.ceil(#lines / 9))
     self.detailPage = math.min(self.detailPage, self.detailPages)
@@ -410,7 +423,7 @@ function View:refreshHistory()
     local first = #entries - (self.page - 1) * historyPageSize
     for index = first, math.max(1, first - historyPageSize + 1), -1 do
         local entry = entries[index]
-        local action = L.craftActionNames[entry.action]
+        local action = self:actionName(order, entry.action)
         local material = order.materials[entry.row]
         if material then
             action = action .. " · " .. display(self:itemName(material.item))

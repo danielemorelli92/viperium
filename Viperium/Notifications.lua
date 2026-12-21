@@ -24,6 +24,7 @@ local registry = {
     noticeOrderExpired = { "orders", "high" },
     noticeOrderReservationEnded = { "orders", "high" },
     noticeOrderShipped = { "orders", "high" },
+    noticeArtisanIncompatible = { "orders", "high" },
     noticeOrderPrepared = { "orders", "medium" },
     noticeCompatibleOrder = { "orders", "medium" },
     -- A wanted recipe became available.

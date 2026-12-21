@@ -816,6 +816,14 @@
     },
     {
       "topic": "professions",
+      "path": "professions/method/enchanting-services-71139.md",
+      "title": "Enchanting services: recipe capture and the trade enchant slot",
+      "scope": "WoW Forever 1.60.1 build 71139 client export; checked 2026-12-21.",
+      "evidence": "Client source and generated API docs plus one Forever add-on listing; no live observation.",
+      "keywords": "enchanting incantamento service servizio trade enchant slot TRADE_ENCHANT_SLOT CraftEnchant TradeskillRecipeType GetTradeTargetItemInfo"
+    },
+    {
+      "topic": "professions",
       "path": "professions/method/history-physical-recipe-and-character-bank-observations.md",
       "title": "Physical recipe and character-bank observations",
       "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",
@@ -1501,6 +1509,21 @@
           "curseforge:10458154",
           "curseforge:10458122",
           "curseforge:10463475"
+        ]
+      },
+      {
+        "key": "enchanting-services",
+        "label": "Servizi di incantamento tramite scambio",
+        "target": "professions/method/enchanting-services-71139.md",
+        "aliases": [
+          "enchanting service",
+          "servizio incantamento",
+          "incantamento in scambio",
+          "trade enchant slot",
+          "Will not be traded"
+        ],
+        "ids": [
+          "spell:7411"
         ]
       }
     ]

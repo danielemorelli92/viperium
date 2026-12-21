@@ -231,8 +231,36 @@ function Crafting:setRegistration(profession, active)
             nil,
             "R/" .. profession
         )
+        if active then
+            self.transport:enqueue({ Crafting.serviceCapability }, nil, "V")
+        end
     end
     return "craftSaved"
+end
+
+-- Clients that understand service orders announce it with a packet older
+-- clients ignore. Only those artisans are offered services, because an older
+-- client silently drops a service snapshot.
+Crafting.serviceCapability = "V|s"
+
+function Crafting:acceptServiceCapability(guid)
+    if not self.core.roster.members[guid] then
+        return
+    end
+    local data = self:data(true)
+    data.services = data.services or {}
+    if not data.services[guid] then
+        data.services[guid] = true
+        self:invalidateCatalogue()
+    end
+end
+
+function Crafting:offersServices(guid)
+    if guid == self.core.character then
+        return true
+    end
+    local data = self:data(false)
+    return data and data.services and data.services[guid] == true or false
 end
 
 function Crafting:eligible(guid, order, profile)
@@ -247,7 +275,8 @@ function Crafting:eligible(guid, order, profile)
         if
             (order.profession == 0 or order.profession == profession)
             and self:registered(guid, profession)
-            and Order.offerMatches(recipes and recipes[profession], order.recipe, order.item)
+            and Order.offerMatches(recipes and recipes[profession], order.recipe, order.item, order.service)
+            and (not order.service or self:offersServices(guid))
         then
             return true
         end
@@ -274,7 +303,17 @@ function Crafting:create(input)
     local profession, recipe = input.profession or 0, input.recipe or 0
     local quantity, method = input.quantity, input.method
     local duration = Order.durations[input.duration]
-    local item, variant = Order.item(input.item)
+    local service = input.service == true or nil
+    local item, variant
+    if service then
+        -- A service has no output item and is always delivered in person.
+        item, method = 0, 1
+        if recipe == 0 or (input.item and input.item ~= "") then
+            return nil, "craftInvalid"
+        end
+    else
+        item, variant = Order.item(input.item)
+    end
     local reason, notes = input.reason, input.notes
     local materials = Order.materials(input.materials or "")
     if
@@ -303,15 +342,21 @@ function Crafting:create(input)
         and (
             target == core.character
             or not core.roster.members[target]
-            or not self:eligible(target, { profession = profession, recipe = recipe, item = item })
+            or not self:eligible(
+                target,
+                { profession = profession, recipe = recipe, item = item, service = service }
+            )
         )
     then
         return nil, "craftIneligible"
     end
-    if not addon.DeliveryReader.transferable(core.platform, variant or item) then
+    if not service and not addon.DeliveryReader.transferable(core.platform, variant or item) then
         return nil, "craftTransferUnknown"
     end
-    if not target and not self:hasSupplier({ profession = profession, recipe = recipe, item = item }) then
+    if
+        not target
+        and not self:hasSupplier({ profession = profession, recipe = recipe, item = item, service = service })
+    then
         return nil, "craftIneligible"
     end
     for _, existing in ipairs(self:list()) do
@@ -347,6 +392,7 @@ function Crafting:create(input)
         reason = reason,
         notes = notes,
         materials = materials,
+        service = service,
     }
     if not self.transport.outbox:canEnqueue() then
         return nil, "syncQueueFull"
@@ -410,6 +456,7 @@ function Crafting:maintain(now)
         self.reconcileAt = now + (next(self.claims) and 2 or 15)
         addon.OrderLifecycle.reconcile(self, server)
         addon.OrderReadiness.check(self, server)
+        self:checkCompatibility(server)
     end
     if now >= (self.nextCompaction or 0) then
         self.nextCompaction = now + 600
@@ -501,11 +548,112 @@ function Crafting:hasArtisanRecipes(guid)
     for profession, group in pairs((profile and profile.recipes) or {}) do
         if self:registered(guid, profession) then
             for _, recipe in pairs(group.values) do
-                if recipe.output and recipe.output.item then
+                if
+                    recipe.output and recipe.output.item
+                    or Order.serviceRecipe(recipe) and self:offersServices(guid)
+                then
                     return true
                 end
             end
         end
     end
     return false
+end
+
+-- A service order stores no item, so its title comes from the recipe name
+-- an involved artisan shared, then from the client spell name.
+function Crafting:recipeName(order)
+    local core = self.core
+    for _, guid in ipairs({ order.assignee, order.target, core.character }) do
+        local profile = core.profiles:memberProfile(guid)
+        local group = profile and profile.recipes and profile.recipes[order.profession]
+        local entry = group and group.values and group.values[order.recipe]
+        if entry and addon.Profile.validText(entry.name, 160) then
+            return entry.name
+        end
+    end
+    local data = self:data(false)
+    for guid in pairs(data and data.artisans or {}) do
+        local profile = core.profiles:memberProfile(guid)
+        local group = profile and profile.recipes and profile.recipes[order.profession]
+        local entry = group and group.values and group.values[order.recipe]
+        if entry and addon.Profile.validText(entry.name, 160) then
+            return entry.name
+        end
+    end
+    local spells = core.platform.api.C_Spell
+    local name = spells and core.platform:read(spells.GetSpellName, order.recipe)
+    return addon.Profile.validText(name, 160) and name or nil
+end
+
+-- Coherent evidence that an artisan can no longer fulfil an order: their
+-- own profile retired the order's profession after it had been observed and
+-- the current profession list no longer contains it. A recipe is never
+-- forgotten without its profession, so a missing recipe alone proves nothing.
+function Crafting:lostProfession(guid, profession, profile)
+    profile = profile or self.core.profiles:memberProfile(guid)
+    local retired = profile and profile.retiredProfessions and profile.retiredProfessions[profession]
+    if not retired or profession == 0 then
+        return false
+    end
+    for _, skill in ipairs((profile.professions and profile.professions.values) or {}) do
+        if skill.id == profession then
+            return false
+        end
+    end
+    return true
+end
+
+-- The artisan who holds or is asked for an open order.
+local function responsibleArtisan(order)
+    return order.assignee or order.target
+end
+
+function Crafting:incompatible(order, now)
+    local guid = responsibleArtisan(order)
+    return guid ~= nil
+        and Order.open(order, now or self.core.platform:serverTime())
+        and self:lostProfession(guid, order.profession)
+end
+
+-- Tell the local artisan once per lost profession, and remember which open
+-- orders became incompatible so the notice is not repeated after a relog.
+function Crafting:checkCompatibility(now)
+    local core = self.core
+    local data = self:data(false)
+    local guid = core.character
+    local profile = data and core.profiles:localProfile(guid)
+    if not profile or not now then
+        return
+    end
+    local lost = {}
+    for profession, registration in pairs(data.artisans[guid] or {}) do
+        if registration.active and self:lostProfession(guid, profession, profile) then
+            lost[profession] = profile.retiredProfessions[profession]
+        end
+    end
+    for _, order in ipairs(self:list()) do
+        if responsibleArtisan(order) == guid and Order.open(order, now) then
+            local retired = self:lostProfession(guid, order.profession, profile)
+                and profile.retiredProfessions[order.profession]
+            if retired then
+                lost[order.profession] = retired
+            end
+        end
+    end
+    data.incompatible = data.incompatible or {}
+    local noticed = data.incompatible[guid] or {}
+    data.incompatible[guid] = noticed
+    for profession, at in pairs(lost) do
+        if noticed[profession] ~= at then
+            noticed[profession] = at
+            local key = "lost/" .. profession
+            core:notify("noticeArtisanIncompatible", false, nil, key, "crafting", nil, at)
+        end
+    end
+    for profession in pairs(noticed) do
+        if not lost[profession] then
+            noticed[profession] = nil
+        end
+    end
 end

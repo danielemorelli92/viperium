@@ -72,6 +72,11 @@ function Codec.pack(order)
         order.lastAction or "-",
         order.materialHolder or "-",
     }, "|")
+    -- A service adds a 22nd field. Clients before services accept only 20 or
+    -- 21 fields and an item ID of at least 1, so they drop the snapshot.
+    if order.service then
+        return packed .. "|" .. (order.reservedAt or "") .. "|s"
+    end
     return order.reservedAt and (packed .. "|" .. order.reservedAt) or packed
 end
 
@@ -80,8 +85,12 @@ function Codec.unpack(body, id, revision, owner, now)
         return nil
     end
     local f = fields(body, "|")
-    if #f ~= 20 and #f ~= 21 then
+    if #f ~= 20 and #f ~= 21 and not (#f == 22 and f[22] == "s") then
         return nil
+    end
+    local service = #f == 22
+    if service and f[21] == "" then
+        f[21] = nil
     end
     local target, assignee = f[1], f[2]
     if target == "-" then
@@ -97,7 +106,7 @@ function Codec.unpack(body, id, revision, owner, now)
         return nil
     end
     local profession, recipe, item =
-        number(f[3], 0, maximum), number(f[4], 0, maximum), number(f[5], 1, maximum)
+        number(f[3], 0, maximum), number(f[4], 0, maximum), number(f[5], service and 0 or 1, maximum)
     local variant = f[6] ~= "" and f[6] or nil
     local quantity, method = number(f[7], 1, Order.maxQuantity), number(f[8], 0, 2)
     local created, expires, changed =
@@ -112,6 +121,7 @@ function Codec.unpack(body, id, revision, owner, now)
         not profession
         or not recipe
         or not item
+        or (service and (item ~= 0 or variant or recipe == 0 or method ~= 1))
         or (variant and (Order.item(variant) ~= item or not variant:match("^item:")))
         or not quantity
         or not method
@@ -208,6 +218,7 @@ function Codec.unpack(body, id, revision, owner, now)
         lastAction = action,
         materialHolder = materialHolder,
         reservedAt = reservedAt,
+        service = service or nil,
     }
 end
 

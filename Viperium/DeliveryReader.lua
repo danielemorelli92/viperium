@@ -81,6 +81,57 @@ function Reader.trade(core)
     }
 end
 
+-- The seventh trade slot ("Will not be traded") carries an item to enchant.
+-- The partner who casts sees an enchantment on the target slot; the owner of
+-- the item sees it on the player slot. Only the presence of a staged
+-- enchantment is used: its text is not verified on Forever.
+local enchantSlot = 7
+
+local function stagedEnchant(platform, getInfo, position)
+    if type(getInfo) ~= "function" then
+        return nil
+    end
+    local values = { pcall(getInfo, enchantSlot) }
+    if not values[1] then
+        return nil
+    end
+    local name, enchantment = platform:plain(values[2]), platform:plain(values[position + 1])
+    local secret = platform.api.issecretvalue
+    if secret and (secret(name) or secret(enchantment)) then
+        return nil
+    end
+    if
+        type(name) == "string"
+        and type(enchantment) == "string"
+        and enchantment ~= ""
+        and #enchantment <= 160
+    then
+        return enchantment
+    end
+end
+
+function Reader.enchant(core)
+    local platform, api = core.platform, core.platform.api
+    local partner = addon.RosterReader.resolve(core.roster, platform:read(api.GetUnitName, "NPC"))
+    if not partner then
+        return nil
+    end
+    -- GetTradePlayerItemInfo: name, texture, count, quality, enchantment, …
+    -- GetTradeTargetItemInfo: name, texture, count, quality, isUsable, enchantment, …
+    local own = stagedEnchant(platform, api.GetTradePlayerItemInfo, 5)
+    local cast = stagedEnchant(platform, api.GetTradeTargetItemInfo, 6)
+    if not own and not cast then
+        return nil
+    end
+    return {
+        at = platform:time(),
+        partner = partner.guid,
+        method = "enchant",
+        own = own,
+        cast = cast,
+    }
+end
+
 local function referenceFrom(subject)
     local reference = type(subject) == "string" and subject:match("%f[%w]VM%-([a-f0-9]+)%f[^%w]")
     return addon.isHex(reference, 16) and reference or nil

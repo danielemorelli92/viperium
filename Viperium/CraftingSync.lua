@@ -23,12 +23,15 @@ function Crafting:reply(sender, now)
     if not data then
         return
     end
-    local registered = data.artisans[guid]
-    for profession, value in pairs(registered or {}) do
-        self.transport:enqueue(
-            { table.concat({ "R", profession, value.revision, value.active and 1 or 0 }, "|") },
-            sender
-        )
+    -- Registrations and the service capability travel as one queued batch.
+    local registrations = {}
+    for profession, value in pairs(data.artisans[guid] or {}) do
+        registrations[#registrations + 1] =
+            table.concat({ "R", profession, value.revision, value.active and 1 or 0 }, "|")
+    end
+    if #registrations > 0 then
+        registrations[#registrations + 1] = Crafting.serviceCapability
+        self.transport:enqueue(registrations, sender)
     end
     local live, closed = {}, {}
     local server = self.core.platform:serverTime()
@@ -85,6 +88,7 @@ function Crafting:acceptSnapshot(order)
             order.revision <= current.revision
             or order.created ~= current.created
             or order.item ~= current.item
+            or order.service ~= current.service
             or order.recipe ~= current.recipe
             or order.profession ~= current.profession
             or order.variant ~= current.variant

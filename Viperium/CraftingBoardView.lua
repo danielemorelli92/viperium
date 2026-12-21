@@ -238,7 +238,8 @@ local function boardOrders(view)
                 local pending = service:pendingFor(row)
                 rows[#rows + 1] = {
                     entry = row,
-                    status = pending and pending.action == "claim" and L.craftPendingShort
+                    status = service:incompatible(row, now) and L.craftIncompatibleShort
+                        or pending and pending.action == "claim" and L.craftPendingShort
                         or claim and L.craftClaimProvisional
                         or L.craftStates[state],
                 }
@@ -313,14 +314,15 @@ function Board:refresh()
             Widgets.setItem(row, entry.item, entry.variant)
             local name, subtitle, status
             if isBoard then
-                name = L.craftOrderQuantity:format(view:itemName(entry.item), entry.quantity)
+                name = L.craftOrderQuantity:format(view:orderTitle(entry), entry.quantity)
                 subtitle = entry.owner == view.core.character and L.craftAsRequester
                     or entry.assignee == view.core.character and L.craftAsArtisan
                     or L.craftOrderBy:format(view:name(entry.owner))
                 status = listing.status
             else
                 name = entry.name
-                subtitle = entry.professionName
+                subtitle = entry.service and (entry.professionName .. " · " .. L.craftServiceLabel)
+                    or entry.professionName
                 status = choosing
                         and not self.guid
                         and (entry.count == 1 and L.craftOneArtisan or L.craftArtisanCount:format(entry.count))

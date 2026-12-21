@@ -28,10 +28,15 @@ function View:applyRecipe(row, preserve)
         or self.formItem ~= row.item
         or self.formRecipe ~= row.recipe
         or self.formProfession ~= row.profession
+        or self.formService ~= row.service
     then
         self.formMaterials, self.materialsModified = {}, false
     end
     self.formItem, self.formRecipe, self.formProfession = row.item, row.recipe, row.profession
+    self.formService = row.service
+    if row.service then
+        self.method = 1
+    end
     self.formProfessionName, self.formRecipeName = row.professionName, row.name
     self.recipeOutput, self.partialMaterials = row.output, nil
     self:setStatus(nil)
@@ -63,6 +68,7 @@ function View:submit()
     end
     local order, status = self.service:create({
         target = self.target,
+        service = self.formService,
         item = self.formItem and tostring(self.formItem) or "",
         recipe = self.formRecipe or 0,
         profession = self.formProfession or 0,
@@ -240,9 +246,14 @@ function View:refreshCreate()
     self.itemChoice:SetText(display(self.formRecipeName or L.craftChooseRecipe))
     self.materialChoice:SetText(L.craftMaterialCount:format(#self.formMaterials))
     Picker.caption(self.durationButton, L.craftDurations[self.duration])
-    Picker.caption(self.methodButton, L.craftMethods[self.method])
+    Picker.caption(
+        self.methodButton,
+        self.formService and L.craftServiceMethod or L.craftMethods[self.method]
+    )
+    self.methodButton:SetEnabled(not self.formService)
     self.createScope:SetText(
         display(self.formProfessionName or L.none)
+            .. (self.formService and (" · " .. L.craftServiceLabel) or "")
             .. " · "
             .. (self.target and L.craftTarget:format(display(self:name(self.target))) or L.craftPublic)
     )
@@ -305,7 +316,9 @@ function View:refreshRecipe()
         L.craftRecipeKnown:format(date(L.profileDateFormat, row.observedAt)),
     }
     local output = row.output
-    if row.item and output then
+    if row.service then
+        lines[#lines + 1] = L.craftRecipeService
+    elseif row.item and output then
         local range = output.minimum == output.maximum and tostring(output.minimum)
             or ("%d–%d"):format(output.minimum, output.maximum)
         lines[#lines + 1] = L.craftRecipeOutput:format(display(self:itemName(row.item)), range)
@@ -338,6 +351,6 @@ function View:refreshRecipe()
     self.recipeBody:SetText(table.concat(lines, "\n", from, math.min(from + 9, #lines)))
     self.recipeNext:SetShown(self.recipePages > 1)
     self.recipeCompare:SetEnabled(row.item ~= nil)
-    self.recipePublic:SetEnabled(row.item ~= nil and self.service:hasSupplier(row))
+    self.recipePublic:SetEnabled((row.item ~= nil or row.service == true) and self.service:hasSupplier(row))
     self.recipePersonal:SetEnabled(row.guid ~= self.core.character and self.service:eligible(row.guid, row))
 end
