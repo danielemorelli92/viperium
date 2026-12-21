@@ -715,3 +715,17 @@ end
 function Theme.setTrail(link, title)
     Theme.setText(link.trail, title and title ~= "" and "|cffb3bfb0/|r  " .. title or "")
 end
+
+--- A panel whose body scrolls: panel.content is the scroll child, sized by
+--- the caller after layout.
+function Theme.scrollPanel(parent, title)
+    local panel = Theme.panel(parent, title)
+    local scroll = CreateFrame("ScrollFrame", nil, panel.body, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("BOTTOMRIGHT", -20, 0)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(300, 400)
+    scroll:SetScrollChild(content)
+    panel.scroll, panel.content = scroll, content
+    return panel, content
+end

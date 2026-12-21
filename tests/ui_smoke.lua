@@ -2246,9 +2246,8 @@ end
 checkFishingRules()
 local duplicate = assert(findControl(runtime.L.competitionDuplicate))
 duplicate.scripts.OnClick(duplicate)
-local kind = assert(findControl(runtime.L.competitionKinds[1]))
+local kind = assert(activeControl(runtime.L.competitionKinds[2]))
 kind.scripts.OnClick(kind)
-equal(kind:GetText(), runtime.L.competitionKinds[2])
 competitionTitle:SetText("Raccolta di prova")
 lootNames[2770] = "Minerale di prova"
 lootNames[769] = "Carne di cinghiale di prova"
@@ -2340,18 +2339,10 @@ do
     -- button cycles through the choices and the Honor rule is preselected.
     local copy = assert(activeControl(runtime.L.competitionDuplicate))
     copy.scripts.OnClick(copy)
-    local kindButton = assert(activeControl(runtime.L.competitionKinds[2]))
-    for _ = 1, 4 do
-        kindButton.scripts.OnClick(kindButton)
-    end
-    equal(kindButton:GetText(), runtime.L.competitionKinds[6])
-    local scope = assert(activeControl(runtime.L.competitionAnyBattleground))
-    scope.scripts.OnClick(scope)
-    equal(scope:GetText(), runtime.L.competitionBattlegrounds[489])
-    for _ = 1, 4 do
-        scope.scripts.OnClick(scope)
-    end
-    equal(scope:GetText(), runtime.L.competitionAnyBattleground)
+    local kindButton = assert(activeControl(runtime.L.competitionKinds[6]))
+    kindButton.scripts.OnClick(kindButton)
+    assert(activeControl(runtime.L.competitionAnyBattleground))
+    local scope = assert(activeControl(runtime.L.competitionBattlegrounds[489]))
     scope.scripts.OnClick(scope)
     competitionTitle:SetText("Onore di prova")
     local publish = assert(activeControl(runtime.L.competitionPublish))
@@ -2393,7 +2384,7 @@ local function clickIn(parent, text)
     end
     error("Missing control: " .. text)
 end
-clickIn(joinCompetition.parent, runtime.L.calendarBack)
+assert(activeControl(runtime.L.calendarBack)).scripts.OnClick(assert(activeControl(runtime.L.calendarBack)))
 local pendingFilter = assert(findControl(runtime.L.competitionPending))
 assert(pendingFilter.visible)
 local function includesRow(parent, name)

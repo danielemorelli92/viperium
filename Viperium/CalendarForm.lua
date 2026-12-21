@@ -31,19 +31,6 @@ local function place(control, x, y, width)
     end
 end
 
--- A panel whose body scrolls; returns the panel and the scroll child.
-local function scrolling(parent, title)
-    local panel = Theme.panel(parent, title)
-    local scroll = CreateFrame("ScrollFrame", nil, panel.body, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT")
-    scroll:SetPoint("BOTTOMRIGHT", -20, 0)
-    local content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(300, 400)
-    scroll:SetScrollChild(content)
-    panel.scroll, panel.content = scroll, content
-    return panel, content
-end
-
 function Form.new(view)
     local frame = CreateFrame("Frame", nil, view.pane)
     frame:SetAllPoints()
@@ -54,7 +41,7 @@ function Form.new(view)
         view:returnFromForm()
     end)
     self.back:SetPoint("TOPLEFT")
-    local main, content = scrolling(frame, L.calendarNew)
+    local main, content = Theme.scrollPanel(frame, L.calendarNew)
     self.main, self.content = main, content
     main:SetPoint("TOPLEFT", 0, -34)
     main:SetPoint("BOTTOMLEFT", 0, 22)
@@ -114,7 +101,7 @@ function Form.new(view)
 end
 
 function Form:buildSeats(frame)
-    local seats, content = scrolling(frame, L.calendarSeats)
+    local seats, content = Theme.scrollPanel(frame, L.calendarSeats)
     self.seats, self.seatContent = seats, content
     seats:SetPoint("TOPRIGHT", 0, -34)
     seats:SetPoint("BOTTOMRIGHT", 0, 22)
