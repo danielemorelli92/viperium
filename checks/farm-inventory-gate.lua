@@ -1194,7 +1194,7 @@ if arg[2] == "diagnostics" then
     local file = assert(io.open(source .. "/UI.lua", "r"))
     local uiCode = file:read("*a")
     file:close()
-    local body = assert(uiCode:match('local equipCheck = Theme%.button%(scrollBody, "Raccogli diagnostica", 207, 26, function%(%)\n(.-)\n    end%)\n    equipCheck:SetPoint'))
+    local body = assert(uiCode:match('local equipCheck = Theme%.button%(frame, L%.diagnosticsCollect, 180, 36, function%(%)\n(.-)\n    end%)\n    equipCheck:SetPoint'))
     local export = assert(load("return function(self, addon, L)\n" .. body .. "\nend"))()
     local report, exports
     exports = 0

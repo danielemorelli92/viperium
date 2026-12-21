@@ -79,6 +79,7 @@ local pageViews = {
     publicCopies = addon.PublicRelayView,
     options = addon.ReleaseView,
     administration = addon.AdminView,
+    diagnostics = addon.DiagnosticsView,
 }
 
 local function makePage(ui, name)
@@ -1111,7 +1112,7 @@ function UI:build()
     end
     self.arrangeSummary = arrange
     scroll:HookScript("OnSizeChanged", arrange)
-    local equipCheck = Theme.button(scrollBody, "Raccogli diagnostica", 207, 26, function()
+    local equipCheck = Theme.button(frame, L.diagnosticsCollect, 180, 36, function()
         local core = self.core
         if
             not (
@@ -1334,7 +1335,8 @@ function UI:build()
         addon.LiveChecks.appendLocalSummary(lines, _G.ViperiumTestReport)
         addon.DebugLog.showReport(table.concat(lines, "\n"), L.liveChecksCopy)
     end)
-    equipCheck:SetPoint("TOPLEFT", body, "BOTTOMLEFT", 0, -4)
+    equipCheck:SetPoint("BOTTOMLEFT", sizes.contentLeft, 18)
+    Theme.styleButton(equipCheck, "secondary")
     equipCheck:SetEnabled(false)
     equipCheck:Hide()
     self.equipCheckButton = equipCheck
@@ -1363,6 +1365,8 @@ function UI:build()
         self:refresh()
     end)
     discovery:SetPoint("BOTTOMLEFT", action, "BOTTOMRIGHT", 8, 0)
+    discovery:SetHeight(34)
+    Theme.styleButton(discovery, "secondary")
     self.discovery = discovery
     local adminStatus = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     adminStatus:SetPoint("BOTTOMRIGHT", -28, 27)
@@ -1481,6 +1485,14 @@ function UI:refresh(guidamiInputsChanged)
     if self.equipCheckButton:IsShown() ~= showEquip then
         self.equipCheckButton:SetShown(showEquip)
         self.arrangeSummary(nil, self.summaryScroll:GetWidth() or 1)
+    end
+    -- The diagnostics actions sit in one row under the page.
+    local anchor = self.discovery:IsShown() and self.discovery or self.action:IsShown() and self.action
+    self.equipCheckButton:ClearAllPoints()
+    if anchor then
+        self.equipCheckButton:SetPoint("BOTTOMLEFT", anchor, "BOTTOMRIGHT", 8, 0)
+    else
+        self.equipCheckButton:SetPoint("BOTTOMLEFT", self.action, "BOTTOMLEFT")
     end
     if label then
         Theme.setText(self.action, label)
