@@ -425,7 +425,7 @@ Simulated coverage includes the placeholder lifecycle, selection, compatible off
 
 ### 2.8 Feral upgrades and two-handed weapons
 
-1. Equip Heavehammer on a Feral Druid and set the profile role to **Difesa**. Open **Migliorie → Confronta** with **Ruolo automatico** and compare Alliance Outrunner Staff, Striking Staff and Harpoon of Command. With the reported base stats, expect only Harpoon of Command to score higher on the Bear scale. Confirm the offhand is shown as occupied by the two-handed weapon.
+1. Equip Heavehammer on a Feral Druid and set the profile role to **Difesa**. Open **Migliorie → Confronta** with **Ruolo automatico** and compare Alliance Outrunner Staff, Striking Staff and Harpoon of Command. With the reported base stats and engine version 5, expect Harpoon of Command to score clearly higher on the Bear scale, Striking Staff marginally higher (weapon DPS counts fully in Bear Form) and Alliance Outrunner Staff lower. Confirm the offhand is shown as occupied by the two-handed weapon.
 2. Select **Danni fisici** for the same item. Expect the Cat profile and a different score. Verify that changing the active shapeshift form leaves the automatic recommendation profile unchanged. Check the Harpoon comparison against its native dodge and hit percentages.
 
 The regression tests exercise the reported item stats, the recommendations list, rating units and two-handed swaps. The live client test is **NOT RUN**.
@@ -501,3 +501,13 @@ Automated tests cover retained activity results after reopening, a background re
 1. Open **Attività consigliate → Di classe** and let the initial reading finish. Open **Panoramica**, return to **Di classe**, and check that the previous result or empty state appears immediately. Repeat after changing equipment. The previous result should stay visible while the comparison updates.
 2. Resize the addon to its minimum width and expand it again. The seven tabs should wrap and return to one row, with the full labels visible at each size.
 3. On a character in range for **Razorfen Downs**, open **Spedizioni → Bottino**. Check that the list includes **Silky Spider Cape** and **Abomination Chain**, that their icons show their native tooltips, and that closing the list returns to the same activity. Also check a custom dungeon such as **City of Dalaran** when the character is in its suggested range.
+
+### Engine version 5: hit and expertise caps, tank weights
+
+1. On a level-60 character, open the character pane and note the hit chance shown. In **Migliorie → Confronta**, compare an item with hit rating. Expect a line "Probabilità di colpire: X% ora, Y% con l’oggetto (valore pieno fino al 8.0% contro i boss)" where X matches the pane (17% for casters), and no hit points for the part past the cap. Report X, Y and the pane value; redact names.
+2. Compare the same item for another guild member. Expect "Probabilità di colpire o perizia attuali non note…" and the partial estimate note.
+3. On a tank with expertise, run `/run print(GetExpertise())` and `/run print(GetCombatRatingBonus(CR_EXPERTISE), CR_EXPERTISE)` and report the values; expect a percentage and 24.
+4. Compare a weapon with higher DPS on a Protection Warrior, a Protection Paladin and a Bear: expect weapon DPS to carry points for all three.
+
+The regression tests use synthetic APIs. The live client test is **NOT RUN**.
+
