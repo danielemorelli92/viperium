@@ -1,34 +1,62 @@
 local _, addon = ...
 local L, Theme, Date, Widgets = addon.L, addon.Theme, addon.CalendarDate, addon.Widgets
-local colors, display = Theme.colors, Widgets.display
-local tileSize, gap, maxTiles = 140, 8, 6
+local colors, sizes, display = Theme.colors, Theme.sizes, Widgets.display
+local tileWidth, tileHeight, gap, maxTiles = 184, 112, 10, 6
+local rowHeight, sectionHeight = 60, 30
 local Highlights = {}
 Highlights.__index = Highlights
 addon.DashboardHighlights = Highlights
+Highlights.tileWidth, Highlights.tileHeight = tileWidth, tileHeight
 
-local function text(parent, font, color, x, y, right)
-    local region = Theme.label(parent, font, color)
+local function text(parent, style, color, x, y, right)
+    local region = Theme.text(parent, style, color)
     region:SetPoint("TOPLEFT", x, y)
     region:SetPoint("TOPRIGHT", -(right or 10), y)
     region:SetWordWrap(false)
     return region
 end
 
-local function panel(parent, color)
-    local frame = CreateFrame("Frame", nil, parent)
-    Theme.rectangle(frame, color):SetAllPoints()
-    Theme.outline(frame, colors.divider)
-    return frame
+-- A 44 px framed square that holds an icon or the date tile.
+local function iconBox(parent, edge)
+    local box = CreateFrame("Frame", nil, parent)
+    box:SetSize(44, 44)
+    box:SetPoint("LEFT", sizes.panelPadding, 0)
+    Theme.gradient(Theme.rectangle(box, colors.content), { 0.09, 0.13, 0.11, 1 }, { 0.17, 0.23, 0.18, 1 })
+    Theme.outline(box, edge or colors.gold, 2, 0, "BORDER")
+    return box
 end
 
-local function item(parent, action)
-    local button = Theme.surface(parent, action)
-    Theme.outline(button, colors.divider)
-    button.icon = Theme.icon(button, "activities", 24, colors.mint)
-    button.icon:SetPoint("LEFT", 11, 0)
-    button.title = text(button, "GameFontNormal", colors.text, 45, -8)
-    button.subtitle = text(button, "GameFontHighlightSmall", colors.muted, 45, -26)
-    return button
+-- A to-do row: icon box, title with an optional chip, one meta line and one
+-- button on the right.
+local function todoRow(parent, caption, kind, action, clickable)
+    local row
+    if clickable then
+        row = Theme.surface(parent, action)
+        row.fill:SetColorTexture(0, 0, 0, 0)
+        row.lip:Hide()
+        row.edge:Hide()
+    else
+        row = CreateFrame("Frame", nil, parent)
+    end
+    row:SetHeight(rowHeight)
+    Theme.line(row, "BOTTOM", colors.divider)
+    row.box = iconBox(row)
+    row.title = text(row, "body", colors.text, 68, -13, 132)
+    row.chip = Theme.chip(row, "gold", "")
+    row.chip:Hide()
+    row.meta = text(row, "meta", colors.muted, 68, -33, 132)
+    row.action = Theme.actionButton(row, kind, caption, 108, action, sizes.compactButton)
+    row.action:SetPoint("RIGHT", -sizes.panelPadding, 0)
+    return row
+end
+
+local function setChip(row, style, caption)
+    row.chip:SetShown(caption ~= nil)
+    if caption then
+        Theme.setChip(row.chip, style, caption)
+        row.chip:ClearAllPoints()
+        row.chip:SetPoint("LEFT", row.title, "LEFT", math.ceil(Theme.textWidth(row.title, 7)) + 8, 0)
+    end
 end
 
 local function rewardTile(parent, open, move)
@@ -38,33 +66,33 @@ local function rewardTile(parent, open, move)
         end
     end)
     tile.cardID = "activities"
-    tile:SetSize(tileSize, tileSize)
+    tile:SetSize(tileWidth, tileHeight)
+    tile.lip:Hide()
+    tile.edge:Hide()
     tile:SetScript("OnMouseWheel", function(_, delta)
         move(delta > 0 and -1 or 1)
     end)
-    Theme.outline(tile, colors.divider)
-    local edge = Theme.rectangle(tile, colors.mint, "ARTWORK")
-    edge:SetPoint("TOPLEFT", 1, -1)
-    edge:SetPoint("TOPRIGHT", -1, -1)
-    edge:SetHeight(2)
-    tile.icon = Theme.icon(tile, "quest", 24, colors.mint)
+    Theme.outline(tile, colors.panelEdge)
+    tile.icon = Theme.icon(tile, "quest", 24, colors.gold)
     tile.icon:SetPoint("TOPLEFT", 10, -10)
     Widgets.itemIcon(tile, 24, 10)
     tile.itemIcon:ClearAllPoints()
     tile.itemIcon:SetPoint("TOPLEFT", 10, -10)
-    tile.xp = text(tile, "GameFontHighlightSmall", colors.muted, 40, -17, 33)
-    tile.title = Theme.label(tile, "GameFontNormal", colors.text)
-    tile.title:SetPoint("TOPLEFT", 10, -39)
-    tile.title:SetPoint("BOTTOMRIGHT", -10, 65)
+    tile.category = text(tile, "label", colors.gold, 42, -10, 34)
+    tile.source = text(tile, "meta", colors.muted, 42, -24, 34)
+    tile.title = Theme.text(tile, "body", colors.text)
+    tile.title:SetPoint("TOPLEFT", 10, -44)
+    tile.title:SetPoint("TOPRIGHT", -10, -44)
+    tile.title:SetHeight(32)
     tile.title:SetJustifyV("TOP")
     tile.title:SetWordWrap(true)
-    tile.benefit = text(tile, "GameFontHighlightSmall", colors.mint, 10, -77)
     local divider = Theme.rectangle(tile, colors.divider, "ARTWORK")
-    divider:SetPoint("TOPLEFT", 10, -95)
-    divider:SetPoint("TOPRIGHT", -10, -95)
+    divider:SetPoint("TOPLEFT", 10, -82)
+    divider:SetPoint("TOPRIGHT", -10, -82)
     divider:SetHeight(1)
-    tile.category = text(tile, "GameFontHighlightSmall", colors.gold, 10, -101)
-    tile.source = text(tile, "GameFontHighlightSmall", colors.text, 10, -118)
+    tile.benefit = text(tile, "meta", colors.successText, 10, -90, 64)
+    tile.xp = text(tile, "meta", colors.muted, 120, -90, 10)
+    tile.xp:SetJustifyH("RIGHT")
     tile.compare = Theme.iconButton(tile, "upgrades", L.upgradeCompare, 22, function()
         if addon.pageAvailable("upgrades") and tile.reward then
             open(
@@ -74,7 +102,7 @@ local function rewardTile(parent, open, move)
             )
         end
     end)
-    tile.compare:SetPoint("TOPRIGHT", -7, -9)
+    tile.compare:SetPoint("TOPRIGHT", -7, -8)
     tile:Hide()
     return tile
 end
@@ -82,25 +110,61 @@ end
 function Highlights.new(parent, open, onChange, personalService)
     local self = setmetatable({ index = 1, last = 1, tiles = {}, guildRows = {} }, Highlights)
     self.personalService = personalService
-    local banner = panel(parent, colors.selected)
-    Theme.outline(banner, colors.edge)
-    local eventIcon = Theme.icon(banner, "calendar", 36, colors.gold)
-    eventIcon:SetPoint("LEFT", 15, 0)
-    self.banner, self.eventIcon = banner, eventIcon
-    text(banner, "GameFontHighlightSmall", colors.gold, 62, -10, 124):SetText(L.dashboardGuildEvent)
-    self.eventWhen = text(banner, "GameFontHighlight", colors.mint, 62, -62, 124)
-    self.eventTitle = text(banner, "GameFontNormalHuge", colors.text, 62, -31, 124)
-    local openEvent = Theme.primaryButton(banner, L.dashboardOpenEvent, 103, function()
+    -- Da fare oggi: the next commitment and the guild requests for you.
+    local today = Theme.panel(parent, L.dashboardTodayTitle)
+    self.today = today
+    self.date = Theme.text(today.header, "meta", colors.muted)
+    self.date:SetPoint("LEFT", today.title, "RIGHT", 12, 0)
+    local board = Theme.actionButton(today.header, "secondary", L.dashboardOpenRequests, 132, function()
+        open("groups", "groups")
+    end, 24)
+    board:SetPoint("RIGHT", -6, 0)
+    self.board = board
+    local banner = todoRow(today, L.dashboardOpenEvent, "primary", function()
         local event = self.event
         if event then
             open(event.page, nil, event.key)
         end
     end)
-    openEvent:SetPoint("RIGHT", -11, 0)
+    self.banner = banner
+    banner.box:Hide()
+    local tileBox = iconBox(banner, colors.gold)
+    local strip = Theme.rectangle(tileBox, Theme.hex("#7E2219"), "ARTWORK")
+    strip:SetPoint("TOPLEFT", 2, -2)
+    strip:SetPoint("TOPRIGHT", -2, -2)
+    strip:SetHeight(12)
+    self.eventMonth = Theme.text(tileBox, "label", { 1, 1, 1, 1 })
+    self.eventMonth:SetPoint("TOP", 0, -3)
+    self.eventDay = Theme.text(tileBox, "panel", colors.goldBright)
+    self.eventDay:SetPoint("CENTER", 0, -6)
+    self.eventIcon = Theme.icon(tileBox, "tournaments", 28, colors.gold)
+    self.eventIcon:SetPoint("CENTER")
+    self.eventTitle, self.eventWhen = banner.title, banner.meta
+    for index = 1, 2 do
+        local function choose()
+            local signal = self.signals[index]
+            if signal then
+                open("groups", signal.section, signal.key)
+            end
+        end
+        local row = todoRow(today, L.dashboardOpenSignal, "secondary", choose, true)
+        row.icon = Theme.icon(row.box, "groups", 28, colors.gold)
+        row.icon:SetPoint("CENTER")
+        row.subtitle = row.meta
+        self.guildRows[index] = row
+    end
+    self.guild = today
 
     local recommendations = CreateFrame("Frame", nil, parent)
     self.recommendations = recommendations
-    text(recommendations, "GameFontNormalLarge", colors.text, 0, -4, 66):SetText(L.dashboardWhatNow)
+    local heading = Theme.text(recommendations, "panel", colors.goldTitle)
+    heading:SetPoint("TOPLEFT", 0, -4)
+    heading:SetText(L.dashboardWhatNow)
+    local rule = Theme.rectangle(recommendations, colors.frame, "BORDER")
+    rule:SetPoint("LEFT", heading, "RIGHT", 12, 0)
+    rule:SetPoint("RIGHT", recommendations, "TOPRIGHT", -64, -11)
+    rule:SetHeight(1)
+    Theme.gradient(rule, colors.frame, { colors.frame[1], colors.frame[2], colors.frame[3], 0 }, "HORIZONTAL")
     local function move(delta)
         local index = math.max(1, math.min(self.last, self.index + delta))
         if index ~= self.index then
@@ -108,47 +172,27 @@ function Highlights.new(parent, open, onChange, personalService)
             onChange()
         end
     end
-    local nextItem = Theme.iconButton(recommendations, "right", L.membersNext, 25, function()
+    local nextItem = Theme.iconButton(recommendations, "right", L.membersNext, 24, function()
         move(1)
     end)
-    local prevItem = Theme.iconButton(recommendations, "left", L.membersPrevious, 25, function()
+    local prevItem = Theme.iconButton(recommendations, "left", L.membersPrevious, 24, function()
         move(-1)
     end)
     nextItem:SetPoint("TOPRIGHT", 0, 0)
-    prevItem:SetPoint("RIGHT", nextItem, "LEFT", -5, 0)
+    prevItem:SetPoint("RIGHT", nextItem, "LEFT", -6, 0)
     self.nextItem, self.prevItem = nextItem, prevItem
-    self.status = text(recommendations, "GameFontHighlight", colors.muted, 0, -34)
+    self.status = text(recommendations, "body", colors.muted, 0, -sectionHeight - 4)
     self.status:SetWordWrap(true)
     self.loading = addon.LoadingView.new(recommendations)
-    self.loading.pane:SetPoint("TOPLEFT", 0, -34)
-    self.loading.pane:SetPoint("TOPRIGHT", 0, -34)
+    self.loading.pane:SetPoint("TOPLEFT", 0, -sectionHeight)
+    self.loading.pane:SetPoint("TOPRIGHT", 0, -sectionHeight)
     self.loading.pane:SetHeight(108)
 
     for index = 1, maxTiles do
         local tile = rewardTile(recommendations, open, move)
-        tile:SetPoint("TOPLEFT", (index - 1) * (tileSize + gap), -34)
+        tile:SetPoint("TOPLEFT", (index - 1) * (tileWidth + gap), -sectionHeight)
         self.tiles[index] = tile
     end
-    local guild = panel(parent, colors.rail)
-    self.guild = guild
-    text(guild, "GameFontNormalLarge", colors.text, 12, -10):SetText(L.dashboardInGuild)
-    for index = 1, 2 do
-        local row = item(guild, function()
-            local signal = self.signals[index]
-            if signal then
-                open("groups", signal.section, signal.key)
-            end
-        end)
-        row:SetPoint("TOPLEFT", 11, -38 - (index - 1) * 53)
-        row:SetPoint("TOPRIGHT", -11, -38 - (index - 1) * 53)
-        row:SetHeight(46)
-        self.guildRows[index] = row
-    end
-    local board = Theme.button(guild, L.dashboardOpenRequests, 126, 23, function()
-        open("groups", "groups")
-    end, true)
-    board:SetPoint("BOTTOMLEFT", 11, 10)
-    board:SetPoint("BOTTOMRIGHT", -11, 10)
     return self
 end
 
@@ -228,7 +272,7 @@ local function showReward(tile, row, service)
     Widgets.setItem(tile, iconItem, reward and reward.comparisonResult and reward.comparisonResult.item.link)
     tile.icon:SetShown(not iconItem)
     if not iconItem then
-        Theme.setIcon(tile.icon, row.family == "profession" and "crafting" or row.kind, colors.mint)
+        Theme.setIcon(tile.icon, row.family == "profession" and "crafting" or row.kind, colors.gold)
     end
     tile.compare:SetShown(addon.pageAvailable("upgrades") and reward ~= nil)
     Theme.setText(tile.title, title)
@@ -268,7 +312,7 @@ end
 
 function Highlights:drawActivities(width, rows, status)
     self:choose(rows)
-    local count = math.min(maxTiles, math.max(1, math.floor((width + gap) / (tileSize + gap))))
+    local count = math.min(maxTiles, math.max(1, math.floor((width + gap) / (tileWidth + gap))))
     local hasRows = #rows > 0
     self.last = math.max(1, #rows - count + 1)
     self.index = math.min(self.index, self.last)
@@ -299,47 +343,73 @@ function Highlights:drawActivities(width, rows, status)
         tile:SetShown(row ~= nil)
         tile:EnableMouseWheel(row ~= nil and self.last > 1)
     end
-    return hasRows and (34 + tileSize) or reading and 142 or status and 67 or 0
+    return hasRows and (sectionHeight + tileHeight) or reading and sectionHeight + 108 or status and 60 or 0
+end
+
+-- Day line of the to-do panel, for example "lunedì 21 dicembre".
+local function todayText(at)
+    local _, month, day, _, _, weekday = Date.parts(Date.toRome(at))
+    return L.dashboardDate:format(L.dashboardWeekdays[weekday], day, L.calendarMonths[month]:lower())
+end
+
+function Highlights:drawEvent(event, at)
+    local start = Date.toRome(event.start)
+    local _, month, day = Date.parts(start)
+    local competition = event.page == "competitions"
+    self.eventIcon:SetShown(competition)
+    self.eventMonth:SetShown(not competition)
+    self.eventDay:SetShown(not competition)
+    Theme.setText(self.eventMonth, L.calendarMonths[month]:sub(1, 3):upper())
+    Theme.setText(self.eventDay, tostring(day))
+    Theme.setText(self.eventWhen, dateText(event, at))
+    Theme.setText(self.eventTitle, display(event.title))
+    local today = Date.midnight(Date.toRome(at)) == Date.midnight(start)
+    if event.joined then
+        setChip(self.banner, "green", L.dashboardChipJoined)
+    elseif event.start <= at then
+        setChip(self.banner, "green", L.dashboardEventRunning)
+    elseif today then
+        setChip(self.banner, "red", L.dashboardChipToday)
+    else
+        setChip(self.banner)
+    end
 end
 
 function Highlights:arrange(width, event, rows, status, signals, at)
     self.event, self.signals = event, signals
-    self.banner:SetShown(event ~= nil)
+    local count = (event and 1 or 0) + math.min(2, #signals)
+    self.today:SetShown(count > 0)
     local top = 0
-    if event then
-        self.banner:SetPoint("TOPLEFT", 0, 0)
-        self.banner:SetSize(width, 89)
-        local when = dateText(event, at)
-        Theme.setText(self.eventWhen, event.joined and (when .. " · " .. L.dashboardEventJoined) or when)
-        Theme.setText(self.eventTitle, display(event.title))
-        Theme.setIcon(
-            self.eventIcon,
-            event.page == "competitions" and "tournaments" or "calendar",
-            colors.gold
-        )
-        top = 102
-    end
-    local guildHeight = #signals > 0 and 74 + 53 * #signals or 0
-    local split = width >= 600 and (#rows > 0 or status ~= nil) and guildHeight > 0
-    local activityWidth = split and math.floor(width * 0.62) or width
-    local activityHeight = self:drawActivities(activityWidth, rows, status)
-    self.recommendations:SetPoint("TOPLEFT", 0, -top)
-    self.recommendations:SetSize(activityWidth, math.max(1, activityHeight))
-    self.guild:SetShown(guildHeight > 0)
-    if guildHeight > 0 then
-        local guildTop = not split and activityHeight > 0 and top + activityHeight + 12 or top
-        self.guild:SetPoint("TOPLEFT", split and activityWidth + 12 or 0, -guildTop)
-        self.guild:SetSize(split and width - activityWidth - 12 or width, guildHeight)
+    if count > 0 then
+        self.today:SetPoint("TOPLEFT", 0, 0)
+        self.today:SetSize(width, sizes.panelHeader + 1 + count * rowHeight)
+        Theme.setText(self.date, todayText(at))
+        self.board:SetShown(#signals > 0)
+        local y = -sizes.panelHeader - 1
+        self.banner:SetShown(event ~= nil)
+        if event then
+            Widgets.span(self.banner, self.today, 1, y, 1)
+            self:drawEvent(event, at)
+            y = y - rowHeight
+        end
         for index, control in ipairs(self.guildRows) do
             local row = signals[index]
             control:SetShown(row ~= nil)
             if row then
-                Theme.setIcon(control.icon, row.icon, colors.mint)
+                Widgets.span(control, self.today, 1, y, 1)
+                y = y - rowHeight
+                Theme.setIcon(control.icon, row.icon, colors.gold)
                 Theme.setText(control.title, display(row.title))
                 Theme.setText(control.subtitle, row.subtitle)
             end
         end
-        return math.max(top + activityHeight, guildTop + guildHeight)
+        top = sizes.panelHeader + 1 + count * rowHeight + sizes.gap
+    end
+    local activityHeight = self:drawActivities(width, rows, status)
+    self.recommendations:SetPoint("TOPLEFT", 0, -top)
+    self.recommendations:SetSize(width, math.max(1, activityHeight))
+    if activityHeight == 0 then
+        return math.max(0, top - sizes.gap)
     end
     return top + activityHeight
 end

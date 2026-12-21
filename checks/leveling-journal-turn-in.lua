@@ -44,12 +44,14 @@ CreateFrame = frame
 local function surface(_, click)
     local widget = frame()
     widget.click, widget.fill, widget.label = click, frame(), frame()
+    widget.lip, widget.edge = frame(), frame()
     return widget
 end
 addon.Theme = {
     surface = surface, plate = frame, rectangle = frame, label = frame,
-    colors = { selected = {}, surface = {}, gold = {} },
-    gradient = noop, outline = noop, icon = frame, setIcon = noop,
+    colors = setmetatable({ selected = {}, surface = {}, gold = {} }, { __index = function() return {} end }),
+    gradient = noop, outline = noop, icon = frame, setIcon = noop, text = frame, font = noop, buttonFont = noop,
+    actionButton = function(_, _, _, _, click) return surface(nil, click) end,
     button = function(_, _, _, _, click) return surface(nil, click) end,
     setText = function(widget, value) widget:SetText(value) end,
 }

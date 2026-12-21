@@ -404,56 +404,61 @@ function Dashboard.new(core, frame, heading, open)
         end
         open(page, id, key)
     end
-    local goalsTitle = Theme.label(content, "GameFontNormalLarge", colors.text)
-    goalsTitle:SetPoint("TOPLEFT", 0, 0)
-    goalsTitle:SetText(L.dashboardWhatNow)
     self.goals = {}
     local goals = {
-        { "rewardEquipment", "upgrades", colors.gold },
-        { "rewardAccess", "dungeon", colors.sky },
-        { "rewardExperience", "quest", colors.mint },
-        { "rewardRecipeMaterials", "crafting", colors.gold },
+        { "rewardEquipment", "upgrades" },
+        { "rewardAccess", "dungeon" },
+        { "rewardExperience", "quest" },
+        { "rewardRecipeMaterials", "crafting" },
     }
+    self.goalsTitle = Theme.text(content, "panel", colors.goldTitle)
+    self.goalsTitle:SetText(L.navigationProgression)
     for i, goal in ipairs(goals) do
-        local page, iconName, accent = unpack(goal)
+        local page, iconName = unpack(goal)
         local card = Theme.button(content, L.rewardGoalTitle[page] or L[page], 1, 96, function(button)
             local target = button.rewardGoal == "rewardAccess" and self.goalAttunement or nil
             activate(button.rewardGoal, nil, target)
         end)
         card.rewardGoal = page
-        Theme.gradient(card.fill, colors.content, colors.selected)
-        Theme.outline(card, colors.divider)
-        local band = Theme.rectangle(card, colors.header, "BORDER")
-        band:SetPoint("TOPLEFT", 1, -1)
-        band:SetPoint("BOTTOMLEFT", 1, 1)
-        band:SetWidth(90)
-        local stripe = Theme.rectangle(card, accent, "ARTWORK")
-        stripe:SetPoint("TOPLEFT", 1, -1)
-        stripe:SetPoint("BOTTOMLEFT", 1, 1)
-        stripe:SetWidth(2)
-        local emblem = Theme.icon(card, iconName, 56, accent)
-        emblem:SetPoint("LEFT", 18, 0)
-
+        card.lip:Hide()
+        card.edge:Hide()
+        Theme.gradient(card.fill, colors.surface, colors.selected)
+        Theme.outline(card, colors.panelEdge)
+        local emblem = Theme.icon(card, iconName, 28, colors.gold)
+        emblem:SetPoint("LEFT", 12, 0)
         card.label:ClearAllPoints()
-        card.label:SetPoint("TOPLEFT", 104, -16)
-        card.label:SetPoint("TOPRIGHT", -12, -16)
-        card.label:SetWordWrap(true)
-        card:SetNormalFontObject("GameFontNormalLarge")
-        local preview = Theme.label(card, "GameFontHighlight", colors.muted)
-        preview:SetPoint("TOPLEFT", card.label, "BOTTOMLEFT", 0, -7)
-        preview:SetPoint("TOPRIGHT", card.label, "BOTTOMRIGHT", 0, -7)
-        preview:SetWordWrap(true)
-        preview:SetText(L.rewardPreview[page])
+        card.label:SetPoint("LEFT", 50, 0)
+        card.label:SetPoint("RIGHT", -10, 0)
+        card:SetText(L[page])
+        Theme.buttonFont(card, "body")
+        card.label:SetTextColor(unpack(colors.text))
+        -- The longer goal and its one-line preview stay in the tooltip.
+        card:SetScript("OnEnter", function(button)
+            if GameTooltip then
+                GameTooltip:SetOwner(button, "ANCHOR_TOP")
+                GameTooltip:SetText(L.rewardGoalTitle[page] or L[page])
+                GameTooltip:AddLine(L.rewardPreview[page], 1, 1, 1, true)
+                GameTooltip:Show()
+            end
+        end)
+        card:SetScript("OnLeave", function()
+            if GameTooltip then
+                GameTooltip:Hide()
+            end
+        end)
         self.goals[i] = card
     end
+    self.goalsHost = CreateFrame("Frame", nil, content)
+    self.goalsHost:SetSize(1, 1)
     self.highlightsHost = CreateFrame("Frame", nil, content)
     self.highlightsHost:SetSize(1, 1)
+    self.highlightsHost:SetPoint("TOPLEFT", 0, 0)
     self.highlights = addon.DashboardHighlights.new(self.highlightsHost, activate, function()
         self:refresh(true)
     end, function()
         return core.upgrades
     end)
-    self.other = Theme.label(content, "GameFontNormalLarge", colors.text)
+    self.other = Theme.text(content, "panel", colors.goldTitle)
     self.other:SetText(L.dashboardOther)
     for index = 1, #ids do
         local card = Theme.surface(content, function(card)
@@ -462,18 +467,20 @@ function Dashboard.new(core, frame, heading, open)
                 activate(pages[id], id)
             end
         end)
-        Theme.outline(card, colors.divider)
+        card.lip:Hide()
+        card.edge:Hide()
+        Theme.outline(card, colors.panelEdge)
         local stripe = Theme.rectangle(card, colors.divider, "BORDER")
-        stripe:SetPoint("TOPLEFT", 0, -3)
-        stripe:SetPoint("BOTTOMLEFT", 0, 3)
+        stripe:SetPoint("TOPLEFT", 1, -1)
+        stripe:SetPoint("BOTTOMLEFT", 1, 1)
         stripe:SetWidth(2)
-        local title = Theme.label(card, "GameFontHighlight", colors.text)
-        title:SetPoint("TOPLEFT", 12, -6)
-        title:SetPoint("TOPRIGHT", -10, -6)
+        local title = Theme.text(card, "meta", colors.secondary)
+        title:SetPoint("TOPLEFT", 12, -8)
+        title:SetPoint("TOPRIGHT", -10, -8)
         title:SetWordWrap(false)
-        local value = Theme.label(card, "GameFontNormalLarge", colors.mint)
-        value:SetPoint("BOTTOMLEFT", 12, 6)
-        value:SetPoint("BOTTOMRIGHT", -10, 6)
+        local value = Theme.text(card, "page", colors.goldBright)
+        value:SetPoint("BOTTOMLEFT", 12, 7)
+        value:SetPoint("BOTTOMRIGHT", -10, 7)
         value:SetWordWrap(false)
         card.title, card.value, card.stripe = title, value, stripe
         card:RegisterForDrag("LeftButton")
@@ -510,15 +517,15 @@ function Dashboard.new(core, frame, heading, open)
         end)
         self.cards[index] = card
     end
-    self.back = Theme.button(content, L.membersPrevious, 76, 24, function()
+    self.back = Theme.actionButton(content, "secondary", L.membersPrevious, 84, function()
         self.page = self.page - 1
         self:refresh(true)
-    end)
-    self.next = Theme.button(content, L.membersNext, 68, 24, function()
+    end, 24)
+    self.next = Theme.actionButton(content, "secondary", L.membersNext, 76, function()
         self.page = self.page + 1
         self:refresh(true)
-    end)
-    local pageNumber = Theme.label(content, "GameFontHighlightSmall", colors.muted)
+    end, 24)
+    local pageNumber = Theme.text(content, "meta", colors.muted)
     pageNumber:SetPoint("RIGHT", self.next, "LEFT", -10, 0)
     self.pageNumber = pageNumber
     return self
@@ -554,9 +561,11 @@ function Dashboard:scanRecipes(at)
     end
 end
 
+-- Goal shortcuts sit in a strip under the guild cards; positions are local
+-- to goalsHost, which refresh places once the grid height is known.
 function Dashboard:placeRewards(width)
-    local columns = width >= 600 and 2 or 1
-    local gap, height = 12, 96
+    local columns = width >= 600 and 4 or 2
+    local gap, height = 10, 48
     local cardWidth = math.floor((width - gap * (columns - 1)) / columns)
     local count = 0
     for _, card in ipairs(self.goals) do
@@ -567,17 +576,14 @@ function Dashboard:placeRewards(width)
         card:SetShown(visible)
         if visible then
             local x = (count % columns) * (cardWidth + gap)
-            local y = 28 + math.floor(count / columns) * (height + gap)
+            local y = 30 + math.floor(count / columns) * (height + gap)
             card:ClearAllPoints()
-            card:SetPoint("TOPLEFT", x, -y)
+            card:SetPoint("TOPLEFT", self.goalsHost, "TOPLEFT", x, -y)
             card:SetSize(cardWidth, height)
             count = count + 1
         end
     end
-    self.goalsHeight = 28 + math.ceil(count / columns) * (height + gap) - gap
-    self.highlightsHost:ClearAllPoints()
-    self.highlightsHost:SetPoint("TOPLEFT", 0, -self.goalsHeight - 14)
-    self.highlightsHost:SetWidth(width)
+    self.goalsHeight = count > 0 and 30 + math.ceil(count / columns) * (height + gap) - gap or 0
 end
 
 function Dashboard:refresh(force)
@@ -674,7 +680,7 @@ function Dashboard:refresh(force)
     end
     local highlightsHeight = self.highlights:arrange(width, commitment, {}, nil, signals, at)
     self.highlightsHost:SetHeight(math.max(1, highlightsHeight))
-    local offset = self.goalsHeight + (highlightsHeight > 0 and highlightsHeight + 14 or 0)
+    local offset = highlightsHeight > 0 and highlightsHeight + Theme.sizes.gap or 0
     local visible = {}
     local artisan = core.crafting:isArtisan(core.character)
     for _, id in ipairs(Dashboard.visibleCards(self.order, layout, self.values, artisan)) do
@@ -686,10 +692,10 @@ function Dashboard:refresh(force)
     local columns = math.min(width >= 600 and 3 or 2, math.max(1, #visible))
     local gap = 8
     local cardWidth = math.floor((width - gap * (columns - 1)) / columns)
-    local cardHeight = 48
-    self.other:SetShown(#visible > 0 and offset > 0)
-    self.other:SetPoint("TOPLEFT", 0, -offset - 12)
-    local gridTop = offset > 0 and offset + 40 or 4
+    local cardHeight = 58
+    self.other:SetShown(#visible > 0)
+    self.other:SetPoint("TOPLEFT", 0, -offset - 4)
+    local gridTop = offset + 30
     local positions, column, row, page = {}, 0, 0, 1
     for _, id in ipairs(visible) do
         local wide = layout.manual and (layout.wide or {})[id]
@@ -712,11 +718,8 @@ function Dashboard:refresh(force)
     self.back:SetShown(page > 1)
     self.next:SetShown(page > 1)
     self.pageNumber:SetShown(page > 1)
-    if page > 1 and offset == 0 then
-        gridTop = 34
-    end
-    self.back:SetPoint("TOPRIGHT", -125, -math.max(0, gridTop - 29))
-    self.next:SetPoint("TOPRIGHT", 0, -math.max(0, gridTop - 29))
+    self.back:SetPoint("TOPRIGHT", -128, -offset)
+    self.next:SetPoint("TOPRIGHT", 0, -offset)
     Theme.setText(self.pageNumber, ("%d / %d"):format(self.page, page))
     local index, gridHeight = 0, 0
     for _, position in ipairs(positions) do
@@ -739,18 +742,18 @@ function Dashboard:refresh(force)
             card.signals = preview
             local upcoming = preview and (preview.upcoming or preview[1])
             if position.id == "orders" and number == 0 then
-                card.value:SetFontObject("GameFontHighlightSmall")
+                Theme.font(card.value, "meta")
                 Theme.setText(card.value, L.dashboardOrdersEmpty)
             elseif upcoming then
-                card.value:SetFontObject("GameFontHighlightSmall")
+                Theme.font(card.value, "body")
                 Theme.setText(card.value, addon.Widgets.display(upcoming.timing or upcoming.title))
             else
-                card.value:SetFontObject("GameFontNormalLarge")
+                Theme.font(card.value, "page")
                 Theme.setText(card.value, number and tostring(number) or L.dashboardLoading)
             end
-            card.stripe:SetColorTexture(unpack(emphasis and colors.mint or colors.divider))
+            card.stripe:SetColorTexture(unpack(emphasis and colors.gold or colors.divider))
             card.value:SetTextColor(
-                unpack(emphasis and not (upcoming and upcoming.warning) and colors.mint or colors.muted)
+                unpack(emphasis and not (upcoming and upcoming.warning) and colors.goldBright or colors.muted)
             )
             card:Show()
         end
@@ -759,5 +762,11 @@ function Dashboard:refresh(force)
         self.cards[i].cardID = nil
         self.cards[i]:Hide()
     end
-    self.content:SetHeight(math.max(38, #visible > 0 and gridTop + gridHeight + 4 or offset))
+    local goalsTop = #visible > 0 and gridTop + gridHeight + Theme.sizes.gap or offset
+    self.goalsHost:ClearAllPoints()
+    self.goalsHost:SetPoint("TOPLEFT", 0, -goalsTop)
+    self.goalsTitle:ClearAllPoints()
+    self.goalsTitle:SetPoint("TOPLEFT", self.goalsHost, "TOPLEFT", 0, -4)
+    self.goalsTitle:SetShown(self.goalsHeight > 0)
+    self.content:SetHeight(math.max(38, goalsTop + self.goalsHeight + 4))
 end
