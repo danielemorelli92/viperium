@@ -270,12 +270,22 @@ env.print = function(line)
 end
 
 local runtime = {}
+-- The UI that Main creates, for fixtures that drive its real callbacks.
+local mainUi
 for _, file in ipairs(files) do
     local chunk = assert(loadfile("Viperium/" .. file))
     setfenv(chunk, env)("Viperium", runtime)
     if file == "Base.lua" then
         runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
         runtime.administratorName = player.name
+    end
+    if file == "UI.lua" then
+        local new = runtime.UI.new
+        runtime.UI.new = function(...)
+            local constructed = new(...)
+            mainUi = mainUi or constructed
+            return constructed
+        end
     end
 end
 local root
@@ -899,11 +909,262 @@ local function pickName(name, result)
     choice.scripts.OnClick(choice)
 end
 
+-- Cumulative diagnostic on the Main-created UI and its real button callback.
+if runtime.debugBuild == true and runtime.LiveChecks and runtime.DebugLog then
+    local ui = assert(mainUi)
+    local reader = runtime.ProfileReader
+    local originalProbe, originalReport = reader.dualSpecDiagnostic, runtime.DebugLog.showReport
+    local chat = ui.core.platform.api.C_ChatInfo
+    local originalSend = chat and chat.SendAddonMessage
+    local oldPage = ui.page
+    local probeCalls, sends, report = 0, 0, nil
+    local calls, nodes, treeReads, configReads, activeReads
+    local groupCount, group, configB, stageB, mode, size
+    local aID, bID, treeID, nodeBase = 82345671, 82345672, 82345673, 82345700
+    local function counted(fn)
+        return function(...)
+            calls = calls + 1
+            assert(calls <= 46, "dual-spec native read quota")
+            return fn(...)
+        end
+    end
+    local specs = {
+        GetNumSpecGroups = counted(function()
+            return groupCount
+        end),
+        GetActiveSpecGroup = counted(function()
+            activeReads = activeReads + 1
+            return mode == "changed" and activeReads > 1 and 2 or group
+        end),
+        GetCombatConfigIDForSpecGroup = counted(function(index)
+            return index == 1 and aID or configB
+        end),
+    }
+    local traits = {
+        ConfigHasStagedChanges = counted(function(id)
+            if id == bID then
+                if mode == "staged_late" and activeReads > 1 then
+                    return true
+                end
+                return stageB
+            end
+            return false
+        end),
+        GetConfigInfo = counted(function(id)
+            assert(id == aID or id == bID)
+            configReads = configReads + 1
+            return {
+                treeIDs = mode == "four_trees" and { treeID, treeID + 1, treeID + 2, treeID + 3 }
+                    or { treeID },
+            }
+        end),
+        GetTreeNodes = counted(function(id)
+            assert(id >= treeID and id <= treeID + (mode == "four_trees" and 3 or 0))
+            treeReads = treeReads + 1
+            local list = {}
+            local length = mode == "four_trees" and 3 or size
+            for i = 1, length do
+                list[i] = nodeBase + (id - treeID) * 3 + i
+            end
+            return list
+        end),
+        GetNodeInfo = counted(function(configID, nodeID)
+            assert(configID == aID or configID == bID)
+            assert(nodeID > nodeBase and nodeID <= nodeBase + size)
+            nodes = nodes + 1
+            assert(nodes <= 24, "dual-spec node quota")
+            if mode == "partial" and configID == bID then
+                return { ID = nodeID, activeRank = 0 } -- never a purchased rank
+            end
+            local rank = 0
+            if nodeID == nodeBase + 1 and configID == aID then
+                rank = 2
+            end
+            if nodeID == nodeBase + 1 and configID == bID and mode == "equal" then
+                rank = 2
+            end
+            return { ID = nodeID, ranksPurchased = rank, activeRank = 99 }
+        end),
+    }
+    local synthetic = runtime.Platform.new({ C_SpecializationInfo = specs, C_Traits = traits })
+    reader.dualSpecDiagnostic = function(platform)
+        equal(platform, ui.core.platform)
+        probeCalls = probeCalls + 1
+        return originalProbe(synthetic)
+    end
+    if type(originalSend) == "function" then
+        chat.SendAddonMessage = function(...)
+            sends = sends + 1
+            return originalSend(...)
+        end
+    end
+    local function reset(count, second, stage, scenario, length)
+        groupCount, group, configB, stageB, mode, size = count, 1, second, stage, scenario, length or 2
+        calls, nodes, treeReads, configReads, activeReads = 0, 0, 0, 0, 0
+    end
+    local function contains(value, needle, seen)
+        if type(value) == "string" or type(value) == "number" then
+            return tostring(value):find(needle, 1, true) ~= nil
+        end
+        if type(value) ~= "table" then
+            return false
+        end
+        seen = seen or {}
+        if seen[value] then
+            return false
+        end
+        seen[value] = true
+        for key, child in pairs(value) do
+            if contains(key, needle, seen) or contains(child, needle, seen) then
+                return true
+            end
+        end
+        return false
+    end
+    local ok, err = pcall(function()
+        reset(2, bID, false, "different")
+        ui:navigate("overview")
+        ui:navigate("diagnostics")
+        assert(shown(ui.equipCheckButton) and ui.equipCheckButton:IsEnabled())
+        equal(probeCalls, 0)
+        equal(calls, 0)
+        runtime.DebugLog.showReport = function(value, ...)
+            report = value
+            return originalReport(value, ...)
+        end
+        local function expect(fields, expectedNodes)
+            local before, beforeSends = probeCalls, sends
+            report = nil
+            ui.equipCheckButton.scripts.OnClick(ui.equipCheckButton)
+            equal(probeCalls, before + 1)
+            equal(sends, beforeSends)
+            local diagnostic = assert(report:match("DUAL_SPEC [^\n]+"))
+            local _, occurrences = report:gsub("DUAL_SPEC ", "")
+            equal(occurrences, 1)
+            for _, field in ipairs(fields) do
+                assert((diagnostic .. " "):find(" " .. field .. " ", 1, true), diagnostic)
+            end
+            equal(nodes, expectedNodes)
+            assert(calls <= 46)
+            assert(runtime.DebugLog.edit:GetText():find(diagnostic, 1, true))
+            if expectedNodes == 0 then
+                equal(treeReads, 0)
+                equal(configReads, 0)
+            end
+            for _, id in ipairs({ aID, bID, treeID, nodeBase + 1, nodeBase + 2 }) do
+                assert(not report:find(tostring(id), 1, true))
+            end
+            for _, store in pairs({ env.ViperiumDB, env.ViperiumTestReport, env.ViperiumDebugLog }) do
+                assert(not contains(store, "DUAL_SPEC"))
+                assert(not contains(store, tostring(aID)))
+                assert(not contains(store, tostring(bID)))
+            end
+        end
+        expect({
+            "groups=2",
+            "distinct=yes",
+            "active_read=readable",
+            "inactive_read=readable",
+            "active_empty=no",
+            "inactive_empty=yes",
+            "ranks=different",
+            "active_unchanged=yes",
+            "active_staged=clear",
+            "inactive_staged=clear",
+        }, 4)
+        reset(2, bID, false, "equal")
+        expect({ "ranks=equal_sample", "inactive_empty=no" }, 4)
+        reset(2, bID, false, "different", 100)
+        expect(
+            { "active_read=partial", "inactive_read=partial", "inactive_empty=unknown", "ranks=different" },
+            24
+        )
+        reset(2, bID, false, "four_trees", 12)
+        expect({ "active_read=readable", "inactive_read=readable", "ranks=different" }, 24)
+        equal(calls, 46)
+        reset(2, bID, false, "different")
+        group = 2
+        expect({ "active_empty=yes", "inactive_empty=no", "ranks=different", "active_unchanged=yes" }, 4)
+        reset(2, bID, false, "partial")
+        expect({ "inactive_read=not_read", "inactive_empty=unknown", "ranks=indeterminate" }, 4)
+        reset(1, nil, nil)
+        expect({ "groups=1", "distinct=na", "inactive_read=na", "ranks=indeterminate" }, 0)
+        reset(nil, bID, false)
+        expect({ "groups=unknown", "distinct=unknown", "ranks=indeterminate" }, 0)
+        reset(2, nil, false)
+        expect({ "distinct=unknown", "inactive_read=not_read" }, 0)
+        reset(2, aID, false)
+        expect({ "distinct=no", "ranks=indeterminate" }, 0)
+        reset(2, bID, nil)
+        expect({ "inactive_staged=unknown", "ranks=indeterminate" }, 0)
+        reset(2, bID, true)
+        expect({ "inactive_staged=staged", "ranks=indeterminate" }, 0)
+        reset(2, bID, false, "staged_late")
+        expect({ "distinct=yes", "inactive_staged=staged", "active_read=not_read", "ranks=indeterminate" }, 4)
+        reset(2, bID, false, "changed")
+        expect({
+            "active_unchanged=no",
+            "distinct=unknown",
+            "active_read=not_read",
+            "inactive_read=not_read",
+            "ranks=indeterminate",
+        }, 4)
+
+        local previousCalls, previousNative = probeCalls, calls
+        ui:navigate("overview")
+        ui.equipCheckButton.scripts.OnClick(ui.equipCheckButton) -- hidden callback must be inert
+        ui:navigate("diagnostics")
+        ui:refresh()
+        equal(probeCalls, previousCalls)
+        equal(calls, previousNative)
+        assert(not contains(ui.core:report(), "DUAL_SPEC"))
+        runtime.DebugLog.showReport = originalReport
+        assert(env.ViperiumTestReport)
+        equal(ui.action:GetText(), runtime.L.liveChecksExport)
+        ui.action.scripts.OnClick(ui.action)
+        assert(not runtime.DebugLog.edit:GetText():find("DUAL_SPEC", 1, true))
+        equal(probeCalls, previousCalls)
+        equal(calls, previousNative)
+    end)
+    reader.dualSpecDiagnostic, runtime.DebugLog.showReport = originalProbe, originalReport
+    if type(originalSend) == "function" then
+        chat.SendAddonMessage = originalSend
+    end
+    ui:navigate(oldPage)
+    assert(ok, err)
+end
+
+assert(loadfile("tests/equip_per_me_r2.lua"))()(runtime, mainUi, world, fire, tick)
+assert(loadfile("tests/equip_per_me_manual.lua"))()(runtime, mainUi, fire)
 local upgrades = assert(findControl(runtime.L.upgrades))
 assert(upgrades.visible)
+do
+    -- One navigation entry for the equipment page; no separate sources tab.
+    local count = 0
+    for _, widget in ipairs(widgets) do
+        if widget.parent == upgrades.parent and widget.marker then
+            assert(widget:GetText() ~= runtime.L.upgradeSlotSources)
+            count = count + (widget:GetText() == runtime.L.upgrades and 1 or 0)
+        end
+    end
+    equal(count, 1)
+end
 upgrades.scripts.OnClick(upgrades)
 -- The 2.31 equipment page replaced the "Per me", "In gilda" and "Confronta"
 -- tabs with one personal list; its views are exercised directly below.
+assert(not activeControl(runtime.L.upgradeCompare))
+do
+    local ctx = {
+        runtime = runtime,
+        equal = equal,
+        activeControl = activeControl,
+        shown = shown,
+        fire = fire,
+        env = env,
+        tick = tick,
+    }
+    assert(loadfile("tests/recovery_ui_events.lua"))("equipment-active-hands")(ctx)
+end
 do
     local originalItems = env.C_Item
     env.C_Item = {
@@ -1001,6 +1262,33 @@ do
     result.caps, result.capUnknown = {}, true
     comparison:render(result)
     assert(comparison.body:GetText():find(runtime.L.upgradeCapUnknown, 1, true))
+    result.caps, result.capUnknown = nil, nil
+    result.partialAlternative = {
+        slot = "SecondaryHandSlot",
+        delta = 15,
+        baseline = 3,
+        value = 18,
+        combinationPartial = true,
+    }
+    comparison:render(result)
+    assert(
+        comparison.body:GetText():find(
+            runtime.L.comparisonAlternativeDetail:format(
+                runtime.L.equipmentSlots.SecondaryHandSlot,
+                "+15.00 punti",
+                "3.00",
+                "18.00"
+            ),
+            1,
+            true
+        )
+    )
+    assert(comparison.body:GetText():find(runtime.L.upgradeHandConditional, 1, true))
+    result.partialAlternative = nil
+    result.combinationPartial, result.deltaPartial, result.partial = true, true, true
+    comparison:render(result)
+    assert(comparison.summary:GetText():find(runtime.L.upgradePartialScore, 1, true))
+    assert(comparison.body:GetText():find(runtime.L.upgradeHandConditional, 1, true))
     parent:Hide()
 end
 assert(loadfile("tests/comparison_views.lua"))(runtime, env, makeWidget, equal)
@@ -1273,6 +1561,41 @@ if runtime.LiveChecks then
 end
 local recipeExchange = assert(findControl(runtime.L.recipeExchange))
 upgrades.scripts.OnClick(upgrades)
+do
+    -- From the 2.18 checkpoint: a personal row opens its comparison, which
+    -- keeps a link back to the activity that offers the item.
+    local view = assert(mainUi.upgrades)
+    local projection, initial = view.personalProjection, view.initial
+    local source = { kind = "quest", id = 999495, name = "Fixture navigation quest" }
+    local data = {
+        input = "item:11",
+        source = source,
+        comparison = { slot = "HeadSlot", item = { id = 11, name = "Fixture improvement" }, delta = 2 },
+    }
+    view.personalProjection, view.initial = { pages = { { data } } }, nil
+    view:refreshList()
+    local row = view.rows[1].control
+    assert(shown(row))
+    row.scripts.OnClick(row)
+    equal(view.screen, "compare")
+    equal(view.origin, source)
+    assert(shown(view.sourceButton))
+    equal(view.sourceButton:GetText(), runtime.L.upgradeViewQuest)
+    local activityView = runtime.ActivitiesView
+    local showRecommendation, seen = activityView.showRecommendation, nil
+    activityView.showRecommendation = function(self, target)
+        seen = target
+        return showRecommendation(self, target)
+    end
+    view.sourceButton.scripts.OnClick(view.sourceButton)
+    activityView.showRecommendation = showRecommendation
+    equal(seen, source)
+    assert(not shown(view.pane))
+    view.personalProjection, view.initial = projection, initial
+    -- The navigation entry opens the personal list again (2.31 line).
+    upgrades.scripts.OnClick(upgrades)
+    equal(view.screen, "personal")
+end
 -- Guild gear offers open from the personal list (2.31 line).
 local gearOffers = assert(activeControl(runtime.L.gearOffers))
 gearOffers.scripts.OnClick(gearOffers)
@@ -2484,6 +2807,45 @@ end
 equal(next(displayedCards()), nil)
 -- The goal cards stay above the hidden activity cards (2.31 line), so no
 -- empty-state text is shown any more.
+do
+    local equipment, professions
+    for _, widget in ipairs(widgets) do
+        if shown(widget) then
+            if widget.rewardGoal == "rewardEquipment" then
+                equipment = widget
+            end
+            if widget.rewardGoal == "rewardRecipeMaterials" then
+                professions = widget
+            end
+        end
+    end
+    assert(equipment and professions)
+    -- The 2.18 slot sources page was folded into the personal equipment list.
+    equipment.scripts.OnClick(equipment)
+    assert(not shown(equipment))
+    assert(upgrades.marker:IsShown() and not upgrades.enabled)
+    overview.scripts.OnClick(overview)
+    assert(not upgrades.marker:IsShown() and upgrades.enabled)
+    assert(shown(equipment) and shown(professions))
+    equal(next(displayedCards()), nil)
+end
+do
+    local ctx = {
+        runtime = runtime,
+        equal = equal,
+        activeControl = activeControl,
+        shown = shown,
+        env = env,
+        world = world,
+        tick = tick,
+        fire = fire,
+        widgets = widgets,
+        overview = overview,
+        player = player,
+    }
+    assert(loadfile("tests/recovery_ui_events.lua"))("access-experience")(ctx)
+    overview.scripts.OnClick(overview)
+end
 local order = configuration()[runtime.L.dashboardOrder].entries
 assert(order[runtime.L.dashboardAutomatic].selected)
 order[runtime.L.dashboardManual].select()
@@ -2508,12 +2870,51 @@ window:SetSize(872, 520)
 tick()
 -- The activities card became a goal card (2.31 line).
 equal(visibleCards(), 11)
+local wide = displayedCards()
 window:SetSize(680, 440)
 tick()
 equal(visibleCards(), 8)
+do
+    -- The remaining cards are one page away and come back unchanged.
+    local first = displayedCards()
+    local nextPage = assert(activeControl(runtime.L.membersNext))
+    assert(nextPage.enabled)
+    nextPage.scripts.OnClick(nextPage)
+    local second = displayedCards()
+    assert(next(second))
+    for id in pairs(first) do
+        assert(wide[id] and not second[id], id)
+    end
+    for id in pairs(second) do
+        assert(wide[id], id)
+    end
+    for id in pairs(wide) do
+        assert(first[id] or second[id], id)
+    end
+    local previousPage = assert(activeControl(runtime.L.membersPrevious))
+    assert(previousPage.enabled)
+    previousPage.scripts.OnClick(previousPage)
+    for id in pairs(first) do
+        assert(displayedCards()[id], id)
+    end
+end
 assert(tournamentsTab.visible and admin.visible)
 -- The navigation scrolls since the 2.31 line, so the last entry may sit below
 -- the window edge and is reached by scrolling.
+do
+    local list = admin.parent
+    local viewport = window:GetHeight() - 69
+    assert(list:GetHeight() > viewport)
+    admin.scripts.OnClick(admin)
+    assert(admin.marker:IsShown())
+    local offset = list.parent:GetVerticalScroll()
+    assert(offset > 0 and offset <= list:GetHeight() - viewport)
+    assert(-admin.point[3] >= offset)
+    assert(-admin.point[3] + admin:GetHeight() <= offset + viewport)
+    overview.scripts.OnClick(overview)
+    assert(overview.marker:IsShown())
+    assert(list.parent:GetVerticalScroll() <= -overview.point[3])
+end
 window:SetSize(width, height)
 tick()
 configuration()[runtime.L.dashboardReset].select()
@@ -2660,6 +3061,200 @@ changes:SetChecked(false)
 changes.scripts.OnClick(changes)
 equal(settings.hideReleaseNotes, true)
 assert(not activeControl(runtime.L.releaseWhatsNew))
+
+do
+    local savedDebugBuild = runtime.debugBuild
+    local savedShowReport = runtime.DebugLog.showReport
+    local savedAppend = runtime.RewardEquipmentView.appendEquipmentChecks
+    local savedVersion = runtime.version
+    local savedTree = runtime.privateCollaudoTree
+
+    local ok, err = pcall(function()
+        local character = "TestCharacter"
+        local reports = {}
+        local appendCalls = 0
+        local profileCalls = 0
+
+        local professions = {
+            values = {
+                { id = 165, rank = 205, maximum = 225 },
+                { id = 393, rank = 0, maximum = 75 },
+            },
+            removed = {},
+        }
+
+        local core = {
+            settings = {},
+            identity = { key = "Guild" },
+            character = character,
+            verified = function()
+                return true
+            end,
+            ready = function()
+                return true
+            end,
+            platform = {
+                api = {},
+                inCombat = function()
+                    return false
+                end,
+            },
+            profiles = {
+                localProfile = function(_, owner)
+                    equal(owner, character)
+                    profileCalls = profileCalls + 1
+                    return { professions = professions }
+                end,
+            },
+            activities = {
+                professionOwner = character,
+                professionRecipes = {
+                    [165] = {
+                        rank = 205,
+                        maximum = 225,
+                        recipes = {},
+                    },
+                },
+            },
+        }
+
+        runtime.debugBuild = true
+        local validTree = "0123456789abcdef0123456789abcdef01234567"
+        runtime.version = "2.14.1"
+        runtime.privateCollaudoTree = validTree
+
+        runtime.RewardEquipmentView.appendEquipmentChecks = function(owner, reportLines)
+            equal(owner, core)
+            appendCalls = appendCalls + 1
+            reportLines[#reportLines + 1] = "EQUIPMENT_MARKER"
+        end
+
+        runtime.DebugLog.showReport = function(report)
+            reports[#reports + 1] = report
+        end
+
+        local ui = runtime.UI.new(core)
+        ui:build()
+        ui.page = "diagnostics"
+
+        assert(ui.equipCheckButton, "buildSummary must create equipCheckButton")
+
+        local button = ui.equipCheckButton
+        local click = button.scripts and button.scripts.OnClick
+        assert(type(click) == "function", "Missing real OnClick callback")
+
+        appendCalls = 0
+        profileCalls = 0
+        reports = {}
+
+        local function checkReport(index, skill, recipes, header)
+            local marker = "\nEquipaggiamento · Per me\n"
+            local boundary = assert(reports[index]:find(marker, 1, true))
+            local expected = { "Equipaggiamento · Per me", "snapshot=not_captured" }
+            for _, slot in ipairs({
+                "HandsSlot",
+                "BackSlot",
+                "NeckSlot",
+                "HeadSlot",
+                "ShoulderSlot",
+                "WristSlot",
+                "ChestSlot",
+                "WaistSlot",
+                "LegsSlot",
+                "FeetSlot",
+            }) do
+                expected[#expected + 1] = "PM " .. slot .. " | not_captured"
+            end
+            -- Later lines add PROF-01, POINTS-01, BG-AUTO-01 and the farming and
+            -- local test summaries; compare only the lines this check owns.
+            local personal = reports[index]:sub(boundary + 1)
+            local farming = assert(personal:find("\nFARMING | ", 1, true))
+            assert(personal:find("\nCOLLAUDO_LOCALE | ", farming, true))
+            equal(personal:sub(1, farming - 1), table.concat(expected, "\n"))
+            local owned = {}
+            for line in reports[index]:sub(1, boundary - 1):gmatch("[^\n]+") do
+                if
+                    not line:find("^PROF%-01 |")
+                    and not line:find("^POINTS%-01 |")
+                    and not line:find("^BG%-AUTO%-01 |")
+                then
+                    owned[#owned + 1] = line
+                end
+            end
+            equal(
+                table.concat(owned, "\n"),
+                table.concat({
+                    header,
+                    "EQUIPMENT_MARKER",
+                    "PROF_SKILL 165 | " .. skill,
+                    "PROF_SKILL 393 | rank=0 maximum=75",
+                    "PROF_RECIPES 165 | " .. recipes,
+                    "DUAL_SPEC | groups=unknown distinct=unknown active_read=not_read inactive_read=not_read "
+                        .. "active_empty=unknown inactive_empty=unknown ranks=indeterminate active_unchanged=unknown "
+                        .. "active_staged=unknown inactive_staged=unknown",
+                }, "\n")
+            )
+        end
+
+        click(button)
+        equal(#reports, 1)
+        equal(appendCalls, 1)
+        equal(profileCalls, 1)
+        checkReport(
+            1,
+            "rank=205 maximum=225",
+            "OBSERVED_TRACE",
+            "Diagnostica locale | Viperium 2.14.1 | Tree: " .. validTree
+        )
+
+        runtime.privateCollaudoTree = validTree:upper()
+
+        core.activities.professionOwner = "OtherCharacter"
+
+        click(button)
+        equal(#reports, 2)
+        equal(appendCalls, 2)
+        equal(profileCalls, 2)
+        checkReport(
+            2,
+            "rank=205 maximum=225",
+            "UNTESTED",
+            "Diagnostica locale | Viperium 2.14.1 | Tree: non disponibile"
+        )
+
+        runtime.privateCollaudoTree = nil
+        runtime.version = string.rep("x", 33)
+
+        core.activities.professionOwner = character
+        professions.removed[165] = true
+
+        click(button)
+        equal(#reports, 3)
+        equal(appendCalls, 3)
+        equal(profileCalls, 3)
+        checkReport(
+            3,
+            "UNLEARNED",
+            "UNTESTED",
+            "Diagnostica locale | Viperium ignota | Tree: non disponibile"
+        )
+
+        runtime.debugBuild = false
+
+        click(button)
+        equal(#reports, 3)
+        equal(appendCalls, 3)
+        equal(profileCalls, 3)
+    end)
+
+    runtime.debugBuild = savedDebugBuild
+    runtime.DebugLog.showReport = savedShowReport
+    runtime.RewardEquipmentView.appendEquipmentChecks = savedAppend
+
+    runtime.version = savedVersion
+    runtime.privateCollaudoTree = savedTree
+    assert(ok, err)
+end
 
 do
     local timers, savedTimer = {}, env.C_Timer.After
