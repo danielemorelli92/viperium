@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A tournament stage linked to a competition follows the competition's edits: the stage moves with the competition's start (participants who are not enrolled in that competition get "Tappa di torneo spostata"), takes its new title, shows "Classifica nascosta fino alla chiusura della gara" when the competition becomes hidden and then counts only its final totals, and shows "Gara annullata · 0 punti" when it is cancelled or "Gara fuori dal periodo del torneo · 0 punti" when it moves outside the tournament dates. Such stages score nothing, do not block closing the tournament and can be removed.
 - Keep technical notices (rejected prefix, suspended access) in the notification center by default instead of a popup. They still appear in diagnostics, and choosing "popup" for "Avvisi tecnici" shows them as small toasts.
 - Calendar role quotas now reserve seats until the signup deadline ("Posti riservati fino alla chiusura iscrizioni"): another role cannot take them, while the role itself can also use free seats. After the deadline unfilled reserved seats go to the waiting list in signup order; seats already taken stay. 0 reserves nothing, and reserved seats cannot exceed the event capacity.
 - A member who answers "incerto" and later confirms joins the queue at the time of the confirmation, so members who confirm at once come first. Switching between confirmed and reserve, or changing role, still keeps the original signup time.

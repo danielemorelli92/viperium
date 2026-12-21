@@ -237,7 +237,7 @@ Open questions / risks:
 ## 1.0 RC.17 multi-stage tournaments
 
 - The organizer sets inclusive Italian civil dates. A stage belongs to the day it starts. Add individual totals across selected stages, with shared first place at equal totals. Linked team competitions contribute each character's own accepted results.
-- Permit previously played stages with organizer-entered totals. Link public competitions only. Preserve confirmed scores and stage metadata independently of the live competition ledger, and recover missed public totals from the original competition organizer.
+- Permit previously played stages with organizer-entered totals. Link public competitions only. Preserve confirmed scores and stage metadata independently of the live competition ledger, and recover missed public totals from the original competition organizer. Unconfirmed linked stages now follow their competition: see "Linked tournament stages follow their competition".
 
 
 ## RC.22 guild activity signals
@@ -331,3 +331,10 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
 - Owner-approved. Hit and expertise are piecewise for the player's own comparisons: full weight to the boss cap (8% melee/ranged, 17% spell; expertise 6.5%, tanks 0.4 up to 14%), zero past it (0.1 for dual-wielding melee). The current percentage comes from the client as the character pane computes it; the replaced items' contribution is removed first. Remote members cannot be read, so their hit stays uncapped and the comparison is partial. The cap assumes a level-63 boss at every level.
 - Tank tables: Protection Warrior (timesaver.gg, matching Wowhead), Protection Paladin (timesaver.gg, spell power units) and Bear (mean of the Wowhead Pawn and method.gg WoWSims sets). Stamina keeps its earlier anchor. Shaman has no published tank weights and uses the Warrior table. Paladin expertise and haste and the Shaman fallback are assumptions. Sources and units: `docs/research/gear/scoring/forever-stat-weights-71542.md`.
 
+## Linked tournament stages follow their competition (S10)
+
+- Owner decision: a competition linked as a tournament stage stays editable and its edits propagate to the stage. The tournament organizer remains the only publisher of stage records; the competition organizer may be someone else.
+- The tournament organizer's client derives date, title, visibility and state of each unconfirmed linked stage from the latest competition revision it holds (12-second maintenance) and republishes a new stage revision when they differ. Other clients show the same derivation from their own copy of the competition, so they agree even before the republished stage arrives; receivers keep the existing checks (owner authority, header revision, date window, one stage per competition).
+- A cancelled competition makes the stage "cancelled" and a competition moved outside the tournament dates makes it "outside" (it keeps its last valid day and returns when the competition moves back). Both score 0, need no confirmation to close the tournament and may be removed by the organizer. The stage record carries the state in the confirmed digit (2 cancelled, 3 outside) and an 11th visibility field.
+- Points are recomputed from the competition's current state, never from an earlier copy. A competition that became hidden shows no provisional points; at the seal its organizer keeps the totals privately and gives them (`I`) only to a tournament organizer whose open tournament links it, who publishes them as the confirmed stage. A sealed start is final and replaces the stage date.
+- Tournament participants (points in a stage or enrolment in a linked competition) get `noticeTournamentStageMoved` (competitions, high) when a stage's start changes; members enrolled in that competition already receive `noticeCompetitionChanged` and get no second notice.

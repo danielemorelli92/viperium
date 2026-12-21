@@ -96,6 +96,8 @@ Contare azioni effettive durante intervallo e zona validi, non semplice presenza
 
 Un partecipante può abbandonare la gara prima della fine. Prima dell'inizio è un semplice ritiro e può iscriversi di nuovo; dopo l'inizio l'abbandono è definitivo: i punti già registrati restano nel registro (e alla squadra, nelle gare a squadre), ma il partecipante non entra nella classifica individuale né nell'esito finale. Solo l'organizzatore modifica la gara (i moderatori possono solo annullarla): prima dell'inizio titolo, descrizione, premio, inizio, durata, zona, regole e punti, visibilità e drop nemici; dopo l'inizio solo descrizione e premio. Tipo, squadre e livelli restano fissi. Vale la revisione più recente; gli iscritti ricevono un avviso se cambiano orario, durata, zona o regole.
 
+Una gara collegata come tappa di torneo resta modificabile: la tappa ne segue data, titolo e visibilità (con classifica nascosta conta solo il risultato finale); se la gara è annullata o esce dal periodo del torneo la tappa vale 0 punti e l'organizzatore del torneo può rimuoverla; i partecipanti al torneo ricevono un avviso se la tappa cambia data.
+
 Nelle gare di Raccolta, il responsabile può includere il bottino personale verificato dei nemici. I punti dipendono dagli oggetti selezionati nel regolamento e dalla quantità ricevuta. L'opzione è disattivata per impostazione iniziale.
 
 ## S11. Dashboard, UI e notifiche
