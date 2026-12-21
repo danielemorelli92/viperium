@@ -288,7 +288,7 @@ function Core:refresh(now)
         self.announcements:start()
         self.gearOffers:start()
         self.publicRelay:start()
-        self.sync:pruneRoster(roster.members)
+        self.sync:observeRoster(roster.members, now)
         self.policy:checkPending(now)
         addon.NoticeSession.start(self, self.platform:serverTime())
         self.retry = 1

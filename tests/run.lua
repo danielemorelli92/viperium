@@ -13,6 +13,7 @@ end
 toc:close()
 assert(addon.configuredGuildHash == nil)
 local World = assert(loadfile("tests/world.lua"))(addon)
+local LegacySync = assert(loadfile("tests/legacy_sync.lua"))(addon)
 
 local passed, failed = 0, 0
 local function equal(actual, expected)
@@ -1013,7 +1014,7 @@ test("three ordinary clients discover each other with bounded traffic and no off
     assert(offers <= 6)
 end)
 
-test("lost DATA triggers one bounded request retry and a valid acknowledgement", function()
+test("a legacy peer's lost DATA triggers one bounded request retry and an acknowledgement", function()
     local world = World.new()
     local a = world:player("Alpha", 6)
     local b = world:player("Beta", 5)
@@ -1026,6 +1027,8 @@ test("lost DATA triggers one bounded request retry and a valid acknowledgement",
         return false
     end
     local alpha, beta = world:connect(a), world:connect(b)
+    world:step(0.5)
+    LegacySync.adopt(beta)
     local requests = 0
     world:step(30)
     for _, packet in ipairs(world.traffic) do
@@ -1385,6 +1388,26 @@ test("100 simulated guild members stay within queue limits during simultaneous l
     assert(offers <= hellos * 5)
     assert(world.maxQueue <= 40)
     assert(withPeers >= 90)
+    world:step(115)
+    local burst, mark = #world.traffic, world.now
+    world:step(600)
+    local idle = world:count(mark)
+    local late = world:player("Late", 6)
+    world:setPresence(late, 1)
+    world:connect(late)
+    mark = world.now
+    world:step(60)
+    local login = world:count(mark)
+    equal(late.core.sync.peerCount, 100)
+    print(
+        ("SIM 100 clients: login wave %d packets, idle %d packets in 10 min, one late login %d packets"):format(
+            burst,
+            idle,
+            login
+        )
+    )
+    equal(idle, 0)
+    assert(login <= 110)
 end)
 
 test("sparse bank changes invalidate negative observations without discarding known items", function()
@@ -1548,6 +1571,7 @@ assert(loadfile("tests/training.lua"))(addon, World, equal, test)
 assert(loadfile("tests/competitions.lua"))(addon, World, equal, test)
 assert(loadfile("tests/tournaments.lua"))(addon, World, equal, test)
 assert(loadfile("tests/releases.lua"))(addon, World, equal, test)
+assert(loadfile("tests/presence.lua"))(addon, World, equal, test, LegacySync)
 assert(loadfile("tests/live_check_models.lua"))(addon, test)
 if addon.DebugLog then
     assert(loadfile("tests/debug_log.lua"))(addon, equal, test)

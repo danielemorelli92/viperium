@@ -115,3 +115,34 @@ test("the first operational login shows release notes once and honors the prefer
     equal(displayed, 1)
     equal(core.settings.lastOperationalVersion, "2.0.0")
 end)
+
+test("only the native leader sends release presence, once and again for an older member", function()
+    local world = World.new()
+    local master = world:player("Leader", 1)
+    local member = world:player("Member", 6)
+    local older = world:player("Older", 6)
+    connect(world, master, "2.40.0", "2.0.0", false)
+    connect(world, member, "2.40.0", "2.0.0", false)
+    world:step(600)
+    local function presences(from)
+        return world:count(from, function(packet)
+            return packet.prefix == Release.prefix
+        end)
+    end
+    equal(presences(-1), 1)
+    for _, packet in ipairs(world.traffic) do
+        assert(packet.prefix ~= Release.prefix or packet.from == master)
+    end
+    local mark = world.now
+    local tester = connect(world, older, "2.39.0", "2.0.0", false)
+    world:step(60)
+    equal(presences(mark), 1)
+    equal(tester.release.latest.text, "2.40.0")
+    mark = world.now
+    world:step(600)
+    equal(presences(mark), 0)
+    -- A V1 from a 2.14 client prompts the leader once per release value.
+    master.core:receive(Release.prefix, "V1|P|2.39.0|2.0.0", "GUILD", older.name)
+    world:step(60)
+    equal(presences(mark), 0)
+end)

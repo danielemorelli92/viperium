@@ -35,11 +35,13 @@ function Release.new(core)
         current = assert(current, "Invalid release version"),
         floor = floor,
         mode = addon.debugBuild and "D" or "P",
+        observed = {},
     }, Release)
 end
 
 function Release:reset()
     self.guild, self.latest, self.required, self.nextPresence = nil, nil, nil, nil
+    self.lastPresence, self.observed = nil, {}
 end
 
 function Release:bind(guild)
@@ -103,22 +105,31 @@ function Release:accept(packet, channel)
     end
 end
 
+-- Only the native leader's presence carries authority, so only the leader
+-- broadcasts it: once per session and again, at most every PROMPT_COOLDOWN
+-- seconds, when it observes a member on an older release. Members reveal their
+-- release through the envelope of their ordinary packets.
+local PROMPT_COOLDOWN = 30
+
 function Release:prompt(now)
-    local nextAt = math.max(now, self.lastPresence and self.lastPresence + 15 or now)
+    local nextAt = math.max(now, self.lastPresence and self.lastPresence + PROMPT_COOLDOWN or now)
     self.nextPresence = math.min(self.nextPresence or nextAt, nextAt)
 end
 
 function Release:tick(now)
     local core = self.core
     if not self.registered then
-        if self.nextPresence and now < self.nextPresence then
+        if self.registerAt and now < self.registerAt then
             return
         end
         self.registered = core.platform:register(Release.prefix)
         if not self.registered then
-            self.nextPresence = now + 30
+            self.registerAt = now + 30
             return
         end
+    end
+    if not core.roster or core.roster.leader ~= core.character then
+        return
     end
     self.nextPresence = self.nextPresence or (now + 1 + math.min(8, core.platform.jitter() * 4))
     if now < self.nextPresence or not core.sync:canSendBackground(now) or not core:transportReady() then
@@ -133,9 +144,27 @@ function Release:tick(now)
     core.sync:paceBackground(now, result)
     if result == "sent" then
         self.lastPresence = now
-        self.nextPresence = now + 120 + core.platform.jitter()
+        self.nextPresence = math.huge
     else
         self.nextPresence = now + 15
+    end
+end
+
+-- Records a member's self-reported release once per value and session.
+function Release:observe(guid, text, mode, now)
+    local key = text and mode and text .. mode
+    if not key or self.observed[guid] == key then
+        return
+    end
+    local version = parse(text)
+    if not version then
+        return
+    end
+    self.observed[guid] = key
+    self:observeDebug(guid, version, mode)
+    local core = self.core
+    if core.roster and core.roster.leader == core.character and version.code < self.current.code then
+        self:prompt(now)
     end
 end
 
@@ -169,15 +198,12 @@ function Release:receive(packet, guid, now)
     if not latest then
         return
     end
-    self:observeDebug(guid, latest, mode)
-
     local roster = self.core.roster
     if roster.leader ~= guid then
-        if roster.leader == self.core.character and latest.code < self.current.code then
-            self:prompt(now)
-        end
+        self:observe(guid, version, mode, now)
         return
     end
+    self:observeDebug(guid, latest, mode)
     -- A confirmed leader can only raise a guild's advertised version and floor.
     if self.latest and self.latest.code > latest.code then
         latest = self.latest
