@@ -289,6 +289,11 @@ function Relay:prepare(response)
             local selected = response.selected
             if withdrawal then
                 response.withdrawal = withdrawal
+                -- The withdrawal takes one slot. Keep the cursor on the last row
+                -- actually sent so the next reply resumes from the row left out.
+                while #selected >= batchSize do
+                    selected[#selected] = nil
+                end
             end
             for index = 1, math.min(batchSize, #selected + (withdrawal and 1 or 0)) do
                 local row = withdrawal and (index == 1 and withdrawal or selected[index - 1])

@@ -200,7 +200,11 @@ function Profile.merge(current, incoming, direct, now)
                         local previous = values[id] and values[id].output
                         if previous and recipe.output then
                             recipe.output.materials = recipe.output.materials or previous.materials
-                            recipe.output.requirements = recipe.output.requirements or previous.requirements
+                            -- A complete native read with no requirements clears old ones.
+                            if not recipe.output.requirementsKnown then
+                                recipe.output.requirements = recipe.output.requirements
+                                    or previous.requirements
+                            end
                         end
                         recipe.output = recipe.output or previous
                         recipe.direct = direct

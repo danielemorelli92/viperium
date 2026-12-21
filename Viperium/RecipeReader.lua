@@ -89,15 +89,21 @@ local function recipeOutput(platform, id)
         materialsKnown and materials or nil
 end
 
+-- A guard that the build does not export cannot describe a linked, guild or NPC
+-- pane, so its absence counts as false. An exported guard must answer false.
+local function denies(platform, method)
+    return method == nil or platform:read(method) == false
+end
+
 function RecipeReader.scan(platform, observedAt, previous, observe)
     local trades = platform.api.C_TradeSkillUI
     if
         not trades
         or platform:read(trades.IsTradeSkillReady) ~= true
-        or platform:read(trades.IsTradeSkillLinked) ~= false
-        or platform:read(trades.IsTradeSkillGuild) ~= false
-        or platform:read(trades.IsTradeSkillGuildMember) ~= false
-        or platform:read(trades.IsNPCCrafting) ~= false
+        or not denies(platform, trades.IsTradeSkillLinked)
+        or not denies(platform, trades.IsTradeSkillGuild)
+        or not denies(platform, trades.IsTradeSkillGuildMember)
+        or not denies(platform, trades.IsNPCCrafting)
     then
         return nil
     end

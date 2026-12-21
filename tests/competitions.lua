@@ -1072,3 +1072,21 @@ test("competition history preserves public outcomes and keeps hidden archives pr
     equal(#fresh.competitions:archives(), 1)
     equal(fresh.competitions:archives()[1].key, public)
 end)
+
+test("a competition zone covers its child maps", function()
+    local world = World.new()
+    local core = world:connect(world:player("Owner", 1))
+    world:step(2)
+    local parents = { [4101] = 4100, [4100] = 41, [41] = 1414 }
+    core.platform.api.C_Map = {
+        GetMapInfo = function(id)
+            return parents[id] and { mapID = id, parentMapID = parents[id] } or nil
+        end,
+    }
+    local service = core.competitions
+    assert(service:within(41, 41))
+    assert(service:within(41, 4101))
+    assert(service:within(41, 4100))
+    equal(service:within(41, 1414), false)
+    equal(service:within(42, 4101), false)
+end)

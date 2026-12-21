@@ -530,3 +530,26 @@ test("a saturated publications outbox refuses an entire calendar series before w
     assert(core.calendar:get(key))
     equal(#outbox.rows, 128)
 end)
+
+test("a refused weekly occurrence publishes no part of the series", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local core = world:connect(owner)
+    world:step(4)
+    local accept, calls = core.calendar.acceptSnapshot, 0
+    core.calendar.acceptSnapshot = function(self, ...)
+        calls = calls + 1
+        if calls == 3 then
+            return false
+        end
+        return accept(self, ...)
+    end
+    local traffic = #world.traffic
+    equal(core.calendar:save(draft(core), nil, 4), "calendarDenied")
+    core.calendar.acceptSnapshot = accept
+    equal(next(core.calendar:data() or {}), nil)
+    world:step(4)
+    for index = traffic + 1, #world.traffic do
+        assert(world.traffic[index].prefix ~= Codec.prefix)
+    end
+end)

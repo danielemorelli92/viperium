@@ -129,6 +129,30 @@ function Service:zone()
     return addon.isInteger(result, 1, 4294967295) and result or nil
 end
 
+-- A competition zone also covers its subzones, caves and other child maps, so
+-- a player standing in a child map of the chosen zone still matches it.
+function Service:within(eventZone, zone)
+    if eventZone == zone then
+        return true
+    end
+    local maps = self.platform.api.C_Map
+    local current = zone
+    for _ = 1, 6 do
+        local info = maps
+            and addon.isInteger(current, 1, 4294967295)
+            and self.platform:read(maps.GetMapInfo, current)
+        local parent = type(info) == "table" and self.platform:plain(info.parentMapID)
+        if not addon.isInteger(parent, 1, 4294967295) or parent == current then
+            return false
+        end
+        if parent == eventZone then
+            return true
+        end
+        current = parent
+    end
+    return false
+end
+
 function Service:create(row)
     local at = self.platform:serverTime()
     if not at or not self:canCreate() then
@@ -673,7 +697,12 @@ function Service:tracksCreatureDrops()
                     return false
                 end
             end
-            if event.zone == zone and at >= player.at and at >= event.start and at < Model.finish(event) then
+            if
+                self:within(event.zone, zone)
+                and at >= player.at
+                and at >= event.start
+                and at < Model.finish(event)
+            then
                 return true
             end
         end
@@ -696,7 +725,7 @@ function Service:nativeScore(kind, item, amount, zone, at, evidence, creatureDro
             and record.players[me]
             and not record.cancelled
             and not record.seal
-            and row.zone == zone
+            and self:within(row.zone, zone)
             and at >= row.start
             and at < Model.finish(row)
         then
@@ -713,7 +742,7 @@ function Service:nativeScore(kind, item, amount, zone, at, evidence, creatureDro
                         target = me,
                         observed = at,
                         at = at,
-                        zone = zone,
+                        zone = row.zone,
                         rule = item,
                         delta = points * amount,
                         amount = amount,
@@ -722,7 +751,7 @@ function Service:nativeScore(kind, item, amount, zone, at, evidence, creatureDro
                     }, me)
                     accepted = accepted or applied
                 elseif count(record.pending) < 64 then
-                    local suffix = ("%s|%d|%d|%d"):format(id, item, zone, at)
+                    local suffix = ("%s|%d|%d|%d"):format(id, item, row.zone, at)
                     if kind <= 2 then
                         suffix = suffix .. "|" .. amount
                     end

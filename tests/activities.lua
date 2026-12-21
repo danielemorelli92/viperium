@@ -850,6 +850,16 @@ test("profession advice uses an owned recipe scan and only suggests accessible m
         observations[id] = addon.ProfessionAdvice.capture(platform, id, items)
     end)
     equal(recipes[165].values[31].difficulty, nil)
+    -- A build without the guard functions still scans the player's own pane.
+    trades.IsTradeSkillGuildMember, trades.IsNPCCrafting = nil, nil
+    assert(addon.RecipeReader.scan(platform, 101, nil, function() end))
+    trades.IsNPCCrafting = function()
+        return true
+    end
+    equal(addon.RecipeReader.scan(platform, 102, nil, function() end), nil)
+    trades.IsNPCCrafting = function()
+        return false
+    end
     local function plan()
         return addon.ProfessionAdvice.plan(platform, observations, 34, "Horde", function() end)
     end

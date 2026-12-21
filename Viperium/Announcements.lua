@@ -141,7 +141,9 @@ function Service:acceptSnapshot(row, actor, at)
         if not self:can(actor, "moderatePublic") then
             return false
         end
-    elseif actor ~= row.owner or not self:can(actor, "publishAnnouncement") then
+    elseif actor ~= row.owner or (row.state ~= "X" and not self:can(actor, "publishAnnouncement")) then
+        -- An author can always withdraw their own announcement, even after
+        -- losing the rank that allowed them to publish it.
         return false
     end
     local id = key(row)
@@ -192,7 +194,8 @@ function Service:save(text, hours, previous, remove)
             return "announcementDenied"
         end
     elseif
-        not self:can(core.character, "publishAnnouncement") or (previous and previous.owner ~= core.character)
+        (previous and previous.owner ~= core.character)
+        or not (remove and previous or self:can(core.character, "publishAnnouncement"))
     then
         return "announcementDenied"
     end

@@ -226,12 +226,25 @@ function Calendar:save(input, record, repeats, expected)
         end
         candidates[#candidates + 1] = occurrence
     end
+    -- Accept every occurrence locally before publishing any, so a refused
+    -- occurrence cannot leave part of a weekly series in the guild.
+    local accepted = {}
     for _, candidate in ipairs(candidates) do
-        if self:acceptSnapshot(candidate, me, at) then
-            self:publish(candidate)
-        else
+        local key = Event.key(candidate.owner, candidate.id)
+        local created = (self:data() or {})[key] == nil
+        if not self:acceptSnapshot(candidate, me, at) then
+            local events = self:data(true)
+            for _, previousKey in ipairs(accepted) do
+                events[previousKey] = nil
+            end
             return "calendarDenied"
         end
+        if created then
+            accepted[#accepted + 1] = key
+        end
+    end
+    for _, candidate in ipairs(candidates) do
+        self:publish(candidate)
     end
     if addon.DebugLog then
         addon.DebugLog.event("calendar_saved")

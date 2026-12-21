@@ -13,7 +13,7 @@ function Evidence.hint(service, kind, creatureDrop)
         if
             row.kind == kind
             and (not creatureDrop or row.creatureDrops)
-            and row.zone == zone
+            and service:within(row.zone, zone)
             and not record.cancelled
             and not record.seal
             and record.players[service.core.character]

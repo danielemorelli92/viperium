@@ -96,7 +96,7 @@ function Reader.helpQuest(platform, id, playerLevel)
             end
             local level = quest.difficultyLevel
             if not Model.level(level) then
-                level = platform:read(api.C_QuestLog.GetQuestDifficultyLevel, id)
+                level = platform:read(api.C_QuestLog and api.C_QuestLog.GetQuestDifficultyLevel, id)
             end
             if not Model.level(level) then
                 level = quest.level
@@ -221,7 +221,11 @@ function Reader.dungeonQuests(platform, activity)
         if
             not selected[quest.id]
             and match(quest.id, quest.detail)
-            and platform:read(platform.api.C_QuestLog.ReadyForTurnIn, quest.id) ~= true
+            and platform:read(
+                    platform.api.C_QuestLog and platform.api.C_QuestLog.ReadyForTurnIn,
+                    quest.id
+                )
+                ~= true
         then
             ids[#ids + 1], selected[quest.id] = quest.id, quest.name
             if #ids == Model.maxSelected then
