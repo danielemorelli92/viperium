@@ -13,7 +13,7 @@ function Calendar.new(core)
 end
 
 function Calendar:reset()
-    self.transport, self.guild, self.recap = nil, nil, nil
+    self.transport, self.guild = nil, nil
     self.pending, self.reply = {}, {}
     self.requestAt, self.maintainAt, self.nextRecovery, self.startProbe = 0, 0, 0, nil
 end
@@ -443,8 +443,8 @@ function Calendar:acceptSnapshot(event, actor, at)
     local response = record.responses[self.core.character]
     if response and response.status ~= "N" and actor ~= self.core.character then
         local mode = self:reminderMode()
-        if mode ~= "off" and addon.NoticeSession.wasOffline(self.core, event.changed) then
-            self:collectRecap(key, event, at)
+        if addon.NoticeSession.wasOffline(self.core, event.changed) then
+            self:collectOffline(key, event)
         elseif mode ~= "off" then
             self.core:notify(
                 "noticeCalendarChanged",
@@ -460,91 +460,91 @@ function Calendar:acceptSnapshot(event, actor, at)
     return true
 end
 
--- Changes made while the member was offline arrive together after login.
--- They are grouped until no new one has arrived for `recapSettle` seconds
--- (at most `recapWindow` after the first) and then announced once.
-local recapSettle, recapWindow, recapLimit = 30, 180, 64
+-- Changes to answered events made while the member was offline are not
+-- notifications: they are listed in a box on the calendar page until the
+-- member opens the event from the box or dismisses it. The list is private
+-- per character and guild, survives a reload and is never sent.
+local offlineLimit = 64
 
-function Calendar:collectRecap(key, event, at)
-    local recap = self.recap
-    if not recap or recap.character ~= self.core.character then
-        recap = { character = self.core.character, keys = {}, count = 0, first = at }
-        self.recap = recap
+function Calendar:offlineStore(create)
+    local settings, identity, me = self.core.settings, self.core.identity, self.core.character
+    if not settings or not identity or not me then
+        return nil
     end
-    if not recap.keys[key] and recap.count < recapLimit then
-        recap.keys[key], recap.count = event.changed, recap.count + 1
-    elseif recap.keys[key] then
-        recap.keys[key] = math.max(recap.keys[key], event.changed)
-    end
-    recap.due = math.min(recap.first + recapWindow, at + recapSettle)
-end
-
---- The recap subject: the number of events followed by as many whole titles
---- as fit in the notice subject limit.
-function Calendar.recapSubject(titles)
-    local L = addon.L
-    local subject = L.calendarRecapCount:format(#titles)
-    local listed = 0
-    for index, title in ipairs(titles) do
-        local candidate = subject .. (index == 1 and ": " or ", ") .. title
-        local rest = #titles - index
-        local suffix = rest > 0 and L.calendarRecapMore:format(rest) or ""
-        if #candidate + #suffix > 70 then
-            break
+    if type(settings.calendarOffline) ~= "table" then
+        if not create then
+            return nil
         end
-        subject, listed = candidate, index
+        settings.calendarOffline = {}
     end
-    if listed < #titles and listed > 0 then
-        subject = subject .. L.calendarRecapMore:format(#titles - listed)
+    local scopes = settings.calendarOffline[me]
+    if type(scopes) ~= "table" then
+        if not create then
+            return nil
+        end
+        scopes = {}
+        settings.calendarOffline[me] = scopes
     end
-    return subject
+    local store = scopes[identity.key]
+    if type(store) ~= "table" then
+        if not create then
+            return nil
+        end
+        store = {}
+        scopes[identity.key] = store
+    end
+    return store
 end
 
-function Calendar:flushRecap(at)
-    local recap = self.recap
-    if not recap or at < recap.due then
+function Calendar:collectOffline(key, event)
+    local store = self:offlineStore(true)
+    if not store then
         return
     end
-    self.recap = nil
-    local mode = self:reminderMode()
-    if recap.character ~= self.core.character or mode == "off" then
+    if store[key] then
+        store[key] = math.max(store[key], event.changed)
         return
     end
+    local count = 0
+    for _ in pairs(store) do
+        count = count + 1
+    end
+    if count < offlineLimit then
+        store[key] = event.changed
+    end
+end
+
+--- Offline changes still to show, sorted by start. Entries whose event is
+--- no longer stored are dropped.
+function Calendar:offlineChanges()
+    local store = self:offlineStore(false)
     local rows = {}
-    for key, changed in pairs(recap.keys) do
+    for key, changed in pairs(store or {}) do
         local record = self:get(key)
         if record then
             rows[#rows + 1] = { key = key, event = record.current, changed = changed }
+        elseif self.core:ready() then
+            store[key] = nil
         end
     end
     table.sort(rows, function(a, b)
         return a.event.start < b.event.start or (a.event.start == b.event.start and a.key < b.key)
     end)
-    if #rows == 1 then
-        local row = rows[1]
-        self.core:notify(
-            "noticeCalendarChanged",
-            mode == "center",
-            row.event.title,
-            row.event.id,
-            "calendar",
-            row.key,
-            row.changed
-        )
-    elseif #rows > 1 then
-        local titles = {}
-        for index, row in ipairs(rows) do
-            titles[index] = row.event.title
+    return rows
+end
+
+--- Remove one entry (opened from the box) or, without a key, the whole box.
+function Calendar:dismissOffline(key)
+    local store = self:offlineStore(false)
+    if not store then
+        return
+    end
+    if key then
+        store[key] = nil
+    else
+        for entry in pairs(store) do
+            store[entry] = nil
         end
-        self.core:notify(
-            "noticeCalendarRecap",
-            mode == "center",
-            Calendar.recapSubject(titles),
-            "recap:" .. recap.first,
-            "calendar",
-            nil,
-            at
-        )
     end
 end
 
@@ -939,9 +939,6 @@ function Calendar:tick(now, canSend)
             self:prune(at)
             self:remind(at)
             self:watchSeats(at)
-        end
-        if at and self.recap and self:ready() then
-            self:flushRecap(at)
         end
     end
     if self.requestAt <= now and self.startProbe then

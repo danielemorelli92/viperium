@@ -56,6 +56,7 @@ function View.new(core, parent, heading, openCompetition)
         roleIndex = 3,
     }, View)
     self:buildBoard()
+    self:buildOffline()
     self:buildDetail()
     self:buildLineup()
     self.form = addon.CalendarForm.new(self)
@@ -168,6 +169,69 @@ function View:buildBoard()
     self.listNext:SetPoint("TOPRIGHT", -4, -276)
     self.listPrev:ClearAllPoints()
     self.listPrev:SetPoint("RIGHT", self.listNext, "LEFT", -5, 0)
+end
+
+-- Changes made while the member was offline, listed in place of the agenda
+-- until each one is opened from here or the box is dismissed.
+local offlineRows = 5
+
+function View:buildOffline()
+    local box = Theme.plate(self.board)
+    box:SetPoint("TOPLEFT", 0, -62)
+    box:SetPoint("TOPRIGHT", -4, -62)
+    box:SetHeight(64 + offlineRows * 27)
+    box:EnableMouse(true)
+    self.offline = box
+    self.offlineTitle = Theme.label(box, "GameFontNormal", Theme.colors.gold)
+    self.offlineTitle:SetPoint("TOPLEFT", 10, -10)
+    self.offlineTitle:SetPoint("TOPRIGHT", -10, -10)
+    self.offlineButtons = {}
+    for index = 1, offlineRows do
+        local control = Theme.button(box, "", 400, 24, function()
+            local row = self.offlineVisible and self.offlineVisible[index]
+            if row then
+                self.service:dismissOffline(row.key)
+                self:openEvent(row.key)
+            end
+        end)
+        Widgets.span(control, box, 10, -30 - (index - 1) * 27, 10)
+        self.offlineButtons[index] = control
+    end
+    self.offlineMore = Theme.label(box, "GameFontHighlightSmall", Theme.colors.muted)
+    self.offlineMore:SetPoint("BOTTOMLEFT", 10, 12)
+    self.offlineDismiss = button(box, L.calendarOfflineDismiss, 96, 0, 0, function()
+        self.service:dismissOffline()
+        self:refresh()
+    end)
+    self.offlineDismiss:ClearAllPoints()
+    self.offlineDismiss:SetPoint("BOTTOMRIGHT", -10, 6)
+end
+
+--- Fill the offline box; returns whether it is shown.
+function View:refreshOffline()
+    local rows = self.service:offlineChanges()
+    local shown = #rows > 0
+    self.offline:SetShown(shown)
+    self.offlineVisible = {}
+    if not shown then
+        return false
+    end
+    self.offlineTitle:SetText(#rows == 1 and L.calendarOfflineOne or L.calendarOfflineMany:format(#rows))
+    for index, control in ipairs(self.offlineButtons) do
+        local row = rows[index]
+        self.offlineVisible[index] = row
+        control:SetShown(row ~= nil)
+        if row then
+            local event = row.event
+            local name = event.cancelled and L.calendarCancelledRow:format(display(event.title))
+                or display(event.title)
+            local _, _, day, hour, minute, weekday = Date.parts(Date.toRome(event.start))
+            control:SetText(L.calendarListRow:format(L.calendarWeekdays[weekday], day, hour, minute, name))
+        end
+    end
+    local rest = #rows - #self.offlineButtons
+    self.offlineMore:SetText(rest > 0 and L.calendarOfflineMore:format(rest) or "")
+    return true
 end
 
 function View:buildDetail()
@@ -484,9 +548,12 @@ function View:refreshBoard(at)
     )
     self.previous:SetShown(self.mode ~= "list")
     self.next:SetShown(self.mode ~= "list")
+    local offline = self:refreshOffline()
     local month = self.mode == "month"
-    self.grid:SetShown(month)
-    self.nativeToggle:SetShown(month)
+    self.grid:SetShown(month and not offline)
+    self.rows:SetShown(not offline)
+    self.boardCaption:SetShown(not offline)
+    self.nativeToggle:SetShown(month and not offline)
     self.nativeToggle:SetText(self.nativeEnabled and L.calendarHideGame or L.calendarShowGame)
     local width = math.floor(self.parent:GetWidth() - 215)
     local gridWidth = math.floor(width * 0.53)

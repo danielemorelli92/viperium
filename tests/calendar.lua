@@ -868,7 +868,7 @@ test("the series form previews the generated dates and names the monthly rule", 
     equal(Form.previewText(nil, nil, "weekly", 2, at), L.calendarPreviewInvalid)
 end)
 
-test("changes made while a member was offline arrive as one grouped calendar recap", function()
+test("changes made while a member was offline are listed on the calendar page, not notified", function()
     local world = World.new()
     local owner, member = world:player("Owner", 1), world:player("Member", 6)
     local a, b = world:connect(owner), world:connect(member)
@@ -898,25 +898,20 @@ test("changes made while a member was offline arrive as one grouped calendar rec
     b.toast = function(key)
         toasts[#toasts + 1] = key
     end
-    world:step(20)
-    equal(noticeCount(b, "noticeCalendarRecap"), 0)
-    world:step(60)
+    world:step(80)
     equal(b.calendar:get(one).current.title, "Primo spostato")
     equal(noticeCount(b, "noticeCalendarChanged"), 0)
-    equal(noticeCount(b, "noticeCalendarRecap"), 1)
-    local recap
-    for _, entry in ipairs(addon.Notifications.list(b.settings, b.character, b.platform:serverTime())) do
-        if entry.key == "noticeCalendarRecap" then
-            recap = entry
-        end
-    end
-    equal(recap.subject, "3 eventi: Primo spostato, Secondo spostato, Terzo")
-    assert(addon.Notifications.visible(b, recap))
-    equal(toasts[#toasts], "noticeCalendarRecap")
-    equal(addon.Notifications.tier("noticeCalendarRecap"), "medium")
-    equal(addon.Notifications.category("noticeCalendarRecap"), "calendar")
+    equal(#toasts, 0)
+    equal(addon.Notifications.known("noticeCalendarRecap"), false)
+    -- Only answered events are listed, in start order, cancellations included.
+    local rows = b.calendar:offlineChanges()
+    equal(#rows, 3)
+    equal(rows[1].key, one)
+    equal(rows[2].key, two)
+    equal(rows[3].key, three)
+    assert(rows[3].event.cancelled)
 
-    addon.NoticeSession.checkpoint(b, b.platform:serverTime(), true)
+    -- The list survives a reload; opening one entry removes only that entry.
     saved = b.db
     member.core = nil
     world.now = world.now + 180
@@ -924,15 +919,18 @@ test("changes made while a member was offline arrive as one grouped calendar rec
     world:step(5)
     b = world:connect(member, saved)
     world:step(80)
-    equal(noticeCount(b, "noticeCalendarChanged"), 1)
-    equal(noticeCount(b, "noticeCalendarRecap"), 1)
-end)
+    equal(noticeCount(b, "noticeCalendarChanged"), 0)
+    rows = b.calendar:offlineChanges()
+    equal(#rows, 3)
+    equal(rows[1].event.title, "Solo uno")
+    b.calendar:dismissOffline(two)
+    equal(#b.calendar:offlineChanges(), 2)
+    b.calendar:dismissOffline()
+    equal(#b.calendar:offlineChanges(), 0)
 
-test("the recap subject lists whole titles within the notice limit", function()
-    local Calendar = addon.Calendar
-    equal(Calendar.recapSubject({ "Uno", "Due" }), "2 eventi: Uno, Due")
-    local long = string.rep("a", 40)
-    equal(Calendar.recapSubject({ long, long, "c" }), "3 eventi: " .. long .. " e altri 2")
-    equal(Calendar.recapSubject({ string.rep("b", 70), "x" }), "2 eventi")
-    assert(#Calendar.recapSubject({ "Primo", long, long, long }) <= 70)
+    -- A change received while online keeps its ordinary notice.
+    equal(retitle(a, one, "Di nuovo"), "calendarSaved")
+    world:step(10)
+    equal(noticeCount(b, "noticeCalendarChanged"), 1)
+    equal(#b.calendar:offlineChanges(), 0)
 end)
