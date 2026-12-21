@@ -54,6 +54,10 @@ addon.Theme = {
     button = function(_, _, _, _, click) return surface(nil, click) end,
     setText = function(widget, value) widget:SetText(value) end,
 }
+-- Window bounds use the real shell size tokens.
+local tokens = {}
+assert(loadfile(source .. "/Theme.lua"))("Viperium", tokens)
+addon.Theme.sizes = tokens.Theme.sizes
 addon.Widgets = {
     display = function(value) return value end,
     itemIcon = function(parent) parent.itemIcon = frame() end,
@@ -241,7 +245,7 @@ local bounds
 ui.frame.SetResizeBounds = function(_, ...) bounds = {...} end
 ui.preferredWidth, ui.preferredHeight = 680, 440
 addon.UI.applyWindowBounds(ui)
-assert(bounds[1] == 840 and bounds[2] == 520 and bounds[3] == 1100 and bounds[4] == 760)
+assert(bounds[1] == 884 and bounds[2] == 622 and bounds[3] == 1200 and bounds[4] == 900)
 viewportWidth, viewportHeight = 750, 480
 addon.UI.applyWindowBounds(ui)
 assert(bounds[1] == 750 and bounds[2] == 480 and bounds[3] == 750 and bounds[4] == 480)

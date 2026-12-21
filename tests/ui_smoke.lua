@@ -437,13 +437,22 @@ if runtime.LiveChecks then
     env.SlashCmdList.VIPERIUM("collaudo nuovo")
     equal(env.ViperiumTestReport.network, nil)
 end
-assert(membersTab and membersTab.visible and membersTab.enabled)
+-- Members is a tab of the Gilda rail group: available, shown once the group opens.
+assert(membersTab and membersTab.available and membersTab.enabled and not shown(membersTab))
+assert(activeControl(runtime.L.navigationGuild))
 local openRosterProfile
--- Navigation tabs sit in a scroll child; the main window is the frame below UIParent.
+-- Navigation tabs sit in the tab strip; the main window is the frame below UIParent.
 local membersWindow = membersTab.parent
 while membersWindow.parent and membersWindow.parent ~= env.UIParent do
     membersWindow = membersWindow.parent
 end
+-- The shell opens at 1120×720. The page fixtures below keep the content area
+-- they were written for (the 872×520 window of the 2.x shell, 44 units wider
+-- and 102 taller with the new rail, banner and tabs).
+equal(membersWindow:GetWidth(), 1120)
+equal(membersWindow:GetHeight(), 720)
+mainUi.preferredWidth, mainUi.preferredHeight = 916, 622
+membersWindow:SetSize(916, 622)
 local savedWidth, savedHeight = membersWindow:GetWidth(), membersWindow:GetHeight()
 do
     membersTab.scripts.OnClick(membersTab)
@@ -565,12 +574,12 @@ do
     equal(classCell.text, "Paladino")
     sortBy(runtime.L.memberName)
     click(filter)
-    membersWindow:SetSize(680, 440)
+    membersWindow:SetSize(724, 542)
     tick()
     assert(shown(dropdowns[1]))
     assert(shown(rows[3]) and not shown(rows[4]))
     local compactProfession, compactClass = dropdowns[3]:GetWidth(), dropdowns[1]:GetWidth()
-    membersWindow:SetSize(1000, 605)
+    membersWindow:SetSize(1044, 707)
     tick()
     assert(dropdowns[3]:GetWidth() > compactProfession and dropdowns[1]:GetWidth() > compactClass)
     assert(shown(rows[4]))
@@ -676,10 +685,10 @@ do
     profileText(runtime.L.profileObserved:format(os.date(runtime.L.profileDateFormat, 1800000000)))
     local head = profileText("Elmo dell'alt").parent
     local neck = profileText(runtime.L.equipmentSlots.NeckSlot).parent
-    membersWindow:SetSize(680, 440)
+    membersWindow:SetSize(724, 542)
     tick()
     equal(head.point[2], neck.point[2])
-    membersWindow:SetSize(1000, 605)
+    membersWindow:SetSize(1044, 707)
     tick()
     assert(neck.point[2] > head.point[2])
     membersWindow:SetSize(savedWidth, savedHeight)
@@ -832,7 +841,11 @@ do
     assert(not shown(profile))
     equal(cell.text, "")
     openRosterProfile = function(name, tab)
-        click(membersTab)
+        -- The Gilda rail item reopens its last tab; Members is a click away.
+        click(assert(activeControl(runtime.L.navigationGuild)))
+        if mainUi.page ~= "members" then
+            click(membersTab)
+        end
         searchFor(name)
         click(row)
         profileTab(tab)
@@ -1416,7 +1429,9 @@ do
         scroll.scripts.OnSizeChanged(scroll, width)
         equal(professions:GetWidth(), width)
     end
-    local orders = assert(activeControl(runtime.L.craftBoard))
+    -- The page's own board tab (the shell tab of the page shares its caption).
+    local orders = mainUi.crafting.tabs.board
+    assert(shown(orders) and orders.text == runtime.L.craftBoard)
     orders.scripts.OnClick(orders)
     assert(not shown(intro))
 end
@@ -1558,7 +1573,7 @@ if runtime.LiveChecks then
     end
     assert(visibleStatus)
 end
-local recipeExchange = assert(findControl(runtime.L.recipeExchange))
+local recipeExchange = assert(findControl(runtime.L.navigationTabs.recipeExchange))
 upgrades.scripts.OnClick(upgrades)
 do
     -- From the 2.18 checkpoint: a personal row opens its comparison, which
@@ -1768,7 +1783,7 @@ do
     assert(not shown(title))
     equal(#service:offlineChanges(), 0)
 end
-local groupsTab = assert(findControl(runtime.L.groups))
+local groupsTab = assert(findControl(runtime.L.navigationTabs.groups))
 do
     groupsTab.scripts.OnClick(groupsTab)
     equal(runtime.L.signalKinds.questing, "Missioni")
@@ -2077,7 +2092,7 @@ do
         saveGroup.scripts.OnClick(saveGroup)
         groupBack.scripts.OnClick(groupBack)
     end
-    membersWindow:SetSize(680, 440)
+    membersWindow:SetSize(724, 542)
     tick()
     equal(visibleGroupSections(), pvpSections)
     local nextGroups = assert(activeControl("›"))
@@ -2448,7 +2463,7 @@ local discovery = assert(findControl(runtime.L.discover))
 assert(not discovery.visible)
 local dashboardMenu, settingsShortcut
 for _, widget in ipairs(widgets) do
-    if widget.tooltip == runtime.L.options and shown(widget) then
+    if widget.tooltip == runtime.L.navigationSettings and shown(widget) then
         settingsShortcut = widget
         break
     end
@@ -2520,7 +2535,7 @@ do
         tick()
     end
     -- The overview card was replaced by the goal cards (2.31 line).
-    local suggested = assert(findControl(runtime.L.activities))
+    local suggested = assert(findControl(runtime.L.navigationTabs.activities))
     suggested.scripts.OnClick(suggested)
     -- Other pages reuse some tab captions: stay within the activities pane.
     local dungeonsTab = assert(activeControl(runtime.L.activityFilters.dungeons))
@@ -2841,6 +2856,7 @@ do
         widgets = widgets,
         overview = overview,
         player = player,
+        ui = mainUi,
     }
     assert(loadfile("tests/recovery_ui_events.lua"))("access-experience")(ctx)
     overview.scripts.OnClick(overview)
@@ -2865,12 +2881,12 @@ local function visibleCards()
 end
 local window = membersWindow
 local width, height = window:GetWidth(), window:GetHeight()
-window:SetSize(872, 520)
+window:SetSize(916, 622)
 tick()
 -- The activities card became a goal card (2.31 line).
 equal(visibleCards(), 11)
 local wide = displayedCards()
-window:SetSize(680, 440)
+window:SetSize(724, 542)
 tick()
 equal(visibleCards(), 8)
 do
@@ -2897,22 +2913,51 @@ do
         assert(displayedCards()[id], id)
     end
 end
-assert(tournamentsTab.visible and admin.visible)
--- The navigation scrolls since the 2.31 line, so the last entry may sit below
--- the window edge and is reached by scrolling.
+-- The rail lists the six mockup groups that hold pages (no Tesoro page yet);
+-- the settings group has no rail item and opens from the banner gear.
+assert(tournamentsTab.available and admin.available)
 do
-    local list = admin.parent
-    local viewport = window:GetHeight() - 69
-    assert(list:GetHeight() > viewport)
+    local railItems = {}
+    for _, widget in ipairs(widgets) do
+        if widget.parent == mainUi.rail and widget.group and shown(widget) then
+            railItems[#railItems + 1] = widget.text
+        end
+    end
+    equal(
+        table.concat(railItems, ","),
+        table.concat({
+            runtime.L.navigationHome,
+            runtime.L.navigationGuild,
+            runtime.L.navigationProgression,
+            runtime.L.navigationCrafting,
+            runtime.L.navigationAdventures,
+            runtime.L.navigationEvents,
+        }, ",")
+    )
+    local gear
+    for _, widget in ipairs(widgets) do
+        if widget.tooltip == runtime.L.navigationSettings then
+            gear = widget
+        end
+    end
+    assert(shown(gear) and not shown(admin))
+    gear.scripts.OnClick(gear)
+    equal(mainUi.page, "options")
+    equal(mainUi.heading:GetText(), runtime.L.navigationSettings)
+    assert(shown(admin) and not shown(tournamentsTab))
     admin.scripts.OnClick(admin)
-    assert(admin.marker:IsShown())
-    local offset = list.parent:GetVerticalScroll()
-    assert(offset > 0 and offset <= list:GetHeight() - viewport)
-    assert(-admin.point[3] >= offset)
-    assert(-admin.point[3] + admin:GetHeight() <= offset + viewport)
+    assert(admin.marker:IsShown() and not admin.enabled)
+    local events = assert(activeControl(runtime.L.navigationEvents))
+    events.scripts.OnClick(events)
+    equal(mainUi.heading:GetText(), runtime.L.navigationEvents)
+    assert(shown(tournamentsTab) and not shown(admin))
+    -- A rail group reopens on its last tab.
+    tournamentsTab.scripts.OnClick(tournamentsTab)
     overview.scripts.OnClick(overview)
-    assert(overview.marker:IsShown())
-    assert(list.parent:GetVerticalScroll() <= -overview.point[3])
+    assert(overview.marker:IsShown() and not shown(mainUi.tabStrip))
+    events.scripts.OnClick(events)
+    equal(mainUi.page, "tournaments")
+    overview.scripts.OnClick(overview)
 end
 window:SetSize(width, height)
 tick()

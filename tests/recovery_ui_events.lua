@@ -2,7 +2,12 @@
 -- luacheck: no redefined
 local action = ...
 
-local function openView(page, View, ctx)
+local function openView(page, View, ctx, group)
+    if group then
+        -- Page tabs show once their rail group is open.
+        local rail = assert(ctx.activeControl(group))
+        rail.scripts.OnClick(rail)
+    end
     local button = assert(ctx.activeControl(page))
     local refresh, view = View.refresh
     View.refresh = function(self, ...)
@@ -721,7 +726,7 @@ local function activeHands(ctx)
         assert(exactQuest and ctx.shown(exactQuest.pane))
         equal(exactQuest.selected, legacyQuest)
         equal(exactQuest.selected.reward.id, 99302)
-        local questBack = assert(ctx.activeControl(r.L.upgrades))
+        local questBack = assert(ctx.activeControl(r.L.navigationProgression))
         questBack.scripts.OnClick(questBack)
         assert(ctx.shown(view.pane))
         equal(view.pilotKind, "quest")
@@ -1108,7 +1113,7 @@ local function activeHands(ctx)
     openedActivity:refresh()
     equal(openedActivity.selected, nil)
     activity = withDestination
-    local equipmentTab = assert(ctx.activeControl(r.L.upgrades))
+    local equipmentTab = assert(ctx.activeControl(r.L.navigationProgression))
     equipmentTab.scripts.OnClick(equipmentTab)
     assert(ctx.shown(view.pane))
     equal(view.pilotKind, "dungeon")
@@ -1849,7 +1854,7 @@ local function accessExperience(ctx)
     onyxia = false
     step("QUEST_LOG_UPDATE")
     assert(not goal("rewardAccess"))
-    local view = openView(r.L.rewardAccess, r.RewardAccessView, ctx)
+    local view = openView(r.L.rewardAccess, r.RewardAccessView, ctx, r.L.navigationProgression)
     view.dalaran.scripts.OnClick(view.dalaran)
     assert(view.target == "dalaran" and ctx.shown(view.pane))
     assert(includes(view, r.L.accessDalaranGate) and includes(view, r.L.accessDalaranGateAlternatives))
@@ -1879,7 +1884,7 @@ local function accessExperience(ctx)
     level = 60
     step("PLAYER_LEVEL_UP")
     assert(not goal("rewardExperience"))
-    assert(ctx.activeControl(r.L.rewardAccess) and ctx.activeControl(r.L.rewardExperience))
+    assert(ctx.ui.tabs.rewardAccess.available and ctx.ui.tabs.rewardExperience.available)
     assert(goal("rewardEquipment") and goal("rewardRecipeMaterials"))
     env.UnitLevel, env.UnitFactionGroup, env.C_QuestLog, env.C_Item = oldLevel, oldFaction, oldLog, oldItems
     step("QUEST_LOG_UPDATE")

@@ -2033,10 +2033,21 @@ addon.L = {
     craftPersonalFilter = "Ordini personali",
     craftWorkingFilter = "Ordini in lavorazione",
     dashboardLoading = "In lettura",
+    navigationHome = "Home",
     navigationGuild = "Gilda",
     navigationProgression = "Progressione",
-    navigationActivities = "Attività",
-    navigationTools = "Strumenti",
+    navigationCrafting = "Artigianato",
+    navigationAdventures = "Avventure",
+    navigationEvents = "Eventi",
+    navigationSettings = "Impostazioni",
+    -- Short tab captions where the group title already says the rest.
+    navigationTabs = {
+        crafting = "Ordini",
+        recipeExchange = "Ricette",
+        activities = "Consigliate",
+        groups = "Gruppi",
+    },
+    bannerOnline = "%d online",
     activities = "Attività consigliate",
     activityFilters = {
         all = "Tutte",

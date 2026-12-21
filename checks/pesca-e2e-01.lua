@@ -47,6 +47,10 @@ end
 addon.Theme = {button = themeButton, primaryButton = themeButton, tab = button, plate = frame, label = frame, selectTab = noop,
     setText = function(widget, value) widget:SetText(value) end,
     colors = setmetatable({}, {__index = function() return {1, 1, 1, 1} end})}
+-- Page fallbacks measure the content area with the real shell size tokens.
+local tokens = {}
+assert(loadfile(source .. "/Theme.lua"))("Viperium", tokens)
+addon.Theme.sizes = tokens.Theme.sizes
 addon.Widgets = {button = button, itemIcon = noop, setItem = noop, display = function(value) return value end, span = noop}
 addon.LoadingView = {new = function() return {pane = frame(), set = noop} end}
 addon.NamePicker = {new = function() return {close = noop} end, caption = noop, dropdown = frame, upcoming = function() return {} end}

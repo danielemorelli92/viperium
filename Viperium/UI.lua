@@ -6,43 +6,57 @@ local UI = {}
 UI.__index = UI
 addon.UI = UI
 
+-- Rail groups of the approved mockup. Each group is one rail item whose
+-- pages are tabs at the top of the content area. The tools group has no
+-- rail item: the banner gear opens it.
 local navigation = {
-    { pages = { "overview" } },
-    { label = "navigationGuild", guild = true, pages = { "members", "announcements" } },
+    { key = "home", label = "navigationHome", icon = "overview", pages = { "overview" } },
     {
+        key = "guild",
+        label = "navigationGuild",
+        icon = "members",
+        guild = true,
+        pages = { "members", "announcements" },
+    },
+    {
+        key = "progression",
         label = "navigationProgression",
+        icon = "upgrades",
         guild = true,
         pages = { "upgrades", "rewardAccess", "rewardExperience", "rewardRecipeMaterials" },
     },
     {
-        label = "navigationActivities",
+        key = "crafting",
+        label = "navigationCrafting",
+        icon = "crafting",
         guild = true,
-        pages = {
-            "activities",
-            "crafting",
-            "recipeExchange",
-            "calendar",
-            "groups",
-            "competitions",
-            "tournaments",
-        },
+        pages = { "crafting", "recipeExchange" },
     },
     {
-        label = "navigationTools",
-        pages = { "notifications", "publicCopies", "diagnostics", "administration" },
+        key = "adventures",
+        label = "navigationAdventures",
+        icon = "dungeon",
+        guild = true,
+        pages = { "activities", "groups" },
+    },
+    {
+        key = "events",
+        label = "navigationEvents",
+        icon = "calendar",
+        guild = true,
+        pages = { "calendar", "competitions", "tournaments" },
+    },
+    {
+        key = "tools",
+        label = "navigationSettings",
+        tools = true,
+        pages = { "options", "notifications", "diagnostics", "publicCopies", "administration" },
     },
 }
-local navigationIcons = {
-    rewardAccess = "dungeon",
-    rewardExperience = "quest",
-    rewardRecipeMaterials = "crafting",
-}
-local pageAccents = { options = colors.sky }
-for _, section in ipairs(navigation) do
-    for _, page in ipairs(section.pages) do
-        pageAccents[page] = section.label == "navigationTools" and colors.sky
-            or (section.label == "navigationActivities" or section.label == "navigationProgression") and colors.mint
-            or colors.gold
+local pageGroups = {}
+for _, group in ipairs(navigation) do
+    for _, page in ipairs(group.pages) do
+        pageGroups[page] = group
     end
 end
 
@@ -67,7 +81,7 @@ local pageViews = {
 }
 
 local function makePage(ui, name)
-    local core, frame, heading = ui.core, ui.frame, ui.heading
+    local core, frame, heading = ui.core, ui.frame, ui.contentAnchor or ui.heading
     local view = pageViews[name]
     if name == "members" then
         return view.new(core, frame, heading, function(guid)
@@ -655,21 +669,24 @@ function UI:attachMailbox()
     self.mailOrder:SetShown(self.core.crafting:singleMailOrder() ~= nil)
 end
 
-local pageMinimums = { rewardRecipeMaterials = { 840, 520 } }
+-- Larger window minimums for pages that need them (content size plus the
+-- shell around it).
+local pageMinimums = { rewardRecipeMaterials = { 884, 622 } }
 
 function UI:applyWindowBounds(useCurrentSize)
     local frame = self.frame
-    local minimum = pageMinimums[self.page]
+    local sizes = Theme.sizes
+    local minimum = pageMinimums[self.page] or sizes.minimumWindow
     local scale = frame.GetEffectiveScale and frame:GetEffectiveScale() or 1
     local parentScale = UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or scale
     local function limit(size, maximum)
         return size and size > 1 and math.min(maximum, math.max(1, math.floor(size * parentScale / scale)))
             or maximum
     end
-    local maximumWidth = limit(UIParent:GetWidth(), 1100)
-    local maximumHeight = limit(UIParent:GetHeight(), 760)
-    local minimumWidth = math.min(minimum and minimum[1] or 680, maximumWidth)
-    local minimumHeight = math.min(minimum and minimum[2] or 440, maximumHeight)
+    local maximumWidth = limit(UIParent:GetWidth(), sizes.maximumWindow[1])
+    local maximumHeight = limit(UIParent:GetHeight(), sizes.maximumWindow[2])
+    local minimumWidth = math.min(minimum[1], maximumWidth)
+    local minimumHeight = math.min(minimum[2], maximumHeight)
     frame:SetResizeBounds(minimumWidth, minimumHeight, maximumWidth, maximumHeight)
     local width = useCurrentSize and frame:GetWidth() or self.preferredWidth
     local height = useCurrentSize and frame:GetHeight() or self.preferredHeight
@@ -687,127 +704,219 @@ function UI:saveBounds()
         local x, y = self.frame:GetCenter()
         local cx, cy = UIParent:GetCenter()
         if x and y and cx and cy then
-            settings.window =
-                { width = self.preferredWidth, height = self.preferredHeight, x = x - cx, y = y - cy }
+            settings.window = {
+                width = self.preferredWidth,
+                height = self.preferredHeight,
+                x = x - cx,
+                y = y - cy,
+                shell = 2,
+            }
+        end
+    end
+end
+
+local clear = { 0, 0, 0, 0 }
+
+local function railItem(parent, group, onClick)
+    local item = CreateFrame("Button", nil, parent)
+    item:SetHeight(Theme.sizes.railItem)
+    item.fill = Theme.rectangle(item, clear)
+    item.fill:SetAllPoints()
+    local hover = Theme.rectangle(item, colors.railHover, "HIGHLIGHT")
+    hover:SetAllPoints()
+    item:SetHighlightTexture(hover, "BLEND")
+    item.edges = Theme.outline(item, colors.selectedEdge)
+    item.icon = Theme.icon(item, group.icon, 24)
+    item.icon:SetPoint("LEFT", 12, 0)
+    item.label = Theme.text(item, "rail", colors.railText)
+    item.label:SetPoint("LEFT", 46, 0)
+    item.label:SetPoint("RIGHT", -8, 0)
+    item.label:SetWordWrap(false)
+    item:SetFontString(item.label)
+    item:SetText(L[group.label])
+    item:SetScript("OnClick", onClick)
+    item.group = group
+    return item
+end
+
+local function bannerButton(parent, icon, caption, onClick)
+    local size = Theme.sizes.bannerButton
+    local control = Theme.iconButton(parent, icon, caption, size, onClick)
+    Theme.styleButton(control, "secondary", true)
+    control.icon:SetSize(24, 24)
+    return control
+end
+
+local function selectBannerButton(control, selected)
+    if control.selected == selected then
+        return
+    end
+    control.selected = selected
+    local style = Theme.buttonStyles.secondary
+    control.fill:SetColorTexture(unpack(selected and colors.selected or style.fill))
+    Theme.setOutline(control.edges, selected and colors.selectedEdge or style.edge)
+    control.icon:SetVertexColor(unpack(selected and colors.goldTitle or colors.gold))
+end
+
+function UI:openGroup(group)
+    local remembered = self.groupPages[group.key]
+    if remembered and self.tabs[remembered].available then
+        return self:navigate(remembered)
+    end
+    for _, page in ipairs(group.pages) do
+        if self.tabs[page].available then
+            return self:navigate(page)
         end
     end
 end
 
 function UI:buildNavigation(frame)
-    local rail = Theme.rectangle(frame, colors.rail)
-    rail:SetPoint("TOPLEFT", 1, -54)
-    rail:SetPoint("BOTTOMLEFT", 1, 1)
-    rail:SetWidth(172)
-    local border = Theme.rectangle(frame, colors.divider)
-    border:SetPoint("TOPLEFT", rail, "TOPRIGHT")
-    border:SetPoint("BOTTOMLEFT", rail, "BOTTOMRIGHT")
-    border:SetWidth(1)
-
-    local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", rail, "TOPLEFT", 7, -7)
-    scroll:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", -20, 7)
-    local list = CreateFrame("Frame", nil, scroll)
-    list:SetSize(145, 1)
-    scroll:SetScrollChild(list)
-    scroll:HookScript("OnVerticalScroll", function(_, offset)
-        self.navigationOffset = offset
-    end)
-    self.navigationScroll, self.navigationList = scroll, list
-
-    self.tabs, self.navigationLabels = {}, {}
-    for index, group in ipairs(navigation) do
-        if group.label then
-            local label = Theme.label(list, "GameFontHighlightSmall", colors.gold)
-            label:SetText(L[group.label])
-            self.navigationLabels[index] = label
-        end
-        for _, page in ipairs(group.pages) do
-            local tab = Theme.button(list, L[page], 145, 22, function()
-                self:navigate(page)
+    local sizes = Theme.sizes
+    local rail = CreateFrame("Frame", nil, frame)
+    rail:SetPoint("TOPLEFT", sizes.frame, -(sizes.frame + sizes.banner))
+    rail:SetPoint("BOTTOMLEFT", sizes.frame, sizes.frame)
+    rail:SetWidth(sizes.rail)
+    Theme.rectangle(rail, colors.rail):SetAllPoints()
+    Theme.line(rail, "RIGHT", colors.dividerStrong)
+    self.rail, self.railItems, self.groupPages = rail, {}, {}
+    for _, group in ipairs(navigation) do
+        if not group.tools then
+            self.railItems[group.key] = railItem(rail, group, function()
+                self:openGroup(group)
             end)
-            tab.icon = Theme.icon(tab, navigationIcons[page] or page, 17)
-            tab.icon:SetPoint("LEFT", 7, 0)
-            tab.label:ClearAllPoints()
-            tab.label:SetPoint("TOPLEFT", 30, 0)
-            tab.label:SetPoint("BOTTOMRIGHT", -5, 0)
-            local marker = Theme.rectangle(tab, colors.mint, "OVERLAY")
-            marker:SetWidth(2)
-            marker:SetPoint("TOPLEFT", 0, -3)
-            marker:SetPoint("BOTTOMLEFT", 0, 3)
-            tab.marker = marker
+        end
+    end
+
+    -- One tab per page; only the tabs of the current group are shown.
+    local tabTop = sizes.frame + sizes.banner + sizes.padTop + sizes.title + sizes.gap
+    local strip = CreateFrame("Frame", nil, frame)
+    strip:SetPoint("TOPLEFT", sizes.contentLeft, -tabTop)
+    strip:SetPoint("TOPRIGHT", -sizes.padX, -tabTop)
+    strip:SetHeight(sizes.tab)
+    Theme.line(strip, "BOTTOM", colors.frame, 2)
+    self.tabStrip, self.tabs = strip, {}
+    for _, group in ipairs(navigation) do
+        for _, page in ipairs(group.pages) do
+            local caption = L.navigationTabs[page] or L[page]
+            local tab = Theme.tab(strip, caption, 96, function()
+                self:navigate(page)
+            end, sizes.tab)
+            Theme.font(tab.label, "tab")
+            tab.marker = tab.underline
+            tab:SetWidth(math.max(72, math.ceil(Theme.textWidth(tab.label, 8)) + 32))
             self.tabs[page] = tab
         end
     end
 end
 
-function UI:refreshNavigation(memberAccess, adminVisible, authority)
-    local height = self.frame:GetHeight() - 69
-    local step = 23
-    if
-        self.navigationPage == self.page
-        and self.navigationAccess == memberAccess
-        and self.navigationAdmin == adminVisible
-        and self.navigationAuthority == authority
-        and self.navigationDebug == addon.debugBuild
-        and self.navigationHeight == height
-    then
-        return
+local function pageVisible(page, group, memberAccess, adminVisible)
+    return (not group.guild or memberAccess)
+        and addon.pageAvailable(page)
+        and (page ~= "publicCopies" or memberAccess)
+        and (page ~= "administration" or adminVisible)
+end
+
+function UI:unreadNotices()
+    local core, Notice = self.core, addon.Notifications
+    if not core:ready() then
+        return 0
     end
-    self.navigationDebug = addon.debugBuild
-    local y, selectedTop = -2
-    local selectedPage = self.page
-    for index, group in ipairs(navigation) do
-        local groupVisible = not group.guild or memberAccess
-        local label = self.navigationLabels[index]
-        if label then
-            label:SetShown(groupVisible)
-            if groupVisible then
-                y = y - 5
-                label:ClearAllPoints()
-                label:SetPoint("TOPLEFT", 8, y)
-                y = y - 16
+    local unread = 0
+    for _, entry in ipairs(Notice.list(core.settings, core.character, core.platform:serverTime())) do
+        if not entry.read and Notice.visible(core, entry) then
+            unread = unread + 1
+        end
+    end
+    return unread
+end
+
+function UI:refreshNavigation(memberAccess, adminVisible, authority)
+    local sizes = Theme.sizes
+    local current = pageGroups[self.page]
+    if not current or not pageVisible(self.page, current, memberAccess, adminVisible) then
+        self.page, current = "overview", pageGroups.overview
+    end
+    self.groupPages[current.key] = self.page
+
+    local y = -16
+    for _, group in ipairs(navigation) do
+        local visible = false
+        for _, page in ipairs(group.pages) do
+            local available = pageVisible(page, group, memberAccess, adminVisible) and true or false
+            self.tabs[page].available = available
+            visible = visible or available
+        end
+        local item = self.railItems[group.key]
+        if item then
+            item:SetShown(visible)
+            if visible then
+                item:ClearAllPoints()
+                item:SetPoint("TOPLEFT", sizes.railPadding, y)
+                item:SetPoint("TOPRIGHT", -sizes.railPadding, y)
+                y = y - sizes.railItem - sizes.railGap
+                local selected = group == current
+                item.fill:SetColorTexture(unpack(selected and colors.selected or clear))
+                Theme.showOutline(item.edges, selected)
+                item.label:SetTextColor(unpack(selected and colors.selectedText or colors.railText))
+                item.icon:SetVertexColor(unpack(selected and colors.goldTitle or colors.gold))
             end
         end
+    end
+
+    local x, count = 0, 0
+    for _, group in ipairs(navigation) do
         for _, page in ipairs(group.pages) do
             local tab = self.tabs[page]
-            local visible = groupVisible
-                and addon.pageAvailable(page)
-                and (page ~= "publicCopies" or memberAccess)
-                and (page ~= "administration" or adminVisible)
-            local selected = page == selectedPage
+            local visible = group == current and tab.available
             tab:SetShown(visible)
             if visible then
+                count = count + 1
                 tab:ClearAllPoints()
-                tab:SetPoint("TOPLEFT", 0, y)
-                if selected then
-                    selectedTop = -y
-                end
-                tab:SetHeight(step - 1)
-                y = y - step
-                tab:SetEnabled(not selected and (page ~= "administration" or authority ~= nil))
-                tab.fill:SetColorTexture(unpack(selected and colors.selected or colors.rail))
-                tab.marker:SetShown(selected)
-                tab.icon:SetVertexColor(unpack(selected and colors.mint or colors.gold))
-                tab.label:SetTextColor(unpack(selected and colors.text or colors.muted))
-            elseif selected then
-                self.page = "overview"
-                return self:refreshNavigation(memberAccess, adminVisible, authority)
+                tab:SetPoint("BOTTOMLEFT", x, 0)
+                x = x + tab:GetWidth() + 2
+            end
+            local selected = page == self.page
+            Theme.selectTab(tab, selected)
+            tab:SetEnabled(not selected and (page ~= "administration" or authority ~= nil))
+        end
+    end
+    -- Views hang below this anchor: under the tabs, or under the title of a
+    -- single-page group.
+    local tabbed = count > 1
+    self.tabStrip:SetShown(tabbed)
+    local top = sizes.frame
+        + sizes.banner
+        + sizes.padTop
+        + sizes.title
+        + (tabbed and sizes.gap + sizes.tab or 0)
+    if self.anchorTop ~= top then
+        self.anchorTop = top
+        self.contentAnchor:ClearAllPoints()
+        self.contentAnchor:SetPoint("TOPLEFT", sizes.contentLeft, -(top + 1))
+        self.contentAnchor:SetPoint("TOPRIGHT", -sizes.padX, -(top + 1))
+    end
+    Theme.setText(self.heading, current.key == "home" and L.overview or L[current.label])
+
+    selectBannerButton(self.settingsButton, current.tools == true)
+    selectBannerButton(self.noticeButton, self.page == "notifications")
+    Theme.setBadge(self.noticeBadge, self:unreadNotices())
+    local online
+    local roster = memberAccess and self.core.roster
+    if roster then
+        online = 0
+        for _, member in pairs(roster.members) do
+            if member.presence == "memberStatusOnline" then
+                online = online + 1
             end
         end
     end
-    self.navigationPage, self.navigationAccess = self.page, memberAccess
-    self.navigationAdmin, self.navigationAuthority = adminVisible, authority
-    self.navigationHeight = height
-    local contentHeight = math.max(1, -y)
-    self.navigationList:SetHeight(contentHeight)
-    local offset = self.navigationOffset or 0
-    if selectedTop and selectedTop < offset then
-        offset = selectedTop
-    elseif selectedTop and selectedTop + step > offset + height then
-        offset = selectedTop + step - height
+    local status = online and L.bannerOnline:format(online) or ""
+    if self.bannerStatus:GetText() ~= status then
+        self.bannerStatus:SetText(status)
+        -- The title sits on the emblem's center line, raised over a status.
+        self.bannerTitle:ClearAllPoints()
+        self.bannerTitle:SetPoint(status == "" and "LEFT" or "BOTTOMLEFT", self.bannerEmblem, "RIGHT", 16, 0)
     end
-    self.navigationOffset = math.max(0, math.min(offset, contentHeight - height))
-    self.navigationScroll:SetVerticalScroll(self.navigationOffset)
 end
 
 function UI:build()
@@ -836,8 +945,15 @@ function UI:build()
         local value = type(bounds) == "table" and bounds[key]
         return type(value) == "number" and value >= minimum and value <= maximum and value or default
     end
-    self.preferredWidth = dimension("width", 680, 1100, 872)
-    self.preferredHeight = dimension("height", 440, 760, 520)
+    -- Sizes saved before the 2 shell belong to the old layout: keep only
+    -- the position.
+    local sizes = Theme.sizes
+    local current = type(bounds) == "table" and bounds.shell == 2
+    local minimum, maximum = sizes.minimumWindow, sizes.maximumWindow
+    self.preferredWidth = current and dimension("width", minimum[1], maximum[1], sizes.window[1])
+        or sizes.window[1]
+    self.preferredHeight = current and dimension("height", minimum[2], maximum[2], sizes.window[2])
+        or sizes.window[2]
     self:applyWindowBounds()
     frame:RegisterEvent("DISPLAY_SIZE_CHANGED")
     frame:RegisterEvent("UI_SCALE_CHANGED")
@@ -851,20 +967,27 @@ function UI:build()
         dimension("x", -8192, 8192, 0),
         dimension("y", -8192, 8192, 0)
     )
-    backdrop(frame)
+    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
+    frame:SetBackdropColor(unpack(colors.window))
+    -- Gold frame: an outer light line, a dark seam and the 2px frame.
+    Theme.outline(frame, colors.frameOuter, 1, 0, "BORDER")
+    Theme.outline(frame, colors.frameShadow, 1, 1, "BORDER")
+    Theme.outline(frame, colors.frame, 2, 2, "BORDER")
 
     local titleBar = CreateFrame("Frame", nil, frame)
-    titleBar:SetPoint("TOPLEFT", 1, -1)
-    titleBar:SetPoint("TOPRIGHT", -1, -1)
-    titleBar:SetHeight(53)
+    titleBar:SetPoint("TOPLEFT", sizes.frame, -sizes.frame)
+    titleBar:SetPoint("TOPRIGHT", -sizes.frame, -sizes.frame)
+    titleBar:SetHeight(sizes.banner)
     self.titleBar = titleBar
-    local fill = Theme.rectangle(titleBar, colors.header)
-    fill:SetAllPoints()
-    Theme.gradient(fill, { 0.062, 0.122, 0.093, 1 }, { 0.136, 0.226, 0.167, 1 })
-    local seam = Theme.rectangle(titleBar, colors.edge, "BORDER")
-    seam:SetHeight(1)
-    seam:SetPoint("BOTTOMLEFT")
-    seam:SetPoint("BOTTOMRIGHT")
+    local art = titleBar:CreateTexture(nil, "BACKGROUND")
+    art:SetAllPoints()
+    art:SetTexture("Interface\\AddOns\\Viperium\\DrownedCity.tga")
+    art:SetTexCoord(0, 1, 0.52, 0.685)
+    local shade = titleBar:CreateTexture(nil, "BORDER")
+    shade:SetAllPoints()
+    Theme.gradient(shade, { 0.055, 0.078, 0.067, 0.96 }, { 0.055, 0.078, 0.067, 0.35 }, "HORIZONTAL")
+    Theme.line(titleBar, "BOTTOM", colors.frameShadow, 1, "ARTWORK")
+    Theme.line(titleBar, "BOTTOM", colors.frame, 2, "ARTWORK", 1)
     titleBar:EnableMouse(true)
     titleBar:RegisterForDrag("LeftButton")
     titleBar:SetScript("OnDragStart", function()
@@ -875,46 +998,54 @@ function UI:build()
         self:saveBounds()
     end)
     local emblem = titleBar:CreateTexture(nil, "ARTWORK")
-    emblem:SetSize(38, 38)
-    emblem:SetPoint("LEFT", 13, 0)
+    emblem:SetSize(sizes.emblem, sizes.emblem)
+    emblem:SetPoint("LEFT", 18, 0)
     emblem:SetTexture("Interface\\AddOns\\Viperium\\Emblem.tga")
-    local title = Theme.label(titleBar, "GameFontNormalHuge", colors.gold)
-    title:SetPoint("LEFT", emblem, "RIGHT", 10, 0)
+    local title = Theme.text(titleBar, "banner", colors.goldTitle)
+    title:SetPoint("LEFT", emblem, "RIGHT", 16, 0)
     title:SetText(L.title)
-    local close = Theme.iconButton(titleBar, "close", L.windowClose, 28, function()
+    self.bannerTitle, self.bannerEmblem = title, emblem
+    if title.SetShadowOffset then
+        title:SetShadowColor(0, 0, 0, 1)
+        title:SetShadowOffset(0, -2)
+    end
+    local online = Theme.text(titleBar, "body", colors.secondary)
+    online:SetPoint("TOPLEFT", emblem, "RIGHT", 17, -4)
+    self.bannerStatus = online
+    local close = bannerButton(titleBar, "close", L.windowClose, function()
         frame:Hide()
     end)
-    close:SetPoint("RIGHT", -10, 0)
-    local settings = Theme.iconButton(titleBar, "options", L.options, 28, function()
+    close:SetPoint("RIGHT", -20, 0)
+    local settings = bannerButton(titleBar, "options", L.navigationSettings, function()
         self:navigate("options")
     end)
-    settings:SetPoint("RIGHT", close, "LEFT", -7, 0)
+    settings:SetPoint("RIGHT", close, "LEFT", -8, 0)
     self.settingsButton = settings
+    local notices = bannerButton(titleBar, "notifications", L.notifications, function()
+        self:navigate("notifications")
+    end)
+    notices:SetPoint("RIGHT", settings, "LEFT", -8, 0)
+    self.noticeButton = notices
+    self.noticeBadge = Theme.badge(notices)
+    self.noticeBadge:SetPoint("CENTER", notices, "TOPRIGHT", -3, -3)
 
-    local content = Theme.rectangle(frame, colors.content)
-    content:SetPoint("TOPLEFT", 174, -54)
-    content:SetPoint("BOTTOMRIGHT", -1, 1)
-    Theme.gradient(content, colors.content, { 0.092, 0.155, 0.120, 1 })
-    self:buildNavigation(frame)
-
-    local heading = Theme.label(frame, "GameFontNormalHuge", colors.text)
-    heading:SetPoint("TOPLEFT", 190, -70)
-    heading:SetPoint("TOPRIGHT", -66, -70)
+    local headingTop = sizes.frame + sizes.banner + sizes.padTop
+    local heading = Theme.text(frame, "page", colors.goldTitle)
+    heading:SetPoint("TOPLEFT", sizes.contentLeft, -headingTop)
+    heading:SetHeight(sizes.title)
+    heading:SetJustifyV("MIDDLE")
+    heading:SetWordWrap(false)
     self.heading = heading
-    local pageBand = Theme.rectangle(frame, colors.surface)
-    pageBand:SetPoint("TOPLEFT", 175, -55)
-    pageBand:SetPoint("BOTTOMRIGHT", heading, "BOTTOMRIGHT", 65, -7)
-    local pageAccent = Theme.rectangle(frame, colors.gold, "BORDER")
-    pageAccent:SetPoint("TOPLEFT", heading, "TOPLEFT", -9, 1)
-    pageAccent:SetPoint("BOTTOMLEFT", heading, "BOTTOMLEFT", -9, -1)
-    pageAccent:SetWidth(2)
-    local pageIcon = Theme.icon(frame, "overview", 25)
-    pageIcon:SetPoint("RIGHT", heading, "RIGHT", 33, 0)
-    self.pageAccent, self.pageIcon = pageAccent, pageIcon
-    local rule = Theme.rectangle(frame, colors.divider, "BORDER")
-    rule:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -6)
-    rule:SetPoint("TOPRIGHT", heading, "BOTTOMRIGHT", 44, -6)
+    local rule = frame:CreateTexture(nil, "BORDER")
+    rule:SetPoint("LEFT", heading, "RIGHT", 14, 0)
+    rule:SetPoint("RIGHT", frame, "TOPRIGHT", -sizes.padX, -(headingTop + sizes.title / 2))
     rule:SetHeight(1)
+    Theme.gradient(rule, colors.frame, { colors.frame[1], colors.frame[2], colors.frame[3], 0 }, "HORIZONTAL")
+    local anchor = CreateFrame("Frame", nil, frame)
+    anchor:SetHeight(1)
+    self.contentAnchor = anchor
+    self:buildNavigation(frame)
+    heading = anchor
     local summary = Theme.plate(frame)
     summary:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -14)
     summary:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -22, 65)
@@ -1168,7 +1299,7 @@ function UI:build()
     self.equipCheckButton = equipCheck
     self.loading = addon.LoadingView.new(frame)
     self.loading.pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
-    self.loading.pane:SetPoint("TOPRIGHT", heading, "BOTTOMRIGHT", 44, -12)
+    self.loading.pane:SetPoint("TOPRIGHT", heading, "BOTTOMRIGHT", 0, -12)
     self.loading.pane:SetHeight(108)
     self.members = makePage(self, "members")
 
@@ -1184,7 +1315,7 @@ function UI:build()
         end
         self:refresh()
     end)
-    action:SetPoint("BOTTOMLEFT", 190, 20)
+    action:SetPoint("BOTTOMLEFT", sizes.contentLeft, 18)
     self.action = action
     local discovery = button(frame, L.discover, 152, function()
         printLine(L[self.core:discover()])
@@ -1199,7 +1330,7 @@ function UI:build()
     local resize = CreateFrame("Button", nil, frame)
     self.resizeHandle = resize
     resize:SetSize(20, 20)
-    resize:SetPoint("BOTTOMRIGHT", -4, 4)
+    resize:SetPoint("BOTTOMRIGHT", -6, 6)
     resize:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     resize:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     resize:RegisterForDrag("LeftButton")
@@ -1211,10 +1342,10 @@ function UI:build()
         frame:StopMovingOrSizing()
         self:applyWindowBounds(true)
         if self.dragWidth and frame:GetWidth() ~= self.dragWidth then
-            self.preferredWidth = math.max(680, frame:GetWidth())
+            self.preferredWidth = math.max(sizes.minimumWindow[1], frame:GetWidth())
         end
         if self.dragHeight and frame:GetHeight() ~= self.dragHeight then
-            self.preferredHeight = math.max(440, frame:GetHeight())
+            self.preferredHeight = math.max(sizes.minimumWindow[2], frame:GetHeight())
         end
         self.dragWidth, self.dragHeight = nil, nil
         self:saveBounds()
@@ -1271,13 +1402,6 @@ function UI:refresh(guidamiInputsChanged)
         self.members:clearSelection()
     end
     self:refreshNavigation(memberAccess, adminVisible, authority)
-    local settingsSelected = self.page == "options"
-    if self.settingsSelected ~= settingsSelected then
-        self.settingsSelected = settingsSelected
-        self.settingsButton.fill:SetColorTexture(
-            unpack(settingsSelected and colors.selected or colors.surface)
-        )
-    end
     local previousView = self.activeView
     local view = self:refreshPage()
     if
@@ -1335,14 +1459,8 @@ function UI:refreshPage()
         view = self[name] or makePage(self, name)
         self[name] = view
     end
-    if page ~= "members" then
-        Theme.setText(self.heading, L[page])
-    end
     if self.styledPage ~= page then
         self.styledPage = page
-        local accent = pageAccents[page] or colors.gold
-        self.pageAccent:SetColorTexture(unpack(accent))
-        Theme.setIcon(self.pageIcon, navigationIcons[page] or page, accent)
         self.summaryScroll:SetVerticalScroll(0)
     end
     local changedView = self.activeView ~= view

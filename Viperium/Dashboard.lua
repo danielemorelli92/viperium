@@ -586,7 +586,8 @@ function Dashboard:refresh(force)
     if not at or not core:ready() then
         return
     end
-    local width, height = math.floor(self.frame:GetWidth() - 234), math.floor(self.frame:GetHeight())
+    local width, height =
+        math.floor(self.frame:GetWidth() - Theme.sizes.contentLeft - 44), math.floor(self.frame:GetHeight())
     local resized = self.width ~= width or self.height ~= height
     local goalsChanged = false
     if

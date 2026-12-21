@@ -507,8 +507,8 @@ function MembersView:refresh()
     if not self.pane:IsShown() then
         return
     end
-    local width = math.floor(self.pane:GetWidth() or (self.frame:GetWidth() - 214))
-    local height = math.floor(self.pane:GetHeight() or (self.frame:GetHeight() - 123))
+    local width = math.floor(self.pane:GetWidth() or (self.frame:GetWidth() - Theme.sizes.contentLeft - 24))
+    local height = math.floor(self.pane:GetHeight() or (self.frame:GetHeight() - Theme.sizes.contentTop - 19))
     if width < 1 or height < 1 then
         return
     end
@@ -525,7 +525,6 @@ function MembersView:refresh()
             self:clearSelection()
         end
     end
-    self.heading:SetText(L.members)
     local detail = self.memberGuid ~= nil
     self.directoryPane:SetShown(not detail)
     self.profileView.pane:SetShown(detail)

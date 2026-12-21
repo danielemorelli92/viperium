@@ -434,7 +434,7 @@ end
 
 function View:refreshBoard(at)
     local entries = self.service:board(at)
-    local height = (self.pane:GetHeight() or self.frame:GetHeight() - 110) - 78
+    local height = (self.pane:GetHeight() or self.frame:GetHeight() - Theme.sizes.contentTop - 6) - 78
     local cache = self.boardLayout
     if not cache or cache.entries ~= entries or cache.kind ~= self.kind or cache.height ~= height then
         cache = {
@@ -571,7 +571,9 @@ function View:refreshDetails(row, at)
         text = text .. "\n\n" .. warning
     end
     Theme.setText(self.detailTitle, Widgets.display(self.service:label(row)))
-    self.detailContent:SetWidth(math.max(1, self.scroll:GetWidth() or self.frame:GetWidth() - 244))
+    self.detailContent:SetWidth(
+        math.max(1, self.scroll:GetWidth() or self.frame:GetWidth() - Theme.sizes.contentLeft - 54)
+    )
     Theme.setText(self.detailBody, text)
     self.detailContent:SetHeight(math.max(1, self.detailBody:GetStringHeight() + 10))
     self.target = member.target

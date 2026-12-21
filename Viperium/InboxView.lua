@@ -140,7 +140,7 @@ end
 
 function View:refresh(markRead)
     local core = self.core
-    local width = math.floor(self.frame:GetWidth() - 214)
+    local width = math.floor(self.frame:GetWidth() - Theme.sizes.contentLeft - 24)
     if self.width ~= width then
         self.width = width
         self.pane:SetWidth(width)

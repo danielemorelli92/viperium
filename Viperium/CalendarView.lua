@@ -555,7 +555,7 @@ function View:refreshBoard(at)
     self.boardCaption:SetShown(not offline)
     self.nativeToggle:SetShown(month and not offline)
     self.nativeToggle:SetText(self.nativeEnabled and L.calendarHideGame or L.calendarShowGame)
-    local width = math.floor(self.parent:GetWidth() - 215)
+    local width = math.floor(self.parent:GetWidth() - Theme.sizes.contentLeft - 25)
     local gridWidth = math.floor(width * 0.53)
     if self.agendaLeft ~= (month and gridWidth + 10 or 0) then
         self.agendaLeft = month and gridWidth + 10 or 0
