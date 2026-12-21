@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Show Artigiani and Equipaggiamento in normal builds; show Diagnostics only to the addon administrator. Remove the unused slot sources page code.
 - Tank comparisons no longer show the shield block value as "Valore di blocco (fuori punteggio)": tanks score it, so it appears with the other stats. A healer or caster comparing two shields that differ only in block value sees the change beside an unchanged score.
 - The personal equipment list recalculates when the data of an item it already compared changes, instead of keeping the old result until the bags or the equipment change.
 - A comparison started before a level-up or an eligibility change no longer values hit and expertise against the old cap; it is marked partial until it is recalculated.

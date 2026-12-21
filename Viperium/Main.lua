@@ -236,24 +236,9 @@ local function clubChanged(event, clubId, memberId)
     end
 end
 
-local function rewardEquipmentChanged(reputation, quest)
-    local equipment = ui.rewardEquipment
-    if
-        equipment
-        and (
-            equipment.slot == "ShoulderSlot"
-            or reputation and equipment.slot == "HeadSlot"
-            or quest and equipment.slot == "NeckSlot"
-        )
-    then
-        equipment.fresh = nil
-    end
-end
-
 local handlers = {
     PLAYER_ENTERING_WORLD = function()
         rewardAccessChanged()
-        rewardEquipmentChanged()
         if addon.DebugLog then
             addon.DebugLog.event("entering_world")
         end
@@ -366,7 +351,6 @@ local handlers = {
     end,
     QUEST_TURNED_IN = function(_, id)
         rewardAccessChanged()
-        rewardEquipmentChanged(false, true)
         id = platform:plain(id)
         if addon.RewardEquipmentReader.rewardTurnedIn(core, id) then
             equipmentPilotSourcesChanged()
@@ -376,7 +360,6 @@ local handlers = {
     end,
     QUEST_LOG_UPDATE = function()
         rewardAccessChanged()
-        rewardEquipmentChanged(false, true)
         equipmentQuestLogChanged()
         core.activities:invalidate()
     end,
@@ -390,7 +373,6 @@ local handlers = {
         if platform:plain(success) == true then
             id = platform:plain(id)
             if id == 93848 or id == 2904 or id == 94972 then
-                rewardEquipmentChanged(false, id == 94972)
                 equipmentPilotSourcesChanged()
             end
             core.activities:questChanged(id)
@@ -427,7 +409,6 @@ local handlers = {
         private:dirty("money")
     end,
     UPDATE_FACTION = function()
-        rewardEquipmentChanged(true)
         equipmentPilotSourcesChanged()
         private:dirty("reputation")
     end,

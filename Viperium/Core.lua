@@ -66,6 +66,7 @@ function Core.new(platform, saved)
     if addon.LiveCheckShare then
         self.liveCheckShare = addon.LiveCheckShare.new(self)
     end
+    addon.activeCore = self
     return self
 end
 
@@ -151,6 +152,18 @@ end
 --- Records a client-side fault in the technical log shown on Diagnostics.
 function Core:logTechnical(kind)
     addon.TechnicalLog.record(self.settings, self.character, kind, self.platform:serverTime())
+end
+
+--- Whether this character is the addon administrator. The verified roster
+--- decides when known; before it loads, the character's own name is compared
+--- so the technician can still read diagnostics during access problems. This
+--- only gates local views and grants no authority.
+function Core:localAdministrator()
+    if self.roster then
+        return addon.Permissions.isAdministrator(self.roster, self.character)
+    end
+    local name = self.platform:read(self.platform.api.UnitName, "player")
+    return type(name) == "string" and name == addon.administratorName
 end
 
 function Core:clearSession()

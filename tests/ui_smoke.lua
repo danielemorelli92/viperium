@@ -1143,7 +1143,6 @@ do
     local count = 0
     for _, widget in ipairs(widgets) do
         if widget.parent == upgrades.parent and widget.marker then
-            assert(widget:GetText() ~= runtime.L.upgradeSlotSources)
             count = count + (widget:GetText() == runtime.L.upgrades and 1 or 0)
         end
     end

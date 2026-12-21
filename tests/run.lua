@@ -1412,6 +1412,48 @@ test("throttling uses a bounded backoff and membership loss cancels queued outbo
     equal(core.sync, nil)
 end)
 
+test("normal builds show every page and Diagnostics only to the administrator", function()
+    local debugBuild, active = addon.debugBuild, addon.activeCore
+    addon.debugBuild = false
+    for _, page in ipairs({ "crafting", "upgrades", "overview", "notifications" }) do
+        equal(addon.pageAvailable(page), true)
+    end
+    local admin = false
+    addon.activeCore = {
+        localAdministrator = function()
+            return admin
+        end,
+    }
+    equal(addon.pageAvailable("diagnostics"), false)
+    admin = true
+    equal(addon.pageAvailable("diagnostics"), true)
+    addon.activeCore = nil
+    equal(addon.pageAvailable("diagnostics"), false)
+    addon.debugBuild = true
+    equal(addon.pageAvailable("diagnostics"), true)
+    addon.debugBuild, addon.activeCore = debugBuild, active
+    -- Before the roster loads, the character's own name decides.
+    local name = "Muzio Visconti"
+    local core = setmetatable({
+        platform = {
+            api = {
+                UnitName = function()
+                    return name
+                end,
+            },
+            read = function(_, method, ...)
+                return method(...)
+            end,
+        },
+    }, { __index = addon.Core })
+    local previous = addon.administratorName
+    addon.administratorName = "Muzio Visconti"
+    equal(core:localAdministrator(), true)
+    name = "Altro Giocatore"
+    equal(core:localAdministrator(), false)
+    addon.administratorName = previous
+end)
+
 test("technical faults stay in a per-character log outside the notification center", function()
     local settings = {}
     local log, notify = addon.TechnicalLog, addon.Notifications

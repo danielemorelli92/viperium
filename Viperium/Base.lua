@@ -10,9 +10,15 @@ addon.debugBuild = true
 addon.project = 18 -- Camelot (Forever)
 addon.prefix = "VIPERIUM"
 
+-- Every page is part of the normal build (owner, 2026-12-21). Diagnostics is
+-- the guild technician's tool: only the administrator sees it, or anyone on a
+-- debug build.
 function addon.pageAvailable(page)
-    return addon.debugBuild == true
-        or (page ~= "upgrades" and page ~= "rewardEquipment" and page ~= "crafting" and page ~= "diagnostics")
+    if page == "diagnostics" then
+        local core = addon.activeCore
+        return addon.debugBuild == true or (core ~= nil and core:localAdministrator())
+    end
+    return true
 end
 
 function addon.isInteger(value, minimum, maximum)
