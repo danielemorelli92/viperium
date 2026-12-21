@@ -40,6 +40,8 @@ local registry = {
     noticeCalendarEnd = { "calendar", "high" },
     noticeCalendarSeated = { "calendar", "high" },
     noticeCalendarUnseated = { "calendar", "high" },
+    -- One grouped toast for changes made while the member was offline.
+    noticeCalendarRecap = { "calendar", "medium" },
     noticeAnnouncement = { "announcements", "high" },
     -- Relevant technical errors; a single failed send stays in the center.
     noticeChat = { "technical", "high" },
@@ -270,6 +272,9 @@ function Notifications.visible(core, entry)
     if entry.key == "noticeRecipeWanted" then
         local at = core.platform:serverTime()
         return entry.entity ~= nil and addon.RecipeDemand.wish(core.recipes, entry.entity, at) ~= nil
+    end
+    if entry.key == "noticeCalendarRecap" then
+        return true
     end
     if entry.page == "announcements" or entry.page == "calendar" then
         local at = core.platform:serverTime()

@@ -867,3 +867,72 @@ test("the series form previews the generated dates and names the monthly rule", 
     equal(Form.previewText(start, start, "weekly", nil, at), L.calendarPreviewInvalid)
     equal(Form.previewText(nil, nil, "weekly", 2, at), L.calendarPreviewInvalid)
 end)
+
+test("changes made while a member was offline arrive as one grouped calendar recap", function()
+    local world = World.new()
+    local owner, member = world:player("Owner", 1), world:player("Member", 6)
+    local a, b = world:connect(owner), world:connect(member)
+    world:step(8)
+    local keys = {}
+    for index, title in ipairs({ "Primo", "Secondo", "Terzo", "Altro" }) do
+        local start = a.platform:serverTime() + 7200 + index * 600
+        keys[index] = create(a, { title = title, start = start, cutoff = start })
+    end
+    local one, two, three, other = keys[1], keys[2], keys[3], keys[4]
+    world:step(10)
+    for _, key in ipairs({ one, two, three }) do
+        equal(b.calendar:respond(b.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    end
+    world:step(8)
+    addon.NoticeSession.checkpoint(b, b.platform:serverTime(), true)
+    local saved = b.db
+    member.core = nil
+    world.now = world.now + 180
+    equal(retitle(a, one, "Primo spostato"), "calendarSaved")
+    equal(retitle(a, two, "Secondo spostato"), "calendarSaved")
+    equal(a.calendar:cancel(a.calendar:get(three)), "calendarCancelled")
+    equal(retitle(a, other, "Altro spostato"), "calendarSaved")
+    world:step(5)
+    b = world:connect(member, saved)
+    local toasts = {}
+    b.toast = function(key)
+        toasts[#toasts + 1] = key
+    end
+    world:step(20)
+    equal(noticeCount(b, "noticeCalendarRecap"), 0)
+    world:step(60)
+    equal(b.calendar:get(one).current.title, "Primo spostato")
+    equal(noticeCount(b, "noticeCalendarChanged"), 0)
+    equal(noticeCount(b, "noticeCalendarRecap"), 1)
+    local recap
+    for _, entry in ipairs(addon.Notifications.list(b.settings, b.character, b.platform:serverTime())) do
+        if entry.key == "noticeCalendarRecap" then
+            recap = entry
+        end
+    end
+    equal(recap.subject, "3 eventi: Primo spostato, Secondo spostato, Terzo")
+    assert(addon.Notifications.visible(b, recap))
+    equal(toasts[#toasts], "noticeCalendarRecap")
+    equal(addon.Notifications.tier("noticeCalendarRecap"), "medium")
+    equal(addon.Notifications.category("noticeCalendarRecap"), "calendar")
+
+    addon.NoticeSession.checkpoint(b, b.platform:serverTime(), true)
+    saved = b.db
+    member.core = nil
+    world.now = world.now + 180
+    equal(retitle(a, one, "Solo uno"), "calendarSaved")
+    world:step(5)
+    b = world:connect(member, saved)
+    world:step(80)
+    equal(noticeCount(b, "noticeCalendarChanged"), 1)
+    equal(noticeCount(b, "noticeCalendarRecap"), 1)
+end)
+
+test("the recap subject lists whole titles within the notice limit", function()
+    local Calendar = addon.Calendar
+    equal(Calendar.recapSubject({ "Uno", "Due" }), "2 eventi: Uno, Due")
+    local long = string.rep("a", 40)
+    equal(Calendar.recapSubject({ long, long, "c" }), "3 eventi: " .. long .. " e altri 2")
+    equal(Calendar.recapSubject({ string.rep("b", 70), "x" }), "2 eventi")
+    assert(#Calendar.recapSubject({ "Primo", long, long, long }) <= 70)
+end)
