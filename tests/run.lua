@@ -159,10 +159,11 @@ test(
         owner.equipment.HeadSlot = { id = 46, link = "|Hitem:46:2|h[Updated]|h" }
         core.profiles:equipmentChanged(slot)
         world:step(1)
-        local revision = core.upgrades.revision
+        -- An unchanged read still retires held comparisons (2.31 line) but
+        -- publishes nothing: the notice count below stays at one.
         core.profiles:equipmentChanged(slot)
         world:step(1)
-        equal(core.upgrades.revision, revision)
+        equal(core.profiles:localProfile(owner.guid).equipment.HeadSlot.id, 46)
 
         other.profiles:requestMemberProfile(owner.guid)
         world:step(16)

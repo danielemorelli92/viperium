@@ -12,6 +12,8 @@ end
 function Service:reset()
     self.result, self.job, self.nextRead, self.dungeons = nil, nil, nil, nil
     self.lastStep = nil
+    self.publishedRevision, self.publishedBagRevision = nil, nil
+    self.publishedRecommendationRevision = nil
     self.questRequests, self.items, self.npc, self.mapRequests = {}, nil, nil, {}
     self.reagentRequests = {}
     self.followUp = nil
@@ -26,6 +28,22 @@ function Service:observeProfession(skill, rows)
     self:invalidate()
 end
 
+function Service:invalidateLeatherworkingCraft(item)
+    local captures = self.professionOwner == self.core.character and self.professionRecipes
+    local capture = captures and captures[165]
+    if not capture then
+        return false
+    end
+    for _, recipe in pairs(capture.recipes) do
+        if recipe.item == item then
+            captures[165] = nil
+            self:invalidate()
+            return true
+        end
+    end
+    return false
+end
+
 function Service:bagChanged()
     if self.professionRecipes and next(self.professionRecipes) then
         self:invalidate()
@@ -33,6 +51,7 @@ function Service:bagChanged()
 end
 
 function Service:invalidate()
+    self.recommendationRevision = (self.recommendationRevision or 0) + 1
     local now = self.core.platform:time()
     if now then
         self.nextRead = math.min(self.nextRead or now + 1, now + 1)
@@ -47,6 +66,9 @@ end
 
 function Service:itemChanged(id)
     if self.items and self.items[id] then
+        -- Consume this job's pending observation once. A later scan can
+        -- register the ID again if its data is still needed.
+        self.items[id] = nil
         self:invalidate()
     end
 end
@@ -105,7 +127,8 @@ local function better(a, b)
 end
 
 local function bestReward(service, quest, measure, step, staticOnly)
-    local best, rewards = nil, {}
+    local best, rewards, alternate = nil, {}, nil
+    local positiveRewards, seen = {}, {}
     for _, kind in ipairs({ "reward", "choice" }) do
         local items = Reader.rewards(service.core.platform, quest, kind, staticOnly)
         if #items > 0 then
@@ -113,15 +136,12 @@ local function bestReward(service, quest, measure, step, staticOnly)
         end
         for _, item in ipairs(items) do
             local comparison, name = measure(item)
-            if
-                comparison
-                and comparison.delta > 0
-                and name
-                and (not best or comparison.delta > best.delta)
-            then
-                best = {
+            local preserve = quest == 94972 and item == 279859 and kind == "choice" and not staticOnly
+            if comparison and addon.Upgrade.isRecommendation(comparison) and name then
+                local reward = {
                     id = item,
                     name = name,
+                    comparisonResult = comparison.contractVersion and comparison or nil,
                     delta = comparison.delta,
                     slot = comparison.slot,
                     choice = kind == "choice",
@@ -129,11 +149,40 @@ local function bestReward(service, quest, measure, step, staticOnly)
                     metric = comparison.metric,
                     previous = comparison.previous,
                 }
+                if
+                    not staticOnly
+                    and comparison.contractVersion == 1
+                    and comparison.dataConfidence == "observed"
+                    and comparison.comparisonMetric == "score"
+                    and comparison.item
+                    and comparison.item.id == item
+                    and not comparison.partial
+                    and not comparison.deltaPartial
+                    and not comparison.simulation
+                    and not seen[item]
+                then
+                    seen[item] = true
+                    positiveRewards[#positiveRewards + 1] = reward
+                end
+                if not best or reward.delta > best.delta then
+                    best = reward
+                end
+                -- Tome of Twilight's observed alternate may be useful to the
+                -- equipment view even when another choice wins the shortlist.
+                if
+                    preserve
+                    and comparison.contractVersion
+                    and comparison.dataConfidence == "observed"
+                    and comparison.comparisonMetric == "score"
+                    and not comparison.partial
+                then
+                    alternate = reward
+                end
             end
             step()
         end
     end
-    return best, rewards
+    return best, rewards, alternate ~= best and alternate or nil, positiveRewards
 end
 
 function Service.recommendedItem(row)
@@ -151,6 +200,27 @@ end
 
 function Service:scan(member, level, now)
     local core, items = self.core, {}
+    local upgrades = core.upgrades
+    local revision, bagRevision, owner =
+        upgrades.personalRevision or 0, upgrades.bagRevision or 0, core.character
+    local recommendationRevision = self.recommendationRevision or 0
+    local usesBag
+    local function current()
+        return upgrades == core.upgrades
+            and revision == (upgrades.personalRevision or 0)
+            and (not usesBag or bagRevision == (upgrades.bagRevision or 0))
+            and owner == core.character
+    end
+    local function publish(result)
+        if current() then
+            self:publish(result)
+            self.publishedRevision = revision
+            self.publishedBagRevision = usesBag and bagRevision or nil
+            -- A scan that yielded before an invalidation may still publish
+            -- rows, but those rows must not authorize a source shortcut.
+            self.publishedRecommendationRevision = recommendationRevision
+        end
+    end
     local platform = core.platform
     local api, log = platform.api, platform.api.C_QuestLog
     self.items = items
@@ -197,9 +267,15 @@ function Service:scan(member, level, now)
     local function measure(item)
         if comparisons[item] == nil then
             if loadout == nil then
-                loadout = core.upgrades:loadout(member) or false
+                loadout = upgrades:loadout(member) or false
             end
-            local comparison, problem, candidate = core.upgrades:measure(item, loadout)
+            local comparison, problem, candidate = upgrades:measure(item, loadout)
+            if
+                (comparison and comparison.comparisonMetric == "capacity")
+                or (candidate and candidate.bagKind)
+            then
+                usesBag = true
+            end
             comparisons[item] = { comparison, candidate and candidate.name, problem }
             if problem == "upgradeLoading" then
                 items[item] = true
@@ -266,7 +342,7 @@ function Service:scan(member, level, now)
         local dungeonEntry = DungeonCatalogue.quest(id)
         local offered = quest.source ~= nil
         local ready = not offered and platform:read(log.ReadyForTurnIn, id) == true
-        local xp, reward, rewards, unlock, alreadyKnown
+        local xp, reward, rewards, alternateReward, unlock, alreadyKnown, positiveRewards
         local rewardReady = platform:read(api.HaveQuestRewardData, id) ~= false
         if not rewardReady then
             if not offered then
@@ -283,7 +359,8 @@ function Service:scan(member, level, now)
             alreadyKnown = alreadyKnown or known
         end
         if rewardReady or configured then
-            reward, rewards = bestReward(self, id, measure, step, not rewardReady)
+            reward, rewards, alternateReward, positiveRewards =
+                bestReward(self, id, measure, step, not rewardReady)
         end
         local class = Reader.isClassQuest(platform, id, member.classID)
         local dungeon = not ready and match(id, quest.detail or Reader.area(platform, id)) or nil
@@ -388,6 +465,8 @@ function Service:scan(member, level, now)
                 class = class,
                 reward = reward,
                 rewards = rewards,
+                alternateReward = ready and alternateReward or nil,
+                positiveRewards = not offered and rewardReady and positiveRewards or nil,
                 unlock = unlock,
                 futureUnlock = futureUnlock,
                 dungeon = dungeon or chain,
@@ -494,7 +573,7 @@ function Service:scan(member, level, now)
         step()
     end
     if not self.result then
-        self:publish(result)
+        publish(result)
     end
     if not result.hasJournal or not result.hasDungeons then
         self.nextRead = math.min(self.nextRead or now + 15, now + 15)
@@ -507,7 +586,7 @@ function Service:scan(member, level, now)
             for key, value in pairs(row) do
                 completed[key] = value
             end
-            completed.loot = Loot.evaluate(DungeonCatalogue.equipment(row.dungeonKey), measure, step)
+            completed.loot = Loot.evaluate(DungeonCatalogue.equipment(row.dungeonKey), measure, step, true)
             completed.lootReading = nil
             local loot = completed.loot
             local best = loot and loot.upgrades[1]
@@ -526,9 +605,14 @@ function Service:scan(member, level, now)
             completed[key] = value
         end
         completed.dungeons = withLoot
-        self:publish(completed)
+        publish(completed)
     elseif self.result ~= result then
-        self:publish(result)
+        publish(result)
+    end
+    -- Finish the existing cooperative job, including pending data requests.
+    -- Never publish across revisions; schedule one ordinary deferred rescan.
+    if not current() then
+        self:invalidate()
     end
 end
 
@@ -561,6 +645,24 @@ function Service:publish(result)
     self.result = result
 end
 
+function Service:currentRecommendation(snapshot, target)
+    if
+        not snapshot
+        or self.result ~= snapshot
+        or self.publishedRecommendationRevision ~= (self.recommendationRevision or 0)
+        or self.owner ~= self.core.character
+        or self.level ~= self.core.groups:level()
+    then
+        return false
+    end
+    for _, row in ipairs(snapshot.all or {}) do
+        if row == target and row.id ~= nil then
+            return true
+        end
+    end
+    return false
+end
+
 function Service:snapshot()
     local core, now = self.core, self.core.platform:time()
     if not now or not core:ready() then
@@ -590,6 +692,15 @@ function Service:snapshot()
     if self.followUp and now >= self.followUp.expires then
         self.followUp = nil
         self:invalidate()
+    end
+    if not self.job and not self.nextRead and self.publishedRevision ~= nil then
+        local upgrades = core.upgrades
+        if
+            self.publishedRevision ~= (upgrades.personalRevision or 0)
+            or (self.publishedBagRevision ~= nil and self.publishedBagRevision ~= (upgrades.bagRevision or 0))
+        then
+            self:invalidate()
+        end
     end
     if not self.job and (not self.result and not self.nextRead or self.nextRead and now >= self.nextRead) then
         self.nextRead = nil

@@ -73,6 +73,7 @@ RecipeDemand.lua
 RecipeExchange.lua
 CalendarDate.lua
 CalendarNative.lua
+RewardWorldSources.lua
 CalendarEvent.lua
 RecordWire.lua
 CalendarWire.lua
@@ -91,7 +92,16 @@ ActivityReader.lua
 QuestZones.lua
 ProfessionAdvice.lua
 DungeonLoot.lua
+RewardEvidence.lua
+RewardAccess.lua
+RewardDalaran.lua
+RewardEquipment.lua
+RewardRecipeMaterials.lua
+FarmLeatherworkingSlice.lua
+FarmZoneMap.lua
+RewardEquipmentReader.lua
 Activities.lua
+RewardExperience.lua
 SignalCopies.lua
 Groups.lua
 CompetitionModel.lua
@@ -125,7 +135,9 @@ CraftingBoardView.lua
 CraftingView.lua
 CraftingFormView.lua
 CraftingDetailView.lua
+ComparisonPresentation.lua
 UpgradeComparisonView.lua
+UpgradeItemDetailView.lua
 UpgradeView.lua
 RecipeExchangeView.lua
 CalendarForm.lua
@@ -137,6 +149,10 @@ TournamentView.lua
 CompetitionRuleDraft.lua
 CompetitionView.lua
 DashboardHighlights.lua
+RewardEquipmentView.lua
+RewardAccessView.lua
+RewardExperienceView.lua
+RewardRecipeMaterialsView.lua
 Dashboard.lua
 InboxView.lua
 AnnouncementsView.lua

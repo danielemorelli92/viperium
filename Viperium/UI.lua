@@ -10,12 +10,16 @@ local navigation = {
     { pages = { "overview" } },
     { label = "navigationGuild", guild = true, pages = { "members", "announcements" } },
     {
+        label = "navigationProgression",
+        guild = true,
+        pages = { "upgrades", "rewardAccess", "rewardExperience", "rewardRecipeMaterials" },
+    },
+    {
         label = "navigationActivities",
         guild = true,
         pages = {
             "activities",
             "crafting",
-            "upgrades",
             "recipeExchange",
             "calendar",
             "groups",
@@ -28,13 +32,16 @@ local navigation = {
         pages = { "notifications", "publicCopies", "diagnostics", "administration" },
     },
 }
-local pageCount = 0
+local navigationIcons = {
+    rewardAccess = "dungeon",
+    rewardExperience = "quest",
+    rewardRecipeMaterials = "crafting",
+}
 local pageAccents = { options = colors.sky }
 for _, section in ipairs(navigation) do
-    pageCount = pageCount + #section.pages
     for _, page in ipairs(section.pages) do
         pageAccents[page] = section.label == "navigationTools" and colors.sky
-            or section.label == "navigationActivities" and colors.mint
+            or (section.label == "navigationActivities" or section.label == "navigationProgression") and colors.mint
             or colors.gold
     end
 end
@@ -50,6 +57,9 @@ local pageViews = {
     competitions = addon.CompetitionView,
     tournaments = addon.TournamentView,
     dashboard = addon.Dashboard,
+    rewardAccess = addon.RewardAccessView,
+    rewardExperience = addon.RewardExperienceView,
+    rewardRecipeMaterials = addon.RewardRecipeMaterialsView,
     notifications = addon.InboxView,
     announcements = addon.AnnouncementsView,
     publicCopies = addon.PublicRelayView,
@@ -78,9 +88,13 @@ local function makePage(ui, name)
             if ui.page == "crafting" then
                 ui.crafting:openForm(row, true)
             end
-        end, function(source)
-            ui:navigate("activities", nil, source)
-        end)
+        end, function(source, snapshot)
+            if snapshot then
+                ui:navigate("activities", "exactRecommendation", { source = source, snapshot = snapshot })
+            else
+                ui:navigate("activities", nil, source)
+            end
+        end, true)
     elseif name == "calendar" then
         return view.new(core, frame, heading, function(key)
             ui:navigate("competitions")
@@ -92,6 +106,17 @@ local function makePage(ui, name)
         return view.new(core, frame, heading, function(page, card, target)
             ui:navigate(page, card, target)
         end)
+    elseif name == "rewardAccess" or name == "rewardExperience" then
+        return view.new(core, frame, heading, function()
+            ui:navigate("overview")
+        end)
+    elseif name == "rewardRecipeMaterials" then
+        local professions = view.new(core, frame, heading)
+        professions.guidamiChanged = function()
+            ui:refreshGuidamiMinimap(professions)
+            ui:refreshGuidamiObjective(professions)
+        end
+        return professions
     elseif name == "options" then
         return view.new(core, frame, heading, function(menu)
             if not ui.dashboard then
@@ -99,6 +124,11 @@ local function makePage(ui, name)
                 ui.dashboard.pane:Hide()
             end
             ui.dashboard:menu(menu)
+        end, function(enabled)
+            local professions = ui.rewardRecipeMaterials
+            if professions then
+                professions:guidamiPreferenceChanged(enabled)
+            end
         end)
     elseif name == "notifications" then
         return view.new(core, frame, heading, function(notice)
@@ -111,7 +141,7 @@ local function makePage(ui, name)
                 ui.groups:begin("dungeon", dungeon)
             end
         end, function(row, item)
-            ui:navigate("upgrades", nil, { id = item.id, source = row })
+            ui:navigate("upgrades", nil, { id = item.id, source = row, result = item.comparisonResult })
         end)
     end
     return view.new(core, frame, heading)
@@ -140,10 +170,26 @@ end
 
 function UI.new(core)
     local self = setmetatable({ core = core, page = "overview", admin = addon.AdminView.new(core) }, UI)
-    core.toast = function(key, subject, points)
-        self:notify(key, subject, points)
+    core.toast = function(key, subject, points, entry, importance)
+        self:notify(key, subject, points, entry, importance)
     end
     return self
+end
+
+local function styleMinimapButton(control)
+    control:SetSize(31, 31)
+    control:SetFrameStrata("MEDIUM")
+    control:SetHighlightTexture(136477) -- Blizzard minimap highlight.
+
+    local background = control:CreateTexture(nil, "BACKGROUND")
+    background:SetSize(20, 20)
+    background:SetPoint("TOPLEFT", 7, -5)
+    background:SetTexture(136467) -- Blizzard minimap button background.
+    local ring = control:CreateTexture(nil, "OVERLAY")
+    ring:SetSize(53, 53)
+    ring:SetPoint("TOPLEFT")
+    ring:SetTexture(136430) -- Blizzard minimap tracking border.
+    return background
 end
 
 function UI:attachMinimap()
@@ -152,16 +198,9 @@ function UI:attachMinimap()
     end
     local map, settings = Minimap, self.core.settings
     local control = CreateFrame("Button", nil, map)
-    control:SetSize(31, 31)
-    control:SetFrameStrata("MEDIUM")
+    local background = styleMinimapButton(control)
     control:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     control:RegisterForDrag("LeftButton")
-    control:SetHighlightTexture(136477) -- Blizzard minimap highlight.
-
-    local background = control:CreateTexture(nil, "BACKGROUND")
-    background:SetSize(20, 20)
-    background:SetPoint("TOPLEFT", 7, -5)
-    background:SetTexture(136467) -- Blizzard minimap button background.
     local icon = control:CreateTexture(nil, "ARTWORK")
     icon:SetSize(22, 22)
     icon:SetPoint("CENTER", background, "CENTER")
@@ -169,23 +208,39 @@ function UI:attachMinimap()
         icon:SetSize(17, 17)
         icon:SetTexture("Interface\\AddOns\\Viperium\\Emblem.tga")
     end
-    local ring = control:CreateTexture(nil, "OVERLAY")
-    ring:SetSize(53, 53)
-    ring:SetPoint("TOPLEFT")
-    ring:SetTexture(136430) -- Blizzard minimap tracking border.
 
-    local function position(angle)
-        control:ClearAllPoints()
-        control:SetPoint(
+    local savedAngle = settings and settings.minimapAngle
+    local angle = type(savedAngle) == "number"
+            and savedAngle >= -math.pi
+            and savedAngle <= math.pi
+            and savedAngle
+        or 2.4
+    local function position(target, offset, centerX, centerY)
+        local radiusX, radiusY = map:GetWidth() / 2 + 5, map:GetHeight() / 2 + 5
+        local at = angle + offset
+        target:ClearAllPoints()
+        target:SetPoint(
             "CENTER",
             map,
             "CENTER",
-            math.cos(angle) * (map:GetWidth() / 2 + 5),
-            math.sin(angle) * (map:GetHeight() / 2 + 5)
+            math.cos(at) * radiusX - centerX,
+            math.sin(at) * radiusY - centerY
         )
     end
-    local angle = settings and settings.minimapAngle
-    position(type(angle) == "number" and angle >= -math.pi and angle <= math.pi and angle or 2.4)
+    self.positionGuidamiMinimap = function(target)
+        -- Keep the second target on the same rim, roughly one target apart.
+        local radius = math.min(map:GetWidth(), map:GetHeight()) / 2 + 5
+        -- The 20px background at (7,-5) is offset from the 31px hitbox.
+        position(target, math.min(math.pi / 2, 38 / radius), 1.5, 0.5)
+    end
+    local function placeButtons()
+        position(control, 0, 0, 0)
+        if self.guidamiMinimap then
+            self.positionGuidamiMinimap(self.guidamiMinimap)
+        end
+    end
+    placeButtons()
+    map:HookScript("OnSizeChanged", placeButtons)
 
     local getCursorPosition = self.core.platform.api.GetCursorPosition
     local function followCursor()
@@ -195,9 +250,9 @@ function UI:attachMinimap()
         end
         local x, y = getCursorPosition()
         local scale = map:GetEffectiveScale()
-        local nextAngle = math.atan2(y / scale - centerY, x / scale - centerX)
-        position(nextAngle)
-        return nextAngle
+        angle = math.atan2(y / scale - centerY, x / scale - centerX)
+        placeButtons()
+        return angle
     end
     if type(getCursorPosition) == "function" then
         control:SetScript("OnDragStart", function()
@@ -225,9 +280,361 @@ function UI:attachMinimap()
     end)
     tooltip(control, L.minimap)
     self.minimap = control
+    self:refreshGuidamiMinimap(self.rewardRecipeMaterials)
+end
+
+function UI:refreshGuidamiMinimap(professions)
+    local visible = addon.debugBuild
+        and self.minimap
+        and professions
+        and professions.guidamiStarted
+        and professions.owner == self.core.character
+        and professions.guild == self.core.guild
+        and (not self.core.settings or self.core.settings.guidamiEnabled ~= false)
+    if visible and not self.guidamiMinimap then
+        local guide = CreateFrame("Button", nil, self.minimap:GetParent())
+        local background = styleMinimapButton(guide)
+        self.positionGuidamiMinimap(guide)
+        local icon = Theme.icon(guide, "crafting", 17, colors.gold)
+        icon:SetPoint("CENTER", background, "CENTER")
+        guide:SetScript("OnClick", function()
+            local view = self.rewardRecipeMaterials
+            if not guide:IsShown() or not view then
+                return
+            end
+            local enabled = not view.farmingEnabled
+            local onPage = self.page == "rewardRecipeMaterials" and self.frame:IsShown()
+            local refresh = onPage or enabled and (view.guidamiInputsPending or not view.farmDiagnostic)
+            view:setGuidamiActive(enabled, refresh, not onPage and not enabled)
+        end)
+        tooltip(guide, L.guidamiMinimap)
+        self.guidamiMinimap = guide
+    end
+    if self.guidamiMinimap then
+        self.guidamiMinimap:SetShown(not not visible)
+    end
+end
+
+function UI:positionGuidamiMerchantPoint(map)
+    local layer = self.guidamiWorldMap
+    local point = layer and layer.vendorPoint
+    if not point then
+        return
+    end
+    point:Hide()
+    local professions = self.rewardRecipeMaterials
+    local step = professions and professions.farmDiagnostic
+    local vendor = step and step.vendor
+    if not layer:IsShown() or not vendor or not vendor.x or not vendor.y or map:GetMapID() ~= vendor.map then
+        return
+    end
+
+    local platform = self.core.platform
+    local screenPoint = platform:read(function()
+        local canvas, viewport = map:GetCanvas(), map:GetCanvasContainer()
+        local left, bottom, width, height = canvas:GetRect()
+        local vx, vy, vw, vh = viewport:GetRect()
+        if not left or not bottom or not vx or not vy or width <= 0 or height <= 0 then
+            return
+        end
+        local rootScale = UIParent:GetEffectiveScale()
+        local canvasScale = canvas:GetEffectiveScale() / rootScale
+        local viewScale = viewport:GetEffectiveScale() / rootScale
+        local x = (left + vendor.x * width) * canvasScale
+        local y = (bottom + (1 - vendor.y) * height) * canvasScale
+        local inset = 10
+        if
+            x < vx * viewScale + inset
+            or x > (vx + vw) * viewScale - inset
+            or y < vy * viewScale + inset
+            or y > (vy + vh) * viewScale - inset
+        then
+            return
+        end
+        return { x = x, y = y }
+    end)
+    if screenPoint then
+        point:ClearAllPoints()
+        point:SetPoint("CENTER", UIParent, "BOTTOMLEFT", screenPoint.x, screenPoint.y)
+        point:Show()
+    end
+end
+
+function UI:refreshGuidamiWorldMap(professions)
+    local core, layer = self.core, self.guidamiWorldMap
+    local step = professions and professions.farmDiagnostic
+    local vendor = step and step.vendor
+    local zone = step and (step.zone or vendor and vendor.x and vendor.y and vendor)
+    local build = core.build
+    if layer then
+        layer:Hide()
+        if layer.vendorPoint then
+            layer.vendorPoint:Hide()
+        end
+    end
+    if
+        not addon.debugBuild
+        or addon.releaseBlocked
+        or not core:ready()
+        or not build
+        or build.project ~= addon.project
+        or tostring(build.build) ~= "71542"
+        or not professions
+        or not professions.farmingEnabled
+        or professions.owner ~= core.character
+        or professions.guild ~= core.guild
+        or not step
+        or step.mode ~= "on"
+    then
+        return
+    end
+    if not zone or zone.areaKey or not addon.isInteger(step.left, 1, 1000000) then
+        return
+    end
+
+    local platform = core.platform
+    local api, map = platform.api, platform.api.WorldMapFrame
+    local registry = api.EventRegistry
+    if not registry or type(registry.RegisterCallback) ~= "function" then
+        return
+    end
+    if not self.guidamiWorldMapEvents then
+        registry:RegisterCallback("WorldMapOnShow", function()
+            self:refreshGuidamiWorldMap(self.rewardRecipeMaterials)
+        end, self)
+        registry:RegisterCallback("WorldMapOnHide", function()
+            local overlay = self.guidamiWorldMap
+            if overlay then
+                overlay:Hide()
+                if overlay.vendorPoint then
+                    overlay.vendorPoint:Hide()
+                end
+            end
+        end, self)
+        self.guidamiWorldMapEvents = true
+    end
+    if
+        not map
+        or not map:IsShown()
+        or type(map.OnMapChanged) ~= "function"
+        or type(map.GetMapID) ~= "function"
+        or type(map.GetCanvasContainer) ~= "function"
+        or type(api.hooksecurefunc) ~= "function"
+    then
+        return
+    end
+    -- Forever 71542: OnMapChanged runs after the canvas adopts the new mapID.
+    if self.guidamiWorldMapHook ~= map then
+        local ok = pcall(api.hooksecurefunc, map, "OnMapChanged", function()
+            self:refreshGuidamiWorldMap(self.rewardRecipeMaterials)
+        end)
+        if not ok then
+            return
+        end
+        self.guidamiWorldMapHook = map
+    end
+    if platform:read(map.GetMapID, map) ~= zone.map then
+        return
+    end
+    local container = platform:read(map.GetCanvasContainer, map)
+    if not container then
+        return
+    end
+
+    -- A zone-wide label on the exact zone map. No canvas parenting, pin or
+    -- inferred geometry on parent maps or on named subareas.
+    if not layer then
+        layer = Theme.plate(UIParent)
+        layer:EnableMouse(false)
+        layer:SetWidth(320)
+        layer.vendorPoint = false
+        layer.icon = layer:CreateTexture(nil, "ARTWORK")
+        layer.icon:SetSize(26, 26)
+        layer.icon:SetPoint("TOPLEFT", 8, -8)
+        layer.title = Theme.label(layer, "GameFontHighlightSmall", colors.gold)
+        layer.title:SetPoint("TOPLEFT", 44, -7)
+        layer.detail = Theme.label(layer, "GameFontHighlight", colors.text)
+        layer.detail:SetPoint("TOPLEFT", layer.title, "BOTTOMLEFT", 0, -3)
+        layer.detail:SetPoint("TOPRIGHT", -8, -22)
+        layer.detail:SetJustifyH("LEFT")
+        layer.detail:SetWordWrap(true)
+        self.guidamiWorldMap = layer
+    end
+    layer:ClearAllPoints()
+    layer:SetPoint("BOTTOM", container, "BOTTOM", 0, 16)
+    layer:SetFrameStrata(map:GetFrameStrata())
+    layer:SetFrameLevel(map:GetFrameLevel() + 5)
+    local action = professions.farmingPanel.action
+    layer.icon:SetTexture(action.itemIcon:GetTexture())
+    Theme.setText(
+        layer.title,
+        vendor and L.guidamiWorldMapVendor:format(vendor.x * 100, vendor.y * 100) or L.guidamiWorldMapZone
+    )
+    Theme.setText(layer.detail, action.label:GetText())
+    layer:SetHeight(math.max(44, 29 + layer.detail:GetStringHeight()))
+    layer:Show()
+    if vendor and type(map.GetCanvas) == "function" then
+        if self.guidamiMerchantPointHookAttempt ~= map then
+            self.guidamiMerchantPointHookAttempt = map
+            local function positionPoint()
+                self:positionGuidamiMerchantPoint(map)
+            end
+            for _, method in ipairs({ "OnCanvasPanChanged", "OnCanvasScaleChanged", "OnCanvasSizeChanged" }) do
+                if
+                    type(map[method]) ~= "function"
+                    or not pcall(api.hooksecurefunc, map, method, positionPoint)
+                then
+                    return
+                end
+            end
+            self.guidamiMerchantPointHooks = map
+        end
+        if self.guidamiMerchantPointHooks ~= map then
+            return
+        end
+        if not layer.vendorPoint then
+            layer.vendorPoint = layer:CreateTexture(nil, "OVERLAY")
+            layer.vendorPoint:SetSize(20, 20)
+        end
+        layer.vendorPoint:SetTexture(action.itemIcon:GetTexture())
+        self:positionGuidamiMerchantPoint(map)
+    elseif layer.vendorPoint then
+        layer.vendorPoint:Hide()
+    end
+end
+
+local function objectiveOffset(value, extent, size, fallback)
+    local limit = math.max(0, (extent - size) / 2)
+    local offset = type(value) == "number" and value >= -0.5 and value <= 0.5 and value * extent or fallback
+    return math.max(-limit, math.min(limit, offset))
+end
+
+function UI:layoutGuidamiObjective()
+    local card = self.guidamiObjective
+    if not card or card.dragging then
+        return
+    end
+    local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+    local cardWidth = math.min(300, math.max(1, width - 16))
+    card:SetWidth(cardWidth)
+    local cardHeight = math.max(
+        48,
+        16
+            + card.title:GetStringHeight()
+            + (card.progress:IsShown() and 3 + card.progress:GetStringHeight() or 0)
+    )
+    card:SetHeight(cardHeight)
+    local settings = self.core.settings
+    local position = settings and settings.guidamiObjectivePosition
+    local x, y
+    if type(position) == "table" then
+        x, y = position.x, position.y
+    end
+    card:ClearAllPoints()
+    card:SetPoint(
+        "CENTER",
+        UIParent,
+        "CENTER",
+        objectiveOffset(x, width, cardWidth, (width - cardWidth) / 2 - 42),
+        objectiveOffset(y, height, cardHeight, (height - cardHeight) / 2 - 240)
+    )
+end
+
+function UI:refreshGuidamiObjective(professions)
+    self:refreshGuidamiWorldMap(professions)
+    local farm = professions and professions.farmingPanel
+    local step = professions and professions.farmDiagnostic
+    local available = addon.debugBuild
+        and not addon.releaseBlocked
+        and self.core:ready()
+        and professions
+        and professions.owner == self.core.character
+        and professions.guild == self.core.guild
+        and professions.farmingEnabled
+        and farm
+        and step
+        and step.mode == "on"
+        and farm.action:IsShown()
+        and not (self.frame and self.frame:IsShown() and self.page == "rewardRecipeMaterials")
+    local card = self.guidamiObjective
+    if not available then
+        if card then
+            card:Hide()
+        end
+        return
+    end
+    if not card then
+        card = Theme.plate(UIParent)
+        card.dragging = false
+        card:SetMovable(true)
+        card:SetClampedToScreen(true)
+        card:EnableMouse(false)
+        local handle = CreateFrame("Button", nil, card)
+        handle:SetSize(36, 36)
+        handle:SetPoint("TOPLEFT", 5, -5)
+        handle:EnableMouse(true)
+        handle:RegisterForDrag("LeftButton")
+        tooltip(handle, L.guidamiDragObjective)
+        local function finishDrag()
+            if not card.dragging then
+                return
+            end
+            card:StopMovingOrSizing()
+            card.dragging = false
+            local settings = self.core.settings
+            local x, y = card:GetCenter()
+            local cx, cy = UIParent:GetCenter()
+            local width, height = UIParent:GetWidth(), UIParent:GetHeight()
+            if settings and x and y and cx and cy and width > 0 and height > 0 then
+                settings.guidamiObjectivePosition = {
+                    x = math.max(-0.5, math.min(0.5, (x - cx) / width)),
+                    y = math.max(-0.5, math.min(0.5, (y - cy) / height)),
+                }
+            end
+            self:layoutGuidamiObjective()
+        end
+        handle:SetScript("OnDragStart", function()
+            card.dragging = true
+            card:StartMoving()
+        end)
+        handle:SetScript("OnDragStop", finishDrag)
+        card:SetScript("OnHide", finishDrag)
+        card:RegisterEvent("DISPLAY_SIZE_CHANGED")
+        card:RegisterEvent("UI_SCALE_CHANGED")
+        card:SetScript("OnEvent", function()
+            self:layoutGuidamiObjective()
+        end)
+        card.icon = card:CreateTexture(nil, "ARTWORK")
+        card.icon:SetSize(30, 30)
+        card.icon:SetPoint("TOPLEFT", 9, -9)
+        card.title = Theme.label(card, "GameFontHighlight", colors.gold)
+        card.title:SetPoint("TOPLEFT", 48, -8)
+        card.title:SetPoint("TOPRIGHT", -8, -8)
+        card.title:SetJustifyH("LEFT")
+        card.title:SetWordWrap(true)
+        card.progress = Theme.label(card, "GameFontHighlightSmall", colors.text)
+        card.progress:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -3)
+        card.progress:SetPoint("TOPRIGHT", card.title, "BOTTOMRIGHT", 0, -3)
+        card.progress:SetJustifyH("LEFT")
+        card.progress:SetWordWrap(true)
+        self.guidamiObjective = card
+    end
+    card.icon:SetTexture(farm.action.itemIcon:GetTexture())
+    Theme.setText(card.title, farm.action.label:GetText())
+    local progress = farm.objectiveProgress
+    Theme.setText(card.progress, progress or "")
+    card.progress:SetShown(progress ~= nil)
+    self:layoutGuidamiObjective()
+    card:Show()
 end
 
 function UI:attachMailbox()
+    if not addon.pageAvailable("crafting") then
+        if self.mailOrder then
+            self.mailOrder:Hide()
+        end
+        return
+    end
     local platform = self.core.platform
     local mailbox = platform.api.MailFrame
     if not mailbox or platform:inCombat() then
@@ -235,6 +642,9 @@ function UI:attachMailbox()
     end
     if not self.mailOrder then
         self.mailOrder = button(mailbox, L.craftDraftMail, 145, function()
+            if not addon.pageAvailable("crafting") then
+                return
+            end
             local order = self.core.crafting:singleMailOrder()
             if order then
                 printLine(L[self.core.crafting:draftMail(order)])
@@ -245,6 +655,32 @@ function UI:attachMailbox()
     self.mailOrder:SetShown(self.core.crafting:singleMailOrder() ~= nil)
 end
 
+local pageMinimums = { rewardRecipeMaterials = { 840, 520 } }
+
+function UI:applyWindowBounds(useCurrentSize)
+    local frame = self.frame
+    local minimum = pageMinimums[self.page]
+    local scale = frame.GetEffectiveScale and frame:GetEffectiveScale() or 1
+    local parentScale = UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or scale
+    local function limit(size, maximum)
+        return size and size > 1 and math.min(maximum, math.max(1, math.floor(size * parentScale / scale)))
+            or maximum
+    end
+    local maximumWidth = limit(UIParent:GetWidth(), 1100)
+    local maximumHeight = limit(UIParent:GetHeight(), 760)
+    local minimumWidth = math.min(minimum and minimum[1] or 680, maximumWidth)
+    local minimumHeight = math.min(minimum and minimum[2] or 440, maximumHeight)
+    frame:SetResizeBounds(minimumWidth, minimumHeight, maximumWidth, maximumHeight)
+    local width = useCurrentSize and frame:GetWidth() or self.preferredWidth
+    local height = useCurrentSize and frame:GetHeight() or self.preferredHeight
+    width = math.max(minimumWidth, math.min(maximumWidth, width))
+    height = math.max(minimumHeight, math.min(maximumHeight, height))
+    if frame:GetWidth() ~= width or frame:GetHeight() ~= height then
+        frame:SetSize(width, height)
+    end
+    self.windowPage = self.page
+end
+
 function UI:saveBounds()
     local settings = self.core.settings
     if settings then
@@ -252,7 +688,7 @@ function UI:saveBounds()
         local cx, cy = UIParent:GetCenter()
         if x and y and cx and cy then
             settings.window =
-                { width = self.frame:GetWidth(), height = self.frame:GetHeight(), x = x - cx, y = y - cy }
+                { width = self.preferredWidth, height = self.preferredHeight, x = x - cx, y = y - cy }
         end
     end
 end
@@ -267,18 +703,29 @@ function UI:buildNavigation(frame)
     border:SetPoint("BOTTOMLEFT", rail, "BOTTOMRIGHT")
     border:SetWidth(1)
 
+    local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", rail, "TOPLEFT", 7, -7)
+    scroll:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", -20, 7)
+    local list = CreateFrame("Frame", nil, scroll)
+    list:SetSize(145, 1)
+    scroll:SetScrollChild(list)
+    scroll:HookScript("OnVerticalScroll", function(_, offset)
+        self.navigationOffset = offset
+    end)
+    self.navigationScroll, self.navigationList = scroll, list
+
     self.tabs, self.navigationLabels = {}, {}
     for index, group in ipairs(navigation) do
         if group.label then
-            local label = Theme.label(frame, "GameFontHighlightSmall", colors.gold)
+            local label = Theme.label(list, "GameFontHighlightSmall", colors.gold)
             label:SetText(L[group.label])
             self.navigationLabels[index] = label
         end
         for _, page in ipairs(group.pages) do
-            local tab = Theme.button(frame, L[page], 151, 22, function()
+            local tab = Theme.button(list, L[page], 145, 22, function()
                 self:navigate(page)
             end)
-            tab.icon = Theme.icon(tab, page, 17)
+            tab.icon = Theme.icon(tab, navigationIcons[page] or page, 17)
             tab.icon:SetPoint("LEFT", 7, 0)
             tab.label:ClearAllPoints()
             tab.label:SetPoint("TOPLEFT", 30, 0)
@@ -294,17 +741,21 @@ function UI:buildNavigation(frame)
 end
 
 function UI:refreshNavigation(memberAccess, adminVisible, authority)
-    local step = math.min(23, math.floor((self.frame:GetHeight() - 132) / pageCount))
+    local height = self.frame:GetHeight() - 69
+    local step = 23
     if
         self.navigationPage == self.page
         and self.navigationAccess == memberAccess
         and self.navigationAdmin == adminVisible
         and self.navigationAuthority == authority
-        and self.navigationStep == step
+        and self.navigationDebug == addon.debugBuild
+        and self.navigationHeight == height
     then
         return
     end
-    local y = -63
+    self.navigationDebug = addon.debugBuild
+    local y, selectedTop = -2
+    local selectedPage = self.page
     for index, group in ipairs(navigation) do
         local groupVisible = not group.guild or memberAccess
         local label = self.navigationLabels[index]
@@ -313,20 +764,24 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
             if groupVisible then
                 y = y - 5
                 label:ClearAllPoints()
-                label:SetPoint("TOPLEFT", 19, y)
+                label:SetPoint("TOPLEFT", 8, y)
                 y = y - 16
             end
         end
         for _, page in ipairs(group.pages) do
             local tab = self.tabs[page]
             local visible = groupVisible
+                and addon.pageAvailable(page)
                 and (page ~= "publicCopies" or memberAccess)
                 and (page ~= "administration" or adminVisible)
-            local selected = page == self.page
+            local selected = page == selectedPage
             tab:SetShown(visible)
             if visible then
                 tab:ClearAllPoints()
-                tab:SetPoint("TOPLEFT", 11, y)
+                tab:SetPoint("TOPLEFT", 0, y)
+                if selected then
+                    selectedTop = -y
+                end
                 tab:SetHeight(step - 1)
                 y = y - step
                 tab:SetEnabled(not selected and (page ~= "administration" or authority ~= nil))
@@ -342,7 +797,17 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
     end
     self.navigationPage, self.navigationAccess = self.page, memberAccess
     self.navigationAdmin, self.navigationAuthority = adminVisible, authority
-    self.navigationStep = step
+    self.navigationHeight = height
+    local contentHeight = math.max(1, -y)
+    self.navigationList:SetHeight(contentHeight)
+    local offset = self.navigationOffset or 0
+    if selectedTop and selectedTop < offset then
+        offset = selectedTop
+    elseif selectedTop and selectedTop + step > offset + height then
+        offset = selectedTop + step - height
+    end
+    self.navigationOffset = math.max(0, math.min(offset, contentHeight - height))
+    self.navigationScroll:SetVerticalScroll(self.navigationOffset)
 end
 
 function UI:build()
@@ -359,17 +824,26 @@ function UI:build()
             special[#special + 1] = "ViperiumMainFrame"
         end
     end
+    frame:HookScript("OnHide", function()
+        self:refreshGuidamiObjective(self.rewardRecipeMaterials)
+    end)
     frame:SetFrameStrata("DIALOG")
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)
     frame:SetResizable(true)
-    frame:SetResizeBounds(680, 440, 1100, 760)
     local bounds = self.core.settings and self.core.settings.window
     local function dimension(key, minimum, maximum, default)
         local value = type(bounds) == "table" and bounds[key]
         return type(value) == "number" and value >= minimum and value <= maximum and value or default
     end
-    frame:SetSize(dimension("width", 680, 1100, 872), dimension("height", 440, 760, 520))
+    self.preferredWidth = dimension("width", 680, 1100, 872)
+    self.preferredHeight = dimension("height", 440, 760, 520)
+    self:applyWindowBounds()
+    frame:RegisterEvent("DISPLAY_SIZE_CHANGED")
+    frame:RegisterEvent("UI_SCALE_CHANGED")
+    frame:SetScript("OnEvent", function()
+        self:applyWindowBounds()
+    end)
     frame:SetPoint(
         "CENTER",
         UIParent,
@@ -460,10 +934,238 @@ function UI:build()
     self.body, self.summary, self.summaryScroll = body, summary, scroll
     local function arrange(_, width)
         scrollBody:SetWidth(width)
-        scrollBody:SetHeight(math.max(1, body:GetStringHeight() + 4))
+        local extra = self.equipCheckButton and self.equipCheckButton:IsShown() and 34 or 0
+        scrollBody:SetHeight(math.max(1, body:GetStringHeight() + 4 + extra))
     end
     self.arrangeSummary = arrange
     scroll:HookScript("OnSizeChanged", arrange)
+    local equipCheck = Theme.button(scrollBody, "Raccogli diagnostica", 207, 26, function()
+        local core = self.core
+        if
+            not (
+                addon.debugBuild == true
+                and addon.LiveChecks
+                and addon.DebugLog
+                and type(addon.DebugLog.showReport) == "function"
+            )
+            or addon.releaseBlocked
+            or self.page ~= "diagnostics"
+            or not core:ready()
+        then
+            return
+        end
+        local version = addon.version
+        if not addon.Profile.validText(version, 32) then
+            version = L.diagnosticsUnknownVersion
+        end
+
+        local tree = addon.privateCollaudoTree
+        if type(tree) ~= "string" or #tree ~= 40 or not tree:match("^[0-9a-f]+$") then
+            tree = L.diagnosticsUnavailable
+        end
+
+        local lines = {
+            L.diagnosticsExportTitle .. " | Viperium " .. version .. " | Tree: " .. tree,
+        }
+        addon.RewardEquipmentView.appendEquipmentChecks(core, lines)
+        local profile = core.profiles:localProfile(core.character)
+        local professions = profile and profile.professions
+        local rows = professions and professions.values
+        local removed = professions and professions.removed
+
+        local function isRemoved(id)
+            return type(removed) == "table" and removed[id] == true
+        end
+
+        local function professionStatus(id)
+            if isRemoved(id) then
+                return "UNLEARNED"
+            end
+            if type(rows) == "table" then
+                for _, row in pairs(rows) do
+                    if row.id == id then
+                        return string.format(
+                            "rank=%s maximum=%s",
+                            tostring(row.rank or "UNKNOWN"),
+                            tostring(row.maximum or "UNKNOWN")
+                        )
+                    end
+                end
+            end
+            return "UNKNOWN"
+        end
+
+        lines[#lines + 1] = "PROF_SKILL 165 | " .. professionStatus(165)
+        lines[#lines + 1] = "PROF_SKILL 393 | " .. professionStatus(393)
+
+        local activities = core.activities
+        local observed = not isRemoved(165)
+            and activities
+            and core.character ~= nil
+            and activities.professionOwner == core.character
+            and type(activities.professionRecipes) == "table"
+            and type(activities.professionRecipes[165]) == "table"
+
+        lines[#lines + 1] = "PROF_RECIPES 165 | " .. (observed and "OBSERVED_TRACE" or "UNTESTED")
+
+        local trace, observation = "not_captured", nil
+        if observed then
+            for _, recipe in ipairs(activities.professionRecipes[165].recipes or {}) do
+                if recipe.id == 1255081 then
+                    trace, observation = "not_observed", recipe.requirementObservation
+                    break
+                end
+            end
+        end
+        local counts = "list=unknown met=NA unmet=NA unknown=NA"
+        if observation and observation.listKnown == true and type(observation.values) == "table" then
+            local met, unmet, unknown = 0, 0, 0
+            for _, requirement in ipairs(observation.values) do
+                if requirement.met == true then
+                    met = met + 1
+                elseif requirement.met == false then
+                    unmet = unmet + 1
+                else
+                    unknown = unknown + 1
+                end
+            end
+            trace = "historical"
+            counts = ("list=known met=%d unmet=%d unknown=%d"):format(met, unmet, unknown)
+        end
+        lines[#lines + 1] = "PROF-01 | trace=" .. trace .. " " .. counts .. " current=unverified"
+
+        lines[#lines + 1] = addon.ProfileReader.dualSpecDiagnostic(core.platform)
+
+        do
+            local guild = core.guild
+            local revision, cache = "unknown", "unknown"
+            local limit = 32
+
+            if type(guild) == "table" then
+                local totals = guild.pointTotals
+
+                if totals == nil then
+                    cache = "absent"
+                elseif type(totals) == "table" then
+                    cache = "present"
+                end
+
+                local results = guild.competitionResults
+                local ledger = guild.pointLedger
+                local history = guild.pointRevisions
+
+                if
+                    type(results) == "table"
+                    and type(ledger) == "table"
+                    and (history == nil or type(history) == "table")
+                then
+                    local key, result
+                    local seenPoints, recorded = false, false
+                    local complete = true
+
+                    for i = 1, limit + 1 do
+                        key, result = next(results, key)
+
+                        if key == nil then
+                            break
+                        end
+
+                        if i > limit or type(result) ~= "table" then
+                            complete = false
+                            break
+                        end
+
+                        if result.hidden ~= true then
+                            local entries = ledger[key]
+
+                            if result.hidden ~= false or type(entries) ~= "table" or next(entries) == nil then
+                                complete = false
+                                break
+                            end
+
+                            seenPoints = true
+
+                            local revisions = history and history[key]
+
+                            if revisions ~= nil then
+                                if type(revisions) ~= "table" then
+                                    complete = false
+                                    break
+                                end
+
+                                if next(revisions) ~= nil then
+                                    local first = revisions[1]
+
+                                    if
+                                        type(first) ~= "table"
+                                        or first.eventKey ~= key
+                                        or first.revision ~= 2
+                                    then
+                                        complete = false
+                                        break
+                                    end
+
+                                    recorded = true
+                                end
+                            end
+                        end
+                    end
+
+                    if complete and seenPoints then
+                        revision = recorded and "recorded" or "none_observed"
+                    end
+                end
+            end
+
+            lines[#lines + 1] = ("POINTS-01 | revision=%s cache=%s recalculation=unverified"):format(
+                revision,
+                cache
+            )
+        end
+
+        local bg = core.bgAutoDiagnostic
+        if type(bg) == "table" then
+            local function hook(accepted)
+                return accepted and "accepted" or "unavailable"
+            end
+            local function count(accepted, value)
+                if not accepted then
+                    return "NA"
+                end
+                return value == 255 and "255+" or tostring(value)
+            end
+            lines[#lines + 1] = string.format(
+                "BG-AUTO-01 | capture=session complete_hook=%s complete_callbacks=%s "
+                    .. "reward_hook=%s reward_callbacks=%s honor_callbacks=%s reward_unknown=%s attribution=unverified",
+                hook(bg.completeHook),
+                count(bg.completeHook, bg.complete),
+                hook(bg.rewardHook),
+                count(bg.rewardHook, bg.reward),
+                count(bg.rewardHook, bg.honor),
+                count(bg.rewardHook, bg.unknown)
+            )
+        else
+            lines[#lines + 1] = "BG-AUTO-01 | capture=not_captured attribution=unverified"
+        end
+
+        lines[#lines + 1] = "Equipaggiamento · Per me"
+        if self.upgrades then
+            self.upgrades:appendPersonalDiagnostic(lines, profile)
+        else
+            lines[#lines + 1] = "snapshot=not_captured"
+            addon.UpgradeSuggestions.appendPilotDiagnostic(lines)
+        end
+        if addon.RewardRecipeMaterialsView and addon.RewardRecipeMaterialsView.farmingDiagnostic then
+            lines[#lines + 1] =
+                addon.RewardRecipeMaterialsView.farmingDiagnostic(core, profile, self.rewardRecipeMaterials)
+        end
+        addon.LiveChecks.appendLocalSummary(lines, _G.ViperiumTestReport)
+        addon.DebugLog.showReport(table.concat(lines, "\n"), L.liveChecksCopy)
+    end)
+    equipCheck:SetPoint("TOPLEFT", body, "BOTTOMLEFT", 0, -4)
+    equipCheck:SetEnabled(false)
+    equipCheck:Hide()
+    self.equipCheckButton = equipCheck
     self.loading = addon.LoadingView.new(frame)
     self.loading.pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
     self.loading.pane:SetPoint("TOPRIGHT", heading, "BOTTOMRIGHT", 44, -12)
@@ -495,23 +1197,43 @@ function UI:build()
     adminStatus:SetText(L.adminCheckingRoster)
     self.adminStatus = adminStatus
     local resize = CreateFrame("Button", nil, frame)
+    self.resizeHandle = resize
     resize:SetSize(20, 20)
     resize:SetPoint("BOTTOMRIGHT", -4, 4)
     resize:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     resize:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     resize:RegisterForDrag("LeftButton")
     resize:SetScript("OnDragStart", function()
+        self.dragWidth, self.dragHeight = frame:GetWidth(), frame:GetHeight()
         frame:StartSizing("BOTTOMRIGHT")
     end)
     resize:SetScript("OnDragStop", function()
         frame:StopMovingOrSizing()
+        self:applyWindowBounds(true)
+        if self.dragWidth and frame:GetWidth() ~= self.dragWidth then
+            self.preferredWidth = math.max(680, frame:GetWidth())
+        end
+        if self.dragHeight and frame:GetHeight() ~= self.dragHeight then
+            self.preferredHeight = math.max(440, frame:GetHeight())
+        end
+        self.dragWidth, self.dragHeight = nil, nil
         self:saveBounds()
     end)
     tooltip(resize, L.resize)
 end
 
-function UI:refresh()
+function UI:refresh(guidamiInputsChanged)
     local core = self.core
+    local professions = self.rewardRecipeMaterials
+    local inProfessions = self.frame and self.frame:IsShown() and self.page == "rewardRecipeMaterials"
+    if guidamiInputsChanged and not inProfessions and professions and professions.guidamiStarted then
+        if professions.farmingEnabled then
+            professions:refresh()
+            self:refreshGuidamiObjective(professions)
+        else
+            professions.guidamiInputsPending = true
+        end
+    end
     if
         self.toast
         and self.toast:IsShown()
@@ -528,6 +1250,22 @@ function UI:refresh()
         end)
     end
     local adminVisible, authority = self.admin:refreshAccess()
+    if self.page == "rewardExperience" then
+        local platform = core.platform
+        local level = platform:read(platform.api.UnitLevel, "player")
+        if addon.isInteger(level, 60, 65535) then
+            self.page = "overview"
+        end
+    end
+    if
+        (
+            self.page == "rewardAccess"
+            or self.page == "rewardExperience"
+            or self.page == "rewardRecipeMaterials"
+        ) and not core:ready()
+    then
+        self.page = "overview"
+    end
     local memberAccess = core.state == "authorized"
     if not memberAccess then
         self.members:clearSelection()
@@ -540,7 +1278,14 @@ function UI:refresh()
             unpack(settingsSelected and colors.selected or colors.surface)
         )
     end
+    local previousView = self.activeView
     local view = self:refreshPage()
+    if
+        previousView ~= view
+        or inProfessions and self.guidamiObjective and self.guidamiObjective:IsShown()
+    then
+        self:refreshGuidamiObjective(self.rewardRecipeMaterials)
+    end
     local waiting = self.page == "overview"
         and not core:ready()
         and (core.reason == "checking" or core.state == "authorized" and not core.roster)
@@ -559,15 +1304,31 @@ function UI:refresh()
     local adminWaiting = self.page == "administration" and authority == nil
     self.adminStatus:SetShown(adminWaiting)
     self.action:SetEnabled(not adminWaiting)
-    self.action:SetShown(label ~= nil)
     self.discovery:SetShown(self.page == "diagnostics" and core.sync ~= nil and core:ready())
+    local supported = addon.debugBuild == true
+        and addon.LiveChecks
+        and addon.DebugLog
+        and type(addon.DebugLog.showReport) == "function"
+    local showEquip = supported and self.page == "diagnostics" and core:ready() or false
+    self.action:SetShown(label ~= nil and not showEquip)
+    self.equipCheckButton:SetEnabled(showEquip)
+    if self.equipCheckButton:IsShown() ~= showEquip then
+        self.equipCheckButton:SetShown(showEquip)
+        self.arrangeSummary(nil, self.summaryScroll:GetWidth() or 1)
+    end
     if label then
         Theme.setText(self.action, label)
     end
 end
 
 function UI:refreshPage()
+    if not addon.pageAvailable(self.page) then
+        self.page = "overview"
+    end
     local page = self.page
+    if self.windowPage ~= page then
+        self:applyWindowBounds()
+    end
     local name = page == "overview" and self.core:ready() and "dashboard" or page
     local view
     if pageViews[name] then
@@ -581,10 +1342,11 @@ function UI:refreshPage()
         self.styledPage = page
         local accent = pageAccents[page] or colors.gold
         self.pageAccent:SetColorTexture(unpack(accent))
-        Theme.setIcon(self.pageIcon, page, accent)
+        Theme.setIcon(self.pageIcon, navigationIcons[page] or page, accent)
         self.summaryScroll:SetVerticalScroll(0)
     end
-    if self.activeView ~= view then
+    local changedView = self.activeView ~= view
+    if changedView then
         if self.activeView then
             self.activeView.pane:Hide()
             if self.activeView == self.dashboard then
@@ -599,6 +1361,8 @@ function UI:refreshPage()
     end
     if name == "options" then
         view:refresh(self.releaseNotes)
+    elseif name == "rewardAccess" or name == "rewardExperience" or name == "rewardRecipeMaterials" then
+        view:refresh(changedView)
     elseif view then
         view:refresh()
     end
@@ -641,6 +1405,45 @@ function UI:pageText(authority)
 end
 
 function UI:navigate(page, card, target)
+    if not addon.pageAvailable(page) then
+        return
+    end
+    if page == "rewardEquipment" then
+        page, card, target = "upgrades", "personal", nil
+    end
+    if page == "activities" then
+        if card == "exactRecommendation" then
+            if
+                not self.core:ready()
+                or not self.core.activities:currentRecommendation(target.snapshot, target.source)
+            then
+                return
+            end
+            local view = self.activities or makePage(self, "activities")
+            if not view:selectExactRecommendation(target.source) then
+                return
+            end
+            self.activities = view
+            target = nil
+        elseif self.activities then
+            self.activities.exactRecommendation = nil
+        end
+    end
+    if page == "rewardAccess" and (target == "onyxia" or target == "dalaran") and self.core:ready() then
+        local view = self.rewardAccess or makePage(self, "rewardAccess")
+        self.rewardAccess = view
+        if view.target ~= target then
+            view.target, view.fresh = target, nil
+        end
+    end
+    if
+        page == "upgrades"
+        and not target
+        and self.upgrades
+        and (self.upgrades.screen ~= "personal" or card)
+    then
+        self.upgrades:load("personal", true)
+    end
     self.page = page
     self:refresh()
     if page == "groups" and self.page == page then
@@ -663,31 +1466,49 @@ function UI:navigate(page, card, target)
     elseif page == "groups" then
         self.groups.kind = card == "help" and "help" or nil
         self.groups:open()
-    elseif page == "upgrades" then
-        if target then
-            self.upgrades:compare(target.id, nil, nil, target.source)
-        else
-            self.upgrades:load("personal")
-        end
+    elseif page == "upgrades" and target then
+        self.upgrades:compare(
+            target.result and target.result.item.link or target.id,
+            nil,
+            nil,
+            target.source,
+            nil,
+            target.result
+        )
     end
 end
 
 function UI:openNotice(notice)
-    local category = addon.Notifications.category(notice.key)
-    local page = notice.page
-        or ({
-            orders = "crafting",
-            recipes = "recipeExchange",
-            calendar = "calendar",
-            upgrades = "upgrades",
-            announcements = "announcements",
-        })[category]
-    if not page or not self.tabs[page] then
+    local page = addon.Notifications.page(notice.key, notice.page)
+    if not page or not addon.pageAvailable(page) or not self.tabs[page] then
         return
     end
     self:navigate(page)
-    if self.page == "upgrades" and notice.key == "noticeRecipeUpgrade" and self.upgrades then
-        self.upgrades:load("offers")
+    if self.page == "upgrades" and page == "upgrades" and self.upgrades then
+        if notice.key == "noticeCraftOpportunity" then
+            self.upgrades:load("crafts")
+            return
+        elseif notice.key == "noticeRecipeUpgrade" then
+            local input = notice.entity
+            local id, variant = addon.Order.item(input)
+            local service = self.core.upgrades
+            if id and variant and self.core:verified() and addon.Notifications.visible(self.core, notice) then
+                local result = service:compare(input)
+                local link = result and result.item and result.item.link
+                local observedID, observedVariant = addon.Order.item(link)
+                if
+                    observedID == id
+                    and observedVariant
+                    and observedVariant == variant
+                    and service:currentPersonalResult(result)
+                then
+                    self.upgrades:compare(link, nil, nil, nil, nil, result)
+                    return
+                end
+            end
+            self.upgrades:load("offers")
+            return
+        end
     end
     if self.page ~= page or not notice.entity then
         return
@@ -729,6 +1550,9 @@ function UI:openNotice(notice)
 end
 
 function UI:openComparison(guid)
+    if not addon.pageAvailable("upgrades") then
+        return
+    end
     self.page = "upgrades"
     self:refresh()
     if self.page == "upgrades" then
@@ -740,6 +1564,9 @@ function UI:openComparison(guid)
 end
 
 function UI:openUpgrade(row)
+    if not addon.pageAvailable("upgrades") then
+        return
+    end
     self.page = "upgrades"
     self:refresh()
     if self.page == "upgrades" then
@@ -793,6 +1620,9 @@ function UI:suspendRelease(required)
     for _, frame in pairs({
         self.frame,
         self.minimap,
+        self.guidamiMinimap,
+        self.guidamiObjective,
+        self.guidamiWorldMap,
         self.mailOrder,
         self.toast,
         addon.DebugLog and addon.DebugLog.window,
@@ -805,6 +1635,7 @@ end
 function UI:toggle()
     if self.frame and self.frame:IsShown() then
         self.frame:Hide()
+        self:refreshGuidamiObjective(self.rewardRecipeMaterials)
     else
         self:show()
     end
@@ -816,9 +1647,12 @@ local toastSizes = {
     toast = { 310, 46 },
 }
 
-function UI:notify(key, subject, points, entry)
+function UI:notify(key, subject, points, entry, importance)
     local core, Notice = self.core, addon.Notifications
     local category = Notice.category(key)
+    if not addon.pageAvailable(Notice.page(key)) then
+        return
+    end
     local guild = core.identity and core.identity.key
     if not core:verified() then
         return
@@ -847,8 +1681,14 @@ function UI:notify(key, subject, points, entry)
         if #pending >= 5 then
             table.remove(pending, 1)
         end
-        pending[#pending + 1] =
-            { key = key, subject = subject, guild = guild, points = points, entry = entry }
+        pending[#pending + 1] = {
+            key = key,
+            subject = subject,
+            guild = guild,
+            points = points,
+            entry = entry,
+            importance = importance,
+        }
         return
     end
     if not self.toast then
@@ -891,7 +1731,12 @@ function UI:notify(key, subject, points, entry)
     local marker = {}
     self.toastMarker, self.toastCategory, self.toastGuild, self.toastTier = marker, category, guild, tier
     self.toastPinned = Notice.persistent[key] == true and prefs.eventPersistent ~= false
-    self.toastBody:SetText(Notice.text(key, subject, points))
+    local text = Notice.text(key, subject, points)
+    if category == "calendar" then
+        local label = importance == "important" and L.noticeImportant or L.noticeInformational
+        text = label .. " · " .. text
+    end
+    self.toastBody:SetText(text)
     self.toast:Show()
     if not self.toastPinned then
         C_Timer.After(Notice.duration(core.settings), function()
@@ -923,7 +1768,7 @@ function UI:combatEnded()
             and (presentation == "popup" or presentation == "toast")
             and (not entry or not entry.read and Notice.visible(core, entry))
         then
-            self:notify(notice.key, notice.subject, notice.points, entry)
+            self:notify(notice.key, notice.subject, notice.points, entry, notice.importance)
             return
         end
     end

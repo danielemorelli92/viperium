@@ -327,3 +327,67 @@ function Model.winners(record, tieWinner)
     end
     return winners
 end
+
+local function comparePointContent(a, b)
+    for _, field in ipairs({ "actor", "at", "rule", "points" }) do
+        if a[field] ~= b[field] then
+            return a[field] < b[field] and -1 or 1
+        end
+    end
+
+    local ak, bk = {}, {}
+
+    for id in pairs(a.deltas) do
+        ak[#ak + 1] = id
+    end
+
+    for id in pairs(b.deltas) do
+        bk[#bk + 1] = id
+    end
+
+    table.sort(ak)
+    table.sort(bk)
+
+    for i = 1, math.min(#ak, #bk) do
+        local x, y = ak[i], bk[i]
+
+        if x ~= y then
+            return x < y and -1 or 1
+        end
+
+        if a.deltas[x] ~= b.deltas[y] then
+            return a.deltas[x] < b.deltas[y] and -1 or 1
+        end
+    end
+
+    if #ak ~= #bk then
+        return #ak < #bk and -1 or 1
+    end
+
+    return 0
+end
+
+function Model.comparePointRevisions(a, b)
+    if a.eventKey ~= b.eventKey or a.revision ~= b.revision then
+        return "notComparable"
+    end
+
+    local order = comparePointContent(a, b)
+
+    if order == 0 then
+        return "duplicate"
+    end
+
+    local first, second = a, b
+
+    if order > 0 then
+        first, second = b, a
+    end
+
+    return "conflict",
+        {
+            eventKey = a.eventKey,
+            revision = a.revision,
+            candidates = { first, second },
+        }
+end

@@ -134,7 +134,7 @@ function Notice.tick(service, now)
             row.due = now + 5
             if core.crafting:registered(row.sender, row.skill) then
                 local comparison, status = service:compare(tostring(row.item), nil, nil, true)
-                if comparison and comparison.delta > 0 and comparison.item.transferable then
+                if addon.Upgrade.isRecommendation(comparison) and comparison.item.transferable then
                     if #service.recipeUpgradeOrder >= 64 then
                         service.recipeUpgradeSeen[table.remove(service.recipeUpgradeOrder, 1)] = nil
                     end

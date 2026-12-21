@@ -10,6 +10,11 @@ addon.debugBuild = true
 addon.project = 18 -- Camelot (Forever)
 addon.prefix = "VIPERIUM"
 
+function addon.pageAvailable(page)
+    return addon.debugBuild == true
+        or (page ~= "upgrades" and page ~= "rewardEquipment" and page ~= "crafting" and page ~= "diagnostics")
+end
+
 function addon.isInteger(value, minimum, maximum)
     return type(value) == "number" and value >= minimum and value <= maximum and value % 1 == 0
 end
@@ -31,3 +36,5 @@ function addon.asciiLower(value)
         return string.char(letter:byte() + 32)
     end))
 end
+
+addon.privateCollaudoTree = nil

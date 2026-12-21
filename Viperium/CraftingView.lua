@@ -62,6 +62,9 @@ end
 View.ui = { text = text, edit = edit, control = control, group = group, card = card }
 
 function View.new(core, parent, heading, openUpgrade)
+    if not addon.pageAvailable("crafting") then
+        return
+    end
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -8)
     pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -22, 16)
@@ -92,6 +95,9 @@ function View.new(core, parent, heading, openUpgrade)
 end
 
 function View:show(screen, page)
+    if not addon.pageAvailable("crafting") then
+        return
+    end
     self.picker:close()
     self.screen, self.page, self.confirmPublic = screen, page or 1, nil
     self:refresh()
@@ -139,6 +145,9 @@ function View:selectListing(row)
 end
 
 function View:forMember(guid)
+    if not addon.pageAvailable("crafting") then
+        return
+    end
     self.board:reset(guid, false)
     self:show("catalog")
 end
@@ -270,6 +279,9 @@ function View:buildRegistration(registration)
 end
 
 function View:refresh()
+    if not addon.pageAvailable("crafting") then
+        return
+    end
     local ready = self.core:verified()
     self.waiting:SetShown(not ready)
     for name, section in pairs(self.groups) do

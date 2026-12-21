@@ -154,16 +154,31 @@ end
 
 function Service:options(scan, at)
     local raw, upgrades = self:list(at), self.core.upgrades
+    local roster = self.core.roster
+    local reusable = scan
+        and scan.raw == raw
+        and scan.service == self
+        and scan.upgrades == upgrades
+        and scan.owner == self.core.character
+        and scan.roster == roster
     if
-        not scan
-        or scan.raw ~= raw
-        or scan.upgrades ~= upgrades
-        or (not scan.worker and (scan.revision ~= upgrades.revision or (scan.retry and at >= scan.retry)))
+        not reusable
+        or scan.revision ~= upgrades.revision
+        or scan.bagRevision ~= upgrades.bagRevision
+        or (not scan.worker and scan.retry and at >= scan.retry)
     then
         if #raw == 0 then
-            return { raw = raw, upgrades = upgrades, revision = upgrades.revision, rows = raw }
+            return {
+                raw = raw,
+                service = self,
+                upgrades = upgrades,
+                owner = self.core.character,
+                roster = roster,
+                revision = upgrades.revision,
+                bagRevision = upgrades.bagRevision,
+                rows = raw,
+            }
         end
-        local roster = self.core.roster
         local worker = coroutine.create(function()
             local loadout = upgrades:loadout(self.core.roster.members[self.core.character])
             local rows, pending = {}, false
@@ -176,7 +191,7 @@ function Service:options(scan, at)
                 if not own then
                     comparison, issue = upgrades:measure(row.variant, loadout)
                 end
-                if own or (comparison and comparison.delta > 0) then
+                if own or (addon.Upgrade.isRecommendation(comparison)) then
                     local item = comparison and comparison.item or upgrades:resolve(row.variant, true)
                     rows[#rows + 1] = {
                         listing = row,
@@ -194,7 +209,17 @@ function Service:options(scan, at)
             end
             return rows, pending
         end)
-        scan = { raw = raw, upgrades = upgrades, revision = upgrades.revision, worker = worker }
+        scan = {
+            raw = raw,
+            service = self,
+            roster = roster,
+            upgrades = upgrades,
+            revision = upgrades.revision,
+            bagRevision = upgrades.bagRevision,
+            owner = self.core.character,
+            worker = worker,
+            rows = reusable and scan.rows or nil,
+        }
     end
     if scan.worker then
         upgrades.budget = 8
@@ -206,6 +231,21 @@ function Service:options(scan, at)
                 addon.DebugLog.capture(rows, true)
             end
         elseif coroutine.status(scan.worker) == "dead" then
+            local sameListings = scan.owner == self.core.character
+                and scan.roster == self.core.roster
+                and scan.upgrades == self.core.upgrades
+                and scan.raw == self:list(at)
+            if
+                not sameListings
+                or scan.revision ~= upgrades.revision
+                or scan.bagRevision ~= upgrades.bagRevision
+            then
+                if not sameListings then
+                    scan.rows = nil
+                end
+                scan.worker, scan.retry = nil, at
+                return scan
+            end
             scan.worker, scan.rows, scan.pending = nil, rows, pending
             scan.retry = pending and at + 8 or nil
         end

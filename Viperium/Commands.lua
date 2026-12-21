@@ -11,9 +11,9 @@ function Commands.run(self, input)
     local core, status = self.core
     if not command then
         self:toggle()
-    elseif command == "log" and addon.DebugLog then
+    elseif command == "log" and addon.debugBuild == true and addon.DebugLog then
         addon.DebugLog.command(args)
-    elseif command == commands.liveChecks and addon.LiveChecks then
+    elseif command == commands.liveChecks and addon.debugBuild == true and addon.LiveChecks then
         local verb, name = args:match("^(%S+)%s*(.*)$")
         if core.liveCheckShare and verb == commands.liveChecksObserve then
             status = core.liveCheckShare:request(name, true)
@@ -25,7 +25,7 @@ function Commands.run(self, input)
             local fresh = args == commands.liveChecksRestart
             status = addon.LiveChecks.open(core, network or extended or fresh, network, extended, fresh)
         end
-    elseif command == commands.diagnostics then
+    elseif command == commands.diagnostics and addon.pageAvailable("diagnostics") then
         self.page = "diagnostics"
         self:show()
         for _, line in ipairs(core:report()) do
@@ -53,7 +53,7 @@ function Commands.run(self, input)
             end
         end
     else
-        status = "help"
+        status = addon.pageAvailable("diagnostics") and "help" or "helpNormal"
     end
     if status then
         printLine(L[status])

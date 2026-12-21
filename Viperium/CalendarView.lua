@@ -648,11 +648,16 @@ function View:refreshDetail(record, at)
         self.awaitingSeries and L.calendarCancelSeriesConfirm:format(series) or L.calendarCancelSeries
     )
     self.role:SetShown(active)
+    self.role:SetEnabled(active)
     self.role:SetText(L.calendarRole:format(L.calendarRoles[Event.roles[self.roleIndex]]))
     for code, control in pairs(self.rsvp) do
         control:SetShown(active)
         control:SetEnabled(
-            code == "N" or (at <= event.cutoff and Event.eligible(event, members[self.core.character].level))
+            active
+                and (
+                    code == "N"
+                    or (at <= event.cutoff and Event.eligible(event, members[self.core.character].level))
+                )
         )
     end
 end

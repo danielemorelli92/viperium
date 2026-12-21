@@ -9,6 +9,9 @@ local ui = View.ui
 local text, edit, control, group, card = ui.text, ui.edit, ui.control, ui.group, ui.card
 
 function View:openForm(row, personal)
+    if not addon.pageAvailable("crafting") then
+        return
+    end
     if not row then
         self:chooseRecipe("board")
         return

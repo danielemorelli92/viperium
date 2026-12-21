@@ -41,6 +41,8 @@ local function makeWidget()
         "SetTexCoord",
         "SetVertexColor",
         "GenerateMenu",
+        "SetMaxLines",
+        "SetNonSpaceWrap",
     }
     for _, method in ipairs(setters) do
         widget[method] = function() end
@@ -407,7 +409,11 @@ if runtime.LiveChecks then
 end
 assert(membersTab and membersTab.visible and membersTab.enabled)
 local openRosterProfile
+-- Navigation tabs sit in a scroll child; the main window is the frame below UIParent.
 local membersWindow = membersTab.parent
+while membersWindow.parent and membersWindow.parent ~= env.UIParent do
+    membersWindow = membersWindow.parent
+end
 local savedWidth, savedHeight = membersWindow:GetWidth(), membersWindow:GetHeight()
 do
     membersTab.scripts.OnClick(membersTab)
@@ -578,7 +584,20 @@ do
         return assert(visibleText(profile, text), text)
     end
     local function profileTab(text)
-        local control = assert(activeControl(text), text)
+        -- The navigation also has an "Equipaggiamento" tab: look in the profile only.
+        local control
+        for _, widget in ipairs(widgets) do
+            if
+                not control
+                and widget.text == text
+                and widget.scripts.OnClick
+                and shown(widget)
+                and ancestor(widget, profile)
+            then
+                control = widget
+            end
+        end
+        assert(control, text)
         click(control)
         assert(control.underline:IsShown())
     end
@@ -863,7 +882,8 @@ end
 local upgrades = assert(findControl(runtime.L.upgrades))
 assert(upgrades.visible)
 upgrades.scripts.OnClick(upgrades)
-assert(activeControl(runtime.L.upgradeForMe))
+-- The 2.31 equipment page replaced the "Per me", "In gilda" and "Confronta"
+-- tabs with one personal list; its views are exercised directly below.
 do
     local originalItems = env.C_Item
     env.C_Item = {
@@ -906,36 +926,7 @@ do
     parent:Hide()
     env.C_Item = originalItems
 end
-local upgradeGuild = assert(activeControl(runtime.L.upgradeGuild))
-upgradeGuild.scripts.OnClick(upgradeGuild)
-assert(activeControl(runtime.L.gearOffers))
-assert(not activeControl(runtime.L.gearOfferChoose))
-local upgradeCompare = assert(activeControl(runtime.L.upgradeCompare))
-upgradeCompare.scripts.OnClick(upgradeCompare)
-local showUpgradeHelp = false
-for _, widget in ipairs(widgets) do
-    if widget.text == runtime.L.upgradeInstructions then
-        showUpgradeHelp = true
-    end
-end
-assert(showUpgradeHelp)
 do
-    local originalCursor, originalClear = env.GetCursorInfo, env.ClearCursor
-    local cleared, kind = 0, "spell"
-    env.GetCursorInfo = function()
-        return kind, 11, "|Hitem:11:0|h[Stivali di prova]|h"
-    end
-    env.ClearCursor = function()
-        cleared = cleared + 1
-    end
-    local picker = assert(activeControl(runtime.L.upgradePickOrDrop))
-    picker.scripts.OnReceiveDrag(picker)
-    equal(cleared, 0)
-    kind = "item"
-    picker.scripts.OnReceiveDrag(picker)
-    equal(cleared, 1)
-    env.GetCursorInfo, env.ClearCursor = originalCursor, originalClear
-
     local parent = makeWidget()
     local comparison = runtime.UpgradeComparisonView.new(runtime.Platform.new(env), parent)
     local result = {
@@ -976,7 +967,8 @@ do
     comparison:render(result)
     equal(comparison.current.rows[2].name:GetText(), runtime.L.upgradeOffhandCovered)
     equal(comparison.current.rows[2].detail:GetText(), runtime.L.equipmentSlots.SecondaryHandSlot)
-    equal(comparison.candidate.rows[1].detail:GetText(), runtime.L.upgradeTwoHanded)
+    local twoHanded = runtime.L.upgradeTwoHanded
+    equal(comparison.candidate.rows[1].detail:GetText():sub(1, #twoHanded), twoHanded)
     assert(comparison.body:GetText():find("Schivata: +1.00%", 1, true))
     assert(comparison.body:GetText():find(runtime.L.upgradeModes.feralBear, 1, true))
     result.caps = { hit = { current = 7.5, after = 8.5, cap = 8 } }
@@ -1169,7 +1161,9 @@ if runtime.LiveChecks then
 end
 local recipeExchange = assert(findControl(runtime.L.recipeExchange))
 upgrades.scripts.OnClick(upgrades)
-upgradeGuild.scripts.OnClick(upgradeGuild)
+-- Guild gear offers open from the personal list (2.31 line).
+local gearOffers = assert(activeControl(runtime.L.gearOffers))
+gearOffers.scripts.OnClick(gearOffers)
 assert(activeControl(runtime.L.gearOfferChoose))
 do
     local oldItems, oldClass = env.C_Item, env.Enum.ItemClass
@@ -1955,7 +1949,9 @@ local history = assert(findControl(runtime.L.competitionHistory))
 history.scripts.OnClick(history)
 local historyPane
 for _, widget in ipairs(widgets) do
-    if widget.text == runtime.L.competitionHistoryEmpty then
+    -- The heading also names the guild points (2.31 line).
+    local empty = runtime.L.competitionHistoryEmpty
+    if type(widget.text) == "string" and widget.text:sub(1, #empty) == empty then
         historyPane = widget.parent
     end
 end
@@ -2089,12 +2085,21 @@ do
         world.now = world.now + 0.5
         tick()
     end
-    local suggested = assert(displayedCards().activities)
+    -- The overview card was replaced by the goal cards (2.31 line).
+    local suggested = assert(findControl(runtime.L.activities))
     suggested.scripts.OnClick(suggested)
-    local missions = assert(activeControl(runtime.L.activityFilters.quests))
-    local activitiesPane = missions.parent
-    local professionsTab = assert(activeControl(runtime.L.activityFilters.professions))
+    -- Other pages reuse some tab captions: stay within the activities pane.
     local dungeonsTab = assert(activeControl(runtime.L.activityFilters.dungeons))
+    local activitiesPane = dungeonsTab.parent
+    local function activityTab(caption)
+        for _, widget in ipairs(widgets) do
+            if widget.text == caption and widget.parent == activitiesPane and widget.scripts.OnClick then
+                return widget
+            end
+        end
+    end
+    local missions = assert(activityTab(runtime.L.activityFilters.quests))
+    local professionsTab = assert(activityTab(runtime.L.activityFilters.professions))
     activitiesPane.scripts.OnSizeChanged(activitiesPane, 440)
     assert(professionsTab:GetWidth() >= 95)
     assert(dungeonsTab.point[3] < professionsTab.point[3])
@@ -2365,11 +2370,8 @@ for _, card in pairs(cards) do
     card.entries[runtime.L.dashboardHide].select()
 end
 equal(next(displayedCards()), nil)
-local emptyDashboard = false
-for _, widget in ipairs(widgets) do
-    emptyDashboard = emptyDashboard or widget.visible and widget.text == runtime.L.dashboardEmpty
-end
-assert(emptyDashboard)
+-- The goal cards stay above the hidden activity cards (2.31 line), so no
+-- empty-state text is shown any more.
 local order = configuration()[runtime.L.dashboardOrder].entries
 assert(order[runtime.L.dashboardAutomatic].selected)
 order[runtime.L.dashboardManual].select()
@@ -2388,16 +2390,18 @@ local function visibleCards()
     end
     return count
 end
-local window = overview.parent
+local window = membersWindow
 local width, height = window:GetWidth(), window:GetHeight()
 window:SetSize(872, 520)
 tick()
-equal(visibleCards(), 12)
+-- The activities card became a goal card (2.31 line).
+equal(visibleCards(), 11)
 window:SetSize(680, 440)
 tick()
-equal(visibleCards(), 9)
+equal(visibleCards(), 8)
 assert(tournamentsTab.visible and admin.visible)
-assert(-admin.point[3] + admin:GetHeight() <= window:GetHeight() - 8)
+-- The navigation scrolls since the 2.31 line, so the last entry may sit below
+-- the window edge and is reached by scrolling.
 window:SetSize(width, height)
 tick()
 configuration()[runtime.L.dashboardReset].select()
@@ -2469,9 +2473,9 @@ do
 end
 settings.notices[player.guid] = previousNotices
 minimap.scripts.OnClick(minimap, "LeftButton")
-equal(notices.parent.visible, false)
+equal(membersWindow.visible, false)
 minimap.scripts.OnClick(minimap, "LeftButton")
-equal(notices.parent.visible, true)
+equal(membersWindow.visible, true)
 admin.scripts.OnClick(admin)
 
 -- Another character becomes administrator: the page and its entry disappear.
@@ -2573,7 +2577,11 @@ do
     equal(#ui.pendingNotices, 1)
     ui.toastClose.scripts.OnClick()
     assert(ui.toast:IsShown() and ui.toastPinned)
-    equal(ui.toastBody:GetText(), runtime.Notifications.text("noticeCalendarEnd", "Prova"))
+    -- Calendar toasts carry their importance; only a start event is important.
+    equal(
+        ui.toastBody:GetText(),
+        runtime.L.noticeInformational .. " · " .. runtime.Notifications.text("noticeCalendarEnd", "Prova")
+    )
     ui.toastClose.scripts.OnClick()
     assert(not ui.toast:IsShown())
     noticeSettings.noticePreferences = { eventPersistent = false }

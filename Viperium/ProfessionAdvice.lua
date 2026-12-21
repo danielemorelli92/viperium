@@ -79,6 +79,298 @@ local trainers = {
     [356] = { { 1454, "Lumak" } },
 }
 
+local function trainerRow(trainer, minimum, level, target)
+    return {
+        action = "trainer",
+        minimum = minimum,
+        level = level,
+        target = target,
+        source = { map = trainer[1], npc = trainer[2] },
+    }
+end
+
+-- Cohort registry: skill ID -> optional locale label, final cap and routes
+-- grouped by faction/current cap. Only documented rank unlocks go here.
+-- Gates: docs/FOREVER-PROFESSIONS.md. Alliance Expert:
+-- https://www.foreverdb.app/en/forever/spells/3538/blacksmithing
+local rankRegistry = {
+    -- Two bounded, source-backed Forever cohorts. Unknown gates do not imply eligibility.
+    -- Alchimia; https://db.icy-veins.com/wow-forever/npcs/4611
+    [171] = {
+        cap = 300,
+        ranks = {
+            Horde = {
+                [150] = {
+                    action = "trainer",
+                    minimum = 125,
+                    level = 20,
+                    target = 225,
+                    source = { map = 1458, npc = "Doctor Herbert Halsey", npcID = 4611 },
+                },
+            },
+        },
+    },
+    -- Sartoria; https://db.icy-veins.com/wow-forever/npcs/2399
+    [197] = {
+        cap = 300,
+        ranks = {
+            Horde = {
+                [150] = {
+                    action = "trainer",
+                    minimum = 125,
+                    level = 20,
+                    target = 225,
+                    source = { map = 1424, npc = "Daryl Stack", npcID = 2399 },
+                },
+            },
+        },
+    },
+    -- Conciatura; https://db.icy-veins.com/wow-forever/npcs/3007
+    [165] = {
+        cap = 300,
+        ranks = {
+            Horde = {
+                -- Journeyman 3104: https://db.icy-veins.com/wow-forever/npcs/3365
+                [75] = {
+                    action = "trainer",
+                    minimum = 50,
+                    level = 10,
+                    target = 150,
+                    source = { map = 1454, npc = "Karolek", npcID = 3365 },
+                },
+                [150] = {
+                    action = "trainer",
+                    minimum = 125,
+                    level = 20,
+                    target = 225,
+                    source = { map = 1456, npc = "Una", npcID = 3007 },
+                },
+                -- Artisan 10662: https://db.icy-veins.com/wow-forever/npcs/11098
+                [225] = {
+                    action = "trainer",
+                    minimum = 200,
+                    level = 35,
+                    target = 300,
+                    source = { map = 1444, npc = "Hahrana Ironhide", npcID = 11098 },
+                },
+            },
+        },
+    },
+    -- Ingegneria; https://db.icy-veins.com/wow-forever/npcs/11017
+    [202] = {
+        cap = 300,
+        ranks = {
+            Horde = {
+                [150] = {
+                    action = "trainer",
+                    minimum = 125,
+                    level = 20,
+                    target = 225,
+                    source = { map = 1454, npc = "Roxxik", npcID = 11017 },
+                },
+            },
+        },
+    },
+    -- Incantamento; https://db.icy-veins.com/wow-forever/npcs/11074
+    [333] = {
+        cap = 300,
+        ranks = {
+            Horde = {
+                [150] = {
+                    action = "trainer",
+                    minimum = 125,
+                    level = 20,
+                    target = 225,
+                    source = { map = 1442, npc = "Hgarth", npcID = 11074 },
+                },
+            },
+        },
+    },
+    -- Erboristeria; https://db.icy-veins.com/wow-forever/npcs/3404
+    [182] = {
+        cap = 300,
+        ranks = {
+            Horde = {
+                [225] = {
+                    action = "trainer",
+                    minimum = 200,
+                    levelUnverified = true,
+                    target = 300,
+                    source = { map = 1454, npc = "Jandi", npcID = 3404 },
+                },
+            },
+        },
+    },
+    -- Estrazione; https://db.icy-veins.com/wow-forever/npcs/3357
+    [186] = {
+        cap = 300,
+        ranks = {
+            Horde = {
+                [225] = {
+                    action = "trainer",
+                    minimum = 200,
+                    levelUnverified = true,
+                    target = 300,
+                    source = { map = 1454, npc = "Makaru", npcID = 3357 },
+                },
+            },
+        },
+    },
+    -- Scuoiatura; https://db.icy-veins.com/wow-forever/npcs/7088
+    -- Expert cap in 1.60.1.71346: https://foreverdiff.com/spells/skinning-1240974/
+    [393] = {
+        cap = 300,
+        ranks = {
+            Horde = {
+                -- Tradebook 2.0.3 observed skill 50; character level is unverified.
+                [75] = {
+                    action = "trainer",
+                    minimum = 50,
+                    levelUnverified = true,
+                    target = 150,
+                    source = { map = 1454, npc = "Thuwd", npcID = 7088 },
+                },
+                [150] = {
+                    action = "trainer",
+                    minimum = 125,
+                    levelUnverified = true,
+                    target = 225,
+                    source = { map = 1454, npc = "Thuwd", npcID = 7088 },
+                },
+                [225] = {
+                    action = "trainer",
+                    minimum = 200,
+                    levelUnverified = true,
+                    target = 300,
+                    source = { map = 1454, npc = "Thuwd", npcID = 7088 },
+                },
+            },
+        },
+    },
+    -- Cucina; https://questing.wiki/wow-forever/quests/6610/
+    [185] = {
+        cap = 300,
+        ranks = {
+            Horde = {
+                -- https://www.wowhead.com/forever/npc=3026/aska-mistrunner
+                [75] = {
+                    action = "trainer",
+                    minimum = 50,
+                    target = 150,
+                    levelUnverified = true,
+                    source = { map = 1456, npc = "Aska Mistrunner", npcID = 3026 },
+                },
+                [150] = {
+                    action = "book",
+                    minimum = 125,
+                    target = 225,
+                    source = ranks[185][150],
+                },
+            },
+            neutral = {
+                [225] = {
+                    action = "quest",
+                    minimum = 225,
+                    level = 35,
+                    target = 300,
+                    source = {
+                        map = 1446,
+                        npc = "Dirge Quikcleave",
+                        npcID = 8125,
+                        quest = 6610,
+                        title = "Clamlette Surprise",
+                    },
+                },
+            },
+        },
+    },
+    -- Pesca; https://questing.wiki/wow-forever/quests/6607/
+    [356] = {
+        cap = 300,
+        ranks = {
+            Horde = {
+                -- https://www.wowhead.com/forever/npc=3332/lumak
+                [75] = {
+                    action = "trainer",
+                    minimum = 50,
+                    target = 150,
+                    levelUnverified = true,
+                    source = { map = 1454, npc = "Lumak", npcID = 3332 },
+                },
+            },
+            neutral = {
+                [150] = {
+                    action = "book",
+                    minimum = 125,
+                    level = ranks[356][150].level,
+                    target = 225,
+                    source = ranks[356][150],
+                },
+                [225] = {
+                    action = "quest",
+                    minimum = 225,
+                    level = 35,
+                    target = 300,
+                    source = {
+                        map = 1445,
+                        npc = "Nat Pagle",
+                        npcID = 12919,
+                        quest = 6607,
+                        title = "Nat Pagle, Angler Extreme",
+                    },
+                },
+            },
+        },
+    },
+    [164] = {
+        cap = 300,
+        ranks = {
+            Horde = {
+                [75] = trainerRow(trainers[164][1], 50, 10, 150),
+                [150] = trainerRow(trainers[164][2], 125, 20, 225),
+                [225] = trainerRow(trainers[164][3], 200, 35, 300),
+            },
+            Alliance = { [150] = trainerRow({ 1455, "Bengus Deepforge" }, 125, 20, 225) },
+        },
+    },
+    [129] = {
+        cap = 300,
+        ranks = {
+            Horde = {
+                -- https://www.wowhead.com/forever/npc=3373/arnok
+                [75] = {
+                    action = "trainer",
+                    minimum = 50,
+                    target = 150,
+                    levelUnverified = true,
+                    source = { map = 1454, npc = "Arnok", npcID = 3373 },
+                },
+                [150] = { action = "book", minimum = 125, target = 225, source = ranks[129][150] },
+                [225] = {
+                    action = "quest",
+                    minimum = 225,
+                    level = ranks[129][225].level,
+                    target = 300,
+                    source = ranks[129][225],
+                },
+            },
+        },
+    },
+}
+
+function Advice.rankEntry(id)
+    return rankRegistry[id]
+end
+
+function Advice.rankRoute(id, maximum, faction)
+    local entry = rankRegistry[id]
+    if entry and (faction == "Horde" or faction == "Alliance") then
+        local factionRoutes = entry.ranks[faction]
+        local neutral = entry.ranks.neutral
+        return (factionRoutes and factionRoutes[maximum]) or (neutral and neutral[maximum])
+    end
+end
+
 -- Material -> minimum practical Skinning and level, then representative farming maps.
 local leather = {
     [2318] = { 1, 5, 1411, 1412 },
@@ -92,6 +384,37 @@ local gathering = {
     [186] = { { 1, 1411 }, { 65, 1413 }, { 125, 1417 }, { 175, 1418 }, { 245, 1449 } },
     [182] = { { 1, 1411 }, { 70, 1413 }, { 125, 1417 }, { 185, 1434 }, { 230, 1444 }, { 270, 1449 } },
 }
+-- EG Link 71427 loot.json, blob 5045189f0e000f35f8fa700ad91e8424e359883a.
+-- Observed node locations only; existing rank thresholds are unchanged.
+local function gatheringRoute(id, rank)
+    local selected
+    for _, route in ipairs(gathering[id] or {}) do
+        if rank >= route[1] then
+            selected = route
+        end
+    end
+    return selected
+end
+
+function Advice.miningRoute(skill, faction)
+    if
+        faction ~= "Horde"
+        or not skill
+        or skill.id ~= 186
+        or not addon.isInteger(skill.rank, 1, 300)
+        or not addon.isInteger(skill.maximum, 1, 300)
+        or skill.rank >= skill.maximum
+    then
+        return nil
+    end
+    local route = gatheringRoute(186, skill.rank)
+    if route and route[2] == 1411 then
+        return "rewardMiningCopper"
+    elseif route and route[2] == 1413 then
+        return "rewardMiningTin"
+    end
+end
+
 local skillUpWeight = { optimal = 46, medium = 28, easy = 10 }
 
 local function makeRow(profession, kind, name, priority)
@@ -220,13 +543,24 @@ local function craftOptions(platform, snapshot, step)
         local materials, missing = materialsFor(recipe, stock)
         local score = skillUpWeight[recipe.difficulty]
         score = score + (missing == 0 and 24 or 0) - math.min(20, missing or 20)
-        rows[#rows + 1] = { recipe = recipe, materials = materials, score = score }
+        rows[#rows + 1] = {
+            recipe = recipe,
+            materials = materials,
+            score = score,
+            availabilityKnown = missing ~= nil,
+        }
         if index % 8 == 0 then
             step()
         end
     end
     table.sort(rows, function(a, b)
-        return a.score == b.score and a.recipe.id < b.recipe.id or a.score > b.score
+        if a.score ~= b.score then
+            return a.score > b.score
+        end
+        if a.availabilityKnown ~= b.availabilityKnown then
+            return a.availabilityKnown
+        end
+        return a.recipe.id < b.recipe.id
     end)
     for index = #rows, 3, -1 do
         rows[index] = nil
@@ -234,23 +568,24 @@ local function craftOptions(platform, snapshot, step)
     return rows
 end
 
+function Advice.leatherFarmMaps(materialID, skinning, level)
+    local zone = leather[materialID]
+    if zone and skinning and skinning.rank >= zone[1] and level and level >= zone[2] then
+        return zone[3], zone[4]
+    end
+end
+
 local function farmRoute(options, skinning, level)
     if skinning then
         for _, option in ipairs(options) do
             for _, material in ipairs(option.materials) do
-                local zone = leather[material.id]
-                if
-                    zone
-                    and material.missing
-                    and material.missing > 0
-                    and skinning.rank >= zone[1]
-                    and level >= zone[2]
-                then
+                local map, alternative = Advice.leatherFarmMaps(material.id, skinning, level)
+                if map and material.missing and material.missing > 0 then
                     return {
                         item = material.id,
                         quantity = material.missing,
-                        map = zone[3],
-                        alternative = zone[4],
+                        map = map,
+                        alternative = alternative,
                     }
                 end
             end
@@ -271,15 +606,20 @@ function Advice.plan(platform, observed, level, faction, step)
     for _, profession in ipairs(professions) do
         local id = profession.id
         local row
-        if profession.rank >= profession.maximum then
+        -- No gathering route from an unreadable Mining rank.
+        local unreadable = id == 186
+            and (
+                not addon.isInteger(profession.rank, 1, 300)
+                or not addon.isInteger(profession.maximum, 1, 300)
+            )
+        if unreadable then
+            row = nil
+        elseif profession.rank >= profession.maximum then
             row = rankPlan(platform, profession, level)
         elseif gathering[id] or id == 356 then
             row = makeRow(profession, "gather", nil, 30)
-            for _, route in ipairs(gathering[id] or {}) do
-                if profession.rank >= route[1] then
-                    row.map = route[2]
-                end
-            end
+            local route = gatheringRoute(id, profession.rank)
+            row.map = route and route[2]
         elseif trainers[id] then
             row = makeRow(profession, "craft", nil, 25)
             local capture = observed and observed[id]

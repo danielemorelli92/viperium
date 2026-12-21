@@ -125,6 +125,18 @@ function Notifications.isOpportunity(key)
     return opportunities[key] == true
 end
 
+local noticePages = {
+    orders = "crafting",
+    recipes = "recipeExchange",
+    calendar = "calendar",
+    upgrades = "upgrades",
+    announcements = "announcements",
+}
+
+function Notifications.page(key, page)
+    return page or noticePages[Notifications.category(key)]
+end
+
 function Notifications.preferences(settings, create)
     if type(settings.noticePreferences) ~= "table" and create then
         settings.noticePreferences = {}
@@ -135,6 +147,10 @@ end
 --- The player's explicit choice for a category, or nil for the default.
 function Notifications.explicitMode(settings, category)
     local mode = settings and Notifications.preferences(settings)[category]
+    -- An earlier handoff build stored a disabled calendar as false.
+    if category == "calendar" and mode == false then
+        return "off"
+    end
     return Notifications.nextMode[mode] and mode or nil
 end
 
@@ -263,7 +279,8 @@ function Notifications.eventBoundary(core, page, entity, event, joined, at, cent
         end
     end
     markers[scope] = boundary
-    core:notify(key, centerOnly, event.title, scope, page, entity, boundary)
+    local importance = page == "calendar" and phase == "start" and "important" or nil
+    core:notify(key, centerOnly, event.title, scope, page, entity, boundary, nil, importance)
 end
 
 function Notifications.visible(core, entry)

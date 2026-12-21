@@ -18,6 +18,9 @@ function View:canViewAudit()
 end
 
 function View:selectOrder(order)
+    if not addon.pageAvailable("crafting") then
+        return
+    end
     self.selected = { owner = order.owner, id = order.id }
     self.historyBody:SetText("")
     self.historyNext:Hide()

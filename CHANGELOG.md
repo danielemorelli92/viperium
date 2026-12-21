@@ -54,6 +54,10 @@
 - Correct off-hand and armor talent multipliers (Dual Wield Specialization, Predator's Edge, Toughness) and drop rules for talents that do not change item values.
 - Suggest lighter armor when it scores higher than the preferred type, with a note in the comparison.
 - Limit item data requests, fold item arrivals into one refresh per second and keep recently used item data when the cache turns over.
+- Fold in the 2.31 development line (handoff of 2026-12-21): Progressione pages for experience, equipment, recipe materials and access rewards; the Leatherworking farm planner with the Guidami route guide and its minimap button; the item detail view and the shared comparison presentation; repricing of competition points with stored evidence; calendar notices marked "Importante" or "Informativo"; the owned-profession check for recipe reads. The page is called "Equipaggiamento".
+- Upgrade engine version 6 (earlier comparisons are recalculated). It keeps the version 5 weights, talents and caps and adds the 2.31 comparison contract: Feral Bear, Feral Cat and Retribution models need committed talents, other members are scored with the generic model, armor for another member is shown as conditional, and a comparison with unknown ratings, an unknown cap or missing set data is partial and is never recommended.
+- Production builds hide the crafting, equipment and diagnostics pages, as in 2.31. The 2.31 test namespace is dropped: the addon keeps `ViperiumDB`, `ViperiumDebugLog` and `ViperiumTestReport` and guild communication stays on.
+- The zone quest catalogue takes 66 reviewed Horde quests and an elite flag from `catalogues/zone_quest_supplement.json`, and the dungeon catalogue lists the personal equipment per slot from `catalogues/dungeons.json`; both generators now produce what 2.31 had edited by hand.
 
 ## 2.14.1
 

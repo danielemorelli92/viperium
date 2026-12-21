@@ -10,7 +10,7 @@ local function label(parent, left, top, font, color)
     return text
 end
 
-function View.new(core, frame, heading, dashboardMenu)
+function View.new(core, frame, heading, dashboardMenu, onGuidamiPreference)
     local panel = CreateFrame("Frame", nil, frame)
     panel:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
     panel:SetPoint("BOTTOMRIGHT", -22, 22)
@@ -27,7 +27,15 @@ function View.new(core, frame, heading, dashboardMenu)
     end)
     self.preference:SetPoint("TOPLEFT", 0, -42)
     local layout = CreateFrame("DropdownButton", nil, panel, "WowStyle1DropdownTemplate")
-    layout:SetPoint("TOPLEFT", 0, -72)
+    local guidamiOffset = addon.debugBuild and core.settings and 30 or 0
+    if guidamiOffset > 0 then
+        self.guidamiPreference = Widgets.checkbox(panel, L.guidamiPreference, 310, function(checked)
+            core.settings.guidamiEnabled = not not checked
+            onGuidamiPreference(core.settings.guidamiEnabled)
+        end)
+        self.guidamiPreference:SetPoint("TOPLEFT", 0, -72)
+    end
+    layout:SetPoint("TOPLEFT", 0, -72 - guidamiOffset)
     layout:SetSize(182, 24)
     layout:SetDefaultText(L.dashboardLayout)
     layout:SetSelectionText(function()
@@ -40,7 +48,7 @@ function View.new(core, frame, heading, dashboardMenu)
     end)
     self.layout = layout
     local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 0, -106)
+    scroll:SetPoint("TOPLEFT", 0, -106 - guidamiOffset)
     scroll:SetPoint("BOTTOMRIGHT", -24, 0)
     local child = CreateFrame("Frame", nil, scroll)
     child:SetSize(1, 1)
@@ -72,6 +80,9 @@ function View:refresh(notes)
     )
     self.preference:SetShown(core.settings ~= nil)
     self.preference:SetChecked(core.settings and core.settings.hideReleaseNotes ~= true)
+    if self.guidamiPreference then
+        self.guidamiPreference:SetChecked(core.settings.guidamiEnabled ~= false)
+    end
     self.layout:SetShown(core:ready())
     local privileged = release:canInspect()
     local now = core.platform:time() or 0

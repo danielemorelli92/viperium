@@ -50,7 +50,10 @@ test("rings, trinkets and weapon swaps respect uniqueness and unreadable slots",
     equal(Upgrade.compare(offer, { Finger0Slot = strong, Finger1Slot = weak }, context).slot, "Finger1Slot")
     weak.category, offer.category, offer.limit, offer.unique = 8, 8, 1, true
     equal(Upgrade.compare(offer, { Finger0Slot = strong, Finger1Slot = weak }, context).slot, "Finger1Slot")
-    equal(Upgrade.compare(offer, { Finger0Slot = strong }, context), nil)
+    -- An unread second ring slot leaves the unique group unverified: the
+    -- comparison stays a partial estimate and is never recommended.
+    local unread = assert(Upgrade.compare(offer, { Finger0Slot = strong }, context))
+    assert(unread.uniquePartial and not Upgrade.isRecommendation(unread))
     local trinket = gear(20, "INVTYPE_TRINKET", { stamina = 9 })
     equal(
         Upgrade.compare(trinket, { Trinket0Slot = false, Trinket1Slot = false }, context).slot,
@@ -104,6 +107,12 @@ end)
 
 local function itemAPI(core, items)
     local api = core.platform.api
+    -- Rating conversions apply only while the client reports the roster level.
+    api.UnitLevel = api.UnitLevel
+        or function()
+            local member = core.roster.members[core.character]
+            return member and member.level
+        end
     local function configured(value)
         return items[type(value) == "number" and value or addon.Order.item(value)]
     end
@@ -119,8 +128,10 @@ local function itemAPI(core, items)
         GetItemInfo = function(query)
             local item = configured(query)
             if item then
+                -- The client answers with the requested variant.
+                local variant = type(query) == "string" and query:match("item:[%d:%-]+")
                 return item.name,
-                    item.link,
+                    variant and ("|H%s|h[%s]|h"):format(variant, item.name) or item.link,
                     2,
                     item.level,
                     item.required or 1,
@@ -169,13 +180,50 @@ local function entry(id, level, stat, options)
     return options
 end
 
-local function seed(core, equipment, recipe)
+-- The client reports the equipped hands and no temporary enchant on them.
+local function plainHands(core)
+    local api = core.platform.api
+    local indices = { MainHandSlot = 16, SecondaryHandSlot = 17 }
+    api.Enum.WeaponSlot = { MainHand = 0, OffHand = 1 }
+    api.C_PaperDollInfo = api.C_PaperDollInfo or {}
+    api.C_PaperDollInfo.GetInventorySlotInfo = function(slot)
+        return indices[slot]
+    end
+    local function row(index)
+        local profile = core.profiles:localProfile(core.character)
+        for slot, at in pairs(indices) do
+            local equipped = at == index and profile and profile.equipment[slot]
+            if equipped and equipped.link then
+                return equipped
+            end
+        end
+    end
+    api.GetInventoryItemID = function(_, index)
+        local equipped = row(index)
+        return equipped and equipped.id
+    end
+    api.GetInventoryItemLink = function(_, index)
+        local equipped = row(index)
+        return equipped and equipped.link
+    end
+    api.C_Item.GetWeaponEnchantInfo = function()
+        return { { hasEnchant = false } }
+    end
+end
+
+-- The local build counts only once the native reader committed it.
+local function commit(core, profile)
+    core.profiles.buildStatus = "committed"
+    core.profiles.buildSnapshot = { talents = profile.talents, combat = profile.combat }
+end
+
+local function seed(core, equipment, recipe, slot)
     local guid, at = core.character, core.platform:serverTime()
     local profile = addon.Store.profile(core.db, core.identity.key, guid, true)
     profile.combat = { role = "DAMAGER", observedAt = at, skills = {} }
     profile.talents = { group = 1, values = {}, observedAt = at }
     profile.equipment = {
-        ChestSlot = {
+        [slot or "ChestSlot"] = {
             id = equipment,
             link = ("|Hitem:%d:0|h[Fixture]|h"):format(equipment),
             observedAt = at,
@@ -198,6 +246,7 @@ local function seed(core, equipment, recipe)
         }
         profile.recipes = { [197] = { name = "Sartoria", values = recipe } }
     end
+    commit(core, profile)
     return profile
 end
 
@@ -254,6 +303,8 @@ test("Feral recommendations handle the reported Forever tank and leveling weapon
     local equipped = profile.equipment.ChestSlot
     profile.equipment = { MainHandSlot = equipped, SecondaryHandSlot = { id = false } }
     profile.combat = { role = "TANK", primary = 4 }
+    commit(core, profile)
+    plainHands(core)
     profile.talents.values = {
         { spellID = 16934, rank = 5 },
         { spellID = 16940, rank = 2 },
@@ -329,15 +380,19 @@ test("Retribution uses hybrid damage weights and compares weapon damage for Seal
     local equipment = { MainHandSlot = fast, SecondaryHandSlot = false }
     local result = assert(Upgrade.compare(slow, equipment, context))
     assert(result.delta > 0 and result.changes.weaponHit.points > 0)
+    -- Without Retribution talents the generic model applies (2.31 line), and
+    -- it gives weapon speed no value.
     local untrained = Upgrade.context(member, { combat = combat, talents = { values = {} } }, 4)
-    equal(Upgrade.compare(slow, equipment, untrained).delta, 0)
+    assert(untrained.scale ~= "retribution")
+    local same = Upgrade.compare(slow, equipment, untrained)
+    assert(same == nil or same.delta == 0)
     equal(
         Upgrade.context(member, { combat = { preferred = "HEALER" }, talents = talents }, 4).scale,
         "HEALER"
     )
     equal(Upgrade.context(member, { combat = combat, talents = talents }, 4, nil, "caster").scale, "caster")
     local fallback = Upgrade.context(member, { combat = { primary = 4 } }, 4)
-    equal(fallback.scale, "retribution")
+    equal(fallback.scale, "caster")
     assert(fallback.inferred)
 end)
 
@@ -358,6 +413,8 @@ test(
         itemAPI(core, { [10] = worn, [11] = leather, [12] = mail, [13] = plate, [14] = cloak })
         local profile = seed(core, 10)
         profile.combat.primary = 4
+        -- Committed Retribution talents select the Paladin damage model.
+        profile.talents.values = { { spellID = 20375, rank = 1 }, { spellID = 20111, rank = 3 } }
         local at = core.platform:serverTime()
         profile.equipment.BackSlot = { id = false, observedAt = at }
         local record = core.private:record()
@@ -557,11 +614,16 @@ test("craftable comparisons use provable recipe requirements and rank actual cra
     local ca, cb, cc = world:connect(maker), world:connect(buyer), world:connect(other)
     world:step(5)
     local now = ca.platform:serverTime()
+    -- Cloaks: remote material-armor use is never native evidence, so crafted
+    -- armor pieces are not offered to other members (2.31 line).
+    local function cloak(id, level, stats)
+        return entry(id, level, stats, { subclass = 1, slot = "INVTYPE_CLOAK" })
+    end
     local items = {
-        [10] = entry(10, 12, { ITEM_MOD_STRENGTH_SHORT = 2 }, { subclass = 3 }),
-        [11] = entry(11, 30, { ITEM_MOD_STRENGTH_SHORT = 5 }, { subclass = 3 }),
-        [20] = entry(20, 31, { ITEM_MOD_STRENGTH_SHORT = 20 }, { subclass = 3 }),
-        [21] = entry(21, 32, { ITEM_MOD_STRENGTH_SHORT = 30 }, { subclass = 3 }),
+        [10] = cloak(10, 12, { ITEM_MOD_STRENGTH_SHORT = 2 }),
+        [11] = cloak(11, 30, { ITEM_MOD_STRENGTH_SHORT = 5 }),
+        [20] = cloak(20, 31, { ITEM_MOD_STRENGTH_SHORT = 20 }),
+        [21] = cloak(21, 32, { ITEM_MOD_STRENGTH_SHORT = 30 }),
     }
     itemAPI(ca, items)
     itemAPI(cb, items)
@@ -576,9 +638,9 @@ test("craftable comparisons use provable recipe requirements and rank actual cra
             observedAt = now,
             output = { item = 21, minimum = 1, maximum = 1 },
         },
-    })
-    seed(cb, 10)
-    seed(cc, 11)
+    }, "BackSlot")
+    seed(cb, 10, nil, "BackSlot")
+    seed(cc, 11, nil, "BackSlot")
     equal(ca.crafting:setRegistration(197, true), "craftSaved")
     cb.profiles:requestMemberProfile(ca.character)
     world:step(20)
@@ -632,7 +694,7 @@ test("craftable comparisons use provable recipe requirements and rank actual cra
     ca.upgrades:recordCraft(event)
     equal(#ca.upgrades.crafted, 1)
     local recipients = ca.upgrades:recipients(items[20].link)
-    local late = entry(23, 31, { ITEM_MOD_STRENGTH_SHORT = 21 })
+    local late = cloak(23, 31, { ITEM_MOD_STRENGTH_SHORT = 21 })
     ca.profiles:localProfile(ca.character).recipes[197].values[3] = {
         name = "Late output",
         observedAt = now,
@@ -824,8 +886,24 @@ test(
         api.C_Item.GetWeaponEnchantInfo = function(slot)
             return { { hasEnchant = slot == 0 } }
         end
-        assert(addon.UpgradeReader.temporary(core.platform, "MainHandSlot"))
-        equal(addon.UpgradeReader.temporary(core.platform, "SecondaryHandSlot"), false)
+        -- Only the exact equipped variant is sampled; both hands hold it here.
+        local held = "|Hitem:50:0|h[Fixture]|h"
+        api.C_PaperDollInfo = {
+            GetInventorySlotInfo = function(slot)
+                return slot == "MainHandSlot" and 16 or 17
+            end,
+        }
+        api.GetInventoryItemID = function()
+            return 50
+        end
+        api.GetInventoryItemLink = function()
+            return held
+        end
+        local _, identity = addon.Order.item(held)
+        local weapon = { id = 50, identity = identity }
+        equal(addon.UpgradeReader.temporary(core.platform, "MainHandSlot", weapon), "active")
+        equal(addon.UpgradeReader.temporary(core.platform, "SecondaryHandSlot", weapon), "inactive")
+        equal(addon.UpgradeReader.temporary(core.platform, "MainHandSlot", nil), "unknown")
         local unknown = assert(core.upgrades:compare("|Hitem:22:72:0|h[Fixture]|h"))
         equal(unknown.item.enchantStats, nil)
         equal(unknown.delta, 1)
@@ -903,8 +981,11 @@ test("fist weapons require the Fist Weapons skill and unknown skill rows are ign
     local fist = assert(core.upgrades:resolve("40"))
     equal(fist.skill, 473)
     local reader = addon.UpgradeReader
-    local unarmedOnly = { skills = { [162] = { rank = 150 } }, armor = {} }
-    local trained = { skills = { [473] = { rank = 1 } }, armor = {} }
+    local unarmedOnly = { level = 30, skills = { [162] = { rank = 150 } }, armor = {} }
+    local trained = { level = 30, skills = { [473] = { rank = 1 } }, armor = {} }
+    -- Without the skill row the use stays unknown, not refused.
+    equal(reader.member(core.platform, fist, {}, unarmedOnly), nil)
+    unarmedOnly.skills[473] = { rank = 0 }
     equal(reader.member(core.platform, fist, {}, unarmedOnly), false)
     equal(reader.member(core.platform, fist, {}, trained), true)
     assert(addon.Profile.weaponSkills[473])
@@ -1032,7 +1113,7 @@ test("class weights and talent multipliers follow the documented Forever sources
     equal(#warriorTank.talents, 0)
     local parry = gear(91, "INVTYPE_CHEST", { parry = 10 })
     assert(math.abs(assert(Upgrade.compare(parry, { ChestSlot = false }, warriorTank)).delta - 11.2) < 1e-9)
-    equal(Upgrade.version, 5)
+    equal(Upgrade.version, 6)
 end)
 
 test("weight versions, coalesced item arrivals, bounded requests and a two-generation cache", function()
@@ -1234,7 +1315,14 @@ test("tank weights follow the Forever Protection and Bear sources", function()
     equal(paladin.strength, 0.28)
     assert(paladin.hit < warrior.hit and paladin.weaponDps < warrior.weaponDps)
     -- Bear: one weapon DPS is worth about 14 attack power in Bear Form.
-    local bear = weights(11)
+    -- The Bear model needs committed Feral talents (2.31 line).
+    local bear = weights(11, {
+        { spellID = 16934, rank = 5 },
+        { spellID = 16940, rank = 2 },
+        { spellID = 16929, rank = 3 },
+        { spellID = 16942, rank = 3 },
+        { spellID = 16947, rank = 5 },
+    })
     assert(math.abs(bear.weaponDps / bear.attackPower - 14) < 0.2)
     assert(bear.expertise > bear.hit and bear.hit > bear.crit)
 end)

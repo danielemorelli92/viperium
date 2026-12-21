@@ -6,6 +6,10 @@ local L, Notice, Theme, colors = addon.L, addon.Notifications, addon.Theme, addo
 local size = 7
 local tierColors = { high = colors.gold, medium = colors.mint, low = colors.muted }
 
+local function visible(core, entry)
+    return addon.pageAvailable(Notice.page(entry.key, entry.page)) and Notice.visible(core, entry)
+end
+
 function View.new(core, frame, heading, open)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
@@ -101,7 +105,7 @@ function View.new(core, frame, heading, open)
     for index = 1, size do
         local card = Theme.surface(pane, function(card)
             local notice = card.notice
-            if notice and Notice.visible(core, notice) then
+            if notice and visible(core, notice) then
                 notice.read = true
                 open(notice)
                 self:refresh()
@@ -143,7 +147,7 @@ function View:refresh(markRead)
     end
     local rows, offline, unread = {}, 0, 0
     for _, entry in ipairs(Notice.list(core.settings, core.character, core.platform:serverTime())) do
-        if Notice.visible(core, entry) then
+        if visible(core, entry) then
             if markRead then
                 entry.read = true
             end
