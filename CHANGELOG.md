@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Keep guild data when a login briefly reports no guild. Departure is accepted after 5 seconds only for a character seen in the guild this session, otherwise after 30 seconds once the native club list has loaded, or 120 seconds without it.
+- Drop an invalid saved guild signal instead of refusing the whole saved data, and register every event separately so an event unknown to the build cannot stop the addon from loading.
+- Resume public relay replies from the row left out when a withdrawal takes a slot.
+- Scan the player's own profession pane on builds that do not export the linked, guild or NPC guard functions.
+- Match competition zones on their child maps (caves and subzones) and record the competition zone in the evidence.
+- Let an author withdraw their own announcement after a demotion.
+- Clear remote recipe requirements after a complete native read without them.
+- Publish a weekly calendar series only after every occurrence is accepted locally.
+- Restore the prerequisites of Lethtendris's Web (7488, 7489) in the dungeon catalogue and reject overlapping quest records that disagree on eligibility.
+
 ## 2.14.1
 
 - Promote the active Horde breadcrumb in Fishing, Cooking and First Aid rank advice. Keep the final rank mission as a follow-up until it is in the journal.

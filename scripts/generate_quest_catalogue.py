@@ -10,10 +10,25 @@ from generate_dungeon_catalogue import ids, lua, positive_id, text
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUT = ROOT / "catalogues" / "quest_progression.json"
+DUNGEONS = ROOT / "catalogues" / "dungeons.json"
+# The runtime prefers the dungeon record when both catalogues list a quest, so
+# the fields that gate eligibility must agree.
+SHARED_FIELDS = ("minimum", "faction", "all", "any", "excluded", "class", "maximum")
 OUTPUT = ROOT / "Viperium" / "QuestData.lua"
 CLASSES = {1, 2, 3, 4, 5, 7, 8, 9, 11}
 FIELDS = ("name", "npc", "map", "minimum", "level", "class", "races", "faction",
           "recommend", "all", "any", "active", "excluded", "maximum", "reward", "choice", "spells", "goal", "next")
+
+
+def check_overlap(data, dungeons):
+    dungeon_quests = {quest["id"]: quest for quest in dungeons["quests"]}
+    for quest in data["quests"]:
+        other = dungeon_quests.get(quest["id"])
+        if other is None:
+            continue
+        for field in SHARED_FIELDS:
+            if quest.get(field) != other.get(field):
+                raise ValueError(f"quest {quest['id']} disagrees with the dungeon catalogue on {field}")
 
 
 def render(data):
@@ -76,7 +91,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    rendered = render(json.loads(INPUT.read_text()))
+    data = json.loads(INPUT.read_text())
+    check_overlap(data, json.loads(DUNGEONS.read_text()))
+    rendered = render(data)
     if args.check:
         if OUTPUT.read_text() != rendered:
             parser.exit(1, f"{OUTPUT.name} is stale\n")
