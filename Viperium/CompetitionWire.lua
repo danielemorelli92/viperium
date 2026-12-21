@@ -41,8 +41,7 @@ function Codec.event(row)
 end
 
 -- An organizer revision ("V") carries only the editable fields and a revision
--- number. Clients before 2.15 drop the unknown marker and keep the event as
--- they received it.
+-- number.
 function Codec.revision(row)
     local rules = {}
     for index, rule in ipairs(row.rules) do

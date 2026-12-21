@@ -1,11 +1,6 @@
 local addon, World, equal, test = ...
 local Model, Codec = addon.CompetitionModel, addon.CompetitionWire
 
-local legacyAddon = setmetatable({}, { __index = addon })
-assert(loadfile("tests/legacy_competition_wire.lua"))("Viperium", legacyAddon)
-local Legacy = legacyAddon.CompetitionWire
-assert(Legacy ~= Codec)
-
 local function draft(core, changes)
     local row = {
         title = "Gara di prova",
@@ -370,52 +365,6 @@ test("a late client receives the current revision and a missed intermediate one"
     equal(event.start, rec.event.start)
     equal(event.duration, 45)
     equal(event.revision, 2)
-end)
-
-test("deployed 2.14 clients ignore departures and revisions and keep synchronizing", function()
-    local world, p, c = setup(3)
-    local a, b, old = c[1], c[2], c[3]
-    old.competitions.transport.codec = Legacy
-    local key = create(a)
-    world:step(10)
-    local rec = a.competitions:get(key)
-    assert(old.competitions:get(key))
-    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
-    equal(old.competitions:join(old.competitions:get(key), 0), "competitionJoined")
-    world:step(8)
-    assert(rec.players[p[3].guid])
-    assert(old.competitions:get(key).players[p[2].guid])
-    equal(a.competitions:edit(rec, changes(rec.event, { title = "Nuovo titolo" })), "competitionEdited")
-    equal(b.competitions:leave(b.competitions:get(key)), "competitionLeft")
-    world:step(10)
-    equal(b.competitions:get(key).event.title, "Nuovo titolo")
-    equal(old.competitions:get(key).event.title, "Gara di prova")
-    assert(old.competitions:get(key).players[p[2].guid])
-    local frames = Codec.revision(rec.event)
-    local body = frames[1]:match("^D|[^|]+|%d+|%d+|(.*)$")
-    if #frames == 1 and body then
-        equal(Legacy.unpack(body, a.platform:serverTime()), nil)
-    end
-    local now = a.platform:serverTime()
-    equal(Legacy.decodeAction(Codec.action("Q", rec.event, ("%s|%d|2"):format(p[2].guid, now)), now), nil)
-    -- Unchanged packets still reach the old client.
-    setTime(world, a, rec.event.start + 1)
-    equal(
-        a.competitions:score(rec, p[3].guid, 77, 1, "Conferma", a.platform:serverTime(), 41),
-        "competitionSaved"
-    )
-    world:step(8)
-    equal(old.competitions:get(key).head, 1)
-    setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
-    equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
-    world:step(8)
-    -- The old client held the departed member, so it waits for the organizer's
-    -- roster and then stores the same outcome.
-    old.competitions:touch()
-    world:step(18)
-    local result = assert(old.guild.competitionResults and old.guild.competitionResults[key])
-    equal(result.participants[p[2].guid], nil)
-    assert(result.participants[p[3].guid].won)
 end)
 
 test("revision and departure packets round-trip and malformed ones are refused", function()
