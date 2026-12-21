@@ -1024,3 +1024,72 @@ test("class weights and talent multipliers follow the documented Forever sources
     equal(assert(Upgrade.compare(parry, { ChestSlot = false }, warriorTank)).delta, 10)
     equal(Upgrade.version, 4)
 end)
+
+test("weight versions, coalesced item arrivals, bounded requests and a two-generation cache", function()
+    local world = World.new()
+    local player = world:player("Scanner", 1)
+    player.classID, player.level = 1, 40
+    local core = world:connect(player)
+    world:step(4)
+    local items = { [10] = entry(10, 10, { ITEM_MOD_STRENGTH_SHORT = 3 }, { subclass = 4 }) }
+    itemAPI(core, items)
+    seed(core, 10)
+    local service = core.upgrades
+    local requested = {}
+    core.platform.api.C_Item.RequestLoadItemDataByID = function(id)
+        requested[#requested + 1] = id
+    end
+
+    local revision = service.revision
+    assert(service:loadout(core.roster.members[core.character]))
+    equal(service.revision, revision)
+    local original = Upgrade.version
+    Upgrade.version = original + 1
+    assert(service:loadout(core.roster.members[core.character]))
+    assert(service.revision > revision)
+    equal(service.weightsVersion, Upgrade.version)
+    Upgrade.version = original
+    service:checkVersion()
+
+    for id = 500, 530 do
+        service:resolve(tostring(id), true)
+    end
+    equal(#requested, 8)
+    service.budget = 2
+    for id = 600, 610 do
+        service:resolve(tostring(id), true)
+    end
+    service.budget = nil
+    equal(#requested, 10)
+
+    revision = service.revision
+    for id = 500, 507 do
+        items[id] = entry(id, 10, { ITEM_MOD_STRENGTH_SHORT = 1 }, { subclass = 4 })
+        service:itemChanged(id)
+    end
+    equal(service.revision, revision)
+    local now = core.platform:time()
+    service:flushArrivals(now)
+    equal(service.revision, revision + 1)
+    service:itemChanged(600)
+    service:itemChanged(601)
+    service:flushArrivals(now)
+    equal(service.revision, revision + 1)
+    service:flushArrivals(now + 1)
+    equal(service.revision, revision + 2)
+
+    service:invalidateEligibility()
+    local first = assert(service:resolve("500"))
+    for id = 1000, 1000 + 255 do
+        items[id] = entry(id, 10, { ITEM_MOD_STRENGTH_SHORT = 1 }, { subclass = 4 })
+        if id == 1100 then
+            equal(service:resolve("500"), first)
+        end
+        assert(service:resolve(tostring(id)))
+    end
+    -- The recently used entry survives a generation turnover; an unused one does not.
+    equal(service.items["500"], nil)
+    equal(service.olderItems["500"], first)
+    equal(service:resolve("500"), first)
+    equal(service.items["500"], first)
+end)

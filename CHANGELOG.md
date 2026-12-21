@@ -16,6 +16,7 @@
 - Rebuild the scoring weights from documented Forever sources (engine version 4): weapon DPS worth 14 attack power, class-specific Agility and Strength, per-class caster crit, ranged slot weights for Hunters, Warriors and Rogues, wand DPS for casters and healers, and relics in the ranged slot.
 - Correct off-hand and armor talent multipliers (Dual Wield Specialization, Predator's Edge, Toughness) and drop rules for talents that do not change item values.
 - Suggest lighter armor when it scores higher than the preferred type, with a note in the comparison.
+- Limit item data requests, fold item arrivals into one refresh per second and keep recently used item data when the cache turns over.
 
 ## 2.14.1
 
