@@ -11,6 +11,11 @@
 - Clear remote recipe requirements after a complete native read without them.
 - Publish a weekly calendar series only after every occurrence is accepted locally.
 - Restore the prerequisites of Lethtendris's Web (7488, 7489) in the dungeon catalogue and reject overlapping quest records that disagree on eligibility.
+- Keep spell damage, healing and spell power separate in item scores, so a healer no longer counts the damage part of a "+healing" item; score shield block chance and block value separately.
+- Gate fist weapons on the Fist Weapons skill (473) instead of Unarmed (162).
+- Rebuild the scoring weights from documented Forever sources (engine version 4): weapon DPS worth 14 attack power, class-specific Agility and Strength, per-class caster crit, ranged slot weights for Hunters, Warriors and Rogues, wand DPS for casters and healers, and relics in the ranged slot.
+- Correct off-hand and armor talent multipliers (Dual Wield Specialization, Predator's Edge, Toughness) and drop rules for talents that do not change item values.
+- Suggest lighter armor when it scores higher than the preferred type, with a note in the comparison.
 
 ## 2.14.1
 

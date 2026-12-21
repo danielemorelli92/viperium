@@ -185,7 +185,7 @@ function Service:measure(input, loadout, manual)
     if not loadout.context then
         return nil, "upgradeNoEquipment", item
     end
-    local preferred = Upgrade.recommendsArmor(item, loadout.context)
+    local preferred, lighter = Upgrade.recommendsArmor(item, loadout.context)
     if not manual and not preferred then
         return nil, "upgradeArmorMismatch", item
     end
@@ -206,6 +206,8 @@ function Service:measure(input, loadout, manual)
         return nil, "upgradeNotComparable", candidate
     end
     result.outsideArmorPreference = not preferred
+    result.lighterArmor = lighter
+    result.version = Upgrade.version
     result.previous = {}
     for _, slot in ipairs(result.replace) do
         local equipped = result.equipped[slot]

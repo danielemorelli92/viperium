@@ -268,6 +268,8 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
         lines[#lines + 1] = L.upgradeUsingScale:format(L.upgradeModes[result.scale] or L.upgradeModes.auto)
         if result.outsideArmorPreference then
             lines[#lines + 1] = L.upgradeArmorMismatch
+        elseif result.lighterArmor then
+            lines[#lines + 1] = L.upgradeLighterArmor
         end
         stats(result, lines)
         if result.item.speed then
