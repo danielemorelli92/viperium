@@ -1597,6 +1597,18 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.0.0",
+            lines = {
+                "Progressione riunisce Equipaggiamento, Esperienza, Professioni e Attunement; per Conciatura, Guidami ti accompagna tappa per tappa nella raccolta dei materiali.",
+                "Nuove gare Campi di battaglia: ogni partecipante conta Onore, vittorie e uccisioni onorevoli in tutti i campi o in uno scelto. Le gare si possono modificare o abbandonare.",
+                "I tornei seguono le gare collegate: data, titolo, annullamento e classifica nascosta passano alla tappa.",
+                "Avvisi in tre livelli: gli importanti compaiono a schermo, i medi come breve avviso, i bassi restano nel centro notifiche; ogni categoria si può regolare.",
+                "Artigiani: incantamenti ordinabili come servizio con conferma di ricezione, e ordini segnalati come incompatibili quando l’artigiano perde la professione.",
+                "Calendario: eventi ricorrenti ogni giorno, settimana, due settimane o mese, annullamento anche delle date successive, posti riservati per ruolo fino alla chiusura delle iscrizioni.",
+                "Viperium 3.0 non scambia dati con le versioni 2.x: aggiorna per restare in contatto con la gilda.",
+            },
+        },
+        {
             version = "2.17.0",
             lines = {
                 "Per me raggruppa indossato, alternative e fonti per dieci slot della build attiva.",

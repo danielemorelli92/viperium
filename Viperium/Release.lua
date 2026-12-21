@@ -380,10 +380,26 @@ function Release:notesSince(text)
     end
     local previous = parse(text)
     local after = previous and previous.code or 0
+    if not previous then
+        -- A first install shows only the newest notes up to this build.
+        for _, entry in ipairs(addon.L.releaseChanges) do
+            local version = parse(entry.version)
+            if version and version.code <= self.current.code then
+                after = math.max(after, version.code - 1)
+            end
+        end
+    end
     local lines = {}
     for _, entry in ipairs(addon.L.releaseChanges) do
         local version = parse(entry.version)
-        if version and version.code > after and version.code <= self.current.code then
+        -- Notes of an earlier major version describe pages and protocols the
+        -- new major may have replaced; its first entry summarizes the change.
+        if
+            version
+            and version.code > after
+            and version.code <= self.current.code
+            and version.major == self.current.major
+        then
             for _, line in ipairs(entry.lines) do
                 lines[#lines + 1] = line
             end

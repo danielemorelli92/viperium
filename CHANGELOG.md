@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- "Novità di Viperium" gets a 3.0.0 entry. A first install shows only the newest notes and an upgrade from 2.x shows only the 3.0 notes, instead of every entry since 2.0 (which also described the removed slot sources page).
 - Cat Druid comparisons value weapon DPS like the Forever guides (1 DPS = 14 attack power; form attacks use the weapon's DPS on Forever), together with the rest of the timesaver.gg Cat weights.
 - A Druid tank uses the Bear weights even before choosing Feral talents, also when another member declared the tank role.
 - Below level 60, your own comparisons as a melee fighter or tank on the generic model convert hit, crit, haste, expertise and dodge rating at your level and are no longer marked "non conclusiva" because of them.
