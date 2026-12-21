@@ -43,7 +43,7 @@ Scorri la lista a finestra stretta e ripetila a finestra larga, da circa 940 px.
 | **Calendario, Gruppi e aiuto** | Mese e agenda leggibili, vista selezionata riconoscibile, filtri e moduli di missioni, aiuto, spedizioni, battleground e PvP esterno utilizzabili. |
 | **Competizioni, Tornei** | Azione principale riconoscibile, regole e classifica leggibili, totale e dettaglio delle tappe distinguibili. |
 | **Notifiche, Copie condivise, Diagnostica** | Dettagli leggibili, provenienza delle copie visibile, rapporto scorrevole nelle due larghezze, avvisi tecnici nel centro notifiche. |
-| **Amministrazione, Opzioni** | Gli altri membri vedono i permessi in sola lettura; solo Muzio vede i comandi, la versione minima, la diagnostica e il selettore debug. L’utente trova la versione e le preferenze. |
+| **Amministrazione, Opzioni** | Solo Muzio vede la pagina Amministrazione (permessi, comandi e versione minima), la diagnostica e il selettore debug; gli altri membri non vedono la voce nel menu. L’utente trova la versione e le preferenze. |
 
 ## Magie, oro e missioni di classe
 
