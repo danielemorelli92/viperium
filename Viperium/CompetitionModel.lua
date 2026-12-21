@@ -2,7 +2,15 @@ local _, addon = ...
 local Model = {}
 addon.CompetitionModel = Model
 
-Model.kinds = { "fishing", "gathering", "hunting", "duel", "custom" }
+Model.kinds = { "fishing", "gathering", "hunting", "duel", "custom", "battleground" }
+Model.battleground = 6
+-- A battleground competition covers every battleground instance. Its zone
+-- field holds this marker instead of a map, so the existing wire format and
+-- validation keep a single integer zone.
+Model.anyBattleground = 4294967295
+-- Battleground scoring rules: points per Honor point, per battleground won
+-- and per honorable kill, all observed by the participant's own client.
+Model.battlegroundRules = { honor = 1, win = 2, kill = 3 }
 Model.maximumPlayers = 64
 Model.maximumLedger = 512
 Model.maximumRules = 50
@@ -27,6 +35,7 @@ function Model.valid(row, now)
         or not int(row.duration, 5, 1440)
         or row.start + row.duration * 60 < now - Model.retention
         or not int(row.zone, 1, maximum)
+        or (row.kind == Model.battleground) ~= (row.zone == Model.anyBattleground)
         or not int(row.teams, 0, 4)
         or row.teams == 1
         or not int(row.minimum, 0, 255)
@@ -56,6 +65,7 @@ function Model.validRules(rules, kind)
             or not addon.isInteger(rule.points, 1, Model.maximumRulePoints)
             or seen[rule.id]
             or (kind == 4 and rule.id ~= 1)
+            or (kind == Model.battleground and rule.id > 3)
         then
             return false
         end

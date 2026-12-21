@@ -742,6 +742,7 @@ test("positive credits use the same personal notice for every competition kind",
             kind = kind,
             start = first,
             title = "Gara " .. kind,
+            zone = kind == Model.battleground and Model.anyBattleground or 41,
             rules = { { id = 1, points = 1 } },
         })
         records[kind] = a.competitions:get(key)
@@ -767,9 +768,13 @@ test("positive credits use the same personal notice for every competition kind",
         "competitionSaved"
     )
     equal(a.competitions:score(records[5], owner.guid, nil, -1, "Storno", nil, nil, true), "competitionSaved")
+    equal(a.competitions:battlegroundGain("honor", 1, at), 1)
+    assert(a.competitions:flushBattleground(records[6]))
 
     local notices = scoreNotices(a)
-    equal(#notices, 7)
+    equal(#notices, 8)
+    equal(notices[8].entity, Model.key(records[6].event))
+    equal(notices[8].points, 1)
     for kind = 1, 5 do
         equal(notices[kind].entity, Model.key(records[kind].event))
         equal(notices[kind].points, 1)
@@ -787,7 +792,7 @@ test("positive credits use the same personal notice for every competition kind",
     equal(#scoreNotices(b), 0)
     addon.Notifications.preferences(a.settings, true).competitionPoints = "off"
     equal(a.competitions:score(records[5], owner.guid, 1, 1, "Verifica", at, 41), "competitionSaved")
-    equal(#scoreNotices(a), 7)
+    equal(#scoreNotices(a), 8)
 end)
 
 test("hidden competitions keep moderator corrections, personal awards and final results private", function()

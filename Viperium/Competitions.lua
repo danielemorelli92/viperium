@@ -695,7 +695,7 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         return self:receiveGain(record, row)
     elseif
         lead == "N"
-        and (event.kind == 3 and not row.amount or event.kind <= 2 and row.amount)
+        and (event.kind == 3 and not row.amount or (event.kind <= 2 or event.kind == Model.battleground) and row.amount)
         and (not row.creatureDrop or event.kind == 2 and event.creatureDrops)
     then
         local points = Model.rule(event, row.rule)
@@ -748,7 +748,10 @@ local function validScore(record, entry)
         and entry.delta == points * entry.amount
         and (
             entry.source ~= "N"
-            or (entry.actor == entry.target and (row.kind <= 2 or (row.kind == 3 and entry.amount == 1)))
+            or (
+                entry.actor == entry.target
+                and (row.kind <= 2 or row.kind == Model.battleground or (row.kind == 3 and entry.amount == 1))
+            )
         )
 end
 
@@ -921,6 +924,48 @@ function Service:tracksCreatureDrops()
     return false
 end
 
+-- Submits one native observation to a single competition: the organizer
+-- commits it, a participant queues it for the organizer. `evidence` names the
+-- observation, so a repeated callback maps to the same entry and is dropped.
+function Service:submitNative(record, rule, amount, at, evidence, creatureDrop)
+    local row, me = record.event, self.core.character
+    local points = Model.rule(row, rule)
+    local id = addon.sha256(row.id .. ":" .. me .. ":" .. evidence):sub(1, 16)
+    if not points or record.pending[id] or record.index[id] or (record.receipts and record.receipts[id]) then
+        return false
+    end
+    if row.owner == me then
+        return self:commitEntry(record, {
+            id = id,
+            actor = me,
+            target = me,
+            observed = at,
+            at = at,
+            zone = row.zone,
+            rule = rule,
+            delta = points * amount,
+            amount = amount,
+            source = creatureDrop and "D" or "N",
+            reason = "",
+        }, me)
+    elseif count(record.pending) < 64 then
+        local suffix = ("%s|%d|%d|%d"):format(id, rule, row.zone, at)
+        if row.kind <= 2 or row.kind == Model.battleground then
+            suffix = suffix .. "|" .. amount
+        end
+        if creatureDrop then
+            suffix = suffix .. "|D"
+        end
+        record.pending[id] = {
+            actor = me,
+            frames = { Codec.action("N", row, suffix) },
+        }
+        self.nextRetry = 0
+        return true
+    end
+    return false
+end
+
 function Service:nativeScore(kind, item, amount, zone, at, evidence, creatureDrop)
     local me = self.core.character
     if not at or not zone or not self:ready() or not addon.isInteger(amount, 1, 1000) then
@@ -929,9 +974,9 @@ function Service:nativeScore(kind, item, amount, zone, at, evidence, creatureDro
     local accepted = false
     for _, record in pairs(self:data() or {}) do
         local row = record.event
-        local points = row.kind == kind and Model.rule(row, item)
         if
-            points
+            row.kind == kind
+            and Model.rule(row, item)
             and (not creatureDrop or row.creatureDrops)
             and record.players[me]
             and not record.cancelled
@@ -940,43 +985,8 @@ function Service:nativeScore(kind, item, amount, zone, at, evidence, creatureDro
             and at >= row.start
             and at < Model.finish(row)
         then
-            local id = addon.sha256(row.id .. ":" .. me .. ":" .. evidence):sub(1, 16)
-            if
-                not record.pending[id]
-                and not record.index[id]
-                and not (record.receipts and record.receipts[id])
-            then
-                if row.owner == me then
-                    local applied = self:commitEntry(record, {
-                        id = id,
-                        actor = me,
-                        target = me,
-                        observed = at,
-                        at = at,
-                        zone = row.zone,
-                        rule = item,
-                        delta = points * amount,
-                        amount = amount,
-                        source = creatureDrop and "D" or "N",
-                        reason = "",
-                    }, me)
-                    accepted = accepted or applied
-                elseif count(record.pending) < 64 then
-                    local suffix = ("%s|%d|%d|%d"):format(id, item, row.zone, at)
-                    if kind <= 2 then
-                        suffix = suffix .. "|" .. amount
-                    end
-                    if creatureDrop then
-                        suffix = suffix .. "|D"
-                    end
-                    record.pending[id] = {
-                        actor = me,
-                        frames = { Codec.action("N", row, suffix) },
-                    }
-                    self.nextRetry = 0
-                    accepted = true
-                end
-            end
+            local applied = self:submitNative(record, item, amount, at, evidence, creatureDrop)
+            accepted = accepted or applied
         end
     end
     return accepted
@@ -995,6 +1005,110 @@ function Service:hunt(source, creature)
     local npc = tonumber(creature:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-[%x]+$"))
     if npc then
         self:nativeScore(3, npc, 1, self:zone(), self.platform:serverTime(), creature)
+    end
+end
+
+-- Battleground competitions. Each participant's client adds the Honor,
+-- honorable kills and wins it observes inside a battleground to a run kept
+-- per competition and character. The run becomes ledger entries when the
+-- player leaves the battleground or the competition ends, so one match costs
+-- a few ledger entries rather than one per kill.
+local battlegroundFields = { "honor", "wins", "kills" }
+Service.battlegroundRunLimit = 25000
+
+-- Battleground competitions that `me` joined and that are open at `at`.
+function Service:battlegroundRecords(at)
+    local me, rows = self.core.character, {}
+    if not at or not self:ready() then
+        return rows
+    end
+    for _, record in pairs(self:data() or {}) do
+        local row, player = record.event, record.players[me]
+        if
+            row.kind == Model.battleground
+            and player
+            and not record.cancelled
+            and not record.seal
+            and at >= row.start
+            and at >= player.at
+            and at < Model.finish(row)
+        then
+            rows[#rows + 1] = record
+        end
+    end
+    return rows
+end
+
+--- Adds an observation made inside a battleground at server time `at`:
+--- `field` is "honor", "kills" or "wins". A win counts once per run.
+--- Returns the number of competitions that took it.
+function Service:battlegroundGain(field, amount, at)
+    local index = Model.battlegroundRules[field == "wins" and "win" or field == "kills" and "kill" or field]
+    if not index or not addon.isInteger(amount, 1, Service.battlegroundRunLimit) then
+        return 0
+    end
+    local me, taken = self.core.character, 0
+    for _, record in ipairs(self:battlegroundRecords(at)) do
+        if Model.rule(record.event, index) then
+            record.honorRuns = record.honorRuns or {}
+            local run = record.honorRuns[me] or { first = at, honor = 0, kills = 0, wins = 0, at = {} }
+            if not (field == "wins" and run.wins > 0) then
+                run[field] = math.min(run[field] + amount, Service.battlegroundRunLimit)
+                run.at[field] = at
+                record.honorRuns[me] = run
+                taken = taken + 1
+            end
+        end
+    end
+    return taken
+end
+
+--- Turns the character's open run of one competition into ledger entries.
+--- Each entry carries at most 1000 units, the wire limit for an amount.
+function Service:flushBattleground(record)
+    local me = self.core.character
+    local run = record.honorRuns and record.honorRuns[me]
+    if not run then
+        return false
+    end
+    record.honorRuns[me] = nil
+    if not next(record.honorRuns) then
+        record.honorRuns = nil
+    end
+    local submitted = false
+    for rule, field in ipairs(battlegroundFields) do
+        local total, observed = run[field], run.at[field]
+        local chunk = 0
+        while addon.isInteger(total, 1, Service.battlegroundRunLimit) and observed do
+            chunk = chunk + 1
+            local amount = math.min(total, 1000)
+            local evidence = ("battleground:%d:%d:%d"):format(run.first, rule, chunk)
+            submitted = self:submitNative(record, rule, amount, observed, evidence) or submitted
+            total = total - amount
+        end
+    end
+    return submitted
+end
+
+--- Closes the runs that can no longer grow: every run once the player is
+--- outside a battleground, and the run of a competition that has ended.
+function Service:maintainBattleground(at, inside)
+    local me = self.core.character
+    if not at or not self:ready() then
+        return
+    end
+    for _, record in pairs(self:data() or {}) do
+        if
+            record.honorRuns
+            and record.honorRuns[me]
+            and (not inside or at >= Model.finish(record.event) or record.cancelled or record.seal)
+        then
+            if record.cancelled or record.seal then
+                record.honorRuns[me] = nil
+            else
+                self:flushBattleground(record)
+            end
+        end
     end
 end
 
@@ -1363,6 +1477,7 @@ function Service:tick(now, canSend)
         if at then
             self:prune(at, true)
             self.tournaments:maintain(at)
+            addon.BattlegroundHonor.maintain(self, at)
             self:retryPending(at)
         end
     end
