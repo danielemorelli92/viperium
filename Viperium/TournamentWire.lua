@@ -60,10 +60,11 @@ function Codec.stage(row)
             row.tournament,
             row.revision,
             row.start,
-            row.confirmed and 1 or 0,
+            row.confirmed and 1 or Model.voids[row.void] or 0,
             Record.escape(row.title),
             row.source or "-",
             packMap(row.scores),
+            row.hidden and 1 or 0,
         }, "|"),
         addon.CompetitionWire.maxParts
     )
@@ -98,7 +99,13 @@ function Codec.unpack(body, now)
             stages = unpackMap(f[9]),
         }
         return closed and Model.validHeader(row, now) and row or nil
-    elseif f[1] == "U" and #f == 10 and (f[7] == "0" or f[7] == "1") then
+    elseif f[1] == "U" and #f == 11 and f[7]:match("^[0-3]$") and (f[11] == "0" or f[11] == "1") then
+        local void
+        for name, digit in pairs(Model.voids) do
+            if f[7] == tostring(digit) then
+                void = name
+            end
+        end
         local row = {
             packet = "U",
             owner = f[2],
@@ -110,6 +117,8 @@ function Codec.unpack(body, now)
             title = Record.unescape(f[8]),
             source = f[9] ~= "-" and f[9] or nil,
             scores = unpackMap(f[10]),
+            void = void,
+            hidden = f[11] == "1" or nil,
         }
         return Model.validStage(row) and row or nil
     end

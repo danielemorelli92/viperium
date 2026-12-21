@@ -1055,7 +1055,9 @@ function Service:storeOutcome(record)
         result.teams, result.hidden = row.teams, row.hidden
         self.history = nil
     end
-    if result.hidden == false and not result.tournamentScores then
+    -- Hidden totals stay with the organizer, who alone holds their ledger,
+    -- and are given only to a tournament that links the competition.
+    if (result.hidden == false or result.owner == self.core.character) and not result.tournamentScores then
         result.start = record.event.start
         result.tournamentScores = addon.TournamentModel.scoreTotals(record)
     end
