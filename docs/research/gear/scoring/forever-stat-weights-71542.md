@@ -51,7 +51,7 @@
 - The 17% spell cap follows the Forever guides; if the old 1% minimum miss still applies, 16% would suffice (conquestcapped flags this as unconfirmed).
 - The Camelot UI source (PaperDollFrame.lua) carries a comment "Task 67449: Hit and Expertise are being removed from items, so all players receive a 7.5% reduced miss chance…" with base tables that change only targets below +3 levels. The 71346 items still carry hit and expertise and every guide prices them, so the engine keeps them; recheck after future patches.
 - The two Bear sets disagree on Defense (0.876 vs 1.58 relative to Stamina 1.0 vs 0.87) and dodge; the mean is used. Under these weights Striking Staff is a marginal Bear upgrade over Heavehammer at level 37 (TESTING 2.8 updated).
-- Cat weights still undervalue weapon DPS relative to the timesaver Cat set (14 AP per DPS); not changed in version 5 (tank scope).
+- Cat weights follow the timesaver Cat set since engine 7 (weapon DPS 14 AP, Agility 2.3, Strength 2, 1% hit 28, 1% crit 32, Stamina 0.3, Intellect 0.1, armor 0.02, in units of 0.5 AP); haste, dodge and expertise have no source value.
 - Tank weights blend threat and survival as the sources do; there is no separate threat mode.
 - Expertise (physical 0.96, equal to crit) follows the Icy Veins ordering (hit > expertise > crit); timesaver gives none. Haste keeps its earlier values: no source weights it.
 - Hunter melee weapons are minor for Marksmanship/Beast Mastery. Icy Veins treats melee Survival as viable; the engine cannot identify it yet.

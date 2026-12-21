@@ -3,7 +3,8 @@ local Druid, Paladin = addon.DruidUpgrade, addon.PaladinUpgrade
 -- Bump `version` whenever weights or scoring rules change: services discard
 -- comparisons computed by an older version. Version 6 joins the version 5
 -- weights and caps with the comparison contract of the 2.31 line. Version 7
--- treats an unreadable shield block value as unknown when it is weighted.
+-- treats an unreadable shield block value as unknown when it is weighted
+-- and takes the Cat weights from the timesaver.gg Forever set.
 local Upgrade = { version = 7 }
 addon.Upgrade = Upgrade
 
@@ -451,6 +452,13 @@ function Upgrade.resolveBuild(member, profile, mode)
                 source = "inferred"
             end
         end
+        -- Druids tank only in Bear Form, so a tank role (declared, or observed
+        -- in a committed build) selects the Bear model without talent evidence;
+        -- the generic tank table would value parry and block, which Bears lack.
+        local role = declared or (committed and combat.role) or nil
+        if not variant and not simulation and member.classID == Druid.classID and role == "TANK" then
+            variant, source = "feralBear", "inferred"
+        end
     end
     local model = variant and models.variants[variant]
     return {
@@ -470,6 +478,10 @@ function Upgrade.resolveBuild(member, profile, mode)
         supported = model ~= nil and not simulation and committed,
     }
 end
+
+-- Level-60 combat ratings per 1% (forever-stat-weights-71542.md), for the
+-- melee ratings whose conversion the reader measures.
+local level60RatingsPerPercent = { hit = 10, crit = 14, haste = 10, expertise = 10, dodge = 12 }
 
 function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
     local manualKind, manualId, manualModel
@@ -612,6 +624,20 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
     end
     context.role, context.scale, context.weights = role, scale, weights
     context.primaryInput, context.primaryStat = primary, stat
+    -- Generic melee weights are per rating point at the level-60 conversion.
+    -- Expressed per 1%, the player's own client conversion values them at the
+    -- current level instead of marking every rating change partial below 60.
+    -- Spell and ranged ratings may convert differently from the melee ratings
+    -- the reader measures, so casters, healers and Hunters keep raw weights.
+    if scale == "TANK" or (scale == "physical" and member.classID ~= 3) then
+        local percents = {}
+        for key, ratings in pairs(level60RatingsPerPercent) do
+            if (weights[key] or 0) > 0 then
+                percents[key] = weights[key] * ratings
+            end
+        end
+        context.percentWeights, context.derivedPercentWeights = percents, true
+    end
     context.inferred = fallback
         or invalidTalent
         or (build.source == "fallback" and registry[member.classID] ~= nil)
@@ -1735,7 +1761,13 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
             and (context.weights[stat] or 0) > 0
             and not (context.ratingFactors and context.ratingFactors[stat])
             and not caps[stat]
-            and ((context.percentWeights and context.percentWeights[stat]) or context.level < 60)
+            and (
+                (
+                    context.percentWeights
+                    and context.percentWeights[stat]
+                    and not context.derivedPercentWeights
+                ) or context.level < 60
+            )
         then
             ratingPartial = true
             break

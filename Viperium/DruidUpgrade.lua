@@ -52,21 +52,28 @@ local scales = {
         },
         percentages = { dodge = 2.2, hit = 9.9, expertise = 27.4, crit = 7.4, haste = 5.8 },
     },
+    -- Cat: timesaver.gg Forever Feral weights (dated 2026-12-01, page checked
+    -- 2026-12-21) in the physical unit, half an attack power: Strength 2 AP,
+    -- Agility 2.3, weapon DPS 14 (Forever form attacks use the weapon's DPS),
+    -- 1% hit 28 and 1% crit 32 AP, Stamina 0.3, Intellect 0.1, armor 0.02.
+    -- The source gives no haste, dodge or expertise value; haste and dodge keep
+    -- their earlier attack power ratio and expertise stays unweighted.
     feralCat = {
         stats = {
-            strength = 0.85,
-            agility = 1.1,
-            stamina = 0.45,
-            armor = 0.06,
-            attackPower = 0.45,
-            feralAttackPower = 0.45,
-            dodge = 0.25,
-            hit = 0.55,
-            crit = 0.62,
-            haste = 0.45,
-            weaponDps = 0.85,
+            strength = 1,
+            agility = 1.15,
+            stamina = 0.15,
+            intellect = 0.05,
+            armor = 0.01,
+            attackPower = 0.5,
+            feralAttackPower = 0.5,
+            dodge = 0.28,
+            hit = 1.4,
+            crit = 1.14,
+            haste = 0.5,
+            weaponDps = 7,
         },
-        percentages = { dodge = 3, hit = 5.5, crit = 6.2, haste = 4.5 },
+        percentages = { dodge = 3.3, hit = 14, crit = 16, haste = 5 },
     },
 }
 

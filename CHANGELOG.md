@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Cat Druid comparisons value weapon DPS like the Forever guides (1 DPS = 14 attack power; form attacks use the weapon's DPS on Forever), together with the rest of the timesaver.gg Cat weights.
+- A Druid tank uses the Bear weights even before choosing Feral talents, also when another member declared the tank role.
+- Below level 60, your own comparisons as a melee fighter or tank on the generic model convert hit, crit, haste, expertise and dodge rating at your level and are no longer marked "non conclusiva" because of them.
 - The equipment lines of the diagnostic export use English codes (`state=`, `profile=`, outcomes such as `positive`, `partial`, `link-unresolved`) instead of Italian ones.
 - Upgrade engine version 7. A shield whose block value cannot be read (from the item stats or the "Blocco" tooltip line) is no longer treated as having none: tank comparisons involving it are marked partial ("Valore di blocco dello scudo non leggibile") and are not suggested.
 - Show Artigiani and Equipaggiamento in normal builds; show Diagnostics only to the addon administrator. Remove the unused slot sources page code.

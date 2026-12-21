@@ -335,8 +335,11 @@ test("Feral recommendations handle the reported Forever tank and leveling weapon
 
     local catSpear = assert(core.upgrades:compare(harpoon, nil, "physical"))
     equal(catSpear.scale, "feralCat")
-    assert(catSpear.delta > 0 and catSpear.delta < spear.delta)
-    assert(core.upgrades:compare(striking, nil, "physical").delta < 0)
+    -- Cat weights follow the timesaver.gg set (1 weapon DPS = 14 AP, 1 Strength
+    -- = 2 AP): Striking Staff's +3.6 DPS and 9 Strength (about 68 AP) beat the
+    -- worn staff's 32 AP, so it is a Cat upgrade too, behind the Harpoon.
+    local catStaff = core.upgrades:compare(striking, nil, "physical")
+    assert(catSpear.delta > 0 and catStaff.delta > 0 and catSpear.delta > catStaff.delta)
     assert(core.upgrades:compare(alliance, nil, "physical").delta < 0)
 
     local private = core.private:record()
@@ -362,6 +365,60 @@ test("Feral recommendations handle the reported Forever tank and leveling weapon
     equal(Upgrade.context(member, profile, nil, false, "caster").scale, "caster")
     profile.combat.preferred = "HEALER"
     equal(Upgrade.context(member, profile).scale, "HEALER")
+end)
+
+test("generic melee ratings use the client conversion below level 60", function()
+    local member = { classID = 1, level = 30 }
+    local profile = { combat = { role = "DAMAGER", primary = 1 }, talents = { values = {} } }
+    local context = Upgrade.context(member, profile, 1)
+    equal(context.scale, "physical")
+    equal(context.derivedPercentWeights, true)
+    -- 0.96 per crit rating at the level-60 conversion is 13.44 per 1%.
+    assert(math.abs(context.percentWeights.crit - 0.96 * 14) < 1e-9)
+    local item = gear(30, "INVTYPE_CHEST", { crit = 14 })
+    local base = { ChestSlot = gear(29, "INVTYPE_CHEST", { stamina = 0 }) }
+    -- Without a conversion a level-30 rating change stays partial.
+    local raw = assert(Upgrade.compare(item, base, context))
+    equal(raw.ratingPartial, true)
+    assert(math.abs(raw.changes.crit.points - 14 * 0.96) < 1e-9)
+    -- With the player's own conversion (14 rating = 2% at level 30) it is
+    -- valued per percent and is no longer partial.
+    context.ratingFactors = { crit = 2 / 14 }
+    local converted = assert(Upgrade.compare(item, base, context))
+    equal(converted.ratingPartial, false)
+    assert(math.abs(converted.changes.crit.points - 2 * 0.96 * 14) < 1e-9)
+    -- At level 60 another member's raw rating is not partial.
+    local remote = Upgrade.context({ classID = 1, level = 60 }, profile, 1)
+    equal(assert(Upgrade.compare(item, base, remote)).ratingPartial, false)
+    -- Casters keep raw weights: their spell ratings are not converted.
+    local mage = Upgrade.context(
+        { classID = 8, level = 30 },
+        { combat = { role = "DAMAGER" }, talents = { values = {} } }
+    )
+    equal(mage.scale, "caster")
+    equal(mage.derivedPercentWeights, nil)
+end)
+
+test("a Druid tank uses the Bear model without talent evidence", function()
+    local member = { classID = 11, level = 20 }
+    -- Observed tank role in a committed build with no Feral talents yet.
+    local own = Upgrade.context(member, { combat = { role = "TANK" }, talents = { values = {} } })
+    equal(own.scale, "feralBear")
+    equal(own.modelKind, "specific")
+    equal(own.weights.parry, nil)
+    equal(own.weights.blockValue, nil)
+    -- Another member's scoring profile keeps only the declared role: Bear, but
+    -- not a supported model.
+    local remote = Upgrade.context(member, {
+        combat = { preferred = "TANK" },
+        buildStatus = "unverified-remote",
+    })
+    equal(remote.scale, "feralBear")
+    equal(remote.modelSupported, false)
+    -- Without a tank role nothing identifies Cat or Balance.
+    local unknown =
+        Upgrade.context(member, { combat = { preferred = "DAMAGER" }, buildStatus = "unverified-remote" })
+    equal(unknown.modelKind, "generic")
 end)
 
 test("Retribution uses hybrid damage weights and compares weapon damage for Seal of Command", function()
