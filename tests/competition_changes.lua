@@ -1,0 +1,446 @@
+local addon, World, equal, test = ...
+local Model, Codec = addon.CompetitionModel, addon.CompetitionWire
+
+local legacyAddon = setmetatable({}, { __index = addon })
+assert(loadfile("tests/legacy_competition_wire.lua"))("Viperium", legacyAddon)
+local Legacy = legacyAddon.CompetitionWire
+assert(Legacy ~= Codec)
+
+local function draft(core, changes)
+    local row = {
+        title = "Gara di prova",
+        description = "Regole iniziali",
+        prize = "Premio manuale",
+        start = core.platform:serverTime() + 90,
+        duration = 5,
+        kind = 5,
+        zone = 41,
+        hidden = false,
+        teams = 0,
+        minimum = 0,
+        maximum = 0,
+        rules = { { id = 77, points = 10 } },
+    }
+    for key, value in pairs(changes or {}) do
+        row[key] = value
+    end
+    return row
+end
+
+local function create(core, changes)
+    local status, key = core.competitions:create(draft(core, changes))
+    equal(status, "competitionSaved")
+    return assert(key)
+end
+
+local function changes(event, values)
+    local row = {}
+    for _, key in ipairs(Model.editable) do
+        row[key] = event[key]
+    end
+    for key, value in pairs(values or {}) do
+        row[key] = value
+    end
+    return row
+end
+
+local function setTime(world, core, at)
+    world.now = world.now + at - core.platform:serverTime()
+    world:step(2)
+end
+
+local function notices(core, key)
+    local total = 0
+    for _, entry in
+        ipairs(addon.Notifications.list(core.settings, core.character, core.platform:serverTime()))
+    do
+        if entry.key == key then
+            total = total + 1
+        end
+    end
+    return total
+end
+
+local function inject(core, packet, sender)
+    core:receive(Codec.prefix, core.release:encode(packet), "GUILD", sender.name)
+end
+
+local function injectFrames(core, frames, sender)
+    for _, frame in ipairs(frames) do
+        inject(core, frame, sender)
+    end
+end
+
+local function setup(count)
+    local world = World.new()
+    local names = { "Organizer", "Participant", "Observer", "Moderator" }
+    local orders = { 1, 6, 6, 3 }
+    local players, cores = {}, {}
+    for index = 1, count do
+        players[index] = world:player(names[index], orders[index])
+        cores[index] = world:connect(players[index])
+    end
+    world:step(8)
+    return world, players, cores
+end
+
+test("a participant withdraws before the start, converges everywhere and may join again", function()
+    local world, p, c = setup(3)
+    local a, b, o = c[1], c[2], c[3]
+    local key = create(a)
+    world:step(8)
+    equal(b.competitions:leave(b.competitions:get(key)), "competitionDenied")
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    assert(a.competitions:get(key).players[p[2].guid])
+    equal(b.competitions:leave(b.competitions:get(key)), "competitionLeft")
+    world:step(8)
+    for _, core in ipairs({ a, b, o }) do
+        local record = core.competitions:get(key)
+        equal(record.players[p[2].guid], nil)
+        equal(record.departed[p[2].guid].revision, 2)
+    end
+    -- A replay of the original enrolment cannot undo the withdrawal.
+    inject(
+        a,
+        Codec.action("J", a.competitions:get(key).event, ("0|%d|1"):format(a.platform:serverTime())),
+        p[2]
+    )
+    equal(a.competitions:get(key).players[p[2].guid], nil)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    for _, core in ipairs({ a, b, o }) do
+        local record = core.competitions:get(key)
+        equal(record.players[p[2].guid].revision, 3)
+        equal(record.departed[p[2].guid], nil)
+    end
+end)
+
+test("a departure after the start is final, keeps entries and leaves the final standings", function()
+    local world, p, c = setup(3)
+    local a, b, o = c[1], c[2], c[3]
+    local key = create(a)
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    equal(o.competitions:join(o.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    local rec = a.competitions:get(key)
+    setTime(world, a, rec.event.start + 1)
+    local now = a.platform:serverTime()
+    equal(a.competitions:score(rec, p[2].guid, 77, 3, "Conferma", now, 41), "competitionSaved")
+    equal(a.competitions:score(rec, p[3].guid, 77, 1, "Conferma", now, 41), "competitionSaved")
+    world:step(8)
+    equal(b.competitions:leave(b.competitions:get(key)), "competitionLeft")
+    world:step(8)
+    for _, core in ipairs({ a, b, o }) do
+        local record = core.competitions:get(key)
+        equal(record.head, 2)
+        equal(record.players[p[2].guid], nil)
+        local board = Model.board(record)
+        equal(#board, 1)
+        equal(board[1].key, p[3].guid)
+    end
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionDenied")
+    inject(a, Codec.action("J", rec.event, ("0|%d|9"):format(a.platform:serverTime())), p[2])
+    equal(rec.players[p[2].guid], nil)
+    now = a.platform:serverTime()
+    equal(a.competitions:score(rec, p[2].guid, 77, 1, "Dopo l'abbandono", now, 41), "competitionDenied")
+    setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
+    equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
+    world:step(10)
+    for _, core in ipairs({ a, b, o }) do
+        local result = assert(core.guild.competitionResults[key])
+        equal(result.participants[p[2].guid], nil)
+        assert(result.participants[p[3].guid].won)
+    end
+end)
+
+test("team points earned before a late departure stay with the team", function()
+    local world, p, c = setup(3)
+    local a, b, o = c[1], c[2], c[3]
+    local key = create(a, { teams = 2 })
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 1), "competitionJoined")
+    equal(o.competitions:join(o.competitions:get(key), 1), "competitionJoined")
+    equal(a.competitions:join(a.competitions:get(key), 2), "competitionJoined")
+    world:step(8)
+    local rec = a.competitions:get(key)
+    setTime(world, a, rec.event.start + 1)
+    local now = a.platform:serverTime()
+    equal(a.competitions:score(rec, p[2].guid, 77, 2, "Conferma", now, 41), "competitionSaved")
+    equal(a.competitions:score(rec, p[1].guid, 77, 1, "Conferma", now, 41), "competitionSaved")
+    world:step(8)
+    equal(b.competitions:leave(b.competitions:get(key)), "competitionLeft")
+    world:step(8)
+    local board = Model.board(o.competitions:get(key))
+    equal(board[1].key, 1)
+    equal(board[1].total, 20)
+    equal(board[1].count, 1)
+    equal(#Model.board(o.competitions:get(key), true), 2)
+end)
+
+test("only the member or the organizer can record a departure and recovery repairs a missed one", function()
+    local world, p, c = setup(3)
+    local a, b, o = c[1], c[2], c[3]
+    local key = create(a)
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    local event = a.competitions:get(key).event
+    local forged = Codec.action("Q", event, ("%s|%d|5"):format(p[2].guid, a.platform:serverTime()))
+    inject(a, forged, p[3])
+    assert(a.competitions:get(key).players[p[2].guid])
+    world.drop = function(packet)
+        return packet.prefix == Codec.prefix and packet.message:match("^Q|") and packet.channel == "GUILD"
+    end
+    equal(b.competitions:leave(b.competitions:get(key)), "competitionLeft")
+    world:step(4)
+    world.drop = nil
+    -- The organizer missed the guild packet; the participant's recovery reply
+    -- repairs it, and the organizer then relays it to the observer.
+    assert(a.competitions:get(key).players[p[2].guid])
+    a.competitions:touch()
+    world:step(10)
+    equal(a.competitions:get(key).players[p[2].guid], nil)
+    assert(o.competitions:get(key).players[p[2].guid])
+    o.competitions:touch()
+    world:step(10)
+    equal(o.competitions:get(key).players[p[2].guid], nil)
+    -- A stale organizer relay with an old revision is ignored.
+    inject(o, Codec.action("P", event, ("%s|0|%d|1"):format(p[2].guid, event.created + 1)), p[1])
+    equal(o.competitions:get(key).players[p[2].guid], nil)
+end)
+
+test("the organizer edits a competition before the start and participants are told", function()
+    local world, _, c = setup(3)
+    local a, b, o = c[1], c[2], c[3]
+    local key = create(a)
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    local rec = a.competitions:get(key)
+    local start = rec.event.start + 600
+    equal(a.competitions:edit(rec, changes(rec.event)), "competitionUnchanged")
+    equal(
+        a.competitions:edit(rec, changes(rec.event, { start = a.platform:serverTime() - 1 })),
+        "competitionInvalid"
+    )
+    equal(
+        a.competitions:edit(
+            rec,
+            changes(rec.event, {
+                title = "Gara rinviata",
+                start = start,
+                duration = 30,
+                zone = 42,
+                rules = { { id = 77, points = 5 }, { id = 78, points = 2 } },
+            })
+        ),
+        "competitionEdited"
+    )
+    world:step(10)
+    for _, core in ipairs({ a, b, o }) do
+        local event = core.competitions:get(key).event
+        equal(event.revision, 1)
+        equal(event.title, "Gara rinviata")
+        equal(event.start, start)
+        equal(event.duration, 30)
+        equal(event.zone, 42)
+        equal(Model.rule(event, 78), 2)
+        equal(event.kind, 5)
+        local rows = core.competitions:calendarRows(0, 4294967295)
+        equal(rows[1].record.current.title, "Gara rinviata")
+        equal(rows[1].record.current.start, start)
+    end
+    equal(notices(b, "noticeCompetitionChanged"), 1)
+    equal(notices(o, "noticeCompetitionChanged"), 0)
+    equal(notices(a, "noticeCompetitionChanged"), 0)
+    equal(a.competitions:edit(rec, changes(rec.event, { description = "Solo testo" })), "competitionEdited")
+    world:step(10)
+    equal(b.competitions:get(key).event.description, "Solo testo")
+    equal(b.competitions:get(key).event.revision, 2)
+    equal(notices(b, "noticeCompetitionChanged"), 1)
+end)
+
+test("after the start only the description and the prize can change", function()
+    local world, p, c = setup(3)
+    local a, b = c[1], c[2]
+    local key = create(a)
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    local rec = a.competitions:get(key)
+    setTime(world, a, rec.event.start + 1)
+    equal(
+        a.competitions:score(rec, p[2].guid, 77, 1, "Conferma", a.platform:serverTime(), 41),
+        "competitionSaved"
+    )
+    world:step(6)
+    for _, values in ipairs({
+        { rules = { { id = 77, points = 50 } } },
+        { duration = 60 },
+        { zone = 42 },
+        { title = "Altro titolo" },
+        { hidden = true },
+        { start = a.platform:serverTime() + 600 },
+    }) do
+        equal(a.competitions:edit(rec, changes(rec.event, values)), "competitionEditLocked")
+    end
+    equal(
+        a.competitions:edit(rec, changes(rec.event, { description = "Nuove note", prize = "Due premi" })),
+        "competitionEdited"
+    )
+    world:step(10)
+    local remote = b.competitions:get(key).event
+    equal(remote.prize, "Due premi")
+    equal(remote.description, "Nuove note")
+    equal(notices(b, "noticeCompetitionChanged"), 0)
+    -- A forged structural revision after the start is refused on receipt.
+    local forged = Model.revise(rec.event, changes(rec.event, { rules = { { id = 77, points = 99 } } }))
+    forged.revision, forged.edited = rec.event.revision + 1, a.platform:serverTime()
+    injectFrames(b, Codec.revision(forged), p[1])
+    equal(Model.rule(b.competitions:get(key).event, 77), 10)
+    setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
+    equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
+    equal(a.competitions:edit(rec, changes(rec.event, { prize = "Tardi" })), "competitionDenied")
+end)
+
+test("the newest organizer revision wins and moderators cannot edit", function()
+    local world, p, c = setup(4)
+    local a, b, o, m = c[1], c[2], c[3], c[4]
+    local key = create(a)
+    world:step(8)
+    local held = {}
+    world.drop = function(packet)
+        if packet.prefix == Codec.prefix and packet.message:match("^D|") and packet.from == p[1] then
+            held[#held + 1] = packet.message
+            return true
+        end
+    end
+    local rec = a.competitions:get(key)
+    equal(a.competitions:edit(rec, changes(rec.event, { title = "Prima" })), "competitionEdited")
+    world:step(6)
+    local first = held
+    held = {}
+    equal(a.competitions:edit(rec, changes(rec.event, { title = "Seconda" })), "competitionEdited")
+    world:step(6)
+    world.drop = nil
+    assert(#first > 0 and #held > 0)
+    injectFrames(b, held, p[1])
+    injectFrames(b, first, p[1])
+    equal(b.competitions:get(key).event.title, "Seconda")
+    equal(b.competitions:get(key).event.revision, 2)
+    -- A revision from anyone but the organizer is ignored.
+    local forged = Model.revise(rec.event, changes(rec.event, { title = "Falsa" }))
+    forged.revision, forged.edited = 9, a.platform:serverTime()
+    injectFrames(o, Codec.revision(forged), p[4])
+    equal(o.competitions:get(key).event.title, "Gara di prova")
+    equal(
+        m.competitions:edit(m.competitions:get(key), changes(rec.event, { title = "Moderata" })),
+        "competitionDenied"
+    )
+    equal(m.competitions:cancel(m.competitions:get(key)), "competitionCancelled")
+    world:step(8)
+    assert(a.competitions:get(key).cancelled)
+    equal(a.competitions:edit(rec, changes(rec.event, { title = "Dopo" })), "competitionDenied")
+    -- A revision issued after the cancellation is refused on receipt.
+    forged.edited, forged.owner = a.platform:serverTime() + 1, p[1].guid
+    injectFrames(o, Codec.revision(forged), p[1])
+    equal(o.competitions:get(key).event.title, "Gara di prova")
+end)
+
+test("a late client receives the current revision and a missed intermediate one", function()
+    local world = World.new()
+    local organizer, late = world:player("Organizer", 1), world:player("Late", 6)
+    local a = world:connect(organizer)
+    world:step(8)
+    local key = create(a)
+    local rec = a.competitions:get(key)
+    equal(
+        a.competitions:edit(rec, changes(rec.event, { start = rec.event.start + 3600 })),
+        "competitionEdited"
+    )
+    equal(a.competitions:edit(rec, changes(rec.event, { duration = 45 })), "competitionEdited")
+    world:step(4)
+    local b = world:connect(late)
+    world:step(8)
+    b.competitions:touch()
+    world:step(12)
+    local event = assert(b.competitions:get(key)).event
+    equal(event.start, rec.event.start)
+    equal(event.duration, 45)
+    equal(event.revision, 2)
+end)
+
+test("deployed 2.14 clients ignore departures and revisions and keep synchronizing", function()
+    local world, p, c = setup(3)
+    local a, b, old = c[1], c[2], c[3]
+    old.competitions.transport.codec = Legacy
+    local key = create(a)
+    world:step(10)
+    local rec = a.competitions:get(key)
+    assert(old.competitions:get(key))
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    equal(old.competitions:join(old.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    assert(rec.players[p[3].guid])
+    assert(old.competitions:get(key).players[p[2].guid])
+    equal(a.competitions:edit(rec, changes(rec.event, { title = "Nuovo titolo" })), "competitionEdited")
+    equal(b.competitions:leave(b.competitions:get(key)), "competitionLeft")
+    world:step(10)
+    equal(b.competitions:get(key).event.title, "Nuovo titolo")
+    equal(old.competitions:get(key).event.title, "Gara di prova")
+    assert(old.competitions:get(key).players[p[2].guid])
+    local frames = Codec.revision(rec.event)
+    local body = frames[1]:match("^D|[^|]+|%d+|%d+|(.*)$")
+    if #frames == 1 and body then
+        equal(Legacy.unpack(body, a.platform:serverTime()), nil)
+    end
+    local now = a.platform:serverTime()
+    equal(Legacy.decodeAction(Codec.action("Q", rec.event, ("%s|%d|2"):format(p[2].guid, now)), now), nil)
+    -- Unchanged packets still reach the old client.
+    setTime(world, a, rec.event.start + 1)
+    equal(
+        a.competitions:score(rec, p[3].guid, 77, 1, "Conferma", a.platform:serverTime(), 41),
+        "competitionSaved"
+    )
+    world:step(8)
+    equal(old.competitions:get(key).head, 1)
+    setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
+    equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
+    world:step(8)
+    -- The old client held the departed member, so it waits for the organizer's
+    -- roster and then stores the same outcome.
+    old.competitions:touch()
+    world:step(18)
+    local result = assert(old.guild.competitionResults and old.guild.competitionResults[key])
+    equal(result.participants[p[2].guid], nil)
+    assert(result.participants[p[3].guid].won)
+end)
+
+test("revision and departure packets round-trip and malformed ones are refused", function()
+    local _, p, c = setup(1)
+    local a = c[1]
+    local key = create(a)
+    local rec = a.competitions:get(key)
+    local row = Model.revise(rec.event, changes(rec.event, { title = "A | b %", prize = "" }))
+    row.revision, row.edited = 3, a.platform:serverTime()
+    local frames = Codec.revision(row)
+    equal(#frames, 1)
+    local body = assert(frames[1]:match("^D|[^|]+|%d+|%d+|(.*)$"))
+    local now = a.platform:serverTime()
+    local decoded = assert(Codec.unpack(body, now))
+    equal(decoded.packet, "V")
+    equal(decoded.title, "A | b %")
+    equal(decoded.revision, 3)
+    equal(decoded.rules[1].id, 77)
+    equal(Codec.unpack(body:gsub("^V|", "V|x"), now), nil)
+    equal(Codec.unpack(body .. "|extra", now), nil)
+    local lead, action =
+        Codec.decodeAction(Codec.action("Q", rec.event, ("%s|%d|4"):format(p[1].guid, now)), now)
+    equal(lead, "Q")
+    equal(action.target, p[1].guid)
+    equal(action.revision, 4)
+    equal(Codec.decodeAction(Codec.action("Q", rec.event, ("nobody|%d|4"):format(now)), now), nil)
+    equal(Codec.decodeAction(Codec.action("Q", rec.event, ("%s|%d|0"):format(p[1].guid, now)), now), nil)
+end)

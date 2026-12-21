@@ -57,6 +57,7 @@ local registry = {
     noticeCompetition = { "competitions", "medium" },
     noticeCompetitionStart = { "competitions", "high" },
     noticeCompetitionEnd = { "competitions", "high" },
+    noticeCompetitionChanged = { "competitions", "high" },
     noticeCompetitionPoints = { "competitionPoints", "medium" },
     noticeCompetitionResult = { "results", "low" },
     noticeEvent = { "events", "low" },
