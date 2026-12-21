@@ -2,23 +2,53 @@ local _, addon = ...
 local Theme = {}
 addon.Theme = Theme
 
--- Palette from SPECIFICATION S11: emerald #32694E, gold #C1A36A and
--- anthracite #141B18. Surfaces are tints between anthracite and emerald.
+local function hex(value, alpha)
+    local r, g, b = value:match("^#?(%x%x)(%x%x)(%x%x)$")
+    return { tonumber(r, 16) / 255, tonumber(g, 16) / 255, tonumber(b, 16) / 255, alpha or 1 }
+end
+Theme.hex = hex
+
+-- Design tokens of the owner-approved restyling mockup (restyling/
+-- design-tokens.md). Emerald, gold and anthracite from SPECIFICATION S11.
 Theme.colors = {
-    window = { 0.078, 0.106, 0.094, 0.99 }, -- #141B18
-    header = { 0.110, 0.180, 0.149, 1 },
-    rail = { 0.090, 0.133, 0.115, 1 },
-    content = { 0.098, 0.141, 0.122, 1 },
-    surface = { 0.133, 0.208, 0.176, 1 },
-    selected = { 0.196, 0.412, 0.306, 1 }, -- #32694E
-    edge = { 0.757, 0.639, 0.416, 0.85 },
-    divider = { 0.22, 0.30, 0.25, 1 },
-    hover = { 0.196, 0.412, 0.306, 0.35 },
-    text = { 0.97, 0.94, 0.86, 1 },
-    muted = { 0.70, 0.75, 0.69, 1 },
-    gold = { 0.757, 0.639, 0.416, 1 }, -- #C1A36A
-    mint = { 0.59, 0.88, 0.73, 1 },
-    sky = { 0.65, 0.80, 0.88, 1 },
+    backdrop = hex("#07090A"),
+    window = hex("#141B18", 0.99), -- stone
+    header = hex("#1B2A24"),
+    rail = hex("#0A0F0D", 0.75),
+    railHover = hex("#1E3029"),
+    content = hex("#141B18"),
+    surface = hex("#1B2A24", 0.85), -- panel surface rgba(27,42,36,.85)
+    panelHeader = hex("#2B5642", 0.45),
+    panelEdge = hex("#4E5E4C"),
+    divider = hex("#2F3D34"),
+    dividerStrong = hex("#3A4A3F"),
+    stripe = { 1, 1, 1, 0.025 },
+    frame = hex("#9C7F48"), -- window frame and strong borders
+    frameOuter = hex("#C1A36A"),
+    frameShadow = hex("#2A1F0E"),
+    edge = hex("#9C7F48"),
+    emerald = hex("#32694E"),
+    selected = hex("#2B5642"),
+    selectedEdge = hex("#C1A36A"),
+    selectedText = hex("#FFF8E6"),
+    hover = hex("#32694E", 0.35),
+    text = hex("#F4EEDC"),
+    secondary = hex("#C9D3C6"),
+    railText = hex("#D6DDD3"),
+    muted = hex("#B3BFB0"), -- never darker on a dark ground
+    gold = hex("#C1A36A"),
+    goldTitle = hex("#E6C98A"),
+    goldBright = hex("#F7E3B5"),
+    success = hex("#5FAF86"),
+    successText = hex("#7FCB9E"),
+    danger = hex("#C0533F"),
+    dangerFill = hex("#4A1712"),
+    badge = hex("#9E2B20"),
+    info = hex("#6FA3BF"),
+    infoFill = hex("#1C2E38"),
+    shaman = hex("#5AA9FF"),
+    mint = hex("#8FD9B2"),
+    sky = hex("#A6CCE0"),
 }
 local colors = Theme.colors
 local icons = {
@@ -46,26 +76,225 @@ local icons = {
     right = 21,
 }
 
+-- Sizes in UI units at scale 1, from the mockup (1120×720 window).
+Theme.sizes = {
+    window = { 1120, 720 },
+    minimumWindow = { 724, 542 },
+    maximumWindow = { 1440, 900 },
+    frame = 4, -- outer gold line, dark line, 2px frame
+    banner = 92,
+    emblem = 66,
+    rail = 206,
+    railItem = 44,
+    railGap = 6,
+    railPadding = 12,
+    padTop = 18,
+    padX = 24,
+    padBottom = 14,
+    gap = 14,
+    panelPadding = 12,
+    panelHeader = 34,
+    title = 26,
+    tab = 38,
+    row = 34,
+    tableHeader = 30,
+    button = 36,
+    compactButton = 30,
+    chip = 20,
+    bannerButton = 40,
+}
+local sizes = Theme.sizes
+-- Left edge of page content, and the top of a tabbed page body, measured
+-- from the window corner. Views use them as fallbacks before layout.
+sizes.contentLeft = sizes.frame + sizes.rail + sizes.padX
+sizes.contentTop = sizes.frame + sizes.banner + sizes.padTop + sizes.title + sizes.gap + sizes.tab + sizes.gap
+
+-- Titles use the native serif, body text the client standard font. The
+-- mockup's web sizes are scaled down a step where Friz Quadrata runs wider.
+Theme.fonts = {
+    serif = "Fonts\\MORPHEUS.TTF",
+    body = _G.STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",
+}
+Theme.textStyles = {
+    banner = { "serif", 30 },
+    page = { "serif", 23 },
+    panel = { "serif", 15 },
+    rail = { "body", 16 },
+    tab = { "body", 14 },
+    body = { "body", 14 },
+    button = { "body", 14 },
+    meta = { "body", 12 },
+    label = { "body", 11 },
+    chip = { "body", 11 },
+    badge = { "body", 11, "OUTLINE" },
+}
+
+function Theme.font(region, style)
+    local spec = Theme.textStyles[style] or Theme.textStyles.body
+    if region.SetFont then
+        region:SetFont(Theme.fonts[spec[1]], spec[2], spec[3] or "")
+    end
+    return region
+end
+
+function Theme.text(parent, style, color, layer)
+    local text = parent:CreateFontString(nil, layer or "OVERLAY", "GameFontHighlight")
+    Theme.font(text, style)
+    text:SetJustifyH("LEFT")
+    text:SetTextColor(unpack(color or colors.text))
+    return text
+end
+
+-- Width of a font string with a fallback where the client cannot measure.
+function Theme.textWidth(region, fallbackPerCharacter)
+    local measure = region.GetUnboundedStringWidth or region.GetStringWidth
+    local width = measure and measure(region)
+    if type(width) == "number" and width > 0 then
+        return width
+    end
+    local text = region.GetText and region:GetText() or ""
+    return #text * (fallbackPerCharacter or 7)
+end
+
 function Theme.rectangle(parent, color, layer)
     local region = parent:CreateTexture(nil, layer or "BACKGROUND")
     region:SetColorTexture(unpack(color))
     return region
 end
 
-function Theme.gradient(texture, bottom, top)
+function Theme.gradient(texture, from, to, orientation)
     if CreateColor then
         texture:SetColorTexture(1, 1, 1, 1)
-        texture:SetGradient("VERTICAL", CreateColor(unpack(bottom)), CreateColor(unpack(top)))
+        texture:SetGradient(orientation or "VERTICAL", CreateColor(unpack(from)), CreateColor(unpack(to)))
     else
-        texture:SetColorTexture(unpack(bottom))
+        texture:SetColorTexture(unpack(from))
+    end
+end
+
+-- A one-unit line along one side of a frame.
+function Theme.line(parent, side, color, thickness, layer, inset)
+    local line = Theme.rectangle(parent, color, layer or "BORDER")
+    inset = inset or 0
+    if side == "TOP" or side == "BOTTOM" then
+        line:SetPoint(side .. "LEFT", inset, side == "TOP" and -inset or inset)
+        line:SetPoint(side .. "RIGHT", -inset, side == "TOP" and -inset or inset)
+        line:SetHeight(thickness or 1)
+    else
+        line:SetPoint("TOP" .. side, side == "LEFT" and inset or -inset, -inset)
+        line:SetPoint("BOTTOM" .. side, side == "LEFT" and inset or -inset, inset)
+        line:SetWidth(thickness or 1)
+    end
+    return line
+end
+
+function Theme.divider(parent, strong)
+    return Theme.line(parent, "BOTTOM", strong and colors.dividerStrong or colors.divider)
+end
+
+function Theme.outline(parent, color, thickness, inset, layer)
+    local lines = {}
+    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+        lines[side] = Theme.line(parent, side, color, thickness, layer, inset)
+    end
+    return lines
+end
+
+function Theme.setOutline(lines, color)
+    for _, line in pairs(lines) do
+        line:SetColorTexture(unpack(color))
+    end
+end
+
+function Theme.showOutline(lines, shown)
+    for _, line in pairs(lines) do
+        line:SetShown(shown)
     end
 end
 
 function Theme.plate(parent)
     local panel = CreateFrame("Frame", nil, parent)
     Theme.rectangle(panel, colors.surface):SetAllPoints()
-    Theme.outline(panel, colors.divider)
+    Theme.outline(panel, colors.panelEdge)
     return panel
+end
+
+-- A panel with a header strip and a gold bottom border, as in the mockup.
+-- panel.body is inset by the panel padding below the header.
+function Theme.panel(parent, title)
+    local panel = Theme.plate(parent)
+    local header = CreateFrame("Frame", nil, panel)
+    header:SetPoint("TOPLEFT", 1, -1)
+    header:SetPoint("TOPRIGHT", -1, -1)
+    header:SetHeight(sizes.panelHeader)
+    Theme.rectangle(header, colors.panelHeader, "BORDER"):SetAllPoints()
+    Theme.line(header, "BOTTOM", colors.frame, 1, "ARTWORK")
+    local caption = Theme.text(header, "panel", colors.goldTitle)
+    caption:SetPoint("LEFT", sizes.panelPadding, 0)
+    caption:SetText(title or "")
+    local count = Theme.text(header, "body", colors.text)
+    count:SetPoint("RIGHT", -sizes.panelPadding, 0)
+    count:SetJustifyH("RIGHT")
+    local body = CreateFrame("Frame", nil, panel)
+    body:SetPoint("TOPLEFT", header, "BOTTOMLEFT", sizes.panelPadding - 1, -sizes.panelPadding)
+    body:SetPoint("BOTTOMRIGHT", -sizes.panelPadding, sizes.panelPadding)
+    panel.header, panel.title, panel.count, panel.body = header, caption, count, body
+    return panel
+end
+
+-- Chips: dark fill, solid border, light text.
+Theme.chipStyles = {
+    gold = { hex("#3A3018"), hex("#C1A36A"), hex("#F1DDA8") },
+    green = { hex("#1F3D2F"), hex("#5FAF86"), hex("#BDF0D4") },
+    red = { hex("#4A1712"), hex("#C0533F"), hex("#FFD2C8") },
+    grey = { hex("#242B28"), hex("#5B665F"), hex("#D0D6CF") },
+    sky = { hex("#1C2E38"), hex("#6FA3BF"), hex("#CFE8F5") },
+}
+
+function Theme.setChip(chip, style, text)
+    local palette = Theme.chipStyles[style] or Theme.chipStyles.grey
+    chip.fill:SetColorTexture(unpack(palette[1]))
+    Theme.setOutline(chip.edges, palette[2])
+    chip.label:SetTextColor(unpack(palette[3]))
+    if text then
+        Theme.setText(chip.label, text)
+    end
+    chip:SetWidth(math.ceil(Theme.textWidth(chip.label, 6)) + 16)
+    chip.style = style
+end
+
+function Theme.chip(parent, style, text)
+    local chip = CreateFrame("Frame", nil, parent)
+    chip:SetHeight(sizes.chip)
+    chip.fill = Theme.rectangle(chip, colors.content)
+    chip.fill:SetAllPoints()
+    chip.edges = Theme.outline(chip, colors.gold)
+    chip.label = Theme.text(chip, "chip")
+    chip.label:SetPoint("CENTER")
+    chip.label:SetWordWrap(false)
+    Theme.setChip(chip, style, text or "")
+    return chip
+end
+
+-- A small count on a notification or rail item.
+function Theme.badge(parent, color)
+    local badge = CreateFrame("Frame", nil, parent)
+    badge:SetSize(20, 20)
+    badge.fill = Theme.rectangle(badge, color or colors.badge, "ARTWORK")
+    badge.fill:SetAllPoints()
+    badge.edges = Theme.outline(badge, colors.goldTitle, 1, 0, "OVERLAY")
+    badge.label = Theme.text(badge, "badge", { 1, 1, 1, 1 })
+    badge.label:SetPoint("CENTER", 0, 0)
+    badge:Hide()
+    return badge
+end
+
+function Theme.setBadge(badge, count)
+    local visible = type(count) == "number" and count > 0
+    badge:SetShown(visible)
+    if visible then
+        Theme.setText(badge.label, count > 9 and "9+" or tostring(count))
+        badge:SetWidth(count > 9 and 26 or 20)
+    end
 end
 
 function Theme.icon(parent, name, size, color)
@@ -81,21 +310,6 @@ function Theme.setIcon(texture, name, color)
     local x, y = index % 8 * 32, math.floor(index / 8) * 32
     texture:SetTexCoord((x + 1) / 256, (x + 31) / 256, (y + 1) / 128, (y + 31) / 128)
     texture:SetVertexColor(unpack(color or colors.gold))
-end
-
-function Theme.outline(parent, color)
-    for _, points in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" } }) do
-        local line = Theme.rectangle(parent, color, "BORDER")
-        line:SetPoint(points[1])
-        line:SetPoint(points[2])
-        line:SetHeight(1)
-    end
-    for _, points in ipairs({ { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
-        local line = Theme.rectangle(parent, color, "BORDER")
-        line:SetPoint(points[1])
-        line:SetPoint(points[2])
-        line:SetWidth(1)
-    end
 end
 
 function Theme.label(parent, font, color)
@@ -121,7 +335,7 @@ function Theme.surface(parent, onClick)
     hover:SetAllPoints()
     control:SetHighlightTexture(hover, "BLEND")
     control:SetScript("OnClick", onClick)
-    control.fill = fill
+    control.fill, control.edge, control.lip, control.hover = fill, edge, lip, hover
     return control
 end
 
@@ -144,20 +358,64 @@ function Theme.button(parent, label, width, height, onClick, centered)
     return control
 end
 
-function Theme.primaryButton(parent, caption, width, onClick)
-    local control = Theme.button(parent, caption, width, 34, onClick, true)
-    Theme.gradient(control.fill, { 0.80, 0.61, 0.34, 1 }, { 0.96, 0.84, 0.60, 1 })
-    Theme.outline(control, colors.edge)
-    control:SetNormalFontObject("GameFontBlack")
-    control.label:SetTextColor(unpack(Theme.colors.window))
+-- Button kinds: primary (gold gradient, dark bold text), secondary (dark
+-- green with a gold border) and red.
+Theme.buttonStyles = {
+    primary = { fill = hex("#C59A55"), top = hex("#F1D9A0"), edge = hex("#2A1F0E"), text = hex("#1A140A") },
+    secondary = { fill = hex("#1B2A24"), edge = hex("#9C7F48"), text = hex("#F4EEDC") },
+    red = { fill = hex("#7E2219"), edge = hex("#C0533F"), text = hex("#FFFFFF") },
+}
+
+function Theme.styleButton(control, kind, keepFont)
+    local style = Theme.buttonStyles[kind] or Theme.buttonStyles.secondary
+    if style.top then
+        Theme.gradient(control.fill, style.fill, style.top)
+    else
+        control.fill:SetColorTexture(unpack(style.fill))
+    end
+    if control.edges then
+        Theme.setOutline(control.edges, style.edge)
+    else
+        control.edges = Theme.outline(control, style.edge)
+    end
+    control.edge:Hide()
+    control.lip:SetShown(style.top ~= nil)
+    if not keepFont then
+        Theme.font(control.label, "button")
+    end
+    control.label:SetTextColor(unpack(style.text))
+    control.kind = kind
     return control
 end
 
-function Theme.tab(parent, caption, width, onClick)
-    local control = Theme.button(parent, caption, width, 27, onClick, true)
-    local line = Theme.rectangle(control, colors.gold, "ARTWORK")
-    line:SetPoint("BOTTOMLEFT", 5, 0)
-    line:SetPoint("BOTTOMRIGHT", -5, 0)
+-- A token button: 36 high by default, compact buttons pass 28 to 32.
+function Theme.actionButton(parent, kind, caption, width, onClick, height)
+    local control = Theme.button(parent, caption, width, height or sizes.button, onClick, true)
+    return Theme.styleButton(control, kind)
+end
+
+function Theme.primaryButton(parent, caption, width, onClick)
+    local control = Theme.button(parent, caption, width, 34, onClick, true)
+    Theme.styleButton(control, "primary", true)
+    control:SetNormalFontObject("GameFontBlack")
+    return control
+end
+
+-- Tabs: the active one has the selection fill, a gold border on three
+-- sides and the gold underline; the others are bare text. Page tabs in the
+-- shell are 38 high and sit on a 2px frame-gold strip line.
+function Theme.tab(parent, caption, width, onClick, height)
+    local control = Theme.button(parent, caption, width, height or 27, onClick, true)
+    control.edge:Hide()
+    control.lip:Hide()
+    control.borders = {
+        Theme.line(control, "TOP", colors.selectedEdge),
+        Theme.line(control, "LEFT", colors.selectedEdge),
+        Theme.line(control, "RIGHT", colors.selectedEdge),
+    }
+    local line = Theme.rectangle(control, colors.frame, "ARTWORK")
+    line:SetPoint("BOTTOMLEFT")
+    line:SetPoint("BOTTOMRIGHT")
     line:SetHeight(2)
     control.underline = line
     Theme.selectTab(control, false)
@@ -165,9 +423,48 @@ function Theme.tab(parent, caption, width, onClick)
 end
 
 function Theme.selectTab(control, selected)
-    control.fill:SetColorTexture(unpack(selected and colors.selected or colors.content))
-    control.label:SetTextColor(unpack(selected and colors.gold or colors.muted))
+    control.fill:SetColorTexture(unpack(selected and colors.selected or { 0, 0, 0, 0 }))
+    control.label:SetTextColor(unpack(selected and colors.selectedText or colors.secondary))
     control.underline:SetShown(selected)
+    for _, border in ipairs(control.borders) do
+        border:SetShown(selected)
+    end
+end
+
+-- Table rows: 34 high with a divider, faint striping and the selection
+-- colors; the header row is 30 high on the panel header tint.
+function Theme.tableHeader(parent)
+    local header = CreateFrame("Frame", nil, parent)
+    header:SetHeight(sizes.tableHeader)
+    Theme.rectangle(header, colors.panelHeader):SetAllPoints()
+    Theme.line(header, "BOTTOM", colors.frame)
+    return header
+end
+
+function Theme.tableRow(parent, onClick)
+    local row = Theme.surface(parent, onClick)
+    row:SetHeight(sizes.row)
+    row.lip:Hide()
+    row.edge:SetColorTexture(unpack(colors.divider))
+    row.fill:SetColorTexture(0, 0, 0, 0)
+    row.selection = Theme.outline(row, colors.selectedEdge, 1, 0, "ARTWORK")
+    Theme.showOutline(row.selection, false)
+    return row
+end
+
+function Theme.stripeRow(row, index)
+    row.striped = index % 2 == 0
+    if not row.selected then
+        row.fill:SetColorTexture(unpack(row.striped and colors.stripe or { 0, 0, 0, 0 }))
+    end
+end
+
+function Theme.selectRow(row, selected)
+    row.selected = selected
+    row.fill:SetColorTexture(
+        unpack(selected and colors.selected or row.striped and colors.stripe or { 0, 0, 0, 0 })
+    )
+    Theme.showOutline(row.selection, selected)
 end
 
 function Theme.iconButton(parent, name, caption, size, onClick)
