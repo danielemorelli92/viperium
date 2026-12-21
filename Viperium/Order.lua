@@ -144,7 +144,7 @@ end
 function Order.canArchive(order, at)
     return integer(order.changed, 1, at - 30 * 86400)
         and not Order.open(order, at)
-        and order.sent <= order.received
+        and (order.sent <= order.received or Order.state(order, at) == "completed")
         and Order.materialBalance(order) == 0
 end
 

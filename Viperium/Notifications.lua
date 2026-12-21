@@ -33,6 +33,7 @@ local known = {
     noticeOrderExpiring = true,
     noticeOrderExpired = true,
     noticeOrderReservationEnded = true,
+    noticeOrderShipped = true,
     noticeCraftOpportunity = true,
     noticeRecipeUpgrade = true,
     noticeRecipeFound = true,

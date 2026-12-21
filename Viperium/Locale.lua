@@ -790,6 +790,7 @@ addon.L = {
     noticeOrderUnassigned = "Un tuo ordine è ancora senza artigiano.",
     noticeOrderExpiring = "Un tuo ordine scade entro tre giorni.",
     noticeOrderExpired = "Un tuo ordine è scaduto.",
+    noticeOrderShipped = "Il tuo ordine è in viaggio: ritiralo alla posta.",
     noticeOrderReservationEnded = "La presa in carico di un tuo ordine è scaduta. L’ordine è di nuovo disponibile.",
     craftClaimProvisional = "Presa in carico provvisoria",
     noticeOrderClaim = "Un artigiano si è proposto per un tuo ordine.",

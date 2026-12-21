@@ -634,8 +634,10 @@ function Crafting:acceptAction(actor, id, revision, action, argument, at, now)
     if not self.transport.outbox:canEnqueue(1, order.id, action ~= "public" and order.target or nil) then
         return false, "syncQueueFull"
     end
+    local before = Order.state(order, now)
     if Order.apply(order, actor, action, argument, now, moderate, at) then
         Order.recordDelivery(order, actor, action, argument, at)
+        self:noticeShipment(order, before, now)
         addon.Finalizations.order(self.core, order)
         if addon.DebugLog and deliverySignals[action] then
             addon.DebugLog.event(deliverySignals[action])
@@ -654,6 +656,22 @@ function Crafting:acceptAction(actor, id, revision, action, argument, at, now)
         return true
     end
     return false
+end
+
+-- Shipment completes an order, so the requester is told once to collect the mail.
+-- The local marker is never published and survives replays and relogs.
+function Crafting:noticeShipment(order, before, now)
+    if
+        order.owner == self.core.character
+        and order.lastAction == "sent"
+        and before ~= "completed"
+        and Order.state(order, now) == "completed"
+        and not order.shipmentNoticed
+    then
+        order.shipmentNoticed = now
+        local key = Order.key(order.owner, order.id)
+        self.core:notify("noticeOrderShipped", false, nil, key, "crafting", key, now)
+    end
 end
 
 function Crafting:act(order, action, quantity, row, evidence)
