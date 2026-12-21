@@ -36,6 +36,8 @@ jobs:
           VIPERIUM_GUILD_HASH: ${{ secrets.VIPERIUM_GUILD_HASH }}
           VIPERIUM_VERSION: ${{ inputs.version }}
           VIPERIUM_MINIMUM_VERSION: ${{ inputs.minimum_version }}
+          # Optional repository variable; empty keeps the administrator in Base.lua.
+          VIPERIUM_ADMINISTRATOR: ${{ vars.VIPERIUM_ADMINISTRATOR }}
         run: |
           : "${VIPERIUM_GUILD_HASH:?Set the VIPERIUM_GUILD_HASH repository secret}"
           args=(--mode "$VIPERIUM_BUILD_MODE" --output dist)

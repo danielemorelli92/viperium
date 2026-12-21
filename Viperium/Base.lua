@@ -3,6 +3,9 @@ local _, addon = ...
 addon.version = "2.14.1"
 addon.minimumVersion = "2.0.0"
 addon.configuredGuildHash = nil
+-- The addon administrator configures permissions and the release floor. The
+-- packager may replace this character name (VIPERIUM_ADMINISTRATOR).
+addon.administratorName = "Muzio Visconti"
 addon.debugBuild = true
 addon.project = 18 -- Camelot (Forever)
 addon.prefix = "VIPERIUM"

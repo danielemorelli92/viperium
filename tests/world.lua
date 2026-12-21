@@ -6,8 +6,10 @@ local ranks = { "Native leader", "Native deputy", "Native officer", "Veteran", "
 local classes = { [1] = "Guerriero", [2] = "Paladino", [8] = "Mago" }
 local guildName = "  Fixture Guild  "
 local epoch = 1800000000
+local administratorName = addon.administratorName
 
 function World.new()
+    addon.administratorName = administratorName
     return setmetatable(
         { now = 0, players = {}, messages = {}, traffic = {}, guildName = guildName, maxQueue = 0 },
         World
@@ -26,6 +28,12 @@ function World:player(name, order)
         registerCode = 0,
     }
     self.players[index] = player
+    return player
+end
+
+-- Designates a fixture character as the addon administrator for this world.
+function World.administrator(_, player)
+    addon.administratorName = player.name
     return player
 end
 
