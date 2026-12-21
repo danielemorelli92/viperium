@@ -1,6 +1,8 @@
 local _, addon = ...
 local Druid, Paladin = addon.DruidUpgrade, addon.PaladinUpgrade
-local Upgrade = { version = 3 }
+-- Bump `version` whenever weights or scoring rules change: services discard
+-- comparisons computed by an older version.
+local Upgrade = { version = 4 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -26,23 +28,104 @@ local slots = {
     INVTYPE_RANGED = { "RangedSlot" },
     INVTYPE_RANGEDRIGHT = { "RangedSlot" },
     INVTYPE_THROWN = { "RangedSlot" },
+    -- Librams, idols and totems. Forever relics carry only equip effects in the
+    -- 71346 item data, so they compare only when native stats are readable.
+    INVTYPE_RELIC = { "RangedSlot" },
 }
 
 -- Unitless modeling weights for the supported Forever stats. No class or spec
--- grant is implied by these preferences.
+-- grant is implied by these preferences. Sources and unit conversions are in
+-- docs/research/gear/scoring/forever-stat-weights-71542.md. Rating stats are
+-- weighted per rating point at the level-60 conversion (10 hit, 14 crit, 10
+-- haste or expertise rating per 1%). `weaponDps` is the main-hand value and
+-- `rangedDps` replaces it in the ranged slot (bows, guns, thrown and wands).
 local roleWeights = {
-    TANK = { stamina = 1.4, armor = 0.08, defense = 1.3, dodge = 1, parry = 1, block = 0.8, hit = 0.6 },
+    TANK = {
+        stamina = 1.4,
+        armor = 0.08,
+        defense = 1.3,
+        dodge = 1,
+        parry = 1,
+        blockRating = 1.1,
+        blockValue = 0.3,
+        hit = 0.6,
+    },
+    -- Healing units: one point of +healing. Spell damage alone heals nothing.
     HEALER = {
-        intellect = 1.1,
-        spirit = 0.65,
+        intellect = 0.55,
+        spirit = 0.35,
         spellPower = 1,
         healing = 1,
         haste = 0.65,
-        crit = 0.45,
-        mana = 0.5,
+        crit = 0.57,
+        mana = 1,
+        stamina = 0.25,
+        armor = 0.002,
+        rangedDps = 1,
     },
-    physical = { attackPower = 0.5, hit = 1.1, crit = 0.8, haste = 0.8, weaponDps = 2.5 },
-    caster = { intellect = 0.9, spellPower = 1, hit = 1, crit = 0.65, haste = 0.8, spirit = 0.2 },
+    -- Attack-power units divided by two: one Warrior Strength point is 1.
+    physical = {
+        strength = 1,
+        agility = 0.65,
+        attackPower = 0.5,
+        hit = 2.35,
+        crit = 0.96,
+        expertise = 0.96,
+        haste = 0.8,
+        stamina = 0.125,
+        armor = 0.005,
+        weaponDps = 7,
+        rangedDps = 0.7,
+    },
+    -- Spell-power units. Healing alone deals no damage.
+    caster = {
+        intellect = 0.4,
+        spirit = 0.25,
+        spellPower = 1,
+        spellDamage = 1,
+        hit = 1.2,
+        crit = 0.71,
+        haste = 0.8,
+        mana = 1,
+        stamina = 0.25,
+        armor = 0.002,
+        rangedDps = 2,
+    },
+}
+-- Class adjustments over the role baseline, from the same Forever weight set.
+local classWeights = {
+    physical = {
+        [4] = { strength = 0.5, agility = 0.95 },
+        -- Hunter units: 2.5 ranged attack power, so one Agility point is 1.
+        [3] = {
+            strength = 0.08,
+            agility = 1,
+            intellect = 0.44,
+            spirit = 0.04,
+            attackPower = 0.4,
+            rangedAttackPower = 0.4,
+            hit = 1.88,
+            crit = 0.77,
+            expertise = 0,
+            haste = 0.64,
+            stamina = 0.12,
+            armor = 0.004,
+            weaponDps = 0.2,
+            rangedDps = 5.6,
+        },
+        [7] = { intellect = 0.8, spellPower = 0.5, spellDamage = 0.5, mana = 0.5, spirit = 0.15 },
+    },
+    caster = {
+        [5] = { intellect = 0.45, spirit = 0.4, crit = 0.71, rangedDps = 3 },
+        [8] = { crit = 0.86 },
+        [9] = { spirit = 0.3, crit = 0.5 },
+        [11] = { crit = 0.57 },
+    },
+    HEALER = {
+        [2] = { intellect = 0.6, spirit = 0.3, crit = 0.57, rangedDps = 0 },
+        [5] = { intellect = 0.6, spirit = 0.4, crit = 0.43, mana = 1.2 },
+        [7] = { intellect = 0.5, spirit = 0.3, crit = 0.71, mana = 0.8, rangedDps = 0 },
+    },
 }
 local classPrimary = {
     [1] = "strength",
@@ -74,24 +157,56 @@ local armorSlots = {
     INVTYPE_LEGS = true,
     INVTYPE_FEET = true,
 }
+-- Definition spell IDs with item-stat multipliers verified in the Forever
+-- 71346 talent data (rank values in parentheses). A talent that grants a flat
+-- chance, such as Deflection 16462, does not change what an item point is worth.
 local talentRules = {
-    [12163] = { role = "physical", invType = "INVTYPE_2HWEAPON", stat = "weaponDps", perRank = 0.02 },
-    [13715] = { role = "physical", slot = "SecondaryHandSlot", stat = "weaponDps", perRank = 0.05 },
-    [16462] = { role = "TANK", stat = "parry", perRank = 0.05 },
-    [20138] = { role = "TANK", stat = "armor", perRank = 0.04 },
+    -- Warrior Two-Handed Weapon Specialization (2/4/6% two-handed damage).
+    [12163] = {
+        role = "physical",
+        invType = "INVTYPE_2HWEAPON",
+        stat = "weaponDps",
+        perRank = 0.02,
+        ranks = 3,
+    },
+    -- Rogue Dual Wield Specialization (50/100% off-hand damage).
+    [13715] = { role = "physical", slot = "SecondaryHandSlot", stat = "weaponDps", perRank = 0.5, ranks = 2 },
+    -- Warrior Dual Wield Specialization (5% off-hand damage per rank).
+    [23584] = { role = "physical", slot = "SecondaryHandSlot", stat = "weaponDps", perRank = 0.05, ranks = 5 },
+    -- Hunter Predator's Edge (10% off-hand damage per rank).
+    [1310627] = {
+        role = "physical",
+        slot = "SecondaryHandSlot",
+        stat = "weaponDps",
+        perRank = 0.1,
+        ranks = 5,
+    },
+    -- Paladin Toughness (2% armor from items per rank).
+    [20143] = { stat = "armor", perRank = 0.02, ranks = 5 },
 }
+-- Only the main-hand and two-handed swing is at full weight; an off-hand swing
+-- deals half damage before talents.
+local offhandFactor = 0.5
 
 function Upgrade.slotOptions(invType)
     return slots[invType]
 end
 
+-- Returns whether the armor type may be suggested automatically, and whether
+-- it is lighter than the class preference. Lighter armor is suggested only
+-- through its score: the lower armor value already counts against it, and no
+-- Forever armor-type bonus was found that would justify a further penalty.
 function Upgrade.recommendsArmor(item, context)
     local preferred = context.preferredArmor
-    return not preferred
+    if
+        not preferred
         or not item.armor
         or not armorSlots[item.invType]
         or not addon.isInteger(item.subclass, 1, 4)
-        or item.subclass == preferred
+    then
+        return true, false
+    end
+    return item.subclass <= preferred, item.subclass < preferred
 end
 
 function Upgrade.context(member, profile, primary, dualWield, mode)
@@ -151,6 +266,9 @@ function Upgrade.context(member, profile, primary, dualWield, mode)
     for key, value in pairs(roleWeights[scale]) do
         weights[key] = value
     end
+    for key, value in pairs(classWeights[scale] and classWeights[scale][member.classID] or {}) do
+        weights[key] = value
+    end
     if not weights[stat] then
         weights[stat] = role == "TANK" and 0.55 or 1
     end
@@ -173,13 +291,16 @@ local statOrder = {
     "armor",
     "attackPower",
     "feralAttackPower",
+    "rangedAttackPower",
     "spellPower",
+    "spellDamage",
     "holyDamage",
     "healing",
     "defense",
     "dodge",
     "parry",
-    "block",
+    "blockRating",
+    "blockValue",
     "hit",
     "expertise",
     "crit",
@@ -196,6 +317,9 @@ local function score(item, slot, context, changes, factor)
     local twoHanded = item.invType == "INVTYPE_2HWEAPON" and context.twoHandedWeight
     for _, stat in ipairs(statOrder) do
         local value, weight = item.stats[stat], context.weights[stat] or 0
+        if stat == "weaponDps" and slot == "RangedSlot" then
+            weight = context.weights.rangedDps or 0
+        end
         if value then
             if weight > 0 then
                 for _, talent in ipairs(context.talents) do
@@ -203,15 +327,15 @@ local function score(item, slot, context, changes, factor)
                     if
                         rule
                         and rule.stat == stat
-                        and rule.role == context.scale
+                        and (not rule.role or rule.role == context.scale)
                         and (not rule.slot or slot == rule.slot)
                         and (not rule.invType or rule.invType == item.invType)
                     then
-                        weight = weight * (1 + rule.perRank * math.min(talent.rank, 5))
+                        weight = weight * (1 + rule.perRank * math.min(talent.rank, rule.ranks))
                     end
                 end
                 if stat == "weaponDps" and slot == "SecondaryHandSlot" then
-                    weight = weight * 0.5
+                    weight = weight * offhandFactor
                 elseif stat == "weaponDps" and twoHanded then
                     weight = weight * twoHanded
                 end

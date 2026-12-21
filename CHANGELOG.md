@@ -20,6 +20,12 @@
 - Notify a member who gains an event seat or goes back to the waiting list.
 - Ship only quests a Horde character can take: the dungeon catalogue drops 124 of 320 quest records and the progression catalogue 45 of 101. The reviewed sources keep every record.
 - Use the specified automatic overview weights. Registered artisans always see the available orders card in automatic mode, with an empty state when no order is available.
+- Keep spell damage, healing and spell power separate in item scores, so a healer no longer counts the damage part of a "+healing" item; score shield block chance and block value separately.
+- Gate fist weapons on the Fist Weapons skill (473) instead of Unarmed (162).
+- Rebuild the scoring weights from documented Forever sources (engine version 4): weapon DPS worth 14 attack power, class-specific Agility and Strength, per-class caster crit, ranged slot weights for Hunters, Warriors and Rogues, wand DPS for casters and healers, and relics in the ranged slot.
+- Correct off-hand and armor talent multipliers (Dual Wield Specialization, Predator's Edge, Toughness) and drop rules for talents that do not change item values.
+- Suggest lighter armor when it scores higher than the preferred type, with a note in the comparison.
+- Limit item data requests, fold item arrivals into one refresh per second and keep recently used item data when the cache turns over.
 
 ## 2.14.1
 

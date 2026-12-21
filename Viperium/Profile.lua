@@ -38,7 +38,8 @@ Profile.professionSpecializations = {
     [20222] = 202,
 }
 Profile.combatRoles = { TANK = true, HEALER = true, DAMAGER = true }
-Profile.weaponSkillIDs = { 43, 44, 45, 46, 54, 55, 136, 160, 162, 172, 173, 176, 226, 228, 229, 3014 }
+-- Forever weapon skill lines; 473 is Fist Weapons and 3014 is Feral Combat.
+Profile.weaponSkillIDs = { 43, 44, 45, 46, 54, 55, 136, 160, 162, 172, 173, 176, 226, 228, 229, 473, 3014 }
 Profile.weaponSkills = {}
 for _, id in ipairs(Profile.weaponSkillIDs) do
     Profile.weaponSkills[id] = true

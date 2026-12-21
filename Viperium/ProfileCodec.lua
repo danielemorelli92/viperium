@@ -246,9 +246,12 @@ local function readWeapon(result, fields)
     local id, rank, maximum =
         number(fields[2], 1, 4294967295), number(fields[3], 0, 65535), number(fields[4], 0, 65535)
     local at, name = number(fields[5], 1, combat and combat.observedAt or 0), unfield(fields[6], 96)
+    if combat and id and not addon.Profile.weaponSkills[id] then
+        -- A newer client may report skill lines this version does not know.
+        return true
+    end
     if
         not combat
-        or not addon.Profile.weaponSkills[id]
         or not rank
         or not maximum
         or rank > maximum

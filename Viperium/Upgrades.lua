@@ -4,12 +4,22 @@ local Service = {}
 Service.__index = Service
 addon.Upgrades = Service
 
+-- Item metadata cache: two generations, so a full young generation retires
+-- only the entries that were not used since the previous turnover.
+local cacheGeneration = 256
+-- Item data requests allowed per second when a caller sets no pass budget.
+local requestRate = 8
+-- Item arrivals are folded into one revision change per interval.
+local arrivalInterval = 1
+
 function Service.new(core)
     return setmetatable({
         core = core,
         items = {},
         requests = {},
         revision = 0,
+        weightsVersion = Upgrade.version,
+        olderItems = {},
         crafted = {},
         craftGUIDs = {},
         craftOrder = {},
@@ -33,8 +43,48 @@ function Service:bagChanged()
 end
 
 function Service:invalidateEligibility()
-    self.items, self.cachedCount = {}, 0
+    self.items, self.olderItems, self.cachedCount = {}, {}, 0
     self:dirty(true)
+end
+
+-- Comparisons are cached only through revisions. A different weights version
+-- invalidates every scan and dependent activity recommendation.
+function Service:checkVersion()
+    if self.weightsVersion ~= Upgrade.version then
+        self.weightsVersion = Upgrade.version
+        self:dirty(true)
+        if self.core.activities then
+            self.core.activities:invalidate()
+        end
+    end
+end
+
+function Service:remember(query, item)
+    if (self.cachedCount or 0) >= cacheGeneration then
+        self.olderItems, self.items, self.cachedCount = self.items, {}, 0
+    end
+    self.items[query] = item
+    self.cachedCount = (self.cachedCount or 0) + 1
+end
+
+function Service:requestAllowed(now)
+    if self.budget then
+        return self.budget > 0
+    end
+    local window = self.requestWindow
+    if not window or now >= window.at + 1 or now < window.at then
+        window = { at = now, count = 0 }
+        self.requestWindow = window
+    end
+    return window.count < requestRate
+end
+
+function Service:spendRequest()
+    if self.budget then
+        self.budget = self.budget - 1
+    elseif self.requestWindow then
+        self.requestWindow.count = self.requestWindow.count + 1
+    end
 end
 
 function Service:resolve(query, request)
@@ -45,23 +95,23 @@ function Service:resolve(query, request)
     if cached then
         return cached
     end
+    cached = self.olderItems and self.olderItems[query]
+    if cached then
+        self.olderItems[query] = nil
+        self:remember(query, cached)
+        return cached
+    end
     local item, errorKey, id = Reader.item(self.core.platform, query)
     if item then
-        if self.cachedCount and self.cachedCount >= 512 then
-            self.items, self.cachedCount = {}, 0
-        end
-        self.items[query] = item
-        self.cachedCount = (self.cachedCount or 0) + 1
+        self:remember(query, item)
     elseif request and id then
         local platform = self.core.platform
         local now = platform:time()
-        if now and now >= (self.requests[id] or 0) and (not self.budget or self.budget > 0) then
+        if now and now >= (self.requests[id] or 0) and self:requestAllowed(now) then
             local items = platform.api.C_Item
             if items then
                 self.requests[id] = now + 20
-                if self.budget then
-                    self.budget = self.budget - 1
-                end
+                self:spendRequest()
                 platform:read(items.RequestLoadItemDataByID, id)
             end
         end
@@ -72,7 +122,7 @@ end
 function Service:itemChanged(id)
     if self.requests[id] then
         self.requests[id] = nil
-        self:dirty()
+        self.arrived = true
     end
     if self.core:verified() then
         local now = self.core.platform:serverTime()
@@ -92,6 +142,7 @@ function Service:itemChanged(id)
 end
 
 function Service:loadout(member, mode)
+    self:checkVersion()
     local core = self.core
     local profile = core.profiles:memberProfile(member.guid)
     local own = member.guid == core.character
@@ -185,7 +236,7 @@ function Service:measure(input, loadout, manual)
     if not loadout.context then
         return nil, "upgradeNoEquipment", item
     end
-    local preferred = Upgrade.recommendsArmor(item, loadout.context)
+    local preferred, lighter = Upgrade.recommendsArmor(item, loadout.context)
     if not manual and not preferred then
         return nil, "upgradeArmorMismatch", item
     end
@@ -206,6 +257,8 @@ function Service:measure(input, loadout, manual)
         return nil, "upgradeNotComparable", candidate
     end
     result.outsideArmorPreference = not preferred
+    result.lighterArmor = lighter
+    result.version = Upgrade.version
     result.previous = {}
     for _, slot in ipairs(result.replace) do
         local equipped = result.equipped[slot]
@@ -523,7 +576,17 @@ function Service:recipientStatus(input)
     return result and result.rows or {}, not result or result.revision ~= self.revision
 end
 
+-- Applies item arrivals as one revision change, at most once per interval.
+function Service:flushArrivals(now)
+    if self.arrived and now >= (self.nextArrivalAt or 0) then
+        self.arrived, self.nextArrivalAt = nil, now + arrivalInterval
+        self:dirty()
+    end
+end
+
 function Service:tick(now)
+    self:checkVersion()
+    self:flushArrivals(now)
     addon.UpgradeRecipeNotice.tick(self, now)
     if now < (self.nextRecipientsAt or 0) or #self.crafted == 0 then
         return

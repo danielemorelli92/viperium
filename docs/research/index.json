@@ -547,6 +547,14 @@
     },
     {
       "topic": "gear",
+      "path": "gear/scoring/forever-stat-weights-71542.md",
+      "title": "Forever stat weights, weapon slots and item stat keys (engine v4)",
+      "scope": "WoW Forever 1.60.1; item/talent tables 71346, ratings 69913, guides checked 2026-12-21.",
+      "evidence": "Client DB2 export, one public weight set and guide priorities; no in-game calibration.",
+      "keywords": "stat weights weaponDps rangedDps wand relic fist weapons 473 162 3014 SPELL_HEALING_DONE SPELL_DAMAGE_DONE spell power block rating block value Toughness 20143 Deflection 16462 20138 dual wield 13715 23584 1310627 lighter armor timesaver"
+    },
+    {
+      "topic": "gear",
       "path": "gear/scoring/item-stat-set-evidence.md",
       "title": "Equipment eligibility and stat/set evidence fixtures",
       "scope": "WoW Forever; see the pinned build or revision in the note.",

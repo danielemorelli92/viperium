@@ -16,6 +16,10 @@ function Reader.cursorItem(platform)
     return addon.Order.item(link) == id and link or tostring(id)
 end
 
+-- Forever item stat keys (71346 ItemSparse): SPELL_POWER raises damage and
+-- healing, SPELL_HEALING_DONE only healing and SPELL_DAMAGE_DONE only damage.
+-- A "+healing" item carries both of the latter at a 3:1 ratio, so they stay
+-- separate. Block chance rating and shield block value are distinct stats.
 local statNames = {
     STRENGTH = "strength",
     AGILITY = "agility",
@@ -23,9 +27,10 @@ local statNames = {
     INTELLECT = "intellect",
     SPIRIT = "spirit",
     ATTACK_POWER = "attackPower",
+    RANGED_ATTACK_POWER = "rangedAttackPower",
     FERAL_ATTACK_POWER = "feralAttackPower",
     SPELL_POWER = "spellPower",
-    SPELL_DAMAGE_DONE = "spellPower",
+    SPELL_DAMAGE_DONE = "spellDamage",
     HOLY_DAMAGE_DONE = "holyDamage",
     SPELL_HEALING_DONE = "healing",
     HEALING_DONE = "healing",
@@ -36,14 +41,16 @@ local statNames = {
     DEFENSE_SKILL_RATING = "defense",
     DODGE_RATING = "dodge",
     PARRY_RATING = "parry",
-    BLOCK_RATING = "block",
-    BLOCK_VALUE = "block",
+    BLOCK_RATING = "blockRating",
+    BLOCK_VALUE = "blockValue",
     MANA_REGENERATION = "mana",
     ARMOR = "armor",
     RESISTANCE0_NAME = "armor",
     DAMAGE_PER_SECOND = "weaponDps",
 }
 
+-- Item weapon subclass to the skill line that gates it. The subclass named
+-- Unarmed is Fist Weapons (skill 473); skill 162 is the Unarmed skill.
 local weaponSkills = {
     Sword1H = 43,
     Axe1H = 44,
@@ -59,7 +66,7 @@ local weaponSkills = {
     Crossbow = 226,
     Wand = 228,
     Polearm = 229,
-    Unarmed = 162,
+    Unarmed = 473,
 }
 
 local function numeric(value, low, high)

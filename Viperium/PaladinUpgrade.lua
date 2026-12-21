@@ -51,6 +51,7 @@ function Paladin.weights(ranks)
         intellect = 0.30 + math.min(ranks.champion or 0, 5) * 0.05,
         attackPower = 0.45,
         spellPower = 0.65,
+        spellDamage = 0.65,
         holyDamage = 0.65,
         hit = 0.95,
         expertise = 0.85,
