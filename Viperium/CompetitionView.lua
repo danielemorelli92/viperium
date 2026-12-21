@@ -69,6 +69,7 @@ function View.new(core, parent, heading)
     self:buildResults()
     self:buildFinal()
     self:buildHistory()
+    self:buildHistoryReprice()
     self.status = label(pane, 0, -314)
     return self
 end
@@ -628,6 +629,13 @@ function View:buildHistory()
     button(frame, L.competitionRefreshHistory, 175, 100, 0, function()
         self.service:touchArchive()
     end)
+    self.historyRepriceAction = button(
+        frame, L.competitionReprice, 140, 282, 0,
+        function()
+            self:openHistoryReprice()
+        end
+    )
+    self.historyRepriceAction:Hide()
     self.historyHeading, self.historyList, self.historyDetails = label(frame, 0, -37), {}, {}
     self.historyPages = self:pages(frame, -278)
     for i = 1, 7 do
@@ -640,8 +648,188 @@ function View:buildHistory()
     end
 end
 
+function View:buildHistoryReprice()
+    local frame = panel(self.pane)
+    self.historyReprice = frame
+
+    self.repriceCancel = button(
+        frame, L.competitionRepriceCancel, 100, 0, 0,
+        function()
+            self.repriceDraft = nil
+            self:show("history")
+        end
+    )
+
+    self.repriceRule = button(frame, "", 310, 0, -42, function()
+        local draft = self.repriceDraft
+
+        if not draft or draft.newPoints then
+            return
+        end
+
+        draft.index = draft.index % #draft.options + 1
+        self.repriceInput:SetText(
+            tostring(draft.options[draft.index].points)
+        )
+        self:refresh()
+    end)
+
+    self.repriceInput = field(
+        frame, L.competitionRepriceValue, 0, -92, 130, 4
+    )
+    self.repriceInput:SetNumeric(true)
+
+    self.repriceSummary = label(frame, 0, -155)
+
+    self.repriceReview = button(
+        frame, L.competitionRepriceReview, 150, 0, -205,
+        function()
+            self:reviewHistoryReprice()
+        end
+    )
+
+    self.repriceConfirm = button(
+        frame, L.competitionRepriceConfirm, 160, 0, -205,
+        function()
+            self:saveHistoryReprice()
+        end
+    )
+end
+
+function View:openHistoryReprice()
+    local entry = self.historyEntry
+
+    if not entry then
+        return
+    end
+
+    local options, revision =
+        self.service:pointRepriceOptions(entry.key)
+
+    if not options then
+        return
+    end
+
+    self.repriceDraft = {
+        key = entry.key,
+        actor = self.core.character,
+        revision = revision,
+        options = options,
+        index = 1,
+    }
+
+    self.repriceInput:SetText(tostring(options[1].points))
+    self:show("historyReprice")
+end
+
+function View:currentHistoryReprice()
+    local draft = self.repriceDraft
+    local entry = self.historyEntry
+
+    if not draft or not entry
+        or entry.key ~= draft.key
+        or draft.actor ~= self.core.character
+    then
+        return nil
+    end
+
+    local selected = draft.options[draft.index]
+    local options, revision =
+        self.service:pointRepriceOptions(draft.key)
+
+    if not options or revision ~= draft.revision then
+        return nil
+    end
+
+    for _, option in ipairs(options) do
+        if option.rule == selected.rule
+            and option.points == selected.points
+        then
+            return draft, selected
+        end
+    end
+end
+
+function View:reviewHistoryReprice()
+    local draft, selected = self:currentHistoryReprice()
+
+    if not draft then
+        self.repriceDraft = nil
+        self:show("history", "competitionRepriceStale")
+        return
+    end
+
+    local points = tonumber(self.repriceInput:GetText())
+
+    if not addon.isInteger(points, 1, Model.maximumRulePoints)
+        or points == selected.points
+    then
+        self:show("historyReprice", "competitionInvalidScore")
+        return
+    end
+
+    draft.newPoints = points
+    self:show("historyReprice")
+end
+
+function View:saveHistoryReprice()
+    local draft, selected = self:currentHistoryReprice()
+
+    if not draft or not draft.newPoints then
+        self.repriceDraft = nil
+        self:show("history", "competitionRepriceStale")
+        return
+    end
+
+    local saved = self.service:repricePoints(
+        draft.key,
+        selected.rule,
+        draft.newPoints,
+        draft.revision + 1
+    )
+
+    self.repriceDraft = nil
+    self:show("history",
+        saved and "competitionSaved" or "competitionRepriceStale")
+end
+
+function View:refreshHistoryReprice()
+    local draft, selected = self:currentHistoryReprice()
+
+    if not draft then
+        self.repriceDraft = nil
+        self:show("history", "competitionRepriceStale")
+        return
+    end
+
+    local confirming = draft.newPoints ~= nil
+
+    self.repriceRule:SetText(
+        L.competitionRepriceRule:format(
+            selected.rule, selected.points
+        )
+    )
+
+    self.repriceRule:SetShown(not confirming)
+    self.repriceRule:SetEnabled(#draft.options > 1)
+    self.repriceInput:SetShown(not confirming)
+    self.repriceInput.viperiumCaption:SetShown(not confirming)
+    self.repriceReview:SetShown(not confirming)
+    self.repriceConfirm:SetShown(confirming)
+
+    self.repriceSummary:SetText(confirming
+        and L.competitionRepriceSummary:format(
+            selected.rule, selected.points, draft.newPoints
+        )
+        or "")
+end
+
 function View:refreshHistory()
     local entry = self.historyEntry
+    self.historyRepriceAction:SetShown(
+        entry ~= nil
+        and self.service:pointRepriceOptions(entry.key) ~= nil
+    )
     if entry then
         local title = entry.title and Widget.display(entry.title) or L.competitionHistoricTitle
         self.historyHeading:SetText(L.competitionHistoryTitle:format(title, Date.formatRome(entry.result.at)))
@@ -676,7 +864,17 @@ function View:refreshHistory()
         end
     else
         local archive = self.service:archives()
-        self.historyHeading:SetText(#archive == 0 and L.competitionHistoryEmpty or L.competitionHistory)
+        local heading = #archive == 0
+            and L.competitionHistoryEmpty or L.competitionHistory
+        local points = self.service:pointHistoryAvailable()
+            and self.service:pointTotal(self.core.character)
+            or nil
+        if points ~= nil then
+            heading = heading .. " · " .. L.competitionGuildPoints:format(points)
+        else
+            heading = heading .. " · " .. L.competitionPointsUnavailable
+        end
+        self.historyHeading:SetText(heading)
         local offset = self:paginate(archive, #self.historyList, self.historyPages)
         self.historyRows = {}
         for index, control in ipairs(self.historyList) do
@@ -883,6 +1081,7 @@ function View:refresh()
     if self.character ~= self.core.character then
         self.character, self.screen, self.key, self.historyEntry = self.core.character, "board", nil, nil
         self.showPending = nil
+        self.repriceDraft = nil
     end
     local record = ready and self.key and self.service:get(self.key)
     if
@@ -892,6 +1091,7 @@ function View:refresh()
         and self.screen ~= "form"
         and self.screen ~= "lootRules"
         and self.screen ~= "history"
+        and self.screen ~= "historyReprice"
     then
         self.screen = "board"
     end
@@ -904,6 +1104,7 @@ function View:refresh()
         "results",
         "final",
         "history",
+        "historyReprice",
     }) do
         self[name]:SetShown(ready and self.screen == name or false)
     end
@@ -913,6 +1114,8 @@ function View:refresh()
             self:refreshBoard(at)
         elseif self.screen == "history" then
             self:refreshHistory()
+        elseif self.screen == "historyReprice" then
+            self:refreshHistoryReprice()
         elseif self.screen == "form" then
             self:refreshForm()
         elseif self.screen == "lootRules" then

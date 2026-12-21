@@ -4,6 +4,25 @@ addon.RecipeReader = RecipeReader
 
 local textField, traitID = addon.Profile.validText, addon.Profile.id
 
+local guardianQuantities = { [4234] = 4, [4236] = 1, [4291] = 1 }
+
+function RecipeReader.guardianMaterials(slots)
+    if type(slots) ~= "table" or #slots ~= 3 then
+        return false
+    end
+    local seen = {}
+    for _, slot in ipairs(slots) do
+        local options = type(slot) == "table" and slot.options
+        local item = type(options) == "table" and #options == 1 and options[1]
+        if type(item) ~= "table" or item.currency or not traitID(item.id)
+            or not guardianQuantities[item.id] or slot.quantity ~= guardianQuantities[item.id] or seen[item.id] then
+            return false
+        end
+        seen[item.id] = true
+    end
+    return true
+end
+
 local function professionIdentity(platform, record)
     if type(record) == "table" then
         local parent = traitID(platform:plain(record.parentProfessionID))
@@ -27,6 +46,7 @@ local function recipeOutput(platform, id)
         return nil
     end
     local materials, requirements = {}, {}
+    local observedRequirements = {}
     local slots = platform:plain(schematic.reagentSlotSchematics)
     local materialsKnown = type(slots) == "table" and #slots <= 20
     if type(slots) == "table" and #slots <= 20 then
@@ -70,6 +90,12 @@ local function recipeOutput(platform, id)
                 local category, text = platform:plain(requirement.type), platform:plain(requirement.name)
                 if addon.isInteger(category, 0, 255) and textField(text, 96) then
                     requirements[#requirements + 1] = { category = category, name = text }
+                    local met = platform:plain(requirement.met)
+                    local observed = { category = category, name = text }
+                    if type(met) == "boolean" then
+                        observed.met = met
+                    end
+                    observedRequirements[#observedRequirements + 1] = observed
                 else
                     requirementsKnown = false
                 end
@@ -86,11 +112,14 @@ local function recipeOutput(platform, id)
         requirements = next(requirements) and requirements or nil,
         requirementsKnown = requirementsKnown or nil,
     },
-        materialsKnown and materials or nil
+        materialsKnown and materials or nil,
+        {
+            listKnown = requirementsKnown,
+            values = observedRequirements,
+        }
 end
 
-function RecipeReader.scan(platform, observedAt, previous, observe)
-    local trades = platform.api.C_TradeSkillUI
+local function ownedProfession(platform, trades)
     if
         not trades
         or platform:read(trades.IsTradeSkillReady) ~= true
@@ -102,9 +131,30 @@ function RecipeReader.scan(platform, observedAt, previous, observe)
         return nil
     end
     local skill, profession = professionIdentity(platform, platform:read(trades.GetChildProfessionInfo))
-    if not skill or not profession then
-        skill, profession = professionIdentity(platform, platform:read(trades.GetBaseProfessionInfo))
+    if skill and profession then
+        return skill, profession
     end
+    return professionIdentity(platform, platform:read(trades.GetBaseProfessionInfo))
+end
+
+function RecipeReader.learnedState(platform, skill, id)
+    local trades = platform.api.C_TradeSkillUI
+    if ownedProfession(platform, trades) ~= skill then
+        return nil
+    end
+    local info = platform:read(trades.GetRecipeInfo, id)
+    local owner = professionIdentity(platform, platform:read(trades.GetProfessionInfoByRecipeID, id))
+    if type(info) == "table" and owner == skill then
+        local learned = platform:plain(info.learned)
+        if type(learned) == "boolean" then
+            return learned
+        end
+    end
+end
+
+function RecipeReader.scan(platform, observedAt, previous, observe)
+    local trades = platform.api.C_TradeSkillUI
+    local skill, profession = ownedProfession(platform, trades)
     local ids = skill and profession and platform:read(trades.GetAllRecipeIDs)
     if type(ids) ~= "table" or #ids < 1 or #ids > 1024 then
         return nil
@@ -127,26 +177,49 @@ function RecipeReader.scan(platform, observedAt, previous, observe)
             local name = platform:plain(info.name)
             if owner == skill and textField(name, 160) then
                 local known = type(older) == "table" and type(older.values) == "table" and older.values[id]
-                local output, materials = recipeOutput(platform, id)
+                local output, materials, requirementObservation = recipeOutput(platform, id)
+                if id == 7156 and not RecipeReader.guardianMaterials(materials) then
+                    materials = nil
+                end
                 if progression then
                     local difficulty = difficulties[platform:plain(info.relativeDifficulty)]
-                    if
-                        difficulty
-                        and platform:plain(info.canSkillUp) ~= false
-                        and platform:plain(info.disabled) ~= true
-                    then
+                    local canSkillUp, disabled =
+                        platform:plain(info.canSkillUp), platform:plain(info.disabled)
+                    -- Capture learned, skill-neutral conversions separately from rank advice.
+                    local conversion = skill == 165 and (id == 22331 and "ruggedConversion"
+                        or id == 2881 and "lightConversion")
+                    if conversion and canSkillUp == false and disabled == false
+                        and output and output.requirementsKnown and not next(output.requirements or {}) then
+                        progression[conversion] = { id = id, item = output.item, outputMinimum = output.minimum,
+                            outputMaximum = output.maximum, materials = materials, conversionOnly = true }
+                    elseif difficulty and canSkillUp ~= false and disabled ~= true then
                         progression[#progression + 1] = {
                             id = id,
                             name = name,
                             difficulty = difficulty,
                             item = output and output.item,
+                            outputMinimum = output and output.minimum,
+                            outputMaximum = output and output.maximum,
                             materials = materials,
+                            requirementObservation = requirementObservation,
+                            requirementsObservedAt = requirementObservation and observedAt or nil,
+                            -- Keep the stricter evidence separate from legacy suggestions.
+                            skillUpConfirmed = canSkillUp == true and disabled == false,
+                            gates = output
+                                    and output.requirementsKnown
+                                    and (next(output.requirements or {}) and "gated" or "clear")
+                                or "unknown",
                         }
                     end
                 end
                 output = output or (type(known) == "table" and known.output) or nil
                 if output and type(known) == "table" and known.output and output ~= known.output then
-                    output.materials = output.materials or known.output.materials
+                    -- Keep the previous schematic when the current read is partial.
+                    -- The progression observer above only receives current, complete materials.
+                    if (materials == nil or output.materials == nil)
+                        and (not output.item or output.item == known.output.item) then
+                        output.materials = known.output.materials or output.materials
+                    end
                     if not output.requirementsKnown then
                         output.requirements = output.requirements or known.output.requirements
                     end
@@ -158,9 +231,6 @@ function RecipeReader.scan(platform, observedAt, previous, observe)
     -- A filtered, empty, or partially loaded list cannot invalidate a previously learned recipe.
     if not next(new) then
         return nil
-    end
-    if observe then
-        observe(skill, progression)
     end
     local groups = {}
     if type(previous) == "table" then
@@ -180,6 +250,13 @@ function RecipeReader.scan(platform, observedAt, previous, observe)
     if count > 1024 then
         return nil
     end
+    local finalSkill, finalProfession = ownedProfession(platform, trades)
+    if finalSkill ~= skill or finalProfession ~= profession then
+        return nil
+    end
     groups[skill] = { name = profession, values = new }
+    if observe then
+        observe(skill, progression)
+    end
     return groups
 end

@@ -66,8 +66,12 @@ local function rewardTile(parent, open, move)
     tile.category = text(tile, "GameFontHighlightSmall", colors.gold, 10, -101)
     tile.source = text(tile, "GameFontHighlightSmall", colors.text, 10, -118)
     tile.compare = Theme.iconButton(tile, "upgrades", L.upgradeCompare, 22, function()
-        if tile.reward then
-            open("upgrades", nil, { id = tile.reward.id, source = tile.row })
+        if addon.pageAvailable("upgrades") and tile.reward then
+            open(
+                "upgrades",
+                nil,
+                { id = tile.reward.id, source = tile.row, result = tile.reward.comparisonResult }
+            )
         end
     end)
     tile.compare:SetPoint("TOPRIGHT", -7, -9)
@@ -75,8 +79,9 @@ local function rewardTile(parent, open, move)
     return tile
 end
 
-function Highlights.new(parent, open, onChange)
+function Highlights.new(parent, open, onChange, personalService)
     local self = setmetatable({ index = 1, last = 1, tiles = {}, guildRows = {} }, Highlights)
+    self.personalService = personalService
     local banner = panel(parent, colors.selected)
     Theme.outline(banner, colors.edge)
     local eventIcon = Theme.icon(banner, "calendar", 36, colors.gold)
@@ -147,7 +152,7 @@ function Highlights.new(parent, open, onChange)
     return self
 end
 
-local function tileReward(row, reward, xp)
+local function tileReward(row, reward, xp, service)
     if row.kind == "zone" then
         local count = row.active + row.available + row.readyCount
         local possible = row.potential or 0
@@ -167,6 +172,15 @@ local function tileReward(row, reward, xp)
             )
         return display(best and best.recipe.name or row.name), benefit
     elseif reward then
+        if reward.comparisonResult then
+            local p = addon.ComparisonPresentation
+            if p.personalStale(reward.comparisonResult, service) then
+                return display(reward.name), L.comparisonUpdating
+            end
+            local labels = p.labels(reward.comparisonResult)
+            table.insert(labels, 1, (p.gain(reward.comparisonResult)))
+            return display(reward.name), table.concat(labels, " · ")
+        end
         local gain = reward.metric == "capacity" and L.upgradeCapacityGain or L.upgradePointGain
         return display(reward.name), gain:format(reward.delta)
     elseif row.unlock then
@@ -202,21 +216,21 @@ local function tileSource(row, reward)
     return row.class and L.activityClass or L.dashboardQuest, row.name
 end
 
-local function showReward(tile, row)
+local function showReward(tile, row, service)
     local reward = addon.Activities.recommendedItem(row)
     local iconItem = reward and reward.id
         or row.product
         or (row.family == "profession" and row.source and row.source.item)
     local xp = row.xp and L.activityXP:format(row.xp)
-    local title, benefit = tileReward(row, reward, xp)
+    local title, benefit = tileReward(row, reward, xp, service)
     local category, source = tileSource(row, reward)
     tile.row, tile.reward = row, reward
-    Widgets.setItem(tile, iconItem)
+    Widgets.setItem(tile, iconItem, reward and reward.comparisonResult and reward.comparisonResult.item.link)
     tile.icon:SetShown(not iconItem)
     if not iconItem then
         Theme.setIcon(tile.icon, row.family == "profession" and "crafting" or row.kind, colors.mint)
     end
-    tile.compare:SetShown(reward ~= nil)
+    tile.compare:SetShown(addon.pageAvailable("upgrades") and reward ~= nil)
     Theme.setText(tile.title, title)
     Theme.setText(tile.benefit, benefit or "")
     Theme.setText(tile.xp, (reward or row.unlock or row.futureUnlock or row.kind == "zone") and xp or "")
@@ -271,10 +285,16 @@ function Highlights:drawActivities(width, rows, status)
     if status then
         Theme.setText(self.status, L[status])
     end
+    local service = self.personalService and self.personalService()
     for index, tile in ipairs(self.tiles) do
         local row = index <= count and rows[self.index + index - 1] or nil
-        if row and row ~= tile.row then
-            showReward(tile, row)
+        local reward = row and addon.Activities.recommendedItem(row)
+        local stale = not not (
+            reward and addon.ComparisonPresentation.personalStale(reward.comparisonResult, service)
+        )
+        if row and (row ~= tile.row or stale ~= tile.stale) then
+            showReward(tile, row, service)
+            tile.stale = stale
         end
         tile:SetShown(row ~= nil)
         tile:EnableMouseWheel(row ~= nil and self.last > 1)

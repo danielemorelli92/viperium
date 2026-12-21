@@ -32,7 +32,7 @@ function Share.new(core)
 end
 
 function Share:report()
-    return self.core.platform.api.ViperiumTestReport
+    return self.core.platform.api.ViperiumTestReportPilotC
 end
 
 function Share:capturing(report)

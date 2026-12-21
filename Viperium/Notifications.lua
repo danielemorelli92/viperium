@@ -104,6 +104,19 @@ function Notifications.category(key)
     return categories[key] or "orders"
 end
 
+local noticePages = {
+    technical = "diagnostics",
+    orders = "crafting",
+    recipes = "recipeExchange",
+    calendar = "calendar",
+    upgrades = "upgrades",
+    announcements = "announcements",
+}
+
+function Notifications.page(key, page)
+    return page or noticePages[Notifications.category(key)]
+end
+
 function Notifications.preferences(settings, create)
     if type(settings.noticePreferences) ~= "table" and create then
         settings.noticePreferences = {}
@@ -113,6 +126,9 @@ end
 
 function Notifications.categoryMode(settings, category)
     local mode = settings and Notifications.preferences(settings)[category]
+    if category == "calendar" and mode == false then
+        return "off"
+    end
     if Notifications.nextMode[mode] then
         return mode
     end
@@ -171,7 +187,8 @@ function Notifications.eventBoundary(core, page, entity, event, joined, at, cent
         end
     end
     markers[scope] = boundary
-    core:notify(key, centerOnly, event.title, scope, page, entity, boundary)
+    local importance = page == "calendar" and phase == "start" and "important" or nil
+    core:notify(key, centerOnly, event.title, scope, page, entity, boundary, nil, importance)
 end
 
 function Notifications.visible(core, entry)

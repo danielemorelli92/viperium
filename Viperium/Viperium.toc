@@ -1,13 +1,13 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 2.14.1
+## Version: 2.27.2
 ## X-Viperium-Minimum-Version: 2.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\InterfaceIcons.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\DrownedCity.tga
-## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
+## SavedVariables: ViperiumDBPilotC, ViperiumDebugLogPilotC, ViperiumTestReportPilotC
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
 
@@ -69,6 +69,7 @@ RecipeDemand.lua
 RecipeExchange.lua
 CalendarDate.lua
 CalendarNative.lua
+RewardWorldSources.lua
 CalendarEvent.lua
 RecordWire.lua
 CalendarWire.lua
@@ -87,7 +88,16 @@ ActivityReader.lua
 QuestZones.lua
 ProfessionAdvice.lua
 DungeonLoot.lua
+RewardEvidence.lua
+RewardAccess.lua
+RewardDalaran.lua
+RewardEquipment.lua
+RewardRecipeMaterials.lua
+FarmLeatherworkingSlice.lua
+FarmZoneMap.lua
+RewardEquipmentReader.lua
 Activities.lua
+RewardExperience.lua
 SignalCopies.lua
 Groups.lua
 CompetitionModel.lua
@@ -118,7 +128,9 @@ MembersView.lua
 AdminView.lua
 CraftingBoardView.lua
 CraftingView.lua
+ComparisonPresentation.lua
 UpgradeComparisonView.lua
+UpgradeItemDetailView.lua
 UpgradeView.lua
 RecipeExchangeView.lua
 CalendarForm.lua
@@ -130,6 +142,10 @@ TournamentView.lua
 CompetitionRuleDraft.lua
 CompetitionView.lua
 DashboardHighlights.lua
+RewardEquipmentView.lua
+RewardAccessView.lua
+RewardExperienceView.lua
+RewardRecipeMaterialsView.lua
 Dashboard.lua
 InboxView.lua
 AnnouncementsView.lua

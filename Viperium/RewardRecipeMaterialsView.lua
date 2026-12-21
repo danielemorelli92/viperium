@@ -1,0 +1,2196 @@
+local _, addon = ...
+local L, Theme = addon.L, addon.Theme
+local function skillName(skill)
+    local entry = addon.ProfessionAdvice.rankEntry(skill.id)
+    return entry and entry.label and L[entry.label] or addon.Widgets.display(skill.name)
+end
+
+local function leatherworkingRow(lines, name, stock)
+    if stock and stock.have ~= nil then
+        local missing = stock.need - stock.have
+        lines[#lines + 1] = missing > 0
+                and L.rewardLeatherworkingStockShort:format(name, stock.have, stock.need, missing)
+            or L.rewardLeatherworkingStockCovered:format(name, stock.have, stock.need)
+    end
+end
+
+local batchColumnOffsets = { 65, 4, 126 }
+
+local prominentStep = { [129] = true, [185] = true, [356] = true, [393] = true, combined = true }
+
+local View = {}
+View.__index = View
+addon.RewardRecipeMaterialsView = View
+
+local sourceText = {
+    [8170] = { name = "Rugged Leather", farming = L.rewardRuggedLeatherRoute },
+    [2325] = { name = "Black Dye", vendor = L.rewardBlackDyeRoute },
+    [14341] = { name = "Rune Thread", vendor = L.rewardRuneThreadRoute },
+    [4234] = { name = "Heavy Leather", farming = L.rewardHeavyLeatherRoute },
+    [2321] = { name = "Fine Thread", vendor = L.rewardFineThreadRoute },
+    [4291] = { name = "Silken Thread", vendor = L.rewardSilkenThreadRoute },
+    [4304] = { name = "Thick Leather", farming = L.rewardThickLeatherRoute },
+    [4236] = { name = "Cured Heavy Hide" },
+    [1206] = { name = "Moss Agate" },
+    [14047] = { name = "Runecloth" },
+    [2319] = {
+        name = "Medium Leather",
+        farming = L.rewardMediumKitLeather,
+        auction = L.rewardMediumKitLeatherAuction,
+    },
+    [2320] = {
+        name = "Coarse Thread",
+        vendor = L.rewardMediumKitThread,
+        auction = L.rewardMediumKitThreadAuction,
+    },
+}
+
+local function printableAuction(text, evidence)
+    return text and evidence and evidence.tradeable == true
+        and type(text.auction) == "string" and text.auction ~= ""
+end
+
+local function hasPrintableAuctionAlternative(materials)
+    local model = addon.RewardRecipeMaterials
+    for _, material in ipairs(materials) do
+        local text, evidence = sourceText[material.id], material.evidence
+        if printableAuction(text, evidence) then
+            local source = model.chooseMaterialSource(evidence, {
+                vendor = true, farming = true, auction = false,
+            })
+            if source ~= "auction" then
+                local alternative, reason = model.chooseMaterialSource(evidence, {
+                    vendor = false, farming = false, auction = true,
+                })
+                if alternative == "auction" and reason == "optional" then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+local function materialLines(self, materials)
+    local auction = self.threadUseAuction == true
+    local model = addon.RewardRecipeMaterials
+    local lines = {}
+    Theme.setText(self.threadChoice,
+        auction and L.rewardThreadChooseVendor or L.rewardThreadChooseAuction)
+
+    for _, material in ipairs(materials) do
+        local text = sourceText[material.id]
+        local evidence = material.evidence
+        local quantity = material.quantity
+
+        local source, status = model.chooseMaterialSource(evidence,
+            { vendor = true, farming = true, auction = false })
+
+        if evidence.vendor == true and text.vendor then
+            lines[#lines + 1] = text.vendor:format(quantity)
+        end
+        if evidence.farming == true and text.farming then
+            lines[#lines + 1] = text.farming:format(quantity)
+        end
+        if source == "auction" and status == "required" then
+            lines[#lines + 1] = L.rewardMaterialAuctionRequired:format(text.name, quantity)
+        elseif not source then
+            lines[#lines + 1] = L.rewardMaterialSourceUnknown:format(text.name, quantity)
+        end
+
+        if auction and source ~= "auction" then
+            local alternative, reason = model.chooseMaterialSource(evidence,
+                { vendor = false, farming = false, auction = true })
+            if alternative == "auction" and reason == "optional" and printableAuction(text, evidence) then
+                lines[#lines + 1] = text.auction:format(quantity)
+            end
+        end
+    end
+    return table.concat(lines, "\n")
+end
+
+local professionArt = {
+    [164] = 136241, [165] = 133611, [171] = 136240, [182] = 136246, [185] = 133971,
+    [186] = 136248, [197] = 136249, [202] = 136243, [333] = 136244, [356] = 136245,
+    [393] = 134366, [129] = 135966,
+}
+
+local function skillRank(skill)
+    return addon.isInteger(skill.maximum, 1, 65535) and addon.isInteger(skill.rank, 0, skill.maximum)
+        and ("%d/%d"):format(skill.rank, skill.maximum) or L.rewardProfessionSkillUnknown
+end
+
+local function professionTitle(skill)
+    if skill.farmingSkinning then
+        return L.farmLeatherworkingCombined, ("%s · %s"):format(
+            skillRank(skill), skillRank(skill.farmingSkinning))
+    end
+    if skill.id == "combined" then
+        return L.rewardProfessionCombinedChoice, ("%s %s · %s %s"):format(
+            skillName(skill.fishing), skillRank(skill.fishing), skillName(skill.cooking), skillRank(skill.cooking)
+        )
+    end
+    return skillName(skill), skillRank(skill)
+end
+
+local function destinationName(platform, map)
+    return map and (addon.NameCatalog.zoneName(platform, map) or L.rewardProfessionZones[map])
+end
+
+local function worldMap(api)
+    return api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap)
+end
+
+local function guardianOpener(platform)
+    local api = platform.api
+    local trades, professions = api.C_TradeSkillUI, api.ProfessionsUtil
+    if api.WOW_PROJECT_ID ~= addon.project or not trades or not professions
+        or type(professions.OpenProfessionFrameToRecipe) ~= "function"
+        or type(trades.GetTradeSkillLineForRecipe) ~= "function"
+        or type(trades.GetRecipeInfo) ~= "function" or type(api.GetBuildInfo) ~= "function" then
+        return nil
+    end
+    local build = platform:read(function()
+        local _, value = api.GetBuildInfo()
+        return value
+    end)
+    if tostring(build) == "71542" then
+        return professions.OpenProfessionFrameToRecipe
+    end
+end
+
+local function wrapped(parent, font, color, inset)
+    local label = Theme.label(parent, font, color)
+    label:SetPoint("TOPLEFT", inset, -4)
+    label:SetPoint("TOPRIGHT", -8, -4)
+    label:SetJustifyH("LEFT")
+    label:SetWordWrap(true)
+    return label
+end
+
+function View:updateScroll()
+    local scroll = self.scroll
+    local overflow = math.max(0, self.contentHeight - scroll:GetHeight())
+    if scroll:GetVerticalScroll() > overflow then scroll:SetVerticalScroll(overflow) end
+    local bar = scroll.ScrollBar
+    if type(bar) == "table" and type(bar.SetShown) == "function" then bar:SetShown(overflow > 0) end
+end
+
+function View:finishLayout(height)
+    self.contentHeight = math.max(1, height)
+    self.content:SetHeight(self.contentHeight)
+    self:updateScroll()
+end
+
+function View:layout(width)
+    width = math.max(1, width or self.scroll:GetWidth() or 460)
+    self.content:SetWidth(width)
+    local y = 0
+    if self.materialPlan.shown then
+        local plan = self.materialPlan
+        local function place(widget, height)
+            widget:SetPoint("TOPLEFT", plan.frame, "TOPLEFT", 0, -y)
+            widget:SetPoint("TOPRIGHT", plan.frame, "TOPRIGHT", 0, -y)
+            widget:SetHeight(height)
+            y = y + height + 8
+        end
+        place(plan.header, math.max(32, plan.title:GetStringHeight() + 8))
+        place(plan.summary, plan.summary:GetStringHeight() + 8)
+        for _, row in ipairs(plan.rows) do
+            if row:IsShown() then
+                place(row, math.max(34, row.label:GetStringHeight() + 12))
+            end
+        end
+        self:finishLayout(y)
+        return
+    end
+    if not self.selectedSkill then
+        local gap = 16
+        local columns = width >= 520 and 2 or 1
+        local tileWidth = (width - (columns - 1) * gap) / columns
+        local rowHeight = 0
+        for i = 1, #(self.skills or {}) do
+            local card = self.tabs[i]
+            local column = (i - 1) % columns
+            card:ClearAllPoints()
+            card:SetPoint("TOPLEFT", column * (tileWidth + gap), -y)
+            card:SetWidth(tileWidth)
+            card.top = y
+            local inset = tileWidth >= 200 and 82 or 16
+            card.icon:SetShown(tileWidth >= 200)
+            card.label:SetPoint("TOPLEFT", inset, -18)
+            local offset = math.max(tileWidth >= 200 and 78 or 44, card.label:GetStringHeight() + 32)
+            for _, rank in ipairs(card.ranks) do
+                if rank.label:IsShown() then
+                    rank.label:SetPoint("TOPLEFT", 16, -offset)
+                    rank.label:SetPoint("TOPRIGHT", -16, -offset)
+                    offset = offset + rank.label:GetStringHeight() + 8
+                    rank.track:SetPoint("TOPLEFT", 16, -offset)
+                    rank.track:SetPoint("TOPRIGHT", -16, -offset)
+                    rank.fill:SetWidth(math.max(0.01, (tileWidth - 32) * (rank.fraction or 0)))
+                    offset = offset + 13
+                end
+            end
+            rowHeight = math.max(rowHeight, 146, offset + 9)
+            if column == columns - 1 or i == #self.skills then
+                for index = i - column, i do
+                    self.tabs[index]:SetHeight(rowHeight)
+                    self.tabs[index].bottom = y + rowHeight
+                end
+                y, rowHeight = y + rowHeight + gap, 0
+            end
+        end
+        local messageHeight = self.choiceMessage:IsShown() and self.choiceMessage:GetStringHeight() + 8 or 0
+        local height = math.max(1, y - gap, messageHeight)
+        self:finishLayout(height)
+        return
+    end
+    self.step:SetWidth(width)
+    self.recipeRow:SetWidth(width)
+    self.patternRow:SetWidth(width)
+    for _, row in ipairs(self.reagentRows) do
+        row:SetWidth(width)
+    end
+    self.destination:SetWidth(width)
+    self.materials:SetWidth(width)
+    local function place(widget, height)
+        if widget:IsShown() then
+            widget:ClearAllPoints()
+            widget:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -y)
+            widget:SetPoint("TOPRIGHT", self.guide, "TOPRIGHT", 0, -y)
+            widget:SetHeight(height)
+            y = y + height + 8
+        end
+    end
+    self.progressFill:SetWidth(math.max(0.01, (width - 2) * (self.progressRatio or 0)))
+    place(self.guideHeader, math.max(32, self.guideName:GetStringHeight() + 8))
+    local farm = self.farmingPanel
+    if farm and farm.frame:IsShown() then
+        farm.progressFill:SetWidth(math.max(0.01, (width - 2) * farm.progress))
+        place(farm.progressTrack, 6)
+        local action = farm.action
+        local buttons = farm.mapButtons or {}
+        local beside = width >= 480 and buttons[1] and buttons[1]:IsShown()
+        local right = beside and -222 or -8
+        action.label:SetPoint("TOPRIGHT", right, -32)
+        local labelHeight = action.label:GetStringHeight()
+        action.detail:SetPoint("TOPLEFT", 70, -36 - labelHeight)
+        action.detail:SetPoint("TOPRIGHT", right, -36 - labelHeight)
+        local actionTop = y
+        local detailHeight = action.detail:GetStringHeight()
+        farm.batchSummary:SetPoint("TOPLEFT", 70, -40 - labelHeight - detailHeight)
+        farm.batchSummary:SetPoint("TOPRIGHT", right, -40 - labelHeight - detailHeight)
+        local summaryHeight = farm.batchSummary:IsShown() and farm.batchSummary:GetStringHeight() or 0
+        local height = math.max(80, 50 + labelHeight + detailHeight + summaryHeight)
+        place(action, height)
+        local buttonTop = actionTop + 10
+        for _, button in ipairs(buttons) do
+            if beside and button:IsShown() then
+                button:ClearAllPoints()
+                button:SetPoint("TOPLEFT", self.guide, "TOPLEFT", width - 210, -buttonTop)
+                button:SetWidth(210)
+                button:SetHeight(28)
+                buttonTop = buttonTop + 32
+            else
+                place(button, 28)
+            end
+        end
+        place(farm.toggle, 28)
+        if farm.zone and farm.zone.frame:IsShown() then
+            place(farm.zone.frame, farm.zone:layout(width))
+        end
+        place(farm.lastReading, farm.lastReading:GetStringHeight() + 12)
+        place(farm.complete, farm.complete:GetStringHeight() + 12)
+        place(farm.routeToggle, 28)
+        for _, row in ipairs(farm.routeRows) do
+            place(row, math.max(34, row.label:GetStringHeight() + 8))
+        end
+        self:finishLayout(y)
+        return
+    end
+    local stepFirst = not self.batch or prominentStep[self.selectedSkill]
+    if stepFirst then place(self.step, 39 + self.body:GetStringHeight()) end
+    place(self.recipeRow, math.max(58, self.recipeRow.label:GetStringHeight() + 8))
+    place(self.routeNav, math.max(54, 35 + self.routeCaption:GetStringHeight()))
+    local navWidth = math.max(1, (width - 16) / 3)
+    for index, control in ipairs(self.routeButtons) do
+        control:SetWidth(navWidth)
+        control:SetPoint("TOPLEFT", (index - 1) * (navWidth + 8), 0)
+    end
+    place(self.progressTrack, 8)
+    place(self.nativeRecipe, 28)
+    place(self.nativeRecipeStatus, self.nativeRecipeStatus:GetStringHeight() + 4)
+    place(self.patternRow, math.max(34, self.patternRow.label:GetStringHeight() + 8))
+    place(self.reagentTitle, self.reagentTitle:GetStringHeight() + 4)
+    for _, row in ipairs(self.reagentRows) do
+        local compact = self.batch and width < 320 and type(row.batchColumns) == "table"
+        if type(row.batchColumns) == "table" then
+            row.label:SetPoint("TOPRIGHT", self.batch and not compact and -215 or -8, -4)
+            for index, column in ipairs(row.batchColumns) do
+                column:ClearAllPoints()
+                column:SetPoint(compact and "BOTTOMRIGHT" or "RIGHT", row, compact and "BOTTOMRIGHT" or "RIGHT",
+                    -batchColumnOffsets[index], compact and 4 or 0)
+            end
+        end
+        place(row, math.max(compact and 58 or 34, row.label:GetStringHeight() + (compact and 34 or 8)))
+    end
+    if not stepFirst then place(self.step, 39 + self.body:GetStringHeight()) end
+    place(self.openMaterialPlan, 28)
+    place(self.merchantSources, self.merchantSources:GetStringHeight() + 8)
+    place(self.gatheringSources, self.gatheringSources:GetStringHeight() + 8)
+    place(self.destination, self.destination:GetStringHeight() + 4)
+    place(self.openMap, 28)
+    place(self.threadChoice, 28)
+    place(self.details, 28)
+    place(self.materials, self.materials:GetStringHeight() + 8)
+    self:finishLayout(y)
+end
+
+local function itemRow(parent)
+    local row = Theme.surface(parent)
+    addon.Widgets.itemIcon(row, 26, 6)
+    row.label = wrapped(row, "GameFontHighlightSmall", Theme.colors.text, 40)
+    row:Hide()
+    return row
+end
+
+function View.new(core, frame, heading)
+    local pane = CreateFrame("Frame", nil, frame)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
+    pane:SetPoint("BOTTOMRIGHT", -22, 18)
+    local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("BOTTOMRIGHT", -24, 0)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(1, 1)
+    scroll:SetScrollChild(content)
+    local self = setmetatable({
+        core = core, pane = pane, scroll = scroll, content = content, contentHeight = 1, tabs = {}, reagentRows = {},
+    }, View)
+    self.choiceMessage = wrapped(content, "GameFontHighlight", Theme.colors.muted, 4)
+    self.choiceKeys = CreateFrame("Frame", nil, pane)
+    self.choiceKeys:Hide()
+    self.choiceKeys:SetScript("OnKeyDown", function(_, key)
+        self:chooseByKey(key)
+    end)
+    self.choiceKeys:SetScript("OnKeyUp", function(keys)
+        local platform = self.core.platform
+        if platform:read(platform.api.InCombatLockdown) == false then
+            keys:SetPropagateKeyboardInput(true)
+        end
+    end)
+    self.choiceKeys:RegisterEvent("PLAYER_REGEN_DISABLED")
+    self.choiceKeys:RegisterEvent("PLAYER_REGEN_ENABLED")
+    self.choiceKeys:SetScript("OnEvent", function(keys, event)
+        local enabled = event == "PLAYER_REGEN_ENABLED" and keys:IsShown()
+        keys:EnableKeyboard(enabled)
+        if enabled then
+            keys:SetPropagateKeyboardInput(true)
+        end
+    end)
+
+    local guide = CreateFrame("Frame", nil, content)
+    guide:SetAllPoints(content)
+    self.guide = guide
+    guide:Hide()
+    local header = CreateFrame("Frame", nil, guide)
+    self.guideHeader = header
+    self.guideName = wrapped(header, "GameFontNormalLarge", Theme.colors.gold, 114)
+    self.back = Theme.button(header, L.calendarBack, 102, 28, function()
+        self.farmingEnabled = nil
+        self.selectedSkill, self.showRecipe, self.threadUseAuction = nil, nil, nil
+        self.inspectedStage = nil
+        self.materialPlan.selection, self.materialPlan.shown = {}, nil
+        self.scroll:SetVerticalScroll(0)
+        self:refresh(true)
+    end)
+    self.back:SetPoint("TOPLEFT")
+    local legacyGuide = CreateFrame("Frame", nil, guide)
+    legacyGuide:SetAllPoints(guide)
+    self.legacyGuide = legacyGuide
+    guide = legacyGuide
+    self.routeNav = CreateFrame("Frame", nil, guide)
+    self.routeNav:Hide()
+    self.routeCaption = wrapped(self.routeNav, "GameFontHighlightSmall", Theme.colors.muted, 4)
+    self.routeCaption:SetPoint("TOPLEFT", 4, -34)
+    self.routeCaption:SetPoint("TOPRIGHT", -8, -34)
+    local function inspect(index)
+        self.inspectedStage = index
+        self.scroll:SetVerticalScroll(0)
+        self:refresh(true)
+    end
+    self.routeButtons = {
+        Theme.button(self.routeNav, L.rewardLeatherRoutePrevious, 100, 26, function()
+            inspect(self.route.index - 1)
+        end),
+        Theme.button(self.routeNav, L.rewardLeatherRouteCurrent, 100, 26, function()
+            inspect(nil)
+        end),
+        Theme.button(self.routeNav, L.rewardLeatherRouteNext, 100, 26, function()
+            inspect(self.route.index + 1)
+        end),
+    }
+    local planFrame = CreateFrame("Frame", nil, content)
+    planFrame:SetAllPoints(content)
+    planFrame:Hide()
+    local planHeader = CreateFrame("Frame", nil, planFrame)
+    local plan = {
+        frame = planFrame, header = planHeader, rows = {}, selection = {},
+        title = wrapped(planHeader, "GameFontNormalLarge", Theme.colors.gold, 114),
+        summary = wrapped(planFrame, "GameFontHighlight", Theme.colors.text, 4),
+    }
+    self.materialPlan = plan
+    plan.back = Theme.button(planHeader, L.calendarBack, 102, 28, function()
+        plan.shown = nil
+        self.scroll:SetVerticalScroll(0)
+        self:refresh(true)
+        self.scroll:SetVerticalScroll(math.min(plan.guideScroll,
+            math.max(0, self.content:GetHeight() - self.scroll:GetHeight())))
+    end)
+    plan.back:SetPoint("TOPLEFT")
+    self.openMaterialPlan = Theme.button(guide, L.rewardLeatherMaterialPlan, 280, 28, function()
+        plan.guideScroll = self.scroll:GetVerticalScroll()
+        plan.shown = true
+        self.scroll:SetVerticalScroll(0)
+        self:refresh(true)
+    end)
+    self.openMaterialPlan:Hide()
+    local step = Theme.plate(guide)
+    self.step = step
+    local caption = wrapped(step, "GameFontNormalLarge", Theme.colors.gold, 12)
+    self.stepCaption = caption
+    caption:SetText(L.rewardProfessionNextStep)
+    caption:SetPoint("TOPLEFT", 12, -9)
+    self.progressTrack = Theme.plate(guide)
+    self.progressFill = Theme.rectangle(self.progressTrack, Theme.colors.mint, "ARTWORK")
+    self.progressFill:SetPoint("TOPLEFT", 1, -1)
+    self.progressFill:SetHeight(6)
+    self.recipeRow = itemRow(guide)
+    self.recipeRow.label:SetFontObject("GameFontNormalLarge")
+    self.nativeRecipe = Theme.button(guide, L.rewardGuardianOpenNative, 220, 28, function()
+        self:openGuardianRecipe()
+    end)
+    self.nativeRecipeStatus = wrapped(guide, "GameFontHighlightSmall", Theme.colors.muted, 4)
+    self.nativeRecipe:Hide()
+    self.nativeRecipeStatus:Hide()
+    self.patternRow = itemRow(guide)
+    self.reagentTitle = wrapped(guide, "GameFontNormal", Theme.colors.gold, 4)
+    for i = 1, 6 do
+        self.reagentRows[i] = itemRow(guide)
+    end
+    self.merchantSources = wrapped(guide, "GameFontHighlight", Theme.colors.text, 4)
+    self.gatheringSources = wrapped(guide, "GameFontHighlight", Theme.colors.text, 4)
+    self.merchantSources:Hide()
+    self.gatheringSources:Hide()
+    self.destination = wrapped(guide, "GameFontHighlightSmall", Theme.colors.muted, 4)
+    self.openMap = Theme.button(guide, L.rewardProfessionOpenMap, 142, 28, function()
+        if self.pane:IsVisible() and self.mapID then
+            local platform = self.core.platform
+            local api = platform.api
+            platform:read(worldMap(api), self.mapID)
+        end
+    end)
+    local body = Theme.label(step, "GameFontHighlight", Theme.colors.text)
+    body:SetPoint("TOPLEFT", 12, -34)
+    body:SetPoint("TOPRIGHT", -12, -34)
+    body:SetJustifyH("LEFT")
+    body:SetWordWrap(true)
+    self.threadChoice = Theme.button(guide, L.rewardThreadChooseAuction, 200, 26, function()
+        local hint = self.threadHint
+        local activities = self.core.activities
+        if not hint then
+            return
+        end
+        if self.owner ~= self.core.character
+            or activities.professionOwner ~= self.owner
+            or not activities.professionRecipes
+            or activities.professionRecipes[self.selectedSkill] ~= self.capture
+            or self.bags ~= (self.core.upgrades.bagRevision or 0)
+        then
+            hint.lines[hint.index] = ""
+            Theme.setText(self.body, table.concat(hint.lines, "\n"))
+            self.threadHint = nil
+            self.threadChoice:Hide()
+            self:layout()
+            return
+        end
+        self.threadUseAuction = not self.threadUseAuction
+        hint.lines[hint.index] = materialLines(self, hint.materials)
+        Theme.setText(self.body, table.concat(hint.lines, "\n"))
+        self:layout()
+    end)
+    self.threadChoice:Hide()
+    local details = Theme.button(guide, L.rewardProfessionMaterialCheck, 200, 26, function()
+        self.showRecipe = not self.showRecipe
+        self:refresh(true)
+    end)
+    local materials = Theme.label(guide, "GameFontHighlight", Theme.colors.muted)
+    materials:SetJustifyH("LEFT")
+    materials:SetWordWrap(true)
+    self.body, self.details, self.materials = body, details, materials
+    pane:HookScript("OnHide", function()
+        self:closeFarmingMap()
+    end)
+    scroll:HookScript("OnSizeChanged", function(_, width)
+        self:layout(width)
+    end)
+    scroll:HookScript("OnScrollRangeChanged", function() self:updateScroll() end)
+    return self
+end
+
+local function setCardRank(rank, profession, named)
+    local text = skillRank(profession)
+    Theme.setText(rank.label, named and ("%s · %s"):format(skillName(profession), text) or text)
+    rank.fraction = text ~= L.rewardProfessionSkillUnknown and profession.rank / profession.maximum or nil
+    rank.label:Show()
+    rank.track:SetShown(rank.fraction ~= nil)
+    rank.fill:SetShown(rank.fraction ~= nil and rank.fraction > 0)
+end
+
+function View:updateChoiceStates()
+    for i, card in ipairs(self.tabs) do
+        local focused = i == self.choiceFocus or card.hovered == true
+        local lastOpened = card.skillID ~= nil and card.skillID == self.lastOpenedSkill
+        card.marker:SetShown(focused or lastOpened)
+        Theme.setText(card.marker, focused and "›" or "✓")
+        card.focusLine:SetShown(focused)
+    end
+end
+
+function View:chooseByKey(key)
+    local platform = self.core.platform
+    local api = platform.api
+    if platform:read(api.InCombatLockdown) ~= false then
+        return
+    end
+    local keys = self.choiceKeys
+    keys:SetPropagateKeyboardInput(true)
+    if platform:read(api.GetCurrentKeyBoardFocus) then
+        return
+    end
+    local count = #(self.skills or {})
+    local index = self.choiceFocus
+    if key == "TAB" and count > 0 then
+        keys:SetPropagateKeyboardInput(false)
+        local reverse = platform:read(api.IsShiftKeyDown)
+        index = index and ((index - 1 + (reverse and -1 or 1)) % count + 1) or (reverse and count or 1)
+        self.choiceFocus = index
+        self:updateChoiceStates()
+        local card = self.tabs[index]
+        local top = self.scroll:GetVerticalScroll()
+        local height = self.scroll:GetHeight()
+        if card.top < top or card.bottom > top + height then
+            self.scroll:SetVerticalScroll(math.min(card.top, math.max(0, card.bottom - height)))
+        end
+    elseif (key == "ENTER" or key == "NUMPADENTER") and index and self.tabs[index]:IsShown() then
+        keys:SetPropagateKeyboardInput(false)
+        self.tabs[index]:Click()
+    end
+end
+
+function View:presentSkills(skills)
+    local choosing = not self.selectedSkill and #skills > 0
+    self.choiceKeys:SetShown(choosing)
+    local platform = self.core.platform
+    local keyboard = choosing and platform:read(platform.api.InCombatLockdown) == false
+    self.choiceKeys:EnableKeyboard(keyboard)
+    if keyboard then
+        self.choiceKeys:SetPropagateKeyboardInput(true)
+    end
+    if not choosing or (self.choiceFocus and self.choiceFocus > #skills) then
+        self.choiceFocus = nil
+    end
+    for index, skill in ipairs(skills) do
+        local card = self.tabs[index]
+        if not card then
+            card = Theme.surface(self.content, function(button)
+                self.selectedSkill, self.lastOpenedSkill = button.skillID, button.skillID
+                self.inspectedStage = nil
+                self.materialPlan.selection, self.materialPlan.shown = {}, nil
+                self.showRecipe, self.threadUseAuction = nil, nil
+                self.scroll:SetVerticalScroll(0)
+                self:refresh(true)
+            end)
+            card.icon = card:CreateTexture(nil, "ARTWORK")
+            card.icon:SetSize(54, 54)
+            card.icon:SetPoint("TOPLEFT", 16, -16)
+            card.label = wrapped(card, "GameFontNormalLarge", Theme.colors.gold, 82)
+            card.label:SetPoint("TOPRIGHT", -38, -18)
+            card.marker = Theme.label(card, "GameFontNormalLarge", Theme.colors.gold)
+            card.marker:SetPoint("TOPRIGHT", -16, -16)
+            card.focusLine = Theme.rectangle(card, Theme.colors.gold, "OVERLAY")
+            card.focusLine:SetPoint("TOPLEFT")
+            card.focusLine:SetPoint("BOTTOMLEFT")
+            card.focusLine:SetWidth(3)
+            card.ranks = {}
+            for row = 1, 2 do
+                local label = wrapped(card, "GameFontHighlight", Theme.colors.text, 16)
+                local track = Theme.rectangle(card, Theme.colors.divider, "BORDER")
+                track:SetHeight(3)
+                local fill = Theme.rectangle(card, Theme.colors.mint, "ARTWORK")
+                fill:SetPoint("TOPLEFT", track, "TOPLEFT")
+                fill:SetHeight(3)
+                card.ranks[row] = { label = label, track = track, fill = fill }
+            end
+            card:SetScript("OnEnter", function(button)
+                button.hovered = true
+                self:updateChoiceStates()
+            end)
+            card:SetScript("OnLeave", function(button)
+                button.hovered = nil
+                self:updateChoiceStates()
+            end)
+            card:HookScript("OnHide", function(button) button.hovered = nil end)
+            self.tabs[index] = card
+        end
+        local combined = skill.id == "combined"
+        card.skillID = skill.id
+        card.icon:SetTexture(professionArt[combined and 356 or skill.id] or 134400)
+        Theme.setText(card.label, combined and L.rewardProfessionCombinedChoice
+            or skill.farmingSkinning and L.farmLeatherworkingCombined or skillName(skill))
+        setCardRank(card.ranks[1], combined and skill.fishing or skill, combined or skill.farmingSkinning)
+        if combined then
+            setCardRank(card.ranks[2], skill.cooking, true)
+        elseif skill.farmingSkinning then
+            setCardRank(card.ranks[2], skill.farmingSkinning, true)
+        else
+            local extra = card.ranks[2]
+            extra.label:Hide()
+            extra.track:Hide()
+            extra.fill:Hide()
+        end
+        card:SetShown(choosing)
+    end
+    for index = #skills + 1, #self.tabs do
+        self.tabs[index].skillID = nil
+        self.tabs[index]:Hide()
+    end
+    self:updateChoiceStates()
+end
+
+local batchColumns = { "rewardCraftBatchTotal", "rewardCraftBatchBags", "rewardCraftBatchMissing" }
+
+local function batchColumnsFor(row)
+    if type(row.batchColumns) ~= "table" then
+        row.batchColumns = {}
+        for index = 1, #batchColumns do
+            local primary = index == 3
+            local label = Theme.label(row, primary and "GameFontHighlight" or "GameFontHighlightSmall",
+                primary and Theme.colors.gold or Theme.colors.muted)
+            label:SetWidth(primary and 84 or 60)
+            label:SetJustifyH("CENTER")
+            row.batchColumns[index] = label
+        end
+    end
+    return row.batchColumns
+end
+
+function View:presentEvidence(progress, result, recipes)
+    local platform = self.core.platform
+    local skill = progress.skill
+    local valid = skill and addon.isInteger(skill.maximum, 1, 100000)
+        and addon.isInteger(skill.rank, 0, skill.maximum)
+    self.progressTrack:SetShown(valid == true)
+    self.progressRatio = valid and skill.rank / skill.maximum or 0
+    local observed = result and result.recipe
+    local suggestion = observed or progress.recipe
+    local group = suggestion and skill and recipes and recipes[skill.id]
+    local historical = not observed and group and group.values and group.values[suggestion.id]
+    local output = observed and observed.item or historical and historical.output and historical.output.item
+    local creations = result and addon.isInteger(result.craftCount, 1, 65535) and result.craftCount
+    self.batch = suggestion ~= nil and (not not creations or skill ~= nil and skill.id == 165)
+    self.step:SetShown(true)
+    Theme.setText(self.stepCaption, self.batch and not prominentStep[self.selectedSkill]
+        and L.rewardCraftBatchDetails or L.rewardProfessionNextStep)
+    self.recipeRow.itemIcon:SetSize(48, 48)
+    self.recipeRow.label:SetPoint("TOPLEFT", 60, -4)
+    local planned = progress.recipe
+    local pattern = planned and suggestion and planned.id == suggestion.id and planned.pattern
+    if (progress.state == "cookingPractice" or progress.state == "firstAidStarter") and observed then
+        pattern = nil
+    end
+    self.patternRow:SetShown(pattern ~= nil and pattern ~= false)
+    addon.Widgets.setItem(self.patternRow, pattern)
+    if pattern then
+        local name = addon.NameCatalog.itemName(platform, pattern)
+        Theme.setText(self.patternRow.label, name and addon.Widgets.display(name)
+            or L.rewardProfessionPattern:format(addon.Widgets.display(suggestion.name)))
+    end
+    self.recipeRow:SetShown(suggestion ~= nil)
+    addon.Widgets.setItem(self.recipeRow, output)
+    local icon = self.recipeRow.itemIcon
+    if suggestion and not output then
+        local api = platform.api
+        icon:SetTexture(platform:read(api.C_Spell and api.C_Spell.GetSpellTexture or api.GetSpellTexture,
+            suggestion.id) or 134400)
+        icon:Show()
+    end
+    if suggestion then
+        local caption = historical and L.rewardProfessionHistorical or L.rewardProfessionRecipe
+        if self.batch then
+            local count = creations and (result.estimatedCraftCount and L.rewardCraftBatchEstimate
+                or L.rewardCraftBatchCount):format(result.target, creations) or L.rewardCraftBatchUnknown
+            if creations and result.orangeSingleCraft then
+                count = L.rewardCraftOrangeSingle
+            elseif creations and not result.estimatedCraftCount then
+                count = count .. L.rewardCraftBatchSkillGain:format(creations)
+            end
+            if self.combined then
+                count = L.rewardProfessionCombinedBatch:format(count)
+            end
+            local text = addon.Widgets.display(suggestion.name) .. "\n" .. count
+            local minimum, maximum = suggestion.outputMinimum, suggestion.outputMaximum
+            if addon.isInteger(minimum, 1, 65535) and addon.isInteger(maximum, minimum, 65535) and maximum > 1 then
+                text = text .. "\n" .. (minimum == maximum and L.rewardCraftBatchYield:format(maximum)
+                    or L.rewardCraftBatchYieldRange:format(minimum, maximum))
+            end
+            Theme.setText(self.recipeRow.label, text)
+        else
+            Theme.setText(self.recipeRow.label, caption:format(addon.Widgets.display(suggestion.name)))
+        end
+    end
+    local savedMaterials = historical and historical.output and historical.output.materials
+    local reagents = result and result.reagents or {}
+    if savedMaterials then
+        for _, slot in ipairs(savedMaterials) do
+            local option = type(slot.options) == "table" and #slot.options == 1 and slot.options[1]
+            if option and not option.currency and addon.Profile.id(option.id)
+                and addon.isInteger(slot.quantity, 1, 100000) then
+                reagents[#reagents + 1] = { id = option.id, need = slot.quantity }
+            end
+        end
+    end
+    self.reagentTitle:SetShown(self.batch or #reagents > 0)
+    Theme.setText(self.reagentTitle, savedMaterials and L.rewardProfessionHistoricalReagents
+        or L.rewardProfessionReagents)
+    if self.batch then
+        Theme.setText(self.reagentTitle, creations and #reagents > 0
+            and (result.orangeSingleCraft and L.rewardCraftOrangeSingleMaterials or L.rewardCraftBatchMaterials)
+            or L.rewardCraftBatchMaterialsUnknown)
+    end
+    for index, row in ipairs(self.reagentRows) do
+        local stock = reagents[index]
+        row:SetShown(stock ~= nil)
+        addon.Widgets.setItem(row, stock and stock.id)
+        if type(row.batchColumns) == "table" then
+            for _, column in ipairs(row.batchColumns) do column:Hide() end
+        end
+        row.label:SetPoint("TOPRIGHT", self.batch and -215 or -8, -4)
+        if stock then
+            local name = addon.NameCatalog.itemName(platform, stock.id)
+                or sourceText[stock.id] and sourceText[stock.id].name
+                or self.combined and L.rewardProfessionCombinedFishNames[stock.id] or "#" .. stock.id
+            local counts = stock.have == nil and L.rewardProfessionReagentUnknown:format(stock.need)
+                or L.rewardProfessionReagentStock:format(stock.need, stock.have, math.max(0, stock.need - stock.have))
+            if self.batch then
+                local unknown = L.rewardCraftBatchUnknownValue
+                local total = creations and stock.need * creations
+                local values = { total or unknown, stock.have or unknown,
+                    total and stock.have and math.max(0, total - stock.have) or unknown }
+                Theme.setText(row.label, addon.Widgets.display(name))
+                for i, column in ipairs(batchColumnsFor(row)) do
+                    Theme.setText(column, L[batchColumns[i]] .. "\n" .. tostring(values[i]))
+                    column:Show()
+                end
+            else
+                Theme.setText(row.label, addon.Widgets.display(name) .. "\n" .. counts)
+            end
+        end
+    end
+    local api = platform.api
+    self.mapID = progress.map
+    if (progress.state == "cookingPractice" or progress.state == "firstAidStarter") and observed then
+        self.mapID = nil
+    end
+    local zone = destinationName(platform, self.mapID)
+    self.destination:SetShown(zone ~= nil)
+    if zone then
+        Theme.setText(self.destination, L.rewardProfessionSource .. " · " .. zone)
+    end
+    self.openMap:SetShown(self.mapID ~= nil
+        and type(worldMap(api)) == "function")
+end
+
+local function combinedArtisan(unlock)
+    local quest = unlock and unlock.source and unlock.source.quest
+    if quest ~= 6610 and quest ~= 6607 then
+        return
+    end
+    if unlock.state == "levelUnknown" then
+        return L.rewardProfessionCombinedArtisanLevelUnknown
+    end
+    if unlock.state == "level" then
+        return quest == 6610 and L.rewardProfessionCombinedArtisanCookingLocked
+            or L.rewardProfessionCombinedArtisanFishingLocked
+    end
+    if unlock.state == "quest" then
+        return quest == 6610 and L.rewardProfessionCombinedArtisanCooking
+            or L.rewardProfessionCombinedArtisanFishing
+    end
+end
+
+function View:presentCombined(result)
+    local state, stage = result.state, result.stage
+    local message
+    if stage then
+        local name = addon.NameCatalog.itemName(self.core.platform, stage.raw)
+            or L.rewardProfessionCombinedFishNames[stage.raw]
+        if state == "verifyRecipe" then
+            message = stage.vendor and L.rewardProfessionCombinedRecipe:format(stage.vendor)
+                or L.rewardProfessionCombinedRecipeUnknownVendor
+            if stage.vendorLocation then
+                message = message .. " " .. L[stage.vendorLocation] .. "."
+            end
+        elseif state == "learn" then
+            message = L.rewardProfessionCombinedLearn
+        elseif state == "fish" then
+            message = L.rewardProfessionCombinedFish:format(addon.Widgets.display(name), L[stage.location])
+            if stage.fishingMinimum then
+                message = message .. "\n" .. L.rewardProfessionCombinedFishingThresholds:format(
+                    stage.fishingMinimum, stage.fishingNoEscape
+                )
+            end
+        elseif state == "fishingSkill" then
+            message = L.rewardProfessionCombinedFishingSkill:format(stage.fishingMinimum)
+        elseif state == "fishingUnknown" then
+            message = L.rewardProfessionCombinedFishingUnknown
+        elseif state == "bridgeCook" then
+            message = L.rewardProfessionCombinedBridge:format(addon.Widgets.display(name))
+        elseif state == "cook" then
+            message = L.rewardProfessionCombinedCook:format(addon.Widgets.display(name))
+        else
+            message = L.rewardProfessionCombinedStock:format(addon.Widgets.display(name))
+        end
+        if result.fishingUnlock then
+            message = message .. "\n" .. (combinedArtisan(result.fishingUnlock) or L.rewardProfessionCombinedFishingCap)
+        end
+        message = message .. "\n" .. L.rewardProfessionCombinedFire
+    elseif state == "cap" then
+        message = L.rewardProfessionCombinedCap
+        if result.fishingHint then
+            message = L[result.fishingHint] .. "\n" .. message
+        end
+        local artisan = combinedArtisan(result.unlock)
+        if artisan then
+            message = message .. "\n" .. artisan
+        elseif result.unlock.state == "trainer" then
+            message = message .. "\n" .. L.rewardProfessionCombinedTrain:format(result.unlock.trainer)
+        elseif result.unlock.book then
+            local book = result.unlock.book
+            local hint = addon.isInteger(result.bookCount, 1, 100000)
+                    and L.rewardProfessionCombinedBookOwned:format(book.item)
+                or L.rewardProfessionCombinedBookCheck:format(book.item, book.npc)
+            message = message .. "\n" .. hint
+        end
+        local fishingArtisan = combinedArtisan(result.fishingUnlock)
+        if fishingArtisan then
+            message = message .. "\n" .. fishingArtisan
+        end
+    elseif state == "outside" then
+        message = L.rewardProfessionCombinedOutside
+    elseif state == "unknown" then
+        message = L.rewardProfessionCombinedUnknown
+    else
+        message = L.rewardProfessionCombinedUnavailable
+    end
+    Theme.setText(self.body, message)
+    self:presentEvidence({ map = result.map }, result.craft)
+    if stage and (state == "verifyRecipe" or state == "learn") then
+        local name = addon.NameCatalog.itemName(self.core.platform, stage.recipe)
+            or L.rewardProfessionRecipe:format(stage.batch.name)
+        addon.Widgets.setItem(self.recipeRow, stage.recipe)
+        Theme.setText(self.recipeRow.label, addon.Widgets.display(name))
+        self.recipeRow:Show()
+    end
+    self.details:Hide()
+    self.materials:Hide()
+    self:layout()
+end
+
+local function leatherItemIcon(platform, row, item, fallback)
+    local api = platform.api
+    local texture = platform:read(api.C_Item and api.C_Item.GetItemIconByID or api.GetItemIcon, item)
+    row.itemIcon:SetTexture(texture or fallback or professionArt[165])
+    row.itemIcon:Show()
+    return texture
+end
+
+function View:requestLeatherItemIcon(row, item, fallback)
+    local platform = self.core.platform
+    local texture = leatherItemIcon(platform, row, item, fallback)
+    local request = platform.api.C_Item and platform.api.C_Item.RequestLoadItemDataByID
+    if not texture and type(request) == "function" then
+        self.previewRequests = self.previewRequests or {}
+        if not self.previewRequests[item] then
+            self.previewRequests[item] = true
+            platform:read(request, item)
+        end
+    end
+end
+
+function View:previewItemInfoUpdated(item)
+    if not item then return end
+    if item == self.previewItem then
+        leatherItemIcon(self.core.platform, self.recipeRow, item)
+    end
+    local farm = self.farmingPanel
+    if not farm or not farm.frame:IsShown() then return end
+    if farm.action:IsShown() and item == farm.action.iconItem then
+        leatherItemIcon(self.core.platform, farm.action, item)
+        if self.farmingEnabled and self.guidamiChanged then self.guidamiChanged() end
+    end
+    for _, row in ipairs(farm.routeRows) do
+        if row:IsShown() and row.iconItem == item then
+            leatherItemIcon(self.core.platform, row, item, row.spellTexture)
+        end
+    end
+end
+
+local function leatherRecipeLearned(platform, recipes, recipeID)
+    local group = recipes and recipes[165] and recipes[165].values
+    local learned = addon.RecipeReader and addon.RecipeReader.learnedState(platform, 165, recipeID)
+    if learned == nil and group and group[recipeID] then
+        return true
+    end
+    return learned
+end
+
+local function leatherLearningSource(platform, route)
+    local recipe, preview = route.recipe, route.preview
+    local parts = { L.rewardLeatherLearnWhere, L.rewardLeatherLearnType[recipe.source] }
+    local npc = preview and preview.npc or recipe.npc
+    if npc then parts[#parts + 1] = npc end
+    local zone = preview and destinationName(platform, preview.map)
+    if zone then parts[#parts + 1] = addon.Widgets.display(zone) end
+    if preview and preview.minimum then
+        parts[#parts + 1] = L.rewardLeatherLearnSkill:format(preview.minimum)
+    end
+    if recipe.pattern then
+        parts[#parts + 1] = L.rewardLeatherLearnPattern:format(recipe.pattern)
+    end
+    return table.concat(parts, " · ")
+end
+
+function View:presentLeatherPreview(skill, recipes, route)
+    local recipe, preview = route.recipe, route.preview
+    local platform = self.core.platform
+    local learned = leatherRecipeLearned(platform, recipes, recipe.id)
+    local lines = {}
+    if skill.maximum <= route.minimum then
+        lines[#lines + 1] = L.rewardLeatherRouteCap:format(skill.maximum)
+    end
+    if learned ~= true then
+        lines[#lines + 1] = learned == false and L.rewardLeatherRouteUnlearned or L.rewardLeatherRouteUnobserved
+        lines[#lines + 1] = leatherLearningSource(platform, route)
+    end
+    self:presentEvidence({ recipe = { id = recipe.id, name = recipe.name }, skill = skill })
+    self.previewItem = preview and preview.item
+    addon.Widgets.setItem(self.recipeRow, self.previewItem)
+    if self.previewItem then
+        self:requestLeatherItemIcon(self.recipeRow, self.previewItem)
+    else
+        self.recipeRow.itemIcon:SetTexture(professionArt[165])
+        self.recipeRow.itemIcon:Show()
+    end
+    Theme.setText(self.body, table.concat(lines, "\n"))
+    self.reagentTitle:Hide()
+    self.step:SetShown(#lines > 0)
+    self.details:Hide()
+    local materials = {}
+    for _, reagent in ipairs(preview and preview.materials or {}) do
+        local id, quantity = unpack(reagent)
+        local name = addon.NameCatalog.itemName(platform, id) or sourceText[id] and sourceText[id].name or "#" .. id
+        materials[#materials + 1] = ("%s ×%d"):format(addon.Widgets.display(name), quantity)
+    end
+    self.materials:SetShown(#materials > 0)
+    Theme.setText(self.materials, #materials > 0 and
+        (L.rewardLeatherPreviewMaterials .. "\n" .. table.concat(materials, " · ")) or "")
+    self:layout()
+end
+
+function View:refreshGuardianSources()
+    local core, batch = self.core, self.guardianSources
+    local shown = batch ~= nil and self.selectedSkill == 165 and (not self.route or self.route.index == self.route.current)
+        and self.owner == core.character and self.guild == core.guild
+    self.merchantSources:SetShown(shown)
+    self.gatheringSources:SetShown(shown)
+    if not shown then
+        return
+    end
+    local source = addon.RewardRecipeMaterials.silkenThreadSource(core.platform)
+    local lines = {
+        L.rewardGuardianMerchant .. " · " .. L[source.context]:format(addon.Widgets.display(source.city)),
+        (source.alternative and L.rewardGuardianSilkenThreadAlternative or L.rewardGuardianSilkenThread)
+            :format(addon.Widgets.display(source.vendorCity), source.vendor),
+    }
+    local price = source.price
+    if price then
+        local label = source.observedInGame and L.rewardGuardianMerchantObserved or L.rewardGuardianMerchantListed
+        lines[#lines + 1] = label:format(price)
+        if batch.have ~= nil then
+            local missing = math.max(0, batch.need * batch.crafts - batch.have)
+            lines[#lines + 1] = L.rewardGuardianMerchantTotal:format(missing, missing * price)
+        else
+            lines[#lines + 1] = L.rewardGuardianMerchantStockUnknown
+        end
+    end
+    Theme.setText(self.merchantSources, table.concat(lines, "\n"))
+    Theme.setText(self.gatheringSources, L.rewardGuardianGathering .. "\n" .. L.rewardGuardianGatheringOptions)
+end
+
+function View:openGuardianRecipe()
+    if not self.nativeRecipe:IsShown() then
+        return
+    end
+    self:refresh()
+    local recipe = self.nativeRecipeID
+    local platform = self.core.platform
+    local api = platform.api
+    local opener = recipe and guardianOpener(platform)
+    if not opener then
+        return
+    end
+    local message = L.rewardGuardianNativeCheck
+    local combat = platform:read(api.InCombatLockdown)
+    if combat ~= false and combat ~= 0 then
+        message = L.rewardGuardianNativeCombat
+    else
+        local trades = api.C_TradeSkillUI
+        local info = platform:read(trades.GetRecipeInfo, recipe)
+        local profession = platform:read(function()
+            local skillLine, _, parent = trades.GetTradeSkillLineForRecipe(recipe)
+            return platform:plain(parent) or platform:plain(skillLine)
+        end)
+        -- The button requires this character's observed recipe. A current
+        -- unlearned result takes precedence over that saved observation.
+        if profession == 165 and (info == nil or type(info) == "table" and platform:plain(info.learned) == true)
+            and not platform:read(trades.IsTradeSkillLinked) and not platform:read(trades.IsTradeSkillGuild)
+            and not platform:read(trades.IsTradeSkillGuildMember) and not platform:read(trades.IsNPCCrafting)
+            and platform:read(opener, recipe) == true then
+            message = nil
+        end
+    end
+    Theme.setText(self.nativeRecipeStatus, message or "")
+    self.nativeRecipeStatus:SetShown(message ~= nil)
+    self:layout()
+end
+
+function View:presentLeatherMaterialPlan(skill, route, recipes, stock)
+    local plan = self.materialPlan
+    local steps, items = addon.RewardRecipeMaterials.leatherworkingPreparation(skill, route.current, plan.selection, stock)
+    local platform = self.core.platform
+    local known = recipes and recipes[165] and recipes[165].values
+    Theme.setText(plan.title, L.rewardLeatherMaterialPlan .. " · " .. skillRank(skill))
+    local lines, outcomes = { L.rewardLeatherMaterialPlanHelp }, {}
+    for index, step in ipairs(steps) do
+        local row = plan.rows[index]
+        if not row then
+            row = Theme.surface(plan.frame, function(button)
+                plan.selection[button.key] = not plan.selection[button.key] or nil
+                self:refresh(true)
+            end)
+            row.label = wrapped(row, "GameFontHighlight", Theme.colors.text, 10)
+            plan.rows[index] = row
+        end
+        row.key = step.key
+        local label = L.rewardLeatherPlanInterval:format(step.name, step.start, step.target)
+        if step.selected then
+            local statuses = {}
+            local limit = math.min(step.target, skill.maximum)
+            if step.included then
+                statuses[#statuses + 1] = L.rewardLeatherPlanIncluded:format(step.start, step.included)
+            elseif step.needsEstimate then
+                statuses[#statuses + 1] = L.rewardLeatherPlanEstimate:format(step.start, limit)
+            end
+            if step.needsRank then
+                statuses[#statuses + 1] = L.rewardLeatherPlanRank:format(math.max(step.start, skill.maximum), step.target)
+            end
+            if not (known and known[step.recipe]) then
+                statuses[#statuses + 1] = L.rewardLeatherPlanRecipeCheck
+            end
+            local status = table.concat(statuses, " · ")
+            outcomes[#outcomes + 1] = label .. " · " .. status
+            label = "✓ " .. label .. "\n" .. status
+        else
+            label = "+ " .. label
+        end
+        Theme.setText(row.label, label)
+        row:Show()
+    end
+    for index = #steps + 1, #plan.rows do
+        plan.rows[index]:Hide()
+    end
+    if #outcomes > 0 then
+        lines[#lines + 1] = L.rewardLeatherPlanSelected
+        for _, status in ipairs(outcomes) do
+            lines[#lines + 1] = status
+        end
+    end
+    if #items > 0 then
+        lines[#lines + 1] = L.rewardLeatherPlanSubtotal
+        for _, row in ipairs(items) do
+            local name = addon.NameCatalog.itemName(platform, row.id)
+                or sourceText[row.id] and sourceText[row.id].name or "#" .. row.id
+            local unknown = L.rewardCraftBatchUnknownValue
+            lines[#lines + 1] = L.rewardLeatherPrepareMaterial:format(
+                addon.Widgets.display(name), row.total, row.have or unknown, row.missing or unknown
+            )
+        end
+    elseif #outcomes > 0 then
+        lines[#lines + 1] = L.rewardLeatherPlanEmpty
+    end
+    Theme.setText(plan.summary, table.concat(lines, "\n"))
+    self:layout()
+end
+
+local function farmingAvailable(skill, faction)
+    return addon.debugBuild and addon.FarmLeatherworkingSlice and faction == "Horde"
+        and skill and skill.id == 165 and addon.isInteger(skill.maximum, 1, 300)
+        and addon.isInteger(skill.rank, 1, skill.maximum)
+end
+
+local farmItems = { [2934] = "Ruined Leather Scraps", [2318] = "Light Leather" }
+local farmPriority = { withdraw = 1, verify_reserve = 2, convert = 3, gather = 4, vendor = 5,
+    skinning_skillup = 6, skinning_trainer = 6, purchase = 7 }
+local function farmingPriority(action)
+    return farmPriority[action.kind == "purchase" and action.source == "vendor" and "vendor" or action.kind]
+end
+
+
+local function farmingArea(platform, zone)
+    local name = destinationName(platform, zone.map) or L.farmSourceUnknown
+    return zone.areaKey and ("%s, %s"):format(L[zone.areaKey], name) or name
+end
+
+local function farmingAction(action, platform, name)
+    if action.kind == "withdraw" then
+        return L.farmWithdrawAction:format(action.quantity, name,
+            action.source == "bank" and L.farmBank or L.farmMailbox)
+    elseif action.kind == "convert" then
+        local input = action.input
+        local ingredient = addon.NameCatalog.itemName(platform, input)
+            or (sourceText[input] and sourceText[input].name) or farmItems[input] or ("#" .. input)
+        return L.farmConvertAction:format(action.consumed, addon.Widgets.display(ingredient), action.quantity, name)
+    elseif action.kind == "gather" then
+        local area = action.zone and farmingArea(platform, action.zone)
+            or destinationName(platform, action.map) or L.farmSourceUnknown
+        local text = L.farmGatherAction:format(action.quantity, name, area)
+        if action.zone and action.alternative then
+            local alternative = action.alternative
+            text = text .. " · " .. action.zone.npcName .. "\n"
+                .. L.farmZoneAlternative:format(farmingArea(platform, alternative) .. " · " .. alternative.npcName)
+        end
+        return text
+    elseif action.kind == "purchase" then
+        return (action.source == "vendor" and L.farmVendorAction or L.farmAuctionAction):format(action.quantity, name)
+    end
+    if action.kind == "skinning_skillup" or action.kind == "skinning_trainer" then
+        local format = action.kind == "skinning_skillup" and L.farmSkinningSkillup or L.farmSkinningTrainer
+        return format:format(action.target, action.npc, destinationName(platform, action.map) or L.farmSourceUnknown)
+            .. (action.levelUnverified and L.farmSkinningTrainerLevel or "")
+    end
+    local source = action.source == "bank" and L.farmBank or L.farmMailbox
+    local text = L.farmVerifyReserveAction:format(source, name, action.quantity)
+    if action.saved then text = text .. " · " .. L.farmSavedReserveStock:format(action.saved) end
+    return text
+end
+
+local function farmingMapButtons(farm, platform)
+    local selected = farm.zone and farm.zone.frame:IsShown() and farm.zone.zone
+    local available = selected or (farm.zoneRemaining and farm.zoneRemaining > 0)
+    for index, button in ipairs(farm.mapButtons or {}) do
+        local zone = farm.zoneCandidates and farm.zoneCandidates[index]
+        button:SetShown(zone ~= nil and not not available)
+        if zone then
+            Theme.setText(button, (selected == zone and L.farmZoneMapClose or L.farmZoneMapOpen)
+                :format(farmingArea(platform, zone)))
+        end
+    end
+end
+
+function View:closeFarmingMap()
+    local farm = self.farmingPanel
+    if farm then
+        farm.zoneCandidates, farm.zoneRemaining = nil, nil
+        if farm.zone then farm.zone:close() end
+        farmingMapButtons(farm, self.core.platform)
+    end
+end
+
+function View:setGuidamiActive(enabled, refresh, keepStep)
+    if enabled and (not addon.debugBuild or self.owner ~= self.core.character
+        or self.guild ~= self.core.guild or self.core.settings and self.core.settings.guidamiEnabled == false) then
+        return
+    end
+    self.farmingEnabled = enabled or nil
+    if enabled then self.guidamiStarted = true end
+    self.fresh = nil
+    if not enabled then
+        if not keepStep then self.farmDiagnostic = nil end
+        self:closeFarmingMap()
+    end
+    if refresh then self:refresh(true) end
+    if self.guidamiChanged then self.guidamiChanged() end
+end
+
+function View:guidamiPreferenceChanged(enabled)
+    if not enabled then
+        self:setGuidamiActive(false)
+    else
+        self.fresh = nil
+        if self.guidamiChanged then self.guidamiChanged() end
+    end
+    if self.farmingPanel then
+        local toggle = self.farmingPanel.toggle
+        toggle:SetShown(enabled)
+        Theme.setText(toggle, L.farmToggleOff)
+    end
+end
+
+function View:presentFarmingMap(skill, recipeID, level, current, stop)
+    local farm = self.farmingPanel
+    if not farm.mapButtons then return end
+    if not current or (not current.materials and current.status ~= "await_inventory") then
+        self:closeFarmingMap()
+        return
+    end
+    local open = farm.zoneRecipe == recipeID and farm.zone and farm.zone.frame:IsShown() and farm.zone.zone
+    local zones, remaining
+    for _, row in ipairs(current.materials or {}) do
+        if row.zones then
+            if open and row.id == open.material then
+                zones = row.zones
+                if not row.needsReserve then remaining = row.uncovered or 0 end
+                break
+            elseif not zones and row.uncovered and not row.needsReserve then
+                zones, remaining = row.zones, row.uncovered
+            end
+        end
+    end
+    if stop and stop.zone then zones, remaining = stop.zones, stop.rows[1].quantity end
+    if open and current.status == "await_inventory" then
+        zones = addon.FarmLeatherworkingSlice.gatheringZones(recipeID, open.material, skill.farmingSkinning, level, self.core.farmLocalMap)
+    end
+    local keepOpen = false
+    for _, zone in ipairs(zones or {}) do
+        if zone == open then keepOpen = true; break end
+    end
+    if farm.zone and not keepOpen then farm.zone:close() end
+    farm.zoneCandidates, farm.zoneRemaining, farm.zoneRecipe = zones, remaining, recipeID
+    -- Renews only the counter of a map already opened by the player.
+    if keepOpen then farm.zone:setRemaining(remaining) end
+    farmingMapButtons(farm, self.core.platform)
+end
+
+local function farmCacheMatches(view, record)
+    local inventory, pending = record and record.farmInventory, record and record.farmPending or {}
+    return view.farmBags == (inventory and inventory.bags)
+        and view.farmBank == (inventory and inventory.bank)
+        and view.farmMail == (inventory and inventory.mailbox)
+        and view.farmBagsPending == (pending.bags == true)
+        and view.farmBankPending == (pending.bank == true)
+        and view.farmMailPending == (pending.mailbox == true)
+end
+
+local function diagnosticRank(skill)
+    if skill and addon.isInteger(skill.rank, 1, 300)
+        and addon.isInteger(skill.maximum, skill.rank, 300) then
+        return ("%d/%d"):format(skill.rank, skill.maximum)
+    end
+    return "unverified"
+end
+
+function View.farmingDiagnostic(core, profile, view)
+    local states, record
+    if core.private and core.private.farmDiagnosticStates then
+        states, record = core.private:farmDiagnosticStates()
+    end
+    states = states or {}
+    local ranks = {}
+    for _, skill in ipairs(profile and profile.professions and profile.professions.values or {}) do
+        if skill.id == 165 or skill.id == 393 then ranks[skill.id] = skill end
+    end
+    local removed = profile and profile.professions and profile.professions.removed
+    removed = type(removed) == "table" and removed or {}
+    local mode, action, reason, item, left, map =
+        "unverified", "unverified", "unverified", "NA", "NA", "unverified"
+    local metrics
+    if view and view.owner == core.character and view.guild == core.guild then
+        metrics = view.farmMetrics
+        local diagnostic = view.farmDiagnostic
+        if diagnostic then
+            mode = view.farmingEnabled and diagnostic.mode or "off"
+            local activities = core.activities
+            local capture = activities and activities.professionOwner == core.character
+                and activities.professionRecipes and activities.professionRecipes[165] or nil
+            if mode == "off" then
+                action, reason, map = "none", "consultation", "closed"
+            elseif view.skill == (profile and profile.professions) and view.capture == capture
+                and farmCacheMatches(view, record) then
+                action, reason = diagnostic.action, diagnostic.reason
+                item, left = diagnostic.item or "NA", diagnostic.left or "NA"
+                map = diagnostic.map or "unverified"
+            end
+        end
+    end
+    return ("FARMING | bags=%s bank=%s mail=%s mode=%s LW=%s SK=%s action=%s reason=%s item=%s left=%s map=%s steps=%s replans=%s cache_hits=%s")
+        :format(states.bags or "unverified", states.bank or "unverified", states.mailbox or "unverified",
+            mode, removed[165] and "unlearned" or diagnosticRank(ranks[165]),
+            removed[393] and "unlearned" or diagnosticRank(ranks[393]), action, reason,
+            tostring(item), tostring(left), map, metrics and metrics.steps or "NA",
+            metrics and metrics.replans or "NA", metrics and metrics.hits or "NA")
+end
+
+local function projectedMaterials(platform, step)
+    local materials = {}
+    for _, material in ipairs(step.materials) do
+        local name = addon.NameCatalog.itemName(platform, material.id)
+            or (sourceText[material.id] and sourceText[material.id].name) or ("#" .. material.id)
+        local text = L.farmProjectionMaterial:format(addon.Widgets.display(name), material.total)
+        if material.fromConversion then
+            text = text .. L.farmProjectionConversion:format(material.fromConversion)
+        end
+        if material.missing and material.missing > 0 then
+            text = text .. L.farmProjectionMissing:format(material.missing)
+        end
+        materials[#materials + 1] = text
+    end
+    return table.concat(materials, " · ")
+end
+
+function View:presentFarmingRoute(farm, coverage, skill, faction)
+    local platform = self.core.platform
+    local projection = {}
+    for _, step in ipairs(coverage.projection and coverage.projection.steps or {}) do
+        projection[step.from] = step
+    end
+    local first = coverage.nextAction and 1 or 2
+    local last = farm.routeExpanded and #coverage.bands or first
+    local count = 0
+    for index = first, math.min(last, #coverage.bands) do
+        local band = coverage.bands[index]
+        local step = projection[band.from]
+        local name = addon.Widgets.display(band.recipe.name)
+        local route = addon.RewardRecipeMaterials.leatherworkingRoute(
+            {id = skill.id, rank = band.from, maximum = 300}, faction)
+        local source = not band.beyondCap and not (step and step.materials) and route
+            and leatherRecipeLearned(platform, self.recipes, band.recipe.id) == false
+            and leatherLearningSource(platform, route)
+        local title, detail = name
+        if band.beyondCap then
+            detail = L.farmProjectionLocked
+        elseif source then
+            title, detail = L.farmLearnRecipe:format(name), source
+        elseif step and step.materials then
+            title = L.farmCraftAction:format(step.craftCount, name)
+            if band.state == "estimate" then title = title .. L.farmEstimateSuffix end
+            detail = projectedMaterials(platform, step)
+        elseif step and step.status == "quantity_unknown" then
+            detail = L.farmProjectionUnknown
+        end
+        count = count + 1
+        local row = farm.routeRows[count] or itemRow(farm.frame)
+        farm.routeRows[count] = row
+        local api = platform.api
+        local texture = platform:read(api.C_Spell and api.C_Spell.GetSpellTexture or api.GetSpellTexture, band.recipe.id)
+        local item = route and route.preview and route.preview.item
+        row.iconItem, row.spellTexture = item, texture
+        addon.Widgets.setItem(row, item)
+        if item then
+            self:requestLeatherItemIcon(row, item, texture)
+        else
+            row.itemIcon:SetTexture(texture or professionArt[165])
+        end
+        row.itemIcon:Show()
+        Theme.setText(row.label, ("%d–%d · %s"):format(band.from, band.target, title)
+            .. (detail and ("\n" .. detail) or ""))
+        row:Show()
+    end
+    for index = count + 1, #farm.routeRows do farm.routeRows[index]:Hide() end
+    farm.routeToggle:SetShown(#coverage.bands > first)
+    Theme.setText(farm.routeToggle, farm.routeExpanded and L.farmRouteCollapse or L.farmRouteExpand)
+end
+
+function View:presentFarming(skill, faction, level, record, withdrawal)
+    local farm = self.farmingPanel
+    if not farm then
+        local frame = CreateFrame("Frame", nil, self.guide)
+        frame:SetAllPoints(self.guide)
+        local action = Theme.plate(frame)
+        addon.Widgets.itemIcon(action, 48, 10)
+        local title = wrapped(action, "GameFontNormalLarge", Theme.colors.gold, 70)
+        Theme.setText(title, L.rewardProfessionNextStep)
+        action.label = wrapped(action, "GameFontHighlight", Theme.colors.text, 70)
+        action.label:SetPoint("TOPLEFT", 70, -32)
+        action.label:SetPoint("TOPRIGHT", -8, -32)
+        action.detail = wrapped(action, "GameFontHighlightSmall", Theme.colors.muted, 70)
+        local progressTrack = Theme.plate(frame)
+        local progressFill = Theme.rectangle(progressTrack, Theme.colors.mint, "ARTWORK")
+        progressFill:SetPoint("TOPLEFT", 1, -1)
+        progressFill:SetPoint("BOTTOMLEFT", 1, 1)
+        farm = {
+            progressTrack = progressTrack, progressFill = progressFill,
+            frame = frame, action = action,
+            routeRows = {},
+            complete = wrapped(frame, "GameFontHighlight", Theme.colors.gold, 4),
+            batchSummary = wrapped(action, "GameFontHighlightSmall", Theme.colors.muted, 70),
+            lastReading = wrapped(frame, "GameFontHighlightSmall", Theme.colors.muted, 4),
+        }
+        farm.routeToggle = Theme.button(frame, L.farmRouteExpand, 234, 28, function()
+            farm.routeExpanded = not farm.routeExpanded
+            self:refresh(true)
+        end)
+        farm.toggle = Theme.button(frame, L.farmToggleOff, 234, 28, function()
+            self:setGuidamiActive(not self.farmingEnabled, true)
+        end)
+        if addon.FarmZoneMap then
+            farm.mapButtons = {}
+            for index = 1, 2 do
+                local slot = index
+                local button = Theme.button(frame, "", 234, 28, function()
+                    local zone = farm.zoneCandidates and farm.zoneCandidates[slot]
+                    if not zone or not self.farmingEnabled or not farm.frame:IsShown()
+                        or not farm.mapButtons[slot]:IsShown() then return end
+                    local platform = self.core.platform
+                    if not farm.zone then
+                        farm.zone = addon.FarmZoneMap.new(frame, platform, function()
+                            if self.farmDiagnostic then self.farmDiagnostic.map = farm.zone.artStatus end
+                            self:layout()
+                        end)
+                    end
+                    if farm.zone.frame:IsShown() and farm.zone.zone == zone then
+                        farm.zone:close()
+                    else
+                        farm.zone:open(zone, farmingArea(platform, zone))
+                        farm.zone:setRemaining(farm.zoneRemaining)
+                    end
+                    if self.farmDiagnostic then
+                        self.farmDiagnostic.map = farm.zone.frame:IsShown() and farm.zone.artStatus or "zone-only"
+                    end
+                    farmingMapButtons(farm, platform)
+                    self:layout()
+                end)
+                button:Hide()
+                farm.mapButtons[slot] = button
+            end
+        end
+        self.farmingPanel = farm
+    end
+    farm.frame:Show()
+    farm.progress = skill.rank / skill.maximum
+    farm.progressFill:SetShown(skill.rank > 0)
+    self.legacyGuide:Hide()
+    self.guide:Show()
+    local guidamiAvailable = not self.core.settings or self.core.settings.guidamiEnabled ~= false
+    farm.toggle:SetShown(guidamiAvailable)
+    Theme.setText(farm.toggle, self.farmingEnabled and L.farmToggleOn or L.farmToggleOff)
+    local vendors = {}
+    local observed = {
+        capture = self.capture, record = record, skinning = skill.farmingSkinning, withdrawal = withdrawal,
+        project = farm.routeExpanded == true, supply = self.farmingEnabled, localMap = self.core.farmLocalMap,
+        level = level, vendor = function(item)
+            if vendors[item] == nil then
+                vendors[item] = addon.RewardRecipeMaterials.guidamiMerchantSource(self.core.platform, item) or false
+            end
+            return vendors[item] or nil
+        end,
+    }
+    local coverage = addon.FarmLeatherworkingSlice.coverage(skill, faction, level, observed)
+    self:presentFarmingRoute(farm, coverage, skill, faction)
+    local platform, current, nextAction = self.core.platform,
+        coverage.current, coverage.nextAction
+    local diagnostic = { mode = self.farmingEnabled and "on" or "off" }
+    local metrics = self.farmMetrics or { steps = 0, replans = 0, hits = 0 }
+    self.farmMetrics = metrics
+    if current and self.farmingEnabled then metrics.replans = metrics.replans + 1 end
+    if nextAction and nextAction.kind == "complete" then
+        diagnostic.action, diagnostic.reason = "none", "complete"
+    end
+    local route = addon.RewardRecipeMaterials.leatherworkingRoute(skill, faction)
+    local private = self.core.private
+    local capture = self.capture
+    local matchingCapture = capture and capture.rank == skill.rank and capture.maximum == skill.maximum
+    if matchingCapture and self.savedPlanCapture ~= capture and private
+        and private.rememberLeatherworkingPlan and private:rememberLeatherworkingPlan(skill, current)
+    then
+        self.savedPlanCapture = capture
+    end
+    local saved = not matchingCapture and private and private.lastLeatherworkingPlan
+        and private:lastLeatherworkingPlan(skill, route.recipe.id)
+    local history = {}
+    if saved then
+        local dateText = platform:read(platform.api.date, "%Y-%m-%d %H:%M", saved.at)
+        history[1] = L.farmLastReading .. (dateText and (" · " .. dateText) or "")
+        local count = (saved.estimated and L.rewardCraftBatchEstimate or L.rewardCraftBatchCount)
+            :format(saved.target, saved.count)
+        history[2] = addon.Widgets.display(route.recipe.name) .. " · " .. count
+        for _, reagent in ipairs(saved.reagents) do
+            local name = addon.NameCatalog.itemName(platform, reagent.id)
+                or (sourceText[reagent.id] and sourceText[reagent.id].name) or farmItems[reagent.id]
+            history[#history + 1] = ("%d × %s"):format(reagent.total,
+                addon.Widgets.display(name or ("#" .. reagent.id)))
+        end
+    end
+    Theme.setText(farm.lastReading, table.concat(history, "\n"))
+    farm.lastReading:SetShown(not not saved)
+    local trainer
+    if nextAction and nextAction.kind == "trainer" and nextAction.source then
+        local source = nextAction.source
+        local zone = destinationName(platform, source.map)
+        local destination = zone and ("%s · %s"):format(source.npc, zone) or source.npc
+        trainer = L.farmTrainer:format(destination, nextAction.requiredLevel)
+    end
+    local complete = nextAction and nextAction.kind == "complete"
+    farm.complete:SetShown(complete)
+    Theme.setText(farm.complete, L.farmRouteComplete)
+    farm.action:SetShown(not complete)
+    local summary = {}
+    for _, row in ipairs(current and current.materials or {}) do
+        local name = addon.NameCatalog.itemName(platform, row.id)
+            or (sourceText[row.id] and sourceText[row.id].name) or farmItems[row.id]
+        summary[#summary + 1] = ("%d × %s"):format(row.total, addon.Widgets.display(name or ("#" .. row.id)))
+    end
+    farm.batchSummary:SetShown(#summary > 0)
+    Theme.setText(farm.batchSummary, table.concat(summary, " · "))
+    farm.objectiveProgress = nil
+    if not complete then
+        local recipeName = addon.Widgets.display(route.recipe.name)
+        local text, detail, choice, material, actionTexture
+        local item = route.preview and route.preview.item or (route.recipe.id == 2881 and 2318)
+        if not item and current and current.recipe then
+            for _, recipe in ipairs(self.capture and self.capture.recipes or {}) do
+                if recipe.id == current.recipe and addon.Profile.id(recipe.item) then
+                    item = recipe.item
+                    break
+                end
+            end
+        end
+        for _, row in ipairs(current and current.materials or {}) do
+            for _, action in ipairs(row.actions) do
+                local priority = farmingPriority(action)
+                if priority and (not choice or priority < farmingPriority(choice)) then
+                    choice, material = action, row
+                end
+            end
+        end
+        local stop = addon.FarmLeatherworkingSlice.supplyStop(
+            current, coverage.supplyProjection, observed, choice, material, farm.supplyStop)
+        if not stop and farm.supplyStop and choice then
+            stop = addon.FarmLeatherworkingSlice.supplyStop(
+                current, coverage.supplyProjection, observed, choice, material)
+        end
+        farm.supplyStop = stop
+        self:presentFarmingMap(skill, route.recipe.id, level, self.farmingEnabled and current or nil, stop)
+        if stop then
+            local row = stop.rows[1]
+            choice = { kind = stop.kind, source = stop.source, zone = stop.zone,
+                quantity = row.quantity, map = stop.zone and stop.zone.map }
+            material = row
+        end
+        if choice and (choice.kind == "skinning_skillup" or choice.kind == "skinning_trainer") then
+            text = farmingAction(choice, platform)
+            item, actionTexture = nil, professionArt[393]
+            diagnostic.action = choice.kind
+            diagnostic.reason = choice.kind == "skinning_trainer" and "skinning_cap" or "skinning_rank"
+        elseif choice then
+            local reagent = material.id
+            local name = addon.NameCatalog.itemName(platform, reagent)
+                or (sourceText[reagent] and sourceText[reagent].name) or farmItems[reagent]
+            text = farmingAction(choice, platform, addon.Widgets.display(name or ("#" .. reagent)))
+            local quantity = stop and L.farmStopTotal:format(material.total)
+                or current.lotOnly and L.farmLotOnly:format(material.total)
+                or (current.evidence == "estimate" and L.farmStageEstimate or L.farmStageTotal)
+                    :format(current.target, material.total)
+            detail = quantity .. " · " .. L.farmBatchInBags:format(material.inBags)
+            if not stop and choice.kind == "withdraw" and choice.source == "bank" then
+                local withdrawals = {}
+                for _, row in ipairs(current.materials) do
+                    for _, action in ipairs(row.actions) do
+                        if action.kind == "withdraw" and action.source == "bank" then
+                            local itemName = addon.NameCatalog.itemName(platform, row.id)
+                                or (sourceText[row.id] and sourceText[row.id].name) or farmItems[row.id]
+                            withdrawals[#withdrawals + 1] = ("%d × %s"):format(action.quantity,
+                                addon.Widgets.display(itemName or ("#" .. row.id)))
+                        end
+                    end
+                end
+                if #withdrawals > 1 then
+                    text = L.farmWithdrawBankList
+                    detail = table.concat(withdrawals, " · ")
+                    farm.objectiveProgress = detail
+                end
+            end
+            if choice.kind == "purchase" and choice.source == "vendor" then
+                local vendor = stop and stop.vendor or observed.vendor(reagent)
+                if vendor and vendor.city then
+                    text = L.farmNamedVendorAction:format(choice.quantity, addon.Widgets.display(name or ("#" .. reagent)),
+                        addon.Widgets.display(vendor.name), addon.Widgets.display(vendor.city))
+                    if vendor.price then
+                        local price = vendor.observedInGame and L.rewardGuardianMerchantObserved
+                            or L.rewardGuardianMerchantListed
+                        detail = detail .. "\n" .. price:format(vendor.price)
+                    else
+                        detail = detail .. "\n" .. L.farmVendorPriceUnknown
+                    end
+                    diagnostic.vendor = vendor
+                end
+            end
+            if stop and #stop.rows > 1 then
+                local supplies = {}
+                for _, row in ipairs(stop.rows) do
+                    local itemName = addon.NameCatalog.itemName(platform, row.id)
+                        or (sourceText[row.id] and sourceText[row.id].name) or farmItems[row.id]
+                    supplies[#supplies + 1] = ("%d × %s"):format(row.quantity,
+                        addon.Widgets.display(itemName or ("#" .. row.id)))
+                end
+                text = stop.vendor and L.farmBuyStop:format(stop.vendor.name, stop.vendor.city)
+                    or L.farmWithdrawBankList
+                detail = table.concat(supplies, " · ")
+                farm.objectiveProgress = detail
+            end
+            if stop and stop.estimated then
+                detail = detail .. L.farmEstimateSuffix
+            end
+            if choice.kind == "gather" and choice.zone and material.inBags ~= nil then
+                farm.objectiveProgress = ("%s · %d/%d"):format(choice.zone.npcName, material.inBags, material.total)
+            end
+            if choice.kind == "gather" or choice.kind == "purchase" then
+                local inventory = record and record.farmInventory
+                if not inventory or not inventory.bank or not inventory.mailbox then
+                    detail = detail .. " · " .. L.farmUnreadReserves
+                end
+            end
+            item = reagent
+            diagnostic.action, diagnostic.reason = choice.kind, current.status
+            if choice.kind == "verify_reserve" then
+                diagnostic.reason = choice.source .. (choice.saved and "_saved" or "_unverified")
+            elseif choice.kind == "withdraw" then
+                diagnostic.reason = "observed_" .. choice.source
+            end
+            if choice.kind == "gather" then diagnostic.zone = choice.zone end
+            diagnostic.item, diagnostic.left = reagent, choice.quantity
+        elseif nextAction then
+            text, item = trainer or L.farmUnknownRank, nil
+            diagnostic.action = trainer and "trainer" or "none"
+            diagnostic.reason = nextAction.eligible and "rank_cap" or (nextAction.kind == "gap" and "rank_unverified"
+                or nextAction.levelKnown and "level_required" or "level_unverified")
+        elseif current.status == "covered" then
+            diagnostic.action, diagnostic.reason = "craft", current.evidence
+            diagnostic.item, diagnostic.left = item or nil, 0
+            if current.lotOnly then
+                text = L.farmCraftAttempt:format(current.craftCount, recipeName)
+            else
+                text = L.farmCraftAction:format(current.craftCount, recipeName)
+                detail = L.farmCraftTarget:format(current.target)
+                if current.evidence == "estimate" then text = text .. L.farmEstimateSuffix end
+            end
+        elseif current.status == "await_inventory" then
+            text = L.farmAwaitStock
+            diagnostic.action, diagnostic.reason = "none", "await_inventory"
+        else
+            text = L.farmObserveRecipe:format(recipeName)
+            local recipe, preview = route.recipe, route.preview
+            if recipe.source == "vendor" and recipe.pattern and recipe.npc
+                and preview and preview.map and preview.minimum and skill.rank >= preview.minimum then
+                local learned = leatherRecipeLearned(platform, self.recipes, recipe.id)
+                if learned ~= true then
+                    detail = leatherLearningSource(platform, route)
+                    if learned == false and detail then text = L.farmLearnRecipe:format(recipeName) end
+                end
+            end
+            diagnostic.action, diagnostic.reason = "observe", current.status
+        end
+        farm.action.iconItem = item
+        addon.Widgets.setItem(farm.action, item)
+        if item then
+            self:requestLeatherItemIcon(farm.action, item)
+        else
+            local api = platform.api
+            local texture = actionTexture or not nextAction
+                and platform:read(api.C_Spell and api.C_Spell.GetSpellTexture or api.GetSpellTexture, route.recipe.id)
+            farm.action.itemIcon:SetTexture(texture or professionArt[165])
+            farm.action.itemIcon:Show()
+        end
+        Theme.setText(farm.action.label, text)
+        Theme.setText(farm.action.detail, detail or "")
+    end
+    if complete then
+        farm.supplyStop = nil
+        self:closeFarmingMap()
+    end
+    if farm.zoneCandidates then
+        diagnostic.map = farm.zone and farm.zone.frame:IsShown() and farm.zone.artStatus or "zone-only"
+    end
+    local previous = self.farmDiagnostic
+    if diagnostic.mode == "on" and (not previous or previous.action ~= diagnostic.action
+        or previous.reason ~= diagnostic.reason or previous.item ~= diagnostic.item or previous.left ~= diagnostic.left) then
+        metrics.steps = metrics.steps + 1
+    end
+    self.farmDiagnostic = diagnostic
+    self.guidamiInputsPending = nil
+    self:layout()
+    if self.farmingEnabled and self.guidamiChanged then self.guidamiChanged() end
+end
+
+function View:refresh(force)
+    local core, owner = self.core, self.core.character
+    local profile = core.profiles:localProfile(owner)
+    local professions, recipes = profile and profile.professions, profile and profile.recipes
+    local bags = core.upgrades.bagRevision or 0
+    local localMap = self.selectedSkill == 165 and core.farmLocalMap or nil
+    local record = self.selectedSkill == 165 and core.private and type(core.private.record) == "function"
+        and core.private:record() or nil
+    local inventory = record and record.farmInventory
+    local pending = record and record.farmPending or {}
+    local withdrawal = record and type(core.private.farmWithdrawal) == "function"
+        and core.private:farmWithdrawal(record) or nil
+    local activities = core.activities
+    local captured = activities.professionOwner == owner and activities.professionRecipes
+    local priorCapture = captured and captured[self.selectedSkill]
+    local member = core.roster and core.roster.members[owner]
+    local level = member and member.level
+    if self.owner ~= owner or self.guild ~= core.guild then
+        self.showRecipe, self.selectedSkill, self.combined = nil, nil, nil
+        self.lastOpenedSkill, self.choiceFocus = nil, nil
+        self.inspectedStage = nil
+        self.materialPlan.selection, self.materialPlan.shown = {}, nil
+        self.threadUseAuction = nil
+        self.guidamiStarted = nil
+        self:setGuidamiActive(false)
+        self.farmMetrics = nil
+    end
+    if
+        not force
+        and self.fresh
+        and self.owner == owner
+        and self.guild == core.guild
+        and self.skill == professions
+        and self.recipes == recipes
+        and self.bags == bags
+        and self.farmLocalMap == localMap
+        and farmCacheMatches(self, record)
+        and self.farmWithdrawal == withdrawal
+        and self.level == level
+        and self.capture == priorCapture
+    then
+        if self.farmMetrics and self.farmDiagnostic and self.farmingEnabled then
+            self.farmMetrics.hits = self.farmMetrics.hits + 1
+        end
+        return
+    end
+    self.fresh, self.owner, self.guild, self.skill, self.recipes, self.bags =
+        true, owner, core.guild, professions, recipes, bags
+    self.level, self.farmLocalMap = level, localMap
+    self.farmBags, self.farmBank, self.farmMail = inventory and inventory.bags,
+        inventory and inventory.bank, inventory and inventory.mailbox
+    self.farmBagsPending, self.farmBankPending, self.farmMailPending =
+        pending.bags == true, pending.bank == true, pending.mailbox == true
+    self.farmWithdrawal = withdrawal
+    self.legacyGuide:Show()
+    self.previewItem = nil
+    self.nativeRecipeID = nil
+    self.nativeRecipe:Hide()
+    self.nativeRecipeStatus:Hide()
+    self.guardianSources = nil
+    self:refreshGuardianSources()
+    self.threadHint = nil
+    self.threadChoice:Hide()
+    if not core:verified() then
+        self.farmDiagnostic = nil
+        self:closeFarmingMap()
+        if self.farmingPanel then self.farmingPanel.frame:Hide() end
+        Theme.setText(self.body, L.unavailable)
+        self.skills, self.combined, self.selectedSkill = nil, nil, nil
+        self.guide:Hide()
+        self.materialPlan.shown = nil
+        self.materialPlan.frame:Hide()
+        Theme.setText(self.choiceMessage, L.unavailable)
+        self.choiceMessage:Show()
+        self:presentSkills({})
+        self:presentEvidence({})
+        self.details:Hide()
+        self.materials:Hide()
+        self:layout()
+        return
+    end
+    local platform = core.platform
+    local model = addon.RewardRecipeMaterials
+    local faction = platform:read(platform.api.UnitFactionGroup, "player")
+    -- The local profile already merges partial observations by character.
+    local skills = model.skills(profile)
+    local cooking, fishing, leatherworking, skinning
+    for index, skill in ipairs(skills) do
+        if skill.id == 185 then
+            cooking = index
+        elseif skill.id == 356 then
+            fishing = index
+        elseif skill.id == 165 then
+            leatherworking = skill
+        elseif skill.id == 393 then
+            skinning = index
+        end
+    end
+    local previous = self.selectedSkill
+    if cooking and fishing then
+        skills[cooking] = { id = "combined", cooking = skills[cooking], fishing = skills[fishing] }
+        table.remove(skills, fishing)
+        if previous == 185 or previous == 356 then
+            previous = "combined"
+        end
+    elseif previous == "combined" then
+        previous = cooking and 185 or fishing and 356
+    end
+    if skinning and farmingAvailable(leatherworking, faction) then
+        -- Look up the live index after any Cooking/Fishing replacement.
+        for index, skill in ipairs(skills) do
+            if skill.id == 393 then skinning = index end
+        end
+        local combined = {}
+        for key, value in pairs(leatherworking) do combined[key] = value end
+        combined.farmingSkinning = skills[skinning]
+        for index, skill in ipairs(skills) do
+            if skill == leatherworking then skills[index] = combined end
+        end
+        table.remove(skills, skinning)
+        if previous == 393 then previous = 165 end
+    end
+    self.skills = skills
+    local selected
+    for _, skill in ipairs(skills) do
+        if skill.id == previous then
+            selected = skill
+            break
+        end
+    end
+    self.selectedSkill = selected and selected.id
+    self.combined = self.selectedSkill == "combined"
+    self.capture = captured and captured[self.selectedSkill]
+    if not self.capture or type(self.capture.recipes) ~= "table" then
+        self.threadUseAuction = nil
+    end
+    self:presentSkills(skills)
+    self.guide:SetShown(selected ~= nil and not self.materialPlan.shown)
+    self.choiceMessage:SetShown(#skills == 0)
+    if not selected then
+        self.farmDiagnostic = nil
+        self:closeFarmingMap()
+        if self.farmingPanel then self.farmingPanel.frame:Hide() end
+        self.materialPlan.shown = nil
+        self.materialPlan.frame:Hide()
+        Theme.setText(self.choiceMessage, L.rewardProfessionNone)
+        self:layout()
+        return
+    end
+    local name, ranks = professionTitle(selected)
+    Theme.setText(self.guideName, name .. " · " .. ranks)
+    if farmingAvailable(selected, faction) then
+        self.materialPlan.shown = nil
+        self.materialPlan.frame:Hide()
+        self:presentFarming(selected, faction, level, record, withdrawal)
+        return
+    end
+    self.farmingEnabled, self.farmDiagnostic = nil, nil
+    self:closeFarmingMap()
+    if self.farmingPanel then self.farmingPanel.frame:Hide() end
+    local function bagStock(id)
+        local api = platform.api
+        return platform:read(api.C_Item and api.C_Item.GetItemCount or api.GetItemCount,
+            id, false, false, false, false)
+    end
+    local route = model.leatherworkingRoute(selected, faction, self.inspectedStage)
+    self.route = route
+    self.routeNav:SetShown(route ~= nil)
+    self.openMaterialPlan:SetShown(route ~= nil and selected.rank < 300)
+    self.materialPlan.shown = route ~= nil and self.materialPlan.shown
+    self.materialPlan.frame:SetShown(self.materialPlan.shown == true)
+    self.guide:SetShown(not self.materialPlan.shown)
+    if self.materialPlan.shown then
+        self:presentLeatherMaterialPlan(selected, route, recipes, bagStock)
+        return
+    end
+    if route then
+        self.routeButtons[1]:SetEnabled(route.index > route.current)
+        self.routeButtons[2]:SetEnabled(self.inspectedStage ~= nil)
+        self.routeButtons[3]:SetEnabled(route.index < route.last)
+        Theme.setText(self.routeCaption, (self.inspectedStage and L.rewardLeatherRoutePreview
+            or L.rewardLeatherRouteFollowing):format(route.index, route.last, route.minimum, route.target))
+        if self.inspectedStage and route.index ~= route.current then
+            self:presentLeatherPreview(selected, recipes, route)
+            return
+        end
+    end
+    if self.combined then
+        self:presentCombined(model.combinedStep(profile, faction, level, bagStock))
+        return
+    end
+    local progress = model.progress(profile, faction, level, self.selectedSkill)
+    local lines = {}
+    local nextPoints
+    local belowCap = selected and progress.state ~= "miningUnknown" and progress.state ~= "observationUnknown"
+        and selected.rank < selected.maximum
+    if belowCap and selected.id ~= 186 and selected.id ~= 393 then
+        nextPoints = model.nextPoints(selected, self.capture, bagStock, progress.recipe and progress.recipe.id)
+        nextPoints = model.savedGuardianBatch(selected, progress, recipes, nextPoints, bagStock) or nextPoints
+    end
+    local observed = nextPoints and nextPoints.recipe
+    local learned = recipes and recipes[165] and recipes[165].values
+    local displayed = observed or progress.recipe
+    if displayed and displayed.id == 7156 and (observed or learned and learned[displayed.id])
+        and guardianOpener(platform) then
+        self.nativeRecipeID = displayed.id
+        self.nativeRecipe:Show()
+    end
+    if faction == "Horde" and nextPoints and nextPoints.craftCount and nextPoints.recipe.id == 7156 then
+        for _, reagent in ipairs(nextPoints.reagents or {}) do
+            if reagent.id == 4291 then
+                self.guardianSources = { have = reagent.have, need = reagent.need, crafts = nextPoints.craftCount }
+                self:refreshGuardianSources()
+                break
+            end
+        end
+    end
+    -- Below the cap a verified craft or shortage is actionable; at the cap
+    -- show only rank unlock information, never craft or material advice.
+    local state = nextPoints and nextPoints.state
+    local rankAction = progress.state ~= "unsupported"
+    if not selected then
+        lines[#lines + 1] = L.rewardProfessionNone
+    elseif progress.state == "miningGather" then
+        lines[#lines + 1] = L[progress.miningHint]
+    elseif progress.state == "miningUnknown" then
+        lines[#lines + 1] = L.rewardMiningUnknown
+    elseif selected.id == 129 and selected.rank == 225 and selected.maximum == 300
+        and nextPoints and nextPoints.craftCount and nextPoints.recipe.id == 10840
+    then
+        local reagent = nextPoints.reagents[1]
+        local count = nextPoints.craftCount
+        local cloth = addon.NameCatalog.itemName(platform, reagent.id) or L.rewardFirstAidMageweaveCloth
+        cloth = addon.Widgets.display(cloth)
+        if reagent.have == nil then
+            lines[1] = L.rewardFirstAidVerifyCloth:format(cloth)
+        elseif reagent.have < reagent.need * count then
+            lines[1] = L.rewardFirstAidGetCloth:format(reagent.need * count - reagent.have, cloth)
+        else
+            lines[1] = L.farmCraftAction:format(count, addon.Widgets.display(nextPoints.recipe.name))
+                .. L.farmEstimateSuffix
+        end
+    elseif state == "savedBatch" then
+        lines[#lines + 1] = L.rewardGuardianSavedBatch
+    elseif state == "covered" then
+        if not nextPoints.orangeBatch or prominentStep[self.selectedSkill] then
+            lines[#lines + 1] =
+                L.rewardProfessionStretchCovered:format(addon.Widgets.display(nextPoints.recipe.name))
+        end
+    elseif state == "short" then
+        if not nextPoints.orangeBatch or prominentStep[self.selectedSkill] then
+            lines[#lines + 1] =
+                L.rewardProfessionStretchShort:format(addon.Widgets.display(nextPoints.recipe.name))
+        end
+
+        if nextPoints.coveredAlternative then
+            lines[#lines + 1] = L.rewardProfessionCoveredAlternative:format(
+                addon.Widgets.display(nextPoints.coveredAlternative.name)
+            )
+        end
+        if nextPoints.stockIncomplete then
+            lines[#lines + 1] = L.rewardProfessionStretchStockIncomplete
+        end
+        local _, _, materials = model.mediumKitSources(nextPoints, profile, faction, level)
+        if not self.guardianSources and materials and #materials > 0 then
+            self.threadHint = {
+                lines = lines,
+                index = #lines + 1,
+                materials = materials,
+            }
+            lines[#lines + 1] = materialLines(self, materials)
+            if hasPrintableAuctionAlternative(materials) then
+                self.threadChoice:Show()
+            else
+                self.threadHint = nil
+                self.threadChoice:Hide()
+            end
+        end
+        if (not materials or #materials == 0) and progress.state == "craft" and selected.id ~= 165 then
+            local ids = {}
+            for id in pairs(nextPoints.shortages) do
+                ids[#ids + 1] = id
+            end
+            table.sort(ids)
+            for _, id in ipairs(ids) do
+                local name = addon.NameCatalog.itemName(platform, id) or ("#" .. id)
+                lines[#lines + 1] = L.rewardMaterialSourceUnknown:format(
+                    addon.Widgets.display(name), nextPoints.shortages[id]
+                )
+            end
+        end
+    elseif progress.state == "firstAidStarter" then
+        local recipe = progress.recipe
+        lines[#lines + 1] = L.rewardProfessionCheckCraft:format(
+            skillName(selected), addon.Widgets.display(recipe.name)
+        )
+        lines[#lines + 1] = recipe.cloth
+                and L.rewardFirstAidBandageReagent:format(recipe.clothCount, recipe.cloth)
+            or L.rewardFirstAidLinenReagents
+        local group = recipes and recipes[selected.id]
+        local learned = group and group.values and group.values[recipe.id]
+        local observed = nextPoints and nextPoints.recipe and nextPoints.recipe.id == recipe.id
+        if state == "unknown" then
+            lines[#lines + 1] = L.rewardProfessionStretchUnknown
+        elseif state == "gated" then
+            lines[#lines + 1] = L.rewardProfessionStretchGated
+        end
+        if not learned and not observed then
+            lines[#lines + 1] = recipe.pattern
+                    and L.rewardFirstAidBandageManual:format(recipe.pattern, progress.trainer)
+                or L.rewardFirstAidLinenTrainer
+        end
+    elseif progress.state == "fishingPractice" then
+        lines[#lines + 1] = L.rewardFishingArtisanPractice
+    elseif progress.state == "cookingPractice" then
+        local recipe = progress.recipe
+        lines[#lines + 1] = L.rewardProfessionCheckCraft:format(skillName(selected), addon.Widgets.display(recipe.name))
+        if state == "unknown" then
+            lines[#lines + 1] = L.rewardProfessionStretchUnknown
+        elseif state == "gated" then
+            lines[#lines + 1] = L.rewardProfessionStretchGated
+        end
+        if recipe.sourceHint and not (nextPoints and nextPoints.recipe and nextPoints.recipe.id == recipe.id) then
+            lines[#lines + 1] = L[recipe.sourceHint]
+        end
+        local ingredients = {}
+        for _, id in ipairs(recipe.reagents) do
+            local name = addon.NameCatalog.itemName(platform, id) or L.rewardCookingPracticeItems[id]
+            ingredients[#ingredients + 1] = L.rewardCookingPracticeMaterial:format(addon.Widgets.display(name))
+        end
+        lines[#lines + 1] = L.rewardCookingPracticeReagents:format(table.concat(ingredients, ", "))
+    elseif progress.state == "gather" then
+        if progress.npc then
+            local zone = destinationName(platform, progress.map)
+            if selected.rank >= 295 then
+                lines[#lines + 1] = L.rewardSkinningFinal:format(progress.npc, zone)
+            else
+                lines[#lines + 1] = L.rewardSkinningTarget:format(
+                    progress.npc, zone, progress.minimumLevel, progress.maximumLevel
+                )
+            end
+        else
+            lines[#lines + 1] = L.rewardSkinningStart
+        end
+    elseif progress.state == "craft" then
+        if state == "unknown" then
+            lines[#lines + 1] = L.rewardProfessionStretchUnknown
+            lines[#lines + 1] = L.rewardProfessionVerifyBags:format(addon.Widgets.display(nextPoints.recipe.name))
+        else
+            if state == "gated" then
+                lines[#lines + 1] = L.rewardProfessionStretchGated
+            end
+            local recipe = progress.recipe
+            local name = addon.Widgets.display(recipe.name)
+            lines[#lines + 1] = L.rewardProfessionCheckCraft:format(skillName(selected), name)
+            if recipe.source == "trainer" then
+                lines[#lines + 1] = progress.trainer
+                        and L.rewardProfessionCheckCraftAtTrainer:format(progress.trainer)
+                    or L.rewardProfessionCheckCraftTrainer
+            elseif recipe.pattern then
+                local source = recipe.source == "vendor" and L.rewardProfessionPatternVendor
+                    or L.rewardProfessionPatternDrop
+                local pattern = addon.NameCatalog.itemName(platform, recipe.pattern) or ("Schema: " .. name)
+                lines[#lines + 1] = source:format(addon.Widgets.display(pattern), recipe.npc)
+            end
+            if state == "uncaptured" and model.canReadCrafts(platform, selected.id) then
+                lines[#lines + 1] = L.rewardProfessionAcquireData
+            end
+        end
+    elseif progress.state == "book" then
+        local source = progress.book
+        local zone = destinationName(platform, progress.map)
+        local title = addon.NameCatalog.itemName(platform, source.item) or source.title
+        lines[#lines + 1] = zone
+                and L.rewardProfessionBookZone:format(
+                    addon.Widgets.display(title),
+                    source.npc,
+                    addon.Widgets.display(zone)
+                )
+            or L.rewardProfessionBook:format(addon.Widgets.display(title), source.npc)
+    elseif progress.state == "quest" then
+        local source = progress.source
+        local zone = destinationName(platform, progress.map)
+        local title = addon.NameCatalog.questName(platform, source.quest) or source.title
+        lines[#lines + 1] = zone
+                and L.rewardProfessionQuestZone:format(
+                    source.npc,
+                    addon.Widgets.display(zone),
+                    addon.Widgets.display(title)
+                )
+            or L.rewardProfessionQuest:format(source.npc, addon.Widgets.display(title))
+    elseif progress.state == "trainer" then
+        local zone = destinationName(platform, progress.map)
+        lines[#lines + 1] = zone
+                and L.rewardProfessionTrainerZone:format(progress.trainer, addon.Widgets.display(zone))
+            or L.rewardProfessionTrainer:format(progress.trainer)
+        if progress.levelUnverified then
+            lines[#lines + 1] = L.rewardProfessionLevelUnverified
+        end
+    elseif rankAction or not belowCap then
+        local status = L.rewardProfessionProgressState[progress.state]
+        lines[#lines + 1] = progress.requirement and status:format(progress.requirement) or status
+    elseif state == "unknown" then
+        lines[#lines + 1] = L.rewardProfessionStretchUnknown
+    elseif state == "gated" then
+        lines[#lines + 1] = L.rewardProfessionStretchGated
+    elseif state == "uncaptured" and model.canReadCrafts(platform, selected.id) then
+        lines[#lines + 1] = L.rewardOpenProfession:format(skillName(selected))
+    elseif not progress.fishingHint then
+        lines[#lines + 1] = L.rewardProfessionStretchUnconfirmed
+    end
+    if progress.fishingHint then
+        table.insert(lines, 1, L[progress.fishingHint])
+    end
+    self:presentEvidence(progress, nextPoints, recipes)
+    if self.batch and not prominentStep[self.selectedSkill] and (state == "covered" or state == "short") then
+        lines[1] = ""
+    end
+    local stock = not self.batch and nextPoints and nextPoints.leatherworkingStock
+    if stock and (state == "covered" or state == "short") then
+        leatherworkingRow(lines, "Thick Leather", stock.thick)
+        leatherworkingRow(lines, "Silken Thread", stock.silken)
+        if
+            state == "short"
+            and nextPoints.shortages[4304]
+            and model.thickLeatherFeralas(profile, faction, level)
+        then
+            lines[#lines + 1] = L.rewardLeatherworkingThickFeralas
+        end
+    end
+    local detailsText = table.concat(lines, "\n"):gsub("^\n+", "")
+    Theme.setText(self.body, detailsText)
+    self.step:SetShown(not self.batch or detailsText ~= "")
+    local smithSelected = belowCap and selected.id == 164
+    self.details:SetShown(smithSelected == true)
+    self.materials:SetShown(smithSelected == true and self.showRecipe == true)
+    Theme.setText(
+        self.details,
+        self.showRecipe and L.rewardProfessionHideMaterials or L.rewardProfessionMaterialCheck
+    )
+    if not smithSelected or not self.showRecipe then
+        self:layout()
+        return
+    end
+    local result = model.blacksmith(profile, platform)
+    lines = { L.rewardRecipeExample, L.rewardRecipeState[result.recipeState] }
+    for _, item in ipairs(result.materials) do
+        local name = L.rewardMaterialNames[item.itemID]
+        local detail = item.state == "missing" and L.rewardMaterialShort:format(item.missing)
+            or L.rewardMaterialState[item.state]
+        lines[#lines + 1] = L.rewardMaterialLine:format(name, item.required, detail)
+    end
+    local hint = result.hint
+    if hint then
+        lines[#lines + 1] = hint.action and L[hint.action]:format(addon.Widgets.display(hint.name))
+            or L[hint.reason]
+    elseif result.materialsState == "known" and not result.requirementsMet then
+        lines[#lines + 1] = L.rewardCraftRequirementsUnknown
+    end
+    Theme.setText(self.materials, table.concat(lines, "\n"))
+    self:layout()
+end

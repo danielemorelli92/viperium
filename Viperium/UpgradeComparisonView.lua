@@ -1,6 +1,7 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
+local P = addon.ComparisonPresentation
 local lowerScore = { 0.96, 0.61, 0.49, 1 }
 local Comparison = {}
 Comparison.__index = Comparison
@@ -122,17 +123,19 @@ function Comparison:showItem(control, item, detail, slotStatus)
     local api = self.platform.api.C_Item
     local icon = item and api and self.platform:read(api.GetItemIconByID, item.id)
     control.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
-    control.icon:SetShown(not slotStatus)
+    control.icon:SetShown(item ~= nil or not slotStatus)
     control.link = item and item.link
-    Theme.setText(control.name, name and Widgets.display(name) or slotStatus or L.upgradeEmptySlot)
+    Theme.setText(control.name, name and Widgets.display(name) or slotStatus or L.pickerUnknownItem)
     Theme.setText(control.detail, detail or "")
     control:Show()
 end
 
 local function stats(result, lines)
     local rows = {}
-    for key, change in pairs(result.changes) do
-        if math.abs(change.delta) > 0.005 or math.abs(change.points) > 0.005 then
+    for key, change in pairs(result.changes or {}) do
+        local _, rawSign = P.number(change.delta, 2, true)
+        local _, pointSign = P.number(change.points, 2, true)
+        if rawSign ~= 0 or pointSign ~= 0 then
             rows[#rows + 1] = { key = key, change = change }
         end
     end
@@ -149,21 +152,52 @@ local function stats(result, lines)
         if factor then
             lines[#lines + 1] = L.upgradePercentStat:format(
                 L.upgradeRatingStats[row.key],
-                change.delta * factor,
-                change.points
+                P.number(change.delta * factor, 2, true),
+                (P.number(change.points, 2, true))
             )
         else
-            local format = math.abs(change.points) > 0.005 and L.upgradeStat or L.upgradeRawStat
-            lines[#lines + 1] = format:format(L.upgradeStats[row.key], change.delta, change.points)
+            local points, sign = P.number(change.points, 2, true)
+            local format = sign ~= 0 and L.upgradeStat or L.upgradeRawStat
+            lines[#lines + 1] =
+                format:format(L.upgradeStats[row.key], P.number(change.delta, 2, true), points)
         end
     end
+end
+
+local function shieldBlockEvidence(result, lines)
+    local candidate = result.item
+    local current = result.equipped and result.equipped.SecondaryHandSlot
+    if
+        result.slot ~= "SecondaryHandSlot"
+        or candidate.invType ~= "INVTYPE_SHIELD"
+        or not current
+        or current.invType ~= "INVTYPE_SHIELD"
+    then
+        return
+    end
+    local function format(value, signed)
+        return (P.number(value, value and value % 1 ~= 0 and 2 or 0, signed))
+    end
+    local before, after = addon.Upgrade.shieldBlockValue(current), addon.Upgrade.shieldBlockValue(candidate)
+    local line = L.upgradeShieldBlockValue:format(format(before), format(after))
+    if before ~= nil and after ~= nil then
+        line = line .. L.upgradeShieldBlockDelta:format(format(after - before, true))
+    end
+    lines[#lines + 1] = line
 end
 
 local function equipmentSlot(item, slot)
     return item and item.invType == "INVTYPE_2HWEAPON" and L.upgradeTwoHanded or L.equipmentSlots[slot]
 end
 
-function Comparison:effects(result)
+local function temporaryLabel(slot, state)
+    local label = state == "active" and L.upgradeTemporary
+        or state == "inactive" and L.upgradeTemporaryInactive
+        or L.upgradeTemporaryUnknown
+    return label:format(L.equipmentSlots[slot])
+end
+
+function Comparison.effects(_, result)
     local lines = {}
     local function append(item, equipped)
         local block = {}
@@ -173,13 +207,26 @@ function Comparison:effects(result)
         for _, effect in ipairs(item.effects or {}) do
             block[#block + 1] = L.upgradeEffectKind[effect.kind]:format(Widgets.display(effect.text))
         end
+        local enchant = item.permanentEnchant
+        if enchant then
+            local label = enchant.state == "known"
+                    and (enchant.value == 0 and L.upgradeEnchantAbsent or L.upgradeEnchantObserved:format(
+                        enchant.value
+                    ))
+                or (enchant.state == "conflict" and L.upgradeEnchantConflict or L.upgradeEnchantUnknown)
+            block[#block + 1] = label
+            if item.enchantDelta and item.enchantDelta.state ~= "known" then
+                block[#block + 1] = L.upgradeEnchantDeltaUnknown
+            end
+        end
         local keys = {}
         for key in pairs(item.enchantStats or {}) do
             keys[#keys + 1] = key
         end
         table.sort(keys)
         for _, key in ipairs(keys) do
-            block[#block + 1] = L.upgradeEnchantStat:format(L.upgradeStats[key], item.enchantStats[key])
+            block[#block + 1] =
+                L.upgradeEnchantStat:format(L.upgradeStats[key], (P.number(item.enchantStats[key], 2, true)))
         end
         if #block > 0 then
             local heading = equipped and L.upgradeEffectEquipped or L.upgradeEffectCandidate
@@ -195,16 +242,44 @@ function Comparison:effects(result)
         if old then
             append(old, true)
         end
-        if result.temporary[slot] then
-            lines[#lines + 1] = L.upgradeTemporary:format(L.equipmentSlots[slot])
+        local temporary = result.temporary[slot]
+        if temporary then
+            lines[#lines + 1] = temporaryLabel(slot, temporary)
         end
     end
-    local items = self.platform.api.C_Item
-    for _, set in ipairs(result.sets) do
-        local name = items and self.platform:read(items.GetItemSetInfo, set.id)
-        name = addon.Profile.validText(name, 160) and Widgets.display(name) or L.upgradeUnknownSet
+    for _, set in ipairs(result.sets or {}) do
+        local name = L.upgradeUnknownSet .. " #" .. set.id
         local label = set.complete and L.upgradeSetComplete or L.upgradeSetPartial
         lines[#lines + 1] = label:format(name, set.before, set.after)
+        for _, bonus in ipairs(set.bonuses) do
+            local transition = bonus.after and L.upgradeSetActivated or L.upgradeSetDeactivated
+            lines[#lines + 1] = L.upgradeSetThreshold:format(bonus.threshold, transition)
+            if bonus.state == "modeled" then
+                lines[#lines + 1] = L.upgradeSetContribution:format((P.number(bonus.points, 2, true)))
+            else
+                lines[#lines + 1] = L.upgradeSetEffectUnknown
+            end
+        end
+    end
+    if not result.contractVersion and (result.setPartial or #(result.sets or {}) > 0) then
+        lines[#lines + 1] = L.upgradeSetBreakdown:format(
+            P.number(result.itemDelta, 2, true),
+            (P.number(result.setDelta, 2, true))
+        )
+    end
+    if result.setPartial then
+        lines[#lines + 1] = L.upgradeSetUncertain
+    end
+    for _, effect in ipairs(result.effects or {}) do
+        local state = effect.state == "unchanged" and L.upgradeEffectUnchanged
+            or effect.state == "modeled" and L.comparisonEffectContribution:format(
+                (P.number(effect.points, 2, true))
+            )
+            or L.upgradeEffectUnknown
+        lines[#lines + 1] = (effect.after and "+ " or "- ")
+            .. Widgets.display(effect.text or "?")
+            .. ": "
+            .. state
     end
     return lines
 end
@@ -212,20 +287,50 @@ end
 function Comparison:render(result, candidate, issue, recipient, effectLines)
     local lines = {}
     local note = recipient and L.upgradeMember:format(Widgets.display(recipient.member)) or nil
-    local summary
+    local summary, sign
     self.hasCurrent, self.hasCandidate = result ~= nil, candidate ~= nil or result ~= nil
-    self.replacements = result and (result.offhandCovered and 2 or result.replace and #result.replace) or 1
+    local replacementSlots = result and (result.replacementSlots or result.replace)
+    self.replacements = result and (result.offhandCovered and 2 or replacementSlots and #replacementSlots)
+        or 1
     self.current.frame:SetShown(self.hasCurrent)
     self.candidate.frame:SetShown(self.hasCandidate)
     self.current.rows[2]:Hide()
     candidate = result and result.item or candidate
     if candidate then
-        local detail = candidate.itemLevel and L.pickerItemLevel:format(candidate.itemLevel) or nil
+        local detail = (not result or P.metric(result) ~= "capacity") and P.itemLevel(result, candidate)
+            or nil
         if result and result.slot then
             local slot = equipmentSlot(candidate, result.slot)
             detail = slot and (detail and slot .. " · " .. detail or slot) or detail
         end
         self:showItem(self.candidate.rows[1], candidate, detail)
+    end
+    if result then
+        local labels = P.labels(result)
+        local evidence = result.dataConfidence == "observed" and L.comparisonDataObserved
+            or result.dataConfidence == "partial" and L.comparisonDataPartial
+            or L.comparisonDataUnknown
+        lines[#lines + 1] = evidence
+        if #labels > 0 then
+            lines[#lines + 1] = table.concat(labels, " · ")
+        end
+        if result.referenceAt then
+            lines[#lines + 1] =
+                L.comparisonReferenceAt:format(addon.CalendarDate.formatRome(result.referenceAt))
+        end
+        if result.contractVersion and P.metric(result) == "score" then
+            lines[#lines + 1] = L.comparisonModelVersion:format(
+                P.number(result.modelVersion, 0, false),
+                (P.number(result.level, 0, false))
+            )
+        end
+        P.reasons(result, lines)
+        if result.striderKickMeleeNote then
+            lines[#lines + 1] = L.comparisonStriderKickMelee
+        end
+        if result.mutilateDaggerWarning then
+            lines[#lines + 1] = L.comparisonMutilateDaggers
+        end
     end
     if not result then
         local message = L[issue or "upgradeInstructions"]
@@ -233,25 +338,34 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
         if candidate and candidate.minLevel and candidate.minLevel > 0 then
             lines[2] = L.upgradeRequiredLevel:format(candidate.minLevel)
         end
-    elseif result.metric == "capacity" then
-        local bag = result.bag
+    elseif P.metric(result) == "capacity" then
+        local bag = result.bag or {}
         local slot = result.item.bagKind == "reagent" and L.upgradeReagentBag
-            or L.upgradeNormalBag:format(bag.ordinal)
-        self:showItem(self.current.rows[1], bag.id and bag or nil, slot)
-        summary = L.upgradeBagSummary:format(result.delta, result.baseline, result.value)
+            or bag.ordinal and L.upgradeNormalBag:format(bag.ordinal)
+            or L.upgradeUnknownSlot
+        local equipped = bag.id and bag or nil
+        self:showItem(self.current.rows[1], equipped, slot, P.slotStatus(result, nil, equipped))
+        summary, sign = P.summary(result)
         if bag.used then
             lines[#lines + 1] = L.upgradeBagUsed:format(bag.used)
-            if bag.used > result.value then
+            local capacity = result.contractVersion and result.candidateCapacity
+                or not result.contractVersion and result.value
+            if capacity and bag.used > capacity then
                 lines[#lines + 1] = L.upgradeBagOccupied
             end
         end
         if result.partial then
             lines[#lines + 1] = L.upgradeBagIncomplete
+            lines[#lines + 1] = L.comparisonBagPartial
         end
     else
-        for index, slot in ipairs(result.replace) do
-            local item = result.equipped[slot]
-            self:showItem(self.current.rows[index], item, equipmentSlot(item, slot))
+        for index, slot in ipairs(result.replacementSlots or result.replace or {}) do
+            local item = result.equipped and result.equipped[slot]
+            local detail = equipmentSlot(item, slot) or L.upgradeUnknownSlot
+            if item then
+                detail = detail .. " · " .. P.itemLevel(result, item, slot)
+            end
+            self:showItem(self.current.rows[index], item, detail, P.slotStatus(result, slot, item))
         end
         if result.offhandCovered then
             self:showItem(
@@ -261,21 +375,120 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
                 L.upgradeOffhandCovered
             )
         end
-        local key = result.delta > 0 and "upgradePositive"
-            or result.delta < 0 and "upgradeNegative"
-            or "upgradeEqual"
-        summary = L.upgradeSummary:format(L[key], result.delta, result.baseline, result.value)
-        lines[#lines + 1] = L.upgradeUsingScale:format(L.upgradeModes[result.scale] or L.upgradeModes.auto)
+        summary, sign = P.summary(result)
+        local model = result.contractVersion and result.modelId or not result.contractVersion and result.scale
+        lines[#lines + 1] = L.upgradeUsingScale:format(L.upgradeModes[model] or L.comparisonUnknown)
         if result.outsideArmorPreference then
             lines[#lines + 1] = L.upgradeArmorMismatch
         end
+        if result.armorConditional then
+            lines[#lines + 1] = L.upgradeArmorConditional
+        end
+        local breakdown = result.scoreBreakdown
+        if breakdown then
+            lines[#lines + 1] = L.comparisonBreakdown:format(
+                P.number(breakdown.item, 2, true),
+                P.number(breakdown.set, 2, true),
+                (P.number(breakdown.effect, 2, true))
+            )
+        end
         stats(result, lines)
+        if result.wandDpsUnweighted then
+            lines[#lines + 1] = L.comparisonWandDpsUnweighted
+        end
+        if
+            result.mentalDexterityRatio
+            and result.changes.intellect
+            and result.changes.intellect.delta ~= 0
+        then
+            lines[#lines + 1] = L.comparisonMentalDexterity
+        end
+        if
+            result.ancestralKnowledgeRatio
+            and result.changes.intellect
+            and result.changes.intellect.delta ~= 0
+        then
+            lines[#lines + 1] =
+                L.comparisonAncestralKnowledge:format(P.number(result.ancestralKnowledgeRatio * 100, 0))
+        end
+        if result.livingSpiritRatio and result.changes.spirit and result.changes.spirit.delta ~= 0 then
+            lines[#lines + 1] = L.comparisonLivingSpirit:format(P.number(result.livingSpiritRatio * 100, 0))
+        end
+        if
+            result.heartIntellectRatio
+            and result.changes.intellect
+            and result.changes.intellect.delta ~= 0
+        then
+            lines[#lines + 1] =
+                L.comparisonHeartIntellect:format(P.number(result.heartIntellectRatio * 100, 0))
+        end
+        if
+            result.arcaneMindIntellectRatio
+            and result.changes.intellect
+            and result.changes.intellect.delta ~= 0
+        then
+            lines[#lines + 1] =
+                L.comparisonArcaneMindIntellect:format(P.number(result.arcaneMindIntellectRatio * 100, 0))
+        end
+        if result.spiritualGuidanceRatio and result.changes.spirit and result.changes.spirit.delta ~= 0 then
+            lines[#lines + 1] =
+                L.comparisonSpiritualGuidance:format(P.number(result.spiritualGuidanceRatio * 100, 0))
+        end
+        shieldBlockEvidence(result, lines)
         if result.item.speed then
             local old = result.equipped[result.slot]
             lines[#lines + 1] = L.upgradeSpeed:format(
                 result.item.speed,
                 old and old.speed and ("%.2f"):format(old.speed) or L.none
             )
+        end
+        if result.combinationPartial then
+            lines[#lines + 1] = L.upgradeHandConditional
+        end
+        if result.uniquePartial then
+            lines[#lines + 1] = L.upgradeUniqueConditional
+        end
+        if result.rangedPartial then
+            lines[#lines + 1] = L.upgradeRangedConditional
+        end
+        if result.ratingPartial then
+            lines[#lines + 1] = L.upgradeRatingConditional
+        end
+        if result.temporaryPartial then
+            lines[#lines + 1] = L.upgradeTemporaryConditional
+        end
+        if result.partialAlternative then
+            local alternative = result.partialAlternative
+            lines[#lines + 1] = P.alternative(alternative)
+            if alternative.combinationPartial then
+                lines[#lines + 1] = L.upgradeHandConditional
+            end
+            if alternative.uniquePartial then
+                lines[#lines + 1] = L.upgradeUniqueConditional
+            end
+            if alternative.rangedPartial then
+                lines[#lines + 1] = L.upgradeRangedConditional
+            end
+            if alternative.ratingPartial then
+                lines[#lines + 1] = L.upgradeRatingConditional
+            end
+            if alternative.healingPowerPartial and not result.healingPowerPartial then
+                lines[#lines + 1] = L.comparisonHealingPowerUnknown
+            end
+            if alternative.setPartial then
+                lines[#lines + 1] = L.upgradeSetUncertain
+            end
+            if alternative.effectPartial then
+                lines[#lines + 1] = L.upgradeEffectUnknown
+            end
+            if alternative.temporaryPartial then
+                for _, hand in ipairs({ "MainHandSlot", "SecondaryHandSlot" }) do
+                    local state = alternative.temporary and alternative.temporary[hand]
+                    if state and state ~= "inactive" then
+                        lines[#lines + 1] = temporaryLabel(hand, state)
+                    end
+                end
+            end
         end
         if result.partial then
             lines[#lines + 1] = L.upgradePartial
@@ -291,7 +504,7 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
     self.summary:SetShown(summary ~= nil)
     if result then
         self.summary:SetTextColor(
-            unpack(result.delta < 0 and lowerScore or result.delta > 0 and colors.mint or colors.gold)
+            unpack(sign == -1 and lowerScore or sign == 1 and colors.mint or colors.gold)
         )
     end
     self.body:SetShown(#lines > 0)

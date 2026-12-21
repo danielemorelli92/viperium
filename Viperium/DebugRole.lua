@@ -7,7 +7,10 @@ local DebugRole = {}
 addon.DebugRole = DebugRole
 
 function DebugRole.coordinator(core)
-    return core.roster and addon.RosterReader.resolve(core.roster, "Muzio Visconti")
+    local name = addon.configuredDebugCoordinator
+    if type(name) == "string" and name ~= "" and core.roster then
+        return addon.RosterReader.resolve(core.roster, name)
+    end
 end
 
 local function owner(core)

@@ -270,7 +270,7 @@ function Board:refresh()
         self:readCatalogue()
         rows = self.list or {}
         if addon.DebugLog and #rows > 0 then
-            local capture = view.core.platform.api.ViperiumTestReport
+            local capture = view.core.platform.api.ViperiumTestReportPilotC
             if capture and capture ~= self.loggedCatalogue then
                 self.loggedCatalogue = capture
                 addon.DebugLog.event("craft_catalogue_ready")

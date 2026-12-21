@@ -138,45 +138,11 @@ function Platform:requestRoster()
     end
 end
 
-function Platform:register(prefix)
-    local api = self.api
-    local chat = api.C_ChatInfo
-    local result = api.Enum and api.Enum.RegisterAddonMessagePrefixResult
-    if not chat or not result or type(result.Success) ~= "number" then
-        return false
-    end
-    local code = self:read(chat.RegisterAddonMessagePrefix, prefix or addon.prefix)
-    if not prefix then
-        self.registerCode = type(code) == "number" and code or nil
-    end
-    return code == result.Success
-        or (
-            code ~= nil
-            and code == result.DuplicatePrefix
-            and self:read(chat.IsAddonMessagePrefixRegistered, prefix or addon.prefix) == true
-        )
+function Platform:register()
+    return false
 end
 
-function Platform:send(message, channel, target, prefix)
-    local api = self.api
-    local chat = api.C_ChatInfo
-    local result = api.Enum and api.Enum.SendAddonMessageResult
-    if not chat or not result or type(result.Success) ~= "number" then
-        return "failed"
-    end
-    local code = self:read(chat.SendAddonMessage, prefix or addon.prefix, message, channel, target)
-    if not prefix then
-        self.lastSendCode = type(code) == "number" and code or nil
-    end
-    if code == result.Success then
-        return "sent"
-    end
-    if code ~= nil and (code == result.AddonMessageThrottle or code == result.ChannelThrottle) then
-        return "throttled"
-    end
-    if addon.DebugLog then
-        addon.DebugLog.event("send_failed")
-    end
+function Platform:send()
     return "failed"
 end
 

@@ -1,0 +1,3 @@
+# Historical profession fixtures
+
+These three fixtures came from private backup tip `649f682fcef4bb946c05f2a2f91dc6169f35d4d7`, which adds tests to `764c109` without changing the runtime. They are outside the current cumulative runner. On this handoff snapshot, `profession-unlocks.lua` passed all six cases. The Journeyman fixture failed the historical 49/75 expectations for Arnok and Aska, and the progression smoke stopped on the historical book-unlock-below-125 assertion. The handoff preserves those assertions for later investigation. To replay a historical check, pass the desired checkout's `Viperium` directory as its first argument.

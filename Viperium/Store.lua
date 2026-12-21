@@ -50,6 +50,9 @@ function Store.open(saved)
             "finalizations",
             "privateFinalizations",
             "finalizationBackfill",
+            "pointLedger",
+            "privatePointLedger",
+            "pointRevisions",
         }) do
             if guild[name] ~= nil and type(guild[name]) ~= "table" then
                 return nil, "invalid"

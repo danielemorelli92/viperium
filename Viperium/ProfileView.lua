@@ -111,7 +111,7 @@ function ProfileView.new(core, parent, back, openCrafting, openComparison)
     self.counter:SetPoint("RIGHT", self.next, "LEFT", 0, 0)
     self.counter:SetJustifyH("CENTER")
     self.compare = Widgets.button(pane, L.upgradeCompare, 106, function()
-        if self.selected and core:verified() then
+        if addon.pageAvailable("upgrades") and self.selected and core:verified() then
             openComparison(self.selected.guid)
         end
     end)
@@ -147,7 +147,7 @@ function ProfileView:buildHeader(back, openCrafting)
     self.contact:SetPoint("RIGHT", self.invite, "LEFT", -6, 0)
     self.order = Widgets.button(pane, L.craftPersonalWith, 137, function()
         local member = self.selected
-        if member and core.crafting:hasArtisanRecipes(member.guid) then
+        if addon.pageAvailable("crafting") and member and core.crafting:hasArtisanRecipes(member.guid) then
             openCrafting(member.guid)
         end
     end)
@@ -775,7 +775,7 @@ function ProfileView:render(member, width)
     self.contact:SetEnabled(not not self.canContact)
     self.invite:SetShown(not current)
     self.invite:SetEnabled(self.canInvite and member.presence == "memberStatusOnline" or false)
-    self.order:SetShown(not current and core.crafting:hasArtisanRecipes(member.guid) or false)
+    self.order:SetShown(addon.pageAvailable("crafting") and not current and core.crafting:hasArtisanRecipes(member.guid) or false)
     for key, tab in pairs(self.tabs) do
         Theme.selectTab(tab, key == self.section)
     end
@@ -784,7 +784,7 @@ function ProfileView:render(member, width)
     self.list:SetShown(not summary)
     width = width - 25
     self.content:SetWidth(width)
-    local compare = self.section == "equipment" and type(saved and saved.equipment) == "table"
+    local compare = addon.pageAvailable("upgrades") and self.section == "equipment" and type(saved and saved.equipment) == "table"
     self.compare:SetShown(compare)
     local pages
     if summary then

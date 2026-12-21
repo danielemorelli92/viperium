@@ -61,6 +61,9 @@ local function card(parent)
 end
 
 function View.new(core, parent, heading, openUpgrade)
+    if not addon.pageAvailable("crafting") then
+        return
+    end
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -8)
     pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -22, 16)
@@ -91,6 +94,9 @@ function View.new(core, parent, heading, openUpgrade)
 end
 
 function View:show(screen, page)
+    if not addon.pageAvailable("crafting") then
+        return
+    end
     self.picker:close()
     self.screen, self.page, self.confirmPublic = screen, page or 1, nil
     self:refresh()
@@ -115,6 +121,9 @@ function View:canViewAudit()
 end
 
 function View:selectOrder(order)
+    if not addon.pageAvailable("crafting") then
+        return
+    end
     self.selected = { owner = order.owner, id = order.id }
     self.historyBody:SetText("")
     self.historyNext:Hide()
@@ -127,6 +136,9 @@ function View:selectOrder(order)
 end
 
 function View:openForm(row, personal)
+    if not addon.pageAvailable("crafting") then
+        return
+    end
     if not row then
         self:chooseRecipe("board")
         return
@@ -182,6 +194,9 @@ function View:selectListing(row)
 end
 
 function View:forMember(guid)
+    if not addon.pageAvailable("crafting") then
+        return
+    end
     self.board:reset(guid, false)
     self:show("catalog")
 end
@@ -870,6 +885,9 @@ function View:refreshDetail()
 end
 
 function View:refresh()
+    if not addon.pageAvailable("crafting") then
+        return
+    end
     local ready = self.core:verified()
     self.waiting:SetShown(not ready)
     for name, section in pairs(self.groups) do

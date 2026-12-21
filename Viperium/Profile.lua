@@ -85,7 +85,12 @@ function Profile.retireReplacedProfessions(profile, current)
     if not current or (former and current.observedAt <= former.observedAt) then
         return
     end
-    local function retire(id)
+    local retired
+    local function retire(id, newlyRetired)
+        if newlyRetired then
+            retired = retired or {}
+            retired[id] = true
+        end
         profile.retiredProfessions = profile.retiredProfessions or {}
         profile.retiredProfessions[id] = current.observedAt
         if profile.recipes then
@@ -93,7 +98,7 @@ function Profile.retireReplacedProfessions(profile, current)
         end
     end
     for id in pairs(current.removed or {}) do
-        retire(id)
+        retire(id, not (former and former.removed and former.removed[id]))
     end
     local first, second
     for _, skill in ipairs(current.values) do
@@ -108,10 +113,11 @@ function Profile.retireReplacedProfessions(profile, current)
     if former and first and second then
         for _, old in ipairs(former.values) do
             if old.slot <= 2 and old.id ~= first and old.id ~= second then
-                retire(old.id)
+                retire(old.id, true)
             end
         end
     end
+    return retired
 end
 
 function Profile.merge(current, incoming, direct, now)
