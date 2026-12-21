@@ -63,10 +63,10 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | Area | Responsibility |
 |---|---|
 | `Order` | Revisioned transitions, role checks, quantity constraints, expiry and material reconciliation. |
-| `Crafting` | Character-scoped persistence, artisan and recipe eligibility, issuer claim selection, recovery and application of authenticated intents. |
+| `Crafting` | Character-scoped persistence, artisan registration and recipe eligibility, order creation, maintenance and retry of pending intents. Methods are split across `Crafting` (storage and lifecycle), `CraftingSync` (snapshot replies, queries and acceptance), `CraftingActions` (claims, moderation, issuer claim selection and application of authenticated intents) and `CraftingDelivery` (mail drafts, delivery evidence and evidence results), all mixed into one service table. |
 | `OrderWire`, `OrderTransport` and `FragmentBuffer` | Bounded versioned fragmentation, sender-scoped assembly, expiry, snapshots and targeted commands. `RecordTransport` shares the buffer implementation with its own capacity and transfer keys. |
 | `DeliveryReader` and `DeliveryObservations` | Read native partner, slots and mail context. Retain transient suggestions for explicit player confirmation. |
-| `CraftingBoardView` and `CraftingView` | Responsive board and recipe selector, registration, order drafts, details and delivery history. |
+| `CraftingBoardView` and `CraftingView` | Responsive board and recipe selector, registration, order drafts, details and delivery history. `CraftingView` owns the shell, tabs, layout and registration; `CraftingFormView` adds the order draft, material editor and recipe detail; `CraftingDetailView` adds order detail, actions and audit history. |
 
 The `VIPERIUMO1` prefix leaves the 0.2 policy and profile protocols intact. Schema 2 adds optional crafting records inside the verified guild partition. Public order state originates from the issuer and is published on GUILD or sent directly for recovery. Personal snapshots and operation intents require verified whisper routing and matching recipient identity. Claimed revisions are updated by the issuer, with retries of the same base revision and actor. Expiry is derived from server time and terminal evidence is retained. Native transaction observations never apply an order transition.
 

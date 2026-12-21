@@ -52,6 +52,9 @@ SlicedSort.lua
 CraftCatalog.lua
 Finalizations.lua
 Crafting.lua
+CraftingSync.lua
+CraftingActions.lua
+CraftingDelivery.lua
 DruidUpgrade.lua
 PaladinUpgrade.lua
 Upgrade.lua
@@ -118,6 +121,8 @@ MembersView.lua
 AdminView.lua
 CraftingBoardView.lua
 CraftingView.lua
+CraftingFormView.lua
+CraftingDetailView.lua
 UpgradeComparisonView.lua
 UpgradeView.lua
 RecipeExchangeView.lua
