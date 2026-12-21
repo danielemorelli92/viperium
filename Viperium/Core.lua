@@ -512,6 +512,9 @@ function Core:report()
         end
         lines[#lines + 1] = L.reportFeatureBacklog:format(backlog, self.outboxFull or 0)
     end
+    for _, line in ipairs(addon.BattlegroundHonor.report(self.competitions)) do
+        lines[#lines + 1] = line
+    end
     for _, line in ipairs(addon.TechnicalLog.lines(self.settings, self.character, self.platform:serverTime())) do
         lines[#lines + 1] = line
     end

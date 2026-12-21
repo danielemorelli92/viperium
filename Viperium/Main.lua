@@ -131,6 +131,7 @@ local handlers = {
         end
         core:enter()
         core.activities:invalidate()
+        addon.BattlegroundHonor.maintain(core.competitions, platform:serverTime())
         private:enter()
         if core.build.project == addon.project then
             ui:attachMinimap()
@@ -236,6 +237,19 @@ local handlers = {
     end,
     ZONE_CHANGED_NEW_AREA = function()
         core.activities:invalidate()
+        addon.BattlegroundHonor.maintain(core.competitions, platform:serverTime())
+    end,
+    CHAT_MSG_COMBAT_HONOR_GAIN = function(_, text, ...)
+        addon.BattlegroundHonor.chat(core.competitions, text, (select(10, ...)))
+    end,
+    PVP_MATCH_COMPLETE = function(_, winner)
+        addon.BattlegroundHonor.matchComplete(core.competitions, winner)
+    end,
+    UPDATE_BATTLEFIELD_STATUS = function()
+        addon.BattlegroundHonor.matchComplete(core.competitions, nil)
+    end,
+    CURRENCY_DISPLAY_UPDATE = function(_, currency, _, change)
+        addon.BattlegroundHonor.currency(core.competitions, currency, change)
     end,
     SPELLS_CHANGED = function()
         core.activities:invalidate()

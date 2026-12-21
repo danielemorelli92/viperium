@@ -170,6 +170,7 @@ local sources = {
     competitionwire = true,
     competitions = true,
     competitionevidence = true,
+    battlegroundhonor = true,
     competitionview = true,
     calendartransport = true,
     calendar = true,

@@ -101,6 +101,7 @@ CompetitionWire.lua
 Tournaments.lua
 Competitions.lua
 CompetitionEvidence.lua
+BattlegroundHonor.lua
 CompetitionLoot.lua
 GatheringSource.lua
 LootEvidence.lua
