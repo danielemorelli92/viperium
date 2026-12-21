@@ -4419,7 +4419,7 @@ local function shieldBlockOnly(renderShield)
     equal(result.changes.blockValue.delta, 20)
     equal(result.shieldBlockUnweighted, nil)
     if renderShield then
-        renderShield(core, result, "0 → 20 (+20)", nil)
+        renderShield(core, result)
     end
     -- Absent and zero block value against a known zero change nothing.
     equal(core.upgrades:compare(873), nil)
@@ -4427,6 +4427,50 @@ local function shieldBlockOnly(renderShield)
 end
 
 test("U20 Protection: a known shield block value change is scored", shieldBlockOnly)
+
+local function shieldBlockUnweighted(renderShield)
+    local world = World.new()
+    local player = world:player("ShamanShieldBlock", 1)
+    player.classID, player.level = 7, 60
+    player.combatRole, player.talentGroup = "HEALER", 1
+    player.talentConfigs = { { nodeIDs = { 10 }, nodes = { [10] = { ID = 10, activeRank = 0 } } } }
+    local core = world:connect(player)
+    core.platform.api.C_SpecializationInfo.GetSpecializationInfo = function()
+        return 3, "Shaman healer fixture", nil, nil, "HEALER", 4
+    end
+    world:step(4)
+    local function shield(id, stats)
+        return entry(id, 50, stats, { slot = "INVTYPE_SHIELD", subclass = 6 })
+    end
+    local items = {
+        [876] = entry(876, 50, {}, { slot = "INVTYPE_WEAPONMAINHAND", class = 2, subclass = 4 }),
+        [877] = shield(877, { BLOCK_VALUE = 10 }),
+        [878] = shield(878, { BLOCK_VALUE = 30 }),
+    }
+    itemAPI(core, items)
+    local at = core.platform:serverTime()
+    local profile = core.profiles:localProfile(player.guid)
+    profile.equipment = {
+        MainHandSlot = { id = 876, link = items[876].link, observedAt = at },
+        SecondaryHandSlot = { id = 877, link = items[877].link, observedAt = at },
+    }
+    player.equipment = copyTree(profile.equipment)
+    core.upgrades:dirty(true)
+    -- Healer tables give block value no weight: a manual comparison shows the
+    -- known change beside an unchanged score and is never a recommendation.
+    local result = assert(core.upgrades:compare(878))
+    equal(result.scale, "HEALER")
+    equal(result.deltaRaw, 0)
+    equal(result.shieldBlockUnweighted, true)
+    equal(result.blockValueScored, nil)
+    assert(not Upgrade.isRecommendation(result))
+    if renderShield then
+        renderShield(core, result, "10 → 30 (+20)", nil)
+    end
+    equal(core.upgrades:compare(878, nil, nil, true), nil)
+end
+
+test("U20 a healer's shield block value change stays beside the score", shieldBlockUnweighted)
 
 local function protectionEvidence(render, renderShield)
     local world = World.new()
@@ -4521,14 +4565,14 @@ local function protectionEvidence(render, renderShield)
     equal(trade.item.statData.dodgeRating.value, 4)
     equal(trade.item.statData.parryRating.value, 5)
     if renderShield then
-        renderShield(core, block, "10 → 30 (+20)", nil)
-        renderShield(core, unknown, "10 → dato ignoto", "(-10)")
-        renderShield(core, zero, "10 → 0 (-10)", nil)
-        renderShield(core, trade, "10 → dato ignoto", "10 → 2")
+        renderShield(core, block)
+        renderShield(core, unknown)
+        renderShield(core, zero)
+        renderShield(core, trade)
     end
     local threatProxy = compare(827)
     if renderShield then
-        renderShield(core, threatProxy, nil, nil)
+        renderShield(core, threatProxy)
     end
     equal(threatProxy.changes.weaponDps.delta, 8)
     equal(threatProxy.changes.stamina.delta, -6)
@@ -4597,7 +4641,7 @@ local function protectionEvidence(render, renderShield)
     local conflict = compare(835)
     equal(conflict.item.statData.blockValue.state, "conflict")
     if renderShield then
-        renderShield(core, conflict, "0 → dato ignoto", "0 → 5")
+        renderShield(core, conflict)
     end
     equal(conflict.deltaPartial, true)
     assert(not Upgrade.isRecommendation(conflict))
@@ -5514,5 +5558,6 @@ return function(render, renderShield, renderMutilate, renderStrider)
     mutilateComparison(renderMutilate)
     protectionEvidence(render, renderShield)
     shieldBlockOnly(renderShield)
+    shieldBlockUnweighted(renderShield)
     bagEvidence(render)
 end

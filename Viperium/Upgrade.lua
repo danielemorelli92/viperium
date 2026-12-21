@@ -1684,13 +1684,11 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
         local before, after = wandDps(replaced.RangedSlot), wandDps(item)
         wandDpsUnweighted = before ~= nil and after ~= nil and before ~= after or nil
     end
+    -- Tank tables weigh block value (engine 5); other models show a known
+    -- shield block value change beside the score instead.
+    local blockValueScored = (context.weights.blockValue or 0) > 0
     local shieldBlockUnweighted
-    if
-        manual
-        and context.remoteHands == false
-        and context.scale == "TANK"
-        and slot == "SecondaryHandSlot"
-    then
+    if manual and context.remoteHands == false and not blockValueScored and slot == "SecondaryHandSlot" then
         local before, after =
             Upgrade.shieldBlockValue(replaced.SecondaryHandSlot), Upgrade.shieldBlockValue(item)
         shieldBlockUnweighted = before ~= nil and after ~= nil and before ~= after or nil
@@ -1763,6 +1761,8 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
         heartIntellectRatio = context.heartIntellectRatio,
         arcaneMindIntellectRatio = context.arcaneMindIntellectRatio,
         wandDpsUnweighted = wandDpsUnweighted,
+        shieldBlockUnweighted = shieldBlockUnweighted,
+        blockValueScored = blockValueScored or nil,
         temporary = temporary,
         temporaryPartial = temporaryPartial,
         partial = not not (context.inferred or deltaPartial),

@@ -446,7 +446,10 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
             lines[#lines + 1] =
                 L.comparisonSpiritualGuidance:format(P.number(result.spiritualGuidanceRatio * 100, 0))
         end
-        shieldBlockEvidence(result, lines)
+        if not result.blockValueScored then
+            -- A scored block value is already a stat line above.
+            shieldBlockEvidence(result, lines)
+        end
         if result.item.speed then
             local old = result.equipped[result.slot]
             lines[#lines + 1] = L.upgradeSpeed:format(
