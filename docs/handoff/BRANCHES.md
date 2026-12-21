@@ -1,15 +1,22 @@
-# Branch inventory before handoff publication
+# Branch inventory after handoff cleanup
 
-Git readback and the open-PR query were checked on 2026-12-21. The public repository had no open PRs. Reachability below refers to commit ancestry. The independent private Git store was inspected locally and only reviewed source content crosses into the public snapshot.
+Git readback and the open-PR query were checked on 2026-12-21. The public repository had no open PRs. One redundant remote alias was removed, leaving five branches. Reachability below refers to commit ancestry. The independent private Git store was inspected locally and only reviewed source content crosses into the public snapshot.
 
 | Ref | Tip | On handoff / public main | Open PR | Disposition |
 | --- | --- | --- | --- | --- |
+| `handoff/viperium-2026-12-21` | current branch | yes / no | no | Keep as the resumable checkpoint |
 | `main` | `71c17e8` | yes / yes | no | Keep |
-| `docs/archivio-ricerche` | `11b1ed8` | yes / yes | no | Redundant alias candidate after owner review |
+| `docs/archivio-ricerche` (removed) | `11b1ed8` | yes / yes | no | Remote alias removed after both ancestry checks. The commit remains reachable from both branches |
 | `milestone/0.1-foundations` | `d3e9f5d` | yes / yes | no | Keep if used as a milestone marker |
-| `docs/optional-world-of-tools` | `ddf8659` | no / no | no | Keep. Independent optional-integration decision |
-| `work/equipaggiamento-attunement` | `04d1ceb` | no / no | no | Keep. Divergent public work, review separately |
+| `docs/optional-world-of-tools` | `ddf8659` | no / no | no | Keep. The operative decision is indexed in the current audit below |
+| `work/equipaggiamento-attunement` | `04d1ceb` | no / no | no | Keep. Checkpoint `2a3d2db` and branch-only tests require separate review |
 | local `work` | `8596ebe` | yes / yes | no | Redundant local alias candidate after owner review |
+
+## Targeted review
+
+- World of Tools. The [current audit](../research/ecosystem/world-of-tools/follow-up.md#136-source-delta-and-integration-decisions-20-december-2026) already records the useful decision from `ddf8659`: detect support per capability, allow standalone fallback, and avoid duplicate active tracking. The independent waypoint-ownership gate remains in effect. No older files were imported.
+- Equipment and Attunement. The branch retains separate evidence, including `tests/attunement_barrow.lua`, `tests/comparison_views.lua` and `tests/upgrade_item_detail_main_smoke.lua`, which are absent from this handoff. Preserve it for an explicit feature and test comparison before integrating any change.
+- CI. `Viperium checks` runs on PRs and pushes to `main` or `milestone/0.1-foundations`. There were zero check runs for the original handoff push. This cleanup is documentation only, verified by ancestry, remote readback and `git diff --check`. The offline runtime smoke evidence is in [START_HERE.md](START_HERE.md).
 
 The following private refs have no public open PR, and none of their commit identities is an ancestor of public handoff or main. Keep them locally for provenance and rollback. Those marked “ancestor” are already represented by the tested private cumulative line. The one divergent ref has identical planner and fixture blobs to the cumulative tip, and its two commits are patch-equivalent to changes in that line. It needs no supplemental public branch.
 
