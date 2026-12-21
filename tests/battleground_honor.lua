@@ -17,6 +17,8 @@ end
 
 -- Mocks the native battleground surface on one client. `player.instance`
 -- is the instance type IsInInstance reports; nil means the open world.
+-- `player.map` is the instance ID GetInstanceInfo reports; nil leaves it
+-- unreadable.
 local function battlefield(core, player)
     local api = core.platform.api
     for name, text in pairs(strings) do
@@ -32,6 +34,12 @@ local function battlefield(core, player)
         return player.winner
     end
     api.Constants = { CurrencyConsts = { CLASSIC_HONOR_CURRENCY_ID = 1901 } }
+    api.GetInstanceInfo = function()
+        if player.broken then
+            error("instance unavailable")
+        end
+        return "Campo", player.instance or "none", 0, "", 40, 0, false, player.map
+    end
 end
 
 local function draft(core, changes)
@@ -90,9 +98,24 @@ test("battleground competitions validate their zone marker, rules and wire recor
     assert(Model.valid(row, at))
     row.zone = 41
     assert(not Model.valid(row, at))
-    row.zone, row.kind = Model.anyBattleground, 1
+    -- One known battleground instance is valid; an unknown instance is not.
+    for _, id in ipairs({ 489, 529, 2997, 30 }) do
+        row.zone = id
+        assert(Model.valid(row, at), id)
+    end
+    for _, id in ipairs({ 0, 2107, 3005, 4294967294 }) do
+        row.zone = id
+        assert(not Model.valid(row, at), id)
+    end
+    -- Other kinds keep any map, including a number that is also an instance.
+    row.kind = 1
+    row.rules = { { id = 1, points = 1 } }
+    row.zone = 489
+    assert(Model.valid(row, at))
+    row.zone = Model.anyBattleground
     assert(not Model.valid(row, at))
     row.kind = Model.battleground
+    row.rules = { { id = 1, points = 2 }, { id = 2, points = 50 }, { id = 3, points = 3 } }
     assert(not Model.validRules({ { id = 4, points = 1 } }, Model.battleground))
     assert(Model.validRules({ { id = 3, points = 1000 } }, Model.battleground))
     local parts = {}
@@ -117,6 +140,135 @@ test("battleground competitions validate their zone marker, rules and wire recor
         at
     )
     equal(lead, nil)
+
+    -- A limited competition keeps its battleground across the wire.
+    row.zone = 2997
+    parts = {}
+    for index, frame in ipairs(Codec.event(row)) do
+        assert(#frame <= 255)
+        parts[index] = select(4, addon.RecordWire.fragment(frame, Codec.maxParts))
+    end
+    copy = assert(Codec.unpack(table.concat(parts), at))
+    equal(copy.zone, 2997)
+    lead, action = Codec.decodeAction(
+        Codec.action("N", row, ("%s|%d|%d|%d|%d"):format(("cd"):rep(8), 1, row.zone, at, 7)),
+        at
+    )
+    equal(lead, "N")
+    equal(action.zone, 2997)
+    -- An event naming an unknown battleground is dropped on receipt.
+    row.zone = 1234
+    parts = {}
+    for index, frame in ipairs(Codec.event(row)) do
+        parts[index] = select(4, addon.RecordWire.fragment(frame, Codec.maxParts))
+    end
+    equal(Codec.unpack(table.concat(parts), at), nil)
+end)
+
+test("a competition limited to one battleground scores only in that instance", function()
+    local world = World.new()
+    local owner, player = world:player("Organizer", 1), world:player("Fighter", 6)
+    local a, b = world:connect(owner), world:connect(player)
+    battlefield(b, player)
+    world:step(8)
+    local rules = { rules = { { id = 1, points = 1 }, { id = 2, points = 10 } } }
+    local _, every = a.competitions:create(draft(a, rules))
+    local limited = draft(a, rules)
+    limited.zone = 489
+    local status, warsong = a.competitions:create(limited)
+    equal(status, "competitionSaved")
+    world:step(8)
+    for _, key in ipairs({ every, warsong }) do
+        equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    end
+    world:step(8)
+    equal(b.competitions:get(warsong).event.zone, 489)
+    setTime(world, a, a.competitions:get(warsong).event.start + 1)
+
+    -- Arathi Basin: only the competition for every battleground takes it.
+    player.instance, player.map = "pvp", 529
+    assert(Honor.chat(b.competitions, "You have been awarded 30 Honor.", 1))
+    equal(b.competitions:get(every).honorRuns[player.guid].honor, 30)
+    equal(b.competitions:get(warsong).honorRuns, nil)
+    equal(b.competitions.honorState.otherInstance, 1)
+    player.instance = nil
+    Honor.maintain(b.competitions, b.platform:serverTime())
+    -- Each visit starts later, so every run has its own evidence.
+    setTime(world, a, a.platform:serverTime() + 60)
+
+    -- Warsong Gulch: both take the Honor and the win.
+    player.instance, player.map = "pvp", 489
+    assert(Honor.chat(b.competitions, "You have been awarded 40 Honor.", 2))
+    assert(Honor.matchComplete(b.competitions, 0))
+    equal(b.competitions:get(warsong).honorRuns[player.guid].honor, 40)
+    equal(b.competitions:get(warsong).honorRuns[player.guid].wins, 1)
+    player.instance = nil
+    Honor.maintain(b.competitions, b.platform:serverTime())
+    -- Each visit starts later, so every run has its own evidence.
+    setTime(world, a, a.platform:serverTime() + 60)
+
+    -- An unreadable instance: the limited competition takes nothing.
+    player.instance, player.map = "pvp", nil
+    assert(Honor.chat(b.competitions, "You have been awarded 50 Honor.", 3))
+    equal(b.competitions:get(warsong).honorRuns, nil)
+    player.broken = true
+    assert(Honor.chat(b.competitions, "You have been awarded 5 Honor.", 4))
+    equal(b.competitions:get(warsong).honorRuns, nil)
+    equal(b.competitions.honorState.unknownInstance, 2)
+    local lines = Honor.report(b.competitions)
+    equal(
+        lines[4],
+        addon.L.reportBattlegroundInstance:format(addon.L.reportBattlegroundNoInstance, "-", 2, 1)
+    )
+    player.broken, player.map = false, 2997
+    lines = Honor.report(b.competitions)
+    equal(lines[4], addon.L.reportBattlegroundInstance:format("2997", "Campo", 2, 1))
+    player.instance = nil
+    Honor.maintain(b.competitions, b.platform:serverTime())
+
+    world:step(30)
+    local totals = {}
+    for _, key in ipairs({ every, warsong }) do
+        local record = a.competitions:get(key)
+        totals[key] = 0
+        for _, entry in pairs(record.ledger) do
+            equal(entry.zone, record.event.zone)
+            totals[key] = totals[key] + entry.delta
+        end
+    end
+    equal(totals[every], 30 + 40 + 10 + 50 + 5)
+    equal(totals[warsong], 40 + 10)
+end)
+
+test("the organizer may change the battleground before the start only", function()
+    local world = World.new()
+    local owner, player = world:player("Organizer", 1), world:player("Fighter", 6)
+    local a, b = world:connect(owner), world:connect(player)
+    world:step(8)
+    local _, key = a.competitions:create(draft(a))
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    local function changes(zone)
+        local event = a.competitions:get(key).event
+        local row = {}
+        for _, name in ipairs(Model.editable) do
+            row[name] = event[name]
+        end
+        row.zone = zone
+        return row
+    end
+    equal(a.competitions:edit(a.competitions:get(key), changes(1234)), "competitionInvalid")
+    equal(a.competitions:edit(a.competitions:get(key), changes(30)), "competitionEdited")
+    world:step(14)
+    equal(a.competitions:get(key).event.zone, 30)
+    equal(b.competitions:get(key).event.zone, 30)
+    equal(a.competitions:edit(a.competitions:get(key), changes(Model.anyBattleground)), "competitionEdited")
+    world:step(14)
+    equal(b.competitions:get(key).event.zone, Model.anyBattleground)
+    setTime(world, a, a.competitions:get(key).event.start + 1)
+    equal(a.competitions:edit(a.competitions:get(key), changes(529)), "competitionEditLocked")
+    equal(b.competitions:get(key).event.zone, Model.anyBattleground)
 end)
 
 test(
