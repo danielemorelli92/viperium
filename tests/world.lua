@@ -335,6 +335,32 @@ function World:deliver()
     end
 end
 
+-- Changes a member's native presence and raises the roster event on every
+-- connected client, like CLUB_MEMBER_PRESENCE_UPDATED.
+function World:setPresence(player, presence)
+    player.presence = presence
+    for _, other in ipairs(self.players) do
+        if other.core then
+            other.core:rosterChanged(false)
+        end
+    end
+end
+
+function World:logout(player)
+    player.core = nil
+    self:setPresence(player, 3)
+end
+
+function World:count(from, filter)
+    local total = 0
+    for _, packet in ipairs(self.traffic) do
+        if packet.at > from and (not filter or filter(packet)) then
+            total = total + 1
+        end
+    end
+    return total
+end
+
 function World:step(seconds)
     for _ = 1, seconds * 2 do
         self.now = self.now + 0.5

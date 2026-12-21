@@ -4,7 +4,9 @@ addon.Wire = Wire
 
 local header = string.format("%d|%d|", Wire.protocol, addon.Store.schema)
 local guildKinds = { H = true, O = true, P = true }
-local whisperKinds = { R = true, D = true, A = true }
+local whisperKinds = { R = true, D = true, A = true, W = true }
+-- DATA and WELCOME may carry the sender's own policy record.
+local payloadKinds = { D = true, W = true }
 local empty = "-"
 
 local function split(message, separator)
@@ -115,7 +117,7 @@ function Wire.decode(message, channel)
     end
     local nonce, payload = body:match("^([^|]+)|(.+)$")
     nonce = nonce or body
-    if not addon.isHex(nonce, 16) or (payload and kind ~= "D") then
+    if not addon.isHex(nonce, 16) or (payload and not payloadKinds[kind]) then
         return nil, "invalid"
     end
     if payload then

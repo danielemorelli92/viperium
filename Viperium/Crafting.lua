@@ -26,6 +26,7 @@ function Crafting.new(core)
         claims = {},
         publicClaims = {},
         replies = {},
+        served = {},
         queries = {},
         retries = {},
         outcomes = {},
@@ -38,7 +39,7 @@ function Crafting:reset()
     self.transport, self.pingAt, self.registerAt, self.maintenanceAt = nil, nil, nil, nil
     self.pending, self.claims, self.replies, self.queries, self.retries = {}, {}, {}, {}, {}
     self.outcomes, self.nextCompaction, self.reconcileAt = {}, nil, nil
-    self.publicClaims = {}
+    self.publicClaims, self.served = {}, {}
     self.audit, self.auditReplies = nil, nil
     self.preparedBags, self.preparedCounts = nil, nil
     self.deliveries = addon.DeliveryObservations.new(self.core)
@@ -404,10 +405,20 @@ function Crafting:list()
     return orders
 end
 
+local servedWindow = 600
+
 function Crafting:reply(sender, now)
     if now < (self.replies[sender] or 0) then
         return
     end
+    -- A peer that stayed online since our last full answer received every later
+    -- change live. Answer it again only after it went offline or after a while.
+    local since = self.core.sync and self.core.sync:presentSince(sender)
+    local served = self.served[sender]
+    if served and served.since == since and now < served.at + servedWindow then
+        return
+    end
+    self.served[sender] = since and { since = since, at = now } or nil
     self.replies[sender] = now + 55
     local data, guid = self:data(false), self.core.character
     if not data then
