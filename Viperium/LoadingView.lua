@@ -5,25 +5,39 @@ local View = {}
 View.__index = View
 addon.LoadingView = View
 
+-- Pulses the placeholder bars while a message is shown.
+local function pulse(self)
+    self.pane:SetScript("OnUpdate", function(_, elapsed)
+        self.elapsed = (self.elapsed + elapsed) % 1.2
+        local phase = math.floor(self.elapsed / 0.4) + 1
+        if phase ~= self.phase then
+            self.phase = phase
+            for index, line in ipairs(self.lines) do
+                line:SetAlpha(index == phase and 0.95 or 0.4)
+            end
+        end
+    end)
+end
+
+-- An inline placeholder for a list that is still being read: a panel with
+-- one status line and three pulsing bars.
 function View.new(parent)
     local pane = CreateFrame("Frame", nil, parent)
-    local panel = CreateFrame("Frame", nil, pane)
+    local panel = Theme.plate(pane)
     panel:SetPoint("TOPLEFT")
     panel:SetPoint("TOPRIGHT")
     panel:SetHeight(108)
-    Theme.rectangle(panel, colors.surface):SetAllPoints()
-    Theme.outline(panel, colors.divider)
-    local text = Theme.label(panel, "GameFontNormal", colors.text)
-    text:SetPoint("TOPLEFT", 42, -13)
+    local icon = Theme.icon(panel, "activities", 20, colors.gold)
+    icon:SetPoint("TOPLEFT", 12, -10)
+    local text = Theme.text(panel, "body", colors.secondary)
+    text:SetPoint("TOPLEFT", 40, -13)
     text:SetPoint("TOPRIGHT", -12, -13)
     text:SetWordWrap(false)
-    local icon = Theme.icon(panel, "activities", 22, colors.mint)
-    icon:SetPoint("TOPLEFT", 12, -8)
     local lines = {}
     for index = 1, 3 do
-        local line = Theme.rectangle(panel, colors.divider, "ARTWORK")
-        line:SetPoint("TOPLEFT", 14, -38 - (index - 1) * 18)
-        line:SetPoint("TOPRIGHT", -18 - (index - 1) * 35, -38 - (index - 1) * 18)
+        local line = Theme.rectangle(panel, colors.dividerStrong, "ARTWORK")
+        line:SetPoint("TOPLEFT", 14, -42 - (index - 1) * 18)
+        line:SetPoint("TOPRIGHT", -18 - (index - 1) * 60, -42 - (index - 1) * 18)
         line:SetHeight(8)
         lines[index] = line
     end
@@ -32,7 +46,13 @@ function View.new(parent)
     return self
 end
 
-function View:set(message)
+function View:set(message, steps, title)
+    if self.steps then
+        self:setSteps(steps)
+        if message then
+            Theme.setText(self.text, title or message)
+        end
+    end
     if self.message == message then
         return
     end
@@ -43,16 +63,89 @@ function View:set(message)
         return
     end
     self.elapsed, self.phase = 0, nil
-    Theme.setText(self.text, message)
-    self.pane:SetScript("OnUpdate", function(_, elapsed)
-        self.elapsed = (self.elapsed + elapsed) % 1.2
-        local phase = math.floor(self.elapsed / 0.4) + 1
-        if phase ~= self.phase then
-            self.phase = phase
-            for index, line in ipairs(self.lines) do
-                line:SetAlpha(index == phase and 0.9 or 0.48)
-            end
-        end
-    end)
+    if not self.steps then
+        Theme.setText(self.text, message)
+        pulse(self)
+    end
     self.pane:Show()
+end
+
+-- The loading screen of the mockup: the emblem, the guild name, a progress
+-- bar and a short checklist. Steps are { label = text, state = "done" |
+-- "active" | "todo" }.
+local stepCount, barWidth = 4, 300
+function View.screen(parent)
+    local pane = CreateFrame("Frame", nil, parent)
+    local column = CreateFrame("Frame", nil, pane)
+    column:SetSize(barWidth, 96 + 14 + 26 + 18 + 8 + 18 + stepCount * 26)
+    column:SetPoint("CENTER", 0, 10)
+    local emblem = column:CreateTexture(nil, "ARTWORK")
+    emblem:SetSize(96, 96)
+    emblem:SetPoint("TOP")
+    emblem:SetTexture("Interface\\AddOns\\Viperium\\Emblem.tga")
+    local name = Theme.text(column, "page", colors.goldTitle)
+    name:SetPoint("TOP", emblem, "BOTTOM", 0, -14)
+    name:SetJustifyH("CENTER")
+    name:SetWordWrap(false)
+    local track = Theme.rectangle(column, colors.divider, "ARTWORK")
+    track:SetPoint("TOP", name, "BOTTOM", 0, -18)
+    track:SetSize(barWidth, 8)
+    local edges = CreateFrame("Frame", nil, column)
+    edges:SetAllPoints(track)
+    Theme.outline(edges, colors.panelEdge)
+    local fill = column:CreateTexture(nil, "OVERLAY")
+    fill:SetPoint("TOPLEFT", track, "TOPLEFT", 1, -1)
+    fill:SetHeight(6)
+    Theme.gradient(fill, colors.gold, colors.goldBright)
+    local rows = {}
+    for index = 1, stepCount do
+        local row = CreateFrame("Frame", nil, column)
+        row:SetSize(barWidth - 40, 22)
+        row:SetPoint("TOP", track, "BOTTOM", 0, -18 - (index - 1) * 26)
+        local mark = Theme.text(row, "body", colors.successText)
+        mark:SetPoint("LEFT", 0, 0)
+        mark:SetWidth(18)
+        mark:SetJustifyH("CENTER")
+        local caption = Theme.text(row, "body", colors.text)
+        caption:SetPoint("LEFT", 28, 0)
+        caption:SetPoint("RIGHT")
+        caption:SetWordWrap(false)
+        row.mark, row.caption = mark, caption
+        rows[index] = row
+    end
+    local self = setmetatable({
+        pane = pane,
+        text = name,
+        elapsed = 0,
+        lines = {},
+        steps = rows,
+        fill = fill,
+    }, View)
+    pane:Hide()
+    return self
+end
+
+local marks = {
+    done = { "✓", "successText", "text" },
+    active = { "…", "goldTitle", "goldBright" },
+    todo = { "·", "muted", "muted" },
+}
+function View:setSteps(steps)
+    steps = steps or {}
+    local done = 0
+    for index, row in ipairs(self.steps) do
+        local step = steps[index]
+        row:SetShown(step ~= nil)
+        if step then
+            local style = marks[step.state] or marks.todo
+            Theme.setText(row.mark, style[1])
+            row.mark:SetTextColor(unpack(colors[style[2]]))
+            Theme.setText(row.caption, step.label)
+            row.caption:SetTextColor(unpack(colors[style[3]]))
+            done = done + (step.state == "done" and 1 or step.state == "active" and 0.5 or 0)
+        end
+    end
+    local share = #steps > 0 and done / #steps or 0
+    self.fill:SetWidth(math.max(1, math.floor((barWidth - 2) * share)))
+    self.fill:SetShown(share > 0)
 end

@@ -1315,10 +1315,9 @@ function UI:build()
     equipCheck:SetEnabled(false)
     equipCheck:Hide()
     self.equipCheckButton = equipCheck
-    self.loading = addon.LoadingView.new(frame)
+    self.loading = addon.LoadingView.screen(frame)
     self.loading.pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
-    self.loading.pane:SetPoint("TOPRIGHT", heading, "BOTTOMRIGHT", 0, -12)
-    self.loading.pane:SetHeight(108)
+    self.loading.pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -sizes.padX, sizes.padBottom)
     self.members = makePage(self, "members")
 
     local action = Theme.primaryButton(frame, L.liveChecksStart, 207, function()
@@ -1431,7 +1430,11 @@ function UI:refresh(guidamiInputsChanged)
     local waiting = self.page == "overview"
         and not core:ready()
         and (core.reason == "checking" or core.state == "authorized" and not core.roster)
-    self.loading:set(waiting and L.loadingGuild or nil)
+    self.loading:set(
+        waiting and L.loadingGuild or nil,
+        waiting and self:loadingSteps() or nil,
+        waiting and self:guildTitle() or nil
+    )
     self.body:SetShown(not view and not waiting)
     self.summary:SetShown(not view and not waiting)
     local lines, label
@@ -1461,6 +1464,29 @@ function UI:refresh(guidamiInputsChanged)
     if label then
         Theme.setText(self.action, label)
     end
+end
+
+-- Checklist of the loading screen: what the client has confirmed so far.
+function UI:loadingSteps()
+    local core = self.core
+    local member = core.reason ~= "checking"
+    local authorized = core.state == "authorized"
+    local function state(done, current)
+        return done and "done" or current and "active" or "todo"
+    end
+    return {
+        { label = L.loadingStepGuild, state = state(member, not member) },
+        { label = L.loadingStepAccess, state = state(authorized, member and not authorized) },
+        { label = L.loadingStepRoster, state = state(core.roster ~= nil, authorized and not core.roster) },
+        { label = L.loadingStepData, state = "todo" },
+    }
+end
+
+-- The guild name as the client reports it; the addon never stores it.
+function UI:guildTitle()
+    local platform = self.core.platform
+    local name = platform:read(platform.api.GetGuildInfo, "player")
+    return type(name) == "string" and name ~= "" and addon.Widgets.display(name) or L.title
 end
 
 function UI:refreshPage()
