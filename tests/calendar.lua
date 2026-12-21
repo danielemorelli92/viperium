@@ -628,7 +628,9 @@ test("calendar seats keep the first signup time and notify waitlist promotions a
     equal(noticeCount(d, "noticeCalendarUnseated"), 1)
 end)
 
-test("a legacy signup revision without the kept signup time still falls back to its own time", function()
+-- Receivers cannot require the kept signup time: a peer that missed a
+-- withdrawal and a new signup sees a signed-up member with a later time.
+test("a later signup time in a revision is accepted and orders the member by that time", function()
     local world = World.new()
     local owner, first, second = world:player("Owner", 1), world:player("First", 6), world:player("Second", 6)
     local a, b, c = world:connect(owner), world:connect(first), world:connect(second)
@@ -641,14 +643,14 @@ test("a legacy signup revision without the kept signup time still falls back to 
     world:step(12)
     equal(statuses(a, key)[first.guid], "C")
     local event, previous = a.calendar:get(key).current, a.calendar:get(key).responses[first.guid]
-    local legacy = Codec.action("R", event, {
+    local later = Codec.action("R", event, {
         revision = previous.revision + 1,
         at = a.platform:serverTime(),
         status = "C",
         role = "H",
     })
     for _, core in ipairs({ a, c }) do
-        core:receive(Codec.prefix, core.release:encode(legacy), "GUILD", first.name)
+        core:receive(Codec.prefix, core.release:encode(later), "GUILD", first.name)
         equal(statuses(core, key)[first.guid], "W")
         equal(statuses(core, key)[second.guid], "C")
     end
