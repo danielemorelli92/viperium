@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New window shell from the approved restyling mockup (phase 1 of the restyle): 1120×720 by default, stone background with a gold frame, a banner with the emblem, the online count, a notification bell with the unread count, the settings gear and close, and a side rail with Home, Gilda, Progressione, Artigianato, Avventure and Eventi. The pages of each group are tabs under the page title (Gilda: Membri, Annunci; Progressione: Equipaggiamento, Attunement, Esperienza, Professioni; Artigianato: Ordini, Ricette; Avventure: Consigliate, Gruppi; Eventi: Calendario, Competizioni, Tornei), and a group reopens on its last tab. Opzioni, Notifiche, Diagnostica, Copie condivise and Amministrazione are tabs of Impostazioni behind the gear. Page contents are unchanged until their own restyle; a window size saved by the old shell is reset to the new default.
 - "Novità di Viperium" gets a 3.0.0 entry. A first install shows only the newest notes and an upgrade from 2.x shows only the 3.0 notes, instead of every entry since 2.0 (which also described the removed slot sources page).
 - Cat Druid comparisons value weapon DPS like the Forever guides (1 DPS = 14 attack power; form attacks use the weapon's DPS on Forever), together with the rest of the timesaver.gg Cat weights.
 - A Druid tank uses the Bear weights even before choosing Feral talents, also when another member declared the tank role.

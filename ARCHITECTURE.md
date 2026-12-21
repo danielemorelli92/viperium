@@ -44,6 +44,7 @@ The debug package can request a bounded collation of observed counters using `Li
 | `Store` and `Private` | Keep the existing SavedVariables structure. Record personal containers and play time in the local partition. |
 | `Wire`, `Sync`, `ProfileCodec`, and `ProfileSync` | Encode packets, manage event-driven presence and policy discovery, and pace profile transfer. Profile synchronization uses callbacks for authorization checks, local data and receipt. |
 | `UI`, `MembersView`, `ProfileView`, `AdminView`, `MemberDirectory`, and `Commands` | Own navigation, filters, formatting and native widgets, and route player commands to the authorized services. The window shows and refreshes the active page and retains created page state for return navigation. |
+| `Theme` | Hold the restyling design tokens (palette, chip and button kinds, text styles, shell sizes) and the shared widget helpers: panels, chips, badges, token buttons, tabs and table rows. `UI` builds the shell from them: banner, rail groups and page tabs above a content anchor that the page views hang below. |
 
 The client persists schema 2. Release 3.0.0 changed the presence and policy packets; the release envelope keeps other majors apart. Profile transport sends exclusively to resolved whisper recipients. The profile codec consumes a whitelist of known observation records. Private data readers feed only the local persistence path.
 
