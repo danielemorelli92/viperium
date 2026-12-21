@@ -1264,6 +1264,7 @@ addon.L = {
     dashboardLater = "Sposta dopo",
     dashboardReset = "Ripristina disposizione",
     dashboardEmpty = "Nessuna attività da mostrare.",
+    dashboardOrdersEmpty = "Nessun ordine disponibile",
     windowClose = "Chiudi Viperium",
     dashboardWhatNow = "Cosa fare ora",
     dashboardInGuild = "In gilda",
