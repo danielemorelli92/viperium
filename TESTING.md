@@ -510,4 +510,4 @@ Automated tests cover the technical notice tier, reserved seats before and after
 2. Create an event with 3 seats and 1 reserved healer seat. Sign up two damage dealers before a healer: the second waits. After the signup deadline, with no healer, the second damage dealer gets the seat within about 10 seconds and receives the seat notice. The event details show "Posti riservati fino alla chiusura iscrizioni" before the deadline and the released-seat line after it; the quota fields show the tooltip.
 3. Answer "Incerto", let another member confirm, then confirm: the other member stays ahead in the lineup.
 4. As Signore, Vicario or Muzio, open another member's signal and use "Ritira (moderazione)". It disappears for everyone online; a Capitano sees no such button.
-5. As Muzio, after a public competition has ended and its organizer has not sealed it, open it from "Da chiudere" and seal it. Members see "Chiusura dell’amministratore" and the stored result.
+5. As Muzio, after a public competition has ended and its organizer has not sealed it, open it from "Da finalizzare" and seal it. Members see "Chiusura dell’amministratore" and the stored result.
