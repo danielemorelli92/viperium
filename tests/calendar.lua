@@ -432,6 +432,69 @@ test("calendar reminders only reach enrolled characters at the configured delive
     equal(noticeCount(c, "noticeCalendarChanged"), 0)
 end)
 
+test("a cancellation reaches enrolled members and the organizer per their notice preference", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local moderator = world:player("Moderator", 2)
+    local quiet = world:player("Quiet", 6)
+    local loud = world:player("Loud", 6)
+    local a, m = world:connect(owner), world:connect(moderator)
+    local q, l = world:connect(quiet), world:connect(loud)
+    world:step(8)
+    local toasts = {}
+    for _, core in ipairs({ a, m, q, l }) do
+        toasts[core] = {}
+        core.toast = function(key)
+            local list = toasts[core]
+            list[#list + 1] = key
+        end
+    end
+    -- Calendar notices OFF for one member (category preference), ON (default
+    -- popup) for the other.
+    addon.Notifications.preferences(q.settings, true).calendar = "off"
+    local start = a.platform:serverTime() + Date.day + 1800
+    local key = create(a, { start = start, cutoff = start - 60 })
+    world:step(8)
+    for _, core in ipairs({ a, q, l }) do
+        equal(core.calendar:respond(core.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    end
+    world:step(8)
+    -- Member side: the organizer cancels.
+    equal(a.calendar:cancel(a.calendar:get(key)), "calendarCancelled")
+    world:step(8)
+    assert(q.calendar:get(key).current.cancelled and l.calendar:get(key).current.cancelled)
+    equal(noticeCount(q, "noticeCalendarChanged"), 0)
+    equal(#toasts[q], 0)
+    equal(noticeCount(l, "noticeCalendarChanged"), 1)
+    equal(toasts[l][1], "noticeCalendarChanged")
+    equal(#toasts[l], 1)
+    -- The organizer is not told about their own cancellation.
+    equal(noticeCount(a, "noticeCalendarChanged"), 0)
+    equal(#toasts[a], 0)
+
+    -- Organizer side: an officer cancels the organizer's next event.
+    local second = create(a, { start = start + 3600, cutoff = start + 3500, title = "Seconda serata" })
+    world:step(8)
+    equal(a.calendar:respond(a.calendar:get(second), "C", "D"), "calendarResponseSaved")
+    world:step(8)
+    equal(m.calendar:cancel(m.calendar:get(second)), "calendarCancelled")
+    world:step(8)
+    assert(a.calendar:get(second).current.cancelled)
+    equal(noticeCount(a, "noticeCalendarChanged"), 1)
+    equal(toasts[a][1], "noticeCalendarChanged")
+    -- With the organizer's calendar notices OFF, a later cancellation is silent.
+    addon.Notifications.preferences(a.settings, true).calendar = "off"
+    local third = create(a, { start = start + 7200, cutoff = start + 7100, title = "Terza serata" })
+    world:step(8)
+    equal(a.calendar:respond(a.calendar:get(third), "C", "D"), "calendarResponseSaved")
+    world:step(8)
+    equal(m.calendar:cancel(m.calendar:get(third)), "calendarCancelled")
+    world:step(8)
+    assert(a.calendar:get(third).current.cancelled)
+    equal(noticeCount(a, "noticeCalendarChanged"), 1)
+    equal(#toasts[a], 1)
+end)
+
 test("event and competition boundaries notify enrolled members once across reload", function()
     local world = World.new()
     local owner, joiner, viewer =
