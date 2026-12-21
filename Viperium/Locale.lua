@@ -933,6 +933,7 @@ addon.L = {
     releaseDebug = "Debug",
     releaseOperational = "Operativa",
     releaseShowChanges = "Mostra le novità al primo accesso dopo un aggiornamento",
+    bindingToggle = "Apri o chiudi Viperium",
     releaseWhatsNew = "Novità di Viperium",
     releaseDebugReports = "Versioni debug segnalate negli ultimi 30 giorni",
     releaseDebugNone = "Nessuna versione debug rilevata.",

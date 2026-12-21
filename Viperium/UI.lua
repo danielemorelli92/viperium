@@ -346,8 +346,19 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
 end
 
 function UI:build()
-    local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    local frame = CreateFrame("Frame", "ViperiumMainFrame", UIParent, "BackdropTemplate")
     self.frame = frame
+    -- The native Escape handler closes frames listed here.
+    local special = _G.UISpecialFrames
+    if type(special) == "table" then
+        local listed = false
+        for _, entry in ipairs(special) do
+            listed = listed or entry == "ViperiumMainFrame"
+        end
+        if not listed then
+            special[#special + 1] = "ViperiumMainFrame"
+        end
+    end
     frame:SetFrameStrata("DIALOG")
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)

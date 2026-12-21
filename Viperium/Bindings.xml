@@ -1,0 +1,5 @@
+<Bindings>
+	<Binding name="VIPERIUM_TOGGLE" header="VIPERIUM" category="ADDONS">
+		ViperiumToggle()
+	</Binding>
+</Bindings>

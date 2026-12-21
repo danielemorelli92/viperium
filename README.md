@@ -31,7 +31,7 @@ Eseguire i comandi dalla radice del repository su Linux x86-64 o WSL.
 
 ```sh
 bash scripts/check.sh
-python3 scripts/package.py
+VIPERIUM_GUILD_HASH=<digest> python3 scripts/package.py
 ```
 
 Le [istruzioni di sviluppo e installazione](docs/DEVELOPMENT.md) includono i passaggi per la futura prova con due client. La [matrice delle API Forever](docs/FOREVER-API.md) riporta le fonti e lo stato delle verifiche.

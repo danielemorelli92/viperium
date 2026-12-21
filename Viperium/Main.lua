@@ -52,6 +52,14 @@ local function initialize(loadedName)
             end
         end)
     end
+    -- Bindings.xml calls this global from the native key bindings menu.
+    _G.BINDING_HEADER_VIPERIUM = "Viperium"
+    _G.BINDING_NAME_VIPERIUM_TOGGLE = addon.L.bindingToggle
+    _G.ViperiumToggle = function()
+        if not addon.releaseBlocked then
+            ui:toggle()
+        end
+    end
     _G.SLASH_VIPERIUM1 = "/viperium"
     _G.SLASH_VIPERIUM2 = "/vm"
     SlashCmdList.VIPERIUM = function(input)

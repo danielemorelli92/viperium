@@ -63,6 +63,12 @@ def manifest(runtime: Path) -> tuple[str, list[str]]:
                 raise ValueError(f"Invalid runtime file: {path}")
             entries.append(line)
             seen.add(line.casefold())
+    # The client loads Bindings.xml from the addon folder without a TOC entry.
+    bindings = runtime / "Bindings.xml"
+    if bindings.exists():
+        if not bindings.is_file() or bindings.is_symlink():
+            raise ValueError(f"Invalid runtime file: {bindings}")
+        entries.append("Bindings.xml")
     if not project or not version or not minimum:
         raise ValueError("Missing project metadata or invalid version")
     check_floor(version, minimum)
@@ -156,8 +162,15 @@ if __name__ == "__main__":
     parser.add_argument("--mode", choices=("debug", "production"), default="debug")
     parser.add_argument("--version", help="Override the build's numeric version")
     parser.add_argument("--minimum-version", help="Oldest compatible version in the same major")
+    parser.add_argument(
+        "--unconfigured", action="store_true",
+        help="Build without the guild digest for local development only; never distribute it",
+    )
     args = parser.parse_args()
+    guild_hash = os.getenv("VIPERIUM_GUILD_HASH")
+    if not guild_hash and not args.unconfigured:
+        parser.error("Set VIPERIUM_GUILD_HASH: distributed archives always embed the guild digest")
     print(package(
-        ROOT, args.output, os.getenv("VIPERIUM_GUILD_HASH"), args.mode,
+        ROOT, args.output, guild_hash, args.mode,
         version=args.version, minimum_version=args.minimum_version,
     ))

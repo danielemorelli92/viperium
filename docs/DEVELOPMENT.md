@@ -13,7 +13,7 @@ python3 scripts/package.py
 
 The bootstrap caches verified files in `.tools/` using the script digest. It pins Lua 5.1.5, Lua BitOp 1.0.3, Luacheck 1.2.0, LuaFileSystem 1.8.0, argparse 0.7.1 and StyLua 2.3.1. The bootstrap uses TLS and checks each SHA-256 before extraction. Run `bash scripts/check.sh --format` to apply the Lua format. Checks require no credentials.
 
-Configure the `VIPERIUM_GUILD_HASH` repository secret once for GitHub Actions. On pushes and manual runs, the workflow injects the expected guild digest into the ZIP. Pull requests run checks without the secret. For a configured local build, pass `VIPERIUM_GUILD_HASH` in the environment for `python3 scripts/package.py`. Without it, local builds use the manual authorization path. The configured ZIP contains the digest, which the client compares with the guild digest computed at runtime. Both `/vm` and `/viperium` invoke the same commands.
+Configure the `VIPERIUM_GUILD_HASH` repository secret once for GitHub Actions. Packaging runs only from the manual **Viperium package** workflow (`package.yml`), separate from the checks in `check.yml`, and always injects the expected guild digest into the ZIP. Every distributed archive must embed the digest: `python3 scripts/package.py` refuses to build without `VIPERIUM_GUILD_HASH` in the environment. `--unconfigured` builds a local development archive that uses the manual authorization path; never share it. The configured ZIP contains the digest, which the client compares with the guild digest computed at runtime. Both `/vm` and `/viperium` invoke the same commands.
 
 The ZIP in `dist/` contains `Viperium/Viperium.toc` and the Lua files named in the TOC. Entry order, times and permissions are fixed for reproducible bytes. The concept artwork remains a design asset until the icon is approved and tested in game. GitHub Actions runs the checks and retains a review artifact with the addon ZIP and Windows installer. Share build-specific testing instructions with the owner in chat. The Windows job exercises the installer in a temporary directory. Workflows have read-only repository permissions and have no release or CurseForge step.
 
@@ -48,7 +48,7 @@ On the maintainer's own test PCs, install [GitHub CLI](https://cli.github.com/).
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Install-Viperium.ps1 -FromGitHub
 ```
 
-The installer fetches the configured ZIP from the latest successful run of `check.yml` on the private milestone branch. It skips an equal version in the same mode or a newer installation. Updates use the same staged replacement as offline installations. For an invited tester without repository access, give them the configured inner addon ZIP for their specific session. They can install it with the offline ZIP mode or extract it manually. Keep GitHub CLI credentials on the maintainer's own machines. GitHub Actions artifacts expire, so refresh the artifact when needed.
+The installer fetches the configured ZIP from the latest successful run of `package.yml` on `main`. It skips an equal version in the same mode or a newer installation. Updates use the same staged replacement as offline installations. For an invited tester without repository access, give them the configured inner addon ZIP for their specific session. They can install it with the offline ZIP mode or extract it manually. Keep GitHub CLI credentials on the maintainer's own machines. GitHub Actions artifacts expire, so refresh the artifact when needed.
 
 ## Single-client checks on the private alpha
 
@@ -188,7 +188,7 @@ On `0.8.0-alpha.3` and later, enter and compare dates and times as shown by the 
 
 ### Debug export and deployment mode
 
-The current deployment defaults to `debug`. Build one archive from this checkout with `python3 scripts/package.py`. Select production with `python3 scripts/package.py --mode production`. For branch pushes in GitHub Actions, the optional repository variable `VIPERIUM_BUILD_MODE` selects either mode. When manual workflow dispatch is available on the default branch, the workflow input takes precedence. The workflow uploads one installable archive and its installer. Reinstalling the configured archive applies a mode change, even at the same version.
+The current deployment defaults to `debug`. Build one configured archive from this checkout with `VIPERIUM_GUILD_HASH=<digest> python3 scripts/package.py`, and select production with `--mode production`. In GitHub Actions, run the **Viperium package** workflow on `main` and choose the mode, version and minimum version. It uploads one installable archive and its installer as `Viperium-review-configured`, which the GitHub updater downloads. Reinstalling the configured archive applies a mode change, even at the same version.
 
 In a debug build, run `/vm log` and press Ctrl+C in the export window. Paste into a text file or directly into the report. `/viperiumlog` is also available when startup reaches the logger but fails before the main command is registered. Run `/vm log prova` to add one synthetic error and verify the export. It should show the addon version, a startup entry and an `ERROR` row. Run `/reload` once and check that the synthetic entry is still available under `/vm log`.
 

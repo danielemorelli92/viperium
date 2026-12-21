@@ -131,3 +131,17 @@ class PackagingTests(unittest.TestCase):
                 stream.write("Alias.lua\n")
             with self.assertRaises(ValueError):
                 PACKAGE.manifest(runtime)
+
+    def test_command_line_refuses_an_unconfigured_archive(self):
+        import os
+        import subprocess
+        import sys
+        environment = {key: value for key, value in os.environ.items() if key != "VIPERIUM_GUILD_HASH"}
+        with tempfile.TemporaryDirectory() as directory:
+            command = [sys.executable, str(PROJECT / "scripts" / "package.py"), "--output", directory]
+            refused = subprocess.run(command, env=environment, capture_output=True, text=True)
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertIn("VIPERIUM_GUILD_HASH", refused.stderr)
+            self.assertEqual(list(Path(directory).iterdir()), [])
+            allowed = subprocess.run(command + ["--unconfigured"], env=environment, capture_output=True, text=True)
+            self.assertEqual(allowed.returncode, 0, allowed.stderr)
