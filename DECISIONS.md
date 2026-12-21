@@ -243,3 +243,10 @@ Open questions / risks:
 ## RC.22 guild activity signals
 
 Use a lightweight guild board for opt-in quest matching, single-quest help, dungeon interest and PvP. Keep manual coordination in chat and in the native client. Schedule future activities for up to seven days ahead and display the start on both the board and Overview. The owner supplied Forever's battleground entry levels and brackets, including the 51–60 Alterac Valley exception. A generic battleground signal may match through Alterac even when the ordinary brackets differ.
+
+## Event-driven guild presence
+
+- The owner asked for presence announced at login and answered by peers, with departures taken from the native roster and no client traffic while nobody logs in. Replace the 120 s HELLO cycle and the per-client 120 s release presence with one tagged HELLO per session, one jittered WELCOME whisper per peer (or one shared guild beacon during a login wave), and local roster-based departure. Keep no periodic fallback: any accepted packet repairs a missed presence and the manual search re-announces. Accept that a member who disables the addon while staying online remains listed until the character logs out.
+- Mark the new protocol with a nonce tag instead of a version comparison, because packaging can override the release number. Keep the 2.14 handshake for untagged HELLO packets until no 2.14 client remains.
+- Only the native leader broadcasts release presence, once per session and when it sees an older release in a packet envelope.
+- Live checks pending in Forever: roster presence events on logout and login, whisper and guild throttle under a login wave, and `OnlineMobile` for characters using the companion app.

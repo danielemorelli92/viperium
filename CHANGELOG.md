@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Announce presence once per session and answer it once per peer. Detect departures from the native roster and send nothing while the guild is idle. Only the guild leader sends release presence. Artisans no longer resend their orders each time a peer opens the crafting page.
 - Keep guild data when a login briefly reports no guild. Departure is accepted after 5 seconds only for a character seen in the guild this session, otherwise after 30 seconds once the native club list has loaded, or 120 seconds without it.
 - Drop an invalid saved guild signal instead of refusing the whole saved data, and register every event separately so an event unknown to the build cannot stop the addon from loading.
 - Resume public relay replies from the row left out when a withdrawal takes a slot.

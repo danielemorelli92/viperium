@@ -42,10 +42,21 @@ The debug package can request a bounded collation of observed counters using `Li
 | `MemberProfiles` and `Profile` | Track observation scheduling, local ownership, peer sources and receipt. Merge observations with their original timestamps. |
 | `Platform`, `RosterReader`, `ProfileReader`, `RecipeReader`, and `ContainerReader` | Read native Forever APIs and validate returned data. |
 | `Store` and `Private` | Keep the existing SavedVariables structure. Record personal containers and play time in the local partition. |
-| `Wire`, `Sync`, `ProfileCodec`, and `ProfileSync` | Encode packets, manage policy discovery and pace profile transfer. Profile synchronization uses callbacks for authorization checks, local data and receipt. |
+| `Wire`, `Sync`, `ProfileCodec`, and `ProfileSync` | Encode packets, manage event-driven presence and policy discovery, and pace profile transfer. Profile synchronization uses callbacks for authorization checks, local data and receipt. |
 | `UI`, `MembersView`, `ProfileView`, `AdminView`, `MemberDirectory`, and `Commands` | Own navigation, filters, formatting and native widgets, and route player commands to the authorized services. The window shows and refreshes the active page and retains created page state for return navigation. |
 
 The client persists schema 2, and the policy and profile packet formats remain compatible with alpha.8. Profile transport sends exclusively to resolved whisper recipients. The profile codec consumes a whitelist of known observation records. Private data readers feed only the local persistence path.
+
+## Guild presence and traffic
+
+Presence is event driven and the guild is silent while idle. Measured in the 100-client SIM (ideal delivery, no throttling): idle traffic went from about 740 packets per minute (periodic HELLO every 120 s with OFFER, REQUEST, DATA and ACK, plus a release presence from every client) to zero; a simultaneous login wave from 1775 to about 640 packets; one late login costs one HELLO plus one WELCOME per online peer, and the newcomer then knows every peer instead of at most four.
+
+- **Announce.** `Sync` sends one HELLO per session on `VIPERIUM`: after authorization or a guild change (a new `Sync`), after a reload, and on a manual search with a 30 s cooldown. The nonce starts with the tag `7a9c`, which marks the current presence protocol without a new wire kind.
+- **Reply.** A client that has already announced answers a tagged HELLO once per nonce, with a 30 s per-peer cooldown, through a `W` (WELCOME) whisper after a jittered delay that grows with the number of known peers (at most about 24 s). A policy author answers first and attaches its own policy record. With three or more newcomers waiting, one guild beacon (`O` carrying the sender's own announce nonce) replaces the whispers, at most every 20 s, and the author adds its `P` broadcast. A HELLO heard before the client's own announce gets no reply because that announce will reach its sender.
+- **Presence.** Every packet that `GuildTransport` accepts from a roster-resolved sender marks the sender present in `sync.peers` (value `math.huge`, kept for existing expiry checks). Presence ends only when the client's own native roster shows the character Offline or OnlineMobile, or removes it. A 30 s grace protects a HELLO that arrives before the roster shows its sender online. No departure packet exists because each client observes the roster itself.
+- **Release.** Ordinary packets carry the sender's release in their envelope. Only the native leader sends `VIPERIUMVER1` presence: once per session, and again (at most every 30 s) when it observes a member on an older release, including an excluded major. The authority rules for that presence are unchanged.
+- **Recovery.** An artisan answers a crafting HELLO with its registrations and orders once per continuous presence of the requester (ten minutes at most), since the requester received later changes live.
+- **Compatibility.** 2.14 clients send untagged HELLO packets every 120 s and accept only `V1` presence. The current client still runs the bounded OFFER, REQUEST, DATA and ACK handshake for an untagged HELLO and requests offers from old clients to its own tagged HELLO, so policy and presence flow both ways. Old clients treat the tagged HELLO as an ordinary one, ignore the beacon as an unknown nonce, and never receive a `W` except through a one-in-65536 nonce collision, which their decoder rejects. `tests/legacy_sync.lua` keeps the 2.14 `Sync` to test this.
 
 ## Crafting runtime
 
