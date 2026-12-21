@@ -137,6 +137,34 @@ function Theme.font(region, style)
     return region
 end
 
+-- Font objects for buttons: a button applies its normal and disabled font
+-- objects on state changes, which would undo a plain SetFont.
+local fontObjects = {}
+function Theme.fontObject(style)
+    local create = _G.CreateFont
+    if not create then
+        return nil
+    end
+    local object = fontObjects[style]
+    if not object then
+        local spec = Theme.textStyles[style] or Theme.textStyles.body
+        object = create("ViperiumFont" .. style:gsub("^%l", string.upper))
+        object:SetFont(Theme.fonts[spec[1]], spec[2], spec[3] or "")
+        fontObjects[style] = object
+    end
+    return object
+end
+
+-- Callers set the label color after SetEnabled, which reapplies the font.
+function Theme.buttonFont(control, style)
+    local object = Theme.fontObject(style)
+    if object then
+        control:SetNormalFontObject(object)
+        control:SetDisabledFontObject(object)
+    end
+    Theme.font(control.label, style)
+end
+
 function Theme.text(parent, style, color, layer)
     local text = parent:CreateFontString(nil, layer or "OVERLAY", "GameFontHighlight")
     Theme.font(text, style)
@@ -381,7 +409,7 @@ function Theme.styleButton(control, kind, keepFont)
     control.edge:Hide()
     control.lip:SetShown(style.top ~= nil)
     if not keepFont then
-        Theme.font(control.label, "button")
+        Theme.buttonFont(control, "button")
     end
     control.label:SetTextColor(unpack(style.text))
     control.kind = kind

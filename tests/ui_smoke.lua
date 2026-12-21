@@ -2983,6 +2983,10 @@ settings.notices[player.guid] = {
 }
 minimap.scripts.OnClick(minimap, "RightButton")
 equal(notices.enabled, false)
+-- The banner bell counts unread notices this guild can still open.
+assert(shown(mainUi.noticeBadge))
+equal(mainUi.noticeBadge.label.text, "1")
+assert(mainUi.noticeButton.selected)
 local filterUnread = assert(findControl(runtime.L.noticeUnread:format(1)))
 filterUnread.scripts.OnClick(filterUnread)
 equal(filterUnread.text, runtime.L.noticeShowAll)
@@ -2990,6 +2994,8 @@ local markRead = assert(findControl(runtime.L.noticeMarkRead))
 markRead.scripts.OnClick(markRead)
 equal(settings.notices[player.guid][2].read, true)
 equal(settings.notices[player.guid][4].read, nil)
+mainUi:refresh()
+assert(not shown(mainUi.noticeBadge))
 local emptyInbox = false
 for _, widget in ipairs(widgets) do
     emptyInbox = emptyInbox or widget.text == runtime.L.noticeNoUnread and widget.visible

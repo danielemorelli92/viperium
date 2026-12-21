@@ -801,7 +801,7 @@ function UI:buildNavigation(frame)
             local tab = Theme.tab(strip, caption, 96, function()
                 self:navigate(page)
             end, sizes.tab)
-            Theme.font(tab.label, "tab")
+            Theme.buttonFont(tab, "tab")
             tab.marker = tab.underline
             tab:SetWidth(math.max(72, math.ceil(Theme.textWidth(tab.label, 8)) + 32))
             self.tabs[page] = tab
@@ -816,18 +816,32 @@ local function pageVisible(page, group, memberAccess, adminVisible)
         and (page ~= "administration" or adminVisible)
 end
 
+-- Unread notices for the bell badge. The visibility checks run at most once
+-- a second unless the stored notices or their read state change.
 function UI:unreadNotices()
     local core, Notice = self.core, addon.Notifications
     if not core:ready() then
         return 0
     end
-    local unread = 0
-    for _, entry in ipairs(Notice.list(core.settings, core.character, core.platform:serverTime())) do
-        if not entry.read and Notice.visible(core, entry) then
-            unread = unread + 1
+    local at = core.platform:serverTime()
+    local entries = Notice.list(core.settings, core.character, at)
+    local pending = {}
+    for _, entry in ipairs(entries) do
+        if not entry.read then
+            pending[#pending + 1] = entry
         end
     end
-    return unread
+    local key = table.concat({ tostring(at), #entries, #pending, tostring(core.character) }, ":")
+    if self.unreadKey ~= key then
+        local unread = 0
+        for _, entry in ipairs(pending) do
+            if Notice.visible(core, entry) then
+                unread = unread + 1
+            end
+        end
+        self.unreadKey, self.unreadCount = key, unread
+    end
+    return self.unreadCount
 end
 
 function UI:refreshNavigation(memberAccess, adminVisible, authority)
@@ -876,8 +890,12 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
                 x = x + tab:GetWidth() + 2
             end
             local selected = page == self.page
+            local waiting = page == "administration" and authority == nil
+            tab:SetEnabled(not selected and not waiting)
             Theme.selectTab(tab, selected)
-            tab:SetEnabled(not selected and (page ~= "administration" or authority ~= nil))
+            if waiting and not selected then
+                tab.label:SetTextColor(unpack(colors.muted))
+            end
         end
     end
     -- Views hang below this anchor: under the tabs, or under the title of a
