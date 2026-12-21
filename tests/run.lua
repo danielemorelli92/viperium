@@ -1665,7 +1665,8 @@ assert(loadfile("tests/competition_changes.lua"))(addon, World, equal, test)
 assert(loadfile("tests/battleground_honor.lua"))(addon, World, equal, test)
 assert(loadfile("tests/tournaments.lua"))(addon, World, equal, test)
 assert(loadfile("tests/tournament_links.lua"))(addon, World, equal, test)
-assert(loadfile("tests/upgrade_evidence.lua"))(addon, World, equal, test)
+-- Returns the evidence fixtures again with UI renderers for ui_smoke.lua.
+local personalEvidence = assert(loadfile("tests/upgrade_evidence.lua"))(addon, World, equal, test)
 assert(loadfile("tests/reward_sources.lua"))(addon, World, equal, test)
 assert(loadfile("tests/releases.lua"))(addon, World, equal, test)
 assert(loadfile("tests/presence.lua"))(addon, World, equal, test)
@@ -1679,7 +1680,7 @@ end
 
 test("the actual manifest and event entry point load with a simulated native UI", function()
     local testMain = assert(loadfile("tests/ui_smoke.lua"))
-    testMain(addon, World, files, equal)
+    testMain(addon, World, files, equal, personalEvidence)
 end)
 
 print(("%d Lua passed, %d failed"):format(passed, failed))

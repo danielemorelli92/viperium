@@ -1,4 +1,4 @@
-local addon, World, files, equal = ...
+local addon, World, files, equal, personalEvidence = ...
 
 local widgets = {}
 local function makeWidget()
@@ -78,8 +78,21 @@ local function makeWidget()
     widget.SetPoint = function(self, ...)
         self.point = { ... }
     end
+    widget.SetFrameLevel = function(self, level)
+        assert(type(level) == "number")
+        self.frameLevel = level
+    end
+    widget.GetFrameLevel = function(self)
+        if self.frameLevel ~= nil then
+            return self.frameLevel
+        end
+        return self.parent and self.parent:GetFrameLevel() + 1 or 0
+    end
     widget.SetEnabled = function(self, enabled)
-        self.enabled = enabled
+        self.enabled, self.enabledSet = enabled, true
+    end
+    widget.IsEnabled = function(self)
+        return not self.enabledSet or not not self.enabled
     end
     widget.RegisterEvent = function(self, event)
         self.events[event] = true
@@ -99,7 +112,11 @@ local function makeWidget()
             fn(...)
         end
     end
+    widget.GetVerticalScroll = function(self)
+        return self.verticalOffset or 0
+    end
     widget.SetVerticalScroll = function(self, offset)
+        self.verticalOffset = offset
         if self.scripts.OnVerticalScroll then
             self.scripts.OnVerticalScroll(self, offset)
         end
@@ -119,6 +136,9 @@ local function makeWidget()
     end
     widget.IsShown = function(self)
         return self.visible
+    end
+    widget.IsVisible = function(self)
+        return not not self.visible and (not self.parent or self.parent:IsVisible())
     end
     widget.SetShown = function(self, visible)
         self.visible = visible
@@ -983,6 +1003,98 @@ do
     assert(comparison.body:GetText():find(runtime.L.upgradeCapUnknown, 1, true))
     parent:Hide()
 end
+assert(loadfile("tests/comparison_views.lua"))(runtime, env, makeWidget, equal)
+personalEvidence(function(core, id, expected, partial)
+    local host = makeWidget()
+    local view = runtime.UpgradeView.new({
+        platform = core.platform,
+        character = core.character,
+        upgrades = core.upgrades,
+        verified = function()
+            return core:verified()
+        end,
+        activities = {
+            snapshot = function()
+                return nil, false
+            end,
+        },
+        gearOffers = {},
+    }, host, makeWidget())
+    view:load("personal")
+    local index, entry
+    for i, row in ipairs(view.visible) do
+        if row.id == id then
+            index, entry = i, row
+            break
+        end
+    end
+    assert(entry, "inventory candidate missing from personal projection: " .. id)
+    equal(entry.kind, "bags")
+    local result = entry.comparison
+    equal(result.deltaRaw, expected.deltaRaw)
+    equal(result.dataConfidence, expected.dataConfidence)
+    equal(runtime.ComparisonPresentation.isPartial(result), partial)
+    local widget = view.rows[index]
+    assert(widget.control:IsShown() and widget.title:IsShown() and widget.detail:IsShown())
+    local title, rowDetail = widget.title:GetText(), widget.detail:GetText()
+    assert(title:find(runtime.ComparisonPresentation.gain(result), 1, true))
+    equal(not not rowDetail:find(runtime.L.activityEstimate, 1, true), partial)
+    equal(entry.input, result.item.link)
+    widget.control.scripts.OnClick(widget.control)
+    equal(view.screen, "compare")
+    equal(view.query, entry.input)
+    equal(view.result, result)
+    local summary = view.comparison.summary:GetText()
+    assert(
+        summary:find(
+            partial and runtime.L.upgradePartialScore or runtime.L.comparisonCapacityPositive,
+            1,
+            true
+        )
+    )
+    assert(summary:find(runtime.ComparisonPresentation.gain(result), 1, true))
+    print("U14-6 visible", id, title, rowDetail, summary)
+    host:Hide()
+end, function(core, result, values, forbidden)
+    local host = makeWidget()
+    local view = runtime.UpgradeComparisonView.new(core.platform, host)
+    view:render(result)
+    local body = view.body:GetText()
+    local heading = "Valore di blocco (fuori punteggio): "
+    if result.blockValueScored then
+        -- Engine 5 tank tables score block value: it is a stat line, never
+        -- the line beside the score.
+        assert(not values and not forbidden)
+        assert(not body:find(heading, 1, true), body)
+        local change = result.changes.blockValue
+        if change and change.delta ~= 0 then
+            assert(body:find(runtime.L.upgradeStats.blockValue .. ":", 1, true), body)
+        end
+    elseif values then
+        assert(body:find(heading .. values, 1, true), body)
+    else
+        assert(not body:find(heading, 1, true), body)
+    end
+    if forbidden then
+        assert(not body:find(heading .. forbidden, 1, true), body)
+    end
+    if result.changes.armor and result.changes.armor.delta ~= 0 then
+        assert(body:find(runtime.L.upgradeStats.armor, 1, true), body)
+    end
+    host:Hide()
+end, function(core, result, warn)
+    local host = makeWidget()
+    local view = runtime.UpgradeComparisonView.new(core.platform, host)
+    view:render(result)
+    equal(not not view.body:GetText():find(runtime.L.comparisonMutilateDaggers, 1, true), not not warn)
+    host:Hide()
+end, function(core, result, note)
+    local host = makeWidget()
+    local view = runtime.UpgradeComparisonView.new(core.platform, host)
+    view:render(result)
+    equal(not not view.body:GetText():find(runtime.L.comparisonStriderKickMelee, 1, true), not not note)
+    host:Hide()
+end)
 openRosterProfile("Tester03", runtime.L.profileOpenEquipment)
 local compareProfile = assert(activeControl(runtime.L.upgradeCompare))
 assert(compareProfile.visible)
