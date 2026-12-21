@@ -179,11 +179,16 @@ function Service:loadout(member, mode)
     end
     local context = Upgrade.context(member, profile, primary, dual, mode)
     if context then
-        if own and context.percentWeights then
+        if own then
             if self.ratingLevel ~= member.level or not self.ratingFactors then
                 self.ratingLevel = member.level
                 self.ratingFactors = Reader.ratingFactors(core.platform)
             end
+            -- Only the player's own hit and expertise are readable; other
+            -- members keep uncapped values and a partial mark.
+            Upgrade.applyCombatState(context, Reader.combatState(core.platform), self.ratingFactors)
+        end
+        if own and context.percentWeights then
             context.ratingFactors = {}
             for stat, weight in pairs(context.percentWeights) do
                 local factor = self.ratingFactors[stat]

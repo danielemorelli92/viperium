@@ -78,6 +78,7 @@ local ratingGlobals = {
     hit = "CR_HIT_MELEE",
     crit = "CR_CRIT_MELEE",
     haste = "CR_HASTE_MELEE",
+    expertise = "CR_EXPERTISE",
 }
 
 function Reader.ratingFactors(platform)
@@ -92,6 +93,32 @@ function Reader.ratingFactors(platform)
         end
     end
     return factors
+end
+
+-- The Forever character pane (Camelot PaperDollFrameStats, build 71139) shows
+-- hit as GetCombatRatingBonus(CR_HIT_*) plus Get*HitModifier() (talents and
+-- auras) and expertise as the first return of GetExpertise(), in percent.
+local hitSources = {
+    melee = { "CR_HIT_MELEE", "GetHitModifier" },
+    ranged = { "CR_HIT_RANGED", "GetRangedHitModifier" },
+    spell = { "CR_HIT_SPELL", "GetSpellHitModifier" },
+}
+
+function Reader.combatState(platform)
+    local api, state = platform.api, { hit = {} }
+    for kind, source in pairs(hitSources) do
+        local rating = platform:plain(api[source[1]])
+        local bonus = addon.isInteger(rating, 1, 100) and platform:read(api.GetCombatRatingBonus, rating)
+        local modifier = platform:read(api[source[2]])
+        if numeric(bonus, 0, 100) and numeric(modifier, -100, 100) then
+            state.hit[kind] = bonus + modifier
+        end
+    end
+    local expertise = platform:read(api.GetExpertise)
+    if numeric(expertise, 0, 100) then
+        state.expertise = expertise
+    end
+    return state
 end
 
 local function readInfo(platform, query)
