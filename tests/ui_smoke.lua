@@ -1671,17 +1671,21 @@ do
         return { parentProfessionID = 164 }
     end
     recipeExchange.scripts.OnClick(recipeExchange)
-    local missing = assert(activeControl("Progetto del collaudo · " .. runtime.L.recipeNoOffer))
+    -- A table row: name, then where to find the recipe, then its one action.
+    local missing = assert(activeControl("Progetto del collaudo"))
+    equal(missing.where.text, runtime.L.recipeNoOffer)
     local request = assert(activeControl(runtime.L.recipeCreateWish))
     request.scripts.OnClick(request)
-    for _, widget in ipairs(widgets) do
-        if widget.kind == "EditBox" and widget.parent == missing.parent and shown(widget) then
-            widget:SetText("nessuna corrispondenza")
-            widget.scripts.OnTextChanged(widget, true)
-            break
-        end
-    end
+    local search = mainUi.recipeExchange.search
+    assert(shown(search))
+    search:SetText("nessuna corrispondenza")
+    search.scripts.OnTextChanged(search, true)
     assert(not activeControl(runtime.L.recipeCreateWish))
+    search:SetText("")
+    search.scripts.OnTextChanged(search, true)
+    missing.scripts.OnClick(missing)
+    local exchange = mainUi.recipeExchange
+    assert(shown(exchange.side) and exchange.detailName.text == "Progetto del collaudo")
     runtime.RecipeItems[164] = catalogue
     env.C_Item, env.Enum.ItemClass = oldItems, oldClass
     env.C_TradeSkillUI.GetRecipeInfo = oldRecipeInfo

@@ -124,6 +124,13 @@ local function makePage(ui, name)
         return view.new(core, frame, heading, function()
             ui:navigate("overview")
         end)
+    elseif name == "recipeExchange" then
+        return view.new(core, frame, heading, function()
+            ui:navigate("crafting")
+            if ui.page == "crafting" then
+                ui.crafting:show("registration")
+            end
+        end)
     elseif name == "rewardRecipeMaterials" then
         local professions = view.new(core, frame, heading)
         professions.guidamiChanged = function()
