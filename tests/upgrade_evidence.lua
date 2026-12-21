@@ -4505,7 +4505,7 @@ end
 
 test("U20 a healer's shield block value change stays beside the score", shieldBlockUnweighted)
 
-local function protectionEvidence(render, renderShield)
+local function protectionEvidence(_, renderShield)
     local world = World.new()
     local player = world:player("ProtectionEvidence", 1)
     local peer = world:player("ProtectionPeer", 2)
