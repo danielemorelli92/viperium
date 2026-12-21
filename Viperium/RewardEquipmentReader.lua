@@ -81,9 +81,9 @@ local function slotComparison(core, candidates, slot, invType, strict, trace)
     if trace then
         byLink = {}
         local equipped = loadout.equipment[slot]
-        trace.equipped = equipped == false and "vuoto"
-            or type(equipped) == "table" and "indossato"
-            or "ignoto"
+        trace.equipped = equipped == false and "empty"
+            or type(equipped) == "table" and "equipped"
+            or "unknown"
     end
     local function measure(link)
         local comparison, problem, item = service:measure(link, loadout, false)
@@ -95,19 +95,19 @@ local function slotComparison(core, candidates, slot, invType, strict, trace)
         local entry = byLink and byLink[link]
         if entry then
             if not comparison then
-                entry.outcome = excluded and "escluso" or (problem or "ignoto")
+                entry.outcome = excluded and "excluded" or (problem or "unknown")
             elseif comparison.slot ~= slot or comparison.comparisonMetric ~= "score" then
-                entry.outcome = "altro-slot"
+                entry.outcome = "other-slot"
             elseif not service:currentPersonalResult(comparison) then
-                entry.outcome = "superato"
+                entry.outcome = "stale"
             elseif
                 comparison.partial
                 or comparison.deltaPartial
                 or comparison.dataConfidence ~= "observed"
             then
-                entry.outcome = "parziale"
+                entry.outcome = "partial"
             else
-                entry.outcome = addon.Upgrade.isRecommendation(comparison) and "positivo" or "non-positivo"
+                entry.outcome = addon.Upgrade.isRecommendation(comparison) and "positive" or "not-positive"
             end
         end
         return comparison, excluded, problem
@@ -119,7 +119,7 @@ local function slotComparison(core, candidates, slot, invType, strict, trace)
     for _, candidate in ipairs(candidates) do
         local entry
         if trace then
-            entry = { id = candidate.id, outcome = "non-misurato" }
+            entry = { id = candidate.id, outcome = "not-measured" }
             trace[#trace + 1] = entry
         end
         if strict or #candidate.sources > 0 then
@@ -163,7 +163,7 @@ local function slotComparison(core, candidates, slot, invType, strict, trace)
                 end
             else
                 if entry then
-                    entry.outcome = problem or "item-non-letto"
+                    entry.outcome = problem or "item-unread"
                 end
                 if problem == "upgradeLoading" then
                     pending = true

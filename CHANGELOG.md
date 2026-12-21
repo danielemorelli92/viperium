@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The equipment lines of the diagnostic export use English codes (`state=`, `profile=`, outcomes such as `positive`, `partial`, `link-unresolved`) instead of Italian ones.
 - Upgrade engine version 7. A shield whose block value cannot be read (from the item stats or the "Blocco" tooltip line) is no longer treated as having none: tank comparisons involving it are marked partial ("Valore di blocco dello scudo non leggibile") and are not suggested.
 - Show Artigiani and Equipaggiamento in normal builds; show Diagnostics only to the addon administrator. Remove the unused slot sources page code.
 - Tank comparisons no longer show the shield block value as "Valore di blocco (fuori punteggio)": tanks score it, so it appears with the other stats. A healer or caster comparing two shields that differ only in block value sees the change beside an unchanged score.

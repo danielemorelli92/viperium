@@ -411,15 +411,15 @@ function Service:loadout(member, mode, observedItems, trace, selection)
         end
         if trace and trace.slot == slot then
             if not row then
-                trace.profileState = "riga-assente"
+                trace.profileState = "row-missing"
             elseif row.id == false then
-                trace.profileState = "vuoto-confermato"
+                trace.profileState = "empty-confirmed"
             elseif equipment[slot] then
-                trace.profileState = "risolto"
+                trace.profileState = "resolved"
             elseif row.link then
-                trace.profileState = "link-non-risolto"
+                trace.profileState = "link-unresolved"
             elseif addon.Profile.id(row.id) then
-                trace.profileState = "id-senza-link"
+                trace.profileState = "id-without-link"
             end
         end
     end

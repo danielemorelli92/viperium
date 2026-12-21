@@ -62,14 +62,14 @@ local function collectSlot(core, slot, read)
     local trace = {}
     local result, reason = read(core, trace)
     local state = reason
-        or (result and result.pending and "caricamento")
-        or (result and result.incomplete and "parziale")
-        or (result and "letto")
-        or "ignoto"
-    return ("Equip %s | slot=%s | profilo=%s | stato=%s | varianti-cache=%s | proposte=%s | da-verificare=%s | %s"):format(
+        or (result and result.pending and "loading")
+        or (result and result.incomplete and "partial")
+        or (result and "read")
+        or "unknown"
+    return ("Equip %s | slot=%s | profile=%s | state=%s | cache-variants=%s | offers=%s | to-verify=%s | %s"):format(
         slot,
-        trace.equipped or "ignoto",
-        trace.profileState or "ignoto",
+        trace.equipped or "unknown",
+        trace.profileState or "unknown",
         state,
         result and result.cache and tostring(#result.cache) or "-",
         result and tostring(#(result.slots[slot] or {})) or "-",
@@ -94,16 +94,16 @@ function View:equipmentReportLine(trace)
     end
     local result = self.result
     local all = result and (#(result.slots[self.slot] or {}) + #result.verify) or 0
-    local profileDetail = trace.slot and (" | profilo=" .. (trace.profileState or "ignoto")) or ""
-    return ("Equip %s | slot=%s%s | stato=%s | filtro=%s | tutte=%d | visibili=%d | fonti=%d | %s"):format(
+    local profileDetail = trace.slot and (" | profile=" .. (trace.profileState or "unknown")) or ""
+    return ("Equip %s | slot=%s%s | state=%s | filter=%s | all=%d | visible=%d | sources=%d | %s"):format(
         self.slot,
-        trace.equipped or "ignoto",
+        trace.equipped or "unknown",
         profileDetail,
         self.reason
-            or (result and result.pending and "caricamento")
-            or (result and result.incomplete and "parziale")
-            or "letto",
-        self.kind or "tutte",
+            or (result and result.pending and "loading")
+            or (result and result.incomplete and "partial")
+            or "read",
+        self.kind or "all",
         all,
         trace.visible or 0,
         kinds,

@@ -338,13 +338,13 @@ test("C pilot Nightscape Headband obeys the canonical minimum level gate", funct
 
     equal(eligible.routes, 1)
     assert(
-        eligible.outcome == "parziale"
+        eligible.outcome == "partial"
             or eligible.outcome == "upgradeNotComparable"
-            or eligible.outcome == "positivo"
-            or eligible.outcome == "non-positivo",
+            or eligible.outcome == "positive"
+            or eligible.outcome == "not-positive",
         tostring(eligible.outcome)
     )
-    equal(ineligible.outcome, "escluso")
+    equal(ineligible.outcome, "excluded")
 end)
 
 test("C pilot Serpent Shoulders obeys the canonical minimum level gate", function()
@@ -442,8 +442,8 @@ test("C pilot Serpent Shoulders obeys the canonical minimum level gate", functio
     local ineligible = run(17)
 
     assert(eligible.outcome ~= nil)
-    assert(eligible.outcome ~= "escluso")
-    equal(ineligible.outcome, "escluso")
+    assert(eligible.outcome ~= "excluded")
+    equal(ineligible.outcome, "excluded")
 
     local sources = reader.dungeonSources("wailingCaverns", 5404, "unknown")
 
@@ -668,8 +668,8 @@ test("C additional equipment slots use canonical comparison and dungeon sources"
         local ineligible, rejected = run(candidate, candidate.minLevel - 1)
 
         assert(eligible.outcome ~= nil)
-        assert(eligible.outcome ~= "escluso")
-        equal(ineligible.outcome, "escluso")
+        assert(eligible.outcome ~= "excluded")
+        equal(ineligible.outcome, "excluded")
 
         local dungeon = candidate.dungeon or "wailingCaverns"
         local sources = reader.dungeonSources(dungeon, candidate.id, "unknown")
