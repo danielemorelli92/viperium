@@ -103,6 +103,7 @@ Quick search from the repository root: `python3 docs/research/search.py 'Fiera d
 - [Early profession planner and deterministic fixtures](professions/method/early-planner.md)
 - [Early profession coverage (historical comparison)](professions/method/early-profession-coverage.json)
 - [Early recipe catalogue inventory](professions/method/early-recipe-inventory.json)
+- [Enchanting services: recipe capture and the trade enchant slot](professions/method/enchanting-services-71139.md)
 - [Physical recipe and character-bank observations](professions/method/history-physical-recipe-and-character-bank-observations.md)
 - [Horde profession research overview](professions/method/overview.md)
 - [Scope and evidence](professions/method/scope-and-evidence.md)
