@@ -1844,7 +1844,7 @@ local function accessExperience(ctx)
         end
     end
     local function includes(view, text)
-        return view.body:GetText():find(text, 1, true) ~= nil
+        return view:detailText():find(text, 1, true) ~= nil
     end
     step("QUEST_LOG_UPDATE")
     assert(not goal("rewardAccess") and goal("rewardExperience"))
