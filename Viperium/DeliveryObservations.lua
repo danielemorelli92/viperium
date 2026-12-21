@@ -108,6 +108,7 @@ function Observations:observe(event, first, second)
 
     if event == "TRADE_ACCEPT_UPDATE" then
         self.trade = (first == 1 or second == 1) and Reader.trade(core) or nil
+        self.enchant = (first == 1 or second == 1) and Reader.enchant(core) or nil
         if self.trade and self.trade.complete and first == 1 and second == 1 then
             self.trade.automatic = "receive"
         end
@@ -115,26 +116,30 @@ function Observations:observe(event, first, second)
         if self.trade then
             self.trade.closed = now
         end
+        if self.enchant then
+            self.enchant.closed = now
+        end
     elseif
         event == "TRADE_SHOW"
         or event == "TRADE_PLAYER_ITEM_CHANGED"
         or event == "TRADE_TARGET_ITEM_CHANGED"
         or event == "TRADE_REQUEST_CANCEL"
     then
-        self.trade = nil
+        self.trade, self.enchant = nil, nil
     elseif event == "UI_INFO_MESSAGE" or event == "UI_ERROR_MESSAGE" then
         if api.LE_GAME_ERR_TRADE_CANCELLED and first == api.LE_GAME_ERR_TRADE_CANCELLED then
-            self.trade = nil
+            self.trade, self.enchant = nil, nil
         elseif
             event == "UI_INFO_MESSAGE"
             and api.LE_GAME_ERR_TRADE_COMPLETE
             and first == api.LE_GAME_ERR_TRADE_COMPLETE
         then
-            local staged = self.trade
-            if staged and now - staged.at <= 15 and now - (staged.closed or now) <= inboxWindow then
-                self:record(staged)
+            for _, staged in ipairs({ self.trade or false, self.enchant or false }) do
+                if staged and now - staged.at <= 15 and now - (staged.closed or now) <= inboxWindow then
+                    self:record(staged)
+                end
             end
-            self.trade = nil
+            self.trade, self.enchant = nil, nil
         end
     elseif event == "MAIL_SEND_INFO_UPDATE" then
         self.compose = Reader.mail(core)
@@ -194,7 +199,42 @@ function Observations:observe(event, first, second)
     end
 end
 
+-- A completed trade with a staged enchantment from the order partner offers
+-- a one-click confirmation of a service order; it is never applied alone.
+local function addEnchantSuggestion(options, core, order, staged, server)
+    local owner, artisan = core.character == order.owner, core.character == order.assignee
+    local action = owner and "receive" or artisan and "sent"
+    local direction = owner and "own" or "cast"
+    local partner = owner and order.assignee or order.owner
+    if not order.service or not action or not staged[direction] or staged.partner ~= partner then
+        return
+    end
+    if staged.used[direction] then
+        return
+    end
+    local argument = { quantity = 1, row = 0, source = "enchant" }
+    if Order.canApply(order, core.character, action, argument, server) then
+        staged.keys[direction] = staged.keys[direction]
+            or addon.sha256(staged.token .. ":" .. direction):sub(1, 16)
+        options[#options + 1] = {
+            action = action,
+            row = 0,
+            quantity = 1,
+            observed = 1,
+            source = "enchant",
+            token = staged.keys[direction],
+            slotKey = direction,
+            observation = staged,
+            enchantment = staged[direction],
+        }
+    end
+end
+
 local function addSuggestions(options, core, order, staged, server)
+    if staged.method == "enchant" then
+        addEnchantSuggestion(options, core, order, staged, server)
+        return
+    end
     local owner, artisan = core.character == order.owner, core.character == order.assignee
     local function suggest(action, row, item, variant, partner, direction, remaining)
         if remaining < 1 or partner ~= staged.partner or not Order.acceptsEvidence(action, staged.method) then
@@ -375,6 +415,8 @@ function Observations:record(transfer)
             addon.DebugLog.event("order_mail_return_observed")
         elseif transfer.method == "trade" then
             addon.DebugLog.event("order_trade_observed")
+        elseif transfer.method == "enchant" then
+            addon.DebugLog.event("order_enchant_observed")
         end
     end
     local history = self:history(true)

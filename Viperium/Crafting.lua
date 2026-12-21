@@ -231,8 +231,36 @@ function Crafting:setRegistration(profession, active)
             nil,
             "R/" .. profession
         )
+        if active then
+            self.transport:enqueue({ Crafting.serviceCapability }, nil, "V")
+        end
     end
     return "craftSaved"
+end
+
+-- Clients that understand service orders announce it with a packet older
+-- clients ignore. Only those artisans are offered services, because an older
+-- client silently drops a service snapshot.
+Crafting.serviceCapability = "V|s"
+
+function Crafting:acceptServiceCapability(guid)
+    if not self.core.roster.members[guid] then
+        return
+    end
+    local data = self:data(true)
+    data.services = data.services or {}
+    if not data.services[guid] then
+        data.services[guid] = true
+        self:invalidateCatalogue()
+    end
+end
+
+function Crafting:offersServices(guid)
+    if guid == self.core.character then
+        return true
+    end
+    local data = self:data(false)
+    return data and data.services and data.services[guid] == true or false
 end
 
 function Crafting:eligible(guid, order, profile)
@@ -247,7 +275,8 @@ function Crafting:eligible(guid, order, profile)
         if
             (order.profession == 0 or order.profession == profession)
             and self:registered(guid, profession)
-            and Order.offerMatches(recipes and recipes[profession], order.recipe, order.item)
+            and Order.offerMatches(recipes and recipes[profession], order.recipe, order.item, order.service)
+            and (not order.service or self:offersServices(guid))
         then
             return true
         end
@@ -274,7 +303,17 @@ function Crafting:create(input)
     local profession, recipe = input.profession or 0, input.recipe or 0
     local quantity, method = input.quantity, input.method
     local duration = Order.durations[input.duration]
-    local item, variant = Order.item(input.item)
+    local service = input.service == true or nil
+    local item, variant
+    if service then
+        -- A service has no output item and is always delivered in person.
+        item, method = 0, 1
+        if recipe == 0 or (input.item and input.item ~= "") then
+            return nil, "craftInvalid"
+        end
+    else
+        item, variant = Order.item(input.item)
+    end
     local reason, notes = input.reason, input.notes
     local materials = Order.materials(input.materials or "")
     if
@@ -303,15 +342,21 @@ function Crafting:create(input)
         and (
             target == core.character
             or not core.roster.members[target]
-            or not self:eligible(target, { profession = profession, recipe = recipe, item = item })
+            or not self:eligible(
+                target,
+                { profession = profession, recipe = recipe, item = item, service = service }
+            )
         )
     then
         return nil, "craftIneligible"
     end
-    if not addon.DeliveryReader.transferable(core.platform, variant or item) then
+    if not service and not addon.DeliveryReader.transferable(core.platform, variant or item) then
         return nil, "craftTransferUnknown"
     end
-    if not target and not self:hasSupplier({ profession = profession, recipe = recipe, item = item }) then
+    if
+        not target
+        and not self:hasSupplier({ profession = profession, recipe = recipe, item = item, service = service })
+    then
         return nil, "craftIneligible"
     end
     for _, existing in ipairs(self:list()) do
@@ -347,6 +392,7 @@ function Crafting:create(input)
         reason = reason,
         notes = notes,
         materials = materials,
+        service = service,
     }
     if not self.transport.outbox:canEnqueue() then
         return nil, "syncQueueFull"
@@ -508,4 +554,30 @@ function Crafting:hasArtisanRecipes(guid)
         end
     end
     return false
+end
+
+-- A service order stores no item, so its title comes from the recipe name
+-- an involved artisan shared, then from the client spell name.
+function Crafting:recipeName(order)
+    local core = self.core
+    for _, guid in ipairs({ order.assignee, order.target, core.character }) do
+        local profile = core.profiles:memberProfile(guid)
+        local group = profile and profile.recipes and profile.recipes[order.profession]
+        local entry = group and group.values and group.values[order.recipe]
+        if entry and addon.Profile.validText(entry.name, 160) then
+            return entry.name
+        end
+    end
+    local data = self:data(false)
+    for guid in pairs(data and data.artisans or {}) do
+        local profile = core.profiles:memberProfile(guid)
+        local group = profile and profile.recipes and profile.recipes[order.profession]
+        local entry = group and group.values and group.values[order.recipe]
+        if entry and addon.Profile.validText(entry.name, 160) then
+            return entry.name
+        end
+    end
+    local spells = core.platform.api.C_Spell
+    local name = spells and core.platform:read(spells.GetSpellName, order.recipe)
+    return addon.Profile.validText(name, 160) and name or nil
 end

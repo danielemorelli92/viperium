@@ -78,8 +78,13 @@ local function recipeOutput(platform, id)
             end
         end
     end
+    -- Enchants target an item instead of producing one (TradeskillRecipeType.Enchant).
+    local kinds = platform.api.Enum and platform.api.Enum.TradeskillRecipeType
+    local enchant = platform:plain(schematic.recipeType) == (kinds and kinds.Enchant or 3)
+    local item = traitID(platform:plain(schematic.outputItemID))
     return {
-        item = traitID(platform:plain(schematic.outputItemID)),
+        item = item,
+        enchant = (enchant and not item) or nil,
         minimum = minimum,
         maximum = maximum,
         materials = next(materials) and materials or nil,

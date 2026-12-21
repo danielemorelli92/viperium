@@ -98,10 +98,32 @@ function Order.workUntil(order)
     return math.max(order.expires, order.reservedAt and order.reservedAt + 86400 or order.expires)
 end
 
+-- Services (enchants applied in person) have no item to ship. They are
+-- delivered by trade and complete only on the requester's confirmation.
+function Order.serviceRecipe(entry)
+    local output = type(entry) == "table" and entry.output
+    return type(output) == "table"
+            and not addon.Profile.id(output.item)
+            and (output.enchant == true or integer(output.maximum, 1, 65535))
+        or false
+end
+
+-- Evidence sources each order kind accepts: mail never carries a service and a
+-- trade enchant slot never carries an item.
+function Order.sourceAllowed(order, source)
+    if source == nil or source == "manual" or source == "expiry" then
+        return true
+    end
+    if order.service then
+        return source == "enchant"
+    end
+    return source ~= "enchant"
+end
+
 function Order.state(order, now)
     if order.status == "completed" or order.status == "cancelled" then
         return order.status
-    elseif order.method ~= 1 and order.sent == order.quantity then
+    elseif not order.service and order.method ~= 1 and order.sent == order.quantity then
         return "completed"
     elseif now and now >= Order.workUntil(order) then
         return "expired"
@@ -148,9 +170,12 @@ function Order.canArchive(order, at)
         and Order.materialBalance(order) == 0
 end
 
-function Order.offerMatches(group, recipe, item)
+function Order.offerMatches(group, recipe, item, service)
     if not group or not group.values then
         return false
+    end
+    if service then
+        return recipe ~= 0 and Order.serviceRecipe(group.values[recipe])
     end
     if recipe ~= 0 then
         local entry = group.values[recipe]
@@ -177,6 +202,9 @@ function Order.apply(order, actor, action, argument, now, canModerate, reportedA
     local manager = owner or (not order.target and canModerate)
     -- The issuer may revive an expired order; completed or cancelled orders stay closed.
     local revive = action == "extend" and owner and Order.revivable(order, now)
+    if not Order.sourceAllowed(order, argument.source) then
+        return false
+    end
     if not revive and not Order.open(order, now) then
         local lateShipment = action == "sent"
             and Order.state(order, now) == "expired"
@@ -218,6 +246,7 @@ function Order.apply(order, actor, action, argument, now, canModerate, reportedA
     elseif
         action == "method"
         and manager
+        and not order.service
         and integer(quantity, 0, 2)
         and quantity ~= order.method
         and order.sent == 0
@@ -302,8 +331,8 @@ function Order.canApply(order, actor, action, argument, now, canModerate)
 end
 
 local evidenceSources = {
-    sent = { mail = true },
-    receive = { trade = true, mail = true },
+    sent = { mail = true, enchant = true },
+    receive = { trade = true, mail = true, enchant = true },
     material = { trade = true, mail = true },
     refund = { trade = true, mail = true },
     returned = { ["return"] = true },

@@ -102,6 +102,8 @@ function Transport:receive(message, channel, sender, now)
         if profession and revision then
             self.service:acceptRegistration(sender, profession, revision, flag == "1")
         end
+    elseif message == addon.Crafting.serviceCapability then
+        self.service:acceptServiceCapability(sender)
     elseif message == "H" and channel == "GUILD" then
         self.service:reply(sender, now)
     end

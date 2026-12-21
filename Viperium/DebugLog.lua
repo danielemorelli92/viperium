@@ -61,6 +61,7 @@ local signals = {
     order_released = true,
     order_mail_observed = true,
     order_trade_observed = true,
+    order_enchant_observed = true,
     order_sent = true,
     order_received = true,
     order_closed = true,
