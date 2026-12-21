@@ -170,9 +170,11 @@ function View:buildForm()
         minimum = field(frame, L.calendarMinimum, 0, -214, 104, 3),
         maximum = field(frame, L.calendarMaximum, 113, -214, 104, 3),
     }
-    label(frame, 227, -124):SetText(L.calendarStartForm)
+    self.startCaption = label(frame, 227, -124)
+    self.startCaption:SetText(L.calendarStartForm)
     self.start = self.dates:field(frame, 227, -143, true)
-    label(frame, 227, -169):SetText(L.competitionZone)
+    self.zoneCaption = label(frame, 227, -169)
+    self.zoneCaption:SetText(L.competitionZone)
     self.zoneChoice = button(frame, L.pickerZone, 210, 227, -188, function()
         local zones, issue = Catalog.zones(self.core.platform, self.service:zone())
         self.picker:open(L.pickerZone, function(query)
@@ -189,7 +191,7 @@ function View:buildForm()
         self.lootDirty = true
         self:show("lootRules")
     end)
-    button(frame, L.competitionCurrentZone, 149, 0, -271, function()
+    self.currentZone = button(frame, L.competitionCurrentZone, 149, 0, -271, function()
         local zone = self.service:zone()
         if zone then
             self.formZone = zone
@@ -200,14 +202,17 @@ function View:buildForm()
         self.creatureDrops = not self.creatureDrops
         self:refresh()
     end)
-    local publish = Theme.primaryButton(frame, L.competitionPublish, 161, function()
+    self.publishControl = Theme.primaryButton(frame, L.competitionPublish, 161, function()
         self:publish()
     end)
-    publish:SetHeight(28)
-    publish:SetPoint("TOPRIGHT", -4, -269)
+    self.publishControl:SetHeight(28)
+    self.publishControl:SetPoint("TOPRIGHT", -4, -269)
 end
 
-function View:openForm(template)
+-- Opens the creation form, optionally seeded from a template. With `editing`
+-- the form edits the template's competition instead of creating a new one.
+function View:openForm(template, editing)
+    self.editing = editing
     self.kind, self.teamCount, self.hidden =
         template and template.kind or 1,
         template and template.teams or 0,
@@ -217,7 +222,7 @@ function View:openForm(template)
     if not at then
         return
     end
-    self.start:set(addon.DatePicker.upcoming(at))
+    self.start:set(editing and template.start or addon.DatePicker.upcoming(at))
     self.rules:reset(self.kind, template and template.rules)
     self.formZone = template and template.zone or self.service:zone()
     self.lootPick, self.lootOnlySelected = nil, false
@@ -254,6 +259,28 @@ function View:publish()
     local start = self.start:value()
     if not start then
         self:show("form", "calendarInvalidDate")
+        return
+    end
+    if self.editing then
+        local record = self.service:get(self.editing)
+        local status = self.service:edit(record, {
+            title = f.title,
+            description = f.description,
+            prize = f.prize,
+            start = start,
+            duration = tonumber(f.duration),
+            zone = self.formZone,
+            hidden = self.hidden,
+            creatureDrops = (self.kind == 2 and self.creatureDrops) or nil,
+            rules = rules,
+        })
+        if status == "competitionEdited" then
+            self:open(self.editing)
+            self.message = status
+            self:refresh()
+        else
+            self:show("form", status)
+        end
         return
     end
     local status, key = self.service:create({
@@ -447,6 +474,23 @@ function View:buildDetail()
     end)
     self.cancel = button(frame, L.competitionCancel, 116, 321, 0, function()
         self:show("detail", self.service:cancel(self.service:get(self.key)))
+    end)
+    self.leave = button(frame, L.competitionLeave, 116, 0, -274, function()
+        local record = self.service:get(self.key)
+        local at = self.core.platform:serverTime()
+        if record and at and at >= record.event.start and self.confirmLeave ~= self.key then
+            self.confirmLeave = self.key
+            self:show("detail", "competitionLeaveLateHelp")
+            return
+        end
+        self.confirmLeave = nil
+        self:show("detail", self.service:leave(record))
+    end)
+    self.edit = button(frame, L.competitionEdit, 116, 118, -274, function()
+        local record = self.service:get(self.key)
+        if record then
+            self:openForm(record.event, self.key)
+        end
     end)
     self.detailText = label(frame, 0, -40)
     self.joinTeam = button(frame, "", 110, 0, -246, function()
@@ -732,12 +776,45 @@ function View:refreshBoard(at)
 end
 
 function View:refreshForm()
+    local record = self.editing and self.service:get(self.editing)
+    local at = self.core.platform:serverTime()
+    -- Kind, teams and level range are fixed once published; from the start
+    -- only the description and the prize stay editable.
+    local fixed = record ~= nil
+    local locked = fixed and at ~= nil and at >= record.event.start
+    for _, control in ipairs({ self.kindControl, self.teamControl }) do
+        control:SetShown(not fixed)
+    end
+    for _, name in ipairs({ "minimum", "maximum" }) do
+        self.formFields[name]:SetShown(not fixed)
+        self.formFields[name].viperiumCaption:SetShown(not fixed)
+    end
+    for _, name in ipairs({ "title", "duration" }) do
+        self.formFields[name]:SetShown(not locked)
+        self.formFields[name].viperiumCaption:SetShown(not locked)
+    end
+    for _, control in ipairs({
+        self.hiddenControl,
+        self.startCaption,
+        self.start.frame,
+        self.zoneCaption,
+        self.zoneChoice,
+        self.formRuleText,
+        self.lootChooser,
+        self.currentZone,
+    }) do
+        control:SetShown(not locked)
+    end
+    self.publishControl:SetText(fixed and L.competitionSaveEdit or L.competitionPublish)
+    if fixed and not self.message then
+        self.message = locked and "competitionEditLocked" or "competitionEditing"
+    end
     self.kindControl:SetText(L.competitionKinds[self.kind])
     self.teamControl:SetText(
         self.teamCount == 0 and L.competitionSolo or L.competitionTeams:format(self.teamCount)
     )
     self.hiddenControl:SetText(self.hidden and L.competitionHidden or L.competitionPublic)
-    self.creatureDropsControl:SetShown(self.kind == 2)
+    self.creatureDropsControl:SetShown(self.kind == 2 and not locked)
     self.creatureDropsControl:SetText(self.creatureDrops and L.competitionDropsOn or L.competitionDropsOff)
     local rules = self.rules.drafts[self.kind]
     self.zoneChoice:SetText(
@@ -776,8 +853,11 @@ function View:refreshDetail(record, at)
             row.maximum > 0 and row.maximum or L.none
         )
     end
+    local departed = record.departed and record.departed[me]
     if joined then
         lines[#lines + 1] = joined.team > 0 and L.competitionTeam:format(joined.team) or L.competitionJoined
+    elseif departed and departed.at >= row.start then
+        lines[#lines + 1] = L.competitionLeftLate
     end
     if row.kind == 4 and joined and self.service:canSeeScores(record) and not record.seal then
         local opponent = Model.nextOpponent(record, me)
@@ -809,12 +889,19 @@ function View:refreshDetail(record, at)
     end
     self.detailText:SetText(table.concat(lines, "\n"))
     local active = not record.cancelled and not record.seal
-    local canJoin = active and at < Model.finish(row) and (not joined or (row.teams > 0 and at < row.start))
+    local lateLeaver = departed and departed.at >= row.start
+    local canJoin = active
+        and at < Model.finish(row)
+        and not lateLeaver
+        and (not joined or (row.teams > 0 and at < row.start))
     self.joinTeam:SetShown(canJoin and row.teams > 0)
     self.joinTeam:SetText(L.competitionTeam:format(self.team))
     self.join:SetShown(canJoin)
     self.join:SetEnabled(Model.eligible(row, self.core.roster.members[me]) == true)
     self.duplicate:SetShown(self.service:canCreate(true) == true)
+    self.leave:SetShown(joined ~= nil and active and at < Model.finish(row))
+    self.leave:SetText(self.confirmLeave == self.key and L.competitionLeaveConfirm or L.competitionLeave)
+    self.edit:SetShown(self.service:canEdit(record) == true)
     self.cancel:SetShown(active and self.service:canRecord(record, true) and at <= Model.finish(row))
     self.manual:SetShown(active and self.service:canRecord(record, true))
     local ended = active and row.owner == me and at >= Model.finish(row)
