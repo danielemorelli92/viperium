@@ -81,6 +81,7 @@ local signals = {
     calendar_edit_conflict = true,
     group_published = true,
     group_closed = true,
+    group_moderated = true,
     competition_created = true,
     competition_finalized = true,
     competition_edited = true,

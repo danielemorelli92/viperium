@@ -285,8 +285,13 @@ function View:buildDetails()
     end)
     self.contact:SetPoint("BOTTOMRIGHT", 0, 20)
     self.withdraw = Widgets.button(pane, L.signalWithdraw, 182, function()
-        local status = self.service:withdraw(self.key)
-        if status == "signalWithdrawn" then
+        local status
+        if self.moderating then
+            status = self.service:moderate(self.key)
+        else
+            status = self.service:withdraw(self.key)
+        end
+        if status == "signalWithdrawn" or status == "signalModerated" then
             self:open()
         end
         self.message = status
@@ -570,8 +575,13 @@ function View:refreshDetails(row, at)
     Theme.setText(self.detailBody, text)
     self.detailContent:SetHeight(math.max(1, self.detailBody:GetStringHeight() + 10))
     self.target = member.target
-    self.withdraw:SetShown(own)
+    self.moderating = not own and not row.copy and self.service:canModerate(self.core.character)
+    self.withdraw:SetShown(own or self.moderating)
+    Theme.setText(self.withdraw, self.moderating and L.signalModerate or L.signalWithdraw)
     local interest = row.kind == "dungeon" and not row.copy and not own
+    -- A moderator's button sits above the interest button it would cover.
+    self.withdraw:ClearAllPoints()
+    self.withdraw:SetPoint("BOTTOMLEFT", 0, interest and self.moderating and 52 or 20)
     self.interest:SetShown(interest)
     self.interest:SetEnabled(interest and (self.interested or (self.service:level() or 0) >= row.minimum))
     Theme.setText(self.interest, self.interested and L.signalInterestCancel or L.signalInterested)
