@@ -44,11 +44,36 @@ function Service:ready()
     return self.transport and self.core:verified()
 end
 
+-- A competition whose organizer left the roster stays visible once it has
+-- ended, so the addon administrator can seal it and members see the outcome.
+function Service:visible(record, at)
+    return self.core.roster.members[record.event.owner] ~= nil
+        or (at ~= nil and at >= Model.finish(record.event))
+end
+
 function Service:get(key)
     local record = (self:data() or {})[key]
-    if record and self:ready() and self.core.roster.members[record.event.owner] then
+    if record and self:ready() and self:visible(record, self.platform:serverTime()) then
         return record
     end
+end
+
+function Service:administrator(actor)
+    return addon.Permissions.isAdministrator(self.core.roster, actor)
+end
+
+--- Whether `actor` may seal the competition: its organizer, or the addon
+--- administrator once the event and the reconciliation window have passed
+--- (owner, 2026-12-21), for a competition whose scores are public.
+function Service:canSeal(record, actor, at)
+    local event = record.event
+    if actor == event.owner then
+        return true
+    end
+    return self:administrator(actor)
+        and not event.hidden
+        and at ~= nil
+        and at >= Model.finish(event) + Model.reconciliation
 end
 
 function Service:can(actor, capability)
@@ -350,10 +375,15 @@ function Service:acceptSnapshot(row, actor, at, channel)
     elseif row.packet == "I" and channel == "WHISPER" then
         return self.tournaments:acceptSource(row, actor)
     end
-    if not self:ready() or not self.core.roster.members[row.owner] then
+    -- The administrator's seal and the ledger it relays after sealing do not
+    -- need the organizer in the roster.
+    local relay = (row.packet == "F" or row.packet == "L")
+        and row.owner ~= actor
+        and self:administrator(actor)
+    if not self:ready() or (not self.core.roster.members[row.owner] and not relay) then
         return false
     end
-    if row.packet ~= "M" and row.owner ~= actor then
+    if row.packet ~= "M" and row.owner ~= actor and not relay then
         return false
     end
     if row.packet == "Z" then
@@ -417,7 +447,11 @@ function Service:acceptSnapshot(row, actor, at, channel)
     if row.packet == "V" then
         return self:revise(record, row, actor, at)
     elseif row.packet == "L" then
-        if record.event.hidden or record.cancelled then
+        if
+            record.event.hidden
+            or record.cancelled
+            or (relay and not (record.seal and record.seal.actor == actor))
+        then
             return false
         end
         return self:mergeEntry(record, row)
@@ -429,8 +463,10 @@ function Service:acceptSnapshot(row, actor, at, channel)
         and not record.cancelled
         and row.at >= Model.finish(record.event)
         and row.sequence >= record.head
+        and self:canSeal(record, actor, row.at)
     then
         -- Cancellation is final: a seal never revives a cancelled competition.
+        row.actor = actor
         record.seal, record.sealedPlayers = row, {}
         self:storeOutcome(record)
         return true
@@ -559,13 +595,19 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         end
         return true
     end
-    if not self:ready() or not self.core.roster.members[row.owner] then
+    -- After sealing, the administrator relays the sealed roster.
+    -- A moderator's cancellation also stays final for a competition whose
+    -- organizer left.
+    local relay = lead == "P" and actor ~= row.owner and self:administrator(actor)
+    local orphan = relay or (lead == "X" and self:can(actor, "moderatePublic"))
+    if not self:ready() or (not self.core.roster.members[row.owner] and not orphan) then
         return false
     end
     local own = self.core.character
     if
         ((lead == "N" or lead == "A" or lead == "R") and channel ~= "WHISPER")
-        or ((lead == "P" or lead == "A" or lead == "R") and actor ~= row.owner)
+        or (lead == "P" and actor ~= row.owner and not relay)
+        or ((lead == "A" or lead == "R") and actor ~= row.owner)
         or (lead == "N" and own ~= row.owner)
         or (lead == "G" and (channel ~= "WHISPER" or actor ~= row.owner or row.target ~= own))
         or (lead == "X" and actor ~= row.owner and not self:can(actor, "moderatePublic"))
@@ -582,6 +624,9 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
     local event = record.event
     if lead == "J" or lead == "P" then
         local target = row.target or actor
+        if relay and not (record.seal and record.seal.actor == actor) then
+            return false
+        end
         if record.seal and lead == "P" then
             local archived = self.core.guild.competitionResults
             if archived and archived[Model.key(event)] then
@@ -1029,7 +1074,6 @@ function Service:finalize(record, winner, reason)
         not at
         or not record
         or not self:ready()
-        or record.event.owner ~= self.core.character
         or record.cancelled
         or record.seal
         or at < Model.finish(record.event)
@@ -1039,6 +1083,14 @@ function Service:finalize(record, winner, reason)
     end
     if at < Model.finish(record.event) + Model.reconciliation then
         return "competitionReconciling"
+    end
+    if not self:canSeal(record, self.core.character, at) then
+        return "competitionDenied"
+    end
+    -- The administrator seals only a ledger it holds without gaps, so every
+    -- client can rebuild the same outcome from it.
+    if record.event.owner ~= self.core.character and count(record.ledger) ~= record.head then
+        return "competitionLedgerIncomplete"
     end
     local row = record.event
     if
@@ -1060,7 +1112,7 @@ function Service:finalize(record, winner, reason)
     if not self.transport.outbox:canEnqueue() then
         return "syncQueueFull"
     end
-    if self:acceptSnapshot(seal, row.owner, at, "GUILD") then
+    if self:acceptSnapshot(seal, self.core.character, at, "GUILD") then
         self.transport:enqueue(Codec.final(row, seal))
         if addon.DebugLog then
             addon.DebugLog.event("competition_finalized")
@@ -1071,11 +1123,11 @@ function Service:finalize(record, winner, reason)
 end
 
 function Service:list(first, finish)
-    local result = {}
+    local result, at = {}, self.platform:serverTime()
     if self:ready() then
         for key, record in pairs(self:data() or {}) do
             local row = record.event
-            if self.core.roster.members[row.owner] and row.start >= first and row.start < finish then
+            if self:visible(record, at) and row.start >= first and row.start < finish then
                 result[#result + 1] = { key = key, record = record }
             end
         end
@@ -1171,6 +1223,38 @@ function Service:calendarRows(first, finish)
     return result
 end
 
+-- Sends the roster, departures before the seal and the public ledger.
+function Service:recoverRoster(record, recipient, key)
+    local row = record.event
+    for target, player in pairs(record.players) do
+        self.transport:enqueue({
+            Codec.action("P", row, ("%s|%d|%d|%d"):format(target, player.team, player.at, player.revision)),
+        }, recipient)
+    end
+    if not record.seal then
+        for target, departed in pairs(record.departed or {}) do
+            self.transport:enqueue({
+                Codec.action("Q", row, ("%s|%d|%d"):format(target, departed.at, departed.revision)),
+            }, recipient)
+        end
+    end
+    if not row.hidden then
+        local cursorKey = recipient .. ":" .. key
+        local first = math.min(record.head + 1, self.recoveryCursor[cursorKey] or 1)
+        for sequence = first, record.head do
+            local entry = record.ledger[sequence]
+            if entry and self.transport:enqueue(Codec.entry(row, entry), recipient) then
+                self.recoveryCursor[cursorKey] = sequence + 1
+            else
+                break
+            end
+        end
+        if self.recoveryCursor[cursorKey] == record.head + 1 then
+            self.recoveryCursor[cursorKey] = nil
+        end
+    end
+end
+
 function Service:recover(recipient, now, at)
     if now < self.nextReply or not self:ready() then
         return
@@ -1201,36 +1285,12 @@ function Service:recover(recipient, now, at)
             if record.seal then
                 self.transport:enqueue(Codec.final(row, record.seal), recipient)
             end
-            for target, player in pairs(record.players) do
-                self.transport:enqueue({
-                    Codec.action(
-                        "P",
-                        row,
-                        ("%s|%d|%d|%d"):format(target, player.team, player.at, player.revision)
-                    ),
-                }, recipient)
-            end
-            if not record.seal then
-                for target, departed in pairs(record.departed or {}) do
-                    self.transport:enqueue({
-                        Codec.action("Q", row, ("%s|%d|%d"):format(target, departed.at, departed.revision)),
-                    }, recipient)
-                end
-            end
-            if not row.hidden then
-                local cursorKey = recipient .. ":" .. entry.key
-                local first = math.min(record.head + 1, self.recoveryCursor[cursorKey] or 1)
-                for sequence = first, record.head do
-                    if self.transport:enqueue(Codec.entry(row, record.ledger[sequence]), recipient) then
-                        self.recoveryCursor[cursorKey] = sequence + 1
-                    else
-                        break
-                    end
-                end
-                if self.recoveryCursor[cursorKey] == record.head + 1 then
-                    self.recoveryCursor[cursorKey] = nil
-                end
-            end
+            self:recoverRoster(record, recipient, entry.key)
+        elseif record.seal and record.seal.actor == me then
+            -- The administrator's seal: relay it with the sealed roster and
+            -- ledger, since the organizer may be gone.
+            self.transport:enqueue(Codec.final(row, record.seal), recipient)
+            self:recoverRoster(record, recipient, entry.key)
         elseif record.players[me] and not record.seal then
             local player = record.players[me]
             self.transport:enqueue({

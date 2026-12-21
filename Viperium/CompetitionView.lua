@@ -744,6 +744,18 @@ function View:member(guid)
     return Widget.display(member and member.target or L.none)
 end
 
+-- The organizer seals after the end; the addon administrator may seal a
+-- public competition the organizer left unsealed (owner, 2026-12-21).
+function View:sealable(record, at)
+    local me, event = self.core.character, record.event
+    return event.owner == me
+        or (
+            self.service:administrator(me)
+            and not event.hidden
+            and at >= Model.finish(event) + Model.reconciliation
+        )
+end
+
 function View:refreshBoard(at)
     self.new:SetShown(self.service:canCreate(true) == true)
     local entries, pending = {}, {}
@@ -754,7 +766,7 @@ function View:refreshBoard(at)
         if not record.cancelled and not record.seal then
             if at < Model.finish(record.event) then
                 entries[#entries + 1] = entry
-            elseif record.event.owner == self.core.character and next(record.players) then
+            elseif self:sealable(record, at) and next(record.players) then
                 pending[#pending + 1] = entry
             end
         end
@@ -867,6 +879,9 @@ function View:refreshDetail(record, at)
         lines[#lines + 1] = L.competitionCancelled
     elseif record.seal then
         lines[#lines + 1] = L.competitionFinalized
+        if record.seal.actor and record.seal.actor ~= row.owner then
+            lines[#lines + 1] = L.competitionAdminSeal
+        end
     end
     if row.prize ~= "" then
         lines[#lines + 1] = L.competitionPrizeLine:format(Widget.display(row.prize))
@@ -902,7 +917,7 @@ function View:refreshDetail(record, at)
     self.edit:SetShown(self.service:canEdit(record) == true)
     self.cancel:SetShown(active and self.service:canRecord(record, true) and at <= Model.finish(row))
     self.manual:SetShown(active and self.service:canRecord(record, true))
-    local ended = active and row.owner == me and at >= Model.finish(row)
+    local ended = active and at >= Model.finish(row) and self:sealable(record, at)
     self.seal:SetShown(ended)
     local waiting = ended and at < Model.finish(row) + Model.reconciliation
     self.seal:SetEnabled(not waiting)

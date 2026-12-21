@@ -443,3 +443,99 @@ test("revision and departure packets round-trip and malformed ones are refused",
     equal(Codec.decodeAction(Codec.action("Q", rec.event, ("nobody|%d|4"):format(now)), now), nil)
     equal(Codec.decodeAction(Codec.action("Q", rec.event, ("%s|%d|0"):format(p[1].guid, now)), now), nil)
 end)
+
+test("the administrator seals a public competition its organizer left or never sealed", function()
+    local world = World.new()
+    local leader = world:player("Leader", 1)
+    local organizer = world:player("Organizer", 3)
+    local member = world:player("Participant", 6)
+    local observer = world:player("Observer", 6)
+    local muzio = world:administrator(world:player("Muzio Visconti", 6))
+    local l, a, b, o, m =
+        world:connect(leader),
+        world:connect(organizer),
+        world:connect(member),
+        world:connect(observer),
+        world:connect(muzio)
+    world:step(8)
+    local key = create(a)
+    local hidden = create(a, { hidden = true, title = "Gara nascosta" })
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    equal(b.competitions:join(b.competitions:get(hidden), 0), "competitionJoined")
+    world:step(8)
+    local rec = a.competitions:get(key)
+    setTime(world, a, rec.event.start + 1)
+    local now = a.platform:serverTime()
+    equal(a.competitions:score(rec, member.guid, 77, 2, "Conferma", now, 41), "competitionSaved")
+    world:step(8)
+    equal(m.competitions:get(key).head, 1)
+    -- The organizer leaves the guild before sealing.
+    organizer.guild = nil
+    a:invalidate(true)
+    for _, core in ipairs({ l, b, o, m }) do
+        core:rosterChanged(true)
+    end
+    world:step(16)
+    setTime(world, m, Model.finish(rec.event) + 1)
+    local record = assert(m.competitions:get(key))
+    equal(m.competitions:finalize(record, nil, ""), "competitionReconciling")
+    setTime(world, m, Model.finish(rec.event) + Model.reconciliation)
+    -- Only the administrator may seal for the organizer, and a forged seal
+    -- from another member is refused.
+    equal(o.competitions:finalize(o.competitions:get(key), nil, ""), "competitionDenied")
+    local forged = {
+        packet = "F",
+        sequence = 1,
+        players = 1,
+        roster = Model.rosterDigest(record.players),
+        at = m.platform:serverTime(),
+        reason = "",
+    }
+    injectFrames(b, Codec.final(record.event, forged), observer)
+    equal(b.competitions:get(key).seal, nil)
+    -- Hidden scores stay with the organizer: the administrator cannot seal them.
+    equal(m.competitions:finalize(m.competitions:get(hidden), nil, ""), "competitionDenied")
+    -- The observer is offline during the seal and recovers it from Muzio.
+    local saved = o.db
+    world:logout(observer)
+    world:step(4)
+    equal(m.competitions:finalize(record, nil, ""), "competitionFinalized")
+    world:step(10)
+    observer.presence = 1
+    o = world:connect(observer, saved)
+    world:step(40)
+    for _, core in ipairs({ l, b, o, m }) do
+        local sealed = core.competitions:get(key)
+        equal(sealed.seal.actor, muzio.guid)
+        local result = assert(core.guild.competitionResults[key])
+        assert(result.participants[member.guid].won)
+    end
+    -- Cancellation stays final: one issued before the end voids the seal.
+    local cancel = Codec.action("X", record.event, tostring(Model.finish(record.event) - 1))
+    inject(b, cancel, leader)
+    assert(b.competitions:get(key).cancelled)
+    equal(b.competitions:get(key).seal, nil)
+    equal(b.guild.competitionResults[key], nil)
+end)
+
+test("the administrator may also seal when the organizer stays but never seals", function()
+    local world = World.new()
+    world:connect(world:player("Leader", 1))
+    local organizer = world:player("Organizer", 3)
+    local member = world:player("Participant", 6)
+    local muzio = world:administrator(world:player("Muzio Visconti", 6))
+    local a, b, m = world:connect(organizer), world:connect(member), world:connect(muzio)
+    world:step(8)
+    local key = create(a)
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    local rec = a.competitions:get(key)
+    setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
+    equal(m.competitions:finalize(m.competitions:get(key), nil, ""), "competitionFinalized")
+    world:step(10)
+    equal(a.competitions:get(key).seal.actor, muzio.guid)
+    equal(a.competitions:finalize(rec, nil, ""), "competitionDenied")
+    assert(a.guild.competitionResults[key])
+end)
