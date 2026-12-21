@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Tank comparisons no longer show the shield block value as "Valore di blocco (fuori punteggio)": tanks score it, so it appears with the other stats. A healer or caster comparing two shields that differ only in block value sees the change beside an unchanged score.
+- The personal equipment list recalculates when the data of an item it already compared changes, instead of keeping the old result until the bags or the equipment change.
+- A comparison started before a level-up or an eligibility change no longer values hit and expertise against the old cap; it is marked partial until it is recalculated.
+- Restore the offline dungeon and quest coverage checks (`scripts/check_dungeon_coverage.py`, `scripts/check_quest_coverage.py`, see `docs/quest-coverage.md`) and the equipment branch's tests.
 - A tournament stage linked to a competition follows the competition's edits: the stage moves with the competition's start (participants who are not enrolled in that competition get "Tappa di torneo spostata"), takes its new title, shows "Classifica nascosta fino alla chiusura della gara" when the competition becomes hidden and then counts only its final totals, and shows "Gara annullata · 0 punti" when it is cancelled or "Gara fuori dal periodo del torneo · 0 punti" when it moves outside the tournament dates. Such stages score nothing, do not block closing the tournament and can be removed.
 - Move technical faults (rejected prefix, suspended access, failed sends) out of the notification center into a per-character technical log on the Diagnostics page. The "Avvisi tecnici" notice category is removed.
 - Calendar role quotas now reserve seats until the signup deadline ("Posti riservati fino alla chiusura iscrizioni"): another role cannot take them, while the role itself can also use free seats. After the deadline unfilled reserved seats go to the waiting list in signup order; seats already taken stay. 0 reserves nothing, and reserved seats cannot exceed the event capacity.

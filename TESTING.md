@@ -521,6 +521,12 @@ Automated tests cover the technical notice tier, reserved seats before and after
 
 The regression tests use synthetic APIs. The live client test is **NOT RUN**.
 
+## Equipment branch tests (2026-12-21)
+
+`scripts/check.sh` runs the tests ported from checkpoint `2a3d2db`: `tests/upgrade_evidence.lua` (talent rules, build status, partial gates, shields, weapons, hit, inventory restarts), `tests/reward_sources.lua`, the equipment scenarios in `tests/ui_smoke.lua` (`tests/comparison_views.lua`, `tests/equip_per_me_r2.lua`, `tests/equip_per_me_manual.lua`, `tests/upgrade_item_detail_main_smoke.lua`, `tests/recovery_ui_events.lua`), and, as separate processes, `tests/attunement_barrow.lua` and `tests/members_layout_regression.lua`. The offline coverage tools have unit tests (`tests/test_dungeon_coverage.py`, `tests/test_quest_coverage.py`); run the tools themselves as described in [docs/quest-coverage.md](docs/quest-coverage.md). All use synthetic APIs; no client check is added.
+
+Client check for the shield block value line (**NOT RUN**): on a Protection Warrior or Paladin, compare two shields with different block value in **Migliorie**. Expect "Valore di blocco: +N (P punti)" among the stats and no "(fuori punteggio)" line. On a Restoration Shaman, compare two shields that differ only in block value: expect "Valore di blocco (fuori punteggio): A → B (+N)", an unchanged score and no recommendation.
+
 ## Battleground Honor competitions (owner, 2026-12-21)
 
 Automated tests (`tests/battleground_honor.lua`, competition and UI smoke additions) cover the patterns built from the 71139 global strings, positional conversions, out-of-instance, before-start and after-end rejection, duplicate chat lines, one win per visit, the 1000-unit split, hidden scores, sealing and the Diagnostics lines with every API missing, plus competitions limited to one battleground (a gain in another battleground ignored, an unreadable or failing `GetInstanceInfo()`, unknown instance IDs refused, wire round-trip, edits before and after the start, the form cycle and the detail line). They use synthetic APIs. The live client test is **NOT RUN**: no source has been observed in a Forever battleground.
