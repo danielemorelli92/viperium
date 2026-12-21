@@ -224,7 +224,8 @@ function View:openForm(template, editing)
     end
     self.start:set(editing and template.start or addon.DatePicker.upcoming(at))
     self.rules:reset(self.kind, template and template.rules)
-    self.formZone = template and template.zone or self.service:zone()
+    self.formZone = template and template.zone ~= Model.anyBattleground and template.zone
+        or self.service:zone()
     self.lootPick, self.lootOnlySelected = nil, false
     self.lootSearch:SetText("")
     local values = {
@@ -239,6 +240,10 @@ function View:openForm(template, editing)
         control:SetText(tostring(values[name]))
     end
     self:show("form")
+end
+
+function View:formZoneFor(kind)
+    return kind == Model.battleground and Model.anyBattleground or self.formZone
 end
 
 local function values(fields)
@@ -269,7 +274,7 @@ function View:publish()
             prize = f.prize,
             start = start,
             duration = tonumber(f.duration),
-            zone = self.formZone,
+            zone = self:formZoneFor(self.kind),
             hidden = self.hidden,
             creatureDrops = (self.kind == 2 and self.creatureDrops) or nil,
             rules = rules,
@@ -292,7 +297,7 @@ function View:publish()
         prize = f.prize,
         start = start,
         duration = tonumber(f.duration),
-        zone = self.formZone,
+        zone = self:formZoneFor(self.kind),
         kind = self.kind,
         teams = self.teamCount,
         hidden = self.hidden,
@@ -434,6 +439,9 @@ function View:layoutLootRules()
     self.moreLoot:SetShown(self.kind < 4)
     self.moreLoot:SetText(self.kind == 3 and L.competitionUseCreature or L.pickerItem)
     local zone = self.lootZoneName or L.pickerUnknownZone
+    if self.kind == Model.battleground then
+        zone = L.competitionAnyBattleground
+    end
     local missing = self.rules:loading()
     local items = self.core.platform.api.C_Item
     local empty = self.kind <= 2 and not items and L.pickerItemsUnavailable
@@ -790,6 +798,15 @@ function View:refreshBoard(at)
     )
 end
 
+-- The zone line of a competition: a battleground competition covers every
+-- battleground instead of a map.
+function View:zoneName(zone)
+    if zone == Model.anyBattleground then
+        return L.competitionAnyBattleground
+    end
+    return Catalog.zoneName(self.core.platform, zone) or L.pickerUnknownZone
+end
+
 function View:refreshForm()
     local record = self.editing and self.service:get(self.editing)
     local at = self.core.platform:serverTime()
@@ -815,6 +832,9 @@ function View:refreshForm()
     }) do
         control:SetShown(not locked)
     end
+    local battleground = self.kind == Model.battleground
+    self.zoneChoice:SetEnabled(not battleground)
+    self.currentZone:SetShown(not locked and not battleground)
     self.publishControl:SetText(fixed and L.competitionSaveEdit or L.competitionPublish)
     if fixed and not self.message then
         self.message = locked and "competitionEditLocked" or "competitionEditing"
@@ -828,8 +848,8 @@ function View:refreshForm()
     self.creatureDropsControl:SetText(self.creatureDrops and L.competitionDropsOn or L.competitionDropsOff)
     local rules = self.rules.drafts[self.kind]
     self.zoneChoice:SetText(
-        self.formZone
-                and Widget.display(Catalog.zoneName(self.core.platform, self.formZone) or L.pickerUnknownZone)
+        battleground and L.competitionAnyBattleground
+            or self.formZone and Widget.display(self:zoneName(self.formZone))
             or L.pickerZone
     )
     self.formRuleText:SetText(L.lootRuleCount:format(#rules, Model.maximumRules))
@@ -843,8 +863,7 @@ function View:refreshDetail(record, at)
         L.calendarEventWhen:format(Date.formatRome(row.start), row.duration),
         L.competitionOwner:format(self:member(row.owner)),
     }
-    local zone = Catalog.zoneName(self.core.platform, row.zone) or L.pickerUnknownZone
-    lines[#lines + 1] = L.groupZone:format(Widget.display(zone))
+    lines[#lines + 1] = L.groupZone:format(Widget.display(self:zoneName(row.zone)))
     local rules = {}
     for index, rule in ipairs(row.rules) do
         rules[#rules + 1] =
@@ -853,6 +872,7 @@ function View:refreshDetail(record, at)
     lines[#lines + 1] = L.competitionWeights:format(table.concat(rules, ", "))
     lines[#lines + 1] = row.kind == 3 and L.competitionHuntEvidence
         or row.kind <= 2 and L.competitionLootEvidence
+        or row.kind == Model.battleground and L.competitionBattlegroundEvidence
         or L.competitionManualEvidence
     if row.creatureDrops then
         lines[#lines + 1] = L.competitionDropsEnabled
@@ -1032,8 +1052,7 @@ function View:refresh()
                 self.scoreRule and Widget.display(self.rules:name(record.event.kind, self.scoreRule))
                     or L.competitionChooseRule
             )
-            local zone = Catalog.zoneName(self.core.platform, record.event.zone)
-            self.scoreZone:SetText(zone and Widget.display(zone) or L.pickerUnknownZone)
+            self.scoreZone:SetText(Widget.display(self:zoneName(record.event.zone)))
             local duel = record.event.kind == 4 and not self.correction
             self.opponent:SetShown(duel)
             self.opponent.viperiumCaption:SetShown(duel)
