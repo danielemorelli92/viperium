@@ -501,3 +501,13 @@ Automated tests cover retained activity results after reopening, a background re
 1. Open **Attività consigliate → Di classe** and let the initial reading finish. Open **Panoramica**, return to **Di classe**, and check that the previous result or empty state appears immediately. Repeat after changing equipment. The previous result should stay visible while the comparison updates.
 2. Resize the addon to its minimum width and expand it again. The seven tabs should wrap and return to one row, with the full labels visible at each size.
 3. On a character in range for **Razorfen Downs**, open **Spedizioni → Bottino**. Check that the list includes **Silky Spider Cape** and **Abomination Chain**, that their icons show their native tooltips, and that closing the list returns to the same activity. Also check a custom dungeon such as **City of Dalaran** when the character is in its suggested range.
+
+## Owner review 2026-12-21: notices, reserved seats, moderation and administrator seal
+
+Automated tests cover the technical notice tier, reserved seats before and after the signup deadline, the confirmation time after an uncertain answer, signal moderation (including a forged one and a late client) and the administrator seal with an organizer who left. Client verification is pending.
+
+1. With default notification settings, trigger a suspended access (for example a build with a wrong guild digest). No popup appears; the notice is in **Notifiche** and in `/vm diagnosi`.
+2. Create an event with 3 seats and 1 reserved healer seat. Sign up two damage dealers before a healer: the second waits. After the signup deadline, with no healer, the second damage dealer gets the seat within about 10 seconds and receives the seat notice. The event details show "Posti riservati fino alla chiusura iscrizioni" before the deadline and the released-seat line after it; the quota fields show the tooltip.
+3. Answer "Incerto", let another member confirm, then confirm: the other member stays ahead in the lineup.
+4. As Signore, Vicario or Muzio, open another member's signal and use "Ritira (moderazione)". It disappears for everyone online; a Capitano sees no such button.
+5. As Muzio, after a public competition has ended and its organizer has not sealed it, open it from "Da chiudere" and seal it. Members see "Chiusura dell’amministratore" and the stored result.

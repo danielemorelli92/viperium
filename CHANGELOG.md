@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Keep technical notices (rejected prefix, suspended access) in the notification center by default instead of a popup. They still appear in diagnostics, and choosing "popup" for "Avvisi tecnici" shows them as small toasts.
+- Calendar role quotas now reserve seats until the signup deadline ("Posti riservati fino alla chiusura iscrizioni"): another role cannot take them, while the role itself can also use free seats. After the deadline unfilled reserved seats go to the waiting list in signup order; seats already taken stay. 0 reserves nothing, and reserved seats cannot exceed the event capacity.
+- A member who answers "incerto" and later confirms joins the queue at the time of the confirmation, so members who confirm at once come first. Switching between confirmed and reserve, or changing role, still keeps the original signup time.
+- Muzio, Signore and Vicario can withdraw any group signal ("Ritira (moderazione)"). Every client checks their authority and records who moderated it.
+- Muzio can seal a public competition after its end and reconciliation window when the organizer has left the guild or never sealed it. Members see "Chiusura dell’amministratore". A cancellation issued before the end still voids the result.
+- Battleground Honor competitions are out of scope by owner decision and no longer block a guild release.
 - Version 3.0.0, minimum 3.0.0: 2.x clients and 3.0.0 no longer exchange data. The compatibility paths for 2.14 clients are removed.
 - Muzio, the addon administrator, now manages every permission instead of the guild leader and deputy: rank mapping and each capability, widening or narrowing up to Novizio. Only Muzio sees the administration page. Permissions saved by the guild leader with an earlier version are discarded and the default permissions apply until Muzio publishes his. The `delega` command is gone.
 - Only Muzio sees guild diagnostics, members without the addon, other members' versions and remote debug summaries.

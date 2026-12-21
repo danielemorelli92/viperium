@@ -1,5 +1,7 @@
 # Battleground Honor attribution: negative native findings
 
+**Status (2026-12-21):** out of scope by owner decision. Battleground Honor competitions will not be developed because attribution is not reliable; this audit is kept for reference only and is not a release gate.
+
 - **Scope/build:** WoW Forever 1.60.1.71427 and 1.60.1.71542 source comparison; behavior still not verified live.
 - **Evidence:** 71427 native source and offline passive counters; automatic scoring unverified
 - **Provenance:** December 2026 Viperium research synthesis. [TOC](https://github.com/Gethe/wow-ui-source/blob/28a0b3411eda620d36866662e04400b8d27cdd2f/Interface/AddOns/Blizzard_PVPMatch/Blizzard_PVPMatch.toc#L10-L13) · [Camelot consumer](https://github.com/Gethe/wow-ui-source/blob/28a0b3411eda620d36866662e04400b8d27cdd2f/Interface/AddOns/Blizzard_PVPMatch/Camelot/PVPMatchResults.lua#L48-L157)
