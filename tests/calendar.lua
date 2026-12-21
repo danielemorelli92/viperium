@@ -30,6 +30,16 @@ local function create(core, changes, count, pattern)
     return assert(key)
 end
 
+-- Edit only the title of one occurrence, keeping its date and assistant.
+local function retitle(core, key, title)
+    local record = core.calendar:get(key)
+    local current = record.current
+    local changes = { title = title, start = current.start, cutoff = current.cutoff }
+    local input = draft(core, changes)
+    input.assistant = current.assistant
+    return core.calendar:save(input, record, 1)
+end
+
 local function inject(core, event, player)
     for _, frame in ipairs(Codec.fragments(event)) do
         core:receive(Codec.prefix, core.release:encode(frame), "GUILD", player.name)
@@ -772,6 +782,73 @@ test("a monthly series saves every occurrence in one series and refuses dates be
     local daily = create(a, {}, 4, "daily")
     local first = a.calendar:get(daily).current
     equal(#a.calendar:list(first.start, first.start + 4 * Date.day), 4)
+end)
+
+test("an organizer cancels this and the following occurrences of a series all at once", function()
+    local world = World.new()
+    local owner, assistant = world:player("Owner", 5), world:player("Assistant", 5)
+    local outsider, leader = world:player("Outsider", 5), world:player("Leader", 1)
+    local a, b, c = world:connect(owner), world:connect(assistant), world:connect(outsider)
+    world:connect(leader)
+    world:step(9)
+    local key = create(a, { assistant = assistant.guid }, 4)
+    world:step(12)
+    local at = a.platform:serverTime()
+    local all = a.calendar:list(at, at + 40 * Date.day)
+    equal(#all, 4)
+    local second = a.calendar:get(all[2].key)
+    equal(#a.calendar:following(second, at), 3)
+    equal(#a.calendar:following(a.calendar:get(key), at), 4)
+    equal(c.calendar:cancelFollowing(c.calendar:get(all[2].key)), "calendarDenied")
+    -- An edit stays on one occurrence and a later edit does not move it out of the series.
+    equal(retitle(b, all[3].key, "Solo questa"), "calendarSaved")
+    world:step(9)
+    equal(a.calendar:get(all[4].key).current.title, "Spedizione di prova")
+    equal(b.calendar:cancelFollowing(b.calendar:get(all[2].key)), "calendarSeriesCancelled")
+    world:step(12)
+    for _, core in ipairs({ a, b, c }) do
+        equal(core.calendar:get(all[1].key).current.cancelled, false)
+        for index = 2, 4 do
+            equal(core.calendar:get(all[index].key).current.cancelled, true)
+        end
+    end
+    equal(b.calendar:cancelFollowing(b.calendar:get(all[2].key)), "calendarDenied")
+    local single = create(a)
+    equal(a.calendar:cancelFollowing(a.calendar:get(single)), "calendarDenied")
+    equal(a.calendar:cancelFollowing(a.calendar:get(key)), "calendarSeriesCancelled")
+    equal(a.calendar:get(key).current.cancelled, true)
+end)
+
+test("cancelling the following occurrences is all or nothing and respects the outbox", function()
+    local world = World.new()
+    local core = world:connect(world:player("Organizer", 1))
+    world:step(4)
+    local key = create(core, {}, 3)
+    world:step(6)
+    local record = core.calendar:get(key)
+    local outbox = core.calendar.transport.outbox
+    local fillers = 0
+    while outbox:canEnqueue(3) do
+        fillers = fillers + 1
+        assert(outbox:enqueue({ "fixture:" .. fillers }))
+    end
+    equal(core.calendar:cancelFollowing(record), "syncQueueFull")
+    outbox.rows = {}
+    local accept, calls = core.calendar.acceptSnapshot, 0
+    core.calendar.acceptSnapshot = function(self, ...)
+        calls = calls + 1
+        if calls == 3 then
+            return false
+        end
+        return accept(self, ...)
+    end
+    equal(core.calendar:cancelFollowing(record), "calendarDenied")
+    core.calendar.acceptSnapshot = accept
+    local at = core.platform:serverTime()
+    for _, row in ipairs(core.calendar:list(at, at + 30 * Date.day)) do
+        equal(row.record.current.cancelled, false)
+        equal(row.record.current.revision, 1)
+    end
 end)
 
 test("the series form previews the generated dates and names the monthly rule", function()

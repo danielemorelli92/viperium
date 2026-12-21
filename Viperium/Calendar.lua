@@ -290,6 +290,69 @@ function Calendar:cancel(record)
     return "calendarDenied"
 end
 
+--- Active occurrences of the record's series from this one onwards, sorted
+--- by start. With `manageable`, only those the local character may manage
+--- (`preview` checks the displayed permissions instead).
+function Calendar:following(record, at, manageable, preview)
+    local current, rows = record and record.current, {}
+    if not current or not current.series or not at then
+        return rows
+    end
+    for key, other in pairs(self:data() or {}) do
+        local event = other.current
+        if
+            event.owner == current.owner
+            and event.series == current.series
+            and event.start >= current.start
+            and not event.cancelled
+            and event.start + event.duration * 60 > at
+            and self:get(key)
+            and (not manageable or self:canAct(event, preview))
+        then
+            rows[#rows + 1] = other
+        end
+    end
+    table.sort(rows, function(a, b)
+        return a.current.start < b.current.start
+            or (a.current.start == b.current.start and a.current.id < b.current.id)
+    end)
+    return rows
+end
+
+--- Cancels this occurrence and every later active occurrence of its series
+--- that the character may manage, all or nothing.
+function Calendar:cancelFollowing(record)
+    local at = self.platform:serverTime()
+    local rows = self:ready() and self:following(record, at, true) or {}
+    if rows[1] ~= record then
+        return "calendarDenied"
+    end
+    if not self.transport.outbox:canEnqueue(#rows) then
+        return "syncQueueFull"
+    end
+    local me, applied = self.core.character, {}
+    for _, row in ipairs(rows) do
+        local event = copy(row.current)
+        event.cancelled, event.changed, event.revision = true, at, event.revision + 1
+        local before = { record = row, current = row.current, authored = row.authored }
+        if not self:acceptSnapshot(event, me, at) then
+            for _, undo in ipairs(applied) do
+                undo.record.current, undo.record.authored = undo.current, undo.authored
+            end
+            return "calendarDenied"
+        end
+        before.event = event
+        applied[#applied + 1] = before
+    end
+    for _, change in ipairs(applied) do
+        self:publish(change.event)
+    end
+    if addon.DebugLog then
+        addon.DebugLog.event("calendar_cancelled")
+    end
+    return "calendarSeriesCancelled"
+end
+
 function Calendar:defer(key, lead, payload, sender, at)
     local slot = table.concat({ key, lead, sender, payload.target or "" }, "|")
     local previous = self.pending[slot]
