@@ -963,8 +963,8 @@ function UI:build()
         local value = type(bounds) == "table" and bounds[key]
         return type(value) == "number" and value >= minimum and value <= maximum and value or default
     end
-    -- Sizes saved before the 2 shell belong to the old layout: keep only
-    -- the position.
+    -- Sizes saved without the restyled shell's marker (shell = 2) belong to
+    -- the old layout: keep only the position.
     local sizes = Theme.sizes
     local current = type(bounds) == "table" and bounds.shell == 2
     local minimum, maximum = sizes.minimumWindow, sizes.maximumWindow
