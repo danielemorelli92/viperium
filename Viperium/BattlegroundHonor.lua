@@ -120,6 +120,8 @@ function Honor.state(service)
             unread = 0,
             currency = 0,
             currencyAmount = 0,
+            unknownInstance = 0,
+            otherInstance = 0,
         }
         service.honorState = state
     end
@@ -139,6 +141,42 @@ function Honor.inside(platform)
     end
     inInstance, kind = platform:plain(inInstance), platform:plain(kind)
     return (inInstance == true or inInstance == 1) and kind == "pvp"
+end
+
+--- The current instance ID (the 8th return of GetInstanceInfo, the client's
+--- Map.ID) and its localized name, or nil when the client does not expose it
+--- or returns no usable ID.
+function Honor.instance(platform)
+    local reader = platform.api.GetInstanceInfo
+    if type(reader) ~= "function" then
+        return nil
+    end
+    local ok, name, _, _, _, _, _, _, id = pcall(reader)
+    if not ok then
+        return nil
+    end
+    name, id = platform:plain(name), platform:plain(id)
+    if not addon.isInteger(id, 0, 4294967295) then
+        return nil
+    end
+    return id, type(name) == "string" and name or nil
+end
+
+-- Hands one gain to the competitions and records, once per observation, the
+-- limited competitions that could not take it.
+local function gain(service, state, at, instance, rows)
+    local taken, unknown, elsewhere = 0, 0, 0
+    for _, row in ipairs(rows) do
+        local took, missing, other = service:battlegroundGain(row[1], row[2], at, instance)
+        taken, unknown, elsewhere = taken + took, math.max(unknown, missing), math.max(elsewhere, other)
+    end
+    if unknown > 0 then
+        state.unknownInstance = state.unknownInstance + 1
+    end
+    if elsewhere > 0 then
+        state.otherInstance = state.otherInstance + 1
+    end
+    return taken
 end
 
 local function remember(state, line)
@@ -174,17 +212,16 @@ function Honor.chat(service, text, line)
         state.outside = state.outside + 1
         return false
     end
-    local at = platform:serverTime()
-    local taken = 0
+    local rows = {}
     if amount > 0 then
         state.honor = state.honor + amount
-        taken = taken + service:battlegroundGain("honor", amount, at)
+        rows[#rows + 1] = { "honor", amount }
     end
     if kind == "kill" then
         state.kills = state.kills + 1
-        taken = taken + service:battlegroundGain("kills", 1, at)
+        rows[#rows + 1] = { "kills", 1 }
     end
-    return taken > 0
+    return gain(service, state, platform:serverTime(), Honor.instance(platform), rows) > 0
 end
 
 -- The player's side in the battleground: 0 Horde, 1 Alliance.
@@ -214,9 +251,9 @@ function Honor.matchComplete(service, winner)
     if not addon.isInteger(winner, 0, 1) or winner ~= side then
         return false
     end
-    local taken = service:battlegroundGain("wins", 1, platform:serverTime())
+    local state = Honor.state(service)
+    local taken = gain(service, state, platform:serverTime(), Honor.instance(platform), { { "wins", 1 } })
     if taken > 0 then
-        local state = Honor.state(service)
         state.wins = state.wins + 1
     end
     return taken > 0
@@ -246,9 +283,16 @@ function Honor.report(service)
     local L = addon.L
     local state = Honor.state(service)
     local instance = type(service.platform.api.IsInInstance) == "function"
+    local id, name = Honor.instance(service.platform)
     return {
         L.reportBattlegroundSources:format(state.chat and L.yes or L.no, instance and L.yes or L.no),
         L.reportBattlegroundHonor:format(state.lines, state.honor, state.kills, state.wins, state.outside),
         L.reportBattlegroundCurrency:format(state.currency, state.currencyAmount, state.unread),
+        L.reportBattlegroundInstance:format(
+            id and tostring(id) or L.reportBattlegroundNoInstance,
+            name and addon.Widgets.display(name:sub(1, 60)) or "-",
+            state.unknownInstance,
+            state.otherInstance
+        ),
     }
 end

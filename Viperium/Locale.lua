@@ -18,6 +18,14 @@ addon.L = {
     competitionKinds = { "Pesca", "Raccolta", "Caccia", "Duelli", "Personalizzata", "Campi di battaglia" },
     competitionBattlegroundRules = { "Punto Onore", "Vittoria nel campo di battaglia", "Uccisione onorevole" },
     competitionAnyBattleground = "Tutti i campi di battaglia",
+    competitionTitleScope = "%s · %s",
+    -- Battleground names by instance ID, for competitions limited to one.
+    competitionBattlegrounds = {
+        [489] = "Forra dei Cantaguerra",
+        [529] = "Bacino d’Arathi",
+        [2997] = "Darkspear Islands",
+        [30] = "Valle d’Alterac",
+    },
     competitionBattlegroundEvidence = "Punteggio automatico: Onore, uccisioni onorevoli e vittorie rilevati dal client di ogni partecipante dentro un campo di battaglia, inviati all’uscita dal campo o alla fine della gara.",
     competitionCustomRules = { "Vittoria", "Obiettivo", "Partecipazione", "Bonus", "Risultato" },
     competitionDuelWin = "Vittoria nel duello",
@@ -1206,6 +1214,8 @@ addon.L = {
     reportBattlegroundSources = "Campi di battaglia · Messaggi Onore leggibili: %s · Rilevamento istanza: %s",
     reportBattlegroundHonor = "Campi di battaglia · Messaggi: %d · Onore: %d · Uccisioni onorevoli: %d · Vittorie: %d · Fuori dal campo: %d",
     reportBattlegroundCurrency = "Campi di battaglia · Variazioni valuta Onore: %d (+%d) · Messaggi non riconosciuti: %d",
+    reportBattlegroundInstance = "Campi di battaglia · ID istanza attuale: %s (%s) · Guadagni non assegnati a gare limitate: istanza illeggibile %d, altro campo %d",
+    reportBattlegroundNoInstance = "illeggibile",
     reportGuild = "Membri rilevati nel roster: %d  ·  Revisione permessi: %d (%s)",
     policySources = {
         administrator = "amministratore",

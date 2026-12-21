@@ -4,10 +4,27 @@ addon.CompetitionModel = Model
 
 Model.kinds = { "fishing", "gathering", "hunting", "duel", "custom", "battleground" }
 Model.battleground = 6
--- A battleground competition covers every battleground instance. Its zone
--- field holds this marker instead of a map, so the existing wire format and
--- validation keep a single integer zone.
+-- A battleground competition covers every battleground instance or one
+-- battleground. Its zone field holds this marker for every battleground, or
+-- the instance ID that GetInstanceInfo() reports for the chosen one (the
+-- client's Map.ID, not a uiMapID), so the wire format keeps a single integer
+-- zone.
 Model.anyBattleground = 4294967295
+-- Battlegrounds a competition may be limited to, in the form's order:
+-- Warsong Gulch, Arathi Basin, Darkspear Islands, Alterac Valley. 2997 comes
+-- from a client data export, not yet from an in-game reading (see
+-- docs/research/guild/competitions/battleground-honor.md).
+Model.battlegroundMaps = { 489, 529, 2997, 30 }
+local battlegroundMap = {}
+for _, id in ipairs(Model.battlegroundMaps) do
+    battlegroundMap[id] = true
+end
+
+--- Whether `zone` is a valid zone for a battleground competition: every
+--- battleground or one known battleground instance.
+function Model.battlegroundZone(zone)
+    return zone == Model.anyBattleground or battlegroundMap[zone] == true
+end
 -- Battleground scoring rules: points per Honor point, per battleground won
 -- and per honorable kill, all observed by the participant's own client.
 Model.battlegroundRules = { honor = 1, win = 2, kill = 3 }
@@ -35,7 +52,8 @@ function Model.valid(row, now)
         or not int(row.duration, 5, 1440)
         or row.start + row.duration * 60 < now - Model.retention
         or not int(row.zone, 1, maximum)
-        or (row.kind == Model.battleground) ~= (row.zone == Model.anyBattleground)
+        or (row.kind == Model.battleground and not Model.battlegroundZone(row.zone))
+        or (row.kind ~= Model.battleground and row.zone == Model.anyBattleground)
         or not int(row.teams, 0, 4)
         or row.teams == 1
         or not int(row.minimum, 0, 255)

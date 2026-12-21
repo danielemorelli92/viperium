@@ -1041,15 +1041,24 @@ end
 
 --- Adds an observation made inside a battleground at server time `at`:
 --- `field` is "honor", "kills" or "wins". A win counts once per run.
---- Returns the number of competitions that took it.
-function Service:battlegroundGain(field, amount, at)
+--- `instance` is the battleground's instance ID, or nil when the client did
+--- not report it: a competition limited to one battleground then takes
+--- nothing. Returns the number of competitions that took the gain, the number
+--- of limited competitions skipped for an unknown instance and the number
+--- skipped because the player is in another battleground.
+function Service:battlegroundGain(field, amount, at, instance)
     local index = Model.battlegroundRules[field == "wins" and "win" or field == "kills" and "kill" or field]
     if not index or not addon.isInteger(amount, 1, Service.battlegroundRunLimit) then
-        return 0
+        return 0, 0, 0
     end
-    local me, taken = self.core.character, 0
+    local me, taken, unknown, elsewhere = self.core.character, 0, 0, 0
     for _, record in ipairs(self:battlegroundRecords(at)) do
-        if Model.rule(record.event, index) then
+        local zone = record.event.zone
+        if zone ~= Model.anyBattleground and instance == nil then
+            unknown = unknown + 1
+        elseif zone ~= Model.anyBattleground and zone ~= instance then
+            elsewhere = elsewhere + 1
+        elseif Model.rule(record.event, index) then
             record.honorRuns = record.honorRuns or {}
             local run = record.honorRuns[me] or { first = at, honor = 0, kills = 0, wins = 0, at = {} }
             if not (field == "wins" and run.wins > 0) then
@@ -1060,7 +1069,7 @@ function Service:battlegroundGain(field, amount, at)
             end
         end
     end
-    return taken
+    return taken, unknown, elsewhere
 end
 
 --- Turns the character's open run of one competition into ledger entries.
