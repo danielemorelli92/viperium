@@ -273,6 +273,9 @@ function View:publish()
             hidden = self.hidden,
             creatureDrops = (self.kind == 2 and self.creatureDrops) or nil,
             rules = rules,
+            teams = self.teamCount,
+            minimum = tonumber(f.minimum == "" and "0" or f.minimum),
+            maximum = tonumber(f.maximum == "" and "0" or f.maximum),
         })
         if status == "competitionEdited" then
             self:open(self.editing)
@@ -778,18 +781,13 @@ end
 function View:refreshForm()
     local record = self.editing and self.service:get(self.editing)
     local at = self.core.platform:serverTime()
-    -- Kind, teams and level range are fixed once published; from the start
-    -- only the description and the prize stay editable.
+    -- The kind is fixed once published; from the start only the description
+    -- and the prize stay editable.
     local fixed = record ~= nil
     local locked = fixed and at ~= nil and at >= record.event.start
-    for _, control in ipairs({ self.kindControl, self.teamControl }) do
-        control:SetShown(not fixed)
-    end
-    for _, name in ipairs({ "minimum", "maximum" }) do
-        self.formFields[name]:SetShown(not fixed)
-        self.formFields[name].viperiumCaption:SetShown(not fixed)
-    end
-    for _, name in ipairs({ "title", "duration" }) do
+    self.kindControl:SetShown(not fixed)
+    self.teamControl:SetShown(not locked)
+    for _, name in ipairs({ "title", "duration", "minimum", "maximum" }) do
         self.formFields[name]:SetShown(not locked)
         self.formFields[name].viperiumCaption:SetShown(not locked)
     end

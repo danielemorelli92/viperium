@@ -259,6 +259,10 @@ function Service:edit(record, changes)
     then
         return at >= event.start and "competitionEditLocked" or "competitionInvalid"
     end
+    -- Teams and levels never orphan a team choice or exclude an enrolled member.
+    if not Model.enrolmentKept(record, candidate, self.core.roster and self.core.roster.members) then
+        return "competitionEnrolmentKept"
+    end
     if not self.transport.outbox:canEnqueue(1, "V:" .. Model.key(event)) then
         return "syncQueueFull"
     end
