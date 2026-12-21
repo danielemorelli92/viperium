@@ -189,6 +189,18 @@ function View:buildDetail()
             self:refresh()
         end
     end)
+    self.cancelSeries = button(detail, L.calendarCancelSeries, 210, 0, -232, function()
+        local record = self.service:get(self.key)
+        if self.awaitingSeries then
+            self.awaitingSeries = nil
+            self:result(self.service:cancelFollowing(record))
+        else
+            self.awaitingSeries = true
+            self:refresh()
+        end
+    end)
+    self.cancelSeries:ClearAllPoints()
+    self.cancelSeries:SetPoint("TOPRIGHT", -4, -232)
     button(detail, L.calendarParticipants, 96, 344, 0, function()
         self.screen, self.memberPage, self.selectedMember, self.message = "lineup", 1, nil, nil
         self:refresh()
@@ -262,12 +274,13 @@ function View:result(key)
 end
 
 function View:openBoard()
-    self.screen, self.message, self.awaitingCancel = "board", nil, nil
+    self.screen, self.message, self.awaitingCancel, self.awaitingSeries = "board", nil, nil, nil
     self:refresh()
 end
 
 function View:openEvent(key)
-    self.screen, self.key, self.message, self.awaitingCancel = "detail", key, nil, nil
+    self.screen, self.key, self.message, self.awaitingCancel, self.awaitingSeries =
+        "detail", key, nil, nil, nil
     local record = self.service:get(key)
     local own = record and record.responses[self.core.character]
     self.roleIndex = 3
@@ -282,7 +295,7 @@ end
 function View:openForm(record)
     local at = self.core.platform:serverTime()
     if at and self.service:ready() then
-        self.screen, self.message, self.awaitingCancel = "form", nil, nil
+        self.screen, self.message, self.awaitingCancel, self.awaitingSeries = "form", nil, nil, nil
         self.form:open(record, at, self.day)
         self:refresh()
     end
@@ -547,6 +560,10 @@ function View:refreshDetail(record, at)
     else
         lines[#lines + 1] = L.calendarEventCutoff:format(Date.formatRome(event.cutoff))
     end
+    local following = self.service:following(record, at)
+    if #following > 1 then
+        lines[#lines + 1] = L.calendarSeriesInfo:format(#following)
+    end
     if event.description ~= "" then
         lines[#lines + 1] = display(event.description)
     end
@@ -556,6 +573,11 @@ function View:refreshDetail(record, at)
     self.edit:SetShown(manage == true)
     self.cancel:SetShown(manage == true)
     self.cancel:SetText(self.awaitingCancel and L.calendarCancelConfirm or L.calendarCancel)
+    local series = manage and #following > 1 and #self.service:following(record, at, true, true) or 0
+    self.cancelSeries:SetShown(series > 1)
+    self.cancelSeries:SetText(
+        self.awaitingSeries and L.calendarCancelSeriesConfirm:format(series) or L.calendarCancelSeries
+    )
     self.role:SetShown(active)
     self.role:SetText(L.calendarRole:format(L.calendarRoles[Event.roles[self.roleIndex]]))
     for code, control in pairs(self.rsvp) do

@@ -69,6 +69,27 @@ function Form.new(view)
         assistant = field(settings, L.calendarAssistant, nil, 1, -142, 72),
         repeats = field(settings, L.calendarRepeats, 212, 1, -193, 1),
     }
+    self.fields.repeats:SetScript("OnTextChanged", function()
+        self:refreshPreview()
+    end)
+    local repetition = Theme.label(settings, "GameFontNormal")
+    repetition:SetPoint("TOPLEFT", 223, -193)
+    repetition:SetText(L.calendarPattern)
+    self.pattern = Picker.dropdown(settings, L.calendarPattern, 205, 223, -212, function(_, menu)
+        for index, pattern in ipairs(Event.patterns) do
+            menu:CreateRadio(Form.patternLabel(pattern, self.start:value()), function(value)
+                return self.patternIndex == value
+            end, function(value)
+                self.patternIndex = value
+                self:refresh()
+            end, index)
+        end
+    end)
+    self.preview = Theme.label(settings, "GameFontHighlightSmall", Theme.colors.muted)
+    self.preview:SetPoint("TOPLEFT", 1, -246)
+    self.preview:SetPoint("TOPRIGHT", -4, -246)
+    self.preview:SetJustifyH("LEFT")
+    self.preview:SetWordWrap(true)
     self.kind = Picker.dropdown(general, L.calendarActivity, 205, 1, -257, function(_, menu)
         for index, kind in ipairs(self.kinds) do
             menu:CreateRadio(L.calendarKinds[kind], function(value)
@@ -112,8 +133,36 @@ function Form.new(view)
     return self
 end
 
+local weeklyIndex = 2
+assert(Event.patterns[weeklyIndex] == "weekly")
+
+--- The pattern caption; a monthly series names its weekday rule.
+function Form.patternLabel(pattern, start)
+    if pattern == "monthly" and start then
+        local weekday, ordinal = Date.weekdayOrdinal(Date.toRome(start))
+        return L.calendarPatternMonthly:format(L.calendarOrdinals[ordinal], L.calendarWeekdayNames[weekday])
+    end
+    return L.calendarPatterns[pattern]
+end
+
+--- "Prossime date: …" for the occurrences a new series would create.
+function Form.previewText(start, cutoff, pattern, count, at)
+    local rows = start and cutoff and Event.occurrences(start, cutoff, pattern, count)
+    if not rows or (at and rows[#rows].start > at + Event.horizon) then
+        return L.calendarPreviewInvalid
+    end
+    local dates = {}
+    for index, row in ipairs(rows) do
+        local _, month, dayOfMonth, hour, minute, weekday = Date.parts(Date.toRome(row.start))
+        dates[index] =
+            L.calendarPreviewDate:format(L.calendarWeekdays[weekday], dayOfMonth, month, hour, minute)
+    end
+    return L.calendarPreview:format(table.concat(dates, ", "))
+end
+
 function Form:open(record, at, day)
     self.record, self.page, self.kindIndex = record, "general", 1
+    self.patternIndex = weeklyIndex
     self.expected = record and record.current
     Theme.setText(self.saveButton, record and L.calendarSaveChanges or L.calendarSave)
     self.kinds = {}
@@ -176,6 +225,37 @@ function Form:refresh()
         self.cutoffToggle,
         self.customCutoff and L.calendarCutoffClear or L.calendarCutoffForm
     )
+    self.pattern:SetShown(self.record == nil)
+    Picker.caption(self.pattern, Form.patternLabel(Event.patterns[self.patternIndex], self.start:value()))
+    self:refreshPreview()
+end
+
+function Form:cutoffValue(start)
+    if self.customCutoff then
+        return self.cutoff:value()
+    end
+    return start
+end
+
+function Form:refreshPreview()
+    if not self.patternIndex then
+        return
+    end
+    local count = tonumber(addon.trim(self.fields.repeats:GetText() or ""))
+    local shown = self.record == nil and count ~= 1
+    self.preview:SetShown(shown)
+    if shown then
+        local start = self.start:value()
+        self.preview:SetText(
+            Form.previewText(
+                start,
+                start and self:cutoffValue(start),
+                Event.patterns[self.patternIndex],
+                count,
+                self.view.core.platform:serverTime()
+            )
+        )
+    end
 end
 
 function Form:save()
@@ -189,10 +269,7 @@ function Form:save()
         fields[key] = addon.trim(input:GetText() or "")
     end
     local start = self.start:value()
-    local cutoff = start
-    if self.customCutoff then
-        cutoff = self.cutoff:value()
-    end
+    local cutoff = start and self:cutoffValue(start)
     if not start or not cutoff then
         self.view:result("calendarInvalidDate")
         return
@@ -221,7 +298,7 @@ function Form:save()
         healers = tonumber(fields.healers ~= "" and fields.healers or "0"),
         damage = tonumber(fields.damage ~= "" and fields.damage or "0"),
         assistant = assistant,
-    }, self.record, tonumber(fields.repeats), self.expected)
+    }, self.record, tonumber(fields.repeats), self.expected, Event.patterns[self.patternIndex])
     if key then
         self.view:openEvent(key)
     end

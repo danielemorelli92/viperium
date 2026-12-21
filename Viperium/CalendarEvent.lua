@@ -2,7 +2,8 @@ local _, addon = ...
 local Event = {}
 addon.CalendarEvent = Event
 
-local day = addon.CalendarDate.day
+local Date = addon.CalendarDate
+local day = Date.day
 local max = 4294967295
 Event.retention = 14 * day
 Event.horizon = 180 * day
@@ -10,6 +11,8 @@ Event.maxEvents = 384
 Event.maxPerOwner = 32
 Event.maxParticipants = 100
 Event.maxDuration = 720
+Event.maxRepeats = 8
+Event.patterns = { "daily", "weekly", "biweekly", "monthly" }
 Event.roles = { "T", "H", "D" }
 Event.rsvps = { "C", "U", "R", "N" }
 Event.kindOrder = { "dungeon", "pvp", "progression", "social", "custom", "raid", "competition" }
@@ -82,6 +85,32 @@ function Event.valid(event, at)
         and (event.assistant == nil or (event.assistant ~= event.owner and addon.isGUID(event.assistant)))
         and (event.series == nil or addon.isHex(event.series, 16))
         and type(event.cancelled) == "boolean"
+end
+
+--- Starts and signup deadlines of a recurring series, first occurrence
+--- included. Every occurrence keeps the civil start time in Rome and the
+--- civil lead of the signup deadline before its own start. Returns nil for
+--- an unknown pattern, a count outside 1..maxRepeats or an unreachable date.
+function Event.occurrences(start, cutoff, pattern, count)
+    if
+        not Date.recurs(pattern)
+        or not addon.isInteger(count, 1, Event.maxRepeats)
+        or not addon.isInteger(start, 0, max)
+        or not addon.isInteger(cutoff, 0, start)
+    then
+        return nil
+    end
+    local lead = Date.toRome(start) - Date.toRome(cutoff)
+    local rows = { { start = start, cutoff = cutoff } }
+    for index = 1, count - 1 do
+        local at = Date.recur(start, pattern, index)
+        local limit = at and Date.fromRomeForward(Date.toRome(at) - lead, at)
+        if not at or not limit or at > max then
+            return nil
+        end
+        rows[#rows + 1] = { start = at, cutoff = math.min(at, limit) }
+    end
+    return rows
 end
 
 function Event.eligible(event, level)

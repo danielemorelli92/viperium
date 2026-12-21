@@ -1245,13 +1245,34 @@ end
 local newEvent = assert(findControl(runtime.L.calendarNew))
 assert(newEvent.visible)
 newEvent.scripts.OnClick(newEvent)
-local titleField, durationField
+local titleField, durationField, repeatsField
 for index, widget in ipairs(widgets) do
     if widget.text == runtime.L.calendarTitle then
         titleField = widgets[index + 1]
     elseif widget.text == runtime.L.calendarDurationForm then
         durationField = widgets[index + 1]
+    elseif widget.text == runtime.L.calendarRepeats then
+        repeatsField = widgets[index + 1]
     end
+end
+assert(repeatsField and repeatsField.kind == "EditBox")
+do
+    local function preview()
+        for _, widget in ipairs(widgets) do
+            if type(widget.text) == "string" and widget.text:find("^Prossime date: ") then
+                return widget
+            end
+        end
+    end
+    repeatsField:SetText("3")
+    repeatsField.scripts.OnTextChanged(repeatsField)
+    local line = assert(preview())
+    assert(line.visible)
+    local _, commas = line.text:gsub(", ", "")
+    equal(commas, 2)
+    repeatsField:SetText("1")
+    repeatsField.scripts.OnTextChanged(repeatsField)
+    assert(not line.visible)
 end
 assert(titleField and titleField.kind == "EditBox")
 titleField:SetText("Evento di prova")
