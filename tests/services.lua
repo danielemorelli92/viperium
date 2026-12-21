@@ -356,7 +356,7 @@ test("an enchant-slot trade offers nothing for item orders or unrelated partners
     equal(Order.state(order, issuer.platform:serverTime()), "shipped")
 end)
 
-test("an artisan who loses a registered profession is told once and orders show as incompatible", function()
+test("an artisan who loses a profession is deregistered, releases its orders and is told once", function()
     local world, cores, players = setup()
     local issuer, enchanter = cores[1], cores[2]
     local order = assert(issuer.crafting:create(draft(players[2].guid)))
@@ -366,6 +366,21 @@ test("an artisan who loses a registered profession is told once and orders show 
         "craftAwaiting"
     )
     world:step(20)
+    local public = assert(issuer.crafting:create(draft(nil)))
+    world:step(8)
+    equal(
+        enchanter.crafting:act(enchanter.crafting:get(issuer.character, public.id), "claim"),
+        "craftAwaiting"
+    )
+    world:step(30)
+    equal(public.assignee, players[2].guid)
+    equal(
+        enchanter.crafting:act(enchanter.crafting:get(issuer.character, public.id), "material", 1, 1),
+        "craftAwaiting"
+    )
+    world:step(20)
+    equal(public.materials[1].received, 1)
+    equal(order.assignee, players[2].guid)
     local copy = enchanter.crafting:get(issuer.character, order.id)
     equal(enchanter.crafting:incompatible(copy), false)
     local function notices(core)
@@ -397,6 +412,18 @@ test("an artisan who loses a registered profession is told once and orders show 
     world:step(40)
     equal(notices(enchanter), 1)
     assert(addon.Notifications.known("noticeArtisanIncompatible"))
+    -- The registration is withdrawn and both orders return to open at the issuer.
+    equal(enchanter.crafting:registered(enchanter.character, enchanting), false)
+    equal(issuer.crafting:registered(players[2].guid, enchanting), false)
+    equal(order.status, "open")
+    equal(order.assignee, nil)
+    equal(order.target, players[2].guid)
+    equal(public.status, "open")
+    equal(public.assignee, nil)
+    -- Delivered materials stay recorded with the former artisan.
+    equal(public.materials[1].received, 1)
+    equal(public.materialHolder, players[2].guid)
+    equal(enchanter.crafting:get(issuer.character, public.id).assignee, nil)
     -- The issuer derives the same flag from the artisan's shared profile.
     enchanter.profiles:requestMemberProfile(players[1].guid)
     issuer.profiles:requestMemberProfile(players[2].guid)

@@ -622,8 +622,12 @@ function Crafting:incompatible(order, now)
         and self:lostProfession(guid, order.profession)
 end
 
--- Tell the local artisan once per lost profession, and remember which open
--- orders became incompatible so the notice is not repeated after a relog.
+-- An artisan who loses a profession loses its registration, and orders they
+-- hold for it return to open through the ordinary release intent, which the
+-- issuer applies and publishes. Delivered materials stay recorded with the
+-- artisan as for any release. An order with a recorded shipment or receipt
+-- cannot be released and keeps the "Incompatibile" flag. The artisan is told
+-- once per lost profession; the marker survives a relog.
 function Crafting:checkCompatibility(now)
     local core = self.core
     local data = self:data(false)
@@ -636,6 +640,7 @@ function Crafting:checkCompatibility(now)
     for profession, registration in pairs(data.artisans[guid] or {}) do
         if registration.active and self:lostProfession(guid, profession, profile) then
             lost[profession] = profile.retiredProfessions[profession]
+            self:setRegistration(profession, false)
         end
     end
     for _, order in ipairs(self:list()) do
@@ -644,6 +649,13 @@ function Crafting:checkCompatibility(now)
                 and profile.retiredProfessions[order.profession]
             if retired then
                 lost[order.profession] = retired
+                if
+                    order.assignee == guid
+                    and not self.pending[Order.key(order.owner, order.id)]
+                    and Order.canApply(order, guid, "release", { quantity = 0, row = 0 }, now)
+                then
+                    self:act(order, "release")
+                end
             end
         end
     end
