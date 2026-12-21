@@ -5,7 +5,7 @@
 - **Scope/build:** WoW Forever 1.60.1: runtime dump of 71139, generated documentation and Camelot UI of 71542 (unchanged from 71427 for the PvP files).
 - **Evidence:** source and runtime-dump review; synthetic tests; live scoring unverified.
 - **Provenance:** Gethe `wow-ui-source` at [d3c9f5a](https://github.com/Gethe/wow-ui-source/tree/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5) (71542), Ketho `BlizzardInterfaceResources` branch `forever` at [bac2728](https://github.com/Ketho/BlizzardInterfaceResources/tree/bac27281b3eefc8d1cce526c96ad63a2039d41ad) (1.60.1 71139), Blizzard and community articles linked below.
-- **Search keys:** BG-AUTO-01 CHAT_MSG_COMBAT_HONOR_GAIN COMBATLOG_HONORGAIN COMBATLOG_HONORAWARD CURRENCY_DISPLAY_UPDATE PVP_MATCH_COMPLETE GetBattlefieldWinner IsInInstance Camelot Honor 1901
+- **Search keys:** BG-AUTO-01 BG-ZONE-01 GetInstanceInfo instanceID Map.ID 489 529 30 2997 Darkspear Islands CHAT_MSG_COMBAT_HONOR_GAIN COMBATLOG_HONORGAIN COMBATLOG_HONORAWARD CURRENCY_DISPLAY_UPDATE PVP_MATCH_COMPLETE GetBattlefieldWinner IsInInstance Camelot Honor 1901
 
 ## How Honor works on Forever
 
@@ -28,10 +28,29 @@ Quest and mark turn-ins happen outside battlegrounds, so restricting scoring to 
 
 Earlier audit: the PvP TOC, Camelot results consumer and generated PvP documentation are byte-identical between 71427 and 71542 ([compare](https://github.com/Gethe/wow-ui-source/compare/28a0b3411eda620d36866662e04400b8d27cdd2f...d3c9f5a2632e742b0314bd01ac547abf30d4b8f5)).
 
+## Identifying the battleground (BG-ZONE-01)
+
+Owner decision 2026-12-21: "permetti entrambe le possibilità, sia limitata che non" — a competition covers every battleground or one. The addon identifies the battleground by the instance ID, the 8th return of `GetInstanceInfo()` (the client's `Map.ID`). `GetInstanceInfo` is in the 71139 global API ([GlobalAPI L5497](https://github.com/Ketho/BlizzardInterfaceResources/blob/bac27281b3eefc8d1cce526c96ad63a2039d41ad/Resources/GlobalAPI.lua#L5497)). The instance ID is preferred over the uiMapID of `C_Map.GetBestMapForUnit`: it names the whole instance, while uiMaps are display maps.
+
+Battlegrounds offered on Forever 1.60.1 (the owner's bracket table in DECISIONS, and Blizzard's announcement for Darkspear Islands: "15v15", "Player Levels: 30-60", [Blizzard](https://news.blizzard.com/en-us/article/24307308/battle-for-the-darkspear-islands-in-world-of-warcraft-forever)):
+
+| Battleground | Italian label | Instance ID | uiMapID (not used) | Evidence |
+|---|---|---|---|---|
+| Warsong Gulch | Forra dei Cantaguerra | 489 | 1460 | Classic instance ID ([warcraft.wiki.gg InstanceID](https://warcraft.wiki.gg/wiki/InstanceID)); same ID in a 1.60.1 client export ([atlas snapshot L2281](https://github.com/Imemoth/wow-foreverdb/blob/ddabf52b1983e4e154dc7e148f7ce492da2758ae/web/src/lib/maps/atlas/atlas-index.snapshot.json#L2281)). Not yet read in game. |
+| Arathi Basin | Bacino d’Arathi | 529 | 1461 | "Classic Arathi Basin" 529 (the wiki also lists 2107, the modern one); 1.60.1 export ([L2318](https://github.com/Imemoth/wow-foreverdb/blob/ddabf52b1983e4e154dc7e148f7ce492da2758ae/web/src/lib/maps/atlas/atlas-index.snapshot.json#L2318)). Not yet read in game. |
+| Alterac Valley | Valle d’Alterac | 30 | 1459 | Wiki 30; 1.60.1 export ([L2234](https://github.com/Imemoth/wow-foreverdb/blob/ddabf52b1983e4e154dc7e148f7ce492da2758ae/web/src/lib/maps/atlas/atlas-index.snapshot.json#L2234)). Not yet read in game. |
+| Darkspear Islands | Darkspear Islands | 2997 | 2524 | **Only** the 1.60.1 client export ([L2523](https://github.com/Imemoth/wow-foreverdb/blob/ddabf52b1983e4e154dc7e148f7ce492da2758ae/web/src/lib/maps/atlas/atlas-index.snapshot.json#L2523); its importer test pins the four names to Map IDs 30, 489, 529, 2997: [test_real_source.py L76–78](https://github.com/Imemoth/wow-foreverdb/blob/ddabf52b1983e4e154dc7e148f7ce492da2758ae/scripts/map-atlas/tests/test_real_source.py#L76-L78)). **Unverified.** |
+
+About the export: `Imemoth/wow-foreverdb` at [ddabf52](https://github.com/Imemoth/wow-foreverdb/blob/ddabf52b1983e4e154dc7e148f7ce492da2758ae) imports an in-house exporter's dump of the client's `UiMap`/`Map` data for build 1.60.1.70450; `internalMapId` is documented as the client `Map.ID`, never a uiMapID ([map-atlas.md](https://github.com/Imemoth/wow-foreverdb/blob/ddabf52b1983e4e154dc7e148f7ce492da2758ae/docs/web/map-atlas.md)). It is a third-party, older build than 71139/71542, and its zone-atlas note calls Darkspear Islands "not a battleground", contradicting Blizzard; the ID was only taken as a candidate. The same catalog has a Battle for Gilneas record (3005) without artwork; it is not offered on Forever and is refused. Neither Blizzard's 71542 UI source nor the 71139 global strings contain battleground instance IDs or a Darkspear Islands string (searched; Italian labels reuse the existing PvP signal names).
+
+Not found: an official source or in-game reading of 2997. The Diagnostics page prints the current instance ID ("ID istanza attuale") so the owner can confirm each value inside the battleground ([in-game check](../../../../TESTING.md#battleground-honor-competitions-owner-2026-12-21), steps 8–9). If a value differs, only `Model.battlegroundMaps` and the Italian names change.
+
+Encoding: the existing integer zone field carries `4294967295` (every battleground) or one of the four IDs; validation refuses any other value for the kind, so the wire format and limits are unchanged and an unknown ID is dropped on receipt. Entries carry the competition zone as before.
+
 ## Scoring design
 
 1. Each participant's client scores only its own observations; the organizer accepts them as native submissions (`N`), like fishing and hunting.
-2. A gain counts when `IsInInstance()` reports `pvp`, the server time is inside the competition window and after the member enrolled. The competition zone holds a marker for "every battleground".
+2. A gain counts when `IsInInstance()` reports `pvp`, the server time is inside the competition window and after the member enrolled. The competition zone holds a marker for "every battleground" or one instance ID; a limited competition also requires `GetInstanceInfo()` to report that ID, and takes nothing when it cannot be read. Honor earned outside a battleground does not count (owner-confirmed).
 3. Honor is the `%d` of a recognised chat line; a kill line also adds one honorable kill. The chat line ID drops a repeated callback. Balance deltas are never scored.
 4. A win counts once per run when the winner equals the player's side.
 5. Gains accumulate in a saved run per competition and character, flushed when the player is outside a battleground (`PLAYER_ENTERING_WORLD`, `ZONE_CHANGED_NEW_AREA`, the 12-second maintenance) or when the competition ends. One entry per rule and visit, split into amounts of at most 1000 (wire limit), with an ID derived from the run start, rule and part.
@@ -39,7 +58,7 @@ Earlier audit: the PvP TOC, Camelot results consumer and generated PvP documenta
 
 ## Limits
 
-- Live behaviour unverified: whether every battleground Honor gain (kills, objectives, match bonus) produces a chat line; Italian string wording; winner numbering; currency ID.
+- Live behaviour unverified: whether every battleground Honor gain (kills, objectives, match bonus) produces a chat line; Italian string wording; winner numbering; currency ID; the four instance IDs (2997 from a third-party export only).
 - A client that was not running, or a line the client did not deliver, is not scored; the organizer can add an assisted result or a correction.
 - A client is trusted for its own observations, as for the other automatic kinds; there is no anticheat.
 - Honor earned inside a battleground from a source other than PvP (if any exists) would count.
