@@ -206,10 +206,19 @@ function Core:refresh(now)
     end
     if previous ~= self.character then
         self.absenceSince = nil
+        self.guildSeen = nil
         self:clearSession()
     end
-    local state, reason, absenceSince =
-        Auth.evaluate(identity, addon.configuredGuildHash or self.settings.guildHash, now, self.absenceSince)
+    if identity.kind == "guild" then
+        self.guildSeen = true
+    end
+    local state, reason, absenceSince = Auth.evaluate(
+        identity,
+        addon.configuredGuildHash or self.settings.guildHash,
+        now,
+        self.absenceSince,
+        Auth.absenceWindow(self.guildSeen, self.clubsLoaded)
+    )
     if addon.DebugLog and state ~= self.state then
         addon.DebugLog.event("access_" .. state)
     end

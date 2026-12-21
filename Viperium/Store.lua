@@ -40,6 +40,7 @@ function Store.open(saved)
     then
         return nil, "invalid"
     end
+    local discarded = {}
     for _, guild in pairs(saved.guilds) do
         if type(guild) ~= "table" or type(guild.members) ~= "table" then
             return nil, "invalid"
@@ -55,13 +56,15 @@ function Store.open(saved)
                 return nil, "invalid"
             end
         end
+        -- Signals expire within hours and can be republished. A row that a
+        -- later model no longer accepts is dropped instead of locking the store.
         for key, row in pairs(guild.signals or {}) do
             if
                 type(row) ~= "table"
                 or not addon.SignalModel.valid(row, 4294967295)
                 or key ~= addon.SignalModel.key(row)
             then
-                return nil, "invalid"
+                discarded[#discarded + 1] = { guild.signals, key }
             end
         end
         local crafting = guild.crafting
@@ -85,6 +88,9 @@ function Store.open(saved)
                 return nil, "invalid"
             end
         end
+    end
+    for _, entry in ipairs(discarded) do
+        entry[1][entry[2]] = nil
     end
     return saved
 end

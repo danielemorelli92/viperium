@@ -80,6 +80,19 @@ test("schema migration retains data and future or malformed roots are kept untou
     local invalid, reason = addon.Store.open({ schemaVersion = 2, ["local"] = {}, guilds = { {} } })
     equal(invalid, nil)
     equal(reason, "invalid")
+    local tolerant = addon.Store.open({
+        schemaVersion = 2,
+        ["local"] = {},
+        guilds = { ["1:3:x"] = { members = {}, signals = { broken = { kind = "?" } } } },
+    })
+    assert(tolerant)
+    equal(next(tolerant.guilds["1:3:x"].signals), nil)
+    local rejected = addon.Store.open({
+        schemaVersion = 2,
+        ["local"] = {},
+        guilds = { ["1:3:x"] = { members = { bad = 1 }, signals = { broken = { kind = "?" } } } },
+    })
+    equal(rejected, nil)
 end)
 
 test("an uninitialized login cannot send or erase a known guild partition", function()
@@ -347,6 +360,40 @@ test(
         equal(b.settings.statistics.minutes, 42)
     end
 )
+test("a login that reports no guild keeps guild data until absence is confirmed", function()
+    local world = World.new()
+    local alice = world:player("Alpha", 5)
+    local a = world:connect(alice)
+    world:step(1)
+    local key = a.identity.key
+    assert(a.db.guilds[key].members[alice.guid])
+
+    -- Relog while the client briefly reports no guild with clubs not yet loaded.
+    alice.guild = nil
+    alice.core = nil
+    local relog = world:connect(alice, a.db, false)
+    world:step(60)
+    equal(relog.state, "unknown")
+    assert(relog.db.guilds[key].members[alice.guid])
+
+    -- The guild appears: nothing was lost.
+    alice.guild = 17
+    relog:invalidate(true)
+    world:step(2)
+    equal(relog.state, "authorized")
+    assert(relog.db.guilds[key].members[alice.guid])
+
+    -- A login without a guild after the club list loaded waits the shorter window.
+    alice.guild = nil
+    alice.core = nil
+    local late = world:connect(alice, relog.db, false)
+    late.clubsLoaded = true
+    world:step(25)
+    assert(late.db.guilds[key].members[alice.guid])
+    world:step(10)
+    equal(late.reason, "noGuild")
+    equal(late.db.guilds[key], nil)
+end)
 
 test(
     "talent scans retain committed snapshots across staged or incomplete reads and follow the active group",
@@ -659,6 +706,39 @@ test("profession replacement removes old recipes while a partial read preserves 
         recipes = { [197] = retired },
     }, true, at + 2)
     equal(current.recipes[197], nil)
+end)
+
+test("a complete remote recipe read clears requirements that no longer apply", function()
+    local at = 1800000000
+    local function recipe(observedAt, output)
+        return {
+            [171] = {
+                name = "Alchemy",
+                values = { [5] = { name = "Elixir", observedAt = observedAt, output = output } },
+            },
+        }
+    end
+    local current = {
+        recipes = recipe(
+            at,
+            { item = 9, requirements = { { name = "Alchemy Lab" } }, requirementsKnown = true }
+        ),
+    }
+    addon.Profile.merge(
+        current,
+        { recipes = recipe(at + 1, { item = 9, requirementsKnown = true }) },
+        false,
+        at + 1
+    )
+    equal(current.recipes[171].values[5].output.requirements, nil)
+    addon.Profile.merge(current, {
+        recipes = recipe(
+            at + 2,
+            { item = 9, requirements = { { name = "Alchemy Lab" } }, requirementsKnown = true }
+        ),
+    }, false, at + 2)
+    addon.Profile.merge(current, { recipes = recipe(at + 3, { item = 9 }) }, false, at + 3)
+    equal(current.recipes[171].values[5].output.requirements[1].name, "Alchemy Lab")
 end)
 
 test("large recipe catalogs retain every observation across bounded profile pages", function()

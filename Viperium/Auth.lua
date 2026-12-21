@@ -13,10 +13,27 @@ function Auth.nameDigest(name)
     return addon.sha256(name)
 end
 
-function Auth.evaluate(identity, expected, now, absenceSince)
+-- Seconds of continuous native absence before departure is accepted. A
+-- character already seen in a guild this session left or was removed. At login,
+-- the client can report no guild while clubs are still loading, so the window is
+-- longer and shorter only after the native club list is known to be loaded.
+Auth.absenceAfterMembership = 5
+Auth.absenceAfterClubsLoaded = 30
+Auth.absenceAtLogin = 120
+
+function Auth.absenceWindow(memberSeen, clubsLoaded)
+    if memberSeen then
+        return Auth.absenceAfterMembership
+    elseif clubsLoaded then
+        return Auth.absenceAfterClubsLoaded
+    end
+    return Auth.absenceAtLogin
+end
+
+function Auth.evaluate(identity, expected, now, absenceSince, window)
     if identity.kind == "absent" then
         absenceSince = absenceSince or now
-        if now - absenceSince >= 5 then
+        if now - absenceSince >= (window or Auth.absenceAfterMembership) then
             return "denied", "noGuild", absenceSince
         end
         return "unknown", "checking", absenceSince

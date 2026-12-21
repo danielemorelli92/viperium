@@ -55,6 +55,7 @@ local signals = {
     recipe_sync_applied = true,
     debug_probe = true,
     roster_cached = true,
+    event_unavailable = true,
     profile_received = true,
     order_reserved = true,
     order_released = true,

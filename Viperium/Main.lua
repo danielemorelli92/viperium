@@ -308,6 +308,7 @@ local handlers = {
         end
     end,
     INITIAL_CLUBS_LOADED = function()
+        core.clubsLoaded = true
         core:rosterChanged()
     end,
     GUILD_ROSTER_UPDATE = function()
@@ -359,11 +360,17 @@ for _, event in ipairs(deliveryEvents) do
 end
 
 frame:RegisterEvent("ADDON_LOADED")
+-- An event unknown to the running build raises an error. Register each one
+-- separately so the remaining handlers and the event script still install.
 for event in pairs(handlers) do
+    local ok
     if event == "UNIT_SPELLCAST_SUCCEEDED" and type(frame.RegisterUnitEvent) == "function" then
-        frame:RegisterUnitEvent(event, "player")
+        ok = pcall(frame.RegisterUnitEvent, frame, event, "player")
     else
-        frame:RegisterEvent(event)
+        ok = pcall(frame.RegisterEvent, frame, event)
+    end
+    if not ok and addon.DebugLog then
+        addon.DebugLog.event("event_unavailable")
     end
 end
 if
