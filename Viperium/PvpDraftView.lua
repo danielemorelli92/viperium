@@ -7,8 +7,8 @@ addon.PvpDraftView = Draft
 
 local colors = Theme.colors
 
-local function label(parent, caption, x, y, color, font)
-    local text = Theme.label(parent, font or "GameFontHighlight", color)
+local function label(parent, caption, x, y, color, style)
+    local text = Theme.text(parent, style or "body", color)
     text:SetPoint("TOPLEFT", x, y)
     text:SetText(caption)
     return text
@@ -20,26 +20,27 @@ local function panel(parent, title, atlas)
     local header = CreateFrame("Frame", nil, pane)
     Widgets.span(header, pane, 0, 0, 0)
     header:SetHeight(38)
-    Theme.rectangle(header, colors.header):SetAllPoints()
+    Theme.rectangle(header, colors.panelHeader):SetAllPoints()
+    Theme.line(header, "BOTTOM", colors.frame, 1, "ARTWORK")
     local icon = header:CreateTexture(nil, "ARTWORK")
     icon:SetAtlas(atlas, false)
     icon:SetSize(26, 26)
     icon:SetPoint("LEFT", 9, 0)
-    label(header, title, 44, -10, colors.gold, "GameFontNormalLarge")
-    local badge = Theme.label(header, "GameFontHighlightSmall", colors.muted)
+    label(header, title, 44, -11, colors.goldTitle, "panel")
+    local badge = Theme.text(header, "meta", colors.text)
     badge:SetPoint("RIGHT", -11, 0)
     return pane, badge
 end
 
 local function action(parent, caption, width, x, y, onClick)
-    local control = Widgets.button(parent, caption, width, onClick)
+    local control = Theme.actionButton(parent, "secondary", caption, width, onClick, 28)
     control:SetPoint("BOTTOMLEFT", x, y)
     return control
 end
 
 function Draft.new(view, form)
     local pane = CreateFrame("Frame", nil, form)
-    pane:SetPoint("TOPLEFT", 0, -38)
+    pane:SetPoint("TOPLEFT", 0, -48)
     pane:SetPoint("BOTTOMRIGHT", 0, 79)
     local self = setmetatable({ pane = pane, view = view, rows = {} }, Draft)
     self:buildBattlegrounds()
@@ -64,10 +65,12 @@ function Draft:buildBattlegrounds()
         end)
         Widgets.span(row, pane, 0, -44 - (index - 1) * 27, 0)
         row:SetHeight(25)
+        row.lip:Hide()
+        row.edge:SetColorTexture(unpack(colors.divider))
         row.label = label(row, L.signalPvpActivities[activity], 11, -6)
         row.label:SetPoint("TOPRIGHT", -170, -6)
         row.label:SetWordWrap(false)
-        row.range = Theme.label(row, "GameFontHighlightSmall", colors.muted)
+        row.range = Theme.text(row, "meta", colors.muted)
         row.range:SetPoint("RIGHT", -10, 0)
         local mark = Theme.rectangle(row, colors.gold, "ARTWORK")
         mark:SetPoint("TOPLEFT", 0, -2)
@@ -76,7 +79,7 @@ function Draft:buildBattlegrounds()
         row.mark = mark
         self.rows[index] = row
     end
-    self.alterac = label(pane, L.signalExtraAlterac, 11, -184, colors.muted, "GameFontHighlightSmall")
+    self.alterac = label(pane, L.signalExtraAlterac, 11, -184, colors.muted, "meta")
 end
 
 function Draft:buildWorld()
@@ -87,14 +90,15 @@ function Draft:buildWorld()
     Widgets.span(area, pane, 0, -46, 0)
     area:SetHeight(98)
     Theme.rectangle(area, colors.surface):SetAllPoints()
-    label(area, L.signalWorldZone, 11, -9, colors.muted, "GameFontHighlightSmall")
-    self.zone = label(area, "", 11, -26, colors.text, "GameFontNormalLarge")
+    Theme.outline(area, colors.panelEdge)
+    label(area, L.signalWorldZone:upper(), 11, -10, colors.muted, "label")
+    self.zone = label(area, "", 11, -26, colors.goldBright, "panel")
     self.zone:SetPoint("TOPRIGHT", -12, -26)
     self.zone:SetWordWrap(false)
-    action(area, L.signalZoneOptional, 126, 11, 10, function()
+    action(area, L.signalZoneOptional, 130, 11, 10, function()
         self.view:pickZone()
     end)
-    action(area, L.signalUseCurrentZone, 142, 144, 10, function()
+    action(area, L.signalUseCurrentZone, 150, 149, 10, function()
         local platform = self.view.core.platform
         local map = platform.api.C_Map
         local id = map and platform:read(map.GetBestMapForUnit, "player")
@@ -107,11 +111,11 @@ function Draft:buildWorld()
         end
         self.view:refresh()
     end)
-    self.clear = Widgets.button(area, L.signalClearZone, 116, function()
+    self.clear = Theme.actionButton(area, "secondary", L.signalClearZone, 116, function()
         self.input.zone, self.input.zoneName = nil, nil
         self.view.message = nil
         self.view:refresh()
-    end)
+    end, 28)
     self.clear:SetPoint("BOTTOMRIGHT", -10, 10)
 end
 
@@ -134,7 +138,9 @@ function Draft:refreshBattlegrounds()
         row.available = first ~= nil
         row:SetEnabled(row.available)
         row.fill:SetColorTexture(unpack(active and colors.selected or colors.surface))
-        row.label:SetTextColor(unpack(active and colors.gold or first and colors.text or colors.muted))
+        row.label:SetTextColor(
+            unpack(active and colors.selectedText or first and colors.text or colors.muted)
+        )
         row.mark:SetShown(active)
         local range = first and bracketLabel(first, last)
         if not range then

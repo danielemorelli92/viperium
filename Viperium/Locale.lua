@@ -233,7 +233,7 @@ addon.L = {
     signalManageQuests = "Scegli le missioni della ricerca",
     signalQuestSelected = "Selezionata",
     signalClearQuests = "Rimuovi tutte",
-    signalQuestingInfo = "Condividi per un’ora la tua zona e le missioni attive per trovare gildani con cui farle.",
+    signalQuestingInfo = "Zona e missioni attive · per un’ora",
     signalGoals = "Obiettivi",
     signalPvpActivities = {
         "Qualsiasi campo di battaglia",

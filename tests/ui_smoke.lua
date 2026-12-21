@@ -1791,12 +1791,11 @@ do
     local newGroup = assert(activeControl(runtime.L.signalNew))
     local missionsFilter = assert(activeControl(runtime.L.signalKinds.questing))
     missionsFilter.scripts.OnClick(missionsFilter)
-    assert(missionsFilter.underline.visible)
+    assert(missionsFilter.selected)
     newGroup.scripts.OnClick(newGroup)
     local questingSubmit = assert(activeControl(runtime.L.signalPublish.questing))
-    equal(questingSubmit.normalFont, "GameFontBlack")
-    assert(questingSubmit.fill.color[1] >= 0.75)
-    equal(questingSubmit:GetHeight(), 34)
+    equal(questingSubmit.kind, "primary")
+    equal(questingSubmit:GetHeight(), runtime.Theme.sizes.button)
     local dungeonForm = assert(activeControl(runtime.L.signalKinds.dungeon))
     local function groupCheckbox(caption)
         for _, widget in ipairs(widgets) do
@@ -1845,7 +1844,7 @@ do
         end,
     }
     dungeonForm.scripts.OnClick(dungeonForm)
-    assert(dungeonForm.underline.visible)
+    assert(dungeonForm.selected)
     local function visibleActivities()
         local rows = {}
         for _, widget in ipairs(frames) do
