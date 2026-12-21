@@ -357,9 +357,9 @@ The fixtures cover exact journal and map matches, a different dungeon wing, an o
 
 ### 2.0 release compatibility
 
-1. Use 2.0.0 on a tester and 2.0.1 with minimum 2.0.0 on the native leader. Log in on both. Check that the tester gets one compatible update notice per login and that a public record still synchronizes.
-2. Set the leader's 2.0.1 build minimum to 2.0.1. On the tester check the chat notice, missing minimap button and inactive slash commands. Log the leader out, reload the tester and check that suspension persists. Install 2.0.1 and check access returns. Repeat with the leader on 3.0.0 and verify major isolation.
-3. Use a debug tester and open **Opzioni** on a native leader, mapped deputy and regular member. Verify that only the first two see the test character and its reported version. Use the operational build at the same numeric version and check the report clears on observation. Check first-login notes in an operational build, reload it, and exercise the notes preference. Debug builds skip the changelog.
+1. Use 2.0.0 on a tester and 2.0.1 with minimum 2.0.0 on the administrator (Muzio). Log in on both. Check that the tester gets one compatible update notice per login and that a public record still synchronizes.
+2. Set the administrator's 2.0.1 build minimum to 2.0.1. On the tester check the chat notice, missing minimap button and inactive slash commands. Log the administrator out, reload the tester and check that suspension persists. Install 2.0.1 and check access returns. Repeat with the administrator on 3.0.0 and verify major isolation.
+3. Use a debug tester and open **Opzioni** on Muzio, the native leader and a regular member. Verify that only Muzio sees the test character and its reported version. Use the operational build at the same numeric version and check the report clears on observation. Check first-login notes in an operational build, reload it, and exercise the notes preference. Debug builds skip the changelog.
 
 The test fixtures exercise receiver-side rejection, authority, offline reload, options and packaging. Native Forever delivery and suspension are **NOT RUN**.
 

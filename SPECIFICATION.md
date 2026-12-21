@@ -21,7 +21,7 @@ Dati automatici, se disponibili: GUID, nome/server, razza, classe, livello, grad
 
 Dati manuali: registrazione artigiano per personaggio/professione, associazione main/alt, correzione del ruolo. Nessuna preferenza PvE/PvP obbligatoria di profilo; eventuale modalità di valutazione è futura o opzionale dopo verifica dell'utilità. Profili, talenti, equipaggiamento, professioni e ricette sono visibili a tutti i membri Viperium, senza opt-out. Associazione alt confermata dall'utente, non dedotta come identità certa dalla sola installazione. Consentire cambio main; dati di ogni personaggio separati. Non rivelare personaggi fuori gilda.
 
-Registro con ricerca e filtri nome/classe/livello/grado/ruolo/professione/ricetta/online/artigiano. Profilo: panoramica, equipaggiamento, talenti, professioni/ricette; azioni contatta, invita, ordine personale se idoneo. Solo ufficiali (Capitano+) vedono anche righe dei membri senza Viperium, diagnostica e versione altrui. Distinguere rilevato, non rilevato, incompatibile, offline; l'assenza di risposta non prova la mancata installazione. Non nascondere informazioni del roster nativo di WoW.
+Registro con ricerca e filtri nome/classe/livello/grado/ruolo/professione/ricetta/online/artigiano. Profilo: panoramica, equipaggiamento, talenti, professioni/ricette; azioni contatta, invita, ordine personale se idoneo. Solo l'amministratore dell'addon (S12) vede anche righe dei membri senza Viperium, diagnostica e versione altrui. Distinguere rilevato, non rilevato, incompatibile, offline; l'assenza di risposta non prova la mancata installazione. Non nascondere informazioni del roster nativo di WoW.
 
 Aggiornamenti event-driven al login, cambi equipaggiamento/livello/talenti/professioni/ricette/grado, apertura professione, ecc.; acquisizione delle ricette potrebbe richiedere apertura della relativa UI. Gli alt possono ridistribuire snapshot precedentemente acquisiti. Per categoria salvare observedAt, syncedAt, lastLogoutAt. Attendibilità = distanza tra rilevazione e data attuale se online, oppure ultimo logout noto se offline (non tempo trascorso da oggi). Se il logout non è noto indicare incertezza; eventuali stime non sono orari esatti. Uno snapshot sincronizzato oggi non diventa una rilevazione di oggi. Proposta iniziale: aggiornamento completo a fine sessione quando praticabile; online soglie 24h/7g/30g per dati non aggiornati, offline confrontare rispetto al logout e segnalare incoerenze. Dati parziali non equivalgono a lista vuota.
 
@@ -86,7 +86,7 @@ Any verified guild member can post and withdraw their own signal. Members coordi
 - **Quest assistance.** Select one quest by name. Determine the alert threshold automatically from the quest requirement or the available quest difficulty. If no level is readable, show the request on the board. Eligible guild members receive an alert. The author can withdraw the signal, and turning in the selected quest also closes it.
 - **Dungeons.** Select a dungeon from the native catalogue and any combination of active quests, experience and loot. Preselect relevant unfinished quests from the journal when changing dungeons, and allow the author to add or remove quests before publishing. By default, the list uses the character’s recommended level range. A toggle shows all dungeon levels. Read the activity’s native minimum and suggested range automatically. Roles the author can cover are optional. Players at or above the minimum see it in Overview. Alerts go to players in the recommended range. Players above the range see an experience warning when the author wants XP.
 - **PvP.** Provide separate Battleground and World PvP tabs in the search form and board. Select any battleground or choose a specific one from a list with level eligibility. Use Forever matchmaking brackets for battleground alerts and show level mismatches and compatible linked alts in the board. World PvP is open to all levels and supports an optional zone by name or current location. A generic battleground signal includes any specific battleground whose bracket the two players share.
-- **Debug role.** The designated tester can preview guild roles in the addon title bar. Reset to the native role by default each session. Guild permissions and persisted policy derive their authority from the verified native roster. Production packages omit the selector.
+- **Debug role.** The addon administrator (S12) can preview guild roles in the addon title bar. Reset to the native role by default each session. Guild permissions and persisted policy derive their authority from the verified native roster. Production packages omit the selector.
 
 ## S10. Competizioni
 
@@ -98,7 +98,7 @@ Nelle gare di Raccolta, il responsabile può includere il bottino personale veri
 
 ## S11. Dashboard, UI e notifiche
 
-Finestra unica con navigazione laterale: panoramica, membri, artigianato/ordini, ricette, eventi, gruppi/assistenza, competizioni, amministrazione se autorizzati. Catalogo accessibile da artigianato. Centro notifiche e impostazioni. Comando /viperium, icona minimappa, eventuale tasto configurabile. Ridimensionamento/posizione persistenti; stile WoW essenziale geometrico, smeraldo #32694E, oro #C1A36A, antracite #141B18; componenti nativi, localizzazione italiana per tutte le stringhe proprie, link e nomi di gioco dal client (non tradurre arbitrariamente contenuti mancanti).
+Finestra unica con navigazione laterale: panoramica, membri, artigianato/ordini, ricette, eventi, gruppi/assistenza, competizioni, amministrazione (permessi in sola lettura per i membri, modificabili solo dall'amministratore). Catalogo accessibile da artigianato. Centro notifiche e impostazioni. Comando /viperium, icona minimappa, eventuale tasto configurabile. Ridimensionamento/posizione persistenti; stile WoW essenziale geometrico, smeraldo #32694E, oro #C1A36A, antracite #141B18; componenti nativi, localizzazione italiana per tutte le stringhe proprie, link e nomi di gioco dal client (non tradurre arbitrariamente contenuti mancanti).
 
 Dashboard: widget upgrade, ordini personali/disponibili/in lavorazione, ricette, eventi, gruppi, assistenza, competizioni, online, annunci, accessi rapidi. Modalità automatica con punteggio iniziale azione 30%, frequenza 25%, recente 20%, pertinenza 15%, urgenza 10%; configurabile nel codice. Artigiani vedono sempre ordini disponibili in modalità automatica, salvo personalizzazione esplicita. Layout stabile durante l'uso; riordina all'apertura quando utile. Modalità manuale: aggiungi/rimuovi, trascina, dimensioni predefinite di griglia, pin, ripristina, profilo per personaggio o comune. Nessun widget punti/statistiche personali in 1.0. Uso UI privato.
 
@@ -106,20 +106,23 @@ Notifiche unificate: alte (ordini personali, aggiornamento proprio ordine, scade
 
 ## S12. Permessi e amministrazione
 
-Mappatura predefinita dei sei gradi, dal più alto al più basso: Signore, Vicario, Capitano, Cavaliere, Armigero, Novizio. Nomi e rank ID non cablati nelle regole; configurazione verificata dal roster e gestibile dal leader/delegato. Nessuna modifica automatica dei gradi nativi.
+Mappatura predefinita dei sei gradi, dal più alto al più basso: Signore, Vicario, Capitano, Cavaliere, Armigero, Novizio. Nomi e rank ID non cablati nelle regole; configurazione verificata dal roster. Nessuna modifica automatica dei gradi nativi.
+
+**Amministratore dell'addon.** Tutti i permessi sono gestiti da un solo amministratore con poteri speciali: il personaggio con il nome esatto definito nella build (oggi Muzio Visconti), risolto nel roster nativo verificato. Nessun alt e nessun grado nativo, nemmeno il capogilda, ne eredita i poteri. Un nuovo amministratore richiede una nuova build. L'amministratore configura mappatura dei gradi e permessi granulari, sia allargandoli sia restringendoli, e decide la versione minima richiesta (S2, RELEASE.md), anche abbassandola. Diagnostica gilda, membri senza addon, versioni altrui e sintesi di debug remote sono riservate a lui. Se l'amministratore non è nel roster nessuno modifica la configurazione e quella in vigore resta valida. Signore e Vicario conservano le capacità di grado della tabella (moderazione, annunci, eventi).
 
 | Azione | Signore | Vicario | Capitano | Cavaliere | Armigero | Novizio |
 |---|---|---|---|---|---|---|
 | Profili, ricette, ordini, artigiani, gruppi, assistenza, iscrizioni | sì | sì | sì | sì | sì | sì |
-| Membri senza addon, diagnostica gilda, annunci essenziali | sì | sì | sì | no | no | no |
+| Annunci essenziali | sì | sì | sì | no | no | no |
+| Membri senza addon, diagnostica gilda, versioni altrui | solo amministratore | | | | | |
 | Creare eventi ordinari | sì | sì | sì | sì | sì | no |
 | Creare competizioni/raid (se disponibili) | sì | sì | sì | sì | no | no |
 | Gestire propri eventi | sì | sì | sì | sì | sì | no |
 | Moderare eventi/competizioni/annunci pubblici e richieste pubbliche | sì | sì | sì | no | no | no |
-| Configurare permessi e impostazioni gilda | sì | sì | no | no | no | no |
+| Configurare permessi, impostazioni gilda e versione minima | solo amministratore | | | | | |
 | Configurare valori punti (post 1.0) | sì | sì | no | no | no | no |
 
-Ordini personali e dati privati non sono leggibili agli ufficiali per il solo grado. Permessi granulari configurabili con vincoli anti-escalation e autorità nativa del guild master. Capitani non cambiano configurazione generale. Verifica lato ricevente; moderazione tracciata. Configurazione condivisa versionata, diagnostica sincronizzazione/versioni, integrità e storico amministrativo minimo. Annunci essenziali: testo, autore, data, scadenza, modifica/ritiro e notifica, senza implementare sondaggi o obiettivi prima della fase futura.
+Ordini personali e dati privati non sono leggibili agli ufficiali per il solo grado. Permessi granulari configurabili dall'amministratore entro un insieme chiuso di capacità (nessuna capacità sconosciuta, diagnostica e configurazione non delegabili). Gli altri membri vedono i permessi in vigore in sola lettura. Una configurazione salvata dal capogilda con versioni precedenti resta valida finché l'amministratore non pubblica la propria. Verifica lato ricevente; moderazione tracciata. Configurazione condivisa versionata, diagnostica sincronizzazione/versioni, integrità e storico amministrativo minimo. Annunci essenziali: testo, autore, data, scadenza, modifica/ritiro e notifica, senza implementare sondaggi o obiettivi prima della fase futura.
 
 ## S13. Fondamenta punti (solo registrazione in 1.0)
 
