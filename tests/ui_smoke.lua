@@ -2654,7 +2654,8 @@ do
     equal(pickup.title:GetText(), runtime.L.activityDetailPickupTitle)
     equal(pickup.rows[1].sub:GetText(), "Andrew Brownell")
     equal(loot.rows[1].main:GetText(), "Abomination Chain")
-    assert(loot.rows[1].sub:GetText():find("Glutton", 1, true))
+    -- Loot is grouped by its boss or other source.
+    assert(loot.title:GetText():find("Glutton", 1, true))
     loot.rows[1].scripts.OnEnter(loot.rows[1])
     equal(env.GameTooltip.link, "item:" .. itemID)
     loot.rows[1].scripts.OnLeave(loot.rows[1])

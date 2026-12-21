@@ -520,3 +520,22 @@ function Theme.setText(region, text)
         region:SetText(text)
     end
 end
+
+-- A filter toggle drawn as a chip: gold when selected, grey otherwise.
+function Theme.filterChip(parent, caption, width, onClick, height)
+    local control = Theme.button(parent, caption, width, height or 26, onClick, true)
+    control.lip:Hide()
+    control.edge:Hide()
+    control.edges = Theme.outline(control, colors.gold)
+    Theme.buttonFont(control, "meta")
+    Theme.selectFilterChip(control, false)
+    return control
+end
+
+function Theme.selectFilterChip(control, selected)
+    local palette = Theme.chipStyles[selected and "gold" or "grey"]
+    control.fill:SetColorTexture(unpack(palette[1]))
+    Theme.setOutline(control.edges, palette[2])
+    control.label:SetTextColor(unpack(palette[3]))
+    control.selected = selected
+end

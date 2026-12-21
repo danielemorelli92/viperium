@@ -2094,7 +2094,7 @@ addon.L = {
     activityDetailChains = "Catene da iniziare o proseguire",
     activityDetailChainNext = "Prosegue con %s",
     activityDetailDungeonQuestEmpty = "Per il tuo personaggio non risultano missioni da fare in questa spedizione.",
-    activityDetailLootBrowse = "Apri Bottino per esplorare gli oggetti per boss o fonte.",
+    activityDetailLootBrowse = "Bottino da esplorare per boss o fonte",
     activityLootAllSources = "Tutte le fonti",
     activityLootSourceTitle = "Boss e altre fonti",
     activityLootSources = { boss = "Boss", container = "Forziere", zone = "Bottino generico" },

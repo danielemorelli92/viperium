@@ -12,65 +12,89 @@ local View = {}
 View.__index = View
 addon.ActivitiesView = View
 
-local function label(parent, font, color, x, y)
-    local text = Theme.label(parent, font, color)
-    text:SetPoint("TOPLEFT", x, y)
-    text:SetPoint("TOPRIGHT", -x, y)
-    text:SetJustifyH("LEFT")
-    return text
+local heroHeight, chipHeight, chipGap = 144, 26, 6
+local artWidth = 320
+
+-- Hero buttons flow from the left in this order; hidden ones leave no gap.
+local heroButtons = { "group", "lootButton", "journal", "upgrade" }
+
+local function fitButton(control)
+    control:SetWidth(math.max(96, math.ceil(Theme.textWidth(control.label, 7)) + 28))
 end
 
 function View.new(core, frame, heading, openDungeon, openUpgrade)
     local pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
     local self = setmetatable({ core = core, pane = pane, filter = "all", index = 1, tabs = {} }, View)
     for _, filter in ipairs(tabs) do
         local width = minTabWidths[filter]
-        local tab = Theme.tab(pane, L.activityFilters[filter], width, function()
+        local tab = Theme.filterChip(pane, L.activityFilters[filter], width, function()
             self.filter, self.index, self.selected = filter, 1, nil
             self.exactRecommendation = nil
             self:refresh()
-        end)
-        local caption = tab.label
-        local measure = caption.GetUnboundedStringWidth or caption.GetStringWidth
-        if measure then
-            width = math.max(width, math.ceil(measure(caption) or 0) + 18)
-        end
+        end, chipHeight)
+        width = math.max(width, math.ceil(Theme.textWidth(tab.label, 7)) + 18)
         tab:SetWidth(width)
         self.tabs[filter] = tab
     end
+    self.next = Theme.iconButton(pane, "right", L.membersNext, chipHeight, function()
+        self:advance(1)
+    end)
+    self.next:SetPoint("TOPRIGHT", 0, 0)
+    self.counter = Theme.text(pane, "meta", colors.muted)
+    self.counter:SetPoint("RIGHT", self.next, "LEFT", -8, 0)
+    self.prev = Theme.iconButton(pane, "left", L.membersPrevious, chipHeight, function()
+        self:advance(-1)
+    end)
+    self.prev:SetPoint("RIGHT", self.counter, "LEFT", -8, 0)
+
     local card = CreateFrame("Frame", nil, pane)
-    card:SetPoint("TOPLEFT", 0, -35)
-    card:SetPoint("BOTTOMRIGHT", 0, 49)
-    Theme.rectangle(card, colors.surface):SetAllPoints()
+    card:SetPoint("TOPLEFT", 0, -chipHeight - Theme.sizes.gap)
+    card:SetPoint("BOTTOMRIGHT", 0, 0)
     self.card = card
+    -- Hero: the recommendation on the illustration or the zone map, with its
+    -- next steps as buttons.
     local hero = CreateFrame("Frame", nil, card)
     hero:SetPoint("TOPLEFT", 0, 0)
     hero:SetPoint("TOPRIGHT", 0, 0)
-    hero:SetHeight(84)
-    Theme.gradient(Theme.rectangle(hero, colors.selected), colors.surface, colors.selected)
-    local rule = Theme.rectangle(hero, colors.divider, "BORDER")
-    rule:SetPoint("BOTTOMLEFT", 0, 0)
-    rule:SetPoint("BOTTOMRIGHT", 0, 0)
-    rule:SetHeight(1)
-    self.heroIcon = Theme.icon(hero, "activities", 35, colors.mint)
-    self.heroIcon:SetPoint("LEFT", 15, 0)
-    self.heroArt = addon.ActivityDetails.artwork(hero, core.platform)
-    self.category = label(hero, "GameFontHighlightSmall", colors.mint, 63, -12)
-    self.title = label(hero, "GameFontNormalLarge", colors.gold, 63, -30)
-    self.subtitle = label(hero, "GameFontHighlightSmall", colors.text, 63, -58)
-    for index, text in ipairs({ self.category, self.title, self.subtitle }) do
-        text:SetPoint("TOPRIGHT", -162, ({ -12, -28, -63 })[index])
-        text:SetWordWrap(text == self.title)
+    hero:SetHeight(heroHeight)
+    Theme.rectangle(hero, Theme.hex("#0A0F0D", 0.95)):SetAllPoints()
+    self.heroArt = addon.ActivityDetails.artwork(hero, core.platform, artWidth, heroHeight - 2)
+    self.heroArt:ClearAllPoints()
+    self.heroArt:SetPoint("RIGHT", -1, 0)
+    local shade = hero:CreateTexture(nil, "OVERLAY")
+    shade:SetPoint("TOPLEFT", self.heroArt, "TOPLEFT")
+    shade:SetPoint("BOTTOMLEFT", self.heroArt, "BOTTOMLEFT")
+    shade:SetWidth(artWidth * 0.7)
+    Theme.gradient(shade, Theme.hex("#0A0F0D", 0.95), Theme.hex("#0A0F0D", 0), "HORIZONTAL")
+    local edges = CreateFrame("Frame", nil, hero)
+    edges:SetAllPoints()
+    edges:SetFrameLevel(hero:GetFrameLevel() + 3)
+    Theme.outline(edges, colors.frame)
+    local text = CreateFrame("Frame", nil, hero)
+    text:SetAllPoints()
+    text:SetFrameLevel(hero:GetFrameLevel() + 2)
+    self.category = Theme.text(text, "label", colors.mint)
+    self.category:SetPoint("TOPLEFT", 22, -18)
+    self.category:SetPoint("TOPRIGHT", -artWidth * 0.45, -18)
+    self.category:SetWordWrap(false)
+    self.title = Theme.text(text, "page", colors.goldBright)
+    self.title:SetPoint("TOPLEFT", 22, -34)
+    self.title:SetPoint("TOPRIGHT", -artWidth * 0.45, -34)
+    self.title:SetWordWrap(false)
+    if self.title.SetShadowOffset then
+        self.title:SetShadowColor(0, 0, 0, 1)
+        self.title:SetShadowOffset(0, -2)
     end
-    self.title:SetPoint("TOPLEFT", 63, -28)
-    self.title:SetPoint("BOTTOMRIGHT", -162, 25)
-    self.title:SetJustifyV("TOP")
-    self.subtitle:SetPoint("TOPLEFT", 63, -63)
+    self.subtitle = Theme.text(text, "body", colors.railText)
+    self.subtitle:SetPoint("TOPLEFT", 22, -64)
+    self.subtitle:SetPoint("TOPRIGHT", -artWidth * 0.45, -64)
+    self.subtitle:SetWordWrap(false)
+
     local scroll = CreateFrame("ScrollFrame", nil, card, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 12, -95)
-    scroll:SetPoint("BOTTOMRIGHT", -29, 12)
+    scroll:SetPoint("TOPLEFT", 0, -heroHeight - Theme.sizes.gap)
+    scroll:SetPoint("BOTTOMRIGHT", -22, 0)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(1, 1)
     scroll:SetScrollChild(content)
@@ -82,52 +106,41 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
     end
     scroll:HookScript("OnSizeChanged", arrange)
     self.scroll, self.arrange = scroll, arrange
-    self.empty = label(pane, "GameFontHighlight", colors.muted, 4, -47)
+    self.empty = Theme.text(pane, "body", colors.muted)
     self.empty:SetWordWrap(true)
     self.loadingView = addon.LoadingView.new(pane)
-    self.loadingView.pane:SetPoint("TOPLEFT", 0, -35)
-    self.loadingView.pane:SetPoint("TOPRIGHT", 0, -35)
     self.loadingView.pane:SetHeight(108)
     local function arrangeTabs(_, width)
         width = width and width > 1 and width or 450
-        local x, y = 0, 0
+        -- Leave room for the carousel controls on the first line.
+        local limit, x, y = width - 110, 0, 0
         for _, filter in ipairs(tabs) do
             local tab = self.tabs[filter]
             local size = tab:GetWidth()
-            if x > 0 and x + size > width then
-                x, y = 0, y + 31
+            if x > 0 and x + size > limit then
+                x, y = 0, y + chipHeight + chipGap
             end
             tab:ClearAllPoints()
             tab:SetPoint("TOPLEFT", x, -y)
-            x = x + size + 4
+            x = x + size + chipGap
         end
-        self.card:SetPoint("TOPLEFT", 0, -y - 35)
-        self.empty:SetPoint("TOPLEFT", 4, -y - 47)
-        self.empty:SetPoint("TOPRIGHT", -4, -y - 47)
-        self.loadingView.pane:SetPoint("TOPLEFT", 0, -y - 35)
-        self.loadingView.pane:SetPoint("TOPRIGHT", 0, -y - 35)
+        local top = y + chipHeight + Theme.sizes.gap
+        self.card:SetPoint("TOPLEFT", 0, -top)
+        self.empty:SetPoint("TOPLEFT", 4, -top - 4)
+        self.empty:SetPoint("TOPRIGHT", -4, -top - 4)
+        self.loadingView.pane:SetPoint("TOPLEFT", 0, -top)
+        self.loadingView.pane:SetPoint("TOPRIGHT", 0, -top)
     end
     pane:HookScript("OnSizeChanged", arrangeTabs)
     arrangeTabs(pane, pane:GetWidth())
-    self.prev = Widgets.button(pane, L.membersPrevious, 90, function()
-        self:advance(-1)
-    end)
-    self.prev:SetPoint("BOTTOMLEFT", 0, 3)
-    self.next = Widgets.button(pane, L.membersNext, 90, function()
-        self:advance(1)
-    end)
-    self.next:SetPoint("BOTTOMLEFT", 163, 3)
-    self.counter = Theme.label(pane, "GameFontHighlightSmall", colors.muted)
-    self.counter:SetPoint("BOTTOMLEFT", 103, 10)
-    self.group = Theme.primaryButton(pane, L.activityOpenGroup, 179, function()
+    self.group = Theme.actionButton(text, "primary", L.activityOpenGroup, 150, function()
         local row = self.selected
         local dungeon = row and (row.activity or (not row.chain and row.dungeon))
         if dungeon then
             openDungeon(dungeon)
         end
     end)
-    self.group:SetPoint("BOTTOMRIGHT", 0, 0)
-    self.journal = Widgets.button(card, L.activityOpenQuest, 133, function()
+    self.journal = Theme.actionButton(text, "secondary", L.activityOpenQuest, 133, function()
         local platform = self.core.platform
         local api = platform.api
         local row = self.selected
@@ -159,20 +172,33 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
             end
         end
     end)
-    self.journal:SetPoint("BOTTOMLEFT", 11, 11)
-    self.upgrade = Widgets.button(card, L.upgradeCompareReward, 145, function()
+    self.upgrade = Theme.actionButton(text, "secondary", L.upgradeCompareReward, 145, function()
         local row = self.selected
         local item = addon.Activities.recommendedItem(row)
         if item and addon.pageAvailable("upgrades") then
             openUpgrade(row, item)
         end
     end)
-    self.upgrade:SetPoint("BOTTOMRIGHT", -11, 11)
-    self.lootButton = Widgets.button(card, L.activityOpenLoot, 133, function()
+    self.lootButton = Theme.actionButton(text, "secondary", L.activityOpenLoot, 110, function()
         self:showLoot()
     end)
-    self.lootButton:SetPoint("BOTTOMLEFT", 151, 11)
+    for _, key in ipairs(heroButtons) do
+        fitButton(self[key])
+    end
     return self
+end
+
+-- Places the shown hero buttons from the left, bottom-aligned.
+function View:placeButtons()
+    local x = 22
+    for _, key in ipairs(heroButtons) do
+        local control = self[key]
+        if control:IsShown() then
+            control:ClearAllPoints()
+            control:SetPoint("BOTTOMLEFT", x, 16)
+            x = x + control:GetWidth() + 8
+        end
+    end
 end
 
 function View:showLoot()
@@ -354,7 +380,7 @@ function View:refresh()
     for filter, tab in pairs(self.tabs) do
         local selected = filter == self.filter
         tab:SetEnabled(not selected)
-        Theme.selectTab(tab, selected)
+        Theme.selectFilterChip(tab, selected)
     end
     self.card:SetShown(row ~= nil)
     local read = snapshot
@@ -395,9 +421,10 @@ function View:refresh()
     local map = row and row.map and type(worldMap(platform.api)) == "function"
     self.journal:SetShown(not not (journal or map))
     Theme.setText(self.journal, journal and L.activityOpenQuest or L.activityOpenMap)
+    fitButton(self.journal)
     self.upgrade:SetShown(addon.pageAvailable("upgrades") and addon.Activities.recommendedItem(row) ~= nil)
     self.lootButton:SetShown(row ~= nil and row.dungeonKey ~= nil)
-    self.lootButton:SetPoint("BOTTOMLEFT", self.journal:IsShown() and 151 or 11, 11)
+    self:placeButtons()
     if row then
         Theme.setText(
             self.category,
@@ -421,21 +448,8 @@ function View:refresh()
                 or row.ready and L.activityTurnIn
                 or ""
         )
-        Theme.setIcon(
-            self.heroIcon,
-            profession and "crafting"
-                or row.kind == "dungeon" and "dungeon"
-                or row.kind == "zone" and "activities"
-                or "quest",
-            colors.mint
-        )
         self.heroArt:set(row)
         self.details:set(row)
-        self.scroll:SetPoint(
-            "BOTTOMRIGHT",
-            -29,
-            (self.journal:IsShown() or self.upgrade:IsShown() or self.lootButton:IsShown()) and 44 or 12
-        )
         self.arrange(self.scroll, self.scroll:GetWidth())
         if switched then
             self.scroll:SetVerticalScroll(0)
