@@ -40,6 +40,35 @@ function Codec.event(row)
     return Record.frames(row.creatureDrops and body .. "|D" or body, Codec.maxParts)
 end
 
+-- An organizer revision ("V") carries only the editable fields and a revision
+-- number. Clients before 2.15 drop the unknown marker and keep the event as
+-- they received it.
+function Codec.revision(row)
+    local rules = {}
+    for index, rule in ipairs(row.rules) do
+        rules[index] = rule.id .. ":" .. rule.points
+    end
+    return Record.frames(
+        table.concat({
+            "V",
+            row.owner,
+            row.id,
+            row.revision,
+            row.edited,
+            row.start,
+            row.duration,
+            row.zone,
+            row.hidden and "1" or "0",
+            row.creatureDrops and "1" or "0",
+            escape(row.title),
+            escape(row.description),
+            escape(row.prize),
+            table.concat(rules, ","),
+        }, "|"),
+        Codec.maxParts
+    )
+end
+
 function Codec.entry(row, entry, request)
     return Record.frames(table.concat({
         request and "M" or "L",
@@ -173,6 +202,54 @@ local function unpackEvent(f, now)
     return Model.valid(row, now) and row or nil
 end
 
+local function unpackRevision(f, now)
+    local int = addon.isInteger
+    local revision, edited, start, duration, zone = n(f[4]), n(f[5]), n(f[6]), n(f[7]), n(f[8])
+    if
+        #f ~= 14
+        or not int(revision, 1, max)
+        or not int(edited, 1, now + 120)
+        or not int(start, 1, max)
+        or not int(duration, 5, 1440)
+        or not int(zone, 1, max)
+        or (f[9] ~= "0" and f[9] ~= "1")
+        or (f[10] ~= "0" and f[10] ~= "1")
+    then
+        return nil
+    end
+    local rules = {}
+    for _, rule in ipairs(fields(f[14], ",")) do
+        local id, points = rule:match("^(%d+):(%d+)$")
+        rules[#rules + 1] = { id = n(id), points = n(points) }
+    end
+    local row = {
+        packet = "V",
+        owner = f[2],
+        id = f[3],
+        revision = revision,
+        edited = edited,
+        start = start,
+        duration = duration,
+        zone = zone,
+        hidden = f[9] == "1",
+        creatureDrops = f[10] == "1" or nil,
+        title = unescape(f[11]),
+        description = unescape(f[12]),
+        prize = unescape(f[13]),
+        rules = rules,
+    }
+    local text = addon.CalendarEvent.validText
+    if
+        not text(row.title, 1, 60)
+        or not text(row.description, 0, 200)
+        or not text(row.prize, 0, 80)
+        or not Model.validRules(rules, nil)
+    then
+        return nil
+    end
+    return row
+end
+
 local function unpackEntry(f, now)
     if #f ~= 16 or (f[16] ~= "-" and not addon.isGUID(f[16])) then
         return nil
@@ -232,6 +309,8 @@ function Codec.unpack(body, now)
     end
     if f[1] == "E" then
         return unpackEvent(f, now)
+    elseif f[1] == "V" then
+        return unpackRevision(f, now)
     elseif f[1] == "Z" and #f == 8 then
         return unpackArchive(f, now)
     elseif f[1] == "L" or f[1] == "M" then
@@ -283,7 +362,7 @@ function Codec.decodeAction(text, now)
         end
         return nil
     end
-    local lead, owner, id, payload = text:match("^([JPNARXG])|([^|]+)|([^|]+)|(.+)$")
+    local lead, owner, id, payload = text:match("^([JPNARXGQ])|([^|]+)|([^|]+)|(.+)$")
     if not addon.isGUID(owner) or not addon.isHex(id, 16) then
         return nil
     end
@@ -299,6 +378,17 @@ function Codec.decodeAction(text, now)
         row.team, row.at, row.revision = n(team), n(stamp), n(revision)
         if
             not addon.isInteger(row.team, 0, 4)
+            or not addon.isInteger(row.at, 1, now + 120)
+            or not addon.isInteger(row.revision, 1, max)
+        then
+            return nil
+        end
+    elseif lead == "Q" then
+        -- A departure: sent by the member, or relayed by the organizer.
+        local target, stamp, revision = payload:match("^([^|]+)|(%d+)|(%d+)$")
+        row.target, row.at, row.revision = target, n(stamp), n(revision)
+        if
+            not addon.isGUID(target)
             or not addon.isInteger(row.at, 1, now + 120)
             or not addon.isInteger(row.revision, 1, max)
         then

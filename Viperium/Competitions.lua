@@ -184,7 +184,7 @@ function Service:join(record, team)
         return "syncQueueFull"
     end
     local event = record.event
-    local previous = record.players[me]
+    local previous = record.players[me] or (record.departed and record.departed[me])
     local rev = previous and previous.revision + 1 or 1
     local packet = Codec.action("J", event, ("%d|%d|%d"):format(team, at, rev))
     local lead, row = Codec.decodeAction(packet, at)
@@ -193,6 +193,121 @@ function Service:join(record, team)
         return "competitionJoined"
     end
     return "competitionDenied"
+end
+
+-- A participant leaves before the end. Before the start this is a plain
+-- withdrawal and the member may join again. From the start the departure is
+-- final: accepted entries stay in the ledger, no new ones are accepted and
+-- the member has no place in the final standings.
+function Service:leave(record)
+    local at, me = self.platform:serverTime(), self.core.character
+    local player = record and record.players[me]
+    if
+        not player
+        or not at
+        or not self:ready()
+        or record.cancelled
+        or record.seal
+        or at >= Model.finish(record.event)
+    then
+        return "competitionDenied"
+    end
+    if not self.transport.outbox:canEnqueue() then
+        return "syncQueueFull"
+    end
+    local packet = Codec.action("Q", record.event, ("%s|%d|%d"):format(me, at, player.revision + 1))
+    local lead, row = Codec.decodeAction(packet, at)
+    if lead and self:acceptAction(lead, row, me, at, "GUILD") then
+        self.transport:enqueue({ packet })
+        return "competitionLeft"
+    end
+    return "competitionDenied"
+end
+
+function Service:canEdit(record)
+    return record ~= nil
+        and self:ready()
+        and record.event.owner == self.core.character
+        and not record.cancelled
+        and not record.seal
+end
+
+-- The organizer changes an existing competition. Only the organizer may edit:
+-- moderators can still cancel. Every edit carries the next revision number.
+function Service:edit(record, changes)
+    local at = self.platform:serverTime()
+    if not at or not self:canEdit(record) then
+        return "competitionDenied"
+    end
+    local event = record.event
+    local row = { packet = "V", owner = event.owner, id = event.id }
+    for _, key in ipairs(Model.editable) do
+        row[key] = changes[key]
+    end
+    row.creatureDrops = (event.kind == 2 and row.creatureDrops == true) or nil
+    row.revision, row.edited = (event.revision or 0) + 1, at
+    local candidate = Model.revise(event, row)
+    if not Model.valid(candidate, at) then
+        return "competitionInvalid"
+    end
+    if not Model.changed(event, candidate) then
+        return "competitionUnchanged"
+    end
+    if
+        not Model.revisionAllowed(record, candidate, at, true)
+        or ((Model.structural(event, candidate) or candidate.title ~= event.title) and candidate.start <= at)
+    then
+        return at >= event.start and "competitionEditLocked" or "competitionInvalid"
+    end
+    if not self.transport.outbox:canEnqueue(1, "V:" .. Model.key(event)) then
+        return "syncQueueFull"
+    end
+    if not self:acceptSnapshot(row, event.owner, at, "GUILD") then
+        return "competitionDenied"
+    end
+    self.transport:enqueue(Codec.revision(record.event), nil, "V:" .. Model.key(event))
+    if addon.DebugLog then
+        addon.DebugLog.event("competition_edited")
+    end
+    return "competitionEdited"
+end
+
+-- Applies an organizer revision. The highest revision wins; an edit after a
+-- cancellation or a seal is refused.
+function Service:revise(record, row, actor, at)
+    local event = record.event
+    local current = event.revision or 0
+    if
+        row.revision <= current
+        or row.edited < event.created
+        or (record.cancelled and row.edited >= record.cancelled.at)
+        or (record.seal and row.edited >= record.seal.at)
+    then
+        return false
+    end
+    row.creatureDrops = (event.kind == 2 and row.creatureDrops) or nil
+    local candidate = Model.revise(event, row)
+    if
+        not Model.valid(candidate, at)
+        or not Model.revisionAllowed(record, candidate, row.edited, row.revision == current + 1)
+    then
+        return false
+    end
+    record.event = candidate
+    local me = self.core.character
+    if actor ~= me and record.players[me] and Model.meaningful(event, candidate) then
+        local key = Model.key(event)
+        self.core:notify(
+            "noticeCompetitionChanged",
+            false,
+            candidate.title,
+            key .. ":" .. candidate.revision,
+            "competitions",
+            key,
+            candidate.edited
+        )
+    end
+    return true
 end
 
 function Service:cancel(record)
@@ -295,7 +410,9 @@ function Service:acceptSnapshot(row, actor, at, channel)
         self:defer(key, row.packet, row, actor, at, channel)
         return false
     end
-    if row.packet == "L" then
+    if row.packet == "V" then
+        return self:revise(record, row, actor, at)
+    elseif row.packet == "L" then
         if record.event.hidden or record.cancelled then
             return false
         end
@@ -393,6 +510,34 @@ function Service:receiveGain(record, row)
     return true
 end
 
+local function depart(record, row)
+    local event, target = record.event, row.target
+    if record.cancelled or record.seal or row.at < event.created or row.at >= Model.finish(event) then
+        return false
+    end
+    local previous = record.players[target]
+    record.departed = record.departed or {}
+    local departed = record.departed[target]
+    if previous then
+        if row.revision <= previous.revision or row.at < previous.at then
+            return false
+        end
+    elseif departed then
+        if row.revision <= departed.revision then
+            return false
+        end
+    elseif count(record.departed) >= Model.maximumPlayers then
+        return false
+    end
+    record.players[target] = nil
+    record.departed[target] = {
+        at = row.at,
+        revision = row.revision,
+        team = previous and previous.team or (departed and departed.team),
+    }
+    return true
+end
+
 function Service:acceptAction(lead, row, actor, at, channel, now)
     if lead == "I" then
         if now and channel == "WHISPER" and self:ready() then
@@ -420,6 +565,7 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         or (lead == "N" and own ~= row.owner)
         or (lead == "G" and (channel ~= "WHISPER" or actor ~= row.owner or row.target ~= own))
         or (lead == "X" and actor ~= row.owner and not self:can(actor, "moderatePublic"))
+        or (lead == "Q" and actor ~= row.target and actor ~= row.owner)
     then
         return false
     end
@@ -455,6 +601,13 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
             return true
         end
         local previous = record.players[target]
+        local departed = record.departed and record.departed[target]
+        if
+            departed
+            and (row.revision <= departed.revision or row.at < departed.at or departed.at >= event.start)
+        then
+            return false
+        end
         if
             record.cancelled
             or (record.seal and lead == "J")
@@ -469,8 +622,13 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
             return false
         end
         record.players[target] = { team = row.team, at = row.at, revision = row.revision }
+        if departed then
+            record.departed[target] = nil
+        end
         self:storeOutcome(record)
         return true
+    elseif lead == "Q" then
+        return depart(record, row)
     elseif lead == "X" then
         if not record.cancelled and row.at >= event.created and row.at <= Model.finish(event) then
             -- A valid cancellation predates any seal, which needs the event to
@@ -1033,6 +1191,9 @@ function Service:recover(recipient, now, at)
         end
         if row.owner == me then
             self.transport:enqueue(Codec.event(row), recipient)
+            if (row.revision or 0) > 0 then
+                self.transport:enqueue(Codec.revision(row), recipient)
+            end
             if record.seal then
                 self.transport:enqueue(Codec.final(row, record.seal), recipient)
             end
@@ -1044,6 +1205,13 @@ function Service:recover(recipient, now, at)
                         ("%s|%d|%d|%d"):format(target, player.team, player.at, player.revision)
                     ),
                 }, recipient)
+            end
+            if not record.seal then
+                for target, departed in pairs(record.departed or {}) do
+                    self.transport:enqueue({
+                        Codec.action("Q", row, ("%s|%d|%d"):format(target, departed.at, departed.revision)),
+                    }, recipient)
+                end
             end
             if not row.hidden then
                 local cursorKey = recipient .. ":" .. entry.key
@@ -1063,6 +1231,11 @@ function Service:recover(recipient, now, at)
             local player = record.players[me]
             self.transport:enqueue({
                 Codec.action("J", row, ("%d|%d|%d"):format(player.team, player.at, player.revision)),
+            }, recipient)
+        elseif record.departed and record.departed[me] and not record.seal then
+            local departed = record.departed[me]
+            self.transport:enqueue({
+                Codec.action("Q", row, ("%s|%d|%d"):format(me, departed.at, departed.revision)),
             }, recipient)
         end
     end

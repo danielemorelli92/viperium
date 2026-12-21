@@ -82,6 +82,7 @@ local signals = {
     group_closed = true,
     competition_created = true,
     competition_finalized = true,
+    competition_edited = true,
     order_created = true,
     craft_catalogue_ready = true,
     gear_offer_changed = true,

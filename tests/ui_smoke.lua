@@ -1765,6 +1765,32 @@ checkFishingRules()
 local joinCompetition = assert(activeControl(runtime.L.competitionJoin))
 joinCompetition.scripts.OnClick(joinCompetition)
 do
+    local leave = assert(activeControl(runtime.L.competitionLeave))
+    leave.scripts.OnClick(leave)
+    equal(activeControl(runtime.L.competitionLeave), nil)
+    joinCompetition = assert(activeControl(runtime.L.competitionJoin))
+    joinCompetition.scripts.OnClick(joinCompetition)
+    assert(activeControl(runtime.L.competitionLeave))
+    local edit = assert(activeControl(runtime.L.competitionEdit))
+    edit.scripts.OnClick(edit)
+    equal(activeControl(runtime.L.competitionKinds[2]), nil)
+    competitionTitle:SetText("Raccolta modificata")
+    local save = assert(activeControl(runtime.L.competitionSaveEdit))
+    save.scripts.OnClick(save)
+    local edited
+    for _, guild in pairs(env.ViperiumDB.guilds) do
+        for _, record in pairs(guild.competitions or {}) do
+            if record.event.title == "Raccolta modificata" then
+                edited = record.event
+            end
+        end
+    end
+    equal(assert(edited).revision, 1)
+    equal(edited.kind, 2)
+    assert(activeControl(runtime.L.competitionJoin) == nil)
+    assert(activeControl(runtime.L.competitionLeave))
+end
+do
     local recordScore = assert(activeControl(runtime.L.competitionRecord))
     recordScore.scripts.OnClick(recordScore)
     local nowChoice = assert(activeControl(runtime.L.competitionUseNow))
@@ -1810,9 +1836,9 @@ local function includesRow(parent, name)
     end
     return false
 end
-assert(not includesRow(pendingFilter.parent, "Raccolta di prova"))
+assert(not includesRow(pendingFilter.parent, "Raccolta modificata"))
 pendingFilter.scripts.OnClick(pendingFilter)
-assert(includesRow(pendingFilter.parent, "Raccolta di prova"))
+assert(includesRow(pendingFilter.parent, "Raccolta modificata"))
 assert(not includesRow(pendingFilter.parent, "Gara di prova"))
 pendingFilter.scripts.OnClick(pendingFilter)
 local history = assert(findControl(runtime.L.competitionHistory))
