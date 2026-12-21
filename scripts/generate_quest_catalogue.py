@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-from generate_dungeon_catalogue import ids, lua, positive_id, text
+from generate_dungeon_catalogue import alliance_quests, horde_catalogue, ids, lua, positive_id, text
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -92,7 +92,13 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     data = json.loads(INPUT.read_text())
-    check_overlap(data, json.loads(DUNGEONS.read_text()))
+    dungeons = json.loads(DUNGEONS.read_text())
+    check_overlap(data, dungeons)
+    removed = alliance_quests(data["quests"], dungeons["quests"])
+    data = horde_catalogue(data, removed)
+    data["classIndex"] = {key: [value for value in quest_ids if value not in removed]
+                          for key, quest_ids in data["classIndex"].items()}
+    check_overlap(data, horde_catalogue(dungeons, removed))
     rendered = render(data)
     if args.check:
         if OUTPUT.read_text() != rendered:

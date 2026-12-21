@@ -275,7 +275,7 @@ test("the built-in catalogue connects eligible dungeon quests and rewards withou
     player.classID, player.level = 8, 37
     local core = world:connect(player)
     local api = core.platform.api
-    local faction, completed, active = "Alliance", { [205] = true }, {}
+    local faction, completed, active = "Horde", { [629] = true }, {}
     local function wing(name)
         local row = activity(name, 30, 42)
         row.mapID = 189
@@ -368,9 +368,9 @@ test("the built-in catalogue connects eligible dungeon quests and rewards withou
     equal(offers[95791].map, 1434)
     equal(offers[95791].reward.id, 279883)
     equal(offers[95791].reward.choice, true)
-    equal(offers[95786].dungeon.id, 31)
-    equal(offers[95786].chain, true)
-    equal(offers[95787], nil)
+    equal(offers[95748].dungeon.id, 31)
+    equal(offers[95748].chain, true)
+    equal(offers[95770], nil)
     equal(offers[95776], nil)
     equal(offers[1951], nil)
     equal(dungeons[31].reward.id, 279883)
@@ -382,35 +382,38 @@ test("the built-in catalogue connects eligible dungeon quests and rewards withou
     local _, gear = addon.UpgradeSuggestions.merge({}, snapshot, {})
     assert(byID(gear)[279883])
 
-    completed[95786], completed[1950] = true, true
+    completed[95748], completed[1950] = true, true
     offers = select(2, read())
-    equal(offers[95786], nil)
-    equal(offers[95787].dungeon.id, 31)
+    equal(offers[95748], nil)
+    equal(offers[95770].dungeon.id, 31)
     equal(offers[1951].dungeon.id, 33)
     equal(offers[1951].class, true)
-    active = { 1050, 1951, 95787 }
+    active = { 1048, 1951, 95770 }
     dungeons, offers = read()
-    equal(offers[1050], nil)
+    equal(offers[1048], nil)
     local signal = addon.SignalReader
     local platform = core.platform
     local quests = signal.dungeonQuests(platform, assert(signal.activity(platform, 33)))
     equal(#quests, 2)
-    equal(quests[1], 1050)
+    equal(quests[1], 1048)
     equal(quests[2], 1951)
     equal(#signal.dungeonQuests(platform, assert(signal.activity(platform, 32))), 0)
     equal(#dungeons[33].quests, 2)
     equal(#dungeons[32].quests, 0)
-    equal(select(2, signal.helpQuest(platform, 1050, 37)), 28)
+    equal(select(2, signal.helpQuest(platform, 1048, 37)), 33)
 
-    faction, active = "Horde", {}
+    active = {}
     completed[95770] = true
     offers = select(2, read())
-    equal(offers[95787], nil)
     equal(offers[95776], nil)
     completed[95773] = true
     offers = select(2, read())
     equal(offers[95776].dungeon.id, 31)
     equal(offers[1048].dungeon.id, 33)
+    faction = "Alliance"
+    offers = select(2, read())
+    equal(offers[95776], nil)
+    equal(offers[1048], nil)
 end)
 
 test("the dungeon journal resolves named sources and prerequisite destinations", function()
@@ -430,8 +433,9 @@ test("the dungeon journal resolves named sources and prerequisite destinations",
     equal(catalogue.sourceName(tribute), "Gordok Tribute")
     equal(catalogue.quest(3341).npc, "Andrew Brownell")
     equal(catalogue.quest(3341).faction, "Horde")
-    local nextSteps = catalogue.nextQuests("drownedCity", 95786)
-    equal(nextSteps[1], 95787)
+    local nextSteps = catalogue.nextQuests("drownedCity", 95748)
+    equal(nextSteps[1], 95770)
+    equal(catalogue.quest(95786), nil)
 end)
 
 test("available activities distinguish map evidence, NPC offers and dungeon preparation", function()
@@ -589,11 +593,11 @@ test(
     function()
         local world = World.new()
         local player = world:player("Scout", 1)
-        player.classID, player.raceID, player.level = 1, 1, 16
+        player.classID, player.raceID, player.level = 1, 2, 16
         local core = world:connect(player)
         local api, reader = core.platform.api, addon.ActivityReader
         api.UnitFactionGroup = function()
-            return "Alliance"
+            return "Horde"
         end
         local alreadyKnown = false
         api.Enum.SpellBookSpellBank = { Player = 0 }
@@ -615,7 +619,7 @@ test(
                 return false
             end,
             IsQuestFlaggedCompleted = function(id)
-                return id == 1640 or (id ~= 1665 and id ~= 151)
+                return id ~= 1498 and id ~= 791 and id ~= 1819
             end,
         }
         api.HaveQuestRewardData = function()
@@ -634,7 +638,7 @@ test(
             return {}
         end
         core.upgrades.measure = function(_, id)
-            if id == 1537 then
+            if id == 11845 then
                 return { delta = 2, metric = "capacity", slot = "Bag0Slot" }, nil, { name = "Sacca" }
             end
         end
@@ -651,13 +655,13 @@ test(
         end
         local projection = read()
         equal(#projection.class, 1)
-        equal(projection.class[1].id, 1665)
+        equal(projection.class[1].id, 1498)
         equal(projection.class[1].unlock, "Posizione difensiva")
-        equal(projection.quests[2].id, 151)
+        equal(projection.quests[2].id, 791)
         equal(projection.quests[2].reward.metric, "capacity")
         local member = core.roster.members[player.guid]
-        equal(reader.catalogueOffer(core.platform, 1665, member, 16, "Horde"), nil)
-        equal(reader.catalogueOffer(core.platform, 1665, member, 8, "Alliance"), nil)
+        equal(reader.catalogueOffer(core.platform, 1498, member, 16, "Alliance"), nil)
+        equal(reader.catalogueOffer(core.platform, 1498, member, 8, "Horde"), nil)
         alreadyKnown = true
         core.activities:invalidate()
         world:step(1)
