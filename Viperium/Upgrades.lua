@@ -213,11 +213,14 @@ function Service:itemChanged(id)
         changed = true
     end
     self.itemAliases[id] = nil
-    if changed and not observedPending then
+    -- An item the inventory scan already compared must restart that scan: the
+    -- coalesced revision change below does not retire an inventory scan.
+    local used = observed and observed.items[id] ~= nil
+    if changed and not observedPending and not used then
         -- Ordinary arrivals are folded into one revision change per interval.
         self.arrived = true
     elseif changed then
-        if observed and (observed.items[id] or observedPending) then
+        if observed then
             observed.stale = true
         end
         local before, serviceBefore = self.personalRevision or 0, self.revision
