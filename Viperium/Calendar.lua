@@ -195,6 +195,15 @@ function Calendar:save(input, record, repeats, expected, pattern)
     then
         return "calendarInvalidAssistant"
     end
+    if
+        addon.isInteger(input.capacity, 1, 40)
+        and (tonumber(input.tanks) or 0)
+                + (tonumber(input.healers) or 0)
+                + (tonumber(input.damage) or 0)
+            > input.capacity
+    then
+        return "calendarQuotaTooMany"
+    end
     pattern = pattern or "weekly"
     if
         not addon.isInteger(repeats, 1, Event.maxRepeats)
@@ -613,10 +622,20 @@ function Calendar:respond(record, status, role)
     local at, event, me = self.platform:serverTime(), record.current, self.core.character
     local previous = record.responses[me]
     -- A member who stays signed up keeps the original signup time, so a role
-    -- or status change does not move them behind later signups. After the
+    -- change or a switch between confirmed and reserve does not move them
+    -- behind later signups. After the
     -- signup deadline only a role change or a withdrawal remains possible.
+    -- Confirming (or taking a reserve place) after an uncertain answer starts
+    -- the queue at the confirmation, so members who confirm at once come first
+    -- (owner, 2026-12-21).
     local since = at
-    if at and status ~= "N" and previous and previous.status ~= "N" then
+    if
+        at
+        and status ~= "N"
+        and previous
+        and previous.status ~= "N"
+        and not (previous.status == "U" and (status == "C" or status == "R"))
+    then
         since = previous.at
     end
     if
@@ -686,8 +705,14 @@ function Calendar:decide(record, target, choice)
     return "calendarDenied"
 end
 
-function Calendar:lineup(record)
-    return Event.lineup(record.current, record.responses, record.decisions, self.core.roster.members)
+function Calendar:lineup(record, at)
+    return Event.lineup(
+        record.current,
+        record.responses,
+        record.decisions,
+        self.core.roster.members,
+        at or self.platform:serverTime()
+    )
 end
 
 function Calendar:list(first, last)
@@ -882,7 +907,7 @@ function Calendar:watchSeats(at)
         local event, response = record.current, record.responses[me]
         local status
         if response and not event.cancelled then
-            for _, entry in ipairs(self:lineup(record)) do
+            for _, entry in ipairs(self:lineup(record, at)) do
                 if entry.guid == me then
                     status = entry.status
                     break

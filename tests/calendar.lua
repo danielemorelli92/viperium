@@ -142,7 +142,7 @@ test("calendar creator permissions and restricted titles apply locally and to di
     equal(c.calendar:save(draft(c), nil, 1), "calendarDenied")
 end)
 
-test("calendar signups respect the cap and quotas and deterministically promote a waiting member", function()
+test("calendar quotas reserve seats until the signup deadline and promotion stays deterministic", function()
     local world = World.new()
     local owner = world:player("Owner", 1)
     local first = world:player("First", 6)
@@ -153,10 +153,14 @@ test("calendar signups respect the cap and quotas and deterministically promote 
     world:step(8)
     local key = create(a, { minimum = 30, healers = 1 })
     world:step(8)
-    equal(b.calendar:respond(b.calendar:get(key), "C", "H"), "calendarResponseSaved")
-    equal(c.calendar:respond(c.calendar:get(key), "C", "H"), "calendarResponseSaved")
-    equal(d.calendar:respond(d.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    equal(b.calendar:respond(b.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world.now = world.now + 2
+    equal(c.calendar:respond(c.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world.now = world.now + 2
+    equal(d.calendar:respond(d.calendar:get(key), "C", "H"), "calendarResponseSaved")
     world:step(9)
+    -- The healer seat is reserved: the second damage dealer waits although
+    -- they signed up before the healer.
     for _, core in ipairs({ a, b, c, d }) do
         local state, seats = statuses(core, key)
         equal(seats, 2)
@@ -168,14 +172,136 @@ test("calendar signups respect the cap and quotas and deterministically promote 
     world:step(7)
     equal(statuses(b, key)[first.guid], "W")
     equal(statuses(d, key)[second.guid], "C")
+    -- The healer withdraws: the reserved seat stays empty until the deadline.
+    equal(d.calendar:respond(d.calendar:get(key), "N", "H"), "calendarResponseSaved")
+    world:step(8)
+    local state, seats = statuses(b, key)
+    equal(seats, 1)
+    equal(state[first.guid], "W")
+    local seated = noticeCount(b, "noticeCalendarSeated")
     local event = a.calendar:get(key).current
     world.now = world.now + event.cutoff - a.platform:serverTime() + 1
-    world:step(4)
-    equal(b.calendar:respond(b.calendar:get(key), "R", "H"), "calendarClosed")
-    equal(c.calendar:respond(c.calendar:get(key), "N", "H"), "calendarResponseSaved")
+    world:step(12)
+    -- After the deadline the unfilled reserved seat goes to the queue.
+    for _, core in ipairs({ a, b, c, d }) do
+        state, seats = statuses(core, key)
+        equal(seats, 2)
+        equal(state[first.guid], "C")
+        equal(state[second.guid], "C")
+    end
+    equal(noticeCount(b, "noticeCalendarSeated"), seated + 1)
+    equal(b.calendar:respond(b.calendar:get(key), "R", "D"), "calendarClosed")
+    equal(c.calendar:respond(c.calendar:get(key), "N", "D"), "calendarResponseSaved")
     world:step(8)
     equal(statuses(a, key)[first.guid], "C")
     equal(statuses(d, key)[second.guid], "N")
+end)
+
+test("reserved seats keep filled reservations after the deadline and allow overflow", function()
+    local members, responses = {}, {}
+    local event = {
+        capacity = 3,
+        tanks = 1,
+        healers = 1,
+        damage = 0,
+        minimum = 0,
+        maximum = 0,
+        created = 100,
+        cutoff = 1000,
+    }
+    local function sign(guid, at, role, status)
+        members[guid] = { level = 20 }
+        responses[guid] = { at = at, status = status or "C", role = role, revision = 1 }
+    end
+    sign("Player-100-00000001", 200, "D")
+    sign("Player-100-00000002", 210, "D")
+    sign("Player-100-00000003", 220, "T")
+    sign("Player-100-00000004", 230, "T")
+    local function map(at)
+        local rows, seats = Event.lineup(event, responses, {}, members, at)
+        local result = {}
+        for _, row in ipairs(rows) do
+            result[row.guid] = row.status
+        end
+        return result, seats
+    end
+    -- Before the deadline: one free seat, one tank seat, one healer seat.
+    local state, seats = map(500)
+    equal(seats, 2)
+    equal(state["Player-100-00000001"], "C")
+    equal(state["Player-100-00000002"], "W")
+    equal(state["Player-100-00000003"], "C")
+    equal(state["Player-100-00000004"], "W")
+    equal(Event.reserving(event, 1000), true)
+    equal(Event.reserving(event, 1001), false)
+    -- After it the seated tank keeps the reservation and the healer seat goes
+    -- to the next in queue, whatever the role.
+    state, seats = map(1001)
+    equal(seats, 3)
+    equal(state["Player-100-00000002"], "C")
+    equal(state["Player-100-00000003"], "C")
+    equal(state["Player-100-00000004"], "W")
+    -- A role may use free seats beyond its reservation.
+    responses["Player-100-00000001"].role = "T"
+    state = map(500)
+    equal(state["Player-100-00000001"], "C")
+    equal(state["Player-100-00000003"], "W")
+    -- Without quotas the queue order alone decides, before and after.
+    event.tanks, event.healers = 0, 0
+    state, seats = map(500)
+    equal(seats, 3)
+    equal(state["Player-100-00000004"], "W")
+end)
+
+test("reserved seats cannot exceed the capacity of a new event", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local a = world:connect(owner)
+    world:step(8)
+    local status = a.calendar:save(draft(a, { capacity = 2, tanks = 1, healers = 1, damage = 1 }), nil, 1)
+    equal(status, "calendarQuotaTooMany")
+    assert(addon.L.calendarQuotaTooMany)
+end)
+
+test("confirming after an uncertain answer starts the queue at the confirmation", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local first, second = world:player("First", 6), world:player("Second", 6)
+    local a, b, c = world:connect(owner), world:connect(first), world:connect(second)
+    world:step(8)
+    local key = create(a, { capacity = 1 })
+    world:step(8)
+    equal(b.calendar:respond(b.calendar:get(key), "U", "D"), "calendarResponseSaved")
+    local uncertain = b.platform:serverTime()
+    world.now = world.now + 5
+    equal(c.calendar:respond(c.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world.now = world.now + 5
+    equal(b.calendar:respond(b.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    local confirmed = b.platform:serverTime()
+    world:step(9)
+    assert(confirmed > uncertain)
+    for _, core in ipairs({ a, b, c }) do
+        equal(core.calendar:get(key).responses[first.guid].at, confirmed)
+        local state = statuses(core, key)
+        equal(state[second.guid], "C")
+        equal(state[first.guid], "W")
+    end
+    -- Switching between confirmed and reserve keeps the signup time.
+    local signed = c.calendar:get(key).responses[second.guid].at
+    world.now = world.now + 5
+    equal(c.calendar:respond(c.calendar:get(key), "R", "D"), "calendarResponseSaved")
+    world.now = world.now + 5
+    equal(c.calendar:respond(c.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world:step(9)
+    equal(a.calendar:get(key).responses[second.guid].at, signed)
+    equal(statuses(a, key)[second.guid], "C")
+    -- Going back to uncertain keeps the time, but confirming again restarts it.
+    world.now = world.now + 5
+    equal(b.calendar:respond(b.calendar:get(key), "U", "D"), "calendarResponseSaved")
+    equal(b.calendar:get(key).responses[first.guid].at, confirmed)
+    world.now = world.now + 5
+    equal(b.calendar:respond(b.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    assert(b.calendar:get(key).responses[first.guid].at > confirmed)
 end)
 
 test(

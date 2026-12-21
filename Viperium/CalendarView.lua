@@ -584,7 +584,7 @@ end
 
 function View:refreshDetail(record, at)
     local event = record.current
-    local lineup, seated = self.service:lineup(record)
+    local lineup, seated = self.service:lineup(record, at)
     local members = self.core.roster.members
     local owner, assistant = members[event.owner], event.assistant and members[event.assistant]
     local organizer = display(owner.target or L.none)
@@ -613,7 +613,9 @@ function View:refreshDetail(record, at)
             event.maximum > 0 and event.maximum or L.none
         )
     end
-    if event.tanks + event.healers + event.damage > 0 then
+    if event.tanks + event.healers + event.damage > 0 and not Event.reserving(event, at) then
+        lines[#lines + 1] = L.calendarQuotaReleased
+    elseif event.tanks + event.healers + event.damage > 0 then
         lines[#lines + 1] = L.calendarQuotaSummary:format(
             event.tanks > 0 and event.tanks or L.none,
             event.healers > 0 and event.healers or L.none,

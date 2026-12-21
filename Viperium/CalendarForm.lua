@@ -69,6 +69,17 @@ function Form.new(view)
         assistant = field(settings, L.calendarAssistant, nil, 1, -142, 72),
         repeats = field(settings, L.calendarRepeats, 212, 1, -193, 1),
     }
+    for _, name in ipairs({ "tanks", "healers", "damage" }) do
+        local input = self.fields[name]
+        input:SetScript("OnEnter", function()
+            GameTooltip:SetOwner(input, "ANCHOR_TOP")
+            GameTooltip:SetText(L.calendarQuotaHint, nil, nil, nil, nil, true)
+            GameTooltip:Show()
+        end)
+        input:SetScript("OnLeave", function()
+            GameTooltip:Hide()
+        end)
+    end
     self.fields.repeats:SetScript("OnTextChanged", function()
         self:refreshPreview()
     end)
