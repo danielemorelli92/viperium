@@ -13,6 +13,8 @@
 - Restore the prerequisites of Lethtendris's Web (7488, 7489) in the dungeon catalogue and reject overlapping quest records that disagree on eligibility.
 - Keep a competition cancelled when the organizer's seal arrives after a moderator's cancellation. A client that sealed first voids the stored outcome and records a linked reversal.
 - Count hunting kills made by the player's own pet or guardian. A killing blow needs a matching death within three seconds, and each creature still counts once.
+- Keep the first signup time while a member stays signed up, so changing role or status no longer loses a seat. A seated member can still change role after the signup deadline.
+- Notify a member who gains an event seat or goes back to the waiting list.
 
 ## 2.14.1
 

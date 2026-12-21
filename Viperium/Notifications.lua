@@ -45,6 +45,8 @@ local known = {
     noticeCalendarChanged = true,
     noticeCalendarStart = true,
     noticeCalendarEnd = true,
+    noticeCalendarSeated = true,
+    noticeCalendarUnseated = true,
 }
 
 local categories = {
@@ -63,6 +65,8 @@ local categories = {
     noticeCalendarChanged = "calendar",
     noticeCalendarStart = "calendar",
     noticeCalendarEnd = "calendar",
+    noticeCalendarSeated = "calendar",
+    noticeCalendarUnseated = "calendar",
     noticeAnnouncement = "announcements",
     noticeGroup = "groups",
     noticeSignalQuesting = "groups",
