@@ -231,36 +231,8 @@ function Crafting:setRegistration(profession, active)
             nil,
             "R/" .. profession
         )
-        if active then
-            self.transport:enqueue({ Crafting.serviceCapability }, nil, "V")
-        end
     end
     return "craftSaved"
-end
-
--- Clients that understand service orders announce it with a packet older
--- clients ignore. Only those artisans are offered services, because an older
--- client silently drops a service snapshot.
-Crafting.serviceCapability = "V|s"
-
-function Crafting:acceptServiceCapability(guid)
-    if not self.core.roster.members[guid] then
-        return
-    end
-    local data = self:data(true)
-    data.services = data.services or {}
-    if not data.services[guid] then
-        data.services[guid] = true
-        self:invalidateCatalogue()
-    end
-end
-
-function Crafting:offersServices(guid)
-    if guid == self.core.character then
-        return true
-    end
-    local data = self:data(false)
-    return data and data.services and data.services[guid] == true or false
 end
 
 function Crafting:eligible(guid, order, profile)
@@ -276,7 +248,6 @@ function Crafting:eligible(guid, order, profile)
             (order.profession == 0 or order.profession == profession)
             and self:registered(guid, profession)
             and Order.offerMatches(recipes and recipes[profession], order.recipe, order.item, order.service)
-            and (not order.service or self:offersServices(guid))
         then
             return true
         end
@@ -548,10 +519,7 @@ function Crafting:hasArtisanRecipes(guid)
     for profession, group in pairs((profile and profile.recipes) or {}) do
         if self:registered(guid, profession) then
             for _, recipe in pairs(group.values) do
-                if
-                    recipe.output and recipe.output.item
-                    or Order.serviceRecipe(recipe) and self:offersServices(guid)
-                then
+                if recipe.output and recipe.output.item or Order.serviceRecipe(recipe) then
                     return true
                 end
             end

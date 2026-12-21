@@ -23,14 +23,13 @@ function Crafting:reply(sender, now)
     if not data then
         return
     end
-    -- Registrations and the service capability travel as one queued batch.
+    -- Registrations travel as one queued batch.
     local registrations = {}
     for profession, value in pairs(data.artisans[guid] or {}) do
         registrations[#registrations + 1] =
             table.concat({ "R", profession, value.revision, value.active and 1 or 0 }, "|")
     end
     if #registrations > 0 then
-        registrations[#registrations + 1] = Crafting.serviceCapability
         self.transport:enqueue(registrations, sender)
     end
     local live, closed = {}, {}

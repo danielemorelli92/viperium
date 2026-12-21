@@ -70,15 +70,14 @@ test("a service completes only on the requester's confirmation, never on shipmen
     equal(Order.state(item, 31), "completed")
 end)
 
-test("service snapshots round-trip and stay unreadable to earlier order codecs", function()
+test("service snapshots round-trip with item 0 and keep their constraints", function()
     local order = serviceOrder({ reservedAt = 20 })
     local body = Codec.pack(order)
     local fields = {}
     for value in (body .. "|"):gmatch("([^|]*)|") do
         fields[#fields + 1] = value
     end
-    -- Earlier clients accept only 20 or 21 fields and an item ID of at least 1.
-    equal(#fields, 22)
+    equal(#fields, 21)
     equal(fields[5], "0")
     local copy = assert(Codec.unpack(body, order.id, order.revision, order.owner, 100))
     equal(copy.service, true)
@@ -88,14 +87,14 @@ test("service snapshots round-trip and stay unreadable to earlier order codecs",
     copy = assert(Codec.unpack(Codec.pack(order), order.id, order.revision, order.owner, 100))
     equal(copy.reservedAt, nil)
     equal(copy.method, 1)
-    for _, change in ipairs({ { method = 0 }, { recipe = 0 }, { item = 123 } }) do
+    for _, change in ipairs({ { method = 0 }, { recipe = 0 }, { variant = "item:123" } }) do
         local invalid = serviceOrder(change)
         equal(Codec.unpack(Codec.pack(invalid), invalid.id, invalid.revision, invalid.owner, 100), nil)
     end
-    local item = serviceOrder({ service = false })
-    equal(Codec.unpack(Codec.pack(item), item.id, item.revision, item.owner, 100), nil)
-    local tampered = Codec.pack(serviceOrder()):gsub("|s$", "|x")
-    equal(Codec.unpack(tampered, order.id, order.revision, order.owner, 100), nil)
+    -- An item order always names an item and is never read as a service.
+    local item = serviceOrder({ service = false, item = 123 })
+    copy = assert(Codec.unpack(Codec.pack(item), item.id, item.revision, item.owner, 100))
+    equal(copy.service, nil)
 end)
 
 test("the recipe reader marks enchant schematics as services", function()
@@ -140,10 +139,10 @@ test("the recipe reader marks enchant schematics as services", function()
     assert(Order.serviceRecipe(values[enchantRecipe]))
 end)
 
-local function setup(announce)
+local function setup()
     local world = World.new()
     local players, cores = {}, {}
-    for index, name in ipairs({ "Issuer", "Enchanter", "Legacy" }) do
+    for index, name in ipairs({ "Issuer", "Enchanter", "Inactive" }) do
         local player = world:player(name, index == 1 and 1 or 6)
         players[index] = player
         cores[index] = world:connect(player)
@@ -179,12 +178,9 @@ local function setup(announce)
                 },
             },
         }
-        if index == 3 then
-            -- An earlier client registers without the service capability.
-            artisan.crafting:acceptRegistration(artisan.character, enchanting, 1, true)
-            artisan.crafting.transport:enqueue({ "R|" .. enchanting .. "|1|1" }, nil, "R/" .. enchanting)
-        else
-            equal(artisan.crafting:setRegistration(enchanting, announce ~= false), "craftSaved")
+        -- The third enchanter knows the recipe but is not a registered artisan.
+        if index == 2 then
+            equal(artisan.crafting:setRegistration(enchanting, true), "craftSaved")
         end
     end
     world:step(4)
@@ -211,11 +207,9 @@ local function draft(target)
     }
 end
 
-test("only artisans announcing service support are offered services and listed", function()
+test("registered artisans with an enchant schematic are offered services and listed", function()
     local _, cores, players = setup()
     local issuer = cores[1]
-    assert(issuer.crafting:offersServices(players[2].guid))
-    equal(issuer.crafting:offersServices(players[3].guid), false)
     local rows = issuer.crafting:catalog("", nil)
     equal(#rows, 1)
     equal(rows[1].guid, players[2].guid)
@@ -390,7 +384,7 @@ test("an artisan who loses a registered profession is told once and orders show 
     equal(notices(issuer), 0)
 end)
 
-test("a service-only artisan still offers a personal order from the profile", function()
+test("a registered service-only artisan offers a personal order from the profile", function()
     local _, cores, players = setup()
     local issuer = cores[1]
     assert(issuer.crafting:hasArtisanRecipes(players[2].guid))

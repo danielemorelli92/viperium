@@ -56,9 +56,7 @@ function Catalog.search(self, query, guid, step, options)
                             step()
                         end
                         local output = entry.output and entry.output.item
-                        local service = not addon.Profile.id(output)
-                            and Order.serviceRecipe(entry)
-                            and self:offersServices(member.guid)
+                        local service = not addon.Profile.id(output) and Order.serviceRecipe(entry)
                         if addon.Profile.id(output) or service then
                             professions[profession] = professions[profession] or group.name
                             if

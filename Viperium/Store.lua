@@ -87,6 +87,8 @@ function Store.open(saved)
                     return nil, "invalid"
                 end
             end
+            -- Service support was once announced per artisan; every client has it now.
+            discarded[#discarded + 1] = { crafting, "services" }
         end
         for guid, known in pairs(guild.members) do
             if not addon.isGUID(guid) or known ~= true then
