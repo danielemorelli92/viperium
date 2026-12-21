@@ -98,6 +98,7 @@ function Observations:observe(event, first, second)
     local core = self.core
     if not core:verified() then
         self.trade, self.mail, self.inbox, self.mailPickup, self.inboxDelta = nil, nil, nil, nil, nil
+        self.enchant = nil
         self.inboxPositions, self.pickupIntent, self.compose = nil, nil, nil
         return
     end

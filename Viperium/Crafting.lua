@@ -548,7 +548,10 @@ function Crafting:hasArtisanRecipes(guid)
     for profession, group in pairs((profile and profile.recipes) or {}) do
         if self:registered(guid, profession) then
             for _, recipe in pairs(group.values) do
-                if recipe.output and recipe.output.item then
+                if
+                    recipe.output and recipe.output.item
+                    or Order.serviceRecipe(recipe) and self:offersServices(guid)
+                then
                     return true
                 end
             end

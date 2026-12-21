@@ -389,3 +389,10 @@ test("an artisan who loses a registered profession is told once and orders show 
     assert(issuer.crafting:incompatible(order))
     equal(notices(issuer), 0)
 end)
+
+test("a service-only artisan still offers a personal order from the profile", function()
+    local _, cores, players = setup()
+    local issuer = cores[1]
+    assert(issuer.crafting:hasArtisanRecipes(players[2].guid))
+    equal(issuer.crafting:hasArtisanRecipes(players[3].guid), false)
+end)
