@@ -971,7 +971,6 @@ addon.L = {
     recipeCandidateStale = " · dati datati",
     recipeCandidateSpecialization = " · specializzazione da verificare",
     noticeRecipeFound = "Hai trovato una ricetta. Apri Scambio ricette per vedere i destinatari.",
-    noticeRecipeHint = "Un membro ha trovato una ricetta che cerchi. Controlla la tua richiesta.",
     noticeRecipeAvailable = "Un membro ha reso disponibile una ricetta che cerchi.",
     upgrades = "Equipaggiamento",
     upgradeActiveBuild = "Automatica · Build attiva",

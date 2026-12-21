@@ -347,7 +347,6 @@ test("recipe holders get deduplicated private alerts for both request and acquis
     world:step(6)
     equal(notices(a, "noticeRecipeFound"), 1)
     equal(notices(a, "noticeRecipeWanted"), 2)
-    equal(notices(b, "noticeRecipeHint"), 0)
     equal(notices(c, "noticeRecipeWanted"), 0)
     local notification
     for _, row in ipairs(addon.Notifications.list(a.settings, donor.guid, a.platform:serverTime())) do

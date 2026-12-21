@@ -29,7 +29,6 @@ local registry = {
     noticeCompatibleOrder = { "orders", "medium" },
     -- A wanted recipe became available.
     noticeRecipeAvailable = { "recipes", "high" },
-    noticeRecipeHint = { "recipes", "high" },
     noticeRecipeWanted = { "recipes", "medium" },
     noticeRecipeFound = { "recipes", "low" },
     -- Event reminders and changes for enrolled players.
