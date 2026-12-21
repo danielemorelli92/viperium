@@ -161,8 +161,13 @@ test(
         world:step(1)
         -- An unchanged read still retires held comparisons (2.31 line) but
         -- publishes nothing: the notice count below stays at one.
+        local revision = core.upgrades.revision
         core.profiles:equipmentChanged(slot)
+        core.profiles:equipmentChanged(slot)
+        equal(core.upgrades.revision, revision + 1)
         world:step(1)
+        equal(core.upgrades.revision, revision + 2)
+        equal(#notices(), 1)
         equal(core.profiles:localProfile(owner.guid).equipment.HeadSlot.id, 46)
 
         other.profiles:requestMemberProfile(owner.guid)
@@ -438,6 +443,74 @@ test(
         equal(#profile.talents.values, 0)
     end
 )
+
+test("local talent reader rejects staged, changing and incomplete captures", function()
+    local function fixture()
+        local world = World.new()
+        local player = world:player("Reader", 1)
+        player.combatRole, player.talentGroup = "DAMAGER", 1
+        local node = { ID = 10, activeRank = 1, activeEntry = { entryID = 110 } }
+        player.talentConfigs = {
+            { nodeIDs = { 10 }, nodes = { [10] = node } },
+            { nodeIDs = { 10 }, nodes = { [10] = { ID = 10, activeRank = 0 } } },
+        }
+        local api = world:api(player)
+        return addon.Platform.new(api), player, node
+    end
+    local function rejected(platform, expected)
+        local snapshot, reason = addon.ProfileReader.talents(platform, 42)
+        equal(snapshot, nil)
+        equal(reason, expected)
+    end
+    local platform, player, node = fixture()
+    local snapshot, status = addon.ProfileReader.talents(platform, 42)
+    equal(status, "committed")
+    equal(snapshot.configID, 101)
+    equal(snapshot.specialization, 1)
+    equal(snapshot.values[1].rank, 1)
+    equal(snapshot.observedAt, 42)
+    player.talentConfigs[1].staged = true
+    rejected(platform, "staged")
+    player.talentConfigs[1].staged = false
+    node.entryIDsWithCommittedRanks = { 999 }
+    rejected(platform, "incomplete")
+    for _, change in ipairs({ "group", "config", "spec", "staged", "rank", "missing" }) do
+        platform, player, node = fixture()
+        local traits, specs = platform.api.C_Traits, platform.api.C_SpecializationInfo
+        local read = traits.GetNodeInfo
+        traits.GetNodeInfo = function(configID, nodeID)
+            local result = copy(read(configID, nodeID))
+            if change == "group" then
+                player.talentGroup = 2
+            elseif change == "config" then
+                specs.GetCombatConfigIDForSpecGroup = function()
+                    return 102
+                end
+            elseif change == "spec" then
+                specs.GetSpecializationInfo = function()
+                    return 2
+                end
+            elseif change == "staged" then
+                player.talentConfigs[1].staged = true
+            elseif change == "rank" then
+                node.activeRank = 2
+            elseif change == "missing" then
+                return nil
+            end
+            return result
+        end
+        rejected(platform, change == "missing" and "incomplete" or "changed")
+    end
+    platform, player, node = fixture()
+    player.combatRole, node.activeRank = nil, 0
+    snapshot, status = addon.ProfileReader.talents(platform, 42)
+    equal(status, "unknown-specialization")
+    equal(#snapshot.values, 0)
+    platform.api.C_SpecializationInfo.GetSpecialization = nil
+    rejected(platform, "unknown-specialization")
+    platform.api.C_Traits = nil
+    rejected(platform, "unavailable")
+end)
 
 test("main and alt links require explicit local ownership and support promotion and departure", function()
     local world = World.new()
