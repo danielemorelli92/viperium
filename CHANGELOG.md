@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Order enchants as services: pick an enchant from the catalogue, labelled "Servizio (incantamento)", and meet the artisan to trade. The requester completes the order with "Confermo di aver ricevuto il servizio". A completed trade with the enchant staged in the "Will not be traded" slot offers that confirmation in one click. Mail is not offered and shipment never completes a service. Only artisans running this version receive service orders; 2.14.x clients ignore them.
+- Tell an artisan once when they lose a registered profession ("Non risulti più in grado di lavorare per una professione registrata…") and mark their open orders as "Incompatibile" for both artisan and requester.
 - Use the specified palette: emerald #32694E for selection, gold #C1A36A for accents and anthracite #141B18 for the window. The interface artwork is still provisional.
 - Close the main window with Escape and add a "Apri o chiudi Viperium" key binding under AddOns in the native key bindings menu.
 - Build distributed archives only with the guild digest. Packaging runs from the manual "Viperium package" workflow, separate from the checks, and the GitHub updater downloads from it.
