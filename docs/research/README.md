@@ -22,7 +22,7 @@ Research only. This folder does not change addon behavior, attest current live g
 | Can that player enter Onyxia, Dalaran or UBRS? | [Onyxia](progression/attunements/onyxia.md) · [access matrix](progression/attunements/access-matrix.md) |
 | Where an item comes from and what a catalogue can claim | [OneForAll](ecosystem/oneforall/gear-planner.md) · [EG Link](progression/quest-rewards/eg-link-71427.md) · [dungeon audit](progression/dungeons/loot-validation-71427.md) |
 | Why a guide weight or alternate specialization should not be used as live truth | [Scoring and snapshots](gear/scoring/model-and-build-evidence.md) · [legacy source matrix](ecosystem/world-of-tools/source-review-132.md) |
-| Can the addon credit Honor or correct a fishing event? | [Honor attribution](guild/competitions/battleground-honor.md) · [evidence and repricing](guild/competitions/evidence-and-repricing.md) |
+| How does the addon score battleground Honor, or correct a fishing event? | [Honor attribution](guild/competitions/battleground-honor.md) · [evidence and repricing](guild/competitions/evidence-and-repricing.md) |
 
 Quick search from the repository root: `python3 docs/research/search.py 'Fiera di Lunacupa'` or `python3 docs/research/search.py item:4265`. For an ordinary browse, see [search and validation examples](SEARCH.md).
 
@@ -194,7 +194,7 @@ Quick search from the repository root: `python3 docs/research/search.py 'Fiera d
 
 **competitions**
 
-- [Battleground Honor attribution: negative native findings](guild/competitions/battleground-honor.md)
+- [Battleground Honor attribution: client sources and scoring design](guild/competitions/battleground-honor.md)
 - [Competition events, evidence and derived totals](guild/competitions/evidence-and-repricing.md)
 
 **events**

@@ -11,7 +11,7 @@ Milestone sequenziali per ridurre rischio e tempi. Ogni fase termina con test, d
 | 0.5 | distribuzione/richieste ricette | requisiti, prossimità, cache banca, chiusura automatica verificati |
 | 0.6 | calendario ed eventi | permessi per tipo, iscrizioni, limiti, scadenze, promemoria |
 | 0.7 | ricerca gruppo e assistenza | gruppi, suggerimenti e richieste persistenti, accesso novizi |
-| 0.8 | pesca, raccolta, caccia, duelli, personalizzate | rilevamento con evidenza o fallback dichiarato, classifica, correzioni |
+| 0.8 | pesca, raccolta, caccia, duelli, personalizzate, campi di battaglia (Onore) | rilevamento con evidenza o fallback dichiarato, classifica, correzioni |
 | 0.9 | dashboard adattiva/manuale, UI/notifiche, annunci minimi, finalizzazioni punti, ottimizzazione | widget, localizzazione, benchmark e compatibilità World of Tools |
 | 1.0 | stabilizzazione, test multi-client, packaging, release interna | tutti i criteri TESTING.md e RELEASE.md, approvazione committente |
 

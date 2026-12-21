@@ -581,10 +581,10 @@
     {
       "topic": "guild",
       "path": "guild/competitions/battleground-honor.md",
-      "title": "Battleground Honor attribution: negative native findings",
-      "scope": "71427 source and offline passive counters; automatic live attribution unverified",
-      "evidence": "71427 native source and offline passive counters; automatic scoring unverified",
-      "keywords": "BG-AUTO-01 PVP_MATCH_COMPLETE POST_MATCH_CURRENCY_REWARD_UPDATE Camelot Honor 1:1 replay idempotency BG battleground honor onore campo di battaglia POST_MATCH_CURRENCY_REWARD_UPDATE PVP_MATCH_COMPLETE",
+      "title": "Battleground Honor attribution: client sources and scoring design",
+      "scope": "71139 runtime dump and 71542 source; in scope by owner decision 2026-12-21; live scoring unverified",
+      "evidence": "Source and runtime-dump review with synthetic tests; no live battleground observation",
+      "keywords": "BG-AUTO-01 CHAT_MSG_COMBAT_HONOR_GAIN COMBATLOG_HONORGAIN COMBATLOG_HONORAWARD CURRENCY_DISPLAY_UPDATE PVP_MATCH_COMPLETE GetBattlefieldWinner IsInInstance Camelot Honor 1901 BG battleground honor onore campo di battaglia POST_MATCH_CURRENCY_REWARD_UPDATE",
       "status": "open"
     },
     {
@@ -1295,7 +1295,9 @@
           "battleground",
           "campo di battaglia",
           "POST_MATCH_CURRENCY_REWARD_UPDATE",
-          "PVP_MATCH_COMPLETE"
+          "PVP_MATCH_COMPLETE",
+          "CHAT_MSG_COMBAT_HONOR_GAIN",
+          "COMBATLOG_HONORAWARD"
         ],
         "ids": []
       },

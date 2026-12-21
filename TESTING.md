@@ -22,6 +22,7 @@ Use unit tests for deterministic logic, mock adapter integration tests, reproduc
 | T16 | All ranks search/assist; matching quests/roles, expiry and offline requests, no unauthorized invites, moderation restricted. |
 | T17 | Fishing/gathering/hunting provenance counted only within valid event; trade/mail/purchased items excluded; disconnection and duplicates, teams/ties and corrections; unsupported detection assisted. |
 | T18 | Duel and custom competition assisted, organizer finalization, score/visibility, history; excluded types absent in 1.0. |
+| T18b | Battleground competition: Honor, wins and honorable kills scored only inside a battleground instance, inside the window and after enrolment; duplicate chat lines dropped; one win per visit; runs flushed on leaving or at the end within wire limits; hidden scores and sealing unchanged. |
 | T19 | Finalized event IDs deduped and preserved after compaction; no currency/points balances shown or assigned. |
 | T20 | Dashboard manual/adaptive/pin/reset and per-character/shared profiles; stable while open; notification categories, cooldown, offline reconciliation, expiry, combat suppression. |
 | T21 | Italian UI strings complete; layout/resizing, minimap, slash command; coexist with World of Tools, no duplicated map features. |
@@ -519,4 +520,18 @@ Automated tests cover the technical notice tier, reserved seats before and after
 4. Compare a weapon with higher DPS on a Protection Warrior, a Protection Paladin and a Bear: expect weapon DPS to carry points for all three.
 
 The regression tests use synthetic APIs. The live client test is **NOT RUN**.
+
+## Battleground Honor competitions (owner, 2026-12-21)
+
+Automated tests (`tests/battleground_honor.lua`, competition and UI smoke additions) cover the patterns built from the 71139 global strings, positional conversions, out-of-instance, before-start and after-end rejection, duplicate chat lines, one win per visit, the 1000-unit split, hidden scores, sealing and the Diagnostics lines with every API missing. They use synthetic APIs. The live client test is **NOT RUN**: no source has been observed in a Forever battleground.
+
+Unverified in game: that `CHAT_MSG_COMBAT_HONOR_GAIN` fires for every Honor gain inside a battleground (kills, flag captures, base assaults, match end), the exact wording of the Italian strings, the winner numbering of `PVP_MATCH_COMPLETE` and `GetBattlefieldWinner()` (0 Horde, 1 Alliance assumed), `GetBattlefieldArenaFaction()` on Forever and the Honor currency ID (1901 assumed).
+
+1. Before entering, run `/run print(IsInInstance())`, `/run print(COMBATLOG_HONORAWARD)` and `/run print(COMBATLOG_HONORGAIN)`. Expect `false none` and two strings each containing exactly one `%d`. Report the strings.
+2. Create a battleground competition (kind "Campi di battaglia", 60 minutes, rules: 1 point per Honor, 50 per win, 3 per honorable kill), join it and wait for the start. In **Diagnostica**, expect "Messaggi Onore leggibili: sì · Rilevamento istanza: sì".
+3. Play one Warsong Gulch match. Inside, run `/run print(IsInInstance())` (expect `true pvp`) and, once the match ends, `/run print(GetBattlefieldWinner(), GetBattlefieldArenaFaction(), UnitFactionGroup("player"))`. Report the values and which side won.
+4. Before leaving, note the Honor shown for you in the Honor column of the native scoreboard and the Honor lines in the combat chat. Then open **Diagnostica**: report Messaggi, Onore, Uccisioni onorevoli, Vittorie and "Variazioni valuta Onore". Expect Onore equal to the sum of the chat lines; the currency total should match it (a mismatch or 0 means the currency ID differs; scoring is not affected).
+5. Leave the battleground. Within about 15 seconds the organizer sees entries with source "Rilevata": Honor (split into parts of at most 1000), one win if your side won, and the kills. The total equals 1 × Honor + 50 × win + 3 × kills. Report the totals and the scoreboard Honor; redact names.
+6. Gain Honor in the open world (for example a quest turn-in or a world PvP kill) during the competition: Diagnostica raises "Fuori dal campo" and no points are added.
+7. `/reload` inside a second match: the run of the first part must still be sent after leaving, without duplicates.
 
