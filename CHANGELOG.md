@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Repeat a new calendar event every day, every week, every two weeks or every month on the same weekday (for example the second Tuesday, or the last Friday from the 29th). The form previews the generated dates ("Prossime date: …") and occurrences keep the Italian hour across clock changes.
+- Let the organizer cancel an occurrence together with the following ones of its series ("Annulla anche le successive"). Edits still apply to one occurrence.
+- Group the changes to your events made while you were offline into one notice after login.
 - Use the specified palette: emerald #32694E for selection, gold #C1A36A for accents and anthracite #141B18 for the window. The interface artwork is still provisional.
 - Close the main window with Escape and add a "Apri o chiudi Viperium" key binding under AddOns in the native key bindings menu.
 - Build distributed archives only with the guild digest. Packaging runs from the manual "Viperium package" workflow, separate from the checks, and the GitHub updater downloads from it.
