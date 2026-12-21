@@ -1871,6 +1871,34 @@ do
     local scoreBack = assert(activeControl(runtime.L.calendarBack))
     scoreBack.scripts.OnClick(scoreBack)
 end
+do
+    -- A battleground competition covers every battleground: the zone picker
+    -- shows the fixed scope and the Honor rule is preselected.
+    local copy = assert(activeControl(runtime.L.competitionDuplicate))
+    copy.scripts.OnClick(copy)
+    local kindButton = assert(activeControl(runtime.L.competitionKinds[2]))
+    for _ = 1, 4 do
+        kindButton.scripts.OnClick(kindButton)
+    end
+    equal(kindButton:GetText(), runtime.L.competitionKinds[6])
+    local scope = assert(activeControl(runtime.L.competitionAnyBattleground))
+    equal(scope.enabled, false)
+    competitionTitle:SetText("Onore di prova")
+    local publish = assert(activeControl(runtime.L.competitionPublish))
+    publish.scripts.OnClick(publish)
+    local battleground
+    for _, guild in pairs(env.ViperiumDB.guilds) do
+        for _, record in pairs(guild.competitions or {}) do
+            if record.event.title == "Onore di prova" then
+                battleground = record.event
+            end
+        end
+    end
+    equal(assert(battleground).kind, runtime.CompetitionModel.battleground)
+    equal(battleground.zone, runtime.CompetitionModel.anyBattleground)
+    equal(#battleground.rules, 1)
+    equal(battleground.rules[1].id, 1)
+end
 local finishedBy = 0
 for _, guild in pairs(env.ViperiumDB.guilds) do
     for _, record in pairs(guild.competitions or {}) do
