@@ -4608,16 +4608,6 @@ local function protectionEvidence(render, renderShield)
         equal(presentation.isPartial(result), true)
         equal(sign, 0)
         assert(summary:find(addon.L.upgradePartialScore, 1, true))
-        print(
-            "U14-5 shield",
-            id,
-            result.deltaRaw,
-            result.dataConfidence,
-            presentation.isPartial(result),
-            sign,
-            summary,
-            table.concat(result.unknownReasons, ",")
-        )
         if render then
             core.private:record().bags = { observedAt = at, containers = { { slots = { row(id) } } } }
             render(core, id, result, true)
