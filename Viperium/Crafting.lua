@@ -275,7 +275,13 @@ function Crafting:eligible(guid, order, profile)
         if
             (order.profession == 0 or order.profession == profession)
             and self:registered(guid, profession)
-            and Order.offerMatches(recipes and recipes[profession], order.recipe, order.item, order.service)
+            and Order.offerMatches(
+                recipes and recipes[profession],
+                order.recipe,
+                order.item,
+                order.service,
+                profession
+            )
             and (not order.service or self:offersServices(guid))
         then
             return true
@@ -308,7 +314,7 @@ function Crafting:create(input)
     if service then
         -- A service has no output item and is always delivered in person.
         item, method = 0, 1
-        if recipe == 0 or (input.item and input.item ~= "") then
+        if recipe == 0 or profession ~= Order.serviceProfession or (input.item and input.item ~= "") then
             return nil, "craftInvalid"
         end
     else
@@ -550,7 +556,7 @@ function Crafting:hasArtisanRecipes(guid)
             for _, recipe in pairs(group.values) do
                 if
                     recipe.output and recipe.output.item
-                    or Order.serviceRecipe(recipe) and self:offersServices(guid)
+                    or Order.serviceRecipe(recipe, profession) and self:offersServices(guid)
                 then
                     return true
                 end

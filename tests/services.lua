@@ -32,24 +32,36 @@ local function serviceOrder(fields)
     return order
 end
 
-test("service recipes have a readable schematic without an output item", function()
-    equal(Order.serviceRecipe({ output = { minimum = 1, maximum = 1 } }), true)
-    equal(Order.serviceRecipe({ output = { enchant = true, minimum = 0, maximum = 0 } }), true)
-    equal(Order.serviceRecipe({ output = { item = 123, minimum = 1, maximum = 1 } }), false)
-    equal(Order.serviceRecipe({ output = { minimum = 0, maximum = 0 } }), false)
-    equal(Order.serviceRecipe({ name = "Unread" }), false)
+test("service recipes are Enchanting schematics without an output item", function()
+    equal(Order.serviceRecipe({ output = { minimum = 1, maximum = 1 } }, enchanting), true)
+    equal(Order.serviceRecipe({ output = { enchant = true, minimum = 0, maximum = 0 } }, enchanting), true)
+    equal(Order.serviceRecipe({ output = { item = 123, minimum = 1, maximum = 1 } }, enchanting), false)
+    equal(Order.serviceRecipe({ output = { minimum = 0, maximum = 0 } }, enchanting), false)
+    equal(Order.serviceRecipe({ name = "Unread" }, enchanting), false)
+    -- Basic Campfire (Cooking 185) places a world object: no item, no service.
+    equal(Order.serviceRecipe({ output = { minimum = 1, maximum = 1 } }, 185), false)
+    equal(Order.serviceRecipe({ output = { enchant = true, minimum = 1, maximum = 1 } }, 202), false)
+    equal(Order.serviceRecipe({ output = { minimum = 1, maximum = 1 } }), false)
     local group = {
         values = {
             [enchantRecipe] = { output = { minimum = 1, maximum = 1 } },
             [12] = { output = { item = 123, minimum = 1, maximum = 1 } },
         },
     }
-    equal(Order.offerMatches(group, enchantRecipe, 0, true), true)
-    equal(Order.offerMatches(group, 12, 0, true), false)
-    equal(Order.offerMatches(group, 0, 0, true), false)
+    equal(Order.offerMatches(group, enchantRecipe, 0, true, enchanting), true)
+    equal(Order.offerMatches(group, enchantRecipe, 0, true, 185), false)
+    equal(Order.offerMatches(group, 12, 0, true, enchanting), false)
+    equal(Order.offerMatches(group, 0, 0, true, enchanting), false)
     -- An item order never matches an enchant recipe through a missing output.
     equal(Order.offerMatches(group, enchantRecipe, 0), false)
     equal(Order.offerMatches(group, 0, 123), true)
+end)
+
+test("a service snapshot outside Enchanting is refused on the wire", function()
+    local order = serviceOrder()
+    assert(Codec.unpack(Codec.pack(order), order.id, order.revision, order.owner, 100))
+    local cooking = serviceOrder({ profession = 185 })
+    equal(Codec.unpack(Codec.pack(cooking), cooking.id, cooking.revision, cooking.owner, 100), nil)
 end)
 
 test("a service completes only on the requester's confirmation, never on shipment", function()
@@ -137,7 +149,7 @@ test("the recipe reader marks enchant schematics as services", function()
     equal(values[enchantRecipe].output.item, nil)
     equal(values[7421].output.enchant, nil)
     equal(values[7421].output.item, 6218)
-    assert(Order.serviceRecipe(values[enchantRecipe]))
+    assert(Order.serviceRecipe(values[enchantRecipe], enchanting))
 end)
 
 local function setup(announce)
@@ -224,6 +236,9 @@ test("only artisans announcing service support are offered services and listed",
     equal(select(2, issuer.crafting:create(draft(players[3].guid))), "craftIneligible")
     local invalid = draft(players[2].guid)
     invalid.item = "123"
+    equal(select(2, issuer.crafting:create(invalid)), "craftInvalid")
+    invalid = draft(players[2].guid)
+    invalid.profession = 185
     equal(select(2, issuer.crafting:create(invalid)), "craftInvalid")
     invalid = draft(players[2].guid)
     invalid.recipe = 0
