@@ -40,6 +40,7 @@ Quick search from the repository root: `python3 docs/research/search.py 'Fiera d
 - [World of Tools Gear+ release timeline](ecosystem/world-of-tools/follow-up.md#gear-plus-release-timeline)
 - [External scoring references and version boundaries](gear/scoring/external-calibration-register.md)
 - [Equipment eligibility and stat/set evidence fixtures](gear/scoring/item-stat-set-evidence.md)
+- [Forever stat weights, weapon slots and item stat keys (engine v4)](gear/scoring/forever-stat-weights-71542.md)
 - [Leatherworking offline material/source cases](professions/crafting/leatherworking-71427.md#medium-armor-kit-and-source-routing)
 - [City of Dalaran and staged dungeon sources](progression/dungeons/dalaran-and-loot-staging.md)
 - [Reproducing the Horde leveling coverage gate](progression/leveling/horde-coverage.md#offline-coverage-gate)
@@ -183,6 +184,7 @@ Quick search from the repository root: `python3 docs/research/search.py 'Fiera d
 
 - [Early scoring coverage, not runtime weights](gear/scoring/early-profile-inventory.json)
 - [Scoring reconciliation method](gear/scoring/early-reconciliation.md)
+- [Forever stat weights, weapon slots and item stat keys (engine v4)](gear/scoring/forever-stat-weights-71542.md)
 - [Gear comparison: calibration and talent snapshots](gear/scoring/model-and-build-evidence.md)
 - [Gear comparison: async data and performance baselines](gear/scoring/performance-and-unknowns.md)
 
