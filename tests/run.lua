@@ -13,7 +13,6 @@ end
 toc:close()
 assert(addon.configuredGuildHash == nil)
 local World = assert(loadfile("tests/world.lua"))(addon)
-local LegacySync = assert(loadfile("tests/legacy_sync.lua"))(addon)
 
 local passed, failed = 0, 0
 local function equal(actual, expected)
@@ -954,10 +953,9 @@ test("strict wire rejects truncated, oversized, private-channel and incompatible
     local Wire = addon.Wire
     local nonce = "0123456789abcdef"
     local policy = assert(Wire.packPolicy({
-        kind = "M",
+        kind = "A",
         revision = 4294967295,
         at = 4294967295,
-        delegate = "Player-1234567890-12345678901234",
         ranks = {
             string.rep("a", 16),
             string.rep("b", 16),
@@ -967,16 +965,21 @@ test("strict wire rejects truncated, oversized, private-channel and incompatible
         },
         caps = "335453",
     }))
-    assert(#Wire.encode("D", nonce, policy.raw) <= Wire.maxBytes)
+    assert(#Wire.encode("W", nonce, policy.raw) <= Wire.maxBytes)
     for _, sample in ipairs({
-        { Wire.encode("D", nonce), "GUILD" },
+        { Wire.encode("W", nonce), "GUILD" },
         { Wire.encode("P", nil, policy.raw), "WHISPER" },
+        { Wire.encode("H", nonce, policy.raw), "GUILD" },
+        { "1|2|O|" .. nonce, "GUILD" },
+        { "1|2|D|" .. nonce, "WHISPER" },
+        { "1|2|P|M|1|1800000000|-|-,-,-,-,-|335453", "GUILD" },
         { "1|2|H|" .. nonce .. "|trailer", "GUILD" },
         { "1|2|H|" .. nonce:sub(2), "GUILD" },
         { "1|2|H|" .. nonce .. "\0", "GUILD" },
         { string.rep("x", Wire.maxBytes + 1), "GUILD" },
-        { "1|2|P|M|00|1800000000|-|-,-,-,-,-|335453", "GUILD" },
-        { "1|2|P|M|1|1800000000|-|-,-,-,-,-|999999", "GUILD" },
+        { "1|2|P|A|00|1800000000|-|-,-,-,-,-|335453", "GUILD" },
+        { "1|2|P|A|1|1800000000|-|-,-,-,-,-|999999", "GUILD" },
+        { "1|2|P|A|1|1800000000|Player-1-00000001|-,-,-,-,-|335453", "GUILD" },
     }) do
         local kind, why = Wire.decode(unpack(sample))
         equal(kind, nil)
@@ -985,7 +988,8 @@ test("strict wire rejects truncated, oversized, private-channel and incompatible
     local kind, why = Wire.decode("2|2|H|" .. nonce, "GUILD")
     equal(kind, nil)
     equal(why, "incompatible")
-    equal(Wire.decode(Wire.encode("D", nonce, policy.raw), "WHISPER"), "D")
+    equal(Wire.decode(Wire.encode("W", nonce, policy.raw), "WHISPER"), "W")
+    equal(Wire.decode(Wire.encode("B", nonce), "GUILD"), "B")
 end)
 
 test("three ordinary clients discover each other with bounded traffic and no officer", function()
@@ -998,48 +1002,20 @@ test("three ordinary clients discover each other with bounded traffic and no off
     world:step(48)
     for _, core in ipairs(clients) do
         equal(core.sync.peerCount, 2)
-        assert(core.policy.master == nil and not core.policy:can("managePolicy"))
+        assert(core.policy.record == nil and not core.policy:can("managePolicy"))
     end
-    local hellos, offers = 0, 0
+    local hellos, others = 0, 0
     for _, packet in ipairs(world.traffic) do
         assert(not packet.message:find("Player", 1, true))
         assert(not packet.message:find("Fixture", 1, true))
-        if packet.message:find("|H|", 1, true) then
+        if packet.prefix == addon.prefix and packet.message:find("|H|", 1, true) then
             hellos = hellos + 1
-        elseif packet.message:find("|O|", 1, true) then
-            offers = offers + 1
+        elseif packet.prefix == addon.prefix and not packet.message:find("|W|", 1, true) then
+            others = others + 1
         end
     end
     equal(hellos, 3)
-    assert(offers <= 6)
-end)
-
-test("a legacy peer's lost DATA triggers one bounded request retry and an acknowledgement", function()
-    local world = World.new()
-    local a = world:player("Alpha", 6)
-    local b = world:player("Beta", 5)
-    local first = true
-    world.drop = function(packet)
-        if first and packet.from == b and packet.message:find("|D|", 1, true) then
-            first = false
-            return true
-        end
-        return false
-    end
-    local alpha, beta = world:connect(a), world:connect(b)
-    world:step(0.5)
-    LegacySync.adopt(beta)
-    local requests = 0
-    world:step(30)
-    for _, packet in ipairs(world.traffic) do
-        if packet.from == a and packet.message:find("|R|", 1, true) then
-            requests = requests + 1
-        end
-    end
-    equal(first, false)
-    equal(requests, 2)
-    equal(alpha.sync.peerCount, 1)
-    equal(beta.sync.peerCount, 1)
+    equal(others, 0)
 end)
 
 test("the read-only roster limits native-only rows to the administrator", function()
@@ -1072,7 +1048,7 @@ test("the read-only roster limits native-only rows to the administrator", functi
     equal(hasFull, false)
     equal(#limited, 1)
     equal(limited[1].guid, recruit.guid)
-    regular.sync:confirm(capt.guid, world.now)
+    regular.sync:seen(capt.guid, world.now)
     limited = regular:visibleMembers()
     equal(#limited, 2)
     equal(limited[2].guid, capt.guid)
@@ -1134,7 +1110,7 @@ test("six verified native ranks grant default roles before a policy is saved", f
     world:step(2)
     for order, core in ipairs(clients) do
         equal(core.policy:role(), order)
-        equal(core.policy.master, nil)
+        equal(core.policy.record, nil)
         equal(core.policy:can("createEvent"), order <= 5)
         equal(core.policy:can("moderatePublic"), order <= 3)
         -- Diagnostics and configuration belong to the administrator alone.
@@ -1173,9 +1149,9 @@ test("only the administrator configures permissions and may widen or narrow them
     equal(alt.policy:changeCapability("createEvent", 6), "policyInvalid")
     equal(admin.policy:defaultRanks(), "policySaved")
     world:step(4)
-    equal(member.policy.admin.revision, 1)
+    equal(member.policy.record.revision, 1)
     equal(member.policy:can("createEvent"), false)
-    -- Widening past the 2.14 defaults is an administrator power.
+    -- Widening past the defaults is an administrator power.
     equal(admin.policy:changeCapability("createEvent", 6), "policySaved")
     equal(admin.policy:changeCapability("moderatePublic", 1), "policySaved")
     equal(admin.policy:changeCapability("guildDiagnostics", 6), "policyInvalid")
@@ -1183,8 +1159,8 @@ test("only the administrator configures permissions and may widen or narrow them
     equal(admin.policy:changeCapability("unknown", 3), "policyInvalid")
     world:step(6)
     for _, core in ipairs({ admin, leader, member, alt }) do
-        equal(core.policy.master.revision, 3)
-        equal(core.policy.master.caps, "036451")
+        equal(core.policy.record.revision, 3)
+        equal(core.policy.record.caps, "036451")
         equal(core.policy:source(), "administrator")
     end
     assert(member.policy:can("createEvent"))
@@ -1196,7 +1172,7 @@ test("only the administrator configures permissions and may widen or narrow them
     -- A forwarded record or one authored by the leader or an alt is rejected.
     member:receive(
         addon.prefix,
-        leader.release:encode(addon.Wire.encode("P", nil, admin.policy.master.raw)),
+        leader.release:encode(addon.Wire.encode("P", nil, admin.policy.record.raw)),
         "GUILD",
         "Leader-Fixture"
     )
@@ -1204,22 +1180,14 @@ test("only the administrator configures permissions and may widen or narrow them
     local forged = assert(addon.Wire.packPolicy({
         kind = "A",
         revision = 9,
-        at = admin.policy.master.at,
-        ranks = admin.policy.master.ranks,
+        at = admin.policy.record.at,
+        ranks = admin.policy.record.ranks,
         caps = "066666",
     }))
-    equal(member.policy:apply(pAlt.guid, forged, world.now), "rejected")
-    equal(member.policy:apply(pMaster.guid, forged, world.now), "rejected")
-    equal(member.policy:apply(pAdmin.guid, admin.policy.master, world.now), "stale")
-    local legacy = assert(addon.Wire.packPolicy({
-        kind = "M",
-        revision = 9,
-        at = admin.policy.master.at,
-        ranks = admin.policy.master.ranks,
-        caps = "000000",
-    }))
-    equal(member.policy:apply(pMaster.guid, legacy, world.now), "stale")
-    equal(member.policy.master.revision, 3)
+    equal(member.policy:apply(pAlt.guid, forged), "rejected")
+    equal(member.policy:apply(pMaster.guid, forged), "rejected")
+    equal(member.policy:apply(pAdmin.guid, admin.policy.record), "stale")
+    equal(member.policy.record.revision, 3)
 
     -- Without the administrator in the roster the policy in force stays and nobody edits it.
     pAdmin.guild = nil
@@ -1227,9 +1195,9 @@ test("only the administrator configures permissions and may widen or narrow them
     leader:invalidate(false)
     world:step(2)
     assert(member.policy:can("createEvent"))
-    equal(member.policy.master.revision, 3)
+    equal(member.policy.record.revision, 3)
     equal(leader.policy:changeCapability("createEvent", 1), "policyInvalid")
-    equal(member.policy:apply(pAdmin.guid, forged, world.now), "rejected")
+    equal(member.policy:apply(pAdmin.guid, forged), "rejected")
 end)
 
 test("the debug role picker is opt-in and never replaces native policy authorities", function()
@@ -1246,13 +1214,17 @@ test("the debug role picker is opt-in and never replaces native policy authoriti
         return
     end
     local Debug = addon.DebugRole
+    local page = addon.AdminView.new(tester)
+    equal(page:refreshAccess(), true)
     equal(Debug.set(observer, 1), false)
     equal(Debug.set(tester, 1), true)
     equal(tester.policy:role(), 1)
+    -- The administration page is hidden during a role preview.
+    equal(page:refreshAccess(), false)
     -- A preview shows an ordinary member's view; real authority is unchanged.
     equal(tester.policy:displayCan("managePolicy"), false)
     equal(tester.policy:can("managePolicy"), true)
-    equal(observer.policy.master, nil)
+    equal(observer.policy.record, nil)
     equal(Debug.set(tester, 6), true)
     equal(tester.policy:displayCan("createEvent"), false)
     equal(Debug.set(tester, 0), true)
@@ -1272,88 +1244,49 @@ test("the debug role picker is opt-in and never replaces native policy authoriti
     equal(tester.policy:manage(), nil)
 end)
 
-test("a stored 2.14 leader policy stays effective until the administrator publishes", function()
+test("stored native leader records are discarded and only administrator records apply", function()
     local world = World.new()
-    local leaderPlayer, deputyPlayer = world:player("Leader", 1), world:player("Deputy", 2)
+    local leaderPlayer = world:player("Leader", 1)
     local observerPlayer = world:player("Observer", 6)
     local adminPlayer = world:administrator(world:player("Muzio Visconti", 4))
-    local leader = world:connect(leaderPlayer)
     local observer = world:connect(observerPlayer)
     world:step(2)
-    local at = leader.platform:serverTime()
-    local ranks = leader.roster.automaticRanks
-    local latest = assert(addon.Wire.packPolicy({
-        kind = "M",
-        revision = 2,
-        at = at,
-        delegate = deputyPlayer.guid,
-        ranks = ranks,
-        caps = "335443",
-    }))
-    local earlier = assert(addon.Wire.packPolicy({
-        kind = "M",
-        revision = 1,
-        at = at,
-        ranks = ranks,
-        caps = addon.Permissions.defaultCaps,
-    }))
-    local amendment = assert(addon.Wire.packPolicy({
-        kind = "V",
-        revision = 1,
-        at = at,
-        parentActor = leaderPlayer.guid,
-        parent = addon.sha256(latest.raw):sub(1, 16),
-        caps = "332443",
-    }))
-    local savedGuild = observerPlayer.guild
-    observerPlayer.guild = nil
-    equal(observer.policy:apply(leaderPlayer.guid, latest, world.now), "rejected")
-    observerPlayer.guild = savedGuild
-    equal(observer.policy:apply(deputyPlayer.guid, amendment, world.now), "waiting")
-    equal(observer.policy.deputy, nil)
-    equal(observer.policy:apply(leaderPlayer.guid, latest, world.now), "applied")
-    equal(observer.policy.deputy.revision, 1)
-    equal(observer.policy:apply(leaderPlayer.guid, earlier, world.now), "stale")
-    equal(observer.policy:apply(leaderPlayer.guid, latest, world.now), "stale")
-    equal(observer.policy:apply(deputyPlayer.guid, amendment, world.now), "stale")
-    local future = assert(addon.Wire.packPolicy({
-        kind = "M",
-        revision = 3,
-        at = at + 900,
-        ranks = ranks,
-        caps = latest.caps,
-    }))
-    equal(observer.policy:apply(leaderPlayer.guid, future, world.now), "rejected")
-
-    -- The stored legacy policy survives a reload as the effective policy.
-    observer = world:connect(observerPlayer, copy(observer.db), false)
+    local at = observer.platform:serverTime()
+    local ranks = observer.roster.automaticRanks
+    -- A leader record saved by a development build of the previous major.
+    local db = copy(observer.db)
+    for _, guild in pairs(db.guilds) do
+        guild.master = {
+            actor = leaderPlayer.guid,
+            raw = "M|2|" .. at .. "|-|" .. table.concat(ranks, ",") .. "|335443",
+        }
+        guild.deputy = { actor = leaderPlayer.guid, raw = "V|1|1|-|-|000000" }
+    end
+    observer = world:connect(observerPlayer, db, false)
     world:step(2)
-    equal(observer.policy:source(), "legacy")
-    equal(observer.policy:caps(), "332443")
-    equal(observer.policy:can("createEvent"), false)
-    equal(observer.policy:authoredPolicy(), nil)
+    for _, guild in pairs(observer.db.guilds) do
+        equal(guild.master, nil)
+        equal(guild.deputy, nil)
+    end
+    equal(observer.policy:source(), "defaults")
+    equal(observer.policy:caps(), addon.Permissions.defaultCaps)
+    equal(addon.Wire.unpackPolicy("M|2|" .. at .. "|-|" .. table.concat(ranks, ",") .. "|335443"), nil)
 
-    -- The administrator's first record starts from that policy and replaces it.
     local admin = world:connect(adminPlayer, nil)
     world:step(2)
-    equal(admin.policy:apply(leaderPlayer.guid, latest, world.now), "applied")
     equal(admin.policy:changeCapability("createEvent", 6), "policySaved")
-    equal(admin.policy.master.caps, "036443")
-    equal(admin.policy.master.ranks[1], ranks[1])
+    equal(admin.policy.record.caps, "036453")
     world:step(6)
     equal(observer.policy:source(), "administrator")
-    equal(observer.policy.deputy, nil)
     assert(observer.policy:can("createEvent"))
-    equal(observer.policy:apply(leaderPlayer.guid, future, world.now), "rejected")
-    local newer = assert(addon.Wire.packPolicy({
-        kind = "M",
-        revision = 4,
-        at = at,
+    local future = assert(addon.Wire.packPolicy({
+        kind = "A",
+        revision = 9,
+        at = at + 900,
         ranks = ranks,
         caps = "000000",
     }))
-    equal(observer.policy:apply(leaderPlayer.guid, newer, world.now), "stale")
-    assert(observer.policy:can("createEvent"))
+    equal(observer.policy:apply(adminPlayer.guid, future), "rejected")
 end)
 
 test("an offline member restores policy from its author and preserves it across reload", function()
@@ -1366,13 +1299,13 @@ test("an offline member restores policy from its author and preserves it across 
     world:step(27)
     local regular = world:connect(delayed)
     world:step(48)
-    equal(regular.policy.master.revision, 1)
+    equal(regular.policy.record.revision, 1)
     assert(regular.policy:can("createEvent") and not regular.policy:can("createRestrictedEvent"))
     assert(regular.sync.peerCount > 0)
     native.core = nil
     regular = world:connect(delayed, copy(regular.db), false)
     world:step(3)
-    equal(regular.policy.master.revision, 1)
+    equal(regular.policy.record.revision, 1)
     assert(regular.policy:can("createEvent"))
 end)
 
@@ -1438,12 +1371,12 @@ test("100 simulated guild members stay within queue limits during simultaneous l
         world:connect(world:player("Member" .. i, 6))
     end
     world:step(65)
-    local hellos, offers, withPeers = 0, 0, 0
+    local hellos, beacons, withPeers = 0, 0, 0
     for _, packet in ipairs(world.traffic) do
         if packet.message:find("|H|", 1, true) then
             hellos = hellos + 1
-        elseif packet.message:find("|O|", 1, true) then
-            offers = offers + 1
+        elseif packet.prefix == addon.prefix and packet.message:find("|B|", 1, true) then
+            beacons = beacons + 1
         end
     end
     for _, player in ipairs(world.players) do
@@ -1453,15 +1386,15 @@ test("100 simulated guild members stay within queue limits during simultaneous l
     end
     equal(hellos, 100)
     print(
-        ("SIM 100 clients: %d HELLO, %d OFFER, %d packets, %d clients confirmed a peer, max queue %d"):format(
+        ("SIM 100 clients: %d HELLO, %d beacons, %d packets, %d clients confirmed a peer, max queue %d"):format(
             hellos,
-            offers,
+            beacons,
             #world.traffic,
             withPeers,
             world.maxQueue
         )
     )
-    assert(offers <= hellos * 5)
+    assert(beacons <= hellos * 3)
     assert(world.maxQueue <= 40)
     assert(withPeers >= 90)
     world:step(115)
@@ -1650,7 +1583,7 @@ assert(loadfile("tests/competitions.lua"))(addon, World, equal, test)
 assert(loadfile("tests/competition_changes.lua"))(addon, World, equal, test)
 assert(loadfile("tests/tournaments.lua"))(addon, World, equal, test)
 assert(loadfile("tests/releases.lua"))(addon, World, equal, test)
-assert(loadfile("tests/presence.lua"))(addon, World, equal, test, LegacySync)
+assert(loadfile("tests/presence.lua"))(addon, World, equal, test)
 assert(loadfile("tests/live_check_models.lua"))(addon, test)
 if addon.DebugLog then
     assert(loadfile("tests/debug_log.lua"))(addon, equal, test)

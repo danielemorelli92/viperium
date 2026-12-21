@@ -357,6 +357,7 @@ for _, widget in ipairs(widgets) do
         membersTab = widget
     end
 end
+-- The player is the administrator, the only character that sees this page.
 assert(admin and admin.visible and admin.enabled)
 assert(action)
 if runtime.LiveChecks then
@@ -2384,15 +2385,13 @@ minimap.scripts.OnClick(minimap, "LeftButton")
 equal(notices.parent.visible, true)
 admin.scripts.OnClick(admin)
 
--- Another character becomes administrator: the page stays readable without commands.
+-- Another character becomes administrator: the page and its entry disappear.
 runtime.administratorName = "Nessuno Fixture"
 fire("GUILD_ROSTER_UPDATE")
 world.now = world.now + 1
 tick()
-equal(admin.visible, true)
-assert(detail.text ~= previouslyShown)
+equal(admin.visible, false)
 assert(not detail.text:find(runtime.L.mapCommand, 1, true))
-assert(detail.text:find(runtime.L.adminAbsent:format("Nessuno Fixture"), 1, true))
 env.SlashCmdList.VIPERIUM("") -- Close before checking default technical notices.
 world.guildName = "Different Fixture"
 fire("PLAYER_GUILD_UPDATE", "player")

@@ -43,7 +43,7 @@ end
 function Calendar:can(actor, capability)
     local core = self.core
     local policy = core.policy
-    return addon.Permissions.can(core.roster, policy.master, policy.deputy, actor, capability)
+    return addon.Permissions.can(core.roster, policy.record, actor, capability)
 end
 
 function Calendar:canCreate(kind, actor, preview)

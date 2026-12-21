@@ -29,13 +29,13 @@ test("release envelope keeps same-major peers compatible above the compiled floo
     world:step(4)
     local tester = world:player("Tester", 6)
     core:receive(addon.prefix, "~D2.54.8|" .. hello, "GUILD", tester.name)
-    equal(core.sync.inbound[tester.guid], nil)
+    equal(core.sync.sessions[tester.guid], nil)
     core:receive(addon.prefix, "~D2.54.9|" .. hello, "GUILD", tester.name)
     -- This sender has yet to appear in the receiver's roster.
-    equal(core.sync.inbound[tester.guid], nil)
+    equal(core.sync.sessions[tester.guid], nil)
     core:rosterChanged()
     core:receive(addon.prefix, "~D2.54.9|" .. hello, "GUILD", tester.name)
-    assert(core.sync.inbound[tester.guid])
+    assert(core.sync.sessions[tester.guid])
 end)
 
 test("only the administrator sets the release floor, raising or lowering it", function()
@@ -61,7 +61,6 @@ test("only the administrator sets the release floor, raising or lowering it", fu
     -- Presence from the leader, an alt or a whisper carries no authority.
     tester:receive(Release.prefix, "V2|P|2.40.0|2.40.0|9|1", "GUILD", master.name)
     tester:receive(Release.prefix, "V2|P|2.40.0|2.40.0|9|1", "GUILD", alt.name)
-    tester:receive(Release.prefix, "V1|D|2.40.0|2.40.0", "GUILD", master.name)
     tester:receive(Release.prefix, "V2|P|2.40.0|2.40.0|9|1", "WHISPER", muzio.name)
     equal(tester.release.required.text, "2.0.0")
     equal(tester.release.latest.text, "2.34.6")
@@ -112,9 +111,8 @@ test("only the administrator sets the release floor, raising or lowering it", fu
     equal(tester.release.blocked.text, "3.0.0")
 end)
 
-test("a floor ratcheted by a 2.14 leader stays until the administrator publishes", function()
+test("a stored floor without an administrator revision is discarded", function()
     local world = World.new()
-    local master = world:player("Leader", 1)
     local muzio = world:administrator(world:player("Muzio Visconti", 3))
     local member = world:player("Tester", 6)
     local tester = connect(world, member, "2.33.3", "2.0.0", false)
@@ -122,10 +120,8 @@ test("a floor ratcheted by a 2.14 leader stays until the administrator publishes
     tester.guild.releasePolicy = { latest = "2.33.3", required = "2.33.0" }
     tester = connect(world, member, "2.33.3", "2.0.0", false, tester.db)
     world:step(2)
-    equal(tester.release.required.text, "2.33.0")
-    equal(tester.release.record.revision, 0)
-    tester:receive(Release.prefix, "V1|P|2.40.0|2.40.0", "GUILD", master.name)
-    equal(tester.release.required.text, "2.33.0")
+    equal(tester.release.required.text, "2.0.0")
+    equal(tester.release.record, nil)
     local admin = connect(world, muzio, "2.33.3", "2.0.0", false)
     world:step(30)
     equal(admin.release.record.revision, 1)
@@ -196,13 +192,13 @@ test("only the administrator sends release presence, once and again for an older
     mark = world.now
     world:step(600)
     equal(presences(mark), 0)
-    -- A V1 from a 2.14 client prompts the administrator once per release value.
+    -- An unknown presence format is ignored.
     muzio.core:receive(Release.prefix, "V1|P|2.39.0|2.0.0", "GUILD", older.name)
     world:step(60)
     equal(presences(mark), 0)
 end)
 
-test("an administrator who leads the guild also bridges the floor to 2.14 clients", function()
+test("an administrator who leads the guild sends a single presence", function()
     local world = World.new()
     local muzio = world:administrator(world:player("Muzio Visconti", 1))
     connect(world, muzio, "2.40.0", "2.0.0", false)
@@ -213,5 +209,5 @@ test("an administrator who leads the guild also bridges the floor to 2.14 client
             kinds[#kinds + 1] = packet.message:sub(1, 2)
         end
     end
-    equal(table.concat(kinds, ","), "V2,V1")
+    equal(table.concat(kinds, ","), "V2")
 end)

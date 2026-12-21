@@ -4,8 +4,8 @@ addon.Permissions = Permissions
 
 -- A closed list: each entry owns one digit of a policy record, in this order.
 -- A digit is the lowest role (1 Signore ... 6 Novizio) holding the capability;
--- 0 disables it. Guild diagnostics keep their digit for wire compatibility but
--- belong to the addon administrator alone, so a policy cannot grant them.
+-- 0 disables it. Guild diagnostics keep a digit so the record layout stays
+-- fixed, but belong to the addon administrator alone; a policy cannot grant them.
 Permissions.capabilities = {
     { key = "guildDiagnostics", label = "capDiagnostics", minimum = 3, administrator = true },
     { key = "publishAnnouncement", label = "capAnnouncements", minimum = 3 },
@@ -35,23 +35,24 @@ function Permissions.isAdministrator(roster, guid)
     return member ~= nil and member.guid == guid
 end
 
-local function masterRole(roster, guid)
+local function leads(roster, guid)
     return roster and roster.leader == guid and roster.members[guid] ~= nil
 end
 
-function Permissions.rankMapping(roster, master)
-    return master and master.ranks or roster.automaticRanks
+-- `policy` is the administrator's record in force, or nil for the defaults.
+function Permissions.rankMapping(roster, policy)
+    return policy and policy.ranks or roster.automaticRanks
 end
 
-function Permissions.roleFor(roster, master, guid)
+function Permissions.roleFor(roster, policy, guid)
     local member = roster and roster.members[guid]
     if not member then
         return nil
     end
-    if masterRole(roster, guid) then
+    if leads(roster, guid) then
         return 1
     end
-    local ranks = Permissions.rankMapping(roster, master)
+    local ranks = Permissions.rankMapping(roster, policy)
     if ranks and member.rankKey then
         for i, key in ipairs(ranks) do
             if key == member.rankKey then
@@ -60,19 +61,6 @@ function Permissions.roleFor(roster, master, guid)
         end
     end
     return 6
-end
-
-local function isDelegate(master, roster, guid)
-    return master and master.delegate == guid and Permissions.roleFor(roster, master, guid) == 2
-end
-
-local function withinLimit(caps, baseline)
-    for i = 1, #Permissions.capabilities do
-        if caps:byte(i) > baseline:byte(i) then
-            return false
-        end
-    end
-    return true
 end
 
 local function stored(entry)
@@ -86,52 +74,18 @@ local function stored(entry)
     return operation
 end
 
-local function fingerprint(operation)
-    return addon.sha256(operation.raw):sub(1, 16)
+-- Returns the administrator's stored record, the only policy authority.
+function Permissions.current(guild)
+    return guild and stored(guild.admin) or nil
 end
 
-local function hasParent(master, operation)
-    return master and master.actor == operation.parentActor and master.id == operation.parent
-end
-
--- Returns the effective record, a legacy deputy amendment and the stored
--- administrator record. The administrator's record replaces the policy of the
--- native leader (2.14 and earlier), which stays effective until it exists.
-function Permissions.current(guild, roster)
-    local admin = guild and stored(guild.admin)
-    if admin and admin.kind == "A" then
-        return admin, nil, admin
-    end
-    local master = guild and stored(guild.master)
-    if
-        not master
-        or master.kind ~= "M"
-        or not masterRole(roster, master.actor)
-        or not withinLimit(master.caps, Permissions.defaultCaps)
-    then
-        return nil, nil, nil
-    end
-    master.id = fingerprint(master)
-    local deputy = stored(guild.deputy)
-    if
-        deputy
-        and deputy.kind == "V"
-        and hasParent(master, deputy)
-        and isDelegate(master, roster, deputy.actor)
-        and withinLimit(deputy.caps, master.caps)
-    then
-        return master, deputy, nil
-    end
-    return master, nil, nil
-end
-
-function Permissions.canManage(roster, _, guid)
+function Permissions.canManage(roster, guid)
     if roster and not roster.readOnly and Permissions.isAdministrator(roster, guid) then
         return "administrator"
     end
 end
 
-function Permissions.can(roster, master, deputy, guid, capability, previewRole)
+function Permissions.can(roster, policy, guid, capability, previewRole)
     local member = roster and roster.members[guid]
     if not member then
         return false
@@ -146,8 +100,8 @@ function Permissions.can(roster, master, deputy, guid, capability, previewRole)
         -- A role preview shows what an ordinary member of that rank sees.
         return not previewRole and Permissions.isAdministrator(roster, guid)
     end
-    local caps = deputy and deputy.caps or master and master.caps or Permissions.defaultCaps
-    local role = previewRole or Permissions.roleFor(roster, master, guid)
+    local caps = policy and policy.caps or Permissions.defaultCaps
+    local role = previewRole or Permissions.roleFor(roster, policy, guid)
     for i, definition in ipairs(Permissions.capabilities) do
         if capability == definition.key then
             return role <= tonumber(caps:sub(i, i))
@@ -169,58 +123,22 @@ local function newer(candidate, previous)
     return candidate.raw > previous.raw
 end
 
-function Permissions.apply(guild, roster, master, deputy, actor, policy, serverTime)
+function Permissions.apply(guild, roster, actor, policy, serverTime)
     if
         not roster
         or roster.readOnly
         or not roster.members[actor]
         or not serverTime
+        or policy.kind ~= "A"
         or policy.at > serverTime + 300
+        or not Permissions.isAdministrator(roster, actor)
     then
         return "rejected"
     end
-    local admin = stored(guild.admin)
-    admin = admin and admin.kind == "A" and admin or nil
-    if policy.kind == "A" then
-        if not Permissions.isAdministrator(roster, actor) then
-            return "rejected"
-        end
-        if admin and not newer(policy, admin) then
-            return "stale"
-        end
-        guild.admin = { actor = actor, raw = policy.raw }
-    elseif admin then
-        -- Once the administrator has published, legacy leader records are ignored.
+    if not newer(policy, stored(guild.admin)) then
         return "stale"
-    elseif policy.kind == "M" then
-        if
-            not masterRole(roster, actor)
-            or policy.delegate == actor
-            or not withinLimit(policy.caps, Permissions.defaultCaps)
-        then
-            return "rejected"
-        end
-        if not newer(policy, master) then
-            return "stale"
-        end
-        guild.master = { actor = actor, raw = policy.raw }
-        guild.deputy = nil
-    else
-        if not hasParent(master, policy) then
-            -- Unknown lineage is held temporarily and verified again when a master update arrives.
-            if not masterRole(roster, policy.parentActor) or actor == policy.parentActor then
-                return "rejected"
-            end
-            return "waiting"
-        end
-        if not isDelegate(master, roster, actor) or not withinLimit(policy.caps, master.caps) then
-            return "rejected"
-        end
-        if not newer(policy, deputy) then
-            return "stale"
-        end
-        guild.deputy = { actor = actor, raw = policy.raw }
     end
+    guild.admin = { actor = actor, raw = policy.raw }
     if type(guild.audit) ~= "table" then
         guild.audit = {}
     end

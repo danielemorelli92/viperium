@@ -41,7 +41,7 @@ end
 
 function Release:reset()
     self.guild, self.latest, self.required, self.nextPresence = nil, nil, nil, nil
-    self.record, self.adopted, self.bridgePending = nil, nil, nil
+    self.record, self.adopted = nil, nil
     self.lastPresence, self.observed = nil, {}
 end
 
@@ -87,13 +87,6 @@ function Release:bind(guild)
             and addon.isInteger(saved.at, 1, MAX_STAMP)
         then
             self.record = { floor = floor, revision = saved.revision, at = saved.at }
-        else
-            -- A floor ratcheted by a 2.14 leader stays in force as revision 0 until
-            -- the administrator publishes a record.
-            local legacy = parse(saved.required)
-            if legacy then
-                self.record = { floor = legacy, revision = 0, at = 0 }
-            end
         end
         self.adopted = parse(saved.compiled)
     end
@@ -110,13 +103,12 @@ end
 function Release:savePolicy()
     self.required = self:effectiveFloor()
     local record = self.record
-    local published = record and record.revision > 0 and record or nil
     self.guild.releasePolicy = {
         latest = self.latest.text,
         required = self.required.text,
-        floor = published and published.floor.text,
-        revision = published and published.revision,
-        at = published and published.at,
+        floor = record and record.floor.text,
+        revision = record and record.revision,
+        at = record and record.at,
         compiled = self.adopted and self.adopted.text,
     }
     self:applyFloor()
@@ -185,7 +177,7 @@ end
 function Release:author(at)
     local record = self.record
     local raised = not self.adopted or self.floor.code > self.adopted.code
-    if not record or record.revision == 0 then
+    if not record then
         self.record = { floor = self.required, revision = 1, at = at }
     elseif raised and self.floor.code > record.floor.code then
         self.record = { floor = self.floor, revision = record.revision + 1, at = math.max(at, record.at) }
@@ -219,7 +211,6 @@ function Release:setFloor(text)
     }
     self.adopted = self.floor
     self:savePolicy()
-    self.bridgePending = nil
     self.nextPresence = nil
     self:prompt(now)
     return "releaseFloorSaved"
@@ -249,30 +240,19 @@ function Release:tick(now)
     if now < self.nextPresence or not core.sync:canSendBackground(now) or not core:transportReady() then
         return
     end
-    local record, message = self.record
-    if self.bridgePending then
-        -- 2.14 clients trust only the native leader's V1. When the administrator
-        -- is also that leader, the bridge passes the floor on; they only raise it.
-        message = table.concat({ "V1", self.mode, self.current.text, self.required.text }, "|")
-    else
-        message = table.concat({
-            "V2",
-            self.mode,
-            self.current.text,
-            record.floor.text,
-            tostring(record.revision),
-            tostring(record.at),
-        }, "|")
-    end
+    local record = self.record
+    local message = table.concat({
+        "V2",
+        self.mode,
+        self.current.text,
+        record.floor.text,
+        tostring(record.revision),
+        tostring(record.at),
+    }, "|")
     local result = core.platform:send(message, "GUILD", nil, Release.prefix)
     core.sync:paceBackground(now, result)
     if result == "sent" then
-        self.lastPresence = now
-        if not self.bridgePending and core.roster.leader == core.character then
-            self.bridgePending, self.nextPresence = true, now + 2
-        else
-            self.bridgePending, self.nextPresence = nil, math.huge
-        end
+        self.lastPresence, self.nextPresence = now, math.huge
     else
         self.nextPresence = now + 15
     end
@@ -322,11 +302,6 @@ function Release:receive(packet, guid, now)
     end
     local mode, version, minimum, revision, at = packet:match("^V2|([DP])|([%d%.]+)|([%d%.]+)|(%d+)|(%d+)$")
     if not mode then
-        -- Presence from 2.14 clients, including their leader, carries no authority.
-        mode, version, minimum = packet:match("^V1|([DP])|([%d%.]+)|([%d%.]+)$")
-        if declaration(version, minimum) then
-            self:observe(guid, version, mode, now)
-        end
         return
     end
     local latest, floor = declaration(version, minimum)

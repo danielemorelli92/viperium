@@ -1,4 +1,4 @@
-local addon, World, equal, test, LegacySync = ...
+local addon, World, equal, test = ...
 local Sync = addon.Sync
 
 local function onlineWorld(count, leader)
@@ -39,39 +39,39 @@ local function stubSync(policy)
 end
 
 local function tagged(serial)
-    return Sync.tag .. ("%012x"):format(serial)
+    return ("%016x"):format(serial)
 end
 
 test("presence replies once per session, after the own announce and with a shared beacon", function()
     local sync, sent = stubSync()
-    sync:hello("Player-1-00000001", tagged(1), 0)
+    sync:greet("Player-1-00000001", tagged(1), 0)
     equal(next(sync.pending), nil)
     sync:tick(1)
     equal(#sent, 1)
-    assert(sent[1].message:find("|H|" .. Sync.tag, 1, true) and not sent[1].target)
+    assert(sent[1].message:find("|H|", 1, true) and not sent[1].target)
     assert(sync.announced)
 
-    sync:hello("Player-1-00000002", tagged(2), 2)
-    sync:hello("Player-1-00000002", tagged(2), 2.5)
+    sync:greet("Player-1-00000002", tagged(2), 2)
+    sync:greet("Player-1-00000002", tagged(2), 2.5)
     sync:tick(3.5)
     equal(#sent, 2)
     equal(sent[2].target, "Player-1-00000002")
     assert(sent[2].message:find("|W|" .. tagged(2), 1, true))
-    sync:hello("Player-1-00000002", tagged(2), 10)
-    sync:hello("Player-1-00000002", tagged(3), 11)
+    sync:greet("Player-1-00000002", tagged(2), 10)
+    sync:greet("Player-1-00000002", tagged(3), 11)
     sync:tick(20)
     equal(#sent, 2)
-    sync:hello("Player-1-00000002", tagged(4), 40)
+    sync:greet("Player-1-00000002", tagged(4), 40)
     sync:tick(45)
     equal(#sent, 3)
 
     for i = 5, 8 do
-        sync:hello(("Player-1-%08X"):format(i), tagged(i), 50)
+        sync:greet(("Player-1-%08X"):format(i), tagged(i), 50)
     end
     sync:tick(52)
     equal(#sent, 4)
     equal(sent[4].target, nil)
-    assert(sent[4].message:find("|O|" .. sync.announced, 1, true))
+    assert(sent[4].message:find("|B|" .. sync.announced, 1, true))
     equal(sync.pendingCount, 0)
     sync:tick(80)
     equal(#sent, 4)
@@ -86,7 +86,7 @@ test("the policy author attaches its record to a welcome and a stale welcome is 
     local policy = leader.policy:authoredPolicy()
     local sync = stubSync(policy)
     sync:tick(1)
-    sync:hello("Player-1-00000009", tagged(9), 2)
+    sync:greet("Player-1-00000009", tagged(9), 2)
     sync:tick(3)
     local applied = {}
     local receiver = stubSync()
@@ -171,74 +171,6 @@ test("a HELLO before the roster shows its sender online survives the grace perio
     world:setPresence(late, 3)
     world:step(1)
     equal(core.sync.peers[late.guid], nil)
-end)
-
--- A 2.14 leader's record, stored before the upgrade, keeps flowing while no
--- administrator record exists.
-local function seedLegacyPolicy(core, player)
-    local operation = assert(addon.Wire.packPolicy({
-        kind = "M",
-        revision = 1,
-        at = core.platform:serverTime(),
-        ranks = core.roster.automaticRanks,
-        caps = addon.Permissions.defaultCaps,
-    }))
-    core.guild.master = { actor = player.guid, raw = operation.raw }
-    core.policy:readRoster()
-end
-
-test("new and 2.14 clients exchange presence and policy in both directions", function()
-    local world = World.new()
-    local native = world:player("Leader", 1)
-    local member = world:player("Old Member", 6)
-    local leader = world:connect(native)
-    world:step(2)
-    seedLegacyPolicy(leader, native)
-    world:step(10)
-    local old = world:connect(member)
-    world:step(0.5)
-    LegacySync.adopt(old)
-    world:step(150)
-    equal(old.policy.master.revision, 1)
-    assert(old.sync.peers[native.guid] and leader.sync.peers[member.guid])
-
-    world = World.new()
-    native = world:player("Leader", 1)
-    member = world:player("New Member", 6)
-    leader = world:connect(native)
-    world:step(0.5)
-    LegacySync.adopt(leader)
-    world:step(2)
-    seedLegacyPolicy(leader, native)
-    world:step(10)
-    local new = world:connect(member)
-    world:step(60)
-    equal(new.policy.master.revision, 1)
-    equal(new.policy:source(), "legacy")
-    assert(new.sync.peers[native.guid])
-end)
-
-test("an administrator record never reaches a 2.14 client in a DATA reply", function()
-    local world = World.new()
-    local muzio = world:administrator(world:player("Muzio Visconti", 3))
-    local member = world:player("Old Member", 6)
-    local admin = world:connect(muzio)
-    world:step(2)
-    equal(admin.policy:changeCapability("createEvent", 4), "policySaved")
-    world:step(10)
-    local old = world:connect(member)
-    world:step(0.5)
-    LegacySync.adopt(old)
-    world:step(150)
-    local data = 0
-    for _, packet in ipairs(world.traffic) do
-        if packet.from == muzio and packet.message:find("|D|", 1, true) then
-            data = data + 1
-            assert(not packet.message:find("|A|", 1, true))
-        end
-    end
-    assert(data > 0)
-    assert(old.sync.peers[muzio.guid] and admin.sync.peers[member.guid])
 end)
 
 test("an artisan answers a crafting HELLO once per continuous presence", function()

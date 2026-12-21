@@ -56,6 +56,11 @@ function Store.open(saved)
                 return nil, "invalid"
             end
         end
+        -- Native leader and deputy policy records predate the administrator
+        -- (2.x development builds). They are no longer authoritative, so they are
+        -- dropped; the administrator's own record (`admin`) is kept.
+        discarded[#discarded + 1] = { guild, "master" }
+        discarded[#discarded + 1] = { guild, "deputy" }
         -- Signals expire within hours and can be republished. A row that a
         -- later model no longer accepts is dropped instead of locking the store.
         for key, row in pairs(guild.signals or {}) do
@@ -300,11 +305,6 @@ function Store.retire(db, guid, currentGuildKey, region)
             if next(guild.members) == nil then
                 db.guilds[key] = nil
             else
-                if type(guild.master) == "table" and guild.master.actor == guid then
-                    guild.master, guild.deputy = nil, nil
-                elseif type(guild.deputy) == "table" and guild.deputy.actor == guid then
-                    guild.deputy = nil
-                end
                 if type(guild.audit) == "table" then
                     for i = #guild.audit, 1, -1 do
                         local entry = guild.audit[i]

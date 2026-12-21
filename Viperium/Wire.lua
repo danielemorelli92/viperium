@@ -3,10 +3,12 @@ local Wire = { protocol = 1, maxBytes = 224 }
 addon.Wire = Wire
 
 local header = string.format("%d|%d|", Wire.protocol, addon.Store.schema)
-local guildKinds = { H = true, O = true, P = true }
-local whisperKinds = { R = true, D = true, A = true, W = true }
--- DATA and WELCOME may carry the sender's own policy record.
-local payloadKinds = { D = true, W = true }
+-- HELLO announces a session, a beacon answers several newcomers at once and P
+-- broadcasts the administrator's policy. A WELCOME whisper answers one HELLO
+-- and may carry the administrator's policy record.
+local guildKinds = { H = true, B = true, P = true }
+local whisperKinds = { W = true }
+local payloadKinds = { W = true }
 local empty = "-"
 
 local function split(message, separator)
@@ -27,35 +29,19 @@ local function decimal(value)
     end
 end
 
+-- The administrator's policy record: `A|revision|at|-|ranks|caps`. Each caps
+-- digit is the lowest role (1-6) holding a capability, 0 disables it.
 function Wire.unpackPolicy(raw)
     if type(raw) ~= "string" or #raw > Wire.maxBytes or raw:find("[^!-~]") then
         return nil
     end
     local fields = split(raw, "|")
-    local kind = fields[1]
-    if (kind ~= "A" and kind ~= "M" and kind ~= "V") or #fields ~= 6 then
+    if fields[1] ~= "A" or #fields ~= 6 or fields[4] ~= empty then
         return nil
     end
-    -- Administrator records (A) may extend a capability to Novizio (6). Legacy
-    -- leader (M) and deputy (V) records keep the 2.14 range.
-    local digit = kind == "A" and "[0-6]" or "[0-5]"
     local revision, at = decimal(fields[2]), decimal(fields[3])
-    if not revision or not at or not fields[6]:match("^" .. digit:rep(6) .. "$") then
+    if not revision or not at or not fields[6]:match("^" .. ("[0-6]"):rep(6) .. "$") then
         return nil
-    end
-    local operation = { kind = kind, revision = revision, at = at, caps = fields[6], raw = raw }
-    if kind == "V" then
-        if not addon.isGUID(fields[4]) or not addon.isHex(fields[5], 16) then
-            return nil
-        end
-        operation.parentActor, operation.parent = fields[4], fields[5]
-        return operation
-    end
-    if fields[4] ~= empty then
-        if kind == "A" or not addon.isGUID(fields[4]) then
-            return nil
-        end
-        operation.delegate = fields[4]
     end
     local ranks = split(fields[5], ",")
     if #ranks ~= 5 then
@@ -70,26 +56,19 @@ function Wire.unpackPolicy(raw)
             seen[key] = true
         end
     end
-    operation.ranks = ranks
-    return operation
+    return { kind = "A", revision = revision, at = at, ranks = ranks, caps = fields[6], raw = raw }
 end
 
 function Wire.packPolicy(operation)
-    local fourth, fifth
-    if operation.kind == "A" then
-        fourth, fifth = empty, table.concat(operation.ranks, ",")
-    elseif operation.kind == "M" then
-        fourth, fifth = operation.delegate or empty, table.concat(operation.ranks, ",")
-    else
-        fourth, fifth = operation.parentActor, operation.parent
+    if operation.kind ~= "A" then
+        return nil
     end
     local raw = string.format(
-        "%s|%d|%d|%s|%s|%s",
-        operation.kind,
+        "A|%d|%d|%s|%s|%s",
         operation.revision,
         operation.at,
-        fourth,
-        fifth,
+        empty,
+        table.concat(operation.ranks, ","),
         operation.caps
     )
     return Wire.unpackPolicy(raw)

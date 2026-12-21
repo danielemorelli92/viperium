@@ -272,10 +272,10 @@ function Crafting:canModerate(actor)
     if not core:verified() or core.rosterStaleAt then
         return false
     end
-    local role = addon.Permissions.roleFor(core.roster, policy.master, actor)
+    local role = addon.Permissions.roleFor(core.roster, policy.record, actor)
     return role == 1
         or role == 2
-        or addon.Permissions.can(core.roster, policy.master, policy.deputy, actor, "moderatePublic")
+        or addon.Permissions.can(core.roster, policy.record, actor, "moderatePublic")
 end
 
 function Crafting:pendingFor(order)

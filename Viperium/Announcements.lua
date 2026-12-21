@@ -82,7 +82,7 @@ end
 
 function Service:can(actor, capability)
     local core = self.core
-    return addon.Permissions.can(core.roster, core.policy.master, core.policy.deputy, actor, capability)
+    return addon.Permissions.can(core.roster, core.policy.record, actor, capability)
 end
 
 function Service:get(id, at)

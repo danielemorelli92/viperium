@@ -10,7 +10,7 @@ function AdminView.new(core)
 end
 
 local function mappingLines(core, lines)
-    local mapping = addon.Permissions.rankMapping(core.roster, core.policy.master)
+    local mapping = addon.Permissions.rankMapping(core.roster, core.policy.record)
     local byKey = {}
     for order = 2, 32 do
         local rank = core.roster.ranks[order]
@@ -41,40 +41,25 @@ local function capabilityLines(core, lines)
     end
 end
 
--- Every verified member reads the effective permissions. Only the
--- administrator's own character sees the commands.
-local function adminLines(core, authority)
+-- The page exists only for the administrator's own character.
+local function adminLines(core)
     local policy = core.policy
-    local administrator = addon.Permissions.administrator(core.roster)
-    local lines = {}
-    if authority == "administrator" then
-        lines[1] = L.adminAuthority
-    elseif administrator then
-        lines[1] = L.adminReadOnly:format(display(addon.administratorName))
-    else
-        lines[1] = L.adminAbsent:format(display(addon.administratorName))
-    end
-    local source = policy:source()
-    local mapping = addon.Permissions.rankMapping(core.roster, policy.master)
-    lines[#lines + 1] = source == "administrator" and L.rankMappingSaved
-        or source == "legacy" and L.rankMappingLegacy
+    local lines = { L.adminAuthority }
+    local mapping = addon.Permissions.rankMapping(core.roster, policy.record)
+    lines[#lines + 1] = policy:source() == "administrator" and L.rankMappingSaved
         or mapping and L.rankMappingAutomatic
         or L.rankMappingUnavailable
-    if authority == "administrator" then
-        lines[#lines + 1] = L.mapCommand
-        local native = {}
-        for order = 2, 32 do
-            local rank = core.roster.ranks[order]
-            if rank then
-                native[#native + 1] = ("%d %s"):format(order, display(rank.label))
-            end
+    lines[#lines + 1] = L.mapCommand
+    local native = {}
+    for order = 2, 32 do
+        local rank = core.roster.ranks[order]
+        if rank then
+            native[#native + 1] = ("%d %s"):format(order, display(rank.label))
         end
-        lines[#lines + 1] = L.nativeRanks:format(#native > 0 and table.concat(native, ", ") or L.none)
     end
+    lines[#lines + 1] = L.nativeRanks:format(#native > 0 and table.concat(native, ", ") or L.none)
     mappingLines(core, lines)
-    if authority == "administrator" then
-        lines[#lines + 1] = L.capCommand
-    end
+    lines[#lines + 1] = L.capCommand
     capabilityLines(core, lines)
     local release = core.release
     local record = release.record
@@ -82,21 +67,17 @@ local function adminLines(core, authority)
         release.required and release.required.text or L.none,
         record and record.revision or 0
     )
-    if authority == "administrator" then
-        lines[#lines + 1] = L.releaseFloorCommand
-    end
+    lines[#lines + 1] = L.releaseFloorCommand
     return lines
 end
 
 function AdminView:refreshAccess()
     local core = self.core
     local authority = core.policy:manage()
-    if core:verified() and not core.roster.readOnly then
-        authority = authority or "reader"
-    end
-    -- A role preview shows the page as an ordinary member sees it.
-    if authority and addon.DebugRole and addon.DebugRole.get(core) then
-        authority = "reader"
+    -- A role preview shows the window as an ordinary member sees it, without this page.
+    if addon.DebugRole and addon.DebugRole.get(core) then
+        self.identity, self.details = nil, nil
+        return false, nil
     end
     local identity, previous = core.identity, self.identity
     local sameIdentity = identity
@@ -124,21 +105,11 @@ end
 function AdminView:content(authority)
     local core = self.core
     if authority then
-        local lines, label = adminLines(core, authority)
+        local lines, label = adminLines(core)
         local automatic = core.roster.automaticRanks
-        local effective = core.policy.master
-        if
-            authority == "administrator"
-            and automatic
-            and effective
-            and table.concat(effective.ranks, ",") ~= table.concat(automatic, ",")
-        then
+        local effective = core.policy.record
+        if automatic and effective and table.concat(effective.ranks, ",") ~= table.concat(automatic, ",") then
             label = L.defaultRanks
-        end
-        local preview = addon.DebugRole and addon.DebugRole.get(core)
-        if preview then
-            table.insert(lines, 1, L.debugRolePreview:format(L.rankNames[preview]))
-            label = nil
         end
         self.details = { lines = lines, label = label }
         return lines, label

@@ -79,19 +79,19 @@ local cases = {
                 automaticRanks = { "two", "three", "four", "five", "six" },
             }
             -- The administrator is the named character, not the native leader.
-            verify(addon.Permissions.canManage(roster, nil, owner) == "administrator")
-            verify(not addon.Permissions.canManage(roster, nil, artisan))
-            verify(addon.Permissions.can(roster, nil, nil, owner, "guildDiagnostics"))
-            verify(not addon.Permissions.can(roster, nil, nil, artisan, "guildDiagnostics"))
+            verify(addon.Permissions.canManage(roster, owner) == "administrator")
+            verify(not addon.Permissions.canManage(roster, artisan))
+            verify(addon.Permissions.can(roster, nil, owner, "guildDiagnostics"))
+            verify(not addon.Permissions.can(roster, nil, artisan, "guildDiagnostics"))
             verify(addon.Permissions.roleFor(roster, nil, owner) == 6)
             roster.leader = owner
             roster.members[owner], roster.members[artisan] =
                 { guid = owner }, { guid = artisan, rankKey = "six" }
             verify(addon.Permissions.roleFor(roster, nil, artisan) == 6)
-            verify(addon.Permissions.can(roster, nil, nil, artisan, "participate"))
-            verify(not addon.Permissions.can(roster, nil, nil, artisan, "moderatePublic"))
+            verify(addon.Permissions.can(roster, nil, artisan, "participate"))
+            verify(not addon.Permissions.can(roster, nil, artisan, "moderatePublic"))
             roster.readOnly = true
-            verify(not addon.Permissions.canManage(roster, nil, owner))
+            verify(not addon.Permissions.canManage(roster, owner))
         end,
     },
     {

@@ -290,7 +290,6 @@ function Core:refresh(now)
         self.gearOffers:start()
         self.publicRelay:start()
         self.sync:observeRoster(roster.members, now)
-        self.policy:checkPending(now)
         addon.NoticeSession.start(self, self.platform:serverTime())
         self.retry = 1
         -- A slow refresh recovers from a missed roster or club event.
@@ -347,11 +346,11 @@ function Core:startSync(now)
         jitter = function()
             return self.platform.jitter()
         end,
-        policy = function(kind)
-            return self.policy:authoredPolicy(kind)
+        policy = function()
+            return self.policy:authoredPolicy()
         end,
         apply = function(actor, policy)
-            return self.policy:apply(actor, policy, self.platform:time())
+            return self.policy:apply(actor, policy)
         end,
         send = function(message, guid)
             return self:sendAddon(message, guid)
@@ -512,7 +511,7 @@ function Core:report()
         local policy = self.policy
         lines[#lines + 1] = L.reportGuild:format(
             self.roster.size,
-            policy.master and policy.master.revision or 0,
+            policy.record and policy.record.revision or 0,
             L.policySources[policy:source()]
         )
     end
