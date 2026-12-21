@@ -142,7 +142,7 @@ function Notice.tick(service, now)
                     service.recipeUpgradeOrder[#service.recipeUpgradeOrder + 1] = row.item
                     core:notify(
                         "noticeRecipeUpgrade",
-                        true,
+                        false,
                         comparison.item.name,
                         tostring(row.item),
                         "upgrades"
