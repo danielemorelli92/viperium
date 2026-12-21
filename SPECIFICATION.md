@@ -37,7 +37,7 @@ L'utente si registra come artigiano per professione e personaggio; accetta sia o
 
 Qualsiasi membro può scegliere una ricetta che un altro artigiano registrato in gilda risulta in grado di produrre. L’ordine personale è rivolto a un artigiano idoneo e visibile ai soggetti interessati. Quello pubblico è disponibile in gilda agli artigiani compatibili. L’ordine include ricetta, oggetto e quantità, materiali promessi e mancanti, destinatario, metodo preferito, scadenza e note facoltative. Il flusso standard richiede un risultato trasferibile. Incantamenti e altri servizi diretti richiedono un flusso assistito se supportato. Restano applicabili i vincoli del progetto su inventario, oro e transazioni.
 
-Durate proposte: 12h, 24h, 3g (default), 7g, 14g. Proroga del richiedente. UTC/tempo server, scadenza valutata al login e durante l'uso, nessun job mentre tutti sono offline. Avvisi non invasivi.
+Durate: 12h, 24h, 3g, 7g, 14g, 21g (default). Proroga del richiedente, anche per riaprire un ordine scaduto. UTC/tempo server, scadenza valutata al login e durante l'uso, nessun job mentre tutti sono offline. Avvisi non invasivi.
 
 | Stato | Regola |
 |---|---|
@@ -54,7 +54,7 @@ Chi emette può annullare o prorogare. L'artigiano può rinunciare: pubblico tor
 
 ### Transazioni assistite
 
-Rilevare trade/mail mediante adattatori: osservare mittente/destinatario, item ID/variante, quantità, scambio confermato e non annullato, identificativo ordine nel subject per posta quando l'utente lo consente, successo invio, ritiro allegato, eventuale ritorno. In caso di ambiguità chiedere associazione/conferma; mai chiudere basandosi solo su creazione, variazione inventario o apertura trade. Contare consegne parziali e deduplicare evidenza. Invio mail = spedito, ritiro verificato = completato. Se conferma di entrambi non ottenibile, il richiedente può confermare manualmente la ricezione; annotare fonte. Stesse regole per materiali. Nessun invio, accettazione trade, spesa oro o azione protetta automatizzata. Le API effettive determinano il livello di automazione.
+Rilevare trade/mail mediante adattatori: osservare mittente/destinatario, item ID/variante, quantità, scambio confermato e non annullato, identificativo ordine nel subject per posta quando l'utente lo consente, successo invio, ritiro allegato, eventuale ritorno. In caso di ambiguità chiedere associazione/conferma; mai chiudere basandosi solo su creazione, variazione inventario o apertura trade. Contare consegne parziali e deduplicare evidenza. Spedizione completa per posta = completato; il ritiro non viene verificato e il richiedente riceve un avviso alla spedizione. Se conferma di entrambi non ottenibile, il richiedente può confermare manualmente la ricezione; annotare fonte. Stesse regole per materiali. Nessun invio, accettazione trade, spesa oro o azione protetta automatizzata. Le API effettive determinano il livello di automazione.
 
 ## S6. Motore upgrade e suggerimenti
 

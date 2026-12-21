@@ -11,6 +11,8 @@
 - Clear remote recipe requirements after a complete native read without them.
 - Publish a weekly calendar series only after every occurrence is accepted locally.
 - Restore the prerequisites of Lethtendris's Web (7488, 7489) in the dungeon catalogue and reject overlapping quest records that disagree on eligibility.
+- Let the requester revive an expired order with Proroga. The new deadline is counted from now and the order returns to the board.
+- Tell the requester once when a shipment completes their order ("Il tuo ordine è in viaggio: ritiralo alla posta.") and archive completed postal orders after retention without waiting for pickup.
 
 ## 2.14.1
 

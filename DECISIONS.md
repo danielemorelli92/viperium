@@ -243,3 +243,9 @@ Open questions / risks:
 ## RC.22 guild activity signals
 
 Use a lightweight guild board for opt-in quest matching, single-quest help, dungeon interest and PvP. Keep manual coordination in chat and in the native client. Schedule future activities for up to seven days ahead and display the start on both the board and Overview. The owner supplied Forever's battleground entry levels and brackets, including the 51–60 Alterac Valley exception. A generic battleground signal may match through Alterac even when the ordinary brackets differ.
+
+## Order revival and shipment notice
+
+- The issuer can extend an expired order that is neither cancelled nor completed. The new deadline is server time plus the chosen duration, as for any extension, and is always later than the effective reservation deadline, so the order is open again. A lapsed reservation without custody, shipment or receipt is then released by the existing 24-hour rule. Moderators can still extend only open public orders. Revival counts towards the 16 active orders. The snapshot format is unchanged.
+- A postal order is completed when its full quantity is dispatched; pickup is not verified. When an applied shipment completes the order, the issuer's client records a local marker and notifies the requester once. The marker is not published. Archiving after 30 days accepts such an order with an uncollected shipment, while the material balance must still be settled.
+- A personal order is assigned only after the target artisan's own claim, which the issuer confirms immediately. No other path assigns it.
