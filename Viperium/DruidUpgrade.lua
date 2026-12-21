@@ -28,23 +28,29 @@ local feralTalents = {
 
 -- Relative scoring preferences. Ratings use separate weights when converted
 -- to percentage points by the current character's client.
+-- Bear: mean of the two WoWSims-derived Forever Bear sets (Wowhead Forever
+-- Pawn string, 2026-12-06, and method.gg EP, 2026-12-11), scaled by 1.44 so
+-- that Stamina stays 1.35. Percentages are per 1%; the per-rating fallbacks
+-- use the level-60 conversion (12 dodge, 10 hit, 14 crit, 10 haste or
+-- expertise rating per 1%). Weapon DPS counts fully in forms on Forever.
 local scales = {
     feralBear = {
         stats = {
-            strength = 0.56,
-            agility = 1.15,
+            strength = 0.7,
+            agility = 0.72,
             stamina = 1.35,
-            armor = 0.14,
-            attackPower = 0.38,
-            feralAttackPower = 0.38,
-            defense = 1.3,
-            dodge = 0.70,
-            hit = 0.40,
-            crit = 0.38,
-            haste = 0.23,
-            weaponDps = 0.50,
+            armor = 0.28,
+            attackPower = 0.32,
+            feralAttackPower = 0.32,
+            defense = 1.77,
+            dodge = 0.18,
+            hit = 0.99,
+            expertise = 2.74,
+            crit = 0.53,
+            haste = 0.58,
+            weaponDps = 4.51,
         },
-        percentages = { dodge = 8.5, hit = 4.2, crit = 3.8, haste = 2.3 },
+        percentages = { dodge = 2.2, hit = 9.9, expertise = 27.4, crit = 7.4, haste = 5.8 },
     },
     feralCat = {
         stats = {

@@ -623,6 +623,9 @@ addon.L = {
     upgradePartial = "Stima parziale. Possono incidere effetti, set, incanti o dati del profilo mancanti.",
     upgradeStat = "%s: %+.2f (%+.2f punti)",
     upgradePercentStat = "%s: %+.2f%% (%+.2f punti)",
+    upgradeCapLine = "%s: %.1f%% ora, %.1f%% con l’oggetto (valore pieno fino al %.1f%% contro i boss)",
+    upgradeCapStats = { hit = "Probabilità di colpire", expertise = "Perizia" },
+    upgradeCapUnknown = "Probabilità di colpire o perizia attuali non note: contano per intero anche oltre la soglia utile.",
     upgradeRatingStats = {
         dodge = "Schivata",
         hit = "Probabilità di colpire",

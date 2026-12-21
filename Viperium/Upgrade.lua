@@ -2,7 +2,7 @@ local _, addon = ...
 local Druid, Paladin = addon.DruidUpgrade, addon.PaladinUpgrade
 -- Bump `version` whenever weights or scoring rules change: services discard
 -- comparisons computed by an older version.
-local Upgrade = { version = 4 }
+local Upgrade = { version = 5 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -40,15 +40,25 @@ local slots = {
 -- haste or expertise rating per 1%). `weaponDps` is the main-hand value and
 -- `rangedDps` replaces it in the ranged slot (bows, guns, thrown and wands).
 local roleWeights = {
+    -- Protection Warrior units: 0.56 attack power, so one Stamina point is 1.4
+    -- (the anchor of earlier engine versions). Threat and survival are blended
+    -- as in the timesaver.gg Forever weights; see the research note.
     TANK = {
         stamina = 1.4,
-        armor = 0.08,
-        defense = 1.3,
-        dodge = 1,
-        parry = 1,
-        blockRating = 1.1,
-        blockValue = 0.3,
-        hit = 0.6,
+        armor = 0.045,
+        defense = 1,
+        dodge = 1.4,
+        parry = 1.12,
+        blockRating = 1.12,
+        blockValue = 0.28,
+        strength = 1.12,
+        agility = 1.57,
+        attackPower = 0.56,
+        hit = 3.36,
+        expertise = 6.44,
+        crit = 1.36,
+        haste = 1.18,
+        weaponDps = 3.92,
     },
     -- Healing units: one point of +healing. Spell damage alone heals nothing.
     HEALER = {
@@ -114,6 +124,34 @@ local classWeights = {
             rangedDps = 5.6,
         },
         [7] = { intellect = 0.8, spellPower = 0.5, spellDamage = 0.5, mana = 0.5, spirit = 0.15 },
+    },
+    -- Protection Paladin: spell power units scaled by 0.7 (Stamina 1.4).
+    -- Expertise equals hit and haste follows the Warrior haste-to-hit ratio:
+    -- the Paladin source gives neither. Every key is set so that no Warrior
+    -- value leaks into the Paladin table.
+    TANK = {
+        [2] = {
+            stamina = 1.4,
+            armor = 0.035,
+            defense = 1.05,
+            dodge = 0.88,
+            parry = 0.7,
+            blockRating = 1.12,
+            blockValue = 0.21,
+            strength = 0.28,
+            agility = 0.35,
+            intellect = 0.07,
+            attackPower = 0.14,
+            spellPower = 0.7,
+            spellDamage = 0.7,
+            holyDamage = 0.7,
+            healing = 0.21,
+            hit = 1.47,
+            expertise = 1.47,
+            crit = 0.6,
+            haste = 0.51,
+            weaponDps = 2.1,
+        },
     },
     caster = {
         [5] = { intellect = 0.45, spirit = 0.4, crit = 0.71, rangedDps = 3 },
@@ -188,6 +226,72 @@ local talentRules = {
 -- deals half damage before talents.
 local offhandFactor = 0.5
 
+-- Hit chance (percent) that removes misses against a level-63 raid boss on
+-- Forever 1.60.1: 8% for melee, ranged and special attacks, 17% for spells.
+-- Sources (consulted 2026-12-21): Icy Veins Forever Protection Warrior and
+-- Feral stat priorities, method.gg "How does hit chance work in WoW Forever",
+-- conquestcapped.com Forever hit cap and the timesaver.gg Upgrade Finder,
+-- whose weights stop at the 8% cap. Same-level mobs need only 5% and 4%, so
+-- the boss cap is the generous choice for characters below level 60.
+Upgrade.hitCaps = { melee = 8, ranged = 8, spell = 17 }
+-- Expertise removes the boss's 6.5% dodge, then up to 14% its parry, which
+-- only matters when attacking from the front (tanks). timesaver.gg values the
+-- second band at 46/115 of the first for Protection Warriors.
+Upgrade.expertiseCaps = { dodge = 6.5, parry = 14, parryValue = 0.4 }
+-- Past the yellow cap a dual-wielding melee still removes some white misses
+-- (about 27-29% are needed); timesaver.gg calls that value small.
+local dualWieldPastCap = 0.1
+
+-- Piecewise value bands for the capped stats: { upper percent, multiplier }.
+local function capRules(context, classID)
+    local kind = "melee"
+    if context.scale == "caster" or context.scale == "HEALER" then
+        kind = "spell"
+    elseif context.scale == "physical" and classID == 3 then
+        kind = "ranged"
+    end
+    local tank = context.role == "TANK"
+    local past = (kind == "melee" and context.dualWield and not tank) and dualWieldPastCap or 0
+    local rules = { hit = { kind = kind, bands = { { Upgrade.hitCaps[kind], 1 }, { math.huge, past } } } }
+    if kind == "melee" then
+        local caps = Upgrade.expertiseCaps
+        rules.expertise = {
+            bands = tank and { { caps.dodge, 1 }, { caps.parry, caps.parryValue }, { math.huge, 0 } }
+                or { { caps.dodge, 1 }, { math.huge, 0 } },
+        }
+    end
+    context.caps = rules
+    return context
+end
+
+-- Value, in percent at full weight, of the band between `from` and `to`.
+local function covered(bands, from, to)
+    local total, low = 0, 0
+    for _, band in ipairs(bands) do
+        local a, b = math.max(from, low), math.min(to, band[1])
+        if b > a then
+            total = total + (b - a) * band[2]
+        end
+        low = band[1]
+    end
+    return total
+end
+
+-- Applies the current character's hit and expertise (percentages read from
+-- the client) and their per-rating conversion. Without both, the stat stays
+-- uncapped and a comparison that changes it is marked partial.
+function Upgrade.applyCombatState(context, state, factors)
+    context.capState = {}
+    for stat, rule in pairs(context.caps or {}) do
+        local current = state and (stat == "hit" and state.hit and state.hit[rule.kind] or state[stat])
+        local factor = factors and factors[stat]
+        if type(current) == "number" and type(factor) == "number" and factor > 0 then
+            context.capState[stat] = { current = current, factor = factor }
+        end
+    end
+    return context
+end
+
 function Upgrade.slotOptions(invType)
     return slots[invType]
 end
@@ -230,7 +334,7 @@ function Upgrade.context(member, profile, primary, dualWield, mode)
         context.role, context.scale = feralRole, feral
         context.weights, context.percentWeights = Druid.weights(feral, talents)
         context.inferred = profile.talents == nil
-        return context
+        return capRules(context, member.classID)
     end
     if member.classID == Paladin.classID then
         local ranks, identified = Paladin.retribution(combat, talents, mode)
@@ -239,7 +343,7 @@ function Upgrade.context(member, profile, primary, dualWield, mode)
             context.weights, context.percentWeights = Paladin.weights(ranks)
             context.twoHandedWeight, context.weaponHitWeight = Paladin.weaponWeights(ranks)
             context.inferred = not identified or profile.talents == nil
-            return context
+            return capRules(context, member.classID)
         end
     end
     primary = primary or combat.primary
@@ -279,7 +383,7 @@ function Upgrade.context(member, profile, primary, dualWield, mode)
     end
     context.role, context.scale, context.weights = role, scale, weights
     context.inferred = role == nil or profile.talents == nil or primaryStats[primary] == nil
-    return context
+    return capRules(context, member.classID)
 end
 
 local statOrder = {
@@ -319,6 +423,10 @@ local function score(item, slot, context, changes, factor)
         local value, weight = item.stats[stat], context.weights[stat] or 0
         if stat == "weaponDps" and slot == "RangedSlot" then
             weight = context.weights.rangedDps or 0
+        end
+        if context.capState and context.capState[stat] and weight > 0 then
+            -- Capped stats are scored for the whole replacement in `evaluate`.
+            value = nil
         end
         if value then
             if weight > 0 then
@@ -456,6 +564,35 @@ local function evaluate(item, slot, equipment, context)
         return nil
     end
     local value = score(item, slot, context, changes, 1)
+    local caps, capUnknown = {}, false
+    for stat, rule in pairs(context.caps or {}) do
+        local weight = context.weights[stat] or 0
+        local after, before = item.stats[stat] or 0, 0
+        for _, equipped in pairs(replaced) do
+            before = before + (equipped.stats[stat] or 0)
+        end
+        local state = context.capState and context.capState[stat]
+        if weight > 0 and state and (before ~= 0 or after ~= 0) then
+            -- The current percentage includes the replaced items: remove them,
+            -- then value each side over the same remaining base.
+            local f = state.factor
+            local base = math.max(0, state.current - before * f)
+            local old = weight / f * covered(rule.bands, base, base + before * f)
+            local new = weight / f * covered(rule.bands, base, base + after * f)
+            baseline, value = baseline + old, value + new
+            changes[stat] = { delta = after - before, points = new - old }
+            caps[stat] = {
+                current = state.current,
+                after = base + after * f,
+                cap = rule.bands[1][1],
+            }
+        elseif weight > 0 and after ~= before then
+            capUnknown = true
+        end
+    end
+    if capUnknown then
+        uncertain = true
+    end
     if value == 0 and baseline == 0 then
         return nil
     end
@@ -484,6 +621,8 @@ local function evaluate(item, slot, equipment, context)
         delta = value - baseline,
         partial = not not uncertain,
         changes = changes,
+        caps = caps,
+        capUnknown = capUnknown,
         observedAt = at,
         gearLevel = levelCount == #replace and levels / levelCount or nil,
     }

@@ -979,6 +979,16 @@ do
     equal(comparison.candidate.rows[1].detail:GetText(), runtime.L.upgradeTwoHanded)
     assert(comparison.body:GetText():find("Schivata: +1.00%", 1, true))
     assert(comparison.body:GetText():find(runtime.L.upgradeModes.feralBear, 1, true))
+    result.caps = { hit = { current = 7.5, after = 8.5, cap = 8 } }
+    comparison:render(result)
+    assert(
+        comparison.body
+            :GetText()
+            :find(runtime.L.upgradeCapLine:format("Probabilità di colpire", 7.5, 8.5, 8), 1, true)
+    )
+    result.caps, result.capUnknown = {}, true
+    comparison:render(result)
+    assert(comparison.body:GetText():find(runtime.L.upgradeCapUnknown, 1, true))
     parent:Hide()
 end
 openRosterProfile("Tester03", runtime.L.profileOpenEquipment)

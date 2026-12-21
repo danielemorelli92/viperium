@@ -272,6 +272,16 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
             lines[#lines + 1] = L.upgradeLighterArmor
         end
         stats(result, lines)
+        for _, stat in ipairs({ "hit", "expertise" }) do
+            local cap = result.caps and result.caps[stat]
+            if cap then
+                lines[#lines + 1] =
+                    L.upgradeCapLine:format(L.upgradeCapStats[stat], cap.current, cap.after, cap.cap)
+            end
+        end
+        if result.capUnknown then
+            lines[#lines + 1] = L.upgradeCapUnknown
+        end
         if result.item.speed then
             local old = result.equipped[result.slot]
             lines[#lines + 1] = L.upgradeSpeed:format(
