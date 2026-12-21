@@ -1410,30 +1410,30 @@ local crafting = assert(findControl(runtime.L.crafting))
 assert(crafting.visible)
 crafting.scripts.OnClick(crafting)
 do
-    local registration = assert(activeControl(runtime.L.craftRegistration))
-    registration.scripts.OnClick(registration)
-    local intro, professions
+    -- The artisan profile opens from the button at the end of the tab strip.
+    local profileButton = assert(activeControl(runtime.L.craftMyProfile))
+    profileButton.scripts.OnClick(profileButton)
+    local card
     for _, widget in ipairs(widgets) do
-        if widget.text == runtime.L.craftRegistrationIntro then
-            intro = widget
-        elseif
-            widget.text == runtime.L.craftRegistrationLine:format("Forgiatura", runtime.L.craftInactive)
-        then
-            professions = widget.parent.parent
+        if widget.text == "Forgiatura" and shown(widget) and widget.parent.toggle then
+            card = widget.parent
         end
     end
-    assert(intro and shown(intro))
-    assert(professions and shown(professions))
+    assert(
+        card
+            and card.kind.text
+                == runtime.L.craftKindLine:format(runtime.L.craftKindProduction, runtime.L.craftNotRegistered)
+    )
+    local professions = card.parent
     local scroll = professions.parent
     for _, width in ipairs({ 460, 855 }) do
         scroll.scripts.OnSizeChanged(scroll, width)
         equal(professions:GetWidth(), width)
     end
-    -- The page's own board tab (the shell tab of the page shares its caption).
-    local orders = mainUi.crafting.tabs.board
-    assert(shown(orders) and orders.text == runtime.L.craftBoard)
-    orders.scripts.OnClick(orders)
-    assert(not shown(intro))
+    -- The page's own tabs are gone: the shell tab strip holds Ordini and Ricette.
+    equal(mainUi.crafting.tabs, nil)
+    profileButton.scripts.OnClick(profileButton)
+    assert(not shown(card))
 end
 do
     local nativeItems, nativeBind = env.C_Item, env.Enum.ItemBind
@@ -1491,12 +1491,12 @@ do
         local button = assert(activeControl(label), label)
         button.scripts.OnClick(button)
     end
-    local newOrder = assert(activeControl(runtime.L.craftNew))
+    local newOrder = assert(activeControl(runtime.L.craftNewButton))
     local pane = newOrder.parent.parent
     newOrder.scripts.OnClick(newOrder)
     local offer
     for _, widget in ipairs(frames) do
-        if widget.entry and widget.title and shown(widget) and widget.parent == newOrder.parent then
+        if widget.entry and widget.title and shown(widget) and widget.subtitle then
             equal(widget.title:GetText(), "Guanti artigiani")
             equal(widget.subtitle:GetText(), "Conciatura")
             offer = widget
@@ -1505,10 +1505,11 @@ do
     assert(offer)
     offer.scripts.OnClick(offer)
     local details = assert(activeControl("Guanti artigiani")).parent
+    -- Two field columns on a wide page, one on a narrow one.
     pane.scripts.OnSizeChanged(pane, 780, 560)
-    assert(details:GetWidth() < 470)
+    equal(mainUi.crafting.draftCompact, false)
     pane.scripts.OnSizeChanged(pane, 470, 355)
-    equal(details:GetWidth(), 470)
+    equal(mainUi.crafting.draftCompact, true)
     local notes
     for _, field in ipairs(frames) do
         if field.kind == "EditBox" and field.parent == details then
@@ -1517,18 +1518,17 @@ do
         end
     end
     assert(notes):SetText("Note di prova")
-    click(runtime.L.craftMaterialCount:format(0))
     local empty = false
     for _, widget in ipairs(widgets) do
         empty = empty or widget.text == runtime.L.craftNoMaterials and shown(widget)
     end
     assert(empty)
-    click(runtime.L.craftAddMaterial)
+    click(runtime.L.craftAddShort)
     pickName("Tela di lino")
     click(runtime.L.craftSaveMaterial)
-    assert(activeControl(runtime.L.craftMaterialDraft:format("Tela di lino", 1, 0)))
-    click(runtime.L.calendarBack)
-    assert(activeControl(runtime.L.craftMaterialCount:format(1)))
+    -- Saving returns to the form, where the material has its provider switch.
+    assert(activeControl("Tela di lino"))
+    assert(activeControl(runtime.L.craftArtisanProvides).selected)
     assert(activeControl("Guanti artigiani"))
     local create = assert(activeControl(runtime.L.craftCreateSubmit))
     create.scripts.OnClick(create)
@@ -1556,6 +1556,36 @@ do
         end
     end
     assert(saved)
+    -- The new order opens on its detail: steps, the order seal and its history.
+    local craftingView = mainUi.crafting
+    equal(craftingView.screen, "detail")
+    equal(craftingView.detailCrumb.place.text, runtime.L.craftOrderOf:format(player.name))
+    equal(craftingView.nodes[1].mark.text, "✓")
+    equal(craftingView.nodes[2].mark.text, "2")
+    -- The narrow page shows one panel at a time: the history is a link away.
+    assert(not shown(craftingView.timeline[1]))
+    click(runtime.L.craftHistoryTitle)
+    assert(shown(craftingView.timeline[1]) and not shown(craftingView.nodes[1]))
+    click(runtime.L.craftProgress)
+    assert(not activeControl(runtime.L.craftActions))
+    -- Back on the board the order wears its state chip, one row, no menu.
+    click(runtime.L.craftCrumbOrders)
+    click(runtime.L.craftAllShort)
+    local row = craftingView.board.rows[1]
+    assert(shown(row))
+    equal(row.chips[1].label.text, runtime.L.craftStateChips.open)
+    equal(row.title.text, "Guanti artigiani × 1")
+    -- A wide page previews the order in the side card instead of opening it.
+    pane.scripts.OnSizeChanged(pane, 900, 500)
+    craftingView:refresh()
+    local board = craftingView.board
+    assert(shown(board.side) and board.sideName.text == "Guanti artigiani")
+    row.scripts.OnClick(row)
+    equal(craftingView.screen, "board")
+    click(runtime.L.craftOpenDetail)
+    equal(craftingView.screen, "detail")
+    assert(shown(craftingView.timeline[1]) and shown(craftingView.nodes[1]))
+    click(runtime.L.craftCrumbOrders)
     env.C_Item, env.Enum.ItemBind = nativeItems, nativeBind
 end
 player.registerCode = 0
