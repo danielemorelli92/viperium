@@ -102,6 +102,18 @@ function View:itemName(id)
     return value or L.pickerUnknownItem
 end
 
+function View:orderTitle(order)
+    if order.service then
+        local name = self.service:recipeName(order)
+        return L.craftServiceName:format(name or L.craftServiceUnknown:format(order.recipe))
+    end
+    return self:itemName(order.item)
+end
+
+function View.actionName(_, order, action)
+    return order and order.service and L.craftServiceActionNames[action] or L.craftActionNames[action]
+end
+
 function View:name(guid)
     local member = guid and self.core.roster.members[guid]
     return member and member.target or L.none
