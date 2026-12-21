@@ -562,7 +562,7 @@ function Theme.segmented(parent, items, onSelect, height)
             option.label:SetTextColor(unpack(chosen and colors.selectedText or colors.secondary))
         end
     end
-    function control.caption(key, text)
+    function control.rename(key, text)
         local option = control.buttons[key]
         if option and option:GetText() ~= text then
             option:SetText(text)
