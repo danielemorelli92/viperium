@@ -1,7 +1,7 @@
 local _, addon = ...
 
-addon.version = "2.14.1"
-addon.minimumVersion = "2.0.0"
+addon.version = "3.0.0"
+addon.minimumVersion = "3.0.0"
 addon.configuredGuildHash = nil
 -- The addon administrator configures permissions and the release floor. The
 -- packager may replace this character name (VIPERIUM_ADMINISTRATOR).
