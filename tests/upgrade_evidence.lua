@@ -4421,12 +4421,45 @@ local function shieldBlockOnly(renderShield)
     if renderShield then
         renderShield(core, result)
     end
-    -- Absent and zero block value against a known zero change nothing.
-    equal(core.upgrades:compare(873), nil)
+    -- A zero block value against a known zero changes nothing.
     equal(core.upgrades:compare(874), nil)
+    -- An absent block value on a shield is unknown, not zero: about a third
+    -- of the Forever shields carry no block value stat (1.60.1.71346 export).
+    local unknown = assert(core.upgrades:compare(873))
+    equal(unknown.blockValueUnknown, true)
+    equal(unknown.deltaPartial, true)
+    equal(unknown.deltaRaw, 0)
+    assert(not Upgrade.isRecommendation(unknown))
 end
 
 test("U20 Protection: a known shield block value change is scored", shieldBlockOnly)
+
+test("U20 shield block value falls back to the tooltip block line", function()
+    local world = World.new()
+    local core = world:connect(world:player("ShieldTooltip", 1))
+    local function shield(id, stats, lines)
+        return entry(id, 50, stats, { slot = "INVTYPE_SHIELD", subclass = 6, lines = lines })
+    end
+    itemAPI(core, {
+        [880] = shield(880, {}, { { type = 0, leftText = "44 Blocco" } }),
+        [881] = shield(881, { BLOCK_VALUE = 30 }, { { type = 0, leftText = "31 Blocco" } }),
+        [882] = shield(882, {}, { { type = 0, leftText = "Scudo 44 Blocco" } }),
+        [883] = entry(883, 50, {}, { lines = { { type = 0, leftText = "44 Blocco" } } }),
+    })
+    core.platform.api.SHIELD_BLOCK_TEMPLATE = "%d Blocco"
+    local reader = addon.UpgradeReader
+    local fromTooltip = assert(reader.item(core.platform, "880"))
+    equal(fromTooltip.stats.blockValue, 44)
+    equal(fromTooltip.statData.blockValue.source, "C_TooltipInfo.GetHyperlink")
+    equal(Upgrade.shieldBlockValue(fromTooltip), 44)
+    -- The structured stat wins; the tooltip never adds to it.
+    local structured = assert(reader.item(core.platform, "881"))
+    equal(structured.stats.blockValue, 30)
+    equal(structured.statData.blockValue.source, "C_Item.GetItemStats")
+    -- Text that is not the bare block line, and non-shields, are ignored.
+    equal(assert(reader.item(core.platform, "882")).stats.blockValue, nil)
+    equal(assert(reader.item(core.platform, "883")).stats.blockValue, nil)
+end)
 
 local function shieldBlockUnweighted(renderShield)
     local world = World.new()
@@ -4545,13 +4578,16 @@ local function protectionEvidence(render, renderShield)
     equal(block.equipped.SecondaryHandSlot.statData.blockValue.value, 10)
     equal(block.item.stats.block, nil)
     assert(Upgrade.isRecommendation(block))
-    -- The 2.31 line marked these partial only because the equipped shield's
-    -- nonzero block value could not be scored. Scored now, an absent value
-    -- counts as none, like every other absent item stat.
+    -- An absent block value on a shield is unknown, not none: about a third
+    -- of the Forever shields carry no block value stat (1.60.1.71346 export)
+    -- although every shield blocks. The tank model weighs it, so the result
+    -- is partial and never a recommendation.
     local unknown = compare(823)
     equal(unknown.item.statData.blockValue, nil)
     equal(unknown.changes.blockValue.delta, -10)
-    equal(unknown.deltaPartial, false)
+    equal(unknown.deltaPartial, true)
+    equal(unknown.blockValueUnknown, true)
+    assert(not Upgrade.isRecommendation(unknown))
     local zero = compare(824)
     equal(zero.item.statData.blockValue.value, 0)
     equal(zero.item.statData.blockValue.state, "known")
@@ -4590,15 +4626,19 @@ local function protectionEvidence(render, renderShield)
     equal(absentAgainstZero.equipped.SecondaryHandSlot.statData.blockValue.value, 0)
     equal(absentAgainstZero.deltaRaw, 0)
     equal(absentAgainstZero.item.partial, false)
-    equal(absentAgainstZero.deltaPartial, false)
+    equal(absentAgainstZero.deltaPartial, true)
+    equal(absentAgainstZero.blockValueUnknown, true)
     assert(not Upgrade.isRecommendation(absentAgainstZero))
     local presentation = addon.ComparisonPresentation
     local function inspectPositive(id, missingCandidate)
         local result = compare(id)
         assert(result.deltaRaw > 0)
         equal(result.changes.armor.delta, 20)
-        equal(result.deltaPartial, false)
-        assert(Upgrade.isRecommendation(result))
+        -- One side's shield block value is unreadable: a better score is
+        -- shown as partial and is not a recommendation.
+        equal(result.deltaPartial, true)
+        equal(result.blockValueUnknown, true)
+        assert(not Upgrade.isRecommendation(result))
         local absent = missingCandidate and result.item or result.equipped.SecondaryHandSlot
         local zeroItem = missingCandidate and result.equipped.SecondaryHandSlot or result.item
         equal(absent.statData.blockValue, nil)
@@ -4608,9 +4648,10 @@ local function protectionEvidence(render, renderShield)
         equal(presentation.isPartial(result), true)
         equal(sign, 0)
         assert(summary:find(addon.L.upgradePartialScore, 1, true))
-        if render then
-            core.private:record().bags = { observedAt = at, containers = { { slots = { row(id) } } } }
-            render(core, id, result, true)
+        -- Not a recommendation, so it is not a bag suggestion; the manual
+        -- comparison names the unreadable block value.
+        if renderShield then
+            renderShield(core, result)
         end
         return result
     end
@@ -4663,7 +4704,9 @@ local function protectionEvidence(render, renderShield)
     local reverse = compare(824)
     equal(reverse.changes.armor.delta, -20)
     assert(reverse.deltaRaw < 0)
-    equal(reverse.deltaPartial, false)
+    -- The equipped 828 has no readable block value.
+    equal(reverse.deltaPartial, true)
+    equal(reverse.blockValueUnknown, true)
     assert(not Upgrade.isRecommendation(reverse))
     profile.equipment.SecondaryHandSlot = row(824)
     player.equipment = copyTree(profile.equipment)

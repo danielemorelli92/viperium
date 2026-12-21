@@ -2,8 +2,9 @@ local _, addon = ...
 local Druid, Paladin = addon.DruidUpgrade, addon.PaladinUpgrade
 -- Bump `version` whenever weights or scoring rules change: services discard
 -- comparisons computed by an older version. Version 6 joins the version 5
--- weights and caps with the comparison contract of the 2.31 line.
-local Upgrade = { version = 6 }
+-- weights and caps with the comparison contract of the 2.31 line. Version 7
+-- treats an unreadable shield block value as unknown when it is weighted.
+local Upgrade = { version = 7 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -1687,6 +1688,22 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
     -- Tank tables weigh block value (engine 5); other models show a known
     -- shield block value change beside the score instead.
     local blockValueScored = (context.weights.blockValue or 0) > 0
+    -- About a third of the Forever shields carry no block value item stat
+    -- (client item export, 1.60.1.71346), and the tooltip fallback may be
+    -- absent too. When the model weighs block value, an unreadable shield
+    -- block value is unknown rather than zero.
+    local blockValueUnknown
+    if blockValueScored then
+        local function unknownShield(candidate)
+            return candidate
+                and candidate.invType == "INVTYPE_SHIELD"
+                and Upgrade.shieldBlockValue(candidate) == nil
+        end
+        blockValueUnknown = unknownShield(item) or nil
+        for _, equipped in pairs(replaced) do
+            blockValueUnknown = blockValueUnknown or unknownShield(equipped) or nil
+        end
+    end
     local shieldBlockUnweighted
     if manual and context.remoteHands == false and not blockValueScored and slot == "SecondaryHandSlot" then
         local before, after =
@@ -1701,10 +1718,11 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
         and not setPartial
         and not wandDpsUnweighted
         and not shieldBlockUnweighted
+        and not blockValueUnknown
     then
         return nil
     end
-    deltaPartial = deltaPartial or setPartial or effectPartial or temporaryPartial
+    deltaPartial = deltaPartial or setPartial or effectPartial or temporaryPartial or blockValueUnknown
     -- Generic weights are per rating point at the level-60 conversion. A
     -- rating change is unverified when the model weights it per percent and
     -- the client gave no conversion, or below level 60 without a conversion.
@@ -1763,6 +1781,7 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
         wandDpsUnweighted = wandDpsUnweighted,
         shieldBlockUnweighted = shieldBlockUnweighted,
         blockValueScored = blockValueScored or nil,
+        blockValueUnknown = blockValueUnknown,
         temporary = temporary,
         temporaryPartial = temporaryPartial,
         partial = not not (context.inferred or deltaPartial),

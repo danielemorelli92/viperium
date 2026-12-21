@@ -1367,6 +1367,7 @@ end, function(core, result, values, forbidden)
     if result.changes.armor and result.changes.armor.delta ~= 0 then
         assert(body:find(runtime.L.upgradeStats.armor, 1, true), body)
     end
+    equal(not not body:find(runtime.L.upgradeBlockValueUnknown, 1, true), not not result.blockValueUnknown)
     host:Hide()
 end, function(core, result, warn)
     local host = makeWidget()

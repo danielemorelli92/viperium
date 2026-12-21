@@ -306,6 +306,11 @@ local function readTooltip(platform, link, item)
                 end
             end
             tooltipStat(item, "armor", amountIn(left, api.ARMOR_TEMPLATE))
+            if item.invType == "INVTYPE_SHIELD" and type(api.SHIELD_BLOCK_TEMPLATE) == "string" then
+                -- "%d Block": the shield's block value when GetItemStats has none.
+                local template = api.SHIELD_BLOCK_TEMPLATE:gsub("%%d", "%%s")
+                tooltipStat(item, "blockValue", amountIn(left, template))
+            end
             if item.weapon then
                 local dps = amountIn(left, api.DPS_TEMPLATE)
                 if dps then

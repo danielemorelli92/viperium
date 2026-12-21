@@ -1113,7 +1113,7 @@ test("class weights and talent multipliers follow the documented Forever sources
     equal(#warriorTank.talents, 0)
     local parry = gear(91, "INVTYPE_CHEST", { parry = 10 })
     assert(math.abs(assert(Upgrade.compare(parry, { ChestSlot = false }, warriorTank)).delta - 11.2) < 1e-9)
-    equal(Upgrade.version, 6)
+    equal(Upgrade.version, 7)
 end)
 
 test("weight versions, coalesced item arrivals, bounded requests and a two-generation cache", function()

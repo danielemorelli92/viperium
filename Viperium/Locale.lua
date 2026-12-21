@@ -1200,6 +1200,7 @@ addon.L = {
     upgradeSlot = "Slot: %s",
     upgradeUniqueConditional = "Vincoli di unicità non verificabili con i dati disponibili.",
     upgradeRangedConditional = "Idoneità dell’arma a distanza del membro soltanto inferita.",
+    upgradeBlockValueUnknown = "Valore di blocco dello scudo non leggibile: confronto non conclusivo.",
     upgradeRatingConditional = "Conversione del rating non disponibile per livello o modello: stima su rating grezzo, non conclusiva.",
     upgradeHandConditional = "Combinazione delle mani non verificata: il punteggio è condizionale.",
     upgradePartialAlternative = "Alternativa non conclusiva (%s): %+.2f punti (da %.2f a %.2f).",

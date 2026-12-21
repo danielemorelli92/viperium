@@ -466,6 +466,9 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
         if result.rangedPartial then
             lines[#lines + 1] = L.upgradeRangedConditional
         end
+        if result.blockValueUnknown then
+            lines[#lines + 1] = L.upgradeBlockValueUnknown
+        end
         if result.ratingPartial then
             lines[#lines + 1] = L.upgradeRatingConditional
         end
