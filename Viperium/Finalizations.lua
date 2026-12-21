@@ -83,6 +83,37 @@ function Final.competition(core, result)
     end
 end
 
+-- A cancellation that reaches a client after the seal voids its outcome.
+-- The original events stay and a linked reversal records the void.
+function Final.competitionVoided(core, result, cancelled)
+    if
+        type(result.participants) ~= "table"
+        or type(result.hidden) ~= "boolean"
+        or (result.hidden and result.owner ~= core.character)
+    then
+        return
+    end
+    for guid, row in pairs(result.participants) do
+        for _, kind in ipairs({ "competitionAttendance", "competitionWin" }) do
+            local field = kind == "competitionWin" and "won" or "attended"
+            if row[field] == true then
+                local reversal = record(
+                    core,
+                    kind .. "Voided",
+                    result.id,
+                    guid,
+                    cancelled.at,
+                    cancelled.actor,
+                    result.hidden
+                )
+                if reversal then
+                    reversal.supersedes = kind .. "/" .. result.id .. "/" .. guid
+                end
+            end
+        end
+    end
+end
+
 function Final.correction(core, result, entry)
     if type(result.hidden) ~= "boolean" or (result.hidden and result.owner ~= core.character) then
         return

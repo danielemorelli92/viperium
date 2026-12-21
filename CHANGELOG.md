@@ -11,6 +11,8 @@
 - Clear remote recipe requirements after a complete native read without them.
 - Publish a weekly calendar series only after every occurrence is accepted locally.
 - Restore the prerequisites of Lethtendris's Web (7488, 7489) in the dungeon catalogue and reject overlapping quest records that disagree on eligibility.
+- Keep a competition cancelled when the organizer's seal arrives after a moderator's cancellation. A client that sealed first voids the stored outcome and records a linked reversal.
+- Count hunting kills made by the player's own pet or guardian. A killing blow needs a matching death within three seconds, and each creature still counts once.
 
 ## 2.14.1
 
