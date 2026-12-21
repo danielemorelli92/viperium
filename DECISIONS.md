@@ -243,3 +243,10 @@ Open questions / risks:
 ## RC.22 guild activity signals
 
 Use a lightweight guild board for opt-in quest matching, single-quest help, dungeon interest and PvP. Keep manual coordination in chat and in the native client. Schedule future activities for up to seven days ahead and display the start on both the board and Overview. The owner supplied Forever's battleground entry levels and brackets, including the 51–60 Alterac Valley exception. A generic battleground signal may match through Alterac even when the ordinary brackets differ.
+
+## Notification priority tiers (S11)
+
+- Register every notice key once with its preference category and tier. High: personal orders, own order updates and deadlines, wanted recipe available, event reminders and changes, announcements, prefix and access errors. Medium: compatible public orders, held recipe requested, item ready for an order, recipe upgrades, group and assistance signals, new competitions, personal competition points. Low: crafted item opportunities, found recipes, new events, competition results, shared quests and a single failed send. Unknown keys are low and never stored.
+- Without an explicit choice a category follows the tier: high popup and center, medium small toast and center, low center only. Shared quests have their own category, disabled by default. An explicit popup choice shows high keys as popups and other keys as small toasts. Context flags from producers (offline recap, expired order, calendar mode, item crafted by the player) still keep a notice in the center.
+- Migrate saved preferences once (version 2): keep explicit category choices, copy an explicit group choice to shared quests, turn the legacy global "center" or "off" mode into explicit category choices and treat the legacy "popup" value as the default. Newer versions are left untouched.
+- Keep 30 days of private per-character history with a hard bound of 500 entries. Do not repeat an unchanged opportunity (same key, scope and guild) still in the history. A high popup is not replaced by a lower toast. Combat-deferred popups are dropped when read or no longer visible.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rank notifications as high, medium or low priority: high ones pop up, medium ones show a small toast and low ones stay in the notification center. Each category can follow its priority or be set to popup, center only or off; position and duration (3, 5, 8 or 12 seconds) are radio choices. Shared quest notices are off by default. Existing choices are kept. History now covers 30 days (up to 500 entries) and unchanged opportunities are not repeated.
 - Keep guild data when a login briefly reports no guild. Departure is accepted after 5 seconds only for a character seen in the guild this session, otherwise after 30 seconds once the native club list has loaded, or 120 seconds without it.
 - Drop an invalid saved guild signal instead of refusing the whole saved data, and register every event separately so an event unknown to the build cannot stop the addon from loading.
 - Resume public relay replies from the row left out when a withdrawal takes a slot.
