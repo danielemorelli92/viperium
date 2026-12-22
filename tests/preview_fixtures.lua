@@ -542,6 +542,12 @@ function Fixtures.views(ui, client)
     page("artigianato-ordini-registro", "crafting", { "Registro" })
     page("artigianato-ordini-dettaglio", "crafting", { "Tutti", item(2580).name, "?Apri dettaglio" })
     page("artigianato-nuovo-ordine", "crafting", { "Nuovo ordine" })
+    page("artigianato-nuovo-ordine-modulo", "crafting", { "Nuovo ordine", "Tunica di seta" })
+    page(
+        "artigianato-nuovo-ordine-materiali",
+        "crafting",
+        { "Nuovo ordine", "Tunica di seta", "?Materiali ›" }
+    )
     page("artigianato-profilo", "crafting", { "Il mio profilo artigiano" })
     page("artigianato-ricette", "recipeExchange")
     page("artigianato-ricette-borse", "recipeExchange", { "Nelle borse" })
