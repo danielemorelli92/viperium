@@ -358,6 +358,11 @@ local rankRegistry = {
     },
 }
 
+-- The documented trainers of a skill line, { { map, npc }, ... }.
+function Advice.trainers(id)
+    return trainers[id]
+end
+
 function Advice.rankEntry(id)
     return rankRegistry[id]
 end

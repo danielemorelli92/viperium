@@ -139,7 +139,7 @@ if arg[2] == "guidami-preference" or arg[2] == "guidami-minimap" or arg[2] == "g
     setmetatable(addon.Theme, { __index = function() return surface end })
     assert(loadfile(source .. "/ReleaseView.lua"))("Viperium", addon)
 end
-for _, name in ipairs({"Store", "MemberProfiles", "RecipeReader", "Upgrades", "UI"}) do
+for _, name in ipairs({"Store", "MemberProfiles", "RecipeReader", "Upgrades", "GuidamiFrame", "UI"}) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 addon.Theme.setIcon = function() end
@@ -646,36 +646,50 @@ if arg[2] == "guidami-overlay" then
     UIParent.GetCenter = function() return width / 2, height / 2 end
     core.settings = core.db["local"]
     core.release = {current = {text = "test"}, mode = "D", canInspect = function() return false end}
-    local handle
-    local makeFrame = CreateFrame
-    CreateFrame = function(kind)
-        local result = makeFrame()
-        if kind == "Button" then handle = result end
-        return result
-    end
+    -- The Guidami window (GuidamiFrame.lua) moves by its header only, saves
+    -- its place, size and collapsed state per character, and re-clamps on
+    -- screen changes. Positions are the TOP anchor's offsets from the screen
+    -- center (card.anchorX/anchorY), saved as screen fractions.
     ui:toggle()
-    CreateFrame = makeFrame
     local card = assert(ui.guidamiObjective)
-    assert(not card.mouseEnabled and handle.mouseEnabled and not handle.scripts.OnClick)
+    local handle = assert(card.header)
+    assert(handle.mouseEnabled and not handle.scripts.OnClick and not (card.scripts or {}).OnDragStart)
+    -- Default place: right side, left of the minimap/tracker column, below the buffs.
+    assert(card.width == 290 and card.anchorX == (1000 - 290) / 2 - 250 and card.anchorY == 400 - 230)
     handle.scripts.OnDragStart()
     assert(card.moving and card.dragging)
-    card.centerX, card.centerY = 800, 700
-    local oldX = card.offsetX
+    card.centerX, card.centerY = 800, 600
+    local oldX = card.anchorX
     ui:refreshGuidamiObjective(view)
-    assert(card.moving and card.offsetX == oldX)
+    assert(card.moving and card.anchorX == oldX)
     handle.scripts.OnDragStop()
     assert(not card.moving and not card.dragging)
-    local position = assert(core.settings.guidamiObjectivePosition)
-    assert(position.x == 0.3 and position.y == 0.375)
-    assert(card.offsetX == 300 and card.offsetY == 300)
+    assert(core.settings.guidamiObjectivePosition == nil, "the place is per character")
+    local saved = assert(core.private:record().guidami)
+    local expectedTop = (600 + card.shownHeight / 2 - 400) / 800
+    assert(saved.x == 0.3 and math.abs(saved.y - expectedTop) < 1e-9)
+    assert(card.anchorX == 300 and math.abs(card.anchorY - math.min(400, expectedTop * 800)) < 1e-9)
+    -- Resize from the corner: bounds apply, the size is saved.
+    card.grip.scripts.OnMouseDown(card.grip, "LeftButton")
+    assert(card.sizing)
+    card.grip.scripts.OnMouseUp(card.grip)
+    assert(not card.sizing and saved.width == 460 and saved.height == 420 and card.width == 460)
+    -- Collapse to one line and back.
+    local full = card.shownHeight
+    addon.GuidamiFrame.toggleCollapsed(card)
+    assert(saved.collapsed == true and card.shownHeight == 26 + 38 and card.height == card.shownHeight)
+    addon.GuidamiFrame.toggleCollapsed(card)
+    assert(saved.collapsed == nil and card.shownHeight == full)
+    saved.width = 290
     width, height = 360, 360
     card.scripts.OnEvent(card, "DISPLAY_SIZE_CHANGED")
-    assert(card.offsetX == 30 and card.offsetY == 135)
+    local clampedX, clampedY = card.anchorX, card.anchorY
+    assert(clampedX == 35 and clampedY <= 180 and clampedY - card.shownHeight >= -180)
     card:Hide()
-    ui.guidamiObjective = nil -- a fresh session restores position from settings
+    ui.guidamiObjective = nil -- a fresh session restores the place from the character record
     ui:refreshGuidamiObjective(view)
     card = assert(ui.guidamiObjective)
-    assert(card.offsetX == 30 and card.offsetY == 135)
+    assert(card.anchorX == clampedX and card.anchorY == clampedY)
     print("PASS Guidami placement: minimap rim at both sizes, drag handle, reload and screen clamp")
     assert(card:IsShown() and card.title.text:find("Thick Leather · Feralas", 1, true))
     view:previewItemInfoUpdated(4304)
@@ -1454,7 +1468,8 @@ for rank = 1, 300 do
     core.activities.professionRecipes[165] = {rank = rank, maximum = cap, recipes = {}}
     ui:refresh()
     if rank < cap then
-        assert(farm.action.label.text:find("Apri Conciatura", 1, true), rank)
+        -- The read lacks the route recipe: learn it (from the trainer), no farming.
+        assert(farm.action.label.text:find("Impara ", 1, true), rank)
         assert(not farm.mapButtons[1]:IsShown(), rank)
     end
 
@@ -1603,7 +1618,7 @@ assert(not farm.mapButtons[1]:IsShown() and not farm.mapButtons[2]:IsShown())
 profile.professions = {values = {skill, skinning}}
 core.activities.professionRecipes[165] = {rank = 1, maximum = 75, recipes = {}}
 ui:refresh()
-assert(farm.action.label.text:find("Apri Conciatura", 1, true) and not farm.mapButtons[1]:IsShown())
+assert(farm.action.label.text:find("Impara Light Leather", 1, true) and not farm.mapButtons[1]:IsShown())
 assert(activeCalls == 0)
 print("PASS FARM-03D: new empty character, verified starter alternatives, 105 estimate held, and farm-to-craft")
 
@@ -1671,7 +1686,21 @@ local curedHide = {id = 3816, difficulty = "medium", skillUpConfirmed = true, ga
     materials = {{quantity = 1, options = {{id = 783}}}, {quantity = 1, options = {{id = 4289}}}}}
 core.activities.professionRecipes[165] = {rank = 30, maximum = 75, recipes = {curedHide}}
 ui:refresh()
-assert(farm.action.label.text:find("Apri Conciatura e verifica Light Armor Kit", 1, true))
+assert(farm.action.label.text:find("Impara Light Armor Kit", 1, true))
+assert(farm.action.detail.text:find("Karolek", 1, true))
+-- Once learned (persisted recipe list) but absent from the read, the step
+-- asks to check it in the window, named as the client names the profession.
+local recipesBefore = profile.recipes
+profile.recipes = {[165] = {values = {[2152] = {name = "Light Armor Kit"}}}}
+skill.name = "Leatherworking"
+ui:refresh()
+assert(farm.action.label.text == "Controlla Light Armor Kit in Leatherworking", farm.action.label.text)
+profile.recipes, skill.name = recipesBefore, "Conciatura"
+core.activities.professionRecipes[165] = nil
+ui:refresh()
+assert(farm.action.label.text == "Apri Conciatura per leggere ricette e colori", farm.action.label.text)
+core.activities.professionRecipes[165] = {rank = 30, maximum = 75, recipes = {curedHide}}
+ui:refresh()
 assert(not farm.mapButtons[1]:IsShown() and activeCalls == 0)
 print("PASS FARM-RC rank 30: consultation, 14-kit estimate, unknown stock, auction/gather alternatives, unverified kit")
 

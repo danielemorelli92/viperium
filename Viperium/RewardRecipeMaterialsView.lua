@@ -2080,15 +2080,19 @@ end
 
 -- Materials of the current batch: icon, name, bags/total and the source.
 -- Returns the set of materials whose source the player can switch.
-function View:presentFarmMaterials(farm, current)
+function View:presentFarmMaterials(farm, current, preview)
     local platform = self.core.platform
     local switchable, order, priced, price = {}, {}, true, 0
     local count = 0
-    for _, material in ipairs(current and current.materials or {}) do
+    local materials = current and current.materials
+    if not (materials and materials[1]) then
+        materials = preview or {}
+    end
+    for _, material in ipairs(materials) do
         count = count + 1
         local row = materialRow(self, farm, count)
         local gather, auction, vendor
-        for _, action in ipairs(material.actions) do
+        for _, action in ipairs(material.actions or {}) do
             local source = sourceOf(action)
             gather = gather or source == "gather"
             auction = auction or (source == "auction" and action)
@@ -2112,7 +2116,8 @@ function View:presentFarmMaterials(farm, current)
         Theme.setText(row.name, addon.Widgets.display(name or ("#" .. material.id)))
         Theme.setText(
             row.count,
-            ("%d/%d"):format(math.min(material.inBags or 0, material.total), material.total)
+            material.perCraft and ("× %d"):format(material.total)
+                or ("%d/%d"):format(math.min(material.inBags or 0, material.total), material.total)
         )
         row.source:SetShown(canSwitch and true or false)
         row.vendor:SetShown(not canSwitch and vendor and (material.uncovered or 0) > 0 or false)
@@ -2333,6 +2338,21 @@ function View:presentFarmSteps(farm, current, activeKind, observed, skill, recip
     local gatherMap = activeKind == "gather" and first and first.action and first.action.map
     farm.placeMap = gatherMap or nil
     fillStepLines(self, action, activeKind ~= "craft" and groups[activeKind] or {})
+    -- Guidami window: the current step's material counts and the step after.
+    local guideLines = {}
+    for _, entry in ipairs(activeKind ~= "craft" and groups[activeKind] or {}) do
+        local material = entry.material
+        local name = addon.NameCatalog.itemName(platform, material.id)
+            or (sourceText[material.id] and sourceText[material.id].name)
+            or farmItems[material.id]
+        guideLines[#guideLines + 1] = {
+            id = material.id,
+            name = addon.Widgets.display(name or ("#" .. material.id)),
+            have = math.min(material.inBags or 0, material.total),
+            need = material.total,
+        }
+    end
+    self.guidamiLines, self.guidamiNext = guideLines, nil
     local count, number = 0, 1
     local after = activeKind == nil or groups[activeKind] == nil and activeKind ~= "craft"
     for _, kind in ipairs(stepOrder) do
@@ -2355,6 +2375,16 @@ function View:presentFarmSteps(farm, current, activeKind, observed, skill, recip
             Theme.setText(card.place, place(kind, groups[kind]) or "")
             fillStepLines(self, card, groups[kind])
             card:Show()
+            if not self.guidamiNext then
+                local firstEntry = groups[kind][1]
+                self.guidamiNext = {
+                    kind = kind,
+                    tag = kinds[kind],
+                    title = card.title:GetText(),
+                    place = card.place:GetText(),
+                    item = firstEntry and firstEntry.material and firstEntry.material.id,
+                }
+            end
         end
     end
     for index = count + 1, #farm.steps do
@@ -2372,6 +2402,126 @@ function View:presentFarmSteps(farm, current, activeKind, observed, skill, recip
                 and L.professionMaterialsFor:format(current.craftCount)
             or ""
     )
+end
+
+-- What the Guidami window shows for the current step: the profession and
+-- its rank, the step (kind, title, place, material counts, detail), the
+-- step after and the destinations its actions open. The icon and the title
+-- are read from the page's step card when the window draws.
+function View:guidamiStateFor(farm, skill, current, diagnostic, route)
+    local kind = farm.action.heading:GetText()
+    local map
+    local vendor = diagnostic.vendor
+    if vendor and addon.isInteger(vendor.map, 1, 100000) then
+        local x, y = vendor.x, vendor.y
+        map = {
+            map = vendor.map,
+            x = type(x) == "number" and x * 100 or nil,
+            y = type(y) == "number" and y * 100 or nil,
+            label = vendor.name,
+        }
+    elseif farm.trainerSource then
+        local source = farm.trainerSource
+        map = { map = source.map, x = source.x, y = source.y, label = source.npc }
+    elseif diagnostic.zone and addon.isInteger(diagnostic.zone.map, 1, 100000) then
+        map = { map = diagnostic.zone.map, label = diagnostic.zone.npcName }
+    elseif farm.placeMap then
+        map = { map = farm.placeMap }
+    end
+    local craft = diagnostic.action == "craft"
+    return {
+        profession = addon.Widgets.display(skill.name) or skillName(skill),
+        rank = skill.rank,
+        maximum = skill.maximum,
+        target = current and addon.isInteger(current.target, 1, 300) and current.target or nil,
+        kind = kind,
+        place = farm.action.place:GetText(),
+        lines = self.guidamiLines or {},
+        next = self.guidamiNext,
+        map = map,
+        skill = skill.id,
+        recipe = current and current.recipe or route and route.recipe and route.recipe.id or nil,
+        openProfession = craft or self.farmOpenProfession == true,
+    }
+end
+
+-- While the batch is not planned (no read, recipe to learn), the right
+-- column previews the catalogue materials of the current band: totals with
+-- the bag count when the band has a craft count, per craft otherwise.
+function View.farmMaterialsPreview(_, coverage, route, record)
+    local band = coverage and coverage.bands and coverage.bands[1]
+    if not band or band.beyondCap then
+        return nil
+    end
+    local bags = record and record.farmInventory and record.farmInventory.bags
+    local rows = {}
+    if band.materials then
+        for _, material in ipairs(band.materials) do
+            rows[#rows + 1] = {
+                id = material.id,
+                total = material.total,
+                inBags = addon.FarmLeatherworkingSlice.inBags(bags, material.id),
+            }
+        end
+        return #rows > 0 and rows or nil, L.farmMaterialsPreview:format(band.craftCount or 0)
+    end
+    for _, reagent in ipairs(route and route.materials or {}) do
+        local id, quantity = unpack(reagent)
+        if addon.isInteger(id, 1, 4294967295) and addon.isInteger(quantity, 1, 1000) then
+            rows[#rows + 1] = { id = id, total = quantity, perCraft = true }
+        end
+    end
+    return #rows > 0 and rows or nil, L.farmMaterialsPerCraft
+end
+
+-- The step while the current batch waits on the profession window: read
+-- it (no read for this rank yet), learn the recipe (the read lacks it),
+-- meet its requirements, or check it in the window. Names the profession
+-- as the client does. Returns the text and the detail line.
+function View:recipeReadStep(skill, route, current, recipeName)
+    local platform = self.core.platform
+    local profession = addon.Widgets.display(skill.name) or skillName(skill)
+    local capture = self.capture
+    self.farmOpenProfession = true
+    if current.status == "await_recipe_observation" or not capture then
+        return L.farmReadProfession:format(profession), nil
+    end
+    local recipe
+    for _, row in ipairs(capture.recipes or {}) do
+        if row.id == route.recipe.id then
+            recipe = row
+            break
+        end
+    end
+    if not recipe then
+        if leatherRecipeLearned(platform, self.recipes, route.recipe.id) == true then
+            -- Learned, but not among the crafts that still give points.
+            return L.farmCheckRecipe:format(recipeName, profession), nil
+        end
+        self.farmOpenProfession = nil
+        local source = route.recipe.source
+        if source == "trainer" or source == "known" then
+            local trainer = (addon.ProfessionAdvice.trainers(skill.id) or {})[1]
+            if trainer then
+                local zone = destinationName(platform, trainer[1])
+                self.farmLearnTrainer = trainerSource(nil, trainer[1], trainer[2])
+                return L.farmLearnRecipe:format(recipeName),
+                    L.farmLearnTrainer:format(zone and ("%s · %s"):format(trainer[2], zone) or trainer[2])
+            end
+        end
+        return L.farmLearnRecipe:format(recipeName), leatherLearningSource(platform, route)
+    end
+    if recipe.gates == "gated" then
+        local unmet = {}
+        local observation = recipe.requirementObservation
+        for _, requirement in ipairs(observation and observation.values or {}) do
+            if requirement.met ~= true then
+                unmet[#unmet + 1] = addon.Widgets.display(requirement.name)
+            end
+        end
+        return L.farmRecipeGated:format(recipeName), #unmet > 0 and table.concat(unmet, " · ") or nil
+    end
+    return L.farmCheckRecipe:format(recipeName, profession), nil
 end
 
 function View:presentFarming(skill, faction, level, record, withdrawal)
@@ -2594,6 +2744,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     farm.lastReading:SetShown(not not saved)
     local trainer
     farm.trainerSource = nil
+    self.farmOpenProfession, self.farmLearnTrainer = nil, nil
     if nextAction and nextAction.kind == "trainer" and nextAction.source then
         local source = nextAction.source
         local zone = destinationName(platform, source.map)
@@ -2612,7 +2763,8 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
         summary[#summary + 1] = ("%d × %s"):format(row.total, addon.Widgets.display(name or ("#" .. row.id)))
     end
     farm.batchSummary:SetShown(#summary > 0)
-    local switchable = self:presentFarmMaterials(farm, current)
+    local preview, previewMeta = self:farmMaterialsPreview(coverage, route, record)
+    local switchable = self:presentFarmMaterials(farm, current, preview)
     Theme.setText(farm.batchSummary, table.concat(summary, " · "))
     farm.objectiveProgress = nil
     if not complete then
@@ -2797,25 +2949,8 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             text = L.farmAwaitStock
             diagnostic.action, diagnostic.reason = "none", "await_inventory"
         else
-            text = L.farmObserveRecipe:format(recipeName)
-            local recipe, preview = route.recipe, route.preview
-            if
-                recipe.source == "vendor"
-                and recipe.pattern
-                and recipe.npc
-                and preview
-                and preview.map
-                and preview.minimum
-                and skill.rank >= preview.minimum
-            then
-                local learned = leatherRecipeLearned(platform, self.recipes, recipe.id)
-                if learned ~= true then
-                    detail = leatherLearningSource(platform, route)
-                    if learned == false and detail then
-                        text = L.farmLearnRecipe:format(recipeName)
-                    end
-                end
-            end
+            text, detail = self:recipeReadStep(skill, route, current, recipeName)
+            farm.trainerSource = self.farmLearnTrainer
             diagnostic.action, diagnostic.reason = "observe", current.status
         end
         local activeKind = choice and (choice.kind == "purchase" and "purchase" or choice.kind)
@@ -2823,6 +2958,9 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             or (current and current.status == "covered" and "craft")
             or nil
         self:presentFarmSteps(farm, current, activeKind, observed, skill, recipeName, switchable)
+        if previewMeta and not (current and current.materials and current.materials[1]) then
+            Theme.setText(farm.materialsBox.meta, previewMeta)
+        end
         farm.action.iconItem = item
         addon.Widgets.setItem(farm.action, item)
         if item then
@@ -2881,6 +3019,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             and addon.Navigation.canOpenMap(platform)
     )
     self.farmDiagnostic = diagnostic
+    self.guidamiState = not complete and self:guidamiStateFor(farm, skill, current, diagnostic, route) or nil
     self.guidamiInputsPending = nil
     self:layout()
     if self.farmingEnabled and self.guidamiChanged then

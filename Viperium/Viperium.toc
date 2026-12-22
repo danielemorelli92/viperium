@@ -175,6 +175,7 @@ DiagnosticsView.lua
 ActivityDetails.lua
 ActivitiesView.lua
 DungeonLootView.lua
+GuidamiFrame.lua
 UI.lua
 Commands.lua
 LiveSurfaceChecks.lua

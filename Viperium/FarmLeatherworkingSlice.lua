@@ -40,6 +40,11 @@ local function materialInBags(bags, itemID)
     end
 end
 
+-- Count of an item in a complete bag snapshot, nil when it is not readable.
+function Adapter.inBags(bags, itemID)
+    return (materialInBags(bags, itemID))
+end
+
 local SCRAPS, LIGHT_LEATHER, THICK_LEATHER = 2934, 2318, 4304
 local vendorReagents =
     { [2320] = true, [2321] = true, [4340] = true, [2325] = true, [4291] = true, [14341] = true }

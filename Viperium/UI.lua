@@ -579,41 +579,78 @@ function UI:refreshGuidamiWorldMap(professions)
     end
 end
 
-local function objectiveOffset(value, extent, size, fallback)
-    local limit = math.max(0, (extent - size) / 2)
-    local offset = type(value) == "number" and value >= -0.5 and value <= 0.5 and value * extent or fallback
-    return math.max(-limit, math.min(limit, offset))
-end
-
 function UI:layoutGuidamiObjective()
     local card = self.guidamiObjective
-    if not card or card.dragging then
-        return
+    if card then
+        addon.GuidamiFrame.layout(card)
     end
-    local width, height = UIParent:GetWidth(), UIParent:GetHeight()
-    local cardWidth = math.min(300, math.max(1, width - 16))
-    card:SetWidth(cardWidth)
-    local cardHeight = math.max(
-        48,
-        16
-            + card.title:GetStringHeight()
-            + (card.progress:IsShown() and 3 + card.progress:GetStringHeight() or 0)
-    )
-    card:SetHeight(cardHeight)
-    local settings = self.core.settings
-    local position = settings and settings.guidamiObjectivePosition
-    local x, y
-    if type(position) == "table" then
-        x, y = position.x, position.y
+end
+
+-- Opens the profession window of the guided step: on the step's recipe
+-- where the build supports it (ProfessionsUtil, verified on 71542), else on
+-- the skill line. Nothing in combat.
+function UI:openGuidamiProfession(state)
+    local platform = self.core.platform
+    local api = platform.api
+    if not state or platform:inCombat() then
+        return false
     end
-    card:ClearAllPoints()
-    card:SetPoint(
-        "CENTER",
-        UIParent,
-        "CENTER",
-        objectiveOffset(x, width, cardWidth, (width - cardWidth) / 2 - 42),
-        objectiveOffset(y, height, cardHeight, (height - cardHeight) / 2 - 240)
-    )
+    local professions, trades = api.ProfessionsUtil, api.C_TradeSkillUI
+    if addon.isInteger(state.recipe, 1, 4294967295) and type(professions) == "table" then
+        local open = professions.OpenProfessionFrameToRecipe
+        if type(open) == "function" and pcall(open, state.recipe) then
+            return true
+        end
+    end
+    if addon.isInteger(state.skill, 1, 100000) and type(trades) == "table" then
+        local open = trades.OpenTradeSkill
+        if type(open) == "function" and pcall(open, state.skill) then
+            return true
+        end
+    end
+    return false
+end
+
+function UI:canOpenGuidamiProfession()
+    local api = self.core.platform.api
+    local professions, trades = api.ProfessionsUtil, api.C_TradeSkillUI
+    return type(professions) == "table" and type(professions.OpenProfessionFrameToRecipe) == "function"
+        or type(trades) == "table" and type(trades.OpenTradeSkill) == "function"
+end
+
+function UI:createGuidamiObjective()
+    local card = addon.GuidamiFrame.create(self, {
+        stop = function()
+            local view = self.rewardRecipeMaterials
+            if view and view.farmingEnabled then
+                view:setGuidamiActive(false, false, true)
+            end
+        end,
+        map = function()
+            local view = self.rewardRecipeMaterials
+            local state = view and view.guidamiState
+            local target = state and state.map
+            if target then
+                addon.WorldMap.open(self.core.platform, target.map, target.x, target.y, target.label)
+            end
+        end,
+        canMap = function()
+            return addon.WorldMap.available(self.core.platform)
+        end,
+        profession = function()
+            local view = self.rewardRecipeMaterials
+            self:openGuidamiProfession(view and view.guidamiState)
+        end,
+        canOpenProfession = function()
+            return self:canOpenGuidamiProfession()
+        end,
+        page = function()
+            self.page = "rewardRecipeMaterials"
+            self:show()
+        end,
+    })
+    self.guidamiObjective = card
+    return card
 end
 
 function UI:refreshGuidamiObjective(professions)
@@ -631,6 +668,7 @@ function UI:refreshGuidamiObjective(professions)
         and step
         and step.mode == "on"
         and farm.action:IsShown()
+        and professions.guidamiState ~= nil
         and not (self.frame and self.frame:IsShown() and self.page == "rewardRecipeMaterials")
     local card = self.guidamiObjective
     if not available then
@@ -639,68 +677,8 @@ function UI:refreshGuidamiObjective(professions)
         end
         return
     end
-    if not card then
-        card = Theme.plate(UIParent)
-        card.dragging = false
-        card:SetMovable(true)
-        card:SetClampedToScreen(true)
-        card:EnableMouse(false)
-        local handle = CreateFrame("Button", nil, card)
-        handle:SetSize(36, 36)
-        handle:SetPoint("TOPLEFT", 5, -5)
-        handle:EnableMouse(true)
-        handle:RegisterForDrag("LeftButton")
-        tooltip(handle, L.guidamiDragObjective)
-        local function finishDrag()
-            if not card.dragging then
-                return
-            end
-            card:StopMovingOrSizing()
-            card.dragging = false
-            local settings = self.core.settings
-            local x, y = card:GetCenter()
-            local cx, cy = UIParent:GetCenter()
-            local width, height = UIParent:GetWidth(), UIParent:GetHeight()
-            if settings and x and y and cx and cy and width > 0 and height > 0 then
-                settings.guidamiObjectivePosition = {
-                    x = math.max(-0.5, math.min(0.5, (x - cx) / width)),
-                    y = math.max(-0.5, math.min(0.5, (y - cy) / height)),
-                }
-            end
-            self:layoutGuidamiObjective()
-        end
-        handle:SetScript("OnDragStart", function()
-            card.dragging = true
-            card:StartMoving()
-        end)
-        handle:SetScript("OnDragStop", finishDrag)
-        card:SetScript("OnHide", finishDrag)
-        card:RegisterEvent("DISPLAY_SIZE_CHANGED")
-        card:RegisterEvent("UI_SCALE_CHANGED")
-        card:SetScript("OnEvent", function()
-            self:layoutGuidamiObjective()
-        end)
-        card.icon = card:CreateTexture(nil, "ARTWORK")
-        card.icon:SetSize(30, 30)
-        card.icon:SetPoint("TOPLEFT", 9, -9)
-        card.title = Theme.label(card, "GameFontHighlight", colors.gold)
-        card.title:SetPoint("TOPLEFT", 48, -8)
-        card.title:SetPoint("TOPRIGHT", -8, -8)
-        card.title:SetJustifyH("LEFT")
-        card.title:SetWordWrap(true)
-        card.progress = Theme.label(card, "GameFontHighlightSmall", colors.text)
-        card.progress:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -3)
-        card.progress:SetPoint("TOPRIGHT", card.title, "BOTTOMRIGHT", 0, -3)
-        card.progress:SetJustifyH("LEFT")
-        card.progress:SetWordWrap(true)
-        self.guidamiObjective = card
-    end
-    card.icon:SetTexture(farm.action.itemIcon:GetTexture())
-    Theme.setText(card.title, farm.action.label:GetText())
-    local progress = farm.objectiveProgress
-    Theme.setText(card.progress, progress or "")
-    card.progress:SetShown(progress ~= nil)
-    self:layoutGuidamiObjective()
+    card = card or self:createGuidamiObjective()
+    addon.GuidamiFrame.present(card, professions.guidamiState, farm.action, farm.objectiveProgress)
     card:Show()
 end
 
