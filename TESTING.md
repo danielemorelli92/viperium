@@ -582,3 +582,13 @@ Automated tests (`tests/competitions.lua`, `tests/scaglie.lua`, `tests/tournamen
 3. After the end the organizer seals it. Within a minute every client shows "Conclusa", the full standings and the Registro; the chip disappears; the winner gets "+100 Scaglie a fine gara" and no second "+N punti" notice. A member who logs in later sees the same standings.
 4. `/reload` on a member: the standings and the archive in **Storico gare** stay. Report anything that differs; redact names.
 
+## Dungeon loot page (2026-12-22)
+
+Automated tests (`tests/dungeon_loot.lua`, UI smoke additions, offline preview views `avventure-bottini*`) cover the encounter order, completeness of the groups against the catalogue, the class filter, slot and name filters, recipe deduplication, the slot index, the starting dungeon, row tooltips, the measuring budget and the page layout at the default and minimum window size. They use the simulated client. The in-game test is **NOT RUN**.
+
+1. Open **Avventure › Bottini**. Expect the dungeon you are in, or the one recommended in Consigliate. Open the dungeon menu: it lists "Adatte al tuo livello", "Altre spedizioni" and "Incursioni", and scrolls.
+2. Choose Maraudon and scroll both lists. Bosses follow the usual order, Meshlok the Harvester is marked "raro", names and icons appear within a second or two and the tooltips are the game's.
+3. Switch between "Per la mia classe" and "Tutti", then choose a slot. Report any item your class can use that the class filter hides.
+4. Type part of an item name. The list narrows while you type; items still loading join it as they arrive.
+5. After a few seconds green "+N punti" chips appear on upgrades and the boss list counts them. Click one: Equipaggiamento opens its comparison with the same gain. Shift-click with the chat open links the item.
+6. In **Consigliate** press **Bottino**: the page opens on that dungeon. Resize the window to its minimum and maximum: nothing overlaps. Report missing or wrong drops with boss and item name.

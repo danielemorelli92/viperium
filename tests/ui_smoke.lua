@@ -2844,20 +2844,29 @@ do
             end,
         },
     })
-    local frame = makeWidget()
-    local view = runtime.ActivitiesView.new({
-        platform = platform,
-        activities = {
-            snapshot = function()
-                return { dungeons = { nearby }, hasDungeons = true }
-            end,
+    local frame, opened = makeWidget(), nil
+    local view = runtime.ActivitiesView.new(
+        {
+            platform = platform,
+            activities = {
+                snapshot = function()
+                    return { dungeons = { nearby }, hasDungeons = true }
+                end,
+            },
+            groups = {
+                ready = function()
+                    return true
+                end,
+            },
         },
-        groups = {
-            ready = function()
-                return true
-            end,
-        },
-    }, frame, frame, function() end, function() end)
+        frame,
+        frame,
+        function() end,
+        function() end,
+        function(key)
+            opened = key
+        end
+    )
     view.scroll:SetWidth(480)
     view:refresh()
     local pickup, loot = view.details.panels[1], view.details.panels[2]
@@ -2876,22 +2885,77 @@ do
         end
     end
     assert(hasMap)
-    view:showLoot()
-    local lootBrowser = assert(view.lootPicker)
+    view.lootButton.scripts.OnClick(view.lootButton)
+    equal(opened, "razorfenDowns")
+
+    -- Bottini: bosses in encounter order, filters, search and upgrades.
+    local compared, measured = nil, 0
+    local member = { classID = 8, level = 40 }
+    local core = {
+        platform = platform,
+        character = "fixture",
+        roster = { members = { fixture = member } },
+        upgrades = {
+            personalRevision = 1,
+            loadout = function()
+                return {}
+            end,
+            measure = function(_, id)
+                measured = measured + 1
+                return nil, id == itemID and "upgradeLoading" or "upgradeIneligible"
+            end,
+        },
+    }
+    local journal = runtime.DungeonLootView.new(core, frame, frame, function(id)
+        compared = id
+    end)
+    journal:open("razorfenDowns")
+    journal:arrange(900, 480)
+    journal:refresh()
+    assert(measured > 0 and measured <= 12)
+    local listed = {}
+    for _, row in ipairs(journal.sourceRows) do
+        if row:IsShown() and row.selectable and row.group then
+            listed[#listed + 1] = row.group
+            if row.group.name == "Glutton" then
+                row.scripts.OnClick(row)
+            end
+        end
+    end
+    equal(#listed, #runtime.DungeonCatalogue.lootGroups("razorfenDowns").groups)
+    equal(journal.group.name, "Glutton")
+    local visible
+    for _, row in ipairs(journal.itemRows) do
+        if row:IsShown() and row.item.id == itemID then
+            visible = row
+        end
+    end
+    equal(visible.name:GetText(), "Abomination Chain")
+    visible.scripts.OnEnter(visible)
+    equal(env.GameTooltip.link, "item:" .. itemID)
+    visible.scripts.OnLeave(visible)
+    visible.item.facts = { invType = "INVTYPE_NECK" }
+    visible.scripts.OnClick(visible)
+    equal(compared, itemID)
     local menu = menuBranch()
     menu.CreateTitle = function() end
-    lootBrowser.source.menuGenerator(lootBrowser.source, menu)
-    assert(menu.entries.Glutton).select()
-    equal(lootBrowser.source.selection, "Glutton")
-    equal(#lootBrowser.matches, 3)
-    for _, result in ipairs(lootBrowser.matches) do
-        equal(result.detail, "Glutton")
+    journal.slotFilter.menuGenerator(journal.slotFilter, menu)
+    menu.entries[runtime.L.dungeonLootSlots.weapon].select()
+    assert(journal.empty:IsShown())
+    menu.entries[runtime.L.dungeonLootAllSlots].select()
+    journal.group = nil
+    journal.query = "abomination"
+    journal:rebuild(true)
+    equal(#journal.sections, 1)
+    equal(journal.sections[1].rows[1].id, itemID)
+    -- The chain is measured again until loaded; the others only once.
+    for _ = 1, 10 do
+        journal:refresh()
     end
-    local itemRow = lootBrowser.rows[3]
-    assert(itemRow.itemIcon:IsShown())
-    itemRow.scripts.OnEnter(itemRow)
-    equal(env.GameTooltip.link, "item:" .. itemID)
-    itemRow.scripts.OnLeave(itemRow)
+    equal(journal.gains[itemID], nil)
+    local before = measured
+    journal:refresh()
+    equal(measured, before + 1)
 end
 local function configuration()
     local tree = menuBranch()

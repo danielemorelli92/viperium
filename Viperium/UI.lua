@@ -37,7 +37,7 @@ local navigation = {
         label = "navigationAdventures",
         icon = "dungeon",
         guild = true,
-        pages = { "activities", "groups" },
+        pages = { "activities", "dungeonLoot", "groups" },
     },
     {
         key = "events",
@@ -75,6 +75,7 @@ local pageViews = {
     calendar = addon.CalendarView,
     groups = addon.GroupsView,
     activities = addon.ActivitiesView,
+    dungeonLoot = addon.DungeonLootView,
     competitions = addon.CompetitionView,
     tournaments = addon.TournamentView,
     treasury = addon.TreasuryView,
@@ -141,6 +142,12 @@ local function makePage(ui, name)
             ui:navigate("overview")
         end, function(row, item)
             ui:navigate("upgrades", nil, { id = item.id, source = row, result = item.comparisonResult })
+        end, function(key)
+            ui:navigate("dungeonLoot", nil, key)
+        end)
+    elseif name == "dungeonLoot" then
+        return view.new(core, frame, heading, function(id)
+            ui:navigate("upgrades", nil, { id = id })
         end)
     elseif name == "recipeExchange" then
         return view.new(core, frame, heading, function()
@@ -2207,6 +2214,8 @@ function UI:navigate(page, card, target)
         self[page]:showRecommendation(target)
     elseif page == "rewardRecipeMaterials" and target then
         self.rewardRecipeMaterials:showSkill(target.id)
+    elseif page == "dungeonLoot" and target then
+        self.dungeonLoot:open(target)
     elseif page == "calendar" and target then
         self.calendar:openEvent(target)
     elseif page == "competitions" and target then
