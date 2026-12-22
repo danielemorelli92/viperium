@@ -70,7 +70,7 @@ function View:buildList(pane)
         row:SetHeight(rowHeight)
         row:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -(index - 1) * rowHeight)
         row:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -(index - 1) * rowHeight)
-        row.avatar = Theme.avatar(row, 30)
+        row.avatar = Theme.roundAvatar(row, 30)
         row.avatar:SetPoint("LEFT", 12, 0)
         row.title = Theme.text(row, "body", colors.text)
         row.title:SetPoint("TOPLEFT", 52, -9)
@@ -96,16 +96,16 @@ function View:buildDetail(pane)
         self:startCompose()
     end)
     self.compose:SetPoint("RIGHT", -Theme.sizes.panelPadding, 0)
-    self.author = Theme.avatar(body, 30)
+    self.author = Theme.roundAvatar(body, 32)
     self.author:SetPoint("TOPLEFT")
     self.authorName = Theme.text(body, "body", colors.text)
-    self.authorName:SetPoint("TOPLEFT", 40, -1)
+    self.authorName:SetPoint("TOPLEFT", 42, -1)
     self.presence = Theme.text(body, "meta", colors.successText)
     self.presence:SetPoint("LEFT", self.authorName, "RIGHT", 6, 0)
     self.dates = Theme.text(body, "meta", colors.muted)
-    self.dates:SetPoint("TOPLEFT", 40, -18)
+    self.dates:SetPoint("TOPLEFT", 42, -18)
     self.dates:SetPoint("RIGHT", -100, 0)
-    self.dates:SetWordWrap(false)
+    self.dates:SetWordWrap(true)
     local api = self.core.platform.api
     local chat = api.ChatFrameUtil
     self.canContact = chat and type(chat.SendTell) == "function"
@@ -306,10 +306,10 @@ function View:renderList(rows, at)
         widget.record = row
         widget:SetShown(row ~= nil)
         Theme.stripeRow(widget, index)
-        Theme.selectRow(widget, row ~= nil and row == self.selected)
+        Theme.markRow(widget, row ~= nil and row == self.selected)
         if row then
             local author = core.roster.members[row.owner] or {}
-            Theme.setAvatar(widget.avatar, author.target, colors.gold)
+            Theme.setRoundAvatar(widget.avatar, author.target, colors.gold)
             Theme.setText(widget.title, display(row.text))
             Theme.setText(
                 widget.meta,
@@ -339,7 +339,7 @@ function View:renderDetail(active, at, publish, wide)
     local author = core.roster.members[active.owner] or {}
     local online = author.presence == "memberStatusOnline"
     local color = Theme.classColor(author.classID)
-    Theme.setAvatar(self.author, author.target, color, online)
+    Theme.setRoundAvatar(self.author, author.target, color, online)
     Theme.setText(self.authorName, display(author.target or L.none))
     self.authorName:SetTextColor(unpack(color))
     Theme.setText(self.presence, online and L.announcementOnline or "")
@@ -350,18 +350,27 @@ function View:renderDetail(active, at, publish, wide)
             addon.CalendarDate.formatRome(active.expires)
         )
     )
+    local own = active.owner == core.character
+    -- The dates take the whisper's room on an own announcement and may
+    -- wrap; the text starts below them.
+    self.dates:SetPoint("RIGHT", own and 0 or -100, 0)
+    local datesHeight = math.max(15, math.ceil(self.dates:GetStringHeight() or 15))
+    local top = -math.max(46, 18 + datesHeight + 14)
     self.body:ClearAllPoints()
-    self.body:SetPoint("TOPLEFT", 0, -46)
-    self.body:SetPoint("TOPRIGHT", 0, -46)
+    self.body:SetPoint("TOPLEFT", 0, top)
+    self.body:SetPoint("TOPRIGHT", 0, top)
     self.body:SetText(display(active.text))
     self.body:SetTextColor(unpack(colors.text))
-    local own = active.owner == core.character
     self.whisper:SetShown(not own)
     self.whisper:SetEnabled(not not self.canContact)
     local editOwn = publish and own
     local withdraw = editOwn or (at and core.policy:displayCan("moderatePublic"))
     self.edit:SetShown(editOwn == true)
     self.remove:SetShown(not not withdraw)
+    -- Buttons fit their captions, so "Ritira annuncio" is never cut.
+    for _, control in ipairs({ self.edit, self.remove }) do
+        control:SetWidth(math.max(96, math.ceil(Theme.textWidth(control.label, 7)) + 28))
+    end
     self.remove:ClearAllPoints()
     if editOwn then
         self.remove:SetPoint("LEFT", self.edit, "RIGHT", 8, 0)
