@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.0.2
+## Version: 3.0.3
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -14,6 +14,7 @@
 
 Base.lua
 Locale.lua
+ReputationText.lua
 DebugLog.lua
 Digest.lua
 Store.lua
@@ -34,6 +35,7 @@ ContainerReader.lua
 TrainingData.lua
 TrainingReader.lua
 ReputationReader.lua
+ReputationGuide.lua
 Private.lua
 TechnicalLog.lua
 Notifications.lua
@@ -159,7 +161,10 @@ RewardEquipmentView.lua
 Navigation.lua
 RewardAccessView.lua
 RewardExperienceView.lua
+ReputationView.lua
 RewardRecipeMaterialsView.lua
+HomeAdvice.lua
+HomeSettings.lua
 Dashboard.lua
 InboxView.lua
 AnnouncementsView.lua

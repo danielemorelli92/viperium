@@ -1,0 +1,706 @@
+local _, addon = ...
+local Guide = {}
+addon.ReputationGuide = Guide
+
+-- Reactions 1-8 (Hated to Exalted) and the standing where each one starts.
+local floors = { -42000, -6000, -3000, 0, 3000, 9000, 21000, 42000 }
+local exalted = 8
+Guide.floors = floors
+
+-- Reputations a Horde character can raise, reviewed on 2026-12-22 for
+-- Forever 1.60.1. Sources by faction: docs/FOREVER-REPUTATIONS.md.
+--   low, high   levels where the reputation is worth proposing; without
+--               `high` it stays useful at the level cap.
+--   steps       in order. `upTo` is the reaction where the source stops,
+--               `from` the first reaction that can use it, `gain` the base
+--               reputation of one completion (absent when no source gives
+--               it), `quest` a one-time quest checked in the quest log,
+--               `once` a one-time source without a checked quest ID. An NPC
+--               inside a camp or a cave takes the published point of its
+--               camp or entrance.
+--   initial     the starting standing when it is not Neutral.
+--   rewards     `rank` is the reaction that unlocks the item; `skill` and
+--               `need` its profession; `level` the level to use it.
+-- The Italian texts of the steps are L.reputationGuide[id].steps, same order.
+local alchemy, blacksmithing, cooking, enchanting, engineering = 171, 164, 185, 333, 202
+local firstAid, leatherworking, tailoring = 129, 165, 197
+
+local factions = {
+    {
+        id = 2587,
+        name = "Durotar Supply and Logistics",
+        low = 10,
+        map = 1413,
+        vendor = { npc = "Gishah", map = 1413, x = 49.4, y = 29.4 },
+        steps = {
+            { npc = "Dokimi", map = 1413, x = 50.1, y = 29.4, level = 10, gain = 2000, once = true },
+            {
+                npc = "Dokimi",
+                map = 1413,
+                x = 50.1,
+                y = 29.4,
+                level = 10,
+                gain = 3000,
+                quest = 100361,
+            },
+            { npc = "Dokimi", map = 1413, x = 50.1, y = 29.4, level = 10, gain = 4000, quest = 100363 },
+            {
+                npc = "Kurvelk Shadowhoof",
+                map = 1413,
+                x = 49.8,
+                y = 30.1,
+                level = 10,
+                from = 5,
+                gain = 50,
+            },
+            { map = 1413, level = 10 },
+        },
+        rewards = {
+            { rank = 5, item = 262902 },
+            { rank = 6, item = 270887 },
+            { rank = 7, item = 284664 },
+            { rank = 8, item = 262764 },
+            { rank = 8, item = 262766 },
+        },
+    },
+    {
+        id = 470,
+        name = "Ratchet",
+        low = 15,
+        high = 29,
+        map = 1413,
+        vendor = { npc = "Winklespark", map = 1413, x = 62.4, y = 37.6 },
+        steps = {
+            { map = 1413, level = 10 },
+            { npc = "Mupsi Shacklefridd", map = 1413, x = 61.2, y = 37.8 },
+        },
+        rewards = {
+            { rank = 5, item = 274740, level = 20 },
+            { rank = 5, item = 274742, level = 20 },
+            { rank = 5, item = 274741, level = 20 },
+            { rank = 6, item = 274744, level = 20 },
+            { rank = 6, item = 274743, level = 20 },
+            { rank = 7, item = 274021 },
+        },
+    },
+    {
+        id = 21,
+        name = "Booty Bay",
+        low = 30,
+        high = 39,
+        map = 1434,
+        vendor = { npc = "Gezzy Gunkgear", map = 1434, x = 28.2, y = 74.8 },
+        steps = {
+            { map = 1434, level = 30 },
+            { npc = "Bloodsail Traitor", map = 1434, x = 31.6, y = 70.8 },
+        },
+        rewards = {
+            { rank = 5, item = 274745, level = 30 },
+            { rank = 5, item = 274746, level = 30 },
+            { rank = 5, item = 274747, level = 30 },
+            { rank = 6, item = 274748, level = 30 },
+            { rank = 6, item = 274749, level = 30 },
+            { rank = 7, item = 274022 },
+        },
+    },
+    {
+        id = 369,
+        name = "Gadgetzan",
+        low = 40,
+        high = 50,
+        map = 1446,
+        vendor = { npc = "Rettrick", map = 1446, x = 51.6, y = 28.6 },
+        steps = {
+            { map = 1446, level = 40 },
+            { npc = "Rumsen Fizzlebrack", map = 1446, x = 50.4, y = 26.2 },
+        },
+        rewards = {
+            { rank = 5, item = 274750, level = 40 },
+            { rank = 5, item = 274751, level = 40 },
+            { rank = 5, item = 274752, level = 40 },
+            { rank = 6, item = 274753, level = 40 },
+            { rank = 6, item = 274754, level = 40 },
+            { rank = 7, item = 274023 },
+        },
+    },
+    {
+        id = 577,
+        name = "Everlook",
+        low = 50,
+        map = 1452,
+        vendor = { npc = "Zippie Fizzbolt", map = 1452, x = 61.4, y = 38.4 },
+        steps = {
+            { map = 1452, level = 50 },
+            { npc = "Bronn Fitzwrench", map = 1452, x = 60.0, y = 40.0 },
+        },
+        rewards = {
+            { rank = 5, item = 274755, level = 50 },
+            { rank = 5, item = 274756, level = 50 },
+            { rank = 5, item = 274757, level = 50 },
+            { rank = 5, item = 274758, level = 50 },
+            { rank = 6, item = 274759, level = 50 },
+            { rank = 6, item = 274760, level = 50 },
+            { rank = 6, item = 274761, level = 50 },
+            { rank = 7, item = 274024 },
+        },
+    },
+    {
+        id = 2827,
+        name = "Powderfuse",
+        low = 36,
+        high = 48,
+        map = 2548,
+        vendor = { npc = "Friz Frazzlespark", map = 2548, x = 77.2, y = 52.8 },
+        steps = {
+            { npc = "Friz Frazzlespark", map = 2548, x = 77.2, y = 52.8, level = 36 },
+            { npc = "Friz Frazzlespark", map = 2548, x = 77.2, y = 52.8, level = 38 },
+        },
+        rewards = {
+            { rank = 5, item = 276200, level = 40 },
+            { rank = 5, item = 276201, level = 40 },
+            { rank = 5, item = 276202, level = 40 },
+            { rank = 6, item = 276203, level = 40 },
+            { rank = 6, item = 276204, level = 40 },
+            { rank = 7, item = 276199 },
+        },
+    },
+    {
+        id = 889,
+        name = "Warsong Outriders",
+        low = 10,
+        pvp = true,
+        map = 1413,
+        vendor = { npc = "Kelm Hargunth", map = 1413, x = 46.7, y = 8.4 },
+        steps = {
+            { npc = "Captain Shatterskull", map = 1440, level = 10, gain = 200 },
+            { level = 10, gain = 35 },
+        },
+        rewards = {
+            { rank = 5, item = 21568 },
+            { rank = 5, item = 21566 },
+            { rank = 6, item = 20429 },
+            { rank = 6, item = 20426 },
+            { rank = 6, item = 20442 },
+            { rank = 7, item = 20437 },
+        },
+    },
+    {
+        id = 510,
+        name = "The Defilers",
+        low = 20,
+        pvp = true,
+        map = 1417,
+        vendor = { npc = "Rutherford Twing", map = 1417, x = 73.4, y = 29.8 },
+        steps = {
+            { npc = "Deathstalker Mortis", map = 1417, level = 20, gain = 200 },
+            { level = 20, gain = 100 },
+        },
+        rewards = {
+            { rank = 5, item = 20120 },
+            { rank = 8, item = 20131, level = 60 },
+        },
+    },
+    {
+        id = 2798,
+        name = "Darkspear Raiders",
+        low = 30,
+        pvp = true,
+        map = 1413,
+        vendor = { npc = "Creeg Bothunk", map = 1413, x = 65.0, y = 34.6 },
+        steps = {
+            { npc = "Horde Warbringer", level = 30, gain = 150, quest = 98894 },
+            { npc = "Horde Warbringer", level = 30, gain = 100 },
+        },
+        rewards = {
+            { rank = 5, item = 272061 },
+            { rank = 5, item = 272060 },
+            { rank = 6, item = 272078 },
+            { rank = 6, item = 272071 },
+            { rank = 6, item = 272067 },
+            { rank = 6, item = 272075 },
+            { rank = 7, item = 272090 },
+            { rank = 7, item = 272086 },
+            { rank = 7, item = 272094 },
+            { rank = 7, item = 272082 },
+            { rank = 8, item = 276502 },
+        },
+    },
+    {
+        id = 729,
+        name = "Frostwolf Clan",
+        low = 51,
+        pvp = true,
+        map = 1416,
+        vendor = { npc = "Jekyll Flandring", map = 1416, x = 62.8, y = 59.4 },
+        steps = { { level = 51 } },
+        rewards = {
+            { rank = 6, item = 19301, level = 51 },
+            { rank = 7, item = 19046 },
+            { rank = 8, item = 19029 },
+            { rank = 8, item = 19325 },
+            { rank = 8, item = 19323 },
+            { rank = 8, item = 19321 },
+        },
+    },
+    {
+        id = 2787,
+        name = "Earthen Ring",
+        low = 48,
+        map = 1412,
+        vendor = { npc = "Sutara Plainstalker", map = 1412, x = 34.6, y = 22.8 },
+        steps = {
+            {
+                npc = "Nuara Tremorhoof",
+                map = 1412,
+                x = 34.6,
+                y = 22.8,
+                level = 48,
+                gain = 500,
+                quest = 98477,
+                upTo = 6,
+            },
+            { npc = "Nuara Tremorhoof", map = 1412, x = 34.6, y = 22.8, level = 48, gain = 150, upTo = 6 },
+        },
+        rewards = {
+            { rank = 5, item = 276976, skill = blacksmithing, need = 175 },
+            { rank = 5, item = 276977, skill = blacksmithing, need = 175 },
+            { rank = 5, item = 276978, skill = leatherworking, need = 175 },
+            { rank = 5, item = 276979, skill = leatherworking, need = 175 },
+            { rank = 5, item = 276980, skill = leatherworking, need = 175 },
+            { rank = 5, item = 276981, skill = leatherworking, need = 175 },
+            { rank = 5, item = 276982, skill = tailoring, need = 175 },
+            { rank = 5, item = 276983, skill = tailoring, need = 175 },
+        },
+    },
+    {
+        id = 576,
+        name = "Timbermaw Hold",
+        low = 45,
+        initial = { rank = 3, standing = -3000 },
+        map = 1448,
+        vendor = { npc = "Meilosh", map = 1448, x = 65.6, y = 2.8 },
+        steps = {
+            { npc = "Grazle", map = 1448, x = 51, y = 85, level = 45, quest = 6131 },
+            { npc = "Nafien", map = 1448, x = 64.8, y = 8.2, level = 45, gain = 50 },
+            { npc = "Ekkal", map = 1447, x = 42, y = 38.9, level = 47, gain = 100 },
+            { npc = "Salfa", map = 1452, x = 27.8, y = 34.6, level = 50, gain = 50 },
+        },
+        rewards = {
+            { rank = 5, item = 13484, skill = alchemy },
+            { rank = 5, item = 22392, skill = enchanting },
+            { rank = 5, item = 15742, skill = leatherworking },
+            { rank = 5, item = 20254, skill = leatherworking },
+            { rank = 6, item = 19445, skill = enchanting },
+            { rank = 6, item = 19326, skill = leatherworking },
+            { rank = 6, item = 19215, skill = tailoring },
+            { rank = 6, item = 19202, skill = leatherworking },
+            { rank = 6, item = 16768 },
+            { rank = 6, item = 16769 },
+            { rank = 7, item = 19218, skill = tailoring },
+            { rank = 7, item = 19327, skill = leatherworking },
+            { rank = 7, item = 19204, skill = leatherworking },
+            { rank = 7, item = 251469, skill = blacksmithing },
+            { rank = 7, item = 251470, skill = blacksmithing },
+            { rank = 8, item = 21326 },
+        },
+    },
+    {
+        id = 59,
+        name = "Thorium Brotherhood",
+        low = 48,
+        map = 1427,
+        vendor = { npc = "Lokhtos Darkbargainer" },
+        steps = {
+            { npc = "Master Smith Burninate", map = 1427, x = 38.4, y = 28.4, level = 48, quest = 7722 },
+            {
+                npc = "Master Smith Burninate",
+                map = 1427,
+                x = 38.4,
+                y = 28.4,
+                level = 45,
+                gain = 25,
+                upTo = 5,
+            },
+            {
+                npc = "Master Smith Burninate",
+                map = 1427,
+                x = 38.4,
+                y = 28.4,
+                level = 45,
+                from = 5,
+                gain = 25,
+                upTo = 6,
+            },
+            { npc = "Lokhtos Darkbargainer", level = 60, from = 6, gain = 50 },
+        },
+        rewards = {
+            { rank = 5, item = 17051, skill = blacksmithing, need = 270 },
+            { rank = 5, item = 17022, skill = leatherworking, need = 295 },
+            { rank = 5, item = 17023, skill = leatherworking, need = 300 },
+            { rank = 5, item = 17018, skill = tailoring, need = 300 },
+            { rank = 5, item = 19444, skill = enchanting, need = 290 },
+            { rank = 5, item = 20761, skill = alchemy, need = 300 },
+            { rank = 6, item = 17049, skill = blacksmithing, need = 270 },
+            { rank = 6, item = 19206, skill = blacksmithing, need = 300 },
+            { rank = 6, item = 17059, skill = blacksmithing, need = 300 },
+            { rank = 6, item = 17060, skill = blacksmithing, need = 300 },
+            { rank = 6, item = 17025, skill = leatherworking, need = 300 },
+            { rank = 6, item = 19330, skill = leatherworking, need = 300 },
+            { rank = 6, item = 17017, skill = tailoring, need = 300 },
+            { rank = 6, item = 19219, skill = tailoring, need = 300 },
+            { rank = 6, item = 19448, skill = enchanting, need = 300 },
+            { rank = 7, item = 17052, skill = blacksmithing, need = 300 },
+            { rank = 7, item = 17053, skill = blacksmithing, need = 300 },
+            { rank = 7, item = 19331, skill = leatherworking, need = 300 },
+            { rank = 7, item = 19332, skill = leatherworking, need = 300 },
+            { rank = 7, item = 19220, skill = tailoring, need = 300 },
+            { rank = 7, item = 19449, skill = enchanting, need = 300 },
+            { rank = 8, item = 20040, skill = blacksmithing, need = 300 },
+            { rank = 8, item = 19210, skill = blacksmithing, need = 300 },
+            { rank = 8, item = 19211, skill = blacksmithing, need = 300 },
+            { rank = 8, item = 19212, skill = blacksmithing, need = 300 },
+        },
+    },
+    {
+        id = 529,
+        name = "Argent Dawn",
+        low = 50,
+        map = 1423,
+        vendor = { npc = "Quartermaster Miranda Breechlock", map = 1423, x = 71.8, y = 50.2 },
+        steps = {
+            { npc = "Argent Officer Garush", map = 1420, x = 83.3, y = 68.1, level = 50, quest = 5401 },
+            { map = 1422, level = 50, gain = 5, upTo = 5 },
+            { map = 1422, level = 50, gain = 25 },
+            { level = 55, gain = 25 },
+        },
+        rewards = {
+            { rank = 5, item = 13724, level = 45 },
+            { rank = 6, item = 22014 },
+            { rank = 6, item = 13482, skill = alchemy, need = 275 },
+            { rank = 6, item = 19203, skill = blacksmithing, need = 265 },
+            { rank = 6, item = 19328, skill = leatherworking, need = 265 },
+            { rank = 6, item = 19216, skill = tailoring, need = 255 },
+            { rank = 6, item = 19442, skill = firstAid, need = 300 },
+            { rank = 6, item = 19446, skill = enchanting, need = 290 },
+            { rank = 7, item = 19205, skill = blacksmithing, need = 300 },
+            { rank = 7, item = 19329, skill = leatherworking, need = 295 },
+            { rank = 7, item = 19217, skill = tailoring, need = 290 },
+            { rank = 7, item = 19447, skill = enchanting, need = 300 },
+            { rank = 7, item = 12698, skill = blacksmithing, need = 265 },
+            { rank = 7, item = 18169, level = 55 },
+            { rank = 8, item = 18182, level = 55 },
+        },
+    },
+    {
+        id = 2747,
+        name = "Barkskin Burrow",
+        low = 54,
+        initial = { rank = 2, standing = -3400 },
+        map = 2482,
+        vendor = { npc = "Dala Fairmaw", map = 2482, x = 20.6, y = 71.6 },
+        steps = {
+            { npc = "Brerufa", map = 2482, x = 20.6, y = 71.6, level = 54, gain = 400, upTo = 3 },
+            { npc = "Brerufa", map = 2482, x = 20.6, y = 71.6, level = 54, from = 3, gain = 150 },
+            { npc = "Osi Mistpaw", map = 2482, x = 20.6, y = 71.6, level = 54, gain = 200, once = true },
+        },
+        rewards = {
+            { rank = 5, item = 274415, skill = cooking, need = 275 },
+            { rank = 6, item = 262801 },
+            { rank = 6, item = 274424, skill = enchanting, need = 295 },
+            { rank = 6, item = 254134, skill = tailoring, need = 255 },
+            { rank = 7, item = 274417 },
+            { rank = 7, item = 274418 },
+            { rank = 7, item = 274419 },
+            { rank = 7, item = 274420 },
+            { rank = 8, item = 13517, skill = alchemy, need = 275 },
+            { rank = 8, item = 268873, level = 55 },
+        },
+    },
+    {
+        id = 609,
+        name = "Cenarion Circle",
+        low = 55,
+        map = 1451,
+        vendor = { npc = "Vargus" },
+        steps = {
+            { npc = "Bor Wildmane", map = 1451, level = 55, gain = 100, quest = 8318 },
+            { map = 2482, level = 54, gain = 150, quest = 92833 },
+            { map = 1451, level = 55, gain = 1 },
+        },
+        rewards = {
+            { rank = 5, item = 275580, skill = tailoring, need = 285 },
+            { rank = 5, item = 275583, skill = tailoring, need = 285 },
+            { rank = 5, item = 275598, skill = blacksmithing, need = 285 },
+            { rank = 5, item = 275592, skill = leatherworking, need = 285 },
+            { rank = 6, item = 275581, skill = tailoring, need = 290 },
+            { rank = 6, item = 275584, skill = tailoring, need = 290 },
+            { rank = 6, item = 275582, skill = tailoring, need = 295 },
+            { rank = 6, item = 275585, skill = tailoring, need = 295 },
+            { rank = 6, item = 275599, skill = blacksmithing, need = 290 },
+            { rank = 6, item = 275600, skill = blacksmithing, need = 295 },
+            { rank = 6, item = 275593, skill = leatherworking, need = 290 },
+            { rank = 6, item = 275594, skill = leatherworking, need = 295 },
+        },
+    },
+    {
+        id = 2765,
+        name = "Guardians of Hyjal",
+        low = 54,
+        map = 2482,
+        vendor = { npc = "Rhylin Stonethorn", map = 2482, x = 70.6, y = 51.2 },
+        steps = {
+            { npc = "Velician", map = 2482, level = 54 },
+            { map = 2482, level = 60, gain = 30, upTo = 5 },
+            { map = 2482, level = 60, gain = 250 },
+        },
+        rewards = {
+            { rank = 5, item = 274389, skill = engineering, need = 300 },
+            { rank = 5, item = 274390, skill = engineering, need = 300 },
+            { rank = 5, item = 274391, skill = enchanting, need = 300 },
+            { rank = 5, item = 274392, skill = enchanting, need = 300 },
+            { rank = 5, item = 274395, skill = enchanting, need = 300 },
+            { rank = 5, item = 274400, skill = enchanting, need = 300 },
+            { rank = 7, item = 274379, level = 60 },
+            { rank = 8, item = 274025 },
+        },
+    },
+    {
+        id = 2819,
+        name = "The Watchers",
+        low = 60,
+        map = 1452,
+        vendor = { npc = "Nelanna Keeneye", map = 1452, x = 52.8, y = 40.4 },
+        steps = {
+            { map = 1452, x = 52.8, y = 40.4, level = 60, gain = 20, upTo = 5 },
+            { map = 1452, x = 52.8, y = 40.4, level = 60, gain = 700 },
+            { npc = "Nelanna Keeneye", map = 1452, x = 52.8, y = 40.4, level = 60, gain = 1500, once = true },
+        },
+        rewards = {
+            { rank = 5, item = 275968, level = 60 },
+            { rank = 5, item = 275969, level = 60 },
+            { rank = 5, item = 275970, level = 60 },
+            { rank = 5, item = 275971, level = 60 },
+            { rank = 6, item = 275972, level = 60 },
+            { rank = 6, item = 275973, level = 60 },
+            { rank = 6, item = 275974, level = 60 },
+            { rank = 6, item = 275975, level = 60 },
+            { rank = 7, item = 275976, level = 60 },
+            { rank = 7, item = 275977, level = 60 },
+            { rank = 7, item = 275979, level = 60 },
+            { rank = 7, item = 275980, level = 60 },
+            { rank = 8, item = 275981, level = 60 },
+            { rank = 8, item = 275982, level = 60 },
+            { rank = 8, item = 275983, level = 60 },
+            { rank = 8, item = 275984, level = 60 },
+            { rank = 8, item = 280579 },
+        },
+    },
+    {
+        -- Zephras Isle needs a paid pack, so Home proposes it only once the
+        -- character has earned some reputation there.
+        id = 2758,
+        name = "Nightclaw Druids",
+        low = 10,
+        high = 25,
+        started = true,
+        map = 2521,
+        vendor = { npc = "Vayn Moongaze", map = 2521, x = 63.8, y = 36.0 },
+        steps = {
+            { npc = "Lotheluum Starbreeze", map = 2521, x = 64.0, y = 75.0, level = 10 },
+            { npc = "Vayn Moongaze", map = 2521, x = 63.8, y = 36.0, level = 10, gain = 200 },
+        },
+        rewards = {
+            { rank = 7, item = 280347 },
+            { rank = 8, item = 280363, level = 15 },
+        },
+    },
+}
+Guide.factions = factions
+
+local byID = {}
+for _, faction in ipairs(factions) do
+    byID[faction.id] = faction
+end
+
+function Guide.faction(id)
+    return byID[id]
+end
+
+local function skillRank(context, skill)
+    local rank = context.skills and context.skills[skill]
+    return addon.isInteger(rank, 1, 65535) and rank or nil
+end
+
+-- "yes" for a reward this character can use now, "later" when only the level
+-- or the profession rank is missing, "no" for another profession's recipe.
+function Guide.usable(reward, context)
+    if reward.skill then
+        local rank = skillRank(context, reward.skill)
+        if not rank then
+            return "no"
+        end
+        return rank >= (reward.need or 1) and "yes" or "later"
+    end
+    return context.level >= (reward.level or 1) and "yes" or "later"
+end
+
+-- The next reaction above the current one that unlocks something, with the
+-- rewards this character can use first.
+function Guide.nextRewards(faction, rank, context)
+    local target
+    for _, reward in ipairs(faction.rewards) do
+        if reward.rank > rank and Guide.usable(reward, context) ~= "no" then
+            target = math.min(target or reward.rank, reward.rank)
+        end
+    end
+    local rows = {}
+    for _, wanted in ipairs({ "yes", "later" }) do
+        for _, reward in ipairs(faction.rewards) do
+            if reward.rank == target and Guide.usable(reward, context) == wanted then
+                rows[#rows + 1] = reward
+            end
+        end
+    end
+    return target, rows
+end
+
+local function stepState(step, rank, context)
+    if step.quest and context.completed and context.completed(step.quest) then
+        return "done"
+    elseif step.upTo and rank >= step.upTo then
+        return "done"
+    elseif context.level < (step.level or 1) or rank < (step.from or 1) then
+        return "locked"
+    end
+    return "open"
+end
+
+-- Reads one faction for a character. `standing` is a ReputationReader row or
+-- nil when the client gives none; a missing row counts as a new reputation,
+-- and `known` says so. context = { level, skills = { [id] = rank },
+-- completed = function(questID) }.
+function Guide.status(faction, standing, context)
+    local known = standing ~= nil
+    local start = standing or faction.initial or { rank = 4, standing = 0 }
+    local rank, value = start.rank, start.standing
+    local result = {
+        faction = faction,
+        known = known,
+        rank = rank,
+        standing = value,
+        complete = rank >= exalted,
+        steps = {},
+    }
+    local target, rewards = Guide.nextRewards(faction, rank, context)
+    result.target, result.rewards = target, rewards
+    if rank < exalted then
+        local low, high = floors[rank], floors[rank + 1]
+        result.progress = math.max(0, math.min(1, (value - low) / (high - low)))
+        result.current, result.size = math.max(0, value - low), high - low
+    end
+    local goal = target or math.min(exalted, rank + 1)
+    result.missing = math.max(0, floors[goal] - value)
+    for index, step in ipairs(faction.steps) do
+        local state = stepState(step, rank, context)
+        local row = { index = index, step = step, state = state }
+        -- Completions left to the next goal, or to where the source stops.
+        -- One-time steps have no count.
+        if state == "open" and step.gain and not step.quest and not step.once then
+            local ends = math.min(floors[goal], step.upTo and floors[step.upTo] or floors[goal])
+            row.count = math.max(0, math.ceil((ends - value) / step.gain))
+        end
+        result.steps[index] = row
+        if state == "open" and not result.step then
+            -- A one-time step without a quest ID cannot be checked: once the
+            -- standing shows more than it gives, move on to the next.
+            if not (step.once and value >= step.gain) then
+                result.step = row
+            end
+        end
+    end
+    return result
+end
+
+-- How useful a reputation is now; nil when there is nothing to do or to win.
+function Guide.score(status, context)
+    local faction, level = status.faction, context.level
+    if status.complete or not status.step or not status.target or level < faction.low then
+        return nil
+    end
+    if faction.started and not (status.known and status.standing > 0) then
+        return nil
+    end
+    local score = 50
+    if faction.high and level > faction.high then
+        score = score - 30 -- outgrown: last resort
+    end
+    local usable, recipe = 0, false
+    for _, reward in ipairs(status.rewards) do
+        if Guide.usable(reward, context) == "yes" then
+            usable = usable + 1
+            recipe = recipe or reward.skill ~= nil
+        end
+    end
+    score = score + (usable > 0 and 12 or 0) + (recipe and 10 or 0)
+    -- Close goals first: up to 20 points for the last stretch.
+    score = score + 20 * (1 - math.min(1, status.missing / 12000))
+    -- A reputation opened by the latest levels is news.
+    if level - faction.low <= 5 then
+        score = score + 6
+    end
+    return faction.pvp and score - 15 or score
+end
+
+--- Every faction, the useful ones first: rows of Guide.status with `score`
+--- (nil when it is not a suggestion) and `state` now, later or complete.
+function Guide.plan(standings, context)
+    local rows = {}
+    for index, faction in ipairs(factions) do
+        local status = Guide.status(faction, standings[faction.id], context)
+        status.score = Guide.score(status, context)
+        status.state = status.complete and "complete" or status.score and "now" or "later"
+        status.position = index
+        rows[#rows + 1] = status
+    end
+    local order = { now = 1, later = 2, complete = 3 }
+    table.sort(rows, function(a, b)
+        if a.state ~= b.state then
+            return order[a.state] < order[b.state]
+        elseif a.score ~= b.score then
+            return a.score > b.score
+        elseif a.faction.low ~= b.faction.low then
+            return a.faction.low < b.faction.low
+        end
+        return a.position < b.position
+    end)
+    return rows
+end
+
+--- Reads the player's standings, level, professions and quests.
+function Guide.read(core)
+    local platform = core.platform
+    local api = platform.api
+    local level = platform:read(api.UnitLevel, "player")
+    if not addon.isInteger(level, 1, 65535) then
+        return nil
+    end
+    local at = platform:serverTime()
+    local standings = {}
+    for _, faction in ipairs(factions) do
+        standings[faction.id] = addon.ReputationReader.faction(platform, faction.id, at)
+    end
+    local skills = {}
+    local professions = addon.ProfileReader.professions(platform, 0)
+    for _, row in ipairs(professions and professions.values or {}) do
+        skills[row.id] = row.rank
+    end
+    local log = api.C_QuestLog
+    local context = {
+        level = level,
+        skills = skills,
+        completed = function(id)
+            return log ~= nil and platform:read(log.IsQuestFlaggedCompleted, id) == true
+        end,
+    }
+    return Guide.plan(standings, context), context
+end

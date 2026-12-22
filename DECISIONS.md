@@ -441,6 +441,13 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
 - World of Tools 1.3.6 moves to its own map a place another addon marks on the client's map (`_fdjKey` and `target` on a canvas child). `WorldMap.open` marks the place that way, then opens the client's map: World of Tools closes it and centers its own there, also when already open. This relies on its internals, not on a documented interface; if they change, the client's map opens on the zone as without the addon.
 - Without coordinates the mark goes to the zone's center, named after the zone. "Apri nel diario" needs nothing: World of Tools already takes over the client's quest details.
 - Simulated tests only: **NOT RUN** on Forever.
+## Home suggestions, reputation guide and Home settings (owner request, 2026-12-22)
+
+- Owner: Home must never say there is nothing to do, at low level or at 60; it advises where to quest, which professions to raise and which reputations are useful, with an efficient guide. The overview configuration was left to us ("mano libera").
+- Home has two strips: "In gilda oggi" (only when something concerns the character) and "Consigliati per te", always filled. `HomeAdvice` words and orders what the Progressione services already compute (`core.activities`) plus the reputation guide; it adds no second recommendation engine. Each subject gets one row before any gets a second. Below 60 the order is quests, professions, expeditions, reputations; at 60 expeditions, reputations, professions. When nothing can be read, the expedition finder is proposed. While data loads Home says so instead of guessing.
+- Progressione gets a "Reputazioni" tab, built like the profession guide. `ReputationGuide` holds data and pure logic, `ReputationText` the Italian texts, `ReputationView` the page. Data are static and reviewed by hand; sources and open points are in docs/FOREVER-REPUTATIONS.md.
+- "Personalizza la Home" replaces the nested card menus, manual mode, dragging, sizes, pins and "always show": one leading subject, eight switches, a per-character option, reset. Cards hidden with the old menu stay hidden (`visibility` and `hidden` are still read); manual order, sizes and pins are ignored. An artisan with no compatible order no longer gets an empty orders card.
+- `Mostra sulla mappa` in Reputazioni appears only when the shared `addon.WorldMap` module is present.
 
 ## Equipaggiamento evidence, estimates and the saved list (in-game report, 2026-12-22)
 

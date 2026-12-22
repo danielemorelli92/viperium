@@ -1,0 +1,390 @@
+local _, addon = ...
+local L, Theme = addon.L, addon.Theme
+local colors = Theme.colors
+local View = {}
+View.__index = View
+addon.ReputationView = View
+
+-- Progressione › Reputazioni: the reputations worth raising now on the left;
+-- what to do and what it unlocks for the chosen one on the right.
+local rowHeight, sectionHeight, rewardHeight = 50, 26, 36
+local groups = { "now", "later", "complete" }
+local captions = { now = "reputationNow", later = "reputationLater", complete = "reputationComplete" }
+local readEvery = 5
+
+local function listRow(parent, onClick)
+    local row = Theme.surface(parent, onClick)
+    row:SetHeight(rowHeight)
+    row.lip:Hide()
+    row.name = Theme.text(row, "body", colors.text)
+    row.name:SetPoint("TOPLEFT", 12, -8)
+    row.name:SetPoint("RIGHT", -10, 0)
+    row.name:SetWordWrap(false)
+    row.meta = Theme.text(row, "meta", colors.muted)
+    row.meta:SetPoint("TOPLEFT", 12, -26)
+    row.meta:SetPoint("RIGHT", -10, 0)
+    row.meta:SetWordWrap(false)
+    return row
+end
+
+local function stepRow(parent, onMap)
+    local row = CreateFrame("Frame", nil, parent)
+    row.marker = CreateFrame("Frame", nil, row)
+    row.marker:SetSize(24, 24)
+    row.marker:SetPoint("TOPLEFT")
+    row.marker.fill = Theme.rectangle(row.marker, colors.content)
+    row.marker.fill:SetAllPoints()
+    row.marker.edges = Theme.outline(row.marker, colors.gold)
+    row.marker.label = Theme.text(row.marker, "body", colors.gold)
+    row.marker.label:SetPoint("CENTER")
+    row.map = Theme.iconButton(row, "search", L.reputationMap, 24, function()
+        onMap(row.source)
+    end)
+    row.map:SetPoint("TOPRIGHT")
+    row.text = Theme.text(row, "body", colors.text)
+    row.text:SetPoint("TOPLEFT", 34, -3)
+    row.text:SetPoint("RIGHT", -34, 0)
+    row.text:SetWordWrap(true)
+    row.meta = Theme.text(row, "meta", colors.muted)
+    row.meta:SetPoint("TOPLEFT", row.text, "BOTTOMLEFT", 0, -3)
+    row.meta:SetPoint("RIGHT", -34, 0)
+    row.meta:SetWordWrap(true)
+    return row
+end
+
+local function rewardRow(parent)
+    local row = CreateFrame("Button", nil, parent)
+    row:SetHeight(rewardHeight)
+    Theme.divider(row)
+    addon.Widgets.itemIcon(row, 26, 0)
+    row.right = Theme.text(row, "meta", colors.muted)
+    row.right:SetPoint("RIGHT")
+    row.right:SetJustifyH("RIGHT")
+    row.name = Theme.text(row, "body", colors.text)
+    row.name:SetPoint("LEFT", 36, 0)
+    row.name:SetPoint("RIGHT", row.right, "LEFT", -8, 0)
+    row.name:SetWordWrap(false)
+    return row
+end
+
+function View.new(core, frame, heading)
+    local sizes = Theme.sizes
+    local pane = CreateFrame("Frame", nil, frame)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
+    pane:SetPoint("BOTTOMRIGHT", -sizes.padX, 18)
+    local self = setmetatable({
+        core = core,
+        pane = pane,
+        listRows = {},
+        strips = {},
+        steps = {},
+        rewards = {},
+        requested = {},
+    }, View)
+    local list, content = Theme.scrollPanel(pane, L.reputations)
+    list:SetPoint("TOPLEFT")
+    list:SetPoint("BOTTOMLEFT")
+    list:SetWidth(290)
+    Theme.styleScrollBar(list.scroll)
+    self.list, self.listContent = list, content
+    local detail, body = Theme.scrollPanel(pane, "")
+    detail:SetPoint("TOPLEFT", list, "TOPRIGHT", sizes.gap, 0)
+    detail:SetPoint("BOTTOMRIGHT")
+    Theme.styleScrollBar(detail.scroll)
+    self.detail, self.body = detail, body
+    for _, group in ipairs(groups) do
+        self.strips[group] = Theme.section(content, L[captions[group]])
+    end
+    self.summary = Theme.text(body, "body", colors.secondary)
+    self.summary:SetPoint("TOPLEFT")
+    self.summary:SetWordWrap(true)
+    self.standing = Theme.text(body, "body", colors.goldBright)
+    self.points = Theme.text(body, "meta", colors.muted)
+    self.points:SetJustifyH("RIGHT")
+    self.bar = Theme.progress(body, 10, colors.success)
+    self.goal = Theme.text(body, "meta", colors.successText)
+    self.goal:SetWordWrap(false)
+    self.stepsStrip = Theme.section(body, L.reputationSteps)
+    self.rewardsStrip = Theme.section(body, L.reputationRewards)
+    self.vendorMap = Theme.iconButton(self.rewardsStrip, "search", L.reputationMap, 22, function()
+        self:openMap(self.vendor)
+    end)
+    self.vendorMap:SetPoint("RIGHT", -2, 0)
+    self.note = Theme.text(body, "meta", colors.muted)
+    self.note:SetText(L.reputationBase)
+    self.note:SetWordWrap(true)
+    pane:SetScript("OnSizeChanged", function(_, width)
+        if type(width) == "number" and width > 0 then
+            list:SetWidth(math.max(210, math.min(290, math.floor(width * 0.34))))
+            if self.rows then
+                self:refresh(true)
+            end
+        end
+    end)
+    return self
+end
+
+local function mapReady(platform)
+    return addon.WorldMap ~= nil and addon.WorldMap.available(platform) == true
+end
+
+function View:openMap(source)
+    if source and source.map and mapReady(self.core.platform) then
+        addon.WorldMap.open(self.core.platform, source.map, source.x, source.y)
+    end
+end
+
+--- Opens one reputation, as the Home suggestions do.
+function View:select(id)
+    if addon.ReputationGuide.faction(id) then
+        self.selected = id
+        self.detail.scroll:SetVerticalScroll(0)
+        self:refresh(true)
+    end
+end
+
+-- The client's own item name; asks for it once when it is not cached yet.
+function View:itemName(id)
+    local platform = self.core.platform
+    local name = addon.NameCatalog.itemName(platform, id)
+    if not name and not self.requested[id] then
+        self.requested[id] = true
+        local items = platform.api.C_Item
+        platform:read(items and items.RequestLoadItemDataByID, id)
+    end
+    return name
+end
+
+function View:drawList(width)
+    local y, used = 0, 0
+    for _, group in ipairs(groups) do
+        local strip, first = self.strips[group], true
+        strip:Hide()
+        for _, status in ipairs(self.rows) do
+            if status.state == group then
+                if first then
+                    first = false
+                    strip:ClearAllPoints()
+                    strip:SetPoint("TOPLEFT", 0, -y)
+                    strip:SetWidth(width)
+                    strip:Show()
+                    y = y + sectionHeight
+                end
+                used = used + 1
+                local row = self.listRows[used]
+                if not row then
+                    row = listRow(self.listContent, function(control)
+                        self:select(control.factionID)
+                    end)
+                    self.listRows[used] = row
+                end
+                row.factionID = status.faction.id
+                row:ClearAllPoints()
+                row:SetPoint("TOPLEFT", 0, -y)
+                row:SetWidth(width)
+                row:Show()
+                y = y + rowHeight
+                local chosen = status.faction.id == self.selected
+                row.fill:SetColorTexture(unpack(chosen and colors.selected or { 0, 0, 0, 0 }))
+                row.name:SetTextColor(unpack(group == "now" and colors.text or colors.secondary))
+                Theme.setText(row.name, status.faction.name)
+                local early = self.context.level < status.faction.low
+                Theme.setText(
+                    row.meta,
+                    early and L.reputationFromLevel:format(status.faction.low)
+                        or addon.HomeAdvice.reputationMeta(status)
+                )
+            end
+        end
+    end
+    for index = used + 1, #self.listRows do
+        self.listRows[index]:Hide()
+    end
+    self.listContent:SetSize(width, math.max(1, y))
+end
+
+local function stepMeta(entry)
+    local step, parts = entry.step, {}
+    if entry.state == "locked" then
+        if step.from and step.from > 1 then
+            parts[#parts + 1] = L.reputationStepFrom:format(addon.HomeAdvice.standingName(step.from))
+        end
+        if step.level then
+            parts[#parts + 1] = L.reputationStepLevel:format(step.level)
+        end
+    end
+    if step.gain then
+        parts[#parts + 1] = L.reputationGain:format(step.gain)
+    end
+    if step.quest or step.once then
+        parts[#parts + 1] = L.reputationOnce
+    elseif entry.count and entry.count > 1 then
+        parts[#parts + 1] = L.reputationTimes:format(entry.count)
+    end
+    return table.concat(parts, " · ")
+end
+
+function View:drawSteps(status, width, y)
+    local texts = L.reputationGuide[status.faction.id].steps
+    for index, entry in ipairs(status.steps) do
+        local row = self.steps[index]
+        if not row then
+            row = stepRow(self.body, function(source)
+                self:openMap(source)
+            end)
+            self.steps[index] = row
+        end
+        local current = status.step == entry
+        local palette = Theme.chipStyles[entry.state == "done" and "green" or current and "gold" or "grey"]
+        row.marker.fill:SetColorTexture(unpack(palette[1]))
+        Theme.setOutline(row.marker.edges, palette[2])
+        row.marker.label:SetTextColor(unpack(palette[3]))
+        Theme.setText(row.marker.label, entry.state == "done" and "✓" or tostring(index))
+        row.text:SetTextColor(unpack(entry.state == "open" and colors.text or colors.muted))
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, -y)
+        row:SetWidth(width)
+        Theme.setText(row.text, texts[index])
+        Theme.setText(row.meta, stepMeta(entry))
+        row.source = entry.step
+        row.map:SetShown(entry.step.map ~= nil and mapReady(self.core.platform))
+        local height = 3 + (row.text:GetStringHeight() or 14) + 3 + (row.meta:GetStringHeight() or 12)
+        height = math.max(28, height)
+        row:SetHeight(height)
+        row:Show()
+        y = y + height + 10
+    end
+    for index = #status.steps + 1, #self.steps do
+        self.steps[index]:Hide()
+    end
+    return y
+end
+
+function View:drawRewards(status, width, y)
+    local shown, guide = 0, addon.ReputationGuide
+    for _, reward in ipairs(status.faction.rewards) do
+        -- Recipes of professions the character does not have stay out.
+        if guide.usable(reward, self.context) ~= "no" then
+            shown = shown + 1
+            local row = self.rewards[shown]
+            if not row then
+                row = rewardRow(self.body)
+                self.rewards[shown] = row
+            end
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 0, -y)
+            row:SetWidth(width)
+            row:Show()
+            y = y + rewardHeight
+            addon.Widgets.setItem(row, reward.item)
+            local name = self:itemName(reward.item)
+            local earned = status.known and status.rank >= reward.rank
+            Theme.setText(row.name, name and addon.Widgets.display(name) or L.reputationItemLoading)
+            row.name:SetTextColor(
+                unpack(name and Theme.qualityColor(Theme.itemQuality(reward.item)) or colors.muted)
+            )
+            local parts = {}
+            if reward.skill and (self.context.skills[reward.skill] or 0) < (reward.need or 1) then
+                parts[1] = L.reputationNeedSkill:format(L.reputationSkills[reward.skill], reward.need)
+            elseif reward.level and self.context.level < reward.level then
+                parts[1] = L.reputationNeedLevel:format(reward.level)
+            end
+            parts[#parts + 1] = addon.HomeAdvice.standingName(reward.rank)
+            Theme.setText(row.right, table.concat(parts, " · "))
+            row.right:SetTextColor(unpack(earned and colors.successText or colors.muted))
+        end
+    end
+    for index = shown + 1, #self.rewards do
+        self.rewards[index]:Hide()
+    end
+    return y, shown
+end
+
+function View:drawDetail(status, width)
+    local faction = status.faction
+    local advice = addon.HomeAdvice
+    Theme.setText(self.detail.title, faction.name)
+    Theme.setText(self.detail.count, faction.pvp and L.reputationPvp or "")
+    self.summary:SetWidth(width)
+    Theme.setText(self.summary, L.reputationGuide[faction.id].summary)
+    local y = (self.summary:GetStringHeight() or 14) + 12
+    local function place(region, right)
+        region:ClearAllPoints()
+        region:SetPoint(
+            right and "TOPRIGHT" or "TOPLEFT",
+            self.body,
+            right and "TOPRIGHT" or "TOPLEFT",
+            0,
+            -y
+        )
+    end
+    place(self.standing)
+    place(self.points, true)
+    Theme.setText(self.standing, status.known and advice.standingName(status.rank) or L.reputationUnknown)
+    Theme.setText(
+        self.points,
+        status.known
+                and status.size
+                and L.reputationProgress:format(advice.number(status.current), advice.number(status.size))
+            or ""
+    )
+    y = y + 20
+    place(self.bar)
+    self.bar:SetWidth(width)
+    Theme.setProgress(self.bar, status.complete and 1 or status.known and status.progress or 0, width)
+    y = y + 16
+    place(self.goal)
+    self.goal:SetWidth(width)
+    Theme.setText(
+        self.goal,
+        status.complete and L.reputationAll
+            or status.target and L.reputationNext:format(
+                L.reputationMissing:format(advice.number(status.missing), advice.standingName(status.target))
+            )
+            or L.reputationNoRewards
+    )
+    y = y + 26
+    place(self.stepsStrip)
+    self.stepsStrip:SetWidth(width)
+    y = self:drawSteps(status, width, y + sectionHeight + 10)
+    place(self.rewardsStrip)
+    self.rewardsStrip:SetWidth(width)
+    self.vendor = faction.vendor
+    Theme.setText(self.rewardsStrip.meta, L.reputationVendor:format(faction.vendor.npc))
+    self.vendorMap:SetShown(faction.vendor.map ~= nil and mapReady(self.core.platform))
+    y = self:drawRewards(status, width, y + sectionHeight)
+    y = y + 12
+    place(self.note)
+    self.note:SetWidth(width)
+    y = y + (self.note:GetStringHeight() or 12)
+    self.body:SetSize(width, math.max(1, y))
+end
+
+function View:refresh(force)
+    local core = self.core
+    local at = core.platform:serverTime() or 0
+    if not force and self.owner == core.character and at < (self.nextRead or 0) then
+        return
+    end
+    if self.owner ~= core.character then
+        self.owner, self.selected = core.character, nil
+    end
+    self.nextRead = at + readEvery
+    local rows, context = addon.ReputationGuide.read(core)
+    self.detail:SetShown(rows ~= nil)
+    self.list:SetShown(rows ~= nil)
+    if not rows then
+        return
+    end
+    self.rows, self.context = rows, context
+    local chosen
+    for _, status in ipairs(rows) do
+        if status.faction.id == self.selected then
+            chosen = status
+        end
+    end
+    chosen = chosen or rows[1]
+    self.selected = chosen.faction.id
+    self:drawList(math.max(1, math.floor(self.list.scroll:GetWidth() or 0)))
+    self:drawDetail(chosen, math.max(1, math.floor(self.detail.scroll:GetWidth() or 0)))
+end

@@ -1,0 +1,323 @@
+local _, addon = ...
+local L = addon.L
+local display = addon.Widgets.display
+local Advice = {}
+addon.HomeAdvice = Advice
+
+-- What Home proposes to the character when the guild has nothing for today.
+-- The suggestions come from the Progressione services (zones, professions,
+-- expeditions) and from the reputation guide; this file only words and
+-- orders them.
+Advice.sections = { "leveling", "professions", "gear", "reputations" }
+
+local capped = 60
+local primary = {
+    [164] = true,
+    [165] = true,
+    [171] = true,
+    [182] = true,
+    [186] = true,
+    [197] = true,
+    [202] = true,
+    [333] = true,
+    [393] = true,
+}
+local secondary = { 129, 185, 356 }
+
+local function number(value)
+    local text = tostring(math.floor(value))
+    local changed
+    repeat
+        text, changed = text:gsub("^(%d+)(%d%d%d)", "%1.%2")
+    until changed == 0
+    return text
+end
+Advice.number = number
+
+function Advice.standingName(rank)
+    local label = _G["FACTION_STANDING_LABEL" .. tostring(rank)]
+    return type(label) == "string" and label or L.reputationStandings[rank] or ""
+end
+
+local function joined(parts)
+    return table.concat(parts, " · ")
+end
+
+local function zoneName(platform, map)
+    return map and (addon.NameCatalog.zoneName(platform, map) or L.rewardProfessionZones[map]) or nil
+end
+
+local function leveling(input, add)
+    local snapshot = input.snapshot
+    if input.level >= capped or not snapshot then
+        return
+    end
+    for _, row in ipairs(snapshot.class or {}) do
+        if row.unlock then
+            add({
+                icon = "quest",
+                title = L.homeClassQuest:format(display(row.name)),
+                meta = L.activityUnlock:format(display(row.unlock)),
+                page = "rewardExperience",
+                target = row,
+            })
+            break
+        end
+    end
+    for index, zone in ipairs(snapshot.zones or {}) do
+        if index > 2 then
+            break
+        end
+        local ready = zone.readyCount or 0
+        local open = (zone.active or 0) + (zone.available or 0)
+        local parts = {}
+        if zone.low and zone.high then
+            parts[1] = L.homeZoneLevels:format(zone.low, zone.high)
+        end
+        if ready > 0 then
+            parts[#parts + 1] = ready == 1 and L.homeZoneReadyOne or L.homeZoneReady:format(ready)
+        end
+        if open > 0 then
+            parts[#parts + 1] = open == 1 and L.homeZoneOpenOne or L.homeZoneOpen:format(open)
+        elseif (zone.potential or 0) > 0 then
+            parts[#parts + 1] = L.homeZonePotential:format(zone.potential)
+        end
+        add({
+            icon = "quest",
+            title = (ready > 0 and open == 0 and L.homeZoneTurnIn or L.homeZone):format(display(zone.name)),
+            meta = joined(parts),
+            page = "rewardExperience",
+            target = zone,
+        })
+    end
+end
+
+-- The rank a character of this level can be expected to have.
+local function lag(row, level)
+    local profession = row.profession
+    return math.min(300, level * 5) - (profession.rank or 0)
+end
+
+local function professions(input, add)
+    local snapshot, platform = input.snapshot, input.platform
+    local rows = {}
+    for _, row in ipairs(snapshot and snapshot.professions or {}) do
+        rows[#rows + 1] = row
+    end
+    -- A rank to learn blocks every further point, so it comes first; then the
+    -- profession furthest behind the character's level.
+    table.sort(rows, function(a, b)
+        local first = a.kind == "profession" and not a.locked
+        local second = b.kind == "profession" and not b.locked
+        if first ~= second then
+            return first
+        elseif (a.locked == true) ~= (b.locked == true) then
+            return b.locked == true
+        end
+        local left, right = lag(a, input.level), lag(b, input.level)
+        return left > right or (left == right and a.id < b.id)
+    end)
+    for index, row in ipairs(rows) do
+        if index > 2 then
+            break
+        end
+        local profession = row.profession
+        local name = display(profession.name)
+        local entry = { icon = "crafting", page = "rewardRecipeMaterials", target = { id = row.id } }
+        local zone = zoneName(platform, row.map or row.source and row.source.map)
+        if row.kind == "profession" then
+            entry.title = L.homeProfessionRank:format(name)
+            entry.chip = ("%d/%d"):format(profession.rank, profession.maximum)
+            local parts = {}
+            if row.locked then
+                parts[1] = L.activityRankLevel:format(row.requiredLevel)
+            end
+            if row.questID and row.name then
+                parts[#parts + 1] = display(row.name)
+            end
+            parts[#parts + 1] = row.source and row.source.npc and display(row.source.npc) or nil
+            parts[#parts + 1] = zone and display(zone) or nil
+            entry.meta = joined(parts)
+        else
+            entry.title = L.homeProfessionRaise:format(name)
+            entry.chip = ("%d/%d"):format(profession.rank, profession.maximum)
+            local best = row.options and row.options[1]
+            if best then
+                entry.item = row.product
+                entry.meta = L.homeProfessionCraft:format(display(best.recipe.name))
+            elseif row.kind == "gather" and zone then
+                entry.meta = L.homeProfessionGather:format(display(zone))
+            else
+                entry.meta = L.homeProfessionGuide
+            end
+        end
+        add(entry)
+    end
+    -- Only a complete reading can say that a profession is missing.
+    if not (snapshot and snapshot.hasProfessions and input.skills) then
+        return
+    end
+    local learned = 0
+    for id in pairs(input.skills) do
+        learned = learned + (primary[id] and 1 or 0)
+    end
+    if learned < 2 and input.level >= 5 then
+        add({
+            icon = "crafting",
+            title = learned == 0 and L.homeProfessionFirst or L.homeProfessionSecond,
+            meta = L.homeProfessionLearn,
+            page = "rewardRecipeMaterials",
+        })
+    end
+    for _, id in ipairs(secondary) do
+        if not input.skills[id] and input.level >= 10 then
+            add({
+                icon = "crafting",
+                title = L.homeProfessionStart:format(L.homeSecondary[id]),
+                meta = L.homeProfessionSecondary[id],
+                page = "rewardRecipeMaterials",
+            })
+            break
+        end
+    end
+end
+
+local function gear(input, add)
+    local best = {}
+    for _, row in ipairs(input.snapshot and input.snapshot.dungeons or {}) do
+        local upgrades = row.loot and #row.loot.upgrades or 0
+        local quests = #(row.quests or {}) + #(row.preparation or {})
+        best[#best + 1] = { row = row, upgrades = upgrades, quests = quests }
+    end
+    -- Expeditions with something for this character first; the service's own
+    -- order otherwise, so the closest to the level still shows alone.
+    table.sort(best, function(a, b)
+        local first, second = a.upgrades + a.quests > 0, b.upgrades + b.quests > 0
+        if first ~= second then
+            return first
+        elseif a.row.priority ~= b.row.priority then
+            return (a.row.priority or 0) > (b.row.priority or 0)
+        end
+        return tostring(a.row.name) < tostring(b.row.name)
+    end)
+    for index = 1, math.min(2, #best) do
+        local value = best[index]
+        local row, parts = value.row, {}
+        if row.activity and row.activity.low and row.activity.high then
+            parts[1] = L.homeZoneLevels:format(row.activity.low, row.activity.high)
+        end
+        if value.quests > 0 then
+            parts[#parts + 1] = value.quests == 1 and L.homeDungeonQuest
+                or L.homeDungeonQuests:format(value.quests)
+        end
+        if value.upgrades > 0 then
+            parts[#parts + 1] = value.upgrades == 1 and L.homeDungeonUpgrade
+                or L.homeDungeonUpgrades:format(value.upgrades)
+        end
+        local item = addon.Activities.recommendedItem(row)
+        add({
+            icon = "dungeon",
+            item = item and item.id,
+            title = L.homeDungeon:format(display(row.name)),
+            meta = joined(parts),
+            page = "activities",
+            target = row,
+        })
+    end
+end
+
+--- "Friendly · 900 punti a Honored" for a reputation row.
+function Advice.reputationMeta(status)
+    if status.complete then
+        return Advice.standingName(status.rank)
+    end
+    local goal = status.target or status.rank + 1
+    local missing = L.reputationMissing:format(number(status.missing), Advice.standingName(goal))
+    return joined({
+        status.known and Advice.standingName(status.rank) or L.reputationUnknown,
+        missing,
+    })
+end
+
+local function reputations(input, add)
+    local shown = 0
+    for _, status in ipairs(input.reputations or {}) do
+        if status.state ~= "now" or shown == 2 then
+            break
+        end
+        shown = shown + 1
+        local reward = status.rewards[1]
+        add({
+            icon = "tournaments",
+            item = reward and reward.item,
+            title = L.homeReputation:format(status.faction.name),
+            meta = Advice.reputationMeta(status),
+            page = "reputations",
+            target = status.faction.id,
+        })
+    end
+end
+
+local builders = { leveling = leveling, professions = professions, gear = gear, reputations = reputations }
+
+-- Below the cap experience leads; at the cap what the raids need does.
+local function sectionOrder(level, focus)
+    local order = level < capped and { "leveling", "professions", "gear", "reputations" }
+        or { "gear", "reputations", "professions", "leveling" }
+    if builders[focus] then
+        for index, id in ipairs(order) do
+            if id == focus then
+                table.remove(order, index)
+                table.insert(order, 1, focus)
+                break
+            end
+        end
+    end
+    return order
+end
+
+--- Up to `limit` suggestions, one of each section in turn, so a long section
+--- never hides the others; the focus section leads and fills first with two.
+--- input = { platform, level, snapshot, loading, skills, reputations, focus,
+--- hidden = { [section] = true } }
+function Advice.list(input, limit)
+    local bySection, order = {}, sectionOrder(input.level, input.focus)
+    local visible = 0
+    for _, id in ipairs(order) do
+        local rows = {}
+        bySection[id] = rows
+        if not (input.hidden and input.hidden[id]) then
+            visible = visible + 1
+            builders[id](input, function(entry)
+                entry.section = id
+                rows[#rows + 1] = entry
+            end)
+        end
+    end
+    local result = {}
+    if input.focus and bySection[input.focus] and #bySection[input.focus] > 1 and limit > 1 then
+        result[1] = table.remove(bySection[input.focus], 1)
+    end
+    local added = true
+    while added and #result < limit do
+        added = false
+        for _, id in ipairs(order) do
+            local entry = #result < limit and table.remove(bySection[id], 1)
+            if entry then
+                result[#result + 1], added = entry, true
+            end
+        end
+    end
+    -- Nothing readable yet (or an unusual character): the expedition finder
+    -- still works for everyone. A page with every section off stays empty.
+    if #result == 0 and visible > 0 and not input.loading then
+        result[1] = {
+            section = "gear",
+            icon = "dungeon",
+            title = L.homeAnyDungeon,
+            meta = L.homeAnyDungeonMeta,
+            page = "activities",
+        }
+    end
+    return result
+end

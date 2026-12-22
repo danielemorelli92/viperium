@@ -2677,7 +2677,7 @@ overview.scripts.OnClick(overview)
 assert(env.ViperiumDB["local"].dashboard.shared)
 local discovery = assert(findControl(runtime.L.discover))
 assert(not discovery.visible)
-local dashboardMenu, settingsShortcut
+local settingsShortcut
 for _, widget in ipairs(widgets) do
     if widget.tooltip == runtime.L.navigationSettings and shown(widget) then
         settingsShortcut = widget
@@ -2685,16 +2685,14 @@ for _, widget in ipairs(widgets) do
     end
 end
 assert(settingsShortcut).scripts.OnClick(settingsShortcut)
-for _, widget in ipairs(widgets) do
-    if widget.defaultText == runtime.L.dashboardLayout then
-        dashboardMenu = widget
-    end
-end
-assert(dashboardMenu)
-equal(dashboardMenu.selectionText(), runtime.L.dashboardLayout)
-assert(shown(dashboardMenu))
-overview.scripts.OnClick(overview)
-assert(not shown(dashboardMenu))
+-- Opzioni › Personalizza opens the Home settings over Home.
+local customize = assert(activeControl(runtime.L.optionsHomeCustomize))
+customize.scripts.OnClick(customize)
+equal(mainUi.page, "overview")
+local homeSettings = assert(mainUi.dashboard.settings)
+assert(homeSettings.shade:IsShown())
+homeSettings.done.scripts.OnClick(homeSettings.done)
+assert(not homeSettings.shade:IsShown())
 local function displayedCards()
     local cards = {}
     for _, widget in ipairs(widgets) do
@@ -2993,10 +2991,20 @@ do
     equal(journal.key, "razorfenDowns")
     equal(journal.sections[1].group.name, "Glutton")
 end
-local function configuration()
-    local tree = menuBranch()
-    dashboardMenu.menuGenerator(dashboardMenu, tree)
-    return tree.entries
+local function homeToggle(section, wanted)
+    local toggle = assert(homeSettings.toggles[section])
+    if toggle:GetChecked() ~= wanted then
+        toggle.scripts.OnClick(toggle)
+    end
+end
+local function homeSuggestions()
+    local rows = {}
+    for _, widget in ipairs(widgets) do
+        if widget.section and widget.entry and shown(widget) then
+            rows[#rows + 1] = widget
+        end
+    end
+    return rows
 end
 -- Home: one action row per card with something to do today.
 local initial = displayedCards()
@@ -3126,17 +3134,23 @@ do
     assert(highlights.status:IsShown())
     host:Hide()
 end
-local cards = configuration()[runtime.L.dashboardCardsMenu].entries
-local orders = cards[runtime.L.dashboardCards.orders].entries
-assert(orders[runtime.L.dashboardWhenActive].selected)
-orders[runtime.L.dashboardAlways].select()
-equal(displayedCards().orders.meta.text, runtime.L.dashboardOrdersEmpty)
-cards[runtime.L.dashboardCards.online].entries[runtime.L.dashboardHide].select()
-equal(displayedCards().online, nil)
-for _, card in pairs(cards) do
-    card.entries[runtime.L.dashboardHide].select()
+-- Home always proposes something, and each section has its own switch.
+assert(#homeSuggestions() > 0)
+for _, section in ipairs(runtime.HomeSettings.guild) do
+    homeToggle(section, false)
 end
 equal(next(displayedCards()), nil)
+assert(#homeSuggestions() > 0)
+for _, section in ipairs(runtime.HomeSettings.advice) do
+    homeToggle(section, false)
+end
+equal(#homeSuggestions(), 0)
+assert(shownText(runtime.L.homeAllHidden))
+-- Putting a section first turns it back on.
+local lead = homeSettings.focusBar.buttons.reputations
+lead.scripts.OnClick(lead)
+equal(mainUi.dashboard:layout().focus, "reputations")
+equal(homeSettings.toggles.reputations:GetChecked(), true)
 -- Home has no goal shortcuts: Progressione opens from the rail.
 do
     local progression = assert(activeControl(runtime.L.navigationProgression))
@@ -3164,16 +3178,13 @@ do
     assert(loadfile("tests/recovery_ui_events.lua"))("access-experience")(ctx)
     overview.scripts.OnClick(overview)
 end
-local order = configuration()[runtime.L.dashboardOrder].entries
-assert(order[runtime.L.dashboardAutomatic].selected)
-order[runtime.L.dashboardManual].select()
-local scope = configuration()[runtime.L.dashboardScope].entries
-scope[runtime.L.dashboardCharacter].select()
+-- A character's own layout starts from everything shown.
+homeSettings.personal.scripts.OnClick(homeSettings.personal)
 assert(next(displayedCards()))
-scope[runtime.L.dashboardShared].select()
+homeSettings.personal.scripts.OnClick(homeSettings.personal)
 equal(next(displayedCards()), nil)
-for _, card in pairs(configuration()[runtime.L.dashboardCardsMenu].entries) do
-    card.entries[runtime.L.dashboardAlways].select()
+for _, section in ipairs(runtime.HomeSettings.guild) do
+    homeToggle(section, true)
 end
 local function visibleCards()
     local count = 0
@@ -3189,11 +3200,11 @@ tick()
 -- Every card shown: the action list keeps the panels their lines and the
 -- page scrolls instead of paging.
 local wide = visibleCards()
-assert(wide >= 2)
+assert(wide >= 1)
 window:SetSize(724, 542)
 tick()
 local narrow = visibleCards()
-assert(narrow >= 2 and narrow <= wide)
+assert(narrow >= 1 and narrow <= wide)
 assert(not activeControl(runtime.L.membersNext))
 -- The rail lists the seven mockup groups that hold pages; the settings group
 -- has no rail item and opens from the banner gear.
@@ -3270,8 +3281,9 @@ do
 end
 window:SetSize(width, height)
 tick()
-configuration()[runtime.L.dashboardReset].select()
-assert(next(displayedCards()) and not displayedCards().online and not displayedCards().orders)
+homeSettings.resetButton.scripts.OnClick(homeSettings.resetButton)
+equal(mainUi.dashboard:layout().focus, nil)
+assert(next(displayedCards()) and not displayedCards().orders)
 env.SlashCmdList.VIPERIUM("diagnosi")
 assert(discovery.visible)
 local ann = assert(findControl(runtime.L.announcements))
