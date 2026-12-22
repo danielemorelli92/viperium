@@ -302,6 +302,9 @@ function Fixtures.populate(context, core, tick)
                 { name = row[1], observedAt = at, output = { item = row[2], minimum = 1, maximum = 1 } }
         end
         profile.recipes = { [profession] = { name = spec[1], values = values } }
+        -- Gilda: the artisans also share a combat role for the role tags.
+        local role = index == 1 and "HEALER" or "TANK"
+        profile.combat = { observedAt = at, role = role, preferred = role }
         try("registration " .. profession, function()
             return artisan.crafting:setRegistration(profession, true)
         end)
@@ -559,6 +562,8 @@ function Fixtures.views(ui, client)
     page("home-menu-compresso", "overview", { "Comprimi menu" })
     page("gilda-membri", "members")
     page("gilda-membri-filtri", "members", { "Filtri" })
+    page("gilda-membri-mi-serve", "members", { "Cura" })
+    page("gilda-membri-nessuno", "members", { "Tank", "Vicino a me" })
     page("gilda-membri-profilo", "members", { "Caterina Orsini", "?Profilo ›" })
     page(
         "gilda-membri-profilo-equipaggiamento",
@@ -584,8 +589,14 @@ function Fixtures.views(ui, client)
     page("artigianato-ordini-tutti", "crafting", { "Tutti" })
     page("artigianato-ordini-miei", "crafting", { "Miei" })
     page("artigianato-ordini-registro", "crafting", { "Registro" })
-    page("artigianato-ordini-dettaglio", "crafting", { "Tutti", item(2580).name })
+    page("artigianato-ordini-dettaglio", "crafting", { "Tutti", item(2580).name, "?Apri dettaglio" })
     page("artigianato-nuovo-ordine", "crafting", { "Nuovo ordine" })
+    page("artigianato-nuovo-ordine-modulo", "crafting", { "Nuovo ordine", "Tunica di seta" })
+    page(
+        "artigianato-nuovo-ordine-materiali",
+        "crafting",
+        { "Nuovo ordine", "Tunica di seta", "?Materiali ›" }
+    )
     page("artigianato-profilo", "crafting", { "Il mio profilo artigiano" })
     page("artigianato-ricette", "recipeExchange")
     page("artigianato-ricette-borse", "recipeExchange", { "Nelle borse" })

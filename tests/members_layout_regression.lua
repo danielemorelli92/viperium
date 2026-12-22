@@ -26,6 +26,7 @@ local addon = {
     Theme = {
         colors = {},
         label = widget,
+        input = widget,
         setText = noop,
         textWidth = function()
             return 60
@@ -35,6 +36,9 @@ local addon = {
     Widgets = { button = widget },
     ProfileView = {},
     MemberDirectory = {},
+    pageAvailable = function()
+        return false
+    end,
     L = setmetatable({}, {
         __index = function(_, key)
             return key
@@ -52,6 +56,7 @@ local view = setmetatable({
         visibleMembers = function()
             return { {}, {} }, true
         end,
+        platform = { serverTime = noop },
     },
     tableHeader = widget(),
     listPanel = widget(),
@@ -60,6 +65,7 @@ local view = setmetatable({
     membersSearch = widget(),
     needLabel = widget(),
     needChips = {},
+    needs = {},
     membersRows = {},
 }, addon.MembersView)
 for _, key in ipairs({ "tank", "healer", "artisan", "near", "quests" }) do
@@ -87,7 +93,9 @@ for i, open in ipairs({ false, true }) do
     assert(view.layoutWidth == nil and rendered == 2 * (i - 1))
     view:refresh()
     assert(view.layoutWidth == 800 and view.layoutFilters == open)
-    assert(view.pageSize == (open and 6 or 8))
+    -- The "Mi serve" chips wrap below the search here (every mock is 800
+    -- wide), and the open filters push the list down by one panel.
+    assert(view.pageSize == (open and 5 or 8), tostring(view.pageSize))
     view:refresh()
     assert(rendered == 2 * i)
 end

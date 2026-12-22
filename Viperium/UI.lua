@@ -103,9 +103,14 @@ local function makePage(ui, name)
             ui:openComparison(guid)
         end)
     elseif name == "crafting" then
-        return view.new(core, frame, heading, function(row)
+        local crafting = view.new(core, frame, heading, function(row)
             ui:openUpgrade(row)
         end)
+        if crafting then
+            -- The artisan profile is not under Ordini: the view clears its tab.
+            crafting.pageTab = ui.tabs and ui.tabs.crafting
+        end
+        return crafting
     elseif name == "upgrades" then
         return view.new(core, frame, heading, function(row)
             ui:navigate("crafting")
@@ -1107,6 +1112,7 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
         for _, page in ipairs(group.pages) do
             local tab = self.tabs[page]
             local selected = page == self.page
+                and not (page == "crafting" and self.crafting and self.crafting.screen == "registration")
             local waiting = page == "administration" and authority == nil
             tab:SetEnabled(not selected and not waiting)
             Theme.selectTab(tab, selected)

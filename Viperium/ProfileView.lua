@@ -157,7 +157,7 @@ function ProfileView:buildHeader(back, openCrafting)
     hero:SetPoint("TOPLEFT", 0, -34)
     hero:SetPoint("TOPRIGHT", 0, -34)
     hero:SetHeight(67)
-    self.avatar = Theme.avatar(hero, 42)
+    self.avatar = Theme.roundAvatar(hero, 42)
     self.avatar:SetPoint("LEFT", 12, 0)
     self.name = label(hero, "GameFontNormalLarge", colors.text, 64, -13, 144)
     Theme.font(self.name, "panel")
@@ -769,7 +769,7 @@ function ProfileView:render(member, width)
     end
     setText(self.name, display(member.target))
     self.name:SetTextColor(unpack(Theme.classColor(member.classID)))
-    Theme.setAvatar(
+    Theme.setRoundAvatar(
         self.avatar,
         member.target,
         Theme.classColor(member.classID),
