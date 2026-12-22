@@ -25,7 +25,8 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
     -- Section line: caption on the left, carousel controls on the right.
     self.caption = Theme.text(pane, "label", colors.mint)
     self.caption:SetPoint("LEFT", pane, "TOPLEFT", 0, -chipHeight / 2)
-    self.caption:SetText(L.activityRecommended:upper())
+    -- The hero names the recommendation; the line keeps only the carousel.
+    self.caption:Hide()
     self.next = Theme.iconButton(pane, "right", L.membersNext, chipHeight, function()
         self:advance(1)
     end)
@@ -136,6 +137,26 @@ function View:placeButtons()
             x = x + control:GetWidth() + 8
         end
     end
+end
+
+-- One meta line under the hero title: quests, upgrades and level range.
+function View.summary(row)
+    local parts = {}
+    local quests = #(row.quests or {}) + #(row.preparation or {})
+    if quests > 0 then
+        parts[#parts + 1] = L.activityQuestCount:format(quests)
+    end
+    local upgrades = row.loot and row.loot.upgrades and #row.loot.upgrades or 0
+    if upgrades > 0 then
+        parts[#parts + 1] = L.activityUpgradeCount:format(upgrades)
+    end
+    local activity = row.activity
+    if activity and activity.low > 0 and activity.high < 100 then
+        parts[#parts + 1] = L.signalLevelRange:format(activity.low, activity.high)
+    elseif activity then
+        parts[#parts + 1] = addon.DungeonDraftView.range(activity.low, activity.high)
+    end
+    return table.concat(parts, " · ")
 end
 
 function View:showLoot()
@@ -327,13 +348,13 @@ function View:refresh()
     self.lootButton:SetShown(row ~= nil and row.dungeonKey ~= nil)
     self:placeButtons()
     if row then
-        Theme.setText(self.category, L.activityGoals[row.goal] or L.signalKinds.dungeon)
-        Theme.setText(self.title, Widgets.display(row.name))
-        local activity = row.activity
+        local goal = L.activityGoals[row.goal]
         Theme.setText(
-            self.subtitle,
-            activity and addon.DungeonDraftView.range(activity.low, activity.high) or ""
+            self.category,
+            (goal and L.signalListRow:format(L.activityRecommendedOne, goal) or L.activityRecommendedOne):upper()
         )
+        Theme.setText(self.title, Widgets.display(row.name))
+        Theme.setText(self.subtitle, View.summary(row))
         self.heroArt:set(row)
         self.details:set(row)
         self.arrange(self.scroll, self.scroll:GetWidth())
