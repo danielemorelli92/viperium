@@ -57,7 +57,7 @@ end
 
 -- A sealed competition with one client per player. `points` gives each
 -- player's score in order; `teams` optionally assigns teams.
-local function race(changes, points, teams, cancel)
+local function race(changes, points, teams, cancel, prepare)
     local world = World.new()
     local owner = world:player("Owner", 1)
     local a = world:connect(owner)
@@ -93,6 +93,9 @@ local function race(changes, points, teams, cancel)
     end
     if cancel then
         equal(a.competitions:cancel(rec), "competitionCancelled")
+    end
+    if prepare then
+        prepare(a, clients, players, rec)
     end
     setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
     local sealed = a.competitions:finalize(rec, nil, "")
@@ -259,7 +262,7 @@ test("hidden competitions cannot carry prizes, so their seal credits nothing", f
     world:step(4)
     local rec =
         { event = { hidden = true, prizes = { 10, 0, 0 }, teams = 0 }, seal = {}, players = {}, ledger = {} }
-    equal(Scaglie.competitionAwards(rec), nil)
+    equal(Scaglie.competitionStandings(rec), nil)
     local key = create(a, { prizes = { 10, 0, 0 } })
     local record = a.competitions:get(key)
     local changes = {}
@@ -307,7 +310,7 @@ test("a concluded tournament credits its standings once every stage is held", fu
     equal(notices(b)[1].points, 300)
     -- A replica without the stages of the closing header credits nothing yet.
     local partial = { header = replica.header, stages = {} }
-    equal(Scaglie.tournamentAwards(partial), nil)
+    equal(Scaglie.tournamentStandings(partial), nil)
     equal(
         Tournament.validHeader({
             owner = organizer.guid,
@@ -321,4 +324,279 @@ test("a concluded tournament credits its standings once every stage is held", fu
         }, now),
         false
     )
+end)
+
+-- Ties on points: more Scaglie held before the race rank higher.
+
+local ids = { "Player-1-0000000A", "Player-1-0000000B", "Player-1-0000000C", "Player-1-0000000D" }
+local A, B, C, D = ids[1], ids[2], ids[3], ids[4]
+
+-- An archived competition result with prizes and prize standings.
+local function result(id, at, prizes, standings)
+    local participants = {}
+    for _, entry in ipairs(standings) do
+        for _, guid in ipairs(entry.members) do
+            participants[guid] = { team = entry.team or 0, won = entry.rank == 1 }
+        end
+    end
+    return {
+        id = A .. ":" .. id,
+        owner = A,
+        kind = "competition",
+        competitionKind = 5,
+        teams = standings[1].team and 2 or 0,
+        at = at,
+        title = "Gara " .. id,
+        hidden = false,
+        participants = participants,
+        prizes = prizes,
+        standings = standings,
+    }
+end
+
+local function guildOf(rows)
+    local guild = { competitionResults = {} }
+    for _, row in ipairs(rows) do
+        guild.competitionResults[row.id] = row
+    end
+    return guild
+end
+
+local function awardsOf(guild, id)
+    return Scaglie.raceAwards({ guild = guild }, "c:" .. A .. ":" .. id)
+end
+
+local hexA, hexB, hexC = ("a"):rep(16), ("b"):rep(16), ("c"):rep(16)
+
+test("a tie on points goes to the entry with more Scaglie from earlier races", function()
+    local guild = guildOf({
+        result(hexA, 100, { 40, 0, 0 }, { { rank = 1, members = { B } } }),
+        result(hexB, 200, { 100, 50, 25 }, {
+            { rank = 1, members = { A } },
+            { rank = 1, members = { B } },
+            { rank = 3, members = { C } },
+        }),
+    })
+    local awards = awardsOf(guild, hexB)
+    equal(awards[B].place, 1)
+    equal(awards[B].amount, 100)
+    equal(awards[A].place, 2)
+    equal(awards[A].amount, 50)
+    equal(awards[C].place, 3)
+    equal(Scaglie.balance({ guild = guild }, B), 140)
+    equal(Scaglie.balance({ guild = guild }, A), 50)
+    -- A prize of the shared second place reaches the loser of a tie there.
+    local second = guildOf({
+        result(hexA, 100, { 40, 0, 0 }, { { rank = 1, members = { C } } }),
+        result(hexB, 200, { 0, 0, 25 }, {
+            { rank = 1, members = { A } },
+            { rank = 2, members = { B } },
+            { rank = 2, members = { C } },
+        }),
+    })
+    equal(awardsOf(second, hexB)[B].amount, 25)
+    equal(awardsOf(second, hexB)[C], nil)
+end)
+
+test("equal Scaglie before the race still share the place", function()
+    local guild = guildOf({
+        result(hexA, 100, { 30, 0, 0 }, { { rank = 1, members = { A } }, { rank = 1, members = { B } } }),
+        result(hexB, 200, { 100, 50, 25 }, {
+            { rank = 1, members = { A } },
+            { rank = 1, members = { B } },
+            { rank = 3, members = { C } },
+        }),
+    })
+    local awards = awardsOf(guild, hexB)
+    equal(awards[A].place, 1)
+    equal(awards[B].place, 1)
+    equal(awards[B].amount, 100)
+    equal(awards[C].place, 3)
+    equal(Scaglie.balance({ guild = guild }, A), 130)
+    -- Three tied entries, one ahead: 1, then 2 and 2 for the other two.
+    local three = guildOf({
+        result(hexA, 100, { 10, 0, 0 }, { { rank = 1, members = { C } } }),
+        result(hexB, 200, { 100, 50, 25 }, {
+            { rank = 1, members = { A } },
+            { rank = 1, members = { B } },
+            { rank = 1, members = { C } },
+        }),
+    })
+    local placed = awardsOf(three, hexB)
+    equal(placed[C].place, 1)
+    equal(placed[A].place, 2)
+    equal(placed[B].place, 2)
+    equal(placed[B].amount, 50)
+end)
+
+test("a team tie compares the sum of its members' Scaglie", function()
+    local guild = guildOf({
+        result(hexA, 100, { 6, 5, 0 }, { { rank = 1, members = { A } }, { rank = 2, members = { B } } }),
+        result(hexB, 150, { 8, 0, 0 }, { { rank = 1, members = { C } } }),
+        result(hexC, 200, { 60, 30, 0 }, {
+            { rank = 1, team = 1, members = { A, B } },
+            { rank = 1, team = 2, members = { C, D } },
+        }),
+    })
+    -- Team 1 held 6 + 5 = 11, team 2 held 8 + 0.
+    local awards = awardsOf(guild, hexC)
+    equal(awards[A].place, 1)
+    equal(awards[B].amount, 60)
+    equal(awards[C].place, 2)
+    equal(awards[D].amount, 30)
+end)
+
+test("races finalized at the same time count in race id order", function()
+    local function tie(firstId, secondId)
+        local guild = guildOf({
+            result(firstId, 100, { 40, 0, 0 }, { { rank = 1, members = { B } } }),
+            result(
+                secondId,
+                100,
+                { 100, 50, 0 },
+                { { rank = 1, members = { A } }, { rank = 1, members = { B } } }
+            ),
+        })
+        return awardsOf(guild, secondId)
+    end
+    -- The prize race comes before the tie in id order: B is ahead.
+    equal(tie(hexA, hexB)[B].place, 1)
+    equal(tie(hexA, hexB)[A].place, 2)
+    -- It comes after: nobody held anything at the tie, so they share.
+    equal(tie(hexB, hexA)[B].place, 1)
+    equal(tie(hexB, hexA)[A].place, 1)
+    -- A tournament closed at the same time: "c:" sorts before "t:".
+    local guild = guildOf({
+        result(hexA, 100, { 100, 50, 0 }, { { rank = 1, members = { A } }, { rank = 1, members = { B } } }),
+    })
+    local first = "Player-1-0000000E"
+    guild.tournaments = {
+        [B .. ":" .. hexA] = {
+            header = {
+                closed = 100,
+                first = 1,
+                finish = 99,
+                prizes = { 40, 0, 0 },
+                title = "Coppa",
+                stages = {},
+            },
+            stages = {},
+        },
+    }
+    local original = addon.TournamentModel.stages
+    addon.TournamentModel.stages = function()
+        return { { id = "s", confirmed = true, scores = { [B] = 5, [first] = 1 } } }, true
+    end
+    local ok, err = pcall(function()
+        equal(awardsOf(guild, hexA)[A].place, 1)
+        equal(awardsOf(guild, hexA)[B].place, 1)
+        equal(Scaglie.raceAwards({ guild = guild }, "t:" .. B .. ":" .. hexA)[B].amount, 40)
+        equal(Scaglie.balance({ guild = guild }, B), 140)
+    end)
+    addon.TournamentModel.stages = original
+    assert(ok, err)
+end)
+
+test("every client derives the same places whatever order it learnt the races in", function()
+    local rows = {
+        result(hexA, 100, { 40, 20, 0 }, { { rank = 1, members = { C } }, { rank = 2, members = { D } } }),
+        result(hexB, 200, { 100, 50, 25 }, {
+            { rank = 1, members = { A } },
+            { rank = 1, members = { C } },
+            { rank = 1, members = { D } },
+        }),
+        result(hexC, 300, { 10, 5, 0 }, { { rank = 1, members = { A } }, { rank = 1, members = { D } } }),
+    }
+    local forward = guildOf(rows)
+    local backward = guildOf({ rows[3], rows[1], rows[2] })
+    local _, left = Scaglie.ledger(forward)
+    local _, right = Scaglie.ledger(backward)
+    for _, guid in ipairs(ids) do
+        equal(left[guid], right[guid])
+    end
+    -- C (40) beats D (20); then D (20 + 50) beats A (25).
+    equal(left[C], 140)
+    equal(left[D], 80)
+    equal(left[A], 30)
+    local again = guildOf(rows)
+    equal(Scaglie.balance({ guild = again }, D), 80)
+end)
+
+test("the archive carries prizes and prize standings and receivers derive the same places", function()
+    local row = result(hexB, 200, { 100, 50, 25 }, {
+        { rank = 1, team = 1, members = { A, B } },
+        { rank = 1, team = 2, members = { C } },
+        { rank = 3, team = 3, members = {} },
+    })
+    row.teams = 3
+    row.participants[D] = { team = 3, won = false }
+    local text = body(Codec.archive(row))
+    local now = 1000
+    local unpacked = assert(Codec.unpack(text, now))
+    equal(unpacked.prizes[1], 100)
+    equal(#unpacked.standings, 3)
+    equal(unpacked.standings[1].members[2], B)
+    equal(#unpacked.standings[3].members, 0)
+    local earlier = result(hexA, 100, { 9, 0, 0 }, { { rank = 1, members = { C } } })
+    local sender = guildOf({ earlier, row })
+    local receiver = guildOf({ earlier, unpacked })
+    local sent, got = awardsOf(sender, hexB), awardsOf(receiver, hexB)
+    for _, guid in ipairs(ids) do
+        equal(got[guid] and got[guid].amount, sent[guid] and sent[guid].amount)
+    end
+    equal(got[C].place, 1)
+    equal(got[A].place, 2)
+    -- Without prizes the archive keeps the earlier eight fields.
+    row.prizes, row.standings = nil, nil
+    local plain = body(Codec.archive(row))
+    assert(not plain:find("|S", 1, true))
+    equal(assert(Codec.unpack(plain, now)).standings, nil)
+    -- Malformed standings make the packet invalid.
+    local head = text:match("^(.*|S100,50,25|)")
+    for _, bad in ipairs({ "2:1", "1:9", "1:1+1", "1:1,3:2", "4:1", "1:0", "", "1:x" }) do
+        equal(Codec.unpack(head .. bad, now), nil)
+    end
+    equal(Codec.unpack(head:gsub("S100,50,25", "S0,0,0") .. "1:1", now), nil)
+    equal(Codec.unpack(text:match("^(.*)|[^|]*$"), now), nil)
+    assert(Codec.unpack(head .. "1:1,1:2,3:3", now))
+end)
+
+test("a sealed tie on points credits the member with more Scaglie on every client", function()
+    local earlier
+    local world, a, clients, players, key = race(
+        { prizes = { 100, 50, 25 } },
+        { 3, 3, 1 },
+        nil,
+        nil,
+        function(owner, cores, members)
+            earlier = result(hexA, owner.platform:serverTime() - 3600, { 40, 0, 0 }, {
+                { rank = 1, members = { members[2].guid } },
+            })
+            earlier.id, earlier.owner = owner.character .. ":" .. hexA, owner.character
+            for _, core in ipairs(cores) do
+                core.guild.competitionResults = core.guild.competitionResults or {}
+                core.guild.competitionResults[earlier.id] = earlier
+            end
+            owner.guild.competitionResults = owner.guild.competitionResults or {}
+            owner.guild.competitionResults[earlier.id] = earlier
+        end
+    )
+    for _, core in ipairs({ a, clients[1], clients[2], clients[3] }) do
+        equal(Scaglie.balance(core, players[2].guid), 140)
+        equal(Scaglie.balance(core, players[1].guid), 50)
+        equal(Scaglie.balance(core, players[3].guid), 25)
+    end
+    equal(Scaglie.movements(clients[1], players[1].guid)[1].place, 2)
+    equal(notices(clients[1])[1].points, 50)
+    -- The stored outcome keeps the standings, not the places.
+    local stored = a.guild.competitionResults[key]
+    equal(stored.standings[1].rank, 1)
+    equal(stored.standings[2].rank, 1)
+    -- The archive round trip gives the same places.
+    local unpacked = assert(Codec.unpack(body(Codec.archive(stored)), a.platform:serverTime()))
+    local receiver = guildOf({ earlier, unpacked })
+    local awards = Scaglie.raceAwards({ guild = receiver }, "c:" .. key)
+    equal(awards[players[2].guid].place, 1)
+    equal(awards[players[1].guid].place, 2)
+    equal(world ~= nil, true)
 end)

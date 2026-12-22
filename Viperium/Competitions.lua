@@ -1519,11 +1519,12 @@ function Service:storeOutcome(record)
         result.teams, result.hidden = row.teams, row.hidden
         self.history = nil
     end
-    -- Scaglie place prizes, derived from the sealed roster and ledger.
-    if result.scaglie == nil and record.event.prizes then
-        local awards = addon.Scaglie.competitionAwards(record)
+    -- Scaglie: the prizes and the prize standings from the sealed roster and
+    -- ledger. The places themselves come from the ledger, which breaks ties
+    -- with the Scaglie held before the race.
+    if result.prizes == nil and record.event.prizes then
         result.prizes = record.event.prizes
-        result.scaglie = awards and next(awards) and awards or nil
+        result.standings = addon.Scaglie.competitionStandings(record)
         addon.Scaglie.notify(self.core)
     end
     -- Hidden totals stay with the organizer, who alone holds their ledger,

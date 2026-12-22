@@ -88,30 +88,99 @@ function Scaglie.decode(text)
     return Scaglie.valid(prizes) and prizes or false
 end
 
---- Place prizes from ranked standings. Each row has `rank`, `total` and
---- `members` (the GUIDs credited for the row). Ties share the rank (1, 1, 3)
---- and each tied row receives that rank's prize; a row needs more than 0
---- points. Returns GUID -> { place, amount }.
-function Scaglie.award(rows, prizes)
+--- Prize standings from ranked rows: the entries that can win a place
+--- (rank 1 to 3 with more than 0 points) as { rank, members }, where
+--- `members` are the GUIDs credited for the entry (possibly none). Entries
+--- tied on points share the rank. Nil when no entry qualifies.
+function Scaglie.standings(rows)
+    local result = {}
+    for _, row in ipairs(rows) do
+        if row.rank <= Scaglie.places and row.total > 0 then
+            result[#result + 1] = { rank = row.rank, members = row.members }
+        end
+    end
+    return result[1] and result or nil
+end
+
+--- Whether prize standings are well formed: entries with a rank from 1 to
+--- 3 that follows the competition ranking (1 plus the entries ranked
+--- above), members accepted by `member` and no GUID twice.
+function Scaglie.validStandings(standings, member)
+    if
+        type(standings) ~= "table"
+        or not standings[1]
+        or #standings > addon.CompetitionModel.maximumPlayers
+    then
+        return false
+    end
+    local seen = {}
+    for _, entry in ipairs(standings) do
+        if
+            type(entry) ~= "table"
+            or not int(entry.rank, 1, Scaglie.places)
+            or type(entry.members) ~= "table"
+        then
+            return false
+        end
+        local above = 0
+        for _, other in ipairs(standings) do
+            if type(other) == "table" and type(other.rank) == "number" and other.rank < entry.rank then
+                above = above + 1
+            end
+        end
+        if entry.rank ~= above + 1 then
+            return false
+        end
+        for _, guid in ipairs(entry.members) do
+            if seen[guid] or not member(guid) then
+                return false
+            end
+            seen[guid] = true
+        end
+    end
+    return true
+end
+
+--- Places and prizes from prize standings. Entries tied on points are
+--- ordered by the Scaglie their members held before the race (`balances`,
+--- GUID -> amount; a team counts the sum of its members): more Scaglie rank
+--- higher, equal Scaglie share the place (1, 1, 3) and each receives that
+--- place's prize. Returns GUID -> { place, amount } for amounts above 0.
+function Scaglie.award(standings, prizes, balances)
     local awards = {}
-    if not prizes then
+    if not prizes or not standings then
         return awards
     end
-    for _, row in ipairs(rows) do
-        local amount = Scaglie.amount(prizes, row.rank)
-        if row.rank <= Scaglie.places and row.total > 0 and amount > 0 then
-            for _, guid in ipairs(row.members) do
-                awards[guid] = { place = row.rank, amount = amount }
+    balances = balances or {}
+    local held = {}
+    for index, entry in ipairs(standings) do
+        local sum = 0
+        for _, guid in ipairs(entry.members) do
+            sum = sum + (balances[guid] or 0)
+        end
+        held[index] = sum
+    end
+    for index, entry in ipairs(standings) do
+        local place = entry.rank
+        for other, rival in ipairs(standings) do
+            if rival.rank == entry.rank and held[other] > held[index] then
+                place = place + 1
+            end
+        end
+        local amount = place <= Scaglie.places and Scaglie.amount(prizes, place) or 0
+        if amount > 0 then
+            for _, guid in ipairs(entry.members) do
+                awards[guid] = { place = place, amount = amount }
             end
         end
     end
     return awards
 end
 
---- Awards of a sealed public competition, from its sealed roster and ledger.
---- A team's place prize goes to each of its members still enrolled at the
---- seal. Cancelled, unsealed and hidden competitions award nothing.
-function Scaglie.competitionAwards(record)
+--- Prize standings of a sealed public competition, from its sealed roster
+--- and ledger. A team entry lists its members still enrolled at the seal.
+--- Cancelled, unsealed and hidden competitions have none.
+function Scaglie.competitionStandings(record)
     local event = record.event
     if not event.prizes or event.hidden or not record.seal or record.cancelled then
         return nil
@@ -127,13 +196,14 @@ function Scaglie.competitionAwards(record)
         end
         table.sort(row.members)
     end
-    return Scaglie.award(board, event.prizes)
+    return Scaglie.standings(board)
 end
 
---- Awards of a concluded tournament from its stored stages: confirmed stages
---- count their confirmed totals, void stages nothing. Nil until the
---- tournament is closed and every stage of the closing header is held.
-function Scaglie.tournamentAwards(record)
+--- Prize standings of a concluded tournament from its stored stages:
+--- confirmed stages count their confirmed totals, void stages nothing. Nil
+--- until the tournament is closed and every stage of the closing header is
+--- held.
+function Scaglie.tournamentStandings(record)
     local header = record.header
     if not header.closed or not header.prizes then
         return nil
@@ -149,38 +219,77 @@ function Scaglie.tournamentAwards(record)
     for _, row in ipairs(board) do
         row.members = { row.guid }
     end
-    return Scaglie.award(board, header.prizes)
+    return Scaglie.standings(board)
 end
 
--- Every credited race: { id, kind, key, title, at, awards, prizes }.
+-- Every finalized race with prizes: { id, kind, key, title, at, prizes,
+-- standings }.
 local function races(guild)
     local rows = {}
     for key, result in pairs(guild.competitionResults or {}) do
-        if type(result.scaglie) == "table" and result.hidden == false then
+        if
+            type(result.prizes) == "table"
+            and type(result.standings) == "table"
+            and result.hidden == false
+        then
             rows[#rows + 1] = {
                 id = "c:" .. key,
                 kind = "competition",
                 key = key,
                 title = result.title,
                 at = result.at,
-                awards = result.scaglie,
+                prizes = result.prizes,
+                standings = result.standings,
             }
         end
     end
     for key, record in pairs(guild.tournaments or {}) do
-        local awards = Scaglie.tournamentAwards(record)
-        if awards then
+        local standings = Scaglie.tournamentStandings(record)
+        if standings then
             rows[#rows + 1] = {
                 id = "t:" .. key,
                 kind = "tournament",
                 key = key,
                 title = record.header.title,
                 at = record.header.closed,
-                awards = awards,
+                prizes = record.header.prizes,
+                standings = standings,
             }
         end
     end
     return rows
+end
+
+--- The ledger: every finalized race with prizes in chronological order
+--- (finalization time, then race id for equal times), each with its
+--- `awards`, and the resulting balances (GUID -> amount). One pass with a
+--- running balance, so each race sees only the credits of earlier races.
+function Scaglie.ledger(guild)
+    local list = races(guild)
+    table.sort(list, function(a, b)
+        return a.at < b.at or (a.at == b.at and a.id < b.id)
+    end)
+    local balances = {}
+    for _, race in ipairs(list) do
+        race.awards = Scaglie.award(race.standings, race.prizes, balances)
+        for guid, award in pairs(race.awards) do
+            balances[guid] = (balances[guid] or 0) + award.amount
+        end
+    end
+    return list, balances
+end
+
+--- Awards of one finalized race (`c:<key>` or `t:<key>`), or nil.
+function Scaglie.raceAwards(core, id)
+    if not core.guild then
+        return nil
+    end
+    for _, race in ipairs((Scaglie.ledger(core.guild))) do
+        if race.id == id then
+            return race.awards
+        end
+    end
+    return nil
 end
 
 --- Credits of `guid`, newest first: { id, kind, key, title, at, place, amount }.
@@ -189,7 +298,7 @@ function Scaglie.movements(core, guid)
     if not core.guild or not addon.isGUID(guid) then
         return rows
     end
-    for _, race in ipairs(races(core.guild)) do
+    for _, race in ipairs((Scaglie.ledger(core.guild))) do
         local award = race.awards[guid]
         if award then
             rows[#rows + 1] = {
@@ -204,7 +313,7 @@ function Scaglie.movements(core, guid)
         end
     end
     table.sort(rows, function(a, b)
-        return a.at > b.at or (a.at == b.at and a.id < b.id)
+        return a.at > b.at or (a.at == b.at and a.id > b.id)
     end)
     return rows
 end

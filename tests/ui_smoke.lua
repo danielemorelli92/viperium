@@ -3032,7 +3032,8 @@ do
         hidden = false,
         title = "Caccia nelle Paludi",
         participants = { [player.guid] = { team = 0, won = true } },
-        scaglie = { [player.guid] = { place = 1, amount = 1240 } },
+        prizes = { 1240, 0, 0 },
+        standings = { { rank = 1, members = { player.guid } } },
     }
     local treasury = assert(activeControl(runtime.L.navigationTreasury))
     treasury.scripts.OnClick(treasury)

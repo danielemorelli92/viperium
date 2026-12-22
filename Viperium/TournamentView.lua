@@ -746,6 +746,7 @@ function View:refreshBoard(record, at, top, width, height)
     local closed = header.closed and complete and self.first == header.first and self.finish == header.finish
     local tableWidth = width - stagesWidth - sizes.gap - 2
     local prizes = header.prizes
+    local awards = closed and prizes and addon.Scaglie.raceAwards(self.core, "t:" .. Model.key(header)) or nil
     local right = 12 + (prizes and PRIZE_COLUMN or 0)
     local columns =
         math.max(0, math.min(#self.tableHeader.stages, #stages, math.floor((tableWidth - 220 - right) / 56)))
@@ -810,8 +811,12 @@ function View:refreshBoard(record, at, top, width, height)
                 Theme.setText(control.stages[column], value and ("%.0f"):format(value) or "–")
             end
             Theme.setText(control.total, ("%.0f"):format(score.total))
-            -- The Scaglie of the current place, credited once closed.
+            -- The Scaglie of the current place; once closed, the credited
+            -- ones (ties broken by the Scaglie held before the tournament).
             local amount = score.total > 0 and addon.Scaglie.amount(prizes, score.rank) or 0
+            if awards then
+                amount = awards[score.guid] and awards[score.guid].amount or 0
+            end
             Theme.setText(control.prize, amount > 0 and ("+" .. Scaglie.amount(amount)) or "0")
             control.prize:SetTextColor(
                 unpack(amount <= 0 and colors.muted or closed and colors.successText or colors.goldBright)

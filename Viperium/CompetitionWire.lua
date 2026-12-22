@@ -113,9 +113,16 @@ function Codec.archive(result)
     local rows = {}
     for guid, member in pairs(result.participants) do
         local presence = member.attended == nil and "?" or (member.attended and "1" or "0")
-        rows[#rows + 1] = ("%s:%d%d%s"):format(guid, member.team, member.won and 1 or 0, presence)
+        rows[#rows + 1] =
+            { guid = guid, text = ("%s:%d%d%s"):format(guid, member.team, member.won and 1 or 0, presence) }
     end
-    table.sort(rows)
+    table.sort(rows, function(a, b)
+        return a.text < b.text
+    end)
+    local texts, position = {}, {}
+    for index, row in ipairs(rows) do
+        texts[index], position[row.guid] = row.text, index
+    end
     local id = result.id:match(":(%x+)$")
     local parts = {
         "Z",
@@ -125,37 +132,49 @@ function Codec.archive(result)
         result.competitionKind,
         result.teams,
         escape(result.title),
-        table.concat(rows, ","),
+        table.concat(texts, ","),
     }
-    -- Optional Scaglie awards: GUID, place and amount of each credited member.
-    local awards = {}
-    for guid, award in pairs(result.scaglie or {}) do
-        awards[#awards + 1] = ("%s:%d:%d"):format(guid, award.place, award.amount)
+    -- Optional Scaglie: the prizes, then the prize standings as
+    -- "<rank>:<member>+<member>" entries, each member being its position in
+    -- the participant list (1-based). Receivers derive the places like the
+    -- sealing clients.
+    local standings = {}
+    for _, entry in ipairs(result.prizes and result.standings or {}) do
+        local members = {}
+        for _, guid in ipairs(entry.members) do
+            members[#members + 1] = position[guid]
+        end
+        standings[#standings + 1] = entry.rank .. ":" .. table.concat(members, "+")
     end
-    if #awards > 0 then
-        table.sort(awards)
-        parts[#parts + 1] = table.concat(awards, ",")
+    if #standings > 0 then
+        parts[#parts + 1] = Scaglie.encode(result.prizes)
+        parts[#parts + 1] = table.concat(standings, ",")
     end
     return Record.frames(table.concat(parts, "|"), Codec.maxParts)
 end
 
-local function unpackAwards(text, participants)
-    local awards = {}
+local function unpackStandings(text, order, participants)
+    local standings = {}
     for _, entry in ipairs(fields(text, ",")) do
-        local guid, place, amount = entry:match("^([^:]+):(%d):(%d+)$")
-        place, amount = tonumber(place), amount and #amount <= 5 and tonumber(amount)
-        if
-            not guid
-            or not participants[guid]
-            or awards[guid]
-            or not addon.isInteger(place, 1, Scaglie.places)
-            or not addon.isInteger(amount, 1, Scaglie.maximum)
-        then
+        local rank, list = entry:match("^(%d):([%d+]*)$")
+        if not rank then
             return nil
         end
-        awards[guid] = { place = place, amount = amount }
+        local members = {}
+        if list ~= "" then
+            for _, index in ipairs(fields(list, "+")) do
+                local guid = #index <= 3 and order[tonumber(index)]
+                if not guid then
+                    return nil
+                end
+                members[#members + 1] = guid
+            end
+        end
+        standings[#standings + 1] = { rank = tonumber(rank), members = members }
     end
-    return awards
+    return Scaglie.validStandings(standings, function(guid)
+        return participants[guid] ~= nil
+    end) and standings or nil
 end
 
 local function unpackArchive(f, now)
@@ -170,7 +189,7 @@ local function unpackArchive(f, now)
     then
         return nil
     end
-    local participants, count = {}, 0
+    local participants, order, count = {}, {}, 0
     for _, entry in ipairs(fields(f[8], ",")) do
         local guid, team, won, presence = entry:match("^([^:]+):(%d)([01])([01?])$")
         team = tonumber(team)
@@ -184,13 +203,17 @@ local function unpackArchive(f, now)
             return nil
         end
         participants[guid] = { team = team, won = won == "1" }
+        order[count] = guid
         if presence ~= "?" then
             participants[guid].attended = presence == "1"
         end
     end
-    local awards = f[9] and unpackAwards(f[9], participants)
-    if f[9] and not awards then
-        return nil
+    local prizes, standings
+    if f[9] then
+        prizes, standings = Scaglie.decode(f[9]), unpackStandings(f[10] or "", order, participants)
+        if not prizes or not standings then
+            return nil
+        end
     end
     return {
         packet = "Z",
@@ -203,7 +226,8 @@ local function unpackArchive(f, now)
         hidden = false,
         teams = teams,
         participants = participants,
-        scaglie = awards,
+        prizes = prizes,
+        standings = standings,
     }
 end
 
@@ -381,7 +405,7 @@ function Codec.unpack(body, now)
         return unpackEvent(f, now)
     elseif f[1] == "V" then
         return unpackRevision(f, now)
-    elseif f[1] == "Z" and (#f == 8 or #f == 9) then
+    elseif f[1] == "Z" and (#f == 8 or #f == 10) then
         return unpackArchive(f, now)
     elseif f[1] == "L" or f[1] == "M" then
         return unpackEntry(f, now)
