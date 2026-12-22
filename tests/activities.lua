@@ -471,8 +471,9 @@ test("standalone dungeon loot ranks usable upgrades and refreshes when item data
         { id = 32, name = "The Drowned City" },
         { id = 33, name = "The Drowned City outskirts" },
     })
-    equal(catalogue.bosses(keys[31])[3653][1], 6447)
-    equal(catalogue.bosses(keys[32])[258905][1], 274598)
+    equal(#catalogue.sources(keys[31], 6447), 1)
+    equal(catalogue.sources(keys[31], 6447)[1].id, 3653)
+    equal(catalogue.sources(keys[32], 274598)[1].id, 258905)
     equal(keys[33], nil)
     local downs =
         catalogue.forActivities(core.platform, { { id = 42, name = "Razorfen Downs", mapID = 129 } })

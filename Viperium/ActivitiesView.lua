@@ -17,7 +17,7 @@ local function fitButton(control)
     control:SetWidth(math.max(96, math.ceil(Theme.textWidth(control.label, 7)) + 28))
 end
 
-function View.new(core, frame, heading, openDungeon, openUpgrade)
+function View.new(core, frame, heading, openDungeon, openUpgrade, openLoot)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
@@ -118,7 +118,10 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
         end
     end)
     self.lootButton = Theme.actionButton(text, "secondary", L.activityOpenLoot, 110, function()
-        self:showLoot()
+        local row = self.selected
+        if row and row.dungeonKey then
+            openLoot(row.dungeonKey)
+        end
     end)
     for _, key in ipairs(heroButtons) do
         fitButton(self[key])
@@ -159,83 +162,6 @@ function View.summary(row)
     return table.concat(parts, " · ")
 end
 
-function View:showLoot()
-    local row = self.selected
-    local catalogue, picker = addon.DungeonCatalogue, addon.NamePicker
-    local journal = row and catalogue.lootGroups(row.dungeonKey)
-    if not journal then
-        return
-    end
-    if not self.lootPicker then
-        self.lootPicker = picker.new(self.pane, true)
-        local panel = self.lootPicker
-        panel.journal = journal
-        panel.search:SetPoint("TOPLEFT", 224, -42)
-        panel.source = picker.dropdown(panel.pane, L.activityLootAllSources, 211, 0, -41, function(_, menu)
-            menu:CreateTitle(L.activityLootSourceTitle)
-            local function add(caption, group)
-                menu:CreateRadio(caption, function()
-                    return panel.group == group
-                end, function()
-                    panel.group = group
-                    picker.caption(panel.source, caption)
-                    panel:run()
-                end)
-            end
-            add(L.activityLootAllSources)
-            for _, group in ipairs(panel.journal.groups) do
-                add(Widgets.display(catalogue.sourceName(group)), group)
-            end
-        end)
-    end
-    local panel = self.lootPicker
-    panel.journal, panel.group = journal, nil
-    picker.caption(panel.source, L.activityLootAllSources)
-    local platform, names = self.core.platform, addon.NameCatalog
-    local requested = {}
-    panel.requested, panel.dirty = requested, false
-    panel:open(
-        L.activityLootTitle:format(Widgets.display(row.name)),
-        function(query)
-            local matches, key, pending = {}, names.key(query), false
-            for _, id in ipairs(panel.group and panel.group.items or journal.items) do
-                local name = names.itemName(platform, id)
-                if key == "" or (name and names.key(name):find(key, 1, true)) then
-                    local sources = {}
-                    for _, group in ipairs(journal.sources[id]) do
-                        sources[#sources + 1] = catalogue.sourceName(group)
-                    end
-                    matches[#matches + 1] = {
-                        id = id,
-                        item = true,
-                        name = name or L.activityLootItemLoading,
-                        detail = table.concat(sources, ", "),
-                    }
-                elseif not name then
-                    if requested[id] == nil then
-                        requested[id] = true
-                        local api = platform.api.C_Item
-                        platform:read(api and api.RequestLoadItemDataByID, id)
-                    end
-                    pending = pending or requested[id] == true
-                end
-            end
-            return matches, pending and L.activityLootSearchLoading or nil
-        end,
-        nil,
-        nil,
-        L.activityLootSearchEmpty,
-        function(id)
-            local name = names.itemName(platform, id)
-            if not name and requested[id] == nil then
-                requested[id] = true
-                local api = platform.api.C_Item
-                platform:read(api and api.RequestLoadItemDataByID, id)
-            end
-            return name
-        end
-    )
-end
 function View:advance(direction)
     self.exactRecommendation = nil
     self.index, self.selected = self.index + direction, nil
@@ -265,10 +191,6 @@ function View:showRecommendation(target)
 end
 
 function View:itemInfoUpdated(id, available)
-    local picker = self.lootPicker
-    if picker and picker.pane:IsShown() and picker.requested[id] then
-        picker.requested[id], picker.dirty = false, true
-    end
     if available and self.selected and self.details.requested[id] then
         self.details.requested[id] = false
         self.arrange(self.scroll, self.scroll:GetWidth())
@@ -276,17 +198,6 @@ function View:itemInfoUpdated(id, available)
 end
 
 function View:refresh()
-    local picker = self.lootPicker
-    if picker and picker.pane:IsShown() then
-        if picker.dirty then
-            picker.dirty = false
-            if addon.NameCatalog.key(picker.query) == "" then
-                picker:refresh()
-            else
-                picker:refreshMatches()
-            end
-        end
-    end
     local snapshot, loading = self.core.activities:snapshot()
     local rows = snapshot and snapshot.dungeons or {}
     local exact = self.exactRecommendation

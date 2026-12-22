@@ -15,6 +15,8 @@ These are candidate sources, not verified API contracts. Earlier conversation id
 |---|---|
 | https://www.curseforge.com/wow/addons/guildtool | distributed sync, recipe discovery, orders, events, fishing |
 | https://www.curseforge.com/wow/addons/guild-muster | permissions, roster, distributed organization; proprietary code must not be copied |
+| [AtlasLoot](https://github.com/snowflame0/AtlasLootClassic_MoP) | dungeon loot organisation: bosses, class filter, search, two columns; GPL-2, code must not be copied |
+| [DungeonSmart](https://github.com/yellmourn/DungeonSmart) | dungeon journal for Forever: encounter order, class and slot filters; GPL-3, code must not be copied |
 | Pawn | item scoring and comparison, weights |
 | Altoholic | account-wide snapshot and cache patterns |
 | Postal | mail event semantics and attachment tracking |
@@ -95,3 +97,34 @@ The addon reads names, icons, stats and tooltips from the client. The complete c
 The bundled journal labels 332 encounter sources and eight loot containers. Named encounters and their item lists follow the 2.14 source policy. Names come from the matching public Forever zone and NPC/object records with QuestieDB as a cross-check. General drops remain separate from named encounters and containers, and an item can have more than one source. [AtlasLoot Forever 1.6.0](https://www.curseforge.com/wow/addons/atlasloot-forever/files/10047796) · [Razorfen Downs](https://www.wowhead.com/forever/zone=722/razorfen-downs) · [Glutton](https://db.icy-veins.com/wow-forever/npcs/8567) · [Gordok Tribute](https://db.icy-veins.com/wow-forever/objects/179564).
 
 Of the 320 quest records, 206 have objectives assigned to a dungeon and 114 are preparation steps. Wowhead's Forever dungeon zone lists define the quest candidates. QuestieDB 1.1.10 supplies pickup and objective locations, dependencies, and eligibility facts. Objective placement requires a matching creature, object, trigger or item source. Shared-zone wings use the corresponding source wherever the evidence distinguishes the wing. Preparation follows explicit prerequisites, up to three steps beyond the zone listing. The catalogue retains faction, class, race and level constraints where recorded. Ambiguous assignments, unresolved dynamic gates and a number of item-started quests remain outside the static recommendations. The game journal can still identify active dungeon objectives through the native map when no reviewed assignment is available. [QuestieDB Forever 1.1.10](https://www.curseforge.com/wow/addons/questiedb/files/9979998) · [Forever dungeon quests](https://www.wowhead.com/forever/guide/dungeons/every-dungeon-quest-location) · [Bring the End](https://db.icy-veins.com/wow-forever/quests/3341).
+
+## Loot journal and catalogue extension (2026-12-22)
+
+Read from GitHub on 2026-12-22, outside the repository. Only behavior, numeric identifiers, English names, level ranges and encounter order were used; no code, descriptions, artwork or drop chances were imported.
+
+| Addon | Source and commit | License |
+|---|---|---|
+| OneForAll Forever | smoergi/OneForAll_Forever 3c458af | GPL-3 |
+| DungeonSmart | yellmourn/DungeonSmart 5c8655f | GPL-3 |
+| AtlasLoot Classic, Forever port | snowflame0/AtlasLootClassic_MoP ecaa6bd, SonePjamith/AtlasLootOctoForever d708783 | GPL-2, none stated in the port |
+| DungeonsForever 2.2.76 | ayuanbro/DungeonsForever 9137ae2 | none stated |
+| QuestieDB (Forever data) | Questie/QuestieDB 5a68449 | GPL-3 |
+| AtlasLoot Forever 1.7.7 | CurseForge package, 2026-12-21 | GPL-2 |
+| DungeonJournal 1.6.5 (ExehnTV) | CurseForge package, 2026-10-19 | all rights reserved |
+| Pawn | VgerMods/Pawn ce6062d | all rights reserved |
+| Altoholic Forever | Thaoky/Altoholic_Forever 8739698 | none stated |
+
+Catalogue policy: the catalogue describes WoW Forever, not Classic. Every source-item pair, including those of the earlier catalogue, was compared on 2026-12-22 with datasets that describe Forever: DungeonSmart (Wowhead Forever), OneForAll (foreverchanges and Wowhead Forever), DungeonJournal 1.6.5 (foreverchanges, wowforevertalents) and QuestieDB's Forever delta (`src/corrections/Forever`, taken from Wowhead Forever). `data/Forever/foreverItemDB.lua` in QuestieDB is identical to the Classic file and is not evidence for Forever, although the first pass of this extension counted it.
+
+| Evidence for the 3,820 pairs | Pairs |
+|---|---|
+| Two or more Forever datasets name the same source | 2,669 |
+| One Forever dataset names the same source | 929 |
+| A Forever dataset has the item in the same dungeon, from another source or as a general drop | 175 |
+| Only AtlasLoot Forever or DungeonsForever | 47 |
+
+AtlasLoot Forever 1.7.7 is updated for Forever but built on the Classic tables, and DungeonsForever does not state its source, so neither counts as confirmation alone. DungeonJournal states that some assignments are inherited from Classic, and OneForAll falls back to Classic for some names. These datasets largely share the Wowhead Forever origin, so agreement rules out transcription errors rather than proving a drop. 932 of the 2,266 items have identifiers that do not exist in the Classic database.
+
+The comparison removed 22 pairs with no Forever evidence, chiefly crafting materials in Knot Thimblejack's Cache and random world drops, moved items recorded on the wrong encounter (Baelog, Avatar of Hakkar, Balnazzar, Sergeant Bly), and added missing Forever drops. Recipes that QuestieDB's delta lists on three or more encounters of a dungeon are recorded as its general drops. Random-enchantment greens listed on bosses are left out.
+
+The raid bosses Onyxia, Well of Sorrow, Khalith the Dreadspinner, Anara Chillwind, Old Gloomlurker, The Wild King and Tracker Stillwind, and Princess Theradras, were also compared with their Icy Veins Forever pages. No pair was checked in game. Level ranges, encounter order and rare flags follow OneForAll, then DungeonSmart. Kroldok Stronghold has no confirmed entrance map. World of Tools core 1.3.6 (all rights reserved) was read for its dungeon journal after the owner reported, on 2026-12-22, having permission from the authors of the referenced addons; no code, text or data was copied. TradeSkillMaster, Guild Muster and GuildOS were not read.

@@ -94,6 +94,7 @@ ActivityReader.lua
 QuestZones.lua
 ProfessionAdvice.lua
 DungeonLoot.lua
+DungeonLootModel.lua
 RewardEvidence.lua
 RewardAccess.lua
 RewardDalaran.lua
@@ -168,6 +169,7 @@ ReleaseView.lua
 DiagnosticsView.lua
 ActivityDetails.lua
 ActivitiesView.lua
+DungeonLootView.lua
 UI.lua
 Commands.lua
 LiveSurfaceChecks.lua

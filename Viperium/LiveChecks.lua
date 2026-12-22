@@ -89,6 +89,7 @@ local pageOrder = {
     "recipeExchange",
     "calendar",
     "groups",
+    "dungeonLoot",
     "competitions",
     "tournaments",
     "notifications",

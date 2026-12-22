@@ -104,17 +104,74 @@ local names = {
 }
 local suffixes = { "della Vipera", "del Vespro", "di Gilneas", "dell'Orso", "del Falco", "di Lordaeron" }
 
+-- Maraudon loot as the client names it, for the Bottini page: name, inventory
+-- type, class, subclass, subclass caption, quality.
+local maraudon = {
+    [17707] = { "Gemshard Heart", "INVTYPE_NECK", 4, 0, "Varie", 3 },
+    [17710] = { "Charstone Dirk", "INVTYPE_WEAPONMAINHAND", 2, 15, "Pugnali", 3 },
+    [17711] = { "Elemental Rockridge Leggings", "INVTYPE_LEGS", 4, 4, "Piastre", 3 },
+    [17713] = { "Blackstone Ring", "INVTYPE_FINGER", 4, 0, "Varie", 3 },
+    [17714] = { "Bracers of the Stone Princess", "INVTYPE_WRIST", 4, 3, "Maglia", 3 },
+    [17715] = { "Eye of Theradras", "INVTYPE_HEAD", 4, 1, "Stoffa", 3 },
+    [17717] = { "Megashot Rifle", "INVTYPE_RANGEDRIGHT", 2, 3, "Armi da fuoco", 3 },
+    [17718] = { "Gizlock's Hypertech Buckler", "INVTYPE_SHIELD", 4, 6, "Scudi", 3 },
+    [17719] = { "Inventor's Focal Sword", "INVTYPE_WEAPON", 2, 7, "Spade a una mano", 3 },
+    [17728] = { "Albino Crocscale Boots", "INVTYPE_FEET", 4, 2, "Cuoio", 3 },
+    [17730] = { "Gatorbite Axe", "INVTYPE_2HWEAPON", 2, 1, "Asce a due mani", 3 },
+    [17732] = { "Rotgrip Mantle", "INVTYPE_SHOULDER", 4, 1, "Stoffa", 3 },
+    [17734] = { "Helm of the Mountain", "INVTYPE_HEAD", 4, 4, "Piastre", 3 },
+    [17736] = { "Rockgrip Gauntlets", "INVTYPE_HAND", 4, 3, "Maglia", 3 },
+    [17737] = { "Cloud Stone", "INVTYPE_HOLDABLE", 4, 0, "Varie", 3 },
+    [17738] = { "Claw of Celebras", "INVTYPE_WEAPONOFFHAND", 2, 13, "Armi da pugno", 3 },
+    [17739] = { "Grovekeeper's Drape", "INVTYPE_CLOAK", 4, 0, "Varie", 3 },
+    [17740] = { "Soothsayer's Headdress", "INVTYPE_HEAD", 4, 2, "Cuoio", 3 },
+    [17741] = { "Nature's Embrace", "INVTYPE_CHEST", 4, 1, "Stoffa", 3 },
+    [17742] = { "Fungus Shroud Armor", "INVTYPE_CHEST", 4, 2, "Cuoio", 3 },
+    [17744] = { "Heart of Noxxion", "INVTYPE_TRINKET", 4, 0, "Varie", 3 },
+    [17745] = { "Noxious Shooter", "INVTYPE_RANGEDRIGHT", 2, 19, "Bacchette", 3 },
+    [17746] = { "Noxxion's Shackles", "INVTYPE_WRIST", 4, 4, "Piastre", 3 },
+    [17748] = { "Vinerot Sandals", "INVTYPE_FEET", 4, 1, "Stoffa", 3 },
+    [17749] = { "Phytoskin Spaulders", "INVTYPE_SHOULDER", 4, 2, "Cuoio", 3 },
+    [17750] = { "Chloromesh Girdle", "INVTYPE_WAIST", 4, 1, "Stoffa", 3 },
+    [17751] = { "Brusslehide Leggings", "INVTYPE_LEGS", 4, 2, "Cuoio", 3 },
+    [17752] = { "Satyr's Lash", "INVTYPE_WEAPON", 2, 15, "Pugnali", 3 },
+    [17754] = { "Infernal Trickster Leggings", "INVTYPE_LEGS", 4, 3, "Maglia", 3 },
+    [17755] = { "Satyrmane Sash", "INVTYPE_WAIST", 4, 1, "Stoffa", 3 },
+    [17766] = { "Princess Theradras' Scepter", "INVTYPE_2HWEAPON", 2, 5, "Mazze a due mani", 3 },
+    [17767] = { "Bloomsprout Headpiece", "INVTYPE_HEAD", 4, 3, "Maglia", 3 },
+    [17780] = { "Blade of Eternal Darkness", "INVTYPE_WEAPONMAINHAND", 2, 15, "Pugnali", 4 },
+    [17943] = { "Fist of Stone", "INVTYPE_WEAPONMAINHAND", 2, 4, "Mazze a una mano", 3 },
+    [251403] = { "Plans: Officer's Gloves", "", 9, 4, "Forgiatura", 3 },
+    [251404] = { "Plans: Sentinel's Gloves", "", 9, 4, "Forgiatura", 3 },
+    [251405] = { "Plans: Warder's Gloves", "", 9, 4, "Forgiatura", 3 },
+    [251407] = { "Plans: Justicar's Gloves", "", 9, 4, "Forgiatura", 3 },
+    [252867] = { "Pattern: Prowler's Leather Gauntlets", "", 9, 1, "Conciatura", 3 },
+    [252868] = { "Pattern: Skulker's Leather Gauntlets", "", 9, 1, "Conciatura", 3 },
+    [252869] = { "Pattern: Warden's Leather Gauntlets", "", 9, 1, "Conciatura", 3 },
+    [252871] = { "Pattern: Mender's Leather Gauntlets", "", 9, 1, "Conciatura", 3 },
+    [252918] = { "Pattern: Stalker's Mail Gauntlets", "", 9, 1, "Conciatura", 3 },
+    [252919] = { "Pattern: Skycaller's Mail Gauntlets", "", 9, 1, "Conciatura", 3 },
+    [252920] = { "Pattern: Skirmisher's Mail Gauntlets", "", 9, 1, "Conciatura", 3 },
+    [254096] = { "Pattern: Gilded Gloves", "", 9, 2, "Sartoria", 3 },
+    [254098] = { "Pattern: Frothing Gloves", "", 9, 2, "Sartoria", 3 },
+    [254100] = { "Pattern: Fiery Gloves", "", 9, 2, "Sartoria", 3 },
+    [254102] = { "Pattern: Black Gloves", "", 9, 2, "Sartoria", 3 },
+    [254106] = { "Pattern: Radiant Gloves", "", 9, 2, "Sartoria", 3 },
+    [275864] = { "Putridus Wall", "INVTYPE_SHIELD", 4, 6, "Scudi", 3 },
+}
+
 function Fixtures.item(id)
     local index = id % #slots + 1
     local level = 20 + id % 41
-    return {
+    local known = maraudon[id]
+    local item = {
         id = id,
         name = names[index] .. " " .. suffixes[id % #suffixes + 1],
         slot = slots[index],
         level = level,
         required = math.max(1, level - 5),
         quality = id % 7 == 0 and 4 or id % 3 == 0 and 3 or 2,
-        class = index == 12 or index == 13 and 2 or 4,
+        class = (index == 12 or index == 13) and 2 or 4,
         subclass = index >= 12 and index <= 13 and 7 or index == 14 and 6 or 4,
         stats = {
             ITEM_MOD_STRENGTH_SHORT = 3 + id % 9,
@@ -123,6 +180,10 @@ function Fixtures.item(id)
             RESISTANCE0_NAME = 40 + id % 60,
         },
     }
+    if known then
+        item.name, item.slot, item.class, item.subclass, item.subtype, item.quality = unpack(known)
+    end
+    return item
 end
 
 function Fixtures.items(env, addon)
@@ -166,7 +227,7 @@ function Fixtures.items(env, addon)
         GetItemInfoInstant = function(query)
             local item = lookup(query)
             if item then
-                return item.id, nil, nil, item.slot, 134400 + item.id % 50, item.class, item.subclass
+                return item.id, nil, item.subtype, item.slot, 134400 + item.id % 50, item.class, item.subclass
             end
         end,
         GetItemStats = function(query)
@@ -461,6 +522,7 @@ Fixtures.pageViewNames = {
     crafting = "CraftingView",
     recipeExchange = "RecipeExchangeView",
     activities = "ActivitiesView",
+    dungeonLoot = "DungeonLootView",
     groups = "GroupsView",
     calendar = "CalendarView",
     competitions = "CompetitionView",
@@ -554,9 +616,14 @@ function Fixtures.views(ui, client)
                     end
                 end
                 for _, label in ipairs(steps or {}) do
-                    -- "?label" clicks only when the control is there.
-                    local optional = label:sub(1, 1) == "?"
-                    if label:sub(1, 6) == "hover:" then
+                    -- "?label" clicks only when the control is there; a
+                    -- function drives the shell where a click cannot.
+                    local direct = type(label) == "function"
+                    local optional = not direct and label:sub(1, 1) == "?"
+                    if direct then
+                        label()
+                        client.settle()
+                    elseif label:sub(1, 6) == "hover:" then
                         click(label:sub(7), true)
                     elseif optional then
                         pcall(click, label:sub(2))
@@ -624,6 +691,22 @@ function Fixtures.views(ui, client)
     page("artigianato-ricette-richieste", "recipeExchange", { "Richieste" })
     page("artigianato-ricette-disponibili", "recipeExchange", { "Disponibili" })
     page("avventure-spedizioni", "activities")
+    local function maraudonLoot()
+        ui:navigate("dungeonLoot", nil, "maraudon")
+    end
+    page("avventure-bottini", "dungeonLoot", { maraudonLoot })
+    page("avventure-bottini-tutti", "dungeonLoot", { maraudonLoot, "Tutti" })
+    page("avventure-bottini-boss", "dungeonLoot", { maraudonLoot, "Tutti", "Princess Theradras" })
+    page("avventure-bottini-cerca", "dungeonLoot", {
+        maraudonLoot,
+        function()
+            local view = ui.dungeonLoot
+            view.search:SetText("Pattern: Fiery")
+            for _ = 1, 40 do
+                view:refresh()
+            end
+        end,
+    })
     page("avventure-gruppi", "groups")
     page("avventure-gruppi-dettaglio", "groups", { "Aiuto", "Legends of Maraudon" })
     page("avventure-gruppi-nuova", "groups", { "Nuova ricerca" })
