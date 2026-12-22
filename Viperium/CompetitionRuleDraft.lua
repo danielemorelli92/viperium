@@ -9,7 +9,8 @@ function Draft.new(core)
 end
 
 function Draft:reset(kind, template)
-    self.drafts = { {}, {}, {}, { { id = 1, points = 1 } }, {} }
+    self.drafts =
+        { {}, {}, {}, { { id = 1, points = 1 } }, {}, { { id = Model.battlegroundRules.honor, points = 1 } } }
     self.names, self.requests, self.pending, self.nextRequest = {}, {}, {}, 1
     if template then
         local rules = {}
@@ -74,6 +75,8 @@ function Draft:name(kind, id, index)
         return self.creatures[id] or L.competitionCreatureUnknown
     elseif kind == 4 then
         return L.competitionDuelWin
+    elseif kind == Model.battleground then
+        return L.competitionBattlegroundRules[id] or L.competitionGenericRule:format(index or 1)
     end
     return L.competitionCustomRules[id] or L.competitionGenericRule:format(index or 1)
 end
@@ -92,8 +95,10 @@ function Draft:catalogue(kind, zone, zoneName, creatureDrops, selectedOnly, quer
         for _, rule in ipairs(rules) do
             candidates[#candidates + 1] = { id = rule.id, localLoot = true }
         end
-        if kind == 5 then
-            for id in ipairs(L.competitionCustomRules) do
+        local fixed = (kind == 5 and L.competitionCustomRules)
+            or (kind == Model.battleground and L.competitionBattlegroundRules)
+        if fixed then
+            for id in ipairs(fixed) do
                 if not selected[id] then
                     candidates[#candidates + 1] = { id = id, localLoot = true }
                 end

@@ -8,8 +8,6 @@ local equipmentNoticeInterval = 5 * 60
 
 local profileReaders = {
     professions = Reader.professions,
-    talents = Reader.talents,
-    combat = Reader.combat,
 }
 
 function MemberProfiles.new(core)
@@ -24,16 +22,19 @@ function MemberProfiles:reset()
     self.transport = nil
     self.sources = {}
     self.stale = {}
+    self.buildSnapshot, self.buildTransition = nil, nil
+    self.buildStatus = "unavailable"
     self.announcementAt, self.nextAnnouncement = nil, 0
     self.equipmentAnnouncementAt, self.nextEquipmentAnnouncement = nil, 0
     self.equipmentSlots, self.equipmentChangedByPlayer, self.retryEquipmentAfterCombat = nil, nil, nil
+    self.temporaryEquipmentPending, self.equipmentComparisonPending = nil, nil
     self.learnedForUpgrade, self.recipeNotices, self.nextRecipeNoticeAt = {}, {}, nil
 end
 
 function MemberProfiles:start(now)
     if not self.started then
         self.started = true
-        self.due = { equipment = now, professions = now, talents = now, combat = now }
+        self.due = { equipment = now, professions = now, combat = now }
         if self.recipePaneOpen then
             self.due.recipes = now
         end
@@ -120,9 +121,24 @@ function MemberProfiles:isKnown(guid)
         or core.roster.members[self.sources[guid]]
 end
 
-function MemberProfiles:markProfileDirty(category)
+function MemberProfiles:markProfileDirty(category, resetEligibility)
+    if resetEligibility then
+        self.core.upgrades:invalidateEligibility()
+    end
+    if not self.started then
+        return
+    end
+    if category == "talents" or category == "combat" then
+        self.buildTransition = self.buildTransition or self.buildSnapshot ~= nil
+        self.buildSnapshot, self.buildStatus = nil, "pending"
+        if not resetEligibility then
+            self.core.upgrades:dirty(true)
+        end
+        self.core.activities:invalidate()
+        category = "combat"
+    end
     local now = self.platform:time()
-    if self.started and now then
+    if now then
         if category == "equipment" then
             self.equipmentSlots = nil
         end
@@ -142,9 +158,22 @@ function MemberProfiles:equipmentChanged(slot)
         end
         self.due.equipment = now + 0.5
     end
-    if not addon.isInteger(slot, 1, 64) then
+    local wasPending = self.equipmentComparisonPending
+    self.equipmentComparisonPending = true
+    local indices = self.platform.equipmentIndices
+    local name = addon.isInteger(slot, 1, 64) and indices and indices[slot]
+    local handsChanged = (not name or name == "MainHandSlot" or name == "SecondaryHandSlot")
+        and not self.temporaryEquipmentPending
+    if handsChanged then
+        self.temporaryEquipmentPending = true
+    end
+    -- Coalesce repeated events, but retire old results before the queued read.
+    if not wasPending or handsChanged then
+        self.core.upgrades:dirty(true)
+    end
+    if not name then
         self.equipmentSlots = nil
-    elseif not queued or self.equipmentSlots then
+    elseif (not queued and not wasPending) or self.equipmentSlots then
         self.equipmentSlots = self.equipmentSlots or {}
         self.equipmentSlots[slot] = true
     end
@@ -202,14 +231,49 @@ function MemberProfiles:refreshProfile(now)
             if at and self.platform:matches(self.core.identity) then
                 local profile =
                     Store.profile(self.core.db, self.core.identity.key, self.core.identity.guid, false)
-                local data, changed
+                local data, changed, equipmentComplete
                 if category == "equipment" then
-                    local complete
-                    data, complete = Reader.equipment(self.platform, at, self.equipmentSlots)
-                    self.equipmentSlots = nil
-                    if self.equipmentChangedByPlayer and not complete and self.platform:inCombat() then
+                    data, equipmentComplete = Reader.equipment(self.platform, at, self.equipmentSlots)
+                    if equipmentComplete or not self.equipmentComparisonPending then
+                        self.equipmentSlots = nil
+                    end
+                    if
+                        self.equipmentChangedByPlayer
+                        and not equipmentComplete
+                        and self.platform:inCombat()
+                    then
                         self.retryEquipmentAfterCombat = true
                     end
+                elseif category == "talents" or category == "combat" then
+                    local paired = category == "combat" and "talents" or "combat"
+                    if self.due[paired] then
+                        self.due[paired] = nil
+                    end
+                    local talents, combat, status =
+                        Reader.build(self.platform, at, profile and profile.combat)
+                    if talents or combat then
+                        profile = profile
+                            or Store.profile(
+                                self.core.db,
+                                self.core.identity.key,
+                                self.core.identity.guid,
+                                true
+                            )
+                        if talents then
+                            profile.talents = talents
+                        end
+                        if combat then
+                            profile.combat = combat
+                        end
+                    end
+                    self.buildStatus = status
+                    self.buildSnapshot = status == "committed" and { talents = talents, combat = combat }
+                        or nil
+                    if self.buildSnapshot then
+                        self.buildTransition = nil
+                    end
+                    self.core.upgrades:dirty(true)
+                    self.core.activities:invalidate()
                 elseif category == "recipes" then
                     data = addon.RecipeReader.scan(
                         self.platform,
@@ -232,7 +296,27 @@ function MemberProfiles:refreshProfile(now)
                         end
                     else
                         if category == "professions" then
-                            Profile.retireReplacedProfessions(profile, data)
+                            local retired = Profile.retireReplacedProfessions(profile, data)
+                            local activity = self.core.activities
+                            if
+                                activity.professionOwner == self.core.character and activity.professionRecipes
+                            then
+                                local former = profile.professions
+                                local cleared = false
+                                for id in pairs(activity.professionRecipes) do
+                                    -- The reader retains old removal markers for transport; an unchanged
+                                    -- marker is not a new local removal, even in the same second.
+                                    local newlyRemoved = data.removed
+                                        and data.removed[id]
+                                        and not (former and former.removed and former.removed[id])
+                                    if (retired and retired[id]) or newlyRemoved then
+                                        activity.professionRecipes[id], cleared = nil, true
+                                    end
+                                end
+                                if cleared then
+                                    activity:invalidate()
+                                end
+                            end
                         end
                         profile[category] = data
                         if category == "recipes" then
@@ -240,6 +324,7 @@ function MemberProfiles:refreshProfile(now)
                         end
                         if category == "recipes" or category == "professions" then
                             self.core.crafting:invalidateCatalogue()
+                            self.core.guidamiInputsChanged = true
                         end
                     end
                     if category ~= "equipment" or changed then
@@ -253,6 +338,17 @@ function MemberProfiles:refreshProfile(now)
                     end
                 end
                 if category == "equipment" then
+                    -- A complete read can confirm no change. Consumers that saw
+                    -- the transition still need to rebuild, without adding a timer.
+                    local completedTransition = self.equipmentComparisonPending and equipmentComplete
+                    if completedTransition then
+                        self.equipmentComparisonPending = nil
+                    end
+                    if (self.temporaryEquipmentPending or completedTransition) and not changed then
+                        self.core.upgrades:dirty(true)
+                        self.core.activities:invalidate()
+                    end
+                    self.temporaryEquipmentPending = nil
                     self.equipmentChangedByPlayer = nil
                 end
             end
@@ -279,6 +375,24 @@ function MemberProfiles:memberProfile(guid)
         return nil
     end
     return localProfile(core, guid) or Store.remoteProfile(core.guild, guid, false)
+end
+
+-- Remote combat and talent records carry separate timestamps and merge independently,
+-- so nothing proves they share a capture.
+-- Keep the historical profile intact; only the scoring view is conservative.
+function MemberProfiles:scoringProfile(guid, profile)
+    local own = guid == self.core.character
+    local snapshot = own and self.buildSnapshot
+    if snapshot and snapshot.talents == profile.talents and snapshot.combat == profile.combat then
+        return { combat = snapshot.combat, talents = snapshot.talents, buildStatus = "committed" }
+    end
+    local combat = profile.combat or {}
+    local status = own and (self.buildStatus == "committed" and "changed" or self.buildStatus)
+        or "unverified-remote"
+    return {
+        combat = { skills = combat.skills, armor = combat.armor, preferred = combat.preferred },
+        buildStatus = status,
+    }
 end
 
 function MemberProfiles:requestMemberProfile(guid, background)
@@ -326,6 +440,18 @@ function MemberProfiles:outgoingProfile(owner, offset)
     end
     -- Received profiles are deliberately excluded from both the payload and its directory.
     local profile = localProfile(core, owner)
+    if
+        profile
+        and owner == core.character
+        and self:scoringProfile(owner, profile).buildStatus ~= "committed"
+    then
+        local view = {}
+        for key, value in pairs(profile) do
+            view[key] = value
+        end
+        view.talents = nil
+        profile = view
+    end
     if offset ~= 0 then
         return profile
     end

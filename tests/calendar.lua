@@ -24,10 +24,20 @@ local function draft(core, changes)
     return event
 end
 
-local function create(core, changes, count)
-    local status, key = core.calendar:save(draft(core, changes), nil, count or 1)
+local function create(core, changes, count, pattern)
+    local status, key = core.calendar:save(draft(core, changes), nil, count or 1, nil, pattern)
     equal(status, "calendarSaved")
     return assert(key)
+end
+
+-- Edit only the title of one occurrence, keeping its date and assistant.
+local function retitle(core, key, title)
+    local record = core.calendar:get(key)
+    local current = record.current
+    local changes = { title = title, start = current.start, cutoff = current.cutoff }
+    local input = draft(core, changes)
+    input.assistant = current.assistant
+    return core.calendar:save(input, record, 1)
 end
 
 local function inject(core, event, player)
@@ -100,7 +110,7 @@ end)
 
 test("calendar creator permissions and restricted titles apply locally and to direct messages", function()
     local world = World.new()
-    local leader = world:player("Leader", 1)
+    local leader = world:administrator(world:player("Leader", 1))
     local knight = world:player("Knight", 4)
     local regular = world:player("Regular", 5)
     local novice = world:player("Novice", 6)
@@ -132,7 +142,7 @@ test("calendar creator permissions and restricted titles apply locally and to di
     equal(c.calendar:save(draft(c), nil, 1), "calendarDenied")
 end)
 
-test("calendar signups respect the cap and quotas and deterministically promote a waiting member", function()
+test("calendar quotas reserve seats until the signup deadline and promotion stays deterministic", function()
     local world = World.new()
     local owner = world:player("Owner", 1)
     local first = world:player("First", 6)
@@ -143,10 +153,14 @@ test("calendar signups respect the cap and quotas and deterministically promote 
     world:step(8)
     local key = create(a, { minimum = 30, healers = 1 })
     world:step(8)
-    equal(b.calendar:respond(b.calendar:get(key), "C", "H"), "calendarResponseSaved")
-    equal(c.calendar:respond(c.calendar:get(key), "C", "H"), "calendarResponseSaved")
-    equal(d.calendar:respond(d.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    equal(b.calendar:respond(b.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world.now = world.now + 2
+    equal(c.calendar:respond(c.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world.now = world.now + 2
+    equal(d.calendar:respond(d.calendar:get(key), "C", "H"), "calendarResponseSaved")
     world:step(9)
+    -- The healer seat is reserved: the second damage dealer waits although
+    -- they signed up before the healer.
     for _, core in ipairs({ a, b, c, d }) do
         local state, seats = statuses(core, key)
         equal(seats, 2)
@@ -158,14 +172,136 @@ test("calendar signups respect the cap and quotas and deterministically promote 
     world:step(7)
     equal(statuses(b, key)[first.guid], "W")
     equal(statuses(d, key)[second.guid], "C")
+    -- The healer withdraws: the reserved seat stays empty until the deadline.
+    equal(d.calendar:respond(d.calendar:get(key), "N", "H"), "calendarResponseSaved")
+    world:step(8)
+    local state, seats = statuses(b, key)
+    equal(seats, 1)
+    equal(state[first.guid], "W")
+    local seated = noticeCount(b, "noticeCalendarSeated")
     local event = a.calendar:get(key).current
     world.now = world.now + event.cutoff - a.platform:serverTime() + 1
-    world:step(4)
-    equal(b.calendar:respond(b.calendar:get(key), "R", "H"), "calendarClosed")
-    equal(c.calendar:respond(c.calendar:get(key), "N", "H"), "calendarResponseSaved")
+    world:step(12)
+    -- After the deadline the unfilled reserved seat goes to the queue.
+    for _, core in ipairs({ a, b, c, d }) do
+        state, seats = statuses(core, key)
+        equal(seats, 2)
+        equal(state[first.guid], "C")
+        equal(state[second.guid], "C")
+    end
+    equal(noticeCount(b, "noticeCalendarSeated"), seated + 1)
+    equal(b.calendar:respond(b.calendar:get(key), "R", "D"), "calendarClosed")
+    equal(c.calendar:respond(c.calendar:get(key), "N", "D"), "calendarResponseSaved")
     world:step(8)
     equal(statuses(a, key)[first.guid], "C")
     equal(statuses(d, key)[second.guid], "N")
+end)
+
+test("reserved seats keep filled reservations after the deadline and allow overflow", function()
+    local members, responses = {}, {}
+    local event = {
+        capacity = 3,
+        tanks = 1,
+        healers = 1,
+        damage = 0,
+        minimum = 0,
+        maximum = 0,
+        created = 100,
+        cutoff = 1000,
+    }
+    local function sign(guid, at, role, status)
+        members[guid] = { level = 20 }
+        responses[guid] = { at = at, status = status or "C", role = role, revision = 1 }
+    end
+    sign("Player-100-00000001", 200, "D")
+    sign("Player-100-00000002", 210, "D")
+    sign("Player-100-00000003", 220, "T")
+    sign("Player-100-00000004", 230, "T")
+    local function map(at)
+        local rows, seats = Event.lineup(event, responses, {}, members, at)
+        local result = {}
+        for _, row in ipairs(rows) do
+            result[row.guid] = row.status
+        end
+        return result, seats
+    end
+    -- Before the deadline: one free seat, one tank seat, one healer seat.
+    local state, seats = map(500)
+    equal(seats, 2)
+    equal(state["Player-100-00000001"], "C")
+    equal(state["Player-100-00000002"], "W")
+    equal(state["Player-100-00000003"], "C")
+    equal(state["Player-100-00000004"], "W")
+    equal(Event.reserving(event, 1000), true)
+    equal(Event.reserving(event, 1001), false)
+    -- After it the seated tank keeps the reservation and the healer seat goes
+    -- to the next in queue, whatever the role.
+    state, seats = map(1001)
+    equal(seats, 3)
+    equal(state["Player-100-00000002"], "C")
+    equal(state["Player-100-00000003"], "C")
+    equal(state["Player-100-00000004"], "W")
+    -- A role may use free seats beyond its reservation.
+    responses["Player-100-00000001"].role = "T"
+    state = map(500)
+    equal(state["Player-100-00000001"], "C")
+    equal(state["Player-100-00000003"], "W")
+    -- Without quotas the queue order alone decides, before and after.
+    event.tanks, event.healers = 0, 0
+    state, seats = map(500)
+    equal(seats, 3)
+    equal(state["Player-100-00000004"], "W")
+end)
+
+test("reserved seats cannot exceed the capacity of a new event", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local a = world:connect(owner)
+    world:step(8)
+    local status = a.calendar:save(draft(a, { capacity = 2, tanks = 1, healers = 1, damage = 1 }), nil, 1)
+    equal(status, "calendarQuotaTooMany")
+    assert(addon.L.calendarQuotaTooMany)
+end)
+
+test("confirming after an uncertain answer starts the queue at the confirmation", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local first, second = world:player("First", 6), world:player("Second", 6)
+    local a, b, c = world:connect(owner), world:connect(first), world:connect(second)
+    world:step(8)
+    local key = create(a, { capacity = 1 })
+    world:step(8)
+    equal(b.calendar:respond(b.calendar:get(key), "U", "D"), "calendarResponseSaved")
+    local uncertain = b.platform:serverTime()
+    world.now = world.now + 5
+    equal(c.calendar:respond(c.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world.now = world.now + 5
+    equal(b.calendar:respond(b.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    local confirmed = b.platform:serverTime()
+    world:step(9)
+    assert(confirmed > uncertain)
+    for _, core in ipairs({ a, b, c }) do
+        equal(core.calendar:get(key).responses[first.guid].at, confirmed)
+        local state = statuses(core, key)
+        equal(state[second.guid], "C")
+        equal(state[first.guid], "W")
+    end
+    -- Switching between confirmed and reserve keeps the signup time.
+    local signed = c.calendar:get(key).responses[second.guid].at
+    world.now = world.now + 5
+    equal(c.calendar:respond(c.calendar:get(key), "R", "D"), "calendarResponseSaved")
+    world.now = world.now + 5
+    equal(c.calendar:respond(c.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world:step(9)
+    equal(a.calendar:get(key).responses[second.guid].at, signed)
+    equal(statuses(a, key)[second.guid], "C")
+    -- Going back to uncertain keeps the time, but confirming again restarts it.
+    world.now = world.now + 5
+    equal(b.calendar:respond(b.calendar:get(key), "U", "D"), "calendarResponseSaved")
+    equal(b.calendar:get(key).responses[first.guid].at, confirmed)
+    world.now = world.now + 5
+    equal(b.calendar:respond(b.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    assert(b.calendar:get(key).responses[first.guid].at > confirmed)
 end)
 
 test(
@@ -294,6 +430,69 @@ test("calendar reminders only reach enrolled characters at the configured delive
     world:step(8)
     equal(noticeCount(b, "noticeCalendarChanged"), 1)
     equal(noticeCount(c, "noticeCalendarChanged"), 0)
+end)
+
+test("a cancellation reaches enrolled members and the organizer per their notice preference", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local moderator = world:player("Moderator", 2)
+    local quiet = world:player("Quiet", 6)
+    local loud = world:player("Loud", 6)
+    local a, m = world:connect(owner), world:connect(moderator)
+    local q, l = world:connect(quiet), world:connect(loud)
+    world:step(8)
+    local toasts = {}
+    for _, core in ipairs({ a, m, q, l }) do
+        toasts[core] = {}
+        core.toast = function(key)
+            local list = toasts[core]
+            list[#list + 1] = key
+        end
+    end
+    -- Calendar notices OFF for one member (category preference), ON (default
+    -- popup) for the other.
+    addon.Notifications.preferences(q.settings, true).calendar = "off"
+    local start = a.platform:serverTime() + Date.day + 1800
+    local key = create(a, { start = start, cutoff = start - 60 })
+    world:step(8)
+    for _, core in ipairs({ a, q, l }) do
+        equal(core.calendar:respond(core.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    end
+    world:step(8)
+    -- Member side: the organizer cancels.
+    equal(a.calendar:cancel(a.calendar:get(key)), "calendarCancelled")
+    world:step(8)
+    assert(q.calendar:get(key).current.cancelled and l.calendar:get(key).current.cancelled)
+    equal(noticeCount(q, "noticeCalendarChanged"), 0)
+    equal(#toasts[q], 0)
+    equal(noticeCount(l, "noticeCalendarChanged"), 1)
+    equal(toasts[l][1], "noticeCalendarChanged")
+    equal(#toasts[l], 1)
+    -- The organizer is not told about their own cancellation.
+    equal(noticeCount(a, "noticeCalendarChanged"), 0)
+    equal(#toasts[a], 0)
+
+    -- Organizer side: an officer cancels the organizer's next event.
+    local second = create(a, { start = start + 3600, cutoff = start + 3500, title = "Seconda serata" })
+    world:step(8)
+    equal(a.calendar:respond(a.calendar:get(second), "C", "D"), "calendarResponseSaved")
+    world:step(8)
+    equal(m.calendar:cancel(m.calendar:get(second)), "calendarCancelled")
+    world:step(8)
+    assert(a.calendar:get(second).current.cancelled)
+    equal(noticeCount(a, "noticeCalendarChanged"), 1)
+    equal(toasts[a][1], "noticeCalendarChanged")
+    -- With the organizer's calendar notices OFF, a later cancellation is silent.
+    addon.Notifications.preferences(a.settings, true).calendar = "off"
+    local third = create(a, { start = start + 7200, cutoff = start + 7100, title = "Terza serata" })
+    world:step(8)
+    equal(a.calendar:respond(a.calendar:get(third), "C", "D"), "calendarResponseSaved")
+    world:step(8)
+    equal(m.calendar:cancel(m.calendar:get(third)), "calendarCancelled")
+    world:step(8)
+    assert(a.calendar:get(third).current.cancelled)
+    equal(noticeCount(a, "noticeCalendarChanged"), 1)
+    equal(#toasts[a], 1)
 end)
 
 test("event and competition boundaries notify enrolled members once across reload", function()
@@ -529,4 +728,400 @@ test("a saturated publications outbox refuses an entire calendar series before w
     equal(status, "calendarSaved")
     assert(core.calendar:get(key))
     equal(#outbox.rows, 128)
+end)
+
+test("a refused weekly occurrence publishes no part of the series", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local core = world:connect(owner)
+    world:step(4)
+    local accept, calls = core.calendar.acceptSnapshot, 0
+    core.calendar.acceptSnapshot = function(self, ...)
+        calls = calls + 1
+        if calls == 3 then
+            return false
+        end
+        return accept(self, ...)
+    end
+    local traffic = #world.traffic
+    equal(core.calendar:save(draft(core), nil, 4), "calendarDenied")
+    core.calendar.acceptSnapshot = accept
+    equal(next(core.calendar:data() or {}), nil)
+    world:step(4)
+    for index = traffic + 1, #world.traffic do
+        assert(world.traffic[index].prefix ~= Codec.prefix)
+    end
+end)
+
+test("calendar seats keep the first signup time and notify waitlist promotions and demotions", function()
+    local world = World.new()
+    local owner = world:player("Owner", 1)
+    local first, second, third, fourth, late =
+        world:player("First", 6),
+        world:player("Second", 6),
+        world:player("Third", 6),
+        world:player("Fourth", 6),
+        world:player("Late", 6)
+    local a, b, c, d, e, f =
+        world:connect(owner),
+        world:connect(first),
+        world:connect(second),
+        world:connect(third),
+        world:connect(fourth),
+        world:connect(late)
+    world:step(12)
+    local key = create(a)
+    world:step(16)
+    equal(b.calendar:respond(b.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world.now = world.now + 5
+    equal(c.calendar:respond(c.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world.now = world.now + 5
+    equal(d.calendar:respond(d.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    equal(e.calendar:respond(e.calendar:get(key), "R", "D"), "calendarResponseSaved")
+    world:step(12)
+    local signed = b.calendar:get(key).responses[first.guid].at
+    world.now = world.now + 30
+    equal(b.calendar:respond(b.calendar:get(key), "C", "H"), "calendarResponseSaved")
+    world:step(12)
+    for _, core in ipairs({ a, b, c, d }) do
+        local state = statuses(core, key)
+        equal(state[first.guid], "C")
+        equal(state[second.guid], "C")
+        equal(state[third.guid], "W")
+        equal(core.calendar:get(key).responses[first.guid].at, signed)
+        equal(core.calendar:get(key).responses[first.guid].role, "H")
+    end
+    local event = a.calendar:get(key).current
+    world.now = world.now + event.cutoff - a.platform:serverTime() + 1
+    world:step(12)
+    equal(c.calendar:respond(c.calendar:get(key), "C", "T"), "calendarResponseSaved")
+    equal(e.calendar:respond(e.calendar:get(key), "C", "D"), "calendarClosed")
+    equal(f.calendar:respond(f.calendar:get(key), "C", "D"), "calendarClosed")
+    world:step(12)
+    equal(statuses(a, key)[second.guid], "C")
+    equal(statuses(d, key)[second.guid], "C")
+    equal(noticeCount(d, "noticeCalendarSeated"), 0)
+    equal(b.calendar:respond(b.calendar:get(key), "N", "H"), "calendarResponseSaved")
+    world:step(12)
+    equal(statuses(d, key)[third.guid], "C")
+    equal(noticeCount(d, "noticeCalendarSeated"), 1)
+    equal(noticeCount(c, "noticeCalendarSeated"), 0)
+    equal(noticeCount(b, "noticeCalendarUnseated"), 0)
+    equal(a.calendar:decide(a.calendar:get(key), fourth.guid, "P"), "calendarLineupSaved")
+    world:step(12)
+    equal(statuses(d, key)[third.guid], "W")
+    equal(noticeCount(d, "noticeCalendarUnseated"), 1)
+    equal(noticeCount(e, "noticeCalendarSeated"), 1)
+    world:step(24)
+    equal(noticeCount(d, "noticeCalendarSeated"), 1)
+    equal(noticeCount(d, "noticeCalendarUnseated"), 1)
+end)
+
+-- Receivers cannot require the kept signup time: a peer that missed a
+-- withdrawal and a new signup sees a signed-up member with a later time.
+test("a later signup time in a revision is accepted and orders the member by that time", function()
+    local world = World.new()
+    local owner, first, second = world:player("Owner", 1), world:player("First", 6), world:player("Second", 6)
+    local a, b, c = world:connect(owner), world:connect(first), world:connect(second)
+    world:step(8)
+    local key = create(a, { capacity = 1 })
+    world:step(8)
+    equal(b.calendar:respond(b.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world.now = world.now + 5
+    equal(c.calendar:respond(c.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    world:step(12)
+    equal(statuses(a, key)[first.guid], "C")
+    local event, previous = a.calendar:get(key).current, a.calendar:get(key).responses[first.guid]
+    local later = Codec.action("R", event, {
+        revision = previous.revision + 1,
+        at = a.platform:serverTime(),
+        status = "C",
+        role = "H",
+    })
+    for _, core in ipairs({ a, c }) do
+        core:receive(Codec.prefix, core.release:encode(later), "GUILD", first.name)
+        equal(statuses(core, key)[first.guid], "W")
+        equal(statuses(core, key)[second.guid], "C")
+    end
+end)
+
+test(
+    "calendar reminders reach every response except unavailable and skip members who never answered",
+    function()
+        local world = World.new()
+        local owner = world:player("Owner", 1)
+        local reserve, unsure, declined, silent =
+            world:player("Reserve", 6),
+            world:player("Unsure", 6),
+            world:player("Declined", 6),
+            world:player("Silent", 6)
+        local a, b, c, d, e =
+            world:connect(owner),
+            world:connect(reserve),
+            world:connect(unsure),
+            world:connect(declined),
+            world:connect(silent)
+        world:step(12)
+        local start = a.platform:serverTime() + 3000
+        local key = create(a, { start = start, cutoff = start - 60 })
+        world:step(16)
+        equal(b.calendar:respond(b.calendar:get(key), "R", "D"), "calendarResponseSaved")
+        equal(c.calendar:respond(c.calendar:get(key), "U", "D"), "calendarResponseSaved")
+        equal(d.calendar:respond(d.calendar:get(key), "N", "D"), "calendarResponseSaved")
+        world:step(12)
+        equal(noticeCount(b, "noticeCalendar60"), 1)
+        equal(noticeCount(c, "noticeCalendar60"), 1)
+        equal(noticeCount(d, "noticeCalendar60"), 0)
+        equal(noticeCount(e, "noticeCalendar60"), 0)
+    end
+)
+
+local function romeDates(rows)
+    local dates = {}
+    for index, row in ipairs(rows) do
+        dates[index] = Date.formatRome(row.start)
+    end
+    return table.concat(dates, ", ")
+end
+
+test("daily, weekly and biweekly occurrences keep the Rome civil time across both clock changes", function()
+    local spring = assert(Date.parseRome("28/03/2026 21:00"))
+    local daily = assert(Event.occurrences(spring, spring, "daily", 3))
+    equal(romeDates(daily), "28/03/2026 21:00, 29/03/2026 21:00, 30/03/2026 21:00")
+    equal(daily[2].start - daily[1].start, 23 * 3600)
+    local gap = assert(Date.parseRome("28/03/2026 02:30"))
+    equal(
+        romeDates(assert(Event.occurrences(gap, gap, "daily", 3))),
+        "28/03/2026 02:30, 29/03/2026 03:30, 30/03/2026 02:30"
+    )
+    local autumn = assert(Date.parseRome("18/10/2026 20:00"))
+    local weekly = assert(Event.occurrences(autumn, autumn, "weekly", 2))
+    equal(romeDates(weekly), "18/10/2026 20:00, 25/10/2026 20:00")
+    equal(weekly[2].start - weekly[1].start, 7 * Date.day + 3600)
+    -- An ambiguous autumn time follows the first (summer) occurrence.
+    local repeated =
+        assert(Event.occurrences(Date.parseRome("24/10/2026 02:30"), autumn - Date.day * 7, "daily", 2))
+    equal(repeated[2].start, Date.parse("25/10/2026 00:30"))
+    local biweekly = assert(Date.parseRome("14/10/2026 21:00"))
+    equal(
+        romeDates(assert(Event.occurrences(biweekly, biweekly, "biweekly", 3))),
+        "14/10/2026 21:00, 28/10/2026 21:00, 11/11/2026 21:00"
+    )
+end)
+
+test("monthly occurrences repeat the weekday of the month and keep the last weekday at month end", function()
+    local second = assert(Date.parseRome("10/03/2026 21:00"))
+    equal(
+        romeDates(assert(Event.occurrences(second, second, "monthly", 3))),
+        "10/03/2026 21:00, 14/04/2026 21:00, 12/05/2026 21:00"
+    )
+    local autumn = assert(Date.parseRome("08/10/2026 21:00"))
+    local rows = assert(Event.occurrences(autumn, autumn, "monthly", 3))
+    equal(romeDates(rows), "08/10/2026 21:00, 12/11/2026 21:00, 10/12/2026 21:00")
+    local last = assert(Date.parseRome("31/03/2026 20:30"))
+    equal(
+        romeDates(assert(Event.occurrences(last, last, "monthly", 4))),
+        "31/03/2026 20:30, 28/04/2026 20:30, 26/05/2026 20:30, 30/06/2026 20:30"
+    )
+    local fifth = assert(Date.parseRome("29/01/2027 21:00"))
+    equal(
+        romeDates(assert(Event.occurrences(fifth, fifth, "monthly", 3))),
+        "29/01/2027 21:00, 26/02/2027 21:00, 26/03/2027 21:00"
+    )
+    local fourth = assert(Date.parseRome("26/02/2027 21:00"))
+    equal(Date.formatRome(Date.recur(fourth, "monthly", 3)), "28/05/2027 21:00")
+    equal(Date.formatRome(Date.recur(Date.parseRome("15/12/2026 21:00"), "monthly", 1)), "19/01/2027 21:00")
+end)
+
+test("series signup deadlines keep their civil lead and invalid patterns or counts are refused", function()
+    local start = assert(Date.parseRome("21/03/2027 20:00"))
+    local cutoff = assert(Date.parseRome("20/03/2027 18:00"))
+    local rows = assert(Event.occurrences(start, cutoff, "weekly", 2))
+    equal(Date.formatRome(rows[2].cutoff), "27/03/2027 18:00")
+    equal(Date.formatRome(rows[2].start), "28/03/2027 20:00")
+    local gap = assert(Event.occurrences(start, Date.parseRome("21/03/2027 02:30"), "weekly", 2))
+    equal(Date.formatRome(gap[2].cutoff), "28/03/2027 03:30")
+    equal(Event.occurrences(start, cutoff, "yearly", 2), nil)
+    equal(Event.occurrences(start, cutoff, "weekly", 9), nil)
+    equal(Event.occurrences(start, start + 60, "weekly", 2), nil)
+    equal(#assert(Event.occurrences(start, cutoff, "monthly", 1)), 1)
+end)
+
+test("a monthly series saves every occurrence in one series and refuses dates beyond the horizon", function()
+    local world = World.new()
+    local a = world:connect(world:player("Owner", 1))
+    local b = world:connect(world:player("Viewer", 6))
+    world:step(8)
+    local start = assert(Date.parseRome("09/02/2027 21:00"))
+    local status = a.calendar:save(draft(a, { start = start, cutoff = start - 3600 }), nil, 3, nil, "yearly")
+    equal(status, "calendarInvalid")
+    equal(
+        a.calendar:save(draft(a, { start = start, cutoff = start }), nil, 8, nil, "monthly"),
+        "calendarInvalid"
+    )
+    equal(next(a.calendar:data() or {}), nil)
+    local key = create(a, { start = start, cutoff = start - 3600 }, 3, "monthly")
+    world:step(10)
+    local rows = b.calendar:list(start, start + 120 * Date.day)
+    equal(#rows, 3)
+    equal(Date.formatRome(rows[2].record.current.start), "09/03/2027 21:00")
+    equal(Date.formatRome(rows[3].record.current.start), "13/04/2027 21:00")
+    equal(Date.formatRome(rows[3].record.current.cutoff), "13/04/2027 20:00")
+    for _, row in ipairs(rows) do
+        equal(row.record.current.series, a.calendar:get(key).current.series)
+    end
+    local daily = create(a, {}, 4, "daily")
+    local first = a.calendar:get(daily).current
+    equal(#a.calendar:list(first.start, first.start + 4 * Date.day), 4)
+end)
+
+test("an organizer cancels this and the following occurrences of a series all at once", function()
+    local world = World.new()
+    local owner, assistant = world:player("Owner", 5), world:player("Assistant", 5)
+    local outsider, leader = world:player("Outsider", 5), world:player("Leader", 1)
+    local a, b, c = world:connect(owner), world:connect(assistant), world:connect(outsider)
+    world:connect(leader)
+    world:step(9)
+    local key = create(a, { assistant = assistant.guid }, 4)
+    world:step(12)
+    local at = a.platform:serverTime()
+    local all = a.calendar:list(at, at + 40 * Date.day)
+    equal(#all, 4)
+    local second = a.calendar:get(all[2].key)
+    equal(#a.calendar:following(second, at), 3)
+    equal(#a.calendar:following(a.calendar:get(key), at), 4)
+    equal(c.calendar:cancelFollowing(c.calendar:get(all[2].key)), "calendarDenied")
+    -- An edit stays on one occurrence and a later edit does not move it out of the series.
+    equal(retitle(b, all[3].key, "Solo questa"), "calendarSaved")
+    world:step(9)
+    equal(a.calendar:get(all[4].key).current.title, "Spedizione di prova")
+    equal(b.calendar:cancelFollowing(b.calendar:get(all[2].key)), "calendarSeriesCancelled")
+    world:step(12)
+    for _, core in ipairs({ a, b, c }) do
+        equal(core.calendar:get(all[1].key).current.cancelled, false)
+        for index = 2, 4 do
+            equal(core.calendar:get(all[index].key).current.cancelled, true)
+        end
+    end
+    equal(b.calendar:cancelFollowing(b.calendar:get(all[2].key)), "calendarDenied")
+    local single = create(a)
+    equal(a.calendar:cancelFollowing(a.calendar:get(single)), "calendarDenied")
+    equal(a.calendar:cancelFollowing(a.calendar:get(key)), "calendarSeriesCancelled")
+    equal(a.calendar:get(key).current.cancelled, true)
+end)
+
+test("cancelling the following occurrences is all or nothing and respects the outbox", function()
+    local world = World.new()
+    local core = world:connect(world:player("Organizer", 1))
+    world:step(4)
+    local key = create(core, {}, 3)
+    world:step(6)
+    local record = core.calendar:get(key)
+    local outbox = core.calendar.transport.outbox
+    local fillers = 0
+    while outbox:canEnqueue(3) do
+        fillers = fillers + 1
+        assert(outbox:enqueue({ "fixture:" .. fillers }))
+    end
+    equal(core.calendar:cancelFollowing(record), "syncQueueFull")
+    outbox.rows = {}
+    local accept, calls = core.calendar.acceptSnapshot, 0
+    core.calendar.acceptSnapshot = function(self, ...)
+        calls = calls + 1
+        if calls == 3 then
+            return false
+        end
+        return accept(self, ...)
+    end
+    equal(core.calendar:cancelFollowing(record), "calendarDenied")
+    core.calendar.acceptSnapshot = accept
+    local at = core.platform:serverTime()
+    for _, row in ipairs(core.calendar:list(at, at + 30 * Date.day)) do
+        equal(row.record.current.cancelled, false)
+        equal(row.record.current.revision, 1)
+    end
+end)
+
+test("the series form previews the generated dates and names the monthly rule", function()
+    local Form, L = addon.CalendarForm, addon.L
+    local start = assert(Date.parseRome("09/02/2027 21:00"))
+    local at = start - Date.day
+    equal(Form.patternLabel("monthly", start), "Ogni mese, 2° martedì")
+    equal(Form.patternLabel("monthly", Date.parseRome("30/03/2027 21:00")), "Ogni mese, ultimo martedì")
+    equal(Form.patternLabel("biweekly", start), L.calendarPatterns.biweekly)
+    equal(
+        Form.previewText(start, start, "monthly", 3, at),
+        "Prossime date: Mar 09/02 21:00, Mar 09/03 21:00, Mar 13/04 21:00"
+    )
+    equal(Form.previewText(start, start, "daily", 2, at), "Prossime date: Mar 09/02 21:00, Mer 10/02 21:00")
+    equal(Form.previewText(start, start, "monthly", 8, at), L.calendarPreviewInvalid)
+    equal(Form.previewText(start, start, "weekly", nil, at), L.calendarPreviewInvalid)
+    equal(Form.previewText(nil, nil, "weekly", 2, at), L.calendarPreviewInvalid)
+end)
+
+test("changes made while a member was offline are listed on the calendar page, not notified", function()
+    local world = World.new()
+    local owner, member = world:player("Owner", 1), world:player("Member", 6)
+    local a, b = world:connect(owner), world:connect(member)
+    world:step(8)
+    local keys = {}
+    for index, title in ipairs({ "Primo", "Secondo", "Terzo", "Altro" }) do
+        local start = a.platform:serverTime() + 7200 + index * 600
+        keys[index] = create(a, { title = title, start = start, cutoff = start })
+    end
+    local one, two, three, other = keys[1], keys[2], keys[3], keys[4]
+    world:step(10)
+    for _, key in ipairs({ one, two, three }) do
+        equal(b.calendar:respond(b.calendar:get(key), "C", "D"), "calendarResponseSaved")
+    end
+    world:step(8)
+    addon.NoticeSession.checkpoint(b, b.platform:serverTime(), true)
+    local saved = b.db
+    member.core = nil
+    world.now = world.now + 180
+    equal(retitle(a, one, "Primo spostato"), "calendarSaved")
+    equal(retitle(a, two, "Secondo spostato"), "calendarSaved")
+    equal(a.calendar:cancel(a.calendar:get(three)), "calendarCancelled")
+    equal(retitle(a, other, "Altro spostato"), "calendarSaved")
+    world:step(5)
+    b = world:connect(member, saved)
+    local toasts = {}
+    b.toast = function(key)
+        toasts[#toasts + 1] = key
+    end
+    world:step(80)
+    equal(b.calendar:get(one).current.title, "Primo spostato")
+    equal(noticeCount(b, "noticeCalendarChanged"), 0)
+    equal(#toasts, 0)
+    equal(addon.Notifications.known("noticeCalendarRecap"), false)
+    -- Only answered events are listed, in start order, cancellations included.
+    local rows = b.calendar:offlineChanges()
+    equal(#rows, 3)
+    equal(rows[1].key, one)
+    equal(rows[2].key, two)
+    equal(rows[3].key, three)
+    assert(rows[3].event.cancelled)
+
+    -- The list survives a reload; opening one entry removes only that entry.
+    saved = b.db
+    member.core = nil
+    world.now = world.now + 180
+    equal(retitle(a, one, "Solo uno"), "calendarSaved")
+    world:step(5)
+    b = world:connect(member, saved)
+    world:step(80)
+    equal(noticeCount(b, "noticeCalendarChanged"), 0)
+    rows = b.calendar:offlineChanges()
+    equal(#rows, 3)
+    equal(rows[1].event.title, "Solo uno")
+    b.calendar:dismissOffline(two)
+    equal(#b.calendar:offlineChanges(), 2)
+    b.calendar:dismissOffline()
+    equal(#b.calendar:offlineChanges(), 0)
+
+    -- A change received while online keeps its ordinary notice.
+    equal(retitle(a, one, "Di nuovo"), "calendarSaved")
+    world:step(10)
+    equal(noticeCount(b, "noticeCalendarChanged"), 1)
+    equal(#b.calendar:offlineChanges(), 0)
 end)

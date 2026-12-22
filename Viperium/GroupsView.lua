@@ -9,34 +9,41 @@ local colors = Theme.colors
 local dim = { 0.63, 0.65, 0.64, 1 }
 local dimBackground = { 0.125, 0.143, 0.134, 1 }
 
-local function label(parent, left, top, color, font)
-    local text = Theme.label(parent, font or "GameFontHighlight", color)
+local function label(parent, left, top, color, style)
+    local text = Theme.text(parent, style or "body", color)
     text:SetPoint("TOPLEFT", left, top)
     return text
 end
 
-local function button(parent, text, width, left, top, action)
-    local control = Widgets.button(parent, text, width, action)
+local compact = Theme.sizes.compactButton
+local function action(parent, kind, text, width, onClick)
+    return Theme.actionButton(parent, kind, text, width, onClick, compact)
+end
+
+local function button(parent, text, width, left, top, onClick)
+    local control = action(parent, "secondary", text, width, onClick)
     control:SetPoint("TOPLEFT", left, top)
     return control
 end
 
-local tabWidths = { all = 46, questing = 62, help = 45, dungeon = 84, battleground = 63, world = 111 }
+local tabWidths = { all = 52, questing = 70, help = 52, dungeon = 90, battleground = 70, world = 118 }
 local function tabName(category)
     return category == "battleground" and L.signalBattlegroundTab or L.signalKinds[category]
 end
-local rowHeight, sectionHeight = 46, 26
+local rowHeight, sectionHeight = 50, 28
 local maxRows = 12
 
 local function tabs(pane, left, all, select)
     local controls = {}
     local function add(kind, caption)
         local width = tabWidths[kind]
-        local tab = Theme.tab(pane, caption, width, function()
+        local tab = Theme.filterChip(pane, caption, width, function()
             select(kind)
-        end)
+        end, compact)
+        width = math.max(width, math.ceil(Theme.textWidth(tab.label, 7)) + 18)
+        tab:SetWidth(width)
         tab:SetPoint("TOPLEFT", left, 0)
-        controls[kind], left = tab, left + width + 3
+        controls[kind], left = tab, left + width + 6
     end
     if all then
         add("all", L.signalAll)
@@ -44,25 +51,24 @@ local function tabs(pane, left, all, select)
     for _, kind in ipairs(Model.categories) do
         add(kind, tabName(kind))
     end
-    return controls
+    return controls, left
 end
 
 local function selectTab(controls, selected)
     for kind, tab in pairs(controls) do
-        local active = kind == selected
-        Theme.selectTab(tab, active)
+        Theme.selectFilterChip(tab, kind == selected)
     end
 end
 
 local function rule(parent, point, offset)
-    local line = Theme.rectangle(parent, colors.divider)
+    local line = Theme.rectangle(parent, colors.frame)
     line:SetPoint(point .. "LEFT", 0, offset)
     line:SetPoint(point .. "RIGHT", 0, offset)
     line:SetHeight(1)
 end
 
 local function pageButton(parent, glyph, tooltip, onClick)
-    local control = Widgets.button(parent, glyph, 29, onClick)
+    local control = action(parent, "secondary", glyph, 32, onClick)
     control:SetScript("OnEnter", function(anchor)
         GameTooltip:SetOwner(anchor, "ANCHOR_TOP")
         GameTooltip:SetText(tooltip)
@@ -151,44 +157,60 @@ function View:buildBoard()
     local pane = CreateFrame("Frame", nil, self.pane)
     pane:SetAllPoints()
     self.board = pane
-    self.filters = tabs(pane, 0, true, function(kind)
+    local filtersRight
+    self.filters, filtersRight = tabs(pane, 0, true, function(kind)
         self.kind, self.page = kind ~= "all" and kind or nil, 1
         self:refresh()
     end)
-    local create = Widgets.button(pane, L.signalNew, 132, function()
+    local create = action(pane, "primary", L.signalNew, 150, function()
         self:begin(self.kind or "questing")
     end)
-    create:SetPoint("BOTTOMLEFT", 0, 15)
-    rule(pane, "TOP", -31)
+    -- Beside the filters when they fit, otherwise at the bottom left.
+    local function placeCreate(_, width)
+        local wide = (width or 0) >= filtersRight + create:GetWidth() + 6
+        create:ClearAllPoints()
+        if wide then
+            create:SetPoint("TOPRIGHT", 0, 0)
+        else
+            create:SetPoint("BOTTOMLEFT", 0, 15)
+        end
+    end
+    pane:HookScript("OnSizeChanged", placeCreate)
+    placeCreate(pane, pane:GetWidth())
     self.empty = label(pane, 3, -54, colors.muted)
 
     self.sections = {}
     for index = 1, #Model.categories do
         local section = CreateFrame("Frame", nil, pane)
-        section:SetHeight(21)
-        local fill = Theme.rectangle(section, colors.header)
-        fill:SetAllPoints()
-        section.title = label(section, 9, -4, colors.gold)
+        section:SetHeight(sectionHeight - 6)
+        section.title = label(section, 0, -4, colors.gold, "label")
+        local line = Theme.rectangle(section, colors.dividerStrong)
+        line:SetPoint("LEFT", section.title, "RIGHT", 10, 0)
+        line:SetPoint("RIGHT")
+        line:SetHeight(1)
         self.sections[index] = section
     end
     for index = 1, maxRows do
         local row = Theme.surface(pane, function(control)
             self:select(control.entry.key)
         end)
-        row:SetHeight(rowHeight - 4)
-        row.title = label(row, 10, -6)
-        row.title:SetPoint("TOPRIGHT", -184, -6)
+        row:SetHeight(rowHeight - 6)
+        row.lip:Hide()
+        row.edge:Hide()
+        Theme.outline(row, colors.panelEdge)
+        row.title = label(row, 12, -7)
+        row.title:SetPoint("TOPRIGHT", -184, -7)
         row.title:SetWordWrap(false)
-        row.subtitle = label(row, 10, -24, colors.muted, "GameFontHighlightSmall")
-        row.subtitle:SetPoint("TOPRIGHT", -184, -24)
+        row.subtitle = label(row, 12, -25, colors.muted, "meta")
+        row.subtitle:SetPoint("TOPRIGHT", -184, -25)
         row.subtitle:SetWordWrap(false)
-        row.timing = Theme.label(row, "GameFontHighlightSmall", colors.muted)
-        row.timing:SetPoint("TOPRIGHT", -10, -7)
+        row.timing = Theme.text(row, "meta", colors.muted)
+        row.timing:SetPoint("TOPRIGHT", -12, -8)
         row.timing:SetPoint("TOPLEFT", row.title, "TOPRIGHT", 6, -1)
         row.timing:SetJustifyH("RIGHT")
         row.timing:SetWordWrap(false)
-        row.warning = Theme.label(row, "GameFontHighlightSmall", dim)
-        row.warning:SetPoint("BOTTOMRIGHT", -10, 6)
+        row.warning = Theme.text(row, "meta", dim)
+        row.warning:SetPoint("BOTTOMRIGHT", -12, 7)
         row:SetScript("OnEnter", function(control)
             if control.tooltip and GameTooltip then
                 GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
@@ -207,13 +229,13 @@ function View:buildBoard()
         self.page = self.page - 1
         self:refresh()
     end)
-    self.back:SetPoint("BOTTOMRIGHT", -82, 15)
+    self.back:SetPoint("BOTTOMRIGHT", -90, 15)
     self.forward = pageButton(pane, "›", L.membersNext, function()
         self.page = self.page + 1
         self:refresh()
     end)
     self.forward:SetPoint("BOTTOMRIGHT", 0, 15)
-    self.pageText = Theme.label(pane, "GameFontHighlightSmall", colors.muted)
+    self.pageText = Theme.text(pane, "meta", colors.muted)
     self.pageText:SetPoint("LEFT", self.back, "RIGHT", 9, 0)
 end
 
@@ -224,14 +246,14 @@ function View:buildForm()
     button(form, L.calendarBack, 78, 0, 0, function()
         self:open()
     end)
-    self.formTabs = tabs(form, 84, false, function(kind)
+    self.formTabs = tabs(form, 90, false, function(kind)
         if self.draftCategory ~= kind then
             self:begin(kind)
         end
     end)
-    rule(form, "TOP", -31)
-    self.formTitle = label(form, 0, -43, colors.gold, "GameFontNormalLarge")
-    self.formInfo = label(form, 0, -77, colors.muted)
+    rule(form, "TOP", -36)
+    self.formTitle = label(form, 0, -50, colors.goldTitle, "panel")
+    self.formInfo = label(form, 0, -77, colors.muted, "meta")
     self.formInfo:SetPoint("TOPRIGHT", 0, -77)
     self.formInfo:SetText(L.signalQuestingInfo)
     self.dungeonDraft = addon.DungeonDraftView.new(self, form)
@@ -249,13 +271,13 @@ function View:buildForm()
     self.departure.frame:SetPoint("BOTTOMLEFT", 180, 55)
 
     rule(form, "BOTTOM", 53)
-    self.formStatus = Theme.label(form, "GameFontHighlightSmall", colors.gold)
-    self.formStatus:SetPoint("BOTTOMLEFT", 0, 14)
-    self.formStatus:SetPoint("BOTTOMRIGHT", -188, 14)
-    self.publishButton = Theme.primaryButton(form, "", 173, function()
+    self.formStatus = Theme.text(form, "meta", colors.gold)
+    self.formStatus:SetPoint("BOTTOMLEFT", 0, 18)
+    self.formStatus:SetPoint("BOTTOMRIGHT", -196, 18)
+    self.publishButton = Theme.actionButton(form, "primary", "", 180, function()
         self:publish()
     end)
-    self.publishButton:SetPoint("BOTTOMRIGHT", 0, 9)
+    self.publishButton:SetPoint("BOTTOMRIGHT", 0, 8)
 end
 
 function View:buildDetails()
@@ -265,11 +287,15 @@ function View:buildDetails()
     button(pane, L.calendarBack, 90, 0, 0, function()
         self:open()
     end)
-    self.detailTitle = label(pane, 0, -40, colors.gold, "GameFontNormalLarge")
-    self.detailTitle:SetPoint("TOPRIGHT", 0, -40)
-    local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 0, -75)
-    scroll:SetPoint("BOTTOMRIGHT", -24, 53)
+    self.detailTitle = label(pane, 0, -44, colors.goldTitle, "page")
+    self.detailTitle:SetPoint("TOPRIGHT", 0, -44)
+    self.detailTitle:SetWordWrap(false)
+    local plate = Theme.plate(pane)
+    plate:SetPoint("TOPLEFT", 0, -80)
+    plate:SetPoint("BOTTOMRIGHT", 0, 60)
+    local scroll = CreateFrame("ScrollFrame", nil, plate, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 12, -10)
+    scroll:SetPoint("BOTTOMRIGHT", -30, 10)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(1, 1)
     scroll:SetScrollChild(content)
@@ -277,27 +303,32 @@ function View:buildDetails()
     self.detailBody = label(content, 0, 0)
     self.detailBody:SetPoint("TOPRIGHT")
     self.detailBody:SetWordWrap(true)
-    self.contact = Widgets.button(pane, "", 260, function()
+    self.contact = action(pane, "secondary", "", 260, function()
         local util = self.core.platform.api.ChatFrameUtil
         if util and self.target then
             self.core.platform:read(util.SendTell, self.target)
         end
     end)
-    self.contact:SetPoint("BOTTOMRIGHT", 0, 20)
-    self.withdraw = Widgets.button(pane, L.signalWithdraw, 182, function()
-        local status = self.service:withdraw(self.key)
-        if status == "signalWithdrawn" then
+    self.contact:SetPoint("BOTTOMRIGHT", 0, 16)
+    self.withdraw = action(pane, "red", L.signalWithdraw, 182, function()
+        local status
+        if self.moderating then
+            status = self.service:moderate(self.key)
+        else
+            status = self.service:withdraw(self.key)
+        end
+        if status == "signalWithdrawn" or status == "signalModerated" then
             self:open()
         end
         self.message = status
         self:refresh()
     end)
-    self.withdraw:SetPoint("BOTTOMLEFT", 0, 20)
-    self.interest = Theme.primaryButton(pane, L.signalInterested, 157, function()
+    self.withdraw:SetPoint("BOTTOMLEFT", 0, 16)
+    self.interest = action(pane, "primary", L.signalInterested, 170, function()
         self.message = self.service:setInterest(self.key, not self.interested)
         self:refresh()
     end)
-    self.interest:SetPoint("BOTTOMLEFT", 0, 15)
+    self.interest:SetPoint("BOTTOMLEFT", 0, 16)
 end
 
 function View:open(kind)
@@ -429,7 +460,7 @@ end
 
 function View:refreshBoard(at)
     local entries = self.service:board(at)
-    local height = (self.pane:GetHeight() or self.frame:GetHeight() - 110) - 78
+    local height = (self.pane:GetHeight() or self.frame:GetHeight() - Theme.sizes.contentTop - 6) - 78
     local cache = self.boardLayout
     if not cache or cache.entries ~= entries or cache.kind ~= self.kind or cache.height ~= height then
         cache = {
@@ -455,7 +486,7 @@ function View:refreshBoard(at)
         control:SetShown(section ~= nil)
         if section then
             if control.layoutTop ~= section.top then
-                Widgets.span(control, self.board, 0, -41 - section.top, 0)
+                Widgets.span(control, self.board, 0, -44 - section.top, 0)
                 control.layoutTop = section.top
             end
             Theme.setText(control.title, L.signalKinds[section.kind])
@@ -467,7 +498,7 @@ function View:refreshBoard(at)
         control.entry = position and position.entry
         if position then
             if control.layoutTop ~= position.top then
-                Widgets.span(control, self.board, 0, -41 - position.top, 0)
+                Widgets.span(control, self.board, 0, -44 - position.top, 0)
                 control.layoutTop = position.top
             end
             local entry = position.entry
@@ -566,12 +597,19 @@ function View:refreshDetails(row, at)
         text = text .. "\n\n" .. warning
     end
     Theme.setText(self.detailTitle, Widgets.display(self.service:label(row)))
-    self.detailContent:SetWidth(math.max(1, self.scroll:GetWidth() or self.frame:GetWidth() - 244))
+    self.detailContent:SetWidth(
+        math.max(1, self.scroll:GetWidth() or self.frame:GetWidth() - Theme.sizes.contentLeft - 76)
+    )
     Theme.setText(self.detailBody, text)
     self.detailContent:SetHeight(math.max(1, self.detailBody:GetStringHeight() + 10))
     self.target = member.target
-    self.withdraw:SetShown(own)
+    self.moderating = not own and not row.copy and self.service:canModerate(self.core.character)
+    self.withdraw:SetShown(own or self.moderating)
+    Theme.setText(self.withdraw, self.moderating and L.signalModerate or L.signalWithdraw)
     local interest = row.kind == "dungeon" and not row.copy and not own
+    -- A moderator's button sits beside the interest button it would cover.
+    self.withdraw:ClearAllPoints()
+    self.withdraw:SetPoint("BOTTOMLEFT", interest and self.moderating and 180 or 0, 16)
     self.interest:SetShown(interest)
     self.interest:SetEnabled(interest and (self.interested or (self.service:level() or 0) >= row.minimum))
     Theme.setText(self.interest, self.interested and L.signalInterestCancel or L.signalInterested)

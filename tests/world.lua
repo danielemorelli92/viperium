@@ -6,8 +6,10 @@ local ranks = { "Native leader", "Native deputy", "Native officer", "Veteran", "
 local classes = { [1] = "Guerriero", [2] = "Paladino", [8] = "Mago" }
 local guildName = "  Fixture Guild  "
 local epoch = 1800000000
+local administratorName = addon.administratorName
 
 function World.new()
+    addon.administratorName = administratorName
     return setmetatable(
         { now = 0, players = {}, messages = {}, traffic = {}, guildName = guildName, maxQueue = 0 },
         World
@@ -26,6 +28,12 @@ function World:player(name, order)
         registerCode = 0,
     }
     self.players[index] = player
+    return player
+end
+
+-- Designates a fixture character as the addon administrator for this world.
+function World.administrator(_, player)
+    addon.administratorName = player.name
     return player
 end
 
@@ -333,6 +341,32 @@ function World:deliver()
             end
         end
     end
+end
+
+-- Changes a member's native presence and raises the roster event on every
+-- connected client, like CLUB_MEMBER_PRESENCE_UPDATED.
+function World:setPresence(player, presence)
+    player.presence = presence
+    for _, other in ipairs(self.players) do
+        if other.core then
+            other.core:rosterChanged(false)
+        end
+    end
+end
+
+function World:logout(player)
+    player.core = nil
+    self:setPresence(player, 3)
+end
+
+function World:count(from, filter)
+    local total = 0
+    for _, packet in ipairs(self.traffic) do
+        if packet.at > from and (not filter or filter(packet)) then
+            total = total + 1
+        end
+    end
+    return total
 end
 
 function World:step(seconds)

@@ -56,12 +56,14 @@ function Catalog.search(self, query, guid, step, options)
                             step()
                         end
                         local output = entry.output and entry.output.item
-                        if addon.Profile.id(output) then
+                        local service = not addon.Profile.id(output)
+                            and Order.serviceRecipe(entry, profession)
+                        if addon.Profile.id(output) or service then
                             professions[profession] = professions[profession] or group.name
                             if
                                 (not filter or filter == profession)
                                 and (
-                                    item == output
+                                    (output and item == output)
                                     or item == recipe
                                     or groupMatches
                                     or Names.key(entry.name):find(query, 1, true)
@@ -78,9 +80,10 @@ function Catalog.search(self, query, guid, step, options)
                                     name = entry.name,
                                     observedAt = entry.observedAt,
                                     registered = true,
+                                    service = service or nil,
                                 }
                                 if combine then
-                                    local key = profession .. "/" .. recipe .. "/" .. output
+                                    local key = profession .. "/" .. recipe .. "/" .. (output or "service")
                                     local index = duplicates[key]
                                     local previous = index and rows[index]
                                     row.count = previous and previous.count + 1 or 1

@@ -1,59 +1,109 @@
-# Viperium 2.12.0 per il collaudo di gilda
+# Viperium 3.0.0: guida al collaudo in gioco
 
-## Preparazione
+Questa guida è il punto di partenza per provare la 3.0.0 nel client. È divisa in sessioni brevi, da fare in ordine. Le prove tecniche corrispondenti sono in [TESTING.md](../TESTING.md#300-client-sessions).
 
-Installate tutti lo stesso ZIP debug. Il tester entra in gioco con un personaggio della gilda e può continuare a giocare normalmente. Per la parte passiva gli basta restare collegato. Il referente controlla in **Opzioni** che la versione sia **2.12.0 · Debug** e prepara una ricetta di un artigiano registrato, un oggetto cedibile e, se disponibile, una ricetta in più da usare nello scambio.
+## Regole per tutte le sessioni
 
-Su **Muzio Visconti**, apri **Diagnostica → Avvia collaudo** per il rapporto locale e usa `/vm collaudo osserva Nome Tester` per avviare quello remoto. Scrivi il nome effettivo del personaggio, anche se contiene spazi. La prima sintesi conferma l’avvio. Alla fine di ogni sessione usa `/vm collaudo leggi Nome Tester` e copia la sintesi che si apre. La finestra dura 45 minuti. Se serve un secondo blocco, esporta prima il rapporto in corso.
+- **Stesso ZIP per tutti.** Tutti i client devono avere la stessa 3.0.0 **debug**. Le versioni 2.x non comunicano con la 3.0: i loro messaggi vengono scartati.
+- **Errori Lua visibili.** Una volta per installazione lancia `/console scriptErrors 1`.
+- **Altri addon.** Fai la prima prova con solo Viperium attivo. Ripetila poi con World of Tools attivo.
+- **Cosa segnalare.** Per ogni anomalia annota la pagina, l'azione appena fatta e cosa è apparso. Per un errore Lua copia il testo completo. Allega uno screenshot quando serve.
+- **Riservatezza.** Negli screenshot e nei testi copiati oscura i nomi dei personaggi e della gilda. Non incollare mai l'hash in chat pubblica né in una issue.
+- **Rapporto di collaudo.** All'inizio della sessione lancia `/vm collaudo nuovo`. Alla fine apri **Impostazioni › Diagnostica**, premi **Esporta collaudo** e copia con **Ctrl+C**.
 
-Il pacchetto debug permette a Muzio di avviare la raccolta e chiedere una sintesi tecnica mentre il tester è online. La risposta contiene conteggi di operazioni osservate, errori Lua e tempi del ciclo addon. Le verifiche visive, il testo completo del log e il riepilogo delle pagine visitate restano sui singoli client. Se vuoi inviare anche il rapporto locale, apri **Diagnostica → Esporta collaudo** e premi **Ctrl+C**. Il comando `/vm collaudo tecnico` apre una cattura approfondita per riprodurre problemi specifici, inclusi quelli della casa d’aste.
+### Dove si trovano le pagine
 
-## Sessione 1 · il referente agisce, il tester resta online
+La barra a sinistra contiene i gruppi. Le pagine di ogni gruppo sono le schede in alto.
 
-| Passo | Cosa fare | Esito da verificare |
-|---|---|---|
-| **1. Avvio e profilo** | Su Muzio, apri Panoramica e Membri. Apri il profilo del tester, passando una volta tra equipaggiamento e professioni. | Il client è autorizzato, il profilo si carica e nome, livello, classe e grado concordano con il roster. Un dato ancora in lettura ha uno stato riconoscibile. |
-| **2. Pubblicazioni e notifiche** | Con un personaggio autorizzato pubblica un breve annuncio, un evento imminente e una ricerca per spedizione. Iscriviti all’evento sul tuo personaggio e verifica gli avvisi di inizio e fine. | Il tester riceve gli aggiornamenti pertinenti. Nella sintesi cerca `announcement_received`, `calendar_sync_applied` e `group_sync_applied`. Gli avvisi tecnici si consultano in **Notifiche** con la preferenza predefinita. |
-| **3. Ricette e offerte** | Cerca una ricetta mancante già posseduta dal tester come copia cedibile, se disponibile. Pubblica anche un equipaggiamento cedibile dalle tue borse e poi ritiralo. | La richiesta dà al possessore un avviso privato (`recipe_request_notified`). La modifica dell’offerta arriva al tester (`gear_offer_received`). Se la ricetta o l’oggetto adatto mancano, segna **da provare**. |
-| **4. Consigli e grafica** | Sul tuo personaggio confronta un equipaggiamento utilizzabile e, se rientri nel livello, apri una missione catalogata da accettare con la relativa mappa. Passa in rassegna le schermate della tabella qui sotto a finestra stretta e larga. | Il confronto spiega la stima e mostra correttamente gli slot. La missione indicata apre la zona del PNG. I comandi rimangono leggibili e raggiungibili. Il rapporto locale elenca le pagine visitate nelle due larghezze. |
-| **5. Gare e tornei** | Usa una gara breve per una raccolta ordinaria con un oggetto a punteggio. Finalizza la gara pubblica e collegala a un torneo con una seconda tappa manuale già svolta. | Il punteggio sale per il bottino valido, il relativo avviso riguarda il beneficiario e il torneo conserva tappe e totale corretti dopo la finalizzazione. Verifica a schermo chi riceve l’avviso quando il tester può guardare. |
-
-Esporta il tuo collaudo e leggi una sola sintesi remota. I contatori confermano l’arrivo di un aggiornamento o la registrazione di un avviso. Verifica a schermo il contenuto mostrato e l’esito delle azioni.
-
-## Sessione 2 · pochi minuti con il tester al PC
-
-1. **Invito.** Chiedi al tester di iscriversi a un evento, confermalo nella formazione e invitalo dal calendario. Chiedigli di accettare l’invito e controlla che il gruppo nativo si formi. Usa la stessa occasione per verificare che una spedizione preselezioni solo le missioni pertinenti già nel diario. Se il tester ha una missione diversa o è fuori fascia PvP, verifica l’esito atteso nella lista dei gruppi.
-2. **Materiali e ordine per posta.** Crea un ordine personale di un articolo economico e fai premere **Prendi in carico** all’artigiano. Conferma l’assegnazione automatica e confronta le viste dei due personaggi. Fornisci due tipi di materiali con un unico commercio. Controlla il registro prima di proseguire.
-3. **Posta ordinaria.** L’artigiano spedisce tutta la quantità in una lettera con un titolo libero. L’ordine deve risultare completato dopo l’invio confermato, con la quantità ricevuta ancora a zero. Ritira l’allegato e controlla che il registro indichi separatamente il ritiro. Se uno dei passaggi resta a zero, esporta il collaudo dal personaggio che ha appena inviato o ritirato. Usa **Prepara spedizione** in una prova distinta se vuoi isolare la bozza assistita.
-4. **Spedizione e avvisi.** Un gildano seleziona **Mi interessa** da una ricerca per spedizione e poi ritira l’interesse. L’autore controlla entrambi gli aggiornamenti. Iscriviti a un evento breve e verifica che gli avvisi di inizio e fine rimangano finché premi la X.
-5. **Esiti da vedere sul tester.** Chiedi un controllo alla schermata **Notifiche** per l’avviso ricetta, agli ordini per la consegna e a un’offerta equipaggiamento ricevuta. Verifica che al tester manchi il selettore **Prova grado**. Se serve verificare i risultati riservati, usa la stessa sessione per una gara nascosta e un duello assistito.
-
-Chiedi la seconda sintesi solo se la cattura precedente è già stata esportata o se vuoi conservare un rapporto separato. Per un errore basta annotare la pagina, l’azione appena eseguita e ciò che è apparso.
-
-## Passaggio grafico del referente
-
-Scorri la lista a finestra stretta e ripetila a finestra larga, da circa 940 px. Concentrati su leggibilità, stato selezionato, testi lunghi, uscita dai dettagli e comandi coperti. Fai una sola prova di trascinamento e ridimensionamento e controlla che posizione e dimensioni restino dopo `/reload`.
-
-| Pagine | Cosa guardare |
+| Gruppo | Schede |
 |---|---|
-| **Panoramica, Attività consigliate** | Le schede quadrate mostrano premio e fonte. Prova frecce e rotellina, il tooltip di un premio e il clic sulla scheda. Allargando la finestra compaiono più schede. Il caricamento lascia spazio ai dati o a uno stato vuoto comprensibile. |
-| **Membri e profilo** | Dopo un ricaricamento la lista parte da **Solo online**. Apri **Tutti gli stati**, applica un filtro e visita il profilo di un membro. Controlla le quattro schede, passa sull’icona di un oggetto e torna alla lista. Il filtro e il membro selezionato restano riconoscibili. |
-| **Annunci** | Anteprima e pubblicazione si distinguono. |
-| **Artigianato, Migliorie, Scambio ricette** | Tabelle leggibili, spiegazione sopra le professioni, modulo ordine adattabile, confronto a due mani coerente, icone e tooltip in **Migliorie → Per me**, ricerca e azioni delle ricette accessibili. Cerca una ricetta vincolata e verifica che sia assente dalle ricette mancanti. |
-| **Calendario, Gruppi e aiuto** | Mese e agenda leggibili, vista selezionata riconoscibile, filtri e moduli di missioni, aiuto, spedizioni, battleground e PvP esterno utilizzabili. |
-| **Competizioni, Tornei** | Azione principale riconoscibile, regole e classifica leggibili, totale e dettaglio delle tappe distinguibili. |
-| **Notifiche, Copie condivise, Diagnostica** | Dettagli leggibili, provenienza delle copie visibile, rapporto scorrevole nelle due larghezze, avvisi tecnici nel centro notifiche. |
-| **Amministrazione, Opzioni** | Le azioni seguono il grado effettivo, l’utente trova la versione e le preferenze, il selettore debug resta riservato a Muzio. |
+| Home | Panoramica |
+| Gilda | Membri, Annunci |
+| Progressione | Equipaggiamento, Attunement, Esperienza, Professioni |
+| Artigianato | Ordini, Ricette |
+| Avventure | Consigliate, Gruppi |
+| Eventi | Calendario, Competizioni, Tornei |
+| Tesoro | Bottega |
 
-## Magie, oro e missioni di classe
+L'ingranaggio nel banner apre **Impostazioni**, con le schede Opzioni, Notifiche, Diagnostica, Copie condivise e Amministrazione. La campanella apre direttamente **Notifiche**.
 
-1. Apri **Membri → tuo personaggio → Magie e oro** e confronta il saldo con le borse. In **Conosciute**, confronta un rango con il Grimorio.
-2. Visita un istruttore di classe. I prezzi nella scheda devono passare dal listino indicativo ai costi mostrati dall’istruttore. Se acquisti una magia, verifica che scompaia da **Da acquistare**, compaia tra le **Conosciute** e aggiorni il saldo. Un’abilità bloccata dai prerequisiti resta separata dal totale acquistabile.
-3. Apri il profilo di un altro gildano da un secondo client e verifica che **Magie e oro** sia riservata ai personaggi già rilevati localmente. In **Attività consigliate → Di classe**, confronta una missione con il Diario e controlla che una ricompensa già imparata dai talenti o dal Grimorio non sia riproposta come sblocco.
+- **Diagnostica**: nelle build debug la vedono tutti; in produzione solo l'amministratore.
+- **Amministrazione**: la vede solo l'amministratore (Muzio).
 
-## Verifiche da completare con la combinazione adatta
+Per aprire la finestra usa `/vm` o `/viperium`, il pulsante sulla minimappa oppure la combinazione di tasti (Opzioni › Finestra › Apri con la combinazione). **Esc** chiude la finestra.
 
-- **Tre client.** A pubblica un annuncio mentre C è offline. B lo riceve e resta online. A si scollega. C entra e recupera l’annuncio da **Copie condivise**. Verifica nome dell’autore, provenienza, orario originale e assenza dell’ordine personale nella ricerca di C. Se serve isolare un errore di trasporto, usa `/vm collaudo rete` sui tre client.
-- **Stabilità.** Durante la prova a tre, esercita due candidature sullo stesso ordine pubblico. Nella stessa sessione controlla i picchi di durata del ciclo e le eventuali limitazioni dei messaggi. Se hai World of Tools attivo, lascialo attivo durante una delle prove di raccolta.
-- **Varianti mirate.** In una successiva sessione verifica una ricetta con specializzazione, un confronto per una build diversa, una serie settimanale con avvisi, una gara con punteggio nascosto, e un caso di reso o rettifica se il flusso è usato dalla gilda. Usa un artigiano o un personaggio già adatto al caso.
-- **Distribuzione.** Il referente verifica installazione e aggiornamento della build operativa, conservazione dei dati e visibilità dei soli comandi operativi. I controlli della casa d’aste, la pesca di base, la lettura base della banca e i singoli eventi Lua già confermati si ripetono se emerge una regressione.
+## Sessione 0 · Installazione (amministratore, 15 minuti)
+
+| Passo | Cosa fare | Esito atteso |
+|---|---|---|
+| 1 | In gioco lancia `/run print(GetBuildInfo())` e `/run print(WOW_PROJECT_ID)`. | Versione 1.60.1, build 71542, interface 16001, progetto 18. **Riporta** i valori. Se l'interface è diverso o Viperium compare come «non aggiornato», attiva «Carica AddOn non aggiornati» e segnalalo. |
+| 2 | Chiudi il gioco e installa lo ZIP con `Install-Viperium.ps1` sopra la versione esistente. Se la cartella degli AddOns non è quella predefinita, aggiungi `-AddOnsPath`. | Al login nessun errore Lua. In **Impostazioni › Opzioni** compare «Versione 3.0.0 · Debug». |
+| 3 | Lancia `/vm hash`. | Compare «Hash della gilda corrente: …». Comunica il valore solo in privato a chi prepara il pacchetto. |
+| 4 | Solo se il pacchetto non è configurato: lancia `/vm autorizza <hash>`. | Compare «Hash di autorizzazione aggiornato.». Su un pacchetto configurato compare invece «Questa build verifica automaticamente la gilda autorizzata.». |
+| 5 | Apri la finestra. | La schermata di caricamento spunta Gilda, Accesso e Roster di gilda, poi si apre la Home. |
+
+Un pacchetto autorizzato con `/vm autorizza` vale solo per quella installazione: non va distribuito.
+
+**Riporta:** i valori del passo 1, eventuali errori Lua (testo completo) e dove si ferma la schermata di caricamento.
+
+## Sessione 1 · Da solo, sull'amministratore (1–2 ore)
+
+| Passo | Cosa fare | Esito atteso |
+|---|---|---|
+| 1. Grafica | Apri ogni gruppo e ogni scheda della tabella, più le schede di Impostazioni. Prova la finestra alla dimensione minima e a quella normale. | Nessun testo tagliato o sovrapposto, nessun comando coperto. |
+| 2. Comandi | Prova `/vm`, Esc e la combinazione di tasti. Sulla minimappa: clic sinistro, clic destro e trascinamento. Poi `/reload`. | Il clic sinistro apre o chiude Viperium. Il clic destro apre **Notifiche**. Dopo il reload la posizione del pulsante resta. |
+| 3. Amministrazione | Apri **Impostazioni › Amministrazione**. Controlla la tabella «Permessi per grado» e assegna i gradi con i menu a tendina. Poi apri **Diagnostica**. | La pagina è visibile e la mappatura risulta «salvata dall'amministratore». In Diagnostica c'è il log tecnico del personaggio. |
+| 4. Equipaggiamento | In **Progressione › Equipaggiamento** cambia un pezzo con la pagina aperta. Usa **Confronta** con un oggetto che dà colpire. Con un tank lancia `/run print(GetExpertise())` e confronta due scudi. | La pagina si aggiorna da sola. La riga del colpire mostra il valore attuale e quello con l'oggetto. **Riporta** i due valori e quello del pannello personaggio. |
+| 5. Esperienza | In **Progressione › Esperienza** prova i filtri Zone, Missioni e Di classe. Su una missione premi **Apri nel diario**. | Ogni filtro mostra il suo elenco e la missione si apre nel diario. |
+| 6. Professioni | In **Progressione › Professioni** premi **Mostra sulla mappa** su un passo con un PNG. Prima metti a mano un tuo segnalino sulla mappa. | Si apre la mappa del PNG. Il tuo segnalino non viene sostituito. |
+| 7. Guidami | Solo con un Leatherworker che ha Skinning: premi **Guidami** e completa una tappa con un prelievo dalla banca o un acquisto parziale. | La tappa si aggiorna con le quantità reali. Guidami esiste solo nelle build debug. |
+| 8. Calendario | In **Eventi › Calendario** crea una serie settimanale di 2 eventi da 1 minuto e iscriviti al primo. Cambia una preferenza in **Notifiche**, poi `/reload`. | L'ora è quella scelta, arrivano gli avvisi di inizio e fine, la preferenza resta dopo il reload. |
+| 9. Tesoro | Apri **Tesoro › Bottega**. Passa il mouse sugli oggetti. | Compare «Non ancora attiva». **Riscatta** non fa nulla. I tooltip degli oggetti funzionano. |
+
+**Riporta:** il rapporto esportato, uno screenshot per pagina e l'elenco delle anomalie.
+
+## Sessione 2 · Due client: amministratore e un membro di grado basso (2 ore)
+
+| Passo | Cosa fare | Esito atteso |
+|---|---|---|
+| 1. Permessi | Il membro apre Viperium dopo che l'amministratore ha salvato la mappatura. Prova un'azione riservata a un grado più alto del suo, per esempio creare una competizione con un Armigero o un Novizio. | Il membro riceve la mappatura e l'azione gli viene negata. Il membro non vede Amministrazione, il selettore «Prova grado» né le righe dei membri senza Viperium. |
+| 2. Profili e ricette | Aprite a vicenda il profilo in **Gilda › Membri**. In **Artigianato › Ricette** richiedete una ricetta che l'altro possiede. | I profili si caricano. Chi possiede la ricetta riceve l'avviso. |
+| 3. Ordine per posta | Ordine personale per 4 unità. L'artigiano preme **Prendi in carico** e il richiedente conferma. L'artigiano usa **Prepara spedizione** e spedisce tutto con due allegati. Il destinatario ritira in due volte. | L'ordine è **completato quando l'artigiano ha spedito tutta la quantità**. Il ritiro non serve a completarlo, ma il registro lo mostra a parte. Il richiedente riceve un solo avviso. **Riporta** le quantità spedite e ricevute e lo stato finale. |
+| 4. Scambio | Con un secondo ordine per scambio, annulla uno scambio e poi concludilo. Con un Incantatore prova anche un ordine di servizio. | La consegna viene contata una sola volta, solo allo scambio concluso. Il servizio si completa solo con la conferma del richiedente. |
+| 5. Calendario | Evento con 1 posto riservato. Iscrivetevi, poi l'organizzatore invita l'iscritto dal calendario. | L'invito nativo arriva. L'ordine della coda cambia come previsto alla chiusura delle iscrizioni. |
+| 6. Gara pubblica | In **Eventi › Competizioni** crea una gara breve con «Scaglie ai primi posti» 100 e 50. Assegna punti a entrambi e sigilla dopo la fine. | Il primo riceve «+100 Scaglie a fine gara», il secondo «+50». **Tesoro** mostra il saldo e il movimento. |
+| 7. Gara nascosta | Crea una gara «Nascosta» con 100 Scaglie al primo. Assegna punti a entrambi e sigilla. | Durante la gara ognuno vede solo i propri punti e «Classifica nascosta fino alla fine della gara.». Dopo il sigillo la classifica diventa pubblica per tutti, il vincitore riceve «+100 Scaglie» senza un secondo avviso di punti. |
+| 8. Torneo e duello | Crea un torneo con «Premi in Scaglie», collega la gara pubblica e chiudi il torneo. Registra un duello assistito. | Il torneo somma le tappe. Alla chiusura il podio riceve le Scaglie. |
+| 9. Segnali | In **Avventure › Gruppi** pubblica un segnale per una spedizione, poi ritiralo. Pubblicane un altro: l'amministratore lo ritira con **Ritira (moderazione)**. | In entrambi i casi il segnale sparisce per tutti. |
+
+**Riporta:** un rapporto per client per tutta la sessione.
+
+## Sessione 3 · Tre client (1 ora)
+
+| Passo | Cosa fare | Esito atteso |
+|---|---|---|
+| 1. Recupero offline | A pubblica un annuncio mentre C è offline. B lo riceve e resta online. A si scollega. C entra, apre **Impostazioni › Copie condivise** e preme **Cerca copie**. | C recupera l'annuncio con autore e ora originali. C non vede l'ordine personale della sessione 2. |
+| 2. Prese in carico simultanee | Due artigiani premono **Prendi in carico** insieme sullo stesso ordine pubblico. | Un solo artigiano ottiene l'ordine. |
+| 3. Sigillo dell'amministratore | Una gara pubblica finisce e l'organizzatore non la sigilla. L'amministratore la apre da «Da finalizzare» e la sigilla. | I membri vedono «Chiusura dell'amministratore» e il risultato. |
+
+**Riporta:** da Diagnostica, invii falliti, limitazioni dei messaggi e picchi del ciclo addon.
+
+## Sessione 4 · Campi di battaglia (quando capita una partita)
+
+Segui i passi 1–9 di [TESTING.md](../TESTING.md#battleground-honor-competitions-owner-2026-12-21). La gara usa il tipo «Campi di battaglia».
+
+**Riporta:**
+- il testo di `COMBATLOG_HONORGAIN` e `COMBATLOG_HONORAWARD`;
+- `IsInInstance()` dentro il campo;
+- `GetBattlefieldWinner()`, `GetBattlefieldArenaFaction()` e la fazione che ha vinto;
+- l'Onore della tabella punteggi confrontato con la somma della chat;
+- l'ID istanza di ogni campo, soprattutto Darkspear Islands (atteso 2997);
+- che un guadagno di Onore fuori dal campo non dia punti.
+
+## Sessione 5 · Candidato di release
+
+| Passo | Cosa fare | Esito atteso |
+|---|---|---|
+| 1 | Installa il pacchetto **production** sopra la debug, poi su un'installazione pulita. | Dati e preferenze restano. In Opzioni compare «Operativa». Diagnostica sparisce per chi non è amministratore. |
+| 2 | Gioca una sessione con World of Tools attivo, con raccolta e segnalini sulla mappa. | Nessun conflitto con i segnalini e nessuna funzione doppia. |
+| 3 | Su due client, l'amministratore alza la versione minima con `/vm minimo <x.y.z>` e poi la riabbassa. | Il client sotto il minimo si sospende e resta sospeso anche se il minimo scende dopo: va aggiornato. Il minimo più basso vale solo per i client che non si erano ancora sospesi. |

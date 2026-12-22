@@ -72,6 +72,7 @@ function Codec.pack(order)
         order.lastAction or "-",
         order.materialHolder or "-",
     }, "|")
+    -- A service order carries item 0; every item order names an item of at least 1.
     return order.reservedAt and (packed .. "|" .. order.reservedAt) or packed
 end
 
@@ -97,7 +98,8 @@ function Codec.unpack(body, id, revision, owner, now)
         return nil
     end
     local profession, recipe, item =
-        number(f[3], 0, maximum), number(f[4], 0, maximum), number(f[5], 1, maximum)
+        number(f[3], 0, maximum), number(f[4], 0, maximum), number(f[5], 0, maximum)
+    local service = item == 0
     local variant = f[6] ~= "" and f[6] or nil
     local quantity, method = number(f[7], 1, Order.maxQuantity), number(f[8], 0, 2)
     local created, expires, changed =
@@ -112,6 +114,7 @@ function Codec.unpack(body, id, revision, owner, now)
         not profession
         or not recipe
         or not item
+        or (service and (variant or recipe == 0 or method ~= 1 or profession ~= Order.serviceProfession))
         or (variant and (Order.item(variant) ~= item or not variant:match("^item:")))
         or not quantity
         or not method
@@ -208,6 +211,7 @@ function Codec.unpack(body, id, revision, owner, now)
         lastAction = action,
         materialHolder = materialHolder,
         reservedAt = reservedAt,
+        service = service or nil,
     }
 end
 

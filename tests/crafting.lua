@@ -13,7 +13,11 @@ test("expired orders reconcile only already shipped quantities", function()
         revision = 1,
         materials = {},
     }
-    equal(Order.apply(order, order.owner, "extend", { quantity = 1 }, 4), false)
+    equal(Order.apply(order, order.assignee, "extend", { quantity = 1 }, 4), false)
+    equal(Order.apply(order, order.owner, "extend", { quantity = 1 }, 4, true), true)
+    equal(order.expires, 4 + Order.durations[1])
+    equal(Order.state(order, 5), "partial")
+    order.expires = 3
     equal(Order.apply(order, order.assignee, "receive", { quantity = 1 }, 4), false)
     equal(Order.apply(order, order.owner, "receive", { quantity = 4 }, 4), false)
     equal(Order.apply(order, order.owner, "receive", { quantity = 2 }, 4), true)
@@ -86,11 +90,43 @@ test("old settled orders compact while unresolved shipments remain available", f
         materials = {},
     }
     assert(core.crafting:save(awaiting))
+    local traded = {
+        owner = core.character,
+        assignee = "Player-1-B",
+        id = "0000000000000003",
+        changed = order.changed,
+        expires = order.expires,
+        quantity = 2,
+        method = 1,
+        sent = 2,
+        received = 1,
+        status = "working",
+        materials = {},
+    }
+    assert(core.crafting:save(traded))
+    local custody = {
+        owner = core.character,
+        assignee = "Player-1-B",
+        materialHolder = "Player-1-B",
+        id = "0000000000000004",
+        changed = order.changed,
+        expires = order.expires,
+        quantity = 1,
+        sent = 1,
+        received = 0,
+        status = "working",
+        materials = { { item = 401, needed = 2, promised = 2, received = 2, returned = 0 } },
+    }
+    assert(core.crafting:save(custody))
     local data = core.crafting:data(false)
     core.crafting:compact(data, data.shared, false, at)
     equal(core.crafting:get(order.owner, order.id), nil)
-    equal(core.crafting:get(awaiting.owner, awaiting.id), awaiting)
+    -- Dispatch completes a postal order, so an uncollected shipment no longer blocks archiving.
+    equal(core.crafting:get(awaiting.owner, awaiting.id), nil)
+    equal(core.crafting:get(traded.owner, traded.id), traded)
+    equal(core.crafting:get(custody.owner, custody.id), custody)
     equal(core.crafting:save(order), false)
+    equal(core.crafting:save(awaiting), false)
 end)
 
 local function setup()
@@ -487,9 +523,124 @@ test("issuer revisions and expiry reject replay while officers can moderate shar
     end
     equal(get(artisan, owner, order.id).status, "cancelled")
     local second = assert(owner.crafting:create(input()))
+    world:step(5)
     world.now = world.now + Order.durations[3] + 1
     equal(Order.state(second, owner.platform:serverTime()), "expired")
+    equal(officer.crafting:act(get(officer, owner, second.id), "extend", 5), "craftInvalidAction")
+    equal(artisan.crafting:act(get(artisan, owner, second.id), "claim"), "craftInvalidAction")
+    equal(owner.crafting:act(second, "extend", 5), "craftSaved")
+    local revived = owner.platform:serverTime()
+    equal(second.expires, revived + Order.durations[5])
+    equal(Order.state(second, revived), "open")
+    world:step(8)
+    local copy = get(artisan, owner, second.id)
+    equal(copy.revision, second.revision)
+    equal(copy.expires, second.expires)
+    equal(Order.state(copy, artisan.platform:serverTime()), "open")
+    equal(artisan.crafting:act(copy, "claim"), "craftAwaiting")
+    world:step(20)
+    equal(second.assignee, artisan.character)
+    equal(second.status, "assigned")
+    equal(owner.crafting:act(second, "cancel"), "craftSaved")
+    world.now = world.now + 1
     equal(owner.crafting:act(second, "extend", 5), "craftInvalidAction")
+end)
+
+test("a reserved order revived after expiry returns to the board once its reservation lapses", function()
+    local order = {
+        owner = "Player-1-A",
+        assignee = "Player-1-B",
+        created = 100,
+        expires = 1000,
+        reservedAt = 950,
+        status = "assigned",
+        quantity = 1,
+        sent = 0,
+        received = 0,
+        revision = 3,
+        generation = 1,
+        method = 2,
+        materials = {},
+    }
+    equal(Order.workUntil(order), 950 + 86400)
+    local now = 950 + 86400
+    equal(Order.state(order, now), "expired")
+    equal(Order.apply(order, order.owner, "extend", { quantity = 1 }, now), true)
+    equal(Order.workUntil(order), now + Order.durations[1])
+    equal(Order.state(order, now), "assigned")
+    equal(Order.apply(order, order.assignee, "release", { quantity = 0, row = 0 }, now), true)
+    equal(Order.state(order, now), "open")
+    local shipped = {
+        owner = "Player-1-A",
+        assignee = "Player-1-B",
+        created = 100,
+        expires = 1000,
+        status = "assigned",
+        method = 2,
+        quantity = 1,
+        sent = 1,
+        received = 0,
+        revision = 2,
+        materials = {},
+    }
+    equal(Order.state(shipped, 2000), "completed")
+    equal(Order.apply(shipped, shipped.owner, "extend", { quantity = 1 }, 2000), false)
+end)
+
+test("the requester is told once that a shipped order is waiting at the mailbox", function()
+    local world, cores = setup()
+    local owner, artisan = unpack(cores)
+    local order
+    local function shippedNotices()
+        local count = 0
+        for _, entry in
+            ipairs(addon.Notifications.list(owner.settings, owner.character, owner.platform:serverTime()))
+        do
+            if entry.key == "noticeOrderShipped" then
+                count = count + 1
+                equal(entry.entity, Order.key(owner.character, order.id))
+            end
+        end
+        return count
+    end
+    local draft = input(artisan.character)
+    draft.method = 2
+    draft.materials = ""
+    order = assert(owner.crafting:create(draft))
+    world:step(8)
+    equal(artisan.crafting:act(get(artisan, owner, order.id), "claim"), "craftAwaiting")
+    world:step(8)
+    equal(order.assignee, artisan.character)
+    equal(artisan.crafting:act(get(artisan, owner, order.id), "sent", 2), "craftAwaiting")
+    world:step(15)
+    equal(order.sent, 2)
+    equal(shippedNotices(), 0)
+    equal(artisan.crafting:act(get(artisan, owner, order.id), "sent", 3), "craftAwaiting")
+    world:step(15)
+    equal(order.sent, 5)
+    equal(Order.state(order, owner.platform:serverTime()), "completed")
+    equal(shippedNotices(), 1)
+    assert(order.shipmentNoticed)
+    world.now = world.now + 120
+    equal(artisan.crafting:act(get(artisan, owner, order.id), "returned", 1), "craftAwaiting")
+    world:step(15)
+    equal(order.sent, 4)
+    equal(artisan.crafting:act(get(artisan, owner, order.id), "sent", 1), "craftAwaiting")
+    world:step(15)
+    equal(order.sent, 5)
+    equal(shippedNotices(), 1)
+    equal(
+        #addon.Notifications.list(artisan.settings, artisan.character, artisan.platform:serverTime()) > 0,
+        true
+    )
+    for _, entry in
+        ipairs(addon.Notifications.list(artisan.settings, artisan.character, artisan.platform:serverTime()))
+    do
+        assert(entry.key ~= "noticeOrderShipped")
+    end
+    for _, packet in ipairs(Codec.fragments(order)) do
+        assert(not packet:find("shipmentNoticed", 1, true))
+    end
 end)
 
 test("trade hints and confirmed mail keep reliable evidence across a dropped acknowledgement", function()

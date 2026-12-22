@@ -50,7 +50,10 @@ test("rings, trinkets and weapon swaps respect uniqueness and unreadable slots",
     equal(Upgrade.compare(offer, { Finger0Slot = strong, Finger1Slot = weak }, context).slot, "Finger1Slot")
     weak.category, offer.category, offer.limit, offer.unique = 8, 8, 1, true
     equal(Upgrade.compare(offer, { Finger0Slot = strong, Finger1Slot = weak }, context).slot, "Finger1Slot")
-    equal(Upgrade.compare(offer, { Finger0Slot = strong }, context), nil)
+    -- An unread second ring slot leaves the unique group unverified: the
+    -- comparison stays a partial estimate and is never recommended.
+    local unread = assert(Upgrade.compare(offer, { Finger0Slot = strong }, context))
+    assert(unread.uniquePartial and not Upgrade.isRecommendation(unread))
     local trinket = gear(20, "INVTYPE_TRINKET", { stamina = 9 })
     equal(
         Upgrade.compare(trinket, { Trinket0Slot = false, Trinket1Slot = false }, context).slot,
@@ -70,11 +73,11 @@ test("rings, trinkets and weapon swaps respect uniqueness and unreadable slots",
     result = assert(Upgrade.compare(otherTwo, equipped, context))
     equal(result.offhandCovered, true)
     equal(#result.replace, 1)
-    equal(result.baseline, 30)
+    equal(result.baseline, 84)
     equal(result.gearLevel, two.itemLevel)
     result = assert(Upgrade.compare(main, equipped, context))
     equal(result.offhandCovered, true)
-    equal(result.baseline, 30)
+    equal(result.baseline, 84)
     local offOnly = gear(34, "INVTYPE_WEAPONOFFHAND", { agility = 100 })
     offOnly.weapon = true
     equal(Upgrade.compare(offOnly, { MainHandSlot = two, SecondaryHandSlot = false }, context), nil)
@@ -104,6 +107,12 @@ end)
 
 local function itemAPI(core, items)
     local api = core.platform.api
+    -- Rating conversions apply only while the client reports the roster level.
+    api.UnitLevel = api.UnitLevel
+        or function()
+            local member = core.roster.members[core.character]
+            return member and member.level
+        end
     local function configured(value)
         return items[type(value) == "number" and value or addon.Order.item(value)]
     end
@@ -119,8 +128,10 @@ local function itemAPI(core, items)
         GetItemInfo = function(query)
             local item = configured(query)
             if item then
+                -- The client answers with the requested variant.
+                local variant = type(query) == "string" and query:match("item:[%d:%-]+")
                 return item.name,
-                    item.link,
+                    variant and ("|H%s|h[%s]|h"):format(variant, item.name) or item.link,
                     2,
                     item.level,
                     item.required or 1,
@@ -169,13 +180,50 @@ local function entry(id, level, stat, options)
     return options
 end
 
-local function seed(core, equipment, recipe)
+-- The client reports the equipped hands and no temporary enchant on them.
+local function plainHands(core)
+    local api = core.platform.api
+    local indices = { MainHandSlot = 16, SecondaryHandSlot = 17 }
+    api.Enum.WeaponSlot = { MainHand = 0, OffHand = 1 }
+    api.C_PaperDollInfo = api.C_PaperDollInfo or {}
+    api.C_PaperDollInfo.GetInventorySlotInfo = function(slot)
+        return indices[slot]
+    end
+    local function row(index)
+        local profile = core.profiles:localProfile(core.character)
+        for slot, at in pairs(indices) do
+            local equipped = at == index and profile and profile.equipment[slot]
+            if equipped and equipped.link then
+                return equipped
+            end
+        end
+    end
+    api.GetInventoryItemID = function(_, index)
+        local equipped = row(index)
+        return equipped and equipped.id
+    end
+    api.GetInventoryItemLink = function(_, index)
+        local equipped = row(index)
+        return equipped and equipped.link
+    end
+    api.C_Item.GetWeaponEnchantInfo = function()
+        return { { hasEnchant = false } }
+    end
+end
+
+-- The local build counts only once the native reader committed it.
+local function commit(core, profile)
+    core.profiles.buildStatus = "committed"
+    core.profiles.buildSnapshot = { talents = profile.talents, combat = profile.combat }
+end
+
+local function seed(core, equipment, recipe, slot)
     local guid, at = core.character, core.platform:serverTime()
     local profile = addon.Store.profile(core.db, core.identity.key, guid, true)
     profile.combat = { role = "DAMAGER", observedAt = at, skills = {} }
     profile.talents = { group = 1, values = {}, observedAt = at }
     profile.equipment = {
-        ChestSlot = {
+        [slot or "ChestSlot"] = {
             id = equipment,
             link = ("|Hitem:%d:0|h[Fixture]|h"):format(equipment),
             observedAt = at,
@@ -198,6 +246,7 @@ local function seed(core, equipment, recipe)
         }
         profile.recipes = { [197] = { name = "Sartoria", values = recipe } }
     end
+    commit(core, profile)
     return profile
 end
 
@@ -243,10 +292,19 @@ test("Feral recommendations handle the reported Forever tank and leveling weapon
         conversions = conversions + 1
         return value / (rating == api.CR_DODGE and 12 or 10)
     end
+    -- The current hit chance is readable for the player, well below the cap.
+    api.GetCombatRatingBonus = function()
+        return 2
+    end
+    api.GetHitModifier = function()
+        return 0
+    end
     local profile = seed(core, worn)
     local equipped = profile.equipment.ChestSlot
     profile.equipment = { MainHandSlot = equipped, SecondaryHandSlot = { id = false } }
     profile.combat = { role = "TANK", primary = 4 }
+    commit(core, profile)
+    plainHands(core)
     profile.talents.values = {
         { spellID = 16934, rank = 5 },
         { spellID = 16940, rank = 2 },
@@ -267,7 +325,9 @@ test("Feral recommendations handle the reported Forever tank and leveling weapon
     equal(staff.changes.intellect.points, 0)
     equal(staff.changes.armor.delta, -60)
     assert(staff.changes.attackPower.points < 0 and staff.changes.weaponDps.points > 0)
-    assert(staff.delta < 0 and banked.delta < 0 and spear.delta > 0)
+    -- Engine 5: weapon DPS counts fully in Bear Form, so the faster staff is a
+    -- marginal Bear upgrade while Harpoon of Command stays clearly ahead.
+    assert(banked.delta < 0 and staff.delta > 0 and spear.delta > 5 * staff.delta)
     equal(spear.changes.dodge.delta * spear.ratingFactors.dodge, 1)
     equal(spear.changes.hit.delta * spear.ratingFactors.hit, 0.5)
     equal(spear.partial, false)
@@ -275,15 +335,19 @@ test("Feral recommendations handle the reported Forever tank and leveling weapon
 
     local catSpear = assert(core.upgrades:compare(harpoon, nil, "physical"))
     equal(catSpear.scale, "feralCat")
-    assert(catSpear.delta > 0 and catSpear.delta < spear.delta)
-    assert(core.upgrades:compare(striking, nil, "physical").delta < 0)
+    -- Cat weights follow the timesaver.gg set (1 weapon DPS = 14 AP, 1 Strength
+    -- = 2 AP): Striking Staff's +3.6 DPS and 9 Strength (about 68 AP) beat the
+    -- worn staff's 32 AP, so it is a Cat upgrade too, behind the Harpoon.
+    local catStaff = core.upgrades:compare(striking, nil, "physical")
+    assert(catSpear.delta > 0 and catStaff.delta > 0 and catSpear.delta > catStaff.delta)
     assert(core.upgrades:compare(alliance, nil, "physical").delta < 0)
 
     local private = core.private:record()
     private.bags = { containers = { { slots = { { id = alliance }, { id = striking }, { id = harpoon } } } } }
     local scan = addon.UpgradeSuggestions.inventory(core.upgrades, nil, core.platform:time())
-    equal(#scan.rows, 1)
-    equal(scan.rows[1].id, harpoon)
+    equal(#scan.rows, 2)
+    local found = { [scan.rows[1].id] = true, [scan.rows[2].id] = true }
+    assert(found[harpoon] and found[striking])
 
     local member = core.roster.members[core.character]
     member.level = member.level + 1
@@ -303,6 +367,60 @@ test("Feral recommendations handle the reported Forever tank and leveling weapon
     equal(Upgrade.context(member, profile).scale, "HEALER")
 end)
 
+test("generic melee ratings use the client conversion below level 60", function()
+    local member = { classID = 1, level = 30 }
+    local profile = { combat = { role = "DAMAGER", primary = 1 }, talents = { values = {} } }
+    local context = Upgrade.context(member, profile, 1)
+    equal(context.scale, "physical")
+    equal(context.derivedPercentWeights, true)
+    -- 0.96 per crit rating at the level-60 conversion is 13.44 per 1%.
+    assert(math.abs(context.percentWeights.crit - 0.96 * 14) < 1e-9)
+    local item = gear(30, "INVTYPE_CHEST", { crit = 14 })
+    local base = { ChestSlot = gear(29, "INVTYPE_CHEST", { stamina = 0 }) }
+    -- Without a conversion a level-30 rating change stays partial.
+    local raw = assert(Upgrade.compare(item, base, context))
+    equal(raw.ratingPartial, true)
+    assert(math.abs(raw.changes.crit.points - 14 * 0.96) < 1e-9)
+    -- With the player's own conversion (14 rating = 2% at level 30) it is
+    -- valued per percent and is no longer partial.
+    context.ratingFactors = { crit = 2 / 14 }
+    local converted = assert(Upgrade.compare(item, base, context))
+    equal(converted.ratingPartial, false)
+    assert(math.abs(converted.changes.crit.points - 2 * 0.96 * 14) < 1e-9)
+    -- At level 60 another member's raw rating is not partial.
+    local remote = Upgrade.context({ classID = 1, level = 60 }, profile, 1)
+    equal(assert(Upgrade.compare(item, base, remote)).ratingPartial, false)
+    -- Casters keep raw weights: their spell ratings are not converted.
+    local mage = Upgrade.context(
+        { classID = 8, level = 30 },
+        { combat = { role = "DAMAGER" }, talents = { values = {} } }
+    )
+    equal(mage.scale, "caster")
+    equal(mage.derivedPercentWeights, nil)
+end)
+
+test("a Druid tank uses the Bear model without talent evidence", function()
+    local member = { classID = 11, level = 20 }
+    -- Observed tank role in a committed build with no Feral talents yet.
+    local own = Upgrade.context(member, { combat = { role = "TANK" }, talents = { values = {} } })
+    equal(own.scale, "feralBear")
+    equal(own.modelKind, "specific")
+    equal(own.weights.parry, nil)
+    equal(own.weights.blockValue, nil)
+    -- Another member's scoring profile keeps only the declared role: Bear, but
+    -- not a supported model.
+    local remote = Upgrade.context(member, {
+        combat = { preferred = "TANK" },
+        buildStatus = "unverified-remote",
+    })
+    equal(remote.scale, "feralBear")
+    equal(remote.modelSupported, false)
+    -- Without a tank role nothing identifies Cat or Balance.
+    local unknown =
+        Upgrade.context(member, { combat = { preferred = "DAMAGER" }, buildStatus = "unverified-remote" })
+    equal(unknown.modelKind, "generic")
+end)
+
 test("Retribution uses hybrid damage weights and compares weapon damage for Seal of Command", function()
     local member = { classID = 2, level = 39 }
     local combat = { role = "DAMAGER", primary = 4 }
@@ -319,20 +437,24 @@ test("Retribution uses hybrid damage weights and compares weapon damage for Seal
     local equipment = { MainHandSlot = fast, SecondaryHandSlot = false }
     local result = assert(Upgrade.compare(slow, equipment, context))
     assert(result.delta > 0 and result.changes.weaponHit.points > 0)
+    -- Without Retribution talents the generic model applies (2.31 line), and
+    -- it gives weapon speed no value.
     local untrained = Upgrade.context(member, { combat = combat, talents = { values = {} } }, 4)
-    equal(Upgrade.compare(slow, equipment, untrained).delta, 0)
+    assert(untrained.scale ~= "retribution")
+    local same = Upgrade.compare(slow, equipment, untrained)
+    assert(same == nil or same.delta == 0)
     equal(
         Upgrade.context(member, { combat = { preferred = "HEALER" }, talents = talents }, 4).scale,
         "HEALER"
     )
     equal(Upgrade.context(member, { combat = combat, talents = talents }, 4, nil, "caster").scale, "caster")
     local fallback = Upgrade.context(member, { combat = { primary = 4 } }, 4)
-    equal(fallback.scale, "retribution")
+    equal(fallback.scale, "caster")
     assert(fallback.inferred)
 end)
 
 test(
-    "Paladin recommendations switch from mail to plate while manual comparison retains usable gear",
+    "Paladin recommendations prefer plate from level 40 and keep lighter armor only when it scores higher",
     function()
         local world = World.new()
         local player = world:player("Paladin", 1)
@@ -348,6 +470,8 @@ test(
         itemAPI(core, { [10] = worn, [11] = leather, [12] = mail, [13] = plate, [14] = cloak })
         local profile = seed(core, 10)
         profile.combat.primary = 4
+        -- Committed Retribution talents select the Paladin damage model.
+        profile.talents.values = { { spellID = 20375, rank = 1 }, { spellID = 20111, rank = 3 } }
         local at = core.platform:serverTime()
         profile.equipment.BackSlot = { id = false, observedAt = at }
         local record = core.private:record()
@@ -364,14 +488,32 @@ test(
         end
         local scan = addon.UpgradeSuggestions.inventory(core.upgrades, nil, core.platform:time())
         local before = recommended(scan)
-        assert(before[12] and before[14] and not before[11] and not before[13])
-        assert(core.upgrades:compare(11).outsideArmorPreference)
-        local _, mismatch = core.upgrades:compare(11, nil, nil, true)
-        equal(mismatch, "upgradeArmorMismatch")
+        assert(before[11] and before[12] and before[14] and not before[13])
+        local lighter = assert(core.upgrades:compare(11, nil, nil, true))
+        equal(lighter.lighterArmor, true)
+        equal(lighter.outsideArmorPreference, false)
+        equal(assert(core.upgrades:compare(12, nil, nil, true)).lighterArmor, false)
         core.roster.members[core.character].level = 40
         local after =
             recommended(addon.UpgradeSuggestions.inventory(core.upgrades, scan, core.platform:time()))
-        assert(after[13] and after[14] and not after[11] and not after[12])
+        assert(after[11] and after[12] and after[13] and after[14])
+        equal(assert(core.upgrades:compare(12, nil, nil, true)).lighterArmor, true)
+        equal(assert(core.upgrades:compare(13, nil, nil, true)).lighterArmor, false)
+        -- A lighter piece that does not outscore the equipped one is never suggested.
+        local weak = entry(15, 14, { [strength] = 2 }, { subclass = 3 })
+        itemAPI(core, { [10] = worn, [11] = leather, [12] = mail, [13] = plate, [14] = cloak, [15] = weak })
+        record.bags.containers[1].slots[5] = { id = 15 }
+        core.upgrades:bagChanged()
+        local final =
+            recommended(addon.UpgradeSuggestions.inventory(core.upgrades, nil, core.platform:time()))
+        assert(final[13] and not final[15])
+        -- Heavier armor than the preference stays a manual comparison only.
+        local mage = Upgrade.context({ classID = 8, level = 40 }, { combat = { role = "DAMAGER" } }, 4)
+        local robe = gear(30, "INVTYPE_CHEST", { intellect = 9 })
+        robe.armor, robe.subclass = true, 2
+        local allowed, light = Upgrade.recommendsArmor(robe, mage)
+        equal(allowed, false)
+        equal(light, false)
     end
 )
 
@@ -529,11 +671,16 @@ test("craftable comparisons use provable recipe requirements and rank actual cra
     local ca, cb, cc = world:connect(maker), world:connect(buyer), world:connect(other)
     world:step(5)
     local now = ca.platform:serverTime()
+    -- Cloaks: remote material-armor use is never native evidence, so crafted
+    -- armor pieces are not offered to other members (2.31 line).
+    local function cloak(id, level, stats)
+        return entry(id, level, stats, { subclass = 1, slot = "INVTYPE_CLOAK" })
+    end
     local items = {
-        [10] = entry(10, 12, { ITEM_MOD_STRENGTH_SHORT = 2 }, { subclass = 3 }),
-        [11] = entry(11, 30, { ITEM_MOD_STRENGTH_SHORT = 5 }, { subclass = 3 }),
-        [20] = entry(20, 31, { ITEM_MOD_STRENGTH_SHORT = 20 }, { subclass = 3 }),
-        [21] = entry(21, 32, { ITEM_MOD_STRENGTH_SHORT = 30 }, { subclass = 3 }),
+        [10] = cloak(10, 12, { ITEM_MOD_STRENGTH_SHORT = 2 }),
+        [11] = cloak(11, 30, { ITEM_MOD_STRENGTH_SHORT = 5 }),
+        [20] = cloak(20, 31, { ITEM_MOD_STRENGTH_SHORT = 20 }),
+        [21] = cloak(21, 32, { ITEM_MOD_STRENGTH_SHORT = 30 }),
     }
     itemAPI(ca, items)
     itemAPI(cb, items)
@@ -548,9 +695,9 @@ test("craftable comparisons use provable recipe requirements and rank actual cra
             observedAt = now,
             output = { item = 21, minimum = 1, maximum = 1 },
         },
-    })
-    seed(cb, 10)
-    seed(cc, 11)
+    }, "BackSlot")
+    seed(cb, 10, nil, "BackSlot")
+    seed(cc, 11, nil, "BackSlot")
     equal(ca.crafting:setRegistration(197, true), "craftSaved")
     cb.profiles:requestMemberProfile(ca.character)
     world:step(20)
@@ -604,7 +751,7 @@ test("craftable comparisons use provable recipe requirements and rank actual cra
     ca.upgrades:recordCraft(event)
     equal(#ca.upgrades.crafted, 1)
     local recipients = ca.upgrades:recipients(items[20].link)
-    local late = entry(23, 31, { ITEM_MOD_STRENGTH_SHORT = 21 })
+    local late = cloak(23, 31, { ITEM_MOD_STRENGTH_SHORT = 21 })
     ca.profiles:localProfile(ca.character).recipes[197].values[3] = {
         name = "Late output",
         observedAt = now,
@@ -655,9 +802,9 @@ test("craftable comparisons use provable recipe requirements and rank actual cra
     end
 end)
 
-test("legacy recipe records remain readable while unknown requirements stay unknown", function()
-    local row = "R|197|12|1800000000|Tailoring|Fixture coat|123|1|1||"
-    local old = assert(addon.ProfileCodec.decode(row, 1800000000))
+test("compact recipe records keep unknown requirements unknown", function()
+    local row = "g|197|1800000000|Tailoring~r|12||Fixture coat|123|1|1||"
+    local old = assert(addon.ProfileCodec.decode(row .. "|0", 1800000000))
     equal(old.recipes[197].values[12].output.requirementsKnown, nil)
     local current = assert(addon.ProfileCodec.decode(row .. "|1", 1800000000))
     equal(current.recipes[197].values[12].output.requirementsKnown, true)
@@ -796,11 +943,443 @@ test(
         api.C_Item.GetWeaponEnchantInfo = function(slot)
             return { { hasEnchant = slot == 0 } }
         end
-        assert(addon.UpgradeReader.temporary(core.platform, "MainHandSlot"))
-        equal(addon.UpgradeReader.temporary(core.platform, "SecondaryHandSlot"), false)
+        -- Only the exact equipped variant is sampled; both hands hold it here.
+        local held = "|Hitem:50:0|h[Fixture]|h"
+        api.C_PaperDollInfo = {
+            GetInventorySlotInfo = function(slot)
+                return slot == "MainHandSlot" and 16 or 17
+            end,
+        }
+        api.GetInventoryItemID = function()
+            return 50
+        end
+        api.GetInventoryItemLink = function()
+            return held
+        end
+        local _, identity = addon.Order.item(held)
+        local weapon = { id = 50, identity = identity }
+        equal(addon.UpgradeReader.temporary(core.platform, "MainHandSlot", weapon), "active")
+        equal(addon.UpgradeReader.temporary(core.platform, "SecondaryHandSlot", weapon), "inactive")
+        equal(addon.UpgradeReader.temporary(core.platform, "MainHandSlot", nil), "unknown")
         local unknown = assert(core.upgrades:compare("|Hitem:22:72:0|h[Fixture]|h"))
         equal(unknown.item.enchantStats, nil)
         equal(unknown.delta, 1)
         assert(unknown.partial)
     end
 )
+
+test("Forever spell stats stay separate so healers do not count spell damage as healing", function()
+    local world = World.new()
+    local player = world:player("Healer", 1)
+    player.classID, player.level = 5, 60
+    local core = world:connect(player)
+    world:step(4)
+    local items = {
+        [10] = entry(10, 50, { ITEM_MOD_INTELLECT_SHORT = 1 }, { slot = "INVTYPE_CLOAK" }),
+        -- Hide of the Wild pattern: +42 healing and +14 damage on one item.
+        [11] = entry(11, 57, {
+            ITEM_MOD_SPELL_HEALING_DONE_SHORT = 42,
+            ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = 14,
+        }, { slot = "INVTYPE_CLOAK" }),
+        [12] = entry(12, 57, { ITEM_MOD_SPELL_POWER_SHORT = 20 }, { slot = "INVTYPE_CLOAK" }),
+        [13] = entry(13, 57, {
+            ITEM_MOD_BLOCK_RATING_SHORT = 10,
+            ITEM_MOD_BLOCK_VALUE_SHORT = 20,
+            ITEM_MOD_RANGED_ATTACK_POWER_SHORT = 12,
+        }, { slot = "INVTYPE_CLOAK" }),
+    }
+    itemAPI(core, items)
+    local healing = assert(core.upgrades:resolve("11"))
+    equal(healing.stats.healing, 42)
+    equal(healing.stats.spellDamage, 14)
+    equal(healing.stats.spellPower, nil)
+    local shield = assert(core.upgrades:resolve("13"))
+    equal(shield.stats.blockRating, 10)
+    equal(shield.stats.blockValue, 20)
+    equal(shield.stats.rangedAttackPower, 12)
+
+    local equipped = { BackSlot = gear(1, "INVTYPE_CLOAK", {}) }
+    local healer = Upgrade.context({ classID = 5, level = 60 }, { combat = { preferred = "HEALER" } }, 4)
+    local caster = Upgrade.context({ classID = 5, level = 60 }, { combat = { role = "DAMAGER" } }, 4)
+    local function delta(item, context)
+        local copy = {}
+        for key, value in pairs(item) do
+            copy[key] = value
+        end
+        copy.eligible, copy.unique = true, false
+        return assert(Upgrade.compare(copy, equipped, context)).delta
+    end
+    equal(delta(healing, healer), 42)
+    equal(delta(healing, caster), 14)
+    local power = assert(core.upgrades:resolve("12"))
+    equal(delta(power, healer), 20)
+    equal(delta(power, caster), 20)
+
+    local tank = Upgrade.context({ classID = 1, level = 60 }, { combat = { preferred = "TANK" } }, 1)
+    assert(tank.weights.blockRating > tank.weights.blockValue)
+    equal(tank.weights.block, nil)
+end)
+
+test("fist weapons require the Fist Weapons skill and unknown skill rows are ignored", function()
+    local world = World.new()
+    local player = world:player("Brawler", 1)
+    player.classID, player.level = 7, 30
+    local core = world:connect(player)
+    world:step(4)
+    local items = {
+        [40] = entry(40, 20, { ITEM_MOD_STRENGTH_SHORT = 4, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 10 }, {
+            slot = "INVTYPE_WEAPON",
+            class = 2,
+            subclass = 13,
+        }),
+    }
+    itemAPI(core, items)
+    core.platform.api.Enum.ItemWeaponSubclass = { Sword1H = 7, Unarmed = 13 }
+    local fist = assert(core.upgrades:resolve("40"))
+    equal(fist.skill, 473)
+    local reader = addon.UpgradeReader
+    local unarmedOnly = { level = 30, skills = { [162] = { rank = 150 } }, armor = {} }
+    local trained = { level = 30, skills = { [473] = { rank = 1 } }, armor = {} }
+    -- Without the skill row the use stays unknown, not refused.
+    equal(reader.member(core.platform, fist, {}, unarmedOnly), nil)
+    unarmedOnly.skills[473] = { rank = 0 }
+    equal(reader.member(core.platform, fist, {}, unarmedOnly), false)
+    equal(reader.member(core.platform, fist, {}, trained), true)
+    assert(addon.Profile.weaponSkills[473])
+
+    local profile = {
+        combat = {
+            observedAt = 1800000000,
+            skills = { [473] = { rank = 5, maximum = 150, name = "Fist", observedAt = 1800000000 } },
+        },
+    }
+    local body = addon.ProfileCodec.encode(profile)
+    local decoded = assert(addon.ProfileCodec.decode(body, 1800000000))
+    equal(decoded.combat.skills[473].rank, 5)
+    local future = assert(addon.ProfileCodec.decode(body .. "~W|99999|1|5|1800000000|Future", 1800000000))
+    equal(future.combat.skills[99999], nil)
+    equal(future.combat.skills[473].rank, 5)
+end)
+
+test("weapon slots follow class roles: off-hand talents, ranged weapons, wands and relics", function()
+    local function context(classID, role, primary, mode, talents)
+        return Upgrade.context(
+            { classID = classID, level = 60 },
+            { combat = { role = role }, talents = { values = talents or {} } },
+            primary,
+            true,
+            mode
+        )
+    end
+    local function ranged(dps, invType)
+        local item = gear(70 + dps, invType or "INVTYPE_RANGED", { weaponDps = dps })
+        item.weapon = true
+        return item
+    end
+    local melee = { MainHandSlot = gear(60, "INVTYPE_WEAPON", { weaponDps = 20 }), SecondaryHandSlot = false }
+    local function rangedGain(ctx, item)
+        local equipment = { RangedSlot = ranged(10, item.invType) }
+        for key, value in pairs(melee) do
+            equipment[key] = value
+        end
+        return assert(Upgrade.compare(item, equipment, ctx)).delta
+    end
+    local warrior, hunter = context(1, "DAMAGER", 1), context(3, "DAMAGER", 2)
+    local mage = context(8, "DAMAGER", 4)
+    -- Ten ranged DPS: worth little to a Warrior, a core stat for a Hunter, and wand DPS for a caster.
+    local warriorBow, hunterBow = rangedGain(warrior, ranged(20)), rangedGain(hunter, ranged(20))
+    equal(warriorBow, 7)
+    equal(hunterBow, 56)
+    equal(rangedGain(mage, ranged(20, "INVTYPE_RANGEDRIGHT")), 20)
+    equal(rangedGain(context(5, "DAMAGER", 4), ranged(20, "INVTYPE_RANGEDRIGHT")), 30)
+    -- A Hunter's melee weapon is a minor stat compared with a Warrior's.
+    local sword = gear(61, "INVTYPE_WEAPON", { weaponDps = 30 })
+    warrior.dualWield, hunter.dualWield = false, false
+    local hunterMelee = assert(Upgrade.compare(sword, melee, hunter)).delta
+    local warriorMelee = assert(Upgrade.compare(sword, melee, warrior)).delta
+    equal(warriorMelee, 70)
+    assert(hunterMelee > 0 and hunterMelee < warriorMelee / 20)
+
+    -- Off-hand: half weight, raised by the matching Forever talent ranks.
+    local dual = { MainHandSlot = gear(62, "INVTYPE_WEAPON", { weaponDps = 20 }), SecondaryHandSlot = false }
+    local offhand = gear(63, "INVTYPE_WEAPON", { weaponDps = 10 })
+    offhand.unique = false
+    local rogue = context(4, "DAMAGER", 2)
+    local plain = assert(Upgrade.compare(offhand, dual, rogue))
+    equal(plain.slot, "SecondaryHandSlot")
+    equal(plain.delta, 35)
+    local specialized = context(4, "DAMAGER", 2, nil, { { spellID = 13715, rank = 2 } })
+    equal(assert(Upgrade.compare(offhand, dual, specialized)).delta, 70)
+    local fury = context(1, "DAMAGER", 1, nil, { { spellID = 23584, rank = 5 } })
+    equal(assert(Upgrade.compare(offhand, dual, fury)).delta, 43.75)
+
+    -- Relics use the ranged slot and compare only through readable stats.
+    equal(Upgrade.slotOptions("INVTYPE_RELIC")[1], "RangedSlot")
+    local paladin = context(2, "DAMAGER", 1)
+    local libram = gear(80, "INVTYPE_RELIC", { strength = 4 })
+    local relicResult = assert(Upgrade.compare(libram, { RangedSlot = false }, paladin))
+    equal(relicResult.slot, "RangedSlot")
+    assert(relicResult.delta > 0)
+    equal(Upgrade.compare(gear(81, "INVTYPE_RELIC", {}), { RangedSlot = false }, paladin), nil)
+end)
+
+test("class weights and talent multipliers follow the documented Forever sources", function()
+    local function weights(classID, role, primary, mode, talents)
+        return assert(
+            Upgrade.context(
+                { classID = classID, level = 60 },
+                { combat = { role = role }, talents = { values = talents or {} } },
+                primary,
+                false,
+                mode
+            )
+        ).weights
+    end
+    local warrior = weights(1, "DAMAGER", 1)
+    equal(warrior.strength, 1)
+    equal(warrior.agility, 0.65)
+    equal(warrior.attackPower * 2, warrior.strength)
+    -- Weapon DPS is worth 14 attack power, as one DPS equals 14 attack power.
+    equal(warrior.weaponDps, 14 * warrior.attackPower)
+    local enhancement = weights(7, "DAMAGER", 2)
+    equal(enhancement.strength, 1)
+    assert(enhancement.agility < enhancement.strength)
+    equal(weights(7, "DAMAGER", 4, "physical").strength, 1)
+    local rogue = weights(4, "DAMAGER", 2)
+    assert(rogue.agility > rogue.strength and rogue.strength > 0)
+    local balance = weights(11, "DAMAGER", 4)
+    equal(balance.crit, 0.57)
+    equal(balance.spellDamage, 1)
+    equal(balance.healing, nil)
+    assert(weights(8, "DAMAGER", 4).hit > 1 and weights(8, "DAMAGER", 4).crit > balance.crit)
+
+    local protection = Upgrade.context(
+        { classID = 2, level = 60 },
+        { combat = { preferred = "TANK" }, talents = { values = { { spellID = 20143, rank = 5 } } } },
+        1
+    )
+    local chest = gear(90, "INVTYPE_CHEST", { armor = 100 })
+    local result = assert(Upgrade.compare(chest, { ChestSlot = false }, protection))
+    assert(math.abs(result.delta - 100 * 0.035 * 1.1) < 1e-9)
+    -- Deflection and the retired Improved Devotion Aura ID no longer scale item stats.
+    local warriorTank = Upgrade.context(
+        { classID = 1, level = 60 },
+        { combat = { preferred = "TANK" }, talents = { values = { { spellID = 16462, rank = 5 } } } },
+        1
+    )
+    equal(#warriorTank.talents, 0)
+    local parry = gear(91, "INVTYPE_CHEST", { parry = 10 })
+    assert(math.abs(assert(Upgrade.compare(parry, { ChestSlot = false }, warriorTank)).delta - 11.2) < 1e-9)
+    equal(Upgrade.version, 7)
+end)
+
+test("weight versions, coalesced item arrivals, bounded requests and a two-generation cache", function()
+    local world = World.new()
+    local player = world:player("Scanner", 1)
+    player.classID, player.level = 1, 40
+    local core = world:connect(player)
+    world:step(4)
+    local items = { [10] = entry(10, 10, { ITEM_MOD_STRENGTH_SHORT = 3 }, { subclass = 4 }) }
+    itemAPI(core, items)
+    seed(core, 10)
+    local service = core.upgrades
+    local requested = {}
+    core.platform.api.C_Item.RequestLoadItemDataByID = function(id)
+        requested[#requested + 1] = id
+    end
+
+    local revision = service.revision
+    assert(service:loadout(core.roster.members[core.character]))
+    equal(service.revision, revision)
+    local original = Upgrade.version
+    Upgrade.version = original + 1
+    assert(service:loadout(core.roster.members[core.character]))
+    assert(service.revision > revision)
+    equal(service.weightsVersion, Upgrade.version)
+    Upgrade.version = original
+    service:checkVersion()
+
+    for id = 500, 530 do
+        service:resolve(tostring(id), true)
+    end
+    equal(#requested, 8)
+    service.budget = 2
+    for id = 600, 610 do
+        service:resolve(tostring(id), true)
+    end
+    service.budget = nil
+    equal(#requested, 10)
+
+    revision = service.revision
+    for id = 500, 507 do
+        items[id] = entry(id, 10, { ITEM_MOD_STRENGTH_SHORT = 1 }, { subclass = 4 })
+        service:itemChanged(id)
+    end
+    equal(service.revision, revision)
+    local now = core.platform:time()
+    service:flushArrivals(now)
+    equal(service.revision, revision + 1)
+    service:itemChanged(600)
+    service:itemChanged(601)
+    service:flushArrivals(now)
+    equal(service.revision, revision + 1)
+    service:flushArrivals(now + 1)
+    equal(service.revision, revision + 2)
+
+    service:invalidateEligibility()
+    local first = assert(service:resolve("500"))
+    for id = 1000, 1000 + 255 do
+        items[id] = entry(id, 10, { ITEM_MOD_STRENGTH_SHORT = 1 }, { subclass = 4 })
+        if id == 1100 then
+            equal(service:resolve("500"), first)
+        end
+        assert(service:resolve(tostring(id)))
+    end
+    -- The recently used entry survives a generation turnover; an unused one does not.
+    equal(service.items["500"], nil)
+    equal(service.olderItems["500"], first)
+    equal(service:resolve("500"), first)
+    equal(service.items["500"], first)
+end)
+
+test("hit and expertise lose value past the Forever boss caps for the player's own comparisons", function()
+    local function close(actual, expected)
+        assert(math.abs(actual - expected) < 1e-9, ("expected %s, got %s"):format(expected, actual))
+    end
+    local function context(classID, role, primary, dual)
+        return assert(
+            Upgrade.context(
+                { classID = classID, level = 60 },
+                { combat = { role = role }, talents = { values = {} } },
+                primary,
+                dual
+            )
+        )
+    end
+    local factors = { hit = 0.1, expertise = 0.1 }
+    local ring = gear(70, "INVTYPE_FINGER", { hit = 10 })
+    local empty = { Finger0Slot = false, Finger1Slot = false }
+    equal(Upgrade.hitCaps.melee, 8)
+    equal(Upgrade.hitCaps.spell, 17)
+
+    -- Remote members keep the uncapped weight and the comparison is partial.
+    local remote = assert(Upgrade.compare(ring, empty, context(1, "DAMAGER", 1)))
+    close(remote.delta, 23.5)
+    equal(remote.capUnknown, true)
+    equal(remote.partial, true)
+
+    -- 7.5% now: half of the 1% stays below the 8% melee cap.
+    local own = Upgrade.applyCombatState(context(1, "DAMAGER", 1), { hit = { melee = 7.5 } }, factors)
+    local capped = assert(Upgrade.compare(ring, empty, own))
+    close(capped.delta, 11.75)
+    close(capped.changes.hit.points, 11.75)
+    equal(capped.capUnknown, false)
+    equal(capped.partial, false)
+    close(capped.caps.hit.after, 8.5)
+    -- A dual wielder still removes some white misses past the cap.
+    local dual = Upgrade.applyCombatState(context(1, "DAMAGER", 1, true), { hit = { melee = 7.5 } }, factors)
+    close(assert(Upgrade.compare(ring, empty, dual)).delta, 23.5 * 0.55)
+
+    -- Replacing a hit ring at the cap: the equipped hit is removed first.
+    local capRing = gear(71, "INVTYPE_FINGER", { hit = 10 })
+    local bigger = gear(72, "INVTYPE_FINGER", { hit = 20, stamina = 4 })
+    local worn = { Finger0Slot = capRing, Finger1Slot = gear(73, "INVTYPE_FINGER", { stamina = 50 }) }
+    local atCap = Upgrade.applyCombatState(context(1, "DAMAGER", 1), { hit = { melee = 8 } }, factors)
+    local swap = assert(Upgrade.compare(bigger, worn, atCap))
+    equal(swap.slot, "Finger0Slot")
+    close(swap.changes.hit.points, 0)
+    close(swap.delta, 4 * 0.125)
+    close(swap.caps.hit.after, 9)
+
+    -- Casters use the 17% spell cap; hunters their ranged hit.
+    local mage =
+        Upgrade.applyCombatState(context(8, "DAMAGER", 4), { hit = { spell = 16, melee = 0 } }, factors)
+    close(assert(Upgrade.compare(gear(74, "INVTYPE_FINGER", { hit = 20 }), empty, mage)).delta, 12)
+    local hunter =
+        Upgrade.applyCombatState(context(3, "DAMAGER", 2), { hit = { ranged = 8, melee = 0 } }, factors)
+    -- A ranged-capped Hunter gains nothing from hit alone (melee hit is 0 here).
+    equal(Upgrade.compare(ring, empty, hunter), nil)
+
+    -- Expertise: full to 6.5%; tanks keep 40% of it up to 14% (parry).
+    local blade = gear(75, "INVTYPE_FINGER", { expertise = 20 })
+    local tank =
+        Upgrade.applyCombatState(context(1, "TANK", 1), { hit = { melee = 0 }, expertise = 6 }, factors)
+    close(assert(Upgrade.compare(blade, empty, tank)).delta, 6.44 / 0.1 * (0.5 + 1.5 * 0.4))
+    local fury =
+        Upgrade.applyCombatState(context(1, "DAMAGER", 1), { hit = { melee = 0 }, expertise = 6 }, factors)
+    close(assert(Upgrade.compare(blade, empty, fury)).delta, 0.96 / 0.1 * 0.5)
+    -- An unreadable conversion leaves the stat uncapped.
+    local unknown = Upgrade.applyCombatState(context(1, "DAMAGER", 1), { hit = { melee = 9 } }, {})
+    equal(assert(Upgrade.compare(ring, empty, unknown)).capUnknown, true)
+end)
+
+test("the player's hit chance sums rating bonus and modifier like the Forever character pane", function()
+    local api = {
+        CR_HIT_MELEE = 6,
+        CR_HIT_RANGED = 7,
+        CR_HIT_SPELL = 8,
+        GetCombatRatingBonus = function(rating)
+            return ({ [6] = 4, [7] = 4, [8] = 4 })[rating]
+        end,
+        GetHitModifier = function()
+            return 3
+        end,
+        GetRangedHitModifier = function()
+            return 0
+        end,
+        GetExpertise = function()
+            return 2.5, 2.5, 0
+        end,
+    }
+    local platform = {
+        api = api,
+        plain = function(_, value)
+            return value
+        end,
+        read = function(_, method, ...)
+            if type(method) == "function" then
+                return (method(...))
+            end
+        end,
+    }
+    local state = addon.UpgradeReader.combatState(platform)
+    equal(state.hit.melee, 7)
+    equal(state.hit.ranged, 4)
+    equal(state.hit.spell, nil)
+    equal(state.expertise, 2.5)
+end)
+
+test("tank weights follow the Forever Protection and Bear sources", function()
+    local function weights(classID, talents)
+        return assert(
+            Upgrade.context(
+                { classID = classID, level = 60 },
+                { combat = { preferred = "TANK" }, talents = { values = talents or {} } },
+                1
+            )
+        ).weights
+    end
+    -- Protection Warrior (timesaver.gg, attack power units x 0.56): 60 AP per
+    -- 1% hit, 115 per 1% expertise below 6.5%, 7 AP per weapon DPS.
+    local warrior = weights(1)
+    assert(math.abs(warrior.hit - 60 / 10 * 0.56) < 1e-9)
+    assert(math.abs(warrior.expertise - 115 / 10 * 0.56) < 1e-9)
+    assert(math.abs(warrior.weaponDps - 7 * 0.56) < 1e-9)
+    assert(warrior.stamina > warrior.strength and warrior.agility > warrior.strength)
+    -- Protection Paladin threat comes from spell power; no Warrior value leaks.
+    local paladin = weights(2)
+    equal(paladin.spellPower, 0.7)
+    equal(paladin.strength, 0.28)
+    assert(paladin.hit < warrior.hit and paladin.weaponDps < warrior.weaponDps)
+    -- Bear: one weapon DPS is worth about 14 attack power in Bear Form.
+    -- The Bear model needs committed Feral talents (2.31 line).
+    local bear = weights(11, {
+        { spellID = 16934, rank = 5 },
+        { spellID = 16940, rank = 2 },
+        { spellID = 16929, rank = 3 },
+        { spellID = 16942, rank = 3 },
+        { spellID = 16947, rank = 5 },
+    })
+    assert(math.abs(bear.weaponDps / bear.attackPower - 14) < 0.2)
+    assert(bear.expertise > bear.hit and bear.hit > bear.crit)
+end)

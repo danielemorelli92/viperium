@@ -107,8 +107,7 @@ function Records.allowed(core, kind, owner)
     local capability = kind == "A" and "publishAnnouncement"
         or kind == "E" and "createEvent"
         or (kind == "C" or kind == "F") and "createRestrictedEvent"
-    return not capability
-        or addon.Permissions.can(core.roster, core.policy.master, core.policy.deputy, owner, capability)
+    return not capability or addon.Permissions.can(core.roster, core.policy.record, owner, capability)
 end
 
 -- The relay reads the ordinary stores; tentative copies have no path back here.

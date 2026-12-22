@@ -10,24 +10,27 @@ Use unit tests for deterministic logic, mock adapter integration tests, reproduc
 | T04 | Offline recovery/delta, tombstones, replay and database migration preserve correct state; all peers converge for same accepted operations; missing peers clearly shown. |
 | T05 | Rank changes, invalid roster and concurrent permission edits enforce policy; ordinary members cannot read restricted data or issue admin operations. |
 | T06 | Profile scans reflect equip, talents, professions and known recipe changes; partial scans do not delete known data; alt replay preserves observedAt and offline reference. |
-| T07 | Officers see roster-only and uncertain addon status; ordinary members see addon profiles. No private inventory/bank/stats or local usage in any outbound payload. |
+| T07 | Only the addon administrator (S12) sees roster-only rows and uncertain addon status; every other member, officers included, sees addon profiles only. No private inventory/bank/stats or local usage in any outbound payload. |
 | T08 | Artisans register per profession, accept both order types; removal retains accepted orders; dashboard defaults show compatible orders. |
 | T09 | Public order create/claim/release/reclaim/extend/cancel/expire; two concurrent claims; materials partial, refund warning; no state resurrection. |
 | T10 | Personal order data never sent on GUILD; only verified interested peers; offline unavailable clearly indicated. |
 | T11 | Trade successful vs cancelled/closed; correct partner, item, quantity, partial deliveries and multiple ambiguous orders; manually reconcile when uncertain. |
-| T12 | Mail send, pickup, partial attachments, return, duplicate events; do not complete on send alone; missing API fallback manual, no automatic transfer. |
+| T12 | Mail send, pickup, partial attachments, return, duplicate events; an item order is completed when its full quantity is shipped (pickup is recorded but not required, DECISIONS "Order revival and shipment notice"); a partial shipment never completes it; missing API fallback manual, no automatic transfer. |
 | T13 | Upgrade score validates eligibility, class/talents/role, slot, weapons, ring/trinket slots, negative changes, unknown stats; explanations and lower-quality recipients prioritized. |
 | T14 | Recipe candidate ranking around required skill, explicit wants, stale/unknown, already learned, incompatibility; own bags/bank block duplicate requests, stale bank warning; acquired or learned/expired/manual close. |
 | T15 | Calendar ordinary vs restricted types, capacity/waitlist, edits, cancellation, reminders, roles and time zone; Novizio cannot create, Armigero cannot create competitions/raid. |
 | T16 | All ranks search/assist; matching quests/roles, expiry and offline requests, no unauthorized invites, moderation restricted. |
 | T17 | Fishing/gathering/hunting provenance counted only within valid event; trade/mail/purchased items excluded; disconnection and duplicates, teams/ties and corrections; unsupported detection assisted. |
 | T18 | Duel and custom competition assisted, organizer finalization, score/visibility, history; excluded types absent in 1.0. |
-| T19 | Finalized event IDs deduped and preserved after compaction; no currency/points balances shown or assigned. |
+| T18b | Battleground competition: Honor, wins and honorable kills scored only inside a battleground instance, inside the window and after enrolment; duplicate chat lines dropped; one win per visit; runs flushed on leaving or at the end within wire limits; hidden scores and sealing unchanged. A competition limited to one battleground scores only when the instance ID matches, nothing when it is unreadable; unknown IDs are refused; the choice survives the wire and can be edited before the start only. |
+| T19 | Finalized event IDs deduped and preserved after compaction; no points balance other than Scaglie, which are credited only from race prizes (S13a) and never assigned manually. |
 | T20 | Dashboard manual/adaptive/pin/reset and per-character/shared profiles; stable while open; notification categories, cooldown, offline reconciliation, expiry, combat suppression. |
 | T21 | Italian UI strings complete; layout/resizing, minimap, slash command; coexist with World of Tools, no duplicated map features. |
 | T22 | Stress simulated roster, repeated logins, large recipe catalog; report CPU/memory/network/UI metrics and fixes; no excessive messages or frame stalls. |
 | T23 | Clean installation, upgrade and removal of the replaced runtime; package contains only runtime files, assets and required licenses. |
 | T24 | Unlisted distribution trial on actual CurseForge app; direct install and update verified, otherwise document alternative before rollout. |
+
+Automated layers in `scripts/check.sh`: the unit and mock-adapter suite (`tests/run.lua`), two standalone view fixtures, the handoff fixtures in `checks/` (through `scripts/run_checks.lua`, every fixture plus each mode of `checks/farm-inventory-gate.lua`) and the Python catalogue tests.
 
 Release gate: all mandatory tests pass or explicit owner-approved limitation with safe fallback, no unverified automatic completion advertised as working, no critical errors or privacy violations. Tests not run must be labeled NOT RUN. Regression tests required for bugs.
 
@@ -88,7 +91,7 @@ Alpha.2 adds ordinary, specialty and reagent bag cases, negative capacity and in
 
 ## Milestone 0.6 calendar alpha
 
-Automated T15 coverage exercises UTC date parsing, leap years, weekly occurrences, native role and configured capability limits, co-organizer and officer scope, level requirements, deterministic cap and role quotas, withdrawal after cutoff, explicit promotion, revision conflicts and cancellation replay. The multi-client fixture drops an event fragment and recovers an enrollment after the organizer reconnects. It also checks reminder thresholds and deduplication, in-combat invite refusal and the real addon entry point for event creation and signup. Forever client checks are **NOT RUN**. [Client checklist](docs/DEVELOPMENT.md#calendar-checks-for-060-alpha3).
+Automated T15 coverage exercises UTC date parsing, leap years, daily, weekly, biweekly and monthly occurrences across the Rome clock changes and month ends, the series date preview, cancelling the following occurrences, the offline change box on the calendar page, native role and configured capability limits, co-organizer and officer scope, level requirements, deterministic cap and role quotas, withdrawal after cutoff, explicit promotion, revision conflicts and cancellation replay. The multi-client fixture drops an event fragment and recovers an enrollment after the organizer reconnects. It also checks reminder thresholds and deduplication, in-combat invite refusal and the real addon entry point for event creation and signup. Forever client checks are **NOT RUN**. [Client checklist](docs/DEVELOPMENT.md#calendar-checks-for-060-alpha3).
 
 
 Alpha.2 adds automated tests for stale calendar forms, scoped Lua error capture and handler forwarding, bounded event history with priority for errors, sanitization of restored entries, and the copyable UI using a synthetic error. Packaging checks compare the two deploy modes. The installer exercises changing mode at the same version. The debug export, native Lua hook and remaining calendar checks are pending on Forever.
@@ -357,9 +360,9 @@ The fixtures cover exact journal and map matches, a different dungeon wing, an o
 
 ### 2.0 release compatibility
 
-1. Use 2.0.0 on a tester and 2.0.1 with minimum 2.0.0 on the native leader. Log in on both. Check that the tester gets one compatible update notice per login and that a public record still synchronizes.
-2. Set the leader's 2.0.1 build minimum to 2.0.1. On the tester check the chat notice, missing minimap button and inactive slash commands. Log the leader out, reload the tester and check that suspension persists. Install 2.0.1 and check access returns. Repeat with the leader on 3.0.0 and verify major isolation.
-3. Use a debug tester and open **Opzioni** on a native leader, mapped deputy and regular member. Verify that only the first two see the test character and its reported version. Use the operational build at the same numeric version and check the report clears on observation. Check first-login notes in an operational build, reload it, and exercise the notes preference. Debug builds skip the changelog.
+1. Use 2.0.0 on a tester and 2.0.1 with minimum 2.0.0 on the administrator (Muzio). Log in on both. Check that the tester gets one compatible update notice per login and that a public record still synchronizes.
+2. Set the administrator's 2.0.1 build minimum to 2.0.1. On the tester check the chat notice, missing minimap button and inactive slash commands. Log the administrator out, reload the tester and check that suspension persists. Install 2.0.1 and check access returns. Repeat with the administrator on 3.0.0 and verify major isolation.
+3. Use a debug tester and open **Opzioni** on Muzio, the native leader and a regular member. Verify that only Muzio sees the test character and its reported version. Use the operational build at the same numeric version and check the report clears on observation. Check first-login notes in an operational build, reload it, and exercise the notes preference. Debug builds skip the changelog.
 
 The test fixtures exercise receiver-side rejection, authority, offline reload, options and packaging. Native Forever delivery and suspension are **NOT RUN**.
 
@@ -425,7 +428,7 @@ Simulated coverage includes the placeholder lifecycle, selection, compatible off
 
 ### 2.8 Feral upgrades and two-handed weapons
 
-1. Equip Heavehammer on a Feral Druid and set the profile role to **Difesa**. Open **Migliorie → Confronta** with **Ruolo automatico** and compare Alliance Outrunner Staff, Striking Staff and Harpoon of Command. With the reported base stats, expect only Harpoon of Command to score higher on the Bear scale. Confirm the offhand is shown as occupied by the two-handed weapon.
+1. Equip Heavehammer on a Feral Druid and set the profile role to **Difesa**. Open **Migliorie → Confronta** with **Ruolo automatico** and compare Alliance Outrunner Staff, Striking Staff and Harpoon of Command. With the reported base stats and engine version 5, expect Harpoon of Command to score clearly higher on the Bear scale, Striking Staff marginally higher (weapon DPS counts fully in Bear Form) and Alliance Outrunner Staff lower. Confirm the offhand is shown as occupied by the two-handed weapon.
 2. Select **Danni fisici** for the same item. Expect the Cat profile and a different score. Verify that changing the active shapeshift form leaves the automatic recommendation profile unchanged. Check the Harpoon comparison against its native dodge and hit percentages.
 
 The regression tests exercise the reported item stats, the recommendations list, rating units and two-handed swaps. The live client test is **NOT RUN**.
@@ -454,7 +457,7 @@ The normal debug capture keeps a focused set of native signals and records appli
 
 ### 2.11.0 guild pilot follow-up
 
-The 2.10.1 live session confirms remote diagnostics, announcement, calendar and dungeon-listing exchange, a completed order delivered by trade, and a calendar invite on retry. One ordinary player mail was retrieved in the game while its order still displayed zero dispatched and zero received. The visible event-end notice was observed in the notification centre. On 2.11.0 repeat the [ordinary delivery and alert checks](docs/TESTER.md#sessione-2--pochi-minuti-con-il-tester-al-pc). The new native outcomes are pending.
+The 2.10.1 live session confirms remote diagnostics, announcement, calendar and dungeon-listing exchange, a completed order delivered by trade, and a calendar invite on retry. One ordinary player mail was retrieved in the game while its order still displayed zero dispatched and zero received. The visible event-end notice was observed in the notification centre. On 2.11.0 repeat the [ordinary delivery and alert checks](docs/TESTER.md#sessione-2--due-client-amministratore-e-un-membro-di-grado-basso-2-ore) (the 2.11 guide was replaced by the 3.0.0 guide; the order step there now expects completion on full shipment). The new native outcomes are pending.
 
 ### 2.11.1 armor and Retribution
 
@@ -462,13 +465,13 @@ On a Retribution Paladin, open **Migliorie → Per me** with a wearable leather 
 
 ### Remaining 1.0 client checks
 
-The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).
+Superseded for 3.0.0 by [3.0.0 client sessions](#300-client-sessions); kept as history. The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources and reference addons, owner reports through RC.14, and the RC.15 suite. The table sets the manual scope for the unchanged candidate. Historical **NOT RUN** entries still describe their original runs. [Source comparisons](docs/FOREVER-RESEARCH.md#rc15-manual-scope-source-review).
 
 | Acceptance IDs | Covered by existing client evidence or automated regression | Remaining client evidence |
 | --- | --- | --- |
 | T01–T05, T07 | Retire standalone roster, prefix, unguilded-alt and basic discovery repeats. Run malformed packets, duplicate messages, revision ordering, migration cases, authorization lineage and packet privacy in automation. | Exercise one ordinary member and one authorized officer through a real role or delegation change. Verify the receiving client's permissions and recovery after reload. |
 | T06, T13–T14 | Retire repeated local gear swaps, the usable and level-restricted comparison, bank reads, and the published, already-learned and banked recipe request cases. Keep slot permutations, arithmetic, missing metadata and long catalogue pagination in automation. | Keep one open-pane redraw and one representative profession catalogue on the receiving client, plus one specialization-dependent case on a character with a known specialization. Gameplay scoring calibration stays open independently of item-stat reads. |
-| T08–T12 | Keep the full order state, expiry, replay, ambiguous matches and malformed payload matrix automated. Standalone bank and ordinary mail compose/send probes have live evidence. | Use one real order shipped with two attachments and picked up in two steps, and one trade cancelled then completed with the same matching intent. Check that the recipient credits exactly once and that the order stays incomplete after send alone. Include a return while an approved test shipment is available. The third-client run covers contention and personal-order visibility. |
+| T08–T12 | Keep the full order state, expiry, replay, ambiguous matches and malformed payload matrix automated. Standalone bank and ordinary mail compose/send probes have live evidence. | Use one real order shipped with two attachments and picked up in two steps, and one trade cancelled then completed with the same matching intent. Check that the recipient credits exactly once, that a partial shipment leaves the order incomplete and that shipping the full quantity completes it (pickup is recorded separately). Include a return while an approved test shipment is available. The third-client run covers contention and personal-order visibility. |
 | T15–T16 | Keep calendar arithmetic, daylight saving transitions, quotas, waitlists, revision conflicts, quest-match rules and moderation permutations automated. RC.14 observed calendar saves, enrollment and lineup. | Keep one short weekly series to verify the displayed hour and start/end notices. Use the RC.22 guild signal cases for the separate group board, and keep a player-triggered invitation in Calendar. |
 | T17–T19 | Retire repeated basic catches, the out-of-window fishing control, enemy drops and Tauren Cultivation scoring. Keep hashing and replay, full loot ordering and rejection fixtures, ties, corrections, archive retention and currency exclusion in automation. | Keep one ordinary node in a configured zone, one hunting attribution or assisted result, and one paired public/hidden score visibility and finalization check. Use a completed duel as the assisted case in the paired session. Keep World of Tools enabled for the relevant capture. |
 | T20–T21 | Keep notification cooldowns, isolated preferences, bounded dashboard work and debug export fixture cases automated. Retire repeated slash and basic export checks. The RC.13 and RC.14 captures also close the separate auction diagnostics checklist. | Combine short-event notices, the RC.15 minimap clicks and drag, and one dashboard or notification preference across the same reload. |
@@ -477,10 +480,27 @@ The 2026-12-03 review uses Forever 1.60.1 build 71139, the pinned client sources
 
 #### Consolidated client sessions
 
+Superseded by [3.0.0 client sessions](#300-client-sessions). These sessions were planned for RC.15 on build 71139; recorded results above stay valid as history.
+
 1. **Solo.** Start one capture with `/vm collaudo nuovo`. Drag the RC.15 minimap button and test both clicks. Create two weekly occurrences of a one-minute event, check the displayed hour and enroll in the first occurrence. Verify both notices and use the same reload to check the button position, preferences and notice deduplication. Use the waiting time for one equipment change with the profile open and one ordinary node or hunting result if available. Export one report and supply the visible outcomes.
 2. **Two clients.** Use the same candidate on both installations. Combine the representative profile/recipe and role checks with one calendar invitation. Run one real staged two-attachment shipment and one cancelled then completed trade. Pre-stage a known specialization or improvement recipe if available so a separate appointment is unnecessary. Use a short competition for a public update and an assisted duel for a hidden score. Check beneficiary-only notices, finalization and history. Keep one report per client for the whole session.
 3. **Three clients.** Have A publish a real public record while C is offline. Let B receive it and stay online. Disconnect A, then connect C to recover the copy from B. Verify that C cannot see the personal record used in the paired scenario. Use the same session for two concurrent claims on one public order and capture any throttling. Use `/vm collaudo rete` only if a separate transport reproduction is needed.
 4. **Release candidate.** Run the live package and distribution checks from T23–T24. Exercise a targeted regression when its branch changes, when symptoms recur, or when the Forever build changes the relevant native API.
+
+## 3.0.0 client sessions
+
+The 3.0.0 line has not been loaded in a client yet: compared with 2.30.1 the shell, every page, Scaglie, hidden competitions revealed at the seal, battleground competitions and the single administrator are new. The sessions below replace the RC.15 consolidated sessions (build 71139). The live client is 1.60.1.71542 (`docs/research/engineering/builds/forever-build-log.md`); confirm `GetBuildInfo()` and the TOC Interface 16001 in session 0. Use the same debug ZIP on every client, `/console scriptErrors 1`, one `/vm collaudo nuovo` capture per session and redacted names. The step-by-step Italian guide for testers is [docs/TESTER.md](docs/TESTER.md). Every result below is **NOT RUN** until reported.
+
+| Session | Scope | Acceptance IDs and existing checks |
+| --- | --- | --- |
+| 0 · Installation | `GetBuildInfo()` and `WOW_PROJECT_ID`, installer over 2.30.1, Options "Versione 3.0.0 · Debug", `/vm hash` and, on an `--unconfigured` package, `/vm autorizza <hash>`, loading screen steps | T01, T21, T23 |
+| 1 · Solo, administrator | Every rail group and tab at minimum and normal size; `/vm`, Esc, key binding, minimap left/right click and drag across `/reload` ([RC.15](#rc15-short-events-and-minimap), [RC.19](#rc19-minimap-artwork)); Administration mapping and Diagnostics technical log; equipment ([Engine version 5](#engine-version-5-hit-and-expertise-caps-tank-weights), [shield block value](#equipment-branch-tests-2026-12-21)); Esperienza chips, Professioni map button, Guidami; weekly series of one-minute events; Tesoro ([Scaglie](#scaglie-first-version-owner-2026-12-21) step 5) | T05, T06, T13, T15, T20, T21 |
+| 2 · Two clients | Policy receipt and denial for a low rank, no Administration, role preview or roster-only rows; profiles and a recipe request; mail order of 4 with two attachments and two-step pickup (completed on full shipment); trade cancelled then completed; service order; calendar invite and reserved seat; public competition with Scaglie 100/50; [hidden competition](#hidden-competitions-revealed-at-the-seal-owner-2026-12-22) with Scaglie; tournament with prizes; assisted duel; signal withdrawal and moderation ([Owner review](#owner-review-2026-12-21-notices-reserved-seats-moderation-and-administrator-seal) step 4) | T02, T05, T07, T08–T12, T14–T19 |
+| 3 · Three clients | Offline recovery from Copie condivise without the personal order; two concurrent claims; administrator seal ([Owner review](#owner-review-2026-12-21-notices-reserved-seats-moderation-and-administrator-seal) step 5); throttling and loop peaks from Diagnostics | T02, T04, T09, T10, T22 |
+| 4 · Battlegrounds | [Battleground Honor competitions](#battleground-honor-competitions-owner-2026-12-21) steps 1–9, including every instance ID (Darkspear Islands 2997 expected) | T18b |
+| 5 · Release candidate | Production package over the debug one and on a clean install (data kept, Diagnostics hidden from non-administrators); World of Tools coexistence; `/vm minimo` raised and lowered on two clients; CurseForge only after owner approval | T21, T22, T23, T24 |
+
+Minimap right click: the code (`UI:attachMinimap`) opens the **Notifiche** page, as RC.15 and RC.19 expect. The tooltip string `L.minimap` still reads "Destro: impostazioni notifiche"; the page opens on the notice list, with the preferences as a second view of the same page. Report the tooltip wording as a known text mismatch, not as a click failure.
 
 ## Personal progression advice
 
@@ -501,3 +521,64 @@ Automated tests cover retained activity results after reopening, a background re
 1. Open **Attività consigliate → Di classe** and let the initial reading finish. Open **Panoramica**, return to **Di classe**, and check that the previous result or empty state appears immediately. Repeat after changing equipment. The previous result should stay visible while the comparison updates.
 2. Resize the addon to its minimum width and expand it again. The seven tabs should wrap and return to one row, with the full labels visible at each size.
 3. On a character in range for **Razorfen Downs**, open **Spedizioni → Bottino**. Check that the list includes **Silky Spider Cape** and **Abomination Chain**, that their icons show their native tooltips, and that closing the list returns to the same activity. Also check a custom dungeon such as **City of Dalaran** when the character is in its suggested range.
+
+## Owner review 2026-12-21: notices, reserved seats, moderation and administrator seal
+
+Automated tests cover the technical notice tier, reserved seats before and after the signup deadline, the confirmation time after an uncertain answer, signal moderation (including a forged one and a late client) and the administrator seal with an organizer who left. Client verification is pending.
+
+1. With default notification settings, trigger a suspended access (for example a build with a wrong guild digest). No popup or notice appears; the fault is listed in the technical log on **Diagnostica** and in `/vm diagnosi`.
+2. Create an event with 3 seats and 1 reserved healer seat. Sign up two damage dealers before a healer: the second waits. After the signup deadline, with no healer, the second damage dealer gets the seat within about 10 seconds and receives the seat notice. The event details show "Posti riservati fino alla chiusura iscrizioni" before the deadline and the released-seat line after it; the quota fields show the tooltip.
+3. Answer "Incerto", let another member confirm, then confirm: the other member stays ahead in the lineup.
+4. As Signore, Vicario or Muzio, open another member's signal and use "Ritira (moderazione)". It disappears for everyone online; a Capitano sees no such button.
+5. As Muzio, after a public competition has ended and its organizer has not sealed it, open it from "Da finalizzare" and seal it. Members see "Chiusura dell’amministratore" and the stored result.
+### Engine version 5: hit and expertise caps, tank weights
+
+1. On a level-60 character, open the character pane and note the hit chance shown. In **Progressione › Equipaggiamento → Confronta**, compare an item with hit rating. Expect a line "Probabilità di colpire: X% ora, Y% con l’oggetto (valore pieno fino al 8.0% contro i boss)" where X matches the pane (17% for casters), and no hit points for the part past the cap. Report X, Y and the pane value; redact names.
+2. Compare the same item for another guild member. Expect "Probabilità di colpire o perizia attuali non note…" and the partial estimate note.
+3. On a tank with expertise, run `/run print(GetExpertise())` and `/run print(GetCombatRatingBonus(CR_EXPERTISE), CR_EXPERTISE)` and report the values; expect a percentage and 24.
+4. Compare a weapon with higher DPS on a Protection Warrior, a Protection Paladin and a Bear: expect weapon DPS to carry points for all three.
+
+The regression tests use synthetic APIs. The live client test is **NOT RUN**.
+
+## Equipment branch tests (2026-12-21)
+
+`scripts/check.sh` runs the tests ported from checkpoint `2a3d2db`: `tests/upgrade_evidence.lua` (talent rules, build status, partial gates, shields, weapons, hit, inventory restarts), `tests/reward_sources.lua`, the equipment scenarios in `tests/ui_smoke.lua` (`tests/comparison_views.lua`, `tests/equip_per_me_r2.lua`, `tests/equip_per_me_manual.lua`, `tests/upgrade_item_detail_main_smoke.lua`, `tests/recovery_ui_events.lua`), and, as separate processes, `tests/attunement_barrow.lua` and `tests/members_layout_regression.lua`. The offline coverage tools have unit tests (`tests/test_dungeon_coverage.py`, `tests/test_quest_coverage.py`); run the tools themselves as described in [docs/quest-coverage.md](docs/quest-coverage.md). All use synthetic APIs; no client check is added.
+
+Client check for the shield block value line (**NOT RUN**): on a Protection Warrior or Paladin, compare two shields with different block value in **Progressione › Equipaggiamento**. Expect "Valore di blocco: +N (P punti)" among the stats and no "(fuori punteggio)" line. On a Restoration Shaman, compare two shields that differ only in block value: expect "Valore di blocco (fuori punteggio): A → B (+N)", an unchanged score and no recommendation.
+
+## Battleground Honor competitions (owner, 2026-12-21)
+
+Automated tests (`tests/battleground_honor.lua`, competition and UI smoke additions) cover the patterns built from the 71139 global strings, positional conversions, out-of-instance, before-start and after-end rejection, duplicate chat lines, one win per visit, the 1000-unit split, hidden scores, sealing and the Diagnostics lines with every API missing, plus competitions limited to one battleground (a gain in another battleground ignored, an unreadable or failing `GetInstanceInfo()`, unknown instance IDs refused, wire round-trip, edits before and after the start, the form cycle and the detail line). They use synthetic APIs. The live client test is **NOT RUN**: no source has been observed in a Forever battleground.
+
+Unverified in game: that `CHAT_MSG_COMBAT_HONOR_GAIN` fires for every Honor gain inside a battleground (kills, flag captures, base assaults, match end), the exact wording of the Italian strings, the winner numbering of `PVP_MATCH_COMPLETE` and `GetBattlefieldWinner()` (0 Horde, 1 Alliance assumed), `GetBattlefieldArenaFaction()` on Forever and the Honor currency ID (1901 assumed).
+
+1. Before entering, run `/run print(IsInInstance())`, `/run print(COMBATLOG_HONORAWARD)` and `/run print(COMBATLOG_HONORGAIN)`. Expect `false none` and two strings each containing exactly one `%d`. Report the strings.
+2. Create a battleground competition (kind "Campi di battaglia", 60 minutes, rules: 1 point per Honor, 50 per win, 3 per honorable kill), join it and wait for the start. In **Diagnostica**, expect "Messaggi Onore leggibili: sì · Rilevamento istanza: sì".
+3. Play one Warsong Gulch match. Inside, run `/run print(IsInInstance())` (expect `true pvp`) and, once the match ends, `/run print(GetBattlefieldWinner(), GetBattlefieldArenaFaction(), UnitFactionGroup("player"))`. Report the values and which side won.
+4. Before leaving, note the Honor shown for you in the Honor column of the native scoreboard and the Honor lines in the combat chat. Then open **Diagnostica**: report Messaggi, Onore, Uccisioni onorevoli, Vittorie and "Variazioni valuta Onore". Expect Onore equal to the sum of the chat lines; the currency total should match it (a mismatch or 0 means the currency ID differs; scoring is not affected).
+5. Leave the battleground. Within about 15 seconds the organizer sees entries with source "Rilevata": Honor (split into parts of at most 1000), one win if your side won, and the kills. The total equals 1 × Honor + 50 × win + 3 × kills. Report the totals and the scoreboard Honor; redact names.
+6. Gain Honor in the open world (for example a quest turn-in or a world PvP kill) during the competition: Diagnostica raises "Fuori dal campo" and no points are added.
+7. `/reload` inside a second match: the run of the first part must still be sent after leaving, without duplicates.
+8. Instance IDs (needed to confirm the battleground choice, especially Darkspear Islands). Inside each battleground you can enter (Forra dei Cantaguerra, Bacino d'Arathi, Darkspear Islands, Valle d'Alterac), open **Diagnostica** and report the line "ID istanza attuale: … (…)", or run `/run print(select(8, GetInstanceInfo()), GetInstanceInfo())`. Expected: 489, 529, 2997 and 30. A different number means the competition limited to that battleground would never score; report it.
+9. Create a second competition limited to "Forra dei Cantaguerra" next to the one for every battleground and join both. Play an Arathi Basin match: only the competition for every battleground gets points and Diagnostica raises "altro campo". Play a Warsong Gulch match: both get points.
+
+## Scaglie, first version (owner, 2026-12-21)
+
+Automated tests (`tests/scaglie.lua`, UI smoke additions) cover the prize model (default none, negative, over the cap, all zero, non-integer), the wire round-trip of events (also with the creature drop flag), revisions and tournament headers and the rejection of malformed fields, edits before and after the start, credit only at the seal, shared places for ties, a fourth place and an entry without points getting nothing, every client deriving the same balance, the archive carrying the awards to a client that missed the race after pruning, team competitions, cancellation, hidden competitions credited once sealed, tournament credit only after closing with every stage held, one notice per credit that does not return after a reload, and the forms, tournament banner and column and the Tesoro page in the UI smoke test. They use the simulated client. The in-game test is **NOT RUN**.
+
+1. As organizer (Cavaliere or above) create a competition with "Scaglie ai primi posti" 100, 50 and empty. Another member opens it: the card shows "Premi" with 1° 100 and 2° 50.
+2. Edit the prizes before the start (enrolled members get the change notice); after the start the field is no longer shown. Select "Nascosta": the field stays and the hint "Classifica svelata alla chiusura della gara." appears.
+3. Score two members (one more than the other), seal the competition after the end. Within a few seconds the first gets a small notice "+100 Scaglie a fine gara · <gara>", the second "+50 …". Each opens **Tesoro**: the balance and Movimenti show the prize with the place and the date. Another member's client shows the same Movimenti for them only on their own page.
+4. Create a tournament with "Premi in Scaglie" 300, 150, 75: the banner lists them and the standings show the Scaglie column (+300 for the leader, gold while open). Close it: the members on the podium get the notice and the column turns green.
+5. In **Tesoro** the Bottega shows "Non ancora attiva", the "In arrivo" band and dimmed items; Riscatta does nothing. Hovering Runecloth Bag and Flask of the Titans shows their game tooltips.
+6. `/reload`: no notice repeats and the balance is unchanged. Report anything that differs; redact names.
+
+## Hidden competitions revealed at the seal (owner, 2026-12-22)
+
+Automated tests (`tests/competitions.lua`, `tests/scaglie.lua`, `tests/tournament_links.lua`, `tests/competition_changes.lua`, UI smoke additions) cover: during the race other members hold no hidden entries or totals while the participant keeps the sum of their whispered gains; after the seal the organizer, a moderator and the participant all hold the whole ledger, the same standings, the archived outcome with `hidden = false`, tournament totals and point totals, with no repeated gain notice; a member who comes online after the seal recovers the ledger from the organizer; a client that missed the race gets the sealed hidden outcome from the archive while a pre-3.0 hidden outcome stays with its organizer; a ledger longer than two publishing batches reaches every client; late submissions acknowledged or rejected by the published ledger; Scaglie prizes on a hidden competition credited on every client; a linked hidden stage with no provisional points confirmed from the public totals with the private request dropped; the administrator's seal of a hidden competition refused by him and by receivers; the form keeping the prizes with the hint and the "Nascosta" chip on the card. They use the simulated client. The in-game test is **NOT RUN**.
+
+1. Organizer (Cavaliere or above) creates a short competition with "Nascosta" and Scaglie 100 for first. Two members join. The card shows the "Nascosta" chip.
+2. During the race the organizer records points for both. Each member sees "Classifica nascosta fino alla fine della gara." and "Punti guadagnati: N" with only their own points; a third member sees no points at all.
+3. After the end the organizer seals it. Within a minute every client shows "Conclusa", the full standings and the Registro; the chip disappears; the winner gets "+100 Scaglie a fine gara" and no second "+N punti" notice. A member who logs in later sees the same standings.
+4. `/reload` on a member: the standings and the archive in **Storico gare** stay. Report anything that differs; redact names.
+

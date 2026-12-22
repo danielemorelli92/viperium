@@ -131,3 +131,44 @@ class PackagingTests(unittest.TestCase):
                 stream.write("Alias.lua\n")
             with self.assertRaises(ValueError):
                 PACKAGE.manifest(runtime)
+
+    def test_command_line_refuses_an_unconfigured_archive(self):
+        import os
+        import subprocess
+        import sys
+        environment = {key: value for key, value in os.environ.items() if key != "VIPERIUM_GUILD_HASH"}
+        with tempfile.TemporaryDirectory() as directory:
+            command = [sys.executable, str(PROJECT / "scripts" / "package.py"), "--output", directory]
+            refused = subprocess.run(command, env=environment, capture_output=True, text=True)
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertIn("VIPERIUM_GUILD_HASH", refused.stderr)
+            self.assertEqual(list(Path(directory).iterdir()), [])
+            allowed = subprocess.run(command + ["--unconfigured"], env=environment, capture_output=True, text=True)
+            self.assertEqual(allowed.returncode, 0, allowed.stderr)
+
+    def test_administrator_override_is_validated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            default = PACKAGE.package(PACKAGE.ROOT, output / "default", "a" * 64)
+            with zipfile.ZipFile(default) as archive:
+                self.assertIn(b'addon.administratorName = "Muzio Visconti"', archive.read("Viperium/Base.lua"))
+            named = PACKAGE.package(PACKAGE.ROOT, output / "named", "a" * 64, administrator="Àlda Núñez")
+            with zipfile.ZipFile(named) as archive:
+                base = archive.read("Viperium/Base.lua").decode("utf-8")
+                self.assertIn('addon.administratorName = "Àlda Núñez"', base)
+                self.assertNotIn("Muzio Visconti", base)
+            for name in ("muzio visconti", "Muzio", "Muzio  Visconti", 'Mu"zio Visconti', "Muzio-Visconti", "Muzio V2"):
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    PACKAGE.package(PACKAGE.ROOT, output / "bad", "a" * 64, administrator=name)
+
+    def test_command_line_rejects_an_invalid_administrator(self):
+        import os
+        import subprocess
+        import sys
+        environment = dict(os.environ, VIPERIUM_GUILD_HASH="a" * 64, VIPERIUM_ADMINISTRATOR="nobody")
+        with tempfile.TemporaryDirectory() as directory:
+            command = [sys.executable, str(PROJECT / "scripts" / "package.py"), "--output", directory]
+            refused = subprocess.run(command, env=environment, capture_output=True, text=True)
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertIn("VIPERIUM_ADMINISTRATOR", refused.stderr)
+            self.assertEqual(list(Path(directory).iterdir()), [])

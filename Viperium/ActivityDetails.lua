@@ -6,9 +6,9 @@ local Details = {}
 Details.__index = Details
 addon.ActivityDetails = Details
 
-local function section(sections, caption, icon)
+local function section(sections, caption, icon, count)
     local rows = {}
-    sections[#sections + 1] = { caption = caption, icon = icon, rows = rows }
+    sections[#sections + 1] = { caption = caption, icon = icon, rows = rows, count = count }
     return rows
 end
 
@@ -32,137 +32,29 @@ local function zone(platform, id)
     return name and Widgets.display(name)
 end
 
-local function zoneSections(platform, row, sections)
-    local stats = section(sections, L.activityDetailZone, "activities")
-    if row.active + row.available > 0 then
-        line(stats, L.activityZoneWork:format(row.active, row.available))
-    elseif row.potential == 0 then
-        line(stats, L.activityZoneUnknown)
-    end
-    if row.potential > 0 then
-        line(
-            stats,
-            L.activityZonePossible:format(row.potential),
-            row.potentialWork > 0 and L.activityZoneObjectives:format(row.potentialWork)
-        )
-    end
-    local places = {}
-    for id in pairs(row.remoteStarts) do
-        local name = zone(platform, id)
-        if name then
-            places[#places + 1] = name
-        end
-    end
-    table.sort(places)
-    if #places > 0 then
-        line(stats, L.activityZoneSources:format(table.concat(places, ", ")))
-    end
-    if row.readyCount > 0 then
-        line(stats, L.activityZoneReady:format(row.readyCount), row.xp and L.activityXP:format(row.xp))
-    end
-    if #row.examples > 0 then
-        local examples = section(sections, L.activityDetailExamples, "quest")
-        for _, example in ipairs(row.examples) do
-            local start = example.catalogued and example.start ~= row.map and zone(platform, example.start)
-            line(
-                examples,
-                Widgets.display(example.name),
-                start and L.activityDetailPickup:format(start),
-                nil,
-                not example.catalogued and example.id
-            )
-        end
-    end
-end
-
-local function professionSections(platform, row, sections)
-    local target, place = row.source, zone(platform, row.map)
-    if target then
-        local steps = section(sections, L.activityDetailNext, "quest")
-        local location = join(place, target.x and ("%.1f, %.1f"):format(target.x, target.y))
-        line(
-            steps,
-            L.activityRankNPC:format(Widgets.display(target.npc)),
-            join(location, row.locked and L.activityRankLevel:format(row.requiredLevel))
-        )
-        if target.estimate then
-            line(steps, L.activityRankTrainerEstimate)
-        end
-        if row.nextQuest then
-            local follow = section(sections, L.activityDetailFollow, "quest")
-            line(follow, Widgets.display(row.nextQuest), L.activityDetailAcceptRank)
-        else
-            local objectives = not row.ready and L.activityRankObjectives[target.quest]
-            if objectives then
-                line(steps, objectives)
-            end
-            if target.item then
-                line(steps, nil, L.activityRankBook, target.item)
-            end
-            if target.materials and not row.ready then
-                local supplies = section(sections, L.activityDetailSupplies, "crafting")
-                for _, material in ipairs(target.materials) do
-                    line(supplies, nil, L.activityDetailQuantity:format(material[2]), material[1])
-                end
-            end
-        end
-    elseif row.kind == "gather" then
-        local gathering = section(sections, L.activityDetailNext, "activities")
-        line(
-            gathering,
-            place and L.activityGather:format(place)
-                or row.profession.id == 356 and L.activityGatherFishing
-                or L.activityUnavailable
-        )
-    elseif row.options and #row.options > 0 then
-        for _, option in ipairs(row.options) do
-            local recipe = option.recipe
-            local supplies = section(sections, L.activityCraftTitle, "crafting")
-            line(
-                supplies,
-                Widgets.display(recipe.name),
-                L.activityCraftDifficulty[recipe.difficulty],
-                recipe.item
-            )
-            for _, material in ipairs(option.materials) do
-                local availability = not material.missing and L.activityDetailStockUnknown
-                    or material.missing == 0 and L.activityDetailInBag
-                    or L.activityDetailMissing:format(material.missing)
-                line(
-                    supplies,
-                    nil,
-                    join(L.activityDetailQuantity:format(material.need), availability),
-                    material.id
-                )
-            end
-        end
-        if row.farm and place then
-            local farm = section(sections, L.activityDetailFarm, "activities")
-            local alternative = zone(platform, row.farm.alternative)
-            line(
-                farm,
-                nil,
-                join(L.activityDetailQuantity:format(row.farm.quantity), place, alternative),
-                row.farm.item
-            )
-        end
-    else
-        line(section(sections, L.activityDetailNext, "crafting"), L.activityCraftRead)
-    end
-end
-
-local function reward(rows, item, source)
+local function reward(rows, item, source, service)
     local slot = item.slot and L.equipmentSlots[item.slot]
     local score = item.delta and L.activityDetailGain:format(item.delta)
+    if item.comparisonResult then
+        local p = addon.ComparisonPresentation
+        if p.personalStale(item.comparisonResult, service) then
+            score = L.comparisonUpdating
+        else
+            local labels = p.labels(item.comparisonResult)
+            table.insert(labels, 1, (p.gain(item.comparisonResult)))
+            score = table.concat(labels, " · ")
+        end
+    end
     line(
         rows,
         item.name and Widgets.display(item.name),
         join(source, score, slot, item.partial and L.activityEstimate),
         item.id
     )
+    rows[#rows].link = item.comparisonResult and item.comparisonResult.item.link
 end
 
-local function questSections(platform, row, sections)
+local function questSections(platform, row, sections, service)
     local state = row.ready and L.activityTurnIn
         or row.source == "map" and L.activityMapOffer
         or row.source == "chain" and L.activityChainOffer
@@ -202,7 +94,8 @@ local function questSections(platform, row, sections)
             reward(
                 rewards,
                 row.reward,
-                row.reward.choice and L.activityDetailChoice or L.activityDetailGuaranteed
+                row.reward.choice and L.activityDetailChoice or L.activityDetailGuaranteed,
+                service
             )
         end
         for _, kind in ipairs({ "reward", "choice" }) do
@@ -224,9 +117,9 @@ local function questLocation(platform, entry)
     return join(entry.npc and Widgets.display(entry.npc), zone(platform, entry.map))
 end
 
-local function dungeonSections(platform, row, sections)
+local function dungeonSections(platform, row, sections, service)
     if #row.quests > 0 then
-        local quests = section(sections, L.activityDetailInJournal, "quest")
+        local quests = section(sections, L.activityDetailInJournal, "quest", #row.quests)
         for _, entry in ipairs(row.quests) do
             line(quests, Widgets.display(entry.name), nil, nil, entry.id)
         end
@@ -258,38 +151,59 @@ local function dungeonSections(platform, row, sections)
         end
     end
     if #sections == 0 then
-        line(section(sections, L.activityFilters.quests, "quest"), L.activityDetailDungeonQuestEmpty)
+        line(section(sections, L.experienceModes.quests, "quest"), L.activityDetailDungeonQuestEmpty)
     end
     if row.reward then
         local rewards = section(sections, L.activityDetailRewards, "upgrades")
-        reward(rewards, row.reward, row.rewardQuest and Widgets.display(row.rewardQuest))
+        reward(rewards, row.reward, row.rewardQuest and Widgets.display(row.rewardQuest), service)
     end
-    local loot = section(sections, L.activityOpenLoot, "dungeon")
-    for _, item in ipairs(row.loot and row.loot.upgrades or {}) do
-        local sources = {}
-        for _, group in ipairs(Catalogue.sources(row.dungeonKey, item.id)) do
-            sources[#sources + 1] = Widgets.display(Catalogue.sourceName(group))
+    -- Loot that improves the character, grouped by boss or other source.
+    local loot, groups, order = row.loot and row.loot.upgrades or {}, {}, {}
+    for _, item in ipairs(loot) do
+        local sources = Catalogue.sources(row.dungeonKey, item.id)
+        local first = sources[1] or false
+        if not groups[first] then
+            groups[first] = {}
+            order[#order + 1] = first
         end
-        reward(loot, item, table.concat(sources, ", "))
+        local others = {}
+        for index = 2, #sources do
+            others[#others + 1] = Widgets.display(Catalogue.sourceName(sources[index]))
+        end
+        table.insert(groups[first], { item = item, others = table.concat(others, ", ") })
     end
+    local rows
+    for _, group in ipairs(order) do
+        local caption = group
+                and join(
+                    Widgets.display(Catalogue.sourceName(group)),
+                    group.name and L.activityLootSources[group.kind]
+                )
+            or L.activityOpenLoot
+        rows = section(sections, caption, "dungeon", #groups[group])
+        for _, entry in ipairs(groups[group]) do
+            reward(rows, entry.item, entry.others, service)
+        end
+    end
+    local status
     if row.lootReading or (row.loot and row.loot.pending) then
-        line(loot, L.activityLootLoading)
+        status = L.activityLootLoading
     elseif row.loot and row.loot.noEquipment then
-        line(loot, L.activityLootNoEquipment)
-    elseif row.loot and #row.loot.upgrades == 0 then
-        line(loot, L.activityLootEmpty)
+        status = L.activityLootNoEquipment
+    elseif row.loot and #loot == 0 then
+        status = L.activityLootEmpty
     elseif not row.loot then
-        line(
-            loot,
-            Catalogue.drops(row.dungeonKey) and L.activityDetailLootBrowse or L.activityLootUncatalogued
-        )
+        status = Catalogue.drops(row.dungeonKey) and L.activityDetailLootBrowse or L.activityLootUncatalogued
+    end
+    if status then
+        line(rows or section(sections, L.activityOpenLoot, "dungeon"), status)
     end
 end
 
-local function makeText(parent, font, color, x, y)
-    local text = Theme.label(parent, font, color)
+local function makeText(parent, style, color, x, y)
+    local text = Theme.text(parent, style, color)
     text:SetPoint("TOPLEFT", x, y)
-    text:SetPoint("TOPRIGHT", -12, y)
+    text:SetPoint("TOPRIGHT", -10, y)
     text:SetWordWrap(true)
     return text
 end
@@ -299,11 +213,16 @@ local function makeLine(panel, platform)
     local highlight = Theme.rectangle(button, colors.hover, "HIGHLIGHT")
     highlight:SetAllPoints()
     button:SetHighlightTexture(highlight, "BLEND")
-    Widgets.itemIcon(button, 30, 8)
+    button.rule = Theme.line(button, "BOTTOM", colors.divider)
+    Widgets.itemIcon(button, 26, 8)
     button.itemIcon:ClearAllPoints()
     button.itemIcon:SetPoint("TOPLEFT", 8, -6)
-    button.main = makeText(button, "GameFontHighlight", colors.text, 8, -5)
-    button.sub = makeText(button, "GameFontHighlightSmall", colors.muted, 8, -20)
+    button.iconEdge = CreateFrame("Frame", nil, button)
+    button.iconEdge:SetPoint("TOPLEFT", button.itemIcon, "TOPLEFT", -1, 1)
+    button.iconEdge:SetPoint("BOTTOMRIGHT", button.itemIcon, "BOTTOMRIGHT", 1, -1)
+    Theme.outline(button.iconEdge, { 0, 0, 0, 1 })
+    button.main = makeText(button, "body", colors.text, 8, -6)
+    button.sub = makeText(button, "meta", colors.muted, 8, -22)
     button:SetScript("OnClick", function(self)
         if platform:inCombat() then
             return
@@ -326,53 +245,76 @@ local function makeLine(panel, platform)
     return button
 end
 
-function Details.new(parent, platform)
-    return setmetatable(
-        { parent = parent, platform = platform, panels = {}, sections = {}, requested = {} },
-        Details
-    )
+function Details.new(parent, platform, personalService)
+    return setmetatable({
+        parent = parent,
+        platform = platform,
+        panels = {},
+        sections = {},
+        requested = {},
+        personalService = personalService,
+    }, Details)
 end
 
 function Details:set(row)
     local sections, platform = {}, self.platform
-    if row.kind == "zone" then
-        zoneSections(platform, row, sections)
-    elseif row.family == "profession" then
-        professionSections(platform, row, sections)
-    elseif row.kind == "quest" then
-        questSections(platform, row, sections)
+    local service = self.personalService and self.personalService()
+    if row.kind == "quest" then
+        questSections(platform, row, sections, service)
     else
-        dungeonSections(platform, row, sections)
+        dungeonSections(platform, row, sections, service)
     end
     self.sections = sections
 end
 
+local headerHeight, columnGap = 30, 12
+
+local function makePanel(parent, content)
+    local panel = Theme.plate(parent)
+    panel.rows = {}
+    local header = CreateFrame("Frame", nil, panel)
+    header:SetPoint("TOPLEFT", 1, -1)
+    header:SetPoint("TOPRIGHT", -1, -1)
+    header:SetHeight(headerHeight)
+    Theme.rectangle(header, colors.panelHeader, "BORDER"):SetAllPoints()
+    Theme.line(header, "BOTTOM", colors.frame, 1, "ARTWORK")
+    panel.icon = Theme.icon(header, content.icon, 16, colors.gold)
+    panel.icon:SetPoint("LEFT", 10, 0)
+    panel.title = Theme.text(header, "panel", colors.goldTitle)
+    panel.title:SetPoint("LEFT", 32, 0)
+    panel.title:SetPoint("RIGHT", -40, 0)
+    panel.title:SetWordWrap(false)
+    panel.count = Theme.text(header, "meta", colors.text)
+    panel.count:SetPoint("RIGHT", -10, 0)
+    panel.count:SetJustifyH("RIGHT")
+    return panel
+end
+
+-- Sections are panels with a header strip; on a wide page they fill two
+-- columns, each panel going to the shorter one.
 function Details:arrange(width)
     if not width or width < 2 then
         return
     end
     self.parent:SetWidth(width)
-    local offset, platform = 0, self.platform
+    local columns = width >= 560 and #self.sections > 1 and 2 or 1
+    local columnWidth = math.floor((width - columnGap * (columns - 1)) / columns)
+    local heights, platform = { 0, 0 }, self.platform
     for index, content in ipairs(self.sections) do
-        local panel = self.panels[index]
-        if not panel then
-            panel = Theme.plate(self.parent)
-            panel.rows = {}
-            panel.icon = Theme.icon(panel, content.icon, 17, colors.mint)
-            panel.icon:SetPoint("TOPLEFT", 9, -9)
-            panel.title = makeText(panel, "GameFontNormal", colors.gold, 34, -10)
-            self.panels[index] = panel
-        end
-        Widgets.span(panel, self.parent, 0, -offset, 1)
-        Theme.setIcon(panel.icon, content.icon, colors.mint)
+        local panel = self.panels[index] or makePanel(self.parent, content)
+        self.panels[index] = panel
+        Theme.setIcon(panel.icon, content.icon, colors.gold)
         Theme.setText(panel.title, content.caption)
+        Theme.setText(panel.count, content.count and tostring(content.count) or "")
+        panel:SetWidth(columnWidth)
         panel:Show()
-        local y = 33
+        local y = headerHeight + 2
         for rowIndex, entry in ipairs(content.rows) do
             local control = panel.rows[rowIndex] or makeLine(panel, platform)
             panel.rows[rowIndex] = control
-            Widgets.span(control, panel, 4, -y, 4)
-            Widgets.setItem(control, entry.item)
+            Widgets.span(control, panel, 1, -y, 1)
+            Widgets.setItem(control, entry.item, entry.link)
+            control.iconEdge:SetShown(entry.item ~= nil)
             local api = platform.api
             control.quest = entry.quest
                     and type(api.QuestMapFrame_OpenToQuestDetails) == "function"
@@ -393,43 +335,55 @@ function Details:arrange(width)
                 end
                 title = name and Widgets.display(name) or title or L.activityLootItemLoading
             end
-            local inset = entry.item and 47 or 8
+            local inset = entry.item and 44 or 10
             Theme.setText(control.main, title or entry.detail or "")
-            control.main:SetPoint("TOPLEFT", inset, -5)
-            local height = math.max(13, control.main:GetStringHeight() or 0) + 10
+            control.main:SetPoint("TOPLEFT", inset, -7)
+            local height = math.max(14, control.main:GetStringHeight() or 0) + 12
             local detail = title and entry.detail
             if detail then
                 Theme.setText(control.sub, detail)
-                control.sub:SetPoint("TOPLEFT", inset, -height + 2)
-                height = height + math.max(11, control.sub:GetStringHeight() or 0) + 3
+                control.sub:SetPoint("TOPLEFT", inset, -height + 3)
+                height = height + math.max(12, control.sub:GetStringHeight() or 0) + 3
             end
             control.sub:SetShown(detail ~= nil and detail ~= false and detail ~= "")
-            height = math.max(height, entry.item and 42 or 24)
+            height = math.max(height, entry.item and 40 or Theme.sizes.row)
             control:SetHeight(height)
+            control.rule:SetShown(rowIndex < #content.rows)
             control:Show()
             y = y + height
         end
         for rowIndex = #content.rows + 1, #panel.rows do
             panel.rows[rowIndex]:Hide()
         end
-        panel:SetHeight(y + 5)
-        offset = offset + y + 13
+        local height = y + 4
+        panel:SetHeight(height)
+        local column = columns == 2 and heights[2] < heights[1] and 2 or 1
+        panel:ClearAllPoints()
+        panel:SetPoint(
+            "TOPLEFT",
+            self.parent,
+            "TOPLEFT",
+            (column - 1) * (columnWidth + columnGap),
+            -heights[column]
+        )
+        heights[column] = heights[column] + height + columnGap
     end
     for index = #self.sections + 1, #self.panels do
         self.panels[index]:Hide()
     end
-    self.parent:SetHeight(math.max(1, offset))
+    self.parent:SetHeight(math.max(1, math.max(heights[1], heights[2])))
 end
 
-function Details.artwork(parent, platform)
+function Details.artwork(parent, platform, frameWidth, frameHeight)
+    frameWidth, frameHeight = frameWidth or 141, frameHeight or 72
     local frame = CreateFrame("Frame", nil, parent)
     frame:SetPoint("RIGHT", -10, 0)
-    frame:SetSize(141, 72)
+    frame:SetSize(frameWidth, frameHeight)
     local tiles = {}
     local illustration = frame:CreateTexture(nil, "ARTWORK")
     illustration:SetAllPoints()
     illustration:SetTexture("Interface\\AddOns\\Viperium\\DrownedCity.tga")
-    local fallback = Theme.icon(frame, "activities", 56, colors.mint)
+    local fallback = Theme.icon(frame, "activities", 56, colors.gold)
     fallback:SetPoint("CENTER")
     fallback:SetAlpha(0.35)
 
@@ -440,11 +394,7 @@ function Details.artwork(parent, platform)
         local custom = row.dungeonKey == "drownedCity"
         illustration:SetShown(custom)
         fallback:SetShown(not custom)
-        Theme.setIcon(
-            fallback,
-            row.profession and "crafting" or row.kind == "dungeon" and "dungeon" or "quest",
-            colors.mint
-        )
+        Theme.setIcon(fallback, row.kind == "dungeon" and "dungeon" or "quest", colors.gold)
         local map = row.map or (row.activity and row.activity.mapID)
         local api = platform.api.C_Map
         if custom or not map or not api then
@@ -470,9 +420,9 @@ function Details.artwork(parent, platform)
         if type(files) ~= "table" or #files < columns * rows then
             return
         end
-        local scale = math.min(141 / layer.layerWidth, 72 / layer.layerHeight)
-        local left = (141 - scale * layer.layerWidth) / 2
-        local top = (72 - scale * layer.layerHeight) / 2
+        local scale = math.min(frameWidth / layer.layerWidth, frameHeight / layer.layerHeight)
+        local left = (frameWidth - scale * layer.layerWidth) / 2
+        local top = (frameHeight - scale * layer.layerHeight) / 2
         for index = 1, columns * rows do
             local texture = tiles[index] or frame:CreateTexture(nil, "ARTWORK")
             tiles[index] = texture

@@ -26,6 +26,10 @@ $expected = @(
     Get-Content -LiteralPath (Join-Path $PSScriptRoot '../Viperium/Viperium.toc') |
         ForEach-Object { $_.Trim() } | Where-Object { $_ -match '\.lua$|^## (?:IconTexture|X-Viperium-Texture):' }
 ).Count + 1
+# The client loads Bindings.xml without a TOC entry; the installer copies it too.
+if (Test-Path -LiteralPath (Join-Path $PSScriptRoot '../Viperium/Bindings.xml') -PathType Leaf) {
+    $expected += 1
+}
 
 try {
     [System.IO.Directory]::CreateDirectory($sibling) | Out-Null
@@ -41,6 +45,7 @@ try {
     $files = @(Get-ChildItem -LiteralPath $destination -File)
     Assert ($files.Count -eq $expected) 'Installed files did not match the manifest.'
     Assert (Test-Path -LiteralPath (Join-Path $destination 'Emblem.tga')) 'Installed files did not include the addon icon.'
+    Assert (Test-Path -LiteralPath (Join-Path $destination 'Bindings.xml')) 'Installed files did not include the key bindings.'
     Assert (Test-Path -LiteralPath (Join-Path $destination 'MinimapIcon.tga')) 'Installed files did not include the minimap artwork.'
     [System.IO.File]::WriteAllText((Join-Path $destination 'old.txt'), 'Previous installation')
     $null = & $installer -AddOnsPath $addons

@@ -7,16 +7,8 @@ addon.Crafting = Crafting
 local integer = addon.isInteger
 local maxID = 4294967295
 local day = 86400
-local claimWindow = 8
-local moderationActions = { moderate = true, extend = true, method = true }
-local deliverySignals = {
-    confirm = "order_reserved",
-    release = "order_released",
-    sent = "order_sent",
-    receive = "order_received",
-    cancel = "order_closed",
-    moderate = "order_closed",
-}
+local maxActive = 16
+Crafting.maxActive = maxActive
 
 function Crafting.new(core)
     return setmetatable({
@@ -25,6 +17,7 @@ function Crafting.new(core)
         claims = {},
         publicClaims = {},
         replies = {},
+        served = {},
         queries = {},
         retries = {},
         outcomes = {},
@@ -37,7 +30,7 @@ function Crafting:reset()
     self.transport, self.pingAt, self.registerAt, self.maintenanceAt = nil, nil, nil, nil
     self.pending, self.claims, self.replies, self.queries, self.retries = {}, {}, {}, {}, {}
     self.outcomes, self.nextCompaction, self.reconcileAt = {}, nil, nil
-    self.publicClaims = {}
+    self.publicClaims, self.served = {}, {}
     self.audit, self.auditReplies = nil, nil
     self.preparedBags, self.preparedCounts = nil, nil
     self.deliveries = addon.DeliveryObservations.new(self.core)
@@ -254,7 +247,13 @@ function Crafting:eligible(guid, order, profile)
         if
             (order.profession == 0 or order.profession == profession)
             and self:registered(guid, profession)
-            and Order.offerMatches(recipes and recipes[profession], order.recipe, order.item)
+            and Order.offerMatches(
+                recipes and recipes[profession],
+                order.recipe,
+                order.item,
+                order.service,
+                profession
+            )
         then
             return true
         end
@@ -281,7 +280,17 @@ function Crafting:create(input)
     local profession, recipe = input.profession or 0, input.recipe or 0
     local quantity, method = input.quantity, input.method
     local duration = Order.durations[input.duration]
-    local item, variant = Order.item(input.item)
+    local service = input.service == true or nil
+    local item, variant
+    if service then
+        -- A service has no output item and is always delivered in person.
+        item, method = 0, 1
+        if recipe == 0 or profession ~= Order.serviceProfession or (input.item and input.item ~= "") then
+            return nil, "craftInvalid"
+        end
+    else
+        item, variant = Order.item(input.item)
+    end
     local reason, notes = input.reason, input.notes
     local materials = Order.materials(input.materials or "")
     if
@@ -310,27 +319,29 @@ function Crafting:create(input)
         and (
             target == core.character
             or not core.roster.members[target]
-            or not self:eligible(target, { profession = profession, recipe = recipe, item = item })
+            or not self:eligible(
+                target,
+                { profession = profession, recipe = recipe, item = item, service = service }
+            )
         )
     then
         return nil, "craftIneligible"
     end
-    if not addon.DeliveryReader.transferable(core.platform, variant or item) then
+    if not service and not addon.DeliveryReader.transferable(core.platform, variant or item) then
         return nil, "craftTransferUnknown"
     end
-    if not target and not self:hasSupplier({ profession = profession, recipe = recipe, item = item }) then
+    if
+        not target
+        and not self:hasSupplier({ profession = profession, recipe = recipe, item = item, service = service })
+    then
         return nil, "craftIneligible"
     end
-    local active = 0
     for _, existing in ipairs(self:list()) do
-        if existing.owner == core.character then
-            if now - existing.created < 10 then
-                return nil, "craftCreateCooldown"
-            end
-            active = active + (Order.open(existing, now) and 1 or 0)
+        if existing.owner == core.character and now - existing.created < 10 then
+            return nil, "craftCreateCooldown"
         end
     end
-    if active >= 16 then
+    if self:activeCount(now) >= maxActive then
         return nil, "craftLimit"
     end
     local id = core.platform:nonce(core.character .. ":order")
@@ -358,6 +369,7 @@ function Crafting:create(input)
         reason = reason,
         notes = notes,
         materials = materials,
+        service = service,
     }
     if not self.transport.outbox:canEnqueue() then
         return nil, "syncQueueFull"
@@ -370,6 +382,16 @@ function Crafting:create(input)
         addon.DebugLog.event("order_created")
     end
     return order, "craftSaved"
+end
+
+function Crafting:activeCount(now)
+    local active = 0
+    for _, existing in ipairs(self:list()) do
+        if existing.owner == self.core.character and Order.open(existing, now) then
+            active = active + 1
+        end
+    end
+    return active
 end
 
 function Crafting:list()
@@ -397,409 +419,6 @@ function Crafting:list()
     return orders
 end
 
-function Crafting:reply(sender, now)
-    if now < (self.replies[sender] or 0) then
-        return
-    end
-    self.replies[sender] = now + 55
-    local data, guid = self:data(false), self.core.character
-    if not data then
-        return
-    end
-    local registered = data.artisans[guid]
-    for profession, value in pairs(registered or {}) do
-        self.transport:enqueue(
-            { table.concat({ "R", profession, value.revision, value.active and 1 or 0 }, "|") },
-            sender
-        )
-    end
-    local live, closed = {}, {}
-    local server = self.core.platform:serverTime()
-    for _, order in ipairs(self:list()) do
-        if order.owner == guid and (not order.target or order.target == sender) then
-            local group = Order.open(order, server) and live or closed
-            group[#group + 1] = order
-        end
-    end
-    local count = 0
-    for _, group in ipairs({ live, closed }) do
-        for _, order in ipairs(group) do
-            if not self:publish(order, sender) then
-                return
-            end
-            count = count + 1
-            if count >= 16 then
-                return
-            end
-        end
-    end
-end
-
-function Crafting:request(order)
-    if self.transport and order.owner ~= self.core.character then
-        local key, now = Order.key(order.owner, order.id), self.core.platform:time()
-        if
-            now
-            and now >= (self.queries[key] or 0)
-            and self.transport:enqueue({ "Q|" .. order.id }, order.owner)
-        then
-            self.queries[key] = now + 15
-        end
-    end
-end
-
-function Crafting:replyToOrder(sender, id, now)
-    local order = self:get(self.core.character, id)
-    local key = Order.key(sender, id)
-    if
-        order
-        and (not order.target or order.target == sender)
-        and now >= (self.queries[key] or 0)
-        and self:publish(order, sender)
-    then
-        self.queries[key] = now + 15
-    end
-end
-
-function Crafting:acceptSnapshot(order)
-    local current = self:get(order.owner, order.id)
-    if current then
-        if
-            order.revision <= current.revision
-            or order.created ~= current.created
-            or order.item ~= current.item
-            or order.recipe ~= current.recipe
-            or order.profession ~= current.profession
-            or order.variant ~= current.variant
-            or order.quantity ~= current.quantity
-            or (current.target ~= order.target and order.target)
-            or order.changed < current.changed
-            or (
-                (current.status == "completed" or current.status == "cancelled")
-                and current.status ~= order.status
-            )
-        then
-            return
-        end
-    end
-    if self:save(order) then
-        addon.Finalizations.order(self.core, order)
-        if addon.DebugLog then
-            addon.DebugLog.event("order_sync_applied")
-        end
-        local key = Order.key(order.owner, order.id)
-        self.publicClaims[key] = nil
-        if not (self.pending[key] and self.pending[key].evidence) then
-            self.pending[key], self.retries[key] = nil, nil
-        end
-        if order.target or order.assignee == self.core.character then
-            self.core:notify("noticeOrder", false, nil, key, "crafting", key, order.changed)
-        elseif
-            not current
-            and order.owner ~= self.core.character
-            and Order.state(order, self.core.platform:serverTime()) == "open"
-            and self:eligible(self.core.character, order)
-        then
-            self.core:notify("noticeCompatibleOrder", false, nil, key, "crafting")
-        end
-    end
-end
-
-function Crafting:candidate(order)
-    local claim = self.claims[order.id]
-    local at = self.core.platform:serverTime()
-    if
-        claim
-        and at
-        and claim.at + day > at
-        and claim.revision == order.revision
-        and self.core.roster.members[claim.guid]
-        and self:eligible(claim.guid, order)
-    then
-        return claim.guid
-    end
-end
-
-function Crafting:publicClaim(order, now)
-    local claim = not order.target and self.publicClaims[Order.key(order.owner, order.id)]
-    if
-        now
-        and claim
-        and claim.revision == order.revision
-        and claim.at + day > now
-        and self.core.roster.members[claim.guid]
-    then
-        return claim
-    end
-end
-
-function Crafting:observeClaim(owner, id, revision, actor, at, now)
-    local order = self:get(owner, id)
-    if
-        not order
-        or order.target
-        or actor == owner
-        or not self.core.roster.members[actor]
-        or order.status ~= "open"
-        or order.revision ~= revision
-        or at < math.max(order.created, now - day)
-        or at > now + 30
-        or at >= order.expires
-        or not Order.open(order, now)
-    then
-        return
-    end
-    local previous = self:publicClaim(order, now)
-    if not previous or at < previous.at or (at == previous.at and actor < previous.guid) then
-        self.publicClaims[Order.key(owner, id)] = { guid = actor, at = at, revision = revision }
-    end
-    if owner == self.core.character then
-        self:acceptAction(actor, id, revision, "claim", { quantity = 0, row = 0 }, at, now)
-    end
-end
-
-function Crafting:acceptAction(actor, id, revision, action, argument, at, now)
-    local core = self.core
-    local order = self:get(core.character, id)
-    if not order or at < order.created or at > now + 30 then
-        return false
-    end
-    if order.target and actor ~= order.target and actor ~= order.owner then
-        return false
-    end
-    if order.revision ~= revision then
-        if order.revision > revision and actor ~= order.owner then
-            self:replyToOrder(actor, id, core.platform:time())
-        end
-        return false
-    end
-    if action == "claim" then
-        if
-            actor == order.owner
-            or order.status ~= "open"
-            or at >= order.expires
-            or now - at >= day
-            or not Order.open(order, now)
-        then
-            return false
-        end
-        if not self:eligible(actor, order) then
-            core.profiles:requestMemberProfile(actor, true)
-            return false
-        end
-        local claim = self.claims[id]
-        if
-            not claim
-            or claim.revision ~= revision
-            or not self:eligible(claim.guid, order)
-            or at < claim.at
-            or (at == claim.at and actor < claim.guid)
-        then
-            self.claims[id] = {
-                guid = actor,
-                revision = revision,
-                at = at,
-                decideAt = claim and claim.revision == revision and claim.decideAt
-                    or now + (order.target and 0 or claimWindow),
-            }
-            self.reconcileAt = nil
-            core:notify("noticeOrderClaim")
-        end
-        if order.target then
-            self:acceptAction(core.character, id, revision, "confirm", { quantity = 0, row = 0 }, now, now)
-        end
-        return true
-    end
-    if action == "confirm" then
-        argument.candidate = self:candidate(order)
-    end
-    local moderate = moderationActions[action] and not order.target and self:canModerate(actor)
-    if action == "public" then
-        local public = self:data(false).shared
-        local total = 0
-        for _ in pairs(public) do
-            total = total + 1
-        end
-        if total >= 1024 then
-            return false
-        end
-    end
-    if not self.transport.outbox:canEnqueue(1, order.id, action ~= "public" and order.target or nil) then
-        return false, "syncQueueFull"
-    end
-    if Order.apply(order, actor, action, argument, now, moderate, at) then
-        Order.recordDelivery(order, actor, action, argument, at)
-        addon.Finalizations.order(self.core, order)
-        if addon.DebugLog and deliverySignals[action] then
-            addon.DebugLog.event(deliverySignals[action])
-        end
-        if action == "confirm" then
-            order.reservedAt = now
-        elseif action == "release" then
-            order.reservedAt = nil
-        end
-        self.claims[id] = nil
-        self.publicClaims[Order.key(order.owner, order.id)] = nil
-        if action == "public" then
-            self:save(order)
-        end
-        self:publish(order)
-        return true
-    end
-    return false
-end
-
-function Crafting:act(order, action, quantity, row, evidence)
-    local core = self.core
-    local now = core.platform:serverTime()
-    if
-        not now
-        or not core:verified()
-        or not Order.actions[action]
-        or self:get(order.owner, order.id) ~= order
-    then
-        return "unavailable"
-    end
-    quantity, row = quantity or 0, row or 0
-    if not integer(quantity, 0, Order.maxQuantity) or not integer(row, 0, Order.maxMaterials) then
-        return "craftInvalid"
-    end
-    local argument = { quantity = quantity, row = row }
-    if evidence then
-        argument.source, argument.token = evidence.source, evidence.token
-    end
-    local guid = core.character
-    if order.owner == guid then
-        local saved, status = self:acceptAction(guid, order.id, order.revision, action, argument, now, now)
-        return saved and "craftSaved" or status or "craftInvalidAction"
-    end
-    if action == "claim" then
-        if not self:eligible(guid, order) then
-            return "craftIneligible"
-        end
-        if order.status ~= "open" or not Order.open(order, now) then
-            return "craftInvalidAction"
-        end
-    elseif moderationActions[action] then
-        if order.target or not self:canModerate(guid) then
-            return "craftInvalidAction"
-        end
-    elseif
-        order.assignee ~= guid
-        or (
-            action ~= "release"
-            and action ~= "wait"
-            and action ~= "work"
-            and action ~= "sent"
-            and action ~= "material"
-            and action ~= "returned"
-        )
-    then
-        return "craftInvalidAction"
-    end
-    if
-        action ~= "claim"
-        and not Order.canApply(order, guid, action, argument, now, moderationActions[action])
-    then
-        return "craftInvalidAction"
-    end
-    local key = Order.key(order.owner, order.id)
-    local pending = self.pending[key]
-    if pending then
-        return "craftAwaiting"
-    end
-    local count = 0
-    for _ in pairs(self.pending) do
-        count = count + 1
-    end
-    if count >= 16 then
-        return "craftLimit"
-    end
-    local data = self:data(true)
-    data.intents = data.intents or {}
-    data.intents[guid] = self.pending
-    self.outcomes[key] = nil
-    self.pending[key] = {
-        id = order.id,
-        owner = order.owner,
-        packet = Codec.action(order.id, order.revision, action, argument, now),
-        evidence = argument.token,
-        at = now,
-        action = action,
-        revision = order.revision,
-    }
-    if action == "claim" and not order.target then
-        self:observeClaim(order.owner, order.id, order.revision, guid, now, now)
-    end
-    return "craftAwaiting"
-end
-
-function Crafting:canModerate(actor)
-    local core, policy = self.core, self.core.policy
-    if not core:verified() or core.rosterStaleAt then
-        return false
-    end
-    local role = addon.Permissions.roleFor(core.roster, policy.master, actor)
-    return role == 1
-        or role == 2
-        or addon.Permissions.can(core.roster, policy.master, policy.deputy, actor, "moderatePublic")
-end
-
-function Crafting:pendingFor(order)
-    return self.pending[Order.key(order.owner, order.id)]
-end
-
-local function mailCandidate(core, order, at)
-    return order
-        and order.assignee == core.character
-        and order.method ~= 1
-        and Order.open(order, at)
-        and order.sent < order.quantity
-        and core.roster.members[order.owner]
-end
-
-function Crafting:canDraft(order)
-    local core = self.core
-    local at = core.platform:serverTime()
-    return at and core:verified() and mailCandidate(core, order, at)
-end
-
-function Crafting:singleMailOrder()
-    local core = self.core
-    local at = core.platform:serverTime()
-    if not at or not core:verified() then
-        return nil
-    end
-    local order
-    for _, row in ipairs(self:list()) do
-        if mailCandidate(core, row, at) then
-            if order then
-                return nil
-            end
-            order = row
-        end
-    end
-    return order
-end
-
-function Crafting:draftMail(order)
-    local member = self:canDraft(order)
-    if not member or not member.target then
-        return "craftInvalidAction"
-    end
-    local status = addon.DeliveryReader.draft(self.core, member.target, order)
-    if
-        status == "craftMailDrafted"
-        or status == "craftMailDraftAttachments"
-        or status == "craftMailDraftReview"
-    then
-        if addon.DebugLog then
-            addon.DebugLog.event("order_mail_draft_prepared")
-        end
-    end
-    return status
-end
-
 function Crafting:maintain(now)
     if not self.transport or now < (self.maintenanceAt or 0) then
         return
@@ -814,6 +433,7 @@ function Crafting:maintain(now)
         self.reconcileAt = now + (next(self.claims) and 2 or 15)
         addon.OrderLifecycle.reconcile(self, server)
         addon.OrderReadiness.check(self, server)
+        self:checkCompatibility(server)
     end
     if now >= (self.nextCompaction or 0) then
         self.nextCompaction = now + 600
@@ -869,99 +489,6 @@ function Crafting:observe(event, first, second)
     self.deliveries:observe(event, first, second)
 end
 
-function Crafting:deliverySuggestions(order)
-    if self.core:verified() then
-        return self.deliveries:suggestions(order)
-    end
-    return {}
-end
-
-function Crafting:confirmDelivery(order, option)
-    if not self.core:verified() or self:get(order.owner, order.id) ~= order then
-        return "unavailable"
-    end
-    if self:pendingFor(order) then
-        return "craftAwaiting"
-    end
-    for _, current in ipairs(self:deliverySuggestions(order)) do
-        if
-            current.token == option.token
-            and current.action == option.action
-            and current.quantity == option.quantity
-            and current.row == option.row
-        then
-            local result = self:act(order, current.action, current.quantity, current.row, current)
-            if result == "craftSaved" or result == "craftAwaiting" then
-                self.deliveries.consume(current)
-            end
-            return result
-        end
-    end
-    return "craftEvidenceUnavailable"
-end
-
-function Crafting:acceptEvidence(actor, id, revision, action, argument, at, now)
-    local order = self:get(self.core.character, id)
-    if not order or (order.target and order.target ~= actor) then
-        return
-    end
-    local previous = Order.findEvidence(order, actor, argument.token)
-    local status = "r"
-    if previous then
-        if
-            previous.revision == revision + 1
-            and previous.action == action
-            and previous.row == argument.row
-            and previous.source == argument.source
-            and previous.quantity == argument.quantity
-        then
-            status = "a"
-        end
-    elseif actor == order.assignee then
-        if revision ~= order.revision then
-            status = "c"
-        else
-            local applied, reason = self:acceptAction(actor, id, revision, action, argument, at, now)
-            if reason == "syncQueueFull" then
-                return
-            end
-            if applied then
-                status = "a"
-            end
-        end
-    end
-    local transport = self.transport
-    if transport then
-        transport:enqueue({ Codec.evidenceResult(id, argument.token, status) }, actor)
-        if revision < order.revision then
-            self:replyToOrder(actor, id, self.core.platform:time())
-        end
-    end
-end
-
-function Crafting:evidenceResult(owner, id, token, status, now)
-    local key = Order.key(owner, id)
-    local pending = self.pending[key]
-    if pending and pending.evidence == token then
-        self.pending[key], self.retries[key] = nil, nil
-        if status ~= "a" then
-            self.deliveries:release(token)
-        end
-        self.outcomes[key] = { status = status, expires = now + 180 }
-        local order = self:get(owner, id)
-        if order and order.revision <= pending.revision then
-            self:request(order)
-        end
-    end
-end
-
-function Crafting:deliveryOutcome(order)
-    local result = self.outcomes[Order.key(order.owner, order.id)]
-    if result then
-        return result.status
-    end
-end
-
 function Crafting:availableCount()
     local now, count = self.core.platform:serverTime(), 0
     local profile = self.core.profiles:localProfile(self.core.character)
@@ -998,11 +525,121 @@ function Crafting:hasArtisanRecipes(guid)
     for profession, group in pairs((profile and profile.recipes) or {}) do
         if self:registered(guid, profession) then
             for _, recipe in pairs(group.values) do
-                if recipe.output and recipe.output.item then
+                if recipe.output and recipe.output.item or Order.serviceRecipe(recipe, profession) then
                     return true
                 end
             end
         end
     end
     return false
+end
+
+-- A service order stores no item, so its title comes from the recipe name
+-- an involved artisan shared, then from the client spell name.
+function Crafting:recipeName(order)
+    local core = self.core
+    for _, guid in ipairs({ order.assignee, order.target, core.character }) do
+        local profile = core.profiles:memberProfile(guid)
+        local group = profile and profile.recipes and profile.recipes[order.profession]
+        local entry = group and group.values and group.values[order.recipe]
+        if entry and addon.Profile.validText(entry.name, 160) then
+            return entry.name
+        end
+    end
+    local data = self:data(false)
+    for guid in pairs(data and data.artisans or {}) do
+        local profile = core.profiles:memberProfile(guid)
+        local group = profile and profile.recipes and profile.recipes[order.profession]
+        local entry = group and group.values and group.values[order.recipe]
+        if entry and addon.Profile.validText(entry.name, 160) then
+            return entry.name
+        end
+    end
+    local spells = core.platform.api.C_Spell
+    local name = spells and core.platform:read(spells.GetSpellName, order.recipe)
+    return addon.Profile.validText(name, 160) and name or nil
+end
+
+-- Coherent evidence that an artisan can no longer fulfil an order: their
+-- own profile retired the order's profession after it had been observed and
+-- the current profession list no longer contains it. A recipe is never
+-- forgotten without its profession, so a missing recipe alone proves nothing.
+function Crafting:lostProfession(guid, profession, profile)
+    profile = profile or self.core.profiles:memberProfile(guid)
+    local retired = profile and profile.retiredProfessions and profile.retiredProfessions[profession]
+    if not retired or profession == 0 then
+        return false
+    end
+    for _, skill in ipairs((profile.professions and profile.professions.values) or {}) do
+        if skill.id == profession then
+            return false
+        end
+    end
+    return true
+end
+
+-- The artisan who holds or is asked for an open order.
+local function responsibleArtisan(order)
+    return order.assignee or order.target
+end
+
+function Crafting:incompatible(order, now)
+    local guid = responsibleArtisan(order)
+    return guid ~= nil
+        and Order.open(order, now or self.core.platform:serverTime())
+        and self:lostProfession(guid, order.profession)
+end
+
+-- An artisan who loses a profession loses its registration, and orders they
+-- hold for it return to open through the ordinary release intent, which the
+-- issuer applies and publishes. Delivered materials stay recorded with the
+-- artisan as for any release. An order with a recorded shipment or receipt
+-- cannot be released and keeps the "Incompatibile" flag. The artisan is told
+-- once per lost profession; the marker survives a relog.
+function Crafting:checkCompatibility(now)
+    local core = self.core
+    local data = self:data(false)
+    local guid = core.character
+    local profile = data and core.profiles:localProfile(guid)
+    if not profile or not now then
+        return
+    end
+    local lost = {}
+    for profession, registration in pairs(data.artisans[guid] or {}) do
+        if registration.active and self:lostProfession(guid, profession, profile) then
+            lost[profession] = profile.retiredProfessions[profession]
+            self:setRegistration(profession, false)
+        end
+    end
+    for _, order in ipairs(self:list()) do
+        if responsibleArtisan(order) == guid and Order.open(order, now) then
+            local retired = self:lostProfession(guid, order.profession, profile)
+                and profile.retiredProfessions[order.profession]
+            if retired then
+                lost[order.profession] = retired
+                if
+                    order.assignee == guid
+                    and not self.pending[Order.key(order.owner, order.id)]
+                    and Order.canApply(order, guid, "release", { quantity = 0, row = 0 }, now)
+                then
+                    self:act(order, "release")
+                end
+            end
+        end
+    end
+    data.incompatible = data.incompatible or {}
+    local noticed = data.incompatible[guid] or {}
+    data.incompatible[guid] = noticed
+    for profession, at in pairs(lost) do
+        if noticed[profession] ~= at then
+            noticed[profession] = at
+            local key = "lost/" .. profession
+            core:notify("noticeArtisanIncompatible", false, nil, key, "crafting", nil, at)
+        end
+    end
+    for profession in pairs(noticed) do
+        if not lost[profession] then
+            noticed[profession] = nil
+        end
+    end
 end

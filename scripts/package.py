@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parents[1] / "Viperium"
 TOC = "Viperium.toc"
 LUA_FILE = re.compile(r"[A-Za-z][A-Za-z0-9_]*\.lua")
 TEXTURE_PATH = re.compile(r"Interface\\AddOns\\Viperium\\([A-Za-z][A-Za-z0-9_]*\.tga)")
+ADMINISTRATOR = re.compile(r"[^\W\d_]{2,24} [^\W\d_]{2,24}")
+ADMINISTRATOR_MARKER = 'addon.administratorName = "Muzio Visconti"'
 VERSION = re.compile(r"([1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})")
 
 
@@ -26,6 +28,13 @@ def check_floor(version: str, minimum: str) -> None:
     current, floor = version_parts(version), version_parts(minimum)
     if floor[0] != current[0] or floor > current:
         raise ValueError("Minimum version must be in the same major and no newer than the build")
+
+
+def check_administrator(name: str) -> str:
+    """Validate an administrator character name in the "First Surname" form."""
+    if not ADMINISTRATOR.fullmatch(name) or not all(part[0].isupper() for part in name.split(" ")):
+        raise ValueError("Expected the administrator as 'First Surname' with capitalized letters only")
+    return name
 
 
 def manifest(runtime: Path) -> tuple[str, list[str]]:
@@ -63,6 +72,12 @@ def manifest(runtime: Path) -> tuple[str, list[str]]:
                 raise ValueError(f"Invalid runtime file: {path}")
             entries.append(line)
             seen.add(line.casefold())
+    # The client loads Bindings.xml from the addon folder without a TOC entry.
+    bindings = runtime / "Bindings.xml"
+    if bindings.exists():
+        if not bindings.is_file() or bindings.is_symlink():
+            raise ValueError(f"Invalid runtime file: {bindings}")
+        entries.append("Bindings.xml")
     if not project or not version or not minimum:
         raise ValueError("Missing project metadata or invalid version")
     check_floor(version, minimum)
@@ -79,6 +94,7 @@ def manifest(runtime: Path) -> tuple[str, list[str]]:
 def package(
     runtime: Path, output: Path, guild_hash: str | None = None, mode: str = "debug",
     *, version: str | None = None, minimum_version: str | None = None,
+    administrator: str | None = None,
 ) -> Path:
     source_version, files = manifest(runtime)
     version = source_version if version is None else version
@@ -116,6 +132,12 @@ def package(
         if base.count(marker) != 1:
             raise ValueError("Missing or ambiguous guild digest placeholder")
         base = base.replace(marker, f'addon.configuredGuildHash = "{guild_hash.lower()}"'.encode("ascii"))
+    if administrator:
+        marker = ADMINISTRATOR_MARKER.encode("ascii")
+        if base.count(marker) != 1:
+            raise ValueError("Missing or ambiguous administrator placeholder")
+        name = check_administrator(administrator)
+        base = base.replace(marker, f'addon.administratorName = "{name}"'.encode("utf-8"))
     if mode == "production":
         base = base.replace(b"addon.debugBuild = true", b"addon.debugBuild = false")
         toc = toc.replace("## X-Viperium-Mode: debug", "## X-Viperium-Mode: production")
@@ -156,8 +178,22 @@ if __name__ == "__main__":
     parser.add_argument("--mode", choices=("debug", "production"), default="debug")
     parser.add_argument("--version", help="Override the build's numeric version")
     parser.add_argument("--minimum-version", help="Oldest compatible version in the same major")
+    parser.add_argument(
+        "--unconfigured", action="store_true",
+        help="Build without the guild digest for local development only; never distribute it",
+    )
     args = parser.parse_args()
+    guild_hash = os.getenv("VIPERIUM_GUILD_HASH")
+    if not guild_hash and not args.unconfigured:
+        parser.error("Set VIPERIUM_GUILD_HASH: distributed archives always embed the guild digest")
+    try:
+        administrator = os.getenv("VIPERIUM_ADMINISTRATOR") or None
+        if administrator:
+            check_administrator(administrator)
+    except ValueError as error:
+        parser.error(f"VIPERIUM_ADMINISTRATOR: {error}")
     print(package(
-        ROOT, args.output, os.getenv("VIPERIUM_GUILD_HASH"), args.mode,
+        ROOT, args.output, guild_hash, args.mode,
         version=args.version, minimum_version=args.minimum_version,
+        administrator=administrator,
     ))

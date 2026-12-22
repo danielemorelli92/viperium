@@ -93,7 +93,7 @@ local function sortedKeys(map)
     return keys
 end
 
-function Codec.encode(profile, owners, offset, link, compact)
+function Codec.encode(profile, owners, offset, link)
     offset = offset or 0
     local rows = {}
     local function add(...)
@@ -106,21 +106,17 @@ function Codec.encode(profile, owners, offset, link, compact)
         local combat = profile.combat
         if combat then
             add("B", combat.observedAt, combat.role or "-", combat.preferred or "-", field(combat.name))
-            if compact then
-                if combat.primary then
-                    add("S", combat.primary)
-                end
-                for _, id in ipairs(sortedKeys(combat.armor or {})) do
-                    add("A", id)
-                end
-                if compact == "V" then
-                    if combat.specialization then
-                        add("s", combat.specialization)
-                    end
-                    for _, id in ipairs(sortedKeys(combat.professionSpecs or {})) do
-                        add("x", id)
-                    end
-                end
+            if combat.primary then
+                add("S", combat.primary)
+            end
+            for _, id in ipairs(sortedKeys(combat.armor or {})) do
+                add("A", id)
+            end
+            if combat.specialization then
+                add("s", combat.specialization)
+            end
+            for _, id in ipairs(sortedKeys(combat.professionSpecs or {})) do
+                add("x", id)
             end
             for _, id in ipairs(addon.Profile.weaponSkillIDs) do
                 local skill = combat.skills and combat.skills[id]
@@ -144,13 +140,11 @@ function Codec.encode(profile, owners, offset, link, compact)
         local skills = profile.professions
         if skills then
             add("P", skills.observedAt)
-            if compact then
-                for index, id in ipairs(sortedKeys(skills.removed or {})) do
-                    if index > 8 then
-                        break
-                    end
-                    add("X", id)
+            for index, id in ipairs(sortedKeys(skills.removed or {})) do
+                if index > 8 then
+                    break
                 end
+                add("X", id)
             end
             for _, skill in ipairs(skills.values) do
                 add("p", skill.slot, skill.id, skill.rank, skill.maximum, skill.observedAt, field(skill.name))
@@ -174,21 +168,14 @@ function Codec.encode(profile, owners, offset, link, compact)
             if index > offset then
                 local recipe = group.values[id]
                 local output = recipe.output
-                local header, row
-                if compact then
-                    if not groupAt then
-                        groupAt = recipe.observedAt
-                        header = table.concat({ "g", skill, groupAt, groupName }, "|")
-                    end
-                    local stamp = recipe.observedAt == groupAt and "" or recipe.observedAt
-                    row = table.concat({ "r", id, stamp, field(recipe.name) }, "|")
-                else
-                    row = table.concat(
-                        { "R", skill, id, recipe.observedAt, groupName, field(recipe.name) },
-                        "|"
-                    )
+                local header
+                if not groupAt then
+                    groupAt = recipe.observedAt
+                    header = table.concat({ "g", skill, groupAt, groupName }, "|")
                 end
-                if output or not compact then
+                local stamp = recipe.observedAt == groupAt and "" or recipe.observedAt
+                local row = table.concat({ "r", id, stamp, field(recipe.name) }, "|")
+                if output then
                     row = row
                         .. "|"
                         .. table.concat({
@@ -246,9 +233,12 @@ local function readWeapon(result, fields)
     local id, rank, maximum =
         number(fields[2], 1, 4294967295), number(fields[3], 0, 65535), number(fields[4], 0, 65535)
     local at, name = number(fields[5], 1, combat and combat.observedAt or 0), unfield(fields[6], 96)
+    if combat and id and not addon.Profile.weaponSkills[id] then
+        -- A newer client may report skill lines this version does not know.
+        return true
+    end
     if
         not combat
-        or not addon.Profile.weaponSkills[id]
         or not rank
         or not maximum
         or rank > maximum
@@ -568,7 +558,6 @@ local records = {
     p = { 7, readProfession },
     T = { 3, readTalents },
     t = { 6, readTalent },
-    R = { 11, readRecipe },
     g = { 4, readCompactGroup },
     r = { 4, readCompactRecipe },
 }
@@ -593,8 +582,7 @@ function Codec.decode(body, now)
             end
         end
         local record = records[f[1]]
-        local validLength = record
-            and (#f == record[1] or (f[1] == "R" and #f == 12) or (f[1] == "r" and #f == 10))
+        local validLength = record and (#f == record[1] or (f[1] == "r" and #f == 10))
         if not validLength or not record[2](result, f, state) then
             return nil
         end

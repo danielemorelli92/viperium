@@ -73,16 +73,25 @@ local cases = {
         key = "ranks",
         run = function()
             local roster = {
-                leader = owner,
-                members = { [owner] = {}, [artisan] = { rankKey = "six" } },
+                leader = artisan,
+                members = { [owner] = { guid = owner, rankKey = "six" }, [artisan] = { guid = artisan } },
+                byName = { [addon.asciiLower(addon.administratorName)] = owner },
                 automaticRanks = { "two", "three", "four", "five", "six" },
             }
-            verify(addon.Permissions.canManage(roster, nil, owner) == "master")
+            -- The administrator is the named character, not the native leader.
+            verify(addon.Permissions.canManage(roster, owner) == "administrator")
+            verify(not addon.Permissions.canManage(roster, artisan))
+            verify(addon.Permissions.can(roster, nil, owner, "guildDiagnostics"))
+            verify(not addon.Permissions.can(roster, nil, artisan, "guildDiagnostics"))
+            verify(addon.Permissions.roleFor(roster, nil, owner) == 6)
+            roster.leader = owner
+            roster.members[owner], roster.members[artisan] =
+                { guid = owner }, { guid = artisan, rankKey = "six" }
             verify(addon.Permissions.roleFor(roster, nil, artisan) == 6)
-            verify(addon.Permissions.can(roster, nil, nil, artisan, "participate"))
-            verify(not addon.Permissions.can(roster, nil, nil, artisan, "moderatePublic"))
+            verify(addon.Permissions.can(roster, nil, artisan, "participate"))
+            verify(not addon.Permissions.can(roster, nil, artisan, "moderatePublic"))
             roster.readOnly = true
-            verify(not addon.Permissions.canManage(roster, nil, owner))
+            verify(not addon.Permissions.canManage(roster, owner))
         end,
     },
     {
@@ -131,7 +140,7 @@ local cases = {
                     },
                 },
             }
-            local compact = addon.ProfileCodec.encode(input, nil, 0, nil, true)
+            local compact = addon.ProfileCodec.encode(input, nil, 0, nil)
             local received = assert(addon.ProfileCodec.decode(compact, at))
             local profile = {}
             addon.Profile.merge(profile, received, false, at)
@@ -414,10 +423,8 @@ local cases = {
             local Codec = addon.ProfileCodec
             local profile =
                 { combat = { observedAt = at, specialization = 7, professionSpecs = { [9787] = true } } }
-            local precise = assert(Codec.decode(Codec.encode(profile, nil, 0, nil, "V"), at))
+            local precise = assert(Codec.decode(Codec.encode(profile, nil, 0, nil), at))
             verify(precise.combat.specialization == 7 and precise.combat.professionSpecs[9787])
-            local legacy = assert(Codec.decode(Codec.encode(profile, nil, 0, nil, true), at))
-            verify(not legacy.combat.specialization and not legacy.combat.professionSpecs)
         end,
     },
     {

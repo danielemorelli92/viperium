@@ -2,7 +2,8 @@ local _, addon = ...
 local Event = {}
 addon.CalendarEvent = Event
 
-local day = addon.CalendarDate.day
+local Date = addon.CalendarDate
+local day = Date.day
 local max = 4294967295
 Event.retention = 14 * day
 Event.horizon = 180 * day
@@ -10,6 +11,8 @@ Event.maxEvents = 384
 Event.maxPerOwner = 32
 Event.maxParticipants = 100
 Event.maxDuration = 720
+Event.maxRepeats = 8
+Event.patterns = { "daily", "weekly", "biweekly", "monthly" }
 Event.roles = { "T", "H", "D" }
 Event.rsvps = { "C", "U", "R", "N" }
 Event.kindOrder = { "dungeon", "pvp", "progression", "social", "custom", "raid", "competition" }
@@ -84,6 +87,32 @@ function Event.valid(event, at)
         and type(event.cancelled) == "boolean"
 end
 
+--- Starts and signup deadlines of a recurring series, first occurrence
+--- included. Every occurrence keeps the civil start time in Rome and the
+--- civil lead of the signup deadline before its own start. Returns nil for
+--- an unknown pattern, a count outside 1..maxRepeats or an unreachable date.
+function Event.occurrences(start, cutoff, pattern, count)
+    if
+        not Date.recurs(pattern)
+        or not addon.isInteger(count, 1, Event.maxRepeats)
+        or not addon.isInteger(start, 0, max)
+        or not addon.isInteger(cutoff, 0, start)
+    then
+        return nil
+    end
+    local lead = Date.toRome(start) - Date.toRome(cutoff)
+    local rows = { { start = start, cutoff = cutoff } }
+    for index = 1, count - 1 do
+        local at = Date.recur(start, pattern, index)
+        local limit = at and Date.fromRomeForward(Date.toRome(at) - lead, at)
+        if not at or not limit or at > max then
+            return nil
+        end
+        rows[#rows + 1] = { start = at, cutoff = math.min(at, limit) }
+    end
+    return rows
+end
+
 function Event.eligible(event, level)
     return (event.minimum == 0 and event.maximum == 0)
         or (
@@ -107,7 +136,20 @@ function Event.newer(record, previous)
     return false
 end
 
-function Event.lineup(event, responses, decisions, members)
+--- Whether the role quotas still reserve seats at `at`. Reservations hold
+--- while signups are open and lapse once the signup deadline has passed.
+function Event.reserving(event, at)
+    return event.tanks + event.healers + event.damage > 0 and not (at and at > event.cutoff)
+end
+
+--- Seats the queue. Role quotas are seats reserved for that role until the
+--- signup deadline: a member of another role cannot take one, while the
+--- role itself may also use any unreserved seat. After the deadline unfilled
+--- reserved seats are free for anyone in queue order; seats already taken
+--- under the reservation stay. A quota of 0 reserves nothing. Every client
+--- derives the lineup from the same data and its own server time, so clients
+--- evaluating it around the deadline may briefly differ (owner, 2026-12-21).
+function Event.lineup(event, responses, decisions, members, at)
     local rows, seatable = {}, {}
     for guid, response in pairs(responses) do
         local member = members[guid]
@@ -143,11 +185,32 @@ function Event.lineup(event, responses, decisions, members)
     end)
     local seated, counts = 0, { T = 0, H = 0, D = 0 }
     local quotas = { T = event.tanks, H = event.healers, D = event.damage }
+    -- Seats still reserved for roles other than `role`.
+    local function heldFor(role)
+        local held = 0
+        for other, quota in pairs(quotas) do
+            if other ~= role and counts[other] < quota then
+                held = held + quota - counts[other]
+            end
+        end
+        return held
+    end
     for _, row in ipairs(seatable) do
         local role = row.role
-        if seated < event.capacity and (quotas[role] == 0 or counts[role] < quotas[role]) then
+        if
+            seated < event.capacity
+            and (counts[role] < quotas[role] or event.capacity - seated - 1 >= heldFor(role))
+        then
             row.status = "C"
             seated, counts[role] = seated + 1, counts[role] + 1
+        end
+    end
+    if not Event.reserving(event, at) then
+        for _, row in ipairs(seatable) do
+            if seated < event.capacity and row.status == "W" then
+                row.status = "C"
+                seated = seated + 1
+            end
         end
     end
     local order = { C = 1, W = 2, R = 3, U = 4, N = 5, I = 6 }

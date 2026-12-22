@@ -1,11 +1,25 @@
 local _, addon = ...
 
-addon.version = "2.14.1"
-addon.minimumVersion = "2.0.0"
+addon.version = "3.0.0"
+addon.minimumVersion = "3.0.0"
 addon.configuredGuildHash = nil
+-- The addon administrator configures permissions and the release floor. The
+-- packager may replace this character name (VIPERIUM_ADMINISTRATOR).
+addon.administratorName = "Muzio Visconti"
 addon.debugBuild = true
 addon.project = 18 -- Camelot (Forever)
 addon.prefix = "VIPERIUM"
+
+-- Every page is part of the normal build (owner, 2026-12-21). Diagnostics is
+-- the guild technician's tool: only the administrator sees it, or anyone on a
+-- debug build.
+function addon.pageAvailable(page)
+    if page == "diagnostics" then
+        local core = addon.activeCore
+        return addon.debugBuild == true or (core ~= nil and core:localAdministrator())
+    end
+    return true
+end
 
 function addon.isInteger(value, minimum, maximum)
     return type(value) == "number" and value >= minimum and value <= maximum and value % 1 == 0
@@ -28,3 +42,5 @@ function addon.asciiLower(value)
         return string.char(letter:byte() + 32)
     end))
 end
+
+addon.privateCollaudoTree = nil

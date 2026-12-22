@@ -2,7 +2,32 @@ local _, addon = ...
 local Model = {}
 addon.CompetitionModel = Model
 
-Model.kinds = { "fishing", "gathering", "hunting", "duel", "custom" }
+Model.kinds = { "fishing", "gathering", "hunting", "duel", "custom", "battleground" }
+Model.battleground = 6
+-- A battleground competition covers every battleground instance or one
+-- battleground. Its zone field holds this marker for every battleground, or
+-- the instance ID that GetInstanceInfo() reports for the chosen one (the
+-- client's Map.ID, not a uiMapID), so the wire format keeps a single integer
+-- zone.
+Model.anyBattleground = 4294967295
+-- Battlegrounds a competition may be limited to, in the form's order:
+-- Warsong Gulch, Arathi Basin, Darkspear Islands, Alterac Valley. 2997 comes
+-- from a client data export, not yet from an in-game reading (see
+-- docs/research/guild/competitions/battleground-honor.md).
+Model.battlegroundMaps = { 489, 529, 2997, 30 }
+local battlegroundMap = {}
+for _, id in ipairs(Model.battlegroundMaps) do
+    battlegroundMap[id] = true
+end
+
+--- Whether `zone` is a valid zone for a battleground competition: every
+--- battleground or one known battleground instance.
+function Model.battlegroundZone(zone)
+    return zone == Model.anyBattleground or battlegroundMap[zone] == true
+end
+-- Battleground scoring rules: points per Honor point, per battleground won
+-- and per honorable kill, all observed by the participant's own client.
+Model.battlegroundRules = { honor = 1, win = 2, kill = 3 }
 Model.maximumPlayers = 64
 Model.maximumLedger = 512
 Model.maximumRules = 50
@@ -27,6 +52,8 @@ function Model.valid(row, now)
         or not int(row.duration, 5, 1440)
         or row.start + row.duration * 60 < now - Model.retention
         or not int(row.zone, 1, maximum)
+        or (row.kind == Model.battleground and not Model.battlegroundZone(row.zone))
+        or (row.kind ~= Model.battleground and row.zone == Model.anyBattleground)
         or not int(row.teams, 0, 4)
         or row.teams == 1
         or not int(row.minimum, 0, 255)
@@ -37,6 +64,7 @@ function Model.valid(row, now)
         or not text(row.title, 1, 60)
         or not text(row.description, 0, 200)
         or not text(row.prize, 0, 80)
+        or not addon.Scaglie.valid(row.prizes)
         or not Model.validRules(row.rules, row.kind)
     then
         return false
@@ -56,10 +84,143 @@ function Model.validRules(rules, kind)
             or not addon.isInteger(rule.points, 1, Model.maximumRulePoints)
             or seen[rule.id]
             or (kind == 4 and rule.id ~= 1)
+            or (kind == Model.battleground and rule.id > 3)
         then
             return false
         end
         seen[rule.id] = true
+    end
+    return true
+end
+
+-- Fields the organizer may change after creation. Kind and the creation time
+-- stay fixed. Teams and the level range change only before the start and
+-- only when every enrolled member keeps a valid team and level.
+Model.editable = {
+    "start",
+    "duration",
+    "zone",
+    "hidden",
+    "creatureDrops",
+    "title",
+    "description",
+    "prize",
+    "prizes",
+    "rules",
+    "teams",
+    "minimum",
+    "maximum",
+}
+
+local function sameRules(first, second)
+    if #first ~= #second then
+        return false
+    end
+    for index, rule in ipairs(first) do
+        if rule.id ~= second[index].id or rule.points ~= second[index].points then
+            return false
+        end
+    end
+    return true
+end
+
+-- Returns a copy of event with the editable fields of a revision applied.
+function Model.revise(event, revision)
+    local row = {}
+    for key, value in pairs(event) do
+        row[key] = value
+    end
+    for _, key in ipairs(Model.editable) do
+        row[key] = revision[key]
+    end
+    row.revision, row.edited = revision.revision, revision.edited
+    return row
+end
+
+local function enrolment(event, row)
+    return event.teams ~= row.teams or event.minimum ~= row.minimum or event.maximum ~= row.maximum
+end
+
+-- A change that would invalidate scores, enrolment plans or reminders: the
+-- interval, the zone, the scoring rules, the creature drop option, the
+-- visibility of the standings, the teams, the level range and the Scaglie
+-- prizes.
+function Model.structural(event, row)
+    return enrolment(event, row)
+        or not addon.Scaglie.same(event.prizes, row.prizes)
+        or event.start ~= row.start
+        or event.duration ~= row.duration
+        or event.zone ~= row.zone
+        or event.hidden ~= row.hidden
+        or (event.creatureDrops == true) ~= (row.creatureDrops == true)
+        or not sameRules(event.rules, row.rules)
+end
+
+-- Participants are told about changes to the schedule, the zone, the rules,
+-- the teams, the level range and the Scaglie prizes.
+function Model.meaningful(event, row)
+    return enrolment(event, row)
+        or not addon.Scaglie.same(event.prizes, row.prizes)
+        or event.start ~= row.start
+        or event.duration ~= row.duration
+        or event.zone ~= row.zone
+        or (event.creatureDrops == true) ~= (row.creatureDrops == true)
+        or not sameRules(event.rules, row.rules)
+end
+
+function Model.changed(event, row)
+    return Model.structural(event, row)
+        or event.title ~= row.title
+        or event.description ~= row.description
+        or event.prize ~= row.prize
+end
+
+-- Whether a revision edited at `edited` may replace the stored event. Before
+-- the start every editable field may change; from the start only the
+-- description and the prize. Corrections do not depend on the rules, so only
+-- scored entries freeze the event. `consecutive` is false when intermediate
+-- revisions were missed, and the stored start then cannot judge the edit.
+function Model.revisionAllowed(record, row, edited, consecutive)
+    local event = record.event
+    if not Model.structural(event, row) and event.title == row.title then
+        return true
+    end
+    if edited >= row.start or (consecutive and edited >= event.start) then
+        return false
+    end
+    for _, entry in pairs(record.ledger) do
+        if entry.source ~= "C" then
+            return false
+        end
+    end
+    return true
+end
+
+-- Whether every enrolled member keeps a valid team and, when the roster
+-- knows their level, stays inside the new level range. A member already
+-- outside the previous range does not block the edit. `members` maps a GUID
+-- to a roster row with a level.
+function Model.enrolmentKept(record, row, members)
+    local event = record.event
+    if not enrolment(event, row) then
+        return true
+    end
+    for guid, player in pairs(record.players) do
+        if
+            row.teams == 0 and player.team ~= 0
+            or row.teams > 0 and (player.team < 1 or player.team > row.teams)
+        then
+            return false
+        end
+        local member = members and members[guid]
+        if
+            member
+            and addon.isInteger(member.level, 1, 255)
+            and addon.CalendarEvent.eligible(event, member.level)
+            and not addon.CalendarEvent.eligible(row, member.level)
+        then
+            return false
+        end
     end
     return true
 end
@@ -92,8 +253,11 @@ function Model.board(record, individual)
         scores[target].count = scores[target].count + 1
     end
     for _, entry in pairs(record.ledger) do
+        -- A member who left after the start keeps the points already earned
+        -- for the team but no longer has an individual standing.
         local player = record.players[entry.target]
-        local target = player and (teamMode and player.team or entry.target)
+            or (teamMode and record.departed and record.departed[entry.target])
+        local target = player and player.team and (teamMode and player.team or entry.target)
         if scores[target] then
             scores[target].total = scores[target].total + entry.delta
         end
@@ -167,4 +331,68 @@ function Model.winners(record, tieWinner)
         return nil
     end
     return winners
+end
+
+local function comparePointContent(a, b)
+    for _, field in ipairs({ "actor", "at", "rule", "points" }) do
+        if a[field] ~= b[field] then
+            return a[field] < b[field] and -1 or 1
+        end
+    end
+
+    local ak, bk = {}, {}
+
+    for id in pairs(a.deltas) do
+        ak[#ak + 1] = id
+    end
+
+    for id in pairs(b.deltas) do
+        bk[#bk + 1] = id
+    end
+
+    table.sort(ak)
+    table.sort(bk)
+
+    for i = 1, math.min(#ak, #bk) do
+        local x, y = ak[i], bk[i]
+
+        if x ~= y then
+            return x < y and -1 or 1
+        end
+
+        if a.deltas[x] ~= b.deltas[y] then
+            return a.deltas[x] < b.deltas[y] and -1 or 1
+        end
+    end
+
+    if #ak ~= #bk then
+        return #ak < #bk and -1 or 1
+    end
+
+    return 0
+end
+
+function Model.comparePointRevisions(a, b)
+    if a.eventKey ~= b.eventKey or a.revision ~= b.revision then
+        return "notComparable"
+    end
+
+    local order = comparePointContent(a, b)
+
+    if order == 0 then
+        return "duplicate"
+    end
+
+    local first, second = a, b
+
+    if order > 0 then
+        first, second = b, a
+    end
+
+    return "conflict",
+        {
+            eventKey = a.eventKey,
+            revision = a.revision,
+            candidates = { first, second },
+        }
 end

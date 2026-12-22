@@ -44,16 +44,43 @@ function Service:ready()
     return self.transport and self.core:verified()
 end
 
+-- A competition whose organizer left the roster stays visible once it has
+-- ended, so the addon administrator can seal it and members see the outcome.
+function Service:visible(record, at)
+    return self.core.roster.members[record.event.owner] ~= nil
+        or (at ~= nil and at >= Model.finish(record.event))
+end
+
 function Service:get(key)
     local record = (self:data() or {})[key]
-    if record and self:ready() and self.core.roster.members[record.event.owner] then
+    if record and self:ready() and self:visible(record, self.platform:serverTime()) then
         return record
     end
 end
 
+function Service:administrator(actor)
+    return addon.Permissions.isAdministrator(self.core.roster, actor)
+end
+
+--- Whether `actor` may seal the competition: its organizer, or the addon
+--- administrator once the event and the reconciliation window have passed
+--- (owner, 2026-12-21), for a competition whose scores are public. A hidden
+--- competition's ledger is held only by its organizer until the seal, so the
+--- administrator cannot seal it (owner, 2026-12-22).
+function Service:canSeal(record, actor, at)
+    local event = record.event
+    if actor == event.owner then
+        return true
+    end
+    return self:administrator(actor)
+        and not event.hidden
+        and at ~= nil
+        and at >= Model.finish(event) + Model.reconciliation
+end
+
 function Service:can(actor, capability)
     local core = self.core
-    return addon.Permissions.can(core.roster, core.policy.master, core.policy.deputy, actor, capability)
+    return addon.Permissions.can(core.roster, core.policy.record, actor, capability)
 end
 
 function Service:canCreate(preview)
@@ -71,8 +98,24 @@ function Service:canRecord(record, preview)
     return me == record.event.owner or self:can(me, "moderatePublic")
 end
 
+--- Whether this client may show the competition's scores. Hidden scores stay
+--- with the organizer during the race; once sealed, the organizer publishes
+--- the whole ledger and the standings are public like any other
+--- competition's (owner, 2026-12-22), shown when the ledger is complete.
 function Service:canSeeScores(record)
-    return not record.event.hidden or record.event.owner == self.core.character
+    local seal = record.seal
+    return not record.event.hidden
+        or record.event.owner == self.core.character
+        or (seal ~= nil and record.head == seal.sequence and count(record.ledger) == seal.sequence)
+end
+
+--- Points this participant was told about during a hidden race.
+function Service:personalPoints(record)
+    local total = 0
+    for _, points in pairs((record.personalGains or {})[self.core.character] or {}) do
+        total = total + (type(points) == "number" and points or 0)
+    end
+    return total
 end
 
 function Service:start(now)
@@ -100,10 +143,14 @@ function Service:prune(at, notifyParticipants)
         local event = record.event
         local finish = Model.finish(event)
         if finish < at - Model.retention then
+            local persisted
             if record.seal then
-                self:storeOutcome(record)
+                local _, status = self:storeOutcome(record)
+                persisted = status
             end
-            self.core.guild.competitions[key] = nil
+            if persisted ~= false then
+                self.core.guild.competitions[key] = nil
+            end
         elseif notifyParticipants and not record.cancelled then
             local player = record.players[core.character]
             if player and core.roster.members[event.owner] then
@@ -127,6 +174,30 @@ function Service:zone()
     local maps = self.platform.api.C_Map
     local result = maps and self.platform:read(maps.GetBestMapForUnit, "player")
     return addon.isInteger(result, 1, 4294967295) and result or nil
+end
+
+-- A competition zone also covers its subzones, caves and other child maps, so
+-- a player standing in a child map of the chosen zone still matches it.
+function Service:within(eventZone, zone)
+    if eventZone == zone then
+        return true
+    end
+    local maps = self.platform.api.C_Map
+    local current = zone
+    for _ = 1, 6 do
+        local info = maps
+            and addon.isInteger(current, 1, 4294967295)
+            and self.platform:read(maps.GetMapInfo, current)
+        local parent = type(info) == "table" and self.platform:plain(info.parentMapID)
+        if not addon.isInteger(parent, 1, 4294967295) or parent == current then
+            return false
+        end
+        if parent == eventZone then
+            return true
+        end
+        current = parent
+    end
+    return false
 end
 
 function Service:create(row)
@@ -160,7 +231,7 @@ function Service:join(record, team)
         return "syncQueueFull"
     end
     local event = record.event
-    local previous = record.players[me]
+    local previous = record.players[me] or (record.departed and record.departed[me])
     local rev = previous and previous.revision + 1 or 1
     local packet = Codec.action("J", event, ("%d|%d|%d"):format(team, at, rev))
     local lead, row = Codec.decodeAction(packet, at)
@@ -169,6 +240,125 @@ function Service:join(record, team)
         return "competitionJoined"
     end
     return "competitionDenied"
+end
+
+-- A participant leaves before the end. Before the start this is a plain
+-- withdrawal and the member may join again. From the start the departure is
+-- final: accepted entries stay in the ledger, no new ones are accepted and
+-- the member has no place in the final standings.
+function Service:leave(record)
+    local at, me = self.platform:serverTime(), self.core.character
+    local player = record and record.players[me]
+    if
+        not player
+        or not at
+        or not self:ready()
+        or record.cancelled
+        or record.seal
+        or at >= Model.finish(record.event)
+    then
+        return "competitionDenied"
+    end
+    if not self.transport.outbox:canEnqueue() then
+        return "syncQueueFull"
+    end
+    local packet = Codec.action("Q", record.event, ("%s|%d|%d"):format(me, at, player.revision + 1))
+    local lead, row = Codec.decodeAction(packet, at)
+    if lead and self:acceptAction(lead, row, me, at, "GUILD") then
+        self.transport:enqueue({ packet })
+        return "competitionLeft"
+    end
+    return "competitionDenied"
+end
+
+function Service:canEdit(record)
+    return record ~= nil
+        and self:ready()
+        and record.event.owner == self.core.character
+        and not record.cancelled
+        and not record.seal
+end
+
+-- The organizer changes an existing competition. Only the organizer may edit:
+-- moderators can still cancel. Every edit carries the next revision number.
+function Service:edit(record, changes)
+    local at = self.platform:serverTime()
+    if not at or not self:canEdit(record) then
+        return "competitionDenied"
+    end
+    local event = record.event
+    local row = { packet = "V", owner = event.owner, id = event.id }
+    for _, key in ipairs(Model.editable) do
+        row[key] = changes[key]
+    end
+    row.creatureDrops = (event.kind == 2 and row.creatureDrops == true) or nil
+    row.revision, row.edited = (event.revision or 0) + 1, at
+    local candidate = Model.revise(event, row)
+    if not Model.valid(candidate, at) then
+        return "competitionInvalid"
+    end
+    if not Model.changed(event, candidate) then
+        return "competitionUnchanged"
+    end
+    if
+        not Model.revisionAllowed(record, candidate, at, true)
+        or ((Model.structural(event, candidate) or candidate.title ~= event.title) and candidate.start <= at)
+    then
+        return at >= event.start and "competitionEditLocked" or "competitionInvalid"
+    end
+    -- Teams and levels never orphan a team choice or exclude an enrolled member.
+    if not Model.enrolmentKept(record, candidate, self.core.roster and self.core.roster.members) then
+        return "competitionEnrolmentKept"
+    end
+    if not self.transport.outbox:canEnqueue(1, "V:" .. Model.key(event)) then
+        return "syncQueueFull"
+    end
+    if not self:acceptSnapshot(row, event.owner, at, "GUILD") then
+        return "competitionDenied"
+    end
+    self.transport:enqueue(Codec.revision(record.event), nil, "V:" .. Model.key(event))
+    if addon.DebugLog then
+        addon.DebugLog.event("competition_edited")
+    end
+    return "competitionEdited"
+end
+
+-- Applies an organizer revision. The highest revision wins; an edit after a
+-- cancellation or a seal is refused.
+function Service:revise(record, row, actor, at)
+    local event = record.event
+    local current = event.revision or 0
+    if
+        row.revision <= current
+        or row.edited < event.created
+        or (record.cancelled and row.edited >= record.cancelled.at)
+        or (record.seal and row.edited >= record.seal.at)
+    then
+        return false
+    end
+    row.creatureDrops = (event.kind == 2 and row.creatureDrops) or nil
+    local candidate = Model.revise(event, row)
+    if
+        not Model.valid(candidate, at)
+        or not Model.revisionAllowed(record, candidate, row.edited, row.revision == current + 1)
+    then
+        return false
+    end
+    record.event = candidate
+    local me = self.core.character
+    if actor ~= me and record.players[me] and Model.meaningful(event, candidate) then
+        local key = Model.key(event)
+        self.core:notify(
+            "noticeCompetitionChanged",
+            false,
+            candidate.title,
+            key .. ":" .. candidate.revision,
+            "competitions",
+            key,
+            candidate.edited
+        )
+    end
+    return true
 end
 
 function Service:cancel(record)
@@ -207,10 +397,15 @@ function Service:acceptSnapshot(row, actor, at, channel)
     elseif row.packet == "I" and channel == "WHISPER" then
         return self.tournaments:acceptSource(row, actor)
     end
-    if not self:ready() or not self.core.roster.members[row.owner] then
+    -- The administrator's seal and the ledger it relays after sealing do not
+    -- need the organizer in the roster.
+    local relay = (row.packet == "F" or row.packet == "L")
+        and row.owner ~= actor
+        and self:administrator(actor)
+    if not self:ready() or (not self.core.roster.members[row.owner] and not relay) then
         return false
     end
-    if row.packet ~= "M" and row.owner ~= actor then
+    if row.packet ~= "M" and row.owner ~= actor and not relay then
         return false
     end
     if row.packet == "Z" then
@@ -219,7 +414,8 @@ function Service:acceptSnapshot(row, actor, at, channel)
         end
         local guild = self.core.guild
         guild.competitionResults = guild.competitionResults or {}
-        if guild.competitionResults[row.id] then
+        local live = (self:data() or {})[row.id]
+        if guild.competitionResults[row.id] or (live and live.cancelled) then
             return false
         end
         row.packet = nil
@@ -227,6 +423,7 @@ function Service:acceptSnapshot(row, actor, at, channel)
         addon.Finalizations.competition(self.core, row)
         self.history = nil
         self.core:notify("noticeCompetitionResult", false, row.title, row.id, "competitions", row.id, row.at)
+        addon.Scaglie.notify(self.core)
         return true
     end
     if
@@ -270,8 +467,15 @@ function Service:acceptSnapshot(row, actor, at, channel)
         self:defer(key, row.packet, row, actor, at, channel)
         return false
     end
-    if row.packet == "L" then
-        if record.event.hidden or record.cancelled then
+    if row.packet == "V" then
+        return self:revise(record, row, actor, at)
+    elseif row.packet == "L" then
+        -- A hidden ledger is published only with the seal.
+        if
+            (record.event.hidden and not record.seal)
+            or record.cancelled
+            or (relay and not (record.seal and record.seal.actor == actor))
+        then
             return false
         end
         return self:mergeEntry(record, row)
@@ -280,10 +484,14 @@ function Service:acceptSnapshot(row, actor, at, channel)
     elseif
         row.packet == "F"
         and not record.seal
+        and not record.cancelled
         and row.at >= Model.finish(record.event)
         and row.sequence >= record.head
+        and self:canSeal(record, actor, row.at)
     then
-        record.seal, record.sealedPlayers, record.cancelled = row, {}, nil
+        -- Cancellation is final: a seal never revives a cancelled competition.
+        row.actor = actor
+        record.seal, record.sealedPlayers = row, {}
         self:storeOutcome(record)
         return true
     end
@@ -361,8 +569,36 @@ function Service:receiveGain(record, row)
     if gains[row.entry] or count(gains) >= Model.maximumLedger then
         return false
     end
-    gains[row.entry], record.personalGains[me] = true, gains
+    gains[row.entry], record.personalGains[me] = row.points, gains
     self:notifyGain(record.event, row.entry, row.points, row.at)
+    return true
+end
+
+local function depart(record, row)
+    local event, target = record.event, row.target
+    if record.cancelled or record.seal or row.at < event.created or row.at >= Model.finish(event) then
+        return false
+    end
+    local previous = record.players[target]
+    record.departed = record.departed or {}
+    local departed = record.departed[target]
+    if previous then
+        if row.revision <= previous.revision or row.at < previous.at then
+            return false
+        end
+    elseif departed then
+        if row.revision <= departed.revision then
+            return false
+        end
+    elseif count(record.departed) >= Model.maximumPlayers then
+        return false
+    end
+    record.players[target] = nil
+    record.departed[target] = {
+        at = row.at,
+        revision = row.revision,
+        team = previous and previous.team or (departed and departed.team),
+    }
     return true
 end
 
@@ -383,16 +619,23 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         end
         return true
     end
-    if not self:ready() or not self.core.roster.members[row.owner] then
+    -- After sealing, the administrator relays the sealed roster.
+    -- A moderator's cancellation also stays final for a competition whose
+    -- organizer left.
+    local relay = lead == "P" and actor ~= row.owner and self:administrator(actor)
+    local orphan = relay or (lead == "X" and self:can(actor, "moderatePublic"))
+    if not self:ready() or (not self.core.roster.members[row.owner] and not orphan) then
         return false
     end
     local own = self.core.character
     if
         ((lead == "N" or lead == "A" or lead == "R") and channel ~= "WHISPER")
-        or ((lead == "P" or lead == "A" or lead == "R") and actor ~= row.owner)
+        or (lead == "P" and actor ~= row.owner and not relay)
+        or ((lead == "A" or lead == "R") and actor ~= row.owner)
         or (lead == "N" and own ~= row.owner)
         or (lead == "G" and (channel ~= "WHISPER" or actor ~= row.owner or row.target ~= own))
         or (lead == "X" and actor ~= row.owner and not self:can(actor, "moderatePublic"))
+        or (lead == "Q" and actor ~= row.target and actor ~= row.owner)
     then
         return false
     end
@@ -405,6 +648,9 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
     local event = record.event
     if lead == "J" or lead == "P" then
         local target = row.target or actor
+        if relay and not (record.seal and record.seal.actor == actor) then
+            return false
+        end
         if record.seal and lead == "P" then
             local archived = self.core.guild.competitionResults
             if archived and archived[Model.key(event)] then
@@ -428,6 +674,13 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
             return true
         end
         local previous = record.players[target]
+        local departed = record.departed and record.departed[target]
+        if
+            departed
+            and (row.revision <= departed.revision or row.at < departed.at or departed.at >= event.start)
+        then
+            return false
+        end
         if
             record.cancelled
             or (record.seal and lead == "J")
@@ -442,16 +695,22 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
             return false
         end
         record.players[target] = { team = row.team, at = row.at, revision = row.revision }
+        if departed then
+            record.departed[target] = nil
+        end
         self:storeOutcome(record)
         return true
+    elseif lead == "Q" then
+        return depart(record, row)
     elseif lead == "X" then
-        if
-            not record.cancelled
-            and not record.seal
-            and row.at >= event.created
-            and row.at <= Model.finish(event)
-        then
+        if not record.cancelled and row.at >= event.created and row.at <= Model.finish(event) then
+            -- A valid cancellation predates any seal, which needs the event to
+            -- have ended. Clients that sealed first void the stored outcome so
+            -- every client converges on the cancellation.
             record.cancelled = { at = row.at, actor = actor }
+            if record.seal then
+                self:voidOutcome(record)
+            end
             return true
         end
     elseif lead == "A" or lead == "R" then
@@ -460,7 +719,7 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         return self:receiveGain(record, row)
     elseif
         lead == "N"
-        and (event.kind == 3 and not row.amount or event.kind <= 2 and row.amount)
+        and (event.kind == 3 and not row.amount or (event.kind <= 2 or event.kind == Model.battleground) and row.amount)
         and (not row.creatureDrop or event.kind == 2 and event.creatureDrops)
     then
         local points = Model.rule(event, row.rule)
@@ -513,7 +772,10 @@ local function validScore(record, entry)
         and entry.delta == points * entry.amount
         and (
             entry.source ~= "N"
-            or (entry.actor == entry.target and (row.kind <= 2 or (row.kind == 3 and entry.amount == 1)))
+            or (
+                entry.actor == entry.target
+                and (row.kind <= 2 or row.kind == Model.battleground or (row.kind == 3 and entry.amount == 1))
+            )
         )
 end
 
@@ -536,7 +798,10 @@ function Service:mergeEntry(record, entry)
     if entry.actor == self.core.character then
         self:recordReceipt(record, entry.id, "A", entry.at)
     end
-    if entry.target == self.core.character and entry.delta > 0 then
+    local me = self.core.character
+    local told = record.personalGains and record.personalGains[me]
+    -- A hidden ledger published at the seal repeats gains already whispered.
+    if entry.target == me and entry.delta > 0 and not (told and told[entry.id]) then
         self:notifyGain(record.event, entry.id, entry.delta, entry.at)
     end
     self:storeOutcome(record)
@@ -673,10 +938,57 @@ function Service:tracksCreatureDrops()
                     return false
                 end
             end
-            if event.zone == zone and at >= player.at and at >= event.start and at < Model.finish(event) then
+            if
+                self:within(event.zone, zone)
+                and at >= player.at
+                and at >= event.start
+                and at < Model.finish(event)
+            then
                 return true
             end
         end
+    end
+    return false
+end
+
+-- Submits one native observation to a single competition: the organizer
+-- commits it, a participant queues it for the organizer. `evidence` names the
+-- observation, so a repeated callback maps to the same entry and is dropped.
+function Service:submitNative(record, rule, amount, at, evidence, creatureDrop)
+    local row, me = record.event, self.core.character
+    local points = Model.rule(row, rule)
+    local id = addon.sha256(row.id .. ":" .. me .. ":" .. evidence):sub(1, 16)
+    if not points or record.pending[id] or record.index[id] or (record.receipts and record.receipts[id]) then
+        return false
+    end
+    if row.owner == me then
+        return self:commitEntry(record, {
+            id = id,
+            actor = me,
+            target = me,
+            observed = at,
+            at = at,
+            zone = row.zone,
+            rule = rule,
+            delta = points * amount,
+            amount = amount,
+            source = creatureDrop and "D" or "N",
+            reason = "",
+        }, me)
+    elseif count(record.pending) < 64 then
+        local suffix = ("%s|%d|%d|%d"):format(id, rule, row.zone, at)
+        if row.kind <= 2 or row.kind == Model.battleground then
+            suffix = suffix .. "|" .. amount
+        end
+        if creatureDrop then
+            suffix = suffix .. "|D"
+        end
+        record.pending[id] = {
+            actor = me,
+            frames = { Codec.action("N", row, suffix) },
+        }
+        self.nextRetry = 0
+        return true
     end
     return false
 end
@@ -689,54 +1001,19 @@ function Service:nativeScore(kind, item, amount, zone, at, evidence, creatureDro
     local accepted = false
     for _, record in pairs(self:data() or {}) do
         local row = record.event
-        local points = row.kind == kind and Model.rule(row, item)
         if
-            points
+            row.kind == kind
+            and Model.rule(row, item)
             and (not creatureDrop or row.creatureDrops)
             and record.players[me]
             and not record.cancelled
             and not record.seal
-            and row.zone == zone
+            and self:within(row.zone, zone)
             and at >= row.start
             and at < Model.finish(row)
         then
-            local id = addon.sha256(row.id .. ":" .. me .. ":" .. evidence):sub(1, 16)
-            if
-                not record.pending[id]
-                and not record.index[id]
-                and not (record.receipts and record.receipts[id])
-            then
-                if row.owner == me then
-                    local applied = self:commitEntry(record, {
-                        id = id,
-                        actor = me,
-                        target = me,
-                        observed = at,
-                        at = at,
-                        zone = zone,
-                        rule = item,
-                        delta = points * amount,
-                        amount = amount,
-                        source = creatureDrop and "D" or "N",
-                        reason = "",
-                    }, me)
-                    accepted = accepted or applied
-                elseif count(record.pending) < 64 then
-                    local suffix = ("%s|%d|%d|%d"):format(id, item, zone, at)
-                    if kind <= 2 then
-                        suffix = suffix .. "|" .. amount
-                    end
-                    if creatureDrop then
-                        suffix = suffix .. "|D"
-                    end
-                    record.pending[id] = {
-                        actor = me,
-                        frames = { Codec.action("N", row, suffix) },
-                    }
-                    self.nextRetry = 0
-                    accepted = true
-                end
-            end
+            local applied = self:submitNative(record, item, amount, at, evidence, creatureDrop)
+            accepted = accepted or applied
         end
     end
     return accepted
@@ -758,10 +1035,455 @@ function Service:hunt(source, creature)
     end
 end
 
+-- Battleground competitions. Each participant's client adds the Honor,
+-- honorable kills and wins it observes inside a battleground to a run kept
+-- per competition and character. The run becomes ledger entries when the
+-- player leaves the battleground or the competition ends, so one match costs
+-- a few ledger entries rather than one per kill.
+local battlegroundFields = { "honor", "wins", "kills" }
+Service.battlegroundRunLimit = 25000
+
+-- Battleground competitions that `me` joined and that are open at `at`.
+function Service:battlegroundRecords(at)
+    local me, rows = self.core.character, {}
+    if not at or not self:ready() then
+        return rows
+    end
+    for _, record in pairs(self:data() or {}) do
+        local row, player = record.event, record.players[me]
+        if
+            row.kind == Model.battleground
+            and player
+            and not record.cancelled
+            and not record.seal
+            and at >= row.start
+            and at >= player.at
+            and at < Model.finish(row)
+        then
+            rows[#rows + 1] = record
+        end
+    end
+    return rows
+end
+
+--- Adds an observation made inside a battleground at server time `at`:
+--- `field` is "honor", "kills" or "wins". A win counts once per run.
+--- `instance` is the battleground's instance ID, or nil when the client did
+--- not report it: a competition limited to one battleground then takes
+--- nothing. Returns the number of competitions that took the gain, the number
+--- of limited competitions skipped for an unknown instance and the number
+--- skipped because the player is in another battleground.
+function Service:battlegroundGain(field, amount, at, instance)
+    local index = Model.battlegroundRules[field == "wins" and "win" or field == "kills" and "kill" or field]
+    if not index or not addon.isInteger(amount, 1, Service.battlegroundRunLimit) then
+        return 0, 0, 0
+    end
+    local me, taken, unknown, elsewhere = self.core.character, 0, 0, 0
+    for _, record in ipairs(self:battlegroundRecords(at)) do
+        local zone = record.event.zone
+        if zone ~= Model.anyBattleground and instance == nil then
+            unknown = unknown + 1
+        elseif zone ~= Model.anyBattleground and zone ~= instance then
+            elsewhere = elsewhere + 1
+        elseif Model.rule(record.event, index) then
+            record.honorRuns = record.honorRuns or {}
+            local run = record.honorRuns[me] or { first = at, honor = 0, kills = 0, wins = 0, at = {} }
+            if not (field == "wins" and run.wins > 0) then
+                run[field] = math.min(run[field] + amount, Service.battlegroundRunLimit)
+                run.at[field] = at
+                record.honorRuns[me] = run
+                taken = taken + 1
+            end
+        end
+    end
+    return taken, unknown, elsewhere
+end
+
+--- Turns the character's open run of one competition into ledger entries.
+--- Each entry carries at most 1000 units, the wire limit for an amount.
+function Service:flushBattleground(record)
+    local me = self.core.character
+    local run = record.honorRuns and record.honorRuns[me]
+    if not run then
+        return false
+    end
+    record.honorRuns[me] = nil
+    if not next(record.honorRuns) then
+        record.honorRuns = nil
+    end
+    local submitted = false
+    for rule, field in ipairs(battlegroundFields) do
+        local total, observed = run[field], run.at[field]
+        local chunk = 0
+        while addon.isInteger(total, 1, Service.battlegroundRunLimit) and observed do
+            chunk = chunk + 1
+            local amount = math.min(total, 1000)
+            local evidence = ("battleground:%d:%d:%d"):format(run.first, rule, chunk)
+            submitted = self:submitNative(record, rule, amount, observed, evidence) or submitted
+            total = total - amount
+        end
+    end
+    return submitted
+end
+
+--- Closes the runs that can no longer grow: every run once the player is
+--- outside a battleground, and the run of a competition that has ended.
+function Service:maintainBattleground(at, inside)
+    local me = self.core.character
+    if not at or not self:ready() then
+        return
+    end
+    for _, record in pairs(self:data() or {}) do
+        if
+            record.honorRuns
+            and record.honorRuns[me]
+            and (not inside or at >= Model.finish(record.event) or record.cancelled or record.seal)
+        then
+            if record.cancelled or record.seal then
+                record.honorRuns[me] = nil
+            else
+                self:flushBattleground(record)
+            end
+        end
+    end
+end
+
+function Service:voidOutcome(record)
+    local key = Model.key(record.event)
+    local results = self.core.guild.competitionResults
+    local result = results and results[key]
+    record.seal, record.sealedPlayers = nil, nil
+    if result then
+        results[key] = nil
+        self.history = nil
+        addon.Finalizations.competitionVoided(self.core, result, record.cancelled)
+    end
+end
+
+local function samePointRows(a, b)
+    if type(a) ~= "table" or count(a) ~= count(b) then
+        return false
+    end
+    for id, row in pairs(b) do
+        local previous = a[id]
+        if type(previous) ~= "table" or count(previous) ~= count(row) then
+            return false
+        end
+        for field, value in pairs(row) do
+            if previous[field] ~= value then
+                return false
+            end
+        end
+    end
+    return true
+end
+
+function Service:persistPointEvidence(record)
+    local event, seal = record.event, record.seal
+    local int, max = addon.isInteger, 4294967295
+    if
+        not seal
+        or record.cancelled
+        or not self:canSeeScores(record)
+        or seal.owner ~= event.owner
+        or seal.id ~= event.id
+        or not int(seal.at, Model.finish(event), max)
+        or not int(seal.sequence, 0, Model.maximumLedger)
+        or record.head ~= seal.sequence
+        or count(record.ledger) ~= seal.sequence
+        or count(record.players) ~= seal.players
+        or Model.rosterDigest(record.players) ~= seal.roster
+    then
+        return nil
+    end
+
+    local key, rows = Model.key(event), {}
+    for sequence = 1, seal.sequence do
+        local entry = record.ledger[sequence]
+        if
+            type(entry) ~= "table"
+            or entry.sequence ~= sequence
+            or not addon.isHex(entry.id, 16)
+            or record.index[entry.id] ~= sequence
+            or rows[entry.id]
+            or not addon.isGUID(entry.actor)
+            or not addon.isGUID(entry.target)
+            or not record.players[entry.target]
+            or (entry.opponent and (not addon.isGUID(entry.opponent) or not record.players[entry.opponent]))
+            or not int(entry.at, 1, seal.at)
+            or not int(entry.observed, 1, entry.at)
+            or not int(entry.zone, 0, max)
+            or not int(entry.rule, 0, max)
+            or not int(entry.amount, 0, 1000)
+            or not int(entry.delta, -1000000, 1000000)
+            or (entry.source ~= "N" and entry.source ~= "D" and entry.source ~= "M" and entry.source ~= "C")
+            or not addon.CalendarEvent.validText(
+                entry.reason,
+                (entry.source == "N" or entry.source == "D") and 0 or 1,
+                120
+            )
+            or not validScore(record, entry)
+        then
+            return nil
+        end
+        rows[entry.id] = {
+            eventKey = key,
+            id = entry.id,
+            sequence = sequence,
+            actor = entry.actor,
+            target = entry.target,
+            rule = entry.rule,
+            amount = entry.amount,
+            revision = 1,
+            delta = entry.delta,
+            originalDelta = entry.delta,
+            source = entry.source,
+            zone = entry.zone,
+            observed = entry.observed,
+            at = entry.at,
+            reason = entry.reason,
+            opponent = entry.opponent,
+        }
+    end
+
+    -- A sealed hidden competition is public (owner, 2026-12-22). The
+    -- organizer-only `privatePointLedger` holds only hidden outcomes of earlier versions.
+    local guild = self.core.guild
+    local ledger = guild.pointLedger
+    if ledger == nil then
+        guild.pointTotals = nil
+        guild.pointLedger = { [key] = rows }
+    elseif type(ledger) ~= "table" then
+        return false
+    elseif ledger[key] ~= nil then
+        return samePointRows(ledger[key], rows)
+    else
+        guild.pointTotals = nil
+        ledger[key] = rows
+    end
+    return true
+end
+
+function Service:pointRepriceOptions(key)
+    if not self:ready() then
+        return nil
+    end
+
+    local guild, me = self.core.guild, self.core.character
+    local result = (guild.competitionResults or {})[key]
+    local rows = (guild.pointLedger or {})[key]
+
+    if
+        not result
+        or result.hidden ~= false
+        or type(rows) ~= "table"
+        or (result.owner ~= me and not self:can(me, "moderatePublic"))
+    then
+        return nil
+    end
+
+    local rules = {}
+
+    for _, entry in pairs(rows) do
+        if entry.source ~= "C" then
+            if
+                not addon.isInteger(entry.amount, 1, 1000)
+                or not addon.isInteger(entry.rule, 1, 4294967295)
+            then
+                return nil
+            end
+
+            local points = entry.originalDelta / entry.amount
+
+            if
+                not addon.isInteger(points, 1, Model.maximumRulePoints)
+                or (rules[entry.rule] and rules[entry.rule] ~= points)
+            then
+                return nil
+            end
+
+            rules[entry.rule] = points
+        end
+    end
+
+    local history = (guild.pointRevisions or {})[key] or {}
+    local revision = 1
+
+    for _, change in ipairs(history) do
+        if
+            change.revision ~= revision + 1
+            or not rules[change.rule]
+            or not addon.isInteger(change.points, 1, Model.maximumRulePoints)
+        then
+            return nil
+        end
+
+        rules[change.rule] = change.points
+        revision = change.revision
+    end
+
+    local options = {}
+
+    for rule, points in pairs(rules) do
+        options[#options + 1] = {
+            rule = rule,
+            points = points,
+        }
+    end
+
+    table.sort(options, function(a, b)
+        return a.rule < b.rule
+    end)
+
+    if #options == 0 then
+        return nil
+    end
+
+    return options, revision
+end
+
+function Service:pointHistoryAvailable()
+    if not self:ready() then
+        return false
+    end
+
+    local guild = self.core.guild
+    local ledger = guild.pointLedger
+
+    if type(ledger) ~= "table" then
+        return false
+    end
+
+    local available = false
+
+    for key, result in pairs(guild.competitionResults or {}) do
+        if result.hidden ~= true then
+            if type(ledger[key]) ~= "table" then
+                return false
+            end
+            if result.hidden == false then
+                available = true
+            end
+        end
+    end
+
+    return available
+end
+
+function Service:repricePoints(key, rule, points, revision)
+    if
+        not self:ready()
+        or not addon.isInteger(rule, 1, 4294967295)
+        or not addon.isInteger(points, 1, Model.maximumRulePoints)
+        or not addon.isInteger(revision, 2, 4294967295)
+    then
+        return false
+    end
+
+    local guild, me = self.core.guild, self.core.character
+    local result = (guild.competitionResults or {})[key]
+    local rows = (guild.pointLedger or {})[key]
+
+    if
+        not result
+        or result.hidden ~= false
+        or not rows
+        or (result.owner ~= me and not self:can(me, "moderatePublic"))
+    then
+        return false
+    end
+
+    local revisions = guild.pointRevisions or {}
+    local history = revisions[key] or {}
+    local previous = history[#history]
+    local current = previous and previous.revision or 1
+
+    if revision == current and previous then
+        return previous.rule == rule and previous.points == points and previous.actor == me
+    end
+
+    if revision ~= current + 1 then
+        return false
+    end
+
+    local at = self.platform:serverTime()
+    if not at then
+        return false
+    end
+
+    local deltas, matched = {}, false
+
+    for id, entry in pairs(rows) do
+        if entry.source ~= "C" and entry.rule == rule then
+            deltas[id] = entry.amount * points
+            matched = true
+        elseif entry.source == "C" then
+            deltas[id] = entry.originalDelta
+        elseif previous then
+            deltas[id] = previous.deltas[id]
+        else
+            deltas[id] = entry.originalDelta
+        end
+    end
+
+    if not matched then
+        return false
+    end
+
+    local change = {
+        eventKey = key,
+        revision = revision,
+        actor = me,
+        at = at,
+        rule = rule,
+        points = points,
+        deltas = deltas,
+    }
+
+    guild.pointTotals = nil
+    history[#history + 1] = change
+    revisions[key] = history
+    guild.pointRevisions = revisions
+
+    return true
+end
+
+function Service:pointTotal(target)
+    if not self:ready() or not addon.isGUID(target) then
+        return nil
+    end
+
+    local guild = self.core.guild
+
+    if type(guild.pointTotals) ~= "table" then
+        local totals = {}
+
+        for key, rows in pairs(guild.pointLedger or {}) do
+            local result = (guild.competitionResults or {})[key]
+
+            if result and result.hidden == false then
+                local history = (guild.pointRevisions or {})[key]
+                local current = history and history[#history]
+
+                for id, entry in pairs(rows) do
+                    local delta = current and current.deltas[id] or entry.originalDelta
+
+                    totals[entry.target] = (totals[entry.target] or 0) + delta
+                end
+            end
+        end
+
+        guild.pointTotals = totals
+    end
+
+    return guild.pointTotals[target] or 0
+end
+
 function Service:storeOutcome(record)
     local seal = record.seal
     if
         not seal
+        or record.cancelled
         or not self:canSeeScores(record)
         or count(record.players) ~= seal.players
         or count(record.ledger) ~= seal.sequence
@@ -799,8 +1521,19 @@ function Service:storeOutcome(record)
     if result.owner == nil then
         local row = record.event
         result.owner, result.title, result.competitionKind = row.owner, row.title, row.kind
-        result.teams, result.hidden = row.teams, row.hidden
+        -- Every new outcome is public: a hidden competition's standings
+        -- become public at the seal (owner, 2026-12-22). `hidden == true`
+        -- marks only organizer-only outcomes kept from earlier versions.
+        result.teams, result.hidden = row.teams, false
         self.history = nil
+    end
+    -- Scaglie: the prizes and the prize standings from the sealed roster and
+    -- ledger. The places themselves come from the ledger, which breaks ties
+    -- with the Scaglie held before the race.
+    if result.prizes == nil and record.event.prizes then
+        result.prizes = record.event.prizes
+        result.standings = addon.Scaglie.competitionStandings(record)
+        addon.Scaglie.notify(self.core)
     end
     if result.hidden == false and not result.tournamentScores then
         result.start = record.event.start
@@ -812,7 +1545,11 @@ function Service:storeOutcome(record)
             addon.Finalizations.correction(self.core, result, entry)
         end
     end
-    return result
+    local ok, persisted = pcall(self.persistPointEvidence, self, record)
+    if not ok then
+        return result, false
+    end
+    return result, persisted
 end
 
 function Service:finalize(record, winner, reason)
@@ -821,7 +1558,6 @@ function Service:finalize(record, winner, reason)
         not at
         or not record
         or not self:ready()
-        or record.event.owner ~= self.core.character
         or record.cancelled
         or record.seal
         or at < Model.finish(record.event)
@@ -831,6 +1567,14 @@ function Service:finalize(record, winner, reason)
     end
     if at < Model.finish(record.event) + Model.reconciliation then
         return "competitionReconciling"
+    end
+    if not self:canSeal(record, self.core.character, at) then
+        return "competitionDenied"
+    end
+    -- The administrator seals only a ledger it holds without gaps, so every
+    -- client can rebuild the same outcome from it.
+    if record.event.owner ~= self.core.character and count(record.ledger) ~= record.head then
+        return "competitionLedgerIncomplete"
     end
     local row = record.event
     if
@@ -852,8 +1596,12 @@ function Service:finalize(record, winner, reason)
     if not self.transport.outbox:canEnqueue() then
         return "syncQueueFull"
     end
-    if self:acceptSnapshot(seal, row.owner, at, "GUILD") then
+    if self:acceptSnapshot(seal, self.core.character, at, "GUILD") then
         self.transport:enqueue(Codec.final(row, seal))
+        if row.hidden and seal.sequence > 0 then
+            record.publishing = 1
+            self:publishLedger(record)
+        end
         if addon.DebugLog then
             addon.DebugLog.event("competition_finalized")
         end
@@ -862,12 +1610,41 @@ function Service:finalize(record, winner, reason)
     return "competitionDenied"
 end
 
+-- After sealing a hidden competition the organizer broadcasts its ledger,
+-- the same entries a public competition sends during the race, a few at a
+-- time so the durable outbox keeps room for other records. `publishing` is
+-- the next sequence to send and survives a reload.
+Service.publishBatch, Service.publishRoom = 24, 64
+
+function Service:publishLedger(record)
+    local seal, sequence = record.seal, record.publishing
+    if not sequence or not seal or record.cancelled or record.event.owner ~= self.core.character then
+        record.publishing = nil
+        return
+    end
+    local outbox, sent = self.transport.outbox, 0
+    while sequence <= seal.sequence and sent < Service.publishBatch do
+        local entry = record.ledger[sequence]
+        if entry then
+            if
+                #(outbox.rows or {}) >= Service.publishRoom
+                or not self.transport:enqueue(Codec.entry(record.event, entry))
+            then
+                break
+            end
+            sent = sent + 1
+        end
+        sequence = sequence + 1
+    end
+    record.publishing = sequence <= seal.sequence and sequence or nil
+end
+
 function Service:list(first, finish)
-    local result = {}
+    local result, at = {}, self.platform:serverTime()
     if self:ready() then
         for key, record in pairs(self:data() or {}) do
             local row = record.event
-            if self.core.roster.members[row.owner] and row.start >= first and row.start < finish then
+            if self:visible(record, at) and row.start >= first and row.start < finish then
                 result[#result + 1] = { key = key, record = record }
             end
         end
@@ -963,6 +1740,39 @@ function Service:calendarRows(first, finish)
     return result
 end
 
+-- Sends the roster, departures before the seal and the public ledger: a
+-- hidden ledger only once sealed.
+function Service:recoverRoster(record, recipient, key)
+    local row = record.event
+    for target, player in pairs(record.players) do
+        self.transport:enqueue({
+            Codec.action("P", row, ("%s|%d|%d|%d"):format(target, player.team, player.at, player.revision)),
+        }, recipient)
+    end
+    if not record.seal then
+        for target, departed in pairs(record.departed or {}) do
+            self.transport:enqueue({
+                Codec.action("Q", row, ("%s|%d|%d"):format(target, departed.at, departed.revision)),
+            }, recipient)
+        end
+    end
+    if not row.hidden or record.seal then
+        local cursorKey = recipient .. ":" .. key
+        local first = math.min(record.head + 1, self.recoveryCursor[cursorKey] or 1)
+        for sequence = first, record.head do
+            local entry = record.ledger[sequence]
+            if entry and self.transport:enqueue(Codec.entry(row, entry), recipient) then
+                self.recoveryCursor[cursorKey] = sequence + 1
+            else
+                break
+            end
+        end
+        if self.recoveryCursor[cursorKey] == record.head + 1 then
+            self.recoveryCursor[cursorKey] = nil
+        end
+    end
+end
+
 function Service:recover(recipient, now, at)
     if now < self.nextReply or not self:ready() then
         return
@@ -987,36 +1797,27 @@ function Service:recover(recipient, now, at)
         end
         if row.owner == me then
             self.transport:enqueue(Codec.event(row), recipient)
+            if (row.revision or 0) > 0 then
+                self.transport:enqueue(Codec.revision(row), recipient)
+            end
             if record.seal then
                 self.transport:enqueue(Codec.final(row, record.seal), recipient)
             end
-            for target, player in pairs(record.players) do
-                self.transport:enqueue({
-                    Codec.action(
-                        "P",
-                        row,
-                        ("%s|%d|%d|%d"):format(target, player.team, player.at, player.revision)
-                    ),
-                }, recipient)
-            end
-            if not row.hidden then
-                local cursorKey = recipient .. ":" .. entry.key
-                local first = math.min(record.head + 1, self.recoveryCursor[cursorKey] or 1)
-                for sequence = first, record.head do
-                    if self.transport:enqueue(Codec.entry(row, record.ledger[sequence]), recipient) then
-                        self.recoveryCursor[cursorKey] = sequence + 1
-                    else
-                        break
-                    end
-                end
-                if self.recoveryCursor[cursorKey] == record.head + 1 then
-                    self.recoveryCursor[cursorKey] = nil
-                end
-            end
+            self:recoverRoster(record, recipient, entry.key)
+        elseif record.seal and record.seal.actor == me then
+            -- The administrator's seal: relay it with the sealed roster and
+            -- ledger, since the organizer may be gone.
+            self.transport:enqueue(Codec.final(row, record.seal), recipient)
+            self:recoverRoster(record, recipient, entry.key)
         elseif record.players[me] and not record.seal then
             local player = record.players[me]
             self.transport:enqueue({
                 Codec.action("J", row, ("%d|%d|%d"):format(player.team, player.at, player.revision)),
+            }, recipient)
+        elseif record.departed and record.departed[me] and not record.seal then
+            local departed = record.departed[me]
+            self.transport:enqueue({
+                Codec.action("Q", row, ("%s|%d|%d"):format(me, departed.at, departed.revision)),
             }, recipient)
         end
     end
@@ -1030,6 +1831,9 @@ function Service:retryPending(at)
     local work, me = {}, self.core.character
     local queuedGains = 0
     for _, record in pairs(self:data() or {}) do
+        if record.publishing then
+            self:publishLedger(record)
+        end
         if record.event.owner == me and record.pendingGains then
             for id in pairs(record.pendingGains) do
                 if queuedGains >= 6 then
@@ -1078,6 +1882,7 @@ function Service:tick(now, canSend)
         if at then
             self:prune(at, true)
             self.tournaments:maintain(at)
+            addon.BattlegroundHonor.maintain(self, at)
             self:retryPending(at)
         end
     end

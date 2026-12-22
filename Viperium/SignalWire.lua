@@ -16,6 +16,20 @@ function Codec.decodeInterest(packet)
     end
 end
 
+-- A moderator (the addon administrator, Signore or Vicario) withdraws someone
+-- else's signal. The sender is the moderator; receivers check the authority.
+function Codec.moderation(owner, id, at)
+    return table.concat({ "M", owner, id, at }, "|")
+end
+
+function Codec.decodeModeration(packet)
+    local owner, id, at = packet:match("^M|([^|]+)|([0-9a-f]+)|(%d+)$")
+    local number = owner and Framing.number(at)
+    if addon.isGUID(owner) and addon.isHex(id, 16) and number and number > 0 then
+        return owner .. ":" .. id, number
+    end
+end
+
 local numbers = {
     "revision",
     "created",

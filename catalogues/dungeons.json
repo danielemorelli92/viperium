@@ -8284,6 +8284,9 @@
         7,
         33
       ],
+      "all": [
+        7494
+      ],
       "choice": [
         18491,
         270124,
@@ -8307,6 +8310,9 @@
         6,
         8,
         34
+      ],
+      "all": [
+        7492
       ],
       "choice": [
         18491,
@@ -11487,5 +11493,121 @@
     "179564": "Gordok Tribute",
     "181074": "Arena Spoils",
     "181083": "Sothos and Jarien's Heirlooms"
+  },
+  "personalEquipmentSlots": {
+    "BackSlot": [
+      {
+        "id": 6449,
+        "dungeons": [
+          "wailingCaverns"
+        ]
+      },
+      {
+        "id": 6629,
+        "dungeons": [
+          "wailingCaverns"
+        ]
+      }
+    ],
+    "ChestSlot": [
+      {
+        "id": 6473,
+        "dungeons": [
+          "wailingCaverns"
+        ]
+      },
+      {
+        "id": 6627,
+        "dungeons": [
+          "wailingCaverns"
+        ]
+      }
+    ],
+    "FeetSlot": [
+      {
+        "id": 6459,
+        "dungeons": [
+          "wailingCaverns"
+        ]
+      },
+      {
+        "id": 10411,
+        "dungeons": [
+          "wailingCaverns"
+        ]
+      }
+    ],
+    "HandsSlot": [
+      {
+        "id": 5970,
+        "dungeons": [
+          "wailingCaverns"
+        ]
+      },
+      {
+        "id": 7724,
+        "dungeons": [
+          "scarletCathedral"
+        ]
+      },
+      {
+        "id": 10413,
+        "dungeons": [
+          "wailingCaverns"
+        ]
+      }
+    ],
+    "LegsSlot": [
+      {
+        "id": 10410,
+        "dungeons": [
+          "wailingCaverns"
+        ]
+      }
+    ],
+    "NeckSlot": [
+      {
+        "id": 7722,
+        "dungeons": [
+          "scarletCathedral"
+        ]
+      }
+    ],
+    "ShoulderSlot": [
+      {
+        "id": 5404,
+        "dungeons": [
+          "wailingCaverns"
+        ]
+      },
+      {
+        "id": 6461,
+        "dungeons": [
+          "wailingCaverns"
+        ]
+      }
+    ],
+    "WaistSlot": [
+      {
+        "id": 6460,
+        "dungeons": [
+          "wailingCaverns"
+        ]
+      },
+      {
+        "id": 10412,
+        "dungeons": [
+          "wailingCaverns"
+        ]
+      }
+    ],
+    "WristSlot": [
+      {
+        "id": 19508,
+        "dungeons": [
+          "scarletCathedral"
+        ]
+      }
+    ]
   }
 }

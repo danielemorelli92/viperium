@@ -1,175 +1,141 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
-local tabs = { "all", "zones", "professions", "quests", "class", "offers", "dungeons" }
-local minTabWidths =
-    { all = 58, zones = 57, professions = 98, quests = 84, class = 79, offers = 102, dungeons = 94 }
-
-local function worldMap(api)
-    return api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap)
-end
+-- Avventure recommends expeditions only: quests and zones live in
+-- Progressione › Esperienza, profession advice in Progressione › Professioni.
 local View = {}
 View.__index = View
 addon.ActivitiesView = View
 
-local function label(parent, font, color, x, y)
-    local text = Theme.label(parent, font, color)
-    text:SetPoint("TOPLEFT", x, y)
-    text:SetPoint("TOPRIGHT", -x, y)
-    text:SetJustifyH("LEFT")
-    return text
+local heroHeight, chipHeight = 144, 26
+local artWidth = 320
+
+-- Hero buttons flow from the left in this order; hidden ones leave no gap.
+local heroButtons = { "group", "lootButton", "upgrade" }
+
+local function fitButton(control)
+    control:SetWidth(math.max(96, math.ceil(Theme.textWidth(control.label, 7)) + 28))
 end
 
 function View.new(core, frame, heading, openDungeon, openUpgrade)
     local pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
-    local self = setmetatable({ core = core, pane = pane, filter = "all", index = 1, tabs = {} }, View)
-    for _, filter in ipairs(tabs) do
-        local width = minTabWidths[filter]
-        local tab = Theme.tab(pane, L.activityFilters[filter], width, function()
-            self.filter, self.index, self.selected = filter, 1, nil
-            self:refresh()
-        end)
-        local caption = tab.label
-        local measure = caption.GetUnboundedStringWidth or caption.GetStringWidth
-        if measure then
-            width = math.max(width, math.ceil(measure(caption) or 0) + 18)
-        end
-        tab:SetWidth(width)
-        self.tabs[filter] = tab
-    end
+    local self = setmetatable({ core = core, pane = pane, index = 1 }, View)
+    -- Section line: caption on the left, carousel controls on the right.
+    self.caption = Theme.text(pane, "label", colors.mint)
+    self.caption:SetPoint("LEFT", pane, "TOPLEFT", 0, -chipHeight / 2)
+    self.caption:SetText(L.activityRecommended:upper())
+    self.next = Theme.iconButton(pane, "right", L.membersNext, chipHeight, function()
+        self:advance(1)
+    end)
+    self.next:SetPoint("TOPRIGHT", 0, 0)
+    self.counter = Theme.text(pane, "meta", colors.muted)
+    self.counter:SetPoint("RIGHT", self.next, "LEFT", -8, 0)
+    self.prev = Theme.iconButton(pane, "left", L.membersPrevious, chipHeight, function()
+        self:advance(-1)
+    end)
+    self.prev:SetPoint("RIGHT", self.counter, "LEFT", -8, 0)
+
     local card = CreateFrame("Frame", nil, pane)
-    card:SetPoint("TOPLEFT", 0, -35)
-    card:SetPoint("BOTTOMRIGHT", 0, 49)
-    Theme.rectangle(card, colors.surface):SetAllPoints()
+    card:SetPoint("TOPLEFT", 0, -chipHeight - Theme.sizes.gap)
+    card:SetPoint("BOTTOMRIGHT", 0, 0)
     self.card = card
+    -- Hero: the recommendation on the illustration or the zone map, with its
+    -- next steps as buttons.
     local hero = CreateFrame("Frame", nil, card)
     hero:SetPoint("TOPLEFT", 0, 0)
     hero:SetPoint("TOPRIGHT", 0, 0)
-    hero:SetHeight(84)
-    Theme.gradient(Theme.rectangle(hero, colors.selected), colors.surface, colors.selected)
-    local rule = Theme.rectangle(hero, colors.divider, "BORDER")
-    rule:SetPoint("BOTTOMLEFT", 0, 0)
-    rule:SetPoint("BOTTOMRIGHT", 0, 0)
-    rule:SetHeight(1)
-    self.heroIcon = Theme.icon(hero, "activities", 35, colors.mint)
-    self.heroIcon:SetPoint("LEFT", 15, 0)
-    self.heroArt = addon.ActivityDetails.artwork(hero, core.platform)
-    self.category = label(hero, "GameFontHighlightSmall", colors.mint, 63, -12)
-    self.title = label(hero, "GameFontNormalLarge", colors.gold, 63, -30)
-    self.subtitle = label(hero, "GameFontHighlightSmall", colors.text, 63, -58)
-    for index, text in ipairs({ self.category, self.title, self.subtitle }) do
-        text:SetPoint("TOPRIGHT", -162, ({ -12, -28, -63 })[index])
-        text:SetWordWrap(text == self.title)
+    hero:SetHeight(heroHeight)
+    Theme.rectangle(hero, Theme.hex("#0A0F0D", 0.95)):SetAllPoints()
+    self.heroArt = addon.ActivityDetails.artwork(hero, core.platform, artWidth, heroHeight - 2)
+    self.heroArt:ClearAllPoints()
+    self.heroArt:SetPoint("RIGHT", -1, 0)
+    local shade = hero:CreateTexture(nil, "OVERLAY")
+    shade:SetPoint("TOPLEFT", self.heroArt, "TOPLEFT")
+    shade:SetPoint("BOTTOMLEFT", self.heroArt, "BOTTOMLEFT")
+    shade:SetWidth(artWidth * 0.7)
+    Theme.gradient(shade, Theme.hex("#0A0F0D", 0.95), Theme.hex("#0A0F0D", 0), "HORIZONTAL")
+    local edges = CreateFrame("Frame", nil, hero)
+    edges:SetAllPoints()
+    edges:SetFrameLevel(hero:GetFrameLevel() + 3)
+    Theme.outline(edges, colors.frame)
+    local text = CreateFrame("Frame", nil, hero)
+    text:SetAllPoints()
+    text:SetFrameLevel(hero:GetFrameLevel() + 2)
+    self.category = Theme.text(text, "label", colors.mint)
+    self.category:SetPoint("TOPLEFT", 22, -18)
+    self.category:SetPoint("TOPRIGHT", -artWidth * 0.45, -18)
+    self.category:SetWordWrap(false)
+    self.title = Theme.text(text, "page", colors.goldBright)
+    self.title:SetPoint("TOPLEFT", 22, -34)
+    self.title:SetPoint("TOPRIGHT", -artWidth * 0.45, -34)
+    self.title:SetWordWrap(false)
+    if self.title.SetShadowOffset then
+        self.title:SetShadowColor(0, 0, 0, 1)
+        self.title:SetShadowOffset(0, -2)
     end
-    self.title:SetPoint("TOPLEFT", 63, -28)
-    self.title:SetPoint("BOTTOMRIGHT", -162, 25)
-    self.title:SetJustifyV("TOP")
-    self.subtitle:SetPoint("TOPLEFT", 63, -63)
+    self.subtitle = Theme.text(text, "body", colors.railText)
+    self.subtitle:SetPoint("TOPLEFT", 22, -64)
+    self.subtitle:SetPoint("TOPRIGHT", -artWidth * 0.45, -64)
+    self.subtitle:SetWordWrap(false)
+
     local scroll = CreateFrame("ScrollFrame", nil, card, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 12, -95)
-    scroll:SetPoint("BOTTOMRIGHT", -29, 12)
+    scroll:SetPoint("TOPLEFT", 0, -heroHeight - Theme.sizes.gap)
+    scroll:SetPoint("BOTTOMRIGHT", -22, 0)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(1, 1)
     scroll:SetScrollChild(content)
-    self.details = addon.ActivityDetails.new(content, core.platform)
+    self.details = addon.ActivityDetails.new(content, core.platform, function()
+        return core.upgrades
+    end)
     local function arrange(_, width)
         self.details:arrange(width)
     end
     scroll:HookScript("OnSizeChanged", arrange)
     self.scroll, self.arrange = scroll, arrange
-    self.empty = label(pane, "GameFontHighlight", colors.muted, 4, -47)
+    self.empty = Theme.text(pane, "body", colors.muted)
     self.empty:SetWordWrap(true)
     self.loadingView = addon.LoadingView.new(pane)
-    self.loadingView.pane:SetPoint("TOPLEFT", 0, -35)
-    self.loadingView.pane:SetPoint("TOPRIGHT", 0, -35)
     self.loadingView.pane:SetHeight(108)
-    local function arrangeTabs(_, width)
-        width = width and width > 1 and width or 450
-        local x, y = 0, 0
-        for _, filter in ipairs(tabs) do
-            local tab = self.tabs[filter]
-            local size = tab:GetWidth()
-            if x > 0 and x + size > width then
-                x, y = 0, y + 31
-            end
-            tab:ClearAllPoints()
-            tab:SetPoint("TOPLEFT", x, -y)
-            x = x + size + 4
-        end
-        self.card:SetPoint("TOPLEFT", 0, -y - 35)
-        self.empty:SetPoint("TOPLEFT", 4, -y - 47)
-        self.empty:SetPoint("TOPRIGHT", -4, -y - 47)
-        self.loadingView.pane:SetPoint("TOPLEFT", 0, -y - 35)
-        self.loadingView.pane:SetPoint("TOPRIGHT", 0, -y - 35)
-    end
-    pane:HookScript("OnSizeChanged", arrangeTabs)
-    arrangeTabs(pane, pane:GetWidth())
-    self.prev = Widgets.button(pane, L.membersPrevious, 90, function()
-        self:advance(-1)
-    end)
-    self.prev:SetPoint("BOTTOMLEFT", 0, 3)
-    self.next = Widgets.button(pane, L.membersNext, 90, function()
-        self:advance(1)
-    end)
-    self.next:SetPoint("BOTTOMLEFT", 163, 3)
-    self.counter = Theme.label(pane, "GameFontHighlightSmall", colors.muted)
-    self.counter:SetPoint("BOTTOMLEFT", 103, 10)
-    self.group = Theme.primaryButton(pane, L.activityOpenGroup, 179, function()
+    local top = chipHeight + Theme.sizes.gap
+    self.empty:SetPoint("TOPLEFT", 4, -top - 4)
+    self.empty:SetPoint("TOPRIGHT", -4, -top - 4)
+    self.loadingView.pane:SetPoint("TOPLEFT", 0, -top)
+    self.loadingView.pane:SetPoint("TOPRIGHT", 0, -top)
+    self.group = Theme.actionButton(text, "primary", L.activityOpenGroup, 150, function()
         local row = self.selected
-        local dungeon = row and (row.activity or (not row.chain and row.dungeon))
-        if dungeon then
-            openDungeon(dungeon)
+        if row and row.activity then
+            openDungeon(row.activity)
         end
     end)
-    self.group:SetPoint("BOTTOMRIGHT", 0, 0)
-    self.journal = Widgets.button(card, L.activityOpenQuest, 133, function()
-        local platform = self.core.platform
-        local api = platform.api
-        local row = self.selected
-        if not row or platform:inCombat() then
-            return
-        end
-        local quest = row.questID or (row.kind == "quest" and row.id)
-        if
-            quest
-            and type(api.QuestMapFrame_OpenToQuestDetails) == "function"
-            and platform:read(api.C_QuestLog and api.C_QuestLog.IsOnQuest, quest) == true
-        then
-            platform:read(api.QuestMapFrame_OpenToQuestDetails, quest)
-        elseif row.map then
-            platform:read(worldMap(api), row.map)
-            local source, map, point = row.family == "profession" and row.source, api.C_Map, api.UiMapPoint
-            if
-                source
-                and source.x
-                and map
-                and point
-                and platform:read(map.CanSetUserWaypointOnMap, row.map) == true
-            then
-                local position =
-                    platform:read(point.CreateFromCoordinates, row.map, source.x / 100, source.y / 100)
-                if position then
-                    platform:read(map.SetUserWaypoint, position)
-                end
-            end
-        end
-    end)
-    self.journal:SetPoint("BOTTOMLEFT", 11, 11)
-    self.upgrade = Widgets.button(card, L.upgradeCompareReward, 145, function()
+    self.upgrade = Theme.actionButton(text, "secondary", L.upgradeCompareReward, 145, function()
         local row = self.selected
         local item = addon.Activities.recommendedItem(row)
-        if item then
+        if item and addon.pageAvailable("upgrades") then
             openUpgrade(row, item)
         end
     end)
-    self.upgrade:SetPoint("BOTTOMRIGHT", -11, 11)
-    self.lootButton = Widgets.button(card, L.activityOpenLoot, 133, function()
+    self.lootButton = Theme.actionButton(text, "secondary", L.activityOpenLoot, 110, function()
         self:showLoot()
     end)
-    self.lootButton:SetPoint("BOTTOMLEFT", 151, 11)
+    for _, key in ipairs(heroButtons) do
+        fitButton(self[key])
+    end
     return self
+end
+
+-- Places the shown hero buttons from the left, bottom-aligned.
+function View:placeButtons()
+    local x = 22
+    for _, key in ipairs(heroButtons) do
+        local control = self[key]
+        if control:IsShown() then
+            control:ClearAllPoints()
+            control:SetPoint("BOTTOMLEFT", x, 16)
+            x = x + control:GetWidth() + 8
+        end
+    end
 end
 
 function View:showLoot()
@@ -250,17 +216,25 @@ function View:showLoot()
     )
 end
 function View:advance(direction)
+    self.exactRecommendation = nil
     self.index, self.selected = self.index + direction, nil
     self:refresh()
 end
 
+function View:selectExactRecommendation(target)
+    if target.id == nil or target.kind ~= "dungeon" or not target.dungeonKey then
+        return false
+    end
+    self.index, self.selected = 1, nil
+    self.exactRecommendation = target
+    return true
+end
+
 function View:showRecommendation(target)
+    self.exactRecommendation = nil
     local snapshot = self.core.activities:snapshot()
-    local filter = target.family == "profession" and "professions"
-        or target.kind == "zone" and "zones"
-        or "all"
-    self.filter, self.index, self.selected = filter, 1, nil
-    for index, row in ipairs(snapshot and snapshot[filter] or {}) do
+    self.index, self.selected = 1, nil
+    for index, row in ipairs(snapshot and snapshot.dungeons or {}) do
         if row.kind == target.kind and row.id == target.id then
             self.index = index
             break
@@ -293,8 +267,17 @@ function View:refresh()
         end
     end
     local snapshot, loading = self.core.activities:snapshot()
-    local rows = snapshot and snapshot[self.filter] or {}
-    if self.snapshot ~= snapshot and self.selected then
+    local rows = snapshot and snapshot.dungeons or {}
+    local exact = self.exactRecommendation
+    local found
+    if exact then
+        for index, row in ipairs(rows) do
+            if row.kind == exact.kind and row.id == exact.id and row.dungeonKey == exact.dungeonKey then
+                self.index, found = index, true
+                break
+            end
+        end
+    elseif self.snapshot ~= snapshot and self.selected then
         for index, row in ipairs(rows) do
             if row.kind == self.selected.kind and row.id == self.selected.id then
                 self.index = index
@@ -303,43 +286,29 @@ function View:refresh()
         end
     end
     self.index = math.max(1, math.min(self.index, #rows))
-    local row = rows[self.index]
-    local switched = self.drawnFilter ~= self.filter
-        or (row and (not self.selected or self.selected.id ~= row.id or self.selected.kind ~= row.kind))
-    local changed = self.snapshot ~= snapshot
+    local row = (not exact or found) and rows[self.index] or nil
+    local switched = (
+        row and (not self.selected or self.selected.id ~= row.id or self.selected.kind ~= row.kind)
+    )
+    local service = self.core.upgrades
+    local revision, bag = service and service.personalRevision, service and service.bagRevision
+    local evidenceChanged = self.personalService ~= service
+        or self.personalRevision ~= revision
+        or self.personalBagRevision ~= bag
+        or self.personalOwner ~= self.core.character
+    self.personalService, self.personalRevision, self.personalBagRevision, self.personalOwner =
+        service, revision, bag, self.core.character
+    local changed = evidenceChanged
+        or self.snapshot ~= snapshot
         or self.selected ~= row
         or self.loading ~= loading
-        or self.drawnFilter ~= self.filter
-    self.snapshot, self.selected, self.loading, self.drawnFilter = snapshot, row, loading, self.filter
-    local platform = self.core.platform
-    self.journal:SetEnabled(not platform:inCombat())
+    self.snapshot, self.selected, self.loading = snapshot, row, loading
     self.group:SetEnabled(self.core.groups:ready())
     if not changed then
         return
     end
-    for filter, tab in pairs(self.tabs) do
-        local selected = filter == self.filter
-        tab:SetEnabled(not selected)
-        Theme.selectTab(tab, selected)
-    end
     self.card:SetShown(row ~= nil)
-    local read = snapshot
-        and (
-            (self.filter == "offers" and snapshot.hasOffers)
-            or ((self.filter == "quests" or self.filter == "class") and (snapshot.hasJournal or snapshot.hasOffers))
-            or (self.filter == "dungeons" and snapshot.hasDungeons)
-            or (self.filter == "zones" and (snapshot.hasJournal or snapshot.hasOffers))
-            or (self.filter == "professions" and snapshot.hasProfessions)
-            or (
-                self.filter == "all"
-                and (
-                    snapshot.hasJournal
-                    or snapshot.hasDungeons
-                    or snapshot.hasOffers
-                    or snapshot.hasProfessions
-                )
-            )
-        )
+    local read = snapshot and snapshot.hasDungeons
     local waiting = not snapshot and loading
     self.loadingView:set(waiting and L.activityReading or nil)
     self.empty:SetShown(row == nil and not waiting)
@@ -353,55 +322,20 @@ function View:refresh()
     self.prev:SetEnabled(self.index > 1)
     self.next:SetEnabled(self.index < #rows)
     Theme.setText(self.counter, ("%d / %d"):format(self.index, #rows))
-    self.group:SetShown(row ~= nil and (row.kind == "dungeon" or (row.dungeon ~= nil and not row.chain)))
-    local quest = row and (row.questID or (row.kind == "quest" and row.id))
-    local journal = quest
-        and type(platform.api.QuestMapFrame_OpenToQuestDetails) == "function"
-        and platform:read(platform.api.C_QuestLog and platform.api.C_QuestLog.IsOnQuest, quest) == true
-    local map = row and row.map and type(worldMap(platform.api)) == "function"
-    self.journal:SetShown(not not (journal or map))
-    Theme.setText(self.journal, journal and L.activityOpenQuest or L.activityOpenMap)
-    self.upgrade:SetShown(addon.Activities.recommendedItem(row) ~= nil)
+    self.group:SetShown(row ~= nil and row.activity ~= nil)
+    self.upgrade:SetShown(addon.pageAvailable("upgrades") and addon.Activities.recommendedItem(row) ~= nil)
     self.lootButton:SetShown(row ~= nil and row.dungeonKey ~= nil)
-    self.lootButton:SetPoint("BOTTOMLEFT", self.journal:IsShown() and 151 or 11, 11)
+    self:placeButtons()
     if row then
-        Theme.setText(
-            self.category,
-            L.activityGoals[row.goal]
-                or row.kind == "dungeon" and L.signalKinds.dungeon
-                or row.class and L.activityClass
-                or L.activityFilters.quests
-        )
+        Theme.setText(self.category, L.activityGoals[row.goal] or L.signalKinds.dungeon)
         Theme.setText(self.title, Widgets.display(row.name))
-        local profession, activity = row.profession, row.activity
+        local activity = row.activity
         Theme.setText(
             self.subtitle,
-            profession
-                    and L.activitySkill:format(
-                        Widgets.display(profession.name),
-                        profession.rank,
-                        profession.maximum
-                    )
-                or activity and addon.DungeonDraftView.range(activity.low, activity.high)
-                or row.kind == "zone" and addon.DungeonDraftView.range(row.low, row.high)
-                or row.ready and L.activityTurnIn
-                or ""
-        )
-        Theme.setIcon(
-            self.heroIcon,
-            profession and "crafting"
-                or row.kind == "dungeon" and "dungeon"
-                or row.kind == "zone" and "activities"
-                or "quest",
-            colors.mint
+            activity and addon.DungeonDraftView.range(activity.low, activity.high) or ""
         )
         self.heroArt:set(row)
         self.details:set(row)
-        self.scroll:SetPoint(
-            "BOTTOMRIGHT",
-            -29,
-            (self.journal:IsShown() or self.upgrade:IsShown() or self.lootButton:IsShown()) and 44 or 12
-        )
         self.arrange(self.scroll, self.scroll:GetWidth())
         if switched then
             self.scroll:SetVerticalScroll(0)

@@ -153,9 +153,22 @@ function Transport.receive(core, prefix, packet, channel, sender)
         return
     end
     local required = core.release.required
-    local message = packet
+    local message, version, mode = packet, nil, nil
     if not route.presence then
         message = core.release:accept(packet, channel)
+        local _
+        _, version, mode = addon.Release.unwrap(packet)
+        if not message then
+            -- An excluded release still tells the administrator that a member needs the policy.
+            if version and core.roster and core.release:administrator() and core:transportReady() then
+                local member = addon.RosterReader.resolve(core.roster, sender)
+                local now = core.platform:time()
+                if member and member.guid ~= core.identity.guid and now then
+                    core.release:observe(member.guid, version, mode, now)
+                end
+            end
+            return
+        end
     end
     if not message or not route.service(core, channel, message) or not core:transportReady() then
         return
@@ -175,6 +188,11 @@ function Transport.receive(core, prefix, packet, channel, sender)
     local member = addon.RosterReader.resolve(core.roster, sender)
     local now = core.platform:time()
     if member and member.guid ~= core.identity.guid and now then
+        if not route.presence then
+            -- Any accepted packet proves a compatible client and carries its release.
+            core.sync:seen(member.guid, now)
+            core.release:observe(member.guid, version, mode, now)
+        end
         if route.receive then
             route.receive(service, message, channel, member.guid, now)
         else

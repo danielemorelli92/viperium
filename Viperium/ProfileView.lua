@@ -110,23 +110,23 @@ function ProfileView.new(core, parent, back, openCrafting, openComparison)
     self.counter:SetPoint("LEFT", self.previous, "RIGHT", 0, 0)
     self.counter:SetPoint("RIGHT", self.next, "LEFT", 0, 0)
     self.counter:SetJustifyH("CENTER")
-    self.compare = Widgets.button(pane, L.upgradeCompare, 106, function()
-        if self.selected and core:verified() then
+    self.compare = Theme.actionButton(pane, "secondary", L.upgradeCompare, 112, function()
+        if addon.pageAvailable("upgrades") and self.selected and core:verified() then
             openComparison(self.selected.guid)
         end
-    end)
+    end, 30)
     self.compare:SetPoint("BOTTOMRIGHT")
     return self
 end
 
 function ProfileView:buildHeader(back, openCrafting)
     local pane, core = self.pane, self.core
-    local backButton = Widgets.button(pane, L.membersBack, 126, back)
-    backButton:SetPoint("TOPLEFT")
+    local backButton = Theme.link(pane, L.membersBack, back)
+    backButton:SetPoint("TOPLEFT", 0, -3)
     local api = core.platform.api
     local chat, party = api.ChatFrameUtil, api.C_PartyInfo
-    local function action(text, width, method, online)
-        local control = Widgets.button(pane, text, width, function()
+    local function action(text, width, method, online, kind)
+        local control = Theme.actionButton(pane, kind or "secondary", text, width, function()
             local member = self.selected
             if
                 member
@@ -136,33 +136,31 @@ function ProfileView:buildHeader(back, openCrafting)
             then
                 core.platform:read(method, member.target)
             end
-        end)
+        end, 30)
         return control
     end
     self.canContact = chat and type(chat.SendTell) == "function"
     self.canInvite = party and type(party.InviteUnit) == "function"
-    self.invite = action(L.profileInvite, 76, party and party.InviteUnit, true)
+    self.invite = action(L.profileInvite, 86, party and party.InviteUnit, true)
     self.invite:SetPoint("TOPRIGHT")
-    self.contact = action(L.profileContact, 83, chat and chat.SendTell)
+    self.contact = action(L.profileContact, 96, chat and chat.SendTell, false, "primary")
     self.contact:SetPoint("RIGHT", self.invite, "LEFT", -6, 0)
-    self.order = Widgets.button(pane, L.craftPersonalWith, 137, function()
+    self.order = Theme.actionButton(pane, "secondary", L.craftPersonalWith, 150, function()
         local member = self.selected
-        if member and core.crafting:hasArtisanRecipes(member.guid) then
+        if addon.pageAvailable("crafting") and member and core.crafting:hasArtisanRecipes(member.guid) then
             openCrafting(member.guid)
         end
-    end)
+    end, 30)
     self.order:SetPoint("RIGHT", self.contact, "LEFT", -6, 0)
 
     local hero = Theme.plate(pane)
     hero:SetPoint("TOPLEFT", 0, -34)
     hero:SetPoint("TOPRIGHT", 0, -34)
     hero:SetHeight(67)
-    local seal = Theme.rectangle(hero, colors.selected, "ARTWORK")
-    seal:SetSize(42, 42)
-    seal:SetPoint("LEFT", 11, 0)
-    local icon = Theme.icon(hero, "members", 28, colors.gold)
-    icon:SetPoint("CENTER", seal, "CENTER")
+    self.avatar = Theme.avatar(hero, 42)
+    self.avatar:SetPoint("LEFT", 12, 0)
     self.name = label(hero, "GameFontNormalLarge", colors.text, 64, -13, 144)
+    Theme.font(self.name, "panel")
     self.bio = label(hero, "GameFontHighlight", colors.muted, 64, -36, 144)
     self.status = label(hero, "GameFontHighlight", colors.mint, 0, -14, 11)
     self.status:SetPoint("TOPLEFT", hero, "TOPRIGHT", -139, -14)
@@ -194,7 +192,8 @@ function ProfileView:buildSummary()
     self.summary = summary
     local combat = Theme.plate(summary)
     self.combat = combat
-    label(combat, "GameFontNormalLarge", colors.gold, 11, -9):SetText(L.profileCombat)
+    Theme.font(label(combat, "GameFontNormalLarge", colors.goldTitle, 11, -9), "panel")
+        :SetText(L.profileCombat)
     self.specialization = label(combat, "GameFontHighlight", colors.text, 11, -35)
     self.role = label(combat, "GameFontHighlight", colors.muted, 11, -55)
     self.character = label(combat, "GameFontHighlightSmall", colors.muted, 11, -77)
@@ -202,13 +201,15 @@ function ProfileView:buildSummary()
     self.logout = label(combat, "GameFontHighlightSmall", colors.muted, 11, -114)
     local professions = Theme.plate(summary)
     self.professions = professions
-    label(professions, "GameFontNormalLarge", colors.gold, 11, -9):SetText(L.profileProfessionTitle)
+    Theme.font(label(professions, "GameFontNormalLarge", colors.goldTitle, 11, -9), "panel")
+        :SetText(L.profileProfessionTitle)
     self.professionSource = label(professions, "GameFontHighlightSmall", colors.muted, 11, -34)
     self.professionRows = {}
     self.professionDate = label(professions, "GameFontHighlightSmall", colors.muted, 11, -64)
     local settings = Theme.plate(summary)
     settings:SetHeight(72)
-    label(settings, "GameFontNormal", colors.gold, 10, -9):SetText(L.profileCharacterSettings)
+    Theme.font(label(settings, "GameFontNormal", colors.goldTitle, 10, -9), "panel")
+        :SetText(L.profileCharacterSettings)
     self.settings = settings
     self:buildCharacterSettings()
 end
@@ -353,7 +354,7 @@ function ProfileView:professionRow(index)
         track:SetPoint("BOTTOMLEFT", 0, 4)
         track:SetPoint("BOTTOMRIGHT", 0, 4)
         track:SetHeight(3)
-        row.fill = Theme.rectangle(row, colors.mint, "ARTWORK")
+        row.fill = Theme.rectangle(row, colors.success, "ARTWORK")
         row.fill:SetPoint("LEFT", track, "LEFT")
         row.fill:SetHeight(3)
         self.professionRows[index] = row
@@ -767,6 +768,13 @@ function ProfileView:render(member, width)
         details[#details + 1] = display(race)
     end
     setText(self.name, display(member.target))
+    self.name:SetTextColor(unpack(Theme.classColor(member.classID)))
+    Theme.setAvatar(
+        self.avatar,
+        member.target,
+        Theme.classColor(member.classID),
+        member.presence == "memberStatusOnline"
+    )
     setText(self.bio, table.concat(details, " · "))
     setText(self.status, ProfileView.memberStatus(member))
     self.status:SetTextColor(unpack(ProfileView.presenceColor(member)))
@@ -775,7 +783,10 @@ function ProfileView:render(member, width)
     self.contact:SetEnabled(not not self.canContact)
     self.invite:SetShown(not current)
     self.invite:SetEnabled(self.canInvite and member.presence == "memberStatusOnline" or false)
-    self.order:SetShown(not current and core.crafting:hasArtisanRecipes(member.guid) or false)
+    self.order:SetShown(
+        addon.pageAvailable("crafting") and not current and core.crafting:hasArtisanRecipes(member.guid)
+            or false
+    )
     for key, tab in pairs(self.tabs) do
         Theme.selectTab(tab, key == self.section)
     end
@@ -784,7 +795,9 @@ function ProfileView:render(member, width)
     self.list:SetShown(not summary)
     width = width - 25
     self.content:SetWidth(width)
-    local compare = self.section == "equipment" and type(saved and saved.equipment) == "table"
+    local compare = addon.pageAvailable("upgrades")
+        and self.section == "equipment"
+        and type(saved and saved.equipment) == "table"
     self.compare:SetShown(compare)
     local pages
     if summary then

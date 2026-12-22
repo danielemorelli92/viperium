@@ -74,23 +74,6 @@ function Model.encode(record)
     )
 end
 
-function Model.decodeHint(message, at)
-    if type(message) ~= "string" or #message > 64 then
-        return nil
-    end
-    local item, spell, profession, changed = message:match("^F|(%d+)|(%d+)|(%d+)|(%d+)$")
-    item, spell, profession, changed =
-        tonumber(item), tonumber(spell), tonumber(profession), tonumber(changed)
-    if
-        addon.Profile.id(item)
-        and addon.Profile.id(spell)
-        and addon.Profile.id(profession)
-        and addon.isInteger(changed, math.max(1, at - Model.hintLifetime), at + 30)
-    then
-        return { kind = "F", item = item, spell = spell, profession = profession, changed = changed }
-    end
-end
-
 function Model.rank(recipe, candidates)
     local result = {}
     for _, candidate in ipairs(candidates) do

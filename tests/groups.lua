@@ -94,6 +94,9 @@ test(
         local idle = player(world, "Idle", 6, 24, 10, {})
         local other = player(world, "Other", 6, 40, 20, { 11 }, 11)
         world:step(4)
+        -- Shared quest notices start disabled; only opted-in members record them.
+        addon.Notifications.preferences(same.settings, true).quests = "center"
+        addon.Notifications.preferences(other.settings, true).quests = "popup"
         equal(#a.groups:list(nil, a.platform:serverTime()), 0)
         local key = publish(a, { kind = "questing" })
         world:step(22)
@@ -104,7 +107,7 @@ test(
         equal(boardEntry(other, key).dashboard, false)
         equal(noticeCount(a, "noticeSignalQuesting"), 0)
         equal(noticeCount(same, "noticeSignalQuesting"), 1)
-        equal(noticeCount(nearby, "noticeSignalQuesting"), 1)
+        equal(noticeCount(nearby, "noticeSignalQuesting"), 0)
         equal(noticeCount(idle, "noticeSignalQuesting"), 0)
         equal(noticeCount(other, "noticeSignalQuesting"), 0)
         equal(#a.groups:get(key).questNames, 0)
@@ -112,7 +115,7 @@ test(
         world:step(42)
         equal(boardEntry(other, key).row.zone, 20)
         equal(noticeCount(other, "noticeSignalQuesting"), 1)
-        equal(noticeCount(nearby, "noticeSignalQuesting"), 1)
+        equal(noticeCount(nearby, "noticeSignalQuesting"), 0)
         equal(a.groups:withdraw(key), "signalWithdrawn")
         world:step(6)
         equal(other.groups:get(key), nil)
@@ -403,6 +406,58 @@ test("signals recover in an author whisper, reject impersonation and keep withdr
     world:step(6)
     equal(c.groups:get(key), nil)
     equal(c.groups:acceptSnapshot(original, author.guid, c.platform:serverTime()), false)
+end)
+
+test("the administrator, Signore and Vicario can withdraw any signal with traced moderation", function()
+    local world = World.new()
+    local a = player(world, "Author", 5, 37)
+    local o, officer = player(world, "Officer", 3, 40)
+    local d, deputy = player(world, "Deputy", 2, 40)
+    local m, muzio = player(world, "Muzio Visconti", 6, 40)
+    player(world, "Leader", 1, 60)
+    world:administrator(muzio)
+    world:step(6)
+    local first = publish(a, { kind = "pvp", activity = Model.pvp.arathi })
+    world:step(6)
+    assert(o.groups:get(first) and d.groups:get(first) and m.groups:get(first))
+    equal(o.groups:canModerate(officer.guid), false)
+    equal(d.groups:canModerate(deputy.guid), true)
+    equal(m.groups:canModerate(muzio.guid), true)
+    equal(o.groups:moderate(first), "signalUnavailable")
+    -- A forged moderation from a Capitano is refused by receivers.
+    local row = a.groups:get(first)
+    local forged = Codec.moderation(row.owner, row.id, o.platform:serverTime())
+    equal(
+        d.groups:acceptModeration(first, o.platform:serverTime(), officer.guid, d.platform:serverTime()),
+        false
+    )
+    equal(Codec.decodeModeration(forged), first)
+    equal(d.groups:moderate(first), "signalModerated")
+    world:step(6)
+    for _, core in ipairs({ a, o, d, m }) do
+        equal(core.groups:get(first), nil)
+        local stored = core.groups:data()[first]
+        equal(stored.closed, true)
+    end
+    equal(o.groups:data()[first].moderator, deputy.guid)
+    assert(o.groups:data()[first].moderatedAt)
+    -- The author cannot reopen it, and the administrator moderates too.
+    local second = publish(a, { kind = "pvp", activity = Model.pvp.arathi })
+    world:step(6)
+    equal(m.groups:moderate(second), "signalModerated")
+    world:step(6)
+    equal(a.groups:get(second), nil)
+    equal(a.groups:data()[second].moderator, muzio.guid)
+    -- A late client learns the closure from the author's republished snapshot
+    -- and the moderation from the moderator's recovery.
+    local late = player(world, "Late", 6, 35)
+    for _, core in ipairs({ a, o, d, m }) do
+        core:rosterChanged()
+    end
+    world:step(20)
+    equal(late.groups:get(first), nil)
+    equal(late.groups:get(second), nil)
+    equal(late.groups:data()[second].moderator, muzio.guid)
 end)
 
 test("signal packets validate role flags, brackets, intent fields and display text", function()

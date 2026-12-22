@@ -13,6 +13,7 @@ function Session.start(core, at)
     if old and old.guild == identity.key and old.character == core.character then
         return
     end
+    addon.Notifications.migrate(settings, at)
     if type(settings.noticeSessions) ~= "table" then
         settings.noticeSessions = {}
     end

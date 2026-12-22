@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 2.14.1
-## X-Viperium-Minimum-Version: 2.0.0
+## Version: 3.0.0
+## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\InterfaceIcons.tga
@@ -33,6 +33,7 @@ TrainingData.lua
 TrainingReader.lua
 ReputationReader.lua
 Private.lua
+TechnicalLog.lua
 Notifications.lua
 NoticeSession.lua
 MemberProfiles.lua
@@ -52,6 +53,9 @@ SlicedSort.lua
 CraftCatalog.lua
 Finalizations.lua
 Crafting.lua
+CraftingSync.lua
+CraftingActions.lua
+CraftingDelivery.lua
 DruidUpgrade.lua
 PaladinUpgrade.lua
 Upgrade.lua
@@ -69,6 +73,7 @@ RecipeDemand.lua
 RecipeExchange.lua
 CalendarDate.lua
 CalendarNative.lua
+RewardWorldSources.lua
 CalendarEvent.lua
 RecordWire.lua
 CalendarWire.lua
@@ -87,9 +92,19 @@ ActivityReader.lua
 QuestZones.lua
 ProfessionAdvice.lua
 DungeonLoot.lua
+RewardEvidence.lua
+RewardAccess.lua
+RewardDalaran.lua
+RewardEquipment.lua
+RewardRecipeMaterials.lua
+FarmLeatherworkingSlice.lua
+FarmZoneMap.lua
+RewardEquipmentReader.lua
 Activities.lua
+RewardExperience.lua
 SignalCopies.lua
 Groups.lua
+Scaglie.lua
 CompetitionModel.lua
 TournamentModel.lua
 TournamentWire.lua
@@ -97,6 +112,7 @@ CompetitionWire.lua
 Tournaments.lua
 Competitions.lua
 CompetitionEvidence.lua
+BattlegroundHonor.lua
 CompetitionLoot.lua
 GatheringSource.lua
 LootEvidence.lua
@@ -118,7 +134,11 @@ MembersView.lua
 AdminView.lua
 CraftingBoardView.lua
 CraftingView.lua
+CraftingFormView.lua
+CraftingDetailView.lua
+ComparisonPresentation.lua
 UpgradeComparisonView.lua
+UpgradeItemDetailView.lua
 UpgradeView.lua
 RecipeExchangeView.lua
 CalendarForm.lua
@@ -126,16 +146,23 @@ CalendarView.lua
 DungeonDraftView.lua
 PvpDraftView.lua
 GroupsView.lua
+ScaglieUI.lua
+TreasuryView.lua
 TournamentView.lua
 CompetitionRuleDraft.lua
 CompetitionView.lua
 DashboardHighlights.lua
+RewardEquipmentView.lua
+RewardAccessView.lua
+RewardExperienceView.lua
+RewardRecipeMaterialsView.lua
 Dashboard.lua
 InboxView.lua
 AnnouncementsView.lua
 PublicRelayView.lua
 DebugRole.lua
 ReleaseView.lua
+DiagnosticsView.lua
 ActivityDetails.lua
 ActivitiesView.lua
 UI.lua

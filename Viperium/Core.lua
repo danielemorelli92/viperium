@@ -45,6 +45,7 @@ function Core.new(platform, saved)
         retry = 1,
         requestAt = 0,
     }, Core)
+    Notifications.migrate(self.settings)
     self.release = addon.Release.new(self)
     self.policy = addon.GuildPolicy.new(self)
     self.profiles = addon.MemberProfiles.new(self)
@@ -65,6 +66,7 @@ function Core.new(platform, saved)
     if addon.LiveCheckShare then
         self.liveCheckShare = addon.LiveCheckShare.new(self)
     end
+    addon.activeCore = self
     return self
 end
 
@@ -118,12 +120,12 @@ local noticeEvidence = {
     noticeRecipeWanted = "recipe_request_notified",
 }
 
-function Core:notify(key, centerOnly, subject, scope, page, entity, occurredAt, points)
+function Core:notify(key, centerOnly, subject, scope, page, entity, occurredAt, points, importance)
     local guid = self.character
     local at = self.platform:serverTime()
     local guild = self.identity and self.identity.key
     local offline = addon.NoticeSession.wasOffline(self, occurredAt)
-    local popup, recorded = Notifications.add(
+    local popup, recorded, entry = Notifications.add(
         self.settings,
         guid,
         key,
@@ -142,14 +144,31 @@ function Core:notify(key, centerOnly, subject, scope, page, entity, occurredAt, 
             addon.DebugLog.event(noticeEvidence[key])
         end
         if popup and not offline and not centerOnly and self.toast then
-            self.toast(key, subject, points)
+            self.toast(key, subject, points, entry, importance)
         end
     end
 end
 
+--- Records a client-side fault in the technical log shown on Diagnostics.
+function Core:logTechnical(kind)
+    addon.TechnicalLog.record(self.settings, self.character, kind, self.platform:serverTime())
+end
+
+--- Whether this character is the addon administrator. The verified roster
+--- decides when known; before it loads, the character's own name is compared
+--- so the technician can still read diagnostics during access problems. This
+--- only gates local views and grants no authority.
+function Core:localAdministrator()
+    if self.roster then
+        return addon.Permissions.isAdministrator(self.roster, self.character)
+    end
+    local name = self.platform:read(self.platform.api.UnitName, "player")
+    return type(name) == "string" and name == addon.administratorName
+end
+
 function Core:clearSession()
     if self.sync then
-        self:notify("noticeAccess")
+        self:logTechnical("access")
     end
     self.guild, self.roster, self.sync, self.rosterStaleAt = nil, nil, nil, nil
     self.release:reset()
@@ -206,10 +225,19 @@ function Core:refresh(now)
     end
     if previous ~= self.character then
         self.absenceSince = nil
+        self.guildSeen = nil
         self:clearSession()
     end
-    local state, reason, absenceSince =
-        Auth.evaluate(identity, addon.configuredGuildHash or self.settings.guildHash, now, self.absenceSince)
+    if identity.kind == "guild" then
+        self.guildSeen = true
+    end
+    local state, reason, absenceSince = Auth.evaluate(
+        identity,
+        addon.configuredGuildHash or self.settings.guildHash,
+        now,
+        self.absenceSince,
+        Auth.absenceWindow(self.guildSeen, self.clubsLoaded)
+    )
     if addon.DebugLog and state ~= self.state then
         addon.DebugLog.event("access_" .. state)
     end
@@ -279,14 +307,13 @@ function Core:refresh(now)
         self.announcements:start()
         self.gearOffers:start()
         self.publicRelay:start()
-        self.sync:pruneRoster(roster.members)
-        self.policy:checkPending(now)
+        self.sync:observeRoster(roster.members, now)
         addon.NoticeSession.start(self, self.platform:serverTime())
         self.retry = 1
         -- A slow refresh recovers from a missed roster or club event.
         self:schedule(now + 90)
     else
-        self:notify("noticeChat")
+        self:logTechnical("chat")
         if addon.DebugLog then
             addon.DebugLog.event("prefix_failed")
         end
@@ -341,13 +368,13 @@ function Core:startSync(now)
             return self.policy:authoredPolicy()
         end,
         apply = function(actor, policy)
-            return self.policy:apply(actor, policy, self.platform:time())
+            return self.policy:apply(actor, policy)
         end,
         send = function(message, guid)
             return self:sendAddon(message, guid)
         end,
         failed = function()
-            self:notify("noticeSend")
+            self:logTechnical("send")
         end,
     }, now, self.roster.size)
 end
@@ -498,11 +525,18 @@ function Core:report()
         end
         lines[#lines + 1] = L.reportFeatureBacklog:format(backlog, self.outboxFull or 0)
     end
+    for _, line in ipairs(addon.BattlegroundHonor.report(self.competitions)) do
+        lines[#lines + 1] = line
+    end
+    for _, line in ipairs(addon.TechnicalLog.lines(self.settings, self.character, self.platform:serverTime())) do
+        lines[#lines + 1] = line
+    end
     if self.policy:can("guildDiagnostics") then
+        local policy = self.policy
         lines[#lines + 1] = L.reportGuild:format(
             self.roster.size,
-            self.policy.master and self.policy.master.revision or 0,
-            self.policy.deputy and self.policy.deputy.revision or 0
+            policy.record and policy.record.revision or 0,
+            L.policySources[policy:source()]
         )
     end
     return lines

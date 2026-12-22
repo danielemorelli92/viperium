@@ -38,7 +38,8 @@ Profile.professionSpecializations = {
     [20222] = 202,
 }
 Profile.combatRoles = { TANK = true, HEALER = true, DAMAGER = true }
-Profile.weaponSkillIDs = { 43, 44, 45, 46, 54, 55, 136, 160, 162, 172, 173, 176, 226, 228, 229, 3014 }
+-- Forever weapon skill lines; 473 is Fist Weapons and 3014 is Feral Combat.
+Profile.weaponSkillIDs = { 43, 44, 45, 46, 54, 55, 136, 160, 162, 172, 173, 176, 226, 228, 229, 473, 3014 }
 Profile.weaponSkills = {}
 for _, id in ipairs(Profile.weaponSkillIDs) do
     Profile.weaponSkills[id] = true
@@ -85,7 +86,12 @@ function Profile.retireReplacedProfessions(profile, current)
     if not current or (former and current.observedAt <= former.observedAt) then
         return
     end
-    local function retire(id)
+    local retired
+    local function retire(id, newlyRetired)
+        if newlyRetired then
+            retired = retired or {}
+            retired[id] = true
+        end
         profile.retiredProfessions = profile.retiredProfessions or {}
         profile.retiredProfessions[id] = current.observedAt
         if profile.recipes then
@@ -93,7 +99,7 @@ function Profile.retireReplacedProfessions(profile, current)
         end
     end
     for id in pairs(current.removed or {}) do
-        retire(id)
+        retire(id, not (former and former.removed and former.removed[id]))
     end
     local first, second
     for _, skill in ipairs(current.values) do
@@ -108,10 +114,11 @@ function Profile.retireReplacedProfessions(profile, current)
     if former and first and second then
         for _, old in ipairs(former.values) do
             if old.slot <= 2 and old.id ~= first and old.id ~= second then
-                retire(old.id)
+                retire(old.id, true)
             end
         end
     end
+    return retired
 end
 
 function Profile.merge(current, incoming, direct, now)
@@ -200,7 +207,11 @@ function Profile.merge(current, incoming, direct, now)
                         local previous = values[id] and values[id].output
                         if previous and recipe.output then
                             recipe.output.materials = recipe.output.materials or previous.materials
-                            recipe.output.requirements = recipe.output.requirements or previous.requirements
+                            -- A complete native read with no requirements clears old ones.
+                            if not recipe.output.requirementsKnown then
+                                recipe.output.requirements = recipe.output.requirements
+                                    or previous.requirements
+                            end
                         end
                         recipe.output = recipe.output or previous
                         recipe.direct = direct

@@ -493,6 +493,39 @@ local function appendObserved(report, lines, heading, list, nativeOnly)
     end
 end
 
+-- Local export only: no clock/API reads, session start or shared-report fields.
+function Checks.appendLocalSummary(lines, report)
+    local missing = "NOT_CAPTURED"
+    local samples, peak, errors = missing, missing, missing
+    if
+        type(report) == "table"
+        and report.version == addon.version
+        and addon.isInteger(report.started, 1, 4294967295)
+        and type(report.counts) == "table"
+        and report.network == nil
+        and report.remote == nil
+        and report.ticket == nil
+    then
+        local timing = report.timing
+        if
+            type(timing) == "table"
+            and addon.isInteger(timing.samples, 1, 10000000)
+            and addon.isInteger(timing.peak, 0, 60000000)
+        then
+            samples, peak = tostring(timing.samples), ("%.2f"):format(timing.peak / 1000)
+        end
+        local count = addon.DebugLog.localErrorCount(report.started, report.started + duration)
+        if addon.isInteger(count, 0, 160 * 999999) then
+            errors = tostring(count)
+        end
+    end
+    lines[#lines + 1] = ("COLLAUDO_LOCALE | samples=%s peak_ms=%s retained_errors=%s"):format(
+        samples,
+        peak,
+        errors
+    )
+end
+
 function Checks.export(report, core, at)
     local lines = {
         L.liveChecksHeader:format(addon.version),

@@ -81,6 +81,7 @@ function Service:accept(row, actor)
                 or row.first ~= before.first
                 or row.finish ~= before.finish
                 or row.title ~= before.title
+                or not addon.Scaglie.same(row.prizes, before.prizes)
             then
                 return false
             end
@@ -100,6 +101,9 @@ function Service:accept(row, actor)
         else
             return false
         end
+        if row.closed then
+            addon.Scaglie.notify(self.core)
+        end
         return true
     end
 
@@ -110,7 +114,10 @@ function Service:accept(row, actor)
         or (record.stages[row.id] and record.stages[row.id].revision >= row.revision)
         or row.start < record.header.first
         or row.start >= record.header.finish
-        or (record.header.closed and (not row.confirmed or row.start > record.header.closed))
+        or (
+            record.header.closed
+            and ((not row.confirmed and not row.void) or row.start > record.header.closed)
+        )
     then
         return false
     end
@@ -119,11 +126,83 @@ function Service:accept(row, actor)
             return false
         end
     end
+    local before = record.stages[row.id]
     record.stages[row.id] = row
+    self:moved(record, before, row)
+    if record.header.closed then
+        addon.Scaglie.notify(self.core)
+    end
     return true
 end
 
-function Service:create(title, first, finish)
+-- The live competition a stage links, while its scores are not confirmed.
+function Service:linked(stage)
+    return stage.source and not stage.confirmed and self.competitions:get(stage.source) or nil
+end
+
+-- The stage as shown: an unconfirmed linked stage follows the competition
+-- revision this client holds, which may be newer than the stage record.
+function Service:view(record, stage)
+    local live = self:linked(stage)
+    if not live then
+        return stage
+    end
+    local derived = Model.derive(record.header, stage, live.event, live.cancelled ~= nil)
+    if Model.sameDerived(stage, derived) then
+        return stage
+    end
+    local row = copy(stage)
+    row.start, row.title, row.void = derived.start, derived.title, derived.void
+    row.hidden = derived.hidden or nil
+    return row
+end
+
+function Service:stages(record, first, finish)
+    return Model.stages(record, first, finish, function(stage)
+        return self:view(record, stage)
+    end)
+end
+
+-- Whether this character takes part in the tournament: points in a stage or
+-- an enrolment in one of its linked competitions.
+function Service:participates(record)
+    local me = self.core.character
+    for id in pairs(record.header.stages) do
+        local stage = record.stages[id]
+        if stage then
+            local live = stage.source and self.competitions:get(stage.source)
+            if (live and live.players[me]) or (self:points(stage)[me] or 0) ~= 0 then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- Tells a participant that a stage moved. Members enrolled in the linked
+-- competition already receive the competition's own change notice.
+function Service:moved(record, before, after)
+    if not before or before.start == after.start or after.void then
+        return
+    end
+    local live = after.source and self.competitions:get(after.source)
+    if (live and live.players[self.core.character]) or not self:participates(record) then
+        return
+    end
+    local key = Model.key(record.header)
+    self.core:notify(
+        "noticeTournamentStageMoved",
+        false,
+        after.title,
+        key .. ":" .. after.id .. ":" .. after.revision,
+        "tournaments",
+        key
+    )
+end
+
+--- `prizes` optionally holds the Scaglie of the first three places; they are
+--- fixed with the title and the dates.
+function Service:create(title, first, finish, prizes)
     local comp, at = self.competitions, self.core.platform:serverTime()
     if not at or not comp:canCreate() then
         return "competitionDenied"
@@ -137,7 +216,11 @@ function Service:create(title, first, finish)
         first = first,
         finish = finish,
         stages = {},
+        prizes = addon.Scaglie.normalize(prizes),
     }
+    if not addon.Scaglie.valid(header.prizes) then
+        return "scagliePrizeInvalid"
+    end
     if not Model.validHeader(header, at) then
         return "tournamentInvalidDates"
     end
@@ -196,6 +279,9 @@ function Service:change(record, stage, removed, closed)
     return "tournamentSaved"
 end
 
+-- Sealed totals of a competition. Every sealed outcome is public, a hidden
+-- competition's included (owner, 2026-12-22); outcomes kept hidden by
+-- earlier versions give nothing.
 function Service:sourceScores(key)
     local archive = self.core.guild.competitionResults
     local row = archive and archive[key]
@@ -211,6 +297,8 @@ function Service:sources(tournament)
     end
     for _, entry in ipairs(self.competitions:list(header.first, header.finish)) do
         local event = entry.record.event
+        -- A hidden competition becomes a candidate once its seal makes it
+        -- public, through its archived outcome below.
         if not event.hidden and not entry.record.cancelled and not used[entry.key] then
             rows[#rows + 1] = { key = entry.key, start = event.start, title = event.title }
             used[entry.key] = true
@@ -332,7 +420,7 @@ function Service:close(record)
         return "tournamentStageNotReady"
     end
     for _, stage in ipairs(stages) do
-        if not stage.confirmed or stage.start > at then
+        if not stage.void and (not stage.confirmed or stage.start > at) then
             return "tournamentStageNotReady"
         end
     end
@@ -343,23 +431,63 @@ function Service:close(record)
     return "tournamentClosed"
 end
 
+-- Points are recomputed from the linked competition's current state: a
+-- cancelled or outside stage scores nothing, a hidden competition shows only
+-- its final totals, public from the seal.
 function Service:points(stage)
     if stage.confirmed or not stage.source then
         return stage.scores
     end
     local record = self.competitions:get(stage.source)
-    if record and not record.event.hidden and not record.cancelled then
+    if stage.void or (record and record.cancelled) then
+        return {}
+    end
+    if record and not record.event.hidden then
         return Model.scoreTotals(record)
     end
     return self:sourceScores(stage.source) or {}
 end
 
-function Service:confirmLinked(record, stage, scores)
-    local updated = copy(stage)
-    updated.scores, updated.confirmed, updated.revision = scores, true, stage.revision + 1
+-- Confirms a linked stage with the sealed totals. The sealed start is final,
+-- so the stage takes it unless it lies outside the tournament.
+function Service:confirmLinked(record, stage, scores, start)
+    local header, updated = record.header, copy(stage)
+    if start and (start < header.first or start >= header.finish) then
+        if stage.void == "outside" then
+            return
+        end
+        updated.void, updated.scores = "outside", {}
+    else
+        updated.start, updated.void = start or stage.start, nil
+        updated.scores, updated.confirmed = scores, true
+    end
+    updated.revision = stage.revision + 1
     self:change(record, updated)
+    self:moved(record, stage, updated)
 end
 
+-- The tournament organizer's client republishes a linked stage when the
+-- competition's date, title, visibility or state changes.
+function Service:follow(record, stage)
+    local live = self.competitions:get(stage.source)
+    if not live then
+        return stage
+    end
+    local derived = Model.derive(record.header, stage, live.event, live.cancelled ~= nil)
+    if Model.sameDerived(stage, derived) then
+        return stage
+    end
+    local updated = copy(stage)
+    updated.start, updated.title, updated.void = derived.start, derived.title, derived.void
+    updated.hidden, updated.revision = derived.hidden or nil, stage.revision + 1
+    self:change(record, updated)
+    self:moved(record, stage, updated)
+    return updated
+end
+
+-- A tournament organizer who has no sealed totals for an ended linked stage
+-- (offline at the seal, or the ledger did not arrive) asks the competition
+-- organizer for them (`I`). The answer carries the public final totals.
 function Service:requestSource(stage, at)
     if stage.start > at or (self.nextSourceRequest or 0) > at then
         return
@@ -396,8 +524,8 @@ function Service:acceptSource(row, actor)
     for _, record in pairs(self:data() or {}) do
         if self:canEdit(record) then
             for _, stage in pairs(record.stages) do
-                if stage.source == source and stage.start == row.start and not stage.confirmed then
-                    self:confirmLinked(record, stage, row.scores)
+                if stage.source == source and not stage.confirmed and stage.void ~= "cancelled" then
+                    self:confirmLinked(record, stage, row.scores, row.start)
                     accepted = true
                 end
             end
@@ -415,9 +543,8 @@ function Service:recoverSource(row, actor, now)
         return
     end
     local source = Model.key(row)
-    local archive = self.core.guild.competitionResults
     if self:sourceScores(source) then
-        self.competitions.transport:enqueue(Codec.archive(archive[source]), actor)
+        self.competitions.transport:enqueue(Codec.archive(self.core.guild.competitionResults[source]), actor)
         self.sourceReplies[actor] = now + 8
     end
 end
@@ -430,11 +557,19 @@ function Service:maintain(at)
     for _, record in pairs(self:data() or {}) do
         if record.header.owner == me then
             if not record.header.closed then
+                local linked = {}
                 for _, stage in pairs(record.stages) do
                     if stage.source and not stage.confirmed then
+                        linked[#linked + 1] = stage
+                    end
+                end
+                for _, stage in ipairs(linked) do
+                    stage = self:follow(record, stage)
+                    if stage.void ~= "cancelled" then
                         local scores = self:sourceScores(stage.source)
+                        local archive = scores and self.core.guild.competitionResults[stage.source]
                         if scores then
-                            self:confirmLinked(record, stage, scores)
+                            self:confirmLinked(record, stage, scores, archive.start)
                         else
                             self:requestSource(stage, at)
                         end

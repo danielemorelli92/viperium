@@ -40,6 +40,7 @@ function Store.open(saved)
     then
         return nil, "invalid"
     end
+    local discarded = {}
     for _, guild in pairs(saved.guilds) do
         if type(guild) ~= "table" or type(guild.members) ~= "table" then
             return nil, "invalid"
@@ -50,18 +51,28 @@ function Store.open(saved)
             "finalizations",
             "privateFinalizations",
             "finalizationBackfill",
+            "pointLedger",
+            "privatePointLedger",
+            "pointRevisions",
         }) do
             if guild[name] ~= nil and type(guild[name]) ~= "table" then
                 return nil, "invalid"
             end
         end
+        -- Native leader and deputy policy records predate the administrator
+        -- (2.x development builds). They are no longer authoritative, so they are
+        -- dropped; the administrator's own record (`admin`) is kept.
+        discarded[#discarded + 1] = { guild, "master" }
+        discarded[#discarded + 1] = { guild, "deputy" }
+        -- Signals expire within hours and can be republished. A row that a
+        -- later model no longer accepts is dropped instead of locking the store.
         for key, row in pairs(guild.signals or {}) do
             if
                 type(row) ~= "table"
                 or not addon.SignalModel.valid(row, 4294967295)
                 or key ~= addon.SignalModel.key(row)
             then
-                return nil, "invalid"
+                discarded[#discarded + 1] = { guild.signals, key }
             end
         end
         local crafting = guild.crafting
@@ -79,12 +90,17 @@ function Store.open(saved)
                     return nil, "invalid"
                 end
             end
+            -- Service support was once announced per artisan; every client has it now.
+            discarded[#discarded + 1] = { crafting, "services" }
         end
         for guid, known in pairs(guild.members) do
             if not addon.isGUID(guid) or known ~= true then
                 return nil, "invalid"
             end
         end
+    end
+    for _, entry in ipairs(discarded) do
+        entry[1][entry[2]] = nil
     end
     return saved
 end
@@ -233,6 +249,9 @@ function Store.retire(db, guid, currentGuildKey, region)
                     if competition.personalGains then
                         competition.personalGains[guid] = nil
                     end
+                    if competition.honorRuns then
+                        competition.honorRuns[guid] = nil
+                    end
                     for _, submissions in ipairs({ competition.pending, competition.receipts or {} }) do
                         for id, submission in pairs(submissions) do
                             if submission.actor == guid then
@@ -294,11 +313,6 @@ function Store.retire(db, guid, currentGuildKey, region)
             if next(guild.members) == nil then
                 db.guilds[key] = nil
             else
-                if type(guild.master) == "table" and guild.master.actor == guid then
-                    guild.master, guild.deputy = nil, nil
-                elseif type(guild.deputy) == "table" and guild.deputy.actor == guid then
-                    guild.deputy = nil
-                end
                 if type(guild.audit) == "table" then
                     for i = #guild.audit, 1, -1 do
                         local entry = guild.audit[i]

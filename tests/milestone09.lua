@@ -451,3 +451,58 @@ test(
         equal(#c.publicRelay:list("A", at), 0)
     end
 )
+
+test("a demoted author can still withdraw their own announcement", function()
+    local world = World.new()
+    local leader, officer = world:player("Leader", 1), world:player("Officer", 3)
+    local a, b = world:connect(leader), world:connect(officer)
+    world:step(4)
+    equal(b.announcements:save("Ritrovo stasera", 24), "announcementSaved")
+    world:step(8)
+    equal(#a.announcements:list(a.platform:serverTime()), 1)
+    officer.order = 5
+    a:rosterChanged(true)
+    b:rosterChanged(true)
+    world:step(12)
+    local own = b.announcements:list(b.platform:serverTime())[1]
+    equal(b.announcements:save("Modifica", nil, own), "announcementDenied")
+    equal(b.announcements:save("", nil, own, true), "announcementRemoved")
+    world:step(8)
+    equal(#a.announcements:list(a.platform:serverTime()), 0)
+end)
+
+test(
+    "automatic overview weights follow the specification and artisans always see available orders",
+    function()
+        local Dashboard = addon.Dashboard
+        local weights = Dashboard.weights
+        equal(weights.action, 0.30)
+        equal(weights.frequency, 0.25)
+        equal(weights.recent, 0.20)
+        equal(weights.relevance, 0.15)
+        equal(weights.urgency, 0.10)
+        local values = { orders = 0, online = 2 }
+        local layout = {}
+        local order = Dashboard.rank(layout, values, 1800000000)
+        local function shows(rows)
+            for _, id in ipairs(rows) do
+                if id == "orders" then
+                    return true
+                end
+            end
+            return false
+        end
+        equal(shows(Dashboard.visibleCards(order, layout, values, false)), false)
+        equal(shows(Dashboard.visibleCards(order, layout, values, true)), true)
+        layout.visibility = { orders = "activity" }
+        equal(shows(Dashboard.visibleCards(order, layout, values, true)), false)
+        layout.visibility = nil
+        layout.manual = true
+        equal(shows(Dashboard.visibleCards(order, layout, values, true)), false)
+        layout.manual, layout.hidden = nil, { orders = true }
+        equal(
+            shows(Dashboard.visibleCards(Dashboard.rank(layout, values, 1800000000), layout, values, true)),
+            false
+        )
+    end
+)

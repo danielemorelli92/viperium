@@ -80,6 +80,19 @@ test("schema migration retains data and future or malformed roots are kept untou
     local invalid, reason = addon.Store.open({ schemaVersion = 2, ["local"] = {}, guilds = { {} } })
     equal(invalid, nil)
     equal(reason, "invalid")
+    local tolerant = addon.Store.open({
+        schemaVersion = 2,
+        ["local"] = {},
+        guilds = { ["1:3:x"] = { members = {}, signals = { broken = { kind = "?" } } } },
+    })
+    assert(tolerant)
+    equal(next(tolerant.guilds["1:3:x"].signals), nil)
+    local rejected = addon.Store.open({
+        schemaVersion = 2,
+        ["local"] = {},
+        guilds = { ["1:3:x"] = { members = { bad = 1 }, signals = { broken = { kind = "?" } } } },
+    })
+    equal(rejected, nil)
 end)
 
 test("an uninitialized login cannot send or erase a known guild partition", function()
@@ -146,10 +159,16 @@ test(
         owner.equipment.HeadSlot = { id = 46, link = "|Hitem:46:2|h[Updated]|h" }
         core.profiles:equipmentChanged(slot)
         world:step(1)
+        -- An unchanged read still retires held comparisons (2.31 line) but
+        -- publishes nothing: the notice count below stays at one.
         local revision = core.upgrades.revision
         core.profiles:equipmentChanged(slot)
+        core.profiles:equipmentChanged(slot)
+        equal(core.upgrades.revision, revision + 1)
         world:step(1)
-        equal(core.upgrades.revision, revision)
+        equal(core.upgrades.revision, revision + 2)
+        equal(#notices(), 1)
+        equal(core.profiles:localProfile(owner.guid).equipment.HeadSlot.id, 46)
 
         other.profiles:requestMemberProfile(owner.guid)
         world:step(16)
@@ -347,6 +366,40 @@ test(
         equal(b.settings.statistics.minutes, 42)
     end
 )
+test("a login that reports no guild keeps guild data until absence is confirmed", function()
+    local world = World.new()
+    local alice = world:player("Alpha", 5)
+    local a = world:connect(alice)
+    world:step(1)
+    local key = a.identity.key
+    assert(a.db.guilds[key].members[alice.guid])
+
+    -- Relog while the client briefly reports no guild with clubs not yet loaded.
+    alice.guild = nil
+    alice.core = nil
+    local relog = world:connect(alice, a.db, false)
+    world:step(60)
+    equal(relog.state, "unknown")
+    assert(relog.db.guilds[key].members[alice.guid])
+
+    -- The guild appears: nothing was lost.
+    alice.guild = 17
+    relog:invalidate(true)
+    world:step(2)
+    equal(relog.state, "authorized")
+    assert(relog.db.guilds[key].members[alice.guid])
+
+    -- A login without a guild after the club list loaded waits the shorter window.
+    alice.guild = nil
+    alice.core = nil
+    local late = world:connect(alice, relog.db, false)
+    late.clubsLoaded = true
+    world:step(25)
+    assert(late.db.guilds[key].members[alice.guid])
+    world:step(10)
+    equal(late.reason, "noGuild")
+    equal(late.db.guilds[key], nil)
+end)
 
 test(
     "talent scans retain committed snapshots across staged or incomplete reads and follow the active group",
@@ -390,6 +443,74 @@ test(
         equal(#profile.talents.values, 0)
     end
 )
+
+test("local talent reader rejects staged, changing and incomplete captures", function()
+    local function fixture()
+        local world = World.new()
+        local player = world:player("Reader", 1)
+        player.combatRole, player.talentGroup = "DAMAGER", 1
+        local node = { ID = 10, activeRank = 1, activeEntry = { entryID = 110 } }
+        player.talentConfigs = {
+            { nodeIDs = { 10 }, nodes = { [10] = node } },
+            { nodeIDs = { 10 }, nodes = { [10] = { ID = 10, activeRank = 0 } } },
+        }
+        local api = world:api(player)
+        return addon.Platform.new(api), player, node
+    end
+    local function rejected(platform, expected)
+        local snapshot, reason = addon.ProfileReader.talents(platform, 42)
+        equal(snapshot, nil)
+        equal(reason, expected)
+    end
+    local platform, player, node = fixture()
+    local snapshot, status = addon.ProfileReader.talents(platform, 42)
+    equal(status, "committed")
+    equal(snapshot.configID, 101)
+    equal(snapshot.specialization, 1)
+    equal(snapshot.values[1].rank, 1)
+    equal(snapshot.observedAt, 42)
+    player.talentConfigs[1].staged = true
+    rejected(platform, "staged")
+    player.talentConfigs[1].staged = false
+    node.entryIDsWithCommittedRanks = { 999 }
+    rejected(platform, "incomplete")
+    for _, change in ipairs({ "group", "config", "spec", "staged", "rank", "missing" }) do
+        platform, player, node = fixture()
+        local traits, specs = platform.api.C_Traits, platform.api.C_SpecializationInfo
+        local read = traits.GetNodeInfo
+        traits.GetNodeInfo = function(configID, nodeID)
+            local result = copy(read(configID, nodeID))
+            if change == "group" then
+                player.talentGroup = 2
+            elseif change == "config" then
+                specs.GetCombatConfigIDForSpecGroup = function()
+                    return 102
+                end
+            elseif change == "spec" then
+                specs.GetSpecializationInfo = function()
+                    return 2
+                end
+            elseif change == "staged" then
+                player.talentConfigs[1].staged = true
+            elseif change == "rank" then
+                node.activeRank = 2
+            elseif change == "missing" then
+                return nil
+            end
+            return result
+        end
+        rejected(platform, change == "missing" and "incomplete" or "changed")
+    end
+    platform, player, node = fixture()
+    player.combatRole, node.activeRank = nil, 0
+    snapshot, status = addon.ProfileReader.talents(platform, 42)
+    equal(status, "unknown-specialization")
+    equal(#snapshot.values, 0)
+    platform.api.C_SpecializationInfo.GetSpecialization = nil
+    rejected(platform, "unknown-specialization")
+    platform.api.C_Traits = nil
+    rejected(platform, "unavailable")
+end)
 
 test("main and alt links require explicit local ownership and support promotion and departure", function()
     local world = World.new()
@@ -661,6 +782,39 @@ test("profession replacement removes old recipes while a partial read preserves 
     equal(current.recipes[197], nil)
 end)
 
+test("a complete remote recipe read clears requirements that no longer apply", function()
+    local at = 1800000000
+    local function recipe(observedAt, output)
+        return {
+            [171] = {
+                name = "Alchemy",
+                values = { [5] = { name = "Elixir", observedAt = observedAt, output = output } },
+            },
+        }
+    end
+    local current = {
+        recipes = recipe(
+            at,
+            { item = 9, requirements = { { name = "Alchemy Lab" } }, requirementsKnown = true }
+        ),
+    }
+    addon.Profile.merge(
+        current,
+        { recipes = recipe(at + 1, { item = 9, requirementsKnown = true }) },
+        false,
+        at + 1
+    )
+    equal(current.recipes[171].values[5].output.requirements, nil)
+    addon.Profile.merge(current, {
+        recipes = recipe(
+            at + 2,
+            { item = 9, requirements = { { name = "Alchemy Lab" } }, requirementsKnown = true }
+        ),
+    }, false, at + 2)
+    addon.Profile.merge(current, { recipes = recipe(at + 3, { item = 9 }) }, false, at + 3)
+    equal(current.recipes[171].values[5].output.requirements[1].name, "Alchemy Lab")
+end)
+
 test("large recipe catalogs retain every observation across bounded profile pages", function()
     local codec, now = addon.ProfileCodec, 1800000000
     local profile, values = { recipes = {} }, {}
@@ -668,10 +822,10 @@ test("large recipe catalogs retain every observation across bounded profile page
     for id = 1, 500 do
         values[id] = { name = string.rep("é", 75) .. id, observedAt = now - id }
     end
-    local function roundTrip(compact)
+    local function roundTrip()
         local received, offset, pages, bytes = {}, nil, 0, 0
         repeat
-            local body = assert(codec.encode(profile, nil, offset, nil, compact))
+            local body = assert(codec.encode(profile, nil, offset, nil))
             assert(#body <= codec.maxBytes)
             local packet = assert(codec.decode(body, now))
             assert(not packet.nextOffset or packet.nextOffset > (offset or 0))
@@ -688,13 +842,14 @@ test("large recipe catalogs retain every observation across bounded profile page
         end
         return bytes
     end
-    assert(roundTrip(true) < roundTrip(false))
+    roundTrip()
     equal(codec.decode("B|1800000000|LEADER|-|", now), nil)
-    equal(codec.decode("R|164|1|1800000000|X|Y|7|1|2|1:a9|", now), nil)
+    -- The pre-3.0 uncompressed recipe row is no longer part of the format.
+    equal(codec.decode("R|164|1|1800000000|X|Y|7|1|2|1:a9||0", now), nil)
     equal(codec.decode("r|1||Unknown", now), nil)
 end)
 
-test("profile transport falls back to the legacy request for older peers", function()
+test("profile transport retries the V request and ignores pre-3.0 requests", function()
     local world = World.new()
     local a = world:connect(world:player("First", 1))
     local b = world:connect(world:player("Second", 6))
@@ -709,19 +864,34 @@ test("profile transport falls back to the legacy request for older peers", funct
             },
         },
     }
-    local tried = {}
+    local requests = {}
     world.drop = function(packet)
-        local mode = packet.message:match("^([VC])|")
-        if packet.prefix == addon.ProfileSync.prefix and mode then
-            tried[mode] = true
-            return true
+        local mode = packet.prefix == addon.ProfileSync.prefix and packet.message:match("^(%u)|%x+|")
+        if mode and mode ~= "D" and mode ~= "B" then
+            requests[#requests + 1] = mode
+            -- Lose the first request: the requester retries with the same format.
+            return #requests == 1
         end
     end
     b.profiles:requestMemberProfile(a.character)
     world:step(50)
-    assert(tried.V and tried.C)
+    equal(table.concat(requests, ","), "V,V")
     local remote = assert(b.profiles:memberProfile(a.character))
     equal(remote.recipes[164].values[1].name, "Fixture recipe")
+    -- A `Q` or `C` request from a client older than the minimum gets no reply.
+    local sync, sent = a.profiles.transport, 0
+    local send = sync.callbacks.send
+    sync.callbacks.send = function(...)
+        sent = sent + 1
+        return send(...)
+    end
+    local now = a.platform:time()
+    sync:receive(("Q|%s|%s|0"):format(string.rep("a", 16), a.character), b.character, now)
+    sync:receive(("C|%s|%s|0"):format(string.rep("b", 16), a.character), b.character, now)
+    equal(#sync.replies, 0)
+    equal(sync.outgoing, nil)
+    equal(sent, 0)
+    sync.callbacks.send = send
 end)
 
 test("a rejected hash or renamed guild blocks data while preserving the current native partition", function()
@@ -775,11 +945,11 @@ test("normal roster events keep the active session and precise authority updates
     core:rosterChanged()
     core:rosterChanged()
     equal(core.roster, roster)
-    assert(core.policy:can("guildDiagnostics"))
+    assert(core.policy:can("moderatePublic"))
     equal(core.sync, session)
     officer.order = 6
     core:rosterChanged()
-    equal(core.policy:can("guildDiagnostics"), false)
+    equal(core.policy:can("moderatePublic"), false)
     equal(core.sync, session)
 end)
 
@@ -817,7 +987,7 @@ test("Forever verifies the roster and discovers peers with an empty normalized r
     local a, b = world:connect(first), world:connect(second)
     world:step(32)
     assert(a:ready() and b:ready())
-    equal(a.policy:manage(), "master")
+    equal(a.policy:manage(), nil)
     equal(a.sync.peerCount, 1)
     equal(b.sync.peerCount, 1)
     equal(addon.RosterReader.resolve(a.roster, "Beta"), nil)
@@ -873,10 +1043,9 @@ test("strict wire rejects truncated, oversized, private-channel and incompatible
     local Wire = addon.Wire
     local nonce = "0123456789abcdef"
     local policy = assert(Wire.packPolicy({
-        kind = "M",
+        kind = "A",
         revision = 4294967295,
         at = 4294967295,
-        delegate = "Player-1234567890-12345678901234",
         ranks = {
             string.rep("a", 16),
             string.rep("b", 16),
@@ -886,16 +1055,21 @@ test("strict wire rejects truncated, oversized, private-channel and incompatible
         },
         caps = "335453",
     }))
-    assert(#Wire.encode("D", nonce, policy.raw) <= Wire.maxBytes)
+    assert(#Wire.encode("W", nonce, policy.raw) <= Wire.maxBytes)
     for _, sample in ipairs({
-        { Wire.encode("D", nonce), "GUILD" },
+        { Wire.encode("W", nonce), "GUILD" },
         { Wire.encode("P", nil, policy.raw), "WHISPER" },
+        { Wire.encode("H", nonce, policy.raw), "GUILD" },
+        { "1|2|O|" .. nonce, "GUILD" },
+        { "1|2|D|" .. nonce, "WHISPER" },
+        { "1|2|P|M|1|1800000000|-|-,-,-,-,-|335453", "GUILD" },
         { "1|2|H|" .. nonce .. "|trailer", "GUILD" },
         { "1|2|H|" .. nonce:sub(2), "GUILD" },
         { "1|2|H|" .. nonce .. "\0", "GUILD" },
         { string.rep("x", Wire.maxBytes + 1), "GUILD" },
-        { "1|2|P|M|00|1800000000|-|-,-,-,-,-|335453", "GUILD" },
-        { "1|2|P|M|1|1800000000|-|-,-,-,-,-|999999", "GUILD" },
+        { "1|2|P|A|00|1800000000|-|-,-,-,-,-|335453", "GUILD" },
+        { "1|2|P|A|1|1800000000|-|-,-,-,-,-|999999", "GUILD" },
+        { "1|2|P|A|1|1800000000|Player-1-00000001|-,-,-,-,-|335453", "GUILD" },
     }) do
         local kind, why = Wire.decode(unpack(sample))
         equal(kind, nil)
@@ -904,7 +1078,8 @@ test("strict wire rejects truncated, oversized, private-channel and incompatible
     local kind, why = Wire.decode("2|2|H|" .. nonce, "GUILD")
     equal(kind, nil)
     equal(why, "incompatible")
-    equal(Wire.decode(Wire.encode("D", nonce, policy.raw), "WHISPER"), "D")
+    equal(Wire.decode(Wire.encode("W", nonce, policy.raw), "WHISPER"), "W")
+    equal(Wire.decode(Wire.encode("B", nonce), "GUILD"), "B")
 end)
 
 test("three ordinary clients discover each other with bounded traffic and no officer", function()
@@ -917,49 +1092,23 @@ test("three ordinary clients discover each other with bounded traffic and no off
     world:step(48)
     for _, core in ipairs(clients) do
         equal(core.sync.peerCount, 2)
-        assert(core.policy.master == nil and not core.policy:can("managePolicy"))
+        assert(core.policy.record == nil and not core.policy:can("managePolicy"))
     end
-    local hellos, offers = 0, 0
+    local hellos, others = 0, 0
     for _, packet in ipairs(world.traffic) do
         assert(not packet.message:find("Player", 1, true))
         assert(not packet.message:find("Fixture", 1, true))
-        if packet.message:find("|H|", 1, true) then
+        if packet.prefix == addon.prefix and packet.message:find("|H|", 1, true) then
             hellos = hellos + 1
-        elseif packet.message:find("|O|", 1, true) then
-            offers = offers + 1
+        elseif packet.prefix == addon.prefix and not packet.message:find("|W|", 1, true) then
+            others = others + 1
         end
     end
     equal(hellos, 3)
-    assert(offers <= 6)
+    equal(others, 0)
 end)
 
-test("lost DATA triggers one bounded request retry and a valid acknowledgement", function()
-    local world = World.new()
-    local a = world:player("Alpha", 6)
-    local b = world:player("Beta", 5)
-    local first = true
-    world.drop = function(packet)
-        if first and packet.from == b and packet.message:find("|D|", 1, true) then
-            first = false
-            return true
-        end
-        return false
-    end
-    local alpha, beta = world:connect(a), world:connect(b)
-    local requests = 0
-    world:step(30)
-    for _, packet in ipairs(world.traffic) do
-        if packet.from == a and packet.message:find("|R|", 1, true) then
-            requests = requests + 1
-        end
-    end
-    equal(first, false)
-    equal(requests, 2)
-    equal(alpha.sync.peerCount, 1)
-    equal(beta.sync.peerCount, 1)
-end)
-
-test("the read-only roster limits native-only rows to authorized officers", function()
+test("the read-only roster limits native-only rows to the administrator", function()
     local world = World.new()
     local chief = world:player("Zeno Chief", 1)
     local capt = world:player("Livia Captain", 3)
@@ -967,6 +1116,13 @@ test("the read-only roster limits native-only rows to authorized officers", func
     local officer = world:connect(capt)
     local regular = world:connect(recruit)
     chief.presence, capt.presence, recruit.presence = 3, 4, 2
+    world:step(1)
+    -- A Capitano without administrator powers sees only detected clients.
+    local _, officerFull = officer:visibleMembers()
+    equal(officerFull, false)
+    equal(officer.policy:can("guildDiagnostics"), false)
+    world:administrator(capt)
+    officer:invalidate(false)
     world:step(1)
 
     local all, full = officer:visibleMembers()
@@ -982,7 +1138,7 @@ test("the read-only roster limits native-only rows to authorized officers", func
     equal(hasFull, false)
     equal(#limited, 1)
     equal(limited[1].guid, recruit.guid)
-    regular.sync:confirm(capt.guid, world.now)
+    regular.sync:seen(capt.guid, world.now)
     limited = regular:visibleMembers()
     equal(#limited, 2)
     equal(limited[2].guid, capt.guid)
@@ -992,7 +1148,7 @@ test("the read-only roster limits native-only rows to authorized officers", func
     all = officer:visibleMembers()
     equal(all[2].presence, "memberStatusUnknown")
 
-    capt.order = 4
+    addon.administratorName = "Someone Else"
     officer:invalidate(false)
     equal(officer:visibleMembers(), nil)
     world:step(1)
@@ -1010,7 +1166,7 @@ test(
     "relative last online uses the largest known unit and respects presence and restricted values",
     function()
         local world = World.new()
-        local leader = world:connect(world:player("Leader", 1))
+        local leader = world:connect(world:administrator(world:player("Leader", 1)))
         local older = world:player("Aldo Old", 6)
         older.presence, older.lastOnlineYear, older.lastOnlineDay, older.lastOnlineHour = 3, 0, 2, 5
         local recent = world:player("Bea Recent", 6)
@@ -1044,16 +1200,18 @@ test("six verified native ranks grant default roles before a policy is saved", f
     world:step(2)
     for order, core in ipairs(clients) do
         equal(core.policy:role(), order)
-        equal(core.policy.master, nil)
+        equal(core.policy.record, nil)
         equal(core.policy:can("createEvent"), order <= 5)
-        equal(core.policy:can("guildDiagnostics"), order <= 3)
+        equal(core.policy:can("moderatePublic"), order <= 3)
+        -- Diagnostics and configuration belong to the administrator alone.
+        equal(core.policy:can("guildDiagnostics"), false)
+        equal(core.policy:manage(), nil)
     end
-    equal(clients[2].policy:manage(), nil)
     players[3].order = 6
     clients[3]:invalidate(false)
     world:step(1)
     equal(clients[3].policy:role(), 6)
-    equal(clients[3].policy:can("guildDiagnostics"), false)
+    equal(clients[3].policy:can("moderatePublic"), false)
 
     players[5].rankCount = 7
     clients[5]:invalidate(false)
@@ -1061,57 +1219,76 @@ test("six verified native ranks grant default roles before a policy is saved", f
     equal(clients[5].policy:role(), 6)
     equal(clients[5].policy:can("createEvent"), false)
 
-    equal(clients[1].policy:delegate(players[2].name), "policySaved")
-    equal(clients[1].policy.master.ranks[1], clients[1].roster.ranks[2].key)
-    world:step(6)
-    equal(clients[2].policy:manage(), "deputy")
-    equal(clients[1].policy:mapRank(5, 0), "policySaved")
-    world:step(6)
-    equal(clients[5].policy:can("createEvent"), false)
+    equal(clients[1].policy:mapRank(5, 0), "policyInvalid")
+    equal(clients[2].policy:defaultRanks(), "policyInvalid")
 end)
 
-test(
-    "permission changes use fresh authority, reject escalation and converge after competing edits",
-    function()
-        local world = World.new()
-        local pMaster = world:player("Leader", 1)
-        local pDeputy = world:player("Deputy", 2)
-        local pMember = world:player("Member", 6)
-        local leader, deputy, member = world:connect(pMaster), world:connect(pDeputy), world:connect(pMember)
-        world:step(2)
-        equal(member.policy:defaultRanks(), "policyInvalid")
-        equal(leader.policy:defaultRanks(), "policySaved")
-        equal(leader.policy:delegate("Deputy-Fixture"), "policySaved")
-        world:step(4)
-        equal(deputy.policy:manage(), "deputy")
-        equal(member.policy:can("createEvent"), false)
-        equal(deputy.policy:changeCapability("createEvent", 3), "policySaved")
-        equal(deputy.policy:changeCapability("createRestrictedEvent", 5), "policyInvalid")
-        equal(deputy.policy:delegate("-"), "policyInvalid")
-        equal(leader.policy:changeCapability("createEvent", 2), "policySaved")
-        world:step(6)
-        for _, core in ipairs({ leader, deputy, member }) do
-            equal(core.policy.master.revision, 3)
-            equal(core.policy.master.caps, "332453")
-            equal(core.policy.deputy, nil)
-        end
-        equal(member.policy:changeCapability("createEvent", 1), "policyInvalid")
-        member:receive(
-            addon.prefix,
-            deputy.release:encode(addon.Wire.encode("P", nil, leader.policy.master.raw)),
-            "GUILD",
-            "Deputy Fixture"
-        )
-        equal(member.sync.rejected, 1)
-        equal(member.policy.master.revision, 3)
-
-        pDeputy.order = 6
-        deputy:invalidate(false)
-        equal(deputy.policy:changeCapability("createEvent", 1), "policyInvalid")
-        world:step(2)
-        equal(deputy.policy:manage(), nil)
+test("only the administrator configures permissions and may widen or narrow them", function()
+    local world = World.new()
+    local pAdmin = world:administrator(world:player("Muzio Visconti", 3))
+    local pMaster = world:player("Leader", 1)
+    local pMember = world:player("Member", 6)
+    local pAlt = world:player("Muzio Visconte", 6)
+    local admin, leader = world:connect(pAdmin), world:connect(pMaster)
+    local member, alt = world:connect(pMember), world:connect(pAlt)
+    world:step(2)
+    equal(admin.policy:manage(), "administrator")
+    equal(leader.policy:manage(), nil)
+    equal(member.policy:defaultRanks(), "policyInvalid")
+    equal(leader.policy:defaultRanks(), "policyInvalid")
+    equal(alt.policy:changeCapability("createEvent", 6), "policyInvalid")
+    equal(admin.policy:defaultRanks(), "policySaved")
+    world:step(4)
+    equal(member.policy.record.revision, 1)
+    equal(member.policy:can("createEvent"), false)
+    -- Widening past the defaults is an administrator power.
+    equal(admin.policy:changeCapability("createEvent", 6), "policySaved")
+    equal(admin.policy:changeCapability("moderatePublic", 1), "policySaved")
+    equal(admin.policy:changeCapability("guildDiagnostics", 6), "policyInvalid")
+    equal(admin.policy:changeCapability("createEvent", 7), "policyInvalid")
+    equal(admin.policy:changeCapability("unknown", 3), "policyInvalid")
+    world:step(6)
+    for _, core in ipairs({ admin, leader, member, alt }) do
+        equal(core.policy.record.revision, 3)
+        equal(core.policy.record.caps, "036451")
+        equal(core.policy:source(), "administrator")
     end
-)
+    assert(member.policy:can("createEvent"))
+    equal(admin.policy:can("moderatePublic"), false)
+    assert(leader.policy:can("moderatePublic"))
+    assert(admin.policy:can("guildDiagnostics"))
+    equal(leader.policy:can("guildDiagnostics"), false)
+
+    -- A forwarded record or one authored by the leader or an alt is rejected.
+    member:receive(
+        addon.prefix,
+        leader.release:encode(addon.Wire.encode("P", nil, admin.policy.record.raw)),
+        "GUILD",
+        "Leader-Fixture"
+    )
+    equal(member.sync.rejected, 1)
+    local forged = assert(addon.Wire.packPolicy({
+        kind = "A",
+        revision = 9,
+        at = admin.policy.record.at,
+        ranks = admin.policy.record.ranks,
+        caps = "066666",
+    }))
+    equal(member.policy:apply(pAlt.guid, forged), "rejected")
+    equal(member.policy:apply(pMaster.guid, forged), "rejected")
+    equal(member.policy:apply(pAdmin.guid, admin.policy.record), "stale")
+    equal(member.policy.record.revision, 3)
+
+    -- Without the administrator in the roster the policy in force stays and nobody edits it.
+    pAdmin.guild = nil
+    member:invalidate(false)
+    leader:invalidate(false)
+    world:step(2)
+    assert(member.policy:can("createEvent"))
+    equal(member.policy.record.revision, 3)
+    equal(leader.policy:changeCapability("createEvent", 1), "policyInvalid")
+    equal(member.policy:apply(pAdmin.guid, forged), "rejected")
+end)
 
 test("the debug role picker is opt-in and never replaces native policy authorities", function()
     local world = World.new()
@@ -1120,21 +1297,24 @@ test("the debug role picker is opt-in and never replaces native policy authoriti
     local tester = world:connect(player)
     local observer = world:connect(world:player("Observer", 6))
     world:step(3)
-    equal(leader.policy:manage(), "master")
+    equal(leader.policy:manage(), nil)
     equal(tester.policy:role(), 2)
-    equal(tester.policy:manage(), nil)
-    equal(tester.policy:changeCapability("createEvent", 5), "policyInvalid")
+    equal(tester.policy:manage(), "administrator")
     if not addon.DebugRole then
         return
     end
     local Debug = addon.DebugRole
+    local page = addon.AdminView.new(tester)
+    equal(page:refreshAccess(), true)
     equal(Debug.set(observer, 1), false)
     equal(Debug.set(tester, 1), true)
     equal(tester.policy:role(), 1)
-    equal(tester.policy:displayCan("managePolicy"), true)
-    equal(tester.policy:can("managePolicy"), false)
-    equal(tester.policy:changeCapability("createEvent", 5), "policyInvalid")
-    equal(observer.policy.master, nil)
+    -- The administration page is hidden during a role preview.
+    equal(page:refreshAccess(), false)
+    -- A preview shows an ordinary member's view; real authority is unchanged.
+    equal(tester.policy:displayCan("managePolicy"), false)
+    equal(tester.policy:can("managePolicy"), true)
+    equal(observer.policy.record, nil)
     equal(Debug.set(tester, 6), true)
     equal(tester.policy:displayCan("createEvent"), false)
     equal(Debug.set(tester, 0), true)
@@ -1150,57 +1330,58 @@ test("the debug role picker is opt-in and never replaces native policy authoriti
     world:step(2)
     equal(Debug.get(tester), nil)
     equal(Debug.set(tester, 1), false)
+    -- An ambiguous administrator name grants nothing.
+    equal(tester.policy:manage(), nil)
 end)
 
-test("policy rejects wrong lineages, stale revisions, future stamps and out-of-order replays", function()
+test("stored native leader records are discarded and only administrator records apply", function()
     local world = World.new()
-    local leaderPlayer, deputyPlayer = world:player("Leader", 1), world:player("Deputy", 2)
+    local leaderPlayer = world:player("Leader", 1)
     local observerPlayer = world:player("Observer", 6)
-    local leader = world:connect(leaderPlayer)
+    local adminPlayer = world:administrator(world:player("Muzio Visconti", 4))
     local observer = world:connect(observerPlayer)
     world:step(2)
-    equal(leader.policy:defaultRanks(), "policySaved")
-    equal(leader.policy:delegate("Deputy Fixture"), "policySaved")
-    local latest = leader.policy.master
-    local earlier = assert(addon.Wire.packPolicy({
-        kind = "M",
-        revision = 1,
-        at = latest.at,
-        ranks = latest.ranks,
-        caps = addon.Permissions.defaultCaps,
-    }))
-    local amendment = assert(addon.Wire.packPolicy({
-        kind = "V",
-        revision = 1,
-        at = latest.at,
-        parentActor = leaderPlayer.guid,
-        parent = latest.id,
-        caps = "332453",
-    }))
-    local savedGuild = observerPlayer.guild
-    observerPlayer.guild = nil
-    equal(observer.policy:apply(leaderPlayer.guid, latest, world.now), "rejected")
-    observerPlayer.guild = savedGuild
-    equal(observer.policy:apply(deputyPlayer.guid, amendment, world.now), "waiting")
-    equal(observer.policy.deputy, nil)
-    equal(observer.policy:apply(leaderPlayer.guid, latest, world.now), "applied")
-    equal(observer.policy.deputy.revision, 1)
-    equal(observer.policy:apply(leaderPlayer.guid, earlier, world.now), "stale")
-    equal(observer.policy:apply(leaderPlayer.guid, latest, world.now), "stale")
-    equal(observer.policy:apply(deputyPlayer.guid, amendment, world.now), "stale")
+    local at = observer.platform:serverTime()
+    local ranks = observer.roster.automaticRanks
+    -- A leader record saved by a development build of the previous major.
+    local db = copy(observer.db)
+    for _, guild in pairs(db.guilds) do
+        guild.master = {
+            actor = leaderPlayer.guid,
+            raw = "M|2|" .. at .. "|-|" .. table.concat(ranks, ",") .. "|335443",
+        }
+        guild.deputy = { actor = leaderPlayer.guid, raw = "V|1|1|-|-|000000" }
+    end
+    observer = world:connect(observerPlayer, db, false)
+    world:step(2)
+    for _, guild in pairs(observer.db.guilds) do
+        equal(guild.master, nil)
+        equal(guild.deputy, nil)
+    end
+    equal(observer.policy:source(), "defaults")
+    equal(observer.policy:caps(), addon.Permissions.defaultCaps)
+    equal(addon.Wire.unpackPolicy("M|2|" .. at .. "|-|" .. table.concat(ranks, ",") .. "|335443"), nil)
+
+    local admin = world:connect(adminPlayer, nil)
+    world:step(2)
+    equal(admin.policy:changeCapability("createEvent", 6), "policySaved")
+    equal(admin.policy.record.caps, "036453")
+    world:step(6)
+    equal(observer.policy:source(), "administrator")
+    assert(observer.policy:can("createEvent"))
     local future = assert(addon.Wire.packPolicy({
-        kind = "M",
-        revision = 3,
-        at = latest.at + 900,
-        ranks = latest.ranks,
-        caps = latest.caps,
+        kind = "A",
+        revision = 9,
+        at = at + 900,
+        ranks = ranks,
+        caps = "000000",
     }))
-    equal(observer.policy:apply(leaderPlayer.guid, future, world.now), "rejected")
+    equal(observer.policy:apply(adminPlayer.guid, future), "rejected")
 end)
 
 test("an offline member restores policy from its author and preserves it across reload", function()
     local world = World.new()
-    local native = world:player("Leader", 1)
+    local native = world:administrator(world:player("Muzio Visconti", 1))
     local delayed = world:player("Regular", 5)
     local leader = world:connect(native)
     world:step(2)
@@ -1208,13 +1389,13 @@ test("an offline member restores policy from its author and preserves it across 
     world:step(27)
     local regular = world:connect(delayed)
     world:step(48)
-    equal(regular.policy.master.revision, 1)
+    equal(regular.policy.record.revision, 1)
     assert(regular.policy:can("createEvent") and not regular.policy:can("createRestrictedEvent"))
     assert(regular.sync.peerCount > 0)
     native.core = nil
     regular = world:connect(delayed, copy(regular.db), false)
     world:step(3)
-    equal(regular.policy.master.revision, 1)
+    equal(regular.policy.record.revision, 1)
     assert(regular.policy:can("createEvent"))
 end)
 
@@ -1247,30 +1428,80 @@ test("throttling uses a bounded backoff and membership loss cancels queued outbo
     equal(core.sync, nil)
 end)
 
-test("technical notices respect per-character isolation, cooldown, retention and mute modes", function()
+test("normal builds show every page and Diagnostics only to the administrator", function()
+    local debugBuild, active = addon.debugBuild, addon.activeCore
+    addon.debugBuild = false
+    for _, page in ipairs({ "crafting", "upgrades", "overview", "notifications" }) do
+        equal(addon.pageAvailable(page), true)
+    end
+    local admin = false
+    addon.activeCore = {
+        localAdministrator = function()
+            return admin
+        end,
+    }
+    equal(addon.pageAvailable("diagnostics"), false)
+    admin = true
+    equal(addon.pageAvailable("diagnostics"), true)
+    addon.activeCore = nil
+    equal(addon.pageAvailable("diagnostics"), false)
+    addon.debugBuild = true
+    equal(addon.pageAvailable("diagnostics"), true)
+    addon.debugBuild, addon.activeCore = debugBuild, active
+    -- Before the roster loads, the character's own name decides.
+    local name = "Muzio Visconti"
+    local core = setmetatable({
+        platform = {
+            api = {
+                UnitName = function()
+                    return name
+                end,
+            },
+            read = function(_, method, ...)
+                return method(...)
+            end,
+        },
+    }, { __index = addon.Core })
+    local previous = addon.administratorName
+    addon.administratorName = "Muzio Visconti"
+    equal(core:localAdministrator(), true)
+    name = "Altro Giocatore"
+    equal(core:localAdministrator(), false)
+    addon.administratorName = previous
+end)
+
+test("technical faults stay in a per-character log outside the notification center", function()
     local settings = {}
-    local notify = addon.Notifications
+    local log, notify = addon.TechnicalLog, addon.Notifications
     local guid = "Player-100-00000001"
-    local popup, stored = notify.add(settings, guid, "noticeChat", 100)
-    equal(popup, false)
-    equal(stored, true)
-    equal(notify.add(settings, guid, "noticeChat", 110), false)
-    equal(#notify.list(settings, guid, 110), 1)
-    equal(#notify.list(settings, "Player-100-00000002", 110), 0)
-    settings.noticeMode = "center"
-    equal(notify.add(settings, guid, "noticeSend", 130), false)
-    equal(#notify.list(settings, guid, 130), 2)
-    settings.noticeMode = "off"
-    equal(notify.add(settings, guid, "noticeAccess", 140), false)
-    equal(#notify.list(settings, guid, 140), 2)
-    notify.preferences(settings, true).technical = "popup"
-    assert(notify.add(settings, guid, "noticeAccess", 150))
-    assert(notify.add(settings, guid, "noticeAccess", 250))
-    local entries = notify.list(settings, guid, 250)
-    equal(#entries, 3)
-    equal(entries[3].key, "noticeAccess")
-    equal(entries[3].count, 2)
-    equal(#notify.list(settings, guid, 130 + 31 * 86400), 0)
+    assert(log.record(settings, guid, "chat", 100))
+    assert(log.record(settings, guid, "chat", 110))
+    equal(#log.list(settings, guid, 110), 1)
+    equal(log.list(settings, guid, 110)[1].count, 2)
+    equal(#log.list(settings, "Player-100-00000002", 110), 0)
+    assert(log.record(settings, guid, "send", 130))
+    assert(log.record(settings, guid, "chat", 140))
+    equal(#log.list(settings, guid, 140), 3)
+    -- Past the merge window the same fault adds a row.
+    assert(log.record(settings, guid, "chat", 140 + log.merge))
+    equal(#log.list(settings, guid, 140 + log.merge), 4)
+    equal(log.record(settings, guid, "unknown", 500), false)
+    equal(notify.list(settings, guid, 500)[1], nil)
+    local lines = log.lines(settings, guid, 500)
+    equal(lines[1], addon.L.technicalLogHeading:format(4))
+    assert(lines[2]:find(addon.L.technicalLogKinds.chat, 1, true))
+    assert(lines[5]:find(addon.L.technicalLogKinds.chat .. " (×2)", 1, true))
+    for i = 1, log.limit + 5 do
+        log.record(settings, guid, i % 2 == 0 and "send" or "access", 1000 + i)
+    end
+    equal(#settings.technicalLog[guid], log.limit)
+    equal(#log.list(settings, guid, 1000 + log.retention + log.limit + 6), 0)
+    equal(log.lines({}, guid, 500)[2], addon.L.technicalLogEmpty)
+    -- Retired technical notices are dropped from saved history.
+    settings.notices = { [guid] = { { key = "noticeAccess", at = 400 }, { key = "noticeEvent", at = 400 } } }
+    notify.migrate(settings, 500)
+    equal(#settings.notices[guid], 1)
+    equal(settings.notices[guid][1].key, "noticeEvent")
 end)
 
 test("100 simulated guild members stay within queue limits during simultaneous login", function()
@@ -1279,12 +1510,12 @@ test("100 simulated guild members stay within queue limits during simultaneous l
         world:connect(world:player("Member" .. i, 6))
     end
     world:step(65)
-    local hellos, offers, withPeers = 0, 0, 0
+    local hellos, beacons, withPeers = 0, 0, 0
     for _, packet in ipairs(world.traffic) do
         if packet.message:find("|H|", 1, true) then
             hellos = hellos + 1
-        elseif packet.message:find("|O|", 1, true) then
-            offers = offers + 1
+        elseif packet.prefix == addon.prefix and packet.message:find("|B|", 1, true) then
+            beacons = beacons + 1
         end
     end
     for _, player in ipairs(world.players) do
@@ -1294,17 +1525,37 @@ test("100 simulated guild members stay within queue limits during simultaneous l
     end
     equal(hellos, 100)
     print(
-        ("SIM 100 clients: %d HELLO, %d OFFER, %d packets, %d clients confirmed a peer, max queue %d"):format(
+        ("SIM 100 clients: %d HELLO, %d beacons, %d packets, %d clients confirmed a peer, max queue %d"):format(
             hellos,
-            offers,
+            beacons,
             #world.traffic,
             withPeers,
             world.maxQueue
         )
     )
-    assert(offers <= hellos * 5)
+    assert(beacons <= hellos * 3)
     assert(world.maxQueue <= 40)
     assert(withPeers >= 90)
+    world:step(115)
+    local burst, mark = #world.traffic, world.now
+    world:step(600)
+    local idle = world:count(mark)
+    local late = world:player("Late", 6)
+    world:setPresence(late, 1)
+    world:connect(late)
+    mark = world.now
+    world:step(60)
+    local login = world:count(mark)
+    equal(late.core.sync.peerCount, 100)
+    print(
+        ("SIM 100 clients: login wave %d packets, idle %d packets in 10 min, one late login %d packets"):format(
+            burst,
+            idle,
+            login
+        )
+    )
+    equal(idle, 0)
+    assert(login <= 110)
 end)
 
 test("sparse bank changes invalidate negative observations without discarding known items", function()
@@ -1329,7 +1580,7 @@ end)
 
 test("failed refresh retains the verified view and pauses authority until the roster returns", function()
     local world = World.new()
-    local player = world:player("Officer", 1)
+    local player = world:administrator(world:player("Officer", 1))
     local core = world:connect(player)
     world:step(3)
     local roster, session = core.roster, core.sync
@@ -1347,7 +1598,7 @@ test("failed refresh retains the verified view and pauses authority until the ro
     world:step(2)
     equal(core.rosterStaleAt, nil)
     equal(core.sync, session)
-    equal(core.policy:manage(), "master")
+    equal(core.policy:manage(), "administrator")
 end)
 
 test("unlearned professions require coherent evidence, then stay retired across compact sync", function()
@@ -1458,7 +1709,9 @@ test("the order and record queues share send turns and skip offline whispers", f
 end)
 
 assert(loadfile("tests/milestone09.lua"))(addon, World, equal, test)
+assert(loadfile("tests/notifications.lua"))(addon, equal, test)
 assert(loadfile("tests/crafting.lua"))(addon, World, equal, test)
+assert(loadfile("tests/services.lua"))(addon, World, equal, test)
 assert(loadfile("tests/upgrades.lua"))(addon, World, equal, test)
 assert(loadfile("tests/recipes.lua"))(addon, World, equal, test)
 assert(loadfile("tests/calendar.lua"))(addon, World, equal, test)
@@ -1466,8 +1719,16 @@ assert(loadfile("tests/groups.lua"))(addon, World, equal, test)
 assert(loadfile("tests/activities.lua"))(addon, World, equal, test)
 assert(loadfile("tests/training.lua"))(addon, World, equal, test)
 assert(loadfile("tests/competitions.lua"))(addon, World, equal, test)
+assert(loadfile("tests/competition_changes.lua"))(addon, World, equal, test)
+assert(loadfile("tests/battleground_honor.lua"))(addon, World, equal, test)
 assert(loadfile("tests/tournaments.lua"))(addon, World, equal, test)
+assert(loadfile("tests/tournament_links.lua"))(addon, World, equal, test)
+assert(loadfile("tests/scaglie.lua"))(addon, World, equal, test)
+-- Returns the evidence fixtures again with UI renderers for ui_smoke.lua.
+local personalEvidence = assert(loadfile("tests/upgrade_evidence.lua"))(addon, World, equal, test)
+assert(loadfile("tests/reward_sources.lua"))(addon, World, equal, test)
 assert(loadfile("tests/releases.lua"))(addon, World, equal, test)
+assert(loadfile("tests/presence.lua"))(addon, World, equal, test)
 assert(loadfile("tests/live_check_models.lua"))(addon, test)
 if addon.DebugLog then
     assert(loadfile("tests/debug_log.lua"))(addon, equal, test)
@@ -1478,7 +1739,7 @@ end
 
 test("the actual manifest and event entry point load with a simulated native UI", function()
     local testMain = assert(loadfile("tests/ui_smoke.lua"))
-    testMain(addon, World, files, equal)
+    testMain(addon, World, files, equal, personalEvidence)
 end)
 
 print(("%d Lua passed, %d failed"):format(passed, failed))

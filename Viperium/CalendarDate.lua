@@ -122,7 +122,58 @@ function Date.formatRome(at)
     return Date.format(Date.toRome(at))
 end
 
+-- A civil time in the spring clock gap moves forward by one hour. An
+-- ambiguous autumn time follows the offset of the reference instant.
+function Date.fromRomeForward(civil, reference)
+    return Date.fromRome(civil, reference) or Date.fromRome(civil + 3600, reference)
+end
+
+function Date.addRomeDays(at, days)
+    return Date.fromRomeForward(Date.toRome(at) + days * Date.day, at)
+end
+
 function Date.addRomeWeeks(at, weeks)
-    local civil = Date.toRome(at) + weeks * 7 * Date.day
-    return Date.fromRome(civil, at) or Date.fromRome(civil + 3600, at)
+    return Date.addRomeDays(at, weeks * 7)
+end
+
+--- The weekday (Monday is 1) and its ordinal in the civil month: 1 to 4, or
+--- 5 for a date from the 29th, which is always the last such weekday.
+function Date.weekdayOrdinal(civil)
+    local _, _, day, _, _, weekday = Date.parts(civil)
+    return weekday, day >= 29 and 5 or math.ceil(day / 7)
+end
+
+--- The same weekday of the month (first to fourth, or last) `months` later at
+--- the same Rome civil time.
+function Date.addRomeMonths(at, months)
+    local civil = Date.toRome(at)
+    local year, month, _, hour, minute = Date.parts(civil)
+    local weekday, ordinal = Date.weekdayOrdinal(civil)
+    local relative = month - 1 + months
+    year, month = year + math.floor(relative / 12), relative % 12 + 1
+    local first = Date.timestamp(year, month, 1, 0, 0)
+    if not first then
+        return nil
+    end
+    local _, _, _, _, _, firstWeekday = Date.parts(first)
+    local day = 1 + (weekday - firstWeekday) % 7 + 7 * (ordinal - 1)
+    if day > Date.days(year, month) then
+        day = day - 7
+    end
+    local target = Date.timestamp(year, month, day, hour, minute)
+    return target and Date.fromRomeForward(target, at)
+end
+
+local stride = { daily = 1, weekly = 7, biweekly = 14 }
+
+function Date.recurs(pattern)
+    return stride[pattern] ~= nil or pattern == "monthly"
+end
+
+--- The `index`-th occurrence (0 is `at` itself) of a recurrence pattern.
+function Date.recur(at, pattern, index)
+    if pattern == "monthly" then
+        return Date.addRomeMonths(at, index)
+    end
+    return stride[pattern] and Date.addRomeDays(at, stride[pattern] * index)
 end

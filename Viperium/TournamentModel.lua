@@ -28,6 +28,7 @@ function Model.validHeader(row, now)
         or not int(row.finish, row.first + 1, maximum)
         or not text(row.title, 1, 60)
         or type(row.stages) ~= "table"
+        or not addon.Scaglie.valid(row.prizes)
         or (row.closed and not int(row.closed, row.first, now + 120))
     then
         return false
@@ -60,6 +61,11 @@ function Model.validScores(scores)
     return true
 end
 
+-- A linked stage becomes void when its competition is cancelled or moves
+-- outside the tournament dates. A void stage contributes no points and the
+-- organizer may remove it.
+Model.voids = { cancelled = 2, outside = 3 }
+
 function Model.validStage(row)
     return addon.isGUID(row.owner)
         and addon.isHex(row.id, 16)
@@ -71,6 +77,30 @@ function Model.validStage(row)
         and type(row.confirmed) == "boolean"
         and Model.validScores(row.scores)
         and (not row.source or row.confirmed or not next(row.scores))
+        and (row.void == nil or (Model.voids[row.void] and row.source and not row.confirmed))
+        and (not row.hidden or row.source ~= nil)
+end
+
+-- The date, title, visibility and state a linked stage takes from the current
+-- revision of its competition. A competition outside the tournament dates
+-- keeps the stage on its last valid day, marked as outside.
+function Model.derive(header, stage, event, cancelled)
+    local inside = event.start >= header.first and event.start < header.finish
+    local void = cancelled and "cancelled" or (not inside and "outside") or nil
+    return {
+        start = inside and event.start or stage.start,
+        title = event.title,
+        hidden = event.hidden == true,
+        void = void,
+    }
+end
+
+-- Whether a stage already carries the derived fields.
+function Model.sameDerived(stage, derived)
+    return stage.start == derived.start
+        and stage.title == derived.title
+        and (stage.hidden == true) == derived.hidden
+        and stage.void == derived.void
 end
 
 function Model.scoreTotals(record)
@@ -86,10 +116,15 @@ function Model.scoreTotals(record)
     return scores
 end
 
-function Model.stages(record, first, finish)
+-- `view` optionally maps a stored stage to the values shown, such as the
+-- fields derived from a newer revision of the linked competition.
+function Model.stages(record, first, finish, view)
     local rows, complete = {}, true
     for id, revision in pairs(record.header.stages) do
         local stage = record.stages[id]
+        if stage and stage.revision == revision and view then
+            stage = view(stage)
+        end
         if not stage or stage.revision ~= revision then
             complete = false
         elseif stage.start >= first and stage.start < finish then

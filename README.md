@@ -1,6 +1,8 @@
 # Viperium — pacchetto di progettazione 1.0
 
-Il repository contiene la progettazione 1.0 e il prototipo interno `0.1.0-alpha.1`. La build di sviluppo è verificata offline, con la validazione nel client Forever prevista nella fase successiva. Il nome e il logo restano preliminari.
+Il repository contiene la progettazione e l'addon, oggi alla versione interna **3.0.0** («1.0» resta il nome storico del perimetro delle milestone). La 3.0.0 è verificata offline e non è ancora stata caricata nel client Forever. Il nome e il logo restano preliminari.
+
+**Collaudo in gioco:** parti dalla [guida per i tester](docs/TESTER.md) (sessioni 0–5) e dal piano tecnico in [TESTING.md](TESTING.md#300-client-sessions).
 
 Obiettivo: favorire la crescita reciproca dei membri di una gilda di World of Warcraft: Forever, in italiano, con suggerimenti utili e collaborazione volontaria. Nessun sistema punitivo, nessun server esterno, nessuna duplicazione del tracking sulla mappa di World of Tools.
 
@@ -18,6 +20,7 @@ Obiettivo: favorire la crescita reciproca dei membri di una gilda di World of Wa
 | AGENTS.md | Istruzioni permanenti per gli agenti |
 | REFERENCES.md | API, fonti, addon da studiare e verifiche richieste |
 | TESTING.md | Piano di test e criteri di accettazione |
+| docs/TESTER.md | Guida al collaudo in gioco per i tester (3.0.0) |
 | RELEASE.md | GitHub, distribuzione e aggiornamenti |
 | PROMPT.md | Prompt iniziale per Codex |
 | DECISIONS.md | Revisione, assunzioni e questioni aperte |
@@ -31,7 +34,11 @@ Eseguire i comandi dalla radice del repository su Linux x86-64 o WSL.
 
 ```sh
 bash scripts/check.sh
-python3 scripts/package.py
+VIPERIUM_GUILD_HASH=<digest> python3 scripts/package.py --mode debug
+# solo per prove locali, mai da distribuire:
+python3 scripts/package.py --mode debug --unconfigured
 ```
+
+L'hash si ottiene in gioco con `/vm hash`; su un pacchetto `--unconfigured` si imposta con `/vm autorizza <hash>`.
 
 Le [istruzioni di sviluppo e installazione](docs/DEVELOPMENT.md) includono i passaggi per la futura prova con due client. La [matrice delle API Forever](docs/FOREVER-API.md) riporta le fonti e lo stato delle verifiche.

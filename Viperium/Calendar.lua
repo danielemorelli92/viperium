@@ -43,7 +43,7 @@ end
 function Calendar:can(actor, capability)
     local core = self.core
     local policy = core.policy
-    return addon.Permissions.can(core.roster, policy.master, policy.deputy, actor, capability)
+    return addon.Permissions.can(core.roster, policy.record, actor, capability)
 end
 
 function Calendar:canCreate(kind, actor, preview)
@@ -153,7 +153,11 @@ local function copy(input)
     return output
 end
 
-function Calendar:save(input, record, repeats, expected)
+--- Saves an edit of one occurrence, or creates an event. A new event with
+--- `repeats` above 1 becomes a series of individual occurrences that follow
+--- `pattern` ("daily", "weekly" by default, "biweekly" or "monthly"). Edits
+--- always apply to a single occurrence.
+function Calendar:save(input, record, repeats, expected, pattern)
     if not self:ready() then
         return "unavailable"
     end
@@ -191,7 +195,21 @@ function Calendar:save(input, record, repeats, expected)
     then
         return "calendarInvalidAssistant"
     end
-    if not addon.isInteger(repeats, 1, 8) or (previous and repeats ~= 1) then
+    if
+        addon.isInteger(input.capacity, 1, 40)
+        and (tonumber(input.tanks) or 0)
+                + (tonumber(input.healers) or 0)
+                + (tonumber(input.damage) or 0)
+            > input.capacity
+    then
+        return "calendarQuotaTooMany"
+    end
+    pattern = pattern or "weekly"
+    if
+        not addon.isInteger(repeats, 1, Event.maxRepeats)
+        or (previous and repeats ~= 1)
+        or not Date.recurs(pattern)
+    then
         return "calendarInvalid"
     end
     if not previous and not self:space(me, at, repeats) then
@@ -215,23 +233,39 @@ function Calendar:save(input, record, repeats, expected)
     if not self.transport.outbox:canEnqueue(repeats) then
         return "syncQueueFull"
     end
+    local dates = Event.occurrences(event.start, event.cutoff, pattern, repeats)
+    if not dates then
+        return "calendarInvalid"
+    end
     local candidates = { event }
     for index = 2, repeats do
         local occurrence = copy(event)
         occurrence.id = self:nextID()
-        occurrence.start = Date.addRomeWeeks(event.start, index - 1)
-        occurrence.cutoff = math.min(occurrence.start, Date.addRomeWeeks(event.cutoff, index - 1))
+        occurrence.start, occurrence.cutoff = dates[index].start, dates[index].cutoff
         if not Event.valid(occurrence, at) then
             return "calendarInvalid"
         end
         candidates[#candidates + 1] = occurrence
     end
+    -- Accept every occurrence locally before publishing any, so a refused
+    -- occurrence cannot leave part of a series in the guild.
+    local accepted = {}
     for _, candidate in ipairs(candidates) do
-        if self:acceptSnapshot(candidate, me, at) then
-            self:publish(candidate)
-        else
+        local key = Event.key(candidate.owner, candidate.id)
+        local created = (self:data() or {})[key] == nil
+        if not self:acceptSnapshot(candidate, me, at) then
+            local events = self:data(true)
+            for _, previousKey in ipairs(accepted) do
+                events[previousKey] = nil
+            end
             return "calendarDenied"
         end
+        if created then
+            accepted[#accepted + 1] = key
+        end
+    end
+    for _, candidate in ipairs(candidates) do
+        self:publish(candidate)
     end
     if addon.DebugLog then
         addon.DebugLog.event("calendar_saved")
@@ -263,6 +297,69 @@ function Calendar:cancel(record)
         return "calendarCancelled"
     end
     return "calendarDenied"
+end
+
+--- Active occurrences of the record's series from this one onwards, sorted
+--- by start. With `manageable`, only those the local character may manage
+--- (`preview` checks the displayed permissions instead).
+function Calendar:following(record, at, manageable, preview)
+    local current, rows = record and record.current, {}
+    if not current or not current.series or not at then
+        return rows
+    end
+    for key, other in pairs(self:data() or {}) do
+        local event = other.current
+        if
+            event.owner == current.owner
+            and event.series == current.series
+            and event.start >= current.start
+            and not event.cancelled
+            and event.start + event.duration * 60 > at
+            and self:get(key)
+            and (not manageable or self:canAct(event, preview))
+        then
+            rows[#rows + 1] = other
+        end
+    end
+    table.sort(rows, function(a, b)
+        return a.current.start < b.current.start
+            or (a.current.start == b.current.start and a.current.id < b.current.id)
+    end)
+    return rows
+end
+
+--- Cancels this occurrence and every later active occurrence of its series
+--- that the character may manage, all or nothing.
+function Calendar:cancelFollowing(record)
+    local at = self.platform:serverTime()
+    local rows = self:ready() and self:following(record, at, true) or {}
+    if rows[1] ~= record then
+        return "calendarDenied"
+    end
+    if not self.transport.outbox:canEnqueue(#rows) then
+        return "syncQueueFull"
+    end
+    local me, applied = self.core.character, {}
+    for _, row in ipairs(rows) do
+        local event = copy(row.current)
+        event.cancelled, event.changed, event.revision = true, at, event.revision + 1
+        local before = { record = row, current = row.current, authored = row.authored }
+        if not self:acceptSnapshot(event, me, at) then
+            for _, undo in ipairs(applied) do
+                undo.record.current, undo.record.authored = undo.current, undo.authored
+            end
+            return "calendarDenied"
+        end
+        before.event = event
+        applied[#applied + 1] = before
+    end
+    for _, change in ipairs(applied) do
+        self:publish(change.event)
+    end
+    if addon.DebugLog then
+        addon.DebugLog.event("calendar_cancelled")
+    end
+    return "calendarSeriesCancelled"
 end
 
 function Calendar:defer(key, lead, payload, sender, at)
@@ -355,7 +452,9 @@ function Calendar:acceptSnapshot(event, actor, at)
     local response = record.responses[self.core.character]
     if response and response.status ~= "N" and actor ~= self.core.character then
         local mode = self:reminderMode()
-        if mode ~= "off" then
+        if addon.NoticeSession.wasOffline(self.core, event.changed) then
+            self:collectOffline(key, event)
+        elseif mode ~= "off" then
             self.core:notify(
                 "noticeCalendarChanged",
                 mode == "center",
@@ -368,6 +467,94 @@ function Calendar:acceptSnapshot(event, actor, at)
         end
     end
     return true
+end
+
+-- Changes to answered events made while the member was offline are not
+-- notifications: they are listed in a box on the calendar page until the
+-- member opens the event from the box or dismisses it. The list is private
+-- per character and guild, survives a reload and is never sent.
+local offlineLimit = 64
+
+function Calendar:offlineStore(create)
+    local settings, identity, me = self.core.settings, self.core.identity, self.core.character
+    if not settings or not identity or not me then
+        return nil
+    end
+    if type(settings.calendarOffline) ~= "table" then
+        if not create then
+            return nil
+        end
+        settings.calendarOffline = {}
+    end
+    local scopes = settings.calendarOffline[me]
+    if type(scopes) ~= "table" then
+        if not create then
+            return nil
+        end
+        scopes = {}
+        settings.calendarOffline[me] = scopes
+    end
+    local store = scopes[identity.key]
+    if type(store) ~= "table" then
+        if not create then
+            return nil
+        end
+        store = {}
+        scopes[identity.key] = store
+    end
+    return store
+end
+
+function Calendar:collectOffline(key, event)
+    local store = self:offlineStore(true)
+    if not store then
+        return
+    end
+    if store[key] then
+        store[key] = math.max(store[key], event.changed)
+        return
+    end
+    local count = 0
+    for _ in pairs(store) do
+        count = count + 1
+    end
+    if count < offlineLimit then
+        store[key] = event.changed
+    end
+end
+
+--- Offline changes still to show, sorted by start. Entries whose event is
+--- no longer stored are dropped.
+function Calendar:offlineChanges()
+    local store = self:offlineStore(false)
+    local rows = {}
+    for key, changed in pairs(store or {}) do
+        local record = self:get(key)
+        if record then
+            rows[#rows + 1] = { key = key, event = record.current, changed = changed }
+        elseif self.core:ready() then
+            store[key] = nil
+        end
+    end
+    table.sort(rows, function(a, b)
+        return a.event.start < b.event.start or (a.event.start == b.event.start and a.key < b.key)
+    end)
+    return rows
+end
+
+--- Remove one entry (opened from the box) or, without a key, the whole box.
+function Calendar:dismissOffline(key)
+    local store = self:offlineStore(false)
+    if not store then
+        return
+    end
+    if key then
+        store[key] = nil
+    else
+        for entry in pairs(store) do
+            store[entry] = nil
+        end
+    end
 end
 
 function Calendar:acceptAction(lead, action, actor, at)
@@ -433,18 +620,35 @@ function Calendar:respond(record, status, role)
         return "unavailable"
     end
     local at, event, me = self.platform:serverTime(), record.current, self.core.character
+    local previous = record.responses[me]
+    -- A member who stays signed up keeps the original signup time, so a role
+    -- change or a switch between confirmed and reserve does not move them
+    -- behind later signups. After the
+    -- signup deadline only a role change or a withdrawal remains possible.
+    -- Confirming (or taking a reserve place) after an uncertain answer starts
+    -- the queue at the confirmation, so members who confirm at once come first
+    -- (owner, 2026-12-21).
+    local since = at
+    if
+        at
+        and status ~= "N"
+        and previous
+        and previous.status ~= "N"
+        and not (previous.status == "U" and (status == "C" or status == "R"))
+    then
+        since = previous.at
+    end
     if
         not at
         or event.cancelled
         or at >= event.start + event.duration * 60
-        or (status ~= "N" and at > event.cutoff)
+        or (status ~= "N" and (since > event.cutoff or (at > event.cutoff and previous.status ~= status)))
     then
         return "calendarClosed"
     end
     if status ~= "N" and not Event.eligible(event, self.core.roster.members[me].level) then
         return "calendarLevelDenied"
     end
-    local previous = record.responses[me]
     if previous and previous.status == status and previous.role == role then
         return "calendarResponseSaved"
     end
@@ -452,7 +656,7 @@ function Calendar:respond(record, status, role)
     if nextRevision > max then
         return "calendarLimit"
     end
-    local draft = { revision = nextRevision, status = status, role = role, at = at }
+    local draft = { revision = nextRevision, status = status, role = role, at = since }
     local message = Codec.action("R", event, draft)
     local lead, action = Codec.decodeAction(message, at)
     if lead and self:acceptAction(lead, action, me, at) then
@@ -501,8 +705,14 @@ function Calendar:decide(record, target, choice)
     return "calendarDenied"
 end
 
-function Calendar:lineup(record)
-    return Event.lineup(record.current, record.responses, record.decisions, self.core.roster.members)
+function Calendar:lineup(record, at)
+    return Event.lineup(
+        record.current,
+        record.responses,
+        record.decisions,
+        self.core.roster.members,
+        at or self.platform:serverTime()
+    )
 end
 
 function Calendar:list(first, last)
@@ -686,6 +896,63 @@ function Calendar:remind(at)
     end
 end
 
+local seatSettle = 60
+
+-- Derive seat changes locally from the lineup each client already computes.
+-- Gaining a seat or going back to the waiting list notifies the member.
+function Calendar:watchSeats(at)
+    local me, mode = self.core.character, self:reminderMode()
+    for _, row in ipairs(self:list(at, at + Event.horizon + 1)) do
+        local record = row.record
+        local event, response = record.current, record.responses[me]
+        local status
+        if response and not event.cancelled then
+            for _, entry in ipairs(self:lineup(record, at)) do
+                if entry.guid == me then
+                    status = entry.status
+                    break
+                end
+            end
+        end
+        if type(record.seats) ~= "table" then
+            record.seats = {}
+        end
+        local previous = record.seats[me]
+        previous = type(previous) == "table" and previous or nil
+        if not status then
+            record.seats[me] = nil
+        else
+            -- A new own revision needs time to meet earlier signups from other
+            -- clients, so its first lineups only set the baseline.
+            local revision, settle = response.revision, previous and previous.settle
+            if not previous or previous.revision ~= revision then
+                settle = at + seatSettle
+            end
+            record.seats[me] = { status = status, revision = revision, settle = settle }
+            local key = status == "C" and "noticeCalendarSeated"
+                or status == "W" and previous and previous.status == "C" and "noticeCalendarUnseated"
+            if
+                key
+                and previous
+                and previous.status ~= status
+                and previous.revision == revision
+                and not (previous.settle and at < previous.settle)
+                and mode ~= "off"
+            then
+                self.core:notify(
+                    key,
+                    mode == "center",
+                    event.title,
+                    ("%s:%d:%s:%d"):format(event.id, event.start, status, revision),
+                    "calendar",
+                    row.key,
+                    at
+                )
+            end
+        end
+    end
+end
+
 function Calendar:tick(now, canSend)
     if not self.transport then
         return false
@@ -696,6 +963,7 @@ function Calendar:tick(now, canSend)
         if at and next(self:data() or {}) and self:ready() then
             self:prune(at)
             self:remind(at)
+            self:watchSeats(at)
         end
     end
     if self.requestAt <= now and self.startProbe then

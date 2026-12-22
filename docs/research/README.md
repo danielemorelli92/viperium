@@ -22,7 +22,7 @@ Research only. This folder does not change addon behavior, attest current live g
 | Can that player enter Onyxia, Dalaran or UBRS? | [Onyxia](progression/attunements/onyxia.md) · [access matrix](progression/attunements/access-matrix.md) |
 | Where an item comes from and what a catalogue can claim | [OneForAll](ecosystem/oneforall/gear-planner.md) · [EG Link](progression/quest-rewards/eg-link-71427.md) · [dungeon audit](progression/dungeons/loot-validation-71427.md) |
 | Why a guide weight or alternate specialization should not be used as live truth | [Scoring and snapshots](gear/scoring/model-and-build-evidence.md) · [legacy source matrix](ecosystem/world-of-tools/source-review-132.md) |
-| Can the addon credit Honor or correct a fishing event? | [Honor attribution](guild/competitions/battleground-honor.md) · [evidence and repricing](guild/competitions/evidence-and-repricing.md) |
+| How does the addon score battleground Honor, or correct a fishing event? | [Honor attribution](guild/competitions/battleground-honor.md) · [evidence and repricing](guild/competitions/evidence-and-repricing.md) |
 
 Quick search from the repository root: `python3 docs/research/search.py 'Fiera di Lunacupa'` or `python3 docs/research/search.py item:4265`. For an ordinary browse, see [search and validation examples](SEARCH.md).
 
@@ -40,6 +40,7 @@ Quick search from the repository root: `python3 docs/research/search.py 'Fiera d
 - [World of Tools Gear+ release timeline](ecosystem/world-of-tools/follow-up.md#gear-plus-release-timeline)
 - [External scoring references and version boundaries](gear/scoring/external-calibration-register.md)
 - [Equipment eligibility and stat/set evidence fixtures](gear/scoring/item-stat-set-evidence.md)
+- [Forever stat weights, hit caps, tank weights and item stat keys (engine v5)](gear/scoring/forever-stat-weights-71542.md)
 - [Leatherworking offline material/source cases](professions/crafting/leatherworking-71427.md#medium-armor-kit-and-source-routing)
 - [City of Dalaran and staged dungeon sources](progression/dungeons/dalaran-and-loot-staging.md)
 - [Reproducing the Horde leveling coverage gate](progression/leveling/horde-coverage.md#offline-coverage-gate)
@@ -102,6 +103,7 @@ Quick search from the repository root: `python3 docs/research/search.py 'Fiera d
 - [Early profession planner and deterministic fixtures](professions/method/early-planner.md)
 - [Early profession coverage (historical comparison)](professions/method/early-profession-coverage.json)
 - [Early recipe catalogue inventory](professions/method/early-recipe-inventory.json)
+- [Enchanting services: recipe capture and the trade enchant slot](professions/method/enchanting-services-71139.md)
 - [Physical recipe and character-bank observations](professions/method/history-physical-recipe-and-character-bank-observations.md)
 - [Horde profession research overview](professions/method/overview.md)
 - [Scope and evidence](professions/method/scope-and-evidence.md)
@@ -183,6 +185,7 @@ Quick search from the repository root: `python3 docs/research/search.py 'Fiera d
 
 - [Early scoring coverage, not runtime weights](gear/scoring/early-profile-inventory.json)
 - [Scoring reconciliation method](gear/scoring/early-reconciliation.md)
+- [Forever stat weights, hit caps, tank weights and item stat keys (engine v5)](gear/scoring/forever-stat-weights-71542.md)
 - [Gear comparison: calibration and talent snapshots](gear/scoring/model-and-build-evidence.md)
 - [Gear comparison: async data and performance baselines](gear/scoring/performance-and-unknowns.md)
 
@@ -191,7 +194,7 @@ Quick search from the repository root: `python3 docs/research/search.py 'Fiera d
 
 **competitions**
 
-- [Battleground Honor attribution: negative native findings](guild/competitions/battleground-honor.md)
+- [Battleground Honor attribution: client sources and scoring design](guild/competitions/battleground-honor.md)
 - [Competition events, evidence and derived totals](guild/competitions/evidence-and-repricing.md)
 
 **events**

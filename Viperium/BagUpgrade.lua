@@ -12,7 +12,7 @@ function Bag.kind(enum, class, subclass, slot)
     end
     if slot == "INVTYPE_REAGENTBAG" or (slot == "INVTYPE_BAG" and subclass == subclasses.Reagent) then
         return "reagent"
-    elseif slot == "INVTYPE_BAG" then
+    elseif slot == "INVTYPE_BAG" and (integer(subclasses.Reagent, 0, 255) or subclass == subclasses.Bag) then
         return "regular"
     end
 end
@@ -105,10 +105,11 @@ function Bag.compare(platform, item, level)
         return nil, "upgradeIneligible"
     end
     if
-        not item.capacity
+        not integer(item.capacity, 1, 128)
         or not integer(item.family, 0, 4294967295)
         or item.unique == nil
         or item.category
+        or item.uniqueCategoryIncomplete
     then
         return nil, "upgradeBagUnknown"
     end
@@ -116,21 +117,20 @@ function Bag.compare(platform, item, level)
     if not ids then
         return nil, "upgradeBagUnknown"
     end
-    local best, unknown = nil, false
+    local best, unknown, observations = nil, false, {}
     for _, kind in ipairs({ "regular", "reagent" }) do
         local keys = kind == "reagent" and { "ReagentBag" } or bagKeys
         for index, key in ipairs(keys) do
             local old = equippedBag(platform, ids[key], index)
+            if old then
+                observations[key] = { id = old.id, link = old.link, size = old.size, family = old.family }
+            end
             if item.unique and old and old.id == item.id then
                 return nil, "upgradeIneligible"
             end
-            if not old and (kind == item.bagKind or (ids[key] and item.unique)) then
+            if not old and (kind == item.bagKind or (item.unique and (kind == "regular" or ids[key]))) then
                 unknown = true
-            elseif
-                kind == item.bagKind
-                and old
-                and (not old.id or kind == "reagent" or old.family == item.family)
-            then
+            elseif kind == item.bagKind and old and (not old.id or old.family == item.family) then
                 if not best or old.size < best.size then
                     best = old
                 end
@@ -143,13 +143,16 @@ function Bag.compare(platform, item, level)
     if not best then
         return nil, unknown and "upgradeBagUnknown" or "upgradeBagFamily"
     end
-    return {
+    -- Unknown other slots may hide a better choice; they contribute no capacity.
+    -- The selected known slot has an exact slot delta, even in a partial search.
+    return addon.Upgrade.comparisonResult({
         item = item,
         bag = best,
         baseline = best.size,
         value = item.capacity,
         delta = item.capacity - best.size,
         metric = "capacity",
+        deltaPartial = false,
         partial = unknown,
-    }
+    }, { level = level, bagKind = item.bagKind, family = item.family, bagSlots = observations })
 end

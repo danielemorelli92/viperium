@@ -3,6 +3,49 @@ local frame = CreateFrame("Frame")
 local platform = addon.Platform.new(_G)
 local core, ui, private, ticker
 
+function addon.startBgAutoDiagnostic(session)
+    if addon.debugBuild ~= true or addon.releaseBlocked or session.bgAutoDiagnostic then
+        return
+    end
+    local state = { complete = 0, reward = 0, honor = 0, unknown = 0 }
+    session.bgAutoDiagnostic = state
+    local observer = CreateFrame("Frame")
+    local function register(event)
+        local ok, result = pcall(observer.RegisterEvent, observer, event)
+        return ok and result ~= false
+    end
+    local function bump(key)
+        state[key] = math.min(255, state[key] + 1)
+    end
+    state.completeHook = register("PVP_MATCH_COMPLETE")
+    state.rewardHook = register("POST_MATCH_CURRENCY_REWARD_UPDATE")
+    observer:SetScript("OnEvent", function(_, event, reward)
+        if addon.debugBuild ~= true or addon.releaseBlocked then
+            return
+        end
+        if event == "PVP_MATCH_COMPLETE" and state.completeHook then
+            bump("complete")
+        elseif event == "POST_MATCH_CURRENCY_REWARD_UPDATE" and state.rewardHook then
+            bump("reward")
+            local ok, honor = pcall(function()
+                local row = session.platform:plain(reward)
+                if type(row) ~= "table" then
+                    return nil
+                end
+                local id = session.platform:plain(row.currencyType)
+                if addon.isInteger(id, 1, 4294967295) then
+                    return id == 1792
+                end
+            end)
+            if not ok or honor == nil then
+                bump("unknown")
+            elseif honor then
+                bump("honor")
+            end
+        end
+    end)
+end
+
 local function suspend(required)
     addon.releaseBlocked = true
     _G.SLASH_VIPERIUM1, _G.SLASH_VIPERIUM2, _G.SLASH_VIPERIUMLOG1 = nil, nil, nil
@@ -23,6 +66,7 @@ local function initialize(loadedName)
     end
     frame:UnregisterEvent("ADDON_LOADED")
     core = addon.Core.new(platform, _G.ViperiumDB)
+    addon.startBgAutoDiagnostic(core)
     if core.db then
         _G.ViperiumDB = core.db
     end
@@ -48,9 +92,25 @@ local function initialize(loadedName)
     if type(api.hooksecurefunc) == "function" and type(api.TakeInboxItem) == "function" then
         platform:read(api.hooksecurefunc, "TakeInboxItem", function(index, slot)
             if not addon.releaseBlocked then
+                private:mailbox("MAIL_PICKUP_ATTEMPT")
                 core.crafting:observe("MAIL_PICKUP_ATTEMPT", platform:plain(index), platform:plain(slot))
             end
         end)
+    end
+    if type(api.hooksecurefunc) == "function" and type(api.AutoLootMailItem) == "function" then
+        platform:read(api.hooksecurefunc, "AutoLootMailItem", function()
+            if not addon.releaseBlocked then
+                private:mailbox("MAIL_PICKUP_ATTEMPT")
+            end
+        end)
+    end
+    -- Bindings.xml calls this global from the native key bindings menu.
+    _G.BINDING_HEADER_VIPERIUM = "Viperium"
+    _G.BINDING_NAME_VIPERIUM_TOGGLE = addon.L.bindingToggle
+    _G.ViperiumToggle = function()
+        if not addon.releaseBlocked then
+            ui:toggle()
+        end
     end
     _G.SLASH_VIPERIUM1 = "/viperium"
     _G.SLASH_VIPERIUM2 = "/vm"
@@ -70,9 +130,11 @@ local function initialize(loadedName)
             if addon.releaseBlocked then
                 return
             end
-            private:tick()
+            local farmRead = private:tick()
+            local guidamiInputsChanged = farmRead or core.guidamiInputsChanged
+            core.guidamiInputsChanged = nil
             ui:releaseNotices()
-            ui:refresh()
+            ui:refresh(guidamiInputsChanged)
             if report then
                 addon.LiveChecks.sampleSurfaces(report, core)
             end
@@ -85,11 +147,69 @@ local function initialize(loadedName)
     end
 end
 
+local function retireEquipmentPilot()
+    if ui.upgrades then
+        ui.upgrades:retirePilotIfStale()
+    end
+end
+
+local function equipmentPilotSourcesChanged()
+    if ui.upgrades then
+        ui.upgrades:pilotSourcesChanged()
+    end
+end
+
+local function equipmentQuestLogChanged()
+    local reader = addon.RewardEquipmentReader
+    local view = ui.upgrades
+    local scan = view and view.inventory
+    local observed = scan and scan.pilotEnabled and scan.itemObservation.rewardQuests
+    if observed or core.rewardTurnIns and next(core.rewardTurnIns) then
+        local changed
+        for _, id in ipairs(reader.rewardQuestIDs) do
+            local available = reader.rewardQuestAvailable(core, id)
+            if observed and available ~= (observed[id] == true) then
+                changed = true
+            end
+        end
+        if changed then
+            equipmentPilotSourcesChanged()
+        end
+    end
+end
+
 local function talentChanged()
-    core.upgrades:invalidateEligibility()
-    core.profiles:markProfileDirty("talents")
-    core.profiles:markProfileDirty("combat")
+    core.profiles:markProfileDirty("talents", true)
     core.profiles:announceChange()
+    retireEquipmentPilot()
+end
+
+local function rewardAccessChanged()
+    if ui.dashboard then
+        ui.dashboard.goalsDirty = true
+    end
+    if ui.rewardAccess then
+        ui.rewardAccess.fresh = nil
+    end
+end
+
+local function craftingContextChanged()
+    local view = ui.rewardRecipeMaterials
+    if view and view.farmDiagnostic and view.farmDiagnostic.vendor then
+        view.fresh = nil
+        core.guidamiInputsChanged = true
+    end
+    if view and ui.page == "rewardRecipeMaterials" and view.guardianSources then
+        view:refreshGuardianSources()
+        view:layout()
+    end
+end
+
+local function zoneContextChanged()
+    if addon.debugBuild and addon.FarmLeatherworkingSlice then
+        core.farmLocalMap = addon.FarmLeatherworkingSlice.readStarterMap(platform)
+    end
+    craftingContextChanged()
 end
 
 local function tradeSkillsChanged()
@@ -118,12 +238,15 @@ end
 
 local handlers = {
     PLAYER_ENTERING_WORLD = function()
+        rewardAccessChanged()
         if addon.DebugLog then
             addon.DebugLog.event("entering_world")
         end
         core:enter()
         core.activities:invalidate()
+        addon.BattlegroundHonor.maintain(core.competitions, platform:serverTime())
         private:enter()
+        zoneContextChanged()
         if core.build.project == addon.project then
             ui:attachMinimap()
         end
@@ -154,10 +277,12 @@ local handlers = {
         private:dirty("bank")
     end,
     BAG_UPDATE_DELAYED = function()
+        rewardAccessChanged()
         core.upgrades:bagChanged()
         core.activities:bagChanged()
         private:dirty("bags")
         private:dirty("bank")
+        retireEquipmentPilot()
     end,
     CHAT_MSG_ADDON = function(_, prefix, message, channel, sender)
         core:receive(
@@ -168,12 +293,29 @@ local handlers = {
         )
     end,
     PLAYER_EQUIPMENT_CHANGED = function(_, slot)
+        rewardAccessChanged()
         core.profiles:equipmentChanged(platform:plain(slot))
+        retireEquipmentPilot()
+    end,
+    ITEM_DATA_LOAD_RESULT = function(_, id, success)
+        local item = platform:plain(id)
+        local professions = ui.rewardRecipeMaterials
+        if
+            item
+            and platform:plain(success) == true
+            and professions
+            and (ui.page == "rewardRecipeMaterials" or professions.farmingEnabled)
+        then
+            professions:previewItemInfoUpdated(item)
+        end
     end,
     GET_ITEM_INFO_RECEIVED = function(_, id, success)
         local item, available = platform:plain(id), platform:plain(success) == true
         if item and ui.activities then
             ui.activities:itemInfoUpdated(item, available)
+        end
+        if item and ui.rewardExperience and ui.rewardExperience.itemInfoUpdated then
+            ui.rewardExperience:itemInfoUpdated(item, available)
         end
         if available then
             core.profiles:itemInfoUpdated(item)
@@ -182,6 +324,9 @@ local handlers = {
             core.recipes:itemChanged(item)
             if item and ui.competitions then
                 ui.competitions:itemInfoUpdated(item)
+            end
+            if ui.upgrades then
+                ui.upgrades:retirePersonalRows()
             end
         end
     end,
@@ -208,11 +353,17 @@ local handlers = {
         addon.CompetitionEvidence.hint(core.competitions, 4)
     end,
     QUEST_TURNED_IN = function(_, id)
+        rewardAccessChanged()
         id = platform:plain(id)
+        if addon.RewardEquipmentReader.rewardTurnedIn(core, id) then
+            equipmentPilotSourcesChanged()
+        end
         core.groups:questTurnedIn(id)
         core.activities:turnedIn(id)
     end,
     QUEST_LOG_UPDATE = function()
+        rewardAccessChanged()
+        equipmentQuestLogChanged()
         core.activities:invalidate()
     end,
     QUESTLINE_UPDATE = function()
@@ -223,12 +374,33 @@ local handlers = {
     end,
     QUEST_DATA_LOAD_RESULT = function(_, id, success)
         if platform:plain(success) == true then
-            core.activities:questChanged(platform:plain(id))
+            id = platform:plain(id)
+            if id == 93848 or id == 2904 or id == 94972 then
+                equipmentPilotSourcesChanged()
+            end
+            core.activities:questChanged(id)
         end
     end,
+    ZONE_CHANGED = zoneContextChanged,
+    ZONE_CHANGED_INDOORS = zoneContextChanged,
     ZONE_CHANGED_NEW_AREA = function()
         core.activities:invalidate()
+        addon.BattlegroundHonor.maintain(core.competitions, platform:serverTime())
+        zoneContextChanged()
     end,
+    CHAT_MSG_COMBAT_HONOR_GAIN = function(_, text, ...)
+        addon.BattlegroundHonor.chat(core.competitions, text, (select(10, ...)))
+    end,
+    PVP_MATCH_COMPLETE = function(_, winner)
+        addon.BattlegroundHonor.matchComplete(core.competitions, winner)
+    end,
+    UPDATE_BATTLEFIELD_STATUS = function()
+        addon.BattlegroundHonor.matchComplete(core.competitions, nil)
+    end,
+    CURRENCY_DISPLAY_UPDATE = function(_, currency, _, change)
+        addon.BattlegroundHonor.currency(core.competitions, currency, change)
+    end,
+    HEARTHSTONE_BOUND = craftingContextChanged,
     SPELLS_CHANGED = function()
         core.activities:invalidate()
         private:dirty("spells")
@@ -240,6 +412,7 @@ local handlers = {
         private:dirty("money")
     end,
     UPDATE_FACTION = function()
+        equipmentPilotSourcesChanged()
         private:dirty("reputation")
     end,
     TRAINER_SHOW = function()
@@ -266,13 +439,26 @@ local handlers = {
     SKILL_LINES_CHANGED = function()
         core.activities:invalidate()
         core.profiles:recipeDataChanged()
-        core.upgrades:invalidateEligibility()
-        core.profiles:markProfileDirty("combat")
+        core.profiles:markProfileDirty("combat", true)
         core.profiles:announceChange()
+        retireEquipmentPilot()
     end,
     TRADE_SKILL_LIST_UPDATE = tradeSkillsChanged,
     TRADE_SKILL_ITEM_CRAFTED_RESULT = function(_, data)
-        core.upgrades:recordCraft(platform:plain(data))
+        data = platform:plain(data)
+        core.upgrades:recordCraft(data)
+        if
+            addon.debugBuild
+            and type(data) == "table"
+            and platform:plain(data.isEnchant) == false
+            and addon.isInteger(platform:plain(data.quantity), 1, 100000)
+        then
+            local item = addon.Profile.id(platform:plain(data.itemID))
+            if item and core.activities:invalidateLeatherworkingCraft(item) then
+                private:dirty("bags")
+                core.profiles:recipeDataChanged()
+            end
+        end
     end,
     TRADE_SKILL_DATA_SOURCE_CHANGED = tradeSkillsChanged,
     NEW_RECIPE_LEARNED = function(_, recipeID, _, baseRecipeID)
@@ -300,6 +486,7 @@ local handlers = {
     PLAYER_GUILD_UPDATE = function(_, unit)
         unit = platform:plain(unit)
         if unit == "player" or unit == nil then
+            rewardAccessChanged()
             if core.identity and core.state == "authorized" and platform:matches(core.identity) then
                 core:rosterChanged()
             else
@@ -308,12 +495,14 @@ local handlers = {
         end
     end,
     INITIAL_CLUBS_LOADED = function()
+        core.clubsLoaded = true
         core:rosterChanged()
     end,
     GUILD_ROSTER_UPDATE = function()
         core:rosterChanged(false)
     end,
     PLAYER_LEVEL_UP = function()
+        rewardAccessChanged()
         talentChanged()
         core.activities:invalidate()
         private:dirty("spells")
@@ -352,6 +541,9 @@ local deliveryEvents = {
 for _, event in ipairs(deliveryEvents) do
     handlers[event] = function(kind, first, second)
         core.crafting:observe(kind, platform:plain(first), platform:plain(second))
+        if kind == "MAIL_SHOW" or kind == "MAIL_INBOX_UPDATE" or kind == "MAIL_CLOSED" then
+            private:mailbox(kind)
+        end
         if kind == "MAIL_SHOW" then
             ui:attachMailbox()
         end
@@ -359,11 +551,17 @@ for _, event in ipairs(deliveryEvents) do
 end
 
 frame:RegisterEvent("ADDON_LOADED")
+-- An event unknown to the running build raises an error. Register each one
+-- separately so the remaining handlers and the event script still install.
 for event in pairs(handlers) do
+    local ok
     if event == "UNIT_SPELLCAST_SUCCEEDED" and type(frame.RegisterUnitEvent) == "function" then
-        frame:RegisterUnitEvent(event, "player")
+        ok = pcall(frame.RegisterUnitEvent, frame, event, "player")
     else
-        frame:RegisterEvent(event)
+        ok = pcall(frame.RegisterEvent, frame, event)
+    end
+    if not ok and addon.DebugLog then
+        addon.DebugLog.event("event_unavailable")
     end
 end
 if
@@ -379,6 +577,23 @@ if addon.LiveChecks then
         pcall(frame.RegisterEvent, frame, event)
     end
 end
+local guidamiEvents = {
+    BAG_UPDATE_DELAYED = true,
+    PLAYERBANKSLOTS_CHANGED = true,
+    BANKFRAME_OPENED = true,
+    BANKFRAME_CLOSED = true,
+    MAIL_SHOW = true,
+    MAIL_INBOX_UPDATE = true,
+    MAIL_CLOSED = true,
+    TRADE_SKILL_ITEM_CRAFTED_RESULT = true,
+    PLAYER_LEVEL_UP = true,
+    PLAYER_ENTERING_WORLD = true,
+    PLAYER_GUILD_UPDATE = true,
+    ZONE_CHANGED = true,
+    ZONE_CHANGED_NEW_AREA = true,
+    ZONE_CHANGED_INDOORS = true,
+}
+
 frame:SetScript("OnEvent", function(_, event, ...)
     if event == "ADDON_LOADED" then
         initialize(...)
@@ -386,6 +601,9 @@ frame:SetScript("OnEvent", function(_, event, ...)
         local handler = handlers[event]
         if handler then
             handler(event, ...)
+        end
+        if addon.debugBuild and guidamiEvents[event] then
+            core.guidamiInputsChanged = true
         end
         if not addon.releaseBlocked and addon.LiveChecks and _G.ViperiumTestReport then
             addon.LiveChecks.observe(_G.ViperiumTestReport, core, event, ...)

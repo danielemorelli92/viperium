@@ -18,7 +18,7 @@ function Exchange:reset()
     self.metadataCount = 0
     self.checklist = addon.RecipeChecklist.new(self)
     self.queue, self.queued, self.matched = {}, {}, {}
-    self.tips, self.learnedThisSession, self.pendingFinds = {}, {}, {}
+    self.learnedThisSession, self.pendingFinds = {}, {}
     self.baseline, self.reconciled = nil, nil
     self.demandBags, self.demandBank, self.nextDemandCleanup, self.demandRecovery = nil, nil, nil, nil
     self.nextSend, self.nextHello, self.nextReply, self.scanAt = 0, 0, 0, 0
@@ -215,12 +215,6 @@ function Exchange:recordLearning(spell)
         self.learnedThisSession[spell] = true
         self.checklist:invalidate()
     end
-end
-
-function Exchange:hintRequest(recipe, at, owner)
-    local rows = self:rows(owner)
-    local row = rows and rows[Model.key("W", recipe.spell)]
-    return row and Model.active(row, at) and self:validated(row) ~= nil
 end
 
 function Exchange:store(owner, row)
@@ -538,18 +532,6 @@ function Exchange:receive(message, channel, sender, now)
         return
     end
     local at = self.platform:serverTime()
-    local hint = channel == "WHISPER" and at and Model.decodeHint(message, at)
-    if hint then
-        if self:hintRequest(hint, at, self.core.character) and self:validated(hint) then
-            local tips = self.tips[hint.spell] or {}
-            self.tips[hint.spell] = tips
-            if not tips[sender] or hint.changed > tips[sender] then
-                tips[sender] = hint.changed
-                self.core:notify("noticeRecipeHint")
-            end
-        end
-        return
-    end
     local row = at and Model.decode(message, at)
     if row then
         local recipe, reason, profession = self:metadataFor(row.item)

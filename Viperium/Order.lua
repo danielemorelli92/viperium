@@ -6,6 +6,10 @@ Order.durations = { 43200, 86400, 259200, 604800, 1209600, 1814400 }
 Order.defaultDuration = #Order.durations
 Order.maxQuantity = 65535
 Order.maxMaterials = 8
+-- Only Enchanting (skill line 333) offers services. Other tradeskill entries
+-- without an output item (Cooking's Basic Campfire places a world object) are
+-- not orderable at all.
+Order.serviceProfession = 333
 Order.actions = {
     claim = true,
     confirm = true,
@@ -98,10 +102,35 @@ function Order.workUntil(order)
     return math.max(order.expires, order.reservedAt and order.reservedAt + 86400 or order.expires)
 end
 
+-- Services (enchants applied in person) have no item to ship. They are
+-- delivered by trade and complete only on the requester's confirmation.
+-- Remote profiles do not carry the recipe type, so an Enchanting recipe with
+-- a readable schematic and no output item counts as an enchant.
+function Order.serviceRecipe(entry, profession)
+    local output = type(entry) == "table" and entry.output
+    return profession == Order.serviceProfession
+            and type(output) == "table"
+            and not addon.Profile.id(output.item)
+            and (output.enchant == true or integer(output.maximum, 1, 65535))
+        or false
+end
+
+-- Evidence sources each order kind accepts: mail never carries a service and a
+-- trade enchant slot never carries an item.
+function Order.sourceAllowed(order, source)
+    if source == nil or source == "manual" or source == "expiry" then
+        return true
+    end
+    if order.service then
+        return source == "enchant"
+    end
+    return source ~= "enchant"
+end
+
 function Order.state(order, now)
     if order.status == "completed" or order.status == "cancelled" then
         return order.status
-    elseif order.method ~= 1 and order.sent == order.quantity then
+    elseif not order.service and order.method ~= 1 and order.sent == order.quantity then
         return "completed"
     elseif now and now >= Order.workUntil(order) then
         return "expired"
@@ -111,6 +140,10 @@ function Order.state(order, now)
         return "shipped"
     end
     return order.status
+end
+
+function Order.revivable(order, now)
+    return Order.state(order, now) == "expired"
 end
 
 function Order.open(order, now)
@@ -140,13 +173,16 @@ end
 function Order.canArchive(order, at)
     return integer(order.changed, 1, at - 30 * 86400)
         and not Order.open(order, at)
-        and order.sent <= order.received
+        and (order.sent <= order.received or Order.state(order, at) == "completed")
         and Order.materialBalance(order) == 0
 end
 
-function Order.offerMatches(group, recipe, item)
+function Order.offerMatches(group, recipe, item, service, profession)
     if not group or not group.values then
         return false
+    end
+    if service then
+        return recipe ~= 0 and Order.serviceRecipe(group.values[recipe], profession)
     end
     if recipe ~= 0 then
         local entry = group.values[recipe]
@@ -171,7 +207,12 @@ function Order.apply(order, actor, action, argument, now, canModerate, reportedA
     local owner = actor == order.owner
     local artisan = actor == order.assignee
     local manager = owner or (not order.target and canModerate)
-    if not Order.open(order, now) then
+    -- The issuer may revive an expired order; completed or cancelled orders stay closed.
+    local revive = action == "extend" and owner and Order.revivable(order, now)
+    if not Order.sourceAllowed(order, argument.source) then
+        return false
+    end
+    if not revive and not Order.open(order, now) then
         local lateShipment = action == "sent"
             and Order.state(order, now) == "expired"
             and integer(reportedAt, math.max(order.created, now - 7 * 86400), Order.workUntil(order) - 1)
@@ -212,6 +253,7 @@ function Order.apply(order, actor, action, argument, now, canModerate, reportedA
     elseif
         action == "method"
         and manager
+        and not order.service
         and integer(quantity, 0, 2)
         and quantity ~= order.method
         and order.sent == 0
@@ -296,8 +338,8 @@ function Order.canApply(order, actor, action, argument, now, canModerate)
 end
 
 local evidenceSources = {
-    sent = { mail = true },
-    receive = { trade = true, mail = true },
+    sent = { mail = true, enchant = true },
+    receive = { trade = true, mail = true, enchant = true },
     material = { trade = true, mail = true },
     refund = { trade = true, mail = true },
     returned = { ["return"] = true },

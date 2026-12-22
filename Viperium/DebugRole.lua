@@ -6,8 +6,9 @@ end
 local DebugRole = {}
 addon.DebugRole = DebugRole
 
+-- The tester coordinating debug builds is the addon administrator.
 function DebugRole.coordinator(core)
-    return core.roster and addon.RosterReader.resolve(core.roster, "Muzio Visconti")
+    return addon.Permissions.administrator(core.roster)
 end
 
 local function owner(core)
@@ -68,7 +69,7 @@ function DebugRole.refresh(control, parent, core, redraw)
             end
         end)
         control:ClearAllPoints()
-        control:SetPoint("RIGHT", parent, "RIGHT", -82, 0)
+        control:SetPoint("RIGHT", parent, "RIGHT", -172, 0)
     end
     addon.NamePicker.caption(control, caption(DebugRole.get(core) or 0))
     control:Show()

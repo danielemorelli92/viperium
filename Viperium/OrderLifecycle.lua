@@ -38,7 +38,7 @@ function Lifecycle.reconcile(self, at)
                     )
                     order.reservedAt = nil
                     self:publish(order)
-                    core:notify("noticeOrderReservationEnded", true, nil, order.id)
+                    core:notify("noticeOrderReservationEnded", false, nil, order.id)
                 end
             end
         end

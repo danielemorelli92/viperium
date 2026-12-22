@@ -14,6 +14,9 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = ROOT / "catalogues" / "zone_quests.json"
+# Reviewed rows that the pinned reference export misses or misdescribes. A row
+# whose ID is already in the snapshot updates that row; any other row is added.
+SUPPLEMENT = ROOT / "catalogues" / "zone_quest_supplement.json"
 OUTPUT = ROOT / "Viperium" / "ZoneQuestData.lua"
 RACES = {2, 5, 6, 8, 34}
 REFERENCE = "1.1.10"
@@ -170,7 +173,7 @@ def extract(reference):
 
 def render(rows):
     zones, index, seen = zone_ids(), collections.defaultdict(list), set()
-    fields = ("start", "work", "minimum", "level", "maximum", "races", "all", "any", "excluded")
+    fields = ("start", "work", "minimum", "level", "maximum", "races", "all", "any", "excluded", "elite")
     for row in rows:
         identifier = row["id"]
         if type(identifier) is not int or identifier <= 0 or identifier in seen or set(row) - {"id", *fields}:
@@ -179,6 +182,8 @@ def render(rows):
             raise ValueError(f"invalid outdoor map for {identifier}")
         if any(not 1 <= row[field] <= 60 for field in ("minimum", "level")):
             raise ValueError(f"invalid level for {identifier}")
+        if "elite" in row and row["elite"] is not True:
+            raise ValueError(f"invalid elite flag for {identifier}")
         if "maximum" in row and not row["minimum"] <= row["maximum"] <= 60:
             raise ValueError(f"invalid maximum level for {identifier}")
         for field in ("all", "any", "excluded", "races"):
@@ -199,11 +204,22 @@ def render(rows):
             for field in fields:
                 if field in row and row[field] != []:
                     value = row[field]
-                    encoded = "{ " + ", ".join(map(str, value)) + " }" if isinstance(value, list) else str(value)
+                    if isinstance(value, list):
+                        encoded = "{ " + ", ".join(map(str, value)) + " }"
+                    else:
+                        encoded = "true" if value is True else str(value)
                     values.append(f"{field} = {encoded}")
             lines.append("        { " + ", ".join(values) + " },")
         lines.append("    },")
     return "\n".join([*lines, "}", ""])
+
+
+def supplemented(rows):
+    """Apply the reviewed supplement to snapshot rows without changing the snapshot."""
+    merged = {row["id"]: dict(row) for row in rows}
+    for row in json.loads(SUPPLEMENT.read_text()):
+        merged.setdefault(row["id"], {}).update(row)
+    return sorted(merged.values(), key=lambda row: row["id"])
 
 
 def main():
@@ -213,7 +229,7 @@ def main():
     mode.add_argument("--reference", type=Path, help="recompute the reviewed numeric snapshot from the pinned archive")
     args = parser.parse_args()
     rows = extract(args.reference) if args.reference else json.loads(SNAPSHOT.read_text())
-    output = render(rows)
+    output = render(supplemented(rows))
     if args.check:
         if OUTPUT.read_text() != output:
             parser.exit(1, f"{OUTPUT.name} is stale\n")

@@ -34,21 +34,21 @@ local function unpackMap(body)
     return map
 end
 
+-- A header may end with the optional Scaglie prizes of the first places.
 function Codec.header(row)
-    return Record.frames(
-        table.concat({
-            "T",
-            row.owner,
-            row.id,
-            row.revision,
-            row.first,
-            row.finish,
-            row.closed or 0,
-            Record.escape(row.title),
-            packMap(row.stages),
-        }, "|"),
-        addon.CompetitionWire.maxParts
-    )
+    local parts = {
+        "T",
+        row.owner,
+        row.id,
+        row.revision,
+        row.first,
+        row.finish,
+        row.closed or 0,
+        Record.escape(row.title),
+        packMap(row.stages),
+    }
+    parts[#parts + 1] = addon.Scaglie.encode(row.prizes)
+    return Record.frames(table.concat(parts, "|"), addon.CompetitionWire.maxParts)
 end
 
 function Codec.stage(row)
@@ -60,10 +60,11 @@ function Codec.stage(row)
             row.tournament,
             row.revision,
             row.start,
-            row.confirmed and 1 or 0,
+            row.confirmed and 1 or Model.voids[row.void] or 0,
             Record.escape(row.title),
             row.source or "-",
             packMap(row.scores),
+            row.hidden and 1 or 0,
         }, "|"),
         addon.CompetitionWire.maxParts
     )
@@ -84,8 +85,12 @@ function Codec.unpack(body, now)
         if owner and addon.isInteger(start, 1, now) and Model.validScores(scores) then
             return { packet = "I", owner = owner, id = id, start = start, scores = scores }
         end
-    elseif f[1] == "T" and #f == 9 then
+    elseif f[1] == "T" and (#f == 9 or #f == 10) then
         local closed = n(f[7])
+        local prizes = f[10] and addon.Scaglie.decode(f[10])
+        if prizes == false then
+            return nil
+        end
         local row = {
             packet = "T",
             owner = f[2],
@@ -96,9 +101,16 @@ function Codec.unpack(body, now)
             closed = closed ~= 0 and closed or nil,
             title = Record.unescape(f[8]),
             stages = unpackMap(f[9]),
+            prizes = prizes or nil,
         }
         return closed and Model.validHeader(row, now) and row or nil
-    elseif f[1] == "U" and #f == 10 and (f[7] == "0" or f[7] == "1") then
+    elseif f[1] == "U" and #f == 11 and f[7]:match("^[0-3]$") and (f[11] == "0" or f[11] == "1") then
+        local void
+        for name, digit in pairs(Model.voids) do
+            if f[7] == tostring(digit) then
+                void = name
+            end
+        end
         local row = {
             packet = "U",
             owner = f[2],
@@ -110,6 +122,8 @@ function Codec.unpack(body, now)
             title = Record.unescape(f[8]),
             source = f[9] ~= "-" and f[9] or nil,
             scores = unpackMap(f[10]),
+            void = void,
+            hidden = f[11] == "1" or nil,
         }
         return Model.validStage(row) and row or nil
     end

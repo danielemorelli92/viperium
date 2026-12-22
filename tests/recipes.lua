@@ -220,12 +220,10 @@ test("native profession specialization can be matched and shared on negotiated p
     local at = core.platform:serverTime()
     local profile = { combat = assert(addon.ProfileReader.combat(core.platform, at)) }
     local Codec = addon.ProfileCodec
-    local decoded = assert(Codec.decode(Codec.encode(profile, nil, 0, nil, "V"), at))
+    local decoded = assert(Codec.decode(Codec.encode(profile, nil, 0, nil), at))
     equal(decoded.combat.specialization, 11)
     equal(decoded.combat.primary, 1)
     equal(decoded.combat.professionSpecs[9787], true)
-    local legacy = assert(Codec.decode(Codec.encode(profile, nil, 0, nil, true), at))
-    equal(legacy.combat.professionSpecs, nil)
 end)
 
 test(
@@ -349,7 +347,6 @@ test("recipe holders get deduplicated private alerts for both request and acquis
     world:step(6)
     equal(notices(a, "noticeRecipeFound"), 1)
     equal(notices(a, "noticeRecipeWanted"), 2)
-    equal(notices(b, "noticeRecipeHint"), 0)
     equal(notices(c, "noticeRecipeWanted"), 0)
     local notification
     for _, row in ipairs(addon.Notifications.list(a.settings, donor.guid, a.platform:serverTime())) do

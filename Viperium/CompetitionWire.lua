@@ -5,6 +5,7 @@ Codec.appliedEvent = "competition_sync_applied"
 addon.CompetitionWire = Codec
 local n, escape, unescape = Record.number, Record.escape, Record.unescape
 local max = 4294967295
+local Scaglie = addon.Scaglie
 
 local function fields(text, separator)
     local values = {}
@@ -37,7 +38,40 @@ function Codec.event(row)
         escape(row.prize),
         table.concat(rules, ","),
     }, "|")
-    return Record.frames(row.creatureDrops and body .. "|D" or body, Codec.maxParts)
+    body = row.creatureDrops and body .. "|D" or body
+    local prizes = Scaglie.encode(row.prizes)
+    return Record.frames(prizes and body .. "|" .. prizes or body, Codec.maxParts)
+end
+
+-- An organizer revision ("V") carries only the editable fields and a revision
+-- number, with the teams and the level range at the end, followed by the
+-- optional Scaglie prizes.
+function Codec.revision(row)
+    local rules = {}
+    for index, rule in ipairs(row.rules) do
+        rules[index] = rule.id .. ":" .. rule.points
+    end
+    local parts = {
+        "V",
+        row.owner,
+        row.id,
+        row.revision,
+        row.edited,
+        row.start,
+        row.duration,
+        row.zone,
+        row.hidden and "1" or "0",
+        row.creatureDrops and "1" or "0",
+        escape(row.title),
+        escape(row.description),
+        escape(row.prize),
+        table.concat(rules, ","),
+        row.teams,
+        row.minimum,
+        row.maximum,
+    }
+    parts[#parts + 1] = Scaglie.encode(row.prizes)
+    return Record.frames(table.concat(parts, "|"), Codec.maxParts)
 end
 
 function Codec.entry(row, entry, request)
@@ -70,8 +104,8 @@ function Codec.final(row, seal)
         seal.sequence,
         seal.players,
         seal.roster,
-        (not row.hidden and seal.winner) or "-",
-        escape(row.hidden and "" or seal.reason),
+        seal.winner or "-",
+        escape(seal.reason),
     }, "|"))
 end
 
@@ -79,23 +113,68 @@ function Codec.archive(result)
     local rows = {}
     for guid, member in pairs(result.participants) do
         local presence = member.attended == nil and "?" or (member.attended and "1" or "0")
-        rows[#rows + 1] = ("%s:%d%d%s"):format(guid, member.team, member.won and 1 or 0, presence)
+        rows[#rows + 1] =
+            { guid = guid, text = ("%s:%d%d%s"):format(guid, member.team, member.won and 1 or 0, presence) }
     end
-    table.sort(rows)
+    table.sort(rows, function(a, b)
+        return a.text < b.text
+    end)
+    local texts, position = {}, {}
+    for index, row in ipairs(rows) do
+        texts[index], position[row.guid] = row.text, index
+    end
     local id = result.id:match(":(%x+)$")
-    return Record.frames(
-        table.concat({
-            "Z",
-            result.owner,
-            id,
-            result.at,
-            result.competitionKind,
-            result.teams,
-            escape(result.title),
-            table.concat(rows, ","),
-        }, "|"),
-        Codec.maxParts
-    )
+    local parts = {
+        "Z",
+        result.owner,
+        id,
+        result.at,
+        result.competitionKind,
+        result.teams,
+        escape(result.title),
+        table.concat(texts, ","),
+    }
+    -- Optional Scaglie: the prizes, then the prize standings as
+    -- "<rank>:<member>+<member>" entries, each member being its position in
+    -- the participant list (1-based). Receivers derive the places like the
+    -- sealing clients.
+    local standings = {}
+    for _, entry in ipairs(result.prizes and result.standings or {}) do
+        local members = {}
+        for _, guid in ipairs(entry.members) do
+            members[#members + 1] = position[guid]
+        end
+        standings[#standings + 1] = entry.rank .. ":" .. table.concat(members, "+")
+    end
+    if #standings > 0 then
+        parts[#parts + 1] = Scaglie.encode(result.prizes)
+        parts[#parts + 1] = table.concat(standings, ",")
+    end
+    return Record.frames(table.concat(parts, "|"), Codec.maxParts)
+end
+
+local function unpackStandings(text, order, participants)
+    local standings = {}
+    for _, entry in ipairs(fields(text, ",")) do
+        local rank, list = entry:match("^(%d):([%d+]*)$")
+        if not rank then
+            return nil
+        end
+        local members = {}
+        if list ~= "" then
+            for _, index in ipairs(fields(list, "+")) do
+                local guid = #index <= 3 and order[tonumber(index)]
+                if not guid then
+                    return nil
+                end
+                members[#members + 1] = guid
+            end
+        end
+        standings[#standings + 1] = { rank = tonumber(rank), members = members }
+    end
+    return Scaglie.validStandings(standings, function(guid)
+        return participants[guid] ~= nil
+    end) and standings or nil
 end
 
 local function unpackArchive(f, now)
@@ -110,7 +189,7 @@ local function unpackArchive(f, now)
     then
         return nil
     end
-    local participants, count = {}, 0
+    local participants, order, count = {}, {}, 0
     for _, entry in ipairs(fields(f[8], ",")) do
         local guid, team, won, presence = entry:match("^([^:]+):(%d)([01])([01?])$")
         team = tonumber(team)
@@ -124,8 +203,16 @@ local function unpackArchive(f, now)
             return nil
         end
         participants[guid] = { team = team, won = won == "1" }
+        order[count] = guid
         if presence ~= "?" then
             participants[guid].attended = presence == "1"
+        end
+    end
+    local prizes, standings
+    if f[9] then
+        prizes, standings = Scaglie.decode(f[9]), unpackStandings(f[10] or "", order, participants)
+        if not prizes or not standings then
+            return nil
         end
     end
     return {
@@ -139,11 +226,33 @@ local function unpackArchive(f, now)
         hidden = false,
         teams = teams,
         participants = participants,
+        prizes = prizes,
+        standings = standings,
     }
 end
 
+-- Optional trailing fields of an event after the rules: "D" (creature drops)
+-- and then the Scaglie prizes. Returns the drop flag and the prizes, or false.
+local function eventTail(f)
+    local index, drops, prizes = 17, nil, nil
+    if f[index] == "D" then
+        drops, index = true, index + 1
+    end
+    if f[index] then
+        prizes, index = Scaglie.decode(f[index]), index + 1
+        if not prizes then
+            return false
+        end
+    end
+    if f[index] then
+        return false
+    end
+    return true, drops, prizes
+end
+
 local function unpackEvent(f, now)
-    if (#f ~= 16 and not (#f == 17 and f[17] == "D")) or (f[12] ~= "0" and f[12] ~= "1") then
+    local ok, drops, prizes = eventTail(f)
+    if #f < 16 or not ok or (f[12] ~= "0" and f[12] ~= "1") then
         return nil
     end
     local rules = {}
@@ -164,13 +273,74 @@ local function unpackEvent(f, now)
         minimum = n(f[10]),
         maximum = n(f[11]),
         hidden = f[12] == "1",
-        creatureDrops = f[17] == "D" or nil,
+        creatureDrops = drops,
         title = unescape(f[13]),
         description = unescape(f[14]),
         prize = unescape(f[15]),
+        prizes = prizes,
         rules = rules,
     }
     return Model.valid(row, now) and row or nil
+end
+
+local function unpackRevision(f, now)
+    local int = addon.isInteger
+    local revision, edited, start, duration, zone = n(f[4]), n(f[5]), n(f[6]), n(f[7]), n(f[8])
+    local teams, minimum, maximum = n(f[15]), n(f[16]), n(f[17])
+    local prizes = f[18] and Scaglie.decode(f[18])
+    if
+        (#f ~= 17 and #f ~= 18)
+        or prizes == false
+        or not int(teams, 0, 4)
+        or teams == 1
+        or not int(minimum, 0, 255)
+        or not int(maximum, 0, 255)
+        or (maximum > 0 and maximum < minimum)
+        or not int(revision, 1, max)
+        or not int(edited, 1, now + 120)
+        or not int(start, 1, max)
+        or not int(duration, 5, 1440)
+        or not int(zone, 1, max)
+        or (f[9] ~= "0" and f[9] ~= "1")
+        or (f[10] ~= "0" and f[10] ~= "1")
+    then
+        return nil
+    end
+    local rules = {}
+    for _, rule in ipairs(fields(f[14], ",")) do
+        local id, points = rule:match("^(%d+):(%d+)$")
+        rules[#rules + 1] = { id = n(id), points = n(points) }
+    end
+    local row = {
+        packet = "V",
+        owner = f[2],
+        id = f[3],
+        revision = revision,
+        edited = edited,
+        start = start,
+        duration = duration,
+        zone = zone,
+        hidden = f[9] == "1",
+        creatureDrops = f[10] == "1" or nil,
+        title = unescape(f[11]),
+        description = unescape(f[12]),
+        prize = unescape(f[13]),
+        rules = rules,
+        teams = teams,
+        minimum = minimum,
+        maximum = maximum,
+        prizes = prizes or nil,
+    }
+    local text = addon.CalendarEvent.validText
+    if
+        not text(row.title, 1, 60)
+        or not text(row.description, 0, 200)
+        or not text(row.prize, 0, 80)
+        or not Model.validRules(rules, nil)
+    then
+        return nil
+    end
+    return row
 end
 
 local function unpackEntry(f, now)
@@ -232,7 +402,9 @@ function Codec.unpack(body, now)
     end
     if f[1] == "E" then
         return unpackEvent(f, now)
-    elseif f[1] == "Z" and #f == 8 then
+    elseif f[1] == "V" then
+        return unpackRevision(f, now)
+    elseif f[1] == "Z" and (#f == 8 or #f == 10) then
         return unpackArchive(f, now)
     elseif f[1] == "L" or f[1] == "M" then
         return unpackEntry(f, now)
@@ -283,7 +455,7 @@ function Codec.decodeAction(text, now)
         end
         return nil
     end
-    local lead, owner, id, payload = text:match("^([JPNARXG])|([^|]+)|([^|]+)|(.+)$")
+    local lead, owner, id, payload = text:match("^([JPNARXGQ])|([^|]+)|([^|]+)|(.+)$")
     if not addon.isGUID(owner) or not addon.isHex(id, 16) then
         return nil
     end
@@ -299,6 +471,17 @@ function Codec.decodeAction(text, now)
         row.team, row.at, row.revision = n(team), n(stamp), n(revision)
         if
             not addon.isInteger(row.team, 0, 4)
+            or not addon.isInteger(row.at, 1, now + 120)
+            or not addon.isInteger(row.revision, 1, max)
+        then
+            return nil
+        end
+    elseif lead == "Q" then
+        -- A departure: sent by the member, or relayed by the organizer.
+        local target, stamp, revision = payload:match("^([^|]+)|(%d+)|(%d+)$")
+        row.target, row.at, row.revision = target, n(stamp), n(revision)
+        if
+            not addon.isGUID(target)
             or not addon.isInteger(row.at, 1, now + 120)
             or not addon.isInteger(row.revision, 1, max)
         then

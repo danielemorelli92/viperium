@@ -28,39 +28,52 @@ local feralTalents = {
 
 -- Relative scoring preferences. Ratings use separate weights when converted
 -- to percentage points by the current character's client.
+-- Bear: mean of the two WoWSims-derived Forever Bear sets (Wowhead Forever
+-- Pawn string, 2026-12-06, and method.gg EP, 2026-12-11), scaled by 1.44 so
+-- that Stamina stays 1.35. Percentages are per 1%; the per-rating fallbacks
+-- use the level-60 conversion (12 dodge, 10 hit, 14 crit, 10 haste or
+-- expertise rating per 1%). Weapon DPS counts fully in forms on Forever.
 local scales = {
     feralBear = {
         stats = {
-            strength = 0.56,
-            agility = 1.15,
+            strength = 0.7,
+            agility = 0.72,
             stamina = 1.35,
-            armor = 0.14,
-            attackPower = 0.38,
-            feralAttackPower = 0.38,
-            defense = 1.3,
-            dodge = 0.70,
-            hit = 0.40,
-            crit = 0.38,
-            haste = 0.23,
-            weaponDps = 0.50,
+            armor = 0.28,
+            attackPower = 0.32,
+            feralAttackPower = 0.32,
+            defense = 1.77,
+            dodge = 0.18,
+            hit = 0.99,
+            expertise = 2.74,
+            crit = 0.53,
+            haste = 0.58,
+            weaponDps = 4.51,
         },
-        percentages = { dodge = 8.5, hit = 4.2, crit = 3.8, haste = 2.3 },
+        percentages = { dodge = 2.2, hit = 9.9, expertise = 27.4, crit = 7.4, haste = 5.8 },
     },
+    -- Cat: timesaver.gg Forever Feral weights (dated 2026-12-01, page checked
+    -- 2026-12-21) in the physical unit, half an attack power: Strength 2 AP,
+    -- Agility 2.3, weapon DPS 14 (Forever form attacks use the weapon's DPS),
+    -- 1% hit 28 and 1% crit 32 AP, Stamina 0.3, Intellect 0.1, armor 0.02.
+    -- The source gives no haste, dodge or expertise value; haste and dodge keep
+    -- their earlier attack power ratio and expertise stays unweighted.
     feralCat = {
         stats = {
-            strength = 0.85,
-            agility = 1.1,
-            stamina = 0.45,
-            armor = 0.06,
-            attackPower = 0.45,
-            feralAttackPower = 0.45,
-            dodge = 0.25,
-            hit = 0.55,
-            crit = 0.62,
-            haste = 0.45,
-            weaponDps = 0.85,
+            strength = 1,
+            agility = 1.15,
+            stamina = 0.15,
+            intellect = 0.05,
+            armor = 0.01,
+            attackPower = 0.5,
+            feralAttackPower = 0.5,
+            dodge = 0.28,
+            hit = 1.4,
+            crit = 1.14,
+            haste = 0.5,
+            weaponDps = 7,
         },
-        percentages = { dodge = 3, hit = 5.5, crit = 6.2, haste = 4.5 },
+        percentages = { dodge = 3.3, hit = 14, crit = 16, haste = 5 },
     },
 }
 

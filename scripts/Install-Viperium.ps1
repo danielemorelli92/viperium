@@ -84,7 +84,7 @@ function Get-GitHubBuild([string]$Work) {
         throw 'Install GitHub CLI from https://cli.github.com, then run gh auth login.'
     }
     $repository = 'danielemorelli92/viperium'
-    $runId = & $cli.Source run list --repo $repository --workflow check.yml --branch milestone/0.1-foundations --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty'
+    $runId = & $cli.Source run list --repo $repository --workflow package.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty'
     if ($LASTEXITCODE -ne 0 -or $runId -notmatch '^\d+$') {
         throw 'No successful Viperium build is accessible. Check gh auth status and repository access.'
     }
@@ -128,7 +128,7 @@ function Expand-ViperiumRuntime($Candidate, [string]$Work) {
         foreach ($entry in $zip.Entries) {
             $path = $entry.FullName.Replace('\', '/')
             if ($path -ceq 'Viperium/') { continue }
-            if ($path -cnotmatch '^Viperium/(Viperium\.toc|[A-Za-z][A-Za-z0-9_]*\.(?:lua|tga))$') {
+            if ($path -cnotmatch '^Viperium/(Viperium\.toc|Bindings\.xml|[A-Za-z][A-Za-z0-9_]*\.(?:lua|tga))$') {
                 throw "Unexpected path in the Viperium archive: $path"
             }
             [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $source $Matches[1]))
@@ -201,6 +201,10 @@ try {
     }
     if ($files.Count -lt 3) {
         throw 'The Viperium runtime is incomplete.'
+    }
+    # The client loads Bindings.xml from the addon folder without a TOC entry.
+    if (Test-Path -LiteralPath (Join-Path $source 'Bindings.xml') -PathType Leaf) {
+        $files += 'Bindings.xml'
     }
     Assert-RegularItem (Get-Item -LiteralPath $source)
     foreach ($file in $files) {
