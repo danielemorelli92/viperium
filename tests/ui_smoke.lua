@@ -1575,7 +1575,7 @@ do
     local row = craftingView.board.rows[1]
     assert(shown(row))
     equal(row.chips[1].label.text, runtime.L.craftStateChips.open)
-    equal(row.title.text, "Guanti artigiani × 1")
+    equal(row.title.text, "Guanti artigiani ×1")
     -- A wide page previews the order in the side card instead of opening it.
     pane.scripts.OnSizeChanged(pane, 900, 500)
     craftingView:refresh()
