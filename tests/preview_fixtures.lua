@@ -729,6 +729,11 @@ function Fixtures.prepare(world, player, env, addon)
     env.UnitFactionGroup = function()
         return "Horde", "Orda"
     end
+    -- Secondary skills next to the owner's Leatherworking and Skinning.
+    player.professionSlots = { [1] = 4, [2] = 9, [3] = 12, [4] = 10, [5] = 11 }
+    player.professions[10] = { id = 356, name = "Pesca", rank = 140, maximum = 150 }
+    player.professions[11] = { id = 185, name = "Cucina", rank = 180, maximum = 225 }
+    player.professions[12] = { id = 129, name = "Primo soccorso", rank = 225, maximum = 300 }
     Fixtures.materials(env)
     Fixtures.context = context
     return context
@@ -746,10 +751,13 @@ local materials = {
     [3818] = { "Fadeleaf", 1, 134187, 4 },
     [3821] = { "Goldthorn", 1, 134190, 0 },
     [3358] = { "Khadgar's Whisker", 1, 134188, 6 },
+    -- Attunement: no key and no amulet in the bags yet.
+    [277507] = { "Dalaran Sewer Key", 1, 134245, 0 },
+    [16309] = { "Drakefire Amulet", 4, 133296, 0 },
 }
 Fixtures.materialData = materials
 function Fixtures.materials(env)
-    local qualityColors = { [0] = "ff9d9d9d", [1] = "ffffffff", [2] = "ff1eff00" }
+    local qualityColors = { [0] = "ff9d9d9d", [1] = "ffffffff", [2] = "ff1eff00", [4] = "ffa335ee" }
     local function id(query)
         local value = type(query) == "number" and query
             or tonumber(tostring(query):match("item:(%d+)") or query)
