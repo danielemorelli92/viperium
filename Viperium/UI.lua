@@ -1544,8 +1544,39 @@ function UI:guildTitle()
     return type(name) == "string" and name ~= "" and addon.Widgets.display(name) or L.title
 end
 
+-- Builds a page view and contains a failure: the frames the attempt created
+-- are hidden so they cannot cover other pages, and the error still reaches the
+-- client's error handler for the report.
+local function makePageSafely(ui, name)
+    local frame = ui.frame
+    local before = {}
+    if frame.GetChildren then
+        for _, child in ipairs({ frame:GetChildren() }) do
+            before[child] = true
+        end
+    end
+    local ok, view = pcall(makePage, ui, name)
+    if ok and view then
+        return true, view
+    end
+    if frame.GetChildren then
+        for _, child in ipairs({ frame:GetChildren() }) do
+            if not before[child] then
+                child:Hide()
+            end
+        end
+    end
+    if not ok then
+        local handler = type(_G.geterrorhandler) == "function" and _G.geterrorhandler()
+        if handler then
+            handler(view)
+        end
+    end
+    return ok, nil
+end
+
 function UI:refreshPage()
-    if not addon.pageAvailable(self.page) then
+    if not addon.pageAvailable(self.page) or self.brokenPages and self.brokenPages[self.page] then
         self.page = "overview"
     end
     local page = self.page
@@ -1555,7 +1586,19 @@ function UI:refreshPage()
     local name = page == "overview" and self.core:ready() and "dashboard" or page
     local view
     if pageViews[name] then
-        view = self[name] or makePage(self, name)
+        view = self[name]
+        if not view then
+            local made
+            made, view = makePageSafely(self, name)
+            if not made then
+                -- A page that failed to build stays closed for this session:
+                -- rebuilding it on every refresh would stack half-made panes.
+                self.brokenPages = self.brokenPages or {}
+                self.brokenPages[name] = true
+                self.page = "overview"
+                return self:refreshPage()
+            end
+        end
         self[name] = view
     end
     if self.styledPage ~= page then

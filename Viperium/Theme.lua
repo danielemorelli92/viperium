@@ -15,7 +15,8 @@ Theme.colors = {
     window = hex("#141B18", 0.99), -- stone
     header = hex("#1B2A24"),
     rail = hex("#0A0F0D", 0.75),
-    railHover = hex("#1E3029"),
+    -- Hover tints draw in the HIGHLIGHT layer, above text: keep them translucent.
+    railHover = hex("#32694E", 0.30),
     content = hex("#141B18"),
     surface = hex("#1B2A24", 0.85), -- panel surface rgba(27,42,36,.85)
     panelHeader = hex("#2B5642", 0.45),

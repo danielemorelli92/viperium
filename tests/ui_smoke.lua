@@ -4,7 +4,6 @@ local widgets = {}
 local function makeWidget()
     local widget = { events = {}, scripts = {}, visible = true }
     local setters = {
-        "ClearAllPoints",
         "SetFrameStrata",
         "SetClampedToScreen",
         "SetMovable",
@@ -18,7 +17,6 @@ local function makeWidget()
         "SetAutoFocus",
         "ClearFocus",
         "SetWordWrap",
-        "SetAllPoints",
         "SetFontObject",
         "SetDisabledFontObject",
         "SetFontString",
@@ -75,8 +73,49 @@ local function makeWidget()
     widget.GetHeight = function(self)
         return self.height
     end
+    -- Like the game client, refuse an anchor to a region that depends on this
+    -- one: through its own anchors, or because it is a texture or font string
+    -- owned by this frame.
+    local function dependsOn(region, target, seen)
+        if region == target then
+            return true
+        end
+        if seen[region] then
+            return false
+        end
+        seen[region] = true
+        if region.isRegion and region.parent and dependsOn(region.parent, target, seen) then
+            return true
+        end
+        for relative in pairs(region.anchors or {}) do
+            if dependsOn(relative, target, seen) then
+                return true
+            end
+        end
+        return false
+    end
+    local function anchor(self, relative)
+        if type(relative) ~= "table" then
+            relative = self.parent
+        end
+        if relative == nil then
+            return
+        end
+        if dependsOn(relative, self, {}) then
+            error("Action[SetPoint] failed because[Cannot anchor to a region dependent on it]", 3)
+        end
+        self.anchors = self.anchors or {}
+        self.anchors[relative] = true
+    end
+    widget.ClearAllPoints = function(self)
+        self.anchors = nil
+    end
+    widget.SetAllPoints = function(self, relative)
+        anchor(self, relative)
+    end
     widget.SetPoint = function(self, ...)
         self.point = { ... }
+        anchor(self, (select(2, ...)))
     end
     widget.SetFrameLevel = function(self, level)
         assert(type(level) == "number")
@@ -165,12 +204,12 @@ local function makeWidget()
     end
     widget.CreateTexture = function(self, _, layer)
         local texture = makeWidget()
-        texture.parent, texture.layer = self, layer
+        texture.parent, texture.layer, texture.isRegion = self, layer, true
         return texture
     end
     widget.CreateFontString = function(self)
         local font = makeWidget()
-        font.parent = self
+        font.parent, font.isRegion = self, true
         return font
     end
     return widget
@@ -3566,3 +3605,10 @@ equal(env.hash_SlashCmdList["/VM"], nil)
 cachedCommand("")
 tick()
 equal(minimap.visible, false)
+-- A highlight texture draws above the text of its button: an opaque one hides
+-- the label and icon on hover.
+for _, widget in ipairs(widgets) do
+    if widget.layer == "HIGHLIGHT" and widget.color then
+        assert((widget.color[4] or 1) <= 0.5, "opaque highlight texture")
+    end
+end
