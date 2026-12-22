@@ -1672,18 +1672,23 @@ env.C_Calendar = {
         return { title = "Festa del calendario", startTime = { hour = 20, minute = 30 } }
     end,
 }
-local gameCalendar = assert(activeControl(runtime.L.calendarShowGame))
+local function shownText(text)
+    for _, widget in ipairs(widgets) do
+        if widget.text == text and shown(widget) then
+            return widget
+        end
+    end
+end
+-- The game-events legend chip toggles the client calendar in the day panel.
+local gameCalendar = assert(activeControl(runtime.L.calendarGameEvents))
 gameCalendar.scripts.OnClick(gameCalendar)
-assert(activeControl("20:30 · Festa del calendario [Gioco]"))
+assert(shownText("Festa del calendario"))
+assert(shownText("20:30"))
 gameCalendar.scripts.OnClick(gameCalendar)
-assert(not activeControl("20:30 · Festa del calendario [Gioco]"))
+assert(not shownText("Festa del calendario"))
 do
     local function expectAgenda(status)
-        local found = false
-        for _, widget in ipairs(widgets) do
-            found = found or widget.text == status and shown(widget)
-        end
-        assert(found)
+        assert(shownText(status))
     end
     env.C_Calendar.GetNumDayEvents = function()
         return 0
@@ -1699,34 +1704,44 @@ end
 local newEvent = assert(findControl(runtime.L.calendarNew))
 assert(newEvent.visible)
 newEvent.scripts.OnClick(newEvent)
-local titleField, durationField, repeatsField
+local titleField, durationField
 for index, widget in ipairs(widgets) do
     if widget.text == runtime.L.calendarTitle then
         titleField = widgets[index + 1]
     elseif widget.text == runtime.L.calendarDurationForm then
         durationField = widgets[index + 1]
-    elseif widget.text == runtime.L.calendarRepeats then
-        repeatsField = widgets[index + 1]
     end
 end
-assert(repeatsField and repeatsField.kind == "EditBox")
 do
-    local function preview()
+    -- A repeating event previews its dates as chips; "Mai" hides them.
+    local function previewChips()
+        local count = 0
         for _, widget in ipairs(widgets) do
-            if type(widget.text) == "string" and widget.text:find("^Prossime date: ") then
-                return widget
+            if
+                type(widget.text) == "string"
+                and widget.text:find("^%a%a%a %d+ %a%a%a")
+                and not widget.scripts.OnClick
+                and widget.parent
+                and widget.parent.kind == "Frame"
+                and widget.parent.parent
+                and widget.parent.parent.kind == "Frame"
+                and shown(widget)
+            then
+                count = count + 1
             end
         end
+        return count
     end
-    repeatsField:SetText("3")
-    repeatsField.scripts.OnTextChanged(repeatsField)
-    local line = assert(preview())
-    assert(line.visible)
-    local _, commas = line.text:gsub(", ", "")
-    equal(commas, 2)
-    repeatsField:SetText("1")
-    repeatsField.scripts.OnTextChanged(repeatsField)
-    assert(not line.visible)
+    equal(previewChips(), 0)
+    local weekly = assert(activeControl(runtime.L.calendarPatterns.weekly))
+    weekly.scripts.OnClick(weekly)
+    equal(previewChips(), 4)
+    local fewer = assert(activeControl("−"))
+    fewer.scripts.OnClick(fewer)
+    equal(previewChips(), 3)
+    local never = assert(activeControl(runtime.L.calendarPatternNever))
+    never.scripts.OnClick(never)
+    equal(previewChips(), 0)
 end
 assert(titleField and titleField.kind == "EditBox")
 titleField:SetText("Evento di prova")
@@ -2016,7 +2031,7 @@ do
     plan:SetChecked(true)
     plan.scripts.OnClick(plan)
     local civil = runtime.CalendarDate.toRome(env.GetServerTime())
-    local dateControl = assert(activeControl(runtime.CalendarDate.format(civil):sub(1, 10)))
+    local dateControl = assert(activeControl(runtime.DatePicker.label(runtime.CalendarDate.midnight(civil))))
     dateControl.scripts.OnClick(dateControl)
     local calendarToday = assert(activeControl(runtime.L.dateToday))
     local tomorrow = runtime.CalendarDate.midnight(civil) + runtime.CalendarDate.day
@@ -2030,7 +2045,7 @@ do
         end
     end
     assert(selected)
-    equal(dateControl:GetText(), runtime.CalendarDate.format(tomorrow):sub(1, 10))
+    equal(dateControl:GetText(), runtime.DatePicker.label(tomorrow))
     local hourSelector
     for _, widget in ipairs(frames) do
         if
@@ -2230,9 +2245,8 @@ end
 checkFishingRules()
 local duplicate = assert(findControl(runtime.L.competitionDuplicate))
 duplicate.scripts.OnClick(duplicate)
-local kind = assert(findControl(runtime.L.competitionKinds[1]))
+local kind = assert(activeControl(runtime.L.competitionKinds[2]))
 kind.scripts.OnClick(kind)
-equal(kind:GetText(), runtime.L.competitionKinds[2])
 competitionTitle:SetText("Raccolta di prova")
 lootNames[2770] = "Minerale di prova"
 lootNames[769] = "Carne di cinghiale di prova"
@@ -2306,7 +2320,13 @@ do
     recordScore.scripts.OnClick(recordScore)
     local nowChoice = assert(activeControl(runtime.L.competitionUseNow))
     nowChoice.scripts.OnClick(nowChoice)
-    assert(activeControl(runtime.CalendarDate.formatRome(env.GetServerTime()):sub(1, 10)))
+    assert(
+        activeControl(
+            runtime.DatePicker.label(
+                runtime.CalendarDate.midnight(runtime.CalendarDate.toRome(env.GetServerTime()))
+            )
+        )
+    )
     local restoreNow = assert(activeControl(runtime.L.dateNow))
     restoreNow.scripts.OnClick(restoreNow)
     assert(activeControl(runtime.L.competitionUseNow))
@@ -2318,18 +2338,10 @@ do
     -- button cycles through the choices and the Honor rule is preselected.
     local copy = assert(activeControl(runtime.L.competitionDuplicate))
     copy.scripts.OnClick(copy)
-    local kindButton = assert(activeControl(runtime.L.competitionKinds[2]))
-    for _ = 1, 4 do
-        kindButton.scripts.OnClick(kindButton)
-    end
-    equal(kindButton:GetText(), runtime.L.competitionKinds[6])
-    local scope = assert(activeControl(runtime.L.competitionAnyBattleground))
-    scope.scripts.OnClick(scope)
-    equal(scope:GetText(), runtime.L.competitionBattlegrounds[489])
-    for _ = 1, 4 do
-        scope.scripts.OnClick(scope)
-    end
-    equal(scope:GetText(), runtime.L.competitionAnyBattleground)
+    local kindButton = assert(activeControl(runtime.L.competitionKinds[6]))
+    kindButton.scripts.OnClick(kindButton)
+    assert(activeControl(runtime.L.competitionAnyBattleground))
+    local scope = assert(activeControl(runtime.L.competitionBattlegrounds[489]))
     scope.scripts.OnClick(scope)
     competitionTitle:SetText("Onore di prova")
     local publish = assert(activeControl(runtime.L.competitionPublish))
@@ -2371,7 +2383,7 @@ local function clickIn(parent, text)
     end
     error("Missing control: " .. text)
 end
-clickIn(joinCompetition.parent, runtime.L.calendarBack)
+assert(activeControl(runtime.L.calendarBack)).scripts.OnClick(assert(activeControl(runtime.L.calendarBack)))
 local pendingFilter = assert(findControl(runtime.L.competitionPending))
 assert(pendingFilter.visible)
 local function includesRow(parent, name)
@@ -2411,28 +2423,34 @@ tournamentsTab.scripts.OnClick(tournamentsTab)
 equal(tournamentsTab.enabled, false)
 equal(competitionsTab.enabled, true)
 assert(not history.parent.parent.visible)
-local newTournament = assert(findControl(runtime.L.tournamentNew))
+local newTournament = assert(activeControl(runtime.L.tournamentNew))
 newTournament.scripts.OnClick(newTournament)
-local titleInput, tournamentSave
+local titleInput
 for _, widget in ipairs(frames) do
-    if widget.caption and widget.caption.text == runtime.L.calendarTitle then
+    if widget.caption and widget.caption.text == runtime.L.tournamentName then
         titleInput = widget
-    elseif widget.kind == "Button" and widget.text == runtime.L.tournamentSave then
-        tournamentSave = widget
     end
 end
-assert(titleInput and tournamentSave)
-local tournamentToday = runtime.CalendarDate.formatRome(env.GetServerTime()):sub(1, 10)
+local tournamentSave = assert(activeControl(runtime.L.tournamentCreate))
+assert(titleInput)
+assert(activeControl(runtime.L.calendarDiscard))
+local tournamentToday =
+    runtime.DatePicker.label(runtime.CalendarDate.midnight(runtime.CalendarDate.toRome(env.GetServerTime())))
 assert(activeControl(tournamentToday))
 titleInput:SetText("Torneo di collaudo")
 tournamentSave.scripts.OnClick(tournamentSave)
-local tournamentStages = assert(findControl(runtime.L.tournamentStages))
-tournamentStages.scripts.OnClick(tournamentStages)
-local manualStage = assert(findControl(runtime.L.tournamentManual))
+-- The board: banner with kicker and chips, stages and standings panels.
+assert(shownText(runtime.L.tournamentKicker))
+assert(shownText("Torneo di collaudo"))
+assert(shownText(runtime.L.tournamentStagesDone:format(0, 0)))
+assert(shownText(runtime.L.tournamentStages:upper()))
+assert(shownText(runtime.L.tournamentStandings))
+local manualStage = assert(activeControl(runtime.L.tournamentManual))
 manualStage.scripts.OnClick(manualStage)
 titleInput:SetText("Pesca verificata")
+equal(tournamentSave.text, runtime.L.tournamentSave)
 tournamentSave.scripts.OnClick(tournamentSave)
-local enterPoints = assert(findControl(runtime.L.tournamentEnterPoints))
+local enterPoints = assert(activeControl(runtime.L.tournamentEnterPoints))
 enterPoints.scripts.OnClick(enterPoints)
 local scoreEntry
 for _, widget in ipairs(frames) do
@@ -2443,18 +2461,22 @@ end
 assert(scoreEntry)
 scoreEntry:SetText(player.name .. " = 18")
 tournamentSave.scripts.OnClick(tournamentSave)
-assert(includesRow(tournamentStages.parent, player.name .. " · 18 punti"))
-local confirmStage = assert(findControl(runtime.L.tournamentConfirmStage))
+local stageScore = assert(shownText(player.name .. " · 18 punti"))
+assert(shownText(runtime.L.tournamentChipProvisional))
+local confirmStage = assert(activeControl(runtime.L.tournamentConfirmStage))
 confirmStage.scripts.OnClick(confirmStage)
-clickIn(tournamentStages.parent, runtime.L.calendarBack)
-clickIn(tournamentStages.parent, runtime.L.calendarBack)
-assert(includesRow(tournamentStages.parent, player.name .. " · 18 punti"))
+assert(shownText(runtime.L.tournamentChipConfirmed))
+assert(activeControl(runtime.L.calendarBack)).scripts.OnClick(assert(activeControl(runtime.L.calendarBack)))
+-- Back on the board: the confirmed stage and the member's total.
+assert(shownText("Pesca verificata"))
+assert(shownText(runtime.L.tournamentStagesDone:format(1, 1)))
+assert(shownText(runtime.L.tournamentStageColumn:format(1)))
+assert(shownText("18"))
 competitionsTab.scripts.OnClick(competitionsTab)
 assert(history.parent.parent.visible)
-assert(not tournamentStages.parent.parent.visible)
+assert(not shown(stageScore) and not shownText("Pesca verificata"))
 tournamentsTab.scripts.OnClick(tournamentsTab)
-assert(tournamentStages.parent.parent.visible)
-assert(includesRow(tournamentStages.parent, player.name .. " · 18 punti"))
+assert(shownText("Pesca verificata"))
 local overview = assert(findControl(runtime.L.overview))
 overview.scripts.OnClick(overview)
 assert(env.ViperiumDB["local"].dashboard.shared)

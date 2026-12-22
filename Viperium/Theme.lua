@@ -539,3 +539,212 @@ function Theme.selectFilterChip(control, selected)
     control.label:SetTextColor(unpack(palette[3]))
     control.selected = selected
 end
+
+-- Form controls of the restyled pages: a dark input well, choice groups
+-- (separate chips that wrap, or a joined segmented strip) and a stepper.
+colors.well = hex("#141B18")
+colors.wellEdge = hex("#6B5A36")
+colors.placeholder = hex("#7F8A80")
+
+function Theme.input(parent, width, limit, height)
+    local input = CreateFrame("EditBox", nil, parent)
+    input:SetSize(width or 120, height or 30)
+    input.fill = Theme.rectangle(input, colors.well)
+    input.fill:SetAllPoints()
+    input.edges = Theme.outline(input, colors.wellEdge)
+    input:SetFontObject(Theme.fontObject("body") or "ChatFontNormal")
+    input:SetTextColor(unpack(colors.text))
+    if input.SetTextInsets then
+        input:SetTextInsets(9, 9, 0, 0)
+    end
+    input:SetAutoFocus(false)
+    input:SetMaxLetters(limit or 80)
+    input:EnableMouse(true)
+    input:SetScript("OnEnterPressed", input.ClearFocus)
+    input:SetScript("OnEscapePressed", input.ClearFocus)
+    input:SetScript("OnEditFocusGained", function()
+        Theme.setOutline(input.edges, colors.selectedEdge)
+    end)
+    input:SetScript("OnEditFocusLost", function()
+        Theme.setOutline(input.edges, colors.wellEdge)
+    end)
+    return input
+end
+
+-- A caption above a control: muted body text, as the mockup's form labels.
+function Theme.caption(parent, text)
+    local caption = Theme.text(parent, "meta", colors.muted)
+    caption:SetText(text or "")
+    caption:SetWordWrap(false)
+    return caption
+end
+
+local choicePalette = {
+    chip = {
+        on = { hex("#3A3018"), hex("#C1A36A"), hex("#F1DDA8") },
+        off = { colors.well, hex("#4E5E4C"), colors.secondary },
+    },
+    joined = {
+        on = { colors.selected, colors.selected, colors.selectedText },
+        off = { { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, colors.secondary },
+    },
+}
+
+--- A group of choices. `joined` draws the segmented strip of the mockup
+--- (one gold frame, thin separators) and shrinks the segments to fit;
+--- otherwise each choice is a chip and the chips wrap to new rows.
+function Theme.choices(parent, captions, onSelect, joined, height)
+    local group = CreateFrame("Frame", nil, parent)
+    group.joined, group.buttons = joined == true, {}
+    group.rowHeight = height or (joined and 32 or 30)
+    group:SetHeight(group.rowHeight)
+    if group.joined then
+        group.frame = Theme.outline(group, colors.frame)
+    end
+    for index, caption in ipairs(captions) do
+        local control = Theme.button(group, caption, 60, group.rowHeight, function()
+            onSelect(index)
+        end, true)
+        control.edge:Hide()
+        control.lip:Hide()
+        control.edges = Theme.outline(control, colors.divider)
+        if group.joined and index > 1 then
+            control.separator = Theme.line(control, "LEFT", colors.wellEdge, 1, "ARTWORK")
+            Theme.showOutline(control.edges, false)
+        end
+        Theme.buttonFont(control, "body")
+        group.buttons[index] = control
+    end
+    Theme.selectChoice(group, nil)
+    return group
+end
+
+function Theme.selectChoice(group, selected)
+    group.selected = selected
+    local palette = group.joined and choicePalette.joined or choicePalette.chip
+    for index, control in ipairs(group.buttons) do
+        local style = index == selected and palette.on or palette.off
+        control.fill:SetColorTexture(unpack(style[1]))
+        if not group.joined then
+            Theme.setOutline(control.edges, style[2])
+        end
+        control.label:SetTextColor(unpack(control:IsEnabled() and style[3] or colors.placeholder))
+    end
+end
+
+--- Places the choices within `width`; returns the height used.
+function Theme.layoutChoices(group, width)
+    local natural, shown = {}, {}
+    for _, control in ipairs(group.buttons) do
+        if control:IsShown() then
+            shown[#shown + 1] = control
+            natural[#shown] = math.ceil(Theme.textWidth(control.label, 7)) + (group.joined and 26 or 22)
+        end
+    end
+    local gap, x, y, rows = group.joined and 0 or 6, 0, 0, 1
+    local total = 0
+    for _, value in ipairs(natural) do
+        total = total + value
+    end
+    total = total + gap * math.max(0, #natural - 1)
+    local scale = group.joined and width and total > width and width / total or 1
+    for index, control in ipairs(shown) do
+        local size = math.max(28, math.floor(natural[index] * scale))
+        if not group.joined and width and x > 0 and x + size > width then
+            x, y, rows = 0, y - group.rowHeight - 6, rows + 1
+        end
+        control:ClearAllPoints()
+        control:SetPoint("TOPLEFT", x, y)
+        control:SetWidth(size)
+        x = x + size + gap
+    end
+    local height = rows * group.rowHeight + (rows - 1) * 6
+    group:SetSize(group.joined and math.max(1, x) or (width or x), height)
+    return height
+end
+
+--- A − value + stepper. `onStep(delta)` receives -1 or 1.
+function Theme.stepper(parent, onStep, width)
+    local stepper = CreateFrame("Frame", nil, parent)
+    stepper:SetSize(width or 96, 30)
+    Theme.rectangle(stepper, colors.well):SetAllPoints()
+    Theme.outline(stepper, colors.wellEdge)
+    local function side(caption, delta, point)
+        local control = Theme.button(stepper, caption, 30, 30, function()
+            onStep(delta)
+        end, true)
+        control.edge:Hide()
+        control.lip:Hide()
+        control.fill:SetColorTexture(unpack(colors.header))
+        control.label:SetTextColor(unpack(colors.goldTitle))
+        control:SetPoint(point)
+        return control
+    end
+    stepper.less = side("−", -1, "LEFT")
+    stepper.more = side("+", 1, "RIGHT")
+    stepper.value = Theme.text(stepper, "body", colors.text)
+    stepper.value:SetPoint("CENTER")
+    stepper.value:SetJustifyH("CENTER")
+    return stepper
+end
+
+function Theme.setStepper(stepper, value, minimum, maximum)
+    Theme.setText(stepper.value, tostring(value))
+    stepper.less:SetEnabled(minimum == nil or value > minimum)
+    stepper.more:SetEnabled(maximum == nil or value < maximum)
+end
+
+-- A small colored square, as the calendar legend and role seats use.
+function Theme.swatch(parent, color, size, hollow)
+    local swatch = CreateFrame("Frame", nil, parent)
+    swatch:SetSize(size or 10, size or 10)
+    swatch.fill = Theme.rectangle(swatch, color, "ARTWORK")
+    swatch.fill:SetAllPoints()
+    swatch.edges = Theme.outline(swatch, color, 1, 0, "OVERLAY")
+    swatch.fill:SetShown(not hollow)
+    return swatch
+end
+
+function Theme.setSwatch(swatch, color, hollow)
+    swatch.fill:SetColorTexture(unpack(color))
+    Theme.setOutline(swatch.edges, color)
+    swatch.fill:SetShown(not hollow)
+end
+
+--- A breadcrumb: a gold back link with an arrow glyph, then "/ title".
+--- The link keeps `caption` as its text; set the trail with setText.
+function Theme.backLink(parent, caption, onClick)
+    local link = Theme.button(parent, caption, 90, 24, onClick)
+    link.fill:SetColorTexture(0, 0, 0, 0)
+    link.edge:Hide()
+    link.lip:Hide()
+    link.glyph = Theme.icon(link, "left", 12, colors.goldTitle)
+    link.glyph:SetPoint("LEFT", 0, 0)
+    link.label:ClearAllPoints()
+    link.label:SetPoint("LEFT", 15, 0)
+    Theme.buttonFont(link, "body")
+    link.label:SetTextColor(unpack(colors.goldTitle))
+    link:SetWidth(math.ceil(Theme.textWidth(link.label, 7)) + 20)
+    link.trail = Theme.text(parent, "body", colors.text)
+    link.trail:SetPoint("LEFT", link, "RIGHT", 6, 0)
+    link.trail:SetWordWrap(false)
+    return link
+end
+
+function Theme.setTrail(link, title)
+    Theme.setText(link.trail, title and title ~= "" and "|cffb3bfb0/|r  " .. title or "")
+end
+
+--- A panel whose body scrolls: panel.content is the scroll child, sized by
+--- the caller after layout.
+function Theme.scrollPanel(parent, title)
+    local panel = Theme.panel(parent, title)
+    local scroll = CreateFrame("ScrollFrame", nil, panel.body, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("BOTTOMRIGHT", -20, 0)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(300, 400)
+    scroll:SetScrollChild(content)
+    panel.scroll, panel.content = scroll, content
+    return panel, content
+end
