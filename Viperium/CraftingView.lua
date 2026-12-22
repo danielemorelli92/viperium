@@ -110,6 +110,12 @@ function View:show(screen, page)
     self:refresh()
 end
 
+-- Back to the orders; the shell refreshes the page right after.
+function View:leaveProfile()
+    self.screen, self.page, self.confirmPublic = "board", 1, nil
+    self.status:SetText("")
+end
+
 function View:itemName(id)
     local value = addon.DeliveryReader.itemInfo(self.core.platform, id)
     return value or L.pickerUnknownItem
@@ -182,7 +188,9 @@ function View:build()
     local pane = self.pane
     -- The artisan profile sits at the right end of the shell's tab strip.
     self.profileButton = Theme.button(pane, L.craftMyProfile, 200, 34, function()
-        self:show(self.screen == "registration" and "board" or "registration")
+        if self.screen ~= "registration" then
+            self:show("registration")
+        end
     end, true)
     Theme.styleButton(self.profileButton, "secondary")
     self.profileButton.fill:SetColorTexture(unpack(Theme.hex("#241F12")))

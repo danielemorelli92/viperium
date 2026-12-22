@@ -109,6 +109,14 @@ function View.new(core, frame, heading, dashboardMenu, onGuidamiPreference, wind
     local panel = CreateFrame("Frame", nil, scroll)
     panel:SetSize(1, 1)
     scroll:SetScrollChild(panel)
+    -- The bar sits inside the scroll area, over the room arrange() leaves for
+    -- it: the scroll frame itself is anchored once and never moved. Anchoring
+    -- it again from its own size event blanked the page after a resize.
+    if scroll.ScrollBar then
+        scroll.ScrollBar:ClearAllPoints()
+        scroll.ScrollBar:SetPoint("TOPRIGHT", plate, "TOPRIGHT", -5, -1)
+        scroll.ScrollBar:SetPoint("BOTTOMRIGHT", plate, "BOTTOMRIGHT", -5, 1)
+    end
     scroll:HookScript("OnSizeChanged", function()
         self:arrange()
     end)
@@ -237,9 +245,6 @@ function View:arrange()
     local scroll = self.scroll
     local visible = scroll:GetHeight() or 0
     local overflow = visible > 0 and y > visible + 1
-    scroll:ClearAllPoints()
-    scroll:SetPoint("TOPLEFT", 1, -1)
-    scroll:SetPoint("BOTTOMRIGHT", overflow and -18 or -1, 1)
     local width = (self.plate:GetWidth() or 0) - (overflow and 19 or 2)
     self.panel:SetSize(math.max(1, width), math.max(1, y))
     if scroll.ScrollBar then

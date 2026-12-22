@@ -231,8 +231,7 @@ local function makeLine(panel, platform)
         if self.quest then
             platform:read(platform.api.QuestMapFrame_OpenToQuestDetails, self.quest)
         elseif self.map then
-            local api = platform.api
-            platform:read(api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap), self.map)
+            addon.WorldMap.open(platform, self.map)
         end
     end)
     button:HookScript("OnEnter", function(self)
@@ -322,10 +321,7 @@ function Details:arrange(width)
                     and platform:read(api.C_QuestLog and api.C_QuestLog.IsOnQuest, entry.quest) == true
                     and entry.quest
                 or nil
-            control.map = entry.map
-                    and type(api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap)) == "function"
-                    and entry.map
-                or nil
+            control.map = entry.map and addon.WorldMap.available(platform) and entry.map or nil
             control:EnableMouse(entry.item ~= nil or control.quest ~= nil or control.map ~= nil)
             local title = entry.title
             if entry.item then

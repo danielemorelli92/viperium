@@ -2195,6 +2195,11 @@ function UI:navigate(page, card, target)
     then
         self.upgrades:load("personal", true)
     end
+    -- The artisan profile has its own button: Ordini and the rail lead back
+    -- to the orders.
+    if page == "crafting" and self.crafting and self.crafting.screen == "registration" then
+        self.crafting:leaveProfile()
+    end
     self.page = page
     self:refresh()
     if page == "groups" and self.page == page then

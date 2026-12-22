@@ -78,6 +78,7 @@ addon.Widgets = {
     setItem = function() end,
 }
 
+assert(loadfile("Viperium/WorldMap.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardExperienceView.lua"))("Viperium", addon)
 
 addon.DashboardHighlights = {new = function() return {} end}

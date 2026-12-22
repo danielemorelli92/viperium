@@ -23,6 +23,7 @@ Release.lua
 Permissions.lua
 Sync.lua
 Platform.lua
+WorldMap.lua
 RosterReader.lua
 Profile.lua
 ProfileReader.lua

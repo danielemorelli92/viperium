@@ -1517,8 +1517,26 @@ do
     end
     -- The page's own tabs are gone: the shell tab strip holds Ordini and Ricette.
     equal(mainUi.crafting.tabs, nil)
+    -- The profile button only opens: a second click stays on the profile.
     profileButton.scripts.OnClick(profileButton)
-    assert(not shown(card))
+    assert(shown(card) and mainUi.crafting.screen == "registration")
+    -- Ordini, Artigianato in the rail and the way back from another tab all
+    -- lead to the orders.
+    local orders, recipesTab = mainUi.tabs.crafting, mainUi.tabs.recipeExchange
+    for _, back in ipairs({
+        { orders },
+        { mainUi.railItems.crafting or crafting },
+        { recipesTab, orders },
+    }) do
+        profileButton.scripts.OnClick(profileButton)
+        assert(shown(card))
+        for _, control in ipairs(back) do
+            control.scripts.OnClick(control)
+        end
+        equal(mainUi.page, "crafting")
+        equal(mainUi.crafting.screen, "board")
+        assert(not shown(card))
+    end
 end
 do
     local nativeItems, nativeBind = env.C_Item, env.Enum.ItemBind
@@ -3317,6 +3335,31 @@ assert(changes and changes:GetChecked())
 changes.scripts.OnClick(changes)
 equal(settings.hideReleaseNotes, true)
 assert(not activeControl(runtime.L.releaseWhatsNew))
+do
+    -- A size chosen in the options resizes the window and leaves the page up:
+    -- its scroll frame is never anchored again after the build.
+    local page = mainUi.options
+    local reset = page.scroll.ClearAllPoints
+    local oldWidth, oldHeight, saves = mainUi.preferredWidth, mainUi.preferredHeight, 0
+    -- The mock UIParent has no center to save a position from.
+    mainUi.saveBounds = function()
+        saves = saves + 1
+    end
+    page.scroll.ClearAllPoints = function()
+        error("the options scroll frame was anchored again")
+    end
+    for _, preset in ipairs({ "compact", "large", "normal" }) do
+        local size = page.windowSize.buttons[preset]
+        size.scripts.OnClick(size)
+        page.scroll.scripts.OnSizeChanged(page.scroll, 600, 300)
+        assert(mainUi.page == "options" and page.pane.visible and shown(changes))
+        equal(page.windowSize.selected, preset)
+    end
+    equal(saves, 3)
+    page.scroll.ClearAllPoints, mainUi.saveBounds = reset, nil
+    mainUi.preferredWidth, mainUi.preferredHeight = oldWidth, oldHeight
+    mainUi:applyWindowBounds()
+end
 
 do
     local savedDebugBuild = runtime.debugBuild

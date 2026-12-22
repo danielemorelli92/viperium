@@ -158,15 +158,6 @@ local function destinationName(platform, map)
     return map and (addon.NameCatalog.zoneName(platform, map) or L.rewardProfessionZones[map])
 end
 
-local function worldMap(api)
-    return api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap)
-end
-
-local function inCombat(platform)
-    local value = platform:read(platform.api.InCombatLockdown)
-    return value == true or value == 1
-end
-
 -- The rank-up NPC of a step ({ map, npc, x?, y? }), nil without a known map.
 local function trainerSource(source, map, npc)
     if type(source) == "table" and addon.isInteger(source.map, 1, 100000) then
@@ -177,53 +168,9 @@ local function trainerSource(source, map, npc)
     end
 end
 
-local function coordinate(value)
-    return type(value) == "number" and value > 0 and value < 100 and value or nil
-end
-
--- Opens the world map on the trainer's zone. With known coordinates it
--- places a user waypoint, unless the player tracks one of their own: a
--- waypoint is replaced only when absent or the one Viperium placed last.
--- No super tracking is set (World of Tools owns tracking).
+-- Opens the map on the trainer's zone, with a pin when the spot is known.
 local function showTrainer(core, source)
-    local platform = core.platform
-    local api = platform.api
-    local open = worldMap(api)
-    if not source or type(open) ~= "function" or inCombat(platform) then
-        return false
-    end
-    platform:read(open, source.map)
-    local map, point = api.C_Map, api.UiMapPoint
-    local x, y = coordinate(source.x), coordinate(source.y)
-    if
-        not x
-        or not y
-        or type(map) ~= "table"
-        or type(point) ~= "table"
-        or platform:read(map.CanSetUserWaypointOnMap, source.map) ~= true
-    then
-        return true
-    end
-    if platform:read(map.HasUserWaypoint) == true then
-        local current, owned = platform:read(map.GetUserWaypoint), core.professionWaypoint
-        local position = type(current) == "table" and current.position
-        local ours = owned
-            and position
-            and current.uiMapID == owned.map
-            and type(position.x) == "number"
-            and type(position.y) == "number"
-            and math.abs(position.x - owned.x) < 0.0005
-            and math.abs(position.y - owned.y) < 0.0005
-        if not ours then
-            return true
-        end
-    end
-    local waypoint = platform:read(point.CreateFromCoordinates, source.map, x / 100, y / 100)
-    if waypoint and type(map.SetUserWaypoint) == "function" then
-        platform:read(map.SetUserWaypoint, waypoint)
-        core.professionWaypoint = { map = source.map, x = x / 100, y = y / 100 }
-    end
-    return true
+    return source ~= nil and addon.WorldMap.open(core.platform, source.map, source.x, source.y)
 end
 
 local function guardianOpener(platform)
@@ -647,9 +594,7 @@ function View.new(core, frame, heading)
     self.destination = wrapped(guide, "GameFontHighlightSmall", Theme.colors.muted, 4)
     self.openMap = Theme.button(guide, L.rewardProfessionOpenMap, 142, 28, function()
         if self.pane:IsVisible() and self.mapID then
-            local platform = self.core.platform
-            local api = platform.api
-            platform:read(worldMap(api), self.mapID)
+            addon.WorldMap.open(self.core.platform, self.mapID)
         end
     end)
     styled(self.openMap, "primary", true)
@@ -1042,7 +987,6 @@ function View:presentEvidence(progress, result, recipes)
             end
         end
     end
-    local api = platform.api
     self.mapID = progress.map
     if (progress.state == "cookingPractice" or progress.state == "firstAidStarter") and observed then
         self.mapID = nil
@@ -1052,7 +996,7 @@ function View:presentEvidence(progress, result, recipes)
     if zone then
         Theme.setText(self.destination, L.rewardProfessionSource .. " · " .. zone)
     end
-    local canOpen = type(worldMap(api)) == "function"
+    local canOpen = addon.WorldMap.available(platform)
     -- A step naming an NPC (rank trainer, book or quest giver, the First Aid
     -- vendor and doctor) gets "Mostra sulla mappa" instead of "Apri mappa".
     local rankStep = progress.state == "trainer" or progress.state == "book" or progress.state == "quest"
@@ -2367,7 +2311,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     then
         metrics.steps = metrics.steps + 1
     end
-    if type(worldMap(platform.api)) ~= "function" then
+    if not addon.WorldMap.available(platform) then
         farm.trainerSource = nil
     end
     farm.trainerMap:SetShown(farm.trainerSource ~= nil)

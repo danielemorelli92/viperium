@@ -75,6 +75,7 @@ addon.Widgets = {
     setItem = function() end,
 }
 
+assert(loadfile("Viperium/WorldMap.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardExperienceView.lua"))("Viperium", addon)
 local view = addon.RewardExperienceView.new({
     platform = platform,

@@ -23,10 +23,6 @@ local function fit(control, minimum, padding)
     control:SetWidth(math.max(minimum, type(width) == "number" and math.ceil(width) + padding or minimum))
 end
 
-local function worldMap(api)
-    return api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap)
-end
-
 local function number(value)
     local text = tostring(math.floor(value))
     local formatted
@@ -112,8 +108,8 @@ function View.new(core, frame, heading, _, openUpgrade)
     end)
     self.zoneMap = Theme.actionButton(zones, "secondary", L.experienceZoneMap, 150, function()
         local platform = self.core.platform
-        if self.shownZone and not platform:inCombat() then
-            platform:read(worldMap(platform.api), self.shownZone)
+        if self.shownZone then
+            addon.WorldMap.open(platform, self.shownZone)
         end
     end, chipHeight)
     -- On the chip line above the zone panel, so the three zones keep their room.
@@ -377,7 +373,7 @@ function View:refresh(force)
     end
     self:refreshHero(groups)
     self.shownZone = selected and selected.id
-    self.zoneMap:SetShown(selected ~= nil and type(worldMap(self.core.platform.api)) == "function")
+    self.zoneMap:SetShown(selected ~= nil and addon.WorldMap.available(self.core.platform))
     local entries, lines = {}, {}
     local function appendRows(rows, destination)
         for _, row in ipairs(rows or {}) do
@@ -484,7 +480,7 @@ function View:openQuest()
     if self:inJournal(row) then
         platform:read(api.QuestMapFrame_OpenToQuestDetails, row.id)
     elseif row.map then
-        platform:read(worldMap(api), row.map)
+        addon.WorldMap.open(platform, row.map)
     end
 end
 
@@ -574,7 +570,7 @@ function View:refreshQuests(snapshot, loading, force)
     Theme.setText(panel.title, selected and addon.Widgets.display(selected.name) or "")
     self.questScroll:SetShown(selected ~= nil)
     local journal = selected and self:inJournal(selected)
-    local map = selected and selected.map and type(worldMap(platform.api)) == "function"
+    local map = selected and selected.map and addon.WorldMap.available(platform)
     self.journal:SetShown(not not (journal or map))
     self.journal:SetEnabled(not platform:inCombat())
     Theme.setText(self.journal, journal and L.activityOpenQuest or L.activityOpenMap)
