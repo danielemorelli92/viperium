@@ -610,4 +610,7 @@ In game, with the default UI scale and then with UI scale 0.64 (Opzioni di siste
 1. Avventure › Consigliate on Maraudon, Stratholme and a Scarlet Monastery wing: the hero shows a picture of the dungeon across its whole width, dark on the left under the text. Expected: no black box with a single icon. If only the zone map shows, report which dungeon; if only the glyph shows, run `/run local t=UIParent:CreateTexture() print(t:SetTexture("Interface\\LFGFrame\\LFGIcon-Maraudon"), t:GetTextureFileID(), EJ_GetInstanceForMap and EJ_GetInstanceForMap(349))` and report the output.
 2. Home: tiles of dungeon, zone and profession suggestions show a picture or icon, not the generic book or key. On a window taller than the default the first suggestion is taller with its picture on the right.
 3. Every button, chip and panel keeps its bottom border at both UI scales.
+4. The window banner changes picture when you move between Home, Gilda, Artigianato, Avventure, Eventi and Tesoro; the emblem, title and buttons stay readable over it.
+5. Gilda › Membri and Annunci: each member shows a round class emblem; a member of unknown class keeps the initial.
+6. Attunement, Reputazioni (a faction), Bottini and a calendar event whose place names a dungeon (for example "Maraudon"): a picture on top. On the minimum window size the event detail hides its picture and keeps the description visible.
 

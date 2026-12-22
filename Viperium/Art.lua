@@ -38,11 +38,6 @@ Art.dungeonStems = {
     zulfarrak = "ZulFarrak",
 }
 
--- Pictures that ship with the addon, for instances the client has no art for.
-Art.custom = {
-    drownedCity = "Interface\\AddOns\\Viperium\\DrownedCity.tga",
-}
-
 local icons = "Interface\\Icons\\"
 Art.professionIcons = {
     [129] = icons .. "Spell_Holy_SealOfSacrifice",
@@ -103,7 +98,6 @@ function Art.dungeonFiles(platform, key, map, shape)
         end
         return files
     end
-    add(key and Art.custom[key])
     add(record and record.lore)
     add(record and record.background)
     if stem then
@@ -214,7 +208,8 @@ end
 --- A banner picture: the instance art or the zone map behind a shade that
 --- keeps text on the left readable. banner:set(subject) takes
 --- { dungeonKey, map, zone, icon }; banner:redraw() follows size changes.
-function Art.banner(parent, platform, shadeFrom, quiet)
+--- quiet hides the glyph when nothing can be drawn; dim darkens the picture.
+function Art.banner(parent, platform, shadeFrom, quiet, dim)
     local frame = CreateFrame("Frame", nil, parent)
     if frame.SetClipsChildren then
         frame:SetClipsChildren(true)
@@ -234,6 +229,12 @@ function Art.banner(parent, platform, shadeFrom, quiet)
     shade:SetPoint("BOTTOMLEFT")
     local from = shadeFrom or Theme.hex("#0A0F0D", 0.95)
     Theme.gradient(shade, from, { from[1], from[2], from[3], 0 }, "HORIZONTAL")
+    if dim then
+        -- An even darkening for text laid over the whole picture.
+        local layer = canvas:CreateTexture(nil, "ARTWORK", nil, 7)
+        layer:SetAllPoints()
+        layer:SetColorTexture(from[1], from[2], from[3], dim)
+    end
     local veil = canvas:CreateTexture(nil, "OVERLAY")
     veil:SetPoint("BOTTOMLEFT")
     veil:SetPoint("BOTTOMRIGHT")
@@ -251,12 +252,7 @@ function Art.banner(parent, platform, shadeFrom, quiet)
             Art.setFirst(picture, Art.dungeonFiles(platform, subject.dungeonKey, subject.map, "wide"))
         local drawn
         if file then
-            Art.cover(
-                picture,
-                width,
-                height,
-                subject.dungeonKey and Art.custom[subject.dungeonKey] and 1 or 2
-            )
+            Art.cover(picture, width, height, 2)
             picture:Show()
             for _, texture in ipairs(tiles) do
                 texture:Hide()
@@ -328,4 +324,110 @@ function Art.leadSubject(row)
         return { map = target.map, icon = "quest" }
     end
     return nil
+end
+
+local classAtlas = "Interface\\Glues\\CharacterCreate\\UI-CharacterCreate-Classes"
+local classCoords = {
+    [1] = { 0, 0.25, 0, 0.25 },
+    [2] = { 0, 0.25, 0.5, 0.75 },
+    [3] = { 0, 0.25, 0.25, 0.5 },
+    [4] = { 0.49609375, 0.7421875, 0, 0.25 },
+    [5] = { 0.49609375, 0.7421875, 0.25, 0.5 },
+    [7] = { 0.25, 0.49609375, 0.25, 0.5 },
+    [8] = { 0.25, 0.49609375, 0, 0.25 },
+    [9] = { 0.7421875, 0.98828125, 0.25, 0.5 },
+    [11] = { 0.7421875, 0.98828125, 0, 0.25 },
+}
+
+--- Puts the class emblem inside a Theme.roundAvatar, over its initial. An
+--- unknown class, or a client without the picture, keeps the initial.
+function Art.setPortrait(avatar, classID)
+    local coords = classCoords[classID]
+    local portrait = avatar.portrait
+    if not portrait and coords then
+        portrait = avatar:CreateTexture(nil, "ARTWORK")
+        local size = avatar:GetWidth() - 4
+        portrait:SetSize(size, size)
+        portrait:SetPoint("CENTER")
+        if avatar.CreateMaskTexture and portrait.AddMaskTexture then
+            local mask = avatar:CreateMaskTexture()
+            mask:SetTexture("Interface\\AddOns\\Viperium\\Disc.tga")
+            mask:SetAllPoints(portrait)
+            portrait:AddMaskTexture(mask)
+            portrait.round = true
+        end
+        portrait.ready = Art.loaded(portrait, classAtlas)
+        avatar.portrait = portrait
+    end
+    local shown = coords ~= nil and portrait ~= nil and portrait.ready
+    if portrait then
+        portrait:SetShown(shown)
+        if shown then
+            local inset = portrait.round and 0.012 or 0.03
+            portrait:SetTexCoord(coords[1] + inset, coords[2] - inset, coords[3] + inset, coords[4] - inset)
+        end
+    end
+    avatar.initial:SetShown(not shown)
+end
+
+--- The banner subject for a catalogued instance.
+function Art.dungeonSubject(key)
+    local instance = key and addon.DungeonData and addon.DungeonData.instances[key]
+    if not instance then
+        return nil
+    end
+    return { dungeonKey = key, map = instance.map, zone = instance.zone, icon = "dungeon" }
+end
+
+-- Icons of the competition kinds (Locale competitionKinds order).
+Art.competitionIcons = {
+    icons .. "Trade_Fishing",
+    icons .. "INV_Misc_Bag_10",
+    icons .. "Ability_Tracking",
+    icons .. "Ability_DualWield",
+    icons .. "INV_Misc_Note_01",
+    icons .. "INV_BannerPVP_01",
+}
+
+--- A small framed icon: a thin gold edge around a game icon.
+function Art.iconTile(parent, size)
+    local tile = CreateFrame("Frame", nil, parent)
+    tile:SetSize(size, size)
+    Theme.rectangle(tile, Theme.colors.frameShadow, "BORDER"):SetAllPoints()
+    tile.edges = Theme.outline(tile, Theme.colors.frame)
+    tile.icon = tile:CreateTexture(nil, "ARTWORK")
+    tile.icon:SetPoint("TOPLEFT", 1, -1)
+    tile.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+    tile.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    return tile
+end
+
+function Art.setIconTile(tile, file)
+    tile:SetShown(file ~= nil and Art.setFirst(tile.icon, { file }) ~= nil)
+end
+
+-- Zones behind an event whose place names no catalogued dungeon.
+local eventMaps = { pvp = 1459, social = 1454, custom = 1454, progression = 1454, competition = 1456 }
+
+--- The banner subject for a calendar event: the dungeon whose name appears
+--- in its place, otherwise a zone that fits its kind.
+function Art.eventSubject(kind, location)
+    local text = type(location) == "string" and location:lower() or ""
+    local instances = addon.DungeonData and addon.DungeonData.instances or {}
+    if text ~= "" then
+        local best, length
+        for key, instance in pairs(instances) do
+            for _, name in ipairs(instance.names or {}) do
+                local lowered = name:lower()
+                if #lowered > 3 and text:find(lowered, 1, true) and (not length or #lowered > length) then
+                    best, length = key, #lowered
+                end
+            end
+        end
+        if best then
+            return Art.dungeonSubject(best)
+        end
+    end
+    local map = eventMaps[kind]
+    return map and { map = map } or nil
 end
