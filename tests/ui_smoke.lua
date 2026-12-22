@@ -2748,14 +2748,16 @@ do
     experienceTab.scripts.OnClick(experienceTab)
     local experience = assert(mainUi.rewardExperience)
     assert(shown(experience.pane))
-    local zonesChip = assert(activeControl(runtime.L.experienceModes.zones))
-    zonesChip.scripts.OnClick(zonesChip)
+    -- The next steps open first; a zone lists its own quests (two columns
+    -- in this window: the zones replace the quest on the right).
+    equal(experience.mode, "quests")
+    experience:setMode("zones")
     assert(shown(experience.zonePanel) and not shown(experience.questPanel))
-    local missions = assert(activeControl(runtime.L.experienceModes.quests))
-    missions.scripts.OnClick(missions)
+    local allSteps = assert(activeControl(runtime.L.experienceAllSteps))
+    allSteps.scripts.OnClick(allSteps)
     equal(experience.mode, "quests")
     assert(shown(experience.questPanel) and not shown(experience.zonePanel))
-    assert(activeControl(runtime.L.experienceModes.class))
+    assert(activeControl(runtime.L.experienceTrack))
     equal(experience.selectedQuest.id, 101)
     local openQuest = assert(activeControl(runtime.L.activityOpenQuest))
     local combat = player.combat
