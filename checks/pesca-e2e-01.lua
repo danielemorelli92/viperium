@@ -60,9 +60,9 @@ addon.CalendarForm = {new = function() return {frame = frame()} end}
 for _, file in ipairs({
     "Base", "Locale", "Digest", "Store", "Wire", "RecordWire", "Permissions", "Platform", "RosterReader", "Profile",
     "Order", "CalendarDate", "CalendarEvent", "CalendarWire", "Calendar", "NameCatalog",
-    "CompetitionModel", "TournamentModel", "TournamentWire", "CompetitionWire", "Tournaments", "Competitions",
+    "Scaglie", "CompetitionModel", "TournamentModel", "TournamentWire", "CompetitionWire", "Tournaments", "Competitions",
     "CompetitionEvidence", "CompetitionLoot", "GatheringSource", "LootEvidence",
-    "CompetitionRuleDraft", "CompetitionView", "CalendarView",
+    "CompetitionRuleDraft", "ScaglieUI", "CompetitionView", "CalendarView",
 }) do
     assert(loadfile(source .. "/" .. file .. ".lua"))("Viperium", addon)
 end
