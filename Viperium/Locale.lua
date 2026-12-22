@@ -1824,6 +1824,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.0.1",
+            lines = {
+                "Nuova grafica in tutte le pagine, allineata al progetto approvato: Home con le cose da fare oggi, menu comprimibile, scheda del personaggio e Scaglie in alto.",
+                "Equipaggiamento rifatto: migliorie raggruppate per fonte o per slot, con il dettaglio dell’oggetto a destra.",
+                "Corretti l’errore all’apertura di Progressione, i controlli sovrapposti e il testo che spariva passando il mouse sul menu.",
+            },
+        },
+        {
             version = "3.0.0",
             lines = {
                 "Progressione riunisce Equipaggiamento, Esperienza, Professioni e Attunement; per Conciatura, Guidami ti accompagna tappa per tappa nella raccolta dei materiali.",
