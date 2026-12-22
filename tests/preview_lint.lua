@@ -44,6 +44,18 @@ local function groupOf(region)
     return frame
 end
 
+-- A dialog covers the page on purpose: only regions on the same side of it
+-- can overlap by mistake.
+local function onDialog(region)
+    while region do
+        if region._strata == "FULLSCREEN_DIALOG" then
+            return true
+        end
+        region = region._parent
+    end
+    return false
+end
+
 local function isDescendant(region, ancestor)
     while region do
         if region == ancestor then
@@ -135,7 +147,10 @@ function Lint.run(client, ui, regions, info)
 
     -- overlap (the cheap rectangle test first)
     local function overlaps(first, second)
-        local w, h = overlapArea(first, second)
+        if onDialog(first.region) ~= onDialog(second.region) then
+            return false
+        end
+        local w, h = overlapArea(first.box, second.box)
         return w > 2 and h > 2
     end
     for i = 1, #texts do
@@ -146,7 +161,7 @@ function Lint.run(client, ui, regions, info)
             local bothControls = controlKinds[a.group._kind] and controlKinds[b.group._kind]
             if
                 not bothControls
-                and overlaps(a.box, b.box)
+                and overlaps(a, b)
                 and a.group ~= b.group
                 and not isDescendant(a.group, b.group)
                 and not isDescendant(b.group, a.group)
@@ -161,7 +176,7 @@ function Lint.run(client, ui, regions, info)
         for _, c in ipairs(controls) do
             if
                 not controlKinds[a.group._kind]
-                and overlaps(a.box, c.box)
+                and overlaps(a, c)
                 and not isDescendant(a.region, c.region)
                 and not isDescendant(c.region, a.group)
             then
@@ -174,7 +189,7 @@ function Lint.run(client, ui, regions, info)
         for j = i + 1, #controls do
             local b = controls[j]
             if
-                overlaps(a.box, b.box)
+                overlaps(a, b)
                 and not isDescendant(a.region, b.region)
                 and not isDescendant(b.region, a.region)
             then

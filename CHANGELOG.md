@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Home always has something useful to propose, at any level: "Consigliati per te" says where to quest, which profession to raise, which expedition fits and which reputation is worth the time, each with a button to its guide. "Niente da fare oggi" is gone.
+- New Progressione › Reputazioni: 19 reputations for the Horde, split into Consigliate ora, Più avanti and Completate by your level, professions and standing, with the steps in order, the points left to the next useful reward, the rewards and the vendor.
+- "Personalizza la Home" replaces the overview menus with one window: what to put first, a switch for each section, "Solo per questo personaggio" and Ripristina. Sections you had hidden stay hidden; manual order, sizes and pins are dropped.
 - 3.0.1 (after the first in-game test of 3.0.0): every page redrawn after the approved mockup. Shell with diamond corners, guild subtitle, Scaglie counter, rail count badges, "Il mio personaggio" card, a collapsible rail and a sync/version footer; Home becomes "Da fare oggi" with three panels (open orders, upcoming events, groups); themed scroll bars, dropdowns, input boxes, check boxes and addon tooltips; Equipaggiamento grouped by source or slot with a docked item detail; restyled Gilda, Artigianato, Avventure, Eventi, Tesoro, Notifiche and Impostazioni. Fixes the Progressione anchor error that stacked half-built panes, the rail hover hiding its label, and many overlaps at the minimum window size.
 - Offline preview of the window (`bash scripts/preview.sh`) with a layout lint run by `scripts/check.sh`; the test client refuses circular anchors like the game.
 

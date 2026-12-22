@@ -4,64 +4,51 @@ Dashboard.__index = Dashboard
 addon.Dashboard = Dashboard
 
 local L, Theme, colors, Order = addon.L, addon.Theme, addon.Theme.colors, addon.Order
+local Settings = addon.HomeSettings
+-- Cards of the guild agenda, the page each opens and its Home section.
 local ids = {
     "orders",
+    "calendar",
+    "competitions",
+    "groups",
+    "help",
+    "announcements",
     "personal",
     "working",
     "upgrades",
-    "recipes",
-    "calendar",
-    "groups",
-    "help",
-    "competitions",
-    "online",
-    "announcements",
 }
 local pages = {
     orders = "crafting",
     personal = "crafting",
     working = "crafting",
     upgrades = "upgrades",
-    recipes = "recipeExchange",
     calendar = "calendar",
     groups = "groups",
     help = "groups",
     competitions = "competitions",
-    online = "members",
     announcements = "announcements",
 }
--- Automatic layout weights from the specification (S11).
+local sections = {
+    orders = "orders",
+    personal = "orders",
+    working = "orders",
+    upgrades = "orders",
+    calendar = "events",
+    competitions = "events",
+    groups = "groups",
+    help = "groups",
+    announcements = "announcements",
+}
+-- Automatic order weights from the specification (S11).
 local weights = { action = 0.30, frequency = 0.25, recent = 0.20, relevance = 0.15, urgency = 0.10 }
 Dashboard.weights = weights
 
-local function visibility(layout, id)
-    local setting = layout.visibility and layout.visibility[id]
-    if setting then
-        return setting
-    end
-    return layout.hidden and layout.hidden[id] and "hidden" or "activity"
-end
-
-local function ordered(layout)
-    local result, seen = {}, {}
-    for _, id in ipairs(type(layout.order) == "table" and layout.order or {}) do
-        if pages[id] and addon.pageAvailable(pages[id]) and not seen[id] then
-            result[#result + 1], seen[id] = id, true
-        end
-    end
-    for _, id in ipairs(ids) do
-        if addon.pageAvailable(pages[id]) and not seen[id] then
-            result[#result + 1] = id
-        end
-    end
-    return result
-end
-
+--- The visible agenda cards, the most useful first. Orders this character
+--- can craft always lead.
 function Dashboard.rank(layout, values, now)
-    local order = ordered(layout)
-    local pinned, usage = layout.pinned or {}, layout.usage or {}
+    local usage = layout.usage or {}
     local position, scores, visible = {}, {}, {}
-    for index, id in ipairs(order) do
+    for index, id in ipairs(ids) do
         position[id] = index
         local number, use = values[id] or 0, usage[id] or {}
         local action = number > 0 and 1 or 0
@@ -71,46 +58,18 @@ function Dashboard.rank(layout, values, now)
             + weights.recent * math.max(0, 1 - math.max(0, now - last) / 604800)
             + weights.relevance * math.min(number / 5, 1)
             + weights.urgency * (id == "calendar" and action or 0)
-        if visibility(layout, id) ~= "hidden" then
+        if addon.pageAvailable(pages[id]) and Settings.shown(layout, sections[id]) then
             visible[#visible + 1] = id
         end
     end
     table.sort(visible, function(a, b)
-        if layout.manual ~= true and (values.orders or 0) > 0 and ((a == "orders") ~= (b == "orders")) then
+        if (values.orders or 0) > 0 and ((a == "orders") ~= (b == "orders")) then
             return a == "orders"
-        end
-        local firstPinned, secondPinned = pinned[a] == true, pinned[b] == true
-        if firstPinned ~= secondPinned then
-            return firstPinned
-        end
-        if layout.manual ~= true and scores[a] ~= scores[b] then
+        elseif scores[a] ~= scores[b] then
             return scores[a] > scores[b]
         end
         return position[a] < position[b]
     end)
-    return visible
-end
-
--- A registered artisan always sees available orders in automatic mode, even
--- with none, until the card's visibility is chosen explicitly.
-function Dashboard.artisanOrders(layout, artisan)
-    return artisan == true
-        and layout.manual ~= true
-        and not (layout.visibility and layout.visibility.orders)
-        and not (layout.hidden and layout.hidden.orders)
-end
-
-function Dashboard.visibleCards(order, layout, values, artisan)
-    local visible = {}
-    local orders = Dashboard.artisanOrders(layout, artisan)
-    for _, id in ipairs(order) do
-        if
-            addon.pageAvailable(pages[id])
-            and (visibility(layout, id) == "always" or (values[id] or 0) > 0 or (id == "orders" and orders))
-        then
-            visible[#visible + 1] = id
-        end
-    end
     return visible
 end
 
@@ -135,33 +94,17 @@ function Dashboard:layout()
     return root.shared, root
 end
 
-local function offerCommitment(events, page, key, event, joined)
-    local previous = events[page]
-    if
-        not previous
-        or (joined and not previous.joined)
-        or (
-            joined == previous.joined
-            and (event.start < previous.start or (event.start == previous.start and key < previous.key))
-        )
-    then
-        events[page] = { page = page, key = key, start = event.start, title = event.title, joined = joined }
-    end
-end
-
 function Dashboard:measure(at)
     local core = self.core
     local values = {
         orders = core.crafting:availableCount(),
         personal = 0,
         working = 0,
-        recipes = self.recipeCount,
         upgrades = #core.upgrades.crafted,
         calendar = 0,
         groups = 0,
         help = 0,
         competitions = 0,
-        online = 0,
         announcements = #core.announcements:list(at),
     }
     for _, row in ipairs(core.crafting:list()) do
@@ -174,75 +117,24 @@ function Dashboard:measure(at)
             end
         end
     end
-    local commitments = {}
-    for key, row in pairs(core.calendar:data() or {}) do
+    for _, row in pairs(core.calendar:data() or {}) do
         local event = row.current
         if
             not event.cancelled
+            and event.start >= at
             and event.start < at + 86400
-            and event.start + event.duration * 60 > at
             and core.roster.members[event.owner]
         then
-            if event.start >= at then
-                values.calendar = values.calendar + 1
-            end
-            local response = row.responses[core.character]
-            local joined = response ~= nil and response.status == "C" and response.at <= event.cutoff
-            offerCommitment(commitments, "calendar", key, event, joined)
+            values.calendar = values.calendar + 1
         end
     end
-    local previews, highlights, amount = {}, {}, { groups = 0, help = 0 }
-    local atGroup = core.groups:ready() and core.groups:list(nil, at) or {}
-    for _, entry in ipairs(atGroup) do
+    for _, entry in ipairs(core.groups:ready() and core.groups:list(nil, at) or {}) do
         if entry.dashboard then
-            local row = entry.row
-            local id = row.kind == "help" and "help" or "groups"
+            local id = entry.row.kind == "help" and "help" or "groups"
             values[id] = values[id] + 1
-            if not entry.own and amount[id] < 2 and entry.reason ~= "signalXpMismatch" then
-                local subtitle = row.start > at and core.groups:timing(row, at) or nil
-                if not subtitle and entry.reason == "signalSharedQuest" then
-                    local total, context = 0, core.groups:questContext(at)
-                    for _, quest in ipairs(row.quests) do
-                        if context.quests[quest] then
-                            total = total + 1
-                        end
-                    end
-                    subtitle = total == 1 and L.dashboardOneSharedQuest
-                        or L.dashboardSharedQuests:format(total)
-                end
-                local member = core.roster.members[row.owner]
-                local name = member and (member.name or member.target)
-                local kind = row.kind == "pvp" and "tournaments"
-                    or row.kind == "questing" and "groups"
-                    or row.kind
-                highlights[#highlights + 1] = {
-                    section = id,
-                    key = entry.key,
-                    icon = kind,
-                    title = core.groups:label(row) or L.dashboardCards[id],
-                    subtitle = subtitle or name and addon.Widgets.display(name) or L.dashboardCards[id],
-                }
-                amount[id] = amount[id] + 1
-            end
-            previews[id] = previews[id] or {}
-            local preview = previews[id]
-            if #preview < 8 or (row.start > at and not preview.upcoming) then
-                local label = core.groups:label(row)
-                local timing = row.start > 0 and core.groups:timing(row, at)
-                local item = {
-                    title = label,
-                    timing = timing,
-                    warning = entry.reason == "signalXpMismatch" and L.signalXpMismatch or nil,
-                }
-                if row.start > at and not preview.upcoming then
-                    preview.upcoming = item
-                end
-                preview[#preview + 1] = item
-            end
         end
     end
-    self.signalPreviews, self.guildHighlights = previews, highlights
-    for key, row in pairs(core.competitions:data() or {}) do
+    for _, row in pairs(core.competitions:data() or {}) do
         if
             not row.seal
             and not row.cancelled
@@ -250,152 +142,19 @@ function Dashboard:measure(at)
             and core.roster.members[row.event.owner]
         then
             values.competitions = values.competitions + 1
-            if
-                row.event.start < at + 86400
-                and (not row.event.hidden or row.players[core.character] or row.event.owner == core.character)
-            then
-                offerCommitment(
-                    commitments,
-                    "competitions",
-                    key,
-                    row.event,
-                    row.players[core.character] ~= nil
-                )
-            end
-        end
-    end
-    self.commitments = commitments
-    for _, member in pairs(core.roster.members) do
-        if member.presence == "memberStatusOnline" then
-            values.online = values.online + 1
         end
     end
     return values
 end
 
-function Dashboard:move(from, to)
-    local layout = self:layout()
-    if not layout.manual or from == to or not from or not to then
-        return
-    end
-    local order, first, last = ordered(layout)
-    for index, id in ipairs(order) do
-        if id == from then
-            first = index
-        end
-        if id == to then
-            last = index
-        end
-    end
-    local pinned = layout.pinned or {}
-    if first and last and (pinned[from] == true) == (pinned[to] == true) then
-        table.remove(order, first)
-        table.insert(order, last, from)
-        layout.order = order
-        self.order = nil
-        self:refresh(true)
-    end
-end
-
-function Dashboard:moveAdjacent(id, direction)
-    for index, card in ipairs(self.order or {}) do
-        if id == card then
-            self:move(id, self.order[index + direction])
-            return
-        end
-    end
-end
-
-function Dashboard:menu(menu)
-    local layout, root = self:layout()
-    local order = menu:CreateButton(L.dashboardOrder)
-    local function chooseOrder(manual)
-        if manual and not layout.order then
-            layout.order = self.order
-        end
-        layout.manual = manual
-        self.order, self.page = nil, 1
-        self:refresh(true)
-    end
-    local function isOrder(manual)
-        return (layout.manual == true) == manual
-    end
-    order:CreateRadio(L.dashboardAutomatic, isOrder, chooseOrder, false)
-    order:CreateRadio(L.dashboardManual, isOrder, chooseOrder, true)
-
-    local scope = menu:CreateButton(L.dashboardScope)
-    local function chooseScope(perCharacter)
-        root.perCharacter = perCharacter
-        self.order, self.page = nil, 1
-        self:refresh(true)
-    end
-    local function isScope(perCharacter)
-        return (root.perCharacter == true) == perCharacter
-    end
-    scope:CreateRadio(L.dashboardShared, isScope, chooseScope, false)
-    scope:CreateRadio(L.dashboardCharacter, isScope, chooseScope, true)
-
-    menu:CreateDivider()
-    local cards = menu:CreateButton(L.dashboardCardsMenu)
-    for _, id in ipairs(ordered({})) do
-        local entry = cards:CreateButton(L.dashboardCards[id])
-        local function setVisibility(setting)
-            layout.visibility = layout.visibility or {}
-            layout.visibility[id] = setting
-            self.order, self.page = nil, 1
-            self:refresh(true)
-        end
-        local function isVisibleAs(setting)
-            return visibility(layout, id) == setting
-        end
-        entry:CreateRadio(L.dashboardWhenActive, isVisibleAs, setVisibility, "activity")
-        entry:CreateRadio(L.dashboardAlways, isVisibleAs, setVisibility, "always")
-        entry:CreateRadio(L.dashboardHide, isVisibleAs, setVisibility, "hidden")
-        if layout.manual then
-            entry:CreateDivider()
-            entry:CreateButton((layout.pinned or {})[id] and L.dashboardUnpin or L.dashboardPin, function()
-                layout.pinned = layout.pinned or {}
-                layout.pinned[id] = not layout.pinned[id]
-                self.order = nil
-                self:refresh(true)
-            end)
-            entry:CreateButton(L.dashboardEarlier, function()
-                self:moveAdjacent(id, -1)
-            end)
-            entry:CreateButton(L.dashboardLater, function()
-                self:moveAdjacent(id, 1)
-            end)
-            entry:CreateButton((layout.wide or {})[id] and L.dashboardNarrow or L.dashboardWide, function()
-                layout.wide = layout.wide or {}
-                layout.wide[id] = not layout.wide[id]
-                self:refresh(true)
-            end)
-        end
-    end
-    menu:CreateButton(L.dashboardReset, function()
-        layout.manual, layout.order, layout.hidden, layout.visibility = nil, nil, nil, nil
-        layout.pinned, layout.wide = nil, nil
-        self.order, self.page = nil, 1
-        self:refresh(true)
-    end)
-end
-
 -- Home (mockup board Home): the shell titles the page "Da fare oggi" with
--- the date; below it the action list of today's items, one row per card in
--- the layout's order, then the Ordini aperti, Prossimi eventi and Gruppi in
--- cerca panels.
-local rowHeight, panelRows, maxActions = 60, 5, 6
-local todoCards = {
-    orders = true,
-    calendar = true,
-    competitions = true,
-    groups = true,
-    help = true,
-    upgrades = true,
-    announcements = true,
-    personal = true,
-    working = true,
-}
+-- the date. First the guild's items for today, then the suggestions for the
+-- character's level (HomeAdvice), which are never empty, then the Ordini
+-- aperti, Prossimi eventi and Gruppi in cerca panels.
+local rowHeight, stripHeight, panelRows, maxActions = 56, 28, 5, 8
+-- Rows the suggestions always keep, one for each kind, whatever the guild
+-- has for today, and the lines a busy panel keeps.
+local adviceRows, panelLines = 4, 3
 local Date = addon.CalendarDate
 local display = addon.Widgets.display
 
@@ -450,11 +209,11 @@ local function actionRow(parent, onAction)
     row.tile = iconTile(row)
     row.title = Theme.text(row, "body", colors.text)
     Theme.font(row.title, "button")
-    row.title:SetPoint("TOPLEFT", 72, -12)
+    row.title:SetPoint("TOPLEFT", 72, -10)
     row.title:SetWordWrap(false)
     row.chip = Theme.chip(row, "gold", "")
     row.meta = Theme.text(row, "meta", colors.muted)
-    row.meta:SetPoint("TOPLEFT", 72, -33)
+    row.meta:SetPoint("TOPLEFT", 72, -31)
     row.meta:SetWordWrap(false)
     row.action = Theme.actionButton(row, "secondary", "", 110, function()
         onAction(row)
@@ -464,7 +223,7 @@ local function actionRow(parent, onAction)
 end
 
 local function fillRow(row, entry)
-    row.entry, row.cardID = entry, not entry.goal and entry.id or nil
+    row.entry = entry
     setTile(row.tile, entry.tileKind, entry.tileValue, entry.tileEdge)
     Theme.setText(row.title, entry.title)
     row.title:SetTextColor(unpack(entry.titleColor or colors.text))
@@ -479,8 +238,7 @@ local function fillRow(row, entry)
     row.action:SetWidth(math.max(92, math.ceil(Theme.textWidth(row.action.label, 8)) + 36))
 end
 
-local function layoutRow(row)
-    local width = row:GetWidth() or 0
+local function layoutRow(row, width)
     local right = (row.action:GetWidth() or 110) + 30
     local room = math.max(40, width - 72 - right)
     local chipWidth = row.chip:IsShown() and row.chip:GetWidth() + 8 or 0
@@ -566,13 +324,18 @@ function Dashboard.new(core, frame, heading, open)
                 activate(entry.page, entry.id, entry.target)
             end
         end)
-        row:SetPoint("TOPLEFT", 1, -1 - (index - 1) * rowHeight)
-        row:SetPoint("TOPRIGHT", -1, -1 - (index - 1) * rowHeight)
         self.rows[index] = row
     end
+    -- Reading, or every suggestion switched off in Personalizza.
     self.todoEmpty = Theme.text(self.todo, "body", colors.muted)
-    self.todoEmpty:SetPoint("LEFT", 16, 0)
-    self.todoEmpty:SetText(L.homeNothingToday)
+    self.agendaStrip = Theme.section(self.todo, L.homeAgenda)
+    self.adviceStrip = Theme.section(self.todo, L.homeAdvice)
+    for _, strip in ipairs({ self.agendaStrip, self.adviceStrip }) do
+        strip:SetHeight(stripHeight)
+    end
+    self.customize = Theme.link(self.todo, L.homeCustomize, function()
+        self:openSettings()
+    end)
     self.ordersPanel = listPanel(content, L.homeOpenOrders, L.homeSeeAll, function()
         activate("crafting", "orders")
     end)
@@ -585,34 +348,47 @@ function Dashboard.new(core, frame, heading, open)
     return self
 end
 
-function Dashboard:scanRecipes(at)
+--- Opens "Personalizza la Home" over the page.
+function Dashboard:openSettings()
+    self.settings = self.settings
+        or Settings.new(self.pane, self.frame, function()
+            return self:layout()
+        end, function()
+            self:refresh(true)
+        end)
+    self.settings:open()
+end
+
+-- The suggestions for this character, as action rows.
+function Dashboard:suggestions(layout, snapshot, loading, limit)
     local core = self.core
-    if self.recipeRoster ~= core.roster then
-        self.recipeRoster, self.recipeIndex, self.recipeCount, self.nextRecipeScan =
-            core.roster, nil, nil, nil
-        self.nextRead = nil
+    local reputations, context = addon.ReputationGuide.read(core)
+    if not context then
+        return {}
     end
-    if not self.recipeIndex then
-        if at < (self.nextRecipeScan or 0) then
-            return
-        end
-        self.recipeIndex, self.recipeTotal = 1, 0
+    local hidden = {}
+    for _, id in ipairs(Settings.advice) do
+        hidden[id] = not Settings.shown(layout, id)
     end
-    -- Keep opening the dashboard cheap even when every member has a full catalog.
-    local roster = core.roster.namedMembers
-    local last = math.min(self.recipeIndex + 4, #roster)
-    for index = self.recipeIndex, last do
-        for _, row in pairs(core.recipes:rows(roster[index].guid) or {}) do
-            if addon.RecipeExchangeModel.active(row, at) then
-                self.recipeTotal = self.recipeTotal + 1
-            end
-        end
+    local rows = addon.HomeAdvice.list({
+        platform = core.platform,
+        level = context.level,
+        snapshot = snapshot,
+        loading = loading,
+        skills = context.skills,
+        reputations = reputations,
+        focus = Settings.lead(layout),
+        hidden = hidden,
+    }, limit)
+    for _, row in ipairs(rows) do
+        row.tileKind = row.item and "item" or "icon"
+        row.tileValue = row.item or row.icon
+        row.tileEdge = row.item and Theme.qualityColor(Theme.itemQuality(row.item)) or nil
+        row.chip = row.chip or L.homeSectionChips[row.section]
+        row.chipStyle = "grey"
+        row.action = L.homeSectionActions[row.section]
     end
-    self.recipeIndex = last + 1
-    if self.recipeIndex > #roster then
-        self.recipeCount, self.recipeIndex, self.nextRecipeScan = self.recipeTotal, nil, at + 15
-        self.nextRead = nil
-    end
+    return rows, context.level
 end
 
 -- Name of a profession id from the profiles the client holds.
@@ -924,10 +700,19 @@ function Dashboard:refresh(force)
     end
     local resized = self.width ~= width or self.paneHeight ~= self.pane:GetHeight()
     core.announcements:touch()
-    self:scanRecipes(at)
-    if not force and not resized and not self.goalsDirty and self.order and at < (self.nextRead or 0) then
+    local snapshot, loading = core.activities:snapshot()
+    if
+        not force
+        and not resized
+        and not self.goalsDirty
+        and self.order
+        and self.snapshot == snapshot
+        and self.loading == loading
+        and at < (self.nextRead or 0)
+    then
         return
     end
+    self.snapshot, self.loading = snapshot, loading
     self.width, self.paneHeight = width, self.pane:GetHeight()
     self.content:SetWidth(width)
     self.nextRead, self.values = at + 5, self:measure(at)
@@ -936,7 +721,6 @@ function Dashboard:refresh(force)
     local data = self:gather(at)
     self.data = data
 
-    -- Action list: the cards with something to do today, in layout order.
     -- A confirmed Onyxia attunement step leads the list (read on quest and
     -- bag events, which mark goalsDirty).
     if self.goalsDirty or self.goalOwner ~= core.character or self.goalGuild ~= core.guild then
@@ -953,20 +737,21 @@ function Dashboard:refresh(force)
         self.attunementStep = step
         self.goalOwner, self.goalGuild, self.goalsDirty = core.character, core.guild, nil
     end
-    -- As many rows as leave the panels their four lines.
-    local panelMinimum = sizes.panelHeader + 2 * sizes.panelPadding + 4 * 25 + 26
     local paneHeight = self.pane:GetHeight() or 0
     if paneHeight <= 1 then
         paneHeight = (self.frame:GetHeight() or 0)
             - (sizes.frame + sizes.banner + sizes.padTop + sizes.title + sizes.gap)
             - (sizes.padBottom + 26)
     end
-    local fit = math.floor((paneHeight - panelMinimum - sizes.gap - 2) / rowHeight)
-    local limit = math.max(2, math.min(maxActions, fit))
-    local entries = {}
+    -- Panels with nothing to list shrink to one line and leave their room to
+    -- the suggestions.
+    local quiet = #data.open == 0 and #data.events == 0 and #data.groups == 0
+    local panelMinimum = sizes.panelHeader + 2 * sizes.panelPadding + (quiet and 24 or panelLines * 25) + 26
+    local fit = math.floor((paneHeight - panelMinimum - sizes.gap - 2 - 2 * stripHeight) / rowHeight)
+    local limit = math.max(adviceRows + 1, math.min(maxActions, fit))
+    local agenda = {}
     if self.attunementStep and addon.pageAvailable("rewardAccess") then
-        entries[1] = {
-            id = "attunement",
+        agenda[1] = {
             goal = "rewardAccess",
             tileKind = "icon",
             tileValue = "dungeon",
@@ -978,65 +763,93 @@ function Dashboard:refresh(force)
             target = "onyxia",
         }
     end
+    local suggested = false
+    for _, id in ipairs(Settings.advice) do
+        suggested = suggested or Settings.shown(layout, id)
+    end
+    local agendaLimit = suggested and limit - adviceRows or limit
     for _, id in ipairs(self.order) do
-        if todoCards[id] and #entries < limit then
-            local entry = self:actionEntry(id, data, at)
-            if not entry and visibility(layout, id) == "always" then
-                entry = {
-                    tileKind = "icon",
-                    tileValue = pages[id] == "calendar" and "calendar" or pages[id],
-                    title = L.dashboardCards[id],
-                    meta = id == "orders" and L.dashboardOrdersEmpty or L.homeNothingNew,
-                    titleColor = colors.muted,
-                    action = L.dashboardOpenEvent,
-                    page = pages[id],
-                }
-            end
-            if entry then
-                entry.id = id
-                entries[#entries + 1] = entry
-            end
-        end
-    end
-    local count = #entries
-    self.todo:SetSize(width, count > 0 and count * rowHeight + 2 or 52)
-    self.todoEmpty:SetShown(count == 0)
-    for index, row in ipairs(self.rows) do
-        local entry = entries[index]
-        row:SetShown(entry ~= nil)
-        row.cardID, row.rewardGoal = nil, entry and entry.goal
+        local entry = #agenda < agendaLimit and self:actionEntry(id, data, at)
         if entry then
-            fillRow(row, entry)
-            row.divider:SetShown(index < count)
-            row:SetWidth(width - 2)
-            layoutRow(row)
+            entry.id = id
+            agenda[#agenda + 1] = entry
         end
     end
+    local advice, level = {}, nil
+    if suggested then
+        advice, level = self:suggestions(layout, snapshot, loading, limit - #agenda)
+    end
+    self.advice = advice
+
+    local y, used = 1, 0
+    local function place(region, height)
+        region:ClearAllPoints()
+        region:SetPoint("TOPLEFT", 1, -y)
+        region:SetPoint("TOPRIGHT", -1, -y)
+        y = y + height
+    end
+    local function list(strip, entries)
+        place(strip, stripHeight)
+        for index, entry in ipairs(entries) do
+            used = used + 1
+            local row = self.rows[used]
+            place(row, rowHeight)
+            row.cardID, row.rewardGoal, row.section = entry.id, entry.goal, entry.section
+            row:Show()
+            fillRow(row, entry)
+            row.divider:SetShown(index < #entries)
+            layoutRow(row, width - 2)
+        end
+    end
+    self.agendaStrip:SetShown(#agenda > 0)
+    if #agenda > 0 then
+        list(self.agendaStrip, agenda)
+    end
+    -- With no agenda and every suggestion off, the strip still carries the
+    -- link that turns them back on.
+    local empty = #advice == 0 and (suggested or #agenda == 0)
+    self.adviceStrip:SetShown(suggested or #agenda == 0)
+    if suggested or #agenda == 0 then
+        list(self.adviceStrip, advice)
+        Theme.setText(self.adviceStrip.meta, level and L.homeAdviceLevel:format(level) or "")
+    end
+    self.todoEmpty:SetShown(empty)
+    if empty then
+        self.todoEmpty:ClearAllPoints()
+        self.todoEmpty:SetPoint("TOPLEFT", 16, -y - 17)
+        Theme.setText(self.todoEmpty, suggested and L.activityReading or L.homeAllHidden)
+        y = y + 50
+    end
+    for index = used + 1, #self.rows do
+        local row = self.rows[index]
+        row:Hide()
+        row.entry, row.cardID, row.rewardGoal, row.section = nil, nil, nil, nil
+    end
+    self.customize:ClearAllPoints()
+    self.customize:SetPoint("TOPRIGHT", -12, -3)
+    self.todo:SetSize(width, y + 1)
 
     -- Panels: three columns, or one under the other in a narrow window.
-    local top = (count > 0 and count * rowHeight + 2 or 52) + sizes.gap
+    local top = y + 1 + sizes.gap
     local columns = width >= 600 and 3 or 1
     local gap = sizes.gap
     local panelWidth = math.floor((width - gap * (columns - 1)) / columns)
     local visibleHeight = paneHeight - top
-    local panelHeight = math.max(sizes.panelHeader + 2 * sizes.panelPadding + 4 * 25 + 26, visibleHeight)
-    if columns == 1 then
-        panelHeight = sizes.panelHeader + 2 * sizes.panelPadding + 4 * 25 + 26
-    end
+    local panelHeight = (columns == 1 or quiet) and panelMinimum or math.max(panelMinimum, visibleHeight)
     local panels = { self.ordersPanel, self.eventsPanel, self.groupsPanel }
     local hidden = {
-        visibility(layout, "orders") == "hidden",
-        visibility(layout, "calendar") == "hidden",
-        visibility(layout, "groups") == "hidden" and visibility(layout, "help") == "hidden",
+        not Settings.shown(layout, "orders"),
+        not Settings.shown(layout, "events"),
+        not Settings.shown(layout, "groups"),
     }
     local placed = 0
     for index, panel in ipairs(panels) do
         panel:SetShown(not hidden[index])
         if not hidden[index] then
             local column = columns == 3 and placed or 0
-            local y = top + (columns == 1 and placed * (panelHeight + gap) or 0)
+            local offset = top + (columns == 1 and placed * (panelHeight + gap) or 0)
             panel:ClearAllPoints()
-            panel:SetPoint("TOPLEFT", column * (panelWidth + gap), -y)
+            panel:SetPoint("TOPLEFT", column * (panelWidth + gap), -offset)
             panel:SetSize(columns == 3 and panelWidth or width, panelHeight)
             placed = placed + 1
         end

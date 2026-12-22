@@ -53,6 +53,32 @@ function Fixtures.prepare(world, player, env, addon)
     env.UnitLevel = function()
         return player.level
     end
+    env.UnitFactionGroup = function()
+        return "Horde"
+    end
+    -- Three reputations under way; the others are still to discover.
+    local standings = {
+        [576] = { "Timbermaw Hold", 4, 0, 3000, 1850 },
+        [529] = { "Argent Dawn", 5, 3000, 9000, 7400 },
+        [577] = { "Everlook", 6, 9000, 21000, 9900 },
+    }
+    env.C_Reputation = {
+        GetNumFactions = function()
+            return 0
+        end,
+        GetFactionDataByID = function(id)
+            local row = standings[id]
+            return row
+                and {
+                    factionID = id,
+                    name = row[1],
+                    reaction = row[2],
+                    currentReactionThreshold = row[3],
+                    nextReactionThreshold = row[4],
+                    currentStanding = row[5],
+                }
+        end,
+    }
     env.UnitXP = function()
         return 41200
     end
@@ -231,7 +257,14 @@ function Fixtures.worldApi(api, level)
         return 1443
     end
     api.C_Map.GetMapInfo = function(id)
-        return { mapID = id, name = id == 1443 and "Desolace" or "Kalimdor", mapType = 3 }
+        local zones = {
+            [1422] = "Western Plaguelands",
+            [1423] = "Eastern Plaguelands",
+            [1443] = "Desolace",
+            [1449] = "Un'Goro Crater",
+            [1452] = "Winterspring",
+        }
+        return { mapID = id, name = zones[id] or "Kalimdor", mapType = 3 }
     end
     api.C_QuestLog = api.C_QuestLog or {}
     local log = api.C_QuestLog
@@ -458,6 +491,7 @@ Fixtures.pageViewNames = {
     rewardAccess = "RewardAccessView",
     rewardExperience = "RewardExperienceView",
     rewardRecipeMaterials = "RewardRecipeMaterialsView",
+    reputations = "ReputationView",
     crafting = "CraftingView",
     recipeExchange = "RecipeExchangeView",
     activities = "ActivitiesView",
@@ -573,6 +607,7 @@ function Fixtures.views(ui, client)
     end
     local item = Fixtures.item
     page("home", "overview")
+    page("home-personalizza", "overview", { "Personalizza" })
     page("home-hover-rail", "overview", { "hover:Gilda" })
     page("home-menu-compresso", "overview", { "Comprimi menu" })
     page("gilda-membri", "members")
@@ -600,6 +635,8 @@ function Fixtures.views(ui, client)
     page("progressione-esperienza-classe", "rewardExperience", { "Di classe" })
     page("progressione-professioni", "rewardRecipeMaterials")
     page("progressione-professioni-percorso", "rewardRecipeMaterials", { "Conciatura" })
+    page("progressione-reputazioni", "reputations")
+    page("progressione-reputazioni-dettaglio", "reputations", { "Argent Dawn" })
     page("artigianato-ordini", "crafting")
     page("artigianato-ordini-tutti", "crafting", { "Tutti" })
     page("artigianato-ordini-miei", "crafting", { "Miei" })

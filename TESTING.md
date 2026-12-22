@@ -24,7 +24,7 @@ Use unit tests for deterministic logic, mock adapter integration tests, reproduc
 | T18 | Duel and custom competition assisted, organizer finalization, score/visibility, history; excluded types absent in 1.0. |
 | T18b | Battleground competition: Honor, wins and honorable kills scored only inside a battleground instance, inside the window and after enrolment; duplicate chat lines dropped; one win per visit; runs flushed on leaving or at the end within wire limits; hidden scores and sealing unchanged. A competition limited to one battleground scores only when the instance ID matches, nothing when it is unreadable; unknown IDs are refused; the choice survives the wire and can be edited before the start only. |
 | T19 | Finalized event IDs deduped and preserved after compaction; no points balance other than Scaglie, which are credited only from race prizes (S13a) and never assigned manually. |
-| T20 | Dashboard manual/adaptive/pin/reset and per-character/shared profiles; stable while open; notification categories, cooldown, offline reconciliation, expiry, combat suppression. |
+| T20 | Dashboard switches, leading subject, reset and per-character/shared profiles; stable while open; notification categories, cooldown, offline reconciliation, expiry, combat suppression. |
 | T21 | Italian UI strings complete; layout/resizing, minimap, slash command; coexist with World of Tools, no duplicated map features. |
 | T22 | Stress simulated roster, repeated logins, large recipe catalog; report CPU/memory/network/UI metrics and fixes; no excessive messages or frame stalls. |
 | T23 | Clean installation, upgrade and removal of the replaced runtime; package contains only runtime files, assets and required licenses. |
@@ -135,7 +135,7 @@ The debug report runs 20 isolated cases for authorization, migration, permission
 
 The automated suite exercises dashboard ordering and local layout isolation, notice filtering and read state, announcement permissions, author recovery, expiry and anti-replay behavior, and deduplication and privacy of finalizations. The UI harness opens the overview, announcements, and notification screens. A synthetic recipe board with 100 roster members and 12,800 listings uses 20 scans of at most five roster members each. This measures a work bound. Game frame times are pending. Forever 1.60.1 build 71139 and coexistence with World of Tools remain **NOT RUN** under the agreed 1.0 client gate.
 
-During the acceptance session, change the dashboard layout and character scope, drag cards and reload. Open a notification linked to a calendar event, order, group or announcement and confirm that it opens the right panel. Verify the category preferences and deferred popups in combat. Use three characters to publish, update and withdraw an announcement with a second authorized officer, and verify that a member without permission can only read it. Measure the live ticker while opening the dashboard on a large populated guild and while World of Tools runs.
+During the acceptance session, change the Home settings and character scope and reload. Open a notification linked to a calendar event, order, group or announcement and confirm that it opens the right panel. Verify the category preferences and deferred popups in combat. Use three characters to publish, update and withdraw an announcement with a second authorized officer, and verify that a member without permission can only read it. Measure the live ticker while opening the dashboard on a large populated guild and while World of Tools runs.
 
 ### 0.9.0-alpha.2
 
@@ -582,3 +582,14 @@ Automated tests (`tests/competitions.lua`, `tests/scaglie.lua`, `tests/tournamen
 3. After the end the organizer seals it. Within a minute every client shows "Conclusa", the full standings and the Registro; the chip disappears; the winner gets "+100 Scaglie a fine gara" and no second "+N punti" notice. A member who logs in later sees the same standings.
 4. `/reload` on a member: the standings and the archive in **Storico gare** stay. Report anything that differs; redact names.
 
+
+## Home suggestions, Reputazioni and Home settings (owner, 2026-12-22)
+
+Automated tests (`tests/reputations.lua`, `tests/milestone09.lua`, UI smoke, preview lint) cover: a suggestion at every level from 1 to 60, subject order and focus, hidden sections, reputation texts and steps matching, missing points and completions, and migration of sections hidden with the old menu. They run on a simulated client. Not yet verified in game: the values of `C_Reputation.GetFactionDataByID` for factions never met, the published gains, quest IDs and vendor positions.
+
+1. Open Home on a low-level character and on a level 60. "Consigliati per te" lists up to four rows on both; each button opens the matching page on that subject.
+2. Open **Progressione › Reputazioni**. Compare the standing and points of two or three reputations with the game's own reputation panel. A reputation never met says "Da iniziare".
+3. Do one listed delivery: the points gained match the "+N" of the step (without bonuses) and the bar moves. Report a different number with the reputation and step.
+4. Visit one listed vendor: the reward standings match the page.
+5. Home › **Personalizza**: choose Reputazioni in "In primo piano", it moves to the first row. Switch off Professioni: its rows disappear. Turn on "Solo per questo personaggio", change a switch and log another character: that one is unchanged. Ripristina shows everything again. `/reload` keeps the choices.
+6. With an earlier version that had a hidden card (for example Annunci), update: it stays hidden. Report anything that differs; redact names.

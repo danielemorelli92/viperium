@@ -23,7 +23,7 @@ local navigation = {
         label = "navigationProgression",
         icon = "upgrades",
         guild = true,
-        pages = { "upgrades", "rewardAccess", "rewardExperience", "rewardRecipeMaterials" },
+        pages = { "upgrades", "rewardAccess", "rewardExperience", "rewardRecipeMaterials", "reputations" },
     },
     {
         key = "crafting",
@@ -82,6 +82,7 @@ local pageViews = {
     rewardAccess = addon.RewardAccessView,
     rewardExperience = addon.RewardExperienceView,
     rewardRecipeMaterials = addon.RewardRecipeMaterialsView,
+    reputations = addon.ReputationView,
     notifications = addon.InboxView,
     announcements = addon.AnnouncementsView,
     publicCopies = addon.PublicRelayView,
@@ -157,12 +158,11 @@ local function makePage(ui, name)
         end
         return professions
     elseif name == "options" then
-        return view.new(core, frame, heading, function(menu)
-            if not ui.dashboard then
-                ui.dashboard = makePage(ui, "dashboard")
-                ui.dashboard.pane:Hide()
+        return view.new(core, frame, heading, function()
+            ui:navigate("overview")
+            if ui.dashboard and ui.activeView == ui.dashboard then
+                ui.dashboard:openSettings()
             end
-            ui.dashboard:menu(menu)
         end, function(enabled)
             local professions = ui.rewardRecipeMaterials
             if professions then
@@ -1851,6 +1851,7 @@ function UI:refresh(guidamiInputsChanged)
             self.page == "rewardAccess"
             or self.page == "rewardExperience"
             or self.page == "rewardRecipeMaterials"
+            or self.page == "reputations"
         ) and not core:ready()
     then
         self.page = "overview"
@@ -2207,6 +2208,8 @@ function UI:navigate(page, card, target)
         self[page]:showRecommendation(target)
     elseif page == "rewardRecipeMaterials" and target then
         self.rewardRecipeMaterials:showSkill(target.id)
+    elseif page == "reputations" and target then
+        self.reputations:select(target)
     elseif page == "calendar" and target then
         self.calendar:openEvent(target)
     elseif page == "competitions" and target then

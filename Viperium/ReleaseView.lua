@@ -93,7 +93,7 @@ local function buildNews(frame)
     return shade
 end
 
-function View.new(core, frame, heading, dashboardMenu, onGuidamiPreference, window)
+function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, window)
     local sizes = Theme.sizes
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
@@ -172,19 +172,8 @@ function View.new(core, frame, heading, dashboardMenu, onGuidamiPreference, wind
 
     self.homeSection = section(L.optionsHome)
     self.layoutRow = row(L.optionsHomeCards, function(line)
-        local layout = CreateFrame("DropdownButton", nil, line, "WowStyle1DropdownTemplate")
-        layout:SetSize(200, 24)
-        layout:SetDefaultText(L.dashboardLayout)
-        layout:SetSelectionText(function()
-            return L.dashboardLayout
-        end)
-        layout:SetupMenu(function(_, menu)
-            if core:ready() then
-                dashboardMenu(menu)
-            end
-        end)
-        self.layout = layout
-        return layout
+        self.layout = Theme.actionButton(line, "secondary", L.optionsHomeCustomize, 120, openHomeSettings, 30)
+        return self.layout
     end)
 
     if addon.debugBuild and core.settings then
