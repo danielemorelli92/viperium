@@ -327,6 +327,9 @@ for _, file in ipairs(files) do
         end
     end
 end
+-- The equipment fixtures were written for the list by slot; the grouping by
+-- source has its own check.
+runtime.UpgradeView.grouping = "slot"
 local root
 for _, frame in ipairs(frames) do
     if frame.events.PLAYER_ENTERING_WORLD then
@@ -1202,9 +1205,10 @@ do
     equal(count, 1)
 end
 upgrades.scripts.OnClick(upgrades)
--- The 2.31 equipment page replaced the "Per me", "In gilda" and "Confronta"
--- tabs with one personal list; its views are exercised directly below.
-assert(not activeControl(runtime.L.upgradeCompare))
+-- The equipment page opens on "Per me" with the sub-view strip of the
+-- board; its views are exercised directly below.
+assert(activeControl(runtime.L.upgradeChipCompare))
+assert(activeControl(runtime.L.upgradeChipArtisans))
 do
     local ctx = {
         runtime = runtime,
@@ -1258,6 +1262,44 @@ do
     assert(not env.GameTooltip:IsShown())
     parent:Hide()
     env.C_Item = originalItems
+end
+do
+    -- "Per fonte" regroups the slot pages by source, best gain first, with
+    -- the action on the group header; a header click folds the group.
+    local L = runtime.L
+    local parent = makeWidget()
+    local view = runtime.UpgradeView.new({ platform = runtime.Platform.new(env) }, parent, makeWidget())
+    view.grouping = "source"
+    local quest = { kind = "quest", id = 999401, name = "Fixture grouped quest" }
+    local function entry(id, slot, delta, source)
+        return {
+            input = "item:" .. id,
+            kind = not source and "bags" or nil,
+            source = source,
+            comparison = { slot = slot, item = { id = id, name = "Fixture " .. id }, delta = delta },
+        }
+    end
+    local bag, small, big =
+        entry(21, "HandsSlot", 2), entry(22, "HeadSlot", 1, quest), entry(23, "FeetSlot", 5, quest)
+    view.personalProjection = { pages = { { { section = "A" }, bag, small }, { { section = "B" }, big } } }
+    view:refreshList()
+    equal(view.rows[1].heading:GetText(), L.upgradeSources.quest)
+    equal(view.rows[1].groupMeta:GetText(), L.upgradeGroupMany:format(2))
+    equal(view.visible[2], big)
+    equal(view.visible[3], small)
+    equal(view.rows[4].heading:GetText(), L.upgradeSources.bags)
+    equal(view.visible[5], bag)
+    assert(view.rows[1].groupAction:IsShown() and not view.rows[2].action:IsShown())
+    equal(view.rows[1].groupAction:GetText(), L.upgradeViewQuest)
+    equal(view.rows[2].title:GetText(), "Fixture 23")
+    equal(view.rows[2].gain:GetText(), "+5.0")
+    view.rows[1].headingHit.scripts.OnMouseUp(view.rows[1].headingHit)
+    equal(view.visible[1].group.key, "quest")
+    equal(view.visible[2].section, L.upgradeSources.bags)
+    view.grouping = "slot"
+    view:refreshList()
+    equal(view.visible[2], bag)
+    parent:Hide()
 end
 do
     local parent = makeWidget()
@@ -1377,7 +1419,7 @@ personalEvidence(function(core, id, expected, partial)
     local widget = view.rows[index]
     assert(widget.control:IsShown() and widget.title:IsShown() and widget.detail:IsShown())
     local title, rowDetail = widget.title:GetText(), widget.detail:GetText()
-    assert(title:find(runtime.ComparisonPresentation.gain(result), 1, true))
+    assert(title ~= "" and widget.gain:IsShown() and widget.gain:GetText() ~= "")
     equal(not not rowDetail:find(runtime.L.activityEstimate, 1, true), partial)
     equal(entry.input, result.item.link)
     widget.control.scripts.OnClick(widget.control)
@@ -1681,8 +1723,8 @@ do
     upgrades.scripts.OnClick(upgrades)
     equal(view.screen, "personal")
 end
--- Guild gear offers open from the personal list (2.31 line).
-local gearOffers = assert(activeControl(runtime.L.gearOffers))
+-- Guild gear offers open from the "In gilda" sub-view.
+local gearOffers = assert(activeControl(runtime.L.upgradeChipGuild))
 gearOffers.scripts.OnClick(gearOffers)
 assert(activeControl(runtime.L.gearOfferChoose))
 do

@@ -907,6 +907,7 @@ function UI:buildNavigation(frame)
             Theme.buttonFont(tab, "tab")
             tab.marker = tab.underline
             tab:SetWidth(math.max(72, math.ceil(Theme.textWidth(tab.label, 8)) + 32))
+            tab.naturalWidth = tab:GetWidth()
             self.tabs[page] = tab
         end
     end

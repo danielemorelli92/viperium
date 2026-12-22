@@ -141,10 +141,18 @@ local function render(result, expected, options)
     view:refreshList()
     local row = view.rows[1]
     local title, detail, replaces = row.title:GetText(), row.detail:GetText(), row.replaces:GetText()
-    contains(title, expected)
-    noSignedZero(title)
-    if options.label then
+    -- The row is table cells: the item name, a meta line, the replaced item
+    -- and the compact gain. Model labels stay in the comparison body, the
+    -- row keeps only the partial estimate mark.
+    if result.item.name then
+        contains(title, result.item.name)
+    end
+    assert(row.gain:GetText() ~= "")
+    noSignedZero(row.gain:GetText())
+    if options.label == L.activityEstimate then
         contains(detail, options.label)
+    elseif options.label then
+        assert(not detail:find(options.label, 1, true), "model label in the row: " .. options.label)
     end
     if options.replaces then
         contains(replaces, options.replaces)
@@ -165,6 +173,9 @@ local function render(result, expected, options)
     end
     if options.body then
         contains(view.comparison.body:GetText(), options.body)
+    end
+    if options.label then
+        contains(view.comparison.body:GetText(), options.label)
     end
     if options.tint then
         equal(view.comparison.summary.tint[1], options.tint[1])
@@ -352,12 +363,16 @@ local function renderPublished(expected)
     view.personalProjection = { pages = { rows } }
     view:refreshList()
     local row = view.rows[1]
-    contains(row.title:GetText(), expected)
+    if expected == L.comparisonUpdating then
+        contains(row.title:GetText(), expected)
+    else
+        equal(row.gain:GetText(), "+5.0")
+    end
     contains(row.detail:GetText(), quest.name)
     equal(row.control.itemLink, reward.item.link)
     assert(row.control:IsShown() and row.action:IsShown())
     if expected == L.comparisonUpdating then
-        assert(not row.title:GetText():find("+5.00", 1, true))
+        assert(not row.gain:GetText():find("+5", 1, true))
         equal(row.replaces:GetText(), "")
     end
     return row
@@ -462,8 +477,9 @@ for _, screen in ipairs({ "gear", "offers" }) do
     view.screen, view.page = screen, 1
     view.entries = { entry(first, a), entry(second, b) }
     view:refreshList()
-    contains(view.rows[1].control:GetText(), "+6.00 punti")
-    contains(view.rows[2].control:GetText(), "+9.00 punti")
+    equal(view.rows[1].gain:GetText(), "+6.0")
+    equal(view.rows[2].gain:GetText(), "+9.0")
+    contains(view.rows[1].detail:GetText(), "Artigiano")
     equal(view.rows[1].control.itemLink, first.item.link)
     equal(view.rows[2].control.itemLink, second.item.link)
     local calls = comparisons
@@ -493,8 +509,9 @@ for _, screen in ipairs({ "gear", "offers" }) do
     view.screen, view.page = screen, 1
     view.entries = { entry(first, a), entry(second, b) }
     view:refreshList()
-    contains(view.rows[1].control:GetText(), L.comparisonUpdating)
-    contains(view.rows[2].control:GetText(), L.comparisonUpdating)
+    contains(view.rows[1].title:GetText(), L.comparisonUpdating)
+    contains(view.rows[2].title:GetText(), L.comparisonUpdating)
+    equal(view.rows[1].gain:GetText(), "")
     equal(view.rows[1].control.itemLink, first.item.link)
     equal(view.rows[2].control.itemLink, second.item.link)
     noMaterialization(first)
@@ -707,12 +724,16 @@ view.entries = {
     { member = "Unknown", comparison = recipientResult, rankMethod = "unclassified" },
 }
 view:refreshList()
-contains(view.rows[1].control:GetText(), L.upgradeRecipientLevel:format(30))
-contains(view.rows[1].control:GetText(), "+15.00%")
-contains(view.rows[2].control:GetText(), L.upgradeRecipientEvidence)
-assert(not view.rows[2].control:GetText():find("+15", 1, true))
-contains(view.rows[3].control:GetText(), L.upgradeRecipientUnclassified)
-assert(not view.rows[3].control:GetText():find("+15", 1, true))
+local function recipientRow(index)
+    local row = view.rows[index]
+    return row.title:GetText() .. " · " .. row.detail:GetText() .. " · " .. row.gain:GetText()
+end
+contains(recipientRow(1), L.upgradeRecipientLevel:format(30))
+contains(recipientRow(1), "+15.00%")
+contains(recipientRow(2), L.upgradeRecipientEvidence)
+assert(not recipientRow(2):find("+15", 1, true))
+contains(recipientRow(3), L.upgradeRecipientUnclassified)
+assert(not recipientRow(3):find("+15", 1, true))
 noMaterialization(recipientResult)
 
 -- Real recipient view and service snapshot gate, with simulated widget and item evidence.

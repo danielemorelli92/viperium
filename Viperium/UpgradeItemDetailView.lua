@@ -48,88 +48,80 @@ local function line(lines, value)
     end
 end
 
-local function fact(lines, caption, value, complete)
-    if nonempty(value) then
-        line(lines, caption .. ": " .. Widgets.display(value))
+-- A stat delta without trailing zeros: +7, +0.5.
+local function delta(value)
+    local formatted = P.number(value, 2, true)
+    if formatted:find("%.") then
+        formatted = formatted:gsub("0+$", ""):gsub("%.$", "")
     end
-    if complete ~= true or not nonempty(value) then
-        line(lines, caption .. ": " .. L.upgradeDetailUnknown)
-    end
+    return formatted
 end
 
+-- Why it is worth it: the stat deltas on one line and the replaced item.
 local function whyText(result)
-    local lines = { P.gain(result), L.upgradeReplaces:format(P.replaced(result)) }
-    for _, value in ipairs(P.labels(result)) do
-        line(lines, value)
-    end
-    P.reasons(result, lines)
-    local breakdown = result.scoreBreakdown
-    if
-        P.metric(result) == "score"
-        and breakdown
-        and type(breakdown.item) == "number"
-        and type(breakdown.set) == "number"
-        and type(breakdown.effect) == "number"
-    then
-        line(
-            lines,
-            L.comparisonBreakdown:format(
-                P.number(breakdown.item, 2, true),
-                P.number(breakdown.set, 2, true),
-                (P.number(breakdown.effect, 2, true))
-            )
-        )
-    end
     local keys = {}
     for key, change in pairs(result.changes or {}) do
-        if
-            L.upgradeStats[key]
-            and type(change.delta) == "number"
-            and type(change.points) == "number"
-            and (change.delta ~= 0 or change.points ~= 0)
-        then
+        if L.upgradeStats[key] and type(change.delta) == "number" and change.delta ~= 0 then
             keys[#keys + 1] = key
         end
     end
     table.sort(keys)
+    local stats = {}
     for _, key in ipairs(keys) do
         local change = result.changes[key]
-        local points, sign = P.number(change.points, 2, true)
-        local format = sign ~= 0 and L.upgradeStat or L.upgradeRawStat
-        line(lines, format:format(L.upgradeStats[key], P.number(change.delta, 2, true), points))
+        local tint = change.delta > 0 and "ff8fd9b2" or "ffffb3a8"
+        stats[#stats + 1] = L.upgradeStats[key] .. " |c" .. tint .. delta(change.delta) .. "|r"
     end
+    local lines = {}
+    if #stats > 0 then
+        lines[1] = table.concat(stats, " · ")
+    end
+    line(lines, L.upgradeDetailInstead:format(P.replaced(result)))
     return table.concat(lines, "\n")
 end
 
+-- A source: its kind and name, and one meta line with its state and the
+-- facts that are known.
 local function routeText(route, facts, actionMatches)
-    local lines = {}
-    local state = L.rewardSourceState[route.state] or L.upgradeDetailUnknown
-    line(lines, L.upgradeDetailAvailability .. ": " .. state)
+    local kind = L.upgradePilotSourceKinds[route.kind] or L.upgradeDetailUnknown
+    local action = route.action
+    local name
+    if action and actionMatches then
+        name = action.source and nonempty(action.source.name) and action.source.name
+            or action.offer and nonempty(action.offer.member) and action.offer.member
+            or action.gearListing and nonempty(action.member) and action.member
+            or nil
+    end
+    local heading = name and (kind .. " · " .. Widgets.display(name)) or kind
+    local parts = { L.rewardSourceState[route.state] or L.upgradeDetailUnknown }
     for _, evidence in ipairs(route.evidence or {}) do
         if type(evidence.data) == "table" and evidence.data.kind then
             for _, value in ipairs(addon.RewardEquipmentView.sourceLines(evidence)) do
-                line(lines, value)
+                line(parts, value)
             end
         end
     end
-    local action = route.action
-    if action and actionMatches then
-        if action.source and nonempty(action.source.name) then
-            line(lines, Widgets.display(action.source.name))
-        end
-        if action.offer and nonempty(action.offer.member) then
-            line(lines, Widgets.display(action.offer.member))
-        end
-        if action.gearListing and nonempty(action.member) then
-            line(lines, Widgets.display(action.member))
-        end
-    end
     facts = type(facts) == "table" and facts or {}
-    fact(lines, L.upgradeDetailRequirements, facts.requirements, facts.requirementsComplete)
-    if route.kind == "craft" or route.kind == "artisan" or facts.materials ~= nil then
-        fact(lines, L.upgradeDetailMaterials, facts.materials, facts.materialsComplete)
+    if nonempty(facts.requirements) then
+        line(parts, L.upgradeDetailRequirements .. ": " .. Widgets.display(facts.requirements))
     end
-    return table.concat(lines, "\n")
+    if nonempty(facts.materials) then
+        line(parts, L.upgradeDetailMaterials .. ": " .. Widgets.display(facts.materials))
+    end
+    return heading, table.concat(parts, " · ")
+end
+
+local routeCaptions = {
+    dungeon = L.upgradeViewDungeon,
+    quest = L.upgradeViewQuest,
+    artisan = L.craftPersonalWith,
+    guild = L.recipeContact,
+}
+
+local function chip(parent, style)
+    local control = Theme.chip(parent, style, "")
+    control:Hide()
+    return control
 end
 
 function Detail.new(platform, parent)
@@ -138,35 +130,34 @@ function Detail.new(platform, parent)
     pane:SetFrameLevel(parent:GetFrameLevel() + 10)
     pane:EnableMouse(true)
     Theme.rectangle(pane, colors.content):SetAllPoints()
+    Theme.rectangle(pane, colors.surface):SetAllPoints()
+    Theme.outline(pane, colors.panelEdge)
     local self = setmetatable({ platform = platform, pane = pane, rows = {} }, Detail)
-    self.back = Theme.button(pane, L.upgradeDetailBack, 120, 26, function()
+    -- Header band: the item name in its quality color, with the real tooltip.
+    local band = CreateFrame("Frame", nil, pane)
+    band:SetPoint("TOPLEFT", 1, -1)
+    band:SetPoint("TOPRIGHT", -1, -1)
+    band:SetHeight(40)
+    Theme.rectangle(band, colors.panelHeader, "BORDER"):SetAllPoints()
+    Theme.line(band, "BOTTOM", colors.frame, 1, "ARTWORK")
+    self.band = band
+    self.back = Theme.button(band, L.upgradeDetailBack, 150, 26, function()
         self:backToList()
     end, true)
     Theme.styleButton(self.back, "secondary")
-    self.back:SetPoint("TOPLEFT", 0, 0)
-    self.back:SetPoint("TOPRIGHT", 0, 0)
-    self.compare = Theme.button(pane, L.upgradeCompare, 120, 26, function()
-        self:dispatch()
-    end, true)
-    Theme.styleButton(self.compare, "primary")
-    self.compare:SetPoint("BOTTOMLEFT", 0, 0)
-    self.compare:SetPoint("BOTTOMRIGHT", 0, 0)
-    local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 0, -34)
-    scroll:SetPoint("BOTTOMRIGHT", -24, 34)
-    self.scroll = scroll
-    self.content = CreateFrame("Frame", nil, scroll)
-    self.content:SetSize(1, 1)
-    scroll:SetScrollChild(self.content)
-    self.header = CreateFrame("Button", nil, self.content)
+    Theme.buttonFont(self.back, "meta")
+    self.back:SetPoint("RIGHT", -8, 0)
+    self.header = CreateFrame("Button", nil, band)
     self.header:EnableMouse(true)
+    self.header:SetPoint("TOPLEFT", 0, 0)
+    self.header:SetPoint("BOTTOMRIGHT", self.back, "BOTTOMLEFT", -6, -7)
     self.icon = self.header:CreateTexture(nil, "ARTWORK")
-    self.icon:SetSize(42, 42)
-    self.icon:SetPoint("TOPLEFT", 0, 0)
-    self.name = Theme.font(text(self.header, "GameFontNormalLarge", colors.text), "panel")
-    self.name:SetPoint("TOPLEFT", 50, 0)
-    self.name:SetPoint("TOPRIGHT", 0, 0)
-    self.quality = Theme.font(text(self.header, "GameFontHighlightSmall", colors.muted), "meta")
+    self.icon:SetSize(26, 26)
+    self.icon:SetPoint("LEFT", 10, 0)
+    self.name = Theme.text(self.header, "panel", colors.goldTitle)
+    self.name:SetPoint("LEFT", 44, 0)
+    self.name:SetPoint("RIGHT", 0, 0)
+    self.name:SetWordWrap(false)
     self.header:SetScript("OnEnter", function()
         if self:refresh() and self.link and GameTooltip and GameTooltip.SetHyperlink then
             GameTooltip:SetOwner(self.header, "ANCHOR_RIGHT")
@@ -177,7 +168,29 @@ function Detail.new(platform, parent)
     self.header:SetScript("OnLeave", function()
         hideTooltip(self)
     end)
-    self.status = text(self.content, "GameFontHighlightSmall", colors.gold)
+    self.compare = Theme.button(pane, L.upgradeCompare, 120, 34, function()
+        self:dispatch()
+    end, true)
+    Theme.styleButton(self.compare, "primary")
+    self.compare:SetPoint("BOTTOMLEFT", 12, 12)
+    self.compare:SetPoint("BOTTOMRIGHT", -12, 12)
+    local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 12, -52)
+    scroll:SetPoint("BOTTOMRIGHT", -30, 56)
+    self.scroll = scroll
+    self.content = CreateFrame("Frame", nil, scroll)
+    self.content:SetSize(1, 1)
+    scroll:SetScrollChild(self.content)
+    self.chips = {
+        quality = chip(self.content, "sky"),
+        gain = chip(self.content, "green"),
+        level = chip(self.content, "gold"),
+        estimate = chip(self.content, "grey"),
+    }
+    self.gain = self.chips.gain.label
+    self.quality = self.chips.quality.label
+    self.status = text(self.content, "GameFontHighlightSmall", colors.muted)
+    Theme.font(self.status, "meta")
     self.whyTitle = Theme.font(text(self.content, "GameFontNormalLarge", colors.muted), "label")
     self.whyTitle:SetText(L.upgradeDetailWhy:upper())
     self.why = Theme.font(text(self.content, "GameFontHighlight", colors.text), "body")
@@ -198,17 +211,32 @@ function Detail.new(platform, parent)
     return self
 end
 
+-- Docked in the right column of the list the panel needs no way back.
+function Detail:setDocked(docked)
+    self.wide = docked
+    self.back:SetShown(not docked)
+    self.header:ClearAllPoints()
+    self.header:SetPoint("TOPLEFT", 0, 0)
+    if docked then
+        self.header:SetPoint("BOTTOMRIGHT", self.band, "BOTTOMRIGHT", -8, 0)
+    else
+        self.header:SetPoint("BOTTOMRIGHT", self.back, "BOTTOMLEFT", -6, -7)
+    end
+end
+
 function Detail:row(index)
     local row = self.rows[index]
     if row then
         return row
     end
-    local frame = Theme.plate(self.content)
+    local frame = CreateFrame("Frame", nil, self.content)
     row = { frame = frame }
-    Theme.line(frame, "LEFT", colors.gold, 3, "ARTWORK")
+    row.bullet = Theme.rectangle(frame, colors.gold, "ARTWORK")
+    row.bullet:SetSize(8, 8)
+    row.bullet:SetPoint("TOPLEFT", 0, -5)
     row.heading = Theme.font(text(frame, "GameFontNormal", colors.text), "body")
     row.body = Theme.font(text(frame, "GameFontHighlightSmall", colors.muted), "meta")
-    row.action = Theme.button(frame, L.upgradeDetailOpenRoute, 100, 26, function()
+    row.action = Theme.button(frame, L.upgradeDetailOpenRoute, 100, 28, function()
         if row.route then
             self:dispatch(row.route)
         end
@@ -224,21 +252,26 @@ function Detail:arrange(width)
         return
     end
     self.content:SetWidth(width)
-    local top
-    local function place(region, parent, x, y)
+    local function place(region, parent, x, y, right)
         region:ClearAllPoints()
         region:SetPoint("TOPLEFT", parent, "TOPLEFT", x, -y)
-        region:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -x, -y)
+        region:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -(right or 0), -y)
         return region:GetStringHeight()
     end
-    self.header:SetPoint("TOPLEFT", 0, 0)
-    self.header:SetPoint("TOPRIGHT", 0, 0)
-    self.quality:ClearAllPoints()
-    self.quality:SetPoint("TOPLEFT", 50, -self.name:GetStringHeight() - 3)
-    self.quality:SetPoint("TOPRIGHT", 0, -self.name:GetStringHeight() - 3)
-    local headerHeight = math.max(42, self.name:GetStringHeight() + 3 + self.quality:GetStringHeight())
-    self.header:SetHeight(headerHeight)
-    top = headerHeight + 10
+    local x, top = 0, 0
+    for _, key in ipairs({ "quality", "gain", "level", "estimate" }) do
+        local control = self.chips[key]
+        if control:IsShown() then
+            local chipWidth = control:GetWidth() or 40
+            if x > 0 and x + chipWidth > width then
+                x, top = 0, top + 26
+            end
+            control:ClearAllPoints()
+            control:SetPoint("TOPLEFT", self.content, "TOPLEFT", x, -top)
+            x = x + chipWidth + 6
+        end
+    end
+    top = top + (x > 0 and 30 or 0)
     for _, region in ipairs({ self.status, self.whyTitle, self.why, self.howTitle, self.noRoutes }) do
         if region:IsShown() then
             top = top + place(region, self.content, 0, top) + 8
@@ -249,13 +282,15 @@ function Detail:arrange(width)
             row.frame:ClearAllPoints()
             row.frame:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -top)
             row.frame:SetPoint("TOPRIGHT", self.content, "TOPRIGHT", 0, -top)
-            local y = 8
-            y = y + place(row.heading, row.frame, 8, y) + 5
-            y = y + place(row.body, row.frame, 8, y) + 8
+            local y = 0
+            y = y + place(row.heading, row.frame, 16, y) + 3
+            y = y + place(row.body, row.frame, 16, y) + 6
             if row.action:IsShown() then
                 row.action:ClearAllPoints()
-                row.action:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 8, -y)
-                row.action:SetPoint("TOPRIGHT", row.frame, "TOPRIGHT", -8, -y)
+                row.action:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 16, -y)
+                row.action:SetWidth(
+                    math.min(width - 16, math.ceil(Theme.textWidth(row.action.label, 7)) + 28)
+                )
                 y = y + 34
             end
             row.frame:SetHeight(y)
@@ -301,8 +336,10 @@ function Detail:refresh()
     end
     local current = not self.stale
     local status = current and self.baseStatus or L.comparisonUpdating
-    local changed = self.status:GetText() ~= status
+    local changed = self.status:GetText() ~= status or self.status:IsShown() == current
     Theme.setText(self.status, status)
+    -- The data confidence is a chip; the line only says the panel is updating.
+    self.status:SetShown(not current)
     self.compare:SetEnabled(current and self.link ~= nil and cb.onCompare ~= nil)
     for _, row in ipairs(self.rows) do
         if row.route then
@@ -375,25 +412,37 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
     end
     self.icon:SetTexture(icon or 134400)
     self.name:SetText(nonempty(item.name) and Widgets.display(item.name) or L.pickerUnknownItem)
-    self.name:SetTextColor(unpack(colors.text))
+    self.name:SetTextColor(unpack(colors.goldTitle))
     local quality = knownAppearance and appearance.quality
-    local qualityText, qualityColor
+    if type(quality) ~= "number" and addon.Profile.id(item.id) then
+        quality = Theme.itemQuality(item.id)
+    end
+    local qualityText
     if type(quality) == "number" and quality >= 0 and quality <= 8 and quality % 1 == 0 then
         qualityText = _G["ITEM_QUALITY" .. quality .. "_DESC"]
-        qualityColor = _G.ITEM_QUALITY_COLORS and _G.ITEM_QUALITY_COLORS[quality]
+        self.name:SetTextColor(unpack(Theme.qualityColor(quality)))
     end
-    if
-        qualityColor
-        and type(qualityColor.r) == "number"
-        and type(qualityColor.g) == "number"
-        and type(qualityColor.b) == "number"
-    then
-        self.name:SetTextColor(qualityColor.r, qualityColor.g, qualityColor.b, 1)
-    end
-    self.quality:SetText(
-        (qualityText or L.upgradeDetailQualityUnknown)
-            .. (baseIcon and (" · " .. L.upgradeDetailBaseIcon) or "")
+    local chips = self.chips
+    Theme.setChip(
+        chips.quality,
+        quality == 2 and "green" or quality == 3 and "sky" or quality and quality >= 4 and "gold" or "grey",
+        qualityText or L.upgradeDetailQualityUnknown
     )
+    chips.quality:SetShown(qualityText ~= nil)
+    Theme.setChip(chips.gain, "green", (P.gain(result)))
+    chips.gain:Show()
+    local level = item.minLevel
+    chips.level:SetShown(type(level) == "number" and level > 1)
+    if chips.level:IsShown() then
+        Theme.setChip(chips.level, "gold", L.upgradeDetailLevel:format(level))
+    end
+    local estimate = result.simulation or P.isPartial(result)
+    chips.estimate:SetShown(estimate and true or false)
+    if estimate then
+        Theme.setChip(chips.estimate, "grey", L.upgradeDetailEstimateChip)
+    end
+    self.icon:SetShown(true)
+    self.baseIcon = baseIcon
     self.baseStatus = result.simulation and L.upgradeDetailEstimate
         or (
             result.dataConfidence == "observed"
@@ -424,15 +473,46 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
                         count = count + 1
                         local row = self:row(count)
                         row.route = route
-                        row.heading:SetText(L.upgradePilotSourceKinds[route.kind] or L.upgradeDetailUnknown)
-                        row.body:SetText(routeText(route, routeFacts and routeFacts[route], actionMatches))
-                        row.action:SetShown(
-                            actionMatches and callbacks.onRoute ~= nil and callbacks.canRoute ~= nil
+                        local heading, body =
+                            routeText(route, routeFacts and routeFacts[route], actionMatches)
+                        row.heading:SetText(heading)
+                        row.body:SetText(body)
+                        local actionable = actionMatches
+                            and callbacks.onRoute ~= nil
+                            and callbacks.canRoute ~= nil
+                        row.action:SetShown(actionable)
+                        Theme.setText(row.action, routeCaptions[route.kind] or L.upgradeDetailOpenRoute)
+                        row.bullet:SetColorTexture(
+                            unpack(actionable and colors.gold or Theme.chipStyles.grey[2])
                         )
                         row.frame:Show()
                     end
                 end
             end
+        end
+    end
+    -- A copy already in the bags or the bank is a source without an action.
+    local copies = {}
+    for _, route in ipairs(not result.simulation and entry.pilotSources or {}) do
+        if route.kind == "bags" or route.kind == "bank" then
+            copies[#copies + 1] = route
+        end
+    end
+    if #copies == 0 and not result.simulation and (entry.kind == "bags" or entry.kind == "bank") then
+        copies[1] = { kind = entry.kind, data = { observedAt = entry.observedAt } }
+    end
+    for _, route in ipairs(copies) do
+        if not seen[route.kind] then
+            seen[route.kind] = true
+            count = count + 1
+            local row = self:row(count)
+            row.route = nil
+            local at = route.kind == "bank" and type(route.data) == "table" and route.data.observedAt
+            row.heading:SetText(L.upgradePilotSourceKinds[route.kind])
+            row.body:SetText(at and L.upgradeBankCopy:format(addon.CalendarDate.formatRome(at)) or "")
+            row.action:Hide()
+            row.bullet:SetColorTexture(unpack(colors.gold))
+            row.frame:Show()
         end
     end
     self.noRoutes:SetShown(count == 0)

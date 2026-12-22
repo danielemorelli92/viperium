@@ -82,17 +82,21 @@ function View.new(core, frame, heading, _, openUpgrade)
     self.ready:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", 0, 5)
 
     -- Zone quests, recommended quests and class quests share the list.
-    local x = 0
+    -- One segmented strip, as the sub-views of Equipaggiamento.
+    local items = {}
     for _, mode in ipairs(modes) do
-        local chip = Theme.filterChip(pane, L.experienceModes[mode], 60, function()
-            self:setMode(mode)
-        end, chipHeight)
-        fit(chip, 60, 20)
-        chip:SetPoint("TOPLEFT", hero, "BOTTOMLEFT", x, -sizes.gap)
-        x = x + chip:GetWidth() + 6
-        self.modeChips[mode] = chip
+        items[#items + 1] = { mode, L.experienceModes[mode] }
     end
-    local top = sizes.gap + chipHeight + sizes.gap
+    self.modeBar = Theme.segmented(pane, items, function(mode)
+        if mode ~= self.mode then
+            self:setMode(mode)
+        end
+    end, chipHeight + 4)
+    self.modeBar:SetPoint("TOPLEFT", hero, "BOTTOMLEFT", 0, -sizes.gap)
+    for _, mode in ipairs(modes) do
+        self.modeChips[mode] = self.modeBar.buttons[mode]
+    end
+    local top = sizes.gap + chipHeight + 4 + sizes.gap
 
     -- Suggested zones on the right.
     local zones = Theme.panel(pane, L.experienceZones)
@@ -100,6 +104,12 @@ function View.new(core, frame, heading, _, openUpgrade)
     zones:SetPoint("BOTTOMRIGHT")
     zones:SetWidth(detailWidth)
     self.zonePanel = zones
+    -- The right column grows with the window, so quest details keep room.
+    pane:HookScript("OnSizeChanged", function(_, width)
+        if type(width) == "number" and width > 0 then
+            zones:SetWidth(math.max(detailWidth, math.min(340, math.floor(width * 0.36))))
+        end
+    end)
     self.zoneMap = Theme.actionButton(zones, "secondary", L.experienceZoneMap, 150, function()
         local platform = self.core.platform
         if self.shownZone and not platform:inCombat() then
@@ -307,10 +317,7 @@ function View:refresh(force)
     self.snapshot, self.loading, self.width, self.drawnMode = snapshot, loading, width, self.mode
     self.content:SetWidth(width)
     local questMode = self.mode ~= "zones"
-    for mode, chip in pairs(self.modeChips) do
-        Theme.selectFilterChip(chip, mode == self.mode)
-        chip:SetEnabled(mode ~= self.mode)
-    end
+    self.modeBar.select(self.mode)
     self.zonePanel:SetShown(not questMode)
     self.zoneMap:SetShown(false)
     if self.questPanel then
@@ -450,10 +457,11 @@ function View:makeQuestPanel()
         self.details:arrange(width)
     end)
     local half = math.floor((detailWidth - 2 * sizes.panelPadding - 8) / 2)
-    self.journal = Theme.actionButton(panel, "secondary", L.activityOpenQuest, half, function()
+    self.journal = Theme.actionButton(panel, "primary", L.activityOpenQuest, half, function()
         self:openQuest()
     end, sizes.compactButton)
     self.journal:SetPoint("BOTTOMLEFT", sizes.panelPadding, sizes.panelPadding)
+    self.journal:SetPoint("RIGHT", panel, "BOTTOM", -4, 0)
     self.compare = Theme.actionButton(panel, "secondary", L.experienceCompare, half, function()
         local row = self.selectedQuest
         local item = addon.Activities.recommendedItem(row)
@@ -462,6 +470,7 @@ function View:makeQuestPanel()
         end
     end, sizes.compactButton)
     self.compare:SetPoint("BOTTOMRIGHT", -sizes.panelPadding, sizes.panelPadding)
+    self.compare:SetPoint("LEFT", panel, "BOTTOM", 4, 0)
     self.questPanel, self.questScroll = panel, scroll
 end
 
