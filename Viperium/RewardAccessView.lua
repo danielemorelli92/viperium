@@ -13,6 +13,15 @@ local captions = {
     ubrs = "accessUBRS",
     scholomance = "accessScholomance",
 }
+-- The instance each attunement opens, for the cover of the detail.
+local instances = {
+    dalaran = "cityOfDalaran",
+    scholomance = "scholomance",
+    ubrs = "upperBlackrockSpire",
+    onyxia = "onyxiasLair",
+    barrow = "barrowDeeps",
+}
+local coverHeight = 104
 local stateChips = { ready = "green", locked = "grey", active = "sky", verify = "gold" }
 local markers = {
     done = { "green", "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t" },
@@ -67,8 +76,14 @@ function View.new(core, frame, heading)
     detail:SetPoint("BOTTOMRIGHT")
     self.detail = detail
     -- The steps scroll inside the panel when the window is short.
+    -- A picture of the instance on top of the steps.
+    local cover = addon.Art.banner(detail.body, core.platform, Theme.hex("#19261F"), true)
+    cover:SetPoint("TOPLEFT", detail.header, "BOTTOMLEFT", 0, -1)
+    cover:SetPoint("TOPRIGHT", detail.header, "BOTTOMRIGHT", 0, -1)
+    cover:SetHeight(coverHeight)
+    self.cover = cover
     local scroll = CreateFrame("ScrollFrame", nil, detail.body, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("TOPLEFT", 0, -(coverHeight - sizes.panelPadding + 10))
     scroll:SetPoint("BOTTOMRIGHT", -22, 0)
     local content = CreateFrame("Frame", nil, scroll)
     content:SetSize(300, 300)
@@ -268,6 +283,10 @@ function View:refresh(force)
         end
     end
     Theme.setText(self.detail.title, L[captions[self.target]])
+    local subject = addon.Art.dungeonSubject(instances[self.target])
+    if not (self.cover.subject and subject and self.cover.subject.dungeonKey == subject.dungeonKey) then
+        self.cover:set(subject)
+    end
     if not core:verified() then
         self.lastDalaran = nil
         self:render({}, { { text = L.unavailable, state = "info" } })

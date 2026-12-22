@@ -230,13 +230,17 @@ function View:buildHeader(frame)
     )
     Theme.outline(banner, colors.frame)
     self.header = banner
+    self.trophy = addon.Art.iconTile(banner, 40)
+    self.trophy:SetPoint("LEFT", 12, 0)
+    addon.Art.setIconTile(self.trophy, addon.Art.kindIcons.tournaments)
+    local textLeft = self.trophy:IsShown() and 64 or 14
     self.kicker = Theme.text(banner, "label", colors.muted)
-    self.kicker:SetPoint("TOPLEFT", 14, -9)
+    self.kicker:SetPoint("TOPLEFT", textLeft, -9)
     self.title = Theme.text(banner, "page", colors.goldBright)
     if self.title.SetFont then
         self.title:SetFont(Theme.fonts.serif, 22, "")
     end
-    self.title:SetPoint("TOPLEFT", 14, -24)
+    self.title:SetPoint("TOPLEFT", textLeft, -24)
     self.title:SetWordWrap(false)
     self.chips = {}
     for index = 1, 3 do

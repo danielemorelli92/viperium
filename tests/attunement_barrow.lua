@@ -90,6 +90,7 @@ local core = {
         end,
     },
 }
+assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardAccessView.lua"))("Viperium", addon)
 local L = addon.L
 local view = addon.RewardAccessView.new(core, widget(), widget())

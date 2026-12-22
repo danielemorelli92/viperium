@@ -1063,6 +1063,35 @@ function UI:unreadNotices()
     return self.unreadCount
 end
 
+-- The place behind the banner for each section: the player's zone for Home and
+-- Progressione, a capital or a landmark zone for the others.
+local bannerMaps = {
+    guild = 1454,
+    crafting = 1458,
+    adventures = 1449,
+    events = 1456,
+    treasury = 1446,
+    tools = 1454,
+}
+
+function UI:refreshBannerArt(group)
+    local art = self.bannerArt
+    if not art then
+        return
+    end
+    local map = bannerMaps[group]
+    if not map then
+        local platform = self.core.platform
+        local api = platform.api.C_Map
+        map = api and platform:read(api.GetBestMapForUnit, "player")
+        map = addon.isInteger(map, 1, 100000) and map or 1411
+    end
+    if art.subject and art.subject.map == map then
+        return
+    end
+    art:set({ map = map })
+end
+
 function UI:refreshNavigation(memberAccess, adminVisible, authority)
     local sizes = Theme.sizes
     local current = pageGroups[self.page]
@@ -1070,6 +1099,7 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
         self.page, current = "overview", pageGroups.overview
     end
     self.groupPages[current.key] = self.page
+    self:refreshBannerArt(current.key)
 
     local y = -16
     local counts = self:railCounts(memberAccess)
@@ -1374,13 +1404,13 @@ function UI:build()
     titleBar:SetPoint("TOPRIGHT", -sizes.frame, -sizes.frame)
     titleBar:SetHeight(sizes.banner)
     self.titleBar = titleBar
-    local art = titleBar:CreateTexture(nil, "BACKGROUND")
-    art:SetAllPoints()
-    art:SetTexture("Interface\\AddOns\\Viperium\\DrownedCity.tga")
-    art:SetTexCoord(0, 1, 0.52, 0.685)
-    local shade = titleBar:CreateTexture(nil, "BORDER")
-    shade:SetAllPoints()
-    Theme.gradient(shade, { 0.055, 0.078, 0.067, 0.96 }, { 0.055, 0.078, 0.067, 0.35 }, "HORIZONTAL")
+    -- The banner shows the map of a place that fits the open section (see
+    -- UI:refreshBannerArt), under the emblem, the title and the buttons.
+    local art = addon.Art.banner(frame, self.core.platform, colors.window, true, 0.45)
+    art:SetAllPoints(titleBar)
+    art:SetFrameLevel(frame:GetFrameLevel() + 1)
+    titleBar:SetFrameLevel(frame:GetFrameLevel() + 4)
+    self.bannerArt = art
     Theme.line(titleBar, "BOTTOM", colors.frameShadow, 1, "ARTWORK")
     Theme.line(titleBar, "BOTTOM", colors.frame, 2, "ARTWORK", 1)
     titleBar:EnableMouse(true)

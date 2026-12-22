@@ -310,6 +310,7 @@ function View:renderList(rows, at)
         if row then
             local author = core.roster.members[row.owner] or {}
             Theme.setRoundAvatar(widget.avatar, author.target, colors.gold)
+            addon.Art.setPortrait(widget.avatar, author.classID)
             Theme.setText(widget.title, display(row.text))
             Theme.setText(
                 widget.meta,
@@ -340,6 +341,7 @@ function View:renderDetail(active, at, publish, wide)
     local online = author.presence == "memberStatusOnline"
     local color = Theme.classColor(author.classID)
     Theme.setRoundAvatar(self.author, author.target, color, online)
+    addon.Art.setPortrait(self.author, author.classID)
     Theme.setText(self.authorName, display(author.target or L.none))
     self.authorName:SetTextColor(unpack(color))
     Theme.setText(self.presence, online and L.announcementOnline or "")
