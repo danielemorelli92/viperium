@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Equipaggiamento › Per me: comparisons of ordinary items are no longer all "incomplete" (an item outside any set and a green "Equip:" stat line are read as complete), so real upgrades are suggested again. The "Da verificare" group is gone: an incomplete comparison is listed only when it is a likely gain, in its slot and source, marked "stima parziale", with icon, slot, replaced item, gain, the game tooltip (with the worn item) and the detail. The gain is a percentage of your whole equipment, and the detail shows it for each role of your class (for a Druid: Orso, Gatto, Equilibrio, Cura). The last list is kept across logins and shown at once while it refreshes.
 - 3.0.1 (after the first in-game test of 3.0.0): every page redrawn after the approved mockup. Shell with diamond corners, guild subtitle, Scaglie counter, rail count badges, "Il mio personaggio" card, a collapsible rail and a sync/version footer; Home becomes "Da fare oggi" with three panels (open orders, upcoming events, groups); themed scroll bars, dropdowns, input boxes, check boxes and addon tooltips; Equipaggiamento grouped by source or slot with a docked item detail; restyled Gilda, Artigianato, Avventure, Eventi, Tesoro, Notifiche and Impostazioni. Fixes the Progressione anchor error that stacked half-built panes, the rail hover hiding its label, and many overlaps at the minimum window size.
 - Offline preview of the window (`bash scripts/preview.sh`) with a layout lint run by `scripts/check.sh`; the test client refuses circular anchors like the game.
 

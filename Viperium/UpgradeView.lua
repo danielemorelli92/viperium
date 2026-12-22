@@ -420,6 +420,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         end)
         control:SetHeight(38)
         Widgets.itemIcon(control, 24, 10)
+        control.compareTooltip = true
         control:HookScript("OnEnter", function(owner)
             if owner.sourceDetails and GameTooltip and GameTooltip.AddLine and GameTooltip:IsOwned(owner) then
                 for _, text in ipairs(owner.sourceDetails) do
