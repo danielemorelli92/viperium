@@ -137,11 +137,17 @@ local function makePage(ui, name)
             ui:navigate(page, card, target)
         end)
     elseif name == "rewardAccess" or name == "rewardExperience" then
-        return view.new(core, frame, heading, function()
+        local page = view.new(core, frame, heading, function()
             ui:navigate("overview")
         end, function(row, item)
             ui:navigate("upgrades", nil, { id = item.id, source = row, result = item.comparisonResult })
         end)
+        if page and name == "rewardExperience" then
+            page.openHelp = function(quest)
+                ui:openGroupHelp(quest)
+            end
+        end
+        return page
     elseif name == "recipeExchange" then
         return view.new(core, frame, heading, function()
             ui:navigate("crafting")
@@ -2533,5 +2539,24 @@ function UI:combatEnded()
             self:notify(notice.key, notice.subject, notice.points, entry, notice.importance)
             return
         end
+    end
+end
+
+-- Progressione › Esperienza: "Cerca aiuto in gilda" opens the help request
+-- of Avventure › Gruppi with the journal quest already chosen.
+function UI:openGroupHelp(quest)
+    if not quest or not addon.Profile.id(quest.id) or not addon.pageAvailable("groups") then
+        return
+    end
+    self:navigate("groups")
+    local groups = self.page == "groups" and self.groups
+    if not groups then
+        return
+    end
+    groups:begin("help")
+    local input = groups.input
+    if groups.screen == "form" and input and input.kind == "help" then
+        input.quests, input.questNames = { quest.id }, { [quest.id] = quest.name }
+        groups:refresh()
     end
 end

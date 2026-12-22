@@ -2939,7 +2939,9 @@ test(
         equal(lines[#lines], addon.L.upgradeSetUncertain)
         -- No observed affected set: ordinary independent comparison retains U10 behavior.
         local independent = assert(service:compare(900020))
-        equal(independent.item.metadata.set.state, "missing")
+        -- A complete tooltip without a set line confirms the item has no set.
+        equal(independent.item.metadata.set.state, "known")
+        equal(independent.item.metadata.set.value, false)
         equal(independent.setPartial, false)
         equal(independent.setDelta, 0)
         assert(Upgrade.isRecommendation(independent))

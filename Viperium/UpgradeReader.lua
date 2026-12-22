@@ -213,6 +213,50 @@ local function observation(value, source, unit, state)
     }
 end
 
+-- Stats Forever shows as green "Equip:" lines rather than "+N Stat" lines.
+local equipLineStats = {
+    attackPower = true,
+    rangedAttackPower = true,
+    feralAttackPower = true,
+    spellPower = true,
+    spellDamage = true,
+    holyDamage = true,
+    healing = true,
+    critRating = true,
+    hitRating = true,
+    expertiseRating = true,
+    hasteRating = true,
+    defenseRating = true,
+    dodgeRating = true,
+    parryRating = true,
+    blockRating = true,
+    blockValue = true,
+    mana = true,
+}
+
+-- Whether every number of an "Equip:" line is the value of a known equip
+-- stat read from GetItemStats.
+local function coveredByStats(item, text)
+    if type(text) ~= "string" or not item.statData then
+        return false
+    end
+    local found = false
+    for number in text:gmatch("%d+") do
+        local value, matched = tonumber(number), false
+        for stat, field in pairs(item.statData) do
+            if equipLineStats[stat] and field.state == "known" and field.value == value then
+                matched = true
+                break
+            end
+        end
+        if not matched then
+            return false
+        end
+        found = true
+    end
+    return found
+end
+
 local function readTooltip(platform, link, item)
     local api = platform.api
     local reader, enum = api.C_TooltipInfo, api.Enum
@@ -224,11 +268,12 @@ local function readTooltip(platform, link, item)
         return
     end
     item.requirementsRead = type(types.UsageRequirement) == "number"
+    item.tooltipComplete = true
     local requirements = enum.TooltipDataUsageRequirementType
     for _, raw in ipairs(lines) do
         local line = platform:plain(raw)
         if type(line) ~= "table" then
-            item.requirementsRead, item.partial = false, true
+            item.requirementsRead, item.partial, item.tooltipComplete = false, true, false
         else
             local kind = platform:plain(line.type)
             local left, right = platform:plain(line.leftText), platform:plain(line.rightText)
@@ -277,6 +322,16 @@ local function readTooltip(platform, link, item)
                 elseif kind == types.GemSocket or kind == types.GemSocketEnchantment then
                     effect = "socket"
                 end
+                -- An "Equip:" line whose amount is already a GetItemStats
+                -- stat (Forever renders spell power, attack power and
+                -- ratings this way) is that stat, not an extra effect.
+                if
+                    effect == "trigger"
+                    and kind == types.ItemSpellTriggerOnEquip
+                    and coveredByStats(item, left)
+                then
+                    effect = nil
+                end
                 if effect then
                     item.partial = true
                     local description = addon.Profile.validText(left, 240) and left or nil
@@ -304,6 +359,9 @@ local function readTooltip(platform, link, item)
                         item.capacity = capacity
                     end
                 end
+            end
+            if type(left) == "string" and left:find("%(%d+/%d+%)%s*$") then
+                item.setLineSeen = true
             end
             tooltipStat(item, "armor", amountIn(left, api.ARMOR_TEMPLATE))
             if item.invType == "INVTYPE_SHIELD" and type(api.SHIELD_BLOCK_TEMPLATE) == "string" then
@@ -630,10 +688,22 @@ function Reader.item(platform, input)
     if type(classes.Weapon) == "number" then
         weaponClass = item.weapon
     end
+    -- GetItemInfo gives no setID for an item outside any set. A complete
+    -- tooltip without a "Set name (n/m)" line confirms that absence.
+    local setValue = item.setID
+    if
+        setValue == nil
+        and not setSecret
+        and not item.setIdentityUnknown
+        and item.tooltipComplete
+        and not item.setLineSeen
+    then
+        setValue = false
+    end
     item.metadata = {
         identity = identityData,
         set = observation(
-            item.setID,
+            setValue,
             info,
             "setID",
             setSecret and "missing" or item.setIdentityUnknown and "conflict" or nil

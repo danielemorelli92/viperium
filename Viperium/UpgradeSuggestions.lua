@@ -166,6 +166,26 @@ local function catalogueCandidates(slot, core)
     end
 end
 
+-- The roles a class can fill; the detail shows the gain for each.
+local roleModes = {
+    [1] = { "TANK", "physical" },
+    [2] = { "TANK", "physical", "HEALER" },
+    [5] = { "HEALER", "caster" },
+    [7] = { "physical", "caster", "HEALER" },
+    [11] = { "TANK", "physical", "caster", "HEALER" },
+}
+
+function Suggestions.roleContexts(service, member)
+    local roles = {}
+    for _, mode in ipairs(roleModes[member.classID] or {}) do
+        local loadout = service:loadout(member, mode)
+        if loadout and loadout.context then
+            roles[#roles + 1] = { mode = mode, context = loadout.context }
+        end
+    end
+    return #roles > 1 and roles or nil
+end
+
 local notePriority = { upgradePilotNotEligible = 1, upgradePilotNoGain = 2, rewardComparisonIncomplete = 3 }
 
 local function note(group, state)
@@ -467,8 +487,19 @@ local function retainVerification(group, pilot, result, reason, candidate)
         or candidate and candidate.eligibility and candidate.eligibility.value == false
         or reason == "upgradeIneligible"
         or reason == "upgradeArmorMismatch"
+        -- Only a likely gain is worth listing as an estimate: an incomplete
+        -- comparison that already scores lower is never shown as an upgrade.
+        or not (type(result.delta) == "number" and result.delta > 0)
+        or result.buildTransitionPartial
+        or result.armorConditional
     then
         return
+    end
+    -- A replaced item whose new link is still unread is not the worn item.
+    for _, equipped in pairs(result.equipped or {}) do
+        if equipped and equipped.pendingLink then
+            return
+        end
     end
     local item = pilot.item
     local entry = group.verificationIndex and group.verificationIndex[item.identity]
@@ -485,7 +516,15 @@ local function retainVerification(group, pilot, result, reason, candidate)
             if not entry then
                 group.verificationOptions = group.verificationOptions or {}
                 group.verificationIndex = group.verificationIndex or {}
-                entry = { id = item.id, name = item.name, identity = item.identity, sources = {}, seen = {} }
+                entry = {
+                    id = item.id,
+                    name = item.name,
+                    identity = item.identity,
+                    comparison = result,
+                    sources = {},
+                    routes = {},
+                    seen = {},
+                }
                 group.verificationOptions[#group.verificationOptions + 1] = entry
                 group.verificationIndex[item.identity] = entry
             end
@@ -494,6 +533,23 @@ local function retainVerification(group, pilot, result, reason, candidate)
                 entry.seen[key] = true
                 entry.sources[#entry.sources + 1] =
                     { kind = source.kind, name = source.name, dungeon = source.dungeon }
+                -- The same route shape as RewardEquipment.buildCache.
+                local why = type(source.effortReason) == "string"
+                    and source.effortReason ~= ""
+                    and source.effortReason
+                local effort = why
+                        and (source.effort == "low" or source.effort == "moderate" or source.effort == "high")
+                        and source.effort
+                    or "unknown"
+                entry.routes[#entry.routes + 1] = {
+                    key = source.key,
+                    kind = source.kind,
+                    state = (source.state == "ready" or source.state == "locked") and source.state
+                        or "unknown",
+                    effort = effort,
+                    effortReason = effort ~= "unknown" and why or nil,
+                    data = source,
+                }
             end
         end
     end
@@ -778,6 +834,10 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
             end
             if loadout then
                 rows.pending = loadout.pending
+                if not selection and loadout.equipment and loadout.context then
+                    rows.equipment = loadout.equipment
+                    rows.roles = Suggestions.roleContexts(service, core.roster.members[core.character])
+                end
                 local count = 0
                 local function step()
                     if count == 12 then

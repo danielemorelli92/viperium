@@ -429,7 +429,9 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
         qualityText or L.upgradeDetailQualityUnknown
     )
     chips.quality:SetShown(qualityText ~= nil)
-    Theme.setChip(chips.gain, "green", (P.gain(result)))
+    local percent = P.percent(result)
+    local gainText = percent or P.gain(result)
+    Theme.setChip(chips.gain, (result.deltaRaw or 0) < 0 and "red" or "green", gainText)
     chips.gain:Show()
     local level = item.minLevel
     chips.level:SetShown(type(level) == "number" and level > 1)
@@ -455,7 +457,22 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
     if not link then
         self.baseStatus = self.baseStatus .. " · " .. L.upgradeDetailVariantUnknown
     end
-    self.why:SetText(whyText(result))
+    local why = whyText(result)
+    local roles = callbacks.rolePercents and callbacks.rolePercents(entry, result)
+    if type(roles) == "table" and #roles > 1 then
+        local parts = {}
+        for _, role in ipairs(roles) do
+            local value = P.percent(role.percent)
+            if value then
+                local tint = role.percent < 0 and "ffffb3a8" or "ff8fd9b2"
+                parts[#parts + 1] = Widgets.display(role.label) .. " |c" .. tint .. value .. "|r"
+            end
+        end
+        if #parts > 1 then
+            why = why .. "\n" .. table.concat(parts, " · ")
+        end
+    end
+    self.why:SetText(why)
     local count, seen = 0, {}
     if link and not result.simulation then
         for _, group in ipairs(saved.sourceGroups or {}) do
@@ -500,6 +517,34 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
     end
     if #copies == 0 and not result.simulation and (entry.kind == "bags" or entry.kind == "bank") then
         copies[1] = { kind = entry.kind, data = { observedAt = entry.observedAt } }
+    end
+    -- Catalogue routes of an estimate row (a dungeon boss, a quest) without
+    -- a matching activity route: where to look, without an action.
+    for _, route in ipairs(not result.simulation and entry.pilotSources or {}) do
+        local data = type(route.data) == "table" and route.data or nil
+        if
+            data
+            and route.kind ~= "bags"
+            and route.kind ~= "bank"
+            and type(route.key) == "string"
+            and not seen[route.key]
+        then
+            seen[route.key] = true
+            count = count + 1
+            local row = self:row(count)
+            row.route = nil
+            local instance = data.dungeon and addon.DungeonData.instances[data.dungeon]
+            local place = instance and instance.names[1]
+            row.heading:SetText(
+                place and Widgets.display(place)
+                    or L.upgradePilotSourceKinds[route.kind]
+                    or L.upgradeDetailUnknown
+            )
+            row.body:SetText(nonempty(data.name) and Widgets.display(data.name) or "")
+            row.action:Hide()
+            row.bullet:SetColorTexture(unpack(colors.gold))
+            row.frame:Show()
+        end
     end
     for _, route in ipairs(copies) do
         if not seen[route.kind] then

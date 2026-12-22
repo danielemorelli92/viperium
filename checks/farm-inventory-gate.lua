@@ -393,12 +393,14 @@ assert(farm.action.itemID == 4304 and view.scroll:GetVerticalScroll() == 0)
 assert(farm.action.detail.text:find("In borsa: 100", 1, true))
 local mapButton = farm.mapButtons[1]
 assert(mapButton.text:find("Apri mappa", 1, true))
-view:layout(620)
-assert(mapButton.left == 410 and mapButton.topOffset < farm.action.topOffset
-    and mapButton.topOffset > farm.action.topOffset - farm.action.height)
-view:layout(300)
-assert(mapButton.left == 0 and mapButton.topOffset < farm.action.topOffset - farm.action.height)
-assert(farm.progressTrack.topOffset > farm.action.topOffset and farm.routeRows[1].topOffset < farm.action.topOffset)
+-- The map action stays inside the action card, in the path column, at any width.
+for _, width in ipairs({620, 300}) do
+    view:layout(width)
+    assert(mapButton.left > 0 and mapButton.left + mapButton.width <= farm.pathBox.width)
+    assert(mapButton.topOffset < farm.action.topOffset
+        and mapButton.topOffset - mapButton.height > farm.action.topOffset - farm.action.height)
+end
+assert(not farm.progressTrack:IsShown() and farm.routeRows[1].topOffset < farm.action.topOffset)
 assert(farm.routeToggle:IsShown())
 local shortRoute, currentAction = farm.routeRows[1].label.text, farm.action.label.text
 local viewport = view.scroll:GetHeight()

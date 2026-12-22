@@ -756,6 +756,21 @@ local function score(item, slot, context, changes, factor)
     return sum
 end
 
+-- The score of everything worn under one context, the base of the gain
+-- percentage (as World of Tools' Gear+ shows it: the change of the whole
+-- character, not of the slot). Capped stats count at their plain weight.
+function Upgrade.equippedScore(equipment, context)
+    local plain = setmetatable({ capState = false }, { __index = context })
+    local total = 0
+    for _, slot in ipairs(addon.Profile.slots) do
+        local item = equipment[slot]
+        if type(item) == "table" and type(item.stats) == "table" then
+            total = total + score(item, slot, plain, {}, 1)
+        end
+    end
+    return total
+end
+
 local function coversOffhand(equipment)
     local main = equipment.MainHandSlot
     return main and main.invType == "INVTYPE_2HWEAPON" and equipment.SecondaryHandSlot == false
@@ -1823,6 +1838,11 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
         observedAt = at,
         gearLevel = levelCount == #replace and levels / levelCount or nil,
     }
+    local total = Upgrade.equippedScore(equipment, context)
+    if total > 0 then
+        result.equippedScore = total
+        result.gainPercent = result.delta / total * 100
+    end
     return finiteResult(result) and result or nil
 end
 

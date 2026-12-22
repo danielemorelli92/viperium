@@ -70,30 +70,43 @@ local function samePoint(waypoint, pin)
         and math.abs(position.y - pin.y) < 0.0005
 end
 
--- Places the user waypoint, unless the player tracks one of their own: a
--- waypoint is replaced only when absent or the one Viperium placed last.
--- No super tracking is set (World of Tools owns tracking).
-local function placePin(platform, map, x, y)
+local function inCombat(platform)
+    local combat = platform:read(platform.api.InCombatLockdown)
+    return combat == true or combat == 1
+end
+
+--- Places the user waypoint (coordinates 0-100), unless the player tracks
+--- one of their own: a waypoint is replaced only when absent or the one
+--- Viperium placed last. No super tracking is set (World of Tools owns
+--- tracking). Returns "placed", "kept" (the player's own stays) or nil.
+function WorldMap.placePin(platform, map, x, y)
     local maps, point = platform.api.C_Map, platform.api.UiMapPoint
+    x, y = coordinate(x), coordinate(y)
     if
-        type(maps) ~= "table"
+        not x
+        or not y
+        or not addon.isInteger(map, 1, 100000)
+        or type(maps) ~= "table"
         or type(point) ~= "table"
         or type(maps.SetUserWaypoint) ~= "function"
+        or inCombat(platform)
         or platform:read(maps.CanSetUserWaypointOnMap, map) ~= true
     then
-        return
+        return nil
     end
     if
         platform:read(maps.HasUserWaypoint) == true
         and not samePoint(platform:read(maps.GetUserWaypoint), WorldMap.pin)
     then
-        return
+        return "kept"
     end
     local waypoint = platform:read(point.CreateFromCoordinates, map, x / 100, y / 100)
-    if waypoint then
-        platform:read(maps.SetUserWaypoint, waypoint)
-        WorldMap.pin = { map = map, x = x / 100, y = y / 100 }
+    if not waypoint then
+        return nil
     end
+    platform:read(maps.SetUserWaypoint, waypoint)
+    WorldMap.pin = { map = map, x = x / 100, y = y / 100 }
+    return "placed"
 end
 
 --- Whether a zone can be shown: buttons hide when it cannot.
@@ -101,17 +114,13 @@ function WorldMap.available(platform)
     return nativeOpener(platform.api) ~= nil
 end
 
---- Opens the map on a zone (uiMapID) and, with coordinates (0-100), pins
---- the spot; `label` names it on World of Tools' map (the zone's name by
---- default). Returns true when a map was asked to open; nothing happens in
---- combat.
-function WorldMap.open(platform, map, x, y, label)
+--- Opens the map on a zone (uiMapID), centered on the coordinates (0-100)
+--- where the map can. `label` names the place on World of Tools' map (the
+--- zone's name by default). Returns true when a map was asked to open;
+--- nothing happens in combat.
+function WorldMap.show(platform, map, x, y, label)
     local open = nativeOpener(platform.api)
-    if not open or not addon.isInteger(map, 1, 100000) then
-        return false
-    end
-    local combat = platform:read(platform.api.InCombatLockdown)
-    if combat == true or combat == 1 then
+    if not open or not addon.isInteger(map, 1, 100000) or inCombat(platform) then
         return false
     end
     x, y = coordinate(x), coordinate(y)
@@ -120,8 +129,14 @@ function WorldMap.open(platform, map, x, y, label)
     end
     announce(platform, map, x, y, label)
     platform:read(open, map)
-    if x then
-        placePin(platform, map, x, y)
+    return true
+end
+
+--- What a map button calls: show() and, with coordinates, the pin.
+function WorldMap.open(platform, map, x, y, label)
+    if not WorldMap.show(platform, map, x, y, label) then
+        return false
     end
+    WorldMap.placePin(platform, map, x, y)
     return true
 end

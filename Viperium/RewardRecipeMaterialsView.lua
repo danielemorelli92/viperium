@@ -137,23 +137,6 @@ local function skillRank(skill)
         or L.rewardProfessionSkillUnknown
 end
 
-local function professionTitle(skill)
-    if skill.farmingSkinning then
-        return L.farmLeatherworkingCombined,
-            ("%s · %s"):format(skillRank(skill), skillRank(skill.farmingSkinning))
-    end
-    if skill.id == "combined" then
-        return L.rewardProfessionCombinedChoice,
-            ("%s %s · %s %s"):format(
-                skillName(skill.fishing),
-                skillRank(skill.fishing),
-                skillName(skill.cooking),
-                skillRank(skill.cooking)
-            )
-    end
-    return skillName(skill), skillRank(skill)
-end
-
 local function destinationName(platform, map)
     return map and (addon.NameCatalog.zoneName(platform, map) or L.rewardProfessionZones[map])
 end
@@ -241,6 +224,221 @@ function View:finishLayout(height)
     self:updateScroll()
 end
 
+-- The banner of a guide: "Percorso condiviso" with two professions, else
+-- "Percorso"; each bar shows rank → cap of the current rank.
+function View:presentBanner(selected)
+    local rows
+    if selected.farmingSkinning then
+        rows = { selected, selected.farmingSkinning }
+    elseif selected.id == "combined" then
+        rows = { selected.fishing, selected.cooking }
+    else
+        rows = { selected }
+    end
+    local names = {}
+    for index, bar in ipairs(self.bannerBars) do
+        local skill = rows[index]
+        local known = skill
+            and addon.isInteger(skill.maximum, 1, 65535)
+            and addon.isInteger(skill.rank, 0, skill.maximum)
+        bar:SetShown(skill ~= nil)
+        if skill then
+            names[#names + 1] = skillName(skill)
+            Theme.setText(bar.name, skillName(skill))
+            Theme.setText(
+                bar.value,
+                known and L.professionBannerRank:format(skill.rank, skill.maximum)
+                    or L.rewardProfessionSkillUnknown
+            )
+            bar.fraction = known and skill.rank / skill.maximum or 0
+        end
+    end
+    Theme.setText(self.guideCaption, (#rows > 1 and L.professionSharedPath or L.professionPath):upper())
+    Theme.setText(self.guideName, table.concat(names, " + "))
+end
+
+-- Bars beside the title when they fit, under it otherwise; returns the height.
+function View:layoutBanner(width)
+    local bars, back = {}, self.back
+    for _, bar in ipairs(self.bannerBars) do
+        if bar:IsShown() then
+            bars[#bars + 1] = bar
+        end
+    end
+    local title = Theme.textWidth(self.guideName, 9)
+    title = type(title) == "number" and title or 200
+    local caption = Theme.textWidth(self.guideCaption, 7)
+    title = math.max(title, type(caption) == "number" and caption or 0)
+    local backWidth = 128
+    local barWidth = 170
+    local beside = 14 + title + 24 + #bars * (barWidth + 22) + backWidth + 12 <= width
+    local x = beside and 14 + title + 24 or 14
+    for _, bar in ipairs(bars) do
+        bar:ClearAllPoints()
+        bar:SetWidth(barWidth)
+        if beside then
+            bar:SetPoint("TOPLEFT", x, -18)
+        else
+            bar:SetPoint("TOPLEFT", x, -50)
+        end
+        bar.fill:SetWidth(math.max(0.01, barWidth * (bar.fraction or 0)))
+        x = x + barWidth + 22
+    end
+    back:ClearAllPoints()
+    back:SetPoint(beside and "RIGHT" or "TOPRIGHT", -12, beside and 0 or -14)
+    return beside and 58 or 88
+end
+
+-- Guided path (board Professioni): "Il tuo percorso" with the current step
+-- card and the following steps on the left, "Materiali" on the right with
+-- the Raccogli/Asta sources and the buy-all action at its foot. Below 620
+-- points the materials panel follows the path.
+function View:layoutFarming(farm, width, top)
+    local gap, pad, header = 14, 12, 34
+    local two = width >= 620
+    local rightWidth = two and math.min(330, math.floor(width * 0.38)) or width
+    local leftWidth = two and width - rightWidth - gap or width
+    local guide = self.guide
+    local function put(widget, x, y, w, h)
+        widget:ClearAllPoints()
+        widget:SetPoint("TOPLEFT", guide, "TOPLEFT", x, -y)
+        widget:SetWidth(w)
+        widget:SetHeight(h)
+    end
+    farm.progressTrack:Hide()
+    -- Left: the path.
+    local inner = leftWidth - 2 * pad
+    local y = top + header + pad
+    local action = farm.action
+    if action:IsShown() then
+        local buttons = { farm.placeMapButton, farm.trainerMap }
+        for _, button in ipairs(farm.mapButtons or {}) do
+            buttons[#buttons + 1] = button
+        end
+        action.label:SetPoint("TOPLEFT", 46, -32)
+        action.label:SetPoint("TOPRIGHT", -12, -32)
+        local labelHeight = action.label:GetStringHeight()
+        action.detail:SetPoint("TOPLEFT", 46, -36 - labelHeight)
+        action.detail:SetPoint("TOPRIGHT", -12, -36 - labelHeight)
+        local detailHeight = action.detail:GetStringHeight()
+        farm.batchSummary:SetPoint("TOPLEFT", 46, -40 - labelHeight - detailHeight)
+        farm.batchSummary:SetPoint("TOPRIGHT", -12, -40 - labelHeight - detailHeight)
+        local summaryHeight = farm.batchSummary:IsShown() and farm.batchSummary:GetStringHeight() + 4 or 0
+        local inside = 44 + labelHeight + detailHeight + summaryHeight
+        inside = self:layoutStepLines(action, inside, inner)
+        -- The map actions sit in the card, wrapping as needed.
+        local x, rowTop, any = 12, inside + 6, false
+        for _, button in ipairs(buttons) do
+            if button:IsShown() then
+                local caption = Theme.textWidth(button.label or button, 7)
+                local buttonWidth =
+                    math.min(inner - 24, math.max(150, type(caption) == "number" and caption + 32 or 150))
+                if x > 12 and x + buttonWidth > inner - 12 then
+                    x, rowTop = 12, rowTop + 36
+                end
+                button:ClearAllPoints()
+                button:SetPoint("TOPLEFT", guide, "TOPLEFT", pad + x, -(y + rowTop))
+                button:SetSize(buttonWidth, 30)
+                x, any = x + buttonWidth + 8, true
+            end
+        end
+        local height = any and rowTop + 30 + 10 or inside + 6
+        put(action, pad, y, inner, height)
+        y = y + height + 8
+        -- Guidami changes how the whole page behaves, so it sits under the card.
+        if farm.toggle:IsShown() then
+            put(farm.toggle, pad, y, math.min(inner, 234), 28)
+            y = y + 36
+        end
+    else
+        for _, button in ipairs({ farm.trainerMap, farm.toggle }) do
+            if button:IsShown() then
+                put(button, pad, y, math.min(inner, 234), 28)
+                y = y + 36
+            end
+        end
+    end
+    for _, card in ipairs(farm.steps or {}) do
+        if card:IsShown() then
+            local height = self:layoutStepLines(card, 34, inner) + 8
+            put(card, pad, y, inner, height)
+            y = y + height + 8
+        end
+    end
+    if farm.zone and farm.zone.frame:IsShown() then
+        local height = farm.zone:layout(inner)
+        put(farm.zone.frame, pad, y, inner, height)
+        y = y + height + 8
+    end
+    for _, widget in ipairs({ farm.complete, farm.lastReading }) do
+        if widget:IsShown() then
+            local height = widget:GetStringHeight() + 12
+            put(widget, pad, y, inner, height)
+            y = y + height + 8
+        end
+    end
+    if farm.routeToggle:IsShown() then
+        put(farm.routeToggle, pad, y, math.min(inner, 234), 28)
+        y = y + 36
+    end
+    for _, row in ipairs(farm.routeRows) do
+        if row:IsShown() then
+            local height = math.max(34, row.label:GetStringHeight() + 8)
+            put(row, pad, y, inner, height)
+            y = y + height + 8
+        end
+    end
+    local leftHeight = y - top + pad
+    -- Right: the materials.
+    local rightX = two and leftWidth + gap or 0
+    local rightTop = two and top or top + leftHeight + gap
+    local ry = rightTop + header + 4
+    local rows = 0
+    for _, row in ipairs(farm.materialRows) do
+        if row:IsShown() then
+            put(row, rightX + 1, ry, rightWidth - 2, 44)
+            ry = ry + 44
+            rows = rows + 1
+        end
+    end
+    local materialsShown = farm.materialsTitle:IsShown()
+    farm.materialsBox:SetShown(materialsShown)
+    farm.materialsTitle:Hide()
+    local viewport = math.max(1, (self.scroll:GetHeight() or 0) - 2)
+    local rightHeight = ry - rightTop + (farm.buyAll:IsShown() and 30 + 2 * pad or pad)
+    if two then
+        local height = math.max(leftHeight, rightHeight, viewport - top)
+        leftHeight, rightHeight = height, height
+    end
+    if farm.buyAll:IsShown() then
+        -- At the foot of the panel, or of the visible part of a long page.
+        local foot = rightTop + rightHeight
+        if two then
+            foot = math.max(ry + 30 + 2 * pad, math.min(foot, viewport))
+        end
+        put(farm.buyAll, rightX + pad, foot - pad - 30, rightWidth - 2 * pad, 30)
+    end
+    put(farm.pathBox, 0, top, leftWidth, leftHeight)
+    put(farm.materialsBox, rightX, rightTop, rightWidth, rightHeight)
+    farm.pathBox:Show()
+    local bottom = math.max(top + leftHeight, materialsShown and rightTop + rightHeight or 0)
+    self:finishLayout(bottom)
+end
+
+-- Material lines of a step card from `offset`; returns the height used.
+function View.layoutStepLines(_, card, offset, width)
+    for _, line in ipairs(card.lines or {}) do
+        if line:IsShown() then
+            line:ClearAllPoints()
+            line:SetPoint("TOPLEFT", card, "TOPLEFT", 12, -offset)
+            line:SetWidth(math.max(1, width - 24))
+            line:SetHeight(24)
+            offset = offset + 26
+        end
+    end
+    return offset
+end
+
 function View:layout(width)
     width = math.max(1, width or self.scroll:GetWidth() or 460)
     self.content:SetWidth(width)
@@ -264,7 +462,9 @@ function View:layout(width)
         return
     end
     if not self.selectedSkill then
-        local gap = 16
+        -- Profession cards (board Professioni): icon, name and chip, one bar
+        -- per rank, then the next step on one line.
+        local gap = 14
         local columns = width >= 520 and 2 or 1
         local tileWidth = (width - (columns - 1) * gap) / columns
         local rowHeight = 0
@@ -275,22 +475,31 @@ function View:layout(width)
             card:SetPoint("TOPLEFT", column * (tileWidth + gap), -y)
             card:SetWidth(tileWidth)
             card.top = y
-            local inset = tileWidth >= 200 and 82 or 16
-            card.icon:SetShown(tileWidth >= 200)
-            card.label:SetPoint("TOPLEFT", inset, -18)
-            local offset = math.max(tileWidth >= 200 and 78 or 44, card.label:GetStringHeight() + 32)
+            local wide = tileWidth >= 260
+            local inset = wide and 72 or 14
+            card.icon:SetShown(wide)
+            card.label:SetPoint("TOPLEFT", inset, -16)
+            local offset = math.max(40, card.label:GetStringHeight() + 24)
             for _, rank in ipairs(card.ranks) do
                 if rank.label:IsShown() then
-                    rank.label:SetPoint("TOPLEFT", 16, -offset)
-                    rank.label:SetPoint("TOPRIGHT", -16, -offset)
-                    offset = offset + rank.label:GetStringHeight() + 8
-                    rank.track:SetPoint("TOPLEFT", 16, -offset)
-                    rank.track:SetPoint("TOPRIGHT", -16, -offset)
-                    rank.fill:SetWidth(math.max(0.01, (tileWidth - 32) * (rank.fraction or 0)))
-                    offset = offset + 13
+                    rank.label:SetPoint("TOPLEFT", inset, -offset)
+                    rank.label:SetPoint("TOPRIGHT", -14, -offset)
+                    offset = offset + rank.label:GetStringHeight() + 5
+                    rank.track:SetPoint("TOPLEFT", inset, -offset)
+                    rank.track:SetPoint("TOPRIGHT", -14, -offset)
+                    rank.fill:SetWidth(math.max(0.01, (tileWidth - inset - 16) * (rank.fraction or 0)))
+                    offset = offset + 7 + 10
                 end
             end
-            rowHeight = math.max(rowHeight, 146, offset + 9)
+            card.nextStep:ClearAllPoints()
+            card.nextStep:SetPoint("BOTTOMLEFT", inset, 14)
+            card.nextStep:SetPoint("BOTTOMRIGHT", -40, 14)
+            if card.nextStep:IsShown() then
+                offset = offset + card.nextStep:GetStringHeight() + 4
+            end
+            -- Cards keep the 146-point height of the handoff layout; the next
+            -- step sits at their foot.
+            rowHeight = math.max(rowHeight, wide and 146 or 60, offset + 12)
             if column == columns - 1 or i == #self.skills then
                 for index = i - column, i do
                     self.tabs[index]:SetHeight(rowHeight)
@@ -322,65 +531,10 @@ function View:layout(width)
         end
     end
     self.progressFill:SetWidth(math.max(0.01, (width - 2) * (self.progressRatio or 0)))
-    place(self.guideHeader, math.max(32, self.guideName:GetStringHeight() + 8))
+    place(self.guideHeader, self:layoutBanner(width))
     local farm = self.farmingPanel
     if farm and farm.frame:IsShown() then
-        farm.progressFill:SetWidth(math.max(0.01, (width - 2) * farm.progress))
-        place(farm.progressTrack, 6)
-        local action = farm.action
-        local buttons = { farm.trainerMap }
-        for _, button in ipairs(farm.mapButtons or {}) do
-            buttons[#buttons + 1] = button
-        end
-        local shown = 0
-        for _, button in ipairs(buttons) do
-            shown = shown + (button:IsShown() and 1 or 0)
-        end
-        local beside = width >= 480 and shown > 0
-        local right = beside and -222 or -8
-        action.label:SetPoint("TOPRIGHT", right, -32)
-        local labelHeight = action.label:GetStringHeight()
-        action.detail:SetPoint("TOPLEFT", 70, -36 - labelHeight)
-        action.detail:SetPoint("TOPRIGHT", right, -36 - labelHeight)
-        local actionTop = y
-        local detailHeight = action.detail:GetStringHeight()
-        farm.batchSummary:SetPoint("TOPLEFT", 70, -40 - labelHeight - detailHeight)
-        farm.batchSummary:SetPoint("TOPRIGHT", right, -40 - labelHeight - detailHeight)
-        local summaryHeight = farm.batchSummary:IsShown() and farm.batchSummary:GetStringHeight() or 0
-        local height = math.max(80, 50 + labelHeight + detailHeight + summaryHeight)
-        -- Buttons beside the action stay inside its card.
-        place(action, beside and math.max(height, 16 + shown * 32) or height)
-        local buttonTop = actionTop + 10
-        for _, button in ipairs(buttons) do
-            if beside and button:IsShown() then
-                button:ClearAllPoints()
-                button:SetPoint("TOPLEFT", self.guide, "TOPLEFT", width - 210, -buttonTop)
-                button:SetWidth(210)
-                button:SetHeight(28)
-                buttonTop = buttonTop + 32
-            else
-                place(button, 28)
-            end
-        end
-        place(farm.toggle, 28)
-        if farm.zone and farm.zone.frame:IsShown() then
-            place(farm.zone.frame, farm.zone:layout(width))
-        end
-        -- Below the zone map, so the map keeps its place as sources change.
-        if farm.materialsTitle:IsShown() then
-            place(farm.materialsTitle, 26)
-            for _, row in ipairs(farm.materialRows) do
-                place(row, 34)
-            end
-            place(farm.buyAll, 30)
-        end
-        place(farm.lastReading, farm.lastReading:GetStringHeight() + 12)
-        place(farm.complete, farm.complete:GetStringHeight() + 12)
-        place(farm.routeToggle, 28)
-        for _, row in ipairs(farm.routeRows) do
-            place(row, math.max(34, row.label:GetStringHeight() + 8))
-        end
-        self:finishLayout(y)
+        self:layoutFarming(farm, width, y)
         return
     end
     local stepFirst = not self.batch or prominentStep[self.selectedSkill]
@@ -393,6 +547,14 @@ function View:layout(width)
     for index, control in ipairs(self.routeButtons) do
         control:SetWidth(navWidth)
         control:SetPoint("TOPLEFT", (index - 1) * (navWidth + 8), 0)
+    end
+    -- The banner bars already show the rank; the old strip only stays without them.
+    local bannerBars = false
+    for _, bar in ipairs(self.bannerBars or {}) do
+        bannerBars = bannerBars or bar:IsShown()
+    end
+    if bannerBars then
+        self.progressTrack:Hide()
     end
     place(self.progressTrack, 8)
     place(self.nativeRecipe, 28)
@@ -423,7 +585,12 @@ function View:layout(width)
     place(self.merchantSources, self.merchantSources:GetStringHeight() + 8)
     place(self.gatheringSources, self.gatheringSources:GetStringHeight() + 8)
     place(self.destination, self.destination:GetStringHeight() + 4)
-    place(self.openMap, 28)
+    if self.openMap:IsShown() then
+        self.openMap:ClearAllPoints()
+        self.openMap:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -y)
+        self.openMap:SetSize(math.min(width, 170), 28)
+        y = y + 36
+    end
     if self.trainerMap:IsShown() then
         -- Compact: its own width, left aligned under the destination.
         self.trainerMap:ClearAllPoints()
@@ -491,10 +658,36 @@ function View.new(core, frame, heading)
     guide:SetAllPoints(content)
     self.guide = guide
     guide:Hide()
-    local header = CreateFrame("Frame", nil, guide)
+    -- The path banner (board Professioni): caption, profession names, one
+    -- bar per profession and the way back to the cards.
+    local header = Theme.plate(guide)
     self.guideHeader = header
-    self.guideName = titleStyle(wrapped(header, "GameFontNormalLarge", Theme.colors.gold, 114))
-    self.back = Theme.button(header, L.calendarBack, 102, 28, function()
+    self.guideCaption = Theme.text(header, "label", Theme.colors.muted)
+    self.guideCaption:SetPoint("TOPLEFT", 14, -10)
+    self.guideName = Theme.text(header, "panel", Theme.colors.goldBright)
+    Theme.font(self.guideName, "panel")
+    self.guideName:SetPoint("TOPLEFT", 14, -26)
+    self.guideName:SetWordWrap(false)
+    self.bannerBars = {}
+    for index = 1, 2 do
+        local bar = CreateFrame("Frame", nil, header)
+        bar:SetSize(170, 26)
+        bar.name = Theme.text(bar, "meta", Theme.colors.text)
+        bar.name:SetPoint("TOPLEFT")
+        bar.value = Theme.text(bar, "meta", Theme.colors.secondary)
+        bar.value:SetPoint("TOPRIGHT")
+        bar.value:SetJustifyH("RIGHT")
+        bar.track = Theme.rectangle(bar, Theme.hex("#26342D"), "BORDER")
+        bar.track:SetPoint("BOTTOMLEFT")
+        bar.track:SetPoint("BOTTOMRIGHT")
+        bar.track:SetHeight(7)
+        bar.fill = Theme.rectangle(bar, index == 1 and Theme.colors.gold or Theme.colors.success, "ARTWORK")
+        bar.fill:SetPoint("BOTTOMLEFT")
+        bar.fill:SetHeight(7)
+        bar:Hide()
+        self.bannerBars[index] = bar
+    end
+    self.back = Theme.button(header, L.professionBack, 128, 28, function()
         self.farmingEnabled = nil
         self.selectedSkill, self.showRecipe, self.threadUseAuction = nil, nil, nil
         self.inspectedStage = nil
@@ -503,7 +696,7 @@ function View.new(core, frame, heading)
         self:refresh(true)
     end)
     styled(self.back, "secondary", true)
-    self.back:SetPoint("TOPLEFT")
+    self.back:SetPoint("RIGHT", -12, 0)
     local legacyGuide = CreateFrame("Frame", nil, guide)
     legacyGuide:SetAllPoints(guide)
     self.legacyGuide = legacyGuide
@@ -726,6 +919,69 @@ function View:chooseByKey(key)
     end
 end
 
+-- One line per profession card: the next step of its guide, and a chip
+-- for guided paths and ready rank-ups. Nothing is asserted beyond the
+-- progress model: unknown ranks or routes keep the line empty.
+local function nextStepLine(platform, profile, faction, level, skill)
+    local next = L.professionNext
+    if skill.id == "combined" then
+        local shared = { "gold", L.professionChips.shared }
+        -- The overview never reads live stock: the stage comes from ranks and recipes.
+        local step = addon.RewardRecipeMaterials.combinedStep(profile, faction, level, function()
+            return nil
+        end)
+        local stage = step.stage
+        if stage and stage.batch and stage.batch.name then
+            return next.craft:format(addon.Widgets.display(stage.batch.name)), shared
+        elseif step.state == "cap" and step.unlock and step.unlock.trainer then
+            return next.rank:format(step.unlock.trainer), shared
+        end
+        return next.combined, shared
+    end
+    local progress = addon.RewardRecipeMaterials.progress(profile, faction, level, skill.id)
+    local state = progress.state
+    local zone = destinationName(platform, progress.map)
+    zone = zone and addon.Widgets.display(zone)
+    local chip = skill.farmingSkinning and { "gold", L.professionChips.guided } or nil
+    local recipe = progress.recipe and addon.Widgets.display(progress.recipe.name)
+    if state == "complete" then
+        return next.complete, { "green", L.professionChips.complete }
+    elseif (state == "craft" or state == "cookingPractice" or state == "firstAidStarter") and recipe then
+        return next.craft:format(recipe), chip
+    elseif state == "gather" and progress.npc then
+        return zone and next.gather:format(progress.npc, zone) or progress.npc, chip
+    elseif (state == "gatherLevel" or state == "level") and progress.requirement then
+        return next.level:format(progress.requirement), chip
+    elseif state == "skill" and progress.requirement then
+        return next.skill:format(progress.requirement), chip
+    elseif (state == "trainer" or state == "book" or state == "quest") and progress.trainer then
+        local where = zone and ("%s · %s"):format(progress.trainer, zone) or progress.trainer
+        return next.rank:format(where), chip or { "gold", L.professionChips.rank }
+    elseif state == "fishingPractice" and zone then
+        return next.fish:format(zone), chip
+    elseif state == "miningGather" and progress.miningHint then
+        return L[progress.miningHint], chip
+    end
+    local gather = (skill.id == 182 or skill.id == 186 or skill.id == 393)
+        and addon.ProfessionAdvice.gatheringZone(skill.id, skill.rank)
+    local area = gather and destinationName(platform, gather)
+    if area then
+        return next.gatherZone:format(addon.Widgets.display(area)), chip
+    end
+    if addon.isInteger(skill.rank, 0, 65535) and addon.isInteger(skill.maximum, 1, 65535) then
+        return skill.rank < skill.maximum and next.raise:format(skill.maximum) or next.cap, chip
+    end
+    return nil, chip
+end
+
+function View:summarizeSkills(skills, profile, faction, level)
+    local platform = self.core.platform
+    for _, skill in ipairs(skills) do
+        local ok, line, chip = pcall(nextStepLine, platform, profile, faction, level, skill)
+        skill.nextLine, skill.chip = ok and line or nil, ok and chip or nil
+    end
+end
+
 function View:presentSkills(skills)
     local choosing = not self.selectedSkill and #skills > 0
     self.choiceKeys:SetShown(choosing)
@@ -751,12 +1007,17 @@ function View:presentSkills(skills)
             end)
             Theme.outline(card, Theme.colors.panelEdge, 1, 0, "ARTWORK")
             card.icon = card:CreateTexture(nil, "ARTWORK")
-            card.icon:SetSize(54, 54)
-            card.icon:SetPoint("TOPLEFT", 16, -16)
-            card.label = titleStyle(wrapped(card, "GameFontNormalLarge", Theme.colors.gold, 82))
-            card.label:SetPoint("TOPRIGHT", -38, -18)
+            card.icon:SetSize(44, 44)
+            card.icon:SetPoint("TOPLEFT", 14, -14)
+            card.label = titleStyle(wrapped(card, "GameFontNormalLarge", Theme.colors.gold, 72))
+            card.chip = Theme.chip(card, "gold", "")
+            card.chip:SetPoint("TOPRIGHT", -14, -14)
+            card.chip:Hide()
+            card.label:SetPoint("TOPRIGHT", card.chip, "TOPLEFT", -8, -2)
             card.marker = Theme.label(card, "GameFontNormalLarge", Theme.colors.gold)
-            card.marker:SetPoint("TOPRIGHT", -16, -16)
+            card.marker:SetPoint("BOTTOMRIGHT", -14, 10)
+            card.nextStep = Theme.text(card, "meta", Theme.colors.mint)
+            card.nextStep:SetWordWrap(false)
             card.focusLine = Theme.rectangle(card, Theme.colors.gold, "OVERLAY")
             card.focusLine:SetPoint("TOPLEFT")
             card.focusLine:SetPoint("BOTTOMLEFT")
@@ -764,12 +1025,14 @@ function View:presentSkills(skills)
             card.ranks = {}
             for row = 1, 2 do
                 local label = wrapped(card, "GameFontHighlight", Theme.colors.text, 16)
-                local track = Theme.rectangle(card, Theme.colors.divider, "BORDER")
-                track:SetHeight(3)
+                Theme.font(label, "meta")
+                label:SetTextColor(unpack(Theme.colors.secondary))
+                local track = Theme.rectangle(card, Theme.hex("#26342D"), "BORDER")
+                track:SetHeight(7)
                 local fill =
                     Theme.rectangle(card, row == 1 and Theme.colors.gold or Theme.colors.success, "ARTWORK")
                 fill:SetPoint("TOPLEFT", track, "TOPLEFT")
-                fill:SetHeight(3)
+                fill:SetHeight(7)
                 card.ranks[row] = { label = label, track = track, fill = fill }
             end
             card:SetScript("OnEnter", function(button)
@@ -804,6 +1067,13 @@ function View:presentSkills(skills)
             extra.label:Hide()
             extra.track:Hide()
             extra.fill:Hide()
+        end
+        -- The next step and a chip for guided paths (computed in refresh).
+        card.nextStep:SetShown(skill.nextLine ~= nil)
+        Theme.setText(card.nextStep, skill.nextLine or "")
+        card.chip:SetShown(skill.chip ~= nil)
+        if skill.chip then
+            Theme.setChip(card.chip, skill.chip[1], skill.chip[2])
         end
         card:SetShown(choosing)
     end
@@ -1779,10 +2049,12 @@ local function materialRow(view, farm, index)
     row = Theme.tableRow(farm.frame)
     addon.Widgets.itemIcon(row, 24, 10)
     row.name = Theme.text(row, "body", Theme.colors.text)
-    row.name:SetPoint("LEFT", 42, 0)
+    row.name:SetPoint("TOPLEFT", 42, -6)
     row.name:SetWordWrap(false)
+    -- Name above, bags/total below, so long names keep room beside the source.
     row.count = Theme.text(row, "meta", Theme.colors.secondary)
-    row.count:SetJustifyH("RIGHT")
+    row.count:SetPoint("BOTTOMLEFT", 42, 6)
+    row.count:SetJustifyH("LEFT")
     row.source = Theme.segmented(
         row,
         { { "gather", L.farmSourceGather }, { "auction", L.farmSourceAuction } },
@@ -1838,14 +2110,12 @@ function View:presentFarmMaterials(farm, current)
         row.source:SetShown(canSwitch and true or false)
         row.vendor:SetShown(not canSwitch and vendor and (material.uncovered or 0) > 0 or false)
         local right = canSwitch and row.source or row.vendor:IsShown() and row.vendor or nil
-        row.count:ClearAllPoints()
         if right then
-            row.count:SetPoint("RIGHT", right, "LEFT", -10, 0)
+            row.name:SetPoint("RIGHT", right, "LEFT", -8, 0)
             row.source.select(self.farmSource[material.id] or "gather")
         else
-            row.count:SetPoint("RIGHT", -12, 0)
+            row.name:SetPoint("RIGHT", -12, 0)
         end
-        row.name:SetPoint("RIGHT", row.count, "LEFT", -8, 0)
         Theme.stripeRow(row, count)
         row:Show()
     end
@@ -1866,19 +2136,264 @@ function View:presentFarmMaterials(farm, current)
     return switchable
 end
 
+-- A panel background inside the guide: fill, edge and a header strip with
+-- a title and a meta text. It sits at the guide's frame level, so the
+-- widgets placed over it draw above.
+local function farmBox(parent, title)
+    local box = CreateFrame("Frame", nil, parent)
+    local level = parent.GetFrameLevel and parent:GetFrameLevel()
+    if type(level) == "number" then
+        box:SetFrameLevel(level)
+    end
+    Theme.rectangle(box, Theme.colors.surface):SetAllPoints()
+    Theme.outline(box, Theme.colors.panelEdge)
+    local strip = CreateFrame("Frame", nil, box)
+    strip:SetPoint("TOPLEFT", 1, -1)
+    strip:SetPoint("TOPRIGHT", -1, -1)
+    strip:SetHeight(34)
+    Theme.rectangle(strip, Theme.colors.panelHeader, "BORDER"):SetAllPoints()
+    Theme.line(strip, "BOTTOM", Theme.colors.frame, 1, "ARTWORK")
+    box.title = Theme.text(strip, "panel", Theme.colors.goldTitle)
+    box.title:SetPoint("LEFT", 12, 0)
+    box.title:SetText(title)
+    box.meta = Theme.text(strip, "body", Theme.colors.text)
+    box.meta:SetPoint("RIGHT", -12, 0)
+    box.meta:SetJustifyH("RIGHT")
+    box:Hide()
+    return box
+end
+
+local function stepLine(card, index)
+    local line = card.lines[index]
+    if line then
+        return line
+    end
+    line = CreateFrame("Frame", nil, card)
+    line:SetHeight(24)
+    line:EnableMouse(true)
+    addon.Widgets.itemIcon(line, 22, 0)
+    line.dot = Theme.rectangle(line, Theme.colors.gold, "ARTWORK")
+    line.dot:SetSize(6, 6)
+    line.dot:SetPoint("LEFT", 8, 0)
+    line.count = Theme.text(line, "body", Theme.colors.text)
+    line.count:SetPoint("RIGHT")
+    line.count:SetJustifyH("RIGHT")
+    line.name = Theme.text(line, "body", Theme.colors.text)
+    line.name:SetPoint("LEFT", 30, 0)
+    line.name:SetPoint("RIGHT", line.count, "LEFT", -8, 0)
+    line.name:SetWordWrap(false)
+    card.lines[index] = line
+    return line
+end
+
+local function stepCardFrame(parent)
+    local card = CreateFrame("Frame", nil, parent)
+    card.edges = Theme.outline(card, Theme.colors.dividerStrong)
+    card.number = Theme.text(card, "panel", Theme.colors.muted)
+    card.number:SetPoint("TOPLEFT", 12, -9)
+    card.tag = Theme.text(card, "label", Theme.colors.gold)
+    card.tag:SetPoint("LEFT", card.number, "RIGHT", 8, 0)
+    card.title = Theme.text(card, "body", Theme.colors.secondary)
+    card.title:SetPoint("LEFT", card.tag, "RIGHT", 8, 0)
+    card.title:SetWordWrap(false)
+    card.place = Theme.text(card, "meta", Theme.colors.muted)
+    card.place:SetPoint("TOPRIGHT", -12, -11)
+    card.place:SetJustifyH("RIGHT")
+    card.title:SetPoint("RIGHT", card.place, "LEFT", -8, 0)
+    card.lines = {}
+    return card
+end
+
+local stepTagColors = {
+    gather = "success",
+    purchase = "info",
+    craft = "gold",
+    withdraw = "goldTitle",
+    verify_reserve = "goldTitle",
+    convert = "goldTitle",
+}
+
+-- The material lines of a step: icon, name and source, bags/total.
+local function fillStepLines(view, card, entries)
+    local platform = view.core.platform
+    for index, entry in ipairs(entries) do
+        local line = stepLine(card, index)
+        local material = entry.material
+        if material then
+            addon.Widgets.setItem(line, material.id)
+            line.dot:Hide()
+            local name = addon.NameCatalog.itemName(platform, material.id)
+                or (sourceText[material.id] and sourceText[material.id].name)
+                or farmItems[material.id]
+            local text = addon.Widgets.display(name or ("#" .. material.id))
+            if entry.source then
+                text = ("%s · %s"):format(text, entry.source)
+            end
+            Theme.setText(line.name, text)
+            Theme.setText(
+                line.count,
+                ("%d/%d"):format(math.min(material.inBags or 0, material.total), material.total)
+            )
+        else
+            addon.Widgets.setItem(line, nil)
+            line.dot:Show()
+            Theme.setText(line.name, entry.name)
+            Theme.setText(line.count, entry.count or "")
+        end
+        line:Show()
+    end
+    for index = #entries + 1, #card.lines do
+        card.lines[index]:Hide()
+    end
+end
+
+-- The kind of step a material belongs to, by its planned actions and the
+-- chosen Raccogli/Asta source.
+local function materialStep(view, material, switchable)
+    local kinds = {}
+    for _, action in ipairs(material.actions or {}) do
+        kinds[action.kind == "purchase" and "purchase" or action.kind] = action
+    end
+    if kinds.withdraw then
+        return "withdraw", kinds.withdraw
+    elseif kinds.verify_reserve then
+        return "verify_reserve", kinds.verify_reserve
+    elseif kinds.convert then
+        return "convert", kinds.convert
+    end
+    if (material.uncovered or 0) <= 0 then
+        return nil
+    end
+    if kinds.gather and kinds.purchase then
+        if switchable[material.id] and view.farmSource[material.id] == "auction" then
+            return "purchase", kinds.purchase
+        end
+        return "gather", kinds.gather
+    end
+    if kinds.gather then
+        return "gather", kinds.gather
+    elseif kinds.purchase then
+        return "purchase", kinds.purchase
+    end
+end
+
+local stepOrder = { "withdraw", "verify_reserve", "convert", "gather", "purchase", "craft" }
+
+-- The path below the current step: the remaining groups of the batch, in
+-- order, then the craft. The current step card gets its kind, place and
+-- material lines.
+function View:presentFarmSteps(farm, current, activeKind, observed, skill, recipeName, switchable)
+    local platform = self.core.platform
+    local groups = {}
+    for _, material in ipairs(current and current.materials or {}) do
+        local kind, action = materialStep(self, material, switchable or {})
+        if kind then
+            groups[kind] = groups[kind] or {}
+            local source
+            if kind == "purchase" then
+                source = action.source == "vendor" and L.professionSourceVendor or L.professionSourceAuction
+            end
+            table.insert(groups[kind], { material = material, action = action, source = source })
+        end
+    end
+    local craftable = current and addon.isInteger(current.craftCount, 1, 65535) and recipeName
+    if craftable then
+        local target = addon.isInteger(current.target, 1, 300) and current.target or skill.maximum
+        groups.craft = { { name = skillName(skill), count = ("%d/%d"):format(skill.rank, target) } }
+    end
+    local function place(kind, entries)
+        local first = entries and entries[1]
+        local action = first and first.action
+        if kind == "gather" and action then
+            return action.zone and farmingArea(platform, action.zone) or destinationName(platform, action.map)
+        elseif kind == "purchase" and first then
+            for _, entry in ipairs(entries) do
+                local vendor = entry.action.source == "vendor" and observed.vendor(entry.material.id)
+                if vendor and vendor.city then
+                    return addon.Widgets.display(vendor.city)
+                end
+            end
+        end
+    end
+    local action = farm.action
+    local kinds = L.professionStepKinds
+    Theme.setText(action.number, "1")
+    Theme.setText(action.heading, activeKind and kinds[activeKind] or kinds.next)
+    action.heading:SetTextColor(unpack(Theme.colors[stepTagColors[activeKind] or "success"] or {}))
+    Theme.setText(action.place, place(activeKind, groups[activeKind]) or "")
+    -- The zone of a gathering step opens on the map while Guidami is off.
+    local first = groups[activeKind] and groups[activeKind][1]
+    local gatherMap = activeKind == "gather" and first and first.action and first.action.map
+    farm.placeMap = gatherMap or nil
+    fillStepLines(self, action, activeKind ~= "craft" and groups[activeKind] or {})
+    local count, number = 0, 1
+    local after = activeKind == nil or groups[activeKind] == nil and activeKind ~= "craft"
+    for _, kind in ipairs(stepOrder) do
+        if kind == activeKind then
+            after = true
+        elseif after and groups[kind] and not (kind == "verify_reserve" and groups.withdraw) then
+            count, number = count + 1, number + 1
+            local card = farm.steps[count] or stepCardFrame(farm.frame)
+            farm.steps[count] = card
+            Theme.setText(card.number, tostring(number))
+            Theme.setText(card.tag, kinds[kind])
+            card.tag:SetTextColor(unpack(Theme.colors[stepTagColors[kind]] or {}))
+            local titles = L.professionStepTitles
+            Theme.setText(
+                card.title,
+                kind == "craft" and titles.craft:format(current.craftCount, recipeName)
+                    or titles[kind]
+                    or kinds[kind]
+            )
+            Theme.setText(card.place, place(kind, groups[kind]) or "")
+            fillStepLines(self, card, groups[kind])
+            card:Show()
+        end
+    end
+    for index = count + 1, #farm.steps do
+        farm.steps[index]:Hide()
+    end
+    Theme.setText(
+        farm.pathBox.meta,
+        current and addon.isInteger(current.target, 1, 300) and L.professionPathTarget:format(current.target)
+            or ""
+    )
+    Theme.setText(
+        farm.materialsBox.meta,
+        current
+                and addon.isInteger(current.craftCount, 1, 65535)
+                and L.professionMaterialsFor:format(current.craftCount)
+            or ""
+    )
+end
+
 function View:presentFarming(skill, faction, level, record, withdrawal)
     local farm = self.farmingPanel
     if not farm then
         local frame = CreateFrame("Frame", nil, self.guide)
         frame:SetAllPoints(self.guide)
+        -- Panel backgrounds first, below the path and material widgets.
+        local pathBox = farmBox(frame, L.professionPathTitle)
+        local materialsBox = farmBox(frame, L.farmMaterials)
         local action = stepCard(Theme.plate(frame))
-        addon.Widgets.itemIcon(action, 48, 10)
-        local title = titleStyle(wrapped(action, "GameFontNormalLarge", Theme.colors.gold, 70))
-        Theme.setText(title, L.rewardProfessionNextStep)
-        action.label = wrapped(action, "GameFontHighlight", Theme.colors.text, 70)
-        action.label:SetPoint("TOPLEFT", 70, -32)
-        action.label:SetPoint("TOPRIGHT", -8, -32)
-        action.detail = wrapped(action, "GameFontHighlightSmall", Theme.colors.muted, 70)
+        addon.Widgets.itemIcon(action, 26, 12)
+        action.itemIcon:ClearAllPoints()
+        action.itemIcon:SetPoint("TOPLEFT", 12, -30)
+        action.number = Theme.text(action, "panel", Theme.colors.goldTitle)
+        action.number:SetPoint("TOPLEFT", 12, -9)
+        local title = Theme.text(action, "label", Theme.colors.success)
+        title:SetPoint("LEFT", action.number, "RIGHT", 8, 0)
+        Theme.setText(title, L.professionStepKinds.next)
+        action.heading = title
+        action.place = Theme.text(action, "meta", Theme.colors.muted)
+        action.place:SetPoint("TOPRIGHT", -12, -11)
+        action.place:SetJustifyH("RIGHT")
+        action.lines = {}
+        action.label = wrapped(action, "GameFontHighlight", Theme.colors.text, 46)
+        Theme.font(action.label, "body")
+        action.label:SetPoint("TOPLEFT", 46, -32)
+        action.label:SetPoint("TOPRIGHT", -12, -32)
+        action.detail = wrapped(action, "GameFontHighlightSmall", Theme.colors.muted, 46)
         local progressTrack = Theme.plate(frame)
         local progressFill = Theme.rectangle(progressTrack, Theme.colors.gold, "ARTWORK")
         progressFill:SetPoint("TOPLEFT", 1, -1)
@@ -1887,6 +2402,9 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             progressTrack = progressTrack,
             progressFill = progressFill,
             frame = frame,
+            pathBox = pathBox,
+            materialsBox = materialsBox,
+            steps = {},
             action = action,
             routeRows = {},
             complete = wrapped(frame, "GameFontHighlight", Theme.colors.gold, 4),
@@ -1901,7 +2419,17 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             self:setGuidamiActive(not self.farmingEnabled, true)
         end)
         styled(farm.routeToggle, "secondary", true)
-        styled(farm.toggle, "primary", true)
+        styled(farm.toggle, "secondary", true)
+        farm.placeMapButton = styled(
+            Theme.button(frame, L.experienceZoneMap, 180, 30, function()
+                if farm.frame:IsShown() and farm.placeMap and addon.Navigation then
+                    addon.Navigation.openMap(self.core.platform, farm.placeMap)
+                end
+            end),
+            "primary",
+            true
+        )
+        farm.placeMapButton:Hide()
         -- Materials of the current batch, each with its own Raccogli/Asta
         -- source when both are possible, and one button that buys them all.
         farm.materialsTitle = Theme.section(frame, L.farmMaterials)
@@ -1913,7 +2441,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                 end
                 self:refresh(true)
             end),
-            "secondary",
+            "primary",
             true
         )
         -- The Skinning or Leatherworking rank NPC of the current action.
@@ -1966,6 +2494,16 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                 styled(button, "secondary", true)
                 button:Hide()
                 farm.mapButtons[slot] = button
+            end
+        end
+        -- Board buttons: centered captions.
+        local controls = { farm.routeToggle, farm.toggle, farm.placeMapButton, farm.buyAll, farm.trainerMap }
+        for _, button in ipairs(farm.mapButtons or {}) do
+            controls[#controls + 1] = button
+        end
+        for _, control in ipairs(controls) do
+            if type(control.label) == "table" then
+                control.label:SetJustifyH("CENTER")
             end
         end
         self.farmingPanel = farm
@@ -2273,6 +2811,11 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             end
             diagnostic.action, diagnostic.reason = "observe", current.status
         end
+        local activeKind = choice and (choice.kind == "purchase" and "purchase" or choice.kind)
+            or (nextAction and "trainer")
+            or (current and current.status == "covered" and "craft")
+            or nil
+        self:presentFarmSteps(farm, current, activeKind, observed, skill, recipeName, switchable)
         farm.action.iconItem = item
         addon.Widgets.setItem(farm.action, item)
         if item then
@@ -2294,6 +2837,9 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     if complete then
         farm.supplyStop = nil
         self:closeFarmingMap()
+        for _, card in ipairs(farm.steps) do
+            card:Hide()
+        end
     end
     if farm.zoneCandidates then
         diagnostic.map = farm.zone and farm.zone.frame:IsShown() and farm.zone.artStatus or "zone-only"
@@ -2315,6 +2861,18 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
         farm.trainerSource = nil
     end
     farm.trainerMap:SetShown(farm.trainerSource ~= nil)
+    local zoneButtons = false
+    for _, button in ipairs(farm.mapButtons or {}) do
+        zoneButtons = zoneButtons or button:IsShown()
+    end
+    farm.placeMapButton:SetShown(
+        not complete
+            and farm.placeMap ~= nil
+            and not zoneButtons
+            and not farm.trainerMap:IsShown()
+            and addon.Navigation ~= nil
+            and addon.Navigation.canOpenMap(platform)
+    )
     self.farmDiagnostic = diagnostic
     self.guidamiInputsPending = nil
     self:layout()
@@ -2461,6 +3019,9 @@ function View:refresh(force)
         end
     end
     self.skills = skills
+    if not previous then
+        self:summarizeSkills(skills, profile, faction, level)
+    end
     local selected
     for _, skill in ipairs(skills) do
         if skill.id == previous then
@@ -2489,8 +3050,7 @@ function View:refresh(force)
         self:layout()
         return
     end
-    local professionLabel, ranks = professionTitle(selected)
-    Theme.setText(self.guideName, professionLabel .. " · " .. ranks)
+    self:presentBanner(selected)
     if farmingAvailable(selected, faction) then
         self.materialPlan.shown = nil
         self.materialPlan.frame:Hide()

@@ -1383,3 +1383,202 @@ test("tank weights follow the Forever Protection and Bear sources", function()
     assert(math.abs(bear.weaponDps / bear.attackPower - 14) < 0.2)
     assert(bear.expertise > bear.hit and bear.hit > bear.crit)
 end)
+
+-- In-game report (3.0.1, level 48 Feral): Serpent Gloves (5970: cloth, 25
+-- armor, +6 Agility, +7 spell power) were listed against the worn Glyphed
+-- Mitts (6419: leather, 66 armor, +8 Strength, +7 Agility). World of Tools'
+-- Gear+ rates them -4.0% Bear and -6.6% Cat. Item stats: Forever database
+-- (outof.games and metaforge.app item pages for 5970 and 6419).
+test("Serpent Gloves are a downgrade from Glyphed Mitts for a level-48 Feral Druid", function()
+    local world = World.new()
+    local player = world:player("Feral", 1)
+    player.classID, player.level = 11, 48
+    local core = world:connect(player)
+    world:step(4)
+    local mitts, serpent = 6419, 5970
+    local equipLine = "Equip: Increases damage and healing done by magical spells and effects by up to 7."
+    local items = {
+        [mitts] = entry(mitts, 38, {
+            RESISTANCE0_NAME = 66,
+            ITEM_MOD_STRENGTH_SHORT = 8,
+            ITEM_MOD_AGILITY_SHORT = 7,
+        }, { slot = "INVTYPE_HAND", subclass = 2, required = 33 }),
+        [serpent] = entry(serpent, 23, {
+            RESISTANCE0_NAME = 25,
+            ITEM_MOD_AGILITY_SHORT = 6,
+            ITEM_MOD_SPELL_POWER_SHORT = 7,
+        }, {
+            slot = "INVTYPE_HAND",
+            subclass = 1,
+            required = 18,
+            lines = { { type = 0, leftText = "Serpent Gloves" }, { type = 45, leftText = equipLine } },
+        }),
+    }
+    -- A representative level-45 leather kit around the gloves (fixture items,
+    -- not the reporter's gear): the percentage is of the whole worn score.
+    local kit = {
+        HeadSlot = { "INVTYPE_HEAD", 100, 9, 9, 8 },
+        ShoulderSlot = { "INVTYPE_SHOULDER", 90, 7, 7, 6 },
+        BackSlot = { "INVTYPE_CLOAK", 35, 0, 6, 6 },
+        ChestSlot = { "INVTYPE_CHEST", 130, 10, 10, 9 },
+        WristSlot = { "INVTYPE_WRIST", 50, 5, 5, 4 },
+        WaistSlot = { "INVTYPE_WAIST", 65, 7, 6, 6 },
+        LegsSlot = { "INVTYPE_LEGS", 115, 10, 10, 9 },
+        FeetSlot = { "INVTYPE_FEET", 85, 7, 7, 7 },
+        MainHandSlot = { "INVTYPE_2HWEAPON", 0, 10, 0, 10, 40 },
+    }
+    local profile = seed(core, mitts, nil, "HandsSlot")
+    local id = 900600
+    for slot, row in pairs(kit) do
+        id = id + 1
+        items[id] = entry(id, 45, {
+            RESISTANCE0_NAME = row[2] > 0 and row[2] or nil,
+            ITEM_MOD_STRENGTH_SHORT = row[3] > 0 and row[3] or nil,
+            ITEM_MOD_AGILITY_SHORT = row[4] > 0 and row[4] or nil,
+            ITEM_MOD_STAMINA_SHORT = row[5],
+            ITEM_MOD_DAMAGE_PER_SECOND_SHORT = row[6],
+        }, { slot = row[1], subclass = 2, class = row[6] and 2 or 4 })
+        profile.equipment[slot] = profile.equipment[slot]
+            or {
+                id = id,
+                link = items[id].link,
+                observedAt = profile.equipment.HandsSlot.observedAt,
+                linkObservedAt = profile.equipment.HandsSlot.observedAt,
+            }
+    end
+    profile.equipment.SecondaryHandSlot = { id = false, observedAt = profile.equipment.HandsSlot.observedAt }
+    itemAPI(core, items)
+    profile.combat = { role = "DAMAGER", primary = 2, observedAt = profile.combat.observedAt, skills = {} }
+    profile.talents.values = {
+        { spellID = 16934, rank = 5 },
+        { spellID = 16942, rank = 3 },
+        { spellID = 16947, rank = 5 },
+        { spellID = 16972, rank = 3 },
+        { spellID = 16998, rank = 2 },
+    }
+    commit(core, profile)
+    core.upgrades:dirty(true)
+    local cat = assert(core.upgrades:compare(serpent))
+    equal(cat.scale, "feralCat")
+    equal(cat.slot, "HandsSlot")
+    -- Spell power is worthless to a Cat; the lost Strength, Agility and armor
+    -- outweigh nothing gained.
+    equal(cat.changes.spellPower.points, 0)
+    assert(cat.delta < 0 and cat.gainPercent < 0, "Cat delta " .. cat.delta)
+    -- The green "Equip:" line is the spell power stat, not an unknown effect,
+    -- and an item outside any set is a verified absence: the comparison is
+    -- complete, a confirmed (negative) result rather than an estimate.
+    equal(cat.effectPartial, false)
+    equal(cat.item.metadata.set.state, "known")
+    equal(cat.dataConfidence, "observed")
+    equal(cat.deltaPartial, false)
+    assert(not Upgrade.isRecommendation(cat))
+    local bear = assert(core.upgrades:compare(serpent, nil, "TANK"))
+    equal(bear.scale, "feralBear")
+    assert(bear.delta < 0 and bear.gainPercent < 0, "Bear delta " .. bear.delta)
+    -- Gear+ shows -4.0% Bear and -6.6% Cat for the reporter's own kit; on this
+    -- representative kit both stay small whole-character losses of the same sign.
+    assert(bear.gainPercent > -10 and bear.gainPercent < -1, "Bear % " .. bear.gainPercent)
+    assert(cat.gainPercent > -10 and cat.gainPercent < -1, "Cat % " .. cat.gainPercent)
+    equal(addon.ComparisonPresentation.percent(cat):sub(1, 1), "-")
+end)
+
+test("role sanity: casters, healers, tanks and hunters prefer their own stats", function()
+    local function context(classID, role, primary)
+        return assert(
+            Upgrade.context(
+                { classID = classID, level = 48 },
+                { combat = { role = role, primary = primary }, talents = { values = {} } },
+                primary
+            )
+        )
+    end
+    local function percent(classID, role, primary, worn, offered)
+        local equipped = {
+            HeadSlot = gear(1, "INVTYPE_HEAD", worn),
+            ChestSlot = gear(2, "INVTYPE_CHEST", { stamina = 10, armor = 100 }),
+        }
+        local result = assert(
+            Upgrade.compare(gear(3, "INVTYPE_HEAD", offered), equipped, context(classID, role, primary))
+        )
+        assert(result.gainPercent and result.equippedScore > 0)
+        return result.gainPercent, result
+    end
+    -- Mage: spell damage beats the same amount of Strength, and the reverse.
+    assert(percent(8, "DAMAGER", 4, { strength = 10 }, { spellPower = 10 }) > 0)
+    assert(percent(8, "DAMAGER", 4, { spellPower = 10 }, { strength = 10 }) < 0)
+    -- Priest healer: healing power beats spell damage, which heals nothing.
+    local heal, result = percent(5, "HEALER", 4, { spellDamage = 10 }, { healing = 10 })
+    assert(heal > 0 and result.scale == "HEALER")
+    -- Protection Warrior: Stamina and defense beat the same points of Strength.
+    assert(percent(1, "TANK", 1, { strength = 10 }, { stamina = 8, defense = 4 }) > 0)
+    -- Hunter: Agility beats Strength; Intellect alone is a loss against it.
+    assert(percent(3, "DAMAGER", 2, { strength = 10 }, { agility = 10 }) > 0)
+    assert(percent(3, "DAMAGER", 2, { agility = 10 }, { intellect = 10 }) < 0)
+    -- Rogue: a cloth spell item is a downgrade from Agility leather.
+    assert(percent(4, "DAMAGER", 2, { agility = 8, armor = 60 }, { spellPower = 12, armor = 25 }) < 0)
+end)
+
+test("the Per me list is saved and shown at the next login until its inputs change", function()
+    local guid = "Player-1-00000001"
+    local link = "|cff1eff00|Hitem:6419::::::::48:::::|h[Glyphed Mitts]|h|r"
+    local profile = {
+        equipment = { HandsSlot = { id = 6419, link = link } },
+        combat = { role = "DAMAGER", primary = 2 },
+        talents = { values = { { spellID = 16934, rank = 5 } } },
+    }
+    local record = {}
+    local core = {
+        character = guid,
+        roster = { members = { [guid] = { classID = 11, level = 48 } } },
+        profiles = {
+            localProfile = function()
+                return profile
+            end,
+        },
+        private = {
+            record = function()
+                return record
+            end,
+        },
+        upgrades = {
+            currentPersonalResult = function()
+                return true
+            end,
+        },
+        platform = {
+            serverTime = function()
+                return 1800000000
+            end,
+        },
+    }
+    local view = setmetatable({ core = core, pageSize = 10, inventory = {}, pending = 0 }, {
+        __index = addon.UpgradeView,
+    })
+    local member = core.roster.members[guid]
+    local context = Upgrade.context(member, { combat = profile.combat, talents = { values = {} } }, 2)
+    local worn = gear(6419, "INVTYPE_HAND", { strength = 8, agility = 7, armor = 66 })
+    worn.name = "Glyphed Mitts"
+    local offered = gear(900700, "INVTYPE_HAND", { strength = 12, agility = 10, armor = 70 })
+    offered.name, offered.link = "Fixture Gloves", "|Hitem:900700::::::::48:::::|h[Fixture Gloves]|h"
+    local result = assert(Upgrade.compare(offered, { HandsSlot = worn, ChestSlot = false }, context))
+    local listed = { input = offered.link, comparisonResult = result, pilotSources = {} }
+    view:saveSnapshot({ { { section = "Mani" }, listed } })
+    local saved = assert(record.upgradeSnapshot)
+    equal(#saved.rows, 1)
+    equal(saved.rows[1].id, 900700)
+    local pages = assert(view:savedSnapshot())
+    equal(pages[1][1].section, "Mani")
+    local cached = assert(pages[1][2].cached)
+    equal(cached.name, "Fixture Gloves")
+    equal(cached.link, offered.link)
+    equal(cached.gain, addon.ComparisonPresentation.percent(result))
+    assert(cached.replaces:find("Glyphed Mitts", 1, true))
+    -- A new worn item, level or talent retires the saved list.
+    profile.talents.values[1].rank = 4
+    equal(view:savedSnapshot(), nil)
+    profile.talents.values[1].rank = 5
+    assert(view:savedSnapshot())
+    member.level = 49
+    equal(view:savedSnapshot(), nil)
+end)

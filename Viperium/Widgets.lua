@@ -32,6 +32,10 @@ local function showItemTooltip(control)
         GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
         GameTooltip:SetHyperlink(control.itemLink)
         GameTooltip:Show()
+        -- Upgrade rows also show the worn item beside it, as Shift does in game.
+        if control.compareTooltip and type(_G.GameTooltip_ShowCompareItem) == "function" then
+            pcall(_G.GameTooltip_ShowCompareItem, GameTooltip)
+        end
     end
 end
 

@@ -160,7 +160,7 @@ return function(runtime, ui, result)
         eq(panel.result, result)
         eq(panel.link, result.item.link)
         eq(panel.pane:GetFrameLevel(), view.pane:GetFrameLevel() + 10)
-        eq(panel.gain:GetText(), P.gain(result))
+        eq(panel.gain:GetText(), P.percent(result) or (P.gain(result)))
         assert(panel.why:GetText():find(L.upgradeDetailInstead:format(P.replaced(result)), 1, true))
         local function detailRows()
             local rows, count = {}, 0

@@ -49,7 +49,10 @@ local function widget()
     }
     return setmetatable(self, {
         __index = function(_, key)
-            return methods[key] or function() end
+            -- Widget methods are capitalized; fields such as edges stay nil.
+            if methods[key] or key:match("^%u") then
+                return methods[key] or function() end
+            end
         end,
     })
 end
