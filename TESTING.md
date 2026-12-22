@@ -603,3 +603,11 @@ Automated tests (`tests/reputations.lua`, `tests/milestone09.lua`, UI smoke, pre
 4. Visit one listed vendor: the reward standings match the page.
 5. Home › **Personalizza**: choose Reputazioni in "In primo piano", it moves to the first row. Switch off Professioni: its rows disappear. Turn on "Solo per questo personaggio", change a switch and log another character: that one is unchanged. Ripristina shows everything again. `/reload` keeps the choices.
 6. With an earlier version that had a hidden card (for example Annunci), update: it stays hidden. Report anything that differs; redact names.
+
+## Contextual pictures and borders (2026-12-22)
+
+In game, with the default UI scale and then with UI scale 0.64 (Opzioni di sistema › Grafica):
+1. Avventure › Consigliate on Maraudon, Stratholme and a Scarlet Monastery wing: the hero shows a picture of the dungeon across its whole width, dark on the left under the text. Expected: no black box with a single icon. If only the zone map shows, report which dungeon; if only the glyph shows, run `/run local t=UIParent:CreateTexture() print(t:SetTexture("Interface\\LFGFrame\\LFGIcon-Maraudon"), t:GetTextureFileID(), EJ_GetInstanceForMap and EJ_GetInstanceForMap(349))` and report the output.
+2. Home: tiles of dungeon, zone and profession suggestions show a picture or icon, not the generic book or key. On a window taller than the default the first suggestion is taller with its picture on the right.
+3. Every button, chip and panel keeps its bottom border at both UI scales.
+

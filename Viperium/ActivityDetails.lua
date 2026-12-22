@@ -372,70 +372,18 @@ function Details:arrange(width)
 end
 
 function Details.artwork(parent, platform, frameWidth, frameHeight)
-    frameWidth, frameHeight = frameWidth or 141, frameHeight or 72
-    local frame = CreateFrame("Frame", nil, parent)
+    local frame = addon.Art.banner(parent, platform)
     frame:SetPoint("RIGHT", -10, 0)
-    frame:SetSize(frameWidth, frameHeight)
-    local tiles = {}
-    local illustration = frame:CreateTexture(nil, "ARTWORK")
-    illustration:SetAllPoints()
-    illustration:SetTexture("Interface\\AddOns\\Viperium\\DrownedCity.tga")
-    local fallback = Theme.icon(frame, "activities", 56, colors.gold)
-    fallback:SetPoint("CENTER")
-    fallback:SetAlpha(0.35)
-
+    frame:SetSize(frameWidth or 141, frameHeight or 72)
+    local set = frame.set
     function frame.set(_, row)
-        for _, texture in ipairs(tiles) do
-            texture:Hide()
-        end
-        local custom = row.dungeonKey == "drownedCity"
-        illustration:SetShown(custom)
-        fallback:SetShown(not custom)
-        Theme.setIcon(fallback, row.kind == "dungeon" and "dungeon" or "quest", colors.gold)
-        local map = row.map or (row.activity and row.activity.mapID)
-        local api = platform.api.C_Map
-        if custom or not map or not api then
-            return
-        end
-        local layers = platform:read(api.GetMapArtLayers, map)
-        local layer = type(layers) == "table" and layers[1]
-        if
-            type(layer) ~= "table"
-            or not addon.isInteger(layer.tileWidth, 1, 8192)
-            or not addon.isInteger(layer.tileHeight, 1, 8192)
-            or not addon.isInteger(layer.layerWidth, 1, 32768)
-            or not addon.isInteger(layer.layerHeight, 1, 32768)
-        then
-            return
-        end
-        local columns = math.ceil(layer.layerWidth / layer.tileWidth)
-        local rows = math.ceil(layer.layerHeight / layer.tileHeight)
-        if columns * rows > 16 then
-            return
-        end
-        local files = platform:read(api.GetMapArtLayerTextures, map, 1)
-        if type(files) ~= "table" or #files < columns * rows then
-            return
-        end
-        local scale = math.min(frameWidth / layer.layerWidth, frameHeight / layer.layerHeight)
-        local left = (frameWidth - scale * layer.layerWidth) / 2
-        local top = (frameHeight - scale * layer.layerHeight) / 2
-        for index = 1, columns * rows do
-            local texture = tiles[index] or frame:CreateTexture(nil, "ARTWORK")
-            tiles[index] = texture
-            local x = ((index - 1) % columns) * layer.tileWidth
-            local y = math.floor((index - 1) / columns) * layer.tileHeight
-            local width = math.min(layer.tileWidth, layer.layerWidth - x)
-            local height = math.min(layer.tileHeight, layer.layerHeight - y)
-            texture:SetTexture(files[index])
-            texture:SetTexCoord(0, width / layer.tileWidth, 0, height / layer.tileHeight)
-            texture:ClearAllPoints()
-            texture:SetPoint("TOPLEFT", left + x * scale, -top - y * scale)
-            texture:SetSize(width * scale, height * scale)
-            texture:SetAlpha(0.82)
-            texture:Show()
-        end
-        fallback:Hide()
+        local key = row.dungeonKey
+        set(frame, {
+            dungeonKey = key,
+            map = row.map or (row.activity and row.activity.mapID),
+            zone = addon.Art.instanceZone(key),
+            icon = row.kind == "dungeon" and "dungeon" or "quest",
+        })
     end
     return frame
 end

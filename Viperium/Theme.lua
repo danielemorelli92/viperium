@@ -208,6 +208,17 @@ function Theme.gradient(texture, from, to, orientation)
     end
 end
 
+-- Sizes a line in whole screen pixels, never under one, so thin edges do not
+-- vanish when the UI scale puts them between pixels.
+function Theme.pixelSize(region, method, size)
+    local util = PixelUtil
+    if util and util[method] and region.GetEffectiveScale then
+        util[method](region, size, 1)
+    else
+        region[method](region, size)
+    end
+end
+
 -- A one-unit line along one side of a frame.
 function Theme.line(parent, side, color, thickness, layer, inset)
     local line = Theme.rectangle(parent, color, layer or "BORDER")
@@ -215,11 +226,11 @@ function Theme.line(parent, side, color, thickness, layer, inset)
     if side == "TOP" or side == "BOTTOM" then
         line:SetPoint(side .. "LEFT", inset, side == "TOP" and -inset or inset)
         line:SetPoint(side .. "RIGHT", -inset, side == "TOP" and -inset or inset)
-        line:SetHeight(thickness or 1)
+        Theme.pixelSize(line, "SetHeight", thickness or 1)
     else
         line:SetPoint("TOP" .. side, side == "LEFT" and inset or -inset, -inset)
         line:SetPoint("BOTTOM" .. side, side == "LEFT" and inset or -inset, inset)
-        line:SetWidth(thickness or 1)
+        Theme.pixelSize(line, "SetWidth", thickness or 1)
     end
     return line
 end

@@ -62,6 +62,7 @@ addon.Widgets = {
 
 assert(loadfile("Viperium/WorldMap.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardExperienceView.lua"))("Viperium", addon)
+assert(loadfile("Viperium/Art.lua"))("Viperium", addon)
 assert(loadfile("Viperium/Dashboard.lua"))("Viperium", addon)
 addon.RewardRecipeMaterialsView = {}
 assert(loadfile("Viperium/UI.lua"))("Viperium", addon)
