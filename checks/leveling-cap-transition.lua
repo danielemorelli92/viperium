@@ -36,6 +36,19 @@ addon.Theme = {
     button = function(_, _, _, _, click) return surface(nil, click) end,
     setText = function(widget, value) widget:SetText(value) end,
 }
+-- The restyled Progressione pages use more theme helpers: inert frames.
+local function inert()
+    local widget = surface()
+    for _, key in ipairs({ "title", "count", "body", "header", "label", "value", "meta", "caption", "edge", "lip" }) do
+        widget[key] = frame()
+    end
+    widget.buttons, widget.select, widget.rename = {}, function() end, function() end
+    return widget
+end
+addon.Theme.hex = function() return {} end
+addon.Theme.chipStyles = setmetatable({}, { __index = function() return { {}, {}, {} } end })
+setmetatable(addon.Theme, { __index = function() return inert end })
+setmetatable(addon.Theme.colors, { __index = function() return {} end })
 -- Page fallbacks measure the content area with the real shell size tokens.
 local tokens = {}
 assert(loadfile("Viperium/Theme.lua"))("Viperium", tokens)
@@ -152,7 +165,7 @@ local detail = assert(ui.activeView)
 assert(detail.zones[1].zoneID == 1452)
 detail.zones[1].click(detail.zones[1])
 assert(detail.selected == 1452 and detail.pane:IsShown())
-assert(detail.body.text:find("Are We There, Yeti?", 1, true))
+assert(detail:detailText():find("Are We There, Yeti?", 1, true))
 level = 60
 dispatch(nil, "PLAYER_LEVEL_UP", 60)
 assert(invalidations == 1 and dashboard.goalsDirty)

@@ -52,6 +52,23 @@ addon.Theme = {
     button = function(_, _, _, _, click) return surface(nil, click) end,
     setText = function(widget, value) widget:SetText(value) end,
 }
+-- The restyled Progressione pages use more theme helpers: inert frames.
+local function inert()
+    local widget = surface()
+    for _, key in ipairs({ "title", "count", "body", "header", "label", "value", "meta", "caption", "edge", "lip" }) do
+        widget[key] = frame()
+    end
+    widget.buttons, widget.select, widget.rename = {}, function() end, function() end
+    return widget
+end
+addon.Theme.hex = function() return {} end
+addon.Theme.chipStyles = setmetatable({}, { __index = function() return { {}, {}, {} } end })
+setmetatable(addon.Theme, { __index = function() return inert end })
+setmetatable(addon.Theme.colors, { __index = function() return {} end })
+-- Layout uses the real shell size tokens.
+local tokens = {}
+assert(loadfile("Viperium/Theme.lua"))("Viperium", tokens)
+addon.Theme.sizes = tokens.Theme.sizes
 addon.Widgets = {
     display = function(value) return value end,
     itemIcon = function(parent) parent.itemIcon = frame() end,
@@ -65,7 +82,7 @@ local view = addon.RewardExperienceView.new({
 }, frame(), frame())
 view:refresh(true)
 view.zones[1].click(view.zones[1])
-print(view.body.text)
-assert(view.body.text:find("Gammerita, Mon!", 1, true))
-assert(view.body.text:lower():find("élite", 1, true) or view.body.text:lower():find("elite", 1, true),
+print(view:detailText())
+assert(view:detailText():find("Gammerita, Mon!", 1, true))
+assert(view:detailText():lower():find("élite", 1, true) or view:detailText():lower():find("elite", 1, true),
     "A livello 50 la missione élite 7816 è presentata come normale esempio di zona")
