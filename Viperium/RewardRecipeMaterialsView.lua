@@ -647,6 +647,23 @@ function View:updateChoiceStates()
     end
 end
 
+-- Opens the guide of one profession, as Home profession tiles do.
+function View:showSkill(id)
+    if not addon.isInteger(id, 1, 100000) then
+        return
+    end
+    if self.owner ~= self.core.character or self.guild ~= self.core.guild then
+        -- A first refresh resets the selection for a new character.
+        self:refresh(true)
+    end
+    self.selectedSkill, self.lastOpenedSkill = id, id
+    self.inspectedStage = nil
+    self.materialPlan.selection, self.materialPlan.shown = {}, nil
+    self.showRecipe, self.threadUseAuction = nil, nil
+    self.scroll:SetVerticalScroll(0)
+    self:refresh(true)
+end
+
 function View:chooseByKey(key)
     local platform = self.core.platform
     local api = platform.api
@@ -2707,6 +2724,16 @@ function View:refresh(force)
     end
     if progress.fishingHint then
         table.insert(lines, 1, L[progress.fishingHint])
+    end
+    -- Below the cap, Herbalism and Mining past the Copper/Tin hints get the
+    -- representative gathering zone for their rank.
+    local gatherZone = faction == "Horde"
+        and belowCap
+        and (selected.id == 182 or (selected.id == 186 and progress.state ~= "miningGather"))
+        and addon.ProfessionAdvice.gatheringZone(selected.id, selected.rank)
+    local gatherName = gatherZone and destinationName(platform, gatherZone)
+    if gatherName then
+        table.insert(lines, 1, L.activityGather:format(addon.Widgets.display(gatherName)))
     end
     self:presentEvidence(progress, nextPoints, recipes)
     if self.batch and not prominentStep[self.selectedSkill] and (state == "covered" or state == "short") then

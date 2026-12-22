@@ -396,6 +396,12 @@ local function gatheringRoute(id, rank)
     return selected
 end
 
+-- The representative gathering map for a Herbalism, Mining or Skinning rank.
+function Advice.gatheringZone(id, rank)
+    local route = addon.isInteger(rank, 1, 300) and gatheringRoute(id, rank)
+    return route and route[2] or nil
+end
+
 function Advice.miningRoute(skill, faction)
     if
         faction ~= "Horde"
