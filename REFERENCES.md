@@ -53,7 +53,7 @@ The 2.4 build includes 1,701 item IDs from the Forever physical recipe lists rev
 
 ## Viperium interface artwork
 
-The icon atlas contains original geometric symbols and ships as a power-of-two TGA texture rendered through native frame regions. The generated Drowned City illustration of 2.5 was removed in 3.0.4; the window banner and The Drowned City use client art instead.
+The icon atlas contains original geometric symbols and ships as a power-of-two TGA texture rendered through native frame regions. The generated Drowned City illustration of 2.5 was removed in 3.0.4; the window banner and The Drowned City use client art instead. Since 3.0.6 the section banners (`Banner*.tga`), the window's scale pattern (`Scales.tga`) and The Drowned City cover (`CoverDrownedCity.tga`) are original pictures drawn by a script from geometric shapes, gradients and noise, with no external image as input; they ship as power-of-two TGA textures.
 
 Since 3.0.4 the dungeon covers, Home tiles and zone pictures (`Viperium/Art.lua`) only name textures that the game client already holds: Encounter Journal art from `EJ_GetInstanceInfo`, the client's LFG, Encounter Journal and loading screen paths, zone map tiles from `C_Map.GetMapArtLayerTextures`, `Interface\Icons` icons and the class emblems of the character creation screen. No image file is added to the repository or the package, so nothing from Blizzard is redistributed; the client draws its own files. A path the client lacks falls back to the next candidate, then to the zone map, then to an original glyph.
 

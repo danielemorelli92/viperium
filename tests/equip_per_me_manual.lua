@@ -457,17 +457,12 @@ return function(runtime, ui, fire)
         drain()
         local rows, titles = menu()
         assert(
-            rows.auto.selected() and rows.auto.label == L.upgradeAutomaticRole:format(L.upgradeRoleDruid.TANK)
+            rows.auto.selected()
+                and rows.auto.label == L.upgradeAutomaticNamed:format(L.upgradeManualModelNames.feralBear)
         )
         assert(view.pilotBuildMenu.defaultText == rows.auto.label)
-        -- Only the choices: Automatica and the Druid roles (Orso, Gatto,
-        -- Equilibrio, Cura); the notes are in Diagnostica.
-        assert(next(titles) == nil)
+        assert(titles[L.upgradeChooseBuild] and titles[L.upgradeChooseRole])
         assert(rows["model:feralBear"] and rows["model:feralCat"] and not rows["model:retribution"])
-        assert(rows["generic:caster"] and rows["generic:HEALER"])
-        assert(not rows["generic:TANK"] and not rows["generic:physical"])
-        assert(rows["model:feralBear"].label == L.upgradeRoleDruid.TANK)
-        assert(rows["generic:caster"].label == L.upgradeRoleDruid.caster)
         local beforeActivity, beforeOffers, beforeGear = activityReads, offerReads, gearReads
         local automaticCacheCalls, automaticCatalogueReads = cacheCalls, catalogueReads
         assert(catalogueResult(catalogueItem.id).dataConfidence == "observed")
@@ -527,7 +522,10 @@ return function(runtime, ui, fire)
         automaticCacheCalls = cacheCalls
         rows = menu()
         assert(rows["model:feralBear"].selected() and not rows.auto.selected())
-        assert(view.pilotBuildMenu.defaultText == L.upgradeManualNamed:format(L.upgradeRoleDruid.TANK))
+        assert(
+            view.pilotBuildMenu.defaultText
+                == L.upgradeManualNamed:format(L.upgradeManualModelNames.feralBear)
+        )
         rows["model:feralCat"].click()
         drain()
         local second, secondSelection = ownedResult(bagItem.id), assert(view.manualSelection)
@@ -544,7 +542,7 @@ return function(runtime, ui, fire)
         assert(view.manualSelection == secondSelection and not view.personalProjection)
         assert(not service:currentPersonalResult(second, secondSelection))
         rows = menu()
-        assert(rows.auto.label == L.upgradeAutomaticPlain and rows["model:feralCat"].selected())
+        assert(rows.auto.label == L.upgradeAutomaticBuildUnknown and rows["model:feralCat"].selected())
         commit(B, combatB)
         view:refresh()
         drain()
@@ -554,7 +552,7 @@ return function(runtime, ui, fire)
         assertManualIsolation()
         assert(cacheCalls == automaticCacheCalls and catalogueReads == automaticCatalogueReads)
         rows = menu()
-        assert(rows.auto.label == L.upgradeAutomaticRole:format(L.upgradeRoleDruid.physical))
+        assert(rows.auto.label == L.upgradeAutomaticNamed:format(L.upgradeManualModelNames.feralCat))
         assert(activityReads == beforeActivity and offerReads == beforeOffers and gearReads == beforeGear)
         rows.auto.click()
         drain()
@@ -568,22 +566,23 @@ return function(runtime, ui, fire)
         assert(cacheCalls > automaticCacheCalls and catalogueReads > automaticCatalogueReads)
         local automatic = catalogueResult(catalogueItem.id)
         assert(not automatic.simulation and automatic.dataConfidence == "observed")
-        assert(view.pilotBuildMenu.defaultText == L.upgradeAutomaticRole:format(L.upgradeRoleDruid.physical))
+        assert(
+            view.pilotBuildMenu.defaultText
+                == L.upgradeAutomaticNamed:format(L.upgradeManualModelNames.feralCat)
+        )
         assert(loadfile("tests/upgrade_item_detail_main_smoke.lua"))()(runtime, ui, automatic)
         -- Class-only registry: no foreign specific models, generic simulations clearly separate.
         member.classID = runtime.PaladinUpgrade.classID
         profiles.buildSnapshot = nil
         rows = menu()
         assert(rows["model:retribution"] and not rows["model:feralBear"] and not rows["model:feralCat"])
-        -- Paladin: Difesa, Castigo (the model covers physical damage), Cura.
-        assert(rows["generic:TANK"] and rows["generic:HEALER"] and not rows["generic:physical"])
         member.classID = 1
         rows, titles = menu()
         assert(not rows["model:retribution"] and not rows["model:feralBear"] and not rows["model:feralCat"])
-        assert(next(titles) == nil)
-        -- Warrior: its two roles only.
-        assert(rows["generic:TANK"] and rows["generic:physical"])
-        assert(not rows["generic:HEALER"] and not rows["generic:caster"])
+        assert(not titles[L.upgradeChooseBuild] and titles[L.upgradeChooseRole])
+        for _, key in ipairs({ "TANK", "HEALER", "physical", "caster" }) do
+            assert(rows["generic:" .. key])
+        end
         assert(mutations == 0 and inactiveReads == 0 and activeInputs == 0)
     end)
     for i = #restore, 1, -1 do

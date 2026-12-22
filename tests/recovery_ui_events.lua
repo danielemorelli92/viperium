@@ -211,29 +211,35 @@ local function activeHands(ctx)
         })
         local L = r.L
         local member = assert(core.roster.members[core.character])
-        -- Only the choices: Automatica and the class's roles, named as in
-        -- the detail; detection and coverage notes are in Diagnostica.
-        local expected = {}
-        local function add(key, label)
+        local expected, unavailable = {}, {}
+        local function specific(id)
+            local key, label = "model:" .. id, L.upgradeManualModelNames[id]
             if r.Upgrade.manualContext(member, key) then
                 expected[key] = label
+            else
+                unavailable[L.upgradeManualUnavailable:format(label)] = true
             end
         end
         if member.classID == r.DruidUpgrade.classID then
-            add("model:feralBear", L.upgradeRoleDruid.TANK)
-            add("model:feralCat", L.upgradeRoleDruid.physical)
-            add("generic:caster", L.upgradeRoleDruid.caster)
-            add("generic:HEALER", L.upgradeRoleDruid.HEALER)
+            specific("feralBear")
+            specific("feralCat")
         elseif member.classID == r.PaladinUpgrade.classID then
-            add("model:retribution", L.upgradeManualModelNames.retribution)
-            add("generic:TANK", L.upgradeModes.TANK)
-            add("generic:HEALER", L.upgradeModes.HEALER)
-        else
-            for _, id in ipairs(r.UpgradeSuggestions.roleModes[member.classID] or { "physical" }) do
-                add("generic:" .. id, L.upgradeModes[id])
-            end
+            specific("retribution")
         end
-        equal(#titles, 0)
+        for _, id in ipairs({ "TANK", "HEALER", "physical", "caster" }) do
+            expected["generic:" .. id] = L.upgradeManualGeneric:format(L.upgradeModes[id])
+        end
+        local titleSet = {}
+        for _, title in ipairs(titles) do
+            assert(not titleSet[title], "duplicate build menu title: " .. title)
+            titleSet[title] = true
+        end
+        for _, title in ipairs({ L.upgradeChooseRole }) do
+            assert(titleSet[title], title)
+        end
+        for title in pairs(unavailable) do
+            assert(titleSet[title], title)
+        end
         local auto, seen = nil, {}
         for _, option in ipairs(options) do
             assert(not seen[option.value], "duplicate build option: " .. option.value)
@@ -243,7 +249,10 @@ local function activeHands(ctx)
                 equal(option.label, view:automaticCaption())
                 assert(option.selected(option.value))
             else
-                equal(option.label, assert(expected[option.value], "unexpected profile: " .. option.value))
+                equal(
+                    option.label:gsub("^|T.-|t ", ""),
+                    assert(expected[option.value], "unexpected profile: " .. option.value)
+                )
                 assert(not option.selected(option.value))
                 expected[option.value] = nil
             end
@@ -1682,8 +1691,7 @@ local function activeHands(ctx)
         assert(profiles.buildSnapshot and not profiles.buildTransition)
         view:refresh()
         finishBlocks(core.platform:time())
-        -- No class model: the declared damage role names the automatic build.
-        equal(view.pilotBuildMenu:GetText(), r.L.upgradeAutomaticRole:format(r.L.upgradeModes.physical))
+        equal(view.pilotBuildMenu:GetText(), r.L.upgradeAutomaticBuildUnknown)
         checkBuildMenu()
         equal(view.rows[2].title:GetText(), item.name)
         local measured = view.inventory.rows.pilot.HandsSlot.cache[1].comparison

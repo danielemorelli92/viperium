@@ -57,27 +57,21 @@ local function delta(value)
     return formatted
 end
 
--- Why it is worth it: the stat deltas on one line and the replaced item.
-local function whyText(result)
-    local keys = {}
+-- What changes: the stat deltas, largest first.
+local function statChanges(result)
+    local rows = {}
     for key, change in pairs(result.changes or {}) do
         if L.upgradeStats[key] and type(change.delta) == "number" and change.delta ~= 0 then
-            keys[#keys + 1] = key
+            rows[#rows + 1] = { label = L.upgradeStats[key], value = change.delta }
         end
     end
-    table.sort(keys)
-    local stats = {}
-    for _, key in ipairs(keys) do
-        local change = result.changes[key]
-        local tint = change.delta > 0 and "ff8fd9b2" or "ffffb3a8"
-        stats[#stats + 1] = L.upgradeStats[key] .. " |c" .. tint .. delta(change.delta) .. "|r"
-    end
-    local lines = {}
-    if #stats > 0 then
-        lines[1] = table.concat(stats, " · ")
-    end
-    line(lines, L.upgradeDetailInstead:format(P.replaced(result)))
-    return table.concat(lines, "\n")
+    table.sort(rows, function(a, b)
+        if math.abs(a.value) ~= math.abs(b.value) then
+            return math.abs(a.value) > math.abs(b.value)
+        end
+        return a.label < b.label
+    end)
+    return rows
 end
 
 -- A source: its kind and name, and one meta line with its state and the
@@ -118,12 +112,6 @@ local routeCaptions = {
     guild = L.recipeContact,
 }
 
-local function chip(parent, style)
-    local control = Theme.chip(parent, style, "")
-    control:Hide()
-    return control
-end
-
 function Detail.new(platform, parent)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetAllPoints(parent)
@@ -137,7 +125,7 @@ function Detail.new(platform, parent)
     local band = CreateFrame("Frame", nil, pane)
     band:SetPoint("TOPLEFT", 1, -1)
     band:SetPoint("TOPRIGHT", -1, -1)
-    band:SetHeight(40)
+    band:SetHeight(64)
     Theme.rectangle(band, colors.panelHeader, "BORDER"):SetAllPoints()
     Theme.line(band, "BOTTOM", colors.frame, 1, "ARTWORK")
     self.band = band
@@ -151,13 +139,28 @@ function Detail.new(platform, parent)
     self.header:EnableMouse(true)
     self.header:SetPoint("TOPLEFT", 0, 0)
     self.header:SetPoint("BOTTOMRIGHT", self.back, "BOTTOMLEFT", -6, -7)
-    self.icon = self.header:CreateTexture(nil, "ARTWORK")
-    self.icon:SetSize(26, 26)
-    self.icon:SetPoint("LEFT", 10, 0)
+    self.iconFrame = CreateFrame("Frame", nil, self.header)
+    self.iconFrame:SetSize(42, 42)
+    self.iconFrame:SetPoint("LEFT", 10, 0)
+    Theme.rectangle(self.iconFrame, colors.frameShadow, "BORDER"):SetAllPoints()
+    self.iconEdges = Theme.outline(self.iconFrame, colors.frame)
+    self.icon = self.iconFrame:CreateTexture(nil, "ARTWORK")
+    self.icon:SetPoint("TOPLEFT", 1, -1)
+    self.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+    self.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    -- Name, then slot and item level, then the item it replaces.
     self.name = Theme.text(self.header, "panel", colors.goldTitle)
-    self.name:SetPoint("LEFT", 44, 0)
+    self.name:SetPoint("TOPLEFT", 62, -9)
     self.name:SetPoint("RIGHT", 0, 0)
     self.name:SetWordWrap(false)
+    self.meta = Theme.text(self.header, "meta", colors.muted)
+    self.meta:SetPoint("TOPLEFT", 62, -28)
+    self.meta:SetPoint("RIGHT", 0, 0)
+    self.meta:SetWordWrap(false)
+    self.why = Theme.text(self.header, "meta", colors.secondary)
+    self.why:SetPoint("TOPLEFT", 62, -43)
+    self.why:SetPoint("RIGHT", 0, 0)
+    self.why:SetWordWrap(false)
     self.header:SetScript("OnEnter", function()
         if self:refresh() and self.link and GameTooltip and GameTooltip.SetHyperlink then
             GameTooltip:SetOwner(self.header, "ANCHOR_RIGHT")
@@ -175,25 +178,23 @@ function Detail.new(platform, parent)
     self.compare:SetPoint("BOTTOMLEFT", 12, 12)
     self.compare:SetPoint("BOTTOMRIGHT", -12, 12)
     local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 12, -52)
+    scroll:SetPoint("TOPLEFT", 12, -76)
     scroll:SetPoint("BOTTOMRIGHT", -30, 56)
     self.scroll = scroll
     self.content = CreateFrame("Frame", nil, scroll)
     self.content:SetSize(1, 1)
     scroll:SetScrollChild(self.content)
-    self.chips = {
-        quality = chip(self.content, "sky"),
-        gain = chip(self.content, "green"),
-        level = chip(self.content, "gold"),
-        estimate = chip(self.content, "grey"),
-    }
-    self.gain = self.chips.gain.label
-    self.quality = self.chips.quality.label
+    -- The gain in large type, then one bar for each role of the class.
+    self.gain = Theme.text(self.content, "page", colors.mint)
+    if self.gain.SetFont then
+        self.gain:SetFont(Theme.fonts.serif, 28, "")
+    end
+    self.gainCaption = Theme.text(self.content, "meta", colors.secondary)
     self.status = text(self.content, "GameFontHighlightSmall", colors.muted)
     Theme.font(self.status, "meta")
-    self.whyTitle = Theme.font(text(self.content, "GameFontNormalLarge", colors.muted), "label")
-    self.whyTitle:SetText(L.upgradeDetailWhy:upper())
-    self.why = Theme.font(text(self.content, "GameFontHighlight", colors.text), "body")
+    self.roleRows, self.statRows = {}, {}
+    self.statsTitle = Theme.font(text(self.content, "GameFontNormalLarge", colors.muted), "label")
+    self.statsTitle:SetText(L.upgradeDetailChanges:upper())
     self.howTitle = Theme.font(text(self.content, "GameFontNormalLarge", colors.muted), "label")
     self.howTitle:SetText(L.upgradeDetailHow:upper())
     self.noRoutes = Theme.font(text(self.content, "GameFontHighlight", colors.muted), "body")
@@ -247,6 +248,51 @@ function Detail:row(index)
     return row
 end
 
+-- A role: its icon, name, a bar and the percentage.
+function Detail:roleRow(index)
+    local row = self.roleRows[index]
+    if row then
+        return row
+    end
+    local frame = CreateFrame("Frame", nil, self.content)
+    frame:SetHeight(20)
+    row = { frame = frame }
+    row.icon = frame:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(18, 18)
+    row.icon:SetPoint("LEFT", 0, 0)
+    row.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    row.label = Theme.text(frame, "meta", colors.secondary)
+    row.label:SetPoint("LEFT", 24, 0)
+    row.label:SetWidth(78)
+    row.label:SetWordWrap(false)
+    row.bar = Theme.progress(frame, 8, colors.success)
+    row.bar:SetPoint("LEFT", 106, 0)
+    row.value = Theme.text(frame, "meta", colors.mint)
+    row.value:SetPoint("RIGHT", 0, 0)
+    row.value:SetJustifyH("RIGHT")
+    self.roleRows[index] = row
+    return row
+end
+
+-- A stat line: its name on the left, the signed change on the right.
+function Detail:statRow(index)
+    local row = self.statRows[index]
+    if row then
+        return row
+    end
+    local frame = CreateFrame("Frame", nil, self.content)
+    frame:SetHeight(20)
+    row = { frame = frame }
+    Theme.line(frame, "BOTTOM", colors.divider)
+    row.label = Theme.text(frame, "body", colors.secondary)
+    row.label:SetPoint("LEFT", 0, 0)
+    row.value = Theme.text(frame, "body", colors.mint)
+    row.value:SetPoint("RIGHT", 0, 0)
+    row.value:SetJustifyH("RIGHT")
+    self.statRows[index] = row
+    return row
+end
+
 function Detail:arrange(width)
     if type(width) ~= "number" or width < 1 then
         return
@@ -258,21 +304,41 @@ function Detail:arrange(width)
         region:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -(right or 0), -y)
         return region:GetStringHeight()
     end
-    local x, top = 0, 0
-    for _, key in ipairs({ "quality", "gain", "level", "estimate" }) do
-        local control = self.chips[key]
-        if control:IsShown() then
-            local chipWidth = control:GetWidth() or 40
-            if x > 0 and x + chipWidth > width then
-                x, top = 0, top + 26
-            end
-            control:ClearAllPoints()
-            control:SetPoint("TOPLEFT", self.content, "TOPLEFT", x, -top)
-            x = x + chipWidth + 6
+    self.gain:ClearAllPoints()
+    self.gain:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, 0)
+    self.gainCaption:ClearAllPoints()
+    self.gainCaption:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -32)
+    self.gainCaption:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
+    self.gainCaption:SetWordWrap(false)
+    local top = 52
+    if self.status:IsShown() then
+        top = top + place(self.status, self.content, 0, top) + 6
+    end
+    for _, row in ipairs(self.roleRows) do
+        if row.frame:IsShown() then
+            row.frame:ClearAllPoints()
+            row.frame:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -top)
+            row.frame:SetPoint("TOPRIGHT", self.content, "TOPRIGHT", 0, -top)
+            local barWidth = math.max(20, width - 24 - 82 - 52)
+            row.bar:SetWidth(barWidth)
+            Theme.setProgress(row.bar, row.fraction, barWidth)
+            top = top + 24
         end
     end
-    top = top + (x > 0 and 30 or 0)
-    for _, region in ipairs({ self.status, self.whyTitle, self.why, self.howTitle, self.noRoutes }) do
+    top = top + 8
+    if self.statsTitle:IsShown() then
+        top = top + place(self.statsTitle, self.content, 0, top) + 4
+        for _, row in ipairs(self.statRows) do
+            if row.frame:IsShown() then
+                row.frame:ClearAllPoints()
+                row.frame:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -top)
+                row.frame:SetPoint("TOPRIGHT", self.content, "TOPRIGHT", 0, -top)
+                top = top + 22
+            end
+        end
+        top = top + 10
+    end
+    for _, region in ipairs({ self.howTitle, self.noRoutes }) do
         if region:IsShown() then
             top = top + place(region, self.content, 0, top) + 8
         end
@@ -422,27 +488,20 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
         qualityText = _G["ITEM_QUALITY" .. quality .. "_DESC"]
         self.name:SetTextColor(unpack(Theme.qualityColor(quality)))
     end
-    local chips = self.chips
-    Theme.setChip(
-        chips.quality,
-        quality == 2 and "green" or quality == 3 and "sky" or quality and quality >= 4 and "gold" or "grey",
-        qualityText or L.upgradeDetailQualityUnknown
-    )
-    chips.quality:SetShown(qualityText ~= nil)
     local percent = P.percent(result)
-    local gainText = percent or P.gain(result)
-    Theme.setChip(chips.gain, (result.deltaRaw or 0) < 0 and "red" or "green", gainText)
-    chips.gain:Show()
-    local level = item.minLevel
-    chips.level:SetShown(type(level) == "number" and level > 1)
-    if chips.level:IsShown() then
-        Theme.setChip(chips.level, "gold", L.upgradeDetailLevel:format(level))
-    end
+    Theme.setText(self.gain, percent or P.gain(result))
+    self.gain:SetTextColor(unpack((result.deltaRaw or 0) < 0 and Theme.hex("#F2A08F") or colors.mint))
     local estimate = result.simulation or P.isPartial(result)
-    chips.estimate:SetShown(estimate and true or false)
-    if estimate then
-        Theme.setChip(chips.estimate, "grey", L.upgradeDetailEstimateChip)
+    Theme.setText(self.gainCaption, estimate and L.upgradeDetailForBuildEstimate or L.upgradeDetailForBuild)
+    local parts = { L.equipmentSlots[result.slot] }
+    local level = P.itemLevel(result)
+    if level ~= L.comparisonItemLevelUnknown then
+        parts[#parts + 1] = level
     end
+    if qualityText then
+        parts[#parts + 1] = qualityText
+    end
+    Theme.setText(self.meta, table.concat(parts, " · "))
     self.icon:SetShown(true)
     self.baseIcon = baseIcon
     self.baseStatus = result.simulation and L.upgradeDetailEstimate
@@ -457,22 +516,52 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
     if not link then
         self.baseStatus = self.baseStatus .. " · " .. L.upgradeDetailVariantUnknown
     end
-    local why = whyText(result)
+    Theme.setText(self.why, L.upgradeDetailInstead:format(P.replaced(result)))
+    -- One bar per role; the role closest to this result is the player's.
     local roles = callbacks.rolePercents and callbacks.rolePercents(entry, result)
+    local shownRoles, largest, mine = 0, 0.1, nil
     if type(roles) == "table" and #roles > 1 then
-        local parts = {}
-        for _, role in ipairs(roles) do
-            local value = P.percent(role.percent)
-            if value then
-                local tint = role.percent < 0 and "ffffb3a8" or "ff8fd9b2"
-                parts[#parts + 1] = Widgets.display(role.label) .. " |c" .. tint .. value .. "|r"
+        for index, role in ipairs(roles) do
+            largest = math.max(largest, math.abs(role.percent or 0))
+            local distance = math.abs((role.percent or 0) - (result.gainPercent or 0))
+            if not mine or distance < mine[2] then
+                mine = { index, distance }
             end
         end
-        if #parts > 1 then
-            why = why .. "\n" .. table.concat(parts, " · ")
+        for index, role in ipairs(roles) do
+            local value = P.percent(role.percent)
+            if value then
+                shownRoles = shownRoles + 1
+                local row = self:roleRow(shownRoles)
+                local own = mine and mine[1] == index
+                row.icon:SetTexture(addon.Art.roleIcon(role.mode, role.classID))
+                Theme.setText(row.label, Widgets.display(role.label))
+                row.label:SetTextColor(unpack(own and colors.text or colors.muted))
+                local negative = role.percent < 0
+                row.value:SetText(value)
+                row.value:SetTextColor(unpack(negative and Theme.hex("#F2A08F") or colors.mint))
+                row.fraction = math.abs(role.percent) / largest
+                row.bar.fill:SetColorTexture(unpack(negative and colors.danger or colors.success))
+                row.frame:SetAlpha(own and 1 or 0.8)
+                row.frame:Show()
+            end
         end
     end
-    self.why:SetText(why)
+    for index = shownRoles + 1, #self.roleRows do
+        self.roleRows[index].frame:Hide()
+    end
+    local changes = statChanges(result)
+    for index, change in ipairs(changes) do
+        local row = self:statRow(index)
+        Theme.setText(row.label, change.label)
+        row.value:SetText(delta(change.value))
+        row.value:SetTextColor(unpack(change.value < 0 and Theme.hex("#F2A08F") or colors.mint))
+        row.frame:Show()
+    end
+    for index = #changes + 1, #self.statRows do
+        self.statRows[index].frame:Hide()
+    end
+    self.statsTitle:SetShown(#changes > 0)
     local count, seen = 0, {}
     if link and not result.simulation then
         for _, group in ipairs(saved.sourceGroups or {}) do

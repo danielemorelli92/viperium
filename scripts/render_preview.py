@@ -21,7 +21,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ASSETS = ("InterfaceIcons", "Emblem", "MinimapIcon", "Disc")
+ASSETS = (
+    "InterfaceIcons", "Emblem", "MinimapIcon", "Disc", "Scales", "CoverDrownedCity",
+    "BannerHome", "BannerGuild", "BannerProgression", "BannerCrafting", "BannerAdventures", "BannerEvents", "BannerTreasury",
+)
 # Friz Quadrata (body) and Morpheus (titles) are client fonts; DejaVu Serif
 # keeps the width of the first, small capitals suggest the second. Every
 # line is then stretched to the width the preview client measured.

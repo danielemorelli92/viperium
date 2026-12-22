@@ -50,9 +50,19 @@ local function manualName(row)
     return L.upgradeManualGeneric:format(L.upgradeModes[row.id])
 end
 
+-- The role each specific model plays, for its menu icon.
+local manualRoles = { feralBear = "TANK", feralCat = "physical", retribution = "physical" }
+
 local function personalMember(core)
     local members = core.roster and core.roster.members
     return members and core.character and members[core.character]
+end
+
+-- A narrow pane shrinks the role menu so it stays inside the window.
+function View:fitModeMenu()
+    local width = self.pane:GetWidth() or 0
+    local room = width - (self.modeLeft or 231) - 4
+    self.modeMenu:SetWidth(width > 0 and math.max(110, math.min(161, room)) or 161)
 end
 
 function View:activeBuildName()
@@ -83,7 +93,11 @@ function View:activeBuildName()
         or self.autoOwner ~= core.character
     then
         self.autoSnapshot, self.autoClass, self.autoOwner = snapshot, member.classID, core.character
-        self.autoName = View.buildLabel(member, addon.Upgrade.resolveBuild(member, scoring))
+        local build = addon.Upgrade.resolveBuild(member, scoring)
+        self.autoName = build.supported
+                and build.variant
+                and (L.upgradeManualModelNames[build.variant] or build.variant)
+            or nil
     end
     return self.autoName
 end
@@ -178,7 +192,7 @@ end
 
 function View:automaticCaption()
     local name = self:activeBuildName()
-    return name and L.upgradeAutomaticRole:format(name) or L.upgradeAutomaticPlain
+    return name and L.upgradeAutomaticNamed:format(name) or L.upgradeAutomaticBuildUnknown
 end
 
 function View:manualCaption()
@@ -219,7 +233,7 @@ function View:selectPersonalProfile(row)
             owner = self.core.character,
             classID = member.classID,
             key = row.key,
-            name = row.label or manualName(row),
+            name = manualName(row),
         }
     end
     local old = self.manualSelection
@@ -332,26 +346,43 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
     self.tip:SetPoint("TOPRIGHT", self.tableHeader, "BOTTOMRIGHT", -12, -14)
     self.tip:SetJustifyV("TOP")
     if self.activeSlotPilot then
-        self.pilotBuildMenu = Picker.dropdown(pane, L.upgradeAutomaticPlain, 250, 0, -44, function(_, menu)
-            menu:CreateRadio(self:automaticCaption(), function()
-                return not self.manualSelection
-            end, function()
-                self:selectPersonalProfile(nil)
-            end, "auto")
-            -- The player's choices only; what the addon detected and
-            -- how far a manual profile reaches are in Diagnostica.
-            local member = self.core:verified() and personalMember(self.core)
-            for _, profile in ipairs(member and View.buildProfiles(member) or {}) do
-                local row = profile
-                if addon.Upgrade.manualContext(member, row.key) then
-                    menu:CreateRadio(row.label, function(value)
-                        return self.manualSelection and self.manualSelection.key == value or false
-                    end, function()
-                        self:selectPersonalProfile(row)
-                    end, row.key)
+        self.pilotBuildMenu = Picker.dropdown(
+            pane,
+            L.upgradeAutomaticBuildUnknown,
+            250,
+            0,
+            -44,
+            function(_, menu)
+                menu:CreateRadio(self:automaticCaption(), function()
+                    return not self.manualSelection
+                end, function()
+                    self:selectPersonalProfile(nil)
+                end, "auto")
+                local member = self.core:verified() and personalMember(self.core)
+                local specific, generic = false, false
+                for _, option in ipairs(member and addon.Upgrade.manualProfiles(member) or {}) do
+                    local row = option
+                    if row.kind == "model" and not specific then
+                        menu:CreateTitle(L.upgradeChooseBuild)
+                        specific = true
+                    elseif row.kind ~= "model" and not generic then
+                        menu:CreateTitle(L.upgradeChooseRole)
+                        generic = true
+                    end
+                    local label = manualName(row)
+                    if addon.Upgrade.manualContext(member, row.key) then
+                        local icon = addon.Art.roleIcon(manualRoles[row.id] or row.id, member.classID)
+                        menu:CreateRadio(("|T%s:16:16:0:0|t %s"):format(icon, label), function(value)
+                            return self.manualSelection and self.manualSelection.key == value or false
+                        end, function()
+                            self:selectPersonalProfile(row)
+                        end, row.key)
+                    else
+                        menu:CreateTitle(L.upgradeManualUnavailable:format(label))
+                    end
                 end
             end
-        end)
+        )
         fullTextTooltip(self.pilotBuildMenu, function()
             return self.pilotBuildMenu.selection
         end)
@@ -585,6 +616,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
     self.previous:SetPoint("RIGHT", self.count, "LEFT", -8, 0)
     pane:HookScript("OnSizeChanged", function()
         self.layoutWidth = nil
+        self:fitModeMenu()
         if self.pane:IsShown() and self.core:verified() and self.screen ~= "compare" then
             self:refreshList()
         end
@@ -934,7 +966,12 @@ function View:rolePercents(result)
         local ok, other =
             pcall(addon.Upgrade.compare, result.item, rows.equipment, role.context, nil, nil, nil, true)
         if ok and other and other.slot == result.slot and type(other.gainPercent) == "number" then
-            percents[#percents + 1] = { label = labels[role.mode], percent = other.gainPercent }
+            percents[#percents + 1] = {
+                label = labels[role.mode],
+                percent = other.gainPercent,
+                mode = role.mode,
+                classID = member.classID,
+            }
         end
     end
     return percents
@@ -2761,6 +2798,8 @@ function View:refresh()
     self.compareButton:SetPoint("TOPLEFT", back and 104 or 0, -42)
     self.modeMenu:ClearAllPoints()
     self.modeMenu:SetPoint("TOPLEFT", (back and 104 or 0) + 231, -44)
+    self.modeLeft = (back and 104 or 0) + 231
+    self:fitModeMenu()
     self.gearAction:SetShown(gear and self.core.gearOffers.outbox ~= nil)
     self.gearCancel:SetShown(gear and self.gearDraft ~= nil)
     Theme.setText(self.gearAction, self.gearDraft and L.gearOfferPublish or L.gearOfferChoose)

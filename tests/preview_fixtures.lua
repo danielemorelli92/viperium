@@ -694,6 +694,13 @@ function Fixtures.views(ui, client)
     page("progressione-equipaggiamento-slot", "upgrades", { "Per slot" }, upgradesReady)
     page("progressione-equipaggiamento-dettaglio", "upgrades", { "Collana di Gilneas" }, upgradesReady)
     page("progressione-equipaggiamento-confronta", "upgrades", { "Confronta" }, upgradesReady)
+    page("progressione-equipaggiamento-confronta-oggetto", "upgrades", {
+        "Collana di Gilneas",
+        function()
+            local compare = ui.upgrades.itemDetail.compare
+            compare:GetScript("OnClick")(compare)
+        end,
+    }, upgradesReady)
     page("progressione-equipaggiamento-artigiani", "upgrades", { "Dagli artigiani" }, upgradesReady)
     page("progressione-attunement", "rewardAccess")
     page("progressione-attunement-barrow", "rewardAccess", { "Barrow Deeps" })

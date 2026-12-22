@@ -38,6 +38,14 @@ Art.dungeonStems = {
     zulfarrak = "ZulFarrak",
 }
 
+--- The path of a picture that ships with Viperium.
+function Art.addonFile(name)
+    return "Interface\\AddOns\\Viperium\\" .. name .. ".tga"
+end
+
+-- Pictures that ship with the addon, for instances the client has no art for.
+Art.custom = { drownedCity = "CoverDrownedCity" }
+
 local icons = "Interface\\Icons\\"
 Art.professionIcons = {
     [129] = icons .. "Spell_Holy_SealOfSacrifice",
@@ -88,6 +96,9 @@ function Art.dungeonFiles(platform, key, map, shape)
     end
     local record = journal(platform, map)
     local stem = key and Art.dungeonStems[key]
+    if shape ~= "icon" and key and Art.custom[key] then
+        add(Art.addonFile(Art.custom[key]))
+    end
     if shape == "icon" then
         if stem then
             add("Interface\\LFGFrame\\LFGIcon-" .. stem)
@@ -252,7 +263,7 @@ function Art.banner(parent, platform, shadeFrom, quiet, dim)
             Art.setFirst(picture, Art.dungeonFiles(platform, subject.dungeonKey, subject.map, "wide"))
         local drawn
         if file then
-            Art.cover(picture, width, height, 2)
+            Art.cover(picture, width, height, file:find("AddOns", 1, true) and 8 or 2)
             picture:Show()
             for _, texture in ipairs(tiles) do
                 texture:Hide()
@@ -430,4 +441,23 @@ function Art.eventSubject(kind, location)
     end
     local map = eventMaps[kind]
     return map and { map = map } or nil
+end
+
+-- Role icons for the equipment pages; a Druid gets its forms.
+local roleIcons = {
+    TANK = "Ability_Defend",
+    HEALER = "Spell_Holy_Heal",
+    physical = "Ability_MeleeDamage",
+    caster = "Spell_Fire_Fireball02",
+}
+local druidIcons = {
+    TANK = "Ability_Racial_BearForm",
+    HEALER = "Spell_Nature_HealingTouch",
+    physical = "Ability_Druid_CatForm",
+    caster = "Spell_Nature_StarFall",
+}
+
+function Art.roleIcon(mode, classID)
+    local name = (classID == 11 and druidIcons[mode]) or roleIcons[mode] or "INV_Misc_QuestionMark"
+    return icons .. name
 end

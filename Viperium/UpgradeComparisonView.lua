@@ -72,6 +72,17 @@ function Comparison.new(platform, parent)
     self.candidate = card(content, L.upgradeCandidate, 1)
     self.summary = Theme.font(Theme.label(content, "GameFontNormalLarge", colors.gold), "page")
     self.summary:SetPoint("TOPRIGHT")
+    self.versus = Theme.font(Theme.label(content, "GameFontNormalLarge", colors.muted), "page")
+    self.versus:SetText(L.comparisonVersus)
+    self.caption = Theme.text(content, "meta", colors.muted)
+    self.statsTitle = Theme.text(content, "label", colors.muted)
+    self.statsTitle:SetText(L.comparisonStatsTitle:upper())
+    self.statsHeader = self:statLine(true)
+    self.statLines = {}
+    self.howButton = Theme.button(content, L.comparisonShowHow, 200, 24, function()
+        self.howOpen = not self.howOpen
+        self:refreshHow()
+    end)
     self.body = Theme.font(Theme.label(content, "GameFontHighlight", colors.text), "body")
     self.body:SetJustifyV("TOP")
     self.body:SetWordWrap(true)
@@ -93,29 +104,138 @@ function Comparison:arrange(width)
     if self.hasCandidate then
         local leftHeight, rightHeight = self.replacements == 2 and 108 or 72, 72
         local split = self.hasCurrent and width >= 480
-        local leftWidth = split and math.floor((width - 10) / 2) or width
+        local gap = 32
+        local leftWidth = split and math.floor((width - gap) / 2) or width
         if self.hasCurrent then
             current.frame:SetPoint("TOPLEFT", 0, -top)
             current.frame:SetSize(leftWidth, leftHeight)
         end
         local rightTop = self.hasCurrent and not split and top + leftHeight + 8 or top
-        candidate.frame:SetPoint("TOPLEFT", split and leftWidth + 10 or 0, -rightTop)
+        candidate.frame:SetPoint("TOPLEFT", split and leftWidth + gap or 0, -rightTop)
         candidate.frame:SetSize(
-            split and width - leftWidth - 10 or width,
+            split and width - leftWidth - gap or width,
             split and leftHeight or rightHeight
         )
         top = (split and top + leftHeight or rightTop + rightHeight) + 10
+        self.versus:SetShown(self.hasCurrent and split)
+        if self.versus:IsShown() then
+            self.versus:ClearAllPoints()
+            self.versus:SetPoint(
+                "CENTER",
+                self.content,
+                "TOPLEFT",
+                leftWidth + gap / 2,
+                -(top - 10 - leftHeight / 2)
+            )
+        end
+    else
+        self.versus:Hide()
     end
     if self.summary:IsShown() then
         self.summary:ClearAllPoints()
         self.summary:SetPoint("TOPLEFT", 0, -top)
         self.summary:SetPoint("TOPRIGHT", 0, -top)
-        top = top + self.summary:GetStringHeight() + 8
+        top = top + self.summary:GetStringHeight() + 2
+    end
+    if self.caption:IsShown() then
+        self.caption:ClearAllPoints()
+        self.caption:SetPoint("TOPLEFT", 0, -top)
+        self.caption:SetPoint("TOPRIGHT", 0, -top)
+        top = top + self.caption:GetStringHeight() + 12
+    end
+    local count = self.statCount or 0
+    self.statsTitle:SetShown(count > 0)
+    self.statsHeader.frame:SetShown(count > 0)
+    if count > 0 then
+        self.statsTitle:ClearAllPoints()
+        self.statsTitle:SetPoint("TOPLEFT", 0, -top)
+        top = top + 18
+        for index = 0, count do
+            local row = index == 0 and self.statsHeader or self.statLines[index]
+            row.frame:ClearAllPoints()
+            row.frame:SetPoint("TOPLEFT", 0, -top)
+            row.frame:SetPoint("TOPRIGHT", 0, -top)
+            row.points:SetWidth(math.min(110, width / 4))
+            row.delta:SetWidth(math.min(110, width / 4))
+            top = top + 22
+        end
+        top = top + 10
+    end
+    if self.howButton:IsShown() then
+        self.howButton:ClearAllPoints()
+        self.howButton:SetPoint("TOPLEFT", 0, -top)
+        top = top + 32
     end
     self.body:ClearAllPoints()
     self.body:SetPoint("TOPLEFT", 0, -top)
     self.body:SetPoint("TOPRIGHT", 0, -top)
     self.content:SetHeight(math.max(1, top + (self.body:IsShown() and self.body:GetStringHeight() or 0) + 8))
+end
+
+-- One row of the stat table; the header row uses muted captions.
+function Comparison:statLine(header)
+    local frame = CreateFrame("Frame", nil, self.content)
+    frame:SetHeight(22)
+    Theme.line(frame, "BOTTOM", header and colors.panelEdge or colors.divider)
+    local style, tone = header and "label" or "body", header and colors.muted or colors.secondary
+    local row = { frame = frame }
+    row.label = Theme.text(frame, style, tone)
+    row.label:SetPoint("LEFT", 4, 0)
+    row.points = Theme.text(frame, style, tone)
+    row.points:SetPoint("RIGHT", -4, 0)
+    row.points:SetJustifyH("RIGHT")
+    row.delta = Theme.text(frame, style, header and tone or colors.mint)
+    row.delta:SetPoint("RIGHT", row.points, "LEFT", -8, 0)
+    row.delta:SetJustifyH("RIGHT")
+    if header then
+        row.label:SetText(L.comparisonStatColumn:upper())
+        row.delta:SetText(L.comparisonDeltaColumn:upper())
+        row.points:SetText(L.comparisonPointsColumn:upper())
+    end
+    return row
+end
+
+-- Fills the stat table from the result's changes, largest weight first.
+function Comparison:fillStats(result)
+    local rows = {}
+    for key, change in pairs(result and P.metric(result) ~= "capacity" and result.changes or {}) do
+        local label = L.upgradeStats[key]
+        local _, rawSign = P.number(change.delta, 2, true)
+        if label and rawSign ~= 0 then
+            rows[#rows + 1] = { key = key, label = label, change = change }
+        end
+    end
+    table.sort(rows, function(a, b)
+        local left, right = math.abs(a.change.points or 0), math.abs(b.change.points or 0)
+        if left ~= right then
+            return left > right
+        end
+        return a.key < b.key
+    end)
+    for index, row in ipairs(rows) do
+        local line = self.statLines[index] or self:statLine(false)
+        self.statLines[index] = line
+        local factor = result.ratingFactors and result.ratingFactors[row.key]
+        local delta, sign = P.number(row.change.delta * (factor or 1), 2, true)
+        Theme.setText(line.label, factor and L.upgradeRatingStats[row.key] or row.label)
+        Theme.setText(line.delta, factor and delta .. "%" or delta)
+        line.delta:SetTextColor(unpack(sign < 0 and lowerScore or colors.mint))
+        Theme.setText(line.points, (P.number(row.change.points or 0, 2, true)))
+        line.frame:Show()
+    end
+    for index = #rows + 1, #self.statLines do
+        self.statLines[index].frame:Hide()
+    end
+    self.statCount = #rows
+end
+
+-- The full reasoning stays one click away instead of filling the screen.
+function Comparison:refreshHow()
+    local hasLines = (self.body:GetText() or "") ~= ""
+    self.howButton:SetShown(self.hasResult and hasLines)
+    self.body:SetShown(hasLines and (self.howOpen or not self.hasResult))
+    Theme.setText(self.howButton, self.howOpen and L.comparisonHideHow or L.comparisonShowHow)
+    self:arrange(self.pane:GetWidth() or self.width)
 end
 
 function Comparison:showItem(control, item, detail, slotStatus)
@@ -525,9 +645,17 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
             unpack(sign == -1 and lowerScore or sign == 1 and colors.mint or colors.gold)
         )
     end
-    self.body:SetShown(#lines > 0)
+    self.hasResult = result ~= nil
+    local model = result
+        and (result.contractVersion and result.modelId or not result.contractVersion and result.scale)
+    local caption = result
+        and P.metric(result) ~= "capacity"
+        and L.comparisonCaption:format(L.upgradeModes[model] or L.comparisonUnknown)
+    self.caption:SetShown(caption and true or false)
+    Theme.setText(self.caption, caption or "")
+    self:fillStats(result)
     Theme.setText(self.note, note or "")
     Theme.setText(self.summary, summary or "")
     Theme.setText(self.body, table.concat(lines, "\n"))
-    self:arrange(self.pane:GetWidth() or self.width)
+    self:refreshHow()
 end

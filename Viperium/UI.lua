@@ -1041,33 +1041,25 @@ function UI:unreadNotices()
     return self.unreadCount
 end
 
--- The place behind the banner for each section: the player's zone for Home and
--- Progressione, a capital or a landmark zone for the others.
-local bannerMaps = {
-    guild = 1454,
-    crafting = 1458,
-    adventures = 1449,
-    events = 1456,
-    treasury = 1446,
-    tools = 1454,
+-- The painted banner of each section.
+local bannerFiles = {
+    home = "BannerHome",
+    guild = "BannerGuild",
+    progression = "BannerProgression",
+    crafting = "BannerCrafting",
+    adventures = "BannerAdventures",
+    events = "BannerEvents",
+    treasury = "BannerTreasury",
+    tools = "BannerHome",
 }
 
 function UI:refreshBannerArt(group)
     local art = self.bannerArt
-    if not art then
-        return
+    local file = addon.Art.addonFile(bannerFiles[group] or "BannerHome")
+    if art and art.artFile ~= file then
+        art:SetTexture(file)
+        art.artFile = file
     end
-    local map = bannerMaps[group]
-    if not map then
-        local platform = self.core.platform
-        local api = platform.api.C_Map
-        map = api and platform:read(api.GetBestMapForUnit, "player")
-        map = addon.isInteger(map, 1, 100000) and map or 1411
-    end
-    if art.subject and art.subject.map == map then
-        return
-    end
-    art:set({ map = map })
 end
 
 function UI:refreshNavigation(memberAccess, adminVisible, authority)
@@ -1372,6 +1364,14 @@ function UI:build()
     )
     frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8" })
     frame:SetBackdropColor(unpack(colors.window))
+    -- A faint viper-scale pattern over the stone, tiled at its own size.
+    local scales = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
+    scales:SetPoint("TOPLEFT", sizes.frame, -sizes.frame)
+    scales:SetPoint("BOTTOMRIGHT", -sizes.frame, sizes.frame)
+    scales:SetTexture(addon.Art.addonFile("Scales"), "REPEAT", "REPEAT")
+    frame:HookScript("OnSizeChanged", function(_, width, height)
+        scales:SetTexCoord(0, (width or 256) / 256, 0, (height or 256) / 256)
+    end)
     -- Gold frame: an outer light line, a dark seam and the 2px frame.
     Theme.outline(frame, colors.frameOuter, 1, 0, "BORDER")
     Theme.outline(frame, colors.frameShadow, 1, 1, "BORDER")
@@ -1382,13 +1382,17 @@ function UI:build()
     titleBar:SetPoint("TOPRIGHT", -sizes.frame, -sizes.frame)
     titleBar:SetHeight(sizes.banner)
     self.titleBar = titleBar
-    -- The banner shows the map of a place that fits the open section (see
-    -- UI:refreshBannerArt), under the emblem, the title and the buttons.
-    local art = addon.Art.banner(frame, self.core.platform, colors.window, true, 0.45)
-    art:SetAllPoints(titleBar)
-    art:SetFrameLevel(frame:GetFrameLevel() + 1)
-    titleBar:SetFrameLevel(frame:GetFrameLevel() + 4)
+    -- Each section has its own painted banner (see UI:refreshBannerArt),
+    -- darkened on the left under the emblem and the title.
+    local art = titleBar:CreateTexture(nil, "BACKGROUND")
+    art:SetAllPoints()
     self.bannerArt = art
+    local shade = titleBar:CreateTexture(nil, "BORDER")
+    shade:SetAllPoints()
+    Theme.gradient(shade, { 0.055, 0.078, 0.067, 0.94 }, { 0.055, 0.078, 0.067, 0.05 }, "HORIZONTAL")
+    titleBar:SetScript("OnSizeChanged", function(_, width, height)
+        addon.Art.cover(art, width, height, 8)
+    end)
     Theme.line(titleBar, "BOTTOM", colors.frameShadow, 1, "ARTWORK")
     Theme.line(titleBar, "BOTTOM", colors.frame, 2, "ARTWORK", 1)
     titleBar:EnableMouse(true)
