@@ -749,16 +749,10 @@ function Theme.iconButton(parent, name, caption, size, onClick)
     control.icon = Theme.icon(control, name, size - 7)
     control.icon:SetPoint("CENTER")
     control:SetScript("OnEnter", function(button)
-        if GameTooltip then
-            GameTooltip:SetOwner(button, "ANCHOR_TOP")
-            GameTooltip:SetText(button.tooltip)
-            GameTooltip:Show()
-        end
+        Theme.showTooltip(button, button.tooltip)
     end)
     control:SetScript("OnLeave", function()
-        if GameTooltip then
-            GameTooltip:Hide()
-        end
+        Theme.hideTooltip()
     end)
     return control
 end
@@ -1174,6 +1168,12 @@ function Theme.styleScrollBar(scroll)
     core:SetPoint("BOTTOMRIGHT", thumb, "BOTTOMRIGHT", -1, 1)
     core:SetColorTexture(unpack(colors.thumb))
     bar.thumb, bar.thumbCore = thumb, core
+    -- Nothing to scroll: no bar.
+    if scroll.HookScript then
+        scroll:HookScript("OnScrollRangeChanged", function(_, _, range)
+            bar:SetShown((range or 0) > 0.5)
+        end)
+    end
     return bar
 end
 
@@ -1332,4 +1332,58 @@ function Theme.checkbox(parent, size)
         end)
     end
     return control
+end
+
+--- The addon's own tooltip for its texts (item tooltips stay on the real
+--- GameTooltip): a dark well with the gold frame. Falls back to GameTooltip
+--- where the client cannot create one.
+function Theme.tooltip()
+    if Theme.ownTooltip == nil then
+        local ok, tip = pcall(CreateFrame, "GameTooltip", "ViperiumTooltip", UIParent, "GameTooltipTemplate")
+        if ok and type(tip) == "table" and type(tip.SetOwner) == "function" and tip.CreateTexture then
+            if tip.NineSlice and tip.NineSlice.SetAlpha then
+                tip.NineSlice:SetAlpha(0)
+            end
+            local function clearBackdrop()
+                if tip.SetBackdropColor then
+                    tip:SetBackdropColor(0, 0, 0, 0)
+                    tip:SetBackdropBorderColor(0, 0, 0, 0)
+                end
+            end
+            clearBackdrop()
+            if tip.HookScript then
+                tip:HookScript("OnShow", clearBackdrop)
+            end
+            local fill = tip:CreateTexture(nil, "BACKGROUND")
+            fill:SetAllPoints()
+            fill:SetColorTexture(unpack(hex("#0E1411", 0.96)))
+            Theme.outline(tip, colors.frame, 1, 0, "BORDER")
+            Theme.ownTooltip = tip
+        else
+            Theme.ownTooltip = false
+        end
+    end
+    return Theme.ownTooltip or _G.GameTooltip
+end
+
+function Theme.showTooltip(owner, title, lines, anchor)
+    local tip = Theme.tooltip()
+    if not tip or not title then
+        return
+    end
+    tip:SetOwner(owner, anchor or "ANCHOR_TOP")
+    tip:SetText(title, colors.goldTitle[1], colors.goldTitle[2], colors.goldTitle[3])
+    if type(tip.AddLine) == "function" then
+        for _, line in ipairs(lines or {}) do
+            tip:AddLine(line, colors.text[1], colors.text[2], colors.text[3], true)
+        end
+    end
+    tip:Show()
+end
+
+function Theme.hideTooltip()
+    local tip = Theme.ownTooltip or _G.GameTooltip
+    if tip then
+        tip:Hide()
+    end
 end

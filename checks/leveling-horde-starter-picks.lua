@@ -107,13 +107,9 @@ local function run(race, current, who, id)
         equipCheckButton=frame(), summaryScroll=frame(), arrangeSummary=noop,
         heading=frame(), pageAccent=frame(), pageIcon=frame(), applyWindowBounds=noop,
     }, addon.UI)
-    local overview = addon.Dashboard.new(core, ui.frame, ui.heading, function(...) ui:navigate(...) end)
-    local goal
-    for _, card in ipairs(overview.goals) do
-        if card.rewardGoal == "rewardExperience" then goal = card end
-    end
-    assert(goal)
-    goal.click(goal)
+    -- Home builds; Livellamento opens from the Progressione rail group.
+    assert(addon.Dashboard.new(core, ui.frame, ui.heading, function(...) ui:navigate(...) end))
+    ui:navigate("rewardExperience")
     assert(ui.page == "rewardExperience")
     local view = assert(ui.activeView)
     assert(view:detailText() == addon.L.rewardZoneChoose)

@@ -218,12 +218,10 @@ end
 
 local function tooltip(frame, text)
     frame:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText(text)
-        GameTooltip:Show()
+        Theme.showTooltip(self, text)
     end)
     frame:SetScript("OnLeave", function()
-        GameTooltip:Hide()
+        Theme.hideTooltip()
     end)
 end
 
@@ -785,16 +783,12 @@ local function railItem(parent, group, onClick)
     item:SetScript("OnClick", onClick)
     item:SetScript("OnEnter", function(control)
         -- A collapsed rail names the group in a tooltip.
-        if control.collapsed and GameTooltip then
-            GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L[group.label])
-            GameTooltip:Show()
+        if control.collapsed then
+            Theme.showTooltip(control, L[group.label], nil, "ANCHOR_RIGHT")
         end
     end)
     item:SetScript("OnLeave", function()
-        if GameTooltip then
-            GameTooltip:Hide()
-        end
+        Theme.hideTooltip()
     end)
     item.group = group
     return item
@@ -887,16 +881,12 @@ function UI:buildNavigation(frame)
     toggle:SetPoint("BOTTOMLEFT", sizes.railPadding, sizes.railPadding)
     toggle:SetPoint("BOTTOMRIGHT", -sizes.railPadding, sizes.railPadding)
     toggle:SetScript("OnEnter", function(control)
-        if self.railCollapsed and GameTooltip then
-            GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L.shellExpand)
-            GameTooltip:Show()
+        if self.railCollapsed then
+            Theme.showTooltip(control, L.shellExpand, nil, "ANCHOR_RIGHT")
         end
     end)
     toggle:SetScript("OnLeave", function()
-        if GameTooltip then
-            GameTooltip:Hide()
-        end
+        Theme.hideTooltip()
     end)
     self.railToggle = toggle
 
@@ -1916,6 +1906,9 @@ end
 -- Page actions: in the Amministrazione banner, or one row under the page
 -- (Diagnostica), each button as wide as its caption.
 function UI:layoutPageActions(view)
+    if not self.headingMeta then
+        return -- the shell is not built
+    end
     local sizes = Theme.sizes
     local controls = { self.action, self.discovery, self.equipCheckButton }
     for _, control in ipairs(controls) do
@@ -1963,6 +1956,9 @@ end
 -- Home heading date and footer, and the global component styles on the
 -- controls shown since the last pass (at most once a second).
 function UI:refreshChrome(view)
+    if not self.headingMeta then
+        return -- the shell is not built
+    end
     local core = self.core
     local at = core.platform:serverTime()
     local home = self.page == "overview" and view ~= nil and view == self.dashboard
