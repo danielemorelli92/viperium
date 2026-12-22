@@ -146,6 +146,8 @@ CalendarView.lua
 DungeonDraftView.lua
 PvpDraftView.lua
 GroupsView.lua
+ScaglieUI.lua
+TreasuryView.lua
 TournamentView.lua
 CompetitionRuleDraft.lua
 CompetitionView.lua

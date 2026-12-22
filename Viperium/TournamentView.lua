@@ -1,6 +1,6 @@
 local _, addon = ...
 local L, Widget, Date, Model = addon.L, addon.Widgets, addon.CalendarDate, addon.TournamentModel
-local Theme = addon.Theme
+local Theme, Scaglie = addon.Theme, addon.ScaglieUI
 local colors, sizes = Theme.colors, Theme.sizes
 local View = {}
 View.__index = View
@@ -33,9 +33,9 @@ local function field(parent, text, width, x, y, limit)
 end
 
 local BANNER, STAGE_ROW, FILTERS = 60, 42, 460
--- Width reserved at the right of the standings for the prize column; the
--- prize task fills it.
-local PRIZE_COLUMN = 0
+-- Width of the Scaglie column at the right of the standings, shown when the
+-- tournament has prizes.
+local PRIZE_COLUMN = 64
 
 -- Standard class colors by class ID, with the readable Shaman blue. A
 -- shared Theme.classColor takes over when the theme provides one.
@@ -362,9 +362,11 @@ function View:buildStandings(frame)
     header.rank = cell(header, "label", colors.muted, "CENTER")
     header.name = cell(header, "label", colors.muted)
     header.total = cell(header, "label", colors.muted, "RIGHT")
+    header.prize = cell(header, "label", colors.muted, "RIGHT")
     header.rank:SetText("#")
     header.name:SetText(L.tournamentMemberColumn:upper())
     header.total:SetText(L.tournamentTotalColumn:upper())
+    header.prize:SetText(L.scaglie:upper())
     header.stages = {}
     for column = 1, 6 do
         header.stages[column] = cell(header, "label", colors.muted, "CENTER")
@@ -381,6 +383,7 @@ function View:buildStandings(frame)
         row.rank = cell(row, "body", colors.text, "CENTER")
         row.name = cell(row, "body", colors.text)
         row.total = cell(row, "body", totalColor, "RIGHT")
+        row.prize = cell(row, "body", colors.muted, "RIGHT")
         row.stages = {}
         for column = 1, 6 do
             row.stages[column] = cell(row, "body", colors.secondary, "CENTER")
@@ -462,6 +465,10 @@ function View:buildEditor()
     self.endFields = panel(self.form)
     Theme.caption(self.endFields, L.tournamentThrough):SetPoint("TOPLEFT", 150, -62)
     self.finishInput = self.dates:field(self.endFields, 150, -80)
+    -- The Scaglie of the first places, in the column right of the form.
+    self.prizePanel = Theme.panel(frame, L.scagliePrizePanel)
+    self.prizeInputs = addon.ScaglieUI.prizeInputs(self.prizePanel.body, true)
+    self.prizeInputs:SetPoint("TOPLEFT", 0, -2)
     self.batch = panel(body)
     local help = label(self.batch, L.tournamentBatchHelp, 0, 0, colors.muted, "meta")
     help:SetJustifyV("TOP")
@@ -507,6 +514,7 @@ function View:addEditor(screen)
     end
     self.startInput:set(now)
     self.finishInput:set(now)
+    self.prizeInputs:set(nil)
     self:open(screen)
 end
 
@@ -531,11 +539,16 @@ function View:save()
     local screen, record = self.screen, self:record()
     local status, key
     if screen == "create" then
-        status, key = self.service:create(
-            addon.trim(self.titleInput:GetText()),
-            self.startInput:value(),
-            self.finishInput:value(true)
-        )
+        local prizes, valid = self.prizeInputs:values()
+        status, key = "scagliePrizeInvalid", nil
+        if valid then
+            status, key = self.service:create(
+                addon.trim(self.titleInput:GetText()),
+                self.startInput:value(),
+                self.finishInput:value(true),
+                prizes
+            )
+        end
         if key then
             self:select(self.service:get(key))
             return
@@ -623,6 +636,7 @@ function View:refreshEditor()
     local warning = screen == "remove" or screen == "close"
     self.form:SetShown(isForm)
     self.endFields:SetShown(screen == "create")
+    self.prizePanel:SetShown(screen == "create")
     self.batch:SetShown(screen == "points")
     self.warning:SetShown(warning)
     Theme.setText(self.editorTitle, L[editorTitles[screen]])
@@ -639,11 +653,23 @@ function View:refreshEditor()
     Theme.setText(self.warning, screen == "remove" and L.tournamentRemoveHelp or L.tournamentCloseHelp)
     local width = self:size()
     -- The new tournament form leaves a 260 column on its right for the
-    -- prize panel.
-    local cardWidth = screen == "create" and math.max(360, width - 260 - sizes.gap)
+    -- Scaglie prize panel.
+    local beside = width - 260 - sizes.gap >= 360
+    local cardWidth = screen == "create" and (beside and width - 260 - sizes.gap or width)
         or screen == "points" and 560
         or 460
     self.editorCard:SetWidth(math.min(width, cardWidth))
+    -- Too narrow for the column: the prizes go under the dates in the form.
+    local prizePanel = self.prizePanel
+    prizePanel:ClearAllPoints()
+    if beside then
+        prizePanel:SetPoint("TOPLEFT", self.editorCard, "TOPRIGHT", sizes.gap, 0)
+        prizePanel:SetPoint("BOTTOMLEFT", self.editorCard, "BOTTOMRIGHT", sizes.gap, 0)
+    else
+        prizePanel:SetPoint("TOPLEFT", self.form, "TOPLEFT", 0, -128)
+        prizePanel:SetHeight(sizes.panelHeader + 2 * sizes.panelPadding + 3 * 44)
+    end
+    prizePanel:SetWidth(math.min(260, math.max(200, width)))
     if isForm then
         Theme.setText(self.startCaption, screen == "newStage" and L.tournamentStageDate or L.tournamentFrom)
     end
@@ -719,7 +745,8 @@ function View:refreshBoard(record, at, top, width, height)
     end)
     local closed = header.closed and complete and self.first == header.first and self.finish == header.finish
     local tableWidth = width - stagesWidth - sizes.gap - 2
-    local right = 12 + PRIZE_COLUMN
+    local prizes = header.prizes
+    local right = 12 + (prizes and PRIZE_COLUMN or 0)
     local columns =
         math.max(0, math.min(#self.tableHeader.stages, #stages, math.floor((tableWidth - 220 - right) / 56)))
     local firstColumn = #stages - columns
@@ -739,6 +766,10 @@ function View:refreshBoard(record, at, top, width, height)
         row.name:ClearAllPoints()
         row.name:SetPoint("LEFT", 50, 0)
         row.name:SetPoint("RIGHT", -right - 74 - columns * 56, 0)
+        row.prize:SetShown(prizes ~= nil)
+        row.prize:ClearAllPoints()
+        row.prize:SetPoint("RIGHT", -12, 0)
+        row.prize:SetWidth(PRIZE_COLUMN - 8)
     end
     lay(self.tableHeader)
     for column = 1, columns do
@@ -779,10 +810,16 @@ function View:refreshBoard(record, at, top, width, height)
                 Theme.setText(control.stages[column], value and ("%.0f"):format(value) or "–")
             end
             Theme.setText(control.total, ("%.0f"):format(score.total))
+            -- The Scaglie of the current place, credited once closed.
+            local amount = score.total > 0 and addon.Scaglie.amount(prizes, score.rank) or 0
+            Theme.setText(control.prize, amount > 0 and ("+" .. Scaglie.amount(amount)) or "0")
+            control.prize:SetTextColor(
+                unpack(amount <= 0 and colors.muted or closed and colors.successText or colors.goldBright)
+            )
         end
     end
     Theme.setText(self.standingsEmpty, #points == 0 and L.competitionNoScores or "")
-    return Widget.display(header.title)
+    return Widget.display(header.title), Scaglie.prizeLine(prizes) or ""
 end
 
 function View:showStage(record, stage, rows, canEdit)
@@ -935,7 +972,7 @@ function View:refreshContent(record, at)
     elseif board or screen == "member" then
         Theme.setTrail(self.backButton, L.tournaments)
         if board then
-            title = self:refreshBoard(record, at, top, width, height)
+            title, summary = self:refreshBoard(record, at, top, width, height)
             if canEdit then
                 self.primaryAction = function()
                     self:open("close")
@@ -988,6 +1025,19 @@ function View:refreshContent(record, at)
     Theme.setText(self.title, title)
     Theme.setText(self.summary, summary)
     self:layoutActions(width)
+    -- On the board the prizes follow the chips that fit.
+    if board then
+        local last
+        for _, chip in ipairs(self.chips) do
+            if chip:IsShown() then
+                last = chip
+            end
+        end
+        if last then
+            self.summary:ClearAllPoints()
+            self.summary:SetPoint("LEFT", last, "RIGHT", 12, 0)
+        end
+    end
     if not board then
         self:showRows(rows, listed and -44 or top, height)
     end

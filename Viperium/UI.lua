@@ -47,6 +47,13 @@ local navigation = {
         pages = { "calendar", "competitions", "tournaments" },
     },
     {
+        key = "treasury",
+        label = "navigationTreasury",
+        icon = "treasury",
+        guild = true,
+        pages = { "treasury" },
+    },
+    {
         key = "tools",
         label = "navigationSettings",
         tools = true,
@@ -70,6 +77,7 @@ local pageViews = {
     activities = addon.ActivitiesView,
     competitions = addon.CompetitionView,
     tournaments = addon.TournamentView,
+    treasury = addon.TreasuryView,
     dashboard = addon.Dashboard,
     rewardAccess = addon.RewardAccessView,
     rewardExperience = addon.RewardExperienceView,

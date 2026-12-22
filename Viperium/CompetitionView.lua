@@ -281,6 +281,8 @@ function View:buildForm()
         self.hidden = index == 2
         self:refresh()
     end, true)
+    self.prizesCaption = Theme.caption(content, L.scagliePrizes)
+    self.prizeInputs = addon.ScaglieUI.prizeInputs(content)
     self.formFields.prize = field(content, L.competitionPrize, 0, 0, 200, 80)
     self.formFields.description = field(content, L.competitionRules, 0, 0, 200, 200)
     self.formFields.minimum = field(content, L.calendarMinimum, 0, 0, 90, 3)
@@ -391,6 +393,7 @@ function View:openForm(template, editing)
         minimum = template and template.minimum or 0,
         maximum = template and template.maximum or 0,
     }
+    self.prizeInputs:set(template and template.prizes)
     for name, control in pairs(self.formFields) do
         local value = values[name]
         control:SetText((value == 0 and (name == "minimum" or name == "maximum")) and "" or tostring(value))
@@ -423,12 +426,20 @@ function View:publish()
         self:show("form", "calendarInvalidDate")
         return
     end
+    local prizes, prizesValid = self.prizeInputs:values()
+    if not prizesValid then
+        self:show("form", "scagliePrizeInvalid")
+        return
+    end
+    -- Hidden standings never become public, so they carry no Scaglie.
+    prizes = not self.hidden and prizes or nil
     if self.editing then
         local record = self.service:get(self.editing)
         local status = self.service:edit(record, {
             title = f.title,
             description = f.description,
             prize = f.prize,
+            prizes = prizes,
             start = start,
             duration = tonumber(f.duration),
             zone = self:formZoneFor(self.kind),
@@ -452,6 +463,7 @@ function View:publish()
         title = f.title,
         description = f.description,
         prize = f.prize,
+        prizes = prizes,
         start = start,
         duration = tonumber(f.duration),
         zone = self:formZoneFor(self.kind),
@@ -1335,6 +1347,15 @@ function View:refreshForm()
         Theme.layoutChoices(self.hiddenControl, inner)
         y = y - 62
     end
+    -- Scaglie prizes are fixed at the start and absent from hidden standings.
+    local prized = not locked and not self.hidden
+    self.prizesCaption:SetShown(prized)
+    self.prizeInputs:SetShown(prized)
+    if prized then
+        pin(self.prizesCaption, 0, y)
+        pin(self.prizeInputs, 0, y - 18)
+        y = y - 62
+    end
     place(self.formFields.prize, 0, y, inner)
     y = y - 62
     place(self.formFields.description, 0, y, inner)
@@ -1444,8 +1465,12 @@ function View:refreshDetail(record, at)
             L.lootItemScore:format(Widget.display(self.rules:name(row.kind, rule.id, index)), rule.points)
     end
     local facts = { { L.competitionRulesCaption, table.concat(rules, "\n"), #rules } }
+    local prizes = { addon.ScaglieUI.prizeLine(row.prizes) }
     if row.prize ~= "" then
-        facts[#facts + 1] = { L.competitionPrizeCaption, Widget.display(row.prize), 1 }
+        prizes[#prizes + 1] = (#prizes > 0 and L.scaglieOtherPrize or "%s"):format(Widget.display(row.prize))
+    end
+    if #prizes > 0 then
+        facts[#facts + 1] = { L.competitionPrizeCaption, table.concat(prizes, "\n"), #prizes }
     end
     facts[#facts + 1] = { L.competitionOrganizerCaption, self:member(row.owner), 1 }
     facts[#facts + 1] = { L.competitionZoneCaption, Widget.display(self:zoneName(row.zone, row.kind)), 1 }

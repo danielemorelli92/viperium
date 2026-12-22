@@ -2255,6 +2255,16 @@ remove.scripts.OnClick(remove)
 local lootBack = assert(activeControl(runtime.L.calendarBack))
 lootBack.scripts.OnClick(lootBack)
 equal(competitionTitle:GetText(), "Gara di prova")
+local function prizeInput(place)
+    for _, widget in ipairs(frames) do
+        if widget.place == place and widget.kind == "EditBox" and shown(widget) then
+            return widget
+        end
+    end
+end
+assert(shownText(runtime.L.scagliePrizes))
+assert(prizeInput(1)):SetText("100")
+assert(prizeInput(3)):SetText("25")
 local publishCompetition = assert(findControl(runtime.L.competitionPublish))
 assert(publishCompetition.parent.visible)
 publishCompetition.scripts.OnClick(publishCompetition)
@@ -2271,6 +2281,9 @@ local function checkFishingRules()
                 equal(#record.event.rules, 2)
                 equal(runtime.CompetitionModel.rule(record.event, 6291), 7)
                 equal(runtime.CompetitionModel.rule(record.event, 6289), 3)
+                equal(record.event.prizes[1], 100)
+                equal(record.event.prizes[2], 0)
+                equal(record.event.prizes[3], 25)
                 return
             end
         end
@@ -2473,7 +2486,20 @@ local tournamentToday =
     runtime.DatePicker.label(runtime.CalendarDate.midnight(runtime.CalendarDate.toRome(env.GetServerTime())))
 assert(activeControl(tournamentToday))
 titleInput:SetText("Torneo di collaudo")
+assert(shownText(runtime.L.scagliePrizePanel))
+assert(prizeInput(1)):SetText("300")
 tournamentSave.scripts.OnClick(tournamentSave)
+-- The banner lists the prizes and the standings get a Scaglie column.
+do
+    local prizeLine
+    for _, widget in ipairs(widgets) do
+        if type(widget.text) == "string" and widget.text:find("1°|r 300", 1, true) and shown(widget) then
+            prizeLine = widget
+        end
+    end
+    assert(prizeLine)
+    assert(shownText(runtime.L.scaglie:upper()))
+end
 -- The board: banner with kicker and chips, stages and standings panels.
 assert(shownText(runtime.L.tournamentKicker))
 assert(shownText("Torneo di collaudo"))
@@ -2973,8 +2999,8 @@ do
         assert(displayedCards()[id], id)
     end
 end
--- The rail lists the six mockup groups that hold pages (no Tesoro page yet);
--- the settings group has no rail item and opens from the banner gear.
+-- The rail lists the seven mockup groups that hold pages; the settings group
+-- has no rail item and opens from the banner gear.
 assert(tournamentsTab.available and admin.available)
 do
     local railItems = {}
@@ -2992,8 +3018,34 @@ do
             runtime.L.navigationCrafting,
             runtime.L.navigationAdventures,
             runtime.L.navigationEvents,
+            runtime.L.navigationTreasury,
         }, ",")
     )
+    -- Tesoro: balance and Movimenti from race prizes, the shop inactive.
+    local guild = mainUi.core.guild
+    guild.competitionResults = guild.competitionResults or {}
+    local prizeKey = player.guid .. ":" .. string.rep("c", 16)
+    guild.competitionResults[prizeKey] = {
+        id = prizeKey,
+        kind = "competition",
+        at = env.GetServerTime() - 60,
+        hidden = false,
+        title = "Caccia nelle Paludi",
+        participants = { [player.guid] = { team = 0, won = true } },
+        scaglie = { [player.guid] = { place = 1, amount = 1240 } },
+    }
+    local treasury = assert(activeControl(runtime.L.navigationTreasury))
+    treasury.scripts.OnClick(treasury)
+    equal(mainUi.page, "treasury")
+    equal(mainUi.heading:GetText(), runtime.L.navigationTreasury)
+    assert(shownText("1.240"))
+    assert(shownText("+1.240"))
+    assert(shownText("Caccia nelle Paludi · 1°"))
+    assert(shownText(runtime.L.treasuryInactive))
+    assert(shownText(runtime.L.treasuryComing:upper()))
+    local redeem = assert(shownText(runtime.L.treasuryRedeem))
+    equal(redeem.enabled, false)
+    guild.competitionResults[prizeKey] = nil
     local gear
     for _, widget in ipairs(widgets) do
         if widget.tooltip == runtime.L.navigationSettings then

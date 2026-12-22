@@ -74,6 +74,7 @@ local icons = {
     help = 19,
     left = 20,
     right = 21,
+    treasury = 22,
 }
 
 -- Sizes in UI units at scale 1, from the mockup (1120×720 window).
