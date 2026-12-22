@@ -1,19 +1,6 @@
 # Current layout findings of the offline preview (tests/preview.lua --lint).
 # New findings fail scripts/check.sh; fix the page or, if intended, regenerate
 # with: bash scripts/preview.sh --update-allowlist
-artigianato-ordini-dettaglio@min | overlap | text 'Da prendere' / Button 'Storico'
-artigianato-ordini-dettaglio@min | overlap | text 'Da prendere' / text 'Storico'
-artigianato-ricette-borse@min | overlap | Button 'Disponibili' / EditBox 'Cerca'
-artigianato-ricette-borse@min | overlap | Button 'Richieste' / EditBox 'Cerca'
-artigianato-ricette-disponibili@min | overlap | Button 'Disponibili' / EditBox 'Cerca'
-artigianato-ricette-disponibili@min | overlap | Button 'Richieste' / EditBox 'Cerca'
-artigianato-ricette-richieste@min | overlap | Button 'Disponibili' / EditBox 'Cerca'
-artigianato-ricette-richieste@min | overlap | Button 'Richieste' / EditBox 'Cerca'
-artigianato-ricette@min | overlap | Button 'Disponibili' / EditBox 'Cerca'
-artigianato-ricette@min | overlap | Button 'Nelle borse' / DropdownButton 'Conciatura'
-artigianato-ricette@min | overlap | Button 'Ricette mancanti' / DropdownButton 'Conciatura'
-artigianato-ricette@min | overlap | Button 'Richieste' / DropdownButton 'Conciatura'
-artigianato-ricette@min | overlap | Button 'Richieste' / EditBox 'Cerca'
 avventure-gruppi-nuova | overlap | Button 'Cerca compagni' / Button (no text)
 avventure-gruppi-nuova@min | outside | Button 'PvP nel mondo' leaves the window
 avventure-gruppi-nuova@min | outside | text 'PvP nel mondo' leaves the window
@@ -36,7 +23,6 @@ eventi-competizioni-nuova@min | overlap | Button 'Annulla' / Button 'Crea compet
 eventi-tornei-nuovo@min | outside | EditBox '0' leaves the window
 eventi-tornei-nuovo@min | outside | text '0' leaves the window
 eventi-tornei-nuovo@min | outside | text '3°' leaves the window
-gilda-membri@min | overlap | Button 'Filtri' / Button 'Online · 15'
 impostazioni-amministrazione | outside | text 'VERSIONI DEBUG SEGNALATE NEGLI ULTIMI 30…' leaves the window
 impostazioni-amministrazione@min | outside | Button 'Amministrazione' leaves the window
 impostazioni-amministrazione@min | outside | Button 'Armigero' leaves the window

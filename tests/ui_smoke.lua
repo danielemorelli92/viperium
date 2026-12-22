@@ -73,6 +73,9 @@ local function makeWidget()
     widget.GetHeight = function(self)
         return self.height
     end
+    widget.SetParent = function(self, parent)
+        self.parent = parent
+    end
     -- Like the game client, refuse an anchor to a region that depends on this
     -- one: through its own anchors, or because it is a texture or font string
     -- owned by this frame.
@@ -534,7 +537,7 @@ do
                 levelInputs[#levelInputs + 1] = widget
             elseif widget.template == "WowStyle1DropdownTemplate" then
                 dropdowns[#dropdowns + 1] = widget
-            elseif widget.chevron then
+            elseif widget.role and widget.avatar then
                 rows[#rows + 1] = widget
             elseif widget.tooltip == runtime.L.membersNext then
                 nextPage = widget
@@ -1545,14 +1548,18 @@ do
     assert(offer)
     offer.scripts.OnClick(offer)
     local details = assert(activeControl("Guanti artigiani")).parent
-    -- Two field columns on a wide page, one on a narrow one.
+    -- Two field columns on a wide page; a narrow one shows the order and its
+    -- materials in turn, with the notes on the materials panel.
     pane.scripts.OnSizeChanged(pane, 780, 560)
     equal(mainUi.crafting.draftCompact, false)
+    equal(mainUi.crafting.draftNarrow, false)
+    assert(details)
     pane.scripts.OnSizeChanged(pane, 470, 355)
-    equal(mainUi.crafting.draftCompact, true)
+    equal(mainUi.crafting.draftNarrow, true)
+    click(runtime.L.craftMaterialsLink)
     local notes
     for _, field in ipairs(frames) do
-        if field.kind == "EditBox" and field.parent == details then
+        if field.kind == "EditBox" and field.parent == mainUi.crafting.draftOptions.body then
             assert(not notes)
             notes = field
         end
@@ -1569,6 +1576,7 @@ do
     -- Saving returns to the form, where the material has its provider switch.
     assert(activeControl("Tela di lino"))
     assert(activeControl(runtime.L.craftArtisanProvides).selected)
+    click(runtime.L.craftOrderBack)
     assert(activeControl("Guanti artigiani"))
     local create = assert(activeControl(runtime.L.craftCreateSubmit))
     create.scripts.OnClick(create)
@@ -1614,7 +1622,8 @@ do
     local row = craftingView.board.rows[1]
     assert(shown(row))
     equal(row.chips[1].label.text, runtime.L.craftStateChips.open)
-    equal(row.title.text, "Guanti artigiani ×1")
+    equal(row.title.text, "Guanti artigiani")
+    equal(row.quantity.text, "×1")
     -- A wide page previews the order in the side card instead of opening it.
     pane.scripts.OnSizeChanged(pane, 900, 500)
     craftingView:refresh()

@@ -520,6 +520,8 @@ function Fixtures.views(ui, client)
     page("home-hover-rail", "overview", { "hover:Gilda" })
     page("gilda-membri", "members")
     page("gilda-membri-filtri", "members", { "Filtri" })
+    page("gilda-membri-mi-serve", "members", { "Cura" })
+    page("gilda-membri-nessuno", "members", { "Tank", "Vicino a me" })
     page("gilda-membri-profilo", "members", { "Caterina Orsini", "?Profilo ›" })
     page(
         "gilda-membri-profilo-equipaggiamento",

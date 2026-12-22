@@ -579,9 +579,9 @@ function View:refreshDetail()
             used = used + 38 + Theme.textWidth(self.detailCount, 7)
         end
         local room = (self.width or 600) - self.detailSwitch:GetWidth() - 14
-        local scope, state = self.detailScope:GetWidth() + 10, self.detailState:GetWidth() + 6
-        self.detailScope:SetShown(used + scope + state <= room)
-        self.detailState:SetShown(used + (self.detailScope:IsShown() and scope or 10) + state <= room)
+        local scope, stateWidth = self.detailScope:GetWidth() + 10, self.detailState:GetWidth() + 6
+        self.detailScope:SetShown(used + scope + stateWidth <= room)
+        self.detailState:SetShown(used + (self.detailScope:IsShown() and scope or 10) + stateWidth <= room)
         if not self.detailScope:IsShown() then
             self.detailState:ClearAllPoints()
             self.detailState:SetPoint(
