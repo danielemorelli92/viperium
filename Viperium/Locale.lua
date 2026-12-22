@@ -1824,6 +1824,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.0.2",
+            lines = {
+                'Equipaggiamento: corretta la lettura degli oggetti che faceva finire tutto in "Da verificare"; ogni riga ha icona, slot, oggetto attuale, tooltip e miglioria in percentuale per ruolo.',
+                "La lista Per me resta salvata tra un login e l’altro e compare subito.",
+                'Professioni, Esperienza e Attunement rifatti: percorso guidato con materiali, tre colonne per le missioni con "Traccia la prossima tappa", mappa per i passi degli attunement.',
+            },
+        },
+        {
             version = "3.0.1",
             lines = {
                 "Nuova grafica in tutte le pagine, allineata al progetto approvato: Home con le cose da fare oggi, menu comprimibile, scheda del personaggio e Scaglie in alto.",
