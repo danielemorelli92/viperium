@@ -357,7 +357,12 @@ function Fixtures.populate(context, core, tick)
         })
     end)
     try("tournament", function()
-        return core.competitions.tournaments:create("Torneo delle Vipere", at - 3 * 86400, at + 10 * 86400)
+        return core.competitions.tournaments:create(
+            "Torneo delle Vipere",
+            at - 3 * 86400,
+            at + 10 * 86400,
+            { 300, 150, 75 }
+        )
     end)
     local orders = {
         { peers[1], "2580", 197, 12, 5, "Per il raid" },

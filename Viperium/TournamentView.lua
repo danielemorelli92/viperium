@@ -338,10 +338,12 @@ function View:buildStages(frame)
         self:open("sources")
     end, 28)
     self.linkButton:SetPoint("BOTTOMLEFT")
+    self.linkButton:SetWidth(math.ceil(Theme.textWidth(self.linkButton.label, 7)) + 24)
     self.manualButton = Theme.actionButton(stages.body, "secondary", L.tournamentManual, 118, function()
         self:addEditor("newStage")
     end, 28)
     self.manualButton:SetPoint("LEFT", self.linkButton, "RIGHT", 6, 0)
+    self.manualButton:SetWidth(math.ceil(Theme.textWidth(self.manualButton.label, 7)) + 24)
     self.stagesMore = Theme.text(stages.body, "meta", colors.muted)
     self.stagesMore:SetPoint("BOTTOMRIGHT", 0, 8)
 end
@@ -417,8 +419,14 @@ function View:buildContent()
         row.fill:SetColorTexture(unpack(i % 2 == 0 and colors.stripe or { 0, 0, 0, 0 }))
         row.label:ClearAllPoints()
         row.label:SetPoint("LEFT", 10, 0)
-        row.label:SetPoint("RIGHT", -10, 0)
         row.label:SetJustifyH("LEFT")
+        Theme.buttonFont(row, "body")
+        -- An optional meta line on the right: dates, prizes.
+        row.meta = Theme.text(row, "meta", colors.muted)
+        row.meta:SetPoint("RIGHT", -10, 0)
+        row.meta:SetJustifyH("RIGHT")
+        row.meta:SetWordWrap(false)
+        row.label:SetPoint("RIGHT", row.meta, "LEFT", -10, 0)
         row:SetPoint("TOPLEFT", -sizes.panelPadding + 1, -(i - 1) * sizes.row)
         row:SetPoint("TOPRIGHT", sizes.panelPadding - 1, -(i - 1) * sizes.row)
         self.rows[i] = row
@@ -618,8 +626,8 @@ function View:save()
     self:open(screen, status)
 end
 
-local function item(rows, text, action)
-    rows[#rows + 1] = { text = text, action = action }
+local function item(rows, text, action, meta)
+    rows[#rows + 1] = { text = text, action = action, meta = meta }
 end
 
 function View:showRows(rows, top, height)
@@ -641,6 +649,10 @@ function View:showRows(rows, top, height)
         control:SetShown(row ~= nil)
         if row then
             Theme.setText(control, row.text)
+            Theme.setText(control.meta, row.meta or "")
+            control.meta:SetWidth(
+                row.meta and math.min(320, math.ceil(Theme.textWidth(control.meta, 6)) + 2) or 1
+            )
             control:SetEnabled(row.action ~= nil)
             control.label:SetTextColor(unpack(colors.text))
         end
@@ -925,27 +937,36 @@ function View:layoutActions(width)
             previous = control
         end
     end
-    -- Drop the last chips that would run under the actions.
-    local chipsWidth = 0
+    -- The title keeps its natural width when there is room; chips beyond
+    -- the first two drop first, then the title shrinks to 100 before more
+    -- chips go. The Scaglie prize line takes the rest of the row.
+    local room = math.max(80, width - used - 28)
+    local natural = math.ceil(Theme.textWidth(self.title, 12)) + 4
+    local shown = {}
     for _, chip in ipairs(self.chips) do
         if chip:IsShown() then
-            if chipsWidth + chip:GetWidth() + 6 > width - used - 28 - 120 then
-                chip:Hide()
-            else
-                chipsWidth = chipsWidth + chip:GetWidth() + 6
-            end
+            shown[#shown + 1] = chip
         end
     end
-    self.chipsWidth = chipsWidth
+    local function chipsWidth()
+        local total = 0
+        for _, chip in ipairs(shown) do
+            total = total + chip:GetWidth() + 6
+        end
+        return total
+    end
     local summary = self.summary:GetText() or ""
-    local summaryWidth = summary ~= "" and math.ceil(Theme.textWidth(self.summary, 6)) + 16 or 0
-    local room = math.max(80, width - used - 28 - (self.chipsWidth or 0))
-    local titleWidth = math.min(
-        math.max(80, room - math.min(summaryWidth, 160)),
-        math.ceil(Theme.textWidth(self.title, 12)) + 4
-    )
+    local prizeRoom = summary ~= "" and 120 or 0
+    while #shown > 2 and natural + 16 + chipsWidth() + prizeRoom > room do
+        table.remove(shown):Hide()
+    end
+    while #shown > 0 and math.min(natural, 100) + 16 + chipsWidth() > room do
+        table.remove(shown):Hide()
+    end
+    self.chipsWidth = chipsWidth()
+    local titleWidth = math.max(80, math.min(natural, room - 16 - self.chipsWidth - prizeRoom))
     self.title:SetWidth(titleWidth)
-    self.summary:SetWidth(math.max(1, room - titleWidth - 16))
+    self.summary:SetWidth(math.max(1, room - titleWidth - 16 - self.chipsWidth - 10))
 end
 
 function View:refreshContent(record, at)
@@ -990,17 +1011,11 @@ function View:refreshContent(record, at)
         end
         for _, row in ipairs(self.service:list()) do
             local header = row.header
-            item(
-                rows,
-                L.tournamentRange:format(
-                    showDay(header.first),
-                    showDay(header.finish - 1),
-                    Widget.display(header.title)
-                ),
-                function()
-                    self:select(row)
-                end
-            )
+            local meta = { L.tournamentDateRange:format(shortDay(header.first), shortDay(header.finish - 1)) }
+            meta[#meta + 1] = addon.ScaglieUI.prizeLine(header.prizes)
+            item(rows, Widget.display(header.title), function()
+                self:select(row)
+            end, table.concat(meta, " · "))
         end
         Theme.setText(self.listPanel.title, L.tournaments)
         Theme.setText(self.listEmpty, #rows == 0 and L.tournamentEmpty or "")
