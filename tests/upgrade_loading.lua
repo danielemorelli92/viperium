@@ -113,6 +113,24 @@ local armorSlots = {
     "INVTYPE_CLOAK",
     "INVTYPE_NECK",
 }
+-- Catalogue items whose ID falls on these get a ring, trinket or weapon
+-- slot instead (one in eight), so the pool also covers the rings, trinkets
+-- and hands of Per me. Weapons alternate a kind the druid trains (staff,
+-- one-hand mace) with a sword, which the class cannot use.
+local otherSlots =
+    { "INVTYPE_FINGER", "INVTYPE_TRINKET", "INVTYPE_2HWEAPON", "INVTYPE_WEAPON", "INVTYPE_HOLDABLE" }
+local function otherSlot(id)
+    if id % 8 == 3 then
+        return otherSlots[math.floor(id / 8) % #otherSlots + 1]
+    end
+end
+local wornOther = {
+    MainHandSlot = { 900011, "INVTYPE_2HWEAPON" },
+    Finger0Slot = { 900012, "INVTYPE_FINGER" },
+    Finger1Slot = { 900013, "INVTYPE_FINGER" },
+    Trinket0Slot = { 900014, "INVTYPE_TRINKET" },
+    Trinket1Slot = { 900015, "INVTYPE_TRINKET" },
+}
 local worn = {
     HeadSlot = { 900001, "INVTYPE_HEAD" },
     ShoulderSlot = { 900002, "INVTYPE_SHOULDER" },
@@ -152,13 +170,20 @@ local function describe(id)
         level = range[1] + id % math.max(1, range[2] - range[1] + 1)
         -- The required level is a few levels under the item's level.
         required = math.max(1, level - 4)
-        slot = declared[id] or armorSlots[id % #armorSlots + 1]
+        slot = declared[id] or otherSlot(id) or armorSlots[id % #armorSlots + 1]
         subclass = (slot == "INVTYPE_CLOAK" or slot == "INVTYPE_NECK") and 0 or id % 4 + 1
         name = ("Catalogue %d"):format(id)
     elseif id >= 900001 and id <= 900010 then
         level = 40
         slot = armorSlots[id - 900000]
         subclass = (slot == "INVTYPE_CLOAK" or slot == "INVTYPE_NECK") and 0 or 2
+        name = ("Worn %d"):format(id)
+    elseif id >= 900011 and id <= 900015 then
+        level = 40
+        for _, row in pairs(wornOther) do
+            slot = row[1] == id and row[2] or slot
+        end
+        subclass = 0
         name = ("Worn %d"):format(id)
     elseif id > 0 and id < 900000 then
         -- Quest rewards and crafted pieces named by the reader: plain level-30
@@ -170,24 +195,43 @@ local function describe(id)
     else
         return nil
     end
+    local weapon = slot == "INVTYPE_2HWEAPON" or slot == "INVTYPE_WEAPON"
+    if weapon then
+        -- Staff or two-hand sword, one-hand mace or one-hand sword.
+        local sword = id % 2 == 0
+        subclass = slot == "INVTYPE_2HWEAPON" and (sword and 8 or 10) or (sword and 7 or 4)
+    elseif slot == "INVTYPE_FINGER" or slot == "INVTYPE_TRINKET" or slot == "INVTYPE_HOLDABLE" then
+        subclass = 0
+    end
     return {
         id = id,
         name = name,
         slot = slot,
         level = level,
         required = required or level,
-        class = 4,
+        class = weapon and 2 or 4,
         subclass = subclass,
         quality = 3,
         stats = {
             ITEM_MOD_AGILITY_SHORT = math.floor(level / 4),
             ITEM_MOD_STRENGTH_SHORT = math.floor(level / 6),
             ITEM_MOD_STAMINA_SHORT = math.floor(level / 5),
-            RESISTANCE0_NAME = subclass == 2 and level * 2 or nil,
+            RESISTANCE0_NAME = not weapon and subclass == 2 and level * 2 or nil,
+            ITEM_MOD_DAMAGE_PER_SECOND_SHORT = weapon
+                    and (slot == "INVTYPE_2HWEAPON" and level * 0.9 or level * 0.7)
+                or nil,
         },
     }
 end
 
+for slot, row in pairs(wornOther) do
+    worn[slot] = row
+end
+-- The druid has trained staves and one-hand maces.
+player.weaponSkills = {}
+for id, label in pairs({ [136] = "Staves", [54] = "Maces" }) do
+    player.weaponSkills[id] = { skillID = id, name = label, rank = 245, maxRank = 245, isHeader = false }
+end
 for slot, row in pairs(worn) do
     player.equipment[slot] = {
         id = row[1],
@@ -270,6 +314,11 @@ items.RequestLoadItemDataByID = function(id)
     want(id)
 end
 env.GetItemInfo = items.GetItemInfo
+-- No oil or sharpening stone on the worn weapon.
+env.Enum.WeaponSlot = env.Enum.WeaponSlot or { MainHand = 0, OffHand = 1 }
+items.GetWeaponEnchantInfo = function()
+    return { { hasEnchant = false } }
+end
 env.C_TooltipInfo = {
     GetHyperlink = function(query)
         local item = lookup(query)
@@ -576,6 +625,43 @@ for _, slot in ipairs({
     local _, _, _, candidates = reader.catalogueCandidate(slot, true, core)
     count(candidates)
 end
+local armorPool = pool
+-- Rings, trinkets and weapons: the pool the class may wear; the scan then
+-- leaves out the weapon kinds not trained.
+local swords, weapons = 0, 0
+for _, slot in ipairs({
+    "Finger0Slot",
+    "Finger1Slot",
+    "Trinket0Slot",
+    "Trinket1Slot",
+    "MainHandSlot",
+    "SecondaryHandSlot",
+    "RangedSlot",
+}) do
+    local _, _, _, candidates = reader.catalogueCandidate(slot, true, core)
+    for _, candidate in ipairs(candidates or {}) do
+        local item = describe(candidate.id)
+        if not poolIDs[candidate.id] and item and item.class == 2 then
+            weapons = weapons + 1
+            swords = swords + ((item.subclass == 7 or item.subclass == 8) and 1 or 0)
+        end
+    end
+    count(candidates)
+end
+-- The weapons of the final list, by kind.
+local suggestedWeapons, suggestedSwords, jewels = 0, 0, 0
+for _, page in ipairs(listPages()) do
+    for _, entry in ipairs(page) do
+        local result = not entry.section and (entry.comparisonResult or entry.comparison)
+        local item = result and result.item and describe(result.item.id)
+        if item and item.class == 2 then
+            suggestedWeapons = suggestedWeapons + 1
+            suggestedSwords = suggestedSwords + ((item.subclass == 7 or item.subclass == 8) and 1 or 0)
+        elseif item and (item.slot == "INVTYPE_FINGER" or item.slot == "INVTYPE_TRINKET") then
+            jewels = jewels + 1
+        end
+    end
+end
 local poolNames = {}
 for key in pairs(poolDungeons) do
     poolNames[#poolNames + 1] = key
@@ -599,7 +685,20 @@ local report = {
     ),
     "dungeons: " .. table.concat(names, " "),
     "rows over time: " .. table.concat(timeline, ","),
-    ("pool=%d candidates over %d dungeons: %s"):format(pool, #poolNames, table.concat(poolNames, " ")),
+    ("pool=%d candidates (%d armor slots, %d rings/trinkets/weapons) over %d dungeons: %s"):format(
+        pool,
+        armorPool,
+        pool - armorPool,
+        #poolNames,
+        table.concat(poolNames, " ")
+    ),
+    ("weapons in pool=%d swords=%d | suggested weapons=%d swords=%d rings/trinkets=%d"):format(
+        weapons,
+        swords,
+        suggestedWeapons,
+        suggestedSwords,
+        jewels
+    ),
 }
 if os.getenv("DEBUG_LOADING") then
     local inv = view.inventory
@@ -653,6 +752,11 @@ for _, key in ipairs({ "hyjalSummit", "onyxiasLair", "barrowDeeps", "stratholme"
     check(not poolDungeons[key], "a candidate from " .. key .. " at level 49")
 end
 check(rows >= 10, "too few suggestions: " .. rows)
+-- Rings, trinkets and weapons are in the pool; the druid never gets a sword.
+check(pool - armorPool >= 20, "no ring, trinket or weapon candidates")
+check(weapons > 0 and swords == 0, "a sword in the druid pool")
+check(suggestedWeapons > 0 and suggestedSwords == 0, "no staff or mace suggested, or a sword")
+check(jewels > 0, "no ring or trinket suggested")
 local listed = 0
 for key in pairs(dungeons) do
     listed = listed + 1
