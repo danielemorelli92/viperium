@@ -691,6 +691,16 @@ function Fixtures.views(ui, client)
     page("avventure-bottini", "dungeonLoot", { maraudonLoot })
     page("avventure-bottini-tutti", "dungeonLoot", { maraudonLoot, "Tutti" })
     page("avventure-bottini-boss", "dungeonLoot", { maraudonLoot, "Tutti", "Princess Theradras" })
+    page("avventure-bottini-cerca", "dungeonLoot", {
+        maraudonLoot,
+        function()
+            local view = ui.dungeonLoot
+            view.search:SetText("Pattern: Fiery")
+            for _ = 1, 40 do
+                view:refresh()
+            end
+        end,
+    })
     page("avventure-gruppi", "groups")
     page("avventure-gruppi-dettaglio", "groups", { "Aiuto", "Legends of Maraudon" })
     page("avventure-gruppi-nuova", "groups", { "Nuova ricerca" })

@@ -13,6 +13,9 @@ local sourceHeight, headerHeight, rowHeight = 28, 30, 42
 -- Work per refresh (0.5 s): items compared, item names requested and how
 -- often an item the client cannot load is tried again.
 local measuresPerRefresh, requestsPerRefresh, maximumTries = 12, 20, 20
+-- A search of this length covers every dungeon. The names of the whole
+-- catalogue are read a batch per refresh, each at most this many times.
+local wideSearch, namesPerRefresh, nameTries, elsewhereLimit = 3, 100, 6, 200
 local budget = 4 -- milliseconds
 
 local function groupName(group)
@@ -45,6 +48,7 @@ function View.new(core, frame, heading, openUpgrade)
         mine = true,
         query = "",
         names = {},
+        nameKeys = {},
         requested = {},
         sourceRows = {},
         itemRows = {},
@@ -59,6 +63,8 @@ function View.new(core, frame, heading, openUpgrade)
         local query = addon.trim(box:GetText() or "")
         if query ~= self.query then
             self.query = query
+            -- A search looks in every source.
+            self.group = nil
             self:rebuild(true)
         end
     end)
@@ -183,7 +189,7 @@ function View:open(key)
     if bosses > 0 then
         parts[#parts + 1] = L.dungeonLootBosses:format(bosses)
     end
-    Theme.setText(self.meta, table.concat(parts, " · "))
+    self.summary = table.concat(parts, " · ")
     self.cursor = 1
     self.sourceScroll:SetVerticalScroll(0)
     self:rebuild(true)
@@ -194,8 +200,69 @@ function View:itemName(id)
     if not name then
         name = addon.NameCatalog.itemName(self.core.platform, id)
         self.names[id] = name
+        self.nameKeys[id] = name and addon.NameCatalog.key(name)
     end
     return name
+end
+
+function View:searchesAll()
+    return not self.group and #addon.NameCatalog.key(self.query) >= wideSearch
+end
+
+-- Reads the next batch of names for the wide search. True when one of the
+-- new names matches.
+function View:learnNames()
+    local queue = self.unread
+    if not queue then
+        queue = {}
+        local seen = {}
+        for _, entry in ipairs(Catalogue.journal()) do
+            for _, id in ipairs(Catalogue.lootGroups(entry.key).items) do
+                if not seen[id] then
+                    seen[id] = true
+                    queue[#queue + 1] = { id = id, tries = 0 }
+                end
+            end
+        end
+        self.unread, self.nextName, self.nameCount, self.readNames = queue, 1, #queue, 0
+    end
+    local query, found = addon.NameCatalog.key(self.query), false
+    local api = self.core.platform.api.C_Item
+    local last = math.min(#queue, self.nextName + namesPerRefresh - 1)
+    for index = self.nextName, last do
+        local row = queue[index]
+        queue[index] = false
+        if self:itemName(row.id) then
+            self.readNames = self.readNames + 1
+            found = found or self.nameKeys[row.id]:find(query, 1, true) ~= nil
+        else
+            row.tries = row.tries + 1
+            if row.tries == 1 then
+                self.core.platform:read(api and api.RequestLoadItemDataByID, row.id)
+            end
+            if row.tries < nameTries then
+                queue[#queue + 1] = row
+            end
+        end
+    end
+    self.nextName = last + 1
+    return found
+end
+
+function View:namesPending()
+    return not self.unread or self.nextName <= #self.unread
+end
+
+function View:showMeta()
+    local text = self.summary or ""
+    if self:searchesAll() and self:namesPending() then
+        local share = self.unread and math.floor(self.readNames / self.nameCount * 100) or 0
+        text = L.dungeonLootSearching:format(share)
+    end
+    if self.metaText ~= text then
+        self.metaText = text
+        Theme.setText(self.meta, text)
+    end
 end
 
 -- Asks the client for a name once; the refresh picks it up when it arrives.
@@ -213,7 +280,7 @@ function View:rebuild(top)
     end
     local platform, member = self.core.platform, self:member()
     self.waiting = {}
-    self.sections, self.loading = Model.sections(self.key, {
+    local options = {
         group = self.group,
         classID = self.mine and member and member.classID or nil,
         level = member and member.level,
@@ -222,14 +289,24 @@ function View:rebuild(top)
         facts = function(id)
             return Catalogue.itemFacts(platform, id)
         end,
-        name = function(id)
-            local name = self:itemName(id)
-            if not name then
+        nameKey = function(id)
+            if not self:itemName(id) then
                 self.waiting[#self.waiting + 1] = id
             end
-            return name
+            return self.nameKeys[id]
         end,
-    })
+    }
+    self.sections, self.loading = Model.sections(self.key, options)
+    if self:searchesAll() then
+        options.nameKey = function(id)
+            return self.nameKeys[id]
+        end
+        for _, section in ipairs(Model.elsewhere(self.key, options, elsewhereLimit)) do
+            self.sections[#self.sections + 1] = section
+        end
+        self.loading = self.loading or self:namesPending()
+    end
+    self:showMeta()
     if top then
         self.scroll:SetVerticalScroll(0)
     end
@@ -368,12 +445,16 @@ function View:layoutItems()
         -- The chosen source already names its own items.
         if section.recipes or not self.group then
             y = y + (index > 1 and gap or 0)
-            local caption = section.recipes and L.dungeonLootRecipes:format(#section.rows) or groupName(group)
+            local dungeon = section.dungeon
+            local caption = section.recipes and L.dungeonLootRecipes:format(#section.rows)
+                or dungeon and Widgets.display(Catalogue.name(self.core.platform, dungeon.key))
+                or groupName(group)
             lines[#lines + 1] = {
                 y = y,
                 height = headerHeight,
                 caption = caption,
-                rare = group and group.rare,
+                info = dungeon and L.dungeonLootOpen or group and group.rare and L.dungeonLootRare or "",
+                dungeon = dungeon,
             }
             y = y + headerHeight
         end
@@ -384,6 +465,7 @@ function View:layoutItems()
                 height = rowHeight,
                 item = item,
                 recipe = section.recipes,
+                dungeon = section.dungeon,
                 column = column,
             }
             if column == columns - 1 or position == #section.rows then
@@ -441,8 +523,13 @@ end
 local function headerRow(self, index)
     local row = self.headers[index]
     if not row then
-        row = CreateFrame("Frame", nil, self.scroll.content)
+        row = CreateFrame("Button", nil, self.scroll.content)
         row:SetHeight(headerHeight)
+        row:SetScript("OnClick", function(control)
+            if control.dungeon then
+                self:open(control.dungeon.key)
+            end
+        end)
         row.name = Theme.text(row, "panel", colors.goldTitle)
         row.name:SetPoint("BOTTOMLEFT", 6, 6)
         row.name:SetPoint("BOTTOMRIGHT", -60, 6)
@@ -466,15 +553,16 @@ function View:detail(line)
     local subtype = facts and not generic and facts.subtype
     if item.slot == "recipes" then
         parts[1] = subtype or nil
-        if line.recipe and not self.group then
-            for _, group in ipairs(Catalogue.lootGroups(self.key).sources[item.id]) do
-                parts[#parts + 1] = Catalogue.sourceName(group)
-            end
-        end
     else
         parts[1] = item.slot ~= "other" and L.dungeonLootSlots[item.slot] or nil
         if subtype and subtype ~= parts[1] then
             parts[#parts + 1] = subtype
+        end
+    end
+    if line.dungeon or (line.recipe and not self.group) then
+        local key = line.dungeon and line.dungeon.key or self.key
+        for _, group in ipairs(Catalogue.lootGroups(key).sources[item.id]) do
+            parts[#parts + 1] = Catalogue.sourceName(group)
         end
     end
     return Widgets.display(table.concat(parts, " · "))
@@ -502,7 +590,9 @@ function View:draw()
                 headers = headers + 1
                 row = headerRow(self, headers)
                 Theme.setText(row.name, line.caption)
-                Theme.setText(row.info, line.rare and L.dungeonLootRare or "")
+                Theme.setText(row.info, line.info)
+                row.dungeon = line.dungeon
+                row:EnableMouse(line.dungeon ~= nil)
                 row:SetWidth(self.listWidth)
             end
             row:ClearAllPoints()
@@ -616,6 +706,10 @@ function View:refresh()
         else
             self:request(id)
         end
+    end
+    if self:searchesAll() and self:namesPending() then
+        arrived = self:learnNames() or arrived or not self:namesPending()
+        self:showMeta()
     end
     local measured = self:measure()
     if arrived then

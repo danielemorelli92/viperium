@@ -441,3 +441,4 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
 - Recipes appear on many sources, so the whole-dungeon list shows each once at the end with its sources; a single source lists its own.
 - Drop chances are left out: the available figures come from GPL or community data and are not verified for Forever.
 - Raids are in the catalogue with `raid = true` and form their own section in the dungeon list.
+- A search of three letters or more also covers every other dungeon, grouped by dungeon after the current one, for at most 200 items. It respects the class and slot filters.

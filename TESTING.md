@@ -589,6 +589,6 @@ Automated tests (`tests/dungeon_loot.lua`, UI smoke additions, offline preview v
 1. Open **Avventure › Bottini**. Expect the dungeon you are in, or the one recommended in Consigliate. Open the dungeon menu: it lists "Adatte al tuo livello", "Altre spedizioni" and "Incursioni", and scrolls.
 2. Choose Maraudon and scroll both lists. Bosses follow the usual order, Meshlok the Harvester is marked "raro", names and icons appear within a second or two and the tooltips are the game's.
 3. Switch between "Per la mia classe" and "Tutti", then choose a slot. Report any item your class can use that the class filter hides.
-4. Type part of an item name. The list narrows while you type; items still loading join it as they arrive.
+4. Type part of an item name. The list narrows while you type; items still loading join it as they arrive. From three letters, matches in the other dungeons follow under the dungeon name: the first search of a session shows "Cerco in tutti i dungeon… N%" and should finish in about 30 seconds without a hitch. Press **Apri**: that dungeon opens with the search kept.
 5. After a few seconds green "+N punti" chips appear on upgrades and the boss list counts them. Click one: Equipaggiamento opens its comparison with the same gain. Shift-click with the chat open links the item.
 6. In **Consigliate** press **Bottino**: the page opens on that dungeon. Resize the window to its minimum and maximum: nothing overlaps. Report missing or wrong drops with boss and item name.

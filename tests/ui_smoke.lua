@@ -2947,6 +2947,7 @@ do
     journal.query = "abomination"
     journal:rebuild(true)
     equal(#journal.sections, 1)
+    assert(journal.meta:GetText():find("Cerco", 1, true))
     equal(journal.sections[1].rows[1].id, itemID)
     -- The chain is measured again until loaded; the others only once.
     for _ = 1, 10 do
@@ -2956,6 +2957,17 @@ do
     local before = measured
     journal:refresh()
     equal(measured, before + 1)
+    -- From another dungeon the search finds the chain and opens its dungeon.
+    journal:open("maraudon")
+    for _ = 1, 30 do
+        journal:refresh()
+    end
+    assert(not journal:namesPending())
+    equal(journal.sections[1].dungeon.key, "razorfenDowns")
+    equal(journal.sections[1].rows[1].id, itemID)
+    journal.headers[1].scripts.OnClick(journal.headers[1])
+    equal(journal.key, "razorfenDowns")
+    equal(journal.sections[1].group.name, "Glutton")
 end
 local function configuration()
     local tree = menuBranch()

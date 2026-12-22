@@ -62,8 +62,8 @@ return function(addon, test, equal)
                 return recipe[id] and { class = 9, subclass = 1 }
                     or { class = 4, subclass = 1, invType = id == chest and "INVTYPE_ROBE" or "INVTYPE_HEAD" }
             end,
-            name = function(id)
-                return id ~= journal.items[2] and "Oggetto " .. id or nil
+            nameKey = function(id)
+                return id ~= journal.items[2] and "oggetto " .. id or nil
             end,
         }
         local sections = Model.sections(key, options)
@@ -90,6 +90,16 @@ return function(addon, test, equal)
         equal(sections[1].rows[1].id, chest)
         equal(loading, true)
         equal(#Model.sections("unknown", options), 0)
+        -- The same search in the other dungeons, bounded and without this one.
+        options.query = "oggetto"
+        local found = 0
+        for _, section in ipairs(Model.elsewhere(key, options, 50)) do
+            assert(section.dungeon.key ~= key)
+            found = found + #section.rows
+        end
+        equal(found, 50)
+        options.query = ""
+        equal(#Model.elsewhere(key, options, 50), 0)
     end)
 
     test("slot items list every catalogued dungeon and the start fits the character", function()

@@ -118,16 +118,20 @@ local function better(a, b)
     return a.id < b.id
 end
 
+local function accepted(facts, slot, options)
+    return (not options.slot or options.slot == slot)
+        and (not options.classID or Model.forClass(facts, options.classID, options.level))
+end
+
 -- The sections to list for a dungeon. options: group (nil for the whole
 -- dungeon), classID and level (nil classID lists every class), slot, query,
--- facts(id) and name(id). Recipes of the whole dungeon form one section.
+-- facts(id) and nameKey(id), the normalized name. Recipes of the whole dungeon form one section.
 function Model.sections(key, options)
     local journal = Catalogue.lootGroups(key)
     if not journal then
         return {}
     end
-    local normalize = addon.NameCatalog.key
-    local query = normalize(options.query)
+    local query = addon.NameCatalog.key(options.query)
     local sections, recipes, seenRecipes = {}, {}, {}
     local loading = false
     for _, group in ipairs(journal.groups) do
@@ -136,12 +140,11 @@ function Model.sections(key, options)
             for _, id in ipairs(group.items) do
                 local facts = options.facts(id)
                 local slot = Model.slot(facts)
-                local listed = (not options.slot or options.slot == slot)
-                    and (not options.classID or Model.forClass(facts, options.classID, options.level))
+                local listed = accepted(facts, slot, options)
                 if listed and query ~= "" then
-                    local name = options.name(id)
+                    local name = options.nameKey(id)
                     loading = loading or name == nil
-                    listed = name ~= nil and normalize(name):find(query, 1, true) ~= nil
+                    listed = name ~= nil and name:find(query, 1, true) ~= nil
                 end
                 if listed then
                     local row =
@@ -168,6 +171,35 @@ function Model.sections(key, options)
         sections[#sections + 1] = { recipes = true, rows = recipes }
     end
     return sections, loading
+end
+
+-- Matches of a search in the other dungeons, one section each, at most
+-- limit items in all. Only names already known are searched.
+function Model.elsewhere(key, options, limit)
+    local query = addon.NameCatalog.key(options.query)
+    local sections = {}
+    if query == "" then
+        return sections
+    end
+    for _, dungeon in ipairs(Catalogue.journal()) do
+        local rows = {}
+        for _, id in ipairs(dungeon.key ~= key and Catalogue.lootGroups(dungeon.key).items or {}) do
+            local name = limit > 0 and options.nameKey(id)
+            if name and name:find(query, 1, true) then
+                local facts = options.facts(id)
+                local slot = Model.slot(facts)
+                if accepted(facts, slot, options) then
+                    rows[#rows + 1] = { id = id, slot = slot, facts = facts, order = slotOrder[slot] }
+                    limit = limit - 1
+                end
+            end
+        end
+        if #rows > 0 then
+            table.sort(rows, better)
+            sections[#sections + 1] = { dungeon = dungeon, rows = rows }
+        end
+    end
+    return sections
 end
 
 -- The dungeon to open first: the one the character is in, the recommended
