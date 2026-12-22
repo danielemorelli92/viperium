@@ -30,7 +30,13 @@ end
 function View.new(core, parent, heading)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
-    pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -sizes.padX, sizes.frame + sizes.padBottom)
+    pane:SetPoint(
+        "BOTTOMRIGHT",
+        parent,
+        "BOTTOMRIGHT",
+        -sizes.padX - sizes.frame,
+        sizes.frame + sizes.padBottom
+    )
     local self = setmetatable({ core = core, parent = parent, pane = pane }, View)
     self:buildHero(pane)
     self:buildShop(pane)
@@ -127,6 +133,7 @@ function View:buildShop(pane)
         end
     end
     strip:SetWidth(x + 2)
+    self.filterStrip = strip
     self.cards = {}
     for index, entry in ipairs(View.preview) do
         local card = Theme.plate(preview)
@@ -241,18 +248,25 @@ function View:nextPrize(at)
     return best
 end
 
-function View:layout(width)
-    local shopWidth = width - MOVEMENTS_WIDTH - sizes.gap
+function View:layout(width, height)
+    local movementsWidth = width >= 640 and MOVEMENTS_WIDTH or 200
+    self.movements:SetWidth(movementsWidth)
+    local shopWidth = width - movementsWidth - sizes.gap
     local columns = shopWidth >= 520 and 2 or 1
     local inner = shopWidth - 2 * sizes.panelPadding
     local cardWidth = math.floor((inner - (columns - 1) * 10) / columns)
-    local top = -40
+    -- Cards below the panel's bottom stay hidden: the shop is a preview.
+    local room = height - HERO - sizes.gap - sizes.panelHeader - 2 * sizes.panelPadding - 44
+    local strip = room >= 30 and self.filterStrip:GetWidth() <= inner
+    self.filterStrip:SetShown(strip)
+    local top = strip and -40 or 0
     for index, card in ipairs(self.cards) do
         local column = (index - 1) % columns
         local line = math.floor((index - 1) / columns)
         card:ClearAllPoints()
         card:SetPoint("TOPLEFT", column * (cardWidth + 10), top - line * 106)
         card:SetWidth(cardWidth)
+        card:SetShown(-top + line * 106 + 96 <= room)
     end
     -- The hero keeps the week figure beside the balance when there is room.
     local wide = width >= 640
@@ -281,7 +295,7 @@ function View:refresh()
     if type(height) ~= "number" or height <= 0 then
         height = (self.parent:GetHeight() or sizes.window[2]) - sizes.contentTop - 18
     end
-    self:layout(width)
+    self:layout(width, height)
     local me = core.character
     local rows = ready and Scaglie.movements(core, me) or {}
     local balance, week = 0, 0

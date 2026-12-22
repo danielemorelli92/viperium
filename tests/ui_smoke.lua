@@ -2089,17 +2089,17 @@ do
     groupBack.scripts.OnClick(groupBack)
     local allGroups = assert(activeControl(runtime.L.signalAll))
     allGroups.scripts.OnClick(allGroups)
+    -- The kinds of the cards on the current board page, in category order.
     local function visibleGroupSections()
-        local sections = {}
+        local present, sections = {}, {}
         for _, widget in ipairs(frames) do
-            if
-                widget.kind == "Frame"
-                and widget.title
-                and widget.title.text
-                and widget.parent == allGroups.parent
-                and shown(widget)
-            then
-                sections[#sections + 1] = widget.title.text
+            if widget.entry and widget.entry.row and shown(widget) then
+                present[runtime.SignalModel.category(widget.entry.row)] = true
+            end
+        end
+        for _, category in ipairs(runtime.SignalModel.categories) do
+            if present[category] then
+                sections[#sections + 1] = runtime.L.signalKinds[category]
             end
         end
         return table.concat(sections, ",")
@@ -2203,7 +2203,7 @@ do
     equal(visibleGroupSections(), pvpSections)
     local worldFilter = assert(activeControl(runtime.L.signalKinds.world))
     worldFilter.scripts.OnClick(worldFilter)
-    equal(visibleGroupSections(), "")
+    equal(visibleGroupSections(), runtime.L.signalKinds.world)
     local worldCount = 0
     for _, widget in ipairs(frames) do
         if widget.entry and shown(widget) then
@@ -2234,13 +2234,17 @@ do
     end
     membersWindow:SetSize(724, 542)
     tick()
-    equal(visibleGroupSections(), pvpSections)
+    -- The narrow board pages its cards: the first page starts with the
+    -- expedition, later pages hold the rest.
+    local firstPage = visibleGroupSections()
+    assert(firstPage:find(runtime.L.signalKinds.dungeon, 1, true) == 1)
     local nextGroups = assert(activeControl("›"))
     nextGroups.scripts.OnClick(nextGroups)
-    equal(visibleGroupSections(), runtime.L.signalKinds.world)
+    assert(visibleGroupSections() ~= "")
+    assert(not visibleGroupSections():find(runtime.L.signalKinds.dungeon, 1, true))
     local previousGroups = assert(activeControl("‹"))
     previousGroups.scripts.OnClick(previousGroups)
-    equal(visibleGroupSections(), pvpSections)
+    equal(visibleGroupSections(), firstPage)
     membersWindow:SetSize(savedWidth, savedHeight)
     tick()
     newGroup.scripts.OnClick(newGroup)

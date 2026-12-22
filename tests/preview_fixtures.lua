@@ -353,7 +353,8 @@ function Fixtures.populate(context, core, tick)
         return core.competitions:create({
             title = "Gara di pesca d'inverno",
             description = "Il pescato più pesante vince.",
-            prize = "50 Scaglie",
+            prize = "5 monete d'oro",
+            prizes = { 100, 50, 25 },
             start = at + 3600,
             duration = 120,
             kind = 5,
@@ -366,7 +367,12 @@ function Fixtures.populate(context, core, tick)
         })
     end)
     try("tournament", function()
-        return core.competitions.tournaments:create("Torneo delle Vipere", at - 3 * 86400, at + 10 * 86400)
+        return core.competitions.tournaments:create(
+            "Torneo delle Vipere",
+            at - 3 * 86400,
+            at + 10 * 86400,
+            { 300, 150, 75 }
+        )
     end)
     local orders = {
         { peers[1], "2580", 197, 12, 5, "Per il raid" },
@@ -604,16 +610,21 @@ function Fixtures.views(ui, client)
     page("artigianato-ricette-disponibili", "recipeExchange", { "Disponibili" })
     page("avventure-spedizioni", "activities")
     page("avventure-gruppi", "groups")
-    page("avventure-gruppi-dettaglio", "groups", { "Legends of Maraudon" })
+    page("avventure-gruppi-dettaglio", "groups", { "Aiuto", "Legends of Maraudon" })
     page("avventure-gruppi-nuova", "groups", { "Nuova ricerca" })
+    page("avventure-gruppi-nuova-spedizione", "groups", { "Nuova ricerca", "Spedizioni" })
+    page("avventure-gruppi-nuova-campi", "groups", { "Nuova ricerca", "Campi" })
+    page("avventure-gruppi-nuova-mondo", "groups", { "Nuova ricerca", "PvP nel mondo" })
     page("eventi-calendario", "calendar")
     page("eventi-calendario-settimana", "calendar", { "Settimana" })
     page("eventi-calendario-agenda", "calendar", { "Agenda" })
     page("eventi-calendario-dettaglio", "calendar", { "Dettagli" })
     page("eventi-calendario-nuovo", "calendar", { "Nuovo evento" })
+    page("eventi-calendario-evento", "calendar", { "Agenda", "?›", "Riunione di gilda" })
     page("eventi-competizioni", "competitions")
     page("eventi-competizioni-dettaglio", "competitions", { "Gara di pesca d'inverno" })
     page("eventi-competizioni-storico", "competitions", { "Storico gare" })
+    page("eventi-competizioni-nascosta", "competitions", { "Caccia nelle Paludi" })
     page("eventi-competizioni-nuova", "competitions", { "Nuova competizione" })
     page("eventi-tornei", "tournaments")
     page("eventi-tornei-dettaglio", "tournaments", { "Torneo delle Vipere" })
@@ -627,6 +638,74 @@ function Fixtures.views(ui, client)
     page("impostazioni-copie", "publicCopies")
     page("impostazioni-amministrazione", "administration")
     return list
+end
+
+-- Avventure, Eventi, Tesoro: the dungeon finder lists a few expeditions in
+-- the player's level range, so the Avventure page shows a recommendation.
+local adventureActivities = {
+    [101] = { "Blackrock Depths", 52, 60 },
+    [102] = { "Scholomance", 56, 60 },
+    [103] = { "Stratholme", 58, 60 },
+    [104] = { "Maraudon", 45, 52 },
+}
+local baseWorldApi = Fixtures.worldApi
+function Fixtures.worldApi(api, level)
+    baseWorldApi(api, level)
+    api.ChatFrameUtil = api.ChatFrameUtil or { SendTell = function() end }
+    api.C_LFGList = {
+        GetAvailableActivities = function()
+            return { 101, 102, 103, 104 }
+        end,
+        GetAvailableActivityGroups = function()
+            return {}
+        end,
+        GetActivityInfoTable = function(id)
+            local row = adventureActivities[id]
+            return row
+                and {
+                    shortName = row[1],
+                    fullName = row[1],
+                    categoryID = 2,
+                    minLevel = row[2] - 4,
+                    minLevelSuggestion = row[2],
+                    maxLevelSuggestion = row[3],
+                }
+        end,
+    }
+end
+
+-- Eventi: a hidden competition organized by another member, so the member
+-- side of the card and the concealed standings show in the preview.
+local basePopulate = Fixtures.populate
+function Fixtures.populate(context, core, tick)
+    basePopulate(context, core, tick)
+    local statuses = context.statuses or {}
+    local organizer = context.world:connect(context.world.players[6])
+    Fixtures.items(organizer.platform.api, context.addon)
+    Fixtures.worldApi(organizer.platform.api, context.world.players[6].level)
+    tick(4)
+    local at = core.platform:serverTime()
+    local ok, status = pcall(function()
+        return organizer.competitions:create({
+            title = "Caccia nelle Paludi",
+            description = "",
+            prize = "",
+            prizes = { 100, 50, 25 },
+            start = at + 5,
+            duration = 60,
+            kind = 3,
+            zone = 1443,
+            hidden = true,
+            teams = 0,
+            minimum = 0,
+            maximum = 0,
+            rules = { { id = 4351, points = 2 } },
+        })
+    end)
+    statuses[#statuses + 1] = "hidden competition="
+        .. tostring(ok and status or "error: " .. tostring(status))
+    tick(10)
+    context.statuses = statuses
 end
 
 return Fixtures

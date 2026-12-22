@@ -176,7 +176,19 @@ function View:buildLegend(board)
         control.label:ClearAllPoints()
         control.label:SetPoint("LEFT", 24, 0)
         control:SetWidth(math.ceil(Theme.textWidth(control.label, 6)) + 34)
-        control.key = key
+        control.key, control.caption = key, caption
+        control:SetScript("OnEnter", function(anchor)
+            if anchor.compact and GameTooltip then
+                GameTooltip:SetOwner(anchor, "ANCHOR_TOP")
+                GameTooltip:SetText(anchor.caption)
+                GameTooltip:Show()
+            end
+        end)
+        control:SetScript("OnLeave", function()
+            if GameTooltip then
+                GameTooltip:Hide()
+            end
+        end)
         self.legend[#self.legend + 1] = control
         return control
     end
@@ -190,14 +202,27 @@ function View:buildLegend(board)
     self.nativeToggle = chip("game", L.calendarGameEvents, gameColor, function()
         self:toggleNative()
     end)
-    self.reminders = Theme.button(board, "", 150, 24, function()
+    -- Reminders: a bell in the toolbar; the tooltip names the mode.
+    self.reminders = Theme.iconButton(board, "notifications", "", 32, function()
         self.service:cycleReminders()
         self:refresh()
-    end, true)
-    self.reminders.lip:Hide()
-    self.reminders.edge:Hide()
-    self.reminders.fill:SetColorTexture(0, 0, 0, 0)
-    Theme.buttonFont(self.reminders, "meta")
+    end)
+    Theme.styleButton(self.reminders, "secondary", true)
+end
+
+-- Legend chips show their caption when the whole legend fits on one row,
+-- otherwise only the swatch, with the caption as tooltip.
+local function setLegendCompact(chip, compact)
+    chip.compact = compact
+    chip.label:SetShown(not compact)
+    chip.swatch:ClearAllPoints()
+    if compact then
+        chip.swatch:SetPoint("CENTER")
+        chip:SetWidth(26)
+    else
+        chip.swatch:SetPoint("LEFT", 8, 0)
+        chip:SetWidth(math.ceil(Theme.textWidth(chip.label, 6)) + 34)
+    end
 end
 
 function View:toggleNative()
@@ -502,12 +527,16 @@ end
 
 -- Detail and lineup ---------------------------------------------------------
 
-local function factLine(parent)
+-- A caption and its value on one line. Both hang from the parent's top so
+-- the value keeps its row (a RIGHT anchor on the parent would center it).
+local function factLine(parent, y)
     local key = Theme.text(parent, "label", colors.muted)
     key:SetWidth(110)
+    key:SetPoint("TOPLEFT", 0, y)
+    key:SetWordWrap(false)
     local value = Theme.text(parent, "body", colors.text)
-    value:SetPoint("LEFT", key, "RIGHT", 8, 0)
-    value:SetPoint("RIGHT", parent, "RIGHT", 0, 0)
+    value:SetPoint("TOPLEFT", 118, y + 2)
+    value:SetPoint("TOPRIGHT", 0, y + 2)
     value:SetWordWrap(false)
     return { key = key, value = value }
 end
@@ -532,9 +561,7 @@ function View:buildDetail()
     self.detailChips[3]:SetPoint("LEFT", self.detailChips[2], "RIGHT", 6, 0)
     self.facts = {}
     for index = 1, 7 do
-        local fact = factLine(card.body)
-        fact.key:SetPoint("TOPLEFT", 0, -34 - (index - 1) * 26)
-        self.facts[index] = fact
+        self.facts[index] = factLine(card.body, -34 - (index - 1) * 26)
     end
     self.detailText = Theme.text(card.body, "body", colors.secondary)
     self.detailText:SetPoint("TOPLEFT", 0, -34 - 7 * 26 - 6)
@@ -547,7 +574,14 @@ function View:buildDetail()
     signup:SetWidth(280)
     card:SetPoint("RIGHT", signup, "LEFT", -sizes.gap, 0)
     self.signup = signup
-    local body = signup.body
+    -- Seats, role and answer scroll above the action buttons when short.
+    local upper = CreateFrame("ScrollFrame", nil, signup.body, "UIPanelScrollFrameTemplate")
+    upper:SetPoint("TOPLEFT")
+    upper:SetPoint("BOTTOMRIGHT", -20, 0)
+    local body = CreateFrame("Frame", nil, upper)
+    body:SetSize(236, 176)
+    upper:SetScrollChild(body)
+    self.signupScroll, self.signupContent = upper, body
     self.seats = serif(Theme.text(body, "page", colors.goldBright), 26)
     self.seats:SetPoint("TOPLEFT", 0, -2)
     self.seatsCaption = Theme.text(body, "meta", colors.muted)
@@ -576,6 +610,7 @@ function View:buildDetail()
         self:result(self.service:respond(self.service:get(self.key), code, Event.roles[self.roleIndex]))
     end, false, 28)
     self.rsvp:SetPoint("TOPLEFT", 0, -142)
+    body = signup.body
     self.participants = Theme.actionButton(body, "secondary", L.calendarParticipants, 120, function()
         self.screen, self.memberPage, self.selectedMember, self.message = "lineup", 1, nil, nil
         self:refresh()
@@ -806,7 +841,7 @@ function View:layoutBoard(width)
     self.boardCaption:ClearAllPoints()
     self.boardCaption:SetPoint("LEFT", self.next, "RIGHT", 12, 0)
     local modes = Theme.layoutChoices(self.modes, nil) and self.modes:GetWidth()
-    local right = modes + (self.create:IsShown() and self.create:GetWidth() + 8 or 0)
+    local right = modes + 40 + (self.create:IsShown() and self.create:GetWidth() + 8 or 0)
     -- Narrow windows move the mode strip and the new button to a second row.
     local stacked = width - right < 300
     local top
@@ -829,24 +864,24 @@ function View:layoutBoard(width)
         end
         top = -42
     end
-    self.boardCaption:SetPoint("RIGHT", self.board, "TOPRIGHT", stacked and 0 or -right - 12, -16)
-    -- Legend chips wrap; the reminder switch closes the last row.
-    local x, y = 0, top
-    for _, chip in ipairs(self.legend) do
-        local size = chip:GetWidth()
-        if x > 0 and x + size > width then
-            x, y = 0, y - 30
-        end
-        chip:ClearAllPoints()
-        chip:SetPoint("TOPLEFT", x, y)
-        x = x + size + 6
-    end
     self.reminders:ClearAllPoints()
-    if x + self.reminders:GetWidth() > width then
-        y = y - 30
+    self.reminders:SetPoint("RIGHT", self.modes, "LEFT", -8, 0)
+    self.boardCaption:SetPoint("RIGHT", self.board, "TOPRIGHT", stacked and 0 or -right - 12, -16)
+    -- The legend is one row: full chips when they fit, swatches otherwise.
+    local total = 0
+    for _, chip in ipairs(self.legend) do
+        setLegendCompact(chip, false)
+        total = total + chip:GetWidth() + 6
     end
-    self.reminders:SetPoint("TOPRIGHT", 0, y)
-    self.boardTop = y - 32
+    local compact = total - 6 > width
+    local x = 0
+    for _, chip in ipairs(self.legend) do
+        setLegendCompact(chip, compact)
+        chip:ClearAllPoints()
+        chip:SetPoint("TOPLEFT", x, top)
+        x = x + chip:GetWidth() + 6
+    end
+    self.boardTop = top - 32
     return self.boardTop
 end
 
@@ -861,11 +896,9 @@ function View:refreshLegend()
         chip.swatch:SetAlpha(off and 0.35 or 1)
         chip.label:SetTextColor(unpack(off and colors.placeholder or colors.railText))
     end
-    Theme.setText(
-        self.reminders,
-        L.calendarReminderMode:format(L.calendarReminderLabels[self.service:reminderMode()])
-    )
-    self.reminders.label:SetTextColor(unpack(colors.goldTitle))
+    local mode = self.service:reminderMode()
+    self.reminders.tooltip = L.calendarReminderMode:format(L.calendarReminderLabels[mode])
+    self.reminders.icon:SetAlpha(mode == "off" and 0.4 or 1)
 end
 
 function View:refreshGrid(at, width, height)
@@ -877,7 +910,7 @@ function View:refreshGrid(at, width, height)
     local rows = math.ceil(((first - gridStart) / Date.day + length) / 7)
     local gap = 3
     local columnWidth = math.floor((width - 6 * gap) / 7)
-    local cellHeight = math.max(30, math.floor((height - 18 - (rows - 1) * gap) / rows))
+    local cellHeight = math.max(20, math.floor((height - 18 - (rows - 1) * gap) / rows))
     local lines = math.max(0, math.min(#self.cells[1].lines, math.floor((cellHeight - 24) / 18)))
     local finish = gridStart + rows * 7 * Date.day
     local byDay = {}
@@ -1109,7 +1142,9 @@ function View:refreshSide(day, at, height)
     self.agendaLoader:set(reading and L.calendarGameLoading or nil)
     Theme.setText(self.agendaStatus, reading and "" or dayStatus or (#entries == 0 and L.calendarEmpty or ""))
     -- Entries fill the panel above the upcoming footer, page by page.
-    local available = height - 64 - 8 - 70
+    -- A short panel drops the upcoming footer before it squeezes an entry.
+    local footer = height - 64 - 8 >= 70 + 120
+    local available = height - 64 - 8 - (footer and 70 or 0)
     local views, pagesList, used = {}, { 1 }, 0
     for index, row in ipairs(entries) do
         local view = self:describe(row, at)
@@ -1227,8 +1262,11 @@ function View:refreshSide(day, at, height)
             )
         end
     end
-    self.upcomingTitle:SetShown(shownUpcoming > 0)
-    self.upcomingRule:SetShown(shownUpcoming > 0)
+    for _, line in ipairs(self.upcoming) do
+        line:SetShown(footer and line:IsShown())
+    end
+    self.upcomingTitle:SetShown(footer and shownUpcoming > 0)
+    self.upcomingRule:SetShown(footer and shownUpcoming > 0)
 end
 
 function View:refreshList(first, finish, width, height)
@@ -1403,7 +1441,9 @@ function View:refreshDetail(record, at)
     self.signup.count:SetText(mine and L.calendarStates[mine] or "")
     self.role:SetShown(active)
     self.roleCaption:SetShown(active)
-    Theme.layoutChoices(self.role, 248)
+    local inner = (self:size() >= 700 and 280 or 240) - 2 * sizes.panelPadding - 20
+    self.signupContent:SetWidth(inner)
+    Theme.layoutChoices(self.role, inner)
     Theme.selectChoice(self.role, self.roleIndex)
     for _, control in ipairs(self.role.buttons) do
         control:SetEnabled(active)
@@ -1417,7 +1457,7 @@ function View:refreshDetail(record, at)
             active and (code == "N" or (at <= event.cutoff and Event.eligible(event, level))) or false
         )
     end
-    Theme.layoutChoices(self.rsvp, 248)
+    Theme.layoutChoices(self.rsvp, inner)
     local selected
     for index, code in ipairs(Event.rsvps) do
         if own and own.status == code then
@@ -1447,6 +1487,16 @@ function View:refreshDetail(record, at)
         self.participants:SetPoint("BOTTOMLEFT", self.cancelSeries, "TOPLEFT", 0, 8)
     else
         self.participants:SetPoint("BOTTOMLEFT")
+    end
+    local width = self:size()
+    self.signup:SetWidth(width >= 700 and 280 or 240)
+    local rows = 1 + (manage and 1 or 0) + (series > 1 and 1 or 0)
+    local upper = self.signupScroll
+    upper:SetPoint("BOTTOMRIGHT", -20, rows * 38 + 4)
+    local room = upper:GetHeight() or 0
+    local bar = upper.ScrollBar
+    if type(bar) == "table" and type(bar.SetShown) == "function" then
+        bar:SetShown(room > 0 and room < 176)
     end
 end
 
