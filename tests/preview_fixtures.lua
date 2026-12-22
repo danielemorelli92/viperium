@@ -566,6 +566,7 @@ function Fixtures.views(ui, client)
     page("eventi-competizioni", "competitions")
     page("eventi-competizioni-dettaglio", "competitions", { "Gara di pesca d'inverno" })
     page("eventi-competizioni-storico", "competitions", { "Storico gare" })
+    page("eventi-competizioni-nascosta", "competitions", { "Caccia nelle Paludi" })
     page("eventi-competizioni-nuova", "competitions", { "Nuova competizione" })
     page("eventi-tornei", "tournaments")
     page("eventi-tornei-dettaglio", "tournaments", { "Torneo delle Vipere" })
@@ -613,6 +614,40 @@ function Fixtures.worldApi(api, level)
                 }
         end,
     }
+end
+
+-- Eventi: a hidden competition organized by another member, so the member
+-- side of the card and the concealed standings show in the preview.
+local basePopulate = Fixtures.populate
+function Fixtures.populate(context, core, tick)
+    basePopulate(context, core, tick)
+    local statuses = context.statuses or {}
+    local organizer = context.world:connect(context.world.players[6])
+    Fixtures.items(organizer.platform.api, context.addon)
+    Fixtures.worldApi(organizer.platform.api, context.world.players[6].level)
+    tick(4)
+    local at = core.platform:serverTime()
+    local ok, status = pcall(function()
+        return organizer.competitions:create({
+            title = "Caccia nelle Paludi",
+            description = "",
+            prize = "",
+            prizes = { 100, 50, 25 },
+            start = at + 5,
+            duration = 60,
+            kind = 3,
+            zone = 1443,
+            hidden = true,
+            teams = 0,
+            minimum = 0,
+            maximum = 0,
+            rules = { { id = 4351, points = 2 } },
+        })
+    end)
+    statuses[#statuses + 1] = "hidden competition="
+        .. tostring(ok and status or "error: " .. tostring(status))
+    tick(10)
+    context.statuses = statuses
 end
 
 return Fixtures

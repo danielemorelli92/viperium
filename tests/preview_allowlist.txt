@@ -14,28 +14,7 @@ artigianato-ricette@min | overlap | Button 'Nelle borse' / DropdownButton 'Conci
 artigianato-ricette@min | overlap | Button 'Ricette mancanti' / DropdownButton 'Conciatura'
 artigianato-ricette@min | overlap | Button 'Richieste' / DropdownButton 'Conciatura'
 artigianato-ricette@min | overlap | Button 'Richieste' / EditBox 'Cerca'
-avventure-gruppi-nuova | overlap | Button 'Cerca compagni' / Button (no text)
-avventure-gruppi-nuova@min | outside | Button 'PvP nel mondo' leaves the window
-avventure-gruppi-nuova@min | outside | text 'PvP nel mondo' leaves the window
-avventure-gruppi-nuova@min | overlap | Button 'Cerca compagni' / Button (no text)
-eventi-calendario-dettaglio@min | outside | text 'Il pescato più pesante vince.' leaves the window
-eventi-calendario-dettaglio@min | outside | text 'Personalizzata' leaves the window
-eventi-calendario-nuovo@min | overlap | Button 'Annulla' / Button 'Crea evento'
-eventi-calendario@min | outside | Button '25' leaves the window
-eventi-calendario@min | outside | Button '26' leaves the window
-eventi-calendario@min | outside | Button '27' leaves the window
-eventi-calendario@min | outside | Button '28' leaves the window
-eventi-calendario@min | outside | Button '29' leaves the window
-eventi-calendario@min | outside | Button '30' leaves the window
-eventi-calendario@min | outside | Button '31' leaves the window
-eventi-competizioni-dettaglio@min | outside | text 'Il pescato più pesante vince.' leaves the window
-eventi-competizioni-dettaglio@min | outside | text 'Personalizzata' leaves the window
-eventi-competizioni-nuova@min | outside | Button 'Usa la zona attuale' is wider than its scroll area
-eventi-competizioni-nuova@min | outside | text 'Usa la zona attuale' is wider than its scroll area
-eventi-competizioni-nuova@min | overlap | Button 'Annulla' / Button 'Crea competizione'
-eventi-tornei-nuovo@min | outside | EditBox '0' leaves the window
-eventi-tornei-nuovo@min | outside | text '0' leaves the window
-eventi-tornei-nuovo@min | outside | text '3°' leaves the window
+eventi-calendario-evento@min | error | preview: no visible control 'Riunione di gilda'
 gilda-membri@min | overlap | Button 'Filtri' / Button 'Online · 15'
 impostazioni-amministrazione | outside | text 'VERSIONI DEBUG SEGNALATE NEGLI ULTIMI 30…' leaves the window
 impostazioni-amministrazione@min | outside | Button 'Amministrazione' leaves the window
@@ -106,24 +85,18 @@ notifiche-preferenze@min | outside | Button 'Amministrazione' leaves the window
 notifiche-preferenze@min | outside | text 'Amministrazione' leaves the window
 notifiche@min | outside | Button 'Amministrazione' leaves the window
 notifiche@min | outside | text 'Amministrazione' leaves the window
-notifiche@min | overlap | Button 'Da leggere (1)' / Button 'Preferenze'
+notifiche@min | overlap | Button 'Da leggere (2)' / Button 'Preferenze'
 progressione-attunement-barrow@min | outside | Button 'Professioni' leaves the window
 progressione-attunement-barrow@min | outside | text 'Per aprire la porta della prigione inter…' leaves the window
 progressione-attunement-barrow@min | outside | text 'Viperium non verifica se la porta è gi…' leaves the window
 progressione-attunement@min | outside | Button 'Professioni' leaves the window
 progressione-attunement@min | outside | text 'Livello 58 · requisito 60' leaves the window
+progressione-equipaggiamento | overlap | text '+16.42 punti · Bracciali di Gilneas' / text 'Da ottenere'
+progressione-equipaggiamento | overlap | text 'Da ottenere' / Button '+16.42 punti · Bracciali di Gilneas'
 progressione-equipaggiamento-offerte@min | outside | Button 'Professioni' leaves the window
 progressione-equipaggiamento@min | outside | Button 'Professioni' leaves the window
+progressione-equipaggiamento@min | overlap | text '+16.42 punti · Bracciali di Gilneas' / text 'Da ottenere'
+progressione-equipaggiamento@min | overlap | text 'Da ottenere' / Button '+16.42 punti · Bracciali di Gilneas'
 progressione-esperienza-classe@min | outside | Button 'Professioni' leaves the window
 progressione-esperienza-missioni@min | outside | Button 'Professioni' leaves the window
 progressione-esperienza@min | outside | Button 'Professioni' leaves the window
-tesoro@min | outside | Button 'Riscatta' leaves the window
-tesoro@min | outside | Button (no text) leaves the window
-tesoro@min | outside | text '100' leaves the window
-tesoro@min | outside | text '50' leaves the window
-tesoro@min | outside | text '900' leaves the window
-tesoro@min | outside | text 'Conversione ...' leaves the window
-tesoro@min | outside | text 'Eventi' leaves the window
-tesoro@min | outside | text 'Iscrizione al t...' leaves the window
-tesoro@min | outside | text 'Oro' leaves the window
-tesoro@min | outside | text 'Riscatta' leaves the window

@@ -881,7 +881,12 @@ function View:refreshDetails(row, at)
         math.max(1, self.scroll:GetWidth() or self.frame:GetWidth() - Theme.sizes.contentLeft - 76)
     )
     Theme.setText(self.detailBody, text)
-    self.detailContent:SetHeight(math.max(1, self.detailBody:GetStringHeight() + 10))
+    local contentHeight = math.max(1, self.detailBody:GetStringHeight() + 10)
+    self.detailContent:SetHeight(contentHeight)
+    local bar = self.scroll.ScrollBar
+    if type(bar) == "table" and type(bar.SetShown) == "function" then
+        bar:SetShown(contentHeight > (self.scroll:GetHeight() or 0))
+    end
     self.target = member.target
     self.moderating = not own and not row.copy and self.service:canModerate(self.core.character)
     self.withdraw:SetShown(own or self.moderating)
