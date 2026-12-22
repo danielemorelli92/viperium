@@ -546,8 +546,11 @@ function Fixtures.views(ui, client)
     page("artigianato-ricette-disponibili", "recipeExchange", { "Disponibili" })
     page("avventure-spedizioni", "activities")
     page("avventure-gruppi", "groups")
-    page("avventure-gruppi-dettaglio", "groups", { "Legends of Maraudon" })
+    page("avventure-gruppi-dettaglio", "groups", { "Aiuto", "Legends of Maraudon" })
     page("avventure-gruppi-nuova", "groups", { "Nuova ricerca" })
+    page("avventure-gruppi-nuova-spedizione", "groups", { "Nuova ricerca", "Spedizioni" })
+    page("avventure-gruppi-nuova-campi", "groups", { "Nuova ricerca", "Campi" })
+    page("avventure-gruppi-nuova-mondo", "groups", { "Nuova ricerca", "PvP nel mondo" })
     page("eventi-calendario", "calendar")
     page("eventi-calendario-settimana", "calendar", { "Settimana" })
     page("eventi-calendario-agenda", "calendar", { "Agenda" })
@@ -569,6 +572,40 @@ function Fixtures.views(ui, client)
     page("impostazioni-copie", "publicCopies")
     page("impostazioni-amministrazione", "administration")
     return list
+end
+
+-- Avventure, Eventi, Tesoro: the dungeon finder lists a few expeditions in
+-- the player's level range, so the Avventure page shows a recommendation.
+local adventureActivities = {
+    [101] = { "Blackrock Depths", 52, 60 },
+    [102] = { "Scholomance", 56, 60 },
+    [103] = { "Stratholme", 58, 60 },
+    [104] = { "Maraudon", 45, 52 },
+}
+local baseWorldApi = Fixtures.worldApi
+function Fixtures.worldApi(api, level)
+    baseWorldApi(api, level)
+    api.ChatFrameUtil = api.ChatFrameUtil or { SendTell = function() end }
+    api.C_LFGList = {
+        GetAvailableActivities = function()
+            return { 101, 102, 103, 104 }
+        end,
+        GetAvailableActivityGroups = function()
+            return {}
+        end,
+        GetActivityInfoTable = function(id)
+            local row = adventureActivities[id]
+            return row
+                and {
+                    shortName = row[1],
+                    fullName = row[1],
+                    categoryID = 2,
+                    minLevel = row[2] - 4,
+                    minLevelSuggestion = row[2],
+                    maxLevelSuggestion = row[3],
+                }
+        end,
+    }
 end
 
 return Fixtures

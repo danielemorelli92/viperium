@@ -250,10 +250,6 @@ addon.L = {
         world = "PvP nel mondo",
     },
     signalBattlegroundTab = "Campi",
-    signalDraft = {
-        questing = "Missioni in gruppo",
-        help = "Aiuto per una missione",
-    },
     signalPublish = {
         questing = "Cerca compagni",
         help = "Chiedi aiuto",
@@ -2597,4 +2593,24 @@ addon.L = {
     helpNormal = "/viperium e /vm aprono la finestra. Comandi: cerca, hash, autorizza.",
     resize = "Ridimensiona",
     minimap = "Viperium\nSinistro: apri o chiudi\nDestro: notifiche\nTrascina per spostare",
+    -- Avventure, Eventi, Tesoro (restyling to the mockup boards).
+    groupsYou = "Tu",
+    groupsNewSearch = "Nuova ricerca",
+    groupsPreview = "Anteprima",
+    groupsKind = "Tipo",
+    groupsQuest = "Missione",
+    groupsCancel = "Annulla",
+    groupsQuestCount = "%d missioni",
+    groupsFromLevel = "Dal livello %d",
+    groupsInterested = "%d interessati",
+    groupsNobodyYet = "Nessuno ancora",
+    groupsSeeking = "Cerca: %s",
+    groupsWhisper = "Sussurra",
+    groupsKindNames = {
+        questing = "Missioni",
+        help = "Aiuto",
+        dungeon = "Spedizione",
+        battleground = "Campi di battaglia",
+        world = "PvP nel mondo",
+    },
 }
