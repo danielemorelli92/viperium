@@ -60,6 +60,23 @@ addon.Theme = {
     button = function(_, _, _, _, click) return surface(nil, click) end,
     setText = function(widget, value) widget:SetText(value) end,
 }
+-- The restyled Progressione pages use more theme helpers: inert frames.
+local function inert()
+    local widget = surface()
+    for _, key in ipairs({ "title", "count", "body", "header", "label", "value", "meta", "caption", "edge", "lip" }) do
+        widget[key] = frame()
+    end
+    widget.buttons, widget.select, widget.rename = {}, function() end, function() end
+    return widget
+end
+addon.Theme.hex = function() return {} end
+addon.Theme.chipStyles = setmetatable({}, { __index = function() return { {}, {}, {} } end })
+setmetatable(addon.Theme, { __index = function() return inert end })
+setmetatable(addon.Theme.colors, { __index = function() return {} end })
+-- Layout uses the real shell size tokens.
+local tokens = {}
+assert(loadfile("Viperium/Theme.lua"))("Viperium", tokens)
+addon.Theme.sizes = tokens.Theme.sizes
 addon.Widgets = {
     display = function(value) return value end,
     itemIcon = function(parent) parent.itemIcon = frame() end,
@@ -99,7 +116,7 @@ local function run(race, current, who, id)
     goal.click(goal)
     assert(ui.page == "rewardExperience")
     local view = assert(ui.activeView)
-    assert(view.body.text == addon.L.rewardZoneChoose)
+    assert(view:detailText() == addon.L.rewardZoneChoose)
     local localZone
     for _, control in ipairs(view.zones) do
         if control.text and control.text:find(names[current], 1, true) then localZone = control; break end
@@ -107,8 +124,8 @@ local function run(race, current, who, id)
     assert(localZone, "Local zone is not offered: " .. who)
     print(who, localZone.text)
     localZone.click(localZone)
-    print(view.body.text)
-    assert(view.body.text:find(titles[id] .. " · Dal catalogo, da verificare", 1, true))
+    print(view:detailText())
+    assert(view:detailText():find(titles[id] .. " · Dal catalogo, da verificare", 1, true))
 end
 run(8,1411,"Troll",837)
 run(6,1412,"Tauren",833)

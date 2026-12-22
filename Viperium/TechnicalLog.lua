@@ -61,6 +61,15 @@ function Log.list(settings, guid, at)
     return entries
 end
 
+--- Removes the log of one character.
+function Log.clear(settings, guid)
+    if type(settings) == "table" and type(settings.technicalLog) == "table" and type(guid) == "string" then
+        settings.technicalLog[guid] = nil
+        return true
+    end
+    return false
+end
+
 --- Report lines for the Diagnostics page, newest first.
 function Log.lines(settings, guid, at, shown)
     local L = addon.L

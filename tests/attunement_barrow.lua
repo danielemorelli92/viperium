@@ -6,34 +6,56 @@ assert(loadfile("Viperium/RewardAccess.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardDalaran.lua"))("Viperium", addon)
 
 local function widget()
-    return {
-        SetPoint = function(self, ...)
-            self.point = { ... }
+    local self = { scripts = {}, shown = true }
+    local methods = {
+        SetPoint = function(w, ...)
+            w.point = { ... }
+            w.points = rawget(w, "points") or {}
+            w.points[#w.points + 1] = w.point
         end,
-        SetJustifyH = function() end,
-        SetWordWrap = function() end,
-        SetEnabled = function(self, value)
-            self.enabled = value
+        SetEnabled = function(w, value)
+            w.enabled = value
+        end,
+        SetText = function(w, value)
+            w.text = value
+        end,
+        GetText = function(w)
+            return w.text
+        end,
+        SetScript = function(w, key, handler)
+            w.scripts[key] = handler
+        end,
+        SetShown = function(w, value)
+            w.shown = value
+        end,
+        Show = function(w)
+            w.shown = true
+        end,
+        Hide = function(w)
+            w.shown = false
+        end,
+        IsShown = function(w)
+            return w.shown
+        end,
+        GetStringHeight = function()
+            return 14
+        end,
+        CreateTexture = function()
+            return widget()
+        end,
+        CreateFontString = function()
+            return widget()
         end,
     }
+    return setmetatable(self, {
+        __index = function(_, key)
+            return methods[key] or function() end
+        end,
+    })
 end
 
 CreateFrame = widget
-local controls = {}
-addon.Theme = {
-    colors = {},
-    button = function(_, caption, width, height, click)
-        local control = widget()
-        control.width, control.height = width, height
-        control.caption, control.scripts = caption, { OnClick = click }
-        controls[caption] = control
-        return control
-    end,
-    label = widget,
-    setText = function(control, text)
-        control.text = text
-    end,
-}
+assert(loadfile("Viperium/Theme.lua"))("Viperium", addon)
 addon.isInteger = function(value, minimum, maximum)
     return type(value) == "number" and value % 1 == 0 and value >= minimum and value <= maximum
 end
@@ -67,12 +89,9 @@ local core = {
 }
 assert(loadfile("Viperium/RewardAccessView.lua"))("Viperium", addon)
 local L = addon.L
-local returned = 0
-local view = addon.RewardAccessView.new(core, widget(), widget(), function()
-    returned = returned + 1
-end)
+local view = addon.RewardAccessView.new(core, widget(), widget())
 local function includes(text)
-    assert(view.body.text:find(text, 1, true), text)
+    assert(view:detailText():find(text, 1, true), text)
 end
 local function click(control)
     assert(control and control.enabled ~= false, "Barrow Deeps entry missing or disabled")
@@ -88,14 +107,14 @@ includes(L.accessBarrowEntrance)
 includes(L.accessBarrowFinalGate)
 includes(L.accessBarrowBroochGuide)
 includes(L.accessBarrowGateUnknown)
-assert(not view.body.text:find(L.accessState.locked, 1, true))
-assert(not view.body.text:find(L.accessState.ready, 1, true))
+assert(not view:detailText():find(L.accessState.locked, 1, true))
+assert(not view:detailText():find(L.accessState.ready, 1, true))
 assert(reads == before)
 view:refresh(true)
 assert(reads == before)
 verified = false
 view:refresh(true)
-assert(view.body.text == L.unavailable)
+assert(view:detailText() == L.unavailable)
 verified = true
 view:refresh(true)
 includes(L.accessBarrowFinalGate)
@@ -111,10 +130,13 @@ includes(L.accessState.ready)
 print("PASS attunement Barrow Deeps")
 
 -- Shared gates are guides only; no personal-key or level checks.
-assert(view.ubrs.point[2] == view.onyxia and view.ubrs.point[4] == 0 and view.ubrs.point[5] == -8)
-assert(view.scholomance.point[2] == view.ubrs)
-assert(view.body.point[5] == -116)
-assert(view.onyxia.width + view.dalaran.width + view.barrow.width + 16 <= 680 - 190 - 44)
+-- The attunements stack in one column beside the detail panel.
+assert(
+    view.dalaran.points[1][3] == 0
+        and view.scholomance.points[1][3] == -66
+        and view.barrow.points[1][3] == -264
+)
+assert(view.detail.points[1][2] == view.column)
 for _, case in ipairs({
     { view.ubrs, "ubrs", L.accessUBRSGate, L.accessUBRSAlternative },
     { view.scholomance, "scholomance", L.accessScholomanceGate, L.accessScholomanceAlternatives },
@@ -125,19 +147,19 @@ for _, case in ipairs({
     for _, control in ipairs({ view.onyxia, view.dalaran, view.barrow, view.ubrs, view.scholomance }) do
         assert(control.enabled == (control ~= case[1]))
     end
-    includes(L.accessDungeonRecommended)
+    includes(L.accessDungeonLevels)
     includes(case[3])
     includes(case[4])
     includes(L.accessDungeonGateUnknown)
-    assert(not view.body.text:find(L.accessState.locked, 1, true))
-    assert(not view.body.text:find(L.accessState.ready, 1, true))
+    assert(not view:detailText():find(L.accessState.locked, 1, true))
+    assert(not view:detailText():find(L.accessState.ready, 1, true))
     level = 1
     view:refresh(true)
     includes(case[3])
     assert(reads == start)
     verified = false
     view:refresh(true)
-    assert(view.body.text == L.unavailable)
+    assert(view:detailText() == L.unavailable)
     verified = true
     view:refresh(true)
     includes(case[3])
@@ -150,6 +172,4 @@ click(view.dalaran)
 includes(L.accessDalaranGateAlternatives)
 click(view.onyxia)
 includes(L.accessState.ready)
-click(controls[L.overview])
-assert(returned == 1)
 print("PASS attunement UBRS and Scholomance")

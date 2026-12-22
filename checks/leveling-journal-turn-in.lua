@@ -55,6 +55,23 @@ addon.Theme = {
     button = function(_, _, _, _, click) return surface(nil, click) end,
     setText = function(widget, value) widget:SetText(value) end,
 }
+-- The restyled Progressione pages use more theme helpers: inert frames.
+local function inert()
+    local widget = surface()
+    for _, key in ipairs({ "title", "count", "body", "header", "label", "value", "meta", "caption", "edge", "lip" }) do
+        widget[key] = frame()
+    end
+    widget.buttons, widget.select, widget.rename = {}, function() end, function() end
+    return widget
+end
+addon.Theme.hex = function() return {} end
+addon.Theme.chipStyles = setmetatable({}, { __index = function() return { {}, {}, {} } end })
+setmetatable(addon.Theme, { __index = function() return inert end })
+setmetatable(addon.Theme.colors, { __index = function() return {} end })
+-- Layout uses the real shell size tokens.
+local tokens = {}
+assert(loadfile("Viperium/Theme.lua"))("Viperium", tokens)
+addon.Theme.sizes = tokens.Theme.sizes
 addon.Widgets = {
     display = function(value) return value end,
     itemIcon = function(parent) parent.itemIcon = frame() end,
@@ -119,23 +136,23 @@ local view = assert(ui.activeView)
 
 local function openZone()
     for _, control in ipairs(view.zones) do
-        if control.zoneID == 1411 then control.click(control); return view.body.text end
+        if control.zoneID == 1411 then control.click(control); return view:detailText() end
     end
     error("Missing Durotar")
 end
 local expected = questName .. " · Da consegnare"
-assert(openZone():find(expected, 1, true), view.body.text)
+assert(openZone():find(expected, 1, true), view:detailText())
 for _, confirmed in ipairs({false, "unknown"}) do
     ready = confirmed
     if confirmed == "unknown" then ready = nil end
     scan()
     view:refresh(true)
-    assert(not openZone():find("Da consegnare", 1, true), view.body.text)
+    assert(not openZone():find("Da consegnare", 1, true), view:detailText())
 end
 active, ready = false, true
 scan()
 view:refresh(true)
-assert(not openZone():find("Da consegnare", 1, true), view.body.text)
+assert(not openZone():find("Da consegnare", 1, true), view:detailText())
 print("PASS Horde zone detail: ready journal entry under an unmatched header; false, unknown and absent entries stay non-ready")
 
 -- Keep Durotar in the planner after the turn-in with another journal entry.
@@ -186,7 +203,7 @@ local function waitForSnapshot()
     error("No fresh journal snapshot")
 end
 waitForSnapshot()
-assert(openZone():find(expected, 1, true), view.body.text)
+assert(openZone():find(expected, 1, true), view:detailText())
 
 assert(events.QUEST_LOG_UPDATE)
 active, ready = false, false
@@ -197,6 +214,6 @@ ticker()
 assert(service.result ~= beforeTurnIn and not service.job)
 assert(service.publishedRecommendationRevision == service.recommendationRevision)
 assert(ui.activeView == view and view.selected == 1411 and view.pane:IsShown())
-assert(not view.body.text:find("Da consegnare", 1, true), view.body.text)
-assert(view.body.text:find("Lazy Peons", 1, true), view.body.text)
+assert(not view:detailText():find("Da consegnare", 1, true), view:detailText())
+assert(view:detailText():find("Lazy Peons", 1, true), view:detailText())
 print("PASS Horde journal turn-in: real event dispatch refreshes the same open zone")

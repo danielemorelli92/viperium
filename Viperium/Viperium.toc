@@ -159,6 +159,7 @@ AnnouncementsView.lua
 PublicRelayView.lua
 DebugRole.lua
 ReleaseView.lua
+DiagnosticsView.lua
 ActivityDetails.lua
 ActivitiesView.lua
 UI.lua

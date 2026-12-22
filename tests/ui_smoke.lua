@@ -3027,36 +3027,34 @@ for _, widget in ipairs(widgets) do
 end
 assert(emptyInbox)
 do
-    -- The notification preferences menu stores per-category modes, a return
-    -- to the tier default, toast position and duration.
-    local noticeMenu
-    for _, widget in ipairs(frames) do
-        if widget.defaultText == runtime.L.noticeSettings then
-            noticeMenu = widget
+    -- The notification preferences store per-category modes, a return to
+    -- the tier default, toast position and duration.
+    local inbox = assert(mainUi.notifications)
+    local function click(control)
+        control.scripts.OnClick(control)
+    end
+    click(inbox.modes.buttons.settings)
+    assert(shown(inbox.settingsPanel) and not shown(inbox.list))
+    local quests
+    for _, row in ipairs(inbox.preferences) do
+        if row.category == "quests" then
+            quests = row
         end
     end
-    assert(noticeMenu)
-    local L = runtime.L
-    local function build()
-        local branch = menuBranch()
-        noticeMenu.menuGenerator(nil, branch)
-        return branch.entries
-    end
-    equal(settings.noticePreferences.version, runtime.Notifications.version)
-    local quests = build()[L.noticeCategories.quests .. " · " .. L.noticeModes.off]
-    assert(quests.entries[L.noticeModeDefault].selected)
-    quests.entries[L.noticeModes.popup].select()
+    equal(quests.control.selected, "auto")
+    click(quests.control.buttons.popup)
     equal(settings.noticePreferences.quests, "popup")
-    quests = build()[L.noticeCategories.quests .. " · " .. L.noticeModes.popup]
-    quests.entries[L.noticeModeDefault].select()
+    equal(quests.control.selected, "popup")
+    click(quests.control.buttons.auto)
     equal(settings.noticePreferences.quests, nil)
-    local entries = build()
-    local position = entries[L.noticePosition .. " · " .. L.noticeTop]
-    position.entries[L.noticeBottom].select()
+    equal(settings.noticePreferences.version, runtime.Notifications.version)
+    click(inbox.position.control.buttons[true])
     equal(settings.noticePreferences.bottom, true)
-    entries[L.noticeDuration:format(5)].entries[L.noticeSeconds:format(12)].select()
+    equal(inbox.duration.control.selected, 5)
+    click(inbox.duration.control.buttons[12])
     equal(settings.noticePreferences.duration, 12)
-    assert(build()[L.noticeDuration:format(12)].entries[L.noticeSeconds:format(12)].selected)
+    equal(inbox.duration.control.selected, 12)
+    click(inbox.modes.buttons.inbox)
     settings.noticePreferences.bottom, settings.noticePreferences.duration = nil, nil
 end
 settings.notices[player.guid] = previousNotices
@@ -3128,11 +3126,10 @@ options.scripts.OnClick(options)
 local changes
 for _, widget in ipairs(widgets) do
     if widget.text == runtime.L.releaseShowChanges and shown(widget) then
-        changes = widget.parent
+        changes = widget.parent.control
     end
 end
 assert(changes and changes:GetChecked())
-changes:SetChecked(false)
 changes.scripts.OnClick(changes)
 equal(settings.hideReleaseNotes, true)
 assert(not activeControl(runtime.L.releaseWhatsNew))

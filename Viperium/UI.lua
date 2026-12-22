@@ -78,6 +78,8 @@ local pageViews = {
     announcements = addon.AnnouncementsView,
     publicCopies = addon.PublicRelayView,
     options = addon.ReleaseView,
+    administration = addon.AdminView,
+    diagnostics = addon.DiagnosticsView,
 }
 
 local function makePage(ui, name)
@@ -143,6 +145,27 @@ local function makePage(ui, name)
             if professions then
                 professions:guidamiPreferenceChanged(enabled)
             end
+        end, {
+            size = function()
+                return ui.preferredWidth, ui.preferredHeight
+            end,
+            resize = function(width, height)
+                ui.preferredWidth, ui.preferredHeight = width, height
+                ui:applyWindowBounds()
+                ui:saveBounds()
+            end,
+            hasMinimap = function()
+                return ui.minimap ~= nil
+            end,
+            minimap = function(shown)
+                if ui.minimap and not addon.releaseBlocked then
+                    ui.minimap:SetShown(shown)
+                end
+            end,
+        })
+    elseif name == "administration" then
+        return ui.admin:attach(frame, heading, function()
+            ui:refresh()
         end)
     elseif name == "notifications" then
         return view.new(core, frame, heading, function(notice)
@@ -294,6 +317,7 @@ function UI:attachMinimap()
     end)
     tooltip(control, L.minimap)
     self.minimap = control
+    control:SetShown(not (settings and settings.minimapHidden))
     self:refreshGuidamiMinimap(self.rewardRecipeMaterials)
 end
 
@@ -1088,7 +1112,7 @@ function UI:build()
     end
     self.arrangeSummary = arrange
     scroll:HookScript("OnSizeChanged", arrange)
-    local equipCheck = Theme.button(scrollBody, "Raccogli diagnostica", 207, 26, function()
+    local equipCheck = Theme.button(frame, L.diagnosticsCollect, 180, 36, function()
         local core = self.core
         if
             not (
@@ -1311,7 +1335,8 @@ function UI:build()
         addon.LiveChecks.appendLocalSummary(lines, _G.ViperiumTestReport)
         addon.DebugLog.showReport(table.concat(lines, "\n"), L.liveChecksCopy)
     end)
-    equipCheck:SetPoint("TOPLEFT", body, "BOTTOMLEFT", 0, -4)
+    equipCheck:SetPoint("BOTTOMLEFT", sizes.contentLeft, 18)
+    Theme.styleButton(equipCheck, "secondary")
     equipCheck:SetEnabled(false)
     equipCheck:Hide()
     self.equipCheckButton = equipCheck
@@ -1339,6 +1364,8 @@ function UI:build()
         self:refresh()
     end)
     discovery:SetPoint("BOTTOMLEFT", action, "BOTTOMRIGHT", 8, 0)
+    discovery:SetHeight(34)
+    Theme.styleButton(discovery, "secondary")
     self.discovery = discovery
     local adminStatus = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     adminStatus:SetPoint("BOTTOMRIGHT", -28, 27)
@@ -1438,7 +1465,8 @@ function UI:refresh(guidamiInputsChanged)
     self.body:SetShown(not view and not waiting)
     self.summary:SetShown(not view and not waiting)
     local lines, label
-    if not view then
+    -- Diagnostics and Administration keep the page action under their view.
+    if not view or self.page == "diagnostics" or self.page == "administration" then
         lines, label = self:pageText(authority)
     end
     local content = lines and table.concat(lines, "\n") or ""
@@ -1460,6 +1488,14 @@ function UI:refresh(guidamiInputsChanged)
     if self.equipCheckButton:IsShown() ~= showEquip then
         self.equipCheckButton:SetShown(showEquip)
         self.arrangeSummary(nil, self.summaryScroll:GetWidth() or 1)
+    end
+    -- The diagnostics actions sit in one row under the page.
+    local anchor = self.discovery:IsShown() and self.discovery or self.action:IsShown() and self.action
+    self.equipCheckButton:ClearAllPoints()
+    if anchor then
+        self.equipCheckButton:SetPoint("BOTTOMLEFT", anchor, "BOTTOMRIGHT", 8, 0)
+    else
+        self.equipCheckButton:SetPoint("BOTTOMLEFT", self.action, "BOTTOMLEFT")
     end
     if label then
         Theme.setText(self.action, label)

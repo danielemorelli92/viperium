@@ -748,3 +748,119 @@ function Theme.scrollPanel(parent, title)
     panel.scroll, panel.content = scroll, content
     return panel, content
 end
+
+-- A segmented control: adjacent options in one gold outline, the chosen one
+-- on the selection fill. items = { { key, caption }, ... }.
+function Theme.segmented(parent, items, onSelect, height)
+    local control = CreateFrame("Frame", nil, parent)
+    control:SetHeight(height or 34)
+    control.edges = Theme.outline(control, colors.frame, 1, 0, "OVERLAY")
+    control.buttons, control.order = {}, {}
+    local left = 1
+    for _, item in ipairs(items) do
+        local key = item[1]
+        local option = Theme.button(control, item[2], 60, (height or 34) - 2, function()
+            onSelect(key)
+        end, true)
+        option.edge:Hide()
+        option.lip:Hide()
+        option.fill:SetColorTexture(0, 0, 0, 0)
+        option.key = key
+        Theme.buttonFont(option, "body")
+        control.buttons[key] = option
+        control.order[#control.order + 1] = option
+    end
+    function control.layout()
+        left = 1
+        for _, option in ipairs(control.order) do
+            if option:IsShown() then
+                option:SetWidth(math.max(44, math.ceil(Theme.textWidth(option.label, 7)) + 26))
+                option:ClearAllPoints()
+                option:SetPoint("TOPLEFT", left, -1)
+                left = left + option:GetWidth()
+            end
+        end
+        control:SetWidth(left + 1)
+    end
+    function control.select(key)
+        control.selected = key
+        for optionKey, option in pairs(control.buttons) do
+            local chosen = optionKey == key
+            option.fill:SetColorTexture(unpack(chosen and colors.selected or { 0, 0, 0, 0 }))
+            option.label:SetTextColor(unpack(chosen and colors.selectedText or colors.secondary))
+        end
+    end
+    function control.rename(key, text)
+        local option = control.buttons[key]
+        if option and option:GetText() ~= text then
+            option:SetText(text)
+            control.layout()
+        end
+    end
+    control.layout()
+    return control
+end
+
+-- An on/off switch, 40 by 22: green with the knob right when on.
+function Theme.toggle(parent, onToggle)
+    local control = CreateFrame("Button", nil, parent)
+    control:SetSize(40, 22)
+    control.fill = Theme.rectangle(control, colors.content, "BORDER")
+    control.fill:SetAllPoints()
+    control.edges = Theme.outline(control, colors.frame, 1, 0, "ARTWORK")
+    control.knob = Theme.rectangle(control, colors.muted, "OVERLAY")
+    control.knob:SetSize(16, 16)
+    function control.SetChecked(self, checked)
+        self.checked = checked and true or false
+        local palette = Theme.chipStyles[self.checked and "green" or "grey"]
+        self.fill:SetColorTexture(unpack(palette[1]))
+        Theme.setOutline(self.edges, self.checked and colors.success or hex("#6B5A36"))
+        self.knob:SetColorTexture(unpack(self.checked and colors.successText or hex("#6B7A70")))
+        self.knob:ClearAllPoints()
+        self.knob:SetPoint(self.checked and "RIGHT" or "LEFT", self.checked and -3 or 3, 0)
+    end
+    function control.GetChecked(self)
+        return self.checked
+    end
+    control:SetScript("OnClick", function(self)
+        self:SetChecked(not self.checked)
+        if onToggle then
+            onToggle(self.checked)
+        end
+    end)
+    control:SetChecked(false)
+    return control
+end
+
+-- A small uppercase section caption on a darker strip inside a panel.
+function Theme.section(parent, caption)
+    local strip = CreateFrame("Frame", nil, parent)
+    strip:SetHeight(26)
+    Theme.rectangle(strip, { 0.039, 0.059, 0.051, 0.35 }):SetAllPoints()
+    Theme.line(strip, "BOTTOM", colors.divider)
+    strip.label = Theme.text(strip, "label", colors.muted)
+    strip.label:SetPoint("LEFT", sizes.panelPadding, 0)
+    strip.label:SetText(caption and caption:upper() or "")
+    strip.meta = Theme.text(strip, "label", colors.muted)
+    strip.meta:SetPoint("LEFT", strip.label, "RIGHT", 8, 0)
+    return strip
+end
+
+-- A figure tile: an uppercase caption, a large value and one meta line.
+function Theme.stat(parent, caption)
+    local tile = Theme.plate(parent)
+    tile:SetHeight(76)
+    tile.caption = Theme.text(tile, "label", colors.muted)
+    tile.caption:SetPoint("TOPLEFT", 12, -10)
+    tile.caption:SetText(caption and caption:upper() or "")
+    tile.value = Theme.text(tile, "panel", colors.goldBright)
+    Theme.font(tile.value, "page")
+    tile.value:SetPoint("TOPLEFT", 12, -26)
+    tile.value:SetPoint("RIGHT", -10, 0)
+    tile.value:SetWordWrap(false)
+    tile.meta = Theme.text(tile, "meta", colors.secondary)
+    tile.meta:SetPoint("TOPLEFT", 12, -54)
+    tile.meta:SetPoint("RIGHT", -10, 0)
+    tile.meta:SetWordWrap(false)
+    return tile
+end

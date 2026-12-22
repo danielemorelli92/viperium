@@ -71,6 +71,22 @@ addon.Theme = {
     button = function(_, _, _, _, click) return surface(nil, click) end,
     setText = function(widget, value) widget:SetText(value) end,
 }
+-- The restyled Professioni page uses more theme helpers: inert frames.
+local function inert()
+    local widget = surface()
+    for _, key in ipairs({ "title", "count", "body", "header", "label", "value", "meta", "caption", "edge", "lip" }) do
+        widget[key] = frame()
+    end
+    widget.buttons, widget.select, widget.rename = {}, function() end, function() end
+    return widget
+end
+addon.Theme.hex = function() return {} end
+addon.Theme.font = function(region) return region end
+addon.Theme.styleButton = function(control) return control end
+addon.Theme.buttonStyles = setmetatable({}, { __index = function() return {} end })
+addon.Theme.chipStyles = setmetatable({}, { __index = function() return { {}, {}, {} } end })
+setmetatable(addon.Theme, { __index = function() return inert end })
+setmetatable(addon.Theme.colors, { __index = function() return {} end })
 addon.Widgets = {
     display = function(value) return value end,
     itemIcon = function(parent) parent.itemIcon = frame() end,
@@ -107,6 +123,19 @@ if arg[2] == "guidami-preference" or arg[2] == "guidami-minimap" or arg[2] == "g
         control.SetChecked = function(self, checked) self.checked = checked end
         return control
     end
+    -- The restyled Options page: switches toggle on click; other theme
+    -- helpers are inert frames.
+    addon.Theme.toggle = function(_, onChange)
+        local control = surface(nil, function(self)
+            self.checked = not self.checked
+            onChange(self.checked)
+        end)
+        control.SetChecked = function(self, checked) self.checked = checked end
+        return control
+    end
+    addon.Theme.sizes = { gap = 14, padX = 24, panelPadding = 12 }
+    addon.Theme.colors.goldTitle, addon.Theme.colors.muted = {}, {}
+    setmetatable(addon.Theme, { __index = function() return surface end })
     assert(loadfile(source .. "/ReleaseView.lua"))("Viperium", addon)
 end
 for _, name in ipairs({"Store", "MemberProfiles", "RecipeReader", "Upgrades", "UI"}) do
@@ -1181,7 +1210,7 @@ if arg[2] == "diagnostics" then
     local file = assert(io.open(source .. "/UI.lua", "r"))
     local uiCode = file:read("*a")
     file:close()
-    local body = assert(uiCode:match('local equipCheck = Theme%.button%(scrollBody, "Raccogli diagnostica", 207, 26, function%(%)\n(.-)\n    end%)\n    equipCheck:SetPoint'))
+    local body = assert(uiCode:match('local equipCheck = Theme%.button%(frame, L%.diagnosticsCollect, 180, 36, function%(%)\n(.-)\n    end%)\n    equipCheck:SetPoint'))
     local export = assert(load("return function(self, addon, L)\n" .. body .. "\nend"))()
     local report, exports
     exports = 0
@@ -1245,6 +1274,15 @@ core.private:dirty("bank")
 tick()
 assert(farm.action.label.text:find("Raccogli 130 × Thick Leather", 1, true), farm.action.label.text)
 assert(zone.caption.text:find("130", 1, true) and zone.frame.topOffset == mapTop and artReads == 2)
+-- Per-material source: "Compra tutto ciò che manca" switches the step to the auction house.
+assert(farm.buyAll:IsShown() and farm.switchable[1] == 4304, "Thick Leather has no Raccogli/Asta switch")
+farm.buyAll:Click()
+assert(view.farmSource[4304] == "auction")
+assert(farm.action.label.text:find("Cerca 130 × Thick Leather all’asta", 1, true), farm.action.label.text)
+view.farmSource[4304] = "gather"
+view:refresh(true)
+assert(farm.action.label.text:find("Raccogli 130 × Thick Leather", 1, true), farm.action.label.text)
+view.farmSource[4304] = nil
 local observedRecord = core.private:record()
 observedRecord.farmPending.bank = true
 ui:refresh()
