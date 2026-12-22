@@ -2596,5 +2596,5 @@ addon.L = {
     help = "/viperium e /vm aprono la finestra. Comandi: diagnosi, cerca, hash, autorizza.",
     helpNormal = "/viperium e /vm aprono la finestra. Comandi: cerca, hash, autorizza.",
     resize = "Ridimensiona",
-    minimap = "Viperium\nSinistro: apri o chiudi\nDestro: impostazioni notifiche\nTrascina per spostare",
+    minimap = "Viperium\nSinistro: apri o chiudi\nDestro: notifiche\nTrascina per spostare",
 }
