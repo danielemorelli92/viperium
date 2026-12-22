@@ -1105,3 +1105,80 @@ function Theme.stat(parent, caption)
     tile.meta:SetWordWrap(false)
     return tile
 end
+
+-- Gilda and Artigianato ------------------------------------------------------
+
+local discTexture = "Interface\\AddOns\\Viperium\\Disc.tga"
+
+-- A round texture of one color, drawn from the antialiased Disc asset.
+function Theme.disc(parent, size, color, layer, sublevel)
+    local disc = parent:CreateTexture(nil, layer or "ARTWORK", nil, sublevel)
+    disc:SetSize(size, size)
+    disc:SetTexture(discTexture)
+    disc:SetVertexColor(unpack(color or colors.gold))
+    return disc
+end
+
+-- A round member token as in the mockup: dark disc in a class-colored ring,
+-- the initial in the class color and a presence dot at the lower right.
+function Theme.roundAvatar(parent, size)
+    local avatar = CreateFrame("Frame", nil, parent)
+    avatar:SetSize(size, size)
+    avatar.ring = Theme.disc(avatar, size, colors.gold, "BORDER", 0)
+    avatar.ring:SetPoint("CENTER")
+    avatar.fill = Theme.disc(avatar, size - 4, colors.content, "BORDER", 1)
+    avatar.fill:SetPoint("CENTER")
+    avatar.initial = Theme.text(avatar, "body")
+    avatar.initial:SetPoint("CENTER", 0, 0)
+    avatar.dotEdge = Theme.disc(avatar, 12, colors.content, "OVERLAY", 0)
+    avatar.dotEdge:SetPoint("CENTER", avatar, "BOTTOMRIGHT", -3, 3)
+    avatar.dot = Theme.disc(avatar, 8, colors.successText, "OVERLAY", 1)
+    avatar.dot:SetPoint("CENTER", avatar.dotEdge)
+    return avatar
+end
+
+-- presence: true online, false offline, nil hides the dot.
+function Theme.setRoundAvatar(avatar, name, color, presence)
+    color = color or colors.gold
+    avatar.ring:SetVertexColor(unpack(color))
+    avatar.initial:SetTextColor(unpack(color))
+    Theme.setText(avatar.initial, (name or "?"):match("^[%z\1-\127\194-\244][\128-\191]*") or "?")
+    avatar.dot:SetShown(presence ~= nil)
+    avatar.dotEdge:SetShown(presence ~= nil)
+    if presence ~= nil then
+        avatar.dot:SetVertexColor(unpack(presence and hex("#5FCB8E") or hex("#5B665F")))
+    end
+end
+
+-- A compact outlined tag (combat role, status): colored border and text, no fill.
+function Theme.tag(parent)
+    local tag = CreateFrame("Frame", nil, parent)
+    tag:SetHeight(sizes.chip - 2)
+    tag.edges = Theme.outline(tag, colors.gold)
+    tag.label = Theme.text(tag, "chip")
+    tag.label:SetPoint("CENTER")
+    tag.label:SetWordWrap(false)
+    return tag
+end
+
+function Theme.setTag(tag, color, text)
+    Theme.setOutline(tag.edges, color)
+    tag.label:SetTextColor(unpack(color))
+    Theme.setText(tag.label, text or "")
+    tag:SetWidth(math.ceil(Theme.textWidth(tag.label, 6)) + 12)
+end
+
+-- Combat role tag colors from the members board.
+Theme.roleColors = { TANK = hex("#6FA3BF"), HEALER = hex("#7FCB9E"), DAMAGER = hex("#E08A6A") }
+
+-- A selected table row as on the boards: selection fill and a 3-unit gold
+-- bar on the left edge instead of the full outline.
+function Theme.markRow(row, selected)
+    Theme.selectRow(row, selected)
+    if selected then
+        for side, line in pairs(row.selection) do
+            line:SetShown(side == "LEFT")
+        end
+        row.selection.LEFT:SetWidth(3)
+    end
+end

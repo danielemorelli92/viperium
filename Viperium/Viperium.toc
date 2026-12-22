@@ -7,6 +7,7 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\InterfaceIcons.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\DrownedCity.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\Disc.tga
 ## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
