@@ -47,7 +47,6 @@ impostazioni-amministrazione@min | outside | Button 'Signore' leaves the window
 impostazioni-amministrazione@min | outside | Button 'Vicario' leaves the window
 impostazioni-amministrazione@min | outside | Button '—' leaves the window
 impostazioni-amministrazione@min | outside | Button '✓' leaves the window
-impostazioni-amministrazione@min | outside | text 'Amministrazione' leaves the window
 impostazioni-amministrazione@min | outside | text 'Aurelia Sforza · 3.0.0 Bruno Malatesta …' leaves the window
 impostazioni-amministrazione@min | outside | text 'MODERA' leaves the window
 impostazioni-amministrazione@min | outside | text 'PROPRI' leaves the window
@@ -80,10 +79,8 @@ impostazioni-amministrazione@min | overlap | text 'Versione minima' / DropdownBu
 impostazioni-amministrazione@min | overlap | text 'Versione minima' / text 'Vicario'
 impostazioni-amministrazione@min | overlap | text 'Versioni' / Button 'Signore'
 impostazioni-copie@min | outside | Button 'Amministrazione' leaves the window
-impostazioni-copie@min | outside | text 'Amministrazione' leaves the window
 impostazioni-diagnostica-log@min | outside | Button 'Amministrazione' leaves the window
 impostazioni-diagnostica-log@min | outside | Button 'Raccogli diagnostica' leaves the window
-impostazioni-diagnostica-log@min | outside | text 'Amministrazione' leaves the window
 impostazioni-diagnostica-log@min | outside | text 'Raccogli diagnostica' leaves the window
 impostazioni-diagnostica-log@min | overlap | Button 'Accesso' / Button 'Copia log'
 impostazioni-diagnostica-log@min | overlap | Button 'Copia log' / Button 'Prefisso'
@@ -92,31 +89,17 @@ impostazioni-diagnostica-log@min | overlap | Button 'Prefisso' / Button 'Svuota'
 impostazioni-diagnostica-log@min | overlap | Button 'Raccogli diagnostica' / Button (no text)
 impostazioni-diagnostica@min | outside | Button 'Amministrazione' leaves the window
 impostazioni-diagnostica@min | outside | Button 'Raccogli diagnostica' leaves the window
-impostazioni-diagnostica@min | outside | text 'Amministrazione' leaves the window
 impostazioni-diagnostica@min | outside | text 'Raccogli diagnostica' leaves the window
 impostazioni-diagnostica@min | overlap | Button 'Raccogli diagnostica' / Button (no text)
 impostazioni-opzioni@min | outside | Button 'Amministrazione' leaves the window
 impostazioni-opzioni@min | outside | Button 'Novità' leaves the window
 impostazioni-opzioni@min | outside | Button (no text) leaves the window
-impostazioni-opzioni@min | outside | text 'Amministrazione' leaves the window
 impostazioni-opzioni@min | outside | text 'Mostra le novità dopo un aggiornamento' leaves the window
 impostazioni-opzioni@min | outside | text 'Novità' leaves the window
 impostazioni-opzioni@min | outside | text 'Versione 3.0.0 · Debug' leaves the window
 notifiche-preferenze@min | outside | Button 'Amministrazione' leaves the window
-notifiche-preferenze@min | outside | text 'Amministrazione' leaves the window
 notifiche@min | outside | Button 'Amministrazione' leaves the window
-notifiche@min | outside | text 'Amministrazione' leaves the window
 notifiche@min | overlap | Button 'Da leggere (1)' / Button 'Preferenze'
-progressione-attunement-barrow@min | outside | Button 'Professioni' leaves the window
-progressione-attunement-barrow@min | outside | text 'Per aprire la porta della prigione inter…' leaves the window
-progressione-attunement-barrow@min | outside | text 'Viperium non verifica se la porta è gi…' leaves the window
-progressione-attunement@min | outside | Button 'Professioni' leaves the window
-progressione-attunement@min | outside | text 'Livello 58 · requisito 60' leaves the window
-progressione-equipaggiamento-offerte@min | outside | Button 'Professioni' leaves the window
-progressione-equipaggiamento@min | outside | Button 'Professioni' leaves the window
-progressione-esperienza-classe@min | outside | Button 'Professioni' leaves the window
-progressione-esperienza-missioni@min | outside | Button 'Professioni' leaves the window
-progressione-esperienza@min | outside | Button 'Professioni' leaves the window
 tesoro@min | outside | Button 'Riscatta' leaves the window
 tesoro@min | outside | Button (no text) leaves the window
 tesoro@min | outside | text '100' leaves the window

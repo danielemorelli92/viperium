@@ -718,7 +718,10 @@ function View:openEntry(entry)
         end
         local result = entry.comparisonResult or entry.comparison
         if self.activeSlotPilot and result and result.contractVersion == 1 and self.personalProjection then
-            self:openPersonalDetail(entry)
+            if self:openPersonalDetail(entry) then
+                self:placeDetail()
+                self:coverList()
+            end
         else
             self:comparePersonalEntry(entry)
         end
@@ -933,6 +936,12 @@ function View:openPersonalDetail(entry)
             end
             self.itemDetail:close()
             self:comparePersonalEntry(entry)
+        end,
+        onBack = function()
+            if self.covered then
+                self.covered = nil
+                self:refresh()
+            end
         end,
     })
 end
@@ -2383,10 +2392,29 @@ function View:refreshList()
     self:placeDetail()
     local detail = self.itemDetail
     local previous
-    if detail and detail.pane:IsShown() and not detail:refresh() and personal and self.wide then
-        -- Docked, a detail that went out of date reopens on the current row.
+    if detail and detail.pane:IsShown() and not detail:refresh() and personal and not self.initial then
+        -- A detail that went out of date with a new reading reopens on the
+        -- same item when it is still listed; docked, it is replaced anyway.
         previous = detail.link
-        detail:close()
+        local reopened = false
+        for index = 1, size do
+            local entry = self.visible[index]
+            local result = entry and not entry.section and (entry.comparisonResult or entry.comparison)
+            if
+                previous
+                and result
+                and result.item
+                and result.item.link == previous
+                and personalRowCurrent(self, entry)
+                and self:openPersonalDetail(entry)
+            then
+                reopened = true
+                break
+            end
+        end
+        if not reopened and self.wide then
+            detail:close()
+        end
     end
     if personal and self.wide and not self.initial and not (detail and detail.pane:IsShown()) then
         -- A wide pane always shows a selected item: the same item again, or
@@ -2424,6 +2452,36 @@ function View:refreshList()
                 and not (self.itemDetail and self.itemDetail.pane:IsShown())
         )
     end
+    self:coverList()
+end
+
+-- On a narrow pane the item detail is a screen of its own: the list and its
+-- controls hide under it and come back with "Torna alle migliorie".
+function View:coverList()
+    local detail = self.itemDetail
+    local covered = self.narrow and self.screen == "personal" and detail ~= nil and detail.pane:IsShown()
+    if covered then
+        self.chips:Hide()
+        self.groupingBar:Hide()
+        self.groupingLabel:Hide()
+        self.table:Hide()
+        if self.pilotBuildMenu then
+            self.pilotBuildMenu:Hide()
+            self.pilotSourceMenu:Hide()
+        end
+        self.previous:Hide()
+        self.next:Hide()
+        self.count:Hide()
+        for _, row in ipairs(self.rows) do
+            row.control:Hide()
+            row.action:Hide()
+            row.band:Hide()
+            row.heading:Hide()
+            row.headingHit:Hide()
+            row.groupAction:Hide()
+        end
+    end
+    self.covered = covered or nil
 end
 
 -- The sub-view strip: Per me, In gilda (with a guild gear outbox),
