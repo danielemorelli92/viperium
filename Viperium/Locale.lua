@@ -1827,6 +1827,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.0.7",
+            lines = {
+                "Per me controlla anche anelli, monili e armi, rispettando le armi che sai usare, e propone di nuovo le tuniche per il torso.",
+            },
+        },
+        {
             version = "3.0.6",
             lines = {
                 "Equipaggiamento si carica molto più in fretta e non torna più al caricamento a ogni oggetto ricevuto o punto di abilità.",
