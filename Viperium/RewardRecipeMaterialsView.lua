@@ -320,6 +320,8 @@ function View:layoutBanner(width)
     end
     local title = Theme.textWidth(self.guideName, 9)
     title = type(title) == "number" and title or 200
+    local caption = Theme.textWidth(self.guideCaption, 7)
+    title = math.max(title, type(caption) == "number" and caption or 0)
     local backWidth = 128
     local barWidth = 170
     local beside = 14 + title + 24 + #bars * (barWidth + 22) + backWidth + 12 <= width
@@ -599,6 +601,14 @@ function View:layout(width)
         control:SetWidth(navWidth)
         control:SetPoint("TOPLEFT", (index - 1) * (navWidth + 8), 0)
     end
+    -- The banner bars already show the rank; the old strip only stays without them.
+    local bannerBars = false
+    for _, bar in ipairs(self.bannerBars or {}) do
+        bannerBars = bannerBars or bar:IsShown()
+    end
+    if bannerBars then
+        self.progressTrack:Hide()
+    end
     place(self.progressTrack, 8)
     place(self.nativeRecipe, 28)
     place(self.nativeRecipeStatus, self.nativeRecipeStatus:GetStringHeight() + 4)
@@ -628,7 +638,12 @@ function View:layout(width)
     place(self.merchantSources, self.merchantSources:GetStringHeight() + 8)
     place(self.gatheringSources, self.gatheringSources:GetStringHeight() + 8)
     place(self.destination, self.destination:GetStringHeight() + 4)
-    place(self.openMap, 28)
+    if self.openMap:IsShown() then
+        self.openMap:ClearAllPoints()
+        self.openMap:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -y)
+        self.openMap:SetSize(math.min(width, 170), 28)
+        y = y + 36
+    end
     if self.trainerMap:IsShown() then
         -- Compact: its own width, left aligned under the destination.
         self.trainerMap:ClearAllPoints()
@@ -2090,10 +2105,12 @@ local function materialRow(view, farm, index)
     row = Theme.tableRow(farm.frame)
     addon.Widgets.itemIcon(row, 24, 10)
     row.name = Theme.text(row, "body", Theme.colors.text)
-    row.name:SetPoint("LEFT", 42, 0)
+    row.name:SetPoint("TOPLEFT", 42, -6)
     row.name:SetWordWrap(false)
+    -- Name above, bags/total below, so long names keep room beside the source.
     row.count = Theme.text(row, "meta", Theme.colors.secondary)
-    row.count:SetJustifyH("RIGHT")
+    row.count:SetPoint("BOTTOMLEFT", 42, 6)
+    row.count:SetJustifyH("LEFT")
     row.source = Theme.segmented(
         row,
         { { "gather", L.farmSourceGather }, { "auction", L.farmSourceAuction } },
@@ -2149,14 +2166,12 @@ function View:presentFarmMaterials(farm, current)
         row.source:SetShown(canSwitch and true or false)
         row.vendor:SetShown(not canSwitch and vendor and (material.uncovered or 0) > 0 or false)
         local right = canSwitch and row.source or row.vendor:IsShown() and row.vendor or nil
-        row.count:ClearAllPoints()
         if right then
-            row.count:SetPoint("RIGHT", right, "LEFT", -10, 0)
+            row.name:SetPoint("RIGHT", right, "LEFT", -8, 0)
             row.source.select(self.farmSource[material.id] or "gather")
         else
-            row.count:SetPoint("RIGHT", -12, 0)
+            row.name:SetPoint("RIGHT", -12, 0)
         end
-        row.name:SetPoint("RIGHT", row.count, "LEFT", -8, 0)
         Theme.stripeRow(row, count)
         row:Show()
     end

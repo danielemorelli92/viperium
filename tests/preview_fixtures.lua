@@ -603,6 +603,9 @@ function Fixtures.views(ui, client)
     page("progressione-esperienza-traccia", "rewardExperience", { "Traccia la prossima tappa" })
     page("progressione-professioni", "rewardRecipeMaterials")
     page("progressione-professioni-percorso", "rewardRecipeMaterials", { "Conciatura" })
+    page("progressione-professioni-guidami", "rewardRecipeMaterials", { "Conciatura", "Guidami" })
+    page("progressione-professioni-primo-soccorso", "rewardRecipeMaterials", { "Primo soccorso" })
+    page("progressione-professioni-pesca-cucina", "rewardRecipeMaterials", { "Pesca e Cucina" })
     page("artigianato-ordini", "crafting")
     page("artigianato-ordini-tutti", "crafting", { "Tutti" })
     page("artigianato-ordini-miei", "crafting", { "Miei" })
@@ -751,6 +754,8 @@ local materials = {
     [3818] = { "Fadeleaf", 1, 134187, 4 },
     [3821] = { "Goldthorn", 1, 134190, 0 },
     [3358] = { "Khadgar's Whisker", 1, 134188, 6 },
+    [8365] = { "Raw Mithril Head Trout", 1, 133888, 0 },
+    [17062] = { "Recipe: Mithril Head Trout", 1, 134939, 1 },
     -- Attunement: no key and no amulet in the bags yet.
     [277507] = { "Dalaran Sewer Key", 1, 134245, 0 },
     [16309] = { "Drakefire Amulet", 4, 133296, 0 },
