@@ -53,6 +53,12 @@ function Fixtures.prepare(world, player, env, addon)
     env.UnitLevel = function()
         return player.level
     end
+    env.UnitXP = function()
+        return 41200
+    end
+    env.UnitXPMax = function()
+        return 58700
+    end
     env.UnitClass = function()
         return "Guerriero", "WARRIOR", 1
     end

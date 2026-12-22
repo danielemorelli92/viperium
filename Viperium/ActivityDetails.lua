@@ -35,20 +35,21 @@ end
 local function reward(rows, item, source, service)
     local slot = item.slot and L.equipmentSlots[item.slot]
     local score = item.delta and L.activityDetailGain:format(item.delta)
+    local partial = item.partial
     if item.comparisonResult then
+        -- The gain and one estimate mark; model labels stay in the comparison.
         local p = addon.ComparisonPresentation
         if p.personalStale(item.comparisonResult, service) then
             score = L.comparisonUpdating
         else
-            local labels = p.labels(item.comparisonResult)
-            table.insert(labels, 1, (p.gain(item.comparisonResult)))
-            score = table.concat(labels, " · ")
+            score = (p.gain(item.comparisonResult))
+            partial = partial or p.isPartial(item.comparisonResult)
         end
     end
     line(
         rows,
         item.name and Widgets.display(item.name),
-        join(source, score, slot, item.partial and L.activityEstimate),
+        join(source, score, slot, partial and L.activityEstimate),
         item.id
     )
     rows[#rows].link = item.comparisonResult and item.comparisonResult.item.link
