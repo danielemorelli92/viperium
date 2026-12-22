@@ -1,0 +1,574 @@
+-- Fixture guild for the offline preview (tests/preview.lua): an authorized
+-- administrator, about fifteen online members of several classes and the
+-- shared records the pages show.
+local Fixtures = {}
+
+local members = {
+    { "Aurelia Sforza", 2, 2, 60, 1 },
+    { "Bruno Malatesta", 3, 1, 58, 1 },
+    { "Caterina Orsini", 3, 8, 60, 1 },
+    { "Dante Colonna", 4, 4, 52, 1 },
+    { "Elena Farnese", 4, 5, 60, 1 },
+    { "Filippo Gonzaga", 5, 3, 47, 1 },
+    { "Giulia Estense", 5, 9, 60, 1 },
+    { "Ippolito Medici", 5, 11, 44, 2 },
+    { "Lucrezia Borgia", 5, 7, 60, 1 },
+    { "Marco Polo", 5, 1, 39, 1 },
+    { "Niccolo Doria", 6, 8, 31, 1 },
+    { "Ottavia Savelli", 6, 2, 27, 1 },
+    { "Pietro Aretino", 6, 4, 60, 1 },
+    { "Renata Valois", 6, 5, 55, 1 },
+    { "Silvio Pellico", 6, 3, 60, 4 },
+    { "Tommaso Campanella", 6, 9, 22, 3 },
+    { "Ugo Foscolo", 6, 1, 18, 3 },
+    { "Vittoria Colonna", 6, 11, 60, 3 },
+}
+
+function Fixtures.prepare(world, player, env, addon)
+    player.presence = 1
+    player.classID, player.raceID, player.level = 1, 1, 58
+    player.professionSlots = { [1] = 4, [4] = 9 }
+    player.professions = {
+        [4] = { id = 165, name = "Conciatura", rank = 205, maximum = 225 },
+        [9] = { id = 393, name = "Scuoiatura", rank = 277, maximum = 300 },
+    }
+    player.equipment = {
+        HeadSlot = { id = 10, link = "|cff1eff00|Hitem:10|h[Elmo del Vespro]|h|r" },
+        ShoulderSlot = { id = 11, link = "|cff0070dd|Hitem:11|h[Spallacci di Gilneas]|h|r" },
+        ChestSlot = { id = 12, link = "|cff1eff00|Hitem:12|h[Corsetto della Vipera]|h|r" },
+    }
+    player.talentGroup, player.combatRole = 1, "DAMAGER"
+    player.talentConfigs = { { nodeIDs = {}, nodes = {} } }
+    for _, row in ipairs(members) do
+        local member = world:player(row[1], row[2])
+        member.classID, member.level, member.presence = row[3], row[4], row[5]
+        member.raceID = 1
+        if row[5] == 3 then
+            member.lastOnlineYear, member.lastOnlineDay = 0, 2
+        end
+    end
+    Fixtures.items(env, addon)
+    Fixtures.worldApi(env, player.level)
+    env.UnitLevel = function()
+        return player.level
+    end
+    env.UnitClass = function()
+        return "Guerriero", "WARRIOR", 1
+    end
+    env.GetMoney = function()
+        return 1234567
+    end
+    return { world = world, player = player, env = env, addon = addon }
+end
+
+-- A deterministic item catalogue: every item ID answers with plausible
+-- client data, so the upgrade reader and the loot pages finish loading.
+local slots = {
+    "INVTYPE_HEAD",
+    "INVTYPE_SHOULDER",
+    "INVTYPE_CHEST",
+    "INVTYPE_WAIST",
+    "INVTYPE_LEGS",
+    "INVTYPE_FEET",
+    "INVTYPE_WRIST",
+    "INVTYPE_HAND",
+    "INVTYPE_CLOAK",
+    "INVTYPE_FINGER",
+    "INVTYPE_NECK",
+    "INVTYPE_WEAPON",
+    "INVTYPE_2HWEAPON",
+    "INVTYPE_SHIELD",
+}
+local names = {
+    "Elmo",
+    "Spallacci",
+    "Corsetto",
+    "Cintura",
+    "Gambali",
+    "Stivali",
+    "Bracciali",
+    "Guanti",
+    "Mantello",
+    "Anello",
+    "Collana",
+    "Spada",
+    "Spadone",
+    "Scudo",
+}
+local suffixes = { "della Vipera", "del Vespro", "di Gilneas", "dell'Orso", "del Falco", "di Lordaeron" }
+
+function Fixtures.item(id)
+    local index = id % #slots + 1
+    local level = 20 + id % 41
+    return {
+        id = id,
+        name = names[index] .. " " .. suffixes[id % #suffixes + 1],
+        slot = slots[index],
+        level = level,
+        required = math.max(1, level - 5),
+        quality = id % 7 == 0 and 4 or id % 3 == 0 and 3 or 2,
+        class = index == 12 or index == 13 and 2 or 4,
+        subclass = index >= 12 and index <= 13 and 7 or index == 14 and 6 or 4,
+        stats = {
+            ITEM_MOD_STRENGTH_SHORT = 3 + id % 9,
+            ITEM_MOD_STAMINA_SHORT = 4 + id % 7,
+            ITEM_MOD_AGILITY_SHORT = id % 2 == 0 and 2 + id % 5 or nil,
+            RESISTANCE0_NAME = 40 + id % 60,
+        },
+    }
+end
+
+function Fixtures.items(env, addon)
+    local function lookup(query)
+        local id = type(query) == "number" and query or addon.Order.item(query)
+        id = tonumber(id)
+        return id and id > 0 and Fixtures.item(id) or nil
+    end
+    local function link(item)
+        local colors = { [2] = "ff1eff00", [3] = "ff0070dd", [4] = "ffa335ee" }
+        return ("|c%s|Hitem:%d:0|h[%s]|h|r"):format(colors[item.quality], item.id, item.name)
+    end
+    env.Enum.ItemClass = { Armor = 4, Weapon = 2, Container = 1, Recipe = 9, Consumable = 0 }
+    env.Enum.ItemArmorSubclass = { Generic = 0, Cloth = 1, Leather = 2, Mail = 3, Plate = 4, Shield = 6 }
+    env.Enum.ItemWeaponSubclass = { Sword1H = 7, Sword2H = 8 }
+    env.Enum.ItemBind = { None = 0, OnAcquire = 1, OnEquip = 2, OnUse = 3 }
+    env.Enum.TooltipDataLineType =
+        { None = 0, ItemSpellTriggerOnEquip = 45, UsageRequirement = 43, ErrorLine = 41 }
+    env.Enum.TooltipDataUsageRequirementType = { Level = 5 }
+    env.ARMOR_TEMPLATE, env.DPS_TEMPLATE, env.SPEED = "%s Armatura", "(%s danni al secondo)", "Velocità"
+    env.C_Item = {
+        GetItemInfo = function(query)
+            local item = lookup(query)
+            if item then
+                return item.name,
+                    link(item),
+                    item.quality,
+                    item.level,
+                    item.required,
+                    nil,
+                    nil,
+                    1,
+                    item.slot,
+                    134400 + item.id % 50,
+                    item.level * 10,
+                    item.class,
+                    item.subclass,
+                    2
+            end
+        end,
+        GetItemInfoInstant = function(query)
+            local item = lookup(query)
+            if item then
+                return item.id, nil, nil, item.slot, 134400 + item.id % 50, item.class, item.subclass
+            end
+        end,
+        GetItemStats = function(query)
+            local item = lookup(query)
+            return item and item.stats
+        end,
+        GetItemQualityByID = function(query)
+            local item = lookup(query)
+            return item and item.quality
+        end,
+        GetItemIconByID = function(query)
+            local item = lookup(query)
+            return item and 134400 + item.id % 50
+        end,
+        GetItemNameByID = function(query)
+            local item = lookup(query)
+            return item and item.name
+        end,
+        GetItemUniquenessByID = function()
+            return false
+        end,
+        IsItemDataCachedByID = function()
+            return true
+        end,
+        RequestLoadItemDataByID = function() end,
+        GetItemCount = function(query)
+            local item = lookup(query)
+            return item and item.id % 4 or 0
+        end,
+    }
+    env.GetItemInfo = env.C_Item.GetItemInfo
+    env.GetItemIcon = env.C_Item.GetItemIconByID
+    env.GetItemCount = env.C_Item.GetItemCount
+    env.C_TooltipInfo = {
+        GetHyperlink = function(query)
+            return lookup(query) and { lines = { { type = 0 } } }
+        end,
+    }
+    env.C_PlayerInfo = {
+        CanUseItem = function(query)
+            return lookup(query) ~= nil
+        end,
+    }
+end
+
+-- Shared records: some written by the player, some by connected peers whose
+-- messages reach the player's client through the fixture world.
+-- Zone and quest log of a fixture character (Desolace, Maraudon quests).
+local quests = {
+    { 7070, "Shadowshard Fragments", 41 },
+    { 7028, "Twisted Evils", 42 },
+    { 7044, "Legends of Maraudon", 45 },
+    { 7065, "Corruption of Earth and Seed", 47 },
+    { 1365, "Khan Dez'hepah", 38 },
+}
+function Fixtures.worldApi(api, level)
+    api.UnitLevel = function()
+        return level
+    end
+    api.C_Map = api.C_Map or {}
+    api.C_Map.GetBestMapForUnit = function()
+        return 1443
+    end
+    api.C_Map.GetMapInfo = function(id)
+        return { mapID = id, name = id == 1443 and "Desolace" or "Kalimdor", mapType = 3 }
+    end
+    api.C_QuestLog = api.C_QuestLog or {}
+    local log = api.C_QuestLog
+    log.GetNumQuestLogEntries = function()
+        return #quests
+    end
+    log.GetInfo = function(index)
+        local row = quests[index]
+        return row and { questID = row[1], title = row[2], difficultyLevel = row[3], level = row[3] }
+    end
+    log.IsOnQuest = function(id)
+        for _, row in ipairs(quests) do
+            if row[1] == id then
+                return true
+            end
+        end
+        return false
+    end
+    log.GetTitleForQuestID = function(id)
+        for _, row in ipairs(quests) do
+            if row[1] == id then
+                return row[2]
+            end
+        end
+    end
+    log.GetQuestsOnMap = function()
+        return { { questID = 7070 }, { questID = 7028 } }
+    end
+end
+
+function Fixtures.populate(context, core, tick)
+    local world = context.world
+    local statuses = {}
+    local function try(label, fn)
+        local ok, status = pcall(fn)
+        statuses[#statuses + 1] = label .. "=" .. tostring(ok and status or "error: " .. tostring(status))
+    end
+    local peers = {}
+    for index = 2, 5 do
+        local peer = world.players[index]
+        peers[#peers + 1] = world:connect(peer)
+        Fixtures.items(peers[#peers].platform.api, context.addon)
+        Fixtures.worldApi(peers[#peers].platform.api, peer.level)
+    end
+    tick(4)
+    -- Two artisans register Sartoria (197) and Conciatura (165) recipes.
+    local recipes = {
+        [197] = { "Sartoria", { [12] = { "Tunica di seta", 2580 }, [13] = { "Mantello runico", 4327 } } },
+        [165] = {
+            "Conciatura",
+            { [21] = { "Spallacci di cuoio", 4234 }, [22] = { "Bracciali del tank", 15077 } },
+        },
+    }
+    for index, profession in ipairs({ 197, 165 }) do
+        local artisan = peers[index + 2]
+        local at = artisan.platform:serverTime()
+        local profile = context.addon.Store.profile(artisan.db, artisan.identity.key, artisan.character, true)
+        local spec = recipes[profession]
+        profile.professions = {
+            observedAt = at,
+            values = {
+                { slot = 1, id = profession, name = spec[1], rank = 280, maximum = 300, observedAt = at },
+            },
+        }
+        local values = {}
+        for recipe, row in pairs(spec[2]) do
+            values[recipe] =
+                { name = row[1], observedAt = at, output = { item = row[2], minimum = 1, maximum = 1 } }
+        end
+        profile.recipes = { [profession] = { name = spec[1], values = values } }
+        try("registration " .. profession, function()
+            return artisan.crafting:setRegistration(profession, true)
+        end)
+    end
+    tick(2)
+    for _, requester in ipairs({ core, peers[1], peers[2] }) do
+        for index = 3, 4 do
+            requester.profiles:requestMemberProfile(world.players[index + 1].guid)
+            tick(6)
+        end
+    end
+    local at = core.platform:serverTime()
+    try("announcement", function()
+        return core.announcements:save(
+            "Raid a Onyxia sabato alle 21: portate pozioni di resistenza al fuoco.",
+            48
+        )
+    end)
+    local events = {
+        { "social", "Riunione di gilda", 2, 40 },
+        { "dungeon", "Spedizione a Maraudon", 1, 5 },
+        { "social", "Serata di pesca a Booty Bay", 4, 20 },
+        { "pvp", "Valle di Alterac", 6, 40 },
+    }
+    for _, row in ipairs(events) do
+        try("event " .. row[2], function()
+            local start = at + row[3] * 86400
+            return core.calendar:save({
+                kind = row[1],
+                title = row[2],
+                description = "Ritrovo all'ingresso dieci minuti prima.",
+                location = "Ingresso",
+                start = start,
+                cutoff = start - 1800,
+                duration = 120,
+                capacity = row[4],
+                minimum = 0,
+                maximum = 0,
+                tanks = 0,
+                healers = 0,
+                damage = 0,
+            }, nil, 1)
+        end)
+    end
+    try("competition", function()
+        return core.competitions:create({
+            title = "Gara di pesca d'inverno",
+            description = "Il pescato più pesante vince.",
+            prize = "50 Scaglie",
+            start = at + 3600,
+            duration = 120,
+            kind = 5,
+            zone = 41,
+            hidden = false,
+            teams = 0,
+            minimum = 0,
+            maximum = 0,
+            rules = { { id = 77, points = 10 } },
+        })
+    end)
+    try("tournament", function()
+        return core.competitions.tournaments:create("Torneo delle Vipere", at - 3 * 86400, at + 10 * 86400)
+    end)
+    local orders = {
+        { peers[1], "2580", 197, 12, 5, "Per il raid" },
+        { peers[2], "4234", 165, 21, 2, "Armatura per l'alt" },
+        { peers[1], "4327", 197, 13, 1, "" },
+    }
+    for _, row in ipairs(orders) do
+        try("order " .. row[2], function()
+            local order, reason = row[1].crafting:create({
+                item = row[2],
+                quantity = row[5],
+                profession = row[3],
+                recipe = row[4],
+                method = 0,
+                duration = 3,
+                reason = "Quest",
+                notes = row[6],
+                materials = "401:10:7",
+            })
+            return order and "created" or tostring(reason)
+        end)
+        tick(11)
+    end
+    try("own order", function()
+        local order, reason = core.crafting:create({
+            item = "15077",
+            quantity = 1,
+            profession = 165,
+            recipe = 22,
+            method = 0,
+            duration = 3,
+            reason = "Quest",
+            notes = "Bracciali per il tank",
+            materials = "",
+        })
+        return order and "created" or tostring(reason)
+    end)
+    try("group", function()
+        return peers[2].groups:publish({ kind = "questing" })
+    end)
+    try("help", function()
+        return peers[3].groups:publish({ kind = "help", minimum = 1, quests = { 7044 } })
+    end)
+    tick(10)
+    context.statuses = statuses
+end
+
+-- The view module that draws each page (UI.lua pageViews).
+Fixtures.pageViewNames = {
+    overview = "Dashboard",
+    members = "MembersView",
+    announcements = "AnnouncementsView",
+    upgrades = "UpgradeView",
+    rewardAccess = "RewardAccessView",
+    rewardExperience = "RewardExperienceView",
+    rewardRecipeMaterials = "RewardRecipeMaterialsView",
+    crafting = "CraftingView",
+    recipeExchange = "RecipeExchangeView",
+    activities = "ActivitiesView",
+    groups = "GroupsView",
+    calendar = "CalendarView",
+    competitions = "CompetitionView",
+    tournaments = "TournamentView",
+    treasury = "TreasuryView",
+    notifications = "InboxView",
+    publicCopies = "PublicRelayView",
+    options = "ReleaseView",
+    administration = "AdminView",
+    diagnostics = "DiagnosticsView",
+}
+
+-- Clicks the visible control showing `label` in the window, as a player
+-- would: an exact text match first, then a control whose text contains it.
+local function clicker(client, ui)
+    local function texts(control)
+        local list = {}
+        local own = control.GetText and control:GetText()
+        if own then
+            list[#list + 1] = own
+        end
+        for _, object in ipairs(client.visibleTree(control)) do
+            if object._kind == "FontString" and object._text then
+                list[#list + 1] = object._text
+            end
+        end
+        return list
+    end
+    return function(label, hover)
+        local controls = client.controls(ui.frame)
+        for pass = 1, 2 do
+            for _, control in ipairs(controls) do
+                if control._scripts.OnClick and control:IsEnabled() then
+                    for _, text in ipairs(texts(control)) do
+                        local plain = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+                        if plain == label or pass == 2 and plain:find(label, 1, true) then
+                            if hover then
+                                -- Draws the control's HIGHLIGHT layer, as under the mouse.
+                                client.hovered = control
+                                return control
+                            end
+                            control._scripts.OnClick(control, "LeftButton")
+                            client.settle()
+                            return control
+                        end
+                    end
+                end
+            end
+        end
+        error("preview: no visible control '" .. label .. "'", 0)
+    end
+end
+
+-- Every page and sub-view reachable from the shell, in rail order. A view
+-- opens its page and clicks through the shell like a player.
+function Fixtures.views(ui, client)
+    local click = clicker(client, ui)
+    local list = {}
+    local function page(name, pageName, steps, ready)
+        list[#list + 1] = {
+            name = name,
+            page = pageName,
+            settle = ready and 40 or 0,
+            ready = ready,
+            open = function()
+                -- A fresh view per preview, so one view's state (an open
+                -- form, a chosen filter) does not leak into the next.
+                local key = pageName == "overview" and "dashboard" or pageName
+                local view = ui[key]
+                if view and key ~= "administration" and view.pane then
+                    if ui.activeView == view then
+                        ui.activeView = nil
+                    end
+                    view.pane:Hide()
+                    ui[key] = nil
+                end
+                ui:navigate(pageName)
+                client.settle()
+                for _, label in ipairs(steps or {}) do
+                    -- "?label" clicks only when the control is there.
+                    local optional = label:sub(1, 1) == "?"
+                    if label:sub(1, 6) == "hover:" then
+                        click(label:sub(7), true)
+                    elseif optional then
+                        pcall(click, label:sub(2))
+                    else
+                        click(label)
+                    end
+                end
+            end,
+        }
+    end
+    local function upgradesReady()
+        local view = ui.upgrades
+        return view and not view.initial and (view.pending or 0) == 0
+    end
+    local item = Fixtures.item
+    page("home", "overview")
+    page("home-hover-rail", "overview", { "hover:Gilda" })
+    page("gilda-membri", "members")
+    page("gilda-membri-filtri", "members", { "Filtri" })
+    page("gilda-membri-profilo", "members", { "Caterina Orsini", "?Profilo ›" })
+    page(
+        "gilda-membri-profilo-equipaggiamento",
+        "members",
+        { "Caterina Orsini", "?Profilo ›", "Equipaggiamento" }
+    )
+    page("gilda-membri-profilo-ricette", "members", { "Caterina Orsini", "?Profilo ›", "Ricette" })
+    page("gilda-annunci", "announcements")
+    page("progressione-equipaggiamento", "upgrades", nil, upgradesReady)
+    page("progressione-equipaggiamento-offerte", "upgrades", { "Offerte" }, upgradesReady)
+    page("progressione-attunement", "rewardAccess")
+    page("progressione-attunement-barrow", "rewardAccess", { "Barrow Deeps" })
+    page("progressione-esperienza", "rewardExperience")
+    page("progressione-esperienza-missioni", "rewardExperience", { "Missioni" })
+    page("progressione-esperienza-classe", "rewardExperience", { "Di classe" })
+    page("progressione-professioni", "rewardRecipeMaterials")
+    page("artigianato-ordini", "crafting")
+    page("artigianato-ordini-tutti", "crafting", { "Tutti" })
+    page("artigianato-ordini-miei", "crafting", { "Miei" })
+    page("artigianato-ordini-registro", "crafting", { "Registro" })
+    page("artigianato-ordini-dettaglio", "crafting", { "Tutti", item(2580).name })
+    page("artigianato-nuovo-ordine", "crafting", { "Nuovo ordine" })
+    page("artigianato-profilo", "crafting", { "Il mio profilo artigiano" })
+    page("artigianato-ricette", "recipeExchange")
+    page("artigianato-ricette-borse", "recipeExchange", { "Nelle borse" })
+    page("artigianato-ricette-richieste", "recipeExchange", { "Richieste" })
+    page("artigianato-ricette-disponibili", "recipeExchange", { "Disponibili" })
+    page("avventure-spedizioni", "activities")
+    page("avventure-gruppi", "groups")
+    page("avventure-gruppi-dettaglio", "groups", { "Legends of Maraudon" })
+    page("avventure-gruppi-nuova", "groups", { "Nuova ricerca" })
+    page("eventi-calendario", "calendar")
+    page("eventi-calendario-settimana", "calendar", { "Settimana" })
+    page("eventi-calendario-agenda", "calendar", { "Agenda" })
+    page("eventi-calendario-dettaglio", "calendar", { "Dettagli" })
+    page("eventi-calendario-nuovo", "calendar", { "Nuovo evento" })
+    page("eventi-competizioni", "competitions")
+    page("eventi-competizioni-dettaglio", "competitions", { "Gara di pesca d'inverno" })
+    page("eventi-competizioni-storico", "competitions", { "Storico gare" })
+    page("eventi-competizioni-nuova", "competitions", { "Nuova competizione" })
+    page("eventi-tornei", "tournaments")
+    page("eventi-tornei-dettaglio", "tournaments", { "Torneo delle Vipere" })
+    page("eventi-tornei-nuovo", "tournaments", { "Nuovo torneo" })
+    page("tesoro", "treasury")
+    page("notifiche", "notifications")
+    page("notifiche-preferenze", "notifications", { "Preferenze" })
+    page("impostazioni-opzioni", "options")
+    page("impostazioni-diagnostica", "diagnostics")
+    page("impostazioni-diagnostica-log", "diagnostics", { "Log tecnico" })
+    page("impostazioni-copie", "publicCopies")
+    page("impostazioni-amministrazione", "administration")
+    return list
+end
+
+return Fixtures

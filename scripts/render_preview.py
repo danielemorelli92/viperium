@@ -1,0 +1,307 @@
+#!/usr/bin/env python3
+"""Render the preview dumps of tests/preview.lua to HTML and PNG.
+
+Each build/preview/<view>.json becomes <view>.html (absolutely positioned
+divs in the addon's colors) and <view>.png, screenshotted with the
+preinstalled Playwright Chromium through Node. Usage:
+
+    python3 scripts/render_preview.py [--dir build/preview] [--scale 1] [view ...]
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import html
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS = ("InterfaceIcons", "DrownedCity", "Emblem", "MinimapIcon")
+# Friz Quadrata (body) and Morpheus (titles) are client fonts; DejaVu Serif
+# keeps the width of the first, small capitals suggest the second. Every
+# line is then stretched to the width the preview client measured.
+FONTS = {
+    "body": "'DejaVu Serif', 'Liberation Serif', serif",
+    "serif": "'DejaVu Serif', 'Liberation Serif', serif",
+}
+
+
+def css_color(color, alpha=1.0, vertex=None):
+    if not color:
+        return "transparent"
+    r, g, b, a = (list(color) + [1, 1, 1, 1])[:4]
+    if vertex:
+        r, g, b, a = r * vertex[0], g * vertex[1], b * vertex[2], a * vertex[3]
+    return "rgba(%d,%d,%d,%.3f)" % (round(r * 255), round(g * 255), round(b * 255), a * alpha)
+
+
+def convert_assets(out: Path) -> dict[str, str]:
+    found = {}
+    target = out / "assets"
+    target.mkdir(parents=True, exist_ok=True)
+    try:
+        from PIL import Image
+    except ImportError:  # Placeholders are drawn instead.
+        return found
+    for name in ASSETS:
+        source = ROOT / "Viperium" / (name + ".tga")
+        if not source.exists():
+            continue
+        png = target / (name + ".png")
+        if not png.exists() or png.stat().st_mtime < source.stat().st_mtime:
+            Image.open(source).convert("RGBA").save(png)
+        # Inline: Chromium refuses CSS masks from file:// URLs.
+        found[name.lower()] = "data:image/png;base64," + base64.b64encode(png.read_bytes()).decode("ascii")
+    return found
+
+
+def clip_style(region):
+    clip = region.get("clip")
+    if not clip:
+        return ""
+    top = clip["y"] - region["y"]
+    left = clip["x"] - region["x"]
+    bottom = (region["y"] + region["h"]) - (clip["y"] + clip["h"])
+    right = (region["x"] + region["w"]) - (clip["x"] + clip["w"])
+    if max(top, left, bottom, right) <= 0:
+        return ""
+    return "clip-path:inset(%.1fpx %.1fpx %.1fpx %.1fpx);" % (
+        max(0, top),
+        max(0, right),
+        max(0, bottom),
+        max(0, left),
+    )
+
+
+def texture_html(region, assets):
+    box = "left:%.1fpx;top:%.1fpx;width:%.1fpx;height:%.1fpx;" % (
+        region["x"],
+        region["y"],
+        region["w"],
+        region["h"],
+    )
+    alpha = region.get("alpha", 1)
+    vertex = region.get("vertexColor")
+    style = box + clip_style(region)
+    builtin = region.get("builtin")
+    inner = ""
+    if builtin in ("scrollUp", "scrollDown"):
+        glyph = "▲" if builtin == "scrollUp" else "▼"
+        style += (
+            "border-radius:50%;background:radial-gradient(circle at 40% 35%,#77797a,#2c2e2f);"
+            "border:1px solid #111;color:#c9c9c9;font:8px sans-serif;display:flex;"
+            "align-items:center;justify-content:center;"
+        )
+        inner = glyph
+    elif builtin == "scrollThumb":
+        style += "background:#5a5c5d;border-radius:3px;"
+    elif builtin == "dropdownBorder":
+        style += "border:1px solid %s;box-sizing:border-box;border-radius:3px;" % css_color(region.get("color"), alpha)
+    elif builtin == "dropdownArrow":
+        style += (
+            "background:linear-gradient(#f0c419,#a87a00);border:1px solid #2a1f0e;box-sizing:border-box;"
+            "clip-path:polygon(15% 30%,85% 30%,50% 80%);"
+        )
+    elif builtin == "checkbox":
+        style += "background:#111;border:1px solid #888;box-sizing:border-box;"
+    elif builtin == "checkmark":
+        style += "color:#ffd100;font:bold 14px sans-serif;display:flex;align-items:center;justify-content:center;"
+        inner = "✓"
+    elif builtin == "close":
+        style += "background:#5a140c;border:1px solid #c9a24a;color:#f3d7a1;font:bold 16px sans-serif;"
+        style += "display:flex;align-items:center;justify-content:center;border-radius:3px;"
+        inner = "✕"
+    elif builtin == "inputbox":
+        style += "background:rgba(0,0,0,.65);border:1px solid #6b6b6b;box-sizing:border-box;border-radius:3px;"
+    elif region.get("texture") is not None:
+        texture = region["texture"]
+        key = texture.replace("\\", "/").rsplit("/", 1)[-1].split(".")[0].lower()
+        asset = assets.get(key) if "viperium" in texture.lower() else None
+        if asset:
+            l, r, t, b = region.get("texCoord") or [0, 1, 0, 1]
+            bw = region["w"] / max(r - l, 1e-6)
+            bh = region["h"] / max(b - t, 1e-6)
+            position = "%.2fpx %.2fpx" % (-l * bw, -t * bh)
+            size = "%.2fpx %.2fpx" % (bw, bh)
+            if vertex and vertex[:3] != [1, 1, 1]:
+                style += (
+                    "background:%s;-webkit-mask-image:url(%s);-webkit-mask-size:%s;"
+                    "-webkit-mask-position:%s;-webkit-mask-repeat:no-repeat;"
+                ) % (css_color(vertex, alpha), asset, size, position)
+            else:
+                style += (
+                    "background-image:url(%s);background-size:%s;background-position:%s;"
+                    "background-repeat:no-repeat;opacity:%.3f;"
+                ) % (asset, size, position, alpha * (vertex[3] if vertex else 1))
+        else:
+            # Client art (item icons, file IDs): a labeled placeholder.
+            label = key if not texture.isdigit() else "#" + texture
+            style += (
+                "background:linear-gradient(135deg,#3b3428,#1d1a14);outline:1px solid #6b5a36;"
+                "outline-offset:-1px;color:#b7a77a;font:7px sans-serif;overflow:hidden;"
+                "display:flex;align-items:center;justify-content:center;opacity:%.3f;"
+            ) % alpha
+            inner = html.escape(label[:14]) if region["w"] >= 24 and region["h"] >= 10 else ""
+    elif region.get("atlas"):
+        style += "background:#2d3a33;outline:1px dashed #6b7a70;outline-offset:-1px;"
+        style += "color:#9fb0a2;font:7px sans-serif;overflow:hidden;"
+        inner = html.escape(region["atlas"][:16]) if region["w"] >= 24 else ""
+    elif region.get("gradient"):
+        gradient = region["gradient"]
+        direction = "to right" if gradient["orientation"] == "HORIZONTAL" else "to top"
+        style += "background:linear-gradient(%s,%s,%s);" % (
+            direction,
+            css_color(gradient["from"], alpha, vertex),
+            css_color(gradient["to"], alpha, vertex),
+        )
+    else:
+        style += "background:%s;" % css_color(region.get("color"), alpha, vertex)
+    return '<div class="r" data-id="%d" style="%s">%s</div>' % (region["id"], style, inner)
+
+
+def text_html(region, width, height):
+    alpha = region.get("alpha", 1)
+    size = region.get("size", 12)
+    family = region.get("font", "body")
+    flags = region.get("flags") or ""
+    parts = []
+    for line in region.get("lines", []):
+        spans = []
+        for segment in line["segments"]:
+            text, color = segment[0], segment[1] if len(segment) > 1 else None
+            spans.append(
+                '<span style="color:%s">%s</span>' % (css_color(color or region.get("color"), alpha), html.escape(text))
+            )
+        style = "left:%.1fpx;top:%.1fpx;font-size:%.1fpx;line-height:%.1fpx;font-family:%s;" % (
+            line["x"],
+            line["y"],
+            size,
+            size,
+            FONTS.get(family, FONTS["body"]),
+        )
+        if family == "serif":
+            style += "font-variant:small-caps;letter-spacing:.02em;"
+        if "OUTLINE" in flags:
+            style += "-webkit-text-stroke:.35px #000;"
+        parts.append('<div class="t" data-w="%.1f" style="%s">%s</div>' % (line["w"], style, "".join(spans)))
+    clip = region.get("clip")
+    if not clip:
+        return "".join(parts)
+    inset = "%.1fpx %.1fpx %.1fpx %.1fpx" % (
+        clip["y"],
+        width - (clip["x"] + clip["w"]),
+        height - (clip["y"] + clip["h"]),
+        clip["x"],
+    )
+    return '<div class="g" style="clip-path:inset(%s)">%s</div>' % (inset, "".join(parts))
+
+
+PAGE = """<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>%(title)s</title><style>
+html,body{margin:0;background:#050605;}
+#w{position:relative;width:%(width)dpx;height:%(height)dpx;overflow:hidden;transform-origin:0 0;transform:scale(%(scale)s);}
+.r,.t{position:absolute;box-sizing:border-box;}
+.g{position:absolute;left:0;top:0;width:100%%;height:100%%;}
+.t{white-space:pre;transform-origin:0 50%%;text-shadow:1px 1px 0 rgba(0,0,0,.85);}
+</style></head><body><div id="w">%(body)s</div>
+<script>
+// Stretch each line to the width the preview client measured.
+for (const line of document.querySelectorAll('.t')) {
+  const target = parseFloat(line.dataset.w), actual = line.getBoundingClientRect().width / %(scale)s;
+  if (target > 0 && actual > 0) line.style.transform = 'scaleX(' + (target / actual).toFixed(4) + ')';
+}
+document.body.dataset.ready = '1';
+</script></body></html>
+"""
+
+
+def render_html(dump, assets, scale):
+    body = []
+    for region in dump["regions"]:
+        if region["kind"] == "FontString":
+            body.append(text_html(region, dump["width"], dump["height"]))
+        else:
+            body.append(texture_html(region, assets))
+    return PAGE % {
+        "title": html.escape(dump["view"]),
+        "width": dump["width"],
+        "height": dump["height"],
+        "scale": scale,
+        "body": "\n".join(body),
+    }
+
+
+SHOT = r"""
+const { chromium } = require('playwright');
+(async () => {
+  const jobs = JSON.parse(process.argv[1]);
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ deviceScaleFactor: 1 });
+  for (const job of jobs) {
+    await page.setViewportSize({ width: job.width, height: job.height });
+    await page.goto('file://' + job.html);
+    await page.waitForSelector('body[data-ready="1"]');
+    await page.screenshot({ path: job.png, clip: { x: 0, y: 0, width: job.width, height: job.height } });
+  }
+  await browser.close();
+})().catch((error) => { console.error(error); process.exit(1); });
+"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--dir", default=str(ROOT / "build" / "preview"))
+    parser.add_argument("--scale", default="1", help="pixel scale of the PNG (the owner's client runs near 1.25)")
+    parser.add_argument("--no-png", action="store_true", help="write the HTML only")
+    parser.add_argument("views", nargs="*")
+    options = parser.parse_args()
+    out = Path(options.dir).resolve()
+    assets = convert_assets(out)
+    scale = float(options.scale)
+    jobs = []
+    for path in sorted(out.glob("*.json")):
+        name = path.stem
+        if options.views and name not in options.views and name.split("@")[0] not in options.views:
+            continue
+        dump = json.loads(path.read_text(encoding="utf-8"))
+        page = out / (name + ".html")
+        page.write_text(render_html(dump, assets, options.scale), encoding="utf-8")
+        jobs.append(
+            {
+                "html": str(page),
+                "png": str(out / (name + ".png")),
+                "width": int(round(dump["width"] * scale)),
+                "height": int(round(dump["height"] * scale)),
+            }
+        )
+    if not jobs:
+        print("render_preview: no dumps to render in %s" % out, file=sys.stderr)
+        return 1
+    if options.no_png:
+        print("render_preview: %d HTML pages in %s" % (len(jobs), out))
+        return 0
+    node = shutil.which("node")
+    if not node:
+        print("render_preview: node is required for the screenshots", file=sys.stderr)
+        return 1
+    environment = dict(os.environ)
+    paths = [p for p in [environment.get("NODE_PATH"), "/opt/node-tools/node_modules"] if p]
+    try:
+        global_root = subprocess.run(["npm", "root", "-g"], capture_output=True, text=True, check=False).stdout.strip()
+        if global_root:
+            paths.append(global_root)
+    except OSError:
+        pass
+    environment["NODE_PATH"] = os.pathsep.join(paths)
+    subprocess.run([node, "-e", SHOT, json.dumps(jobs)], check=True, env=environment, cwd=str(out))
+    print("render_preview: %d PNG files in %s" % (len(jobs), out))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
