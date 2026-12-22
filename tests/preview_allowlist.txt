@@ -3,5 +3,3 @@
 # with: bash scripts/preview.sh --update-allowlist
 eventi-calendario-dettaglio | leftover | CalendarView is visible on this page
 eventi-calendario-dettaglio@min | leftover | CalendarView is visible on this page
-progressione-equipaggiamento-dettaglio | error | preview: no visible control 'Guanti di Lordaeron'
-progressione-equipaggiamento-dettaglio@min | error | preview: no visible control 'Guanti di Lordaeron'

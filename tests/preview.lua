@@ -216,6 +216,7 @@ end
 -- Views ----------------------------------------------------------------------
 
 local ui = mainUi
+client.tick = tick
 local views = fixtures.views(ui, client)
 local Lint = assert(loadfile("tests/preview_lint.lua"))()
 local sizes = { { "", 1120, 720 }, { "@min", 724, 542 } }

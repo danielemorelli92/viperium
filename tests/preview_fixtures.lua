@@ -544,6 +544,15 @@ function Fixtures.views(ui, client)
                 end
                 ui:navigate(pageName)
                 client.settle()
+                -- Sliced readers finish before the first click.
+                if ready and steps and client.tick then
+                    for _ = 1, 40 do
+                        if ready(ui) then
+                            break
+                        end
+                        client.tick(1)
+                    end
+                end
                 for _, label in ipairs(steps or {}) do
                     -- "?label" clicks only when the control is there.
                     local optional = label:sub(1, 1) == "?"
@@ -581,7 +590,7 @@ function Fixtures.views(ui, client)
     page("progressione-equipaggiamento", "upgrades", nil, upgradesReady)
     page("progressione-equipaggiamento-offerte", "upgrades", { "In gilda" }, upgradesReady)
     page("progressione-equipaggiamento-slot", "upgrades", { "Per slot" }, upgradesReady)
-    page("progressione-equipaggiamento-dettaglio", "upgrades", { "Guanti di Lordaeron" }, upgradesReady)
+    page("progressione-equipaggiamento-dettaglio", "upgrades", { "Collana di Gilneas" }, upgradesReady)
     page("progressione-equipaggiamento-confronta", "upgrades", { "Confronta" }, upgradesReady)
     page("progressione-equipaggiamento-artigiani", "upgrades", { "Dagli artigiani" }, upgradesReady)
     page("progressione-attunement", "rewardAccess")
