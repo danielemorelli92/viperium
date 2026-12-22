@@ -1168,4 +1168,126 @@ function Fixtures.views(ui, client)
     return list
 end
 
+-- Guidami: the follow-along window (default, collapsed, resized) and the
+-- Professioni path before the profession window was read and with the
+-- route recipe still to learn. Each view restores the shared state after.
+local guidamiViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = guidamiViews(ui, client)
+    local base
+    for _, view in ipairs(list) do
+        if view.name == "progressione-professioni-guidami" then
+            base = view
+        end
+    end
+    if not base then
+        return list
+    end
+    local core = ui.core
+    local function derived(name, prepare, after, root)
+        list[#list + 1] = {
+            name = name,
+            page = base.page,
+            settle = base.settle,
+            ready = base.ready,
+            root = root,
+            open = function()
+                base.open()
+                prepare()
+                client.settle()
+            end,
+            after = function()
+                if after then
+                    after()
+                end
+                client.settle()
+            end,
+        }
+    end
+    local function professions()
+        return ui.rewardRecipeMaterials
+    end
+    local function reread()
+        local view = professions()
+        view:setGuidamiActive(false, false)
+        view:refresh(true)
+    end
+    local savedCapture, savedRecipe
+    local function dropRead()
+        local captures = core.activities:professionCaptures()
+        savedCapture = captures[165]
+        captures[165] = nil
+        reread()
+    end
+    local function restoreRead()
+        core.activities:professionCaptures()[165] = savedCapture
+        local profile = core.profiles:localProfile(core.character)
+        if savedRecipe and profile and profile.recipes and profile.recipes[165] then
+            profile.recipes[165].values[10548] = savedRecipe
+            savedRecipe = nil
+        end
+        reread()
+    end
+    derived("progressione-professioni-da-leggere", dropRead, restoreRead)
+    derived("progressione-professioni-da-imparare", function()
+        local captures = core.activities:professionCaptures()
+        savedCapture = captures[165]
+        captures[165] = { rank = 205, maximum = 225, recipes = {} }
+        local profile = core.profiles:localProfile(core.character)
+        local values = profile and profile.recipes and profile.recipes[165] and profile.recipes[165].values
+        savedRecipe = values and values[10548]
+        if values then
+            values[10548] = nil
+            profile.recipes = { [165] = { name = profile.recipes[165].name, values = values } }
+        end
+        reread()
+    end, restoreRead)
+    local function window()
+        return ui.guidamiObjective
+    end
+    local function closeShell(shape)
+        return function()
+            -- Guidami shows its window once the Viperium window closes.
+            ui:toggle()
+            local card = ui.guidamiObjective
+            local saved = card and card.ui and Fixtures.context.addon.GuidamiFrame.saved(ui)
+            if saved and shape then
+                shape(saved, card)
+            end
+            if card then
+                ui:refreshGuidamiObjective(professions())
+            end
+        end
+    end
+    local function reset()
+        local record = core.private:record()
+        if record then
+            record.guidami = nil
+        end
+        local view = professions()
+        if view then
+            view:setGuidamiActive(false)
+        end
+        ui:show()
+    end
+    derived("guidami", closeShell(), reset, window)
+    derived(
+        "guidami-compatto",
+        closeShell(function(saved)
+            saved.collapsed = true
+        end),
+        reset,
+        window
+    )
+    derived(
+        "guidami-ridimensionato",
+        closeShell(function(saved)
+            saved.width, saved.height = 420, 150
+        end),
+        reset,
+        window
+    )
+    return list
+end
+
 return Fixtures

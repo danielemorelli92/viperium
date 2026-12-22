@@ -253,15 +253,18 @@ for _, size in ipairs(sizes) do
                 tick(1)
             end
             currentView = pageViewNames[ui.page] or ui.page
-            local regions = client.dump(ui.frame)
-            local width, height = ui.frame:GetWidth(), ui.frame:GetHeight()
-            local result = Lint.run(client, ui, regions, {
-                view = name,
-                page = ui.page,
-                viewName = currentView,
-                width = width,
-                height = height,
-            })
+            -- A view may draw a window outside the main one (view.root).
+            local window = view.root and view.root(ui) or ui.frame
+            local regions = client.dump(window)
+            local width, height = window:GetWidth(), window:GetHeight()
+            local result = view.root and {}
+                or Lint.run(client, ui, regions, {
+                    view = name,
+                    page = ui.page,
+                    viewName = currentView,
+                    width = width,
+                    height = height,
+                })
             for _, finding in ipairs(result) do
                 findings[#findings + 1] = finding
             end
@@ -284,6 +287,9 @@ for _, size in ipairs(sizes) do
                 }, {})))
                 file:close()
                 written = written + 1
+            end
+            if view.after then
+                view.after(ui)
             end
         end
     end
