@@ -37,7 +37,7 @@ function View.new(core, frame, heading)
     caption:SetPoint("TOPLEFT", 0, -9)
     caption:SetText(L.relayCategory)
     local menu = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
-    menu:SetSize(188, 26)
+    menu:SetSize(188, 30)
     menu:SetPoint("LEFT", caption, "RIGHT", 10, 0)
     menu:SetDefaultText(L.relayCategory)
     menu:SetSelectionText(function()
@@ -206,7 +206,7 @@ function View:refresh()
                 L.relayRowMeta:format(memberName(core, row.owner), memberName(core, row.relay))
             )
             Theme.stripeRow(widget, index)
-            Theme.selectRow(widget, row == self.selected)
+            Theme.markRow(widget, row == self.selected)
             if row == self.selected then
                 selected = { row = row, title = title }
             end
