@@ -109,7 +109,22 @@ Read from GitHub on 2026-12-22, outside the repository. Only behavior, numeric i
 | AtlasLoot Classic, Forever port | snowflame0/AtlasLootClassic_MoP ecaa6bd, SonePjamith/AtlasLootOctoForever d708783 | GPL-2, none stated in the port |
 | DungeonsForever 2.2.76 | ayuanbro/DungeonsForever 9137ae2 | none stated |
 | QuestieDB (Forever data) | Questie/QuestieDB 5a68449 | GPL-3 |
+| AtlasLoot Forever 1.7.7 | CurseForge package, 2026-12-21 | GPL-2 |
+| DungeonJournal 1.6.5 (ExehnTV) | CurseForge package, 2026-10-19 | all rights reserved |
 | Pawn | VgerMods/Pawn ce6062d | all rights reserved |
 | Altoholic Forever | Thaoky/Altoholic_Forever 8739698 | none stated |
 
-Catalogue policy for this extension: a new source-item pair was added only when at least two of DungeonSmart, OneForAll, DungeonsForever and QuestieDB list it. Those datasets largely derive from the same public Wowhead Forever pages, so agreement rules out transcription errors rather than proving a drop. The raid bosses Onyxia, Well of Sorrow, Khalith the Dreadspinner, Anara Chillwind, Old Gloomlurker, The Wild King and Tracker Stillwind, and Princess Theradras, were compared with their Icy Veins Forever pages: almost every pair matched and six missing drops were added (18422, 251406, 252870, 252921, 254104, 278540). The other new pairs were not checked against a public database, and none was checked in game. Every pair of the earlier catalogue is kept. Level ranges, encounter order and rare flags follow OneForAll, then DungeonSmart. Kroldok Stronghold has no confirmed entrance map. World of Tools core 1.3.6 (all rights reserved) was read for its dungeon journal after the owner reported, on 2026-12-22, having permission from the authors of the referenced addons; no code, text or data was copied. TradeSkillMaster, Guild Muster and GuildOS were not read.
+Catalogue policy: the catalogue describes WoW Forever, not Classic. Every source-item pair, including those of the earlier catalogue, was compared on 2026-12-22 with datasets that describe Forever: DungeonSmart (Wowhead Forever), OneForAll (foreverchanges and Wowhead Forever), DungeonJournal 1.6.5 (foreverchanges, wowforevertalents) and QuestieDB's Forever delta (`src/corrections/Forever`, taken from Wowhead Forever). `data/Forever/foreverItemDB.lua` in QuestieDB is identical to the Classic file and is not evidence for Forever, although the first pass of this extension counted it.
+
+| Evidence for the 3,820 pairs | Pairs |
+|---|---|
+| Two or more Forever datasets name the same source | 2,669 |
+| One Forever dataset names the same source | 929 |
+| A Forever dataset has the item in the same dungeon, from another source or as a general drop | 175 |
+| Only AtlasLoot Forever or DungeonsForever | 47 |
+
+AtlasLoot Forever 1.7.7 is updated for Forever but built on the Classic tables, and DungeonsForever does not state its source, so neither counts as confirmation alone. DungeonJournal states that some assignments are inherited from Classic, and OneForAll falls back to Classic for some names. These datasets largely share the Wowhead Forever origin, so agreement rules out transcription errors rather than proving a drop. 932 of the 2,266 items have identifiers that do not exist in the Classic database.
+
+The comparison removed 22 pairs with no Forever evidence, chiefly crafting materials in Knot Thimblejack's Cache and random world drops, moved items recorded on the wrong encounter (Baelog, Avatar of Hakkar, Balnazzar, Sergeant Bly), and added missing Forever drops. Recipes that QuestieDB's delta lists on three or more encounters of a dungeon are recorded as its general drops. Random-enchantment greens listed on bosses are left out.
+
+The raid bosses Onyxia, Well of Sorrow, Khalith the Dreadspinner, Anara Chillwind, Old Gloomlurker, The Wild King and Tracker Stillwind, and Princess Theradras, were also compared with their Icy Veins Forever pages. No pair was checked in game. Level ranges, encounter order and rare flags follow OneForAll, then DungeonSmart. Kroldok Stronghold has no confirmed entrance map. World of Tools core 1.3.6 (all rights reserved) was read for its dungeon journal after the owner reported, on 2026-12-22, having permission from the authors of the referenced addons; no code, text or data was copied. TradeSkillMaster, Guild Muster and GuildOS were not read.

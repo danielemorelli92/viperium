@@ -439,6 +439,7 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
 - Owner: "i bottini dei dungeon vanno organizzati meglio", with AtlasLoot and dungeon journal addons as references. The flat picker of "Bottino" becomes a page, Avventure › Bottini, third tab next to Consigliate and Gruppi.
 - The class filter is on by default and hides what the class does not wear: its own armor type, plus the lighter one for warriors, paladins, hunters and shamans below level 40, the weapons it can train, its relics and shields. Recipes, quest items and items the client does not know always stay listed. "Tutti" shows everything.
 - Recipes appear on many sources, so the whole-dungeon list shows each once at the end with its sources; a single source lists its own.
+- Owner: the loot must be WoW Forever's, not Classic's. A pair stays in the catalogue only if a dataset describing Forever lists it; sources built on Classic tables do not count alone. Evidence levels are in REFERENCES.md.
 - Drop chances are left out: the available figures come from GPL or community data and are not verified for Forever.
 - Raids are in the catalogue with `raid = true` and form their own section in the dungeon list.
 - A search of three letters or more also covers every other dungeon, grouped by dungeon after the current one, for at most 200 items. It respects the class and slot filters.
