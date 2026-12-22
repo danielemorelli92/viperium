@@ -23,7 +23,15 @@ local function widget()
 end
 CreateFrame = widget
 local addon = {
-    Theme = { colors = {}, label = widget, setText = noop },
+    Theme = {
+        colors = {},
+        label = widget,
+        setText = noop,
+        textWidth = function()
+            return 60
+        end,
+        sizes = { gap = 14, tableHeader = 30 },
+    },
     Widgets = { button = widget },
     ProfileView = {},
     MemberDirectory = {},
@@ -46,11 +54,20 @@ local view = setmetatable({
         end,
     },
     tableHeader = widget(),
-    memberHeaders = {},
+    listPanel = widget(),
+    side = widget(),
+    presence = widget(),
+    membersSearch = widget(),
+    needLabel = widget(),
+    needChips = {},
     membersRows = {},
 }, addon.MembersView)
-for _, field in ipairs({ "nameKey", "level", "className", "rankOrder", "presence" }) do
-    view.memberHeaders[field] = { button = widget() }
+for _, key in ipairs({ "tank", "healer", "artisan", "near", "quests" }) do
+    local chip = widget()
+    chip.GetWidth = function()
+        return 60
+    end
+    view.needChips[key] = chip
 end
 view:buildMemberFilters(view.filtersPanel)
 local rendered = 0
@@ -70,7 +87,7 @@ for i, open in ipairs({ false, true }) do
     assert(view.layoutWidth == nil and rendered == 2 * (i - 1))
     view:refresh()
     assert(view.layoutWidth == 800 and view.layoutFilters == open)
-    assert(view.pageSize == (open and 10 or 13))
+    assert(view.pageSize == (open and 6 or 8))
     view:refresh()
     assert(rendered == 2 * i)
 end

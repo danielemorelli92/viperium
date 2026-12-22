@@ -456,13 +456,16 @@ membersWindow:SetSize(916, 622)
 local savedWidth, savedHeight = membersWindow:GetWidth(), membersWindow:GetHeight()
 do
     membersTab.scripts.OnClick(membersTab)
-    local online = assert(activeControl(runtime.L.membersFilter.online))
-    local directory = online.parent
+    local online = assert(activeControl(runtime.L.membersOnlineCount:format(1)))
+    local directory = online.parent.parent
     local all = assert(activeControl(runtime.L.membersFilter.all))
-    local offline = assert(activeControl(runtime.L.membersFilter.offline))
     local filter = assert(activeControl(runtime.L.membersMoreFilters))
+    local needChips = {}
+    for key, caption in pairs(runtime.L.membersNeeds) do
+        needChips[key] = activeControl(caption)
+    end
     local search = nil
-    local dropdowns, levelInputs, rows, headers = {}, {}, {}, {}
+    local dropdowns, levelInputs, rows = {}, {}, {}
     local function click(control)
         assert(shown(control) and control.enabled ~= false)
         control.scripts.OnClick(control)
@@ -484,13 +487,6 @@ do
         end
     end
     local nextPage
-    local headerLabels = {
-        [runtime.L.memberName] = true,
-        [runtime.L.memberLevel] = true,
-        [runtime.L.memberClass] = true,
-        [runtime.L.memberRank] = true,
-        [runtime.L.memberPresence] = true,
-    }
     for _, widget in ipairs(widgets) do
         if ancestor(widget, directory) then
             if widget.kind == "EditBox" and widget.parent == directory then
@@ -503,15 +499,13 @@ do
                 rows[#rows + 1] = widget
             elseif widget.tooltip == runtime.L.membersNext then
                 nextPage = widget
-            elseif headerLabels[widget.text] then
-                headers[widget.text] = widget.parent
             end
         end
     end
     local row = rows[1]
-    local cell, levelCell, classCell = row[1], row[2], row[3]
+    local cell, levelCell, statusCell = row[1], row[2], row[3]
     local secondCell = rows[2][1]
-    assert(online.underline:IsShown() and not all.underline:IsShown())
+    assert(online.selected and not all.selected)
     equal(cell.text, player.name)
     assert(not shown(rows[2]) and not shown(nextPage))
     assert(not shown(dropdowns[1]))
@@ -539,50 +533,51 @@ do
     equal(cell.text, "")
     searchFor("")
     click(all)
-    assert(all.underline:IsShown() and not online.underline:IsShown())
+    assert(all.selected and not online.selected)
+    -- Everyone: online first, then by name; one meta line per member.
+    equal(cell.text, player.name)
+    equal(levelCell.text, tostring(player.level))
     assert(visibleText(directory, "Offline da 1 ora") and visibleText(directory, "Offline da 2 ore"))
     assert(shown(nextPage) and nextPage.enabled)
-    click(nextPage)
+    while nextPage.enabled do
+        click(nextPage)
+    end
     assert(cell.text:match("^Tester"))
     assert(not nextPage.enabled)
-    local function sortBy(caption)
-        click(assert(headers[caption]))
-    end
-    sortBy(runtime.L.memberName)
-    equal(cell.text, "Tester11 Fixture")
-    sortBy(runtime.L.memberName)
-    equal(cell.text, player.name)
-    sortBy(runtime.L.memberRank)
-    equal(secondCell.text, "Tester05 Fixture")
-    sortBy(runtime.L.memberRank)
-    equal(cell.text, "Tester01 Fixture")
-    sortBy(runtime.L.memberPresence)
-    equal(secondCell.text, "Tester08 Fixture")
-    sortBy(runtime.L.memberPresence)
-    equal(cell.text, "Tester01 Fixture")
-    sortBy(runtime.L.memberLevel)
-    equal(cell.text, "Tester01 Fixture")
-    equal(levelCell.text, "9")
-    sortBy(runtime.L.memberLevel)
-    equal(cell.text, "Tester02 Fixture")
-    equal(levelCell.text, "60")
-    sortBy(runtime.L.memberClass)
-    equal(cell.text, player.name)
-    equal(classCell.text, "Guerriero")
-    sortBy(runtime.L.memberClass)
-    equal(cell.text, "Tester02 Fixture")
-    equal(classCell.text, "Paladino")
-    sortBy(runtime.L.memberName)
+    -- "Mi serve": a need narrows the list to the members who can help.
+    assert(needChips.tank and needChips.healer and needChips.artisan)
+    click(needChips.healer)
+    assert(visibleText(directory, runtime.L.membersCanHelpCount:format(0)))
+    equal(cell.text, "")
+    click(needChips.healer)
+    assert(not visibleText(directory, runtime.L.membersCanHelpCount:format(0)))
+    -- A wide page previews the chosen member in the side card.
+    membersWindow:SetSize(1044, 707)
+    tick()
+    searchFor("Tester01")
+    click(row)
+    assert(visibleText(directory, runtime.L.membersGrowth))
+    assert(visibleText(directory, runtime.L.membersOfMax:format(9, 60)))
+    assert(activeControl(runtime.L.membersProfileLink))
+    assert(activeControl(runtime.L.profileContact))
+    assert(activeControl(runtime.L.profileInvite).enabled == false)
+    searchFor("")
+    membersWindow:SetSize(savedWidth, savedHeight)
+    tick()
     click(filter)
     membersWindow:SetSize(724, 542)
     tick()
     assert(shown(dropdowns[1]))
-    assert(shown(rows[3]) and not shown(rows[4]))
+    local compactRows = 0
+    for _, candidate in ipairs(rows) do
+        compactRows = compactRows + (shown(candidate) and 1 or 0)
+    end
+    assert(compactRows >= 2)
     local compactProfession, compactClass = dropdowns[3]:GetWidth(), dropdowns[1]:GetWidth()
     membersWindow:SetSize(1044, 707)
     tick()
     assert(dropdowns[3]:GetWidth() > compactProfession and dropdowns[1]:GetWidth() > compactClass)
-    assert(shown(rows[4]))
+    assert(shown(rows[compactRows + 1]))
     membersWindow:SetSize(savedWidth, savedHeight)
     tick()
     choose(dropdowns[1], runtime.L.membersClassOption:format("Mago"))
@@ -597,8 +592,10 @@ do
     choose(dropdowns[2], runtime.L.membersRankOption:format("Native leader"))
     equal(cell.text, "")
     click(assert(activeControl(runtime.L.membersResetFilters)))
-    equal(cell.text, "Tester01 Fixture")
-    assert(all.underline:IsShown())
+    -- Everyone lists online, then mobile, then offline members.
+    equal(cell.text, "Tester08 Fixture")
+    equal(rows[2][1].text, "Tester01 Fixture")
+    assert(all.selected)
     searchFor("")
     choose(dropdowns[3], runtime.L.membersProfessionOption:format("Estrazione"))
     equal(cell.text, "Tester03 Fixture")
@@ -612,7 +609,7 @@ do
     choose(dropdowns[3], runtime.L.membersAllProfessions)
     searchFor("Tester.")
     equal(cell.text, "")
-    click(offline)
+    click(all)
     searchFor(" tEsTeR01-Fixture ")
     equal(cell.text, "Tester01 Fixture")
     equal(levelCell.text, "9")
@@ -666,10 +663,10 @@ do
     assert(not activeControl(runtime.L.upgradeCompare))
     click(back)
     equal(cell.text, "Tester01 Fixture")
-    assert(row.marker:IsShown() and offline.underline:IsShown())
+    assert(row.marker:IsShown() and all.selected)
     searchFor("Tester03")
     equal(levelCell.text, runtime.L.none)
-    equal(classCell.text, runtime.L.none)
+    assert(statusCell.text ~= "")
     click(row)
     profileText("Estrazione")
     profileText("45 / 75")
@@ -830,7 +827,11 @@ do
     equal(cell.text, "")
     typeLevel(levelInputs[3], "")
     choose(dropdowns[4], runtime.L.membersAllCombatRoles)
-    click(offline)
+    click(needChips.healer)
+    assert(visibleText(directory, runtime.L.membersCanHelpCount:format(1)))
+    equal(cell.text, player.name)
+    click(needChips.healer)
+    click(all)
     searchFor("Tester01")
     click(row)
     profileText("Offline da 1 ora")
