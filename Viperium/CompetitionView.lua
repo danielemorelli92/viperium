@@ -967,7 +967,7 @@ end
 function View:buildHistory()
     local frame = panel(self.pane)
     self.history = frame
-    button(frame, L.calendarBack, 86, 0, 0, function()
+    self.historyBack = Theme.backLink(frame, L.calendarBack, function()
         if self.historyEntry then
             self.historyEntry = nil
             self:show("history")
@@ -975,23 +975,60 @@ function View:buildHistory()
             self:show("board")
         end
     end)
-    button(frame, L.competitionRefreshHistory, 175, 100, 0, function()
+    self.historyBack:SetPoint("TOPLEFT")
+    local refresh = Theme.actionButton(frame, "secondary", L.competitionRefreshHistory, 200, function()
         self.service:touchArchive()
-    end)
-    self.historyRepriceAction = button(frame, L.competitionReprice, 140, 282, 0, function()
+    end, 28)
+    refresh:SetWidth(math.ceil(Theme.textWidth(refresh.label, 7)) + 26)
+    refresh:SetPoint("TOPRIGHT")
+    self.historyRepriceAction = Theme.actionButton(frame, "secondary", L.competitionReprice, 140, function()
         self:openHistoryReprice()
-    end)
+    end, 28)
+    self.historyRepriceAction:SetPoint("RIGHT", refresh, "LEFT", -8, 0)
     self.historyRepriceAction:Hide()
-    self.historyHeading, self.historyList, self.historyDetails = label(frame, 0, -37), {}, {}
-    self.historyPages = self:pages(frame, -278)
-    for i = 1, 7 do
-        self.historyList[i] = button(frame, "", 430, 0, -64 - (i - 1) * 27, function()
+    -- One meta line (the guild points, or the race and its date), then the
+    -- races or the participants as table rows.
+    self.historyHeading = Theme.text(frame, "meta", colors.muted)
+    self.historyHeading:SetPoint("TOPLEFT", 0, -38)
+    self.historyHeading:SetPoint("TOPRIGHT", 0, -38)
+    self.historyHeading:SetWordWrap(false)
+    local list = Theme.panel(frame, L.competitionHistory)
+    list:SetPoint("TOPLEFT", 0, -60)
+    list:SetPoint("BOTTOMRIGHT", 0, 22)
+    self.historyPanel = list
+    self.historyList, self.historyDetails = {}, {}
+    for i = 1, 12 do
+        local row = Theme.tableRow(list.body, function()
             self.historyEntry = self.historyRows[i]
             self:show("history")
         end)
-        Widget.span(self.historyList[i], frame, 0, -64 - (i - 1) * 27, 4)
-        self.historyDetails[i] = label(frame, 0, -72 - (i - 1) * 27)
+        Widget.span(row, list.body, -sizes.panelPadding + 1, -(i - 1) * sizes.row, sizes.panelPadding - 1)
+        Theme.stripeRow(row, i)
+        row.label = Theme.text(row, "body", colors.text)
+        row.label:SetPoint("LEFT", 12, 0)
+        row.label:SetPoint("RIGHT", -12, 0)
+        row.label:SetWordWrap(false)
+        row:SetFontString(row.label)
+        self.historyList[i] = row
+        local detail = Theme.text(list.body, "body", colors.text)
+        detail:SetPoint("TOPLEFT", 0, -(i - 1) * sizes.row - 9)
+        detail:SetPoint("TOPRIGHT", 0, -(i - 1) * sizes.row - 9)
+        detail:SetWordWrap(false)
+        self.historyDetails[i] = detail
     end
+    self.historyPages = self:pages(list.body, 0)
+    self.historyPages.next:ClearAllPoints()
+    self.historyPages.next:SetPoint("BOTTOMRIGHT")
+    self.historyPages.prev:ClearAllPoints()
+    self.historyPages.prev:SetPoint("RIGHT", self.historyPages.next, "LEFT", -4, 0)
+    self.historyPages.count:ClearAllPoints()
+    self.historyPages.count:SetPoint("RIGHT", self.historyPages.prev, "LEFT", -8, 0)
+end
+
+-- Rows of the history panel that fit the window.
+function View:historySize()
+    local _, height = self:size()
+    return math.max(1, math.min(#self.historyList, math.floor((height - 60 - 22 - 34 - 24 - 40) / sizes.row)))
 end
 
 function View:buildHistoryReprice()
@@ -1143,6 +1180,8 @@ function View:refreshHistory()
     if entry then
         local title = entry.title and Widget.display(entry.title) or L.competitionHistoricTitle
         self.historyHeading:SetText(L.competitionHistoryTitle:format(title, Date.formatRome(entry.result.at)))
+        Theme.setTrail(self.historyBack, title)
+        Theme.setText(self.historyPanel.title, title)
         local participants = {}
         for guid, participant in pairs(entry.result.participants) do
             participants[#participants + 1] = { guid = guid, row = participant }
@@ -1153,9 +1192,11 @@ function View:refreshHistory()
             end
             return a.guid < b.guid
         end)
-        local offset = self:paginate(participants, #self.historyDetails, self.historyPages)
+        local size = self:historySize()
+        local offset = self:paginate(participants, size, self.historyPages)
+        self.historyPanel.count:SetText(tostring(#participants))
         for index, control in ipairs(self.historyDetails) do
-            local participant = participants[offset + index]
+            local participant = index <= size and participants[offset + index] or nil
             self.historyList[index]:Hide()
             if participant then
                 local row = participant.row
@@ -1183,10 +1224,14 @@ function View:refreshHistory()
             heading = heading .. " · " .. L.competitionPointsUnavailable
         end
         self.historyHeading:SetText(heading)
-        local offset = self:paginate(archive, #self.historyList, self.historyPages)
+        Theme.setTrail(self.historyBack, L.competitionHistory)
+        Theme.setText(self.historyPanel.title, L.competitionHistory)
+        self.historyPanel.count:SetText(#archive > 0 and tostring(#archive) or "")
+        local size = self:historySize()
+        local offset = self:paginate(archive, size, self.historyPages)
         self.historyRows = {}
         for index, control in ipairs(self.historyList) do
-            local row = archive[offset + index]
+            local row = index <= size and archive[offset + index] or nil
             self.historyDetails[index]:Hide()
             self.historyRows[index] = row
             control:SetShown(row ~= nil)
