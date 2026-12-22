@@ -39,6 +39,22 @@ addon.Theme = {
     button = function(_, _, _, _, click) return surface(nil, click) end,
     setText = function(widget, value) widget:SetText(value) end,
 }
+-- The restyled Professioni page uses more theme helpers: inert frames.
+local function inert()
+    local widget = surface()
+    for _, key in ipairs({ "title", "count", "body", "header", "label", "value", "meta", "caption", "edge", "lip" }) do
+        widget[key] = frame()
+    end
+    widget.buttons, widget.select, widget.rename = {}, function() end, function() end
+    return widget
+end
+addon.Theme.hex = function() return {} end
+addon.Theme.font = function(region) return region end
+addon.Theme.styleButton = function(control) return control end
+addon.Theme.buttonStyles = setmetatable({}, { __index = function() return {} end })
+addon.Theme.chipStyles = setmetatable({}, { __index = function() return { {}, {}, {} } end })
+setmetatable(addon.Theme, { __index = function() return inert end })
+setmetatable(addon.Theme.colors, { __index = function() return {} end })
 addon.Widgets = {
     display = function(value) return value end,
     itemIcon = function(parent) parent.itemIcon = frame() end,

@@ -71,6 +71,22 @@ addon.Theme = {
     button = function(_, _, _, _, click) return surface(nil, click) end,
     setText = function(widget, value) widget:SetText(value) end,
 }
+-- The restyled Professioni page uses more theme helpers: inert frames.
+local function inert()
+    local widget = surface()
+    for _, key in ipairs({ "title", "count", "body", "header", "label", "value", "meta", "caption", "edge", "lip" }) do
+        widget[key] = frame()
+    end
+    widget.buttons, widget.select, widget.rename = {}, function() end, function() end
+    return widget
+end
+addon.Theme.hex = function() return {} end
+addon.Theme.font = function(region) return region end
+addon.Theme.styleButton = function(control) return control end
+addon.Theme.buttonStyles = setmetatable({}, { __index = function() return {} end })
+addon.Theme.chipStyles = setmetatable({}, { __index = function() return { {}, {}, {} } end })
+setmetatable(addon.Theme, { __index = function() return inert end })
+setmetatable(addon.Theme.colors, { __index = function() return {} end })
 addon.Widgets = {
     display = function(value) return value end,
     itemIcon = function(parent) parent.itemIcon = frame() end,
@@ -1258,6 +1274,15 @@ core.private:dirty("bank")
 tick()
 assert(farm.action.label.text:find("Raccogli 130 × Thick Leather", 1, true), farm.action.label.text)
 assert(zone.caption.text:find("130", 1, true) and zone.frame.topOffset == mapTop and artReads == 2)
+-- Per-material source: "Compra tutto ciò che manca" switches the step to the auction house.
+assert(farm.buyAll:IsShown() and farm.switchable[1] == 4304, "Thick Leather has no Raccogli/Asta switch")
+farm.buyAll:Click()
+assert(view.farmSource[4304] == "auction")
+assert(farm.action.label.text:find("Cerca 130 × Thick Leather all’asta", 1, true), farm.action.label.text)
+view.farmSource[4304] = "gather"
+view:refresh(true)
+assert(farm.action.label.text:find("Raccogli 130 × Thick Leather", 1, true), farm.action.label.text)
+view.farmSource[4304] = nil
 local observedRecord = core.private:record()
 observedRecord.farmPending.bank = true
 ui:refresh()

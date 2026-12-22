@@ -194,6 +194,24 @@ local function wrapped(parent, font, color, inset)
     return label
 end
 
+-- Restyle helpers: a serif gold title, token buttons and the current-step card.
+local function titleStyle(label)
+    Theme.font(label, "panel")
+    label:SetTextColor(unpack(Theme.colors.goldTitle))
+    return label
+end
+
+local function styled(control, kind, compact)
+    Theme.buttonFont(control, compact and "meta" or "button")
+    return Theme.styleButton(control, kind, true)
+end
+
+local function stepCard(frame)
+    Theme.rectangle(frame, Theme.hex("#3A3018", 0.35), "BORDER"):SetAllPoints()
+    Theme.outline(frame, Theme.colors.gold, 1, 0, "ARTWORK")
+    return frame
+end
+
 function View:updateScroll()
     local scroll = self.scroll
     local overflow = math.max(0, self.contentHeight - scroll:GetHeight())
@@ -329,6 +347,14 @@ function View:layout(width)
         if farm.zone and farm.zone.frame:IsShown() then
             place(farm.zone.frame, farm.zone:layout(width))
         end
+        -- Below the zone map, so the map keeps its place as sources change.
+        if farm.materialsTitle:IsShown() then
+            place(farm.materialsTitle, 26)
+            for _, row in ipairs(farm.materialRows) do
+                place(row, 34)
+            end
+            place(farm.buyAll, 30)
+        end
         place(farm.lastReading, farm.lastReading:GetStringHeight() + 12)
         place(farm.complete, farm.complete:GetStringHeight() + 12)
         place(farm.routeToggle, 28)
@@ -386,9 +412,10 @@ function View:layout(width)
 end
 
 local function itemRow(parent)
-    local row = Theme.surface(parent)
+    local row = Theme.tableRow(parent)
     addon.Widgets.itemIcon(row, 26, 6)
     row.label = wrapped(row, "GameFontHighlightSmall", Theme.colors.text, 40)
+    Theme.font(row.label, "body")
     row:Hide()
     return row
 end
@@ -440,7 +467,7 @@ function View.new(core, frame, heading)
     guide:Hide()
     local header = CreateFrame("Frame", nil, guide)
     self.guideHeader = header
-    self.guideName = wrapped(header, "GameFontNormalLarge", Theme.colors.gold, 114)
+    self.guideName = titleStyle(wrapped(header, "GameFontNormalLarge", Theme.colors.gold, 114))
     self.back = Theme.button(header, L.calendarBack, 102, 28, function()
         self.farmingEnabled = nil
         self.selectedSkill, self.showRecipe, self.threadUseAuction = nil, nil, nil
@@ -449,6 +476,7 @@ function View.new(core, frame, heading)
         self.scroll:SetVerticalScroll(0)
         self:refresh(true)
     end)
+    styled(self.back, "secondary", true)
     self.back:SetPoint("TOPLEFT")
     local legacyGuide = CreateFrame("Frame", nil, guide)
     legacyGuide:SetAllPoints(guide)
@@ -475,6 +503,9 @@ function View.new(core, frame, heading)
             inspect(self.route.index + 1)
         end),
     }
+    for _, control in ipairs(self.routeButtons) do
+        styled(control, "secondary", true)
+    end
     local planFrame = CreateFrame("Frame", nil, content)
     planFrame:SetAllPoints(content)
     planFrame:Hide()
@@ -484,7 +515,7 @@ function View.new(core, frame, heading)
         header = planHeader,
         rows = {},
         selection = {},
-        title = wrapped(planHeader, "GameFontNormalLarge", Theme.colors.gold, 114),
+        title = titleStyle(wrapped(planHeader, "GameFontNormalLarge", Theme.colors.gold, 114)),
         summary = wrapped(planFrame, "GameFontHighlight", Theme.colors.text, 4),
     }
     self.materialPlan = plan
@@ -496,6 +527,7 @@ function View.new(core, frame, heading)
             math.min(plan.guideScroll, math.max(0, self.content:GetHeight() - self.scroll:GetHeight()))
         )
     end)
+    styled(plan.back, "secondary", true)
     plan.back:SetPoint("TOPLEFT")
     self.openMaterialPlan = Theme.button(guide, L.rewardLeatherMaterialPlan, 280, 28, function()
         plan.guideScroll = self.scroll:GetVerticalScroll()
@@ -503,15 +535,16 @@ function View.new(core, frame, heading)
         self.scroll:SetVerticalScroll(0)
         self:refresh(true)
     end)
+    styled(self.openMaterialPlan, "secondary", true)
     self.openMaterialPlan:Hide()
-    local step = Theme.plate(guide)
+    local step = stepCard(Theme.plate(guide))
     self.step = step
-    local caption = wrapped(step, "GameFontNormalLarge", Theme.colors.gold, 12)
+    local caption = titleStyle(wrapped(step, "GameFontNormalLarge", Theme.colors.gold, 12))
     self.stepCaption = caption
     caption:SetText(L.rewardProfessionNextStep)
     caption:SetPoint("TOPLEFT", 12, -9)
     self.progressTrack = Theme.plate(guide)
-    self.progressFill = Theme.rectangle(self.progressTrack, Theme.colors.mint, "ARTWORK")
+    self.progressFill = Theme.rectangle(self.progressTrack, Theme.colors.gold, "ARTWORK")
     self.progressFill:SetPoint("TOPLEFT", 1, -1)
     self.progressFill:SetHeight(6)
     self.recipeRow = itemRow(guide)
@@ -519,11 +552,12 @@ function View.new(core, frame, heading)
     self.nativeRecipe = Theme.button(guide, L.rewardGuardianOpenNative, 220, 28, function()
         self:openGuardianRecipe()
     end)
+    styled(self.nativeRecipe, "primary", true)
     self.nativeRecipeStatus = wrapped(guide, "GameFontHighlightSmall", Theme.colors.muted, 4)
     self.nativeRecipe:Hide()
     self.nativeRecipeStatus:Hide()
     self.patternRow = itemRow(guide)
-    self.reagentTitle = wrapped(guide, "GameFontNormal", Theme.colors.gold, 4)
+    self.reagentTitle = titleStyle(wrapped(guide, "GameFontNormal", Theme.colors.gold, 4))
     for i = 1, 6 do
         self.reagentRows[i] = itemRow(guide)
     end
@@ -539,7 +573,9 @@ function View.new(core, frame, heading)
             platform:read(worldMap(api), self.mapID)
         end
     end)
+    styled(self.openMap, "primary", true)
     local body = Theme.label(step, "GameFontHighlight", Theme.colors.text)
+    Theme.font(body, "body")
     body:SetPoint("TOPLEFT", 12, -34)
     body:SetPoint("TOPRIGHT", -12, -34)
     body:SetJustifyH("LEFT")
@@ -569,11 +605,13 @@ function View.new(core, frame, heading)
         Theme.setText(self.body, table.concat(hint.lines, "\n"))
         self:layout()
     end)
+    styled(self.threadChoice, "secondary", true)
     self.threadChoice:Hide()
     local details = Theme.button(guide, L.rewardProfessionMaterialCheck, 200, 26, function()
         self.showRecipe = not self.showRecipe
         self:refresh(true)
     end)
+    styled(details, "secondary", true)
     local materials = Theme.label(guide, "GameFontHighlight", Theme.colors.muted)
     materials:SetJustifyH("LEFT")
     materials:SetWordWrap(true)
@@ -663,10 +701,11 @@ function View:presentSkills(skills)
                 self.scroll:SetVerticalScroll(0)
                 self:refresh(true)
             end)
+            Theme.outline(card, Theme.colors.panelEdge, 1, 0, "ARTWORK")
             card.icon = card:CreateTexture(nil, "ARTWORK")
             card.icon:SetSize(54, 54)
             card.icon:SetPoint("TOPLEFT", 16, -16)
-            card.label = wrapped(card, "GameFontNormalLarge", Theme.colors.gold, 82)
+            card.label = titleStyle(wrapped(card, "GameFontNormalLarge", Theme.colors.gold, 82))
             card.label:SetPoint("TOPRIGHT", -38, -18)
             card.marker = Theme.label(card, "GameFontNormalLarge", Theme.colors.gold)
             card.marker:SetPoint("TOPRIGHT", -16, -16)
@@ -679,7 +718,8 @@ function View:presentSkills(skills)
                 local label = wrapped(card, "GameFontHighlight", Theme.colors.text, 16)
                 local track = Theme.rectangle(card, Theme.colors.divider, "BORDER")
                 track:SetHeight(3)
-                local fill = Theme.rectangle(card, Theme.colors.mint, "ARTWORK")
+                local fill =
+                    Theme.rectangle(card, row == 1 and Theme.colors.gold or Theme.colors.success, "ARTWORK")
                 fill:SetPoint("TOPLEFT", track, "TOPLEFT")
                 fill:SetHeight(3)
                 card.ranks[row] = { label = label, track = track, fill = fill }
@@ -1658,21 +1698,125 @@ function View:presentFarmingRoute(farm, coverage, skill, faction)
     Theme.setText(farm.routeToggle, farm.routeExpanded and L.farmRouteCollapse or L.farmRouteExpand)
 end
 
+-- The Raccogli/Asta source of an action, nil for the other kinds.
+local function sourceOf(action)
+    if action.kind == "gather" then
+        return "gather"
+    elseif action.kind == "purchase" and action.source == "auction" then
+        return "auction"
+    end
+end
+
+local function materialRow(view, farm, index)
+    local row = farm.materialRows[index]
+    if row then
+        return row
+    end
+    row = Theme.tableRow(farm.frame)
+    addon.Widgets.itemIcon(row, 24, 10)
+    row.name = Theme.text(row, "body", Theme.colors.text)
+    row.name:SetPoint("LEFT", 42, 0)
+    row.name:SetWordWrap(false)
+    row.count = Theme.text(row, "meta", Theme.colors.secondary)
+    row.count:SetJustifyH("RIGHT")
+    row.source = Theme.segmented(
+        row,
+        { { "gather", L.farmSourceGather }, { "auction", L.farmSourceAuction } },
+        function(key)
+            view.farmSource[row.materialID] = key
+            view:refresh(true)
+        end,
+        26
+    )
+    row.source:SetPoint("RIGHT", -8, 0)
+    row.vendor = Theme.chip(row, "sky", L.farmSourceVendor)
+    row.vendor:SetPoint("RIGHT", -8, 0)
+    farm.materialRows[index] = row
+    return row
+end
+
+-- Materials of the current batch: icon, name, bags/total and the source.
+-- Returns the set of materials whose source the player can switch.
+function View:presentFarmMaterials(farm, current)
+    local platform = self.core.platform
+    local switchable, order, priced, price = {}, {}, true, 0
+    local count = 0
+    for _, material in ipairs(current and current.materials or {}) do
+        count = count + 1
+        local row = materialRow(self, farm, count)
+        local gather, auction, vendor
+        for _, action in ipairs(material.actions) do
+            local source = sourceOf(action)
+            gather = gather or source == "gather"
+            auction = auction or (source == "auction" and action)
+            vendor = vendor or (action.kind == "purchase" and action.source == "vendor")
+        end
+        local canSwitch = gather and auction and (material.uncovered or 0) > 0
+        if canSwitch then
+            switchable[material.id] = true
+            order[#order + 1] = material.id
+            if auction.priceKnown and type(auction.unitPrice) == "number" then
+                price = price + auction.unitPrice * (auction.quantity or 0)
+            else
+                priced = false
+            end
+        end
+        row.materialID = material.id
+        addon.Widgets.setItem(row, material.id)
+        local name = addon.NameCatalog.itemName(platform, material.id)
+            or (sourceText[material.id] and sourceText[material.id].name)
+            or farmItems[material.id]
+        Theme.setText(row.name, addon.Widgets.display(name or ("#" .. material.id)))
+        Theme.setText(
+            row.count,
+            ("%d/%d"):format(math.min(material.inBags or 0, material.total), material.total)
+        )
+        row.source:SetShown(canSwitch and true or false)
+        row.vendor:SetShown(not canSwitch and vendor and (material.uncovered or 0) > 0 or false)
+        local right = canSwitch and row.source or row.vendor:IsShown() and row.vendor or nil
+        row.count:ClearAllPoints()
+        if right then
+            row.count:SetPoint("RIGHT", right, "LEFT", -10, 0)
+            row.source.select(self.farmSource[material.id] or "gather")
+        else
+            row.count:SetPoint("RIGHT", -12, 0)
+        end
+        row.name:SetPoint("RIGHT", row.count, "LEFT", -8, 0)
+        Theme.stripeRow(row, count)
+        row:Show()
+    end
+    for index = count + 1, #farm.materialRows do
+        farm.materialRows[index]:Hide()
+    end
+    farm.materialsTitle:SetShown(count > 0)
+    farm.switchable = order
+    local pending = false
+    for _, id in ipairs(order) do
+        pending = pending or self.farmSource[id] ~= "auction"
+    end
+    local coin = priced and #order > 0 and platform.api.GetCoinTextureString
+    coin = coin and platform:read(coin, price)
+    Theme.setText(farm.buyAll, coin and L.farmBuyAllPrice:format(coin) or L.farmBuyAll)
+    farm.buyAll:SetShown(count > 0 and #order > 0)
+    farm.buyAll:SetEnabled(pending)
+    return switchable
+end
+
 function View:presentFarming(skill, faction, level, record, withdrawal)
     local farm = self.farmingPanel
     if not farm then
         local frame = CreateFrame("Frame", nil, self.guide)
         frame:SetAllPoints(self.guide)
-        local action = Theme.plate(frame)
+        local action = stepCard(Theme.plate(frame))
         addon.Widgets.itemIcon(action, 48, 10)
-        local title = wrapped(action, "GameFontNormalLarge", Theme.colors.gold, 70)
+        local title = titleStyle(wrapped(action, "GameFontNormalLarge", Theme.colors.gold, 70))
         Theme.setText(title, L.rewardProfessionNextStep)
         action.label = wrapped(action, "GameFontHighlight", Theme.colors.text, 70)
         action.label:SetPoint("TOPLEFT", 70, -32)
         action.label:SetPoint("TOPRIGHT", -8, -32)
         action.detail = wrapped(action, "GameFontHighlightSmall", Theme.colors.muted, 70)
         local progressTrack = Theme.plate(frame)
-        local progressFill = Theme.rectangle(progressTrack, Theme.colors.mint, "ARTWORK")
+        local progressFill = Theme.rectangle(progressTrack, Theme.colors.gold, "ARTWORK")
         progressFill:SetPoint("TOPLEFT", 1, -1)
         progressFill:SetPoint("BOTTOMLEFT", 1, 1)
         farm = {
@@ -1692,6 +1836,22 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
         farm.toggle = Theme.button(frame, L.farmToggleOff, 234, 28, function()
             self:setGuidamiActive(not self.farmingEnabled, true)
         end)
+        styled(farm.routeToggle, "secondary", true)
+        styled(farm.toggle, "primary", true)
+        -- Materials of the current batch, each with its own Raccogli/Asta
+        -- source when both are possible, and one button that buys them all.
+        farm.materialsTitle = Theme.section(frame, L.farmMaterials)
+        farm.materialRows = {}
+        farm.buyAll = styled(
+            Theme.button(frame, L.farmBuyAll, 234, 30, function()
+                for _, id in ipairs(farm.switchable or {}) do
+                    self.farmSource[id] = "auction"
+                end
+                self:refresh(true)
+            end),
+            "secondary",
+            true
+        )
         if addon.FarmZoneMap then
             farm.mapButtons = {}
             for index = 1, 2 do
@@ -1728,6 +1888,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                     farmingMapButtons(farm, platform)
                     self:layout()
                 end)
+                styled(button, "secondary", true)
                 button:Hide()
                 farm.mapButtons[slot] = button
             end
@@ -1735,6 +1896,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
         self.farmingPanel = farm
     end
     farm.frame:Show()
+    self.farmSource = self.farmSource or {}
     farm.progress = skill.rank / skill.maximum
     farm.progressFill:SetShown(skill.rank > 0)
     self.legacyGuide:Hide()
@@ -1829,6 +1991,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
         summary[#summary + 1] = ("%d × %s"):format(row.total, addon.Widgets.display(name or ("#" .. row.id)))
     end
     farm.batchSummary:SetShown(#summary > 0)
+    local switchable = self:presentFarmMaterials(farm, current)
     Theme.setText(farm.batchSummary, table.concat(summary, " · "))
     farm.objectiveProgress = nil
     if not complete then
@@ -1844,8 +2007,12 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             end
         end
         for _, row in ipairs(current and current.materials or {}) do
+            local preferred = switchable[row.id] and self.farmSource[row.id]
             for _, action in ipairs(row.actions) do
                 local priority = farmingPriority(action)
+                if preferred and (sourceOf(action) or preferred) ~= preferred then
+                    priority = nil
+                end
                 if priority and (not choice or priority < farmingPriority(choice)) then
                     choice, material = action, row
                 end
