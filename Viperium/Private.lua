@@ -108,6 +108,171 @@ function Private:lastLeatherworkingPlan(skill, recipe)
     return saved
 end
 
+-- Profession reads (ProfessionAdvice.capture) persist per character, so one
+-- open of the profession window is enough until the rank, the cap or the
+-- learned recipes change. Data from SavedVariables is copied field by field
+-- and validated on both write and read; anything malformed is dropped.
+local CAPTURE_SCHEMA = 1
+local difficulties = { optimal = true, medium = true, easy = true }
+local gateStates = { clear = true, gated = true, unknown = true }
+
+local function copyMaterials(slots)
+    if type(slots) ~= "table" or #slots < 1 or #slots > 20 then
+        return nil
+    end
+    local copy = {}
+    for _, slot in ipairs(slots) do
+        local options = type(slot) == "table" and slot.options
+        if
+            not addon.isInteger(slot.quantity, 1, 65535)
+            or type(options) ~= "table"
+            or #options < 1
+            or #options > 16
+        then
+            return nil
+        end
+        local list = {}
+        for _, option in ipairs(options) do
+            if type(option) ~= "table" or not addon.isInteger(option.id, 1, 4294967295) then
+                return nil
+            end
+            list[#list + 1] = { id = option.id, currency = option.currency == true or nil }
+        end
+        copy[#copy + 1] = { quantity = slot.quantity, options = list }
+    end
+    return copy
+end
+
+local function copyObservation(observation)
+    if type(observation) ~= "table" or type(observation.values) ~= "table" or #observation.values > 16 then
+        return nil
+    end
+    local values = {}
+    for _, value in ipairs(observation.values) do
+        if
+            type(value) == "table"
+            and addon.isInteger(value.category, 0, 255)
+            and type(value.name) == "string"
+            and #value.name <= 96
+        then
+            local met = value.met
+            values[#values + 1] = {
+                category = value.category,
+                name = value.name,
+                met = type(met) == "boolean" and met or nil,
+            }
+        end
+    end
+    return { listKnown = observation.listKnown == true, values = values }
+end
+
+local function copyCaptureRecipe(row, conversion)
+    if type(row) ~= "table" or not addon.isInteger(row.id, 1, 4294967295) then
+        return nil
+    end
+    local copy = {
+        id = row.id,
+        item = addon.isInteger(row.item, 1, 4294967295) and row.item or nil,
+        outputMinimum = addon.isInteger(row.outputMinimum, 0, 65535) and row.outputMinimum or nil,
+        outputMaximum = addon.isInteger(row.outputMaximum, 0, 65535) and row.outputMaximum or nil,
+        materials = copyMaterials(row.materials),
+    }
+    if conversion then
+        if row.conversionOnly ~= true then
+            return nil
+        end
+        copy.conversionOnly = true
+        return copy
+    end
+    if type(row.name) ~= "string" or #row.name > 160 or not difficulties[row.difficulty] then
+        return nil
+    end
+    copy.name = row.name
+    copy.difficulty = row.difficulty
+    copy.skillUpConfirmed = row.skillUpConfirmed == true
+    copy.gates = gateStates[row.gates] and row.gates or "unknown"
+    copy.requirementObservation = copyObservation(row.requirementObservation)
+    copy.requirementsObservedAt = addon.isInteger(row.requirementsObservedAt, 1, 4294967295)
+            and row.requirementsObservedAt
+        or nil
+    return copy
+end
+
+local function copyCapture(capture)
+    if
+        type(capture) ~= "table"
+        or not addon.isInteger(capture.maximum, 1, 1000)
+        or not addon.isInteger(capture.rank, 0, capture.maximum)
+        or type(capture.recipes) ~= "table"
+        or #capture.recipes > 1024
+    then
+        return nil
+    end
+    local recipes = {}
+    for _, row in ipairs(capture.recipes) do
+        local copy = copyCaptureRecipe(row)
+        if not copy then
+            return nil
+        end
+        recipes[#recipes + 1] = copy
+    end
+    for _, key in ipairs({ "ruggedConversion", "lightConversion" }) do
+        if capture.recipes[key] ~= nil then
+            recipes[key] = copyCaptureRecipe(capture.recipes[key], true)
+        end
+    end
+    return { rank = capture.rank, maximum = capture.maximum, recipes = recipes }
+end
+
+function Private:rememberProfessionCapture(skill, capture)
+    local copy = addon.isInteger(skill, 1, 100000) and copyCapture(capture)
+    local record = copy and self:record()
+    if not record then
+        return false
+    end
+    local saved = type(record.professionCaptures) == "table" and record.professionCaptures or {}
+    copy.schema, copy.at = CAPTURE_SCHEMA, self.platform:serverTime()
+    saved[skill] = copy
+    record.professionCaptures = saved
+    return true
+end
+
+-- The saved reads of the current character, skill ID -> capture.
+function Private:professionCaptures()
+    local record = self:record()
+    local saved = record and record.professionCaptures
+    local result = {}
+    if type(saved) ~= "table" then
+        return result
+    end
+    for skill, capture in pairs(saved) do
+        local copy = addon.isInteger(skill, 1, 100000)
+            and type(capture) == "table"
+            and capture.schema == CAPTURE_SCHEMA
+            and copyCapture(capture)
+        if copy then
+            result[skill] = copy
+        else
+            saved[skill] = nil
+        end
+    end
+    return result
+end
+
+-- Drops saved reads: one skill, or all of them (a newly learned recipe).
+function Private:forgetProfessionCaptures(skill)
+    local record = self:record()
+    local saved = record and record.professionCaptures
+    if type(saved) ~= "table" then
+        return
+    end
+    if skill then
+        saved[skill] = nil
+    else
+        record.professionCaptures = nil
+    end
+end
+
 function Private:progression(guid)
     local record = self:record(guid)
     return record and type(record.progression) == "table" and record.progression or nil

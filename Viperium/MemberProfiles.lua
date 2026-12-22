@@ -298,23 +298,32 @@ function MemberProfiles:refreshProfile(now)
                         if category == "professions" then
                             local retired = Profile.retireReplacedProfessions(profile, data)
                             local activity = self.core.activities
-                            if
-                                activity.professionOwner == self.core.character and activity.professionRecipes
-                            then
+                            local captures = type(activity.professionCaptures) == "function"
+                                    and activity:professionCaptures()
+                                or (
+                                    activity.professionOwner == self.core.character
+                                    and activity.professionRecipes
+                                )
+                            if captures then
                                 local former = profile.professions
-                                local cleared = false
-                                for id in pairs(activity.professionRecipes) do
+                                local dropped = {}
+                                for id in pairs(captures) do
                                     -- The reader retains old removal markers for transport; an unchanged
                                     -- marker is not a new local removal, even in the same second.
                                     local newlyRemoved = data.removed
                                         and data.removed[id]
                                         and not (former and former.removed and former.removed[id])
                                     if (retired and retired[id]) or newlyRemoved then
-                                        activity.professionRecipes[id], cleared = nil, true
+                                        dropped[#dropped + 1] = id
                                     end
                                 end
-                                if cleared then
-                                    activity:invalidate()
+                                for _, id in ipairs(dropped) do
+                                    if type(activity.forgetProfessionCaptures) == "function" then
+                                        activity:forgetProfessionCaptures(id)
+                                    else
+                                        captures[id] = nil
+                                        activity:invalidate()
+                                    end
                                 end
                             end
                         end

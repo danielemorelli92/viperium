@@ -1183,3 +1183,144 @@ test("recommendations open on their page after owner decision B", function()
     equal(page({ family = "profession", kind = "craft", id = 165 }), "rewardRecipeMaterials")
     equal(page({ family = "profession", kind = "profession", id = 185 }), "rewardRecipeMaterials")
 end)
+
+test("an English-client profession read persists per character until the rank or recipes change", function()
+    local platform = addon.Platform.new({})
+    local api = platform.api
+    local guid, rank, now = "Player-1-0000AAAA", 205, 1000
+    api.UnitGUID = function()
+        return guid
+    end
+    api.GetCurrentRegion = function()
+        return 1
+    end
+    api.GetServerTime = function()
+        return now
+    end
+    api.GetProfessions = function()
+        return 1, 2
+    end
+    api.GetProfessionInfo = function(index)
+        if index == 1 then
+            return "Leatherworking", nil, rank, 225, 0, 0, 165
+        end
+        return "Skinning", nil, 281, 300, 0, 0, 393
+    end
+    local learned = { [10548] = true, [10487] = true }
+    local trades = {
+        IsTradeSkillReady = function()
+            return true
+        end,
+        -- The client's own (English) names, with the expansion child line
+        -- under the 165 parent, as the retail-style API reports them.
+        GetChildProfessionInfo = function()
+            return {
+                professionID = 2525,
+                professionName = "Classic Leatherworking",
+                parentProfessionID = 165,
+                parentProfessionName = "Leatherworking",
+            }
+        end,
+        GetAllRecipeIDs = function()
+            return { 10548, 10487, 10490 }
+        end,
+        GetRecipeInfo = function(id)
+            return {
+                name = id == 10548 and "Nightscape Pants" or "Recipe " .. id,
+                learned = learned[id] == true,
+                relativeDifficulty = id == 10548 and 0 or 1,
+                canSkillUp = true,
+                disabled = false,
+            }
+        end,
+        GetProfessionInfoByRecipeID = function()
+            return { professionID = 2525, parentProfessionID = 165, parentProfessionName = "Leatherworking" }
+        end,
+        GetRecipeSchematic = function(id)
+            return {
+                recipeID = id,
+                quantityMin = 1,
+                quantityMax = 1,
+                outputItemID = 8193,
+                reagentSlotSchematics = {
+                    { required = true, quantityRequired = 14, reagents = { { itemID = 4304 } } },
+                    { required = true, quantityRequired = 4, reagents = { { itemID = 4291 } } },
+                },
+            }
+        end,
+        GetRecipeRequirements = function()
+            return {}
+        end,
+    }
+    for _, key in ipairs({
+        "IsTradeSkillLinked",
+        "IsTradeSkillGuild",
+        "IsTradeSkillGuildMember",
+        "IsNPCCrafting",
+    }) do
+        trades[key] = function()
+            return false
+        end
+    end
+    api.C_TradeSkillUI = trades
+    local settings = {}
+    local function session(character)
+        local core = { character = character, platform = platform }
+        core.private = addon.Private.new(platform, settings)
+        core.activities = addon.Activities.new(core)
+        return core
+    end
+    local skill = { id = 165, name = "Leatherworking", rank = 205, maximum = 225 }
+    local record = { farmInventory = { bags = { complete = true, observedAt = 1, containers = {} } } }
+    local function status(core)
+        local captures = core.activities:professionCaptures()
+        return addon.FarmLeatherworkingSlice.plan(skill, captures[165], record, "Horde").status
+    end
+
+    -- Before any read the guide waits for the profession window.
+    local first = session("Muzio")
+    equal(status(first), "await_recipe_observation")
+    -- One open of the window: the scan keys the read by the 165 parent line.
+    local groups = addon.RecipeReader.scan(platform, now, nil, function(id, rows)
+        first.activities:observeProfession(id, rows)
+    end)
+    equal(groups[165].name, "Leatherworking")
+    local live = first.activities:professionCaptures()[165]
+    equal(live.rank, 205)
+    assert(status(first) ~= "await_recipe_observation")
+    equal(first.activities:professionCaptures()[2525], nil)
+
+    -- Relog: a new session restores the same read from SavedVariables.
+    local relog = session("Muzio")
+    local saved = relog.activities:professionCaptures()[165]
+    assert(saved and saved ~= live and saved.rank == 205 and saved.maximum == 225)
+    equal(saved.recipes[1].id, 10548)
+    equal(saved.recipes[1].name, "Nightscape Pants")
+    equal(status(relog), status(first))
+    -- Same table for the whole session, so views can compare by identity.
+    equal(relog.activities:professionCaptures()[165], saved)
+
+    -- Another character never sees this read.
+    guid = "Player-1-0000BBBB"
+    equal(session("Alt").activities:professionCaptures()[165], nil)
+    guid = "Player-1-0000AAAA"
+
+    -- A malformed saved read is dropped, not trusted.
+    local key = "1:Player-1-0000AAAA"
+    settings.privateCharacters[key].professionCaptures[165].recipes[1].difficulty = "trivial"
+    equal(session("Muzio").activities:professionCaptures()[165], nil)
+    equal(settings.privateCharacters[key].professionCaptures[165], nil)
+
+    -- A rank change makes the read stale; learning a recipe drops it.
+    addon.RecipeReader.scan(platform, now, nil, function(id, rows)
+        relog.activities:observeProfession(id, rows)
+    end)
+    skill.rank = 206
+    equal(status(session("Muzio")), "await_recipe_observation")
+    skill.rank = 205
+    local learner = session("Muzio")
+    assert(learner.activities:professionCaptures()[165])
+    equal(learner.activities:forgetProfessionCaptures(), true)
+    equal(learner.activities:professionCaptures()[165], nil)
+    equal(session("Muzio").activities:professionCaptures()[165], nil)
+end)

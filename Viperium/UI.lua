@@ -1598,18 +1598,19 @@ function UI:build()
         lines[#lines + 1] = "PROF_SKILL 393 | " .. professionStatus(393)
 
         local activities = core.activities
-        local observed = not isRemoved(165)
-            and activities
+        local captures = activities
             and core.character ~= nil
-            and activities.professionOwner == core.character
-            and type(activities.professionRecipes) == "table"
-            and type(activities.professionRecipes[165]) == "table"
+            and (
+                type(activities.professionCaptures) == "function" and activities:professionCaptures()
+                or activities.professionOwner == core.character and activities.professionRecipes
+            )
+        local observed = not isRemoved(165) and type(captures) == "table" and type(captures[165]) == "table"
 
         lines[#lines + 1] = "PROF_RECIPES 165 | " .. (observed and "OBSERVED_TRACE" or "UNTESTED")
 
         local trace, observation = "not_captured", nil
         if observed then
-            for _, recipe in ipairs(activities.professionRecipes[165].recipes or {}) do
+            for _, recipe in ipairs(captures[165].recipes or {}) do
                 if recipe.id == 1255081 then
                     trace, observation = "not_observed", recipe.requirementObservation
                     break

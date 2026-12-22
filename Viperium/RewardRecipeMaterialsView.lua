@@ -5,6 +5,17 @@ local function skillName(skill)
     return entry and entry.label and L[entry.label] or addon.Widgets.display(skill.name)
 end
 
+-- The current character's profession reads (live or saved), nil for others.
+local function professionCaptures(activities, owner)
+    if not activities then
+        return nil
+    end
+    if type(activities.professionCaptures) == "function" then
+        return owner == activities.core.character and activities:professionCaptures() or nil
+    end
+    return activities.professionOwner == owner and activities.professionRecipes or nil
+end
+
 local function leatherworkingRow(lines, name, stock)
     if stock and stock.have ~= nil then
         local missing = stock.need - stock.have
@@ -812,9 +823,8 @@ function View.new(core, frame, heading)
         end
         if
             self.owner ~= self.core.character
-            or activities.professionOwner ~= self.owner
-            or not activities.professionRecipes
-            or activities.professionRecipes[self.selectedSkill] ~= self.capture
+            or not professionCaptures(activities, self.owner)
+            or professionCaptures(activities, self.owner)[self.selectedSkill] ~= self.capture
             or self.bags ~= (self.core.upgrades.bagRevision or 0)
         then
             hint.lines[hint.index] = ""
@@ -1914,11 +1924,8 @@ function View.farmingDiagnostic(core, profile, view)
         if diagnostic then
             mode = view.farmingEnabled and diagnostic.mode or "off"
             local activities = core.activities
-            local capture = activities
-                    and activities.professionOwner == core.character
-                    and activities.professionRecipes
-                    and activities.professionRecipes[165]
-                or nil
+            local captures = professionCaptures(activities, core.character)
+            local capture = captures and captures[165] or nil
             if mode == "off" then
                 action, reason, map = "none", "consultation", "closed"
             elseif
@@ -2899,7 +2906,7 @@ function View:refresh(force)
             and core.private:farmWithdrawal(record)
         or nil
     local activities = core.activities
-    local captured = activities.professionOwner == owner and activities.professionRecipes
+    local captured = professionCaptures(activities, owner)
     local priorCapture = captured and captured[self.selectedSkill]
     local member = core.roster and core.roster.members[owner]
     local level = member and member.level

@@ -19,13 +19,57 @@ function Service:reset()
     self.followUp = nil
 end
 
-function Service:observeProfession(skill, rows)
-    if self.professionOwner ~= self.core.character then
-        self.professionOwner, self.professionRecipes = self.core.character, {}
+-- The profession reads of the current character: this session's, or the
+-- ones saved by Private at the last open of each profession window.
+function Service:professionCaptures()
+    local core = self.core
+    if core.character == nil then
+        return nil
     end
-    self.professionRecipes = self.professionRecipes or {}
-    self.professionRecipes[skill] = addon.ProfessionAdvice.capture(self.core.platform, skill, rows)
+    if self.professionOwner ~= core.character or type(self.professionRecipes) ~= "table" then
+        self.professionOwner, self.professionRecipes = core.character, {}
+        local private = core.private
+        if private and type(private.professionCaptures) == "function" then
+            self.professionRecipes = private:professionCaptures() or {}
+        end
+    end
+    return self.professionRecipes
+end
+
+function Service:observeProfession(skill, rows)
+    local captures = self:professionCaptures() or {}
+    local capture = addon.ProfessionAdvice.capture(self.core.platform, skill, rows)
+    captures[skill] = capture
+    self.professionRecipes = captures
+    local private = self.core.private
+    if capture and private and type(private.rememberProfessionCapture) == "function" then
+        private:rememberProfessionCapture(skill, capture)
+    end
     self:invalidate()
+end
+
+-- Drops reads that no longer describe the profession window: one skill
+-- (the profession was dropped), or all of them (a recipe was learned).
+function Service:forgetProfessionCaptures(skill)
+    local captures = self.professionOwner == self.core.character and self.professionRecipes
+    local changed = false
+    if type(captures) == "table" then
+        if skill then
+            changed = captures[skill] ~= nil
+            captures[skill] = nil
+        else
+            changed = next(captures) ~= nil
+            self.professionRecipes = {}
+        end
+    end
+    local private = self.core.private
+    if private and type(private.forgetProfessionCaptures) == "function" then
+        private:forgetProfessionCaptures(skill)
+    end
+    if changed then
+        self:invalidate()
+    end
+    return changed
 end
 
 function Service:invalidateLeatherworkingCraft(item)
@@ -36,9 +80,7 @@ function Service:invalidateLeatherworkingCraft(item)
     end
     for _, recipe in pairs(capture.recipes) do
         if recipe.item == item then
-            captures[165] = nil
-            self:invalidate()
-            return true
+            return self:forgetProfessionCaptures(165)
         end
     end
     return false
@@ -250,7 +292,7 @@ function Service:scan(member, level, now)
             remaining, started = 80, platform:read(timer)
         end
     end
-    local observed = self.professionOwner == core.character and self.professionRecipes or nil
+    local observed = self:professionCaptures()
     result.professions, result.hasProfessions =
         addon.ProfessionAdvice.plan(platform, observed, level, faction, step)
     local guided = addon.ProfessionAdvice.guidedQuests(result.professions)
