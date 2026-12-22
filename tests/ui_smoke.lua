@@ -1672,7 +1672,7 @@ do
     local craftingView = mainUi.crafting
     equal(craftingView.screen, "detail")
     equal(craftingView.detailCrumb.place.text, runtime.L.craftOrderOf:format(player.name))
-    equal(craftingView.nodes[1].mark.text, "✓")
+    equal(craftingView.nodes[1].mark.text, "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t")
     equal(craftingView.nodes[2].mark.text, "2")
     -- The narrow page shows one panel at a time: the history is a link away.
     assert(not shown(craftingView.timeline[1]))
@@ -1884,7 +1884,7 @@ do
     local weekly = assert(activeControl(runtime.L.calendarPatterns.weekly))
     weekly.scripts.OnClick(weekly)
     equal(previewChips(), 4)
-    local fewer = assert(activeControl("−"))
+    local fewer = assert(activeControl("-"))
     fewer.scripts.OnClick(fewer)
     equal(previewChips(), 3)
     local never = assert(activeControl(runtime.L.calendarPatternNever))

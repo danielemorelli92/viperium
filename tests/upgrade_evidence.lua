@@ -4500,7 +4500,7 @@ local function shieldBlockUnweighted(renderShield)
     equal(result.blockValueScored, nil)
     assert(not Upgrade.isRecommendation(result))
     if renderShield then
-        renderShield(core, result, "10 → 30 (+20)", nil)
+        renderShield(core, result, "10 » 30 (+20)", nil)
     end
     equal(core.upgrades:compare(878, nil, nil, true), nil)
 end

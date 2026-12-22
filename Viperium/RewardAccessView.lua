@@ -15,7 +15,7 @@ local captions = {
 }
 local stateChips = { ready = "green", locked = "grey", active = "sky", verify = "gold" }
 local markers = {
-    done = { "green", "✓" },
+    done = { "green", "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t" },
     current = { "gold" },
     todo = { "grey" },
 }

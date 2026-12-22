@@ -269,7 +269,7 @@ local function setNode(circle, index, mode)
     circle.ring:SetVertexColor(unpack(color))
     circle.mark:SetTextColor(unpack(color))
     circle.label:SetTextColor(unpack(color))
-    Theme.setText(circle.mark, done and "✓" or tostring(index))
+    Theme.setText(circle.mark, done and "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t" or tostring(index))
 end
 
 function View:buildDetail(detail)

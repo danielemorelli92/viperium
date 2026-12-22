@@ -239,7 +239,10 @@ function View:drawSteps(status, width, y)
         row.marker.fill:SetColorTexture(unpack(palette[1]))
         Theme.setOutline(row.marker.edges, palette[2])
         row.marker.label:SetTextColor(unpack(palette[3]))
-        Theme.setText(row.marker.label, entry.state == "done" and "✓" or tostring(index))
+        Theme.setText(
+            row.marker.label,
+            entry.state == "done" and "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t" or tostring(index)
+        )
         row.text:SetTextColor(unpack(entry.state == "open" and colors.text or colors.muted))
         row:ClearAllPoints()
         row:SetPoint("TOPLEFT", 0, -y)

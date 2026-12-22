@@ -905,7 +905,7 @@ function Theme.layoutChoices(group, width)
     return height
 end
 
---- A − value + stepper. `onStep(delta)` receives -1 or 1.
+--- A - value + stepper. `onStep(delta)` receives -1 or 1.
 function Theme.stepper(parent, onStep, width)
     local stepper = CreateFrame("Frame", nil, parent)
     stepper:SetSize(width or 96, 30)
@@ -922,7 +922,7 @@ function Theme.stepper(parent, onStep, width)
         control:SetPoint(point)
         return control
     end
-    stepper.less = side("−", -1, "LEFT")
+    stepper.less = side("-", -1, "LEFT")
     stepper.more = side("+", 1, "RIGHT")
     stepper.value = Theme.text(stepper, "body", colors.text)
     stepper.value:SetPoint("CENTER")

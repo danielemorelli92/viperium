@@ -225,7 +225,7 @@ function View:finishLayout(height)
 end
 
 -- The banner of a guide: "Percorso condiviso" with two professions, else
--- "Percorso"; each bar shows rank → cap of the current rank.
+-- "Percorso"; each bar shows rank -> cap of the current rank.
 function View:presentBanner(selected)
     local rows
     if selected.farmingSkinning then
@@ -866,7 +866,7 @@ function View:updateChoiceStates()
         local focused = i == self.choiceFocus or card.hovered == true
         local lastOpened = card.skillID ~= nil and card.skillID == self.lastOpenedSkill
         card.marker:SetShown(focused or lastOpened)
-        Theme.setText(card.marker, focused and "›" or "✓")
+        Theme.setText(card.marker, focused and "›" or "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t")
         card.focusLine:SetShown(focused)
     end
 end
@@ -1621,7 +1621,7 @@ function View:presentLeatherMaterialPlan(skill, route, recipes, stock)
             end
             local status = table.concat(statuses, " · ")
             outcomes[#outcomes + 1] = label .. " · " .. status
-            label = "✓ " .. label .. "\n" .. status
+            label = "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t " .. label .. "\n" .. status
         else
             label = "+ " .. label
         end

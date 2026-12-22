@@ -615,7 +615,7 @@ assert(not combined.marker.shown)
 combined.click(combined)
 assert(view.guide.shown and not combined.shown and view.selectedSkill == "combined")
 view.back.click()
-assert(not view.guide.shown and combined.shown and combined.marker.text == "✓")
+assert(not view.guide.shown and combined.shown and combined.marker.text == "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t")
 local previousRank = combined.ranks[1]
 fishing.rank = 92
 current.professions = {values = {leather, firstAid, skinning, cooking, fishing}}

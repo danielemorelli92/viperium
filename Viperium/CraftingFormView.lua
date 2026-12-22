@@ -240,7 +240,7 @@ function View:buildMaterials(parent)
     self.materialRemove:SetPoint("RIGHT", save, "LEFT", -8, 0)
 end
 
--- A − [n] + stepper around a numeric field.
+-- A - [n] + stepper around a numeric field.
 local function stepper(parent)
     local box = CreateFrame("Frame", nil, parent)
     box:SetSize(120, 34)
@@ -254,7 +254,7 @@ local function stepper(parent)
         local value = (tonumber(field:GetText()) or 0) + delta
         field:SetText(tostring(math.max(1, math.min(Order.maxQuantity, value))))
     end
-    local minus = Theme.button(box, "−", 34, 34, function()
+    local minus = Theme.button(box, "-", 34, 34, function()
         step(-1)
     end, true)
     minus:SetPoint("LEFT")

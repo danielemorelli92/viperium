@@ -181,7 +181,7 @@ function View:refresh()
     self.previous:SetShown(pages > 1)
     self.next:SetShown(pages > 1)
     local status = self.message or relay.status or "relayReadOnly"
-    Theme.setText(self.notice, "● " .. L[status])
+    Theme.setText(self.notice, "• " .. L[status])
     self.notice:SetTextColor(unpack(statusColors[status] or colors.muted))
     Theme.setText(self.section.label, L.relayListTitle:format(L.relayKinds[self.kind], #rows):upper())
     self.empty:SetShown(#rows == 0)
