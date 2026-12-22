@@ -74,6 +74,19 @@ function Presentation.gain(result)
     return gain, sign
 end
 
+-- The gain as a share of the whole worn score ("+2,4%"), or nil when the
+-- comparison carries no such base.
+function Presentation.percent(value)
+    if type(value) == "table" then
+        value = value.comparisonMetric == "score" and value.gainPercent or nil
+    end
+    if not finite(value) then
+        return nil
+    end
+    local formatted = Presentation.number(value, 1, true)
+    return (formatted:gsub("%.", ",")) .. "%"
+end
+
 function Presentation.summary(result)
     local metric = Presentation.metric(result)
     local gain, sign = Presentation.gain(result)
