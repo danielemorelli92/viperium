@@ -3,11 +3,30 @@ local WorldMap = {}
 addon.WorldMap = WorldMap
 
 -- The one way Viperium opens a map. Pages call these functions and never
--- the client's map API, so every button lands on the same map.
+-- the client's map API, so every button lands on the same map: the one the
+-- player's own map key opens.
 
 local function nativeOpener(api)
     local open = api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap)
     return type(open) == "function" and open or nil
+end
+
+-- An addon that replaces the world map takes over the map key with a click
+-- on its own button. The client reports that through its public binding API,
+-- so no addon is named or inspected here. Returns the button and the mouse
+-- button to click it with, or nil while the key opens the client's map.
+local function replacement(platform)
+    local api = platform.api
+    local key = platform:read(api.GetBindingKey, "TOGGLEWORLDMAP")
+    local action = type(key) == "string" and platform:read(api.GetBindingAction, key, true)
+    local name, mouse
+    if type(action) == "string" then
+        name, mouse = action:match("^CLICK ([^:]+):?(.*)$")
+    end
+    local button = name and api[name]
+    if type(button) == "table" and type(button.Click) == "function" then
+        return button, mouse ~= "" and mouse or "LeftButton"
+    end
 end
 
 local function coordinate(value)
@@ -53,22 +72,29 @@ end
 
 --- Whether a zone can be shown: buttons hide when it cannot.
 function WorldMap.available(platform)
-    return nativeOpener(platform.api) ~= nil
+    return nativeOpener(platform.api) ~= nil or replacement(platform) ~= nil
 end
 
 --- Opens the map on a zone (uiMapID) and, with coordinates (0-100), pins
---- the spot. Returns true when a map was asked to open; nothing happens in
+--- the spot. A replacement map opens where it chooses: its key carries no
+--- zone. Returns true when a map was asked to open; nothing happens in
 --- combat.
 function WorldMap.open(platform, map, x, y)
-    local open = nativeOpener(platform.api)
-    if not open or not addon.isInteger(map, 1, 100000) then
+    if not WorldMap.available(platform) or not addon.isInteger(map, 1, 100000) then
         return false
     end
     local combat = platform:read(platform.api.InCombatLockdown)
     if combat == true or combat == 1 then
         return false
     end
-    platform:read(open, map)
+    local button, mouse = replacement(platform)
+    if not button or not pcall(button.Click, button, mouse) then
+        local open = nativeOpener(platform.api)
+        if not open then
+            return false
+        end
+        platform:read(open, map)
+    end
     x, y = coordinate(x), coordinate(y)
     if x and y then
         placePin(platform, map, x, y)

@@ -72,7 +72,7 @@ local core = {
     ready = function() return true end,
     platform = {
         api = { UnitLevel = function() return level end },
-        read = function(_, fn, ...) return fn(...) end,
+        read = function(_, fn, ...) return fn and fn(...) end,
         serverTime = function() return 100 end,
     },
 }

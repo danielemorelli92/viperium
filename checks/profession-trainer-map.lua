@@ -196,4 +196,29 @@ assert(table.concat(calls, ",") == "open:1454", table.concat(calls, ","))
 api.OpenWorldMap = nil
 view:showSkill(129)
 assert(not view.trainerMap.shown and not view.openMap.shown)
+-- The map key taken over by another map addon: the buttons open that map,
+-- and fall back to the client's when the key or the button is not usable.
+do
+    local pressed = {}
+    local platform = { api = api, read = core.platform.read }
+    api.OpenWorldMap = function(map) pressed[#pressed + 1] = "native:" .. map end
+    api.GetBindingKey = function(name) return name == "TOGGLEWORLDMAP" and "M" or nil end
+    api.GetBindingAction = function(key, override)
+        assert(key == "M" and override == true)
+        return "CLICK OtherMapToggle:LeftButton"
+    end
+    combat = false
+    assert(addon.WorldMap.open(platform, 1411))
+    api.OtherMapToggle = { Click = function(_, mouse) pressed[#pressed + 1] = "other:" .. mouse end }
+    assert(addon.WorldMap.open(platform, 1411))
+    combat = true
+    assert(not addon.WorldMap.open(platform, 1411))
+    combat = false
+    api.OtherMapToggle.Click = function() error("broken") end
+    assert(addon.WorldMap.open(platform, 1411))
+    api.GetBindingAction = function() return "TOGGLEWORLDMAP" end
+    assert(addon.WorldMap.open(platform, 1411))
+    assert(table.concat(pressed, ",") == "native:1411,other:LeftButton,native:1411,native:1411")
+end
+
 print("PASS Professioni: Mostra sulla mappa apre la zona del maestro e mette il segnalino senza toccare quello del giocatore")
