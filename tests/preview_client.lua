@@ -1250,6 +1250,17 @@ function Client.new(options)
         return self._scrollChild
     end
 
+    -- A slider's thumb: the scroll frame positions it (SetVerticalScroll).
+    function Region:SetThumbTexture(texture)
+        if type(texture) == "table" then
+            self._thumb = texture
+        end
+    end
+
+    function Region:GetThumbTexture()
+        return self._thumb
+    end
+
     function Region:GetVerticalScrollRange()
         local child = self._scrollChild
         if not child then
@@ -1710,6 +1721,8 @@ function Client.new(options)
                 border:SetPoint("BOTTOMRIGHT", 0, 0)
                 border._builtin = "inputbox"
                 border:SetColorTexture(0.05, 0.05, 0.05, 0.9)
+                -- The client template's art pieces.
+                frame.Left, frame.Middle, frame.Right = border, border, border
             end
         end
     end

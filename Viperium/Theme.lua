@@ -76,6 +76,13 @@ local icons = {
     left = 20,
     right = 21,
     treasury = 22,
+    down = 23,
+    diamond = 24,
+    crest = 25,
+    check = 26,
+    search = 27,
+    dot = 28,
+    ring = 29,
 }
 
 -- Sizes in UI units at scale 1, from the mockup (1120×720 window).
@@ -1104,4 +1111,225 @@ function Theme.stat(parent, caption)
     tile.meta:SetPoint("RIGHT", -10, 0)
     tile.meta:SetWordWrap(false)
     return tile
+end
+
+-- Shell: global components ---------------------------------------------------
+-- The shell restyles the client templates the pages use (scroll bars,
+-- dropdowns, input boxes) to the mockup's field style. Pages may call these
+-- directly; the shell also applies them to every visible control of the
+-- window (Theme.skinTree).
+sizes.railCollapsed = 64
+colors.track = hex("#0E1411")
+colors.thumb = hex("#6B5A36")
+colors.thumbEdge = hex("#C1A36A")
+
+local function textures(frame)
+    local list = {}
+    if frame.GetRegions then
+        for _, region in ipairs({ frame:GetRegions() }) do
+            if region.GetObjectType and region:GetObjectType() == "Texture" then
+                list[#list + 1] = region
+            end
+        end
+    end
+    return list
+end
+
+-- Hides the template art of a control without touching its text.
+function Theme.hideArt(frame)
+    for _, region in ipairs(textures(frame)) do
+        region:SetAlpha(0)
+    end
+end
+
+--- A thin dark track with a gold-edged thumb and no arrow buttons.
+function Theme.styleScrollBar(scroll)
+    local bar = type(scroll) == "table" and scroll.ScrollBar
+    if type(bar) ~= "table" or bar.viperiumStyled or not bar.CreateTexture then
+        return bar
+    end
+    bar.viperiumStyled = true
+    Theme.hideArt(bar)
+    if bar.GetChildren then
+        for _, child in ipairs({ bar:GetChildren() }) do
+            child:SetAlpha(0)
+            child:Hide()
+        end
+    end
+    bar:ClearAllPoints()
+    bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 8, 0)
+    bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 8, 0)
+    bar:SetWidth(8)
+    Theme.rectangle(bar, colors.track):SetAllPoints()
+    Theme.outline(bar, colors.divider)
+    local thumb = bar:CreateTexture(nil, "OVERLAY")
+    thumb:SetSize(8, 40)
+    thumb:SetColorTexture(unpack(colors.thumbEdge))
+    thumb:SetPoint("TOP")
+    if bar.SetThumbTexture then
+        bar:SetThumbTexture(thumb)
+    end
+    local core = bar:CreateTexture(nil, "OVERLAY", nil, 1)
+    core:SetPoint("TOPLEFT", thumb, "TOPLEFT", 1, -1)
+    core:SetPoint("BOTTOMRIGHT", thumb, "BOTTOMRIGHT", -1, 1)
+    core:SetColorTexture(unpack(colors.thumb))
+    bar.thumb, bar.thumbCore = thumb, core
+    return bar
+end
+
+--- The mockup's field: a dark well, a bronze border, the text and a gold
+--- chevron on the right.
+function Theme.styleDropdown(control)
+    if control.viperiumStyled or not control.CreateTexture then
+        return control
+    end
+    control.viperiumStyled = true
+    Theme.hideArt(control)
+    local fill = control:CreateTexture(nil, "BACKGROUND")
+    fill:SetAllPoints()
+    fill:SetColorTexture(unpack(colors.well))
+    control.fieldEdges = Theme.outline(control, colors.wellEdge)
+    local hover = control:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints()
+    hover:SetColorTexture(unpack(colors.railHover))
+    local chevron = Theme.icon(control, "down", 12, colors.gold)
+    chevron:SetPoint("RIGHT", -8, 0)
+    control.chevron = chevron
+    local text = control.Text
+    if type(text) == "table" and text.SetFont then
+        Theme.font(text, "body")
+        text:SetTextColor(unpack(colors.text))
+        text:ClearAllPoints()
+        text:SetPoint("LEFT", 10, 0)
+        text:SetPoint("RIGHT", chevron, "LEFT", -6, 0)
+        text:SetJustifyH("LEFT")
+    end
+    return control
+end
+
+--- The template input box (InputBoxTemplate) as the mockup's search field.
+function Theme.styleInputBox(box)
+    if box.viperiumStyled or not box.CreateTexture then
+        return box
+    end
+    box.viperiumStyled = true
+    Theme.hideArt(box)
+    local fill = box:CreateTexture(nil, "BACKGROUND")
+    fill:SetPoint("TOPLEFT", -6, 2)
+    fill:SetPoint("BOTTOMRIGHT", 2, -2)
+    fill:SetColorTexture(unpack(colors.well))
+    local edges = {}
+    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+        local line = Theme.rectangle(box, colors.wellEdge, "BORDER")
+        if side == "TOP" or side == "BOTTOM" then
+            line:SetPoint(side .. "LEFT", fill, side .. "LEFT")
+            line:SetPoint(side .. "RIGHT", fill, side .. "RIGHT")
+            line:SetHeight(1)
+        else
+            line:SetPoint("TOP" .. side, fill, "TOP" .. side)
+            line:SetPoint("BOTTOM" .. side, fill, "BOTTOM" .. side)
+            line:SetWidth(1)
+        end
+        edges[side] = line
+    end
+    box.fieldEdges = edges
+    if box.HookScript then
+        box:HookScript("OnEditFocusGained", function()
+            Theme.setOutline(edges, colors.selectedEdge)
+        end)
+        box:HookScript("OnEditFocusLost", function()
+            Theme.setOutline(edges, colors.wellEdge)
+        end)
+    end
+    return box
+end
+
+local function isDropdown(frame, kind)
+    return kind == "DropdownButton"
+        or (type(frame.SetupMenu) == "function" and frame.Text ~= nil and frame.Arrow ~= nil)
+end
+
+--- Applies the global components to the visible controls under `root`.
+function Theme.skinTree(root)
+    local stack = { root }
+    while #stack > 0 do
+        local frame = table.remove(stack)
+        if frame.GetChildren then
+            for _, child in ipairs({ frame:GetChildren() }) do
+                if child.IsShown and child:IsShown() and not child.viperiumStyled then
+                    local kind = child.GetObjectType and child:GetObjectType()
+                    if kind == "ScrollFrame" and child.ScrollBar then
+                        Theme.styleScrollBar(child)
+                    elseif isDropdown(child, kind) then
+                        Theme.styleDropdown(child)
+                    elseif kind == "EditBox" and child.Left and child.Right and child.Middle then
+                        Theme.styleInputBox(child)
+                    end
+                end
+                if child.IsShown and child:IsShown() then
+                    stack[#stack + 1] = child
+                end
+            end
+        end
+    end
+end
+
+--- A gold count pill, as on the rail items.
+function Theme.countBadge(parent)
+    local badge = CreateFrame("Frame", nil, parent)
+    badge:SetSize(22, 22)
+    -- A pill: two round ends and the band between them.
+    badge.fill = Theme.rectangle(badge, colors.gold, "ARTWORK")
+    badge.fill:SetPoint("TOPLEFT", 11, 0)
+    badge.fill:SetPoint("BOTTOMRIGHT", -11, 0)
+    badge.left = Theme.icon(badge, "dot", 22, colors.gold)
+    badge.left:SetPoint("LEFT")
+    badge.right = Theme.icon(badge, "dot", 22, colors.gold)
+    badge.right:SetPoint("RIGHT")
+    badge.label = Theme.text(badge, "badge", hex("#141B18"))
+    Theme.font(badge.label, "chip")
+    badge.label:SetPoint("CENTER", 0, 0)
+    badge:Hide()
+    return badge
+end
+
+function Theme.setCountBadge(badge, count)
+    local visible = type(count) == "number" and count > 0
+    badge:SetShown(visible)
+    if visible then
+        Theme.setText(badge.label, count > 99 and "99+" or tostring(count))
+        badge:SetWidth(math.max(22, math.ceil(Theme.textWidth(badge.label, 7)) + 12))
+    end
+end
+
+--- A themed check box: a dark well with a gold check mark. The control is a
+--- CheckButton; SetChecked and clicks keep the mark in step.
+function Theme.checkbox(parent, size)
+    local control = CreateFrame("CheckButton", nil, parent)
+    size = size or 18
+    control:SetSize(size, size)
+    Theme.hideArt(control)
+    control.well = Theme.rectangle(control, colors.well, "BORDER")
+    control.well:SetAllPoints()
+    control.edges = Theme.outline(control, colors.frame, 1, 0, "ARTWORK")
+    control.mark = control:CreateTexture(nil, "OVERLAY")
+    control.mark:SetSize(size - 4, size - 4)
+    control.mark:SetTexture("Interface\\AddOns\\Viperium\\InterfaceIcons.tga")
+    Theme.setIcon(control.mark, "check", colors.goldTitle)
+    control.mark:SetPoint("CENTER")
+    control.mark:Hide()
+    local hover = control:CreateTexture(nil, "HIGHLIGHT")
+    hover:SetAllPoints()
+    hover:SetColorTexture(unpack(colors.railHover))
+    local base = control.SetChecked
+    function control.SetChecked(self, checked)
+        base(self, checked)
+        self.mark:SetShown(checked and true or false)
+    end
+    if control.HookScript then
+        control:HookScript("OnClick", function(self)
+            self.mark:SetShown(self:GetChecked() and true or false)
+        end)
+    end
+    return control
 end
