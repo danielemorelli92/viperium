@@ -112,6 +112,22 @@ def validate(data):
                 if not source.isdecimal() or not positive_id(int(source)) or not ids(items) or not items:
                     raise ValueError(f"invalid {field} drops for {source} in {key}")
                 drops.update(items)
+        # Encounters in the order they are met; other creatures count as common.
+        encounters = instance.get("encounters", [])
+        if not ids(encounters) or not {str(boss) for boss in encounters} <= set(instance["bosses"]):
+            raise ValueError(f"invalid encounters for {key}")
+        if not ids(instance.get("rares", [])) or not set(instance.get("rares", [])) <= set(encounters):
+            raise ValueError(f"invalid rares for {key}")
+        level = instance.get("level")
+        if level is not None and (
+            not isinstance(level, list) or len(level) != 2
+            or not all(positive_id(value) and value <= 100 for value in level) or level[0] > level[1]
+        ):
+            raise ValueError(f"invalid level range for {key}")
+        if "zone" in instance and not positive_id(instance["zone"]):
+            raise ValueError(f"invalid entrance zone for {key}")
+        if instance.get("raid", True) is not True:
+            raise ValueError(f"invalid raid flag for {key}")
         equipment = instance.get("equipment", [])
         if not ids(equipment) or not set(equipment) <= drops:
             raise ValueError(f"invalid equipment for {key}")
@@ -205,7 +221,8 @@ def render(data):
     lines.append("    instances = {")
     for key, instance in sorted(data["instances"].items()):
         lines.append(f"        {key} = {{")
-        for field in ("map", "area", "names", "zoneDrops", "equipment"):
+        for field in ("map", "area", "names", "raid", "level", "zone", "encounters", "rares",
+                      "zoneDrops", "equipment"):
             if field in instance:
                 lines.append(f"            {field} = {lua(instance[field])},")
         for field in ("bosses", "containers"):
