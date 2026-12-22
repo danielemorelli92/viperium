@@ -13,8 +13,14 @@ local function sourceKindCaption(kind)
     return L.upgradePilotSourceKinds[kind == "artisan" and "craft" or kind]
 end
 
+-- Compact token buttons: secondary unless told otherwise.
+local function styled(control, kind)
+    Theme.buttonFont(control, "meta")
+    return Theme.styleButton(control, kind or "secondary", true)
+end
+
 local function button(parent, caption, width, x, y, handler)
-    local control = Widgets.button(parent, caption, width, handler)
+    local control = styled(Widgets.button(parent, caption, width, handler))
     control:SetPoint("TOPLEFT", x, y)
     return control
 end
@@ -180,12 +186,13 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         self.gearDraft, self.gearStatus = nil, nil
         self:refresh()
     end)
+    styled(self.gearCancel)
     self.gearCancel:SetPoint("BOTTOMRIGHT", -4, 3)
     self.loading = addon.LoadingView.new(pane)
     self.loading.pane:SetPoint("TOPLEFT", 0, -65)
     self.loading.pane:SetPoint("TOPRIGHT", -5, -65)
     self.loading.pane:SetHeight(108)
-    self.tip = Theme.label(pane, "GameFontHighlight", colors.muted)
+    self.tip = Theme.font(Theme.label(pane, "GameFontHighlight", colors.muted), "body")
     self.tip:SetPoint("TOPLEFT", 2, -60)
     self.tip:SetPoint("TOPRIGHT", -3, -60)
     self.tip:SetJustifyV("TOP")
@@ -316,6 +323,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         self.effectsOpen = not self.effectsOpen
         self:renderComparison()
     end)
+    styled(self.effectButton)
     self.effectButton:SetPoint("BOTTOMLEFT", 0, 3)
     self.sourceButton = Widgets.button(pane, "", 145, function()
         if self.origin then
@@ -329,6 +337,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
             self:actOnGear(self.gearListing)
         end
     end)
+    styled(self.sourceButton)
     self.sourceButton:SetPoint("BOTTOMLEFT", 151, 3)
 
     self.rows = {}
@@ -338,6 +347,9 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
             self:openEntry(self.visible[index])
         end)
         Widgets.itemIcon(control, 26, 8)
+        -- Table-row look: no fill, a divider and the hover tint.
+        control.fill:SetColorTexture(0, 0, 0, 0)
+        control.lip:Hide()
         control:HookScript("OnEnter", function(owner)
             if owner.verificationText and GameTooltip then
                 GameTooltip:SetOwner(owner, "ANCHOR_TOP")
@@ -359,8 +371,15 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         local action = Widgets.button(pane, "", 124, function()
             self:openEntrySource(self.visible[index])
         end)
+        styled(action)
         action:SetPoint("TOPRIGHT", -4, y - 1)
-        local headingRow = Theme.label(pane, "GameFontNormal", colors.gold)
+        -- Source group header: the panel-header tint under a gold line.
+        local band = CreateFrame("Frame", nil, pane)
+        Theme.rectangle(band, colors.panelHeader):SetAllPoints()
+        Theme.line(band, "TOP", colors.panelEdge)
+        Theme.line(band, "BOTTOM", colors.frame)
+        band:Hide()
+        local headingRow = Theme.font(Theme.label(band, "GameFontNormal", colors.goldTitle), "body")
         headingRow:SetPoint("TOPLEFT", 3, y - 2)
         headingRow:SetPoint("TOPRIGHT", -4, y - 2)
         headingRow:SetHeight(38)
@@ -368,6 +387,8 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         headingRow:SetWordWrap(true)
         headingRow:SetNonSpaceWrap(true)
         headingRow:SetMaxLines(3)
+        band:SetPoint("TOPLEFT", headingRow, "TOPLEFT", -3, 3)
+        band:SetPoint("BOTTOMRIGHT", headingRow, "BOTTOMRIGHT", 4, -1)
         local headingHit = CreateFrame("Frame", nil, pane)
         headingHit:SetAllPoints(headingRow)
         headingHit:EnableMouse(true)
@@ -375,15 +396,15 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         fullTextTooltip(headingHit, function()
             return headingRow:GetText()
         end)
-        local title = Theme.label(control, "GameFontNormal", colors.text)
+        local title = Theme.font(Theme.label(control, "GameFontNormal", colors.text), "body")
         title:SetPoint("TOPLEFT", 43, -2)
         title:SetPoint("TOPRIGHT", -8, -2)
         title:SetWordWrap(false)
-        local detail = Theme.label(control, "GameFontHighlightSmall", colors.muted)
+        local detail = Theme.font(Theme.label(control, "GameFontHighlightSmall", colors.muted), "meta")
         detail:SetPoint("TOPLEFT", 43, -15)
         detail:SetPoint("TOPRIGHT", -8, -15)
         detail:SetWordWrap(false)
-        local replaces = Theme.label(control, "GameFontHighlightSmall", colors.muted)
+        local replaces = Theme.font(Theme.label(control, "GameFontHighlightSmall", colors.secondary), "meta")
         replaces:SetPoint("TOPLEFT", 43, -27)
         replaces:SetPoint("TOPRIGHT", -8, -27)
         replaces:SetWordWrap(false)
@@ -391,6 +412,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
             control = control,
             action = action,
             heading = headingRow,
+            band = band,
             headingHit = headingHit,
             title = title,
             detail = detail,
@@ -402,13 +424,15 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         self.page = self.page - 1
         self:refresh()
     end)
+    styled(self.previous)
     self.previous:SetPoint("BOTTOMLEFT", 0, 3)
     self.next = Widgets.button(pane, L.membersNext, 91, function()
         self.page = self.page + 1
         self:refresh()
     end)
+    styled(self.next)
     self.next:SetPoint("BOTTOMLEFT", 186, 3)
-    self.count = Theme.label(pane, "GameFontHighlightSmall", colors.muted)
+    self.count = Theme.font(Theme.label(pane, "GameFontHighlightSmall", colors.muted), "meta")
     self.count:SetPoint("BOTTOMLEFT", 108, 10)
     pane:HookScript("OnHide", function()
         local service = self.core.upgrades
@@ -1813,6 +1837,7 @@ function View:refreshList()
             Widgets.setItem(row.control, item and item.id, item and item.link)
         end
         row.heading:SetShown(entry ~= nil and not isEntry)
+        row.band:SetShown(entry ~= nil and not isEntry)
         row.headingHit:SetShown(personal and entry ~= nil and not isEntry)
         row.control:SetShown(isEntry)
         if isEntry and entry.verification then
@@ -2030,6 +2055,7 @@ function View:refresh()
         for _, row in ipairs(self.rows) do
             row.control:Hide()
             row.heading:Hide()
+            row.band:Hide()
             row.headingHit:Hide()
             row.action:Hide()
         end
