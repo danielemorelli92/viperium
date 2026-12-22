@@ -30,18 +30,15 @@ function View.new(core, parent, heading, openProfile)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -sizes.padX, sizes.frame + sizes.padBottom)
-    local self = setmetatable(
-        {
-            core = core,
-            recipes = core.recipes,
-            pane = pane,
-            mode = "missing",
-            page = 1,
-            rows = {},
-            capacity = 6,
-        },
-        View
-    )
+    local self = setmetatable({
+        core = core,
+        recipes = core.recipes,
+        pane = pane,
+        mode = "missing",
+        page = 1,
+        rows = {},
+        capacity = 6,
+    }, View)
     if openProfile then
         -- The artisan profile button of the Artigianato tab strip.
         local profile = Theme.button(pane, L.craftMyProfile, 200, 34, openProfile, true)
