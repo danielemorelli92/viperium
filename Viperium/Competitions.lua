@@ -64,7 +64,9 @@ end
 
 --- Whether `actor` may seal the competition: its organizer, or the addon
 --- administrator once the event and the reconciliation window have passed
---- (owner, 2026-12-21), for a competition whose scores are public.
+--- (owner, 2026-12-21), for a competition whose scores are public. A hidden
+--- competition's ledger is held only by its organizer until the seal, so the
+--- administrator cannot seal it (owner, 2026-12-22).
 function Service:canSeal(record, actor, at)
     local event = record.event
     if actor == event.owner then
@@ -96,8 +98,24 @@ function Service:canRecord(record, preview)
     return me == record.event.owner or self:can(me, "moderatePublic")
 end
 
+--- Whether this client may show the competition's scores. Hidden scores stay
+--- with the organizer during the race; once sealed, the organizer publishes
+--- the whole ledger and the standings are public like any other
+--- competition's (owner, 2026-12-22), shown when the ledger is complete.
 function Service:canSeeScores(record)
-    return not record.event.hidden or record.event.owner == self.core.character
+    local seal = record.seal
+    return not record.event.hidden
+        or record.event.owner == self.core.character
+        or (seal ~= nil and record.head == seal.sequence and count(record.ledger) == seal.sequence)
+end
+
+--- Points this participant was told about during a hidden race.
+function Service:personalPoints(record)
+    local total = 0
+    for _, points in pairs((record.personalGains or {})[self.core.character] or {}) do
+        total = total + (type(points) == "number" and points or 0)
+    end
+    return total
 end
 
 function Service:start(now)
@@ -452,8 +470,9 @@ function Service:acceptSnapshot(row, actor, at, channel)
     if row.packet == "V" then
         return self:revise(record, row, actor, at)
     elseif row.packet == "L" then
+        -- A hidden ledger is published only with the seal.
         if
-            record.event.hidden
+            (record.event.hidden and not record.seal)
             or record.cancelled
             or (relay and not (record.seal and record.seal.actor == actor))
         then
@@ -550,7 +569,7 @@ function Service:receiveGain(record, row)
     if gains[row.entry] or count(gains) >= Model.maximumLedger then
         return false
     end
-    gains[row.entry], record.personalGains[me] = true, gains
+    gains[row.entry], record.personalGains[me] = row.points, gains
     self:notifyGain(record.event, row.entry, row.points, row.at)
     return true
 end
@@ -779,7 +798,10 @@ function Service:mergeEntry(record, entry)
     if entry.actor == self.core.character then
         self:recordReceipt(record, entry.id, "A", entry.at)
     end
-    if entry.target == self.core.character and entry.delta > 0 then
+    local me = self.core.character
+    local told = record.personalGains and record.personalGains[me]
+    -- A hidden ledger published at the seal repeats gains already whispered.
+    if entry.target == me and entry.delta > 0 and not (told and told[entry.id]) then
         self:notifyGain(record.event, entry.id, entry.delta, entry.at)
     end
     self:storeOutcome(record)
@@ -1224,37 +1246,20 @@ function Service:persistPointEvidence(record)
         }
     end
 
+    -- A sealed hidden competition is public (owner, 2026-12-22). The
+    -- organizer-only `privatePointLedger` holds only hidden outcomes of earlier versions.
     local guild = self.core.guild
-    if event.hidden then
-        local private = guild.privatePointLedger
-        if private == nil then
-            guild.privatePointLedger = { [event.owner] = { [key] = rows } }
-        elseif type(private) ~= "table" then
-            return false
-        elseif private[event.owner] == nil then
-            private[event.owner] = { [key] = rows }
-        elseif type(private[event.owner]) ~= "table" then
-            return false
-        else
-            local ledger = private[event.owner]
-            if ledger[key] ~= nil then
-                return samePointRows(ledger[key], rows)
-            end
-            ledger[key] = rows
-        end
+    local ledger = guild.pointLedger
+    if ledger == nil then
+        guild.pointTotals = nil
+        guild.pointLedger = { [key] = rows }
+    elseif type(ledger) ~= "table" then
+        return false
+    elseif ledger[key] ~= nil then
+        return samePointRows(ledger[key], rows)
     else
-        local ledger = guild.pointLedger
-        if ledger == nil then
-            guild.pointTotals = nil
-            guild.pointLedger = { [key] = rows }
-        elseif type(ledger) ~= "table" then
-            return false
-        elseif ledger[key] ~= nil then
-            return samePointRows(ledger[key], rows)
-        else
-            guild.pointTotals = nil
-            ledger[key] = rows
-        end
+        guild.pointTotals = nil
+        ledger[key] = rows
     end
     return true
 end
@@ -1516,7 +1521,10 @@ function Service:storeOutcome(record)
     if result.owner == nil then
         local row = record.event
         result.owner, result.title, result.competitionKind = row.owner, row.title, row.kind
-        result.teams, result.hidden = row.teams, row.hidden
+        -- Every new outcome is public: a hidden competition's standings
+        -- become public at the seal (owner, 2026-12-22). `hidden == true`
+        -- marks only organizer-only outcomes kept from earlier versions.
+        result.teams, result.hidden = row.teams, false
         self.history = nil
     end
     -- Scaglie: the prizes and the prize standings from the sealed roster and
@@ -1527,9 +1535,7 @@ function Service:storeOutcome(record)
         result.standings = addon.Scaglie.competitionStandings(record)
         addon.Scaglie.notify(self.core)
     end
-    -- Hidden totals stay with the organizer, who alone holds their ledger,
-    -- and are given only to a tournament that links the competition.
-    if (result.hidden == false or result.owner == self.core.character) and not result.tournamentScores then
+    if result.hidden == false and not result.tournamentScores then
         result.start = record.event.start
         result.tournamentScores = addon.TournamentModel.scoreTotals(record)
     end
@@ -1592,12 +1598,45 @@ function Service:finalize(record, winner, reason)
     end
     if self:acceptSnapshot(seal, self.core.character, at, "GUILD") then
         self.transport:enqueue(Codec.final(row, seal))
+        if row.hidden and seal.sequence > 0 then
+            record.publishing = 1
+            self:publishLedger(record)
+        end
         if addon.DebugLog then
             addon.DebugLog.event("competition_finalized")
         end
         return "competitionFinalized"
     end
     return "competitionDenied"
+end
+
+-- After sealing a hidden competition the organizer broadcasts its ledger,
+-- the same entries a public competition sends during the race, a few at a
+-- time so the durable outbox keeps room for other records. `publishing` is
+-- the next sequence to send and survives a reload.
+Service.publishBatch, Service.publishRoom = 24, 64
+
+function Service:publishLedger(record)
+    local seal, sequence = record.seal, record.publishing
+    if not sequence or not seal or record.cancelled or record.event.owner ~= self.core.character then
+        record.publishing = nil
+        return
+    end
+    local outbox, sent = self.transport.outbox, 0
+    while sequence <= seal.sequence and sent < Service.publishBatch do
+        local entry = record.ledger[sequence]
+        if entry then
+            if
+                #(outbox.rows or {}) >= Service.publishRoom
+                or not self.transport:enqueue(Codec.entry(record.event, entry))
+            then
+                break
+            end
+            sent = sent + 1
+        end
+        sequence = sequence + 1
+    end
+    record.publishing = sequence <= seal.sequence and sequence or nil
 end
 
 function Service:list(first, finish)
@@ -1701,7 +1740,8 @@ function Service:calendarRows(first, finish)
     return result
 end
 
--- Sends the roster, departures before the seal and the public ledger.
+-- Sends the roster, departures before the seal and the public ledger: a
+-- hidden ledger only once sealed.
 function Service:recoverRoster(record, recipient, key)
     local row = record.event
     for target, player in pairs(record.players) do
@@ -1716,7 +1756,7 @@ function Service:recoverRoster(record, recipient, key)
             }, recipient)
         end
     end
-    if not row.hidden then
+    if not row.hidden or record.seal then
         local cursorKey = recipient .. ":" .. key
         local first = math.min(record.head + 1, self.recoveryCursor[cursorKey] or 1)
         for sequence = first, record.head do
@@ -1791,6 +1831,9 @@ function Service:retryPending(at)
     local work, me = {}, self.core.character
     local queuedGains = 0
     for _, record in pairs(self:data() or {}) do
+        if record.publishing then
+            self:publishLedger(record)
+        end
         if record.event.owner == me and record.pendingGains then
             for id in pairs(record.pendingGains) do
                 if queuedGains >= 6 then

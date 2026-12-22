@@ -104,8 +104,8 @@ function Codec.final(row, seal)
         seal.sequence,
         seal.players,
         seal.roster,
-        (not row.hidden and seal.winner) or "-",
-        escape(row.hidden and "" or seal.reason),
+        seal.winner or "-",
+        escape(seal.reason),
     }, "|"))
 end
 
@@ -336,7 +336,6 @@ local function unpackRevision(f, now)
         not text(row.title, 1, 60)
         or not text(row.description, 0, 200)
         or not text(row.prize, 0, 80)
-        or (row.hidden and row.prizes)
         or not Model.validRules(rules, nil)
     then
         return nil

@@ -494,8 +494,23 @@ test("the administrator seals a public competition its organizer left or never s
     }
     injectFrames(b, Codec.final(record.event, forged), observer)
     equal(b.competitions:get(key).seal, nil)
-    -- Hidden scores stay with the organizer: the administrator cannot seal them.
-    equal(m.competitions:finalize(m.competitions:get(hidden), nil, ""), "competitionDenied")
+    -- A hidden ledger stays with the organizer until the seal, so the
+    -- administrator cannot seal it (owner, 2026-12-22), and receivers refuse
+    -- such a seal from him.
+    local secret = assert(m.competitions:get(hidden))
+    equal(m.competitions:finalize(secret, nil, ""), "competitionDenied")
+    injectFrames(
+        b,
+        Codec.final(secret.event, {
+            sequence = 0,
+            players = 1,
+            roster = Model.rosterDigest(secret.players),
+            at = m.platform:serverTime(),
+            reason = "",
+        }),
+        muzio
+    )
+    equal(b.competitions:get(hidden).seal, nil)
     -- The observer is offline during the seal and recovers it from Muzio.
     local saved = o.db
     world:logout(observer)

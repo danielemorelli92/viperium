@@ -279,27 +279,13 @@ function Service:change(record, stage, removed, closed)
     return "tournamentSaved"
 end
 
--- Sealed totals of a competition. A hidden competition's totals are known
--- only to its organizer, who gives them to a tournament that links it.
+-- Sealed totals of a competition. Every sealed outcome is public, a hidden
+-- competition's included (owner, 2026-12-22); outcomes kept hidden by
+-- earlier versions give nothing.
 function Service:sourceScores(key)
     local archive = self.core.guild.competitionResults
     local row = archive and archive[key]
-    return row and (row.hidden == false or row.owner == self.core.character) and row.tournamentScores or nil
-end
-
--- Whether `owner` runs an open tournament with a stage linking `source`.
-function Service:links(owner, source)
-    for _, record in pairs(self:data() or {}) do
-        if record.header.owner == owner and not record.header.closed then
-            for id in pairs(record.header.stages) do
-                local stage = record.stages[id]
-                if stage and stage.source == source then
-                    return true
-                end
-            end
-        end
-    end
-    return false
+    return row and row.hidden == false and row.tournamentScores or nil
 end
 
 function Service:sources(tournament)
@@ -311,6 +297,8 @@ function Service:sources(tournament)
     end
     for _, entry in ipairs(self.competitions:list(header.first, header.finish)) do
         local event = entry.record.event
+        -- A hidden competition becomes a candidate once its seal makes it
+        -- public, through its archived outcome below.
         if not event.hidden and not entry.record.cancelled and not used[entry.key] then
             rows[#rows + 1] = { key = entry.key, start = event.start, title = event.title }
             used[entry.key] = true
@@ -445,7 +433,7 @@ end
 
 -- Points are recomputed from the linked competition's current state: a
 -- cancelled or outside stage scores nothing, a hidden competition shows only
--- its final results.
+-- its final totals, public from the seal.
 function Service:points(stage)
     if stage.confirmed or not stage.source then
         return stage.scores
@@ -497,6 +485,9 @@ function Service:follow(record, stage)
     return updated
 end
 
+-- A tournament organizer who has no sealed totals for an ended linked stage
+-- (offline at the seal, or the ledger did not arrive) asks the competition
+-- organizer for them (`I`). The answer carries the public final totals.
 function Service:requestSource(stage, at)
     if stage.start > at or (self.nextSourceRequest or 0) > at then
         return
@@ -552,13 +543,8 @@ function Service:recoverSource(row, actor, now)
         return
     end
     local source = Model.key(row)
-    local archive = self.core.guild.competitionResults
-    local result = archive and archive[source]
-    if result and result.hidden ~= false and not self:links(actor, source) then
-        return
-    end
     if self:sourceScores(source) then
-        self.competitions.transport:enqueue(Codec.archive(archive[source]), actor)
+        self.competitions.transport:enqueue(Codec.archive(self.core.guild.competitionResults[source]), actor)
         self.sourceReplies[actor] = now + 8
     end
 end

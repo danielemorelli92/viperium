@@ -281,6 +281,8 @@ function View:buildForm()
         self.hidden = index == 2
         self:refresh()
     end, true)
+    self.hiddenHint = Theme.text(content, "label", colors.muted)
+    self.hiddenHint:SetText(L.competitionHiddenHint)
     self.prizesCaption = Theme.caption(content, L.scagliePrizes)
     self.prizeInputs = addon.ScaglieUI.prizeInputs(content)
     self.formFields.prize = field(content, L.competitionPrize, 0, 0, 200, 80)
@@ -431,8 +433,6 @@ function View:publish()
         self:show("form", "scagliePrizeInvalid")
         return
     end
-    -- Hidden standings never become public, so they carry no Scaglie.
-    prizes = not self.hidden and prizes or nil
     if self.editing then
         local record = self.service:get(self.editing)
         local status = self.service:edit(record, {
@@ -707,7 +707,7 @@ function View:buildDetail()
     self.card = card
     local body = card.body
     self.cardChips = {}
-    for index = 1, 3 do
+    for index = 1, 4 do
         local chip = Theme.chip(body, "grey", "")
         if index == 1 then
             chip:SetPoint("TOPLEFT")
@@ -1173,7 +1173,8 @@ function View:member(guid)
 end
 
 -- The organizer seals after the end; the addon administrator may seal a
--- public competition the organizer left unsealed (owner, 2026-12-21).
+-- public competition the organizer left unsealed (owner, 2026-12-21). Only
+-- the organizer holds a hidden ledger before the seal.
 function View:sealable(record, at)
     local me, event = self.core.character, record.event
     return event.owner == me
@@ -1337,6 +1338,7 @@ function View:refreshForm()
     show(self.teamControl, not locked)
     self.hiddenCaption:SetShown(not locked)
     show(self.hiddenControl, not locked)
+    self.hiddenHint:SetShown(not locked and self.hidden == true)
     if not locked then
         pin(self.teamCaption, 0, y)
         pin(self.teamControl, 0, y - 18)
@@ -1346,9 +1348,14 @@ function View:refreshForm()
         pin(self.hiddenControl, 0, y - 18)
         Theme.layoutChoices(self.hiddenControl, inner)
         y = y - 62
+        if self.hidden then
+            -- Hidden standings are revealed at the seal.
+            pin(self.hiddenHint, 0, y + 10)
+            y = y - 12
+        end
     end
-    -- Scaglie prizes are fixed at the start and absent from hidden standings.
-    local prized = not locked and not self.hidden
+    -- Scaglie prizes are fixed at the start.
+    local prized = not locked
     self.prizesCaption:SetShown(prized)
     self.prizeInputs:SetShown(prized)
     if prized then
@@ -1446,6 +1453,12 @@ function View:refreshDetail(record, at)
         row.teams > 0 and L.competitionTeams:format(row.teams) or L.competitionSolo
     )
     Theme.setChip(self.cardChips[3], "grey", L.competitionKinds[row.kind])
+    -- Hidden scores stay concealed until the seal reveals the standings.
+    local concealed = row.hidden and not record.seal and not record.cancelled
+    self.cardChips[4]:SetShown(concealed == true)
+    if concealed then
+        Theme.setChip(self.cardChips[4], "grey", L.competitionHidden)
+    end
     local live = active and at < Model.finish(row)
     self.timerCaption:SetShown(live)
     self.timer:SetShown(live)
@@ -1634,8 +1647,22 @@ function View:refreshStandings(record)
         end
     end
     self.standingsEmpty:SetText(
-        not visible and L.competitionScoresHidden or (#board == 0 and L.competitionNoScores or "")
+        not visible and self:concealedText(record) or (#board == 0 and L.competitionNoScores or "")
     )
+end
+
+-- What a participant sees of a hidden race before the seal: the notice that
+-- the standings are hidden and, once enrolled, the points they were told of.
+function View:concealedText(record)
+    if record.seal then
+        return L.competitionWaiting
+    end
+    if not record.players[self.core.character] then
+        return L.competitionScoresHidden
+    end
+    return L.competitionScoresHidden
+        .. "\n"
+        .. L.competitionOwnPoints:format(self.service:personalPoints(record))
 end
 
 function View:refreshResults(record)
@@ -1668,7 +1695,7 @@ function View:refreshResults(record)
             end
         end
     end
-    local heading = not visible and L.competitionScoresHidden
+    local heading = not visible and self:concealedText(record)
         or (record.seal and (final and L.competitionFinalized or L.competitionWaiting) or L.competitionLive)
     if visible and #lines == 0 then
         heading = heading .. "\n" .. L.competitionNoScores

@@ -843,6 +843,9 @@ test("hidden competitions keep moderator corrections, personal awards and final 
     equal(#scoreNotices(b), 0)
     equal(#scoreNotices(c), 1)
     equal(scoreNotices(c)[1].points, 20)
+    -- The participant still sees the points they were told of.
+    equal(c.competitions:personalPoints(c.competitions:get(key)), 20)
+    equal(b.competitions:personalPoints(b.competitions:get(key)), 0)
     local gain = Codec.gain(rec.event, rec.ledger[1])
     local lead, body = Codec.decodeAction(gain, a.platform:serverTime())
     c = world:connect(player, c.db)
@@ -854,13 +857,8 @@ test("hidden competitions keep moderator corrections, personal awards and final 
     equal(c.competitions:acceptAction(lead, body, officer.guid, now, "WHISPER"), false)
     equal(c.competitions:acceptAction(lead, body, owner.guid, now, "GUILD"), false)
     equal(b.competitions:acceptAction(lead, body, owner.guid, now, "WHISPER"), false)
-    setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
-    equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
-    world:step(12)
-    assert(c.competitions:get(key).seal)
-    equal(c.guild.competitionResults, nil)
-    local outcome = assert(a.guild.competitionResults[key])
-    assert(outcome.participants[player.guid].won)
+    -- During the race nothing but the recipient's own gain leaves the
+    -- organizer, and corrections travel only to the organizer.
     for _, frame in ipairs(world.traffic) do
         if frame.prefix == Codec.prefix and frame.message:match("^G|") then
             equal(frame.channel, "WHISPER")
@@ -871,6 +869,66 @@ test("hidden competitions keep moderator corrections, personal awards and final 
             equal(frame.target, owner.name)
         end
     end
+    equal(b.guild.competitionResults, nil)
+    -- The seal makes the standings public (owner, 2026-12-22): the organizer
+    -- publishes the whole ledger and every client shows the leaderboard.
+    setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
+    equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
+    world:step(20)
+    for _, client in ipairs({ a, b, c }) do
+        local copy = client.competitions:get(key)
+        assert(copy.seal)
+        equal(copy.head, 2)
+        equal(client.competitions:canSeeScores(copy), true)
+        equal(Model.board(copy)[1].total, 17)
+        local outcome = assert(client.guild.competitionResults[key])
+        equal(outcome.hidden, false)
+        assert(outcome.participants[player.guid].won)
+        equal(outcome.tournamentScores[player.guid], 17)
+        equal(client.competitions:pointTotal(player.guid), 17)
+        equal(#client.competitions:archives(), 1)
+    end
+    -- The published gain is the one already notified by whisper.
+    equal(#scoreNotices(c), 1)
+    equal(a.competitions:get(key).publishing, nil)
+    -- A member who comes online after the seal recovers the revealed ledger.
+    local late = world:connect(world:player("Late", 6))
+    a:rosterChanged()
+    world:step(5)
+    late.competitions:touch()
+    world:step(24)
+    local copy = assert(late.competitions:get(key))
+    equal(copy.head, 2)
+    equal(Model.board(copy)[1].total, 17)
+    assert(late.guild.competitionResults[key].participants[player.guid].won)
+end)
+
+test("a sealed hidden ledger larger than one publishing batch reaches every client", function()
+    local world = World.new()
+    local owner, observer = world:player("Owner", 1), world:player("Observer", 6)
+    local a, b = world:connect(owner), world:connect(observer)
+    world:step(8)
+    local key = create(a, { hidden = true })
+    equal(a.competitions:join(a.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    local rec = a.competitions:get(key)
+    setTime(world, a, rec.event.start + 5)
+    local now = a.platform:serverTime()
+    local size = a.competitions.publishBatch * 2 + 5
+    for _ = 1, size do
+        equal(a.competitions:score(rec, owner.guid, 77, 1, "Verifica", now, 41), "competitionSaved")
+    end
+    world:step(10)
+    equal(b.competitions:get(key).head, 0)
+    setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
+    equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
+    assert(rec.publishing)
+    world:step(90)
+    equal(rec.publishing, nil)
+    local copy = b.competitions:get(key)
+    equal(copy.head, size)
+    equal(Model.board(copy)[1].total, size * 10)
+    equal(b.guild.competitionResults[key].tournamentScores[owner.guid], size * 10)
 end)
 
 test(
@@ -982,7 +1040,9 @@ test(
         equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
         world:step(8)
         assert(remote.seal)
-        equal(b.competitions:submissionStatus(remote), 2)
+        -- The ledger published with the seal acknowledges the accepted entry.
+        equal(remote.head, 1)
+        equal(b.competitions:submissionStatus(remote), 1)
         waiting = false
         world:step(24)
         local pending, accepted, rejected = b.competitions:submissionStatus(remote)
@@ -990,7 +1050,7 @@ test(
         equal(accepted, 1)
         equal(rejected, 1)
         equal(rec.head, 1)
-        equal(remote.head, 0)
+        equal(remote.head, 1)
     end
 )
 
@@ -1038,13 +1098,13 @@ test(
     end
 )
 
-test("competition history preserves public outcomes and keeps hidden archives private across alts", function()
+test("competition history shares sealed hidden outcomes and keeps pre-3.0 hidden archives private", function()
     local world = World.new()
     local owner, other = world:player("Owner", 1), world:player("Alt", 6)
     local a, b = world:connect(owner), world:connect(other)
     world:step(8)
     local public = create(a, { title = "Risultato condiviso" })
-    local hidden = create(a, { title = "Risultato riservato", hidden = true })
+    local hidden = create(a, { title = "Risultato svelato", hidden = true })
     world:step(8)
     for _, key in ipairs({ public, hidden }) do
         equal(a.competitions:join(a.competitions:get(key), 0), "competitionJoined")
@@ -1056,26 +1116,45 @@ test("competition history preserves public outcomes and keeps hidden archives pr
     for _, key in ipairs({ public, hidden }) do
         equal(a.competitions:finalize(a.competitions:get(key), nil, ""), "competitionFinalized")
     end
+    -- An outcome a pre-3.0 build kept hidden stays with its organizer.
+    local legacy = owner.guid .. ":" .. string.rep("c", 16)
+    a.guild.competitionResults[legacy] = {
+        id = legacy,
+        kind = "competition",
+        owner = owner.guid,
+        title = "Risultato riservato",
+        competitionKind = 5,
+        teams = 0,
+        hidden = true,
+        at = a.platform:serverTime(),
+        participants = {},
+    }
+    a.competitions.history = nil
     world:step(12)
     world.now = world.now + Model.retention + 120
     world:step(14)
     equal(a.competitions:get(public), nil)
     equal(a.competitions:get(hidden), nil)
-    equal(#a.competitions:archives(), 2)
-    equal(#b.competitions:archives(), 1)
-    equal(b.competitions:archives()[1].title, "Risultato condiviso")
+    equal(#a.competitions:archives(), 3)
+    equal(#b.competitions:archives(), 2)
+    assert(b.guild.competitionResults[hidden] and b.guild.competitionResults[public])
     b = world:connect(other, a.db)
     world:step(12)
-    equal(#b.competitions:archives(), 1)
-    equal(b.competitions:archives()[1].key, public)
+    equal(#b.competitions:archives(), 2)
+    for _, row in ipairs(b.competitions:archives()) do
+        assert(row.key ~= legacy)
+    end
+    -- A client that never saw the race gets the sealed hidden outcome from
+    -- the archive like a public one.
     local fresh = world:connect(world:player("Fresh client", 6))
     a:rosterChanged()
     world:step(5)
     equal(#fresh.competitions:archives(), 0)
     fresh.competitions:touchArchive()
     world:step(18)
-    equal(#fresh.competitions:archives(), 1)
-    equal(fresh.competitions:archives()[1].key, public)
+    equal(#fresh.competitions:archives(), 2)
+    assert(fresh.guild.competitionResults[hidden])
+    equal(fresh.guild.competitionResults[legacy], nil)
 end)
 
 test("a competition zone covers its child maps", function()

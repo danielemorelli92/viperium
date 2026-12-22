@@ -65,7 +65,6 @@ function Model.valid(row, now)
         or not text(row.description, 0, 200)
         or not text(row.prize, 0, 80)
         or not addon.Scaglie.valid(row.prizes)
-        or (row.hidden and row.prizes ~= nil)
         or not Model.validRules(row.rules, row.kind)
     then
         return false

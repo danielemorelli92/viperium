@@ -177,12 +177,13 @@ function Scaglie.award(standings, prizes, balances)
     return awards
 end
 
---- Prize standings of a sealed public competition, from its sealed roster
---- and ledger. A team entry lists its members still enrolled at the seal.
---- Cancelled, unsealed and hidden competitions have none.
+--- Prize standings of a sealed competition, from its sealed roster and
+--- ledger (a hidden competition's ledger is public once sealed). A team entry
+--- lists its members still enrolled at the seal. Cancelled and unsealed
+--- competitions have none.
 function Scaglie.competitionStandings(record)
     local event = record.event
-    if not event.prizes or event.hidden or not record.seal or record.cancelled then
+    if not event.prizes or not record.seal or record.cancelled then
         return nil
     end
     local board = addon.CompetitionModel.board(record)

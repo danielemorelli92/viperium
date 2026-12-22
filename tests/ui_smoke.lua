@@ -2265,6 +2265,15 @@ end
 assert(shownText(runtime.L.scagliePrizes))
 assert(prizeInput(1)):SetText("100")
 assert(prizeInput(3)):SetText("25")
+-- A hidden competition keeps its Scaglie prizes; a short hint says the
+-- standings are revealed when the race is sealed.
+local hiddenChoice = assert(activeControl(runtime.L.competitionHidden))
+hiddenChoice.scripts.OnClick(hiddenChoice)
+assert(shownText(runtime.L.competitionHiddenHint))
+equal(assert(prizeInput(1)):GetText(), "100")
+local publicChoice = assert(activeControl(runtime.L.competitionPublic))
+publicChoice.scripts.OnClick(publicChoice)
+assert(not shownText(runtime.L.competitionHiddenHint))
 local publishCompetition = assert(findControl(runtime.L.competitionPublish))
 assert(publishCompetition.parent.visible)
 publishCompetition.scripts.OnClick(publishCompetition)
@@ -2360,6 +2369,14 @@ do
     end
     equal(assert(edited).revision, 1)
     equal(edited.kind, 2)
+    -- A hidden race shows the "Nascosta" chip until it is sealed.
+    assert(not shownText(runtime.L.competitionHidden))
+    edited.hidden = true
+    mainUi:refresh()
+    assert(shownText(runtime.L.competitionHidden))
+    edited.hidden = false
+    mainUi:refresh()
+    assert(not shownText(runtime.L.competitionHidden))
     assert(activeControl(runtime.L.competitionJoin) == nil)
     assert(activeControl(runtime.L.competitionLeave))
 end

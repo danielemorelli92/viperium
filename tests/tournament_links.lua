@@ -152,7 +152,7 @@ test("a linked stage outside the tournament dates scores nothing until it return
     equal(stage.start, original + 3600)
 end)
 
-test("a linked competition made hidden exposes only its sealed totals to the tournament", function()
+test("a linked hidden competition takes only its public totals at the seal", function()
     local t = setup()
     local entrant, d = t.entrant, t.d
     edit(t, { hidden = true })
@@ -176,22 +176,32 @@ test("a linked competition made hidden exposes only its sealed totals to the tou
         + Competition.finish(record.event)
         + Competition.reconciliation
         - t.b.platform:serverTime()
+    -- No private request: the tournament organizer confirms the stage from
+    -- the ledger the competition organizer publishes with the seal.
+    t.world.drop = function(packet)
+        return packet.message:match("^I|") ~= nil
+    end
     equal(t.b.competitions:finalize(record, nil, ""), "competitionFinalized")
     t.world:step(60)
+    t.world.drop = nil
     local own = stageOf(t.a, t)
     assert(own.confirmed)
     equal(own.scores[entrant.guid], 30)
     local replica = stageOf(t.c, t)
     assert(replica.confirmed)
     equal(service:points(replica)[entrant.guid], 30)
-    -- The hidden totals are given only to a tournament that links the
-    -- competition: a member asking directly receives nothing.
+    -- The seal made the totals public (owner, 2026-12-22): every client
+    -- holds them, the tournament organizer took them from the public
+    -- outcome, and the organizer answers any request for them.
+    for _, client in ipairs({ t.a, t.c, t.d }) do
+        local outcome = assert(client.guild.competitionResults[t.source])
+        equal(outcome.hidden, false)
+        equal(outcome.tournamentScores[entrant.guid], 30)
+    end
     local queue = t.b.competitions.transport.queue
     local row, later = { owner = t.knight.guid, id = t.source:match(":(%x+)$") }, t.b.platform:time() + 60
     local sent = #queue
     t.b.competitions.tournaments:recoverSource(row, t.member.guid, later)
-    equal(#queue, sent)
-    t.b.competitions.tournaments:recoverSource(row, t.leader.guid, later)
     assert(#queue > sent)
 end)
 

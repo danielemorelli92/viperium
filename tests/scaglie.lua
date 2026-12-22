@@ -128,7 +128,7 @@ test("Scaglie prizes default to none and only valid values pass the model", func
     for _, bad in ipairs({ { -1, 0, 0 }, { Scaglie.maximum + 1, 0, 0 }, { 0, 0, 0 } }) do
         equal(a.competitions:create(draft(a, { prizes = bad })), "competitionInvalid")
     end
-    equal(a.competitions:create(draft(a, { hidden = true, prizes = { 10, 0, 0 } })), "competitionInvalid")
+    equal(a.competitions:create(draft(a, { hidden = true, prizes = { 10, 0, 0 } })), "competitionSaved")
 end)
 
 test("competition and revision packets carry the prizes and receivers validate them", function()
@@ -160,7 +160,7 @@ test("competition and revision packets carry the prizes and receivers validate t
     revision.prizes = nil
     equal(Codec.unpack(body(Codec.revision(revision)), at).prizes, nil)
     revision.prizes, revision.hidden = { 5, 0, 0 }, true
-    equal(Codec.unpack(body(Codec.revision(revision)), at), nil)
+    equal(Codec.unpack(body(Codec.revision(revision)), at).prizes[1], 5)
     local header = {
         owner = event.owner,
         id = event.id,
@@ -256,21 +256,45 @@ test("cancelled competitions and races without points award nothing", function()
     equal(#notices(others[1]), 0)
 end)
 
-test("hidden competitions cannot carry prizes, so their seal credits nothing", function()
-    local world = World.new()
-    local a = world:connect(world:player("Owner", 1))
-    world:step(4)
-    local rec =
-        { event = { hidden = true, prizes = { 10, 0, 0 }, teams = 0 }, seal = {}, players = {}, ledger = {} }
-    equal(Scaglie.competitionStandings(rec), nil)
-    local key = create(a, { prizes = { 10, 0, 0 } })
-    local record = a.competitions:get(key)
+test("a hidden competition credits its prizes on every client once the seal reveals it", function()
+    local hiddenTotals
+    local world, a, clients, players, _, sealed = race(
+        { hidden = true, prizes = { 100, 50, 0 } },
+        { 3, 1, 0 },
+        nil,
+        nil,
+        function(_, others, _, rec)
+            -- During the race nobody but the organizer holds the standings.
+            hiddenTotals = 0
+            for _, client in ipairs(others) do
+                local copy = client.competitions:get(Model.key(rec.event))
+                equal(copy.head, 0)
+                equal(client.competitions:canSeeScores(copy), false)
+                for _, row in ipairs(Model.board(copy)) do
+                    hiddenTotals = hiddenTotals + row.total
+                end
+            end
+        end
+    )
+    equal(sealed, "competitionFinalized")
+    equal(hiddenTotals, 0)
+    world:step(14)
+    for _, client in ipairs(clients) do
+        equal(Scaglie.balance(client, players[1].guid), 100)
+        equal(Scaglie.balance(client, players[2].guid), 50)
+        equal(Scaglie.balance(client, players[3].guid), 0)
+    end
+    equal(Scaglie.balance(a, players[1].guid), 100)
+    equal(notices(clients[1])[1].points, 100)
+    -- Editing a prized competition to hidden is allowed before the start.
+    local other = create(a, { prizes = { 10, 0, 0 } })
+    local record = a.competitions:get(other)
     local changes = {}
     for _, field in ipairs(Model.editable) do
         changes[field] = record.event[field]
     end
     changes.hidden = true
-    equal(a.competitions:edit(record, changes), "competitionInvalid")
+    equal(a.competitions:edit(record, changes), "competitionEdited")
 end)
 
 test("a concluded tournament credits its standings once every stage is held", function()
