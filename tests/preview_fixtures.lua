@@ -343,7 +343,8 @@ function Fixtures.populate(context, core, tick)
         return core.competitions:create({
             title = "Gara di pesca d'inverno",
             description = "Il pescato più pesante vince.",
-            prize = "50 Scaglie",
+            prize = "5 monete d'oro",
+            prizes = { 100, 50, 25 },
             start = at + 3600,
             duration = 120,
             kind = 5,

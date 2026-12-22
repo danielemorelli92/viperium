@@ -156,6 +156,8 @@ function View:paginate(rows, size, controls)
     return (self.page - 1) * size
 end
 
+local boardRowHeight = 48
+
 function View:buildBoard()
     local frame = panel(self.pane)
     self.board = frame
@@ -182,8 +184,10 @@ function View:buildBoard()
     self.noRows:SetPoint("TOPLEFT", 0, -4)
     -- Rows stay children of the board so the filter and rows share a parent.
     self.boardRows = {}
+    -- Each race: its title, one meta line (start, zone, players, prizes)
+    -- and the kind and state chips.
     for i = 1, 12 do
-        local row = Theme.button(frame, "", 400, sizes.row, function()
+        local row = Theme.button(frame, "", 400, boardRowHeight, function()
             local entry = self.rows[i]
             if entry then
                 self:open(entry.key)
@@ -193,15 +197,22 @@ function View:buildBoard()
         row.edge:SetColorTexture(unpack(colors.divider))
         row.fill:SetColorTexture(unpack(i % 2 == 0 and colors.stripe or { 0, 0, 0, 0 }))
         row.label:ClearAllPoints()
-        row.label:SetPoint("LEFT", 10, 0)
+        row.label:SetPoint("TOPLEFT", 12, -8)
         row.label:SetJustifyH("LEFT")
+        Theme.buttonFont(row, "body")
+        row.label:SetTextColor(unpack(colors.text))
         row.state = Theme.chip(row, "green", "")
         row.state:SetPoint("RIGHT", -10, 0)
         row.kindChip = Theme.chip(row, "grey", "")
         row.kindChip:SetPoint("RIGHT", row.state, "LEFT", -6, 0)
         row.label:SetPoint("RIGHT", row.kindChip, "LEFT", -8, 0)
-        row:SetPoint("TOPLEFT", list.body, "TOPLEFT", -sizes.panelPadding + 1, -(i - 1) * sizes.row)
-        row:SetPoint("TOPRIGHT", list.body, "TOPRIGHT", sizes.panelPadding - 1, -(i - 1) * sizes.row)
+        row.label:SetHeight(18)
+        row.meta = Theme.text(row, "meta", colors.muted)
+        row.meta:SetPoint("TOPLEFT", 12, -27)
+        row.meta:SetPoint("RIGHT", row.kindChip, "LEFT", -8, 0)
+        row.meta:SetWordWrap(false)
+        row:SetPoint("TOPLEFT", list.body, "TOPLEFT", -sizes.panelPadding + 1, -(i - 1) * boardRowHeight)
+        row:SetPoint("TOPRIGHT", list.body, "TOPRIGHT", sizes.panelPadding - 1, -(i - 1) * boardRowHeight)
         self.boardRows[i] = row
     end
     self.boardPages = self:pages(list.body, 0)
@@ -360,11 +371,28 @@ function View:buildPoints(body)
     self.discard = Theme.actionButton(body, "secondary", L.calendarDiscard, 100, function()
         self:show(self.editing and "detail" or "board")
     end, 34)
-    self.discard:SetPoint("BOTTOMLEFT")
     self.publishControl = Theme.actionButton(body, "primary", L.competitionPublish, 170, function()
         self:publish()
     end, 34)
-    self.publishControl:SetPoint("BOTTOMRIGHT")
+end
+
+-- Annulla beside the publish button, right-aligned; stacked in a narrow
+-- points column.
+function View:placeFormActions(inner)
+    local discard, publish = self.discard, self.publishControl
+    discard:SetWidth(math.max(90, math.ceil(Theme.textWidth(discard.label, 7)) + 28))
+    publish:SetWidth(math.max(140, math.ceil(Theme.textWidth(publish.label, 7)) + 28))
+    discard:ClearAllPoints()
+    publish:ClearAllPoints()
+    if discard:GetWidth() + publish:GetWidth() + 8 <= inner then
+        publish:SetPoint("BOTTOMRIGHT")
+        discard:SetPoint("RIGHT", publish, "LEFT", -8, 0)
+    else
+        publish:SetPoint("BOTTOMLEFT")
+        publish:SetPoint("BOTTOMRIGHT")
+        discard:SetPoint("BOTTOMLEFT", 0, 42)
+        discard:SetPoint("BOTTOMRIGHT", 0, 42)
+    end
 end
 
 -- Opens the creation form, optionally seeded from a template. With `editing`
@@ -649,6 +677,8 @@ function View:buildDetail()
     standings:SetPoint("TOPLEFT", 0, -34)
     standings:SetPoint("BOTTOMLEFT", 0, 22)
     self.standings = standings
+    standings.title:SetPoint("RIGHT", standings.count, "LEFT", -8, 0)
+    standings.title:SetWordWrap(false)
     self.standingRows = {}
     for index = 1, 10 do
         local row = CreateFrame("Frame", nil, standings.body)
@@ -705,16 +735,17 @@ function View:buildDetail()
     card:SetPoint("BOTTOMRIGHT", 0, 22)
     standings:SetPoint("RIGHT", card, "LEFT", -sizes.gap, 0)
     self.card = card
-    local body = card.body
+    -- Chips, timer and facts scroll above the action buttons when short.
+    local scroll = CreateFrame("ScrollFrame", nil, card.body, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("BOTTOMRIGHT")
+    local body = CreateFrame("Frame", nil, scroll)
+    body:SetSize(240, 300)
+    scroll:SetScrollChild(body)
+    self.cardScroll, self.cardInfo = scroll, body
     self.cardChips = {}
     for index = 1, 4 do
-        local chip = Theme.chip(body, "grey", "")
-        if index == 1 then
-            chip:SetPoint("TOPLEFT")
-        else
-            chip:SetPoint("LEFT", self.cardChips[index - 1], "RIGHT", 6, 0)
-        end
-        self.cardChips[index] = chip
+        self.cardChips[index] = Theme.chip(body, "grey", "")
     end
     self.timerCaption = Theme.text(body, "label", colors.muted)
     self.timerCaption:SetPoint("TOPLEFT", 0, -32)
@@ -728,13 +759,13 @@ function View:buildDetail()
         local key = Theme.text(body, "label", colors.muted)
         local value = Theme.text(body, "body", colors.text)
         value:SetPoint("TOPLEFT", key, "BOTTOMLEFT", 0, -3)
-        value:SetPoint("RIGHT", body, "RIGHT")
         value:SetJustifyV("TOP")
         self.cardFacts[index] = { key = key, value = value }
     end
     self.detailText = Theme.text(body, "meta", colors.secondary)
-    self.detailText:SetPoint("RIGHT")
     self.detailText:SetJustifyV("TOP")
+    self.detailText:SetWordWrap(true)
+    body = card.body
     local function action(kind, caption, onClick)
         return Theme.actionButton(body, kind, caption, 130, onClick, 30)
     end
@@ -1207,7 +1238,7 @@ function View:refreshBoard(at)
     self.boardPanel.count:SetText(#entries > 0 and tostring(#entries) or "")
     local _, height = self:size()
     local size =
-        math.max(1, math.min(#self.boardRows, math.floor((height - 44 - 22 - 34 - 24 - 40) / sizes.row)))
+        math.max(1, math.min(#self.boardRows, math.floor((height - 44 - 22 - 34 - 24 - 40) / boardRowHeight)))
     local offset = self:paginate(entries, size, self.boardPages)
     self.rows = {}
     for i, control in ipairs(self.boardRows) do
@@ -1221,7 +1252,21 @@ function View:refreshBoard(at)
             if row.kind == Model.battleground and row.zone ~= Model.anyBattleground then
                 title = L.competitionTitleScope:format(title, self:zoneName(row.zone, row.kind))
             end
-            control:SetText(L.competitionRow:format(Date.formatRome(row.start), Widget.display(title)))
+            control:SetText(Widget.display(title))
+            local players = 0
+            for _ in pairs(entry.record.players) do
+                players = players + 1
+            end
+            local meta = {
+                Date.formatRome(row.start),
+                Widget.display(self:zoneName(row.zone, row.kind)),
+                L.competitionPlayers:format(players),
+            }
+            local prizes = addon.ScaglieUI.prizeLine(row.prizes)
+            if prizes then
+                meta[#meta + 1] = prizes
+            end
+            Theme.setText(control.meta, table.concat(meta, " · "))
             Theme.setChip(control.kindChip, "grey", L.competitionKinds[row.kind])
             if self.showPending then
                 Theme.setChip(control.state, "gold", L.competitionStateEnded)
@@ -1282,6 +1327,7 @@ function View:refreshForm()
     local width = self:size()
     local pointsWidth = math.max(220, math.min(330, math.floor(width * 0.36)))
     self.formPoints:SetWidth(pointsWidth)
+    self:placeFormActions(pointsWidth - 2 * sizes.panelPadding)
     local inner = width - pointsWidth - sizes.gap - 2 * sizes.panelPadding - 22
     local content, y = self.formContent, 0
     local function show(control, visible)
@@ -1315,10 +1361,19 @@ function View:refreshForm()
             y = y - 18 - Theme.layoutChoices(self.battlegroundControl, inner) - 14
         else
             pin(self.zoneChoice, 0, y - 18)
-            self.zoneChoice:SetWidth(math.max(140, inner - 158))
+            local current = math.ceil(Theme.textWidth(self.currentZone.label, 7)) + 26
+            self.currentZone:SetWidth(math.min(current, inner))
             self.currentZone:ClearAllPoints()
-            self.currentZone:SetPoint("LEFT", self.zoneChoice, "RIGHT", 8, 0)
-            y = y - 62
+            -- The current-zone button follows the zone, or goes under it.
+            if inner - current - 8 >= 140 then
+                self.zoneChoice:SetWidth(inner - current - 8)
+                self.currentZone:SetPoint("LEFT", self.zoneChoice, "RIGHT", 8, 0)
+                y = y - 62
+            else
+                self.zoneChoice:SetWidth(inner)
+                self.currentZone:SetPoint("TOPLEFT", self.zoneChoice, "BOTTOMLEFT", 0, -6)
+                y = y - 98
+            end
         end
     end
     if show(self.formFields.title, not locked) then
@@ -1361,7 +1416,7 @@ function View:refreshForm()
     if prized then
         pin(self.prizesCaption, 0, y)
         pin(self.prizeInputs, 0, y - 18)
-        y = y - 62
+        y = y - 32 - self.prizeInputs:arrange(inner)
     end
     place(self.formFields.prize, 0, y, inner)
     y = y - 62
@@ -1459,7 +1514,27 @@ function View:refreshDetail(record, at)
     if concealed then
         Theme.setChip(self.cardChips[4], "grey", L.competitionHidden)
     end
+    local width = self:size()
+    local cardWidth = math.max(240, math.min(320, math.floor(width * 0.38)))
+    local inner = cardWidth - 2 * sizes.panelPadding - 20
+    self.cardInfo:SetWidth(inner)
+    -- The chips wrap to a second row in a narrow card.
+    local chipX, chipY = 0, 0
+    for _, chip in ipairs(self.cardChips) do
+        if chip:IsShown() then
+            if chipX > 0 and chipX + chip:GetWidth() > inner then
+                chipX, chipY = 0, chipY - 26
+            end
+            chip:ClearAllPoints()
+            chip:SetPoint("TOPLEFT", chipX, chipY)
+            chipX = chipX + chip:GetWidth() + 6
+        end
+    end
     local live = active and at < Model.finish(row)
+    self.timerCaption:ClearAllPoints()
+    self.timerCaption:SetPoint("TOPLEFT", 0, chipY - 32)
+    self.timer:ClearAllPoints()
+    self.timer:SetPoint("TOPLEFT", 0, chipY - 46)
     self.timerCaption:SetShown(live)
     self.timer:SetShown(live)
     if live then
@@ -1497,7 +1572,7 @@ function View:refreshDetail(record, at)
             1,
         }
     end
-    local y = live and -82 or -32
+    local y = chipY + (live and -82 or -32)
     for index, fact in ipairs(self.cardFacts) do
         local value = facts[index]
         fact.key:SetShown(value ~= nil)
@@ -1505,9 +1580,11 @@ function View:refreshDetail(record, at)
         if value then
             fact.key:ClearAllPoints()
             fact.key:SetPoint("TOPLEFT", 0, y)
+            fact.value:SetWidth(inner)
             Theme.setText(fact.key, value[1]:upper())
             Theme.setText(fact.value, value[2])
-            y = y - 16 - 18 * math.max(1, value[3]) - 8
+            local lines = math.max(value[3], math.ceil((fact.value:GetStringHeight() or 0) / 18))
+            y = y - 16 - 18 * math.max(1, lines) - 8
         end
     end
     -- Notes that matter to the member, one short line each.
@@ -1546,8 +1623,9 @@ function View:refreshDetail(record, at)
     end
     self.detailText:ClearAllPoints()
     self.detailText:SetPoint("TOPLEFT", 0, y)
-    self.detailText:SetPoint("RIGHT")
+    self.detailText:SetWidth(inner)
     self.detailText:SetText(table.concat(lines, "\n"))
+    local infoHeight = -y + (#lines > 0 and (self.detailText:GetStringHeight() or 14 * #lines) or 0) + 8
     -- Actions.
     local lateLeaver = departed and departed.at >= row.start
     local canJoin = active
@@ -1571,10 +1649,16 @@ function View:refreshDetail(record, at)
     self.seal:SetEnabled(not waiting)
     Theme.styleButton(self.seal, "primary")
     self.seal:SetText(waiting and L.competitionReconciling or L.competitionSeal)
-    local width = self:size()
-    local cardWidth = math.max(240, math.min(320, math.floor(width * 0.38)))
     self.card:SetWidth(cardWidth)
-    self:layoutActions(cardWidth - 2 * sizes.panelPadding)
+    local actions = self:layoutActions(cardWidth - 2 * sizes.panelPadding)
+    local scroll = self.cardScroll
+    scroll:SetPoint("BOTTOMRIGHT", 0, actions + 4)
+    self.cardInfo:SetHeight(math.max(1, infoHeight))
+    local room = scroll:GetHeight() or 0
+    local bar = scroll.ScrollBar
+    if type(bar) == "table" and type(bar.SetShown) == "function" then
+        bar:SetShown(room > 0 and infoHeight > room)
+    end
     self:refreshStandings(record)
 end
 

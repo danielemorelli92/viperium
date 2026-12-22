@@ -465,10 +465,34 @@ function View:buildEditor()
     self.endFields = panel(self.form)
     Theme.caption(self.endFields, L.tournamentThrough):SetPoint("TOPLEFT", 150, -62)
     self.finishInput = self.dates:field(self.endFields, 150, -80)
-    -- The Scaglie of the first places, in the column right of the form.
+    -- The Scaglie of the first places: inputs in the form under the dates,
+    -- and on a wide window their summary in a column right of the form.
+    self.prizeCaption = Theme.caption(self.endFields, L.scagliePrizes)
+    self.prizeCaption:SetPoint("TOPLEFT", 0, -120)
+    self.prizeInputs = addon.ScaglieUI.prizeInputs(self.endFields)
+    self.prizeInputs:SetPoint("TOPLEFT", 0, -138)
     self.prizePanel = Theme.panel(frame, L.scagliePrizePanel)
-    self.prizeInputs = addon.ScaglieUI.prizeInputs(self.prizePanel.body, true)
-    self.prizeInputs:SetPoint("TOPLEFT", 0, -2)
+    self.prizeSummary = {}
+    for place = 1, addon.Scaglie.places do
+        local row = CreateFrame("Frame", nil, self.prizePanel.body)
+        row:SetHeight(44)
+        row:SetPoint("TOPLEFT", 0, -(place - 1) * 44)
+        row:SetPoint("TOPRIGHT", 0, -(place - 1) * 44)
+        Theme.line(row, "BOTTOM", colors.divider)
+        local caption = Theme.text(row, "panel", addon.ScaglieUI.placeColors[place])
+        caption:SetPoint("LEFT", 0, 0)
+        caption:SetText(L.scagliePlace:format(place))
+        local mark = addon.ScaglieUI.mark(row, 18)
+        mark:SetPoint("LEFT", 38, 0)
+        row.value = Theme.text(row, "body", colors.goldBright)
+        row.value:SetPoint("LEFT", mark, "RIGHT", 8, 0)
+        self.prizeSummary[place] = row
+    end
+    for _, input in ipairs(self.prizeInputs.inputs) do
+        input:HookScript("OnTextChanged", function()
+            self:refreshPrizeSummary()
+        end)
+    end
     self.batch = panel(body)
     local help = label(self.batch, L.tournamentBatchHelp, 0, 0, colors.muted, "meta")
     help:SetJustifyV("TOP")
@@ -504,6 +528,15 @@ function View:buildEditor()
         self:back()
     end, 34)
     self.discard:SetPoint("RIGHT", self.submit, "LEFT", -8, 0)
+end
+
+function View:refreshPrizeSummary()
+    for place, row in ipairs(self.prizeSummary) do
+        local text = addon.trim(self.prizeInputs.inputs[place]:GetText() or "")
+        local amount = tonumber(text) or 0
+        Theme.setText(row.value, addon.ScaglieUI.amount(amount))
+        row.value:SetTextColor(unpack(amount > 0 and colors.goldBright or colors.muted))
+    end
 end
 
 function View:addEditor(screen)
@@ -636,7 +669,6 @@ function View:refreshEditor()
     local warning = screen == "remove" or screen == "close"
     self.form:SetShown(isForm)
     self.endFields:SetShown(screen == "create")
-    self.prizePanel:SetShown(screen == "create")
     self.batch:SetShown(screen == "points")
     self.warning:SetShown(warning)
     Theme.setText(self.editorTitle, L[editorTitles[screen]])
@@ -653,23 +685,21 @@ function View:refreshEditor()
     Theme.setText(self.warning, screen == "remove" and L.tournamentRemoveHelp or L.tournamentCloseHelp)
     local width = self:size()
     -- The new tournament form leaves a 260 column on its right for the
-    -- Scaglie prize panel.
+    -- prize summary when the window is wide enough.
     local beside = width - 260 - sizes.gap >= 360
     local cardWidth = screen == "create" and (beside and width - 260 - sizes.gap or width)
         or screen == "points" and 560
         or 460
-    self.editorCard:SetWidth(math.min(width, cardWidth))
-    -- Too narrow for the column: the prizes go under the dates in the form.
+    cardWidth = math.min(width, cardWidth)
+    self.editorCard:SetWidth(cardWidth)
+    self.prizeInputs:arrange(cardWidth - 2 * sizes.panelPadding)
     local prizePanel = self.prizePanel
+    prizePanel:SetShown(screen == "create" and beside)
     prizePanel:ClearAllPoints()
-    if beside then
-        prizePanel:SetPoint("TOPLEFT", self.editorCard, "TOPRIGHT", sizes.gap, 0)
-        prizePanel:SetPoint("BOTTOMLEFT", self.editorCard, "BOTTOMRIGHT", sizes.gap, 0)
-    else
-        prizePanel:SetPoint("TOPLEFT", self.form, "TOPLEFT", 0, -128)
-        prizePanel:SetHeight(sizes.panelHeader + 2 * sizes.panelPadding + 3 * 44)
-    end
-    prizePanel:SetWidth(math.min(260, math.max(200, width)))
+    prizePanel:SetPoint("TOPLEFT", self.editorCard, "TOPRIGHT", sizes.gap, 0)
+    prizePanel:SetPoint("BOTTOMLEFT", self.editorCard, "BOTTOMRIGHT", sizes.gap, 0)
+    prizePanel:SetWidth(260)
+    self:refreshPrizeSummary()
     if isForm then
         Theme.setText(self.startCaption, screen == "newStage" and L.tournamentStageDate or L.tournamentFrom)
     end
