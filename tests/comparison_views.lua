@@ -366,7 +366,8 @@ local function renderPublished(expected)
     if expected == L.comparisonUpdating then
         contains(row.title:GetText(), expected)
     else
-        equal(row.gain:GetText(), "+5.0")
+        -- The gain column is the share of the whole worn score.
+        equal(row.gain:GetText(), addon.ComparisonPresentation.percent(reward) or "+5.0")
     end
     contains(row.detail:GetText(), quest.name)
     equal(row.control.itemLink, reward.item.link)
@@ -477,8 +478,8 @@ for _, screen in ipairs({ "gear", "offers" }) do
     view.screen, view.page = screen, 1
     view.entries = { entry(first, a), entry(second, b) }
     view:refreshList()
-    equal(view.rows[1].gain:GetText(), "+6.0")
-    equal(view.rows[2].gain:GetText(), "+9.0")
+    equal(view.rows[1].gain:GetText(), addon.ComparisonPresentation.percent(first) or "+6.0")
+    equal(view.rows[2].gain:GetText(), addon.ComparisonPresentation.percent(second) or "+9.0")
     contains(view.rows[1].detail:GetText(), "Artigiano")
     equal(view.rows[1].control.itemLink, first.item.link)
     equal(view.rows[2].control.itemLink, second.item.link)

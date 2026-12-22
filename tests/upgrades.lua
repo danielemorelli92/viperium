@@ -1518,3 +1518,67 @@ test("role sanity: casters, healers, tanks and hunters prefer their own stats", 
     -- Rogue: a cloth spell item is a downgrade from Agility leather.
     assert(percent(4, "DAMAGER", 2, { agility = 8, armor = 60 }, { spellPower = 12, armor = 25 }) < 0)
 end)
+
+test("the Per me list is saved and shown at the next login until its inputs change", function()
+    local guid = "Player-1-00000001"
+    local link = "|cff1eff00|Hitem:6419::::::::48:::::|h[Glyphed Mitts]|h|r"
+    local profile = {
+        equipment = { HandsSlot = { id = 6419, link = link } },
+        combat = { role = "DAMAGER", primary = 2 },
+        talents = { values = { { spellID = 16934, rank = 5 } } },
+    }
+    local record = {}
+    local core = {
+        character = guid,
+        roster = { members = { [guid] = { classID = 11, level = 48 } } },
+        profiles = {
+            localProfile = function()
+                return profile
+            end,
+        },
+        private = {
+            record = function()
+                return record
+            end,
+        },
+        upgrades = {
+            currentPersonalResult = function()
+                return true
+            end,
+        },
+        platform = {
+            serverTime = function()
+                return 1800000000
+            end,
+        },
+    }
+    local view = setmetatable({ core = core, pageSize = 10, inventory = {}, pending = 0 }, {
+        __index = addon.UpgradeView,
+    })
+    local member = core.roster.members[guid]
+    local context = Upgrade.context(member, { combat = profile.combat, talents = { values = {} } }, 2)
+    local worn = gear(6419, "INVTYPE_HAND", { strength = 8, agility = 7, armor = 66 })
+    worn.name = "Glyphed Mitts"
+    local offered = gear(900700, "INVTYPE_HAND", { strength = 12, agility = 10, armor = 70 })
+    offered.name, offered.link = "Fixture Gloves", "|Hitem:900700::::::::48:::::|h[Fixture Gloves]|h"
+    local result = assert(Upgrade.compare(offered, { HandsSlot = worn, ChestSlot = false }, context))
+    local listed = { input = offered.link, comparisonResult = result, pilotSources = {} }
+    view:saveSnapshot({ { { section = "Mani" }, listed } })
+    local saved = assert(record.upgradeSnapshot)
+    equal(#saved.rows, 1)
+    equal(saved.rows[1].id, 900700)
+    local pages = assert(view:savedSnapshot())
+    equal(pages[1][1].section, "Mani")
+    local cached = assert(pages[1][2].cached)
+    equal(cached.name, "Fixture Gloves")
+    equal(cached.link, offered.link)
+    equal(cached.gain, addon.ComparisonPresentation.percent(result))
+    assert(cached.replaces:find("Glyphed Mitts", 1, true))
+    -- A new worn item, level or talent retires the saved list.
+    profile.talents.values[1].rank = 4
+    equal(view:savedSnapshot(), nil)
+    profile.talents.values[1].rank = 5
+    assert(view:savedSnapshot())
+    member.level = 49
+    equal(view:savedSnapshot(), nil)
+end)

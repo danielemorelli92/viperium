@@ -421,16 +421,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         control:SetHeight(38)
         Widgets.itemIcon(control, 24, 10)
         control:HookScript("OnEnter", function(owner)
-            if owner.verificationText and GameTooltip then
-                GameTooltip:SetOwner(owner, "ANCHOR_TOP")
-                GameTooltip:SetText(owner.verificationText, 1, 1, 1, 1, true)
-                GameTooltip:Show()
-            elseif
-                owner.sourceDetails
-                and GameTooltip
-                and GameTooltip.AddLine
-                and GameTooltip:IsOwned(owner)
-            then
+            if owner.sourceDetails and GameTooltip and GameTooltip.AddLine and GameTooltip:IsOwned(owner) then
                 for _, text in ipairs(owner.sourceDetails) do
                     GameTooltip:AddLine(text, 1, 1, 1, true)
                 end
@@ -700,7 +691,7 @@ function View:comparePersonalEntry(entry)
 end
 
 function View:openEntry(entry)
-    if not entry or entry.section or entry.verification then
+    if not entry or entry.section or entry.cached then
         return
     end
     if self.screen == "personal" then
@@ -744,19 +735,6 @@ function View:openEntry(entry)
 end
 
 local function personalRowCurrent(view, entry)
-    if entry and entry.verification then
-        local scan, saved, member = view.inventory, view.personalProjection, personalMember(view.core)
-        return view.core:ready()
-            and not view.manualSelection
-            and scan
-            and scan == entry.verificationScan
-            and not scan.worker
-            and saved
-            and saved.inventory == scan.rows
-            and member
-            and scan.level == member.level
-            and Suggestions.pilotEpochCurrent(view.core.upgrades, scan)
-    end
     local result = entry and (entry.comparisonResult or entry.comparison)
     return not result
         or (result.personalRevision == nil and not view.manualSelection)
@@ -764,7 +742,7 @@ local function personalRowCurrent(view, entry)
 end
 
 function View:openEntrySource(entry)
-    if not entry or entry.verification then
+    if not entry then
         return
     end
     if entry.sourceChoices then
@@ -876,6 +854,28 @@ function View:dispatchPersonalSource(entry, choice, saved, kind, projection)
     end
 end
 
+-- The gain percentage of the same item for each role the class can fill
+-- (World of Tools' Gear+ shows one per spec), from the role contexts the
+-- scan prepared: opening the detail never starts a service comparison.
+function View:rolePercents(result)
+    local rows = self.inventory and self.inventory.rows
+    local contexts = rows and rows.roles
+    local member = personalMember(self.core)
+    if not contexts or not member or self.manualSelection or type(result.item) ~= "table" then
+        return nil
+    end
+    local labels = member.classID == 11 and L.upgradeRoleDruid or L.upgradeRoleShort
+    local percents = {}
+    for _, role in ipairs(contexts) do
+        local ok, other =
+            pcall(addon.Upgrade.compare, result.item, rows.equipment, role.context, nil, nil, nil, true)
+        if ok and other and other.slot == result.slot and type(other.gainPercent) == "number" then
+            percents[#percents + 1] = { label = labels[role.mode], percent = other.gainPercent }
+        end
+    end
+    return percents
+end
+
 function View:openPersonalDetail(entry)
     local saved, kind, projection = self.personalProjection, self.pilotKind, self.pilotProjection
     local scan, service, selection, page = self.inventory, self.core.upgrades, self.manualSelection, self.page
@@ -937,6 +937,9 @@ function View:openPersonalDetail(entry)
             self.itemDetail:close()
             self:comparePersonalEntry(entry)
         end,
+        rolePercents = function(_, r)
+            return self:rolePercents(r)
+        end,
         onBack = function()
             if self.covered then
                 self.covered = nil
@@ -968,7 +971,7 @@ function View:choosePersonalSource(entry)
     end
 end
 
-local function personalPages(owned, acquire, size, pilotRows, pilotNotes, verificationRows)
+local function personalPages(owned, acquire, size, pilotRows, pilotNotes)
     local pages, page = {}, {}
     local function append(caption, rows)
         if #rows == 0 then
@@ -995,9 +998,6 @@ local function personalPages(owned, acquire, size, pilotRows, pilotNotes, verifi
     end
     append(L.upgradeAvailableNow, owned)
     append(L.upgradeToAcquire, acquire)
-    for _, group in ipairs(verificationRows or {}) do
-        append(group.heading, group.rows)
-    end
     for _, note in ipairs(pilotNotes or {}) do
         if #page == size then
             page = {}
@@ -1075,6 +1075,13 @@ function View:readPersonal(service, now)
     end
     local blocking = self.inventory.worker or secondary and now - (self.readingSince or now) < 12
     self.initial = not saved and blocking and L.upgradePersonalReading or nil
+    self.snapshotPages = nil
+    if self.initial and not selection then
+        local snapshot = self:savedSnapshot()
+        if snapshot then
+            self.snapshotPages, self.initial = snapshot, nil
+        end
+    end
     if
         not self.initial
         and (
@@ -1239,6 +1246,10 @@ end
 
 -- The gain column: the score delta to one decimal, or the bag capacity.
 local function compactGain(result)
+    local percent = P.percent(result)
+    if percent then
+        return percent
+    end
     if P.metric(result) == "score" then
         return (P.number(result.contractVersion and result.deltaRaw or result.delta, 1, true))
     end
@@ -1269,30 +1280,44 @@ local function estimateLabel(labels, result)
     return labels
 end
 
-local function verificationText(entry)
-    local routes = {}
-    for _, source in ipairs(entry.verification.sources) do
-        local instance = source.dungeon and addon.DungeonData.instances[source.dungeon]
-        local kind = instance and instance.names[1] or L.upgradePilotSourceKinds[source.kind]
-        routes[#routes + 1] = Widgets.display(kind) .. " · " .. Widgets.display(source.name)
-    end
-    return L.rewardVerify .. " · " .. Widgets.display(entry.verification.name),
-        table.concat(routes, " / "),
-        L.rewardUnconfirmedComparison
-end
-
 -- A personal row as table cells: title, meta line, replaced item, slot,
 -- gain and the extra tooltip lines.
+-- The saved Per me list. The scan needs item data the client loads only
+-- on request, so the first open of a session used to wait on a loading card
+-- although nothing had changed. The last complete list is kept in the
+-- character's private record under a key of everything it depends on
+-- (addon and engine version, level, worn item links, role and talents) and
+-- is shown at once while the scan runs; the scan's list replaces it.
+local snapshotLimit = 60
+
+local function snapshotKey(core)
+    local member = personalMember(core)
+    local profile = member and core.profiles and core.profiles:localProfile(core.character)
+    if not profile or type(profile.equipment) ~= "table" then
+        return nil
+    end
+    local parts = { addon.version, addon.Upgrade.version, tostring(member.level), tostring(member.classID) }
+    for _, slot in ipairs(addon.Profile.slots) do
+        local row = profile.equipment[slot]
+        local link = row and type(row.link) == "string" and row.link:match("item:[%-%d:]+")
+        parts[#parts + 1] = link or (row and tostring(row.id)) or "-"
+    end
+    local combat = type(profile.combat) == "table" and profile.combat or {}
+    parts[#parts + 1] = ("%s:%s"):format(tostring(combat.preferred or combat.role), tostring(combat.primary))
+    for _, talent in ipairs(profile.talents and profile.talents.values or {}) do
+        parts[#parts + 1] = ("%s:%s"):format(tostring(talent.spellID), tostring(talent.rank))
+    end
+    return table.concat(parts, "|")
+end
+
+local function snapshotText(value)
+    return type(value) == "string" and value:sub(1, 120) or ""
+end
+
 local function personalText(entry, service, selection)
-    if entry.verification then
-        local title, routes = verificationText(entry)
-        return Widgets.display(entry.verification.name),
-            L.rewardVerify .. " · " .. routes,
-            "",
-            "",
-            "",
-            nil,
-            title
+    local cached = entry.cached
+    if cached then
+        return cached.name, cached.detail, cached.replaces, cached.slot, cached.gain
     end
     local result = entry.comparisonResult or entry.comparison
     if entry.pilotSources then
@@ -1589,7 +1614,7 @@ function View:personalPilotPages(saved)
             self.pilotKind = nil
         end
         local kind = self.pilotKind
-        local entries, notes, covered, verificationRows, artisanEmitted = {}, {}, {}, {}, {}
+        local entries, notes, covered, artisanEmitted = {}, {}, {}, {}
         local diagnostic = addon.debugBuild and saved.inventory and saved.inventory.pilotDiagnostic and {}
         for _, slot in ipairs(Suggestions.pilotSlots) do
             local group = pilot[slot]
@@ -1669,35 +1694,39 @@ function View:personalPilotPages(saved)
                         current = #options > 0 and "shown" or "shown_no_options",
                     }
                 end
-                local verify = {}
+                -- Likely gains whose comparison is incomplete join the slot
+                -- as estimates, after the confirmed rows: a row with the
+                -- item, the replaced item and the gain, marked "Stima".
                 if verificationCurrent then
                     for _, option in ipairs(group.verificationOptions or {}) do
-                        local sources = {}
-                        for _, source in ipairs(option.sources) do
-                            if not kind or source.kind == kind then
-                                sources[#sources + 1] = source
+                        local result = option.comparison
+                        local routes = {}
+                        for _, route in ipairs(option.routes or {}) do
+                            if not kind or route.kind == kind then
+                                routes[#routes + 1] = route
                             end
                         end
-                        if #sources > 0 then
-                            verify[#verify + 1] = {
-                                verification = {
-                                    id = option.id,
-                                    name = option.name,
-                                    identity = option.identity,
-                                    sources = sources,
-                                },
-                                verificationScan = scan,
+                        if
+                            #options < 3
+                            and #routes > 0
+                            and result
+                            and result.item
+                            and not emitted[personalSourceKey(result)]
+                            and service:currentPersonalResult(result)
+                        then
+                            emitted[personalSourceKey(result)] = true
+                            options[#options + 1] = {
+                                input = result.item.link,
+                                comparisonResult = result,
+                                pilotSources = routes,
+                                estimate = true,
                             }
                         end
                     end
                 end
-                if #verify > 0 then
-                    verificationRows[#verificationRows + 1] =
-                        { heading = heading .. " · " .. L.rewardVerify, rows = verify }
-                end
                 if #options > 0 then
                     entries[#entries + 1] = { heading = heading, rows = options }
-                elseif #verify == 0 then
+                else
                     notes[#notes + 1] = not kind and group.state and (heading .. " · " .. L[group.state])
                         or heading
                 end
@@ -1733,14 +1762,8 @@ function View:personalPilotPages(saved)
             kind = kind,
             diagnostic = diagnostic,
             verificationCurrent = verificationCurrent,
-            pages = (
-                #entries > 0
-                or #notes > 0
-                or #verificationRows > 0
-                or owned ~= saved.owned
-                or acquire ~= saved.acquire
-            )
-                    and personalPages(owned, acquire, self.pageSize - 1, entries, notes, verificationRows)
+            pages = (#entries > 0 or #notes > 0 or owned ~= saved.owned or acquire ~= saved.acquire)
+                    and personalPages(owned, acquire, self.pageSize - 1, entries, notes)
                 or saved.pages,
         }
     end
@@ -1869,11 +1892,6 @@ function View:retirePersonalRows()
     for index, row in ipairs(self.rows) do
         local entry = self.visible and self.visible[index]
         if entry and not personalRowCurrent(self, entry) then
-            if entry.verification then
-                self.pilotProjection = nil
-                self:refreshList()
-                return
-            end
             Theme.setText(row.title, updatingPersonalTitle(entry))
             Theme.setText(row.replaces, "")
         end
@@ -1905,8 +1923,8 @@ end
 -- The source a personal row is grouped under in "Per fonte": its key, its
 -- caption and its kind.
 local function entrySourceGroup(entry)
-    if entry.verification then
-        return "verify", L.rewardVerify, "verify"
+    if entry.cached then
+        return entry.cached.groupKey, entry.cached.groupCaption, entry.cached.groupKind
     end
     local action = entry
     if entry.sourceChoices and entry.sourceChoices[1] then
@@ -1940,6 +1958,101 @@ local function entrySourceGroup(entry)
     return "other", L.upgradeSources.other, "other"
 end
 
+-- The saved list as pages of read-only rows when its key still matches.
+function View:savedSnapshot()
+    local record = self.core.private and self.core.private:record()
+    local saved = record and record.upgradeSnapshot
+    local key = type(saved) == "table" and snapshotKey(self.core)
+    if not key or saved.key ~= key or type(saved.rows) ~= "table" or #saved.rows == 0 then
+        return nil
+    end
+    if self.snapshotSource == saved and self.snapshotProjection then
+        return self.snapshotProjection
+    end
+    local pages, page, heading = {}, nil, nil
+    for _, row in ipairs(saved.rows) do
+        if type(row) == "table" and addon.Profile.id(row.id) then
+            if not page or #page >= self.pageSize or row.section ~= heading then
+                if not page or #page >= self.pageSize - 1 then
+                    page = {}
+                    pages[#pages + 1] = page
+                end
+                heading = row.section
+                page[#page + 1] = { section = snapshotText(heading) }
+            end
+            page[#page + 1] = {
+                cached = {
+                    id = row.id,
+                    link = type(row.link) == "string" and row.link or nil,
+                    name = snapshotText(row.name),
+                    detail = snapshotText(row.detail),
+                    replaces = snapshotText(row.replaces),
+                    slot = snapshotText(row.slot),
+                    gain = snapshotText(row.gain),
+                    value = type(row.value) == "number" and row.value or -math.huge,
+                    groupKey = snapshotText(row.groupKey),
+                    groupCaption = snapshotText(row.groupCaption),
+                    groupKind = snapshotText(row.groupKind),
+                },
+            }
+        end
+    end
+    self.snapshotSource, self.snapshotProjection = saved, #pages > 0 and pages or nil
+    return self.snapshotProjection
+end
+
+-- Keeps the complete automatic list of all sources once the scan is done.
+function View:saveSnapshot(pages)
+    if
+        self.snapshotSaved == pages
+        or self.manualSelection
+        or self.pilotKind
+        or self.initial
+        or (self.pending or 0) > 0
+        or not self.inventory
+        or self.inventory.worker
+    then
+        return
+    end
+    local record = self.core.private and self.core.private:record()
+    local key = record and snapshotKey(self.core)
+    if not key then
+        return
+    end
+    self.snapshotSaved = pages
+    local rows, service = {}, self.core.upgrades
+    for _, page in ipairs(pages) do
+        local heading
+        for _, entry in ipairs(page) do
+            if entry.section then
+                heading = entry.section
+            elseif #rows < snapshotLimit and not entry.cached then
+                local result = entry.comparisonResult or entry.comparison
+                local item = result and result.item
+                if item and addon.Profile.id(item.id) and personalRowCurrent(self, entry) then
+                    local name, detail, replaces, slot, gain = personalText(entry, service, nil)
+                    local groupKey, groupCaption, groupKind = entrySourceGroup(entry)
+                    rows[#rows + 1] = {
+                        section = snapshotText(heading),
+                        id = item.id,
+                        link = type(item.link) == "string" and item.link:sub(1, 400) or nil,
+                        name = snapshotText(name),
+                        detail = snapshotText(detail),
+                        replaces = snapshotText(replaces),
+                        slot = snapshotText(slot),
+                        gain = snapshotText(gain),
+                        value = gainValue(result) > -math.huge and gainValue(result) or nil,
+                        groupKey = snapshotText(groupKey),
+                        groupCaption = snapshotText(groupCaption),
+                        groupKind = snapshotText(groupKind),
+                    }
+                end
+            end
+        end
+    end
+    record.upgradeSnapshot = { key = key, rows = rows, at = self.core.platform:serverTime() }
+end
+
 local function groupMeta(count)
     return count == 1 and L.upgradeGroupOne or L.upgradeGroupMany:format(count)
 end
@@ -1963,21 +2076,19 @@ function View:sourcePages(pages)
                 end
                 order = order + 1
                 local result = entry.comparisonResult or entry.comparison
-                local value = gainValue(result)
+                local value = entry.cached and entry.cached.value or gainValue(result)
                 group.rows[#group.rows + 1] = { entry = entry, value = value, order = order }
                 if value > group.best then
                     group.best, group.bestResult = value, result
+                    group.bestGain = entry.cached and entry.cached.gain or nil
                 end
-                if not group.entry and not entry.verification and rowActionCaption(entry, true) then
+                if not group.entry and rowActionCaption(entry, true) then
                     group.entry = entry
                 end
             end
         end
     end
     table.sort(groups, function(a, b)
-        if (a.kind == "verify") ~= (b.kind == "verify") then
-            return b.kind == "verify"
-        end
         if a.best ~= b.best then
             return a.best > b.best
         end
@@ -2173,7 +2284,11 @@ function View:refreshList()
     local entries, size = self.entries or {}, self.pageSize
     local personal = self.screen == "personal"
     local buildPending = personal and self.activeSlotPilot and self.core.profiles.buildTransition
-    local pageRows = buildPending and {} or personal and self:personalPilotPages(self.personalProjection)
+    local pageRows = buildPending and {}
+        or personal and (self.snapshotPages or self:personalPilotPages(self.personalProjection))
+    if personal and pageRows and not self.snapshotPages and not buildPending then
+        self:saveSnapshot(pageRows)
+    end
     local bySource = personal and pageRows and self.grouping == "source"
     if bySource then
         pageRows = self:sourcePages(pageRows)
@@ -2259,26 +2374,12 @@ function View:refreshList()
     local selected = self.itemDetail and self.itemDetail.pane:IsShown() and self.itemDetail.entry
     for index, row in ipairs(self.rows) do
         local entry = entries[offset + index]
-        if personal and entry and entry.verification and not personalRowCurrent(self, entry) then
-            entry = nil
-        end
         local updating = personal and not personalRowCurrent(self, entry)
         self.visible[index] = entry
-        local verificationEntry = entry and entry.verification and entry or nil
-        if
-            row.verificationEntry
-            and row.verificationEntry ~= verificationEntry
-            and GameTooltip
-            and GameTooltip:IsOwned(row.control)
-        then
-            GameTooltip:Hide()
-        end
-        row.verificationEntry = verificationEntry
-        row.control.sourceDetails, row.control.verificationText = nil, nil
+        row.control.sourceDetails = nil
         local isEntry = entry ~= nil and not entry.section
-        local item = isEntry
-                and not entry.verification
-                and (personal and (entry.comparisonResult or entry.comparison).item or self.screen == "gear" and entry.item or self.screen == "offers" and entry.comparison.item)
+        local item = isEntry and entry.cached and { id = entry.cached.id, link = entry.cached.link }
+            or isEntry and (personal and (entry.comparisonResult or entry.comparison).item or self.screen == "gear" and entry.item or self.screen == "offers" and entry.comparison.item)
             or nil
         if row.iconItem ~= item then
             row.iconItem = item
@@ -2292,22 +2393,13 @@ function View:refreshList()
         row.headingHit:SetShown(personal and isHeading)
         row.chevron:SetShown(group ~= nil)
         row.groupMeta:SetShown(group ~= nil)
-        row.groupGain:SetShown(group ~= nil and group.bestResult ~= nil)
+        row.groupGain:SetShown(group ~= nil and (group.bestResult ~= nil or group.bestGain ~= nil))
         row.control:SetShown(isEntry)
         if isHeading then
             row.band:ClearAllPoints()
             row.band:SetPoint("TOPLEFT", self.table, "TOPLEFT", 1, -top)
             row.band:SetPoint("TOPRIGHT", self.table, "TOPRIGHT", -1, -top)
             row.heading:SetPoint("LEFT", row.band, "LEFT", group and 28 or 12, 0)
-        end
-        if isEntry and entry.verification then
-            if not row.verificationDisabled then
-                row.control:SetEnabled(false)
-                row.verificationDisabled = true
-            end
-        elseif row.verificationDisabled then
-            row.control:SetEnabled(true)
-            row.verificationDisabled = nil
         end
         local action = isEntry and not bySource and rowActionCaption(entry, personal)
         row.action:SetShown(not not action)
@@ -2332,17 +2424,13 @@ function View:refreshList()
             row.replaces:SetShown(layout.replacesWidth > 0)
             row.gain:SetShown(true)
             local result = entry.comparisonResult or entry.comparison
-            local resolved = result and result.item
+            local resolved = result and result.item or entry.cached
             local quality = resolved and resolved.id and Theme.itemQuality(resolved.id)
             row.title:SetTextColor(unpack(quality and Theme.qualityColor(quality) or colors.text))
-            local title, detail, replaces, slot, gain, sourceDetails, fullTitle
+            local title, detail, replaces, slot, gain, sourceDetails
             if personal then
-                title, detail, replaces, slot, gain, sourceDetails, fullTitle =
+                title, detail, replaces, slot, gain, sourceDetails =
                     personalText(entry, self.core.upgrades, self.manualSelection)
-                if entry.verification then
-                    row.control.verificationText =
-                        table.concat({ fullTitle, detail, L.rewardUnconfirmedComparison }, "\n")
-                end
                 if updating then
                     title, replaces, gain = updatingPersonalTitle(entry), "", ""
                 elseif self.manualSelection then
@@ -2378,7 +2466,10 @@ function View:refreshList()
             if group then
                 setChevron(row.chevron, not group.collapsed)
                 Theme.setText(row.groupMeta, groupMeta(group.count))
-                Theme.setText(row.groupGain, group.bestResult and compactGain(group.bestResult) or "")
+                Theme.setText(
+                    row.groupGain,
+                    group.bestGain or group.bestResult and compactGain(group.bestResult) or ""
+                )
             end
         end
         if entry then

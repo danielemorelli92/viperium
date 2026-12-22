@@ -191,13 +191,12 @@ local function activeHands(ctx)
         end
         return count
     end
-    -- The 2.31 list keeps an unverified result as a "Da verificare" row; only
-    -- a row without that mark is a suggestion.
+    -- An incomplete comparison with a likely gain is listed as an estimate;
+    -- only a row without the estimate mark is a confirmed suggestion.
     local function suggestedGloves(widget)
         local title = ctx.shown(widget.control) and widget.title:GetText() or ""
-        -- A row to verify names the item and opens its meta line with the mark.
         return title:find("Serpent Gloves", 1, true) ~= nil
-            and widget.detail:GetText():sub(1, #r.L.rewardVerify) ~= r.L.rewardVerify
+            and not widget.detail:GetText():find(r.L.activityEstimate, 1, true)
     end
     local function checkBuildMenu()
         assert(ctx.shown(view.pilotBuildMenu))
@@ -384,8 +383,9 @@ local function activeHands(ctx)
     ctx.fire("ACTIVE_TALENT_GROUP_CHANGED")
     view:refresh()
     equal(visibleGloves(), 1)
-    -- 2.31 line: the partial bag copy is listed to verify, not suggested.
-    assert(view.visible[2].verification and not view.visible[2].pilotSources and not suggestedGloves(row))
+    -- A partial comparison with a gain is an estimate of its catalogue
+    -- source, never a confirmed suggestion.
+    assert(view.visible[2].estimate and view.visible[2].pilotSources and not suggestedGloves(row))
     equal(counters.measures, 6)
 
     phase = "loading"
@@ -462,8 +462,8 @@ local function activeHands(ctx)
     view:refresh()
     equal(visibleGloves(), 1)
     equal(visibleCloaks(), 1)
-    -- 2.31 line: the partial cloak copy is listed to verify, not suggested.
-    assert(view.visible[4] and view.visible[4].verification and not view.visible[4].pilotSources)
+    -- The partial cloak is an estimate, not a confirmed suggestion.
+    assert(view.visible[4] and view.visible[4].estimate and not suggestedGloves(view.rows[4]))
     equal(counters.loadouts, 2)
     equal(counters.reads, 4)
     equal(counters.measures, 4)
@@ -1688,7 +1688,11 @@ local function activeHands(ctx)
         checkBuildMenu()
         equal(view.rows[2].title:GetText(), item.name)
         local measured = view.inventory.rows.pilot.HandsSlot.cache[1].comparison
-        equal(view.rows[2].gain:GetText(), (r.ComparisonPresentation.number(measured.deltaRaw, 1, true)))
+        equal(
+            view.rows[2].gain:GetText(),
+            r.ComparisonPresentation.percent(measured)
+                or (r.ComparisonPresentation.number(measured.deltaRaw, 1, true))
+        )
         return assert(view.inventory.rows.pilot.HandsSlot.cache[1].comparison)
     end
     local function checkBuildPending()

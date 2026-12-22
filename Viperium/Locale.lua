@@ -2715,4 +2715,7 @@ addon.L = {
         battleground = "Campi di battaglia",
         world = "PvP nel mondo",
     },
+    -- Progressione › Equipaggiamento: gain per role and the saved list.
+    upgradeRoleShort = { TANK = "Difesa", HEALER = "Cura", physical = "Fisico", caster = "Magico" },
+    upgradeRoleDruid = { TANK = "Orso", HEALER = "Cura", physical = "Gatto", caster = "Equilibrio" },
 }

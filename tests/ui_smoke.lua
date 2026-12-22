@@ -1295,7 +1295,11 @@ do
     assert(view.rows[1].groupAction:IsShown() and not view.rows[2].action:IsShown())
     equal(view.rows[1].groupAction:GetText(), L.upgradeViewQuest)
     equal(view.rows[2].title:GetText(), "Fixture 23")
-    equal(view.rows[2].gain:GetText(), "+5.0")
+    do
+        local listed = view.visible[2]
+        local result = listed.comparisonResult or listed.comparison
+        equal(view.rows[2].gain:GetText(), addon.ComparisonPresentation.percent(result) or "+5.0")
+    end
     view.rows[1].headingHit.scripts.OnMouseUp(view.rows[1].headingHit)
     equal(view.visible[1].group.key, "quest")
     equal(view.visible[2].section, L.upgradeSources.bags)
