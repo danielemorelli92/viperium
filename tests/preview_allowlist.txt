@@ -14,7 +14,6 @@ artigianato-ricette@min | overlap | Button 'Nelle borse' / DropdownButton 'Conci
 artigianato-ricette@min | overlap | Button 'Ricette mancanti' / DropdownButton 'Conciatura'
 artigianato-ricette@min | overlap | Button 'Richieste' / DropdownButton 'Conciatura'
 artigianato-ricette@min | overlap | Button 'Richieste' / EditBox 'Cerca'
-eventi-calendario-evento@min | error | preview: no visible control 'Riunione di gilda'
 gilda-membri@min | overlap | Button 'Filtri' / Button 'Online · 15'
 impostazioni-amministrazione | outside | text 'VERSIONI DEBUG SEGNALATE NEGLI ULTIMI 30…' leaves the window
 impostazioni-amministrazione@min | outside | Button 'Amministrazione' leaves the window
