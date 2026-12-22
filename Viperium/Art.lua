@@ -1,0 +1,331 @@
+local _, addon = ...
+local Theme = addon.Theme
+
+-- Contextual pictures drawn from art the game client already holds: the
+-- dungeon journal and finder art, loading screens, zone map tiles and the
+-- standard profession icons. Viperium ships none of these files; it only
+-- names them, and every lookup falls back to the next candidate.
+local Art = {}
+addon.Art = Art
+
+-- File stems the client uses for instance art.
+Art.dungeonStems = {
+    blackfathomDeeps = "BlackfathomDeeps",
+    blackrockDepths = "BlackrockDepths",
+    deadmines = "Deadmines",
+    direMaulEast = "DireMaul",
+    direMaulNorth = "DireMaul",
+    direMaulWest = "DireMaul",
+    gnomeregan = "Gnomeregan",
+    lowerBlackrockSpire = "BlackrockSpire",
+    maraudon = "Maraudon",
+    onyxiasLair = "OnyxiasLair",
+    ragefireChasm = "RagefireChasm",
+    razorfenDowns = "RazorfenDowns",
+    razorfenKraul = "RazorfenKraul",
+    scarletArmory = "ScarletMonastery",
+    scarletCathedral = "ScarletMonastery",
+    scarletGraveyard = "ScarletMonastery",
+    scarletLibrary = "ScarletMonastery",
+    scholomance = "Scholomance",
+    shadowfangKeep = "ShadowfangKeep",
+    stockade = "StormwindStockade",
+    stratholme = "Stratholme",
+    sunkenTemple = "SunkenTemple",
+    uldaman = "Uldaman",
+    upperBlackrockSpire = "BlackrockSpire",
+    wailingCaverns = "WailingCaverns",
+    zulfarrak = "ZulFarrak",
+}
+
+-- Pictures that ship with the addon, for instances the client has no art for.
+Art.custom = {
+    drownedCity = "Interface\\AddOns\\Viperium\\DrownedCity.tga",
+}
+
+local icons = "Interface\\Icons\\"
+Art.professionIcons = {
+    [129] = icons .. "Spell_Holy_SealOfSacrifice",
+    [164] = icons .. "Trade_BlackSmithing",
+    [165] = icons .. "Trade_LeatherWorking",
+    [171] = icons .. "Trade_Alchemy",
+    [182] = icons .. "Trade_Herbalism",
+    [185] = icons .. "INV_Misc_Food_15",
+    [186] = icons .. "Trade_Mining",
+    [197] = icons .. "Trade_Tailoring",
+    [202] = icons .. "Trade_Engineering",
+    [333] = icons .. "Trade_Engraving",
+    [356] = icons .. "Trade_Fishing",
+    [393] = icons .. "INV_Misc_Pelt_Wolf_01",
+}
+Art.kindIcons = {
+    quest = icons .. "INV_Misc_Book_08",
+    dungeon = icons .. "INV_Misc_Key_13",
+    crafting = icons .. "INV_Hammer_20",
+    tournaments = icons .. "INV_Misc_Trophy_Argent",
+}
+
+-- The dungeon journal record for an instance, when the client has one.
+local function journal(platform, map)
+    local api = platform and platform.api
+    if not (map and api and api.EJ_GetInstanceForMap and api.EJ_GetInstanceInfo) then
+        return nil
+    end
+    local id = platform:read(api.EJ_GetInstanceForMap, map)
+    if not addon.isInteger(id, 1, 1e7) then
+        return nil
+    end
+    local _, _, background, button, lore = platform:read(api.EJ_GetInstanceInfo, id)
+    return { background = background, button = button, lore = lore }
+end
+
+local function valid(file)
+    return (type(file) == "number" and file > 0) or (type(file) == "string" and file ~= "")
+end
+
+--- Candidate files for an instance: "wide" for a banner, "icon" for a tile.
+function Art.dungeonFiles(platform, key, map, shape)
+    local files = {}
+    local function add(file)
+        if valid(file) then
+            files[#files + 1] = file
+        end
+    end
+    local record = journal(platform, map)
+    local stem = key and Art.dungeonStems[key]
+    if shape == "icon" then
+        if stem then
+            add("Interface\\LFGFrame\\LFGIcon-" .. stem)
+        end
+        add(record and record.button)
+        if stem then
+            add("Interface\\EncounterJournal\\UI-EJ-DUNGEONBUTTON-" .. stem)
+        end
+        return files
+    end
+    add(key and Art.custom[key])
+    add(record and record.lore)
+    add(record and record.background)
+    if stem then
+        add("Interface\\EncounterJournal\\UI-EJ-LOREBG-" .. stem)
+        add("Interface\\LFGFrame\\UI-LFG-BACKGROUND-" .. stem)
+        add("Interface\\Glues\\LoadingScreens\\LoadScreen" .. stem)
+    end
+    return files
+end
+
+-- A client file path resolves to a file ID only when the client holds the
+-- file; the addon's own loose files and numeric IDs need no check.
+function Art.loaded(texture, file)
+    if type(file) ~= "string" or file:find("^Interface\\AddOns\\") or not texture.GetTextureFileID then
+        return true
+    end
+    local id = texture:GetTextureFileID()
+    return type(id) == "number" and id > 0
+end
+
+--- Puts the first file the client can load on the texture.
+function Art.setFirst(texture, files)
+    for _, file in ipairs(files or {}) do
+        if texture:SetTexture(file) ~= false and Art.loaded(texture, file) then
+            texture.artFile = file
+            return file
+        end
+    end
+    texture.artFile = nil
+    texture:SetTexture(nil)
+    return nil
+end
+
+--- Crops a picture of the given aspect so it covers width x height.
+function Art.cover(texture, width, height, aspect)
+    aspect = aspect or 2
+    if not (width and height and width > 0 and height > 0) then
+        texture:SetTexCoord(0, 1, 0, 1)
+        return
+    end
+    local frame = width / height
+    if frame > aspect then
+        local visible = aspect / frame
+        texture:SetTexCoord(0, 1, (1 - visible) / 2, (1 + visible) / 2)
+    else
+        local visible = frame / aspect
+        texture:SetTexCoord((1 - visible) / 2, (1 + visible) / 2, 0, 1)
+    end
+end
+
+--- The outdoor zone of an instance in the catalogue.
+function Art.instanceZone(key)
+    local instance = key and addon.DungeonData and addon.DungeonData.instances[key]
+    return instance and instance.zone or nil
+end
+
+-- Tiles of the first art layer of a map, scaled to cover the canvas. The
+-- canvas is a child of a frame that clips, so the overflow is cut.
+function Art.drawMap(canvas, platform, map, width, height, tiles, alpha)
+    for _, texture in ipairs(tiles) do
+        texture:Hide()
+    end
+    local api = platform and platform.api and platform.api.C_Map
+    if not (map and api and width and height and width > 0 and height > 0) then
+        return false
+    end
+    local layers = platform:read(api.GetMapArtLayers, map)
+    local layer = type(layers) == "table" and layers[1]
+    if
+        type(layer) ~= "table"
+        or not addon.isInteger(layer.tileWidth, 1, 8192)
+        or not addon.isInteger(layer.tileHeight, 1, 8192)
+        or not addon.isInteger(layer.layerWidth, 1, 32768)
+        or not addon.isInteger(layer.layerHeight, 1, 32768)
+    then
+        return false
+    end
+    local columns = math.ceil(layer.layerWidth / layer.tileWidth)
+    local rows = math.ceil(layer.layerHeight / layer.tileHeight)
+    if columns * rows > 24 then
+        return false
+    end
+    local files = platform:read(api.GetMapArtLayerTextures, map, 1)
+    if type(files) ~= "table" or #files < columns * rows then
+        return false
+    end
+    local scale = math.max(width / layer.layerWidth, height / layer.layerHeight)
+    local left = (width - scale * layer.layerWidth) / 2
+    local top = (height - scale * layer.layerHeight) / 2
+    for index = 1, columns * rows do
+        local texture = tiles[index] or canvas:CreateTexture(nil, "BACKGROUND")
+        tiles[index] = texture
+        local x = ((index - 1) % columns) * layer.tileWidth
+        local y = math.floor((index - 1) / columns) * layer.tileHeight
+        local tileWidth = math.min(layer.tileWidth, layer.layerWidth - x)
+        local tileHeight = math.min(layer.tileHeight, layer.layerHeight - y)
+        texture:SetTexture(files[index])
+        texture:SetTexCoord(0, tileWidth / layer.tileWidth, 0, tileHeight / layer.tileHeight)
+        texture:ClearAllPoints()
+        texture:SetPoint("TOPLEFT", left + x * scale, -top - y * scale)
+        texture:SetSize(tileWidth * scale, tileHeight * scale)
+        texture:SetAlpha(alpha or 1)
+        texture:Show()
+    end
+    return true
+end
+
+--- A banner picture: the instance art or the zone map behind a shade that
+--- keeps text on the left readable. banner:set(subject) takes
+--- { dungeonKey, map, zone, icon }; banner:redraw() follows size changes.
+function Art.banner(parent, platform, shadeFrom, quiet)
+    local frame = CreateFrame("Frame", nil, parent)
+    if frame.SetClipsChildren then
+        frame:SetClipsChildren(true)
+    end
+    local canvas = CreateFrame("Frame", nil, frame)
+    canvas:SetAllPoints()
+    frame.canvas = canvas
+    local tiles = {}
+    local picture = canvas:CreateTexture(nil, "ARTWORK")
+    picture:SetAllPoints()
+    frame.picture = picture
+    local fallback = Theme.icon(canvas, "activities", 56, Theme.colors.gold)
+    fallback:SetPoint("CENTER")
+    fallback:SetAlpha(0.35)
+    local shade = canvas:CreateTexture(nil, "OVERLAY")
+    shade:SetPoint("TOPLEFT")
+    shade:SetPoint("BOTTOMLEFT")
+    local from = shadeFrom or Theme.hex("#0A0F0D", 0.95)
+    Theme.gradient(shade, from, { from[1], from[2], from[3], 0 }, "HORIZONTAL")
+    local veil = canvas:CreateTexture(nil, "OVERLAY")
+    veil:SetPoint("BOTTOMLEFT")
+    veil:SetPoint("BOTTOMRIGHT")
+    Theme.gradient(veil, { from[1], from[2], from[3], 0.85 }, { from[1], from[2], from[3], 0 })
+
+    function frame.redraw()
+        local subject = frame.subject
+        local width, height = frame:GetWidth(), frame:GetHeight()
+        shade:SetWidth(math.max(1, (width or 0) * 0.55))
+        veil:SetHeight(math.max(1, (height or 0) * 0.45))
+        if not subject then
+            return
+        end
+        local file =
+            Art.setFirst(picture, Art.dungeonFiles(platform, subject.dungeonKey, subject.map, "wide"))
+        local drawn
+        if file then
+            Art.cover(
+                picture,
+                width,
+                height,
+                subject.dungeonKey and Art.custom[subject.dungeonKey] and 1 or 2
+            )
+            picture:Show()
+            for _, texture in ipairs(tiles) do
+                texture:Hide()
+            end
+            drawn = true
+        else
+            picture:Hide()
+            drawn = Art.drawMap(canvas, platform, subject.map, width, height, tiles, 0.9)
+                or Art.drawMap(canvas, platform, subject.zone, width, height, tiles, 0.9)
+        end
+        fallback:SetShown(not drawn and not quiet)
+        frame.drawn = drawn
+        Theme.setIcon(fallback, subject.icon or "dungeon", Theme.colors.gold)
+    end
+
+    function frame.set(_, subject)
+        frame.subject = subject
+        frame.redraw()
+    end
+
+    frame:SetScript("OnSizeChanged", frame.redraw)
+    return frame
+end
+
+--- The picture for a Home suggestion, or nil to keep its item icon.
+function Art.adviceTile(platform, row)
+    local target = type(row.target) == "table" and row.target or {}
+    if row.page == "rewardRecipeMaterials" then
+        local icon = Art.professionIcons[target.id]
+        if row.item or not icon then
+            return row.item == nil and { files = { Art.kindIcons.crafting }, glyph = row.icon } or nil
+        end
+        return { files = { icon }, glyph = row.icon }
+    end
+    if target.dungeonKey then
+        local files =
+            Art.dungeonFiles(platform, target.dungeonKey, target.activity and target.activity.mapID, "icon")
+        return {
+            files = files,
+            map = Art.instanceZone(target.dungeonKey),
+            glyph = row.icon,
+        }
+    end
+    if target.map then
+        return { map = target.map, files = nil, glyph = row.icon }
+    end
+    if row.item then
+        return nil
+    end
+    local icon = Art.kindIcons[row.icon]
+    return icon and { files = { icon }, glyph = row.icon } or nil
+end
+
+--- The banner subject for a Home suggestion: its dungeon or its zone.
+function Art.leadSubject(row)
+    local target = type(row.target) == "table" and row.target or nil
+    if not target then
+        return nil
+    end
+    if target.dungeonKey then
+        return {
+            dungeonKey = target.dungeonKey,
+            map = target.activity and target.activity.mapID,
+            zone = Art.instanceZone(target.dungeonKey),
+            icon = "dungeon",
+        }
+    end
+    if target.map and row.page == "rewardExperience" then
+        return { map = target.map, icon = "quest" }
+    end
+    return nil
+end

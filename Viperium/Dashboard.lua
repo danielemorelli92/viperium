@@ -152,6 +152,7 @@ end
 -- character's level (HomeAdvice), which are never empty, then the Ordini
 -- aperti, Prossimi eventi and Gruppi in cerca panels.
 local rowHeight, stripHeight, panelRows, maxActions = 56, 28, 5, 8
+local leadHeight = 104
 -- Rows the suggestions always keep, one for each kind, whatever the guild
 -- has for today, and the lines a busy panel keeps.
 local adviceRows, panelLines = 4, 3
@@ -170,6 +171,20 @@ local function iconTile(parent)
     tile.icon:SetPoint("CENTER")
     addon.Widgets.itemIcon(tile, 40, 2)
     tile.itemIcon:Hide()
+    -- Picture tile: a client icon, the instance art or the zone map, clipped
+    -- inside the frame.
+    tile.clip = CreateFrame("Frame", nil, tile)
+    tile.clip:SetPoint("TOPLEFT", 2, -2)
+    tile.clip:SetPoint("BOTTOMRIGHT", -2, 2)
+    if tile.clip.SetClipsChildren then
+        tile.clip:SetClipsChildren(true)
+    end
+    tile.canvas = CreateFrame("Frame", nil, tile.clip)
+    tile.canvas:SetAllPoints()
+    tile.picture = tile.canvas:CreateTexture(nil, "ARTWORK")
+    tile.picture:SetAllPoints()
+    tile.mapTiles = {}
+    tile.clip:Hide()
     -- Date tile: a red month strip and the day.
     tile.month = Theme.rectangle(tile, Theme.hex("#7E2219"), "ARTWORK")
     tile.month:SetPoint("TOPLEFT", 2, -2)
@@ -182,7 +197,33 @@ local function iconTile(parent)
     return tile
 end
 
-local function setTile(tile, kind, value, edge)
+local function setArt(tile, value, platform)
+    local Art = addon.Art
+    local size = 40
+    for _, texture in ipairs(tile.mapTiles) do
+        texture:Hide()
+    end
+    if value.files and Art.setFirst(tile.picture, value.files) then
+        tile.picture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        tile.picture:Show()
+        return true
+    end
+    tile.picture:Hide()
+    return value.map ~= nil and Art.drawMap(tile.canvas, platform, value.map, size, size, tile.mapTiles)
+        or false
+end
+
+local function setTile(tile, kind, value, edge, platform)
+    if kind == "art" then
+        if setArt(tile, value, platform) then
+            tile.clip:Show()
+        else
+            kind, value = "icon", value.glyph or "quest"
+            tile.clip:Hide()
+        end
+    else
+        tile.clip:Hide()
+    end
     local date, item = kind == "date", kind == "item"
     tile.icon:SetShown(kind == "icon")
     tile.month:SetShown(date)
@@ -202,29 +243,54 @@ local function setTile(tile, kind, value, edge)
     Theme.setOutline(tile.edges, edge or colors.gold)
 end
 
-local function actionRow(parent, onAction)
+local function actionRow(parent, onAction, platform)
     local row = CreateFrame("Frame", nil, parent)
     row:SetHeight(rowHeight)
     row.divider = Theme.line(row, "BOTTOM", colors.divider)
+    local level = row:GetFrameLevel() or 1
+    -- The lead suggestion lies on a picture of its dungeon or zone, under the
+    -- text layer.
+    row.banner = addon.Art.banner(row, platform, colors.surface, true)
+    row.banner:SetPoint("TOPLEFT", row, "TOP", -60, -1)
+    row.banner:SetPoint("BOTTOMRIGHT", -1, 1)
+    row.banner:SetFrameLevel(level + 1)
+    row.banner:Hide()
+    local front = CreateFrame("Frame", nil, row)
+    front:SetAllPoints()
+    front:SetFrameLevel(level + 2)
+    row.front = front
     row.tile = iconTile(row)
-    row.title = Theme.text(row, "body", colors.text)
+    row.tile:SetFrameLevel(level + 3)
+    row.title = Theme.text(front, "body", colors.text)
     Theme.font(row.title, "button")
     row.title:SetPoint("TOPLEFT", 72, -10)
     row.title:SetWordWrap(false)
-    row.chip = Theme.chip(row, "gold", "")
-    row.meta = Theme.text(row, "meta", colors.muted)
+    row.chip = Theme.chip(front, "gold", "")
+    row.meta = Theme.text(front, "meta", colors.muted)
     row.meta:SetPoint("TOPLEFT", 72, -31)
     row.meta:SetWordWrap(false)
     row.action = Theme.actionButton(row, "secondary", "", 110, function()
         onAction(row)
     end)
     row.action:SetPoint("RIGHT", -14, 0)
+    row.action:SetFrameLevel(level + 3)
     return row
+end
+
+-- The lead row is taller and shows its picture.
+local function setLead(row, subject)
+    row.banner:SetShown(subject ~= nil)
+    local offset = subject and (leadHeight - rowHeight) / 2 or 0
+    row.title:SetPoint("TOPLEFT", 72, -10 - offset)
+    row.meta:SetPoint("TOPLEFT", 72, -31 - offset)
+    if subject then
+        row.banner:set(subject)
+    end
 end
 
 local function fillRow(row, entry)
     row.entry = entry
-    setTile(row.tile, entry.tileKind, entry.tileValue, entry.tileEdge)
+    setTile(row.tile, entry.tileKind, entry.tileValue, entry.tileEdge, row.platform)
     Theme.setText(row.title, entry.title)
     row.title:SetTextColor(unpack(entry.titleColor or colors.text))
     Theme.setText(row.meta, entry.meta or "")
@@ -323,7 +389,8 @@ function Dashboard.new(core, frame, heading, open)
             if entry then
                 activate(entry.page, entry.id, entry.target)
             end
-        end)
+        end, core and core.platform)
+        row.platform = core and core.platform
         self.rows[index] = row
     end
     -- Reading, or every suggestion switched off in Personalizza.
@@ -381,9 +448,10 @@ function Dashboard:suggestions(layout, snapshot, loading, limit)
         hidden = hidden,
     }, limit)
     for _, row in ipairs(rows) do
-        row.tileKind = row.item and "item" or "icon"
-        row.tileValue = row.item or row.icon
-        row.tileEdge = row.item and Theme.qualityColor(Theme.itemQuality(row.item)) or nil
+        local art = addon.Art.adviceTile(core.platform, row)
+        row.tileKind = art and "art" or row.item and "item" or "icon"
+        row.tileValue = art or row.item or row.icon
+        row.tileEdge = not art and row.item and Theme.qualityColor(Theme.itemQuality(row.item)) or nil
         row.chip = row.chip or L.homeSectionChips[row.section]
         row.chipStyle = "grey"
         row.action = L.homeSectionActions[row.section]
@@ -747,7 +815,9 @@ function Dashboard:refresh(force)
     -- the suggestions.
     local quiet = #data.open == 0 and #data.events == 0 and #data.groups == 0
     local panelMinimum = sizes.panelHeader + 2 * sizes.panelPadding + (quiet and 24 or panelLines * 25) + 26
-    local fit = math.floor((paneHeight - panelMinimum - sizes.gap - 2 - 2 * stripHeight) / rowHeight)
+    local fit = math.floor(
+        (paneHeight - panelMinimum - sizes.gap - 2 - 2 * stripHeight - (leadHeight - rowHeight)) / rowHeight
+    )
     local limit = math.max(adviceRows + 1, math.min(maxActions, fit))
     local agenda = {}
     if self.attunementStep and addon.pageAvailable("rewardAccess") then
@@ -779,6 +849,18 @@ function Dashboard:refresh(force)
     if suggested then
         advice, level = self:suggestions(layout, snapshot, loading, limit - #agenda)
     end
+    -- The first suggestion with a dungeon or zone leads on its picture.
+    -- It takes the room only when the panels keep theirs.
+    local first = advice[1]
+    local spare = paneHeight
+        - panelMinimum
+        - sizes.gap
+        - 2
+        - 2 * stripHeight
+        - (#agenda + #advice) * rowHeight
+    if first and spare >= leadHeight - rowHeight then
+        first.lead = addon.Art.leadSubject(first)
+    end
     self.advice = advice
 
     local y, used = 1, 0
@@ -793,10 +875,13 @@ function Dashboard:refresh(force)
         for index, entry in ipairs(entries) do
             used = used + 1
             local row = self.rows[used]
-            place(row, rowHeight)
+            local lead = entry.lead
+            row:SetHeight(lead and leadHeight or rowHeight)
+            place(row, lead and leadHeight or rowHeight)
             row.cardID, row.rewardGoal, row.section = entry.id, entry.goal, entry.section
             row:Show()
             fillRow(row, entry)
+            setLead(row, lead)
             row.divider:SetShown(index < #entries)
             layoutRow(row, width - 2)
         end

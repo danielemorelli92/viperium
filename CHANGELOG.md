@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pictures instead of text alone. The recommended expedition in Avventure lies on a full-width picture of its dungeon (Encounter Journal or loading screen art, otherwise the map of its entrance zone), the side detail uses the same cover, and Home tiles show the dungeon's art, the zone map, the profession's icon or the item instead of generic glyphs; on a tall window the first suggestion is a wider card on its picture. Everything comes from textures already in the game client: no image is shipped. One-pixel borders of buttons, labels and panels are snapped to the screen pixel so they no longer vanish at some UI scales.
 - Home always has something useful to propose, at any level: "Consigliati per te" says where to quest, which profession to raise, which expedition fits and which reputation is worth the time, each with a button to its guide. "Niente da fare oggi" is gone.
 - New Progressione › Reputazioni: 19 reputations for the Horde, split into Consigliate ora, Più avanti and Completate by your level, professions and standing, with the steps in order, the points left to the next useful reward, the rewards and the vendor.
 - "Personalizza la Home" replaces the overview menus with one window: what to put first, a switch for each section, "Solo per questo personaggio" and Ripristina. Sections you had hidden stay hidden; manual order, sizes and pins are dropped.

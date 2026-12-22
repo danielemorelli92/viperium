@@ -2900,9 +2900,13 @@ do
     loot.rows[1].scripts.OnEnter(loot.rows[1])
     equal(env.GameTooltip.link, "item:" .. itemID)
     loot.rows[1].scripts.OnLeave(loot.rows[1])
+    -- The hero shows the client's own art for a known dungeon...
+    assert(tostring(view.heroArt.picture.texture):find("RazorfenDowns", 1, true))
+    -- ...and the map tiles for an instance the client has no art for.
+    view.heroArt:set({ dungeonKey = "alcazPrison", map = 129 })
     local hasMap
     for _, widget in ipairs(widgets) do
-        if widget.parent == view.heroArt and widget.texture == 155000 then
+        if widget.parent == view.heroArt.canvas and widget.texture == 155000 then
             hasMap = widget:IsShown()
         end
     end

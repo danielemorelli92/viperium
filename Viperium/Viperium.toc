@@ -130,6 +130,7 @@ Core.lua
 Theme.lua
 LoadingView.lua
 Widgets.lua
+Art.lua
 NamePicker.lua
 DatePicker.lua
 MemberDirectory.lua
