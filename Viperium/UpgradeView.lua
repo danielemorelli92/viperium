@@ -2452,6 +2452,12 @@ function View:refreshList()
                 and not (self.itemDetail and self.itemDetail.pane:IsShown())
         )
     end
+    local chosen = self.itemDetail and self.itemDetail.pane:IsShown() and self.itemDetail.entry
+    for index, row in ipairs(self.rows) do
+        if row.control:IsShown() then
+            Theme.selectRow(row.control, chosen ~= nil and self.visible[index] == chosen)
+        end
+    end
     self:coverList()
 end
 
