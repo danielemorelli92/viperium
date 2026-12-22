@@ -64,6 +64,8 @@ function Model.valid(row, now)
         or not text(row.title, 1, 60)
         or not text(row.description, 0, 200)
         or not text(row.prize, 0, 80)
+        or not addon.Scaglie.valid(row.prizes)
+        or (row.hidden and row.prizes ~= nil)
         or not Model.validRules(row.rules, row.kind)
     then
         return false
@@ -104,6 +106,7 @@ Model.editable = {
     "title",
     "description",
     "prize",
+    "prizes",
     "rules",
     "teams",
     "minimum",
@@ -141,9 +144,11 @@ end
 
 -- A change that would invalidate scores, enrolment plans or reminders: the
 -- interval, the zone, the scoring rules, the creature drop option, the
--- visibility of the standings, the teams and the level range.
+-- visibility of the standings, the teams, the level range and the Scaglie
+-- prizes.
 function Model.structural(event, row)
     return enrolment(event, row)
+        or not addon.Scaglie.same(event.prizes, row.prizes)
         or event.start ~= row.start
         or event.duration ~= row.duration
         or event.zone ~= row.zone
@@ -153,9 +158,10 @@ function Model.structural(event, row)
 end
 
 -- Participants are told about changes to the schedule, the zone, the rules,
--- the teams and the level range.
+-- the teams, the level range and the Scaglie prizes.
 function Model.meaningful(event, row)
     return enrolment(event, row)
+        or not addon.Scaglie.same(event.prizes, row.prizes)
         or event.start ~= row.start
         or event.duration ~= row.duration
         or event.zone ~= row.zone

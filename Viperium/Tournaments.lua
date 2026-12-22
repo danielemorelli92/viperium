@@ -81,6 +81,7 @@ function Service:accept(row, actor)
                 or row.first ~= before.first
                 or row.finish ~= before.finish
                 or row.title ~= before.title
+                or not addon.Scaglie.same(row.prizes, before.prizes)
             then
                 return false
             end
@@ -99,6 +100,9 @@ function Service:accept(row, actor)
             data[key] = { header = row, stages = {} }
         else
             return false
+        end
+        if row.closed then
+            addon.Scaglie.notify(self.core)
         end
         return true
     end
@@ -125,6 +129,9 @@ function Service:accept(row, actor)
     local before = record.stages[row.id]
     record.stages[row.id] = row
     self:moved(record, before, row)
+    if record.header.closed then
+        addon.Scaglie.notify(self.core)
+    end
     return true
 end
 
@@ -193,7 +200,9 @@ function Service:moved(record, before, after)
     )
 end
 
-function Service:create(title, first, finish)
+--- `prizes` optionally holds the Scaglie of the first three places; they are
+--- fixed with the title and the dates.
+function Service:create(title, first, finish, prizes)
     local comp, at = self.competitions, self.core.platform:serverTime()
     if not at or not comp:canCreate() then
         return "competitionDenied"
@@ -207,7 +216,11 @@ function Service:create(title, first, finish)
         first = first,
         finish = finish,
         stages = {},
+        prizes = addon.Scaglie.normalize(prizes),
     }
+    if not addon.Scaglie.valid(header.prizes) then
+        return "scagliePrizeInvalid"
+    end
     if not Model.validHeader(header, at) then
         return "tournamentInvalidDates"
     end

@@ -28,6 +28,7 @@ function Model.validHeader(row, now)
         or not int(row.finish, row.first + 1, maximum)
         or not text(row.title, 1, 60)
         or type(row.stages) ~= "table"
+        or not addon.Scaglie.valid(row.prizes)
         or (row.closed and not int(row.closed, row.first, now + 120))
     then
         return false

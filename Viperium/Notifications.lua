@@ -57,6 +57,7 @@ local registry = {
     noticeTournamentStageMoved = { "competitions", "high" },
     noticeCompetitionPoints = { "competitionPoints", "medium" },
     noticeCompetitionResult = { "results", "low" },
+    noticeScaglieWon = { "scaglie", "medium" },
     noticeEvent = { "events", "low" },
 }
 
@@ -91,6 +92,7 @@ Notifications.categories = {
     "competitions",
     "competitionPoints",
     "results",
+    "scaglie",
     "events",
 }
 Notifications.modes = { "popup", "center", "off" }
@@ -130,7 +132,11 @@ local noticePages = {
     calendar = "calendar",
     upgrades = "upgrades",
     announcements = "announcements",
+    scaglie = "treasury",
 }
+
+-- Notices whose text carries an amount (points or Scaglie).
+local counted = { noticeCompetitionPoints = true, noticeScaglieWon = true }
 
 function Notifications.page(key, page)
     return page or noticePages[Notifications.category(key)]
@@ -342,7 +348,7 @@ function Notifications.list(settings, guid, at)
             if
                 type(entry) == "table"
                 and registry[entry.key]
-                and (entry.key ~= "noticeCompetitionPoints" or addon.isInteger(entry.points, 1, 1000000))
+                and (not counted[entry.key] or addon.isInteger(entry.points, 1, 1000000))
                 and addon.isInteger(entry.at, 1, at)
                 and at - entry.at <= RETENTION
                 and (entry.entity == nil or type(entry.entity) == "string" and #entry.entity <= 128)
@@ -363,6 +369,8 @@ function Notifications.text(key, subject, points)
     local text = addon.L[key]
     if key == "noticeCompetitionPoints" and addon.isInteger(points, 1, 1000000) then
         text = points == 1 and addon.L.noticeCompetitionOnePoint or text:format(points)
+    elseif key == "noticeScaglieWon" and addon.isInteger(points, 1, 1000000) then
+        text = text:format(points)
     end
     if key == "noticeRecipeWanted" and addon.Profile.validText(subject, 260) then
         return addon.Widgets.display(subject)
@@ -400,7 +408,7 @@ function Notifications.add(
         or not at
         or not registry[key]
         or presentation == "off"
-        or (key == "noticeCompetitionPoints" and not addon.isInteger(points, 1, 1000000))
+        or (counted[key] and not addon.isInteger(points, 1, 1000000))
     then
         return false
     end

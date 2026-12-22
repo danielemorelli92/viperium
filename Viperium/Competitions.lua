@@ -405,6 +405,7 @@ function Service:acceptSnapshot(row, actor, at, channel)
         addon.Finalizations.competition(self.core, row)
         self.history = nil
         self.core:notify("noticeCompetitionResult", false, row.title, row.id, "competitions", row.id, row.at)
+        addon.Scaglie.notify(self.core)
         return true
     end
     if
@@ -1517,6 +1518,13 @@ function Service:storeOutcome(record)
         result.owner, result.title, result.competitionKind = row.owner, row.title, row.kind
         result.teams, result.hidden = row.teams, row.hidden
         self.history = nil
+    end
+    -- Scaglie place prizes, derived from the sealed roster and ledger.
+    if result.scaglie == nil and record.event.prizes then
+        local awards = addon.Scaglie.competitionAwards(record)
+        result.prizes = record.event.prizes
+        result.scaglie = awards and next(awards) and awards or nil
+        addon.Scaglie.notify(self.core)
     end
     -- Hidden totals stay with the organizer, who alone holds their ledger,
     -- and are given only to a tournament that links the competition.

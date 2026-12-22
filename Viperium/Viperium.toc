@@ -104,6 +104,7 @@ Activities.lua
 RewardExperience.lua
 SignalCopies.lua
 Groups.lua
+Scaglie.lua
 CompetitionModel.lua
 TournamentModel.lua
 TournamentWire.lua
