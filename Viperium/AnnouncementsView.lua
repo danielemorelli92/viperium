@@ -177,7 +177,7 @@ function View:buildForm(pane)
     self.message = message
     self.hoursCaption = caption(body, L.announcementDuration)
     self.hoursCaption:SetPoint("TOPLEFT", 0, -124)
-    self.hours = Theme.input(body, 60, "", 3)
+    self.hours = Theme.textField(body, 60, "", 3)
     self.hours:SetPoint("TOPLEFT", 0, -140)
     self.hours:SetHeight(32)
     self.hours:SetNumeric(true)

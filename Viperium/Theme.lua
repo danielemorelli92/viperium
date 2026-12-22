@@ -594,7 +594,7 @@ end
 
 -- A segmented control: adjacent buttons in a gold frame, the current one on
 -- the selection fill. items are { key, caption } pairs; captions can change.
-function Theme.segmented(parent, height, onSelect)
+function Theme.segmentedBar(parent, height, onSelect)
     local group = CreateFrame("Frame", nil, parent)
     group:SetHeight(height or 34)
     group.edges = Theme.outline(group, colors.frame, 1, 0, "OVERLAY")
@@ -665,7 +665,7 @@ function Theme.setLink(control, caption)
 end
 
 -- A flat dark text field with an optional placeholder.
-function Theme.input(parent, width, placeholder, limit)
+function Theme.textField(parent, width, placeholder, limit)
     local field = CreateFrame("EditBox", nil, parent)
     field:SetSize(width or 120, 34)
     field:SetAutoFocus(false)

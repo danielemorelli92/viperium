@@ -52,7 +52,7 @@ function View.new(core, parent, heading, openProfile)
         profile:SetPoint("BOTTOMRIGHT", heading, "TOPRIGHT", 0, 5)
         self.profileButton = profile
     end
-    self.modes = Theme.segmented(pane, 34, function(mode)
+    self.modes = Theme.segmentedBar(pane, 34, function(mode)
         self.mode, self.page, self.selection, self.status = mode, 1, nil, nil
         self.search:SetText("")
         self:refresh()
@@ -63,7 +63,7 @@ function View.new(core, parent, heading, openProfile)
         items[index] = { entry[1], L[entry[2]] }
     end
     self.modes:set(items)
-    self.search = Theme.input(pane, 180, L.recipeSearch, 80)
+    self.search = Theme.textField(pane, 180, L.recipeSearch, 80)
     self.search:SetPoint("TOPRIGHT")
     self.search:HookScript("OnTextChanged", function(_, userInput)
         if userInput then

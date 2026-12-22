@@ -338,7 +338,7 @@ function View:buildDetail(detail)
         end
     end, 34)
     self.detailPrimary:SetPoint("RIGHT", -10, 0)
-    local quantity = Theme.input(nextBox, 52, "", 5)
+    local quantity = Theme.textField(nextBox, 52, "", 5)
     quantity:SetHeight(34)
     quantity:SetNumeric(true)
     quantity:SetPoint("RIGHT", self.detailPrimary, "LEFT", -8, 0)
@@ -461,7 +461,7 @@ function View:buildHistory(body)
             self.reference:HighlightText()
         end
     end, 30)
-    local reference = Theme.input(actions, 120, "", 19)
+    local reference = Theme.textField(actions, 120, "", 19)
     reference:SetHeight(30)
     reference:SetScript("OnEditFocusLost", function()
         self.copyingReference = nil

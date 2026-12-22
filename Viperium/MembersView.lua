@@ -307,7 +307,7 @@ function MembersView:build(frame, heading, openCrafting, openComparison)
     self.pane, self.directoryPane = pane, directory
     self.membersPage, self.memberQuery, self.memberRecipeQuery = 1, "", ""
     self.memberFilter = "online"
-    self.membersSearch = Theme.input(directory, 200, L.membersSearch, 72)
+    self.membersSearch = Theme.textField(directory, 200, L.membersSearch, 72)
     self.membersSearch:SetPoint("TOPLEFT")
     self.membersSearch:HookScript("OnTextChanged", function(box)
         self.memberQuery = addon.asciiLower(addon.trim(((box:GetText() or ""):gsub("%-", " "))))
@@ -320,7 +320,7 @@ function MembersView:build(frame, heading, openCrafting, openComparison)
         self:refresh()
     end, 34)
     self.filtersToggle:SetPoint("LEFT", self.membersSearch, "RIGHT", 10, 0)
-    self.presence = Theme.segmented(directory, 34, function(key)
+    self.presence = Theme.segmentedBar(directory, 34, function(key)
         self.memberFilter, self.membersPage = key, 1
         self:refresh()
     end)

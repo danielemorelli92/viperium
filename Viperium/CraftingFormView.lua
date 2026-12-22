@@ -218,12 +218,12 @@ function View:buildMaterials(parent)
     self.materialTitle:SetPoint("TOPLEFT", 0, -10)
     local neededCaption = ui.caption(editPane, L.craftMaterialNeeded)
     neededCaption:SetPoint("TOPLEFT", 0, -32)
-    self.materialNeeded = Theme.input(editPane, 60, "", 5)
+    self.materialNeeded = Theme.textField(editPane, 60, "", 5)
     self.materialNeeded:SetHeight(28)
     self.materialNeeded:SetPoint("LEFT", neededCaption, "RIGHT", 8, 0)
     local promisedCaption = ui.caption(editPane, L.craftMaterialPromised)
     promisedCaption:SetPoint("LEFT", self.materialNeeded, "RIGHT", 14, 0)
-    self.materialPromised = Theme.input(editPane, 60, "", 5)
+    self.materialPromised = Theme.textField(editPane, 60, "", 5)
     self.materialPromised:SetHeight(28)
     self.materialPromised:SetPoint("LEFT", promisedCaption, "RIGHT", 8, 0)
     local save = Theme.actionButton(editPane, "primary", L.craftSaveMaterial, 130, function()
@@ -245,7 +245,7 @@ local function stepper(parent)
     local box = CreateFrame("Frame", nil, parent)
     box:SetSize(120, 34)
     Theme.outline(box, Theme.hex("#6B5A36"), 1, 0, "OVERLAY")
-    local field = Theme.input(box, 52, "", 5)
+    local field = Theme.textField(box, 52, "", 5)
     field:SetNumeric(true)
     field:SetPoint("TOPLEFT", 34, 0)
     field:SetPoint("BOTTOMRIGHT", -34, 0)
@@ -311,7 +311,7 @@ function View:buildDraft(pane)
     self.quantityBox = stepper(body)
     self.inputs = {
         quantity = self.quantityBox.field,
-        notes = Theme.input(body, 200, L.craftNotesHint, 100),
+        notes = Theme.textField(body, 200, L.craftNotesHint, 100),
     }
     if self.inputs.notes.SetMaxBytes then
         self.inputs.notes:SetMaxBytes(100)
@@ -324,7 +324,7 @@ function View:buildDraft(pane)
     end)
     self.quantityCaption = ui.caption(body, L.craftCreateQty)
     self.scopeCaption = ui.caption(body, L.craftAskWho)
-    self.scopeChoice = Theme.segmented(body, 32, function(key)
+    self.scopeChoice = Theme.segmentedBar(body, 32, function(key)
         if key == "guild" then
             self.target = nil
             self:refresh()
@@ -339,7 +339,7 @@ function View:buildDraft(pane)
         end
     end)
     self.methodCaption = ui.caption(body, L.craftCreateMethod)
-    self.methodChoice = Theme.segmented(body, 32, function(key)
+    self.methodChoice = Theme.segmentedBar(body, 32, function(key)
         if not self.formService then
             self.method = key
             self:refresh()
@@ -398,7 +398,7 @@ function View:buildDraft(pane)
         row.count = ui.text(row, "body", colors.text)
         row.count:SetPoint("TOPRIGHT", 0, -4)
         row.count:SetJustifyH("RIGHT")
-        row.provider = Theme.segmented(row, 26, function(key)
+        row.provider = Theme.segmentedBar(row, 26, function(key)
             local material = self.formMaterials[index]
             if material then
                 material.promised = key == "me" and material.needed or 0

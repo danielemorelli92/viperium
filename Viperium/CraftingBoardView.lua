@@ -72,7 +72,7 @@ end
 
 function Board.new(view, pane)
     local self = setmetatable({ owner = view, pane = pane, rows = {}, capacity = 4 }, Board)
-    self.filters = Theme.segmented(pane, 34, function(key)
+    self.filters = Theme.segmentedBar(pane, 34, function(key)
         view.filter, view.page = key, 1
         view:refresh()
     end)
@@ -108,7 +108,7 @@ function Board.new(view, pane)
             end, row.id)
         end
     end)
-    local search = Theme.input(self.catalog, 200, L.craftSearchHint, 150)
+    local search = Theme.textField(self.catalog, 200, L.craftSearchHint, 150)
     search:SetPoint("TOPLEFT", 182, -38)
     search:SetPoint("TOPRIGHT", -96, -38)
     search:SetScript("OnEnterPressed", function(field)
