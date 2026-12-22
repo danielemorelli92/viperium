@@ -481,6 +481,11 @@ function Fixtures.views(ui, client)
             settle = ready and 40 or 0,
             ready = ready,
             open = function()
+                -- Shell: every view starts with the rail expanded.
+                if ui.railCollapsed and ui.core.settings then
+                    ui.core.settings.railCollapsed = nil
+                    ui:applyRail()
+                end
                 -- A fresh view per preview, so one view's state (an open
                 -- form, a chosen filter) does not leak into the next.
                 local key = pageName == "overview" and "dashboard" or pageName
@@ -515,6 +520,7 @@ function Fixtures.views(ui, client)
     local item = Fixtures.item
     page("home", "overview")
     page("home-hover-rail", "overview", { "hover:Gilda" })
+    page("home-menu-compresso", "overview", { "Comprimi menu" })
     page("gilda-membri", "members")
     page("gilda-membri-filtri", "members", { "Filtri" })
     page("gilda-membri-profilo", "members", { "Caterina Orsini", "?Profilo ›" })

@@ -5,7 +5,7 @@ addon.InboxView = View
 local L, Notice, Theme, colors = addon.L, addon.Notifications, addon.Theme, addon.Theme.colors
 local size = 7
 local tierColors = { high = colors.gold, medium = colors.mint, low = colors.muted }
-local rowHeight = 44
+local rowHeight = 52
 
 local function visible(core, entry)
     return addon.pageAvailable(Notice.page(entry.key, entry.page)) and Notice.visible(core, entry)
@@ -24,6 +24,30 @@ local function preferenceRow(parent, caption, items, onSelect)
     row.caption:SetPoint("RIGHT", row.control, "LEFT", -10, 0)
     row.caption:SetWordWrap(false)
     return row
+end
+
+-- A style choice of the side panel: an uppercase caption over the control.
+local function styleChoice(parent, caption, items, onSelect)
+    local block = CreateFrame("Frame", nil, parent)
+    block:SetHeight(62)
+    block.caption = Theme.text(block, "label", colors.muted)
+    block.caption:SetPoint("TOPLEFT", 0, -2)
+    block.caption:SetText(caption:upper())
+    block.control = Theme.segmented(block, items, onSelect, 30)
+    block.control:SetPoint("TOPLEFT", 0, -20)
+    return block
+end
+
+local function ago(at, now)
+    local minutes = math.max(0, math.floor(((now or at) - at) / 60))
+    if minutes < 1 then
+        return L.noticeNow
+    elseif minutes < 60 then
+        return L.noticeMinutesAgo:format(minutes)
+    elseif minutes < 1440 then
+        return L.noticeHoursAgo:format(math.floor(minutes / 60))
+    end
+    return L.noticeDaysAgo:format(math.floor(minutes / 1440))
 end
 
 function View.new(core, frame, heading, open)
@@ -64,14 +88,16 @@ function View.new(core, frame, heading, open)
     local empty = Theme.text(list, "body", colors.muted)
     empty:SetPoint("TOP", list.header, "BOTTOM", 0, -40)
     self.empty = empty
-    self.previous = Theme.actionButton(list, "secondary", "<", 32, function()
+    self.previous = Theme.iconButton(list, "left", L.membersPrevious, 28, function()
         self.page = self.page - 1
         self:refresh()
-    end, 28)
-    self.next = Theme.actionButton(list, "secondary", ">", 32, function()
+    end)
+    Theme.styleButton(self.previous, "secondary", true)
+    self.next = Theme.iconButton(list, "right", L.membersNext, 28, function()
         self.page = self.page + 1
         self:refresh()
-    end, 28)
+    end)
+    Theme.styleButton(self.next, "secondary", true)
     self.next:SetPoint("BOTTOMRIGHT", -10, 8)
     self.previous:SetPoint("RIGHT", self.next, "LEFT", -48, 0)
     local pageNumber = Theme.text(list, "meta", colors.muted)
@@ -94,12 +120,22 @@ function View.new(core, frame, heading, open)
         stripe:SetWidth(3)
         stripe:SetPoint("TOPLEFT", 0, -6)
         stripe:SetPoint("BOTTOMLEFT", 0, 6)
-        local category = Theme.text(card, "label", colors.muted)
-        category:SetPoint("TOPLEFT", 14, -6)
+        local tile = Theme.slot(card, 34)
+        tile:SetPoint("LEFT", 14, 0)
+        tile:EnableMouse(false)
+        tile.icon = Theme.icon(tile, "notifications", 22, colors.gold)
+        tile.icon:SetPoint("CENTER")
         local title = Theme.text(card, "body", colors.text)
-        title:SetPoint("TOPLEFT", 14, -21)
-        title:SetPoint("TOPRIGHT", -12, -21)
+        title:SetPoint("TOPLEFT", 60, -9)
         title:SetWordWrap(false)
+        local category = Theme.text(card, "meta", colors.muted)
+        category:SetPoint("TOPLEFT", 60, -28)
+        category:SetWordWrap(false)
+        local when = Theme.text(card, "meta", colors.muted)
+        when:SetPoint("RIGHT", -14, 0)
+        when:SetJustifyH("RIGHT")
+        title:SetPoint("RIGHT", when, "LEFT", -12, 0)
+        category:SetPoint("RIGHT", when, "LEFT", -12, 0)
         card:SetScript("OnEnter", function(control)
             GameTooltip:SetOwner(control, "ANCHOR_TOP")
             GameTooltip:SetText(control.title:GetText())
@@ -108,18 +144,20 @@ function View.new(core, frame, heading, open)
         card:SetScript("OnLeave", function()
             GameTooltip:Hide()
         end)
-        card.stripe, card.category, card.title = stripe, category, title
+        card.stripe, card.category, card.title, card.tile, card.when = stripe, category, title, tile, when
         self.cards[index] = card
     end
 
-    -- Preferences: categories and presentation in one scrolling panel.
-    local settingsPanel = Theme.plate(pane)
+    -- Preferences: the categories table and the style panel in one scroll,
+    -- side by side when there is room.
+    local settingsPanel = CreateFrame("Frame", nil, pane)
     settingsPanel:SetPoint("TOPLEFT", 0, -34 - sizes.gap)
     settingsPanel:SetPoint("BOTTOMRIGHT")
     self.settingsPanel = settingsPanel
     local scroll = CreateFrame("ScrollFrame", nil, settingsPanel, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 1, -1)
-    scroll:SetPoint("BOTTOMRIGHT", -24, 1)
+    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("BOTTOMRIGHT")
+    Theme.styleScrollBar(scroll)
     local body = CreateFrame("Frame", nil, scroll)
     body:SetSize(1, 1)
     scroll:SetScrollChild(body)
@@ -127,14 +165,24 @@ function View.new(core, frame, heading, open)
     local function settings()
         return core.settings and Notice.preferences(core.settings, true)
     end
-    local blocks = {}
-    blocks[#blocks + 1] = Theme.section(body, L.noticeWhen)
+    local table_ = Theme.plate(body)
+    self.categoryPanel = table_
+    local header = Theme.tableHeader(table_)
+    header:SetPoint("TOPLEFT", 1, -1)
+    header:SetPoint("TOPRIGHT", -1, -1)
+    local whenCaption = Theme.text(header, "label", colors.muted)
+    whenCaption:SetPoint("LEFT", sizes.panelPadding + 2, 0)
+    whenCaption:SetText(L.noticeWhen:upper())
+    local modeCaption = Theme.text(header, "label", colors.muted)
+    modeCaption:SetPoint("RIGHT", -sizes.panelPadding, 0)
+    modeCaption:SetText(L.noticeHow:upper())
     local modes = { { "auto", L.noticeModesShort.auto } }
     for _, value in ipairs(Notice.modes) do
         modes[#modes + 1] = { value, L.noticeModesShort[value] }
     end
+    local y = sizes.tableHeader + 1
     for _, category in ipairs(Notice.categories) do
-        local row = preferenceRow(body, L.noticeCategories[category], modes, function(value)
+        local row = preferenceRow(table_, L.noticeCategories[category], modes, function(value)
             local stored = settings()
             if stored then
                 stored[category] = value ~= "auto" and value or nil
@@ -142,11 +190,16 @@ function View.new(core, frame, heading, open)
             end
         end)
         row.category = category
+        row:SetPoint("TOPLEFT", 1, -y)
+        row:SetPoint("TOPRIGHT", -1, -y)
+        y = y + row:GetHeight()
         self.preferences[#self.preferences + 1] = row
-        blocks[#blocks + 1] = row
     end
-    blocks[#blocks + 1] = Theme.section(body, L.noticeStyle)
-    self.position = preferenceRow(body, L.noticePosition, {
+    self.categoryHeight = y + 1
+
+    local style = Theme.panel(body, L.noticeStyleTitle)
+    self.stylePanel = style
+    self.position = styleChoice(style.body, L.noticePosition, {
         { false, L.noticeTop },
         { true, L.noticeBottom },
     }, function(value)
@@ -156,55 +209,88 @@ function View.new(core, frame, heading, open)
             self:refresh()
         end
     end)
-    blocks[#blocks + 1] = self.position
+    self.position:SetPoint("TOPLEFT")
+    self.position:SetPoint("TOPRIGHT")
     local durations = {}
     for _, value in ipairs(Notice.durations) do
         durations[#durations + 1] = { value, L.noticeSeconds:format(value) }
     end
-    self.duration = preferenceRow(body, L.noticeDurationLabel, durations, function(value)
+    self.duration = styleChoice(style.body, L.noticeDurationLabel, durations, function(value)
         local stored = settings()
         if stored then
             stored.duration = value
             self:refresh()
         end
     end)
-    blocks[#blocks + 1] = self.duration
-    local function switchRow(caption, onToggle)
-        local row = CreateFrame("Frame", nil, body)
-        row:SetHeight(40)
-        Theme.divider(row)
-        row.caption = Theme.text(row, "body", colors.text)
-        row.caption:SetPoint("LEFT", sizes.panelPadding + 2, 0)
-        row.caption:SetText(caption)
-        row.control = Theme.toggle(row, onToggle)
-        row.control:SetPoint("RIGHT", -sizes.panelPadding, 0)
-        blocks[#blocks + 1] = row
+    self.duration:SetPoint("TOPLEFT", self.position, "BOTTOMLEFT", 0, -6)
+    self.duration:SetPoint("TOPRIGHT", self.position, "BOTTOMRIGHT", 0, -6)
+    local function checkRow(caption, anchor, onToggle)
+        local row = CreateFrame("Frame", nil, style.body)
+        row:SetHeight(30)
+        row:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -4)
+        row:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -4)
+        row.control = addon.Widgets.checkbox(row, caption, 200, onToggle)
+        row.control:SetPoint("LEFT", 0, 0)
+        row.control.caption:SetPoint("RIGHT", row, "RIGHT")
+        row.control.caption:SetWordWrap(false)
+        Theme.font(row.control.caption, "meta")
         return row
     end
-    self.sound = switchRow(L.noticeSound, function(checked)
+    self.sound = checkRow(L.noticeSound, self.duration, function(checked)
         local stored = settings()
         if stored then
             stored.sound = checked or nil
         end
     end)
-    self.eventPersistent = switchRow(L.noticeEventKeep, function(checked)
+    self.eventPersistent = checkRow(L.noticeEventKeep, self.sound, function(checked)
         local stored = settings()
         if stored then
             stored.eventPersistent = checked and nil or false
         end
     end)
-    local y = 0
-    for _, block in ipairs(blocks) do
-        block:SetPoint("TOPLEFT", 0, -y)
-        block:SetPoint("RIGHT", body, "RIGHT")
-        y = y + block:GetHeight()
-    end
-    self.settingsHeight = y
-    scroll:HookScript("OnSizeChanged", function(_, width)
-        body:SetWidth(math.max(1, width or 1))
-        body:SetHeight(y)
+    self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 62 + 6 + 62 + 2 * 34
+    scroll:HookScript("OnSizeChanged", function()
+        self:layoutSettings()
     end)
     return self
+end
+
+function View:layoutSettings()
+    local scroll, body = self.settingsScroll, self.settingsBody
+    local width = math.floor(scroll:GetWidth() or 0)
+    local shown = math.floor(scroll:GetHeight() or 0)
+    if width <= 1 then
+        return
+    end
+    local gap = Theme.sizes.gap
+    local function place(available)
+        local wide = available >= 720
+        self.categoryPanel:ClearAllPoints()
+        self.stylePanel:ClearAllPoints()
+        self.categoryPanel:SetPoint("TOPLEFT")
+        if wide then
+            local side = 260
+            local height = math.max(self.categoryHeight, self.styleHeight, shown)
+            self.categoryPanel:SetSize(available - side - gap, height)
+            self.stylePanel:SetPoint("TOPLEFT", available - side, 0)
+            self.stylePanel:SetSize(side, height)
+            return height
+        end
+        self.categoryPanel:SetSize(available, self.categoryHeight)
+        self.stylePanel:SetPoint("TOPLEFT", 0, -(self.categoryHeight + gap))
+        self.stylePanel:SetSize(available, self.styleHeight)
+        return self.categoryHeight + gap + self.styleHeight
+    end
+    local height = place(width)
+    local overflow = height > shown + 1
+    if overflow then
+        width = width - 18
+        height = place(width)
+    end
+    body:SetSize(width, math.max(1, height))
+    if scroll.ScrollBar then
+        scroll.ScrollBar:SetShown(overflow)
+    end
 end
 
 function View:refreshSettings()
@@ -217,8 +303,27 @@ function View:refreshSettings()
     self.duration.control.select(core.settings and Notice.duration(core.settings))
     self.sound.control:SetChecked(stored and stored.sound)
     self.eventPersistent.control:SetChecked(not (stored and stored.eventPersistent == false))
-    self.settingsBody:SetWidth(math.max(1, self.settingsScroll:GetWidth() or 1))
-    self.settingsBody:SetHeight(self.settingsHeight)
+    self:layoutSettings()
+end
+
+-- Toolbar buttons as wide as their captions; a smaller font when the row
+-- is short of room.
+function View:layoutToolbar(width)
+    local buttons = { self.filter, self.markRead }
+    local room = width - (self.modes:GetWidth() or 0) - 16
+    local total = 8
+    for _, control in ipairs(buttons) do
+        total = total + math.ceil(Theme.textWidth(control.label, 8)) + 28
+    end
+    local style = total > room and "meta" or "button"
+    for _, control in ipairs(buttons) do
+        if control.fontStyle ~= style then
+            control.fontStyle = style
+            Theme.buttonFont(control, style)
+            control.label:SetTextColor(unpack(Theme.buttonStyles.secondary.text))
+        end
+        control:SetWidth(math.ceil(Theme.textWidth(control.label, 8)) + (style == "meta" and 18 or 28))
+    end
 end
 
 function View:refresh(markRead)
@@ -239,8 +344,9 @@ function View:refresh(markRead)
     if not inbox then
         self:refreshSettings()
     end
+    local now = core.platform:serverTime()
     local rows, offline, unread = {}, 0, 0
-    for _, entry in ipairs(Notice.list(core.settings, core.character, core.platform:serverTime())) do
+    for _, entry in ipairs(Notice.list(core.settings, core.character, now)) do
         if visible(core, entry) then
             if markRead then
                 entry.read = true
@@ -265,8 +371,11 @@ function View:refresh(markRead)
     self.next:SetShown(pages > 1)
     self.pageNumber:SetShown(pages > 1)
     Theme.setText(self.pageNumber, ("%d / %d"):format(self.page, pages))
-    Theme.setText(self.filter, self.unreadOnly and L.noticeShowAll or L.noticeUnread:format(unread))
+    local filterText = self.unreadOnly and L.noticeShowAll or L.noticeUnread:format(unread)
+    self.filter:SetText(filterText)
+    Theme.setText(self.filter.label, filterText)
     self.markRead:SetEnabled(unread > 0)
+    self:layoutToolbar(width)
     self.empty:SetShown(#rows == 0)
     Theme.setText(self.empty, self.unreadOnly and L.noticeNoUnread or L.noNotifications)
     self.summary:SetShown(offline > 0)
@@ -282,8 +391,10 @@ function View:refresh(markRead)
             card.stripe:SetColorTexture(unpack(tierColors[Notice.tier(entry.key)]))
             Theme.stripeRow(card, index)
             card.title:SetTextColor(unpack(entry.read and colors.secondary or colors.text))
-            Theme.setText(card.category, L.noticeCategories[Notice.category(entry.key)]:upper())
+            Theme.setIcon(card.tile.icon, Notice.page(entry.key, entry.page) or "notifications", colors.gold)
+            Theme.setText(card.category, L.noticeCategories[Notice.category(entry.key)])
             Theme.setText(card.title, title .. count)
+            Theme.setText(card.when, type(entry.at) == "number" and ago(entry.at, now) or "")
         end
     end
 end

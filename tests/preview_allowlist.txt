@@ -35,7 +35,6 @@ eventi-tornei-nuovo@min | outside | EditBox '0' leaves the window
 eventi-tornei-nuovo@min | outside | text '0' leaves the window
 eventi-tornei-nuovo@min | outside | text '3°' leaves the window
 gilda-membri@min | overlap | Button 'Filtri' / Button 'Online · 15'
-notifiche@min | overlap | Button 'Da leggere (1)' / Button 'Preferenze'
 progressione-attunement-barrow@min | outside | text 'Per aprire la porta della prigione inter…' leaves the window
 progressione-attunement-barrow@min | outside | text 'Viperium non verifica se la porta è gi…' leaves the window
 progressione-attunement@min | outside | text 'Livello 58 · requisito 60' leaves the window

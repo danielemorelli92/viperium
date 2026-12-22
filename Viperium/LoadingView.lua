@@ -73,14 +73,14 @@ end
 -- The loading screen of the mockup: the emblem, the guild name, a progress
 -- bar and a short checklist. Steps are { label = text, state = "done" |
 -- "active" | "todo" }.
-local stepCount, barWidth = 4, 300
+local stepCount, barWidth = 4, 380
 function View.screen(parent)
     local pane = CreateFrame("Frame", nil, parent)
     local column = CreateFrame("Frame", nil, pane)
-    column:SetSize(barWidth, 96 + 14 + 26 + 18 + 8 + 18 + stepCount * 26)
+    column:SetSize(barWidth, 112 + 14 + 26 + 18 + 8 + 18 + stepCount * 26)
     column:SetPoint("CENTER", 0, 10)
     local emblem = column:CreateTexture(nil, "ARTWORK")
-    emblem:SetSize(96, 96)
+    emblem:SetSize(112, 112)
     emblem:SetPoint("TOP")
     emblem:SetTexture("Interface\\AddOns\\Viperium\\Emblem.tga")
     local name = Theme.text(column, "page", colors.goldTitle)
@@ -100,17 +100,24 @@ function View.screen(parent)
     local rows = {}
     for index = 1, stepCount do
         local row = CreateFrame("Frame", nil, column)
-        row:SetSize(barWidth - 40, 22)
+        row:SetSize(barWidth, 22)
         row:SetPoint("TOP", track, "BOTTOM", 0, -18 - (index - 1) * 26)
-        local mark = Theme.text(row, "body", colors.successText)
-        mark:SetPoint("LEFT", 0, 0)
-        mark:SetWidth(18)
+        -- A check box: a check when done, an ellipsis while reading.
+        local box = CreateFrame("Frame", nil, row)
+        box:SetSize(22, 22)
+        box:SetPoint("LEFT", 60, 0)
+        Theme.rectangle(box, colors.well):SetAllPoints()
+        box.edges = Theme.outline(box, colors.panelEdge)
+        local check = Theme.icon(box, "check", 14, colors.successText)
+        check:SetPoint("CENTER")
+        local mark = Theme.text(box, "meta", colors.goldTitle)
+        mark:SetPoint("CENTER", 0, 2)
         mark:SetJustifyH("CENTER")
         local caption = Theme.text(row, "body", colors.text)
-        caption:SetPoint("LEFT", 28, 0)
+        caption:SetPoint("LEFT", box, "RIGHT", 10, 0)
         caption:SetPoint("RIGHT")
         caption:SetWordWrap(false)
-        row.mark, row.caption = mark, caption
+        row.box, row.check, row.mark, row.caption = box, check, mark, caption
         rows[index] = row
     end
     local self = setmetatable({
@@ -126,9 +133,9 @@ function View.screen(parent)
 end
 
 local marks = {
-    done = { "✓", "successText", "text" },
-    active = { "…", "goldTitle", "goldBright" },
-    todo = { "·", "muted", "muted" },
+    done = { "", "success", "successText" },
+    active = { "…", "goldTitle", "goldTitle" },
+    todo = { "", "panelEdge", "muted" },
 }
 function View:setSteps(steps)
     steps = steps or {}
@@ -138,8 +145,9 @@ function View:setSteps(steps)
         row:SetShown(step ~= nil)
         if step then
             local style = marks[step.state] or marks.todo
+            row.check:SetShown(step.state == "done")
             Theme.setText(row.mark, style[1])
-            row.mark:SetTextColor(unpack(colors[style[2]]))
+            Theme.setOutline(row.box.edges, colors[style[2]])
             Theme.setText(row.caption, step.label)
             row.caption:SetTextColor(unpack(colors[style[3]]))
             done = done + (step.state == "done" and 1 or step.state == "active" and 0.5 or 0)
