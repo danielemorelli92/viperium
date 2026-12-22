@@ -211,43 +211,29 @@ local function activeHands(ctx)
         })
         local L = r.L
         local member = assert(core.roster.members[core.character])
-        local expected, unavailable = {}, {}
-        local function specific(id)
-            local key, label = "model:" .. id, L.upgradeManualModelNames[id]
+        -- Only the choices: Automatica and the class's roles, named as in
+        -- the detail; detection and coverage notes are in Diagnostica.
+        local expected = {}
+        local function add(key, label)
             if r.Upgrade.manualContext(member, key) then
                 expected[key] = label
-            else
-                unavailable[L.upgradeManualUnavailable:format(label)] = true
             end
         end
         if member.classID == r.DruidUpgrade.classID then
-            specific("feralBear")
-            specific("feralCat")
+            add("model:feralBear", L.upgradeRoleDruid.TANK)
+            add("model:feralCat", L.upgradeRoleDruid.physical)
+            add("generic:caster", L.upgradeRoleDruid.caster)
+            add("generic:HEALER", L.upgradeRoleDruid.HEALER)
         elseif member.classID == r.PaladinUpgrade.classID then
-            specific("retribution")
+            add("model:retribution", L.upgradeManualModelNames.retribution)
+            add("generic:TANK", L.upgradeModes.TANK)
+            add("generic:HEALER", L.upgradeModes.HEALER)
+        else
+            for _, id in ipairs(r.UpgradeSuggestions.roleModes[member.classID] or { "physical" }) do
+                add("generic:" .. id, L.upgradeModes[id])
+            end
         end
-        for _, id in ipairs({ "TANK", "HEALER", "physical", "caster" }) do
-            expected["generic:" .. id] = L.upgradeManualGeneric:format(L.upgradeModes[id])
-        end
-        local titleSet = {}
-        for _, title in ipairs(titles) do
-            assert(not titleSet[title], "duplicate build menu title: " .. title)
-            titleSet[title] = true
-        end
-        for _, title in ipairs({
-            L.upgradeDetectedBuilds,
-            L.upgradePreviousBuildUnavailable,
-            L.upgradePreviousBuildLiveChecks,
-            L.upgradeManualProfiles,
-            L.upgradeManualGenericProfiles,
-            L.upgradeManualCoverage,
-            L.upgradeManualEligibility,
-        }) do
-            assert(titleSet[title], title)
-        end
-        for title in pairs(unavailable) do
-            assert(titleSet[title], title)
-        end
+        equal(#titles, 0)
         local auto, seen = nil, {}
         for _, option in ipairs(options) do
             assert(not seen[option.value], "duplicate build option: " .. option.value)
@@ -411,7 +397,9 @@ local function activeHands(ctx)
     ctx.fire("BAG_UPDATE_DELAYED")
     view:refresh()
     equal(visibleGloves(), 2)
-    equal(counters.measures, 10)
+    -- Only the new bag copy is measured: a bag change keeps the catalogue
+    -- comparisons made for the same gear and build.
+    equal(counters.measures, 9)
 
     twoSlots, phase = true, "normal"
     bags = { containers = { { slots = { { id = 5970, link = link }, { id = back.id } } } } }
@@ -445,7 +433,8 @@ local function activeHands(ctx)
     equal(visibleCloaks(), 1)
     equal(counters.loadouts, 1)
     equal(counters.reads, 2)
-    equal(counters.measures, 2)
+    -- The gloves keep their comparison across the bag change.
+    equal(counters.measures, 1)
     both.bags.click()
     equal(visibleCloaks(), 1)
     equal(visibleGloves(), 1)
@@ -454,7 +443,7 @@ local function activeHands(ctx)
     equal(visibleGloves(), 1)
     equal(counters.loadouts, 1)
     equal(counters.reads, 2)
-    equal(counters.measures, 2)
+    equal(counters.measures, 1)
     phase = "back-partial"
     ctx.fire("ACTIVE_TALENT_GROUP_CHANGED")
     equal(visibleGloves(), 0)
@@ -466,7 +455,7 @@ local function activeHands(ctx)
     assert(view.visible[4] and view.visible[4].estimate and not suggestedGloves(view.rows[4]))
     equal(counters.loadouts, 2)
     equal(counters.reads, 4)
-    equal(counters.measures, 4)
+    equal(counters.measures, 3)
 
     sevenSlots, phase = true, "seven"
     bags = { containers = { { slots = { { id = item.id, link = item.link } } } } }
@@ -483,11 +472,13 @@ local function activeHands(ctx)
         view:refreshList()
         return blocks
     end
-    assert(finishBlocks(core.platform:time()) > 0)
+    -- A slice holds up to 40 steps, so this small scan may end in the first.
+    finishBlocks(core.platform:time())
     local sevenRetry = assert(view.inventory.retry)
     equal(counters.loadouts, 1)
     equal(counters.reads, 7)
-    equal(counters.measures, 7)
+    -- The gloves comparison of the same gear and build is kept.
+    equal(counters.measures, 6)
     assert(ctx.shown(view.next) and view.next.enabled)
     view.next.scripts.OnClick(view.next)
     equal(
@@ -540,17 +531,19 @@ local function activeHands(ctx)
     equal(visibleCloaks(), 1)
     equal(counters.loadouts, 1)
     equal(counters.reads, 7)
-    equal(counters.measures, 7)
+    equal(counters.measures, 6)
 
     phase = "normal"
     view:readPersonal(service, sevenRetry - 1)
-    equal(counters.measures, 7)
+    equal(counters.measures, 6)
     view:readPersonal(service, sevenRetry)
-    assert(finishBlocks(sevenRetry) > 0)
+    finishBlocks(sevenRetry)
     equal(view.inventory.retry, nil)
     equal(counters.loadouts, 2)
     equal(counters.reads, 14)
-    equal(counters.measures, 14)
+    -- The retry pass measures again only the comparison that was waiting
+    -- for item data; final comparisons of the same gear are kept.
+    equal(counters.measures, 7)
     view.next.scripts.OnClick(view.next)
     equal(
         view.rows[1].heading:GetText(),
@@ -1231,7 +1224,8 @@ local function activeHands(ctx)
     equal(visibleItem("Fixture dungeon neck"), 1)
     equal(counters.loadouts, 2)
     equal(counters.reads, 5)
-    equal(counters.measures, 5)
+    -- The dungeon neck keeps its comparison: a turn-in changes the sources.
+    equal(counters.measures, 4)
 
     local questItem = extra[279859]
     bags = { containers = { { slots = { { id = questItem.id, link = questItem.link } } } } }
@@ -1341,7 +1335,9 @@ local function activeHands(ctx)
     equal(visibleItem("Fixture dungeon shoulders"), 1)
     equal(counters.loadouts, 2)
     equal(counters.reads, 7)
-    equal(counters.measures, 7)
+    -- The second pass measures only the Hermit shoulders, whose rewards
+    -- became readable; the other comparisons of the same gear are kept.
+    equal(counters.measures, 4)
     local choicesBeforeFilter = shoulderChoiceReads
     local shoulderMenu = radios(view.pilotSourceMenu)
     shoulderMenu.quest.click()
@@ -1349,7 +1345,7 @@ local function activeHands(ctx)
     equal(visibleItem("Fixture Fairywing shoulders"), 1)
     equal(visibleItem("Fixture dungeon shoulders"), 0)
     shoulderMenu[false].click()
-    equal(counters.measures, 7)
+    equal(counters.measures, 4)
     equal(shoulderChoiceReads, choicesBeforeFilter)
 
     ctx.fire("QUEST_TURNED_IN", 93848, 0, 0)
@@ -1368,7 +1364,8 @@ local function activeHands(ctx)
     equal(visibleItem("Fixture Fairywing shoulders"), 0)
     equal(visibleItem("Fixture dungeon shoulders"), 1)
     equal(counters.loadouts, 4)
-    equal(counters.measures, 12)
+    -- Turn-ins change the sources, not the comparisons: nothing is measured again.
+    equal(counters.measures, 4)
     shoulderQuests[93848], shoulderQuests[2904] = false, false
     ctx.fire("QUEST_LOG_UPDATE")
     equal(core.rewardTurnIns[93848], nil)
@@ -1462,7 +1459,8 @@ local function activeHands(ctx)
     equal(#inventoryLines(), 2)
     equal(counters.loadouts, 1)
     equal(counters.reads, 4)
-    equal(counters.measures, 4)
+    -- The Scarlet Cathedral necklace was already compared with this gear.
+    equal(counters.measures, 3)
 
     local function grouped(lines)
         local match
@@ -1489,7 +1487,7 @@ local function activeHands(ctx)
     assert(grouped(lines).text:find(bankCaption, 1, true))
     equal(counters.loadouts, 1)
     equal(counters.reads, 1)
-    equal(counters.measures, 1)
+    equal(counters.measures, 0)
 
     bags = {
         containers = {
@@ -1684,7 +1682,8 @@ local function activeHands(ctx)
         assert(profiles.buildSnapshot and not profiles.buildTransition)
         view:refresh()
         finishBlocks(core.platform:time())
-        equal(view.pilotBuildMenu:GetText(), r.L.upgradeAutomaticBuildUnknown)
+        -- No class model: the declared damage role names the automatic build.
+        equal(view.pilotBuildMenu:GetText(), r.L.upgradeAutomaticRole:format(r.L.upgradeModes.physical))
         checkBuildMenu()
         equal(view.rows[2].title:GetText(), item.name)
         local measured = view.inventory.rows.pilot.HandsSlot.cache[1].comparison

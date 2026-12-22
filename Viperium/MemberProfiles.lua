@@ -146,6 +146,53 @@ function MemberProfiles:markProfileDirty(category, resetEligibility)
     end
 end
 
+-- What a skill line change can alter for comparisons: which weapon skills
+-- are trained, the armor proficiencies and the profession specializations.
+-- Skill-ups (weapon, defense, gathering ranks) change none of them.
+local function learnedSkills(combat)
+    if type(combat) ~= "table" then
+        return nil
+    end
+    local parts = {}
+    for _, id in ipairs(Profile.weaponSkillIDs) do
+        local row = type(combat.skills) == "table" and combat.skills[id]
+        if type(row) == "table" and type(row.rank) == "number" and row.rank > 0 then
+            parts[#parts + 1] = "w" .. id
+        end
+    end
+    for _, spell in pairs(Profile.armorProficiencies) do
+        if type(combat.armor) == "table" and combat.armor[spell] then
+            parts[#parts + 1] = "a" .. spell
+        end
+    end
+    for id in pairs(type(combat.professionSpecs) == "table" and combat.professionSpecs or {}) do
+        parts[#parts + 1] = "p" .. tostring(id)
+    end
+    table.sort(parts)
+    return table.concat(parts, ",")
+end
+
+-- SKILL_LINES_CHANGED: true when the trained skills differ from the ones the
+-- saved profile holds (a new weapon skill, an armor proficiency), so the
+-- comparisons must be made again. A plain skill-up only refreshes the saved
+-- ranks later, without retiring the build or the item reads.
+function MemberProfiles:skillLinesChanged()
+    if not self.started or not self.core.identity then
+        return true
+    end
+    local profile = self:localProfile(self.core.identity.guid)
+    local saved = learnedSkills(profile and profile.combat)
+    local current = learnedSkills(Reader.combat(self.platform, self.platform:serverTime() or 0, nil))
+    if not saved or not current or saved ~= current then
+        return true
+    end
+    local now = self.platform:time()
+    if now then
+        self.due.skills = self.due.skills or now + 5
+    end
+    return false
+end
+
 function MemberProfiles:equipmentChanged(slot)
     if not self.started then
         return
@@ -224,6 +271,8 @@ function MemberProfiles:refreshProfile(now)
     if not next(self.due) or not self.core:ready() then
         return
     end
+    -- New keys are not added to self.due while it is traversed.
+    local retrain = false
     for category, due in pairs(self.due) do
         if now >= due then
             self.due[category] = nil
@@ -274,6 +323,18 @@ function MemberProfiles:refreshProfile(now)
                     end
                     self.core.upgrades:dirty(true)
                     self.core.activities:invalidate()
+                elseif category == "skills" then
+                    -- Ranks only: the trained skills were checked unchanged, so
+                    -- the build and every comparison stay as they are.
+                    local combat = profile and Reader.combat(self.platform, at, profile.combat)
+                    if combat and learnedSkills(combat) == learnedSkills(profile.combat) then
+                        profile.combat = combat
+                        if self.buildSnapshot and self.buildSnapshot.combat then
+                            self.buildSnapshot.combat = combat
+                        end
+                    elseif combat then
+                        retrain = true
+                    end
                 elseif category == "recipes" then
                     data = addon.RecipeReader.scan(
                         self.platform,
@@ -362,6 +423,9 @@ function MemberProfiles:refreshProfile(now)
                 end
             end
         end
+    end
+    if retrain then
+        self:markProfileDirty("combat", true)
     end
 end
 

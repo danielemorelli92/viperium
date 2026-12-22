@@ -439,9 +439,13 @@ local handlers = {
     SKILL_LINES_CHANGED = function()
         core.activities:invalidate()
         core.profiles:recipeDataChanged()
-        core.profiles:markProfileDirty("combat", true)
-        core.profiles:announceChange()
-        retireEquipmentPilot()
+        -- Skill-ups fire this constantly (weapons, defense, gathering); only
+        -- a change of the trained skills retires the build and item reads.
+        if core.profiles:skillLinesChanged() then
+            core.profiles:markProfileDirty("combat", true)
+            core.profiles:announceChange()
+            retireEquipmentPilot()
+        end
     end,
     TRADE_SKILL_LIST_UPDATE = tradeSkillsChanged,
     TRADE_SKILL_ITEM_CRAFTED_RESULT = function(_, data)

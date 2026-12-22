@@ -187,60 +187,84 @@ function Service:resolve(query, request)
     return item, errorKey, diagnostic
 end
 
+-- What a comparison reads from an item, as one string: an arrival whose read
+-- gives the same string changed nothing.
+local function fingerprint(item)
+    if type(item) ~= "table" then
+        return ""
+    end
+    local parts = {
+        tostring(item.name),
+        tostring(item.link),
+        tostring(item.invType),
+        tostring(item.minLevel),
+        tostring(item.itemLevel),
+        tostring(item.setID),
+        tostring(item.unique),
+        tostring(item.partial),
+        tostring(item.tooltipComplete),
+        tostring(item.requirementsRead),
+        tostring(#(item.effects or {})),
+    }
+    local keys = {}
+    for key in pairs(item.stats or {}) do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys)
+    for _, key in ipairs(keys) do
+        parts[#parts + 1] = key .. "=" .. tostring(item.stats[key])
+    end
+    return table.concat(parts, "|")
+end
+
+-- An item arrival never retires comparisons by itself. The client fires it
+-- for every request, also for items it already knew (tooltips and other
+-- addons ask all the time), so a cached item is read again and kept when
+-- nothing changed. A changed or newly arrived item is announced through
+-- `arrivalRevision` and `rereadAt`: the Per me scan reads it in a follow-up
+-- pass and keeps its list meanwhile. `revision` changes once per interval
+-- so pages refresh.
 function Service:itemChanged(id)
     if not addon.Profile.id(id) then
         return
     end
     local observed = self.inventoryItemObservation
     local waiting = observed and observed.pendingReads and observed.pendingReads.waiting
-    local candidates = observed and observed.pendingCandidates
-    local candidateArrival = candidates and candidates[id] == true
-    local observedPending = candidateArrival or waiting and waiting[id] == true
-    local changed = self.requests[id] ~= nil or observedPending
+    local relevant = self.requests[id] ~= nil or waiting and waiting[id] == true
     if waiting then
         waiting[id] = nil
     end
-    if candidates then
-        candidates[id] = nil
-    end
     self.requests[id] = nil
-    for key in pairs(self.itemAliases[id] or {}) do
-        if self.items[key] then
-            self.items[key] = nil
-            self.cachedCount = math.max(0, (self.cachedCount or 0) - 1)
-        end
-        self.olderItems[key] = nil
-        changed = true
-    end
-    self.itemAliases[id] = nil
-    -- An item the inventory scan already compared must restart that scan: the
-    -- coalesced revision change below does not retire an inventory scan.
-    local used = observed and observed.items[id] ~= nil
-    if changed and not observedPending and not used then
-        -- Ordinary arrivals are folded into one revision change per interval.
-        self.arrived = true
-    elseif changed then
-        if observed then
-            observed.stale = true
-        end
-        local before, serviceBefore = self.personalRevision or 0, self.revision
-        self.personalRevision = before + 1
-        self:dirty()
-        if observed then
-            local arrival = observed.candidateArrival
-            observed.candidateArrival = nil
-            if candidateArrival then
-                local contiguous = arrival
-                    and arrival.after == before
-                    and arrival.serviceAfter == serviceBefore
-                observed.candidateArrival = {
-                    before = contiguous and arrival.before or before,
-                    serviceBefore = contiguous and arrival.serviceBefore or serviceBefore,
-                    after = self.personalRevision,
-                    serviceAfter = self.revision,
-                }
+    local aliases, changed = self.itemAliases[id], false
+    for key in pairs(aliases or {}) do
+        local cached = self.items[key] or self.olderItems[key]
+        if cached then
+            local fresh = Reader.item(self.core.platform, key)
+            if fresh and fingerprint(fresh) ~= fingerprint(cached) then
+                changed = true
             end
         end
+    end
+    if changed then
+        for key in pairs(aliases) do
+            if self.items[key] then
+                self.items[key] = nil
+                self.cachedCount = math.max(0, (self.cachedCount or 0) - 1)
+            end
+            self.olderItems[key] = nil
+        end
+        self.itemAliases[id] = nil
+    end
+    if relevant or changed then
+        self.arrivalRevision = (self.arrivalRevision or 0) + 1
+        self.lastArrivalAt = self.core.platform:time()
+        if changed then
+            -- Comparisons made with the earlier read are made again.
+            self.rereadAt = self.rereadAt or {}
+            self.rereadAt[id] = self.arrivalRevision
+            self.rereadRevision = self.arrivalRevision
+        end
+        self.arrived = true
     end
     if self.core:verified() then
         local now = self.core.platform:serverTime()
@@ -1229,7 +1253,6 @@ end
 function Service:flushArrivals(now)
     if self.arrived and now >= (self.nextArrivalAt or 0) then
         self.arrived, self.nextArrivalAt = nil, now + arrivalInterval
-        self.personalRevision = (self.personalRevision or 0) + 1
         self:dirty()
     end
 end

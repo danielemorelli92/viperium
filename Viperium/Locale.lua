@@ -2951,4 +2951,10 @@ addon.L = {
     guidamiMapTip = "Apri la mappa sulla destinazione",
     guidamiProfessionTip = "Apri la finestra della professione",
     guidamiOpenPageTip = "Apri il percorso completo in Viperium",
+    -- Equipaggiamento: build menu and its notes in Diagnostica (loading and pool fix).
+    upgradeAutomaticRole = "Automatica (%s)",
+    upgradeAutomaticPlain = "Automatica",
+    diagnosticsUpgradeBuild = "Build Equipaggiamento",
+    diagnosticsUpgradeChecks = "Verifiche Equipaggiamento",
+    diagnosticsUpgradeManual = "Profili manuali",
 }

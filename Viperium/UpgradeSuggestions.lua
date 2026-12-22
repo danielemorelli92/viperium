@@ -82,6 +82,52 @@ local function positive(service, result, selection)
     return addon.Upgrade.isRecommendation(result)
 end
 
+-- Work per slice of the Per me scan and the follow-up pass timing.
+local sliceSteps, sliceMilliseconds = 40, 4
+local followUpQuiet, followUpLatest = 0.6, 2
+-- Further passes for requests that are never answered, and their spacing.
+local retryLimit, retryDelay = 3, 8
+-- Item data requests sent per slice.
+local requestBatch, requestSpacing = 16, 0.25
+
+-- service:measure through the scan's memo: a pass after item arrivals makes
+-- again only the comparisons of items read for the first time or read again.
+function Suggestions.measure(service, input, loadout, manual)
+    local memo = service.inventoryMemo
+    local key = tostring(input) .. (manual == false and "|auto" or "")
+    local entry = memo and memo[key]
+    if entry then
+        local id = tonumber((addon.Order.item(input)))
+        local reread = id and service.rereadAt and service.rereadAt[id]
+        -- Bag capacity comparisons also depend on the bags worn.
+        local bags = entry.bagRevision == (service.bagRevision or 0)
+        if (not reread or reread <= entry.at) and (bags or not entry.capacity) then
+            return entry.result, entry.reason, entry.candidate
+        end
+    end
+    local result, reason, candidate = service:measure(input, loadout, manual)
+    -- Only final answers are kept: a partial comparison may complete later.
+    local final = reason ~= "upgradeLoading"
+        and not (result and (result.partial or result.deltaPartial or result.buildTransitionPartial))
+    if memo and final then
+        memo[key] = {
+            result = result,
+            reason = reason,
+            candidate = candidate,
+            at = service.arrivalRevision or 0,
+            bagRevision = service.bagRevision or 0,
+            capacity = (result and result.comparisonMetric == "capacity" or candidate and candidate.bagKind)
+                    and true
+                or nil,
+        }
+    end
+    return result, reason, candidate
+end
+
+local function arrivalsSame(scan, service)
+    return scan.arrivalStart == (service.arrivalRevision or 0)
+end
+
 local function forSnapshot(service, loadout, snapshot, kind, measured, rows, step, items, pilotByID)
     local observedAt = snapshot
             and addon.isInteger(snapshot.observedAt, 1, 4294967295)
@@ -101,7 +147,7 @@ local function forSnapshot(service, loadout, snapshot, kind, measured, rows, ste
                     if first then
                         step()
                         items[entry.id] = true
-                        local result, reason = service:measure(input, loadout)
+                        local result, reason = Suggestions.measure(service, input, loadout)
                         sample = { comparison = result }
                         measured[input] = sample
                         if reason == "upgradeLoading" and not addon.Upgrade.isRecommendation(result) then
@@ -157,7 +203,7 @@ local function catalogueCandidates(slot, core)
         local candidates, quests = reader.shoulderCandidates(core, true, true)
         return candidates, "INVTYPE_SHOULDER", quests
     end
-    local id, invType, sources, candidates = reader.catalogueCandidate(slot, true)
+    local id, invType, sources, candidates = reader.catalogueCandidate(slot, true, core)
     if candidates and #candidates > 0 then
         return candidates, invType
     end
@@ -174,6 +220,7 @@ local roleModes = {
     [7] = { "physical", "caster", "HEALER" },
     [11] = { "TANK", "physical", "caster", "HEALER" },
 }
+Suggestions.roleModes = roleModes
 
 function Suggestions.roleContexts(service, member)
     local roles = {}
@@ -566,7 +613,7 @@ local function scorePilotCandidate(service, loadout, pilot, inventory)
     local result, reason, candidate = pilot.comparison
     local reused = result ~= nil
     if not result then
-        result, reason, candidate = service:measure(item.link, loadout, false)
+        result, reason, candidate = Suggestions.measure(service, item.link, loadout, false)
     end
     if addon.Upgrade.isRecommendation(result) and service:currentPersonalResult(result) then
         for _, kind in ipairs({ "bags", "bank" }) do
@@ -686,127 +733,54 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
         or scan.level ~= level
         or scan.loadout ~= service.loadoutRevision
         or scan.bagRevision ~= service.bagRevision
-        or scan.itemObservation.stale
-    local retry = not restart and scan.retry and clock >= scan.retry
-    local earlyRetryAt
-    local early = not restart
-        and not retry
-        and scan.earlyProbeAt
-        and clock >= scan.earlyProbeAt
-        and Suggestions.activePilotCurrent(service, scan)
-    if early then
-        scan.earlyProbes = scan.earlyProbes - 1
-        scan.earlyProbeAt = scan.earlyProbes > 0 and clock + 2 or nil
-        local observed = scan.itemObservation
-        local pending = observed.pendingReads
-        -- Batch only a fully tracked group of unresolved catalogue base IDs.
-        -- Equipped/variant/overflow cases keep the existing immediate retry.
-        local batch = #pending > 1
-            and observed.pendingCandidates
-            and scan.calculationRevision == service.revision
-        if batch then
-            local count = 0
-            for id in pairs(pending.waiting) do
-                count = count + 1
-                if count > #pending or not observed.pendingCandidates[id] or not pending.seen[id] then
-                    batch = false
-                    break
-                end
-            end
-            if count ~= #pending then
-                batch = false
-            end
-            for _, query in ipairs(pending) do
-                local id, variant = addon.Order.item(query)
-                if variant or not pending.waiting[id] then
-                    batch = false
-                end
+    -- Item arrivals never restart the scan. Once a pass is over, the items it
+    -- was waiting for that have arrived since are read in a follow-up pass:
+    -- it reuses every comparison already made, keeps the published list on
+    -- screen and replaces it when done. Arrivals are coalesced: the pass
+    -- starts when they pause, or after two seconds of steady arrivals.
+    local refresh, reread = false, false
+    if not restart and (service.rereadRevision or 0) > (scan.arrivalStart or 0) then
+        -- An item this pass read has changed since: compare everything again
+        -- (it may be worn), without waiting for the pass to end.
+        local used = scan.itemObservation.items
+        for id, at in pairs(service.rereadAt or {}) do
+            if at > scan.arrivalStart and used[id] then
+                reread = true
+                break
             end
         end
-        local ready = scan.silentReady or {}
-        local remaining, progress = 0, false
-        for _, query in ipairs(pending) do
-            -- A marker schedules work, never substitutes for a canonical comparison.
-            if ready[query] or service:resolve(query, false) then
-                ready[query], progress = true, true
-                if not batch then
-                    earlyRetryAt = scan.retry
-                    retry = true
-                    break
-                end
-            else
-                remaining = remaining + 1
-            end
-        end
-        if batch and progress then
-            scan.silentReady = ready
-            if remaining == 0 then
-                earlyRetryAt = scan.retry
-                retry = true
-            elseif not scan.silentExtraUsed and clock + 2 < scan.retry then
-                -- At most one extra round, earned by real progress. The original
-                -- fallback is never postponed and a never-ready group earns none.
-                scan.silentExtraUsed = true
-                scan.earlyProbes = scan.earlyProbes + 1
-                scan.earlyProbeAt = clock + 2
-            end
+        refresh = reread
+    end
+    if not refresh and not restart and not scan.worker and scan.rows and scan.rows.pending then
+        local arrivals = service.arrivalRevision or 0
+        if arrivals ~= scan.arrivalStart then
+            local quiet = clock - (service.lastArrivalAt or clock) >= followUpQuiet
+            refresh = quiet or clock - (scan.finishedAt or clock) >= followUpLatest
+        elseif scan.retry and clock >= scan.retry then
+            -- Requests the client never answered (or the per-pass request
+            -- budget left unsent) get a bounded number of further passes.
+            refresh = true
         end
     end
-    local coalesceUntil, carriedObservation
-    if
-        restart
-        and scan
-        and pilotEnabled
-        and not selection
-        and scan.pilotEnabled
-        and not scan.selection
-        and (not scan.worker or scan.coalesceUntil)
-        and scan.owner == core.character
-        and scan.level == level
-        and scan.bags == bags
-        and scan.bank == bank
-        and scan.loadout == service.loadoutRevision
-        and scan.bagRevision == service.bagRevision
-        and scan.build == core.profiles.buildSnapshot
-        and not core.profiles.buildTransition
-        and not core.profiles.equipmentComparisonPending
-        and not scan.pilotSourcesStale
-    then
-        local arrival = scan.itemObservation.candidateArrival
-        local candidates = scan.itemObservation.pendingCandidates
-        local profile = core.profiles:localProfile(core.character)
-        if
-            arrival
-            and arrival.before == (scan.revision or 0)
-            and arrival.after == service.personalRevision
-            and arrival.serviceBefore == scan.calculationRevision
-            and arrival.serviceAfter == service.revision
-            and scan.professions == (profile and profile.professions)
-            and scan.recipes == (profile and profile.recipes)
-            and candidates
-            and next(candidates)
-        then
-            local deadline = scan.coalesceUntil or clock + 1
-            if clock < deadline then
-                coalesceUntil, carriedObservation = deadline, scan.itemObservation
-            end
-        end
-    end
-    if restart or retry then
+    if restart or refresh then
         -- A single, bounded set of comparable inventory/equipped IDs, not a
-        -- general item event scan. Changes only retire work on the next read.
-        local observed = {
-            items = carriedObservation and carriedObservation.items or {},
-            rewardQuests = carriedObservation and carriedObservation.rewardQuests or {},
-        }
-        local bounded = pilotEnabled and not selection
-        -- Keep event evidence also on the last automatic retry, without renewing probes.
-        if bounded then
-            observed.pendingReads =
-                { seen = {}, waiting = carriedObservation and carriedObservation.pendingReads.waiting or {} }
-            observed.pendingCandidates = carriedObservation and carriedObservation.pendingCandidates or {}
-        end
-        local fallbackSpent = bounded and not restart and (scan.fallbackSpent or earlyRetryAt == nil)
+        -- general item event scan.
+        local observed = { items = {}, rewardQuests = {}, pendingReads = { seen = {}, waiting = {} } }
+        local previous = scan
+        -- Comparisons made for the same character, build, gear and bags are
+        -- reused by the next pass; an item read again since is compared again.
+        local sameInputs = previous
+            and not reread
+            and previous.memo
+            and previous.owner == core.character
+            and previous.selection == selection
+            and previous.level == level
+            and previous.loadout == service.loadoutRevision
+            and previous.revision == service.personalRevision
+            and previous.build == (pilotEnabled and core.profiles.buildSnapshot or nil)
+        local memo = sameInputs and previous.memo or {}
+        local memoRevision = service.arrivalRevision or 0
+        local retries = refresh and arrivalsSame(previous, service) and (previous.retries or 0) + 1 or 0
         local profile = pilotEnabled and core.profiles:localProfile(core.character) or nil
         local generation = not selection
             and addon.debugBuild
@@ -838,13 +812,17 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                     rows.equipment = loadout.equipment
                     rows.roles = Suggestions.roleContexts(service, core.roster.members[core.character])
                 end
-                local count = 0
+                -- Bounded work per slice: a few milliseconds or 40 steps.
+                local platform = core.platform
+                local timer = platform.api.debugprofilestop
+                local count, started = 0, platform:read(timer)
                 local function step()
-                    if count == 12 then
-                        count = 0
-                        coroutine.yield()
-                    end
                     count = count + 1
+                    local spent = started and count % 4 == 0 and platform:read(timer)
+                    if count >= sliceSteps or (spent and spent - started >= sliceMilliseconds) then
+                        coroutine.yield()
+                        count, started = 0, platform:read(timer)
+                    end
                 end
                 local pilots, byID = {}, {}
                 if
@@ -855,6 +833,7 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                     and loadout.context.buildStatus == "committed"
                     and not core.profiles.equipmentComparisonPending
                 then
+                    local knownLevels = addon.RewardEquipmentReader.knownLevels(core)
                     for _, slot in ipairs(Suggestions.pilotSlots) do
                         local candidates, invType, quests = catalogueCandidates(slot, core)
                         for id, available in pairs(quests or {}) do
@@ -875,19 +854,16 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                             rows.pilot[slot] = group
                             for _, candidate in ipairs(candidates) do
                                 step()
-                                local wasObserved = observed.items[candidate.id]
                                 observed.items[candidate.id] = true
                                 local item, problem = service:resolve(candidate.id, true)
-                                if
-                                    observed.pendingCandidates
-                                    and not wasObserved
-                                    and not loadout.pending
-                                    and problem == "upgradeLoading"
-                                    and observed.pendingReads.waiting[candidate.id]
-                                then
-                                    observed.pendingCandidates[candidate.id] = true
+                                local required = item and item.minLevel
+                                if knownLevels and type(required) == "number" then
+                                    knownLevels[candidate.id] = required
                                 end
-                                if item and item.invType == invType and item.link and item.identity then
+                                if type(required) == "number" and required > level then
+                                    -- Not wearable yet: neither listed nor counted as missing data.
+                                    rows.aboveLevel = (rows.aboveLevel or 0) + 1
+                                elseif item and item.invType == invType and item.link and item.identity then
                                     local pilot = {
                                         slot = slot,
                                         item = item,
@@ -944,13 +920,24 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
             end
             return rows
         end)
+        -- The list on screen stays until this pass replaces it: a restart
+        -- for new bags or gear keeps the rows whose comparison is still
+        -- current (the page filters the others), a follow-up keeps them all.
+        local carried = previous
+                and previous.owner == core.character
+                and previous.selection == selection
+                and previous.pilotEnabled == pilotEnabled
+                and previous.rows
+            or nil
         scan = {
             worker = worker,
-            earlyRetryAt = earlyRetryAt,
-            coalesceUntil = coalesceUntil,
+            rows = carried,
+            memo = memo,
+            memoRevision = memoRevision,
+            arrivalStart = service.arrivalRevision or 0,
+            retries = retries,
+            passes = (refresh and previous.passes or 0) + 1,
             calculationRevision = service.revision,
-            earlyWindow = bounded and restart,
-            fallbackSpent = fallbackSpent,
             diagnosticGeneration = generation,
             diagnosticInventoryBound = bound,
             bags = bags,
@@ -969,40 +956,33 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
         }
     end
     service.inventoryItemObservation = scan.itemObservation
-    if scan.worker and (not scan.coalesceUntil or clock >= scan.coalesceUntil) then
-        if scan.coalesceUntil then
-            scan.coalesceUntil = nil
-            local observed = scan.itemObservation
-            observed.items, observed.rewardQuests, observed.pendingCandidates = {}, {}, {}
-            observed.pendingReads.waiting = {}
+    if scan.worker then
+        -- Item data requests go out in batches, at most four per second.
+        local batch = clock - (service.lastRequestBatchAt or -math.huge) >= requestSpacing
+        if batch then
+            service.lastRequestBatchAt = clock
         end
-        service.budget = 8
-        local previousPending = service.inventoryPendingReads
+        service.budget = batch and requestBatch or 0
+        local previousPending, previousMemo = service.inventoryPendingReads, service.inventoryMemo
         service.inventoryPendingReads = scan.itemObservation.pendingReads
+        service.inventoryMemo = scan.memo
         local ok, rows = coroutine.resume(scan.worker)
-        service.inventoryPendingReads = previousPending
+        service.inventoryPendingReads, service.inventoryMemo = previousPending, previousMemo
         service.budget = nil
         if not ok then
             if addon.DebugLog then
                 addon.DebugLog.capture(rows, true)
             end
-            scan.worker, scan.rows, scan.retry = nil, {}, clock + 15
+            scan.worker, scan.rows, scan.retry = nil, scan.rows or {}, nil
+            scan.finishedAt = clock
         elseif coroutine.status(scan.worker) == "dead" then
             scan.worker = nil
+            scan.finishedAt = clock
             -- A yielded job may finish after the active character, build, or
             -- personal revision has changed. Never publish that generation.
             if not scan.pilotEnabled or Suggestions.activePilotCurrent(service, scan) then
                 scan.rows = rows
-                scan.retry = rows.pending and not scan.fallbackSpent and (scan.earlyRetryAt or clock + 8)
-                    or nil
-                scan.earlyRetryAt = nil
-                local pending = scan.itemObservation.pendingReads
-                if scan.retry and scan.earlyWindow and pending and #pending > 0 then
-                    scan.earlyProbes, scan.earlyProbeAt = 2, clock + 2
-                elseif not rows.pending then
-                    scan.itemObservation.pendingReads = nil
-                end
-                scan.earlyWindow = nil
+                scan.retry = rows.pending and scan.retries < retryLimit and clock + retryDelay or nil
             end
         end
     end

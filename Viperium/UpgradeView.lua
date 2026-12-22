@@ -82,19 +82,103 @@ function View:activeBuildName()
         or self.autoClass ~= member.classID
         or self.autoOwner ~= core.character
     then
-        local build = addon.Upgrade.resolveBuild(member, scoring)
         self.autoSnapshot, self.autoClass, self.autoOwner = snapshot, member.classID, core.character
-        self.autoName = build.supported
-                and build.variant
-                and (L.upgradeManualModelNames[build.variant] or build.variant)
-            or nil
+        self.autoName = View.buildLabel(member, addon.Upgrade.resolveBuild(member, scoring))
     end
     return self.autoName
 end
 
+-- The role each class model scores, and the damage kind of classes with one.
+local modelRoles = { feralBear = "TANK", feralCat = "physical", retribution = "physical" }
+local damageKinds =
+    { [1] = "physical", [3] = "physical", [4] = "physical", [5] = "caster", [8] = "caster", [9] = "caster" }
+local roleOrder = { TANK = 1, physical = 2, caster = 3, HEALER = 4 }
+
+-- A role as the item detail names it (Druid: Orso, Gatto, Equilibrio, Cura).
+local function roleLabel(classID, role)
+    return classID == 11 and L.upgradeRoleDruid[role] or L.upgradeModes[role]
+end
+
+-- The short name of a resolved build: its model's role, or the role the
+-- character declares when no model covers it.
+function View.buildLabel(member, build)
+    if build.supported and build.variant then
+        local role = modelRoles[build.variant]
+        return member.classID == 11 and role and L.upgradeRoleDruid[role]
+            or L.upgradeManualModelNames[build.variant]
+            or build.variant
+    end
+    local role = build.role == "DAMAGER" and damageKinds[member.classID] or build.role
+    return role and roleOrder[role] and roleLabel(member.classID, role) or nil
+end
+
+-- The profiles a player chooses between: the class models and, for the
+-- roles no model covers, the generic profile of that role. A class with
+-- no role table gets the generic profile of its damage kind.
+function View.buildProfiles(member)
+    local available, rows, covered = {}, {}, {}
+    for _, row in ipairs(member and addon.Upgrade.manualProfiles(member) or {}) do
+        available[row.key] = row
+        if row.kind == "model" then
+            local role = modelRoles[row.id]
+            if role then
+                covered[role] = true
+            end
+            rows[#rows + 1] = {
+                key = row.key,
+                id = row.id,
+                kind = row.kind,
+                role = role,
+                label = role and member.classID == 11 and L.upgradeRoleDruid[role] or manualName(row),
+            }
+        end
+    end
+    local wanted = Suggestions.roleModes[member and member.classID]
+        or { member and damageKinds[member.classID] or "physical" }
+    for _, role in ipairs(wanted) do
+        local row = available["generic:" .. role]
+        if row and not covered[role] then
+            rows[#rows + 1] = {
+                key = row.key,
+                id = row.id,
+                kind = row.kind,
+                role = role,
+                label = roleLabel(member.classID, role),
+            }
+        end
+    end
+    table.sort(rows, function(a, b)
+        local x, y = roleOrder[a.role] or 9, roleOrder[b.role] or 9
+        if x ~= y then
+            return x < y
+        end
+        return a.key < b.key
+    end)
+    return rows
+end
+
+-- The active build's short name for Diagnostica (no view needed).
+function View.activeBuildLabel(core)
+    local member = core:verified() and personalMember(core)
+    local profiles = core.profiles
+    local profile = member
+        and profiles
+        and profiles.buildSnapshot
+        and not profiles.buildTransition
+        and profiles:localProfile(core.character)
+    if not profile then
+        return nil
+    end
+    local scoring = profiles:scoringProfile(core.character, profile)
+    if scoring.buildStatus ~= "committed" then
+        return nil
+    end
+    return View.buildLabel(member, addon.Upgrade.resolveBuild(member, scoring))
+end
+
 function View:automaticCaption()
     local name = self:activeBuildName()
-    return name and L.upgradeAutomaticNamed:format(name) or L.upgradeAutomaticBuildUnknown
+    return name and L.upgradeAutomaticRole:format(name) or L.upgradeAutomaticPlain
 end
 
 function View:manualCaption()
@@ -131,8 +215,12 @@ function View:selectPersonalProfile(row)
         if not member or not addon.Upgrade.manualContext(member, row.key) then
             return
         end
-        selection =
-            { owner = self.core.character, classID = member.classID, key = row.key, name = manualName(row) }
+        selection = {
+            owner = self.core.character,
+            classID = member.classID,
+            key = row.key,
+            name = row.label or manualName(row),
+        }
     end
     local old = self.manualSelection
     if
@@ -206,6 +294,11 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
     end)
     styled(self.gearCancel)
     self.gearCancel:SetPoint("TOPRIGHT", self.gearAction, "TOPLEFT", -8, -2)
+    -- The Per me scan works a slice every frame while it runs, not only on
+    -- the half-second refresh; the list is drawn again when a pass ends.
+    pane:SetScript("OnUpdate", function()
+        self:pumpPersonal()
+    end)
     self.loading = addon.LoadingView.new(pane)
     self.loading.pane:SetPoint("TOPLEFT", 0, -76)
     self.loading.pane:SetPoint("TOPRIGHT", 0, -76)
@@ -239,56 +332,26 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
     self.tip:SetPoint("TOPRIGHT", self.tableHeader, "BOTTOMRIGHT", -12, -14)
     self.tip:SetJustifyV("TOP")
     if self.activeSlotPilot then
-        self.pilotBuildMenu = Picker.dropdown(
-            pane,
-            L.upgradeAutomaticBuildUnknown,
-            250,
-            0,
-            -44,
-            function(_, menu)
-                menu:CreateRadio(self:automaticCaption(), function()
-                    return not self.manualSelection
-                end, function()
-                    self:selectPersonalProfile(nil)
-                end, "auto")
-                menu:CreateTitle(L.upgradeDetectedBuilds)
-                menu:CreateTitle(
-                    L.upgradeDetectedActive:format(self:activeBuildName() or L.upgradeBuildUnknown)
-                )
-                menu:CreateTitle(L.upgradePreviousBuildUnavailable)
-                menu:CreateTitle(L.upgradePreviousBuildLiveChecks)
-                menu:CreateTitle(L.upgradeManualProfiles)
-                local member = self.core:verified() and personalMember(self.core)
-                local specific, generic = false, false
-                for _, option in ipairs(member and addon.Upgrade.manualProfiles(member) or {}) do
-                    local row = option
-                    if row.kind == "model" then
-                        specific = true
-                    elseif not generic then
-                        if not specific then
-                            menu:CreateTitle(L.upgradeNoSpecificModels)
-                        end
-                        menu:CreateTitle(L.upgradeManualGenericProfiles)
-                        generic = true
-                    end
-                    local label = manualName(row)
-                    if addon.Upgrade.manualContext(member, row.key) then
-                        menu:CreateRadio(label, function(value)
-                            return self.manualSelection and self.manualSelection.key == value or false
-                        end, function()
-                            self:selectPersonalProfile(row)
-                        end, row.key)
-                    else
-                        menu:CreateTitle(L.upgradeManualUnavailable:format(label))
-                    end
+        self.pilotBuildMenu = Picker.dropdown(pane, L.upgradeAutomaticPlain, 250, 0, -44, function(_, menu)
+            menu:CreateRadio(self:automaticCaption(), function()
+                return not self.manualSelection
+            end, function()
+                self:selectPersonalProfile(nil)
+            end, "auto")
+            -- The player's choices only; what the addon detected and
+            -- how far a manual profile reaches are in Diagnostica.
+            local member = self.core:verified() and personalMember(self.core)
+            for _, profile in ipairs(member and View.buildProfiles(member) or {}) do
+                local row = profile
+                if addon.Upgrade.manualContext(member, row.key) then
+                    menu:CreateRadio(row.label, function(value)
+                        return self.manualSelection and self.manualSelection.key == value or false
+                    end, function()
+                        self:selectPersonalProfile(row)
+                    end, row.key)
                 end
-                if not specific and not generic then
-                    menu:CreateTitle(L.upgradeNoSpecificModels)
-                end
-                menu:CreateTitle(L.upgradeManualCoverage)
-                menu:CreateTitle(L.upgradeManualEligibility)
             end
-        )
+        end)
         fullTextTooltip(self.pilotBuildMenu, function()
             return self.pilotBuildMenu.selection
         end)
@@ -972,6 +1035,9 @@ function View:choosePersonalSource(entry)
     end
 end
 
+-- Seconds the first Per me list waits for the secondary scans.
+local firstListWait = 3
+
 local function personalPages(owned, acquire, size, pilotRows, pilotNotes)
     local pages, page = {}, {}
     local function append(caption, rows)
@@ -1066,15 +1132,16 @@ function View:readPersonal(service, now)
         or not selection and self.personalOfferScan
         or not selection and self.gearScan and self.gearScan.worker
     local scanning = self.inventory.worker or secondary
-    -- The first list waits for the activity, offer and guild scans for a few
-    -- seconds only: an item or quest the client never loads must not keep
-    -- the page on its loading card. Their results join the list later.
+    -- The first list waits for the first pass of the scan, and for the
+    -- activity, offer and guild scans for a moment only: their results, and
+    -- items the client loads later, join the list in place.
     if saved or not scanning then
         self.readingSince = nil
     else
         self.readingSince = self.readingSince or now
     end
-    local blocking = self.inventory.worker or secondary and now - (self.readingSince or now) < 12
+    local blocking = (self.inventory.worker and not self.inventory.rows)
+        or secondary and now - (self.readingSince or now) < firstListWait
     self.initial = not saved and blocking and L.upgradePersonalReading or nil
     self.snapshotPages = nil
     if self.initial and not selection then
@@ -1136,6 +1203,26 @@ function View:readPersonal(service, now)
     end
     self.pending = (scanning or self.inventory.retry or self.personalOffersRetry) and 1 or 0
     self.nextRefresh = now + (scanning and 0.5 or 2)
+end
+
+function View:pumpPersonal()
+    local scan, service = self.inventory, self.core.upgrades
+    if
+        self.screen ~= "personal"
+        or not scan
+        or not scan.worker
+        or self.source ~= service
+        or not self.core:verified()
+        or (self.activeSlotPilot and self.core.profiles.buildTransition)
+    then
+        return
+    end
+    local now = self.core.platform:time() or 0
+    self.inventory = Suggestions.inventory(service, scan, now, self.activeSlotPilot, self.manualSelection)
+    if not self.inventory.worker then
+        self.nextRefresh = 0
+        self:refresh()
+    end
 end
 
 function View:read()
@@ -2287,7 +2374,16 @@ function View:refreshList()
     local buildPending = personal and self.activeSlotPilot and self.core.profiles.buildTransition
     local pageRows = buildPending and {}
         or personal and (self.snapshotPages or self:personalPilotPages(self.personalProjection))
-    if personal and pageRows and not self.snapshotPages and not buildPending then
+    -- Only a finished list is saved: a list still filling would replace the
+    -- complete one of the last session with a partial one.
+    if
+        personal
+        and pageRows
+        and not self.snapshotPages
+        and not buildPending
+        and (self.pending or 0) == 0
+        and not (self.inventory and self.inventory.worker)
+    then
         self:saveSnapshot(pageRows)
     end
     local bySource = personal and pageRows and self.grouping == "source"
@@ -2747,7 +2843,7 @@ function View:refresh()
         )
     end
     if self.pilotBuildMenu then
-        local caption = ready and self:manualCaption() or L.upgradeAutomaticBuildUnknown
+        local caption = ready and self:manualCaption() or L.upgradeAutomaticPlain
         if
             self.pilotBuildMenu.selection ~= caption
             and GameTooltip

@@ -732,18 +732,28 @@ test("same ID variants keep independent reader data and compare actual links", f
     service:flushArrivals(far)
     equal(service.personalRevision or 0, revision)
     equal(service.cachedCount, count)
+    -- The client fires arrivals also for items it already knew: an
+    -- unchanged read keeps every cached alias and asks for no new read.
+    service:itemChanged(50)
+    equal(service.cachedCount, count)
+    equal(service.rereadAt and service.rereadAt[50], nil)
+    service:flushArrivals(far)
+    -- A changed read drops every alias of the ID and is announced through
+    -- the arrival revision; comparisons already made are not retired.
+    b.stats.STRENGTH = 16
+    local arrivals = service.arrivalRevision or 0
     service:itemChanged(50)
     equal(service.arrived, true)
     equal(service.cachedCount, 1)
     equal(service.itemAliases[50], nil)
-    service:flushArrivals(far)
-    equal(service.personalRevision, revision + 1)
+    equal(service.arrivalRevision, arrivals + 1)
+    equal(service.rereadAt[50], service.arrivalRevision)
+    service:flushArrivals(far + 10)
+    equal(service.personalRevision or 0, revision)
     equal(service:resolve(51), preserved)
     service:itemChanged(50)
     equal(service.arrived, nil)
-    equal(service.personalRevision, revision + 1)
     equal(service.cachedCount, 1)
-    b.stats.STRENGTH = 16
     local updatedA = assert(service:resolve(a.link))
     local updatedB = assert(service:resolve(b.link))
     assert(updatedA ~= one and updatedB ~= two)
@@ -5329,13 +5339,16 @@ test("Migliorie restarts only for a changed item used by its inventory compariso
     assert(service:resolve(1003))
     service:itemChanged(1003)
     equal(scan(before), before)
+    -- An arrival that changes nothing never restarts the scan.
+    service:itemChanged(1002)
+    equal(scan(before), before)
     items[1002].stats = { SPELL_POWER = 20 }
     service:itemChanged(1002)
     local after = scan(before)
     assert(after ~= before, "the inventory scan reused results after its item changed")
     equal(after.rows[1].id, 1002)
-    service:itemChanged(1002)
     items[1002].stats = { SPELL_POWER = 21 }
+    service:itemChanged(1002)
     after = scan(after)
     equal(after.rows[1].comparison.deltaRaw, 21)
     items[1001].stats = { SPELL_POWER = 30 }

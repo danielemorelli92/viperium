@@ -19,7 +19,7 @@ LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" tests/run.lua
 # Offline preview layout lint; accepted findings are in tests/preview_allowlist.txt.
 LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" tests/preview.lua --lint --quiet
 # Standalone view fixtures that stub their own globals.
-for file in tests/attunement_barrow.lua tests/members_layout_regression.lua; do
+for file in tests/attunement_barrow.lua tests/members_layout_regression.lua tests/upgrade_loading.lua; do
   LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" "$file"
 done
 # Handoff fixtures (written for Lua 5.3, run under 5.1 through a compat runner).
