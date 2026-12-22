@@ -143,8 +143,6 @@ local function makePage(ui, name)
             ui:navigate("overview")
         end, function(row, item)
             ui:navigate("upgrades", nil, { id = item.id, source = row, result = item.comparisonResult })
-        end, function(key)
-            ui:navigate("dungeonLoot", nil, key)
         end)
         if page and name == "rewardExperience" then
             page.openHelp = function(quest)
@@ -219,6 +217,8 @@ local function makePage(ui, name)
             end
         end, function(row, item)
             ui:navigate("upgrades", nil, { id = item.id, source = row, result = item.comparisonResult })
+        end, function(key)
+            ui:navigate("dungeonLoot", nil, key)
         end)
     end
     return view.new(core, frame, heading)

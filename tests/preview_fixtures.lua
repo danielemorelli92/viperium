@@ -728,6 +728,35 @@ function Fixtures.views(ui, client)
     page("artigianato-ricette-richieste", "recipeExchange", { "Richieste" })
     page("artigianato-ricette-disponibili", "recipeExchange", { "Disponibili" })
     page("avventure-spedizioni", "activities")
+    -- Each button of the recommended expedition opens its page through the
+    -- shell: a missing callback fails the preview, and so scripts/check.sh.
+    local function expectPage(name)
+        return function()
+            assert(ui.page == name, "expected page " .. name .. ", got " .. tostring(ui.page))
+        end
+    end
+    local function expectSameDungeon()
+        local expected = ui.activities.selected.dungeonKey
+        assert(ui.dungeonLoot.key == expected, "Bottini did not open on " .. tostring(expected))
+    end
+    local function recommended()
+        ui:navigate("activities")
+        client.settle()
+        -- The expedition is read in slices.
+        for _ = 1, 40 do
+            if ui.activities.selected and ui.activities.lootButton:IsVisible() then
+                break
+            end
+            client.tick(1)
+        end
+    end
+    page("avventure-spedizioni-bottino", "dungeonLoot", {
+        recommended,
+        "Bottino",
+        expectPage("dungeonLoot"),
+        expectSameDungeon,
+    })
+    page("avventure-spedizioni-gruppo", "groups", { recommended, "Cerca gruppo", expectPage("groups") })
     local function maraudonLoot()
         ui:navigate("dungeonLoot", nil, "maraudon")
     end
