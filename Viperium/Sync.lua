@@ -296,6 +296,7 @@ function Sync:receive(message, channel, guid, now)
         return
     end
     self.heard = self.heard + 1
+    self.heardAt = now
     if kind == "H" then
         self:greet(guid, nonce, now)
     elseif kind == "W" then

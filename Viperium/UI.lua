@@ -772,11 +772,26 @@ local function railItem(parent, group, onClick)
     item.icon:SetPoint("LEFT", 12, 0)
     item.label = Theme.text(item, "rail", colors.railText)
     item.label:SetPoint("LEFT", 46, 0)
-    item.label:SetPoint("RIGHT", -8, 0)
+    item.label:SetPoint("RIGHT", -38, 0)
     item.label:SetWordWrap(false)
     item:SetFontString(item.label)
     item:SetText(L[group.label])
+    item.badge = Theme.countBadge(item)
+    item.badge:SetPoint("RIGHT", -10, 0)
     item:SetScript("OnClick", onClick)
+    item:SetScript("OnEnter", function(control)
+        -- A collapsed rail names the group in a tooltip.
+        if control.collapsed and GameTooltip then
+            GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L[group.label])
+            GameTooltip:Show()
+        end
+    end)
+    item:SetScript("OnLeave", function()
+        if GameTooltip then
+            GameTooltip:Hide()
+        end
+    end)
     item.group = group
     return item
 end
@@ -828,6 +843,58 @@ function UI:buildNavigation(frame)
             end)
         end
     end
+    -- Rail foot: the player's card and the collapse toggle.
+    local card = CreateFrame("Frame", nil, rail)
+    card:SetPoint("BOTTOMLEFT", sizes.railPadding, sizes.railPadding + 34 + 8)
+    card:SetPoint("BOTTOMRIGHT", -sizes.railPadding, sizes.railPadding + 34 + 8)
+    card:SetHeight(96)
+    Theme.rectangle(card, Theme.hex("#2B5642", 0.25)):SetAllPoints()
+    Theme.outline(card, colors.dividerStrong)
+    card.caption = Theme.text(card, "label", colors.muted)
+    card.caption:SetPoint("TOPLEFT", 12, -11)
+    card.caption:SetText(L.shellCharacter:upper())
+    card.name = Theme.text(card, "body", colors.text)
+    Theme.font(card.name, "button")
+    card.name:SetPoint("TOPLEFT", 12, -29)
+    card.detail = Theme.text(card, "meta", colors.secondary)
+    card.detail:SetPoint("TOPLEFT", 12, -50)
+    card.scaglie = Theme.text(card, "meta", colors.goldTitle)
+    card.scaglie:SetPoint("TOPLEFT", 12, -69)
+    for _, line in ipairs({ card.name, card.detail, card.scaglie }) do
+        line:SetPoint("RIGHT", -10, 0)
+        line:SetWordWrap(false)
+    end
+    self.railCard = card
+    local toggle = Theme.button(rail, L.shellCollapse, 100, 34, function()
+        local settings = self.core.settings
+        if settings then
+            settings.railCollapsed = not self.railCollapsed or nil
+        end
+        self:applyRail()
+        self:refresh()
+    end, true)
+    toggle.lip:Hide()
+    toggle.edge:Hide()
+    toggle.fill:SetColorTexture(0, 0, 0, 0)
+    toggle.edges = Theme.outline(toggle, colors.dividerStrong)
+    Theme.buttonFont(toggle, "meta")
+    toggle.label:SetTextColor(unpack(colors.muted))
+    toggle.glyph = Theme.icon(toggle, "left", 12, colors.gold)
+    toggle:SetPoint("BOTTOMLEFT", sizes.railPadding, sizes.railPadding)
+    toggle:SetPoint("BOTTOMRIGHT", -sizes.railPadding, sizes.railPadding)
+    toggle:SetScript("OnEnter", function(control)
+        if self.railCollapsed and GameTooltip then
+            GameTooltip:SetOwner(control, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L.shellExpand)
+            GameTooltip:Show()
+        end
+    end)
+    toggle:SetScript("OnLeave", function()
+        if GameTooltip then
+            GameTooltip:Hide()
+        end
+    end)
+    self.railToggle = toggle
 
     -- One tab per page; only the tabs of the current group are shown.
     local tabTop = sizes.frame + sizes.banner + sizes.padTop + sizes.title + sizes.gap
@@ -847,6 +914,55 @@ function UI:buildNavigation(frame)
             tab.marker = tab.underline
             tab:SetWidth(math.max(72, math.ceil(Theme.textWidth(tab.label, 8)) + 32))
             self.tabs[page] = tab
+        end
+    end
+end
+
+-- Expanded or collapsed rail (icons only); the choice is saved. Page
+-- content starts after the rail, so the shared content edge moves with it.
+function UI:applyRail()
+    local sizes = Theme.sizes
+    local settings = self.core.settings
+    local collapsed = type(settings) == "table" and settings.railCollapsed == true
+    self.railCollapsed = collapsed
+    local width = collapsed and sizes.railCollapsed or sizes.rail
+    self.rail:SetWidth(width)
+    sizes.contentLeft = sizes.frame + width + sizes.padX
+    local headingTop = sizes.frame + sizes.banner + sizes.padTop
+    self.heading:ClearAllPoints()
+    self.heading:SetPoint("TOPLEFT", sizes.contentLeft, -headingTop)
+    local tabTop = headingTop + sizes.title + sizes.gap
+    self.tabStrip:ClearAllPoints()
+    self.tabStrip:SetPoint("TOPLEFT", sizes.contentLeft, -tabTop)
+    self.tabStrip:SetPoint("TOPRIGHT", -sizes.padX, -tabTop)
+    self.anchorTop = nil
+    if self.action then
+        self.action:ClearAllPoints()
+        self.action:SetPoint("BOTTOMLEFT", sizes.contentLeft, 18)
+    end
+    if self.footerSync then
+        self.footerSync:ClearAllPoints()
+        self.footerSync:SetPoint("BOTTOMLEFT", sizes.contentLeft, sizes.padBottom + 2)
+    end
+    local toggle = self.railToggle
+    toggle:SetText(collapsed and "" or L.shellCollapse)
+    Theme.setIcon(toggle.glyph, collapsed and "right" or "left", colors.gold)
+    toggle.glyph:ClearAllPoints()
+    if collapsed then
+        toggle.glyph:SetPoint("CENTER")
+    else
+        toggle.glyph:SetPoint("RIGHT", toggle.label, "CENTER", -Theme.textWidth(toggle.label, 7) / 2 - 6, 0)
+    end
+    for _, item in pairs(self.railItems) do
+        item.collapsed = collapsed
+        item.label:SetShown(not collapsed)
+        item.icon:ClearAllPoints()
+        item.icon:SetPoint("LEFT", collapsed and 8 or 12, 0)
+        item.badge:ClearAllPoints()
+        if collapsed then
+            item.badge:SetPoint("CENTER", item.icon, "TOPRIGHT", 2, -2)
+        else
+            item.badge:SetPoint("RIGHT", -10, 0)
         end
     end
 end
@@ -895,6 +1011,7 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
     self.groupPages[current.key] = self.page
 
     local y = -16
+    local counts = self:railCounts(memberAccess)
     for _, group in ipairs(navigation) do
         local visible = false
         for _, page in ipairs(group.pages) do
@@ -915,8 +1032,20 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
                 Theme.showOutline(item.edges, selected)
                 item.label:SetTextColor(unpack(selected and colors.selectedText or colors.railText))
                 item.icon:SetVertexColor(unpack(selected and colors.goldTitle or colors.gold))
+                Theme.setCountBadge(item.badge, counts[group.key])
+                item.label:SetPoint("RIGHT", item.badge:IsShown() and -(item.badge:GetWidth() + 16) or -8, 0)
             end
         end
+    end
+    -- The player's card shows when the rail is expanded and has room for it.
+    local railHeight = self.rail:GetHeight() or 0
+    local cardRoom = -y + 8 + self.railCard:GetHeight() + 8 + 34 + sizes.railPadding
+    local card = not self.railCollapsed and railHeight >= cardRoom and self:characterCard() or nil
+    self.railCard:SetShown(card ~= nil)
+    if card then
+        Theme.setText(self.railCard.name, card.name)
+        Theme.setText(self.railCard.detail, card.detail)
+        Theme.setText(self.railCard.scaglie, card.scaglie)
     end
 
     local x, count = 0, 0
@@ -970,13 +1099,153 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
             end
         end
     end
-    local status = online and L.bannerOnline:format(online) or ""
+    local guild = memberAccess and self:guildName()
+    local parts = {}
+    if guild then
+        parts[#parts + 1] = guild
+    end
+    if online then
+        parts[#parts + 1] = L.bannerOnline:format(online)
+    end
+    local status = table.concat(parts, " · ")
+    self.bannerCrest:SetShown(guild ~= nil)
     if self.bannerStatus:GetText() ~= status then
         self.bannerStatus:SetText(status)
+        self.bannerStatus:ClearAllPoints()
+        self.bannerStatus:SetPoint("TOPLEFT", self.bannerEmblem, "RIGHT", guild and 38 or 17, -4)
         -- The title sits on the emblem's center line, raised over a status.
         self.bannerTitle:ClearAllPoints()
         self.bannerTitle:SetPoint(status == "" and "LEFT" or "BOTTOMLEFT", self.bannerEmblem, "RIGHT", 16, 0)
     end
+    self:refreshScaglie(memberAccess)
+end
+
+-- The guild name as the client reports it, or nil; never stored.
+function UI:guildName()
+    local platform = self.core.platform
+    local name = platform:read(platform.api.GetGuildInfo, "player")
+    return type(name) == "string" and name ~= "" and addon.Widgets.display(name) or nil
+end
+
+-- Scaglie balances and the guild ranking, recomputed at most every 5 s.
+function UI:scaglieStanding()
+    local core = self.core
+    local at = core.platform:serverTime() or 0
+    if not core:ready() or not core.guild or not addon.Scaglie then
+        return nil
+    end
+    local cache = self.scaglieCache
+    if cache and cache.guild == core.guild and cache.character == core.character and at < cache.expires then
+        return cache
+    end
+    local _, balances = addon.Scaglie.ledger(core.guild)
+    local own = balances[core.character] or 0
+    local rank
+    if own > 0 then
+        rank = 1
+        for guid, amount in pairs(balances) do
+            if guid ~= core.character and amount > own then
+                rank = rank + 1
+            end
+        end
+    end
+    cache = { guild = core.guild, character = core.character, expires = at + 5, balance = own, rank = rank }
+    self.scaglieCache = cache
+    return cache
+end
+
+function UI:refreshScaglie(memberAccess)
+    local standing = memberAccess and self:scaglieStanding()
+    local box = self.scaglieBox
+    box:SetShown(standing ~= nil)
+    if standing then
+        Theme.setText(box.value, addon.ScaglieUI.amount(standing.balance))
+        local width = math.max(Theme.textWidth(box.value, 9), Theme.textWidth(box.caption, 7))
+        box:SetWidth(math.ceil(width) + 50)
+    end
+end
+
+-- Counts on the rail items: orders I can craft, events within a day and
+-- group signals that suit me. Read at most every 5 s.
+function UI:railCounts(memberAccess)
+    local core = self.core
+    local at = core.platform:serverTime() or 0
+    if not memberAccess or not core:ready() then
+        return {}
+    end
+    local cache = self.railCountCache
+    if cache and cache.expires > at and cache.character == core.character then
+        return cache.values
+    end
+    local values = {}
+    if core.crafting and addon.pageAvailable("crafting") then
+        values.crafting = core.crafting:availableCount()
+    end
+    local events = 0
+    for _, row in pairs(core.calendar and core.calendar:data() or {}) do
+        local event = row.current
+        if event and not event.cancelled and event.start >= at and event.start < at + 86400 then
+            events = events + 1
+        end
+    end
+    values.events = events
+    if core.groups and core.groups:ready() then
+        local signals = 0
+        for _, entry in ipairs(core.groups:list(nil, at)) do
+            if entry.dashboard and not entry.own then
+                signals = signals + 1
+            end
+        end
+        values.adventures = signals
+    end
+    self.railCountCache = { expires = at + 5, character = core.character, values = values }
+    return values
+end
+
+-- The rail card: name, level and main profession, Scaglie and ranking.
+local secondaryProfessions = { [129] = true, [185] = true, [356] = true }
+function UI:characterCard()
+    local core = self.core
+    if not core:ready() or not core.character then
+        return nil
+    end
+    local platform = core.platform
+    local member = core.roster and core.roster.members[core.character]
+    local name = platform:read(platform.api.UnitName, "player") or member and (member.target or member.name)
+    if type(name) ~= "string" or name == "" then
+        return nil
+    end
+    local parts = {}
+    local level = platform:read(platform.api.UnitLevel, "player")
+    if addon.isInteger(level, 1, 255) then
+        parts[#parts + 1] = L.shellLevel:format(level)
+    end
+    local profile = core.profiles and core.profiles:localProfile(core.character)
+    local rows = profile and profile.professions and profile.professions.values
+    local best
+    for _, row in pairs(type(rows) == "table" and rows or {}) do
+        if
+            type(row) == "table"
+            and not secondaryProfessions[row.id]
+            and type(row.rank) == "number"
+            and type(row.name) == "string"
+            and (not best or row.rank > best.rank)
+        then
+            best = row
+        end
+    end
+    if best then
+        parts[#parts + 1] = ("%s %d"):format(addon.Widgets.display(best.name), best.rank)
+    end
+    local standing = self:scaglieStanding()
+    local scaglie = ""
+    if standing then
+        scaglie = L.shellScaglie:format(addon.ScaglieUI.amount(standing.balance))
+        if standing.rank then
+            scaglie = scaglie .. " · " .. L.shellRank:format(standing.rank)
+        end
+    end
+    return { name = addon.Widgets.display(name), detail = table.concat(parts, " · "), scaglie = scaglie }
 end
 
 function UI:build()
@@ -1057,10 +1326,16 @@ function UI:build()
         frame:StopMovingOrSizing()
         self:saveBounds()
     end)
+    -- Round emblem with a dark ring.
+    local ring = Theme.icon(titleBar, "dot", sizes.emblem + 4, colors.frameShadow)
+    ring:SetPoint("LEFT", 16, 0)
     local emblem = titleBar:CreateTexture(nil, "ARTWORK")
     emblem:SetSize(sizes.emblem, sizes.emblem)
-    emblem:SetPoint("LEFT", 18, 0)
+    emblem:SetPoint("CENTER", ring, "CENTER")
     emblem:SetTexture("Interface\\AddOns\\Viperium\\Emblem.tga")
+    if emblem.SetDrawLayer then
+        emblem:SetDrawLayer("ARTWORK", 2)
+    end
     local title = Theme.text(titleBar, "banner", colors.goldTitle)
     title:SetPoint("LEFT", emblem, "RIGHT", 16, 0)
     title:SetText(L.title)
@@ -1069,6 +1344,18 @@ function UI:build()
         title:SetShadowColor(0, 0, 0, 1)
         title:SetShadowOffset(0, -2)
     end
+    -- Subtitle: the guild crest, the guild name from the client and who is online.
+    local crest = CreateFrame("Frame", nil, titleBar)
+    crest:SetSize(14, 14)
+    crest:SetPoint("TOPLEFT", emblem, "RIGHT", 17, -5)
+    Theme.icon(crest, "crest", 14, colors.goldTitle):SetPoint("CENTER")
+    local crestFill = Theme.icon(crest, "crest", 11, colors.badge)
+    crestFill:SetPoint("CENTER", 0, 0)
+    if crestFill.SetDrawLayer then
+        crestFill:SetDrawLayer("ARTWORK", 1)
+    end
+    crest:Hide()
+    self.bannerCrest = crest
     local online = Theme.text(titleBar, "body", colors.secondary)
     online:SetPoint("TOPLEFT", emblem, "RIGHT", 17, -4)
     self.bannerStatus = online
@@ -1079,15 +1366,58 @@ function UI:build()
     local settings = bannerButton(titleBar, "options", L.navigationSettings, function()
         self:navigate("options")
     end)
-    settings:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    settings:SetPoint("RIGHT", close, "LEFT", -16, 0)
     self.settingsButton = settings
     local notices = bannerButton(titleBar, "notifications", L.notifications, function()
         self:navigate("notifications")
     end)
-    notices:SetPoint("RIGHT", settings, "LEFT", -8, 0)
+    notices:SetPoint("RIGHT", settings, "LEFT", -16, 0)
     self.noticeButton = notices
     self.noticeBadge = Theme.badge(notices)
     self.noticeBadge:SetPoint("CENTER", notices, "TOPRIGHT", -3, -3)
+    -- Scaglie counter: the leaf mark, the own balance and the caption.
+    local scaglie = Theme.button(titleBar, "", 110, sizes.bannerButton, function()
+        if addon.pageAvailable("treasury") and self.core.state == "authorized" then
+            self:navigate("treasury")
+        end
+    end)
+    scaglie.lip:Hide()
+    scaglie.edge:Hide()
+    Theme.gradient(scaglie.fill, Theme.hex("#141B18"), Theme.hex("#22301F"))
+    scaglie.edges = Theme.outline(scaglie, colors.frameOuter)
+    scaglie.mark = Theme.icon(scaglie, "treasury", 24, colors.goldTitle)
+    scaglie.mark:SetPoint("LEFT", 8, 0)
+    scaglie.value = Theme.text(scaglie, "button", colors.goldBright)
+    Theme.font(scaglie.value, "panel")
+    scaglie.value:SetPoint("TOPLEFT", 40, -5)
+    scaglie.caption = Theme.text(scaglie, "label", colors.muted)
+    scaglie.caption:SetPoint("BOTTOMLEFT", 40, 6)
+    scaglie.caption:SetText(L.scaglie:upper())
+    scaglie:SetPoint("RIGHT", notices, "LEFT", -16, 0)
+    scaglie:Hide()
+    self.scaglieBox = scaglie
+
+    -- Diamond ornaments on the four corners of the gold frame.
+    local ornaments = CreateFrame("Frame", nil, frame)
+    ornaments:SetAllPoints()
+    if ornaments.SetFrameLevel and frame.GetFrameLevel then
+        ornaments:SetFrameLevel((frame:GetFrameLevel() or 0) + 40)
+    end
+    for _, corner in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do
+        local x = corner:find("LEFT") and 1 or -1
+        local y = corner:find("TOP") and -1 or 1
+        local shadow = Theme.icon(ornaments, "diamond", 24, colors.frameShadow)
+        shadow:SetPoint("CENTER", frame, corner, x, y)
+        local gem = Theme.icon(ornaments, "diamond", 20, colors.frameOuter)
+        gem:SetPoint("CENTER", shadow, "CENTER")
+        local core = Theme.icon(ornaments, "diamond", 10, colors.emerald)
+        core:SetPoint("CENTER", shadow, "CENTER")
+        if gem.SetDrawLayer then
+            gem:SetDrawLayer("OVERLAY", 1)
+            core:SetDrawLayer("OVERLAY", 2)
+            shadow:SetDrawLayer("OVERLAY", 0)
+        end
+    end
 
     local headingTop = sizes.frame + sizes.banner + sizes.padTop
     local heading = Theme.text(frame, "page", colors.goldTitle)
@@ -1096,11 +1426,23 @@ function UI:build()
     heading:SetJustifyV("MIDDLE")
     heading:SetWordWrap(false)
     self.heading = heading
+    -- A muted line beside the title (the date on Home).
+    local headingMeta = Theme.text(frame, "body", colors.muted)
+    headingMeta:SetPoint("LEFT", heading, "RIGHT", 14, -1)
+    headingMeta:SetWordWrap(false)
+    self.headingMeta = headingMeta
     local rule = frame:CreateTexture(nil, "BORDER")
-    rule:SetPoint("LEFT", heading, "RIGHT", 14, 0)
+    rule:SetPoint("LEFT", headingMeta, "RIGHT", 14, 1)
     rule:SetPoint("RIGHT", frame, "TOPRIGHT", -sizes.padX, -(headingTop + sizes.title / 2))
     rule:SetHeight(1)
     Theme.gradient(rule, colors.frame, { colors.frame[1], colors.frame[2], colors.frame[3], 0 }, "HORIZONTAL")
+    -- Home footer: last sync on the left, the version on the right.
+    local footerSync = Theme.text(frame, "meta", Theme.hex("#9FAD9C"))
+    footerSync:SetPoint("BOTTOMLEFT", sizes.contentLeft, sizes.padBottom + 2)
+    local footerVersion = Theme.text(frame, "meta", Theme.hex("#9FAD9C"))
+    footerVersion:SetPoint("BOTTOMRIGHT", -sizes.padX, sizes.padBottom + 2)
+    footerVersion:SetJustifyH("RIGHT")
+    self.footerSync, self.footerVersion = footerSync, footerVersion
     local anchor = CreateFrame("Frame", nil, frame)
     anchor:SetHeight(1)
     self.contentAnchor = anchor
@@ -1391,8 +1733,8 @@ function UI:build()
     self.adminStatus = adminStatus
     local resize = CreateFrame("Button", nil, frame)
     self.resizeHandle = resize
-    resize:SetSize(20, 20)
-    resize:SetPoint("BOTTOMRIGHT", -6, 6)
+    resize:SetSize(16, 16)
+    resize:SetPoint("BOTTOMRIGHT", -5, 5)
     resize:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     resize:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
     resize:RegisterForDrag("LeftButton")
@@ -1413,6 +1755,7 @@ function UI:build()
         self:saveBounds()
     end)
     tooltip(resize, L.resize)
+    self:applyRail()
 end
 
 function UI:refresh(guidamiInputsChanged)
@@ -1436,11 +1779,6 @@ function UI:refresh(guidamiInputsChanged)
     end
     if not self.frame or not self.frame:IsShown() then
         return
-    end
-    if addon.DebugRole then
-        self.debugRole = addon.DebugRole.refresh(self.debugRole, self.titleBar, core, function()
-            self:refresh()
-        end)
     end
     local adminVisible, authority = self.admin:refreshAccess()
     if self.page == "rewardExperience" then
@@ -1518,6 +1856,45 @@ function UI:refresh(guidamiInputsChanged)
     end
     if label then
         Theme.setText(self.action, label)
+    end
+    self:refreshChrome(view)
+end
+
+-- Home heading date and footer, and the global component styles on the
+-- controls shown since the last pass (at most once a second).
+function UI:refreshChrome(view)
+    local core = self.core
+    local at = core.platform:serverTime()
+    local home = self.page == "overview" and view ~= nil and view == self.dashboard
+    local meta = ""
+    if home and at then
+        local Date = addon.CalendarDate
+        local _, month, day, _, _, weekday = Date.parts(Date.toRome(at))
+        meta = L.dashboardDate:format(L.dashboardWeekdays[weekday], day, L.calendarMonths[month]:lower())
+    end
+    Theme.setText(self.headingMeta, meta)
+    if home then
+        Theme.setText(self.heading, L.dashboardTodayTitle)
+    end
+    local heardAt = home and core.sync and core.sync.heardAt
+    local clock = core.platform:time()
+    local synced = ""
+    if type(heardAt) == "number" and type(clock) == "number" then
+        local minutes = math.max(0, math.floor((clock - heardAt) / 60))
+        synced = minutes < 1 and L.shellSyncedNow
+            or minutes == 1 and L.shellSyncedMinute
+            or minutes < 60 and L.shellSyncedMinutes:format(minutes)
+            or L.shellSyncedHours:format(math.floor(minutes / 60))
+    end
+    Theme.setText(self.footerSync, synced)
+    self.footerSync:SetShown(home)
+    local version = type(addon.version) == "string" and addon.version or nil
+    Theme.setText(self.footerVersion, home and version and L.shellVersion:format(version) or "")
+    self.footerVersion:SetShown(home)
+    local now = at or 0
+    if self.skinnedPage ~= self.page or now >= (self.skinnedAt or 0) then
+        self.skinnedPage, self.skinnedAt = self.page, now + 1
+        Theme.skinTree(self.frame)
     end
 end
 
@@ -1736,6 +2113,10 @@ function UI:navigate(page, card, target)
     elseif page == "crafting" then
         self.crafting.filter = card == "personal" and "mine" or "forMe"
         self.crafting:show("board")
+        -- An order chosen on Home opens on its detail.
+        if type(target) == "table" and target.owner and target.id then
+            self.crafting:previewOrder(target)
+        end
     elseif page == "groups" then
         self.groups.kind = card == "help" and "help" or nil
         self.groups:open()
