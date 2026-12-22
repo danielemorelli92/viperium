@@ -139,20 +139,21 @@ test("operational change notes reflect only newly installed versions", function(
     -- A first install shows only the newest entry up to the build; an upgrade
     -- across a major version shows only that major's notes.
     local newest = addon.L.releaseChanges[1]
-    equal(newest.version, "3.0.5")
+    equal(newest.version, "3.0.6")
     local major = #newest.lines
         + #addon.L.releaseChanges[2].lines
         + #addon.L.releaseChanges[3].lines
         + #addon.L.releaseChanges[4].lines
         + #addon.L.releaseChanges[5].lines
         + #addon.L.releaseChanges[6].lines
-    release = connect(world, player, "3.0.5", "3.0.0", false).release
+        + #addon.L.releaseChanges[7].lines
+    release = connect(world, player, "3.0.6", "3.0.0", false).release
     equal(#release:notesSince(nil), #newest.lines)
     local upgrade = release:notesSince("2.16.0")
     equal(#upgrade, major)
     equal(upgrade[1], newest.lines[1])
-    equal(#release:notesSince("3.0.4"), #newest.lines)
-    equal(release:notesSince("3.0.5"), nil)
+    equal(#release:notesSince("3.0.5"), #newest.lines)
+    equal(release:notesSince("3.0.6"), nil)
     release = connect(world, player, "2.0.0", "2.0.0", true).release
     equal(release:notesSince(nil), nil)
 end)

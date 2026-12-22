@@ -1827,6 +1827,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.0.6",
+            lines = {
+                "Equipaggiamento si carica molto più in fretta e non torna più al caricamento a ogni oggetto ricevuto o punto di abilità.",
+                "Per me cerca le migliorie in tutti i dungeon adatti al tuo livello, non più solo in pochi dungeon di basso livello.",
+                "Nuovi dettaglio dell'oggetto, Confronta e scelta della build: percentuali per ruolo, solo le statistiche che cambiano, niente testo tecnico.",
+            },
+        },
+        {
             version = "3.0.5",
             lines = {
                 "Nuova intestazione con immagine e immagini di contesto in Gilda, Attunement, Reputazioni, Eventi e Bottini.",
