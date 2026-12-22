@@ -1052,11 +1052,20 @@ function View:readPersonal(service, now)
     then
         self.personalProjection, self.pilotProjection, saved = nil, nil, nil
     end
-    local scanning = self.inventory.worker
-        or activityLoading
+    local secondary = activityLoading
         or not selection and self.personalOfferScan
         or not selection and self.gearScan and self.gearScan.worker
-    self.initial = not saved and scanning and L.upgradePersonalReading or nil
+    local scanning = self.inventory.worker or secondary
+    -- The first list waits for the activity, offer and guild scans for a few
+    -- seconds only: an item or quest the client never loads must not keep
+    -- the page on its loading card. Their results join the list later.
+    if saved or not scanning then
+        self.readingSince = nil
+    else
+        self.readingSince = self.readingSince or now
+    end
+    local blocking = self.inventory.worker or secondary and now - (self.readingSince or now) < 12
+    self.initial = not saved and blocking and L.upgradePersonalReading or nil
     if
         not self.initial
         and (

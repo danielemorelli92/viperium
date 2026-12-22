@@ -26,12 +26,13 @@ local function card(parent, target, onClick)
     control:SetHeight(58)
     control.lip:Hide()
     control.edges = Theme.outline(control, colors.panelEdge)
-    control.name = Theme.text(control, "body", colors.text)
-    Theme.font(control.name, "panel")
-    control.name:SetPoint("TOPLEFT", 12, -10)
-    control.name:SetText(L[captions[target]])
     control.chip = Theme.chip(control, "grey", "")
-    control.chip:SetPoint("TOPRIGHT", -10, -8)
+    control.chip:SetPoint("TOPRIGHT", -10, -9)
+    control.name = Theme.text(control, "body", colors.text)
+    control.name:SetPoint("TOPLEFT", 12, -11)
+    control.name:SetPoint("RIGHT", control.chip, "LEFT", -6, 0)
+    control.name:SetWordWrap(false)
+    control.name:SetText(L[captions[target]])
     control.meta = Theme.text(control, "meta", colors.secondary)
     control.meta:SetPoint("TOPLEFT", 12, -34)
     control.meta:SetPoint("RIGHT", -10, 0)
@@ -49,7 +50,7 @@ function View.new(core, frame, heading)
     local column = CreateFrame("Frame", nil, pane)
     column:SetPoint("TOPLEFT")
     column:SetPoint("BOTTOMLEFT")
-    column:SetWidth(250)
+    column:SetWidth(270)
     self.column = column
     for index, target in ipairs(targets) do
         local control = card(column, target, function()
@@ -65,10 +66,32 @@ function View.new(core, frame, heading)
     detail:SetPoint("TOPLEFT", column, "TOPRIGHT", sizes.gap, 0)
     detail:SetPoint("BOTTOMRIGHT")
     self.detail = detail
-    self.chips = { Theme.chip(detail.body, "grey", ""), Theme.chip(detail.body, "grey", "") }
+    -- The steps scroll inside the panel when the window is short.
+    local scroll = CreateFrame("ScrollFrame", nil, detail.body, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("BOTTOMRIGHT", -22, 0)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(300, 300)
+    scroll:SetScrollChild(content)
+    self.scroll, self.content = scroll, content
+    scroll:SetScript("OnSizeChanged", function(_, width)
+        if type(width) == "number" and width > 0 then
+            content:SetWidth(width)
+            if self.fresh then
+                self:refresh(true)
+            end
+        end
+    end)
+    -- The column narrows a little with the window, down to 216.
+    pane:SetScript("OnSizeChanged", function(_, width)
+        if type(width) == "number" and width > 0 then
+            column:SetWidth(math.max(216, math.min(270, math.floor(width * 0.34))))
+        end
+    end)
+    self.chips = { Theme.chip(content, "grey", ""), Theme.chip(content, "grey", "") }
     self.chips[1]:SetPoint("TOPLEFT")
     self.chips[2]:SetPoint("LEFT", self.chips[1], "RIGHT", 6, 0)
-    self.stepsTitle = Theme.text(detail.body, "label", colors.muted)
+    self.stepsTitle = Theme.text(content, "label", colors.muted)
     self.stepsTitle:SetText(L.accessSteps:upper())
     self.steps = {}
     return self
@@ -79,8 +102,7 @@ function View:step(index)
     if step then
         return step
     end
-    local parent = self.detail.body
-    step = CreateFrame("Frame", nil, parent)
+    step = CreateFrame("Frame", nil, self.content)
     step.marker = CreateFrame("Frame", nil, step)
     step.marker:SetSize(26, 26)
     step.marker:SetPoint("TOPLEFT")
@@ -108,15 +130,25 @@ function View:render(chips, items)
             parts[#parts + 1] = data[2]
         end
     end
+    -- The second chip wraps under the first in a narrow panel.
+    local room = self.content:GetWidth() or 300
+    local wrap = #chips > 1 and (self.chips[1]:GetWidth() or 0) + 6 + (self.chips[2]:GetWidth() or 0) > room
+    self.chips[2]:ClearAllPoints()
+    if wrap then
+        self.chips[2]:SetPoint("TOPLEFT", 0, -26)
+    else
+        self.chips[2]:SetPoint("LEFT", self.chips[1], "RIGHT", 6, 0)
+    end
+    local chipsHeight = #chips > 0 and (wrap and 60 or 34) or 0
     self.stepsTitle:ClearAllPoints()
-    self.stepsTitle:SetPoint("TOPLEFT", 0, #chips > 0 and -34 or 0)
-    local y = (#chips > 0 and 34 or 0) + 22
+    self.stepsTitle:SetPoint("TOPLEFT", 0, -chipsHeight)
+    local y = chipsHeight + 22
     local number = 0
     for index, item in ipairs(items) do
         local step = self:step(index)
         step:ClearAllPoints()
         step:SetPoint("TOPLEFT", 0, -y)
-        step:SetPoint("RIGHT", self.detail.body, "RIGHT")
+        step:SetPoint("RIGHT", self.content, "RIGHT")
         local style = markers[item.state]
         step.marker:SetShown(style ~= nil)
         step.text:ClearAllPoints()
@@ -141,6 +173,7 @@ function View:render(chips, items)
     for index = #items + 1, #self.steps do
         self.steps[index]:Hide()
     end
+    self.content:SetHeight(math.max(1, y))
     self.text = table.concat(parts, "\n")
 end
 
