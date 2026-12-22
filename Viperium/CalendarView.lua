@@ -1405,6 +1405,9 @@ function View:refreshDetail(record, at)
     self.roleCaption:SetShown(active)
     Theme.layoutChoices(self.role, 248)
     Theme.selectChoice(self.role, self.roleIndex)
+    for _, control in ipairs(self.role.buttons) do
+        control:SetEnabled(active)
+    end
     self.rsvp:SetShown(active)
     self.rsvpCaption:SetShown(active)
     local own = record.responses[self.core.character]

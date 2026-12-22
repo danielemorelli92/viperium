@@ -41,16 +41,16 @@ local function findButton(parent, title)
     end
     error("Missing button: " .. title)
 end
-local function themeButton(parent, title, width, _, callback)
-    return button(parent, title, width, callback)
+-- The real theme over the frame stub; its clickable surfaces register as
+-- buttons so the fixture can find and click them.
+assert(loadfile(source .. "/Theme.lua"))("Viperium", addon)
+local surface = addon.Theme.surface
+addon.Theme.surface = function(parent, onClick)
+    local control = surface(parent, onClick)
+    control.parent, control.click = parent, onClick
+    buttons[#buttons + 1] = control
+    return control
 end
-addon.Theme = {button = themeButton, primaryButton = themeButton, tab = button, plate = frame, label = frame, selectTab = noop,
-    setText = function(widget, value) widget:SetText(value) end,
-    colors = setmetatable({}, {__index = function() return {1, 1, 1, 1} end})}
--- Page fallbacks measure the content area with the real shell size tokens.
-local tokens = {}
-assert(loadfile(source .. "/Theme.lua"))("Viperium", tokens)
-addon.Theme.sizes = tokens.Theme.sizes
 addon.Widgets = {button = button, itemIcon = noop, setItem = noop, display = function(value) return value end, span = noop}
 addon.LoadingView = {new = function() return {pane = frame(), set = noop} end}
 addon.NamePicker = {new = function() return {close = noop} end, caption = noop, dropdown = frame, upcoming = function() return {} end}
@@ -140,7 +140,12 @@ if arg[2] == "calendar-cancel" then
         if item.key == key then click(calendar.eventButtons[index]); break end
     end
     assert(calendar.screen == "detail" and calendar.key == key)
-    click(calendar.rsvp.C)
+    local function answer(code)
+        for index, value in ipairs(addon.CalendarEvent.rsvps) do
+            if value == code then return calendar.rsvp.buttons[index] end
+        end
+    end
+    click(answer("C"))
     local record = assert(core.calendar:get(key))
     local response = assert(record.responses[owner])
     assert(response.status == "C" and calendar.detailText:GetText():find("Storico della serata", 1, true))
@@ -149,15 +154,18 @@ if arg[2] == "calendar-cancel" then
     assert(calendar.awaitingCancel and not record.current.cancelled)
     click(calendar.cancel)
     assert(calendar.screen == "detail" and calendar.detail:IsShown() and calendar.key == key)
-    assert(record.current.cancelled and calendar.detailText:GetText():find(addon.L.calendarCancelled, 1, true))
+    assert(record.current.cancelled and calendar.detailChips[2].label:GetText() == addon.L.calendarStateCancelled)
     assert(record.responses[owner] == response and response.status == "C")
     assert(calendar.detailText:GetText():find("Storico della serata", 1, true))
     assert(not calendar.cancel:IsShown() and not calendar.edit:IsShown() and not calendar.role:IsShown())
-    for _, button in pairs(calendar.rsvp) do
-        assert(not button:IsShown() and button.enabled == false, "RSVP remains enabled after cancellation")
+    assert(not calendar.rsvp:IsShown(), "RSVP remains available after cancellation")
+    for _, button in ipairs(calendar.rsvp.buttons) do
+        assert(button.enabled == false, "RSVP remains enabled after cancellation")
     end
-    assert(calendar.role.enabled == false)
-    click(findButton(calendar.detail, addon.L.calendarParticipants))
+    for _, button in ipairs(calendar.role.buttons) do
+        assert(button.enabled == false, "Role remains enabled after cancellation")
+    end
+    click(calendar.participants)
     assert(calendar.screen == "lineup" and calendar.visibleMembers[1].guid == owner)
     print("PASS Calendar: organizer cancels from open detail, RSVP history retained and participation disabled")
     return
@@ -202,7 +210,7 @@ end
 
 local function assertEmptyResults()
     fromCalendar()
-    click(findButton(view.detail, addon.L.competitionResults))
+    click(view.resultsButton)
     assert(view.resultHeading:GetText():find(addon.L.competitionNoScores, 1, true))
     for _, row in ipairs(view.resultRows) do assert(row:GetText() == "") end
     click(view.toggleAudit)
@@ -234,7 +242,7 @@ assert(competition().head == 1 and notifications == 1)
 
 local function totals(points, rows)
     if view.screen ~= "detail" then fromCalendar() end
-    click(findButton(view.detail, addon.L.competitionResults))
+    click(view.resultsButton)
     assert(view.resultRows[1]:GetText() == addon.L.competitionResultRow:format(1, "Organizzatore", points, ""))
     assert(view.resultRows[2]:GetText() == "")
     click(view.toggleAudit)
