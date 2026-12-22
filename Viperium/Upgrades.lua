@@ -402,7 +402,7 @@ function Service:loadout(member, mode, observedItems, trace, selection)
                 end
                 copy.observedAt = slotTimes[slot]
                 if pendingLink then
-                    copy.partial = true
+                    copy.partial, copy.pendingLink = true, true
                 end
                 equipment[slot] = copy
             elseif issue == "upgradeLoading" then
