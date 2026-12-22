@@ -48,6 +48,7 @@ function Fixtures.prepare(world, player, env, addon)
         end
     end
     Fixtures.items(env, addon)
+    Fixtures.bags(env)
     Fixtures.worldApi(env, player.level)
     env.UnitLevel = function()
         return player.level
@@ -404,6 +405,35 @@ function Fixtures.populate(context, core, tick)
     context.statuses = statuses
 end
 
+-- Progressione: a backpack with a few wearable items, so Equipaggiamento
+-- has bag suggestions next to the quest and dungeon ones.
+function Fixtures.bags(env)
+    local backpack = { 35, 47, 34, 36, 50 }
+    env.Enum.BagIndex = env.Enum.BagIndex or { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4 }
+    env.C_Container = env.C_Container or {}
+    local container = env.C_Container
+    container.GetContainerNumSlots = function(bag)
+        return bag == 0 and 16 or 0
+    end
+    container.GetContainerItemInfo = function(bag, slot)
+        local id = bag == 0 and backpack[slot]
+        if not id then
+            return nil
+        end
+        local item = Fixtures.item(id)
+        local colors = { [2] = "ff1eff00", [3] = "ff0070dd", [4] = "ffa335ee" }
+        return {
+            itemID = id,
+            stackCount = 1,
+            isBound = false,
+            hyperlink = ("|c%s|Hitem:%d:0|h[%s]|h|r"):format(colors[item.quality], id, item.name),
+        }
+    end
+    container.GetContainerItemID = function(bag, slot)
+        return bag == 0 and backpack[slot] or nil
+    end
+end
+
 -- The view module that draws each page (UI.lua pageViews).
 Fixtures.pageViewNames = {
     overview = "Dashboard",
@@ -526,7 +556,10 @@ function Fixtures.views(ui, client)
     page("gilda-membri-profilo-ricette", "members", { "Caterina Orsini", "?Profilo ›", "Ricette" })
     page("gilda-annunci", "announcements")
     page("progressione-equipaggiamento", "upgrades", nil, upgradesReady)
-    page("progressione-equipaggiamento-offerte", "upgrades", { "Offerte" }, upgradesReady)
+    page("progressione-equipaggiamento-offerte", "upgrades", { "In gilda" }, upgradesReady)
+    page("progressione-equipaggiamento-slot", "upgrades", { "Per slot" }, upgradesReady)
+    page("progressione-equipaggiamento-confronta", "upgrades", { "Confronta" }, upgradesReady)
+    page("progressione-equipaggiamento-artigiani", "upgrades", { "Dagli artigiani" }, upgradesReady)
     page("progressione-attunement", "rewardAccess")
     page("progressione-attunement-barrow", "rewardAccess", { "Barrow Deeps" })
     page("progressione-esperienza", "rewardExperience")

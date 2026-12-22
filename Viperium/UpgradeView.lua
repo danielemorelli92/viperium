@@ -3,7 +3,7 @@ local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
 local Catalog, Picker, Suggestions = addon.NameCatalog, addon.NamePicker, addon.UpgradeSuggestions
 local colors = Theme.colors
 local P = addon.ComparisonPresentation
-local View = { pageSize = 6 }
+local View = { pageSize = 6, grouping = "source" }
 View.__index = View
 addon.UpgradeView = View
 
@@ -167,42 +167,84 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         openSource = openSource,
         activeSlotPilot = activeSlotPilot == true,
     }, View)
-    self.backButton = button(pane, L.calendarBack, 110, 0, 0, function()
-        self:load("personal")
+    -- Sub-views of Equipaggiamento: one segmented strip, as on the board.
+    self.chips = Theme.segmented(pane, {
+        { "personal", L.upgradeChipMine },
+        { "gear", L.upgradeChipGuild },
+        { "compare", L.upgradeChipCompare },
+        { "offers", L.upgradeChipArtisans },
+    }, function(key)
+        self:openChip(key)
+    end, 32)
+    self.chips:SetPoint("TOPLEFT", 0, 0)
+    self.groupingBar = Theme.segmented(pane, {
+        { "source", L.upgradeGroupSource },
+        { "slot", L.upgradeGroupSlot },
+    }, function(key)
+        if self.grouping ~= key then
+            self.grouping, self.page = key, 1
+            self.sourceProjection = nil
+            self:refreshList()
+        end
+    end, 32)
+    self.groupingBar:SetPoint("TOPRIGHT", 0, 0)
+    self.groupingLabel = Theme.text(pane, "meta", colors.muted)
+    self.groupingLabel:SetPoint("RIGHT", self.groupingBar, "LEFT", -8, 0)
+    self.groupingLabel:SetText(L.upgradeGroupBy)
+    self.backButton = button(pane, L.calendarBack, 96, 0, -42, function()
+        self:load(self.screen == "recipients" and "crafts" or "personal")
     end)
     self.backButton:Hide()
-    self.gearManage = button(pane, L.gearOffers, 160, 0, 0, function()
-        if self.screen == "personal" and self.core:verified() and self.core.gearOffers.outbox then
-            self:load("gear")
-        end
-    end)
-    self.gearManage:Hide()
-    self.gearAction = Theme.primaryButton(pane, L.gearOfferChoose, 112, function()
+    self.gearAction = Theme.primaryButton(pane, L.gearOfferChoose, 132, function()
         self:offerGear()
     end)
-    self.gearAction:SetPoint("TOPRIGHT", -4, -28)
-    self.gearAction:SetHeight(27)
+    self.gearAction:SetPoint("TOPRIGHT", 0, -40)
+    self.gearAction:SetHeight(28)
     self.gearCancel = Widgets.button(pane, L.recipeCancel, 95, function()
         self.gearDraft, self.gearStatus = nil, nil
         self:refresh()
     end)
     styled(self.gearCancel)
-    self.gearCancel:SetPoint("BOTTOMRIGHT", -4, 3)
+    self.gearCancel:SetPoint("TOPRIGHT", self.gearAction, "TOPLEFT", -8, -2)
     self.loading = addon.LoadingView.new(pane)
-    self.loading.pane:SetPoint("TOPLEFT", 0, -65)
-    self.loading.pane:SetPoint("TOPRIGHT", -5, -65)
+    self.loading.pane:SetPoint("TOPLEFT", 0, -76)
+    self.loading.pane:SetPoint("TOPRIGHT", 0, -76)
     self.loading.pane:SetHeight(108)
-    self.tip = Theme.font(Theme.label(pane, "GameFontHighlight", colors.muted), "body")
-    self.tip:SetPoint("TOPLEFT", 2, -60)
-    self.tip:SetPoint("TOPRIGHT", -3, -60)
+    -- The list: a framed table with column headers under the toolbar.
+    self.table = Theme.plate(pane)
+    self.table:SetPoint("TOPLEFT", 0, -76)
+    self.table:SetPoint("BOTTOMRIGHT", 0, 0)
+    self.tableHeader = Theme.tableHeader(self.table)
+    self.tableHeader:SetPoint("TOPLEFT", 1, -1)
+    self.tableHeader:SetPoint("TOPRIGHT", -1, -1)
+    self.columns = {}
+    for _, key in ipairs({ "best", "slot", "replaces", "gain" }) do
+        local caption = Theme.text(self.tableHeader, "label", colors.muted)
+        caption:SetText(L.upgradeColumns[key]:upper())
+        caption:SetWordWrap(false)
+        self.columns[key] = caption
+    end
+    -- The right column of a wide pane before an item is selected.
+    self.detailEmpty = Theme.panel(pane, L.upgradeDetailTitle)
+    self.detailEmpty:SetPoint("TOPLEFT", pane, "TOPRIGHT", -292, -76)
+    self.detailEmpty:SetPoint("BOTTOMRIGHT", 0, 0)
+    local pick = Theme.text(self.detailEmpty.body, "body", colors.muted)
+    pick:SetPoint("TOPLEFT")
+    pick:SetPoint("TOPRIGHT")
+    pick:SetText(L.upgradeDetailPick)
+    self.detailEmpty:Hide()
+    -- State and empty messages sit inside the table, under its header.
+    self.tip = Theme.font(Theme.label(self.table, "GameFontHighlight", colors.muted), "body")
+    self.tip:SetPoint("TOPLEFT", self.tableHeader, "BOTTOMLEFT", 12, -14)
+    self.tip:SetPoint("TOPRIGHT", self.tableHeader, "BOTTOMRIGHT", -12, -14)
     self.tip:SetJustifyV("TOP")
     if self.activeSlotPilot then
         self.pilotBuildMenu = Picker.dropdown(
             pane,
             L.upgradeAutomaticBuildUnknown,
-            270,
+            250,
             0,
-            -33,
+            -44,
             function(_, menu)
                 menu:CreateRadio(self:automaticCaption(), function()
                     return not self.manualSelection
@@ -253,9 +295,9 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         self.pilotSourceMenu = Picker.dropdown(
             pane,
             L.upgradePilotSources:format(L.rewardEquipmentAllSources),
-            190,
-            278,
-            -33,
+            180,
+            258,
+            -44,
             function(_, menu)
                 menu:CreateRadio(L.rewardEquipmentAllSources, function()
                     return not self.pilotKind
@@ -289,15 +331,41 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         )
     end
     self.picker = Picker.new(pane)
-    self.compareButton = button(pane, L.upgradePickOrDrop, 222, 0, -33, function()
+    self.compareButton = button(pane, L.upgradePickOrDrop, 222, 0, -42, function()
         if not self:drop() then
             self:chooseItem()
         end
     end)
+    self.compareButton:SetHeight(28)
+    -- An empty Confronta: one drop target for an item from the bags.
+    self.dropArea = Theme.surface(pane, function()
+        if not self:drop() then
+            self:chooseItem()
+        end
+    end)
+    self.dropArea.lip:Hide()
+    self.dropArea.edge:Hide()
+    Theme.outline(self.dropArea, colors.frame)
+    self.dropArea:SetPoint("TOPLEFT", 0, -44)
+    self.dropArea:SetPoint("TOPRIGHT", 0, -44)
+    self.dropArea:SetHeight(150)
+    self.dropArea:SetScript("OnReceiveDrag", function()
+        self:drop()
+    end)
+    local well = CreateFrame("Frame", nil, self.dropArea)
+    well:SetSize(44, 44)
+    Theme.rectangle(well, Theme.hex("#0E1411")):SetAllPoints()
+    Theme.outline(well, colors.gold)
+    well:SetPoint("TOP", 0, -28)
+    local dropText = Theme.text(self.dropArea, "body", colors.text)
+    dropText:SetPoint("TOP", well, "BOTTOM", 0, -12)
+    dropText:SetText(L.upgradePickOrDrop)
+    self.dropArea:SetFontString(dropText)
+    self.dropArea:Hide()
     self.compareButton:SetScript("OnReceiveDrag", function()
         self:drop()
     end)
-    self.modeMenu = Picker.dropdown(pane, L.upgradeModes.auto, 161, 231, -33, function(_, menu)
+    self.modeMenu = Picker.dropdown(pane, L.upgradeModes.auto, 161, 231, -44, function(_, menu)
         for _, mode in ipairs(roles) do
             menu:CreateRadio(L.upgradeModes[mode], function(value)
                 return (self.mode or "auto") == value
@@ -313,19 +381,23 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         end
     end)
     self.comparison = addon.UpgradeComparisonView.new(core.platform, pane)
+    self.comparison.pane:ClearAllPoints()
+    self.comparison.pane:SetPoint("TOPLEFT", 0, -80)
+    self.comparison.pane:SetPoint("BOTTOMRIGHT", -24, 44)
     self.orderButton = Theme.primaryButton(pane, L.craftPersonalWith, 150, function()
         if self.offer and self.core.upgrades:canOrder(self.offer) then
             self.openOrder(self.offer)
         end
     end)
-    self.orderButton:SetPoint("BOTTOMRIGHT", -3, 0)
+    self.orderButton:SetPoint("BOTTOMRIGHT", 0, 0)
     self.effectButton = Widgets.button(pane, L.upgradeEffects, 145, function()
         self.effectsOpen = not self.effectsOpen
         self:renderComparison()
     end)
     styled(self.effectButton)
-    self.effectButton:SetPoint("BOTTOMLEFT", 0, 3)
-    self.sourceButton = Widgets.button(pane, "", 145, function()
+    self.effectButton:SetHeight(30)
+    self.effectButton:SetPoint("BOTTOMLEFT", 0, 2)
+    self.sourceButton = Widgets.button(pane, L.upgradeViewDungeon, 145, function()
         if self.origin then
             local journal = self.journalOrigin
             if not journal then
@@ -338,18 +410,16 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         end
     end)
     styled(self.sourceButton)
-    self.sourceButton:SetPoint("BOTTOMLEFT", 151, 3)
+    self.sourceButton:SetHeight(30)
+    self.sourceButton:SetPoint("BOTTOMLEFT", 153, 2)
 
     self.rows = {}
     for index = 1, self.pageSize do
-        local y = -82 - (index - 1) * 31
-        local control = Theme.button(pane, "", 330, 27, function()
+        local control = Theme.tableRow(pane, function()
             self:openEntry(self.visible[index])
         end)
-        Widgets.itemIcon(control, 26, 8)
-        -- Table-row look: no fill, a divider and the hover tint.
-        control.fill:SetColorTexture(0, 0, 0, 0)
-        control.lip:Hide()
+        control:SetHeight(38)
+        Widgets.itemIcon(control, 24, 10)
         control:HookScript("OnEnter", function(owner)
             if owner.verificationText and GameTooltip then
                 GameTooltip:SetOwner(owner, "ANCHOR_TOP")
@@ -368,75 +438,102 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
             end
         end)
         control.itemIcon:Hide()
-        local action = Widgets.button(pane, "", 124, function()
+        local action = Widgets.button(pane, "", 104, function()
             self:openEntrySource(self.visible[index])
         end)
         styled(action)
-        action:SetPoint("TOPRIGHT", -4, y - 1)
-        -- Source group header: the panel-header tint under a gold line.
+        -- Group header: the panel-header tint under a gold line, a chevron,
+        -- the caption, one meta line, the best gain and the group action.
         local band = CreateFrame("Frame", nil, pane)
         Theme.rectangle(band, colors.panelHeader):SetAllPoints()
-        Theme.line(band, "TOP", colors.panelEdge)
+        Theme.line(band, "TOP", colors.frame)
         Theme.line(band, "BOTTOM", colors.frame)
+        band:SetHeight(36)
         band:Hide()
-        local headingRow = Theme.font(Theme.label(band, "GameFontNormal", colors.goldTitle), "body")
-        -- The band owns the font string, so the band anchors to the pane and
-        -- the text to the band: the client refuses the reverse direction.
-        band:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, y + 1)
-        band:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, y + 1)
-        band:SetHeight(42)
-        headingRow:SetPoint("TOPLEFT", band, "TOPLEFT", 3, -3)
-        headingRow:SetPoint("TOPRIGHT", band, "TOPRIGHT", -4, -3)
-        headingRow:SetHeight(38)
-        headingRow:SetJustifyV("TOP")
-        headingRow:SetWordWrap(true)
-        headingRow:SetNonSpaceWrap(true)
-        headingRow:SetMaxLines(3)
+        local chevron = Theme.icon(band, "right", 12, colors.goldTitle)
+        chevron:SetPoint("LEFT", 10, 0)
+        local headingRow = Theme.font(Theme.label(band, "GameFontNormal", colors.goldTitle), "panel")
+        headingRow:SetWordWrap(false)
+        headingRow:SetJustifyV("MIDDLE")
+        local groupMeta = Theme.text(band, "meta", colors.secondary)
+        groupMeta:SetWordWrap(false)
+        local groupGain = Theme.text(band, "body", colors.mint)
+        groupGain:SetJustifyH("RIGHT")
+        local groupAction = Widgets.button(pane, "", 112, function()
+            local group = self.visible[index] and self.visible[index].group
+            if group and group.entry then
+                self:openEntrySource(group.entry)
+            end
+        end)
+        styled(groupAction)
+        groupAction:Hide()
+        -- A plain mouse frame, not a button: the header is not a control of
+        -- its own, a click only opens or folds the group.
         local headingHit = CreateFrame("Frame", nil, pane)
-        headingHit:SetAllPoints(headingRow)
+        headingHit:SetAllPoints(band)
         headingHit:EnableMouse(true)
         headingHit:Hide()
+        headingHit:SetScript("OnMouseUp", function()
+            local group = self.visible[index] and self.visible[index].group
+            if group then
+                self.collapsed = self.collapsed or {}
+                self.collapsed[group.key] = not self.collapsed[group.key] or nil
+                self.sourceProjection = nil
+                self:refreshList()
+            end
+        end)
         fullTextTooltip(headingHit, function()
             return headingRow:GetText()
         end)
+        groupAction:SetFrameLevel(headingHit:GetFrameLevel() + 2)
         local title = Theme.font(Theme.label(control, "GameFontNormal", colors.text), "body")
-        title:SetPoint("TOPLEFT", 43, -2)
-        title:SetPoint("TOPRIGHT", -8, -2)
         title:SetWordWrap(false)
         local detail = Theme.font(Theme.label(control, "GameFontHighlightSmall", colors.muted), "meta")
-        detail:SetPoint("TOPLEFT", 43, -15)
-        detail:SetPoint("TOPRIGHT", -8, -15)
         detail:SetWordWrap(false)
-        local replaces = Theme.font(Theme.label(control, "GameFontHighlightSmall", colors.secondary), "meta")
-        replaces:SetPoint("TOPLEFT", 43, -27)
-        replaces:SetPoint("TOPRIGHT", -8, -27)
+        local slot = Theme.text(control, "body", colors.secondary)
+        slot:SetWordWrap(false)
+        local replaces = Theme.font(Theme.label(control, "GameFontHighlightSmall", colors.secondary), "body")
         replaces:SetWordWrap(false)
+        local gain = Theme.text(control, "body", colors.mint)
+        gain:SetJustifyH("RIGHT")
+        gain:SetWordWrap(false)
         self.rows[index] = {
             control = control,
             action = action,
             heading = headingRow,
             band = band,
+            chevron = chevron,
+            groupMeta = groupMeta,
+            groupGain = groupGain,
+            groupAction = groupAction,
             headingHit = headingHit,
             title = title,
             detail = detail,
+            slot = slot,
             replaces = replaces,
-            top = y,
+            gain = gain,
         }
     end
-    self.previous = Widgets.button(pane, L.membersPrevious, 91, function()
+    self.previous = Theme.iconButton(pane, "left", L.membersPrevious, 26, function()
         self.page = self.page - 1
         self:refresh()
     end)
-    styled(self.previous)
-    self.previous:SetPoint("BOTTOMLEFT", 0, 3)
-    self.next = Widgets.button(pane, L.membersNext, 91, function()
+    Theme.styleButton(self.previous, "secondary", true)
+    self.next = Theme.iconButton(pane, "right", L.membersNext, 26, function()
         self.page = self.page + 1
         self:refresh()
     end)
-    styled(self.next)
-    self.next:SetPoint("BOTTOMLEFT", 186, 3)
-    self.count = Theme.font(Theme.label(pane, "GameFontHighlightSmall", colors.muted), "meta")
-    self.count:SetPoint("BOTTOMLEFT", 108, 10)
+    Theme.styleButton(self.next, "secondary", true)
+    self.next:SetPoint("TOPRIGHT", 0, -43)
+    self.count = Theme.font(Theme.label(pane, "GameFontHighlightSmall", colors.secondary), "meta")
+    self.count:SetPoint("RIGHT", self.next, "LEFT", -8, 0)
+    self.previous:SetPoint("RIGHT", self.count, "LEFT", -8, 0)
+    pane:HookScript("OnSizeChanged", function()
+        self.layoutWidth = nil
+        if self.pane:IsShown() and self.core:verified() and self.screen ~= "compare" then
+            self:refreshList()
+        end
+    end)
     pane:HookScript("OnHide", function()
         local service = self.core.upgrades
         if service.requestRecipients then
@@ -749,7 +846,8 @@ function View:personalSourceCurrent(entry, saved, kind, projection)
             return true
         end
     end
-    return false
+    -- The action of a source group header acts for its first row.
+    return self.groupEntries ~= nil and self.groupEntries[entry] == true
 end
 
 function View:dispatchPersonalSource(entry, choice, saved, kind, projection)
@@ -1121,6 +1219,38 @@ function View:renderComparison()
     Theme.setText(self.effectButton, self.effectsOpen and L.upgradeHideEffects or L.upgradeEffects)
 end
 
+-- The gain column: the score delta to one decimal, or the bag capacity.
+local function compactGain(result)
+    if P.metric(result) == "score" then
+        return (P.number(result.contractVersion and result.deltaRaw or result.delta, 1, true))
+    end
+    return (P.gain(result))
+end
+
+local function gainValue(result)
+    local raw = result and (result.contractVersion and result.deltaRaw or result.delta)
+    return type(raw) == "number" and raw == raw and raw or -math.huge
+end
+
+local function slotCaption(result)
+    return P.metric(result) == "capacity" and L.upgradeBagSlot
+        or L.equipmentSlots[result.slot]
+        or L.upgradeUnknownSlot
+end
+
+local function itemName(result)
+    return result.item.name and Widgets.display(result.item.name) or L.pickerUnknownItem
+end
+
+-- Rows keep one short marker of a partial estimate; the model and profile
+-- labels stay in the comparison and in Diagnostica.
+local function estimateLabel(labels, result)
+    if P.isPartial(result) then
+        labels[#labels + 1] = L.activityEstimate
+    end
+    return labels
+end
+
 local function verificationText(entry)
     local routes = {}
     for _, source in ipairs(entry.verification.sources) do
@@ -1133,13 +1263,22 @@ local function verificationText(entry)
         L.rewardUnconfirmedComparison
 end
 
+-- A personal row as table cells: title, meta line, replaced item, slot,
+-- gain and the extra tooltip lines.
 local function personalText(entry, service, selection)
     if entry.verification then
-        return verificationText(entry)
+        local title, routes = verificationText(entry)
+        return Widgets.display(entry.verification.name),
+            L.rewardVerify .. " · " .. routes,
+            "",
+            "",
+            "",
+            nil,
+            title
     end
     local result = entry.comparisonResult or entry.comparison
     if entry.pilotSources then
-        local labels, requirements, shownKinds, sourceDetails = {}, {}, {}, {}
+        local labels, shownKinds, sourceDetails = {}, {}, {}
         for _, route in ipairs(entry.pilotSources) do
             shownKinds[route.kind] = true
             local kind = L.upgradePilotSourceKinds[route.kind]
@@ -1155,7 +1294,7 @@ local function personalText(entry, service, selection)
                 labels[#labels + 1] = Widgets.display(kind)
             end
             if route.kind ~= "bags" and route.kind ~= "bank" then
-                requirements[#requirements + 1] = Widgets.display(route.data.name or kind or "")
+                sourceDetails[#sourceDetails + 1] = Widgets.display(route.data.name or kind or "")
                     .. " · "
                     .. L.rewardSourceState[route.state]
                     .. " · "
@@ -1172,12 +1311,12 @@ local function personalText(entry, service, selection)
                 shownKinds[kind] = true
             end
         end
-        for _, label in ipairs(P.labels(result)) do
-            labels[#labels + 1] = label
-        end
-        return P.gain(result) .. " · " .. Widgets.display(result.item.name),
+        estimateLabel(labels, result)
+        return Widgets.display(result.item.name),
             table.concat(labels, " · "),
-            table.concat(requirements, " / "),
+            P.replaced(result),
+            slotCaption(result),
+            compactGain(result),
             #sourceDetails > 0 and sourceDetails or nil
     end
     local source
@@ -1194,9 +1333,6 @@ local function personalText(entry, service, selection)
     else
         source = L.upgradeBagCopy
     end
-    local slot = P.metric(result) == "capacity" and L.upgradeBagSlot
-        or L.equipmentSlots[result.slot]
-        or L.upgradeUnknownSlot
     if
         (entry.comparisonResult or entry.offer or entry.gearListing or result.personalRevision ~= nil)
         and (
@@ -1204,56 +1340,39 @@ local function personalText(entry, service, selection)
             or not selection and P.personalStale(result, service)
         )
     then
-        return L.comparisonUpdating
-            .. " · "
-            .. (result.item.name and Widgets.display(result.item.name) or L.pickerUnknownItem),
-            source,
-            ""
+        return L.comparisonUpdating .. " · " .. itemName(result), source, "", slotCaption(result), ""
     end
-    local change = P.gain(result)
-    local labels = P.labels(result)
-    labels[#labels + 1] = slot
-    labels[#labels + 1] = source
-    return change .. " · " .. (result.item.name and Widgets.display(result.item.name) or L.pickerUnknownItem),
-        table.concat(labels, " · "),
-        L.upgradeReplaces:format(P.replaced(result))
+    return itemName(result),
+        table.concat(estimateLabel({ source }, result), " · "),
+        P.replaced(result),
+        slotCaption(result),
+        compactGain(result)
 end
 
+-- A row of the other lists as table cells: title, meta, replaced, slot, gain.
 function View:entryText(entry)
     local result = entry.comparison
-    if self.screen == "gear" then
-        local name = entry.item and Widgets.display(entry.item.name) or L.pickerUnknownItem
-        if entry.own then
-            return L.gearOwnRow:format(name)
+    if self.screen == "gear" or self.screen == "offers" then
+        local gear = self.screen == "gear"
+        local name = gear and (entry.item and Widgets.display(entry.item.name) or L.pickerUnknownItem)
+            or Widgets.display(result.item.name)
+        if gear and entry.own then
+            return L.gearOwnRow:format(name), "", "", "", ""
         end
-        local stale = P.personalStale(result, self.core.upgrades)
-        local parts =
-            { name, Widgets.display(entry.member), stale and L.comparisonUpdating or P.gain(result) }
-        if not stale then
-            for _, label in ipairs(P.labels(result)) do
-                if label ~= "" then
-                    parts[#parts + 1] = label
-                end
-            end
+        if P.personalStale(result, self.core.upgrades) then
+            return L.comparisonUpdating .. " · " .. name,
+                Widgets.display(entry.member),
+                "",
+                slotCaption(result),
+                ""
         end
-        return table.concat(parts, " · ")
-    elseif self.screen == "offers" then
-        local stale = P.personalStale(result, self.core.upgrades)
-        local parts = {
-            Widgets.display(result.item.name),
-            Widgets.display(entry.member),
-            stale and L.comparisonUpdating or P.gain(result),
-        }
-        if not stale then
-            for _, label in ipairs(P.labels(result)) do
-                if label ~= "" then
-                    parts[#parts + 1] = label
-                end
-            end
-        end
-        return table.concat(parts, " · ")
+        return name,
+            table.concat(estimateLabel({ Widgets.display(entry.member) }, result), " · "),
+            P.replaced(result),
+            slotCaption(result),
+            compactGain(result)
     elseif self.screen == "recipients" then
-        local parts = { Widgets.display(entry.member) }
+        local parts = {}
         if entry.rankLevel ~= nil then
             parts[#parts + 1] = L.upgradeRecipientLevel:format(entry.rankLevel)
             parts[#parts + 1] = entry.rankMethod == "relative" and L.upgradeRecipientRelative
@@ -1262,18 +1381,13 @@ function View:entryText(entry)
                 parts[#parts + 1] =
                     L.upgradeRecipientPercent:format(P.number(entry.rankRelative * 100, 2, true))
             end
-            for _, label in ipairs(P.labels(result)) do
-                if label ~= "" then
-                    parts[#parts + 1] = label
-                end
-            end
         else
             parts[#parts + 1] = L.upgradeRecipientUnclassified
         end
-        return table.concat(parts, " · ")
+        return Widgets.display(entry.member), table.concat(parts, " · "), "", "", ""
     end
     local item = self.source:resolve(entry.link, false)
-    return Widgets.display(item and item.name or L.pickerUnknownItem)
+    return Widgets.display(item and item.name or L.pickerUnknownItem), "", "", "", ""
 end
 
 local function samePilotComparison(existing, comparison)
@@ -1751,11 +1865,301 @@ function View:retirePersonalRows()
     end
 end
 
+-- A group chevron from the atlas arrow: right when collapsed, turned a
+-- quarter clockwise (pointing down) when open.
+local function setChevron(texture, open)
+    Theme.setIcon(texture, "right", colors.goldTitle)
+    if open then
+        local x, y = 21 % 8 * 32, math.floor(21 / 8) * 32
+        local l, r, t, b = (x + 1) / 256, (x + 31) / 256, (y + 1) / 128, (y + 31) / 128
+        texture:SetTexCoord(l, b, r, b, l, t, r, t)
+    end
+end
+
+local function rowActionCaption(entry, personal)
+    return entry.listing and (entry.own and L.recipeCancel or L.recipeContact)
+        or personal and (entry.sourceChoices and (#entry.sourceChoices > 1 and L.upgradeChooseSource or actionCaption(
+            entry.sourceChoices[1].action
+        )) or actionCaption(entry))
+        or nil
+end
+
+-- The source a personal row is grouped under in "Per fonte": its key, its
+-- caption and its kind.
+local function entrySourceGroup(entry)
+    if entry.verification then
+        return "verify", L.rewardVerify, "verify"
+    end
+    local action = entry
+    if entry.sourceChoices and entry.sourceChoices[1] then
+        action = entry.sourceChoices[1].action or entry
+    end
+    if action.gearListing or entry.gearListing then
+        return "guild", L.upgradeSources.guild, "guild"
+    elseif action.offer or entry.offer then
+        return "artisan", L.upgradeSources.artisan, "artisan"
+    end
+    local source = action.source or entry.source
+    if type(source) == "table" and type(source.name) == "string" then
+        if source.kind == "quest" then
+            return "quest", L.upgradeSources.quest, "quest"
+        end
+        return "dungeon:" .. source.name, Widgets.display(source.name), "dungeon"
+    end
+    for _, route in ipairs(entry.pilotSources or {}) do
+        local instance = route.kind == "dungeon"
+            and type(route.data) == "table"
+            and addon.DungeonData.instances[route.data.dungeon]
+        if instance and instance.names[1] then
+            return "dungeon:" .. instance.names[1], Widgets.display(instance.names[1]), "dungeon"
+        end
+    end
+    local route = entry.pilotSources and entry.pilotSources[1]
+    local kind = route and route.kind or entry.kind
+    if kind and L.upgradeSources[kind] then
+        return kind, L.upgradeSources[kind], kind
+    end
+    return "other", L.upgradeSources.other, "other"
+end
+
+local function groupMeta(count)
+    return count == 1 and L.upgradeGroupOne or L.upgradeGroupMany:format(count)
+end
+
+-- "Per fonte": the rows of the slot pages regrouped by source, best gain
+-- first, a group header before each group (and again on a new page).
+function View:sourcePages(pages)
+    local cached = self.sourceProjection
+    if cached and cached.pages == pages then
+        return cached.result
+    end
+    local groups, index, order = {}, {}, 0
+    for _, page in ipairs(pages or {}) do
+        for _, entry in ipairs(page) do
+            if not entry.section then
+                local key, caption, kind = entrySourceGroup(entry)
+                local group = index[key]
+                if not group then
+                    group = { key = key, caption = caption, kind = kind, rows = {}, best = -math.huge }
+                    index[key], groups[#groups + 1] = group, group
+                end
+                order = order + 1
+                local result = entry.comparisonResult or entry.comparison
+                local value = gainValue(result)
+                group.rows[#group.rows + 1] = { entry = entry, value = value, order = order }
+                if value > group.best then
+                    group.best, group.bestResult = value, result
+                end
+                if not group.entry and not entry.verification and rowActionCaption(entry, true) then
+                    group.entry = entry
+                end
+            end
+        end
+    end
+    table.sort(groups, function(a, b)
+        if (a.kind == "verify") ~= (b.kind == "verify") then
+            return b.kind == "verify"
+        end
+        if a.best ~= b.best then
+            return a.best > b.best
+        end
+        return a.key < b.key
+    end)
+    local size, result, page = self.pageSize, {}, nil
+    local collapsed = self.collapsed or {}
+    for _, group in ipairs(groups) do
+        table.sort(group.rows, function(a, b)
+            if a.value ~= b.value then
+                return a.value > b.value
+            end
+            return a.order < b.order
+        end)
+        group.count = #group.rows
+        group.collapsed = collapsed[group.key] == true
+        local header = { section = group.caption, group = group }
+        if not page or #page >= size - 1 then
+            page = {}
+            result[#result + 1] = page
+        end
+        page[#page + 1] = header
+        if not group.collapsed then
+            for _, row in ipairs(group.rows) do
+                if #page == size then
+                    page = { header }
+                    result[#result + 1] = page
+                end
+                page[#page + 1] = row.entry
+            end
+        end
+    end
+    self.sourceProjection = { pages = pages, result = result }
+    return result
+end
+
+-- Column offsets from the right edge of a row; columns drop out as the
+-- table narrows.
+local function columnLayout(width)
+    local layout = { gainWidth = 64, gainRight = 12 }
+    local right = layout.gainRight + layout.gainWidth + 14
+    layout.replacesWidth = width >= 560 and 150 or width >= 430 and 112 or 0
+    layout.replacesRight = right
+    if layout.replacesWidth > 0 then
+        right = right + layout.replacesWidth + 10
+    end
+    layout.slotWidth = width >= 500 and 76 or 0
+    layout.slotRight = right
+    if layout.slotWidth > 0 then
+        right = right + layout.slotWidth + 10
+    end
+    layout.nameRight = right
+    return layout
+end
+
+local function placeColumn(region, owner, right, width, top, height)
+    region:ClearAllPoints()
+    if width <= 0 then
+        region:Hide()
+        return
+    end
+    region:SetPoint("TOPLEFT", owner, "TOPRIGHT", -right - width, top)
+    region:SetPoint("TOPRIGHT", owner, "TOPRIGHT", -right, top)
+    region:SetHeight(height)
+end
+
+-- The toolbar under the sub-view strip. A narrow pane moves the grouping
+-- switch next to the profile menus and the pager into the table header.
+function View:layoutToolbar()
+    local width = self.pane:GetWidth()
+    local narrow = type(width) == "number" and width > 0 and width < 700
+    if self.narrow == narrow then
+        return
+    end
+    self.narrow = narrow
+    local bar = self.groupingBar
+    for _, option in pairs(bar.buttons) do
+        Theme.buttonFont(option, narrow and "meta" or "body")
+        option:SetHeight(narrow and 24 or 30)
+    end
+    bar:SetHeight(narrow and 26 or 32)
+    bar.layout()
+    bar:ClearAllPoints()
+    bar:SetPoint("TOPRIGHT", 0, narrow and -42 or 0)
+    self.groupingLabel:SetAlpha(narrow and 0 or 1)
+    if self.pilotBuildMenu then
+        self.pilotBuildMenu:SetWidth(narrow and 168 or 250)
+        self.pilotSourceMenu:ClearAllPoints()
+        self.pilotSourceMenu:SetPoint("TOPLEFT", narrow and 174 or 258, -44)
+        self.pilotSourceMenu:SetWidth(narrow and 112 or 180)
+    end
+    self.next:ClearAllPoints()
+    if narrow then
+        self.next:SetPoint("RIGHT", self.tableHeader, "RIGHT", -6, 0)
+    else
+        self.next:SetPoint("TOPRIGHT", 0, -43)
+    end
+    self.next:SetSize(narrow and 22 or 26, narrow and 22 or 26)
+    self.previous:SetSize(narrow and 22 or 26, narrow and 22 or 26)
+end
+
+function View:wideLayout()
+    local width = self.pane:GetWidth()
+    return type(width) == "number" and width >= 760
+end
+
+-- The table sits under the toolbar; on a wide pane the personal list leaves
+-- the right column to the item detail panel.
+function View:layoutTable(showActions)
+    local personal = self.screen == "personal"
+    local wide = personal and self:wideLayout()
+    local detailWidth = wide and 292 or 0
+    local key = tostring(wide) .. ":" .. tostring(showActions) .. ":" .. tostring(self.pane:GetWidth())
+    self.wide = wide
+    if self.layoutKey == key then
+        return self.layout
+    end
+    self.layoutKey = key
+    self:layoutToolbar()
+    self.table:ClearAllPoints()
+    self.table:SetPoint("TOPLEFT", 0, -76)
+    self.table:SetPoint("BOTTOMRIGHT", wide and -(detailWidth + 14) or 0, 0)
+    local paneWidth = self.pane:GetWidth()
+    local width = (type(paneWidth) == "number" and paneWidth > 0 and paneWidth or 560)
+        - detailWidth
+        - (wide and 14 or 0)
+    local rowWidth = width - 2 - (showActions and 112 or 0)
+    local layout = columnLayout(rowWidth)
+    layout.actionWidth = showActions and 112 or 0
+    self.layout = layout
+    local header = self.tableHeader
+    local offset = layout.actionWidth
+    local best = self.columns.best
+    best:ClearAllPoints()
+    best:SetPoint("LEFT", header, "LEFT", 12, 0)
+    best:SetPoint("RIGHT", header, "RIGHT", -(offset + layout.nameRight), 0)
+    for _, column in ipairs({ "slot", "replaces", "gain" }) do
+        local region = self.columns[column]
+        placeColumn(region, header, offset + layout[column .. "Right"], layout[column .. "Width"], -9, 12)
+        region:SetShown(layout[column .. "Width"] > 0)
+    end
+    self.columns.gain:SetJustifyH("RIGHT")
+    for _, row in ipairs(self.rows) do
+        local control = row.control
+        row.title:ClearAllPoints()
+        row.title:SetPoint("BOTTOMLEFT", control, "LEFT", 44, 0)
+        row.title:SetPoint("BOTTOMRIGHT", control, "RIGHT", -layout.nameRight, 0)
+        row.detail:ClearAllPoints()
+        row.detail:SetPoint("TOPLEFT", control, "LEFT", 44, -2)
+        row.detail:SetPoint("TOPRIGHT", control, "RIGHT", -layout.nameRight, -2)
+        for _, column in ipairs({ "slot", "replaces", "gain" }) do
+            local region, columnWidth = row[column], layout[column .. "Width"]
+            region:ClearAllPoints()
+            if columnWidth > 0 then
+                local right = layout[column .. "Right"]
+                region:SetPoint("LEFT", control, "RIGHT", -right - columnWidth, 0)
+                region:SetPoint("RIGHT", control, "RIGHT", -right, 0)
+            end
+        end
+        local band = row.band
+        row.heading:ClearAllPoints()
+        row.heading:SetPoint("LEFT", band, "LEFT", 28, 0)
+        row.groupGain:ClearAllPoints()
+        row.groupGain:SetPoint("RIGHT", band, "RIGHT", -(12 + 120), 0)
+        row.groupGain:SetWidth(56)
+        row.groupMeta:ClearAllPoints()
+        row.groupMeta:SetPoint("LEFT", row.heading, "RIGHT", 10, 0)
+        row.groupMeta:SetPoint("RIGHT", row.groupGain, "LEFT", -8, 0)
+    end
+    return layout
+end
+
+-- The item detail: the right column of a wide pane, or over the list.
+function View:placeDetail()
+    local detail = self.itemDetail
+    if not detail then
+        return
+    end
+    local wide = self.screen == "personal" and self.wide
+    if detail.wide ~= wide then
+        detail.pane:ClearAllPoints()
+        if wide then
+            detail.pane:SetPoint("TOPLEFT", self.pane, "TOPRIGHT", -292, -76)
+            detail.pane:SetPoint("BOTTOMRIGHT", self.pane, "BOTTOMRIGHT", 0, 0)
+        else
+            detail.pane:SetAllPoints(self.pane)
+        end
+        detail:setDocked(wide)
+    end
+end
+
 function View:refreshList()
     local entries, size = self.entries or {}, self.pageSize
     local personal = self.screen == "personal"
     local buildPending = personal and self.activeSlotPilot and self.core.profiles.buildTransition
     local pageRows = buildPending and {} or personal and self:personalPilotPages(self.personalProjection)
+    local bySource = personal and pageRows and self.grouping == "source"
+    if bySource then
+        pageRows = self:sourcePages(pageRows)
+    end
     if self.pilotSourceMenu then
         self.pilotSourceMenu:SetShown(
             personal and not buildPending and self.pilotKinds and next(self.pilotKinds) ~= nil or false
@@ -1765,6 +2169,9 @@ function View:refreshList()
             L.upgradePilotSources:format(sourceKindCaption(self.pilotKind) or L.rewardEquipmentAllSources)
         )
     end
+    self.groupingBar:SetShown(personal)
+    self.groupingLabel:SetShown(personal)
+    self.groupingBar.select(self.grouping)
     local pages = math.max(1, pageRows and #pageRows or math.ceil(#entries / size))
     self.page = math.max(1, math.min(self.page, pages))
     local offset = pageRows and 0 or (self.page - 1) * size
@@ -1774,14 +2181,21 @@ function View:refreshList()
     if self.initial then
         entries = {}
     end
-    self.visible = {}
+    self.visible, self.groupEntries = {}, {}
     local loading = (self.pending or 0) > 0
-    local caption = L.upgradeListTitles[self.screen] or L.upgradePersonalIntro
+    local caption = ""
+    local count = 0
+    for index = 1, size do
+        local entry = entries[offset + index]
+        if entry and not entry.section then
+            count = count + 1
+        end
+    end
     if buildPending then
         caption = L.upgradeActiveBuildUpdating
-    elseif loading then
+    elseif count == 0 and loading then
         caption = personal and L.upgradePersonalReading or L.upgradeLoading
-    elseif #entries == 0 then
+    elseif count == 0 then
         caption = personal and (self.activeSlotPilot and L.upgradePilotEmpty or L.upgradePersonalEmpty)
             or L.upgradeEmpty
     end
@@ -1789,12 +2203,23 @@ function View:refreshList()
         caption = not self.core.gearOffers.outbox and L.gearOffersUnavailable
             or self.gearStatus and L[self.gearStatus]
             or self.gearDraft and L.gearOfferConfirm:format(Widgets.display(self.gearDraft.name))
-            or #entries == 0 and not loading and L.gearOffersEmpty
+            or count == 0 and not loading and L.gearOffersEmpty
             or caption
     end
     if personal and self.manualSelection and not buildPending and not loading then
-        caption = #entries == 0 and L.upgradeManualEmpty or L.upgradeManualAdvice
+        caption = count == 0 and L.upgradeManualEmpty or L.upgradeManualAdvice
     end
+    -- Row actions belong to the rows only while the list is by slot; by
+    -- source the group header carries the action.
+    local showActions = false
+    for index = 1, size do
+        local entry = entries[offset + index]
+        if entry and not entry.section and not bySource and rowActionCaption(entry, personal) then
+            showActions = true
+        end
+    end
+    local layout = self:layoutTable(showActions)
+    self.table:SetShown(not self.initial)
     Theme.setText(self.tip, self.initial and "" or caption)
     self.previous:SetEnabled(self.page > 1)
     self.next:SetEnabled(self.page < pages)
@@ -1802,17 +2227,19 @@ function View:refreshList()
     self.next:SetShown(pages > 1 and not self.initial)
     self.count:SetShown(pages > 1 and not self.initial)
     Theme.setText(self.count, L.membersPage:format(self.page, pages))
+    if self.narrow then
+        self.columns.gain:SetShown(not (pages > 1 and not self.initial))
+    end
+    -- Rows give up a little height before a full page would leave a short
+    -- table.
+    local tableHeight = self.table:GetHeight()
+    local rowHeight = 38
+    if type(tableHeight) == "number" and tableHeight > 0 then
+        rowHeight = math.max(32, math.min(38, math.floor((tableHeight - 33) / size)))
+    end
+    local top, tipTop = 31, nil
+    local selected = self.itemDetail and self.itemDetail.pane:IsShown() and self.itemDetail.entry
     for index, row in ipairs(self.rows) do
-        local top = (personal and -86 or -82) - (index - 1) * (personal and 42 or 31)
-        if row.top ~= top or row.personal ~= personal then
-            row.top, row.inset, row.personal = top, nil, personal
-            row.heading:ClearAllPoints()
-            row.heading:SetPoint("TOPLEFT", 3, top - 2)
-            row.heading:SetPoint("TOPRIGHT", -4, top - 2)
-            row.heading:SetHeight(personal and 38 or 27)
-            row.action:SetPoint("TOPRIGHT", -4, top - 2)
-            row.control:SetHeight(personal and 38 or 27)
-        end
         local entry = entries[offset + index]
         if personal and entry and entry.verification and not personalRowCurrent(self, entry) then
             entry = nil
@@ -1839,10 +2266,22 @@ function View:refreshList()
             row.iconItem = item
             Widgets.setItem(row.control, item and item.id, item and item.link)
         end
-        row.heading:SetShown(entry ~= nil and not isEntry)
-        row.band:SetShown(entry ~= nil and not isEntry)
-        row.headingHit:SetShown(personal and entry ~= nil and not isEntry)
+        local group = entry and not isEntry and entry.group or nil
+        local isHeading = entry ~= nil and not isEntry
+        local height = isHeading and rowHeight - 2 or rowHeight
+        row.heading:SetShown(isHeading)
+        row.band:SetShown(isHeading)
+        row.headingHit:SetShown(personal and isHeading)
+        row.chevron:SetShown(group ~= nil)
+        row.groupMeta:SetShown(group ~= nil)
+        row.groupGain:SetShown(group ~= nil and group.bestResult ~= nil)
         row.control:SetShown(isEntry)
+        if isHeading then
+            row.band:ClearAllPoints()
+            row.band:SetPoint("TOPLEFT", self.table, "TOPLEFT", 1, -top)
+            row.band:SetPoint("TOPRIGHT", self.table, "TOPRIGHT", -1, -top)
+            row.heading:SetPoint("LEFT", row.band, "LEFT", group and 28 or 12, 0)
+        end
         if isEntry and entry.verification then
             if not row.verificationDisabled then
                 row.control:SetEnabled(false)
@@ -1852,45 +2291,62 @@ function View:refreshList()
             row.control:SetEnabled(true)
             row.verificationDisabled = nil
         end
-        local action = isEntry
-            and (
-                entry.listing and (entry.own and L.recipeCancel or L.recipeContact)
-                or personal
-                    and (entry.sourceChoices and (#entry.sourceChoices > 1 and L.upgradeChooseSource or actionCaption(
-                        entry.sourceChoices[1].action
-                    )) or actionCaption(entry))
-            )
+        local action = isEntry and not bySource and rowActionCaption(entry, personal)
         row.action:SetShown(not not action)
+        local groupAction = group and group.entry and rowActionCaption(group.entry, true)
+        row.groupAction:SetShown(not not groupAction)
+        if groupAction then
+            self.groupEntries[group.entry] = true
+            Theme.setText(row.groupAction, groupAction)
+            row.groupAction:ClearAllPoints()
+            row.groupAction:SetPoint("RIGHT", row.band, "RIGHT", -10, 0)
+            row.groupAction:SetHeight(26)
+        end
         if isEntry then
-            local inset = action and 134 or 4
-            if row.inset ~= inset then
-                Widgets.span(row.control, self.pane, 0, row.top, inset)
-                row.inset = inset
-            end
-            row.control.label:SetShown(not personal)
-            row.title:SetShown(personal)
-            row.detail:SetShown(personal)
-            row.replaces:SetShown(personal)
+            row.control:ClearAllPoints()
+            row.control:SetPoint("TOPLEFT", self.table, "TOPLEFT", 1, -top)
+            row.control:SetPoint("TOPRIGHT", self.table, "TOPRIGHT", -(1 + layout.actionWidth), -top)
+            row.control:SetHeight(height)
+            Theme.selectRow(row.control, selected ~= nil and selected == entry)
+            row.title:SetShown(true)
+            row.detail:SetShown(true)
+            row.slot:SetShown(layout.slotWidth > 0)
+            row.replaces:SetShown(layout.replacesWidth > 0)
+            row.gain:SetShown(true)
+            local result = entry.comparisonResult or entry.comparison
+            local resolved = result and result.item
+            local quality = resolved and resolved.id and Theme.itemQuality(resolved.id)
+            row.title:SetTextColor(unpack(quality and Theme.qualityColor(quality) or colors.text))
+            local title, detail, replaces, slot, gain, sourceDetails, fullTitle
             if personal then
-                local title, detail, replaces, sourceDetails =
+                title, detail, replaces, slot, gain, sourceDetails, fullTitle =
                     personalText(entry, self.core.upgrades, self.manualSelection)
-                row.control.sourceDetails = sourceDetails
                 if entry.verification then
-                    row.control.verificationText = table.concat({ title, detail, replaces }, "\n")
+                    row.control.verificationText =
+                        table.concat({ fullTitle, detail, L.rewardUnconfirmedComparison }, "\n")
                 end
-                Theme.setText(
-                    row.title,
-                    updating and updatingPersonalTitle(entry)
-                        or self.manualSelection and L.upgradeManualEstimateRow:format(title)
-                        or title
-                )
-                Theme.setText(row.detail, detail)
-                Theme.setText(row.replaces, updating and "" or replaces)
+                if updating then
+                    title, replaces, gain = updatingPersonalTitle(entry), "", ""
+                elseif self.manualSelection then
+                    title = L.upgradeManualEstimateRow:format(title)
+                end
             else
-                Theme.setText(row.control, self:entryText(entry))
+                title, detail, replaces, slot, gain = self:entryText(entry)
             end
+            row.control.sourceDetails = sourceDetails
+            Theme.setText(row.title, title or "")
+            Theme.setText(row.detail, detail or "")
+            Theme.setText(row.slot, slot or "")
+            Theme.setText(row.replaces, replaces or "")
+            row.replaces:SetTextColor(
+                unpack(replaces == L.upgradeEmptySlot and colors.muted or colors.secondary)
+            )
+            Theme.setText(row.gain, gain or "")
             if action then
                 Theme.setText(row.action, action)
+                row.action:ClearAllPoints()
+                row.action:SetPoint("TOPRIGHT", self.table, "TOPRIGHT", -8, -(top + 7))
+                row.action:SetHeight(24)
             end
         elseif entry then
             if
@@ -1901,11 +2357,95 @@ function View:refreshList()
                 GameTooltip:Hide()
             end
             Theme.setText(row.heading, entry.section)
+            if group then
+                setChevron(row.chevron, not group.collapsed)
+                Theme.setText(row.groupMeta, groupMeta(group.count))
+                Theme.setText(row.groupGain, group.bestResult and compactGain(group.bestResult) or "")
+            end
+        end
+        if entry then
+            top = top + height
+        end
+        tipTop = top
+    end
+    self.tip:ClearAllPoints()
+    self.tip:SetPoint("TOPLEFT", self.table, "TOPLEFT", 12, -((tipTop or 31) + 12))
+    self.tip:SetPoint("TOPRIGHT", self.table, "TOPRIGHT", -12, -((tipTop or 31) + 12))
+    self:placeDetail()
+    local detail = self.itemDetail
+    local previous
+    if detail and detail.pane:IsShown() and not detail:refresh() and personal and self.wide then
+        -- Docked, a detail that went out of date reopens on the current row.
+        previous = detail.link
+        detail:close()
+    end
+    if personal and self.wide and not self.initial and not (detail and detail.pane:IsShown()) then
+        -- A wide pane always shows a selected item: the same item again, or
+        -- the first one that opens.
+        local candidates = {}
+        for index = 1, size do
+            local entry = self.visible[index]
+            local result = entry and not entry.section and (entry.comparisonResult or entry.comparison)
+            if result and result.contractVersion == 1 and personalRowCurrent(self, entry) then
+                local same = previous and result.item and result.item.link == previous
+                table.insert(candidates, same and 1 or #candidates + 1, index)
+            end
+        end
+        for _, index in ipairs(candidates) do
+            if
+                self.activeSlotPilot
+                and self.personalProjection
+                and self:openPersonalDetail(self.visible[index])
+            then
+                self:placeDetail()
+                for other, row in ipairs(self.rows) do
+                    if row.control:IsShown() then
+                        Theme.selectRow(row.control, other == index)
+                    end
+                end
+                break
+            end
         end
     end
-    if self.itemDetail and self.itemDetail.pane:IsShown() then
-        self.itemDetail:refresh()
+    if self.detailEmpty then
+        self.detailEmpty:SetShown(
+            personal
+                and self.wide
+                and not self.initial
+                and not (self.itemDetail and self.itemDetail.pane:IsShown())
+        )
     end
+end
+
+-- The sub-view strip: Per me, In gilda (with a guild gear outbox),
+-- Confronta and Dagli artigiani.
+function View:openChip(key)
+    if not self.core:verified() then
+        return
+    end
+    if key == "compare" then
+        if self.screen ~= "compare" or (self.query or "") ~= "" or self.recipient then
+            self:compare("")
+        end
+    elseif key == "gear" then
+        if self.core.gearOffers.outbox and self.screen ~= "gear" then
+            self:load("gear")
+        end
+    elseif self.screen ~= key then
+        self:load(key)
+    end
+end
+
+function View:refreshChips(ready)
+    local chips = self.chips
+    chips:SetShown(ready and true or false)
+    local guild = ready and self.core.gearOffers.outbox ~= nil or false
+    if chips.buttons.gear:IsShown() ~= guild then
+        chips.buttons.gear:SetShown(guild)
+        chips.layout()
+    end
+    local screen = self.screen
+    chips.select((screen == "recipients" or screen == "crafts") and "offers" or screen)
 end
 
 function View:refresh()
@@ -1951,13 +2491,23 @@ function View:refresh()
     local compare = ready and self.screen == "compare"
     local gear = ready and self.screen == "gear"
     local now = self.core.platform:time() or 0
-    self.backButton:SetShown(self.screen ~= "personal")
-    self.gearManage:SetShown(ready and self.screen == "personal" and self.core.gearOffers.outbox ~= nil)
+    self:refreshChips(ready)
+    local back = self.screen == "recipients"
+        or self.screen == "crafts"
+        or compare and (self.recipient ~= nil or (self.query or "") ~= "")
+    self.backButton:SetShown(ready and back or false)
+    self.compareButton:ClearAllPoints()
+    self.compareButton:SetPoint("TOPLEFT", back and 104 or 0, -42)
+    self.modeMenu:ClearAllPoints()
+    self.modeMenu:SetPoint("TOPLEFT", (back and 104 or 0) + 231, -44)
     self.gearAction:SetShown(gear and self.core.gearOffers.outbox ~= nil)
     self.gearCancel:SetShown(gear and self.gearDraft ~= nil)
     Theme.setText(self.gearAction, self.gearDraft and L.gearOfferPublish or L.gearOfferChoose)
-    self.compareButton:SetShown(compare)
+    local emptyCompare = compare and (self.query or "") == "" and not self.recipient
+    self.compareButton:SetShown(compare and not emptyCompare)
+    self.dropArea:SetShown(emptyCompare)
     self.tip:SetShown(not compare)
+    self.table:SetShown(not compare)
     self.comparison.pane:SetShown(compare)
     if not ready then
         Theme.setText(self.tip, L.craftWaitingRoster)
@@ -2002,7 +2552,7 @@ function View:refresh()
     local compareReading = compare
         and self.issue == "upgradeLoading"
         and (self.recipientSnapshot or now < (self.compareUntil or 0))
-    self.comparison.pane:SetShown(compare and not compareReading)
+    self.comparison.pane:SetShown(compare and not compareReading and not emptyCompare)
     self.loading:set(compareReading and L.upgradeLoading or ready and not compare and self.initial or nil)
     self.modeMenu:SetShown(
         compare
@@ -2055,12 +2605,18 @@ function View:refresh()
         self.previous:Hide()
         self.next:Hide()
         self.count:Hide()
+        self.groupingBar:Hide()
+        self.groupingLabel:Hide()
+        if self.detailEmpty then
+            self.detailEmpty:Hide()
+        end
         for _, row in ipairs(self.rows) do
             row.control:Hide()
             row.heading:Hide()
             row.band:Hide()
             row.headingHit:Hide()
             row.action:Hide()
+            row.groupAction:Hide()
         end
     end
 end

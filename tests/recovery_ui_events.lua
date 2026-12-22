@@ -195,8 +195,9 @@ local function activeHands(ctx)
     -- a row without that mark is a suggestion.
     local function suggestedGloves(widget)
         local title = ctx.shown(widget.control) and widget.title:GetText() or ""
+        -- A row to verify names the item and opens its meta line with the mark.
         return title:find("Serpent Gloves", 1, true) ~= nil
-            and title:sub(1, #r.L.rewardVerify) ~= r.L.rewardVerify
+            and widget.detail:GetText():sub(1, #r.L.rewardVerify) ~= r.L.rewardVerify
     end
     local function checkBuildMenu()
         assert(ctx.shown(view.pilotBuildMenu))
@@ -1260,7 +1261,12 @@ local function activeHands(ctx)
     equal(visibleItem("Fixture Darkmoon neck"), 1)
     for _, widget in ipairs(view.rows) do
         if ctx.shown(widget.control) and widget.title:GetText():find("Fixture Darkmoon neck", 1, true) then
-            assert(widget.replaces:GetText():find(r.L.rewardSourceState.unknown, 1, true))
+            -- The source state is a tooltip line of the row, not a cell.
+            local found = false
+            for _, line in ipairs(widget.control.sourceDetails or {}) do
+                found = found or line:find(r.L.rewardSourceState.unknown, 1, true) ~= nil
+            end
+            assert(found)
         end
     end
     equal(counters.measures, beforeFilter)
@@ -1680,12 +1686,9 @@ local function activeHands(ctx)
         finishBlocks(core.platform:time())
         equal(view.pilotBuildMenu:GetText(), r.L.upgradeAutomaticBuildUnknown)
         checkBuildMenu()
-        equal(
-            view.rows[2].title:GetText(),
-            r.ComparisonPresentation.gain(view.inventory.rows.pilot.HandsSlot.cache[1].comparison)
-                .. " · "
-                .. item.name
-        )
+        equal(view.rows[2].title:GetText(), item.name)
+        local measured = view.inventory.rows.pilot.HandsSlot.cache[1].comparison
+        equal(view.rows[2].gain:GetText(), (r.ComparisonPresentation.number(measured.deltaRaw, 1, true)))
         return assert(view.inventory.rows.pilot.HandsSlot.cache[1].comparison)
     end
     local function checkBuildPending()
