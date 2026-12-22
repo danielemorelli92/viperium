@@ -595,11 +595,17 @@ function Fixtures.views(ui, client)
     page("progressione-equipaggiamento-artigiani", "upgrades", { "Dagli artigiani" }, upgradesReady)
     page("progressione-attunement", "rewardAccess")
     page("progressione-attunement-barrow", "rewardAccess", { "Barrow Deeps" })
+    page("progressione-attunement-dalaran", "rewardAccess", { "City of Dalaran" })
+    page("progressione-attunement-scholomance", "rewardAccess", { "Scholomance" })
     page("progressione-esperienza", "rewardExperience")
-    page("progressione-esperienza-missioni", "rewardExperience", { "Missioni" })
-    page("progressione-esperienza-classe", "rewardExperience", { "Di classe" })
+    page("progressione-esperienza-zona", "rewardExperience", { "Tanaris" })
+    page("progressione-esperienza-offerta", "rewardExperience", { "Ghost-o-plasm" })
+    page("progressione-esperienza-traccia", "rewardExperience", { "Traccia la prossima tappa" })
     page("progressione-professioni", "rewardRecipeMaterials")
     page("progressione-professioni-percorso", "rewardRecipeMaterials", { "Conciatura" })
+    page("progressione-professioni-guidami", "rewardRecipeMaterials", { "Conciatura", "Guidami" })
+    page("progressione-professioni-primo-soccorso", "rewardRecipeMaterials", { "Primo soccorso" })
+    page("progressione-professioni-pesca-cucina", "rewardRecipeMaterials", { "Pesca e Cucina" })
     page("artigianato-ordini", "crafting")
     page("artigianato-ordini-tutti", "crafting", { "Tutti" })
     page("artigianato-ordini-miei", "crafting", { "Miei" })
@@ -715,6 +721,328 @@ function Fixtures.populate(context, core, tick)
         .. tostring(ok and status or "error: " .. tostring(status))
     tick(10)
     context.statuses = statuses
+end
+
+-- Progressione (Professioni, Esperienza, Attunement): a Horde character, as
+-- the owner's Tauren druid, so the Horde zone planner and the
+-- Leatherworking/Skinning guided path show.
+local baseProgressionPrepare = Fixtures.prepare
+function Fixtures.prepare(world, player, env, addon)
+    local context = baseProgressionPrepare(world, player, env, addon)
+    env.UnitFactionGroup = function()
+        return "Horde", "Orda"
+    end
+    -- Secondary skills next to the owner's Leatherworking and Skinning.
+    player.professionSlots = { [1] = 4, [2] = 9, [3] = 12, [4] = 10, [5] = 11 }
+    player.professions[10] = { id = 356, name = "Pesca", rank = 140, maximum = 150 }
+    player.professions[11] = { id = 185, name = "Cucina", rank = 180, maximum = 225 }
+    player.professions[12] = { id = 129, name = "Primo soccorso", rank = 225, maximum = 300 }
+    Fixtures.materials(env)
+    Fixtures.context = context
+    return context
+end
+
+-- Trade goods of the Leatherworking path: real names, white quality, no
+-- slot, and the owner-like stock in the bags.
+local materials = {
+    [4304] = { "Thick Leather", 1, 134256, 96 },
+    [4291] = { "Silken Thread", 1, 132912, 12 },
+    [8170] = { "Rugged Leather", 1, 134257, 0 },
+    [8193] = { "Nightscape Pants", 2, 134586, 0, "INVTYPE_LEGS", 4, 2 },
+    [2934] = { "Ruined Leather Scraps", 0, 134254, 0 },
+    [2318] = { "Light Leather", 1, 134252, 0 },
+    [3818] = { "Fadeleaf", 1, 134187, 4 },
+    [3821] = { "Goldthorn", 1, 134190, 0 },
+    [3358] = { "Khadgar's Whisker", 1, 134188, 6 },
+    [8365] = { "Raw Mithril Head Trout", 1, 133888, 0 },
+    [17062] = { "Recipe: Mithril Head Trout", 1, 134939, 1 },
+    -- Attunement: no key and no amulet in the bags yet.
+    [277507] = { "Dalaran Sewer Key", 1, 134245, 0 },
+    [16309] = { "Drakefire Amulet", 4, 133296, 0 },
+}
+Fixtures.materialData = materials
+function Fixtures.materials(env)
+    local qualityColors = { [0] = "ff9d9d9d", [1] = "ffffffff", [2] = "ff1eff00", [4] = "ffa335ee" }
+    local function id(query)
+        local value = type(query) == "number" and query
+            or tonumber(tostring(query):match("item:(%d+)") or query)
+        return value and materials[value] and value or nil
+    end
+    local item = env.C_Item
+    local function wrap(name, answer)
+        local base = item[name]
+        item[name] = function(query, ...)
+            local key = id(query)
+            if key then
+                return answer(key, materials[key])
+            end
+            return base(query, ...)
+        end
+    end
+    local function link(key, row)
+        return ("|c%s|Hitem:%d:0|h[%s]|h|r"):format(qualityColors[row[2]], key, row[1])
+    end
+    wrap("GetItemInfo", function(key, row)
+        return row[1],
+            link(key, row),
+            row[2],
+            40,
+            0,
+            nil,
+            nil,
+            20,
+            row[5] or "",
+            row[3],
+            100,
+            row[6] or 7,
+            row[7] or 6,
+            0
+    end)
+    wrap("GetItemInfoInstant", function(key, row)
+        return key, nil, nil, row[5] or "", row[3], row[6] or 7, row[7] or 6
+    end)
+    wrap("GetItemNameByID", function(_, row)
+        return row[1]
+    end)
+    wrap("GetItemIconByID", function(_, row)
+        return row[3]
+    end)
+    wrap("GetItemQualityByID", function(_, row)
+        return row[2]
+    end)
+    wrap("GetItemCount", function(_, row)
+        return row[4]
+    end)
+    wrap("GetItemStats", function()
+        return {}
+    end)
+    env.GetItemInfo, env.GetItemIcon, env.GetItemCount =
+        item.GetItemInfo, item.GetItemIconByID, item.GetItemCount
+end
+
+-- Professioni: the owner's Leatherworking 205 with a captured recipe list
+-- (Nightscape Pants for 205-225), the learned recipes in the profile and a
+-- bag reading for the guided path.
+local baseProgressionPopulate = Fixtures.populate
+function Fixtures.populate(context, core, tick)
+    baseProgressionPopulate(context, core, tick)
+    local addon = context.addon
+    local profile = addon.Store.profile(core.db, core.identity.key, core.character, true)
+    local at = core.platform:serverTime()
+    profile.recipes = profile.recipes or {}
+    profile.recipes[165] = {
+        name = "Conciatura",
+        values = {
+            [10548] = {
+                name = "Nightscape Pants",
+                observedAt = at,
+                output = { item = 8193, minimum = 1, maximum = 1 },
+            },
+            [10650] = {
+                name = "Dragonscale Gauntlets",
+                observedAt = at,
+                output = { item = 8347, minimum = 1, maximum = 1 },
+            },
+        },
+    }
+    core.activities.professionOwner = core.character
+    core.activities.professionRecipes = {
+        [165] = {
+            rank = 205,
+            maximum = 225,
+            recipes = {
+                {
+                    id = 10548,
+                    item = 8193,
+                    name = "Nightscape Pants",
+                    difficulty = "optimal",
+                    skillUpConfirmed = true,
+                    gates = "clear",
+                    materials = {
+                        { quantity = 14, options = { { id = 4304 } } },
+                        { quantity = 4, options = { { id = 4291 } } },
+                    },
+                },
+            },
+        },
+    }
+    local record = core.private:record()
+    if record then
+        record.farmInventory = {
+            bags = {
+                complete = true,
+                observedAt = at,
+                containers = {
+                    [0] = { slots = { [6] = { id = 4304, count = 96 }, [7] = { id = 4291, count = 12 } } },
+                },
+            },
+        }
+        record.farmPending = nil
+    end
+    tick(1)
+end
+
+-- Esperienza: a journal with zone headers, two quests ready to turn in and
+-- the real map names, so the Horde zone planner suggests Feralas, Tanaris
+-- and The Hinterlands to a level 48 character (the owner's level).
+local journal = {
+    { header = "Desolace" },
+    { 7070, "Shadowshard Fragments", 41, 1443 },
+    { 7028, "Twisted Evils", 42, 1443 },
+    { 7044, "Legends of Maraudon", 45, 1443 },
+    { 7065, "Corruption of Earth and Seed", 47, 1443 },
+    { 1365, "Khan Dez'hepah", 38, 1443 },
+    { header = "Feralas" },
+    { 2973, "A New Cloak's Sheen", 45, 1444, xp = 4350 },
+    { 2863, "Alpha Strike", 43, 1444, ready = true, xp = 3450 },
+    { header = "Tanaris" },
+    { 1691, "More Wastewander Justice", 44, 1446, xp = 4200 },
+    { 8365, "Pirate Hats Ahoy!", 45, 1446, ready = true, xp = 4400 },
+    { 2605, "The Thirsty Goblin", 49, 1446, xp = 5000 },
+    { header = "The Hinterlands" },
+    { 7840, "Lard Lost His Lunch", 49, 1425, xp = 5100 },
+    { header = "Hillsbrad Foothills" },
+    { 544, "Prison Break In", 35, 1424 },
+}
+local questTitles = {
+    [1690] = "Wastewander Justice",
+    [1707] = "Water Pouch Bounty",
+    [8366] = "Southsea Shakedown",
+    [992] = "Gadgetzan Water Survey",
+    [82] = "Noxious Lair Investigation",
+    [2974] = "A Grim Discovery",
+    [2822] = "The Mark of Quality",
+    [7003] = "Zapped Giants",
+    [7721] = "Fuel for the Zapping",
+    [7734] = "Improved Quality",
+    [3063] = "Vengeance on the Northspring",
+    [7842] = "Another Message to the Wildhammer",
+    [7843] = "The Final Message to the Wildhammer",
+}
+local mapNames = {
+    [1411] = "Durotar",
+    [1413] = "The Barrens",
+    [1416] = "Alterac Mountains",
+    [1417] = "Arathi Highlands",
+    [1418] = "Badlands",
+    [1422] = "Western Plaguelands",
+    [1424] = "Hillsbrad Foothills",
+    [1425] = "The Hinterlands",
+    [1427] = "Searing Gorge",
+    [1428] = "Burning Steppes",
+    [1434] = "Stranglethorn Vale",
+    [1435] = "Swamp of Sorrows",
+    [1443] = "Desolace",
+    [1444] = "Feralas",
+    [1445] = "Dustwallow Marsh",
+    [1446] = "Tanaris",
+    [1448] = "Felwood",
+    [1449] = "Un'Goro Crater",
+    [1454] = "Orgrimmar",
+    [1456] = "Thunder Bluff",
+    [1458] = "Undercity",
+}
+local easternKingdoms = { [1416] = true, [1417] = true, [1418] = true, [1422] = true, [1424] = true }
+for _, id in ipairs({ 1425, 1427, 1428, 1434, 1435, 1458 }) do
+    easternKingdoms[id] = true
+end
+local progressionWorldApi = Fixtures.worldApi
+function Fixtures.worldApi(api, level)
+    progressionWorldApi(api, level)
+    api.C_Map.GetMapInfo = function(id)
+        local name = mapNames[id] or (id == 1414 and "Kalimdor") or (id == 1415 and "Eastern Kingdoms")
+        if not name then
+            return { mapID = id, name = "Kalimdor", mapType = 3 }
+        end
+        local continent = id == 1414 or id == 1415
+        return {
+            mapID = id,
+            name = name,
+            mapType = continent and 2 or 3,
+            parentMapID = continent and 947 or easternKingdoms[id] and 1415 or 1414,
+        }
+    end
+    api.C_Map.OpenWorldMap = api.C_Map.OpenWorldMap or function() end
+    api.QuestMapFrame_OpenToQuestDetails = api.QuestMapFrame_OpenToQuestDetails or function() end
+    local log, rows = api.C_QuestLog, {}
+    for _, row in ipairs(journal) do
+        rows[#rows + 1] = row
+    end
+    local function find(id)
+        for _, row in ipairs(rows) do
+            if row[1] == id then
+                return row
+            end
+        end
+    end
+    log.GetNumQuestLogEntries = function()
+        return #rows
+    end
+    log.GetInfo = function(index)
+        local row = rows[index]
+        if row and row.header then
+            return { title = row.header, isHeader = true }
+        end
+        return row and { questID = row[1], title = row[2], difficultyLevel = row[3], level = row[3] }
+    end
+    log.IsOnQuest = function(id)
+        return find(id) ~= nil
+    end
+    log.GetTitleForQuestID = function(id)
+        local row = find(id)
+        return row and row[2] or questTitles[id]
+    end
+    log.GetLogIndexForQuestID = function(id)
+        for index, row in ipairs(rows) do
+            if row[1] == id then
+                return index
+            end
+        end
+    end
+    log.ReadyForTurnIn = function(id)
+        local row = find(id)
+        return row ~= nil and row.ready == true
+    end
+    log.IsQuestFlaggedCompleted = function()
+        return false
+    end
+    local watched = {}
+    log.GetQuestWatchType = function(id)
+        return watched[id]
+    end
+    log.AddQuestWatch = function(id)
+        watched[id] = 0
+    end
+    log.GetQuestDifficultyLevel = function(id)
+        local row = find(id)
+        return row and row[3]
+    end
+    api.GetQuestUiMapID = function(id)
+        local row = find(id)
+        return row and row[4] or 0
+    end
+    api.GetQuestLogRewardXP = function(id)
+        local row = find(id)
+        return row and row.xp or 0
+    end
+end
+
+-- Esperienza previews run at the owner's level 48; every other view keeps
+-- the level 58 of the fixture character.
+local progressionViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = progressionViews(ui, client)
+    for _, view in ipairs(list) do
+        local open = view.open
+        view.open = function()
+            local player = Fixtures.context and Fixtures.context.player
+            if player then
+                player.level = view.name:find("^progressione%-esperienza") and 48 or 58
+            end
+            return open()
+        end
+    end
+    return list
 end
 
 return Fixtures
