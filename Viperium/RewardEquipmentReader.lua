@@ -612,7 +612,22 @@ local additionalSlots = {
     LegsSlot = { id = 10410, dungeon = "wailingCaverns", invType = "INVTYPE_LEGS" },
 }
 
+-- Slots covered by the dungeon catalogue alone, without a reviewed baseline
+-- item: rings, trinkets, weapons and the ranged slot (relics included).
+local catalogueSlots = {
+    Finger0Slot = true,
+    Finger1Slot = true,
+    Trinket0Slot = true,
+    Trinket1Slot = true,
+    MainHandSlot = true,
+    SecondaryHandSlot = true,
+    RangedSlot = true,
+}
+
 function Reader.catalogueCandidate(slot, includeCatalogue, core)
+    if catalogueSlots[slot] then
+        return nil, nil, {}, includeCatalogue and extendCatalogueCandidates(slot, {}, core) or nil
+    end
     local candidate = additionalSlots[slot]
     if candidate then
         local sources = Reader.dungeonSources(candidate.dungeon, candidate.id, "unknown")

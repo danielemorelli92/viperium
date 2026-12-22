@@ -12,7 +12,60 @@ Suggestions.pilotSlots = {
     "WaistSlot",
     "LegsSlot",
     "FeetSlot",
+    "Finger0Slot",
+    "Finger1Slot",
+    "Trinket0Slot",
+    "Trinket1Slot",
+    "MainHandSlot",
+    "SecondaryHandSlot",
+    "RangedSlot",
 }
+
+-- Item weapon subclass (Enum.ItemWeaponSubclass) to the skill line that
+-- gates it; Miscellaneous (14) needs none. Fishing poles are not listed.
+local weaponSkill = {
+    [0] = 44,
+    [1] = 172,
+    [2] = 45,
+    [3] = 46,
+    [4] = 54,
+    [5] = 160,
+    [6] = 229,
+    [7] = 43,
+    [8] = 55,
+    [10] = 136,
+    [13] = 473,
+    [15] = 173,
+    [16] = 176,
+    [18] = 226,
+    [19] = 228,
+}
+
+-- Whether the character has trained the weapon kind of catalogue facts. When
+-- no trained weapon skill has been read yet, the class filter of the
+-- catalogue stands alone.
+function Suggestions.proficient(facts, skills)
+    if type(facts) ~= "table" or facts.class ~= 2 or facts.subclass == 14 then
+        return true
+    end
+    if type(skills) ~= "table" or next(skills) == nil then
+        return true
+    end
+    local skill = weaponSkill[facts.subclass]
+    local row = skill and skills[skill]
+    return type(row) == "table" and addon.isInteger(row.rank, 1, 65535) or false
+end
+
+-- Whether an item of this inventory type goes in the slot.
+local function fits(slot, invType)
+    for _, option in ipairs(addon.Upgrade.slotOptions(invType) or {}) do
+        if option == slot then
+            return true
+        end
+    end
+    return false
+end
+Suggestions.fits = fits
 
 local priority = { bags = 1, bank = 2, guild = 3, quest = 4, dungeon = 5, artisan = 6 }
 
@@ -605,7 +658,13 @@ end
 
 local function scorePilotCandidate(service, loadout, pilot, inventory)
     local group, item = pilot.group, pilot.item
-    if group.equipped == nil then
+    -- Rings, trinkets and one-hand weapons fit more than one slot: the
+    -- comparison is made against every worn item it could replace.
+    local known = false
+    for _, slot in ipairs(addon.Upgrade.slotOptions(item.invType) or { pilot.slot }) do
+        known = known or loadout.equipment[slot] ~= nil
+    end
+    if not known then
         note(group, "rewardComparisonIncomplete")
         recordCandidate(group, item.identity, "incomplete", nil, nil, "equippedMissing")
         return
@@ -614,6 +673,14 @@ local function scorePilotCandidate(service, loadout, pilot, inventory)
     local reused = result ~= nil
     if not result then
         result, reason, candidate = Suggestions.measure(service, item.link, loadout, false)
+    end
+    -- The comparison keeps the slot whose replacement gains most (the weaker
+    -- ring or trinket, the main or the off hand): the item is listed once,
+    -- in the group of that slot.
+    if result and result.slot ~= pilot.slot and pilot.groupFor and fits(result.slot, item.invType) then
+        pilot.slot = result.slot
+        pilot.group = pilot.groupFor(result.slot)
+        group = pilot.group
     end
     if addon.Upgrade.isRecommendation(result) and service:currentPersonalResult(result) then
         for _, kind in ipairs({ "bags", "bank" }) do
@@ -834,8 +901,38 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                     and not core.profiles.equipmentComparisonPending
                 then
                     local knownLevels = addon.RewardEquipmentReader.knownLevels(core)
+                    local skills = loadout.context.skills
+                    local catalogue = addon.DungeonCatalogue
+                    local function groupFor(slot)
+                        rows.pilot = rows.pilot or {}
+                        local group = rows.pilot[slot]
+                        if not group then
+                            local d = diagnostic and diagnostic.slots[slot]
+                            if d then
+                                d.catalogue = "present"
+                            end
+                            group = {
+                                cache = {},
+                                equipped = loadout.equipment[slot],
+                                diagnostic = d,
+                                diagnosticSeen = d and {} or nil,
+                            }
+                            rows.pilot[slot] = group
+                        end
+                        return group
+                    end
+                    -- A ring, trinket or one-hand weapon is in the catalogue
+                    -- of each slot it fits; it is compared and listed once.
+                    local listed = {}
+                    local main = loadout.equipment.MainHandSlot
+                    -- A worn two-hander leaves no off hand to compare: the
+                    -- off-hand items wait for a one-hand weapon.
+                    local handsCovered = type(main) == "table" and main.invType == "INVTYPE_2HWEAPON"
                     for _, slot in ipairs(Suggestions.pilotSlots) do
-                        local candidates, invType, quests = catalogueCandidates(slot, core)
+                        local candidates, invType, quests
+                        if not (handsCovered and slot == "SecondaryHandSlot") then
+                            candidates, invType, quests = catalogueCandidates(slot, core)
+                        end
                         for id, available in pairs(quests or {}) do
                             observed.rewardQuests[id] = available
                         end
@@ -844,30 +941,52 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                             d.catalogue = candidates and "present" or "absent"
                         end
                         if candidates then
-                            local group = {
-                                cache = {},
-                                equipped = loadout.equipment[slot],
-                                diagnostic = d,
-                                diagnosticSeen = d and {} or nil,
-                            }
-                            rows.pilot = rows.pilot or {}
-                            rows.pilot[slot] = group
+                            local group = groupFor(slot)
                             for _, candidate in ipairs(candidates) do
                                 step()
-                                observed.items[candidate.id] = true
-                                local item, problem = service:resolve(candidate.id, true)
-                                local required = item and item.minLevel
-                                if knownLevels and type(required) == "number" then
-                                    knownLevels[candidate.id] = required
+                                local facts = catalogue.itemFacts(core.platform, candidate.id)
+                                local item, problem, required
+                                if listed[candidate.id] then
+                                    item = false
+                                elseif not Suggestions.proficient(facts, skills) then
+                                    -- A weapon kind the character has not trained.
+                                    rows.untrained = (rows.untrained or 0) + 1
+                                    item = false
+                                else
+                                    listed[candidate.id] = true
+                                    observed.items[candidate.id] = true
+                                    item, problem = service:resolve(candidate.id, true)
+                                    required = item and item.minLevel
+                                    if knownLevels and type(required) == "number" then
+                                        knownLevels[candidate.id] = required
+                                    end
                                 end
-                                if type(required) == "number" and required > level then
+                                local options = item and addon.Upgrade.slotOptions(item.invType)
+                                local worn = false
+                                for _, option in ipairs(options and #options > 1 and options or {}) do
+                                    local equipped = loadout.equipment[option]
+                                    worn = worn or (type(equipped) == "table" and equipped.id == item.id)
+                                end
+                                if item == false then -- luacheck: ignore 542
+                                    -- Already listed, or not usable: nothing to note.
+                                elseif type(required) == "number" and required > level then
                                     -- Not wearable yet: neither listed nor counted as missing data.
                                     rows.aboveLevel = (rows.aboveLevel or 0) + 1
-                                elseif item and item.invType == invType and item.link and item.identity then
+                                elseif worn and item.unique ~= false then
+                                    -- The same ring, trinket or weapon is already worn:
+                                    -- a second copy is unique-equipped or unverified.
+                                    rows.alreadyWorn = (rows.alreadyWorn or 0) + 1
+                                elseif
+                                    item
+                                    and (item.invType == invType or fits(slot, item.invType))
+                                    and item.link
+                                    and item.identity
+                                then
                                     local pilot = {
                                         slot = slot,
                                         item = item,
                                         group = group,
+                                        groupFor = groupFor,
                                         owned = {},
                                         sources = candidate.sources,
                                         readSource = candidate.readSource,

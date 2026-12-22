@@ -1195,6 +1195,7 @@ end
 
 assert(loadfile("tests/equip_per_me_r2.lua"))()(runtime, mainUi, world, fire, tick)
 assert(loadfile("tests/equip_per_me_manual.lua"))()(runtime, mainUi, fire)
+assert(loadfile("tests/equip_per_me_slots.lua"))()(runtime, mainUi)
 local upgrades = assert(findControl(runtime.L.upgrades))
 assert(upgrades.visible)
 do
@@ -3570,6 +3571,13 @@ do
                 "WaistSlot",
                 "LegsSlot",
                 "FeetSlot",
+                "Finger0Slot",
+                "Finger1Slot",
+                "Trinket0Slot",
+                "Trinket1Slot",
+                "MainHandSlot",
+                "SecondaryHandSlot",
+                "RangedSlot",
             }) do
                 expected[#expected + 1] = "PM " .. slot .. " | not_captured"
             end

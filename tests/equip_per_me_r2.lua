@@ -64,7 +64,7 @@ return function(runtime, ui, world, fire, tick)
         for _ in text:gmatch("\nPM [^\n]+") do
             count = count + 1
         end
-        assert(count == 10, "expected exactly ten pilot slots")
+        assert(count == #S.pilotSlots and count == 17, "expected exactly seventeen pilot slots")
         for _, slot in ipairs(S.pilotSlots) do
             local line = slotLine(text, slot)
             if absent then
@@ -108,6 +108,13 @@ return function(runtime, ui, world, fire, tick)
         WaistSlot = "INVTYPE_WAIST",
         LegsSlot = "INVTYPE_LEGS",
         FeetSlot = "INVTYPE_FEET",
+        Finger0Slot = "INVTYPE_FINGER",
+        Finger1Slot = "INVTYPE_FINGER",
+        Trinket0Slot = "INVTYPE_TRINKET",
+        Trinket1Slot = "INVTYPE_TRINKET",
+        MainHandSlot = "INVTYPE_WEAPONMAINHAND",
+        SecondaryHandSlot = "INVTYPE_WEAPONOFFHAND",
+        RangedSlot = "INVTYPE_RANGED",
     }
     local items, slots, equipment, candidates = {}, {}, {}, {}
     local source = { key = "fixture:quest", kind = "quest", state = "ready" }
