@@ -2,7 +2,7 @@
 
 **Version naming.** The internal release line is now **3.0.0** (minimum 3.0.0). The "1.0" names in this file, ROADMAP.md and TESTING.md (for example "Internal 1.0 release candidate" and `1.0.0-rc.N`) are historical scope labels for the milestone plan, not package versions.
 
-**Repository visibility (open owner decision).** The setup below assumes a private repository, but the repository is currently **public**. GitHub Actions artifacts of a public repository can be downloaded by any signed-in GitHub user, so a configured artifact exposes the guild digest. The owner has not decided between making the repository private, distributing the configured ZIP by hand without artifacts, or accepting the exposure (the digest is an access filter, not authentication, S2). Until then, treat configured artifacts as visible to anyone with a GitHub account.
+**Repository visibility (owner decision, 2026-12-22).** The repository stays **public** (owner: public source is expected for addons). Configured artifacts are produced by the `package.yml` workflow from the `VIPERIUM_GUILD_HASH` secret and can be downloaded by any signed-in GitHub user, so the guild digest is effectively public. This is accepted: the digest only lets someone confirm a guild name they already suspect; it is an access filter, not authentication (S2), and grants no access to guild data.
 
 ## Initial setup (owner)
 1. Create a private GitHub repository `Viperium`, default branch `main`. Initialize with README if needed, then replace with supplied README. Do not choose an arbitrary license: original-code project license is still undecided. Restrict repository access to collaborators. Enable 2FA on GitHub.
