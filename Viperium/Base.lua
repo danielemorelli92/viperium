@@ -1,6 +1,6 @@
 local _, addon = ...
 
-addon.version = "3.0.4"
+addon.version = "3.0.5"
 addon.minimumVersion = "3.0.0"
 addon.configuredGuildHash = nil
 -- The addon administrator configures permissions and the release floor. The

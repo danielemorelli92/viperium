@@ -1823,6 +1823,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.0.5",
+            lines = {
+                "Nuova intestazione con immagine e immagini di contesto in Gilda, Attunement, Reputazioni, Eventi e Bottini.",
+            },
+        },
+        {
             version = "3.0.4",
             lines = {
                 "Guidami rifatto: una finestra che puoi spostare, ridimensionare e comprimere, con passo attuale, materiali, passo successivo e mappa.",
