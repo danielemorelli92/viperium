@@ -846,6 +846,7 @@ function UI:buildNavigation(frame)
             Theme.buttonFont(tab, "tab")
             tab.marker = tab.underline
             tab:SetWidth(math.max(72, math.ceil(Theme.textWidth(tab.label, 8)) + 32))
+            tab.naturalWidth = tab:GetWidth()
             self.tabs[page] = tab
         end
     end
@@ -919,6 +920,20 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
         end
     end
 
+    -- Tabs give up side padding (down to 12 each) before they would leave a
+    -- narrow window.
+    local natural, shown = 0, 0
+    for _, page in ipairs(current.pages) do
+        local tab = self.tabs[page]
+        if tab.available then
+            natural, shown = natural + tab.naturalWidth + 2, shown + 1
+        end
+    end
+    local room = self.tabStrip:GetWidth()
+    local squeeze = 0
+    if shown > 0 and room and room > 0 and natural > room then
+        squeeze = math.min(20, math.ceil((natural - room) / shown))
+    end
     local x, count = 0, 0
     for _, group in ipairs(navigation) do
         for _, page in ipairs(group.pages) do
@@ -927,6 +942,7 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
             tab:SetShown(visible)
             if visible then
                 count = count + 1
+                tab:SetWidth(tab.naturalWidth - squeeze)
                 tab:ClearAllPoints()
                 tab:SetPoint("BOTTOMLEFT", x, 0)
                 x = x + tab:GetWidth() + 2
