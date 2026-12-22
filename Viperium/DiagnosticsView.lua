@@ -89,12 +89,15 @@ local function scrollTable(parent, columns)
     return panel
 end
 
-function View.new(core, frame, heading)
+function View.new(core, frame, heading, redraw)
     local sizes = Theme.sizes
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -sizes.padX, 64)
-    local self = setmetatable({ core = core, pane = pane, mode = "status", filter = "all" }, View)
+    local self = setmetatable(
+        { core = core, pane = pane, mode = "status", filter = "all", redraw = redraw or function() end },
+        View
+    )
     self.modes = Theme.segmented(pane, {
         { "status", L.diagnosticsStatus },
         { "log", L.diagnosticsLog },
@@ -104,7 +107,7 @@ function View.new(core, frame, heading)
     end)
     self.modes:SetPoint("TOPLEFT")
     self.owner = Theme.chip(pane, "sky", "")
-    self.owner:SetPoint("TOPRIGHT", 0, -7)
+    self.owner:SetPoint("LEFT", self.modes, "RIGHT", 12, 0)
 
     -- Status: four figures and the checks table.
     self.tiles = {}
@@ -123,8 +126,8 @@ function View.new(core, frame, heading)
 
     -- Technical log of one character.
     local character = CreateFrame("DropdownButton", nil, pane, "WowStyle1DropdownTemplate")
-    character:SetSize(190, 26)
-    character:SetPoint("TOPLEFT", 0, -34 - sizes.gap - 3)
+    character:SetSize(170, 30)
+    character:SetPoint("TOPLEFT", 0, -34 - sizes.gap - 1)
     character:SetDefaultText(L.diagnosticsCharacter)
     character:SetSelectionText(function()
         return L.diagnosticsCharacterNamed:format(self:characterName(self.character))
@@ -153,7 +156,7 @@ function View.new(core, frame, heading)
         addon.TechnicalLog.clear(core.settings, self.character)
         self:refresh()
     end, 30)
-    self.clear:SetPoint("TOPRIGHT", 0, -34 - sizes.gap - 1)
+    self.clear:SetPoint("TOPRIGHT", 0, -2)
     self.copy = Theme.actionButton(pane, "secondary", L.diagnosticsCopy, 110, function()
         if addon.DebugLog and type(addon.DebugLog.showReport) == "function" then
             addon.DebugLog.showReport(table.concat(self.logLines or {}, "\n"), L.liveChecksCopy)
@@ -214,11 +217,14 @@ local function placeTiles(view)
     view.tileWidth = width
     local gap = 12
     local tile = (width - gap * 3) / 4
+    -- Narrow tiles use a smaller figure so the value stays whole.
+    local style = tile >= 190 and "page" or tile >= 140 and "panel" or "button"
     for index = 1, 4 do
         local region = view.tiles[index]
         region:ClearAllPoints()
         region:SetPoint("TOPLEFT", (index - 1) * (tile + gap), -34 - Theme.sizes.gap)
         region:SetWidth(tile)
+        Theme.font(region.value, style)
     end
 end
 
@@ -406,7 +412,28 @@ function View:refresh()
     local status = self.mode ~= "log"
     self.modes.select(self.mode)
     Theme.setChip(self.owner, "sky", L.diagnosticsAdminOnly:format(addon.administratorName or ""))
-    self.owner:SetShown(type(addon.administratorName) == "string")
+    -- A narrow log toolbar keeps its room for Copia log and Svuota.
+    local narrow = (self.pane:GetWidth() or 0) < 640
+    self.owner:SetShown(type(addon.administratorName) == "string" and (self.mode ~= "log" or not narrow))
+    -- The debug rank preview (coordinator only) sits at the right of the
+    -- status toolbar.
+    if addon.DebugRole then
+        self.debugRole = addon.DebugRole.refresh(self.debugRole, self.pane, self.core, self.redraw)
+        local control = self.debugRole
+        if control then
+            local width = self.pane:GetWidth() or 0
+            local room = width - (self.modes:GetWidth() or 0) - 24
+            if self.owner:IsShown() then
+                room = room - (self.owner:GetWidth() or 0) - 12
+            end
+            control:ClearAllPoints()
+            control:SetPoint("TOPRIGHT", 0, -2)
+            control:SetSize(math.max(120, math.min(210, room)), 30)
+            if not status then
+                control:Hide()
+            end
+        end
+    end
     for _, tile in ipairs(self.tiles) do
         tile:SetShown(status)
     end

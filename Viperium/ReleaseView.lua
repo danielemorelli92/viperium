@@ -99,9 +99,20 @@ function View.new(core, frame, heading, dashboardMenu, onGuidamiPreference, wind
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -sizes.padX, 18)
     local self = setmetatable({ core = core, pane = pane, frame = frame, window = window, rows = {} }, View)
-    local panel = Theme.plate(pane)
-    panel:SetAllPoints()
-    self.panel = panel
+    local plate = Theme.plate(pane)
+    plate:SetAllPoints()
+    -- The rows scroll inside the panel when the window is short.
+    local scroll = CreateFrame("ScrollFrame", nil, plate, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 1, -1)
+    scroll:SetPoint("BOTTOMRIGHT", -1, 1)
+    Theme.styleScrollBar(scroll)
+    local panel = CreateFrame("Frame", nil, scroll)
+    panel:SetSize(1, 1)
+    scroll:SetScrollChild(panel)
+    scroll:HookScript("OnSizeChanged", function()
+        self:arrange()
+    end)
+    self.panel, self.plate, self.scroll = panel, plate, scroll
 
     local function section(caption)
         local strip = Theme.section(panel, caption)
@@ -218,10 +229,24 @@ function View:arrange()
         local region = entry.strip or entry.line
         if region:IsShown() then
             region:ClearAllPoints()
-            region:SetPoint("TOPLEFT", 1, -1 - y)
-            region:SetPoint("TOPRIGHT", -1, -1 - y)
+            region:SetPoint("TOPLEFT", 0, -y)
+            region:SetPoint("TOPRIGHT", 0, -y)
             y = y + region:GetHeight()
         end
+    end
+    local scroll = self.scroll
+    local visible = scroll:GetHeight() or 0
+    local overflow = visible > 0 and y > visible + 1
+    scroll:ClearAllPoints()
+    scroll:SetPoint("TOPLEFT", 1, -1)
+    scroll:SetPoint("BOTTOMRIGHT", overflow and -18 or -1, 1)
+    local width = (self.plate:GetWidth() or 0) - (overflow and 19 or 2)
+    self.panel:SetSize(math.max(1, width), math.max(1, y))
+    if scroll.ScrollBar then
+        scroll.ScrollBar:SetShown(overflow)
+    end
+    if not overflow and scroll:GetVerticalScroll() > 0 then
+        scroll:SetVerticalScroll(0)
     end
 end
 
