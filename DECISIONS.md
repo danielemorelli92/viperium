@@ -436,6 +436,8 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
 
 ## Maps and World of Tools (2026-12-22)
 
-- Owner: tighter World of Tools integration; map buttons must not open the client's map beside the addon's. Every map button goes through `WorldMap.open`, which opens the map the player's own map key opens. A key taken over by an addon is read through the public `GetBindingKey`/`GetBindingAction(key, true)` API and its button is clicked; otherwise, or on failure, the client's map opens on the zone. Simulated tests only: **NOT RUN** on Forever.
-- Limits: the map key carries no zone, so a replacement map opens where it chooses, and it is a toggle, so a press while that map is open may close it. "Apri nel diario" still opens the client's quest journal.
-- The World of Tools 1.3.6 license forbids using the package as a basis or reference for another addon, also with automated tools. Do not read its code for Viperium. An exact "open on this zone" needs the author's permission or a documented interface.
+- Owner: tighter World of Tools integration; map buttons must not open the client's map beside the addon's. Every map button goes through `WorldMap.open`.
+- The World of Tools license forbids using its code as a reference without written permission. The owner stated on 2026-12-22 that they hold permission from the authors of the reference addons, World of Tools included. No code is copied.
+- World of Tools 1.3.6 moves to its own map a place another addon marks on the client's map (`_fdjKey` and `target` on a canvas child). `WorldMap.open` marks the place that way, then opens the client's map: World of Tools closes it and centers its own there, also when already open. This relies on its internals, not on a documented interface; if they change, the client's map opens on the zone as without the addon.
+- Without coordinates the mark goes to the zone's center, named after the zone. "Apri nel diario" needs nothing: World of Tools already takes over the client's quest details.
+- Simulated tests only: **NOT RUN** on Forever.

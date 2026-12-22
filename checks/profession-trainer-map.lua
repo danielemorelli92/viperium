@@ -196,29 +196,37 @@ assert(table.concat(calls, ",") == "open:1454", table.concat(calls, ","))
 api.OpenWorldMap = nil
 view:showSkill(129)
 assert(not view.trainerMap.shown and not view.openMap.shown)
--- The map key taken over by another map addon: the buttons open that map,
--- and fall back to the client's when the key or the button is not usable.
+-- World of Tools: the place is marked on the client's map before it opens,
+-- with a fresh target each time; without the addon nothing is marked.
 do
-    local pressed = {}
+    local seen, timers = {}, {}
     local platform = { api = api, read = core.platform.read }
-    api.OpenWorldMap = function(map) pressed[#pressed + 1] = "native:" .. map end
-    api.GetBindingKey = function(name) return name == "TOGGLEWORLDMAP" and "M" or nil end
-    api.GetBindingAction = function(key, override)
-        assert(key == "M" and override == true)
-        return "CLICK OtherMapToggle:LeftButton"
+    local canvas = frame()
+    api.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    api.WorldMapFrame = { GetCanvas = function() return canvas end }
+    api.OpenWorldMap = function(map)
+        local marker = addon.WorldMap.marker
+        seen[#seen + 1] = { map = map, target = marker and marker.target }
     end
     combat = false
-    assert(addon.WorldMap.open(platform, 1411))
-    api.OtherMapToggle = { Click = function(_, mouse) pressed[#pressed + 1] = "other:" .. mouse end }
-    assert(addon.WorldMap.open(platform, 1411))
+    assert(addon.WorldMap.open(platform, 1445))
+    assert(seen[1].map == 1445 and not seen[1].target and not addon.WorldMap.marker)
+
+    api.WorldOfToolsAPI = {}
+    assert(addon.WorldMap.open(platform, 1445, 36.5, 30.4))
+    local first = seen[2].target
+    assert(addon.WorldMap.marker._fdjKey and first.mapID == 1445 and first.label == zones[1445])
+    assert(math.abs(first.x - 0.365) < 1e-9 and math.abs(first.y - 0.304) < 1e-9)
+    assert(addon.WorldMap.open(platform, 1454, nil, nil, "Maestro"))
+    local second = seen[3].target
+    assert(second ~= first and second.x == 0.5 and second.y == 0.5 and second.label == "Maestro")
+    -- An older timer leaves the newer target alone; its own clears it.
+    timers[1]()
+    assert(addon.WorldMap.marker.target == second)
+    timers[2]()
+    assert(rawget(addon.WorldMap.marker, "target") == nil and not addon.WorldMap.marker:IsShown())
     combat = true
-    assert(not addon.WorldMap.open(platform, 1411))
-    combat = false
-    api.OtherMapToggle.Click = function() error("broken") end
-    assert(addon.WorldMap.open(platform, 1411))
-    api.GetBindingAction = function() return "TOGGLEWORLDMAP" end
-    assert(addon.WorldMap.open(platform, 1411))
-    assert(table.concat(pressed, ",") == "native:1411,other:LeftButton,native:1411,native:1411")
+    assert(not addon.WorldMap.open(platform, 1445) and #seen == 3)
 end
 
 print("PASS Professioni: Mostra sulla mappa apre la zona del maestro e mette il segnalino senza toccare quello del giocatore")

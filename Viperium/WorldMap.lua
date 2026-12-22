@@ -3,29 +3,55 @@ local WorldMap = {}
 addon.WorldMap = WorldMap
 
 -- The one way Viperium opens a map. Pages call these functions and never
--- the client's map API, so every button lands on the same map: the one the
--- player's own map key opens.
+-- the client's map API, so every button lands on the same map: the client's,
+-- or World of Tools' own when it holds the map key.
 
 local function nativeOpener(api)
     local open = api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap)
     return type(open) == "function" and open or nil
 end
 
--- An addon that replaces the world map takes over the map key with a click
--- on its own button. The client reports that through its public binding API,
--- so no addon is named or inspected here. Returns the button and the mouse
--- button to click it with, or nil while the key opens the client's map.
-local function replacement(platform)
+-- World of Tools moves to its map a place that another addon marks on the
+-- client's map as it opens: it reads `_fdjKey` and `target` from a shown child
+-- of the map canvas (seen in 1.3.6, used with its author's permission), closes
+-- the client's map and centers its own there, open already or not. When it
+-- does not (option off, map key left to the game, controller), the client's
+-- map simply stays open on the zone.
+local function announce(platform, map, x, y, label)
     local api = platform.api
-    local key = platform:read(api.GetBindingKey, "TOGGLEWORLDMAP")
-    local action = type(key) == "string" and platform:read(api.GetBindingAction, key, true)
-    local name, mouse
-    if type(action) == "string" then
-        name, mouse = action:match("^CLICK ([^:]+):?(.*)$")
+    local frame = api.WorldMapFrame
+    if type(api.WorldOfToolsAPI) ~= "table" or type(frame) ~= "table" then
+        return
     end
-    local button = name and api[name]
-    if type(button) == "table" and type(button.Click) == "function" then
-        return button, mouse ~= "" and mouse or "LeftButton"
+    local canvas = type(frame.GetCanvas) == "function" and platform:read(frame.GetCanvas, frame)
+    if type(canvas) ~= "table" then
+        return
+    end
+    local marker = WorldMap.marker
+    if not marker then
+        marker = CreateFrame("Frame", nil, canvas)
+        marker:SetSize(1, 1)
+        marker:SetPoint("CENTER")
+        marker._fdjKey = "Viperium"
+        WorldMap.marker = marker
+    end
+    -- Each target is taken once, so every press needs a table of its own.
+    local target = {
+        mapID = map,
+        x = (x or 50) / 100,
+        y = (y or 50) / 100,
+        label = label or addon.NameCatalog.zoneName(platform, map) or addon.L.title,
+        markerType = "place",
+    }
+    marker.target = target
+    marker:Show()
+    if type(api.C_Timer) == "table" and type(api.C_Timer.After) == "function" then
+        api.C_Timer.After(1, function()
+            if marker.target == target then
+                marker.target = nil
+                marker:Hide()
+            end
+        end)
     end
 end
 
@@ -72,31 +98,29 @@ end
 
 --- Whether a zone can be shown: buttons hide when it cannot.
 function WorldMap.available(platform)
-    return nativeOpener(platform.api) ~= nil or replacement(platform) ~= nil
+    return nativeOpener(platform.api) ~= nil
 end
 
 --- Opens the map on a zone (uiMapID) and, with coordinates (0-100), pins
---- the spot. A replacement map opens where it chooses: its key carries no
---- zone. Returns true when a map was asked to open; nothing happens in
+--- the spot; `label` names it on World of Tools' map (the zone's name by
+--- default). Returns true when a map was asked to open; nothing happens in
 --- combat.
-function WorldMap.open(platform, map, x, y)
-    if not WorldMap.available(platform) or not addon.isInteger(map, 1, 100000) then
+function WorldMap.open(platform, map, x, y, label)
+    local open = nativeOpener(platform.api)
+    if not open or not addon.isInteger(map, 1, 100000) then
         return false
     end
     local combat = platform:read(platform.api.InCombatLockdown)
     if combat == true or combat == 1 then
         return false
     end
-    local button, mouse = replacement(platform)
-    if not button or not pcall(button.Click, button, mouse) then
-        local open = nativeOpener(platform.api)
-        if not open then
-            return false
-        end
-        platform:read(open, map)
-    end
     x, y = coordinate(x), coordinate(y)
-    if x and y then
+    if not (x and y) then
+        x, y = nil, nil
+    end
+    announce(platform, map, x, y, label)
+    platform:read(open, map)
+    if x then
         placePin(platform, map, x, y)
     end
     return true
