@@ -456,13 +456,16 @@ membersWindow:SetSize(916, 622)
 local savedWidth, savedHeight = membersWindow:GetWidth(), membersWindow:GetHeight()
 do
     membersTab.scripts.OnClick(membersTab)
-    local online = assert(activeControl(runtime.L.membersFilter.online))
-    local directory = online.parent
+    local online = assert(activeControl(runtime.L.membersOnlineCount:format(1)))
+    local directory = online.parent.parent
     local all = assert(activeControl(runtime.L.membersFilter.all))
-    local offline = assert(activeControl(runtime.L.membersFilter.offline))
     local filter = assert(activeControl(runtime.L.membersMoreFilters))
+    local needChips = {}
+    for key, caption in pairs(runtime.L.membersNeeds) do
+        needChips[key] = activeControl(caption)
+    end
     local search = nil
-    local dropdowns, levelInputs, rows, headers = {}, {}, {}, {}
+    local dropdowns, levelInputs, rows = {}, {}, {}
     local function click(control)
         assert(shown(control) and control.enabled ~= false)
         control.scripts.OnClick(control)
@@ -484,13 +487,6 @@ do
         end
     end
     local nextPage
-    local headerLabels = {
-        [runtime.L.memberName] = true,
-        [runtime.L.memberLevel] = true,
-        [runtime.L.memberClass] = true,
-        [runtime.L.memberRank] = true,
-        [runtime.L.memberPresence] = true,
-    }
     for _, widget in ipairs(widgets) do
         if ancestor(widget, directory) then
             if widget.kind == "EditBox" and widget.parent == directory then
@@ -503,15 +499,13 @@ do
                 rows[#rows + 1] = widget
             elseif widget.tooltip == runtime.L.membersNext then
                 nextPage = widget
-            elseif headerLabels[widget.text] then
-                headers[widget.text] = widget.parent
             end
         end
     end
     local row = rows[1]
-    local cell, levelCell, classCell = row[1], row[2], row[3]
+    local cell, levelCell, statusCell = row[1], row[2], row[3]
     local secondCell = rows[2][1]
-    assert(online.underline:IsShown() and not all.underline:IsShown())
+    assert(online.selected and not all.selected)
     equal(cell.text, player.name)
     assert(not shown(rows[2]) and not shown(nextPage))
     assert(not shown(dropdowns[1]))
@@ -539,50 +533,51 @@ do
     equal(cell.text, "")
     searchFor("")
     click(all)
-    assert(all.underline:IsShown() and not online.underline:IsShown())
+    assert(all.selected and not online.selected)
+    -- Everyone: online first, then by name; one meta line per member.
+    equal(cell.text, player.name)
+    equal(levelCell.text, tostring(player.level))
     assert(visibleText(directory, "Offline da 1 ora") and visibleText(directory, "Offline da 2 ore"))
     assert(shown(nextPage) and nextPage.enabled)
-    click(nextPage)
+    while nextPage.enabled do
+        click(nextPage)
+    end
     assert(cell.text:match("^Tester"))
     assert(not nextPage.enabled)
-    local function sortBy(caption)
-        click(assert(headers[caption]))
-    end
-    sortBy(runtime.L.memberName)
-    equal(cell.text, "Tester11 Fixture")
-    sortBy(runtime.L.memberName)
-    equal(cell.text, player.name)
-    sortBy(runtime.L.memberRank)
-    equal(secondCell.text, "Tester05 Fixture")
-    sortBy(runtime.L.memberRank)
-    equal(cell.text, "Tester01 Fixture")
-    sortBy(runtime.L.memberPresence)
-    equal(secondCell.text, "Tester08 Fixture")
-    sortBy(runtime.L.memberPresence)
-    equal(cell.text, "Tester01 Fixture")
-    sortBy(runtime.L.memberLevel)
-    equal(cell.text, "Tester01 Fixture")
-    equal(levelCell.text, "9")
-    sortBy(runtime.L.memberLevel)
-    equal(cell.text, "Tester02 Fixture")
-    equal(levelCell.text, "60")
-    sortBy(runtime.L.memberClass)
-    equal(cell.text, player.name)
-    equal(classCell.text, "Guerriero")
-    sortBy(runtime.L.memberClass)
-    equal(cell.text, "Tester02 Fixture")
-    equal(classCell.text, "Paladino")
-    sortBy(runtime.L.memberName)
+    -- "Mi serve": a need narrows the list to the members who can help.
+    assert(needChips.tank and needChips.healer and needChips.artisan)
+    click(needChips.healer)
+    assert(visibleText(directory, runtime.L.membersCanHelpCount:format(0)))
+    equal(cell.text, "")
+    click(needChips.healer)
+    assert(not visibleText(directory, runtime.L.membersCanHelpCount:format(0)))
+    -- A wide page previews the chosen member in the side card.
+    membersWindow:SetSize(1044, 707)
+    tick()
+    searchFor("Tester01")
+    click(row)
+    assert(visibleText(directory, runtime.L.membersGrowth))
+    assert(visibleText(directory, runtime.L.membersOfMax:format(9, 60)))
+    assert(activeControl(runtime.L.membersProfileLink))
+    assert(activeControl(runtime.L.profileContact))
+    assert(activeControl(runtime.L.profileInvite).enabled == false)
+    searchFor("")
+    membersWindow:SetSize(savedWidth, savedHeight)
+    tick()
     click(filter)
     membersWindow:SetSize(724, 542)
     tick()
     assert(shown(dropdowns[1]))
-    assert(shown(rows[3]) and not shown(rows[4]))
+    local compactRows = 0
+    for _, candidate in ipairs(rows) do
+        compactRows = compactRows + (shown(candidate) and 1 or 0)
+    end
+    assert(compactRows >= 2)
     local compactProfession, compactClass = dropdowns[3]:GetWidth(), dropdowns[1]:GetWidth()
     membersWindow:SetSize(1044, 707)
     tick()
     assert(dropdowns[3]:GetWidth() > compactProfession and dropdowns[1]:GetWidth() > compactClass)
-    assert(shown(rows[4]))
+    assert(shown(rows[compactRows + 1]))
     membersWindow:SetSize(savedWidth, savedHeight)
     tick()
     choose(dropdowns[1], runtime.L.membersClassOption:format("Mago"))
@@ -597,8 +592,10 @@ do
     choose(dropdowns[2], runtime.L.membersRankOption:format("Native leader"))
     equal(cell.text, "")
     click(assert(activeControl(runtime.L.membersResetFilters)))
-    equal(cell.text, "Tester01 Fixture")
-    assert(all.underline:IsShown())
+    -- Everyone lists online, then mobile, then offline members.
+    equal(cell.text, "Tester08 Fixture")
+    equal(rows[2][1].text, "Tester01 Fixture")
+    assert(all.selected)
     searchFor("")
     choose(dropdowns[3], runtime.L.membersProfessionOption:format("Estrazione"))
     equal(cell.text, "Tester03 Fixture")
@@ -612,7 +609,7 @@ do
     choose(dropdowns[3], runtime.L.membersAllProfessions)
     searchFor("Tester.")
     equal(cell.text, "")
-    click(offline)
+    click(all)
     searchFor(" tEsTeR01-Fixture ")
     equal(cell.text, "Tester01 Fixture")
     equal(levelCell.text, "9")
@@ -666,10 +663,10 @@ do
     assert(not activeControl(runtime.L.upgradeCompare))
     click(back)
     equal(cell.text, "Tester01 Fixture")
-    assert(row.marker:IsShown() and offline.underline:IsShown())
+    assert(row.marker:IsShown() and all.selected)
     searchFor("Tester03")
     equal(levelCell.text, runtime.L.none)
-    equal(classCell.text, runtime.L.none)
+    assert(statusCell.text ~= "")
     click(row)
     profileText("Estrazione")
     profileText("45 / 75")
@@ -830,7 +827,11 @@ do
     equal(cell.text, "")
     typeLevel(levelInputs[3], "")
     choose(dropdowns[4], runtime.L.membersAllCombatRoles)
-    click(offline)
+    click(needChips.healer)
+    assert(visibleText(directory, runtime.L.membersCanHelpCount:format(1)))
+    equal(cell.text, player.name)
+    click(needChips.healer)
+    click(all)
     searchFor("Tester01")
     click(row)
     profileText("Offline da 1 ora")
@@ -1410,30 +1411,30 @@ local crafting = assert(findControl(runtime.L.crafting))
 assert(crafting.visible)
 crafting.scripts.OnClick(crafting)
 do
-    local registration = assert(activeControl(runtime.L.craftRegistration))
-    registration.scripts.OnClick(registration)
-    local intro, professions
+    -- The artisan profile opens from the button at the end of the tab strip.
+    local profileButton = assert(activeControl(runtime.L.craftMyProfile))
+    profileButton.scripts.OnClick(profileButton)
+    local card
     for _, widget in ipairs(widgets) do
-        if widget.text == runtime.L.craftRegistrationIntro then
-            intro = widget
-        elseif
-            widget.text == runtime.L.craftRegistrationLine:format("Forgiatura", runtime.L.craftInactive)
-        then
-            professions = widget.parent.parent
+        if widget.text == "Forgiatura" and shown(widget) and widget.parent.toggle then
+            card = widget.parent
         end
     end
-    assert(intro and shown(intro))
-    assert(professions and shown(professions))
+    assert(
+        card
+            and card.kind.text
+                == runtime.L.craftKindLine:format(runtime.L.craftKindProduction, runtime.L.craftNotRegistered)
+    )
+    local professions = card.parent
     local scroll = professions.parent
     for _, width in ipairs({ 460, 855 }) do
         scroll.scripts.OnSizeChanged(scroll, width)
         equal(professions:GetWidth(), width)
     end
-    -- The page's own board tab (the shell tab of the page shares its caption).
-    local orders = mainUi.crafting.tabs.board
-    assert(shown(orders) and orders.text == runtime.L.craftBoard)
-    orders.scripts.OnClick(orders)
-    assert(not shown(intro))
+    -- The page's own tabs are gone: the shell tab strip holds Ordini and Ricette.
+    equal(mainUi.crafting.tabs, nil)
+    profileButton.scripts.OnClick(profileButton)
+    assert(not shown(card))
 end
 do
     local nativeItems, nativeBind = env.C_Item, env.Enum.ItemBind
@@ -1491,12 +1492,12 @@ do
         local button = assert(activeControl(label), label)
         button.scripts.OnClick(button)
     end
-    local newOrder = assert(activeControl(runtime.L.craftNew))
+    local newOrder = assert(activeControl(runtime.L.craftNewButton))
     local pane = newOrder.parent.parent
     newOrder.scripts.OnClick(newOrder)
     local offer
     for _, widget in ipairs(frames) do
-        if widget.entry and widget.title and shown(widget) and widget.parent == newOrder.parent then
+        if widget.entry and widget.title and shown(widget) and widget.subtitle then
             equal(widget.title:GetText(), "Guanti artigiani")
             equal(widget.subtitle:GetText(), "Conciatura")
             offer = widget
@@ -1505,10 +1506,11 @@ do
     assert(offer)
     offer.scripts.OnClick(offer)
     local details = assert(activeControl("Guanti artigiani")).parent
+    -- Two field columns on a wide page, one on a narrow one.
     pane.scripts.OnSizeChanged(pane, 780, 560)
-    assert(details:GetWidth() < 470)
+    equal(mainUi.crafting.draftCompact, false)
     pane.scripts.OnSizeChanged(pane, 470, 355)
-    equal(details:GetWidth(), 470)
+    equal(mainUi.crafting.draftCompact, true)
     local notes
     for _, field in ipairs(frames) do
         if field.kind == "EditBox" and field.parent == details then
@@ -1517,18 +1519,17 @@ do
         end
     end
     assert(notes):SetText("Note di prova")
-    click(runtime.L.craftMaterialCount:format(0))
     local empty = false
     for _, widget in ipairs(widgets) do
         empty = empty or widget.text == runtime.L.craftNoMaterials and shown(widget)
     end
     assert(empty)
-    click(runtime.L.craftAddMaterial)
+    click(runtime.L.craftAddShort)
     pickName("Tela di lino")
     click(runtime.L.craftSaveMaterial)
-    assert(activeControl(runtime.L.craftMaterialDraft:format("Tela di lino", 1, 0)))
-    click(runtime.L.calendarBack)
-    assert(activeControl(runtime.L.craftMaterialCount:format(1)))
+    -- Saving returns to the form, where the material has its provider switch.
+    assert(activeControl("Tela di lino"))
+    assert(activeControl(runtime.L.craftArtisanProvides).selected)
     assert(activeControl("Guanti artigiani"))
     local create = assert(activeControl(runtime.L.craftCreateSubmit))
     create.scripts.OnClick(create)
@@ -1556,6 +1557,36 @@ do
         end
     end
     assert(saved)
+    -- The new order opens on its detail: steps, the order seal and its history.
+    local craftingView = mainUi.crafting
+    equal(craftingView.screen, "detail")
+    equal(craftingView.detailCrumb.place.text, runtime.L.craftOrderOf:format(player.name))
+    equal(craftingView.nodes[1].mark.text, "✓")
+    equal(craftingView.nodes[2].mark.text, "2")
+    -- The narrow page shows one panel at a time: the history is a link away.
+    assert(not shown(craftingView.timeline[1]))
+    click(runtime.L.craftHistoryTitle)
+    assert(shown(craftingView.timeline[1]) and not shown(craftingView.nodes[1]))
+    click(runtime.L.craftProgress)
+    assert(not activeControl(runtime.L.craftActions))
+    -- Back on the board the order wears its state chip, one row, no menu.
+    click(runtime.L.craftCrumbOrders)
+    click(runtime.L.craftAllShort)
+    local row = craftingView.board.rows[1]
+    assert(shown(row))
+    equal(row.chips[1].label.text, runtime.L.craftStateChips.open)
+    equal(row.title.text, "Guanti artigiani ×1")
+    -- A wide page previews the order in the side card instead of opening it.
+    pane.scripts.OnSizeChanged(pane, 900, 500)
+    craftingView:refresh()
+    local board = craftingView.board
+    assert(shown(board.side) and board.sideName.text == "Guanti artigiani")
+    row.scripts.OnClick(row)
+    equal(craftingView.screen, "board")
+    click(runtime.L.craftOpenDetail)
+    equal(craftingView.screen, "detail")
+    assert(shown(craftingView.timeline[1]) and shown(craftingView.nodes[1]))
+    click(runtime.L.craftCrumbOrders)
     env.C_Item, env.Enum.ItemBind = nativeItems, nativeBind
 end
 player.registerCode = 0
@@ -1641,17 +1672,21 @@ do
         return { parentProfessionID = 164 }
     end
     recipeExchange.scripts.OnClick(recipeExchange)
-    local missing = assert(activeControl("Progetto del collaudo · " .. runtime.L.recipeNoOffer))
+    -- A table row: name, then where to find the recipe, then its one action.
+    local missing = assert(activeControl("Progetto del collaudo"))
+    equal(missing.where.text, runtime.L.recipeNoOffer)
     local request = assert(activeControl(runtime.L.recipeCreateWish))
     request.scripts.OnClick(request)
-    for _, widget in ipairs(widgets) do
-        if widget.kind == "EditBox" and widget.parent == missing.parent and shown(widget) then
-            widget:SetText("nessuna corrispondenza")
-            widget.scripts.OnTextChanged(widget, true)
-            break
-        end
-    end
+    local search = mainUi.recipeExchange.search
+    assert(shown(search))
+    search:SetText("nessuna corrispondenza")
+    search.scripts.OnTextChanged(search, true)
     assert(not activeControl(runtime.L.recipeCreateWish))
+    search:SetText("")
+    search.scripts.OnTextChanged(search, true)
+    missing.scripts.OnClick(missing)
+    local exchange = mainUi.recipeExchange
+    assert(shown(exchange.side) and exchange.detailName.text == "Progetto del collaudo")
     runtime.RecipeItems[164] = catalogue
     env.C_Item, env.Enum.ItemClass = oldItems, oldClass
     env.C_TradeSkillUI.GetRecipeInfo = oldRecipeInfo

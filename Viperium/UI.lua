@@ -126,6 +126,13 @@ local function makePage(ui, name)
         return view.new(core, frame, heading, function()
             ui:navigate("overview")
         end)
+    elseif name == "recipeExchange" then
+        return view.new(core, frame, heading, function()
+            ui:navigate("crafting")
+            if ui.page == "crafting" then
+                ui.crafting:show("registration")
+            end
+        end)
     elseif name == "rewardRecipeMaterials" then
         local professions = view.new(core, frame, heading)
         professions.guidamiChanged = function()
@@ -1659,7 +1666,7 @@ function UI:navigate(page, card, target)
     elseif page == "groups" and target then
         self.groups:select(target)
     elseif page == "crafting" then
-        self.crafting.filter = card == "orders" and 3 or card == "personal" and 2 or 5
+        self.crafting.filter = card == "personal" and "mine" or "forMe"
         self.crafting:show("board")
     elseif page == "groups" then
         self.groups.kind = card == "help" and "help" or nil

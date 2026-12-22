@@ -3,7 +3,7 @@ local L = addon.L
 local Theme, colors = addon.Theme, addon.Theme.colors
 local Widgets, ProfileView = addon.Widgets, addon.ProfileView
 local display, memberStatus = Widgets.display, ProfileView.memberStatus
-local rowHeight, maxRows = 27, 21
+local rowHeight, maxRows, sideWidth, wideWidth = 48, 14, 260, 700
 local advancedKeys = {
     "memberClassFilter",
     "memberRankFilter",
@@ -13,6 +13,8 @@ local advancedKeys = {
     "memberMaxLevel",
     "memberRecipeQuery",
 }
+-- "Mi serve" needs, in chip order.
+local needs = { "tank", "healer", "artisan", "near", "quests" }
 local Directory = addon.MemberDirectory
 local professionRows, combatRole = Directory.professionRows, Directory.combatRole
 local MembersView = {}
@@ -24,6 +26,7 @@ function MembersView.new(core, frame, heading, openCrafting, openComparison)
         core = core,
         frame = frame,
         heading = heading,
+        needs = {},
     }, MembersView)
     self.profileFor = function(guid)
         return core.profiles:memberProfile(guid)
@@ -170,137 +173,213 @@ function MembersView:resetFilters()
     self:refresh()
 end
 
-local columns = {
-    { heading = L.memberName, field = "nameKey" },
-    { heading = L.memberLevel, field = "level" },
-    { heading = L.memberClass, field = "className" },
-    { heading = L.memberRank, field = "rankOrder" },
-    { heading = L.memberPresence, field = "presence" },
-}
+local function memberRow(self, parent)
+    local row = Theme.tableRow(parent, function(control)
+        if control.member then
+            self:chooseMember(control.member.guid)
+        end
+    end)
+    row:SetHeight(rowHeight)
+    row.avatar = Theme.avatar(row, 32)
+    row.avatar:SetPoint("LEFT", 12, 0)
+    row[1] = Theme.text(row, "body", colors.text)
+    row[1]:SetPoint("TOPLEFT", 56, -8)
+    row[1]:SetWordWrap(false)
+    row[2] = Theme.text(row, "body", colors.muted)
+    row[2]:SetPoint("LEFT", row[1], "RIGHT", 6, 0)
+    row[3] = Theme.text(row, "meta", colors.muted)
+    row[3]:SetPoint("BOTTOMLEFT", 56, 8)
+    row[3]:SetWordWrap(false)
+    row.marker = row.selection.LEFT
+    row.chevron = Theme.icon(row, "right", 14, colors.muted)
+    row.chevron:SetPoint("RIGHT", -8, 0)
+    row.chips = {}
+    for index = 1, 3 do
+        local chip = Theme.chip(row, "grey", "")
+        chip:SetPoint("RIGHT", index == 1 and -28 or 0, 0)
+        row.chips[index] = chip
+    end
+    row.chips[2]:SetPoint("RIGHT", row.chips[1], "LEFT", -6, 0)
+    row.chips[3]:SetPoint("RIGHT", row.chips[2], "LEFT", -6, 0)
+    row:Hide()
+    return row
+end
 
 function MembersView:buildTable(parent)
-    local header = CreateFrame("Frame", nil, parent)
-    header:SetHeight(23)
-    Theme.rectangle(header, colors.header):SetAllPoints()
+    local list = Theme.plate(parent)
+    self.listPanel = list
+    local header = CreateFrame("Frame", nil, list)
+    header:SetPoint("TOPLEFT", 1, -1)
+    header:SetPoint("TOPRIGHT", -1, -1)
+    header:SetHeight(Theme.sizes.tableHeader)
+    Theme.rectangle(header, Theme.hex("#0A0F0D", 0.35)):SetAllPoints()
+    Theme.line(header, "BOTTOM", colors.divider)
     self.tableHeader = header
-    self.memberHeaders, self.membersRows = {}, {}
-    for _, column in ipairs(columns) do
-        local field = column.field
-        local control = Theme.surface(header, function()
-            self.memberDescending = self.memberSort == field and not self.memberDescending
-            self.memberSort, self.membersPage = field, 1
-            self:refresh()
-        end)
-        control:SetHeight(23)
-        control.fill:SetColorTexture(unpack(colors.header))
-        local label = Theme.label(control, "GameFontHighlightSmall", colors.gold)
-        label:SetPoint("LEFT", 0, 0)
-        label:SetText(column.heading)
-        local arrow = control:CreateTexture(nil, "OVERLAY")
-        arrow:SetSize(9, 8)
-        arrow:SetPoint("LEFT", label, "RIGHT", 4, 0)
-        arrow:SetTexture("Interface\\Buttons\\UI-SortArrow")
-        self.memberHeaders[field] = { button = control, arrow = arrow }
-    end
+    self.listCaption = Theme.text(header, "label", colors.muted)
+    self.listCaption:SetPoint("LEFT", 12, 0)
+    self.membersRows = {}
     for index = 1, maxRows do
-        local row = Theme.surface(parent, function(control)
-            if control.member then
-                self:openMember(control.member.guid)
-            end
-        end)
-        row:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -(index - 1) * rowHeight - 2)
-        row:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -(index - 1) * rowHeight - 2)
-        row:SetHeight(rowHeight - 1)
-        row.chevron = Theme.icon(row, "right", 14, colors.muted)
-        row.chevron:SetPoint("RIGHT", -4, 0)
-        row.marker = Theme.rectangle(row, colors.mint, "ARTWORK")
-        row.marker:SetWidth(2)
-        row.marker:SetPoint("TOPLEFT")
-        row.marker:SetPoint("BOTTOMLEFT")
-        for cell = 1, #columns do
-            local label = Theme.label(row, "GameFontHighlight", cell == 1 and colors.text or colors.muted)
-            label:SetWordWrap(false)
-            row[cell] = label
-        end
-        row:Hide()
+        local row = memberRow(self, list)
+        row:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -(index - 1) * rowHeight)
+        row:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -(index - 1) * rowHeight)
         self.membersRows[index] = row
     end
 end
 
+function MembersView:buildSide(pane)
+    local side = Theme.panel(pane, "")
+    side:SetWidth(sideWidth)
+    self.side = side
+    local body = side.body
+    self.sideProfile = Theme.link(side.header, L.membersProfileLink, function()
+        if self.previewGuid then
+            self:openMember(self.previewGuid)
+        end
+    end)
+    self.sideProfile:SetPoint("RIGHT", -Theme.sizes.panelPadding, 0)
+    self.sideChips = {}
+    for index = 1, 3 do
+        self.sideChips[index] = Theme.chip(body, "grey", "")
+    end
+    self.helpCaption = Theme.text(body, "label", colors.muted)
+    self.helpCaption:SetText(L.membersCanHelp)
+    self.helpRows = {}
+    for index = 1, 3 do
+        local line = CreateFrame("Frame", nil, body)
+        line:SetHeight(18)
+        line.icon = Theme.icon(line, "quest", 14, colors.gold)
+        line.icon:SetPoint("LEFT")
+        line.label = Theme.text(line, "meta", colors.text)
+        line.label:SetPoint("LEFT", 20, 0)
+        line.label:SetPoint("RIGHT")
+        line.label:SetWordWrap(false)
+        self.helpRows[index] = line
+    end
+    self.growthCaption = Theme.text(body, "label", colors.muted)
+    self.growthCaption:SetText(L.membersGrowth)
+    self.growth = {}
+    for index = 1, 3 do
+        local item = CreateFrame("Frame", nil, body)
+        item:SetHeight(26)
+        item.name = Theme.text(item, "meta", colors.text)
+        item.name:SetPoint("TOPLEFT")
+        item.value = Theme.text(item, "meta", colors.muted)
+        item.value:SetPoint("TOPRIGHT")
+        item.value:SetJustifyH("RIGHT")
+        item.bar = Theme.progress(item, 6)
+        item.bar:SetPoint("BOTTOMLEFT")
+        item.bar:SetPoint("BOTTOMRIGHT")
+        self.growth[index] = item
+    end
+    local api = self.core.platform.api
+    local chat, party = api.ChatFrameUtil, api.C_PartyInfo
+    local function send(method, online)
+        local member = self.previewMember
+        if
+            member
+            and self.core:verified()
+            and member.guid ~= self.core.character
+            and (not online or member.presence == "memberStatusOnline")
+        then
+            self.core.platform:read(method, member.target)
+        end
+    end
+    self.sideContact = Theme.actionButton(body, "primary", L.profileContact, 110, function()
+        send(chat and chat.SendTell)
+    end, 34)
+    self.sideInvite = Theme.actionButton(body, "secondary", L.profileInvite, 110, function()
+        send(party and party.InviteUnit, true)
+    end, 34)
+    self.sideContact:SetPoint("BOTTOMLEFT")
+    self.sideInvite:SetPoint("BOTTOMRIGHT")
+    self.canContact = chat and type(chat.SendTell) == "function"
+    self.canInvite = party and type(party.InviteUnit) == "function"
+end
+
 function MembersView:build(frame, heading, openCrafting, openComparison)
+    local sizes = Theme.sizes
     local pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
-    pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 20)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
+    pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -sizes.padX, sizes.frame + sizes.padBottom)
     pane:Hide()
     local directory = CreateFrame("Frame", nil, pane)
     directory:SetAllPoints()
     self.pane, self.directoryPane = pane, directory
     self.membersPage, self.memberQuery, self.memberRecipeQuery = 1, "", ""
-    self.memberFilter, self.memberSort, self.memberDescending = "online", "nameKey", false
-    local searchLabel = Theme.label(directory, "GameFontHighlightSmall", colors.gold)
-    searchLabel:SetText(L.membersSearch)
-    searchLabel:SetPoint("TOPLEFT", 0, -9)
-    self.membersSearch = self:input(directory, 72, function(value)
-        self.memberQuery = addon.asciiLower(addon.trim((value:gsub("%-", " "))))
-    end)
-    self.membersSearch:SetPoint("TOPLEFT", searchLabel, "TOPRIGHT", 10, 6)
-    self.filtersToggle = Widgets.button(directory, L.membersMoreFilters, 120, function()
-        self.filtersOpen = not self.filtersOpen
+    self.memberFilter = "online"
+    self.membersSearch = Theme.input(directory, 200, L.membersSearch, 72)
+    self.membersSearch:SetPoint("TOPLEFT")
+    self.membersSearch:HookScript("OnTextChanged", function(box)
+        self.memberQuery = addon.asciiLower(addon.trim(((box:GetText() or ""):gsub("%-", " "))))
         self.membersPage = 1
         self:refresh()
     end)
-    self.filtersToggle:SetPoint("TOPRIGHT")
-    self.membersSearch:SetPoint("TOPRIGHT", self.filtersToggle, "TOPLEFT", -10, -2)
-    self.presence = {}
-    local previous
-    for _, key in ipairs({ "online", "all", "offline" }) do
-        local control = Theme.tab(directory, L.membersFilter[key], 91, function()
-            self.memberFilter, self.membersPage = key, 1
+    self.filtersToggle = Theme.actionButton(directory, "secondary", L.membersMoreFilters, 96, function()
+        self.filtersOpen = not self.filtersOpen
+        self.membersPage = 1
+        self:refresh()
+    end, 34)
+    self.filtersToggle:SetPoint("LEFT", self.membersSearch, "RIGHT", 10, 0)
+    self.presence = Theme.segmented(directory, 34, function(key)
+        self.memberFilter, self.membersPage = key, 1
+        self:refresh()
+    end)
+    self.presence:SetPoint("TOPRIGHT")
+    self.presence:set({ { "online", L.membersFilter.online }, { "all", L.membersFilter.all } })
+    self.needLabel = Theme.text(directory, "meta", colors.muted)
+    self.needLabel:SetPoint("LEFT", directory, "TOPLEFT", 0, -60)
+    self.needLabel:SetText(L.membersNeed)
+    self.needChips = {}
+    for _, key in ipairs(needs) do
+        local chip = Theme.chipButton(directory, "grey", L.membersNeeds[key], function()
+            self.needs[key] = not self.needs[key] or nil
+            self.membersPage = 1
             self:refresh()
         end)
-        if previous then
-            control:SetPoint("LEFT", previous, "RIGHT", 5, 0)
-        else
-            control:SetPoint("TOPLEFT", 0, -33)
-        end
-        self.presence[key], previous = control, control
+        self.needChips[key] = chip
     end
-    local summary = Theme.label(directory, "GameFontHighlightSmall", colors.muted)
-    summary:SetPoint("LEFT", previous, "RIGHT", 8, 0)
-    summary:SetPoint("RIGHT", directory, "TOPRIGHT", 0, -46)
-    summary:SetJustifyH("RIGHT")
-    summary:SetWordWrap(false)
-    self.membersSummary = summary
 
     local filters = Theme.plate(directory)
-    filters:SetPoint("TOPLEFT", 0, -70)
-    filters:SetPoint("TOPRIGHT", 0, -70)
+    filters:SetPoint("TOPLEFT", 0, -76)
+    filters:SetPoint("TOPRIGHT", 0, -76)
     filters:SetHeight(92)
     self.filtersPanel = filters
     self:buildMemberFilters(filters)
     self:buildTable(directory)
-    self.empty = Theme.label(directory, "GameFontHighlight", colors.muted)
-    self.empty:SetPoint("TOPLEFT", self.tableHeader, "TOPLEFT", 10, -13)
-    self.empty:SetPoint("TOPRIGHT", self.tableHeader, "TOPRIGHT", -10, -13)
+    self:buildSide(directory)
+    self.empty = Theme.text(self.listPanel, "body", colors.muted)
+    self.empty:SetPoint("TOPLEFT", self.tableHeader, "BOTTOMLEFT", 12, -14)
+    self.empty:SetPoint("TOPRIGHT", self.tableHeader, "BOTTOMRIGHT", -12, -14)
     self.empty:SetWordWrap(true)
-    self.membersPrevious = Theme.iconButton(directory, "left", L.membersPrevious, 26, function()
-        self.membersPage = self.membersPage - 1
-        self:refresh()
-    end)
-    self.membersPrevious:SetPoint("BOTTOMLEFT")
-    self.membersNext = Theme.iconButton(directory, "right", L.membersNext, 26, function()
+    -- Paging sits in the list header so every row of height goes to members.
+    local header = self.tableHeader
+    self.membersNext = Theme.iconButton(header, "right", L.membersNext, 22, function()
         self.membersPage = self.membersPage + 1
         self:refresh()
     end)
-    self.membersNext:SetPoint("LEFT", self.membersPrevious, "RIGHT", 64, 0)
-    self.membersPageText = Theme.label(directory, "GameFontHighlightSmall", colors.text)
-    self.membersPageText:SetPoint("LEFT", self.membersPrevious, "RIGHT", 0, 0)
-    self.membersPageText:SetPoint("RIGHT", self.membersNext, "LEFT", 0, 0)
-    self.membersPageText:SetJustifyH("CENTER")
+    self.membersNext:SetPoint("RIGHT", -6, 0)
+    self.membersPageText = Theme.text(header, "meta", colors.muted)
+    self.membersPageText:SetPoint("RIGHT", self.membersNext, "LEFT", -8, 0)
+    self.membersPrevious = Theme.iconButton(header, "left", L.membersPrevious, 22, function()
+        self.membersPage = self.membersPage - 1
+        self:refresh()
+    end)
+    self.membersPrevious:SetPoint("RIGHT", self.membersPageText, "LEFT", -8, 0)
     self.profileView = ProfileView.new(self.core, pane, function()
         self:clearSelection()
         self:refresh()
     end, openCrafting, openComparison)
+end
+
+-- On a wide page a row fills the side card; otherwise it opens the profile.
+function MembersView:chooseMember(guid)
+    if self.wide then
+        self.previewGuid, self.lastMemberGuid = guid, guid
+        self.core.profiles:requestMemberProfile(guid)
+        self:refresh()
+    else
+        self:openMember(guid)
+    end
 end
 
 function MembersView:openMember(guid)
@@ -335,30 +414,35 @@ function MembersView:layout(width, height)
     self.recipeLabel:SetPoint("BOTTOMLEFT", inset, 14)
     recipe:SetPoint("LEFT", self.recipeLabel, "RIGHT", 10, 0)
     recipe:SetPoint("RIGHT", self.filtersPanel, "BOTTOMRIGHT", -inset - 3, 19)
-    local tableTop = self.filtersOpen and 171 or 70
-    self.tableHeader:SetPoint("TOPLEFT", 0, -tableTop)
-    self.tableHeader:SetPoint("TOPRIGHT", 0, -tableTop)
-    local columnWidths = {
-        0,
-        49,
-        math.floor(width * 0.145),
-        math.floor(width * 0.215),
-        math.max(115, math.floor(width * 0.19)),
-    }
-    columnWidths[1] = width - 18 - columnWidths[2] - columnWidths[3] - columnWidths[4] - columnWidths[5]
-    local x = 10
-    for index, column in ipairs(columns) do
-        local w = columnWidths[index]
-        local control = self.memberHeaders[column.field].button
-        control:SetPoint("TOPLEFT", x, 0)
-        control:SetWidth(w - 6)
-        for _, row in ipairs(self.membersRows) do
-            row[index]:SetPoint("LEFT", x, 0)
-            row[index]:SetWidth(w - (index == #columns and 16 or 7))
+    self.wide = width >= wideWidth
+    -- The "Mi serve" chips wrap to a second line on narrow pages.
+    local x, y = math.ceil(Theme.textWidth(self.needLabel, 0)) + 10, -48
+    for _, key in ipairs(needs) do
+        local chip = self.needChips[key]
+        local chipWidth = chip:GetWidth() or 0
+        if x + chipWidth > width then
+            x, y = 0, y - 30
         end
-        x = x + w
+        chip:ClearAllPoints()
+        chip:SetPoint("LEFT", self.directoryPane, "TOPLEFT", x, y - 12)
+        x = x + chipWidth + 6
     end
-    self.pageSize = math.max(1, math.min(maxRows, math.floor((height - tableTop - 58) / rowHeight)))
+    local top = 76 - 48 - y
+    self.filtersPanel:SetPoint("TOPLEFT", 0, -top)
+    self.filtersPanel:SetPoint("TOPRIGHT", 0, -top)
+    local listTop = self.filtersOpen and top + 102 or top
+    local right = self.wide and sideWidth + Theme.sizes.gap or 0
+    self.listPanel:SetPoint("TOPLEFT", 0, -listTop)
+    self.listPanel:SetPoint("BOTTOMRIGHT", -right, 0)
+    self.tableHeader:SetPoint("TOPLEFT", 1, -1)
+    self.side:SetPoint("TOPRIGHT", 0, -listTop)
+    self.side:SetPoint("BOTTOMRIGHT")
+    self.searchWidth = math.max(140, math.min(200, width - 96 - 10 - (self.presence:GetWidth() or 160) - 20))
+    self.membersSearch:SetWidth(self.searchWidth)
+    self.pageSize = math.max(
+        1,
+        math.min(maxRows, math.floor((height - listTop - Theme.sizes.tableHeader - 2) / rowHeight))
+    )
     self.layoutWidth, self.layoutHeight, self.layoutFilters = width, height, self.filtersOpen
 end
 
@@ -404,8 +488,9 @@ function MembersView:directory(members)
         minimum = self.memberMinLevel,
         maximum = self.memberMaxLevel,
         name = self.memberQuery,
-        sort = self.memberSort,
-        descending = self.memberDescending,
+        -- Everyone: online first, then by name.
+        sort = self.memberFilter == "all" and "presence" or "nameKey",
+        descending = false,
     }
     local cache, revision = self.directoryCache, self.core.upgrades.revision
     if sameDirectory(cache, members, filters, revision) then
@@ -423,6 +508,46 @@ function MembersView:directory(members)
     return rows, problem, active
 end
 
+-- Shared quest signals: questing members in the player's zone and the
+-- quests they share with the player's log. Only data the addon already has.
+function MembersView:questSignals()
+    local core = self.core
+    local groups = core.groups
+    local at = core.platform:serverTime()
+    if not (groups and at and addon.pageAvailable("groups") and groups:ready()) then
+        return {}, nil
+    end
+    local context = groups:questContext(at)
+    local signals = {}
+    for _, entry in ipairs(groups:list("questing", at)) do
+        local row = entry.row
+        if row.owner ~= core.character then
+            local shared = {}
+            for _, id in ipairs(row.quests) do
+                if context.quests[id] then
+                    shared[#shared + 1] = id
+                end
+            end
+            signals[row.owner] = {
+                zone = row.zone,
+                near = context.zone ~= 0 and row.zone == context.zone,
+                shared = shared,
+            }
+        end
+    end
+    return signals, context
+end
+
+function MembersView:needMatch(member, signal)
+    local profile = (self.needs.tank or self.needs.healer) and self.profileFor(member.guid)
+    local role = profile and combatRole(profile)
+    return (self.needs.tank and role == "TANK")
+        or (self.needs.healer and role == "HEALER")
+        or (self.needs.artisan and addon.pageAvailable("crafting") and self.artisanFor(member.guid))
+        or (self.needs.near and signal and signal.near)
+        or (self.needs.quests and signal and #signal.shared > 0)
+end
+
 function MembersView:renderDirectory(members, full)
     self.filtersPanel:SetShown(not not self.filtersOpen)
     local count = 0
@@ -432,39 +557,66 @@ function MembersView:renderDirectory(members, full)
         end
     end
     local caption = count == 0 and L.membersMoreFilters or L.membersActiveFilters:format(count)
-    Theme.setText(self.filtersToggle, caption)
-    self.filtersToggle.fill:SetColorTexture(unpack(self.filtersOpen and colors.selected or colors.surface))
+    self.filtersToggle:SetText(caption)
+    Theme.setText(self.filtersToggle.label, caption)
+    self.filtersToggle.fill:SetColorTexture(
+        unpack(self.filtersOpen and colors.selected or Theme.buttonStyles.secondary.fill)
+    )
     self.resetButton:SetEnabled(count > 0)
-    for key, control in pairs(self.presence) do
-        Theme.selectTab(control, key == self.memberFilter)
+    local online = 0
+    for _, member in ipairs(members or {}) do
+        online = online + (member.presence == "memberStatusOnline" and 1 or 0)
     end
-    for field, header in pairs(self.memberHeaders) do
-        header.arrow:SetShown(self.memberSort == field)
-        if self.memberSort == field then
-            local top = self.memberDescending and 1 or 0
-            header.arrow:SetTexCoord(0, 0.5625, top, 1 - top)
+    self.presence:set({
+        { "online", L.membersOnlineCount:format(online) },
+        { "all", L.membersFilter.all },
+    })
+    self.presence:select(self.memberFilter)
+    local signals, context = self:questSignals()
+    self.signals, self.questContext = signals, context
+    local needed = false
+    for _, key in ipairs(needs) do
+        local chip = self.needChips[key]
+        local available = key ~= "artisan" or addon.pageAvailable("crafting")
+        if key == "near" or key == "quests" then
+            available = context ~= nil
         end
+        if not available then
+            self.needs[key] = nil
+        end
+        chip:SetShown(available)
+        Theme.setChip(chip, self.needs[key] and "sky" or "grey")
+        needed = needed or self.needs[key] == true
     end
     local filtered, problem, active = self:directory(members)
+    if needed then
+        local matching = {}
+        for _, member in ipairs(filtered) do
+            if self:needMatch(member, signals[member.guid]) then
+                matching[#matching + 1] = member
+            end
+        end
+        filtered = matching
+    end
     local pages = math.max(1, math.ceil(#filtered / self.pageSize))
     self.membersPage = math.max(1, math.min(self.membersPage, pages))
     local message = not members and L.membersPending
         or problem == "invalidLevels" and L.membersInvalidLevels
         or #members == 0 and L.membersEmpty
-        or #filtered == 0 and self.memberFilter == "online" and count == 0 and self.memberQuery == "" and L.membersNobodyOnline
+        or #filtered == 0 and self.memberFilter == "online" and count == 0 and not needed and self.memberQuery == "" and L.membersNobodyOnline
         or #filtered == 0 and L.membersNoMatches
         or nil
     self.empty:SetShown(message ~= nil)
     Theme.setText(self.empty, message or "")
-    local summary = members and (full and L.membersFull or L.membersLimited):format(#members) or ""
-    if members and active then
-        summary = L.membersResultCount:format(#filtered, #members)
-        if not full then
-            summary = L.membersResultLimited:format(#filtered, #members)
-        end
+    local listCaption
+    if needed then
+        listCaption = L.membersCanHelpCount:format(#filtered)
+    elseif members and (active or not full) then
+        listCaption = (full and L.membersResultCount or L.membersResultLimited):format(#filtered, #members)
+    elseif members then
+        listCaption = L.membersFull:format(#members)
     end
-    Theme.setText(self.membersSummary, summary)
-    self.tableHeader:SetShown(message == nil)
+    Theme.setText(self.listCaption, listCaption or "")
     local paginate = pages > 1
     self.membersPrevious:SetShown(paginate)
     self.membersNext:SetShown(paginate)
@@ -477,30 +629,229 @@ function MembersView:renderDirectory(members, full)
     self:renderRows(filtered)
 end
 
+local roleChips = { TANK = "sky", HEALER = "green", DAMAGER = "grey" }
+
+-- Up to three chips: near, shared quests, combat role.
+function MembersView:memberChips(member, signal)
+    local chips = {}
+    if signal and signal.near then
+        chips[#chips + 1] = { "green", L.membersNearChip }
+    end
+    if signal and #signal.shared > 0 then
+        chips[#chips + 1] = {
+            "gold",
+            #signal.shared == 1 and L.membersOneQuest or L.membersQuestCount:format(#signal.shared),
+        }
+    end
+    local role = combatRole(self.profileFor(member.guid))
+    if role and L.combatRoles[role] then
+        chips[#chips + 1] = { roleChips[role] or "grey", L.combatRoles[role] }
+    end
+    return chips
+end
+
+function MembersView:zoneName(signal)
+    return signal
+        and signal.zone
+        and signal.zone > 0
+        and addon.NameCatalog.zoneName(self.core.platform, signal.zone)
+end
+
 function MembersView:renderRows(filtered)
     local start = (self.membersPage - 1) * self.pageSize
+    local previewed
     for index, row in ipairs(self.membersRows) do
         local member = index <= self.pageSize and filtered[start + index] or nil
         local selected = member ~= nil and member.guid == self.lastMemberGuid
         row.member = member
         row:SetShown(member ~= nil)
-        row.marker:SetShown(selected)
-        row.fill:SetColorTexture(
-            unpack(selected and colors.selected or index % 2 == 0 and colors.surface or colors.content)
-        )
+        Theme.stripeRow(row, index)
+        Theme.selectRow(row, selected)
         if member then
+            if selected then
+                previewed = member
+            end
+            local signal = self.signals[member.guid]
+            local color = Theme.classColor(member.classID)
+            local online = member.presence == "memberStatusOnline"
+            Theme.setAvatar(row.avatar, member.target, color, online)
             Theme.setText(row[1], display(member.target))
+            row[1]:SetTextColor(unpack(color))
             Theme.setText(row[2], member.level and tostring(member.level) or L.none)
-            Theme.setText(row[3], member.className and display(member.className) or L.none)
-            Theme.setText(row[4], member.rankLabel and display(member.rankLabel) or L.memberRankUnknown)
-            Theme.setText(row[5], memberStatus(member))
-            row[5]:SetTextColor(unpack(ProfileView.presenceColor(member)))
+            local zone = online and self:zoneName(signal)
+            Theme.setText(row[3], zone and display(zone) or memberStatus(member))
+            row[3]:SetTextColor(unpack(zone and colors.muted or ProfileView.presenceColor(member)))
+            local chips = self:memberChips(member, signal)
+            local right = 28
+            for chipIndex, chip in ipairs(row.chips) do
+                local entry = chips[chipIndex]
+                chip:SetShown(entry ~= nil)
+                if entry then
+                    Theme.setChip(chip, entry[1], entry[2])
+                    right = right + chip:GetWidth() + 6
+                end
+            end
+            row[1]:SetPoint("RIGHT", row, "RIGHT", -right - 30, 0)
+            row[3]:SetPoint("RIGHT", row, "RIGHT", -right, 0)
         else
-            for _, label in ipairs(row) do
-                Theme.setText(label, "")
+            for cell = 1, 3 do
+                Theme.setText(row[cell], "")
             end
         end
     end
+    if self.wide and not previewed then
+        previewed = filtered[start + 1]
+        if previewed then
+            self.lastMemberGuid = previewed.guid
+            Theme.selectRow(self.membersRows[1], true)
+        end
+    end
+    self.previewGuid = self.wide and previewed and previewed.guid or nil
+    self.previewMember = self.wide and previewed or nil
+    self.side:SetShown(self.previewMember ~= nil)
+    if self.previewMember then
+        self:renderSide(self.previewMember)
+    end
+end
+
+function MembersView:renderSide(member)
+    local core = self.core
+    local signal = self.signals[member.guid]
+    local profile = self.profileFor(member.guid)
+    self.side.title:SetText(display(member.target))
+    local chips = {}
+    local role = combatRole(profile)
+    if role and L.combatRoles[role] then
+        chips[#chips + 1] = { roleChips[role] or "grey", L.combatRoles[role] }
+    end
+    if member.className then
+        chips[#chips + 1] = {
+            "grey",
+            member.level and L.membersClassLevel:format(display(member.className), member.level)
+                or display(member.className),
+        }
+    end
+    local zone = member.presence == "memberStatusOnline" and self:zoneName(signal)
+    if zone then
+        chips[#chips + 1] = { "green", L.membersZoneChip:format(display(zone)) }
+    end
+    local x, y, width = 0, 0, sideWidth - 2 * Theme.sizes.panelPadding
+    for index, chip in ipairs(self.sideChips) do
+        local entry = chips[index]
+        chip:SetShown(entry ~= nil)
+        if entry then
+            Theme.setChip(chip, entry[1], entry[2])
+            if x > 0 and x + chip:GetWidth() > width then
+                x, y = 0, y - 26
+            end
+            chip:ClearAllPoints()
+            chip:SetPoint("TOPLEFT", x, y)
+            x = x + chip:GetWidth() + 6
+        end
+    end
+    y = y - 34
+    -- What the member can help with: shared quests, then registered crafts.
+    local help = {}
+    local names = self.questContext and self.questContext.names or {}
+    for _, id in ipairs(signal and signal.shared or {}) do
+        if names[id] then
+            help[#help + 1] = { "quest", display(names[id]) }
+        end
+    end
+    if addon.pageAvailable("crafting") then
+        for _, skill in ipairs(professionRows(profile)) do
+            if
+                type(skill) == "table"
+                and type(skill.name) == "string"
+                and core.crafting:registered(member.guid, skill.id)
+            then
+                help[#help + 1] = {
+                    "crafting",
+                    addon.isInteger(skill.rank, 0, 65535)
+                            and L.craftSkillShort:format(display(skill.name), skill.rank)
+                        or display(skill.name),
+                }
+            end
+        end
+    end
+    self.helpCaption:SetShown(#help > 0)
+    self.helpCaption:ClearAllPoints()
+    self.helpCaption:SetPoint("TOPLEFT", 0, y)
+    if #help > 0 then
+        y = y - 18
+    end
+    for index, line in ipairs(self.helpRows) do
+        local entry = help[index]
+        line:SetShown(entry ~= nil)
+        if entry then
+            line:ClearAllPoints()
+            line:SetPoint("TOPLEFT", 0, y)
+            line:SetPoint("TOPRIGHT", 0, y)
+            Theme.setIcon(line.icon, entry[1])
+            Theme.setText(line.label, entry[2])
+            y = y - 20
+        end
+    end
+    if #help > 0 then
+        y = y - 10
+    end
+    -- Growth: level, then the highest professions.
+    local growth = {}
+    local api = core.platform.api
+    local cap = core.platform:read(api.GetMaxPlayerLevel)
+    cap = addon.isInteger(cap, 1, 255) and cap or 60
+    if member.level then
+        growth[#growth + 1] = {
+            L.membersLevelLabel,
+            L.membersOfMax:format(member.level, cap),
+            member.level / cap,
+            Theme.hex("#8F6ABF"),
+        }
+    end
+    local skills = {}
+    for _, skill in ipairs(professionRows(profile)) do
+        if
+            type(skill) == "table"
+            and type(skill.name) == "string"
+            and addon.isInteger(skill.maximum, 1, 65535)
+            and addon.isInteger(skill.rank, 0, skill.maximum)
+        then
+            skills[#skills + 1] = skill
+        end
+    end
+    table.sort(skills, function(a, b)
+        return a.rank > b.rank
+    end)
+    for index = 1, math.min(2, #skills) do
+        local skill = skills[index]
+        growth[#growth + 1] =
+            { display(skill.name), tostring(skill.rank), skill.rank / skill.maximum, colors.success }
+    end
+    self.growthCaption:SetShown(#growth > 0)
+    self.growthCaption:ClearAllPoints()
+    self.growthCaption:SetPoint("TOPLEFT", 0, y)
+    y = y - 18
+    for index, item in ipairs(self.growth) do
+        local entry = growth[index]
+        item:SetShown(entry ~= nil)
+        if entry then
+            item:ClearAllPoints()
+            item:SetPoint("TOPLEFT", 0, y)
+            item:SetPoint("TOPRIGHT", 0, y)
+            Theme.setText(item.name, entry[1])
+            Theme.setText(item.value, entry[2])
+            Theme.setProgress(item.bar, entry[3], width, entry[4])
+            y = y - 34
+        end
+    end
+    local other = member.guid ~= core.character
+    local half = math.floor((width - 8) / 2)
+    self.sideContact:SetWidth(half)
+    self.sideInvite:SetWidth(half)
+    self.sideContact:SetShown(other)
+    self.sideInvite:SetShown(other)
+    self.sideContact:SetEnabled(not not self.canContact)
+    self.sideInvite:SetEnabled(self.canInvite and member.presence == "memberStatusOnline" or false)
 end
 
 function MembersView:refresh()

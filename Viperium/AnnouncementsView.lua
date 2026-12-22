@@ -2,105 +2,251 @@ local _, addon = ...
 local View = {}
 View.__index = View
 addon.AnnouncementsView = View
-local L, button = addon.L, addon.Widgets.button
+local L = addon.L
 local Theme, colors = addon.Theme, addon.Theme.colors
+local display = addon.Widgets.display
+-- List rows, list width, form width and the page width that fits three columns.
+local rowHeight, maxRows, listWidth, formWidth, wideWidth = 52, 12, 290, 240, 820
 
-local function edit(pane, width, max, x, y)
-    local field = CreateFrame("EditBox", nil, pane, "InputBoxTemplate")
-    field:SetSize(width, 24)
-    field:SetMaxLetters(max)
-    field:SetAutoFocus(false)
-    field:SetPoint("TOPLEFT", x, y)
-    return field
+local function remaining(seconds)
+    local hours = math.floor(seconds / 3600)
+    if hours >= 24 then
+        return L.announcementDays:format(math.floor(hours / 24))
+    end
+    return hours > 0 and L.announcementHoursLeft:format(hours) or L.craftRemainingSoon
+end
+
+local function caption(parent, text)
+    local label = Theme.text(parent, "label", colors.muted)
+    label:SetText(text)
+    return label
 end
 
 function View.new(core, frame, heading)
+    local sizes = Theme.sizes
     local pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -14)
-    pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -24, 16)
-    local self = setmetatable({ core = core, pane = pane, rows = {}, page = 1 }, View)
-    local function text(x, y)
-        local label = pane:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        label:SetPoint("TOPLEFT", x, y)
-        return label
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
+    pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -sizes.padX, sizes.frame + sizes.padBottom)
+    local self = setmetatable({ core = core, frame = frame, pane = pane, rows = {}, page = 1 }, View)
+    self:buildList(pane)
+    self:buildDetail(pane)
+    self:buildForm(pane)
+    return self
+end
+
+function View:buildList(pane)
+    local list = Theme.plate(pane)
+    list:SetPoint("TOPLEFT")
+    list:SetPoint("BOTTOMLEFT")
+    self.list = list
+    local header = CreateFrame("Frame", nil, list)
+    header:SetPoint("TOPLEFT", 1, -1)
+    header:SetPoint("TOPRIGHT", -1, -1)
+    header:SetHeight(Theme.sizes.tableHeader)
+    Theme.rectangle(header, Theme.hex("#0A0F0D", 0.35)):SetAllPoints()
+    Theme.line(header, "BOTTOM", colors.divider)
+    self.listCaption = Theme.text(header, "label", colors.muted)
+    self.listCaption:SetPoint("LEFT", 12, 0)
+    self.next = Theme.iconButton(header, "right", L.membersNext, 22, function()
+        self.page = self.page + 1
+        self:refresh()
+    end)
+    self.next:SetPoint("RIGHT", -6, 0)
+    self.previous = Theme.iconButton(header, "left", L.membersPrevious, 22, function()
+        self.page = self.page - 1
+        self:refresh()
+    end)
+    self.previous:SetPoint("RIGHT", self.next, "LEFT", -4, 0)
+    self.empty = Theme.text(list, "body", colors.muted)
+    self.empty:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 12, -14)
+    self.empty:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", -12, -14)
+    self.empty:SetText(L.announcementEmpty)
+    for index = 1, maxRows do
+        local row = Theme.tableRow(list, function(control)
+            if control.record then
+                self:select(control.record)
+            end
+        end)
+        row:SetHeight(rowHeight)
+        row:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -(index - 1) * rowHeight)
+        row:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -(index - 1) * rowHeight)
+        row.avatar = Theme.avatar(row, 30)
+        row.avatar:SetPoint("LEFT", 12, 0)
+        row.title = Theme.text(row, "body", colors.text)
+        row.title:SetPoint("TOPLEFT", 52, -9)
+        row.title:SetPoint("RIGHT", -10, 0)
+        row.title:SetWordWrap(false)
+        row.meta = Theme.text(row, "meta", colors.muted)
+        row.meta:SetPoint("BOTTOMLEFT", 52, 9)
+        row.meta:SetPoint("RIGHT", -10, 0)
+        row.meta:SetWordWrap(false)
+        row:Hide()
+        self.rows[index] = row
     end
-    local preview = Theme.plate(pane)
-    preview:SetPoint("TOPLEFT", 0, -149)
-    preview:SetPoint("TOPRIGHT", -4, -149)
-    preview:SetHeight(66)
-    self.body = Theme.label(preview, "GameFontHighlight", colors.text)
-    self.body:SetPoint("TOPLEFT", 12, -9)
-    self.body:SetPoint("BOTTOMRIGHT", -12, 8)
-    self.body:SetJustifyH("LEFT")
+end
+
+function View:buildDetail(pane)
+    local detail = Theme.panel(pane, L.announcementDetail)
+    detail:SetPoint("TOP")
+    detail:SetPoint("BOTTOM")
+    detail:SetPoint("LEFT", self.list, "RIGHT", Theme.sizes.gap, 0)
+    self.detail = detail
+    local body = detail.body
+    self.compose = Theme.link(detail.header, L.announcementNew, function()
+        self:startCompose()
+    end)
+    self.compose:SetPoint("RIGHT", -Theme.sizes.panelPadding, 0)
+    self.author = Theme.avatar(body, 30)
+    self.author:SetPoint("TOPLEFT")
+    self.authorName = Theme.text(body, "body", colors.text)
+    self.authorName:SetPoint("TOPLEFT", 40, -1)
+    self.presence = Theme.text(body, "meta", colors.successText)
+    self.presence:SetPoint("LEFT", self.authorName, "RIGHT", 6, 0)
+    self.dates = Theme.text(body, "meta", colors.muted)
+    self.dates:SetPoint("TOPLEFT", 40, -18)
+    self.dates:SetPoint("RIGHT", -100, 0)
+    self.dates:SetWordWrap(false)
+    local api = self.core.platform.api
+    local chat = api.ChatFrameUtil
+    self.canContact = chat and type(chat.SendTell) == "function"
+    self.whisper = Theme.actionButton(body, "secondary", L.profileContact, 92, function()
+        local active = self.active
+        local member = active and self.core.roster.members[active.owner]
+        if member and member.target and active.owner ~= self.core.character then
+            self.core.platform:read(chat.SendTell, member.target)
+        end
+    end, 30)
+    self.whisper:SetPoint("TOPRIGHT")
+    self.body = Theme.text(body, "body", colors.text)
+    self.body:SetPoint("TOPLEFT", 0, -46)
+    self.body:SetPoint("TOPRIGHT", 0, -46)
     self.body:SetJustifyV("TOP")
     self.body:SetWordWrap(true)
-    self.message = edit(pane, 440, 180, 5, -223)
-    addon.Widgets.span(self.message, pane, 5, -223, 8)
-    self.hours = edit(pane, 48, 3, 5, -254)
-    self.hours:SetNumeric(true)
-    self.hours:SetText("24")
-    self.hoursLabel = text(59, -261)
-    self.hoursLabel:SetText(L.announcementHours)
-    self.new = button(pane, L.announcementNew, 165, function()
-        self.selected = nil
-        self.message:SetText("")
-        self.status:SetText("")
-        self:refresh()
-    end)
-    self.new:SetPoint("TOPLEFT", 0, 0)
-    self.save = Theme.primaryButton(pane, L.announcementPublish, 140, function()
-        local status =
-            core.announcements:save(self.message:GetText(), tonumber(self.hours:GetText()), self.selected)
-        self.status:SetText(L[status])
-        if status == "announcementSaved" then
-            self.selected = nil
-            self.message:SetText("")
+    self.body:SetSpacing(3)
+    self.edit = Theme.actionButton(body, "secondary", L.announcementEdit, 110, function()
+        if self.active then
+            self:startCompose(self.active)
         end
-        self:refresh()
-    end)
-    self.save:SetHeight(29)
-    self.save:SetPoint("TOPRIGHT", -4, -253)
-    self.remove = button(pane, L.announcementWithdraw, 140, function()
-        if self.selected then
-            local status = core.announcements:save("", nil, self.selected, true)
-            self.status:SetText(L[status])
+    end, 32)
+    self.edit:SetPoint("BOTTOMLEFT")
+    self.remove = Theme.actionButton(body, "red", L.announcementWithdraw, 110, function()
+        local active = self.active
+        if active then
+            local status = self.core.announcements:save("", nil, active, true)
+            self:setStatus(status)
             if status == "announcementRemoved" then
-                self.selected = nil
+                self.selected, self.editing = nil, nil
                 self.message:SetText("")
             end
             self:refresh()
         end
-    end)
-    self.remove:SetPoint("RIGHT", self.save, "LEFT", -8, 0)
-    self.status = text(2, -287)
-    self.previous = button(pane, L.membersPrevious, 105, function()
-        self.page = self.page - 1
+    end, 32)
+end
+
+function View:buildForm(pane)
+    local form = Theme.panel(pane, L.announcementNew)
+    form:SetWidth(formWidth)
+    form:SetPoint("TOPRIGHT")
+    form:SetPoint("BOTTOMRIGHT")
+    self.form = form
+    local body = form.body
+    self.cancel = Theme.link(form.header, L.announcementCancel, function()
+        self.editing, self.composing = nil, nil
+        self.message:SetText("")
+        self:setStatus(nil)
         self:refresh()
     end)
-    self.next = button(pane, L.membersNext, 105, function()
-        self.page = self.page + 1
+    self.cancel:SetPoint("RIGHT", -Theme.sizes.panelPadding, 0)
+    caption(body, L.announcementText):SetPoint("TOPLEFT")
+    local box = CreateFrame("Frame", nil, body)
+    box:SetPoint("TOPLEFT", 0, -16)
+    box:SetPoint("TOPRIGHT", 0, -16)
+    box:SetHeight(96)
+    Theme.rectangle(box, colors.content):SetAllPoints()
+    Theme.outline(box, Theme.hex("#6B5A36"))
+    local message = CreateFrame("EditBox", nil, box)
+    message:SetPoint("TOPLEFT", 8, -6)
+    message:SetPoint("BOTTOMRIGHT", -8, 6)
+    message:SetMultiLine(true)
+    message:SetAutoFocus(false)
+    message:SetMaxLetters(180)
+    message:SetFontObject(Theme.fontObject("body") or "GameFontHighlight")
+    message:SetScript("OnEscapePressed", message.ClearFocus)
+    -- Announcements are one line on the wire: Enter saves instead of breaking.
+    message:SetScript("OnEnterPressed", message.ClearFocus)
+    self.message = message
+    self.hoursCaption = caption(body, L.announcementDuration)
+    self.hoursCaption:SetPoint("TOPLEFT", 0, -124)
+    self.hours = Theme.input(body, 60, "", 3)
+    self.hours:SetPoint("TOPLEFT", 0, -140)
+    self.hours:SetHeight(32)
+    self.hours:SetNumeric(true)
+    self.hours:SetText("24")
+    self.hoursLabel = Theme.text(body, "meta", colors.muted)
+    self.hoursLabel:SetPoint("LEFT", self.hours, "RIGHT", 8, 0)
+    self.hoursLabel:SetText(L.announcementHours)
+    self.save = Theme.actionButton(body, "primary", L.announcementPublish, formWidth, function()
+        local editing = self.editing
+        local status =
+            self.core.announcements:save(self.message:GetText(), tonumber(self.hours:GetText()), editing)
+        self:setStatus(status)
+        if status == "announcementSaved" then
+            self.editing, self.composing = nil, nil
+            self.message:SetText("")
+        end
         self:refresh()
-    end)
-    self.previous:SetPoint("RIGHT", self.next, "LEFT", -8, 0)
-    self.next:SetPoint("TOPRIGHT", -4, 0)
-    for index = 1, 4 do
-        local row
-        row = Theme.button(pane, "", 446, 24, function()
-            if row.record then
-                self:select(row.record)
-            end
-        end)
-        addon.Widgets.span(row, pane, 0, -28 - (index - 1) * 27, 4)
-        self.rows[index] = row
-    end
-    return self
+    end, 34)
+    self.save:SetPoint("TOPLEFT", 0, -186)
+    self.save:SetPoint("TOPRIGHT", 0, -186)
+    self.status = Theme.text(body, "meta", colors.muted)
+    self.status:SetPoint("TOPLEFT", self.save, "BOTTOMLEFT", 0, -8)
+    self.status:SetPoint("TOPRIGHT", self.save, "BOTTOMRIGHT", 0, -8)
+    self.status:SetWordWrap(true)
+end
+
+function View:setStatus(status)
+    self.status:SetText(status and L[status] or "")
+    local good = status == "announcementSaved" or status == "announcementRemoved"
+    self.status:SetTextColor(unpack(good and colors.successText or colors.muted))
+end
+
+function View:startCompose(row)
+    self.editing, self.composing = row, true
+    self.message:SetText(row and row.text or "")
+    self:setStatus(nil)
+    self:refresh()
 end
 
 function View:select(row)
-    self.selected = row
-    self.message:SetText(row.text)
-    self.status:SetText("")
+    self.selected, self.composing = row, nil
+    self:setStatus(nil)
     self:refresh()
+end
+
+function View:layout(width, height, form)
+    local wide = width >= wideWidth
+    local list = wide and listWidth or math.max(200, math.min(listWidth, math.floor(width * 0.42)))
+    self.list:SetWidth(list)
+    self.detail:SetPoint(
+        "RIGHT",
+        self.pane,
+        "RIGHT",
+        form and wide and -(formWidth + Theme.sizes.gap) or 0,
+        0
+    )
+    self.form:ClearAllPoints()
+    if wide then
+        self.form:SetWidth(formWidth)
+        self.form:SetPoint("TOPRIGHT")
+        self.form:SetPoint("BOTTOMRIGHT")
+    else
+        -- Narrow pages swap the reader for the form while composing.
+        self.form:SetPoint("TOPLEFT", self.list, "TOPRIGHT", Theme.sizes.gap, 0)
+        self.form:SetPoint("BOTTOMRIGHT")
+    end
+    self.pageSize =
+        math.max(1, math.min(maxRows, math.floor((height - Theme.sizes.tableHeader - 2) / rowHeight)))
+    return wide
 end
 
 function View:refresh()
@@ -111,39 +257,115 @@ function View:refresh()
         service:touch()
     end
     local rows = ready and service:list(at) or {}
-    local pages = math.max(1, math.ceil(#rows / #self.rows))
+    local publish = ready and core.policy:displayCan("publishAnnouncement") == true
+    local sizes = Theme.sizes
+    local width = math.floor(self.pane:GetWidth() or (self.frame:GetWidth() - sizes.contentLeft - sizes.padX))
+    local height = math.floor(self.pane:GetHeight() or (self.frame:GetHeight() - sizes.contentTop - 18))
+    local wide = self:layout(width, height, publish)
+    -- Keep a live selection; otherwise read the newest announcement.
+    local active = ready and self.selected and service:get(self.selected.owner .. ":" .. self.selected.id, at)
+    if not active then
+        active = rows[1]
+        self.selected = active
+    end
+    self.active = active
+    if self.editing and not (ready and service:get(self.editing.owner .. ":" .. self.editing.id, at)) then
+        self.editing = nil
+    end
+    local composing = publish and (wide or self.composing or self.editing ~= nil or #rows == 0)
+    self.form:SetShown(composing == true)
+    self.detail:SetShown(wide or not composing)
+    self:renderList(rows, at)
+    self:renderDetail(active, at, publish, wide)
+    local editing = self.editing ~= nil
+    self.form.title:SetText(editing and L.announcementEditTitle or L.announcementNew)
+    self.cancel:SetShown(editing or (not wide and #rows > 0))
+    self.hoursCaption:SetShown(not editing)
+    self.hours:SetShown(not editing)
+    self.hoursLabel:SetShown(not editing)
+    self.save:ClearAllPoints()
+    local top = editing and -124 or -186
+    self.save:SetPoint("TOPLEFT", 0, top)
+    self.save:SetPoint("TOPRIGHT", 0, top)
+end
+
+function View:renderList(rows, at)
+    local core = self.core
+    local pages = math.max(1, math.ceil(#rows / self.pageSize))
     self.page = math.max(1, math.min(self.page, pages))
-    self.previous:SetEnabled(self.page > 1)
-    self.next:SetEnabled(self.page < pages)
     self.previous:SetShown(pages > 1)
     self.next:SetShown(pages > 1)
+    self.previous:SetEnabled(self.page > 1)
+    self.previous:SetAlpha(self.page > 1 and 1 or 0.4)
+    self.next:SetEnabled(self.page < pages)
+    self.next:SetAlpha(self.page < pages and 1 or 0.4)
+    Theme.setText(self.listCaption, L.announcementActive:format(#rows))
+    self.empty:SetShown(#rows == 0)
     for index, widget in ipairs(self.rows) do
-        local row = rows[(self.page - 1) * #self.rows + index]
+        local row = index <= self.pageSize and rows[(self.page - 1) * self.pageSize + index] or nil
         widget.record = row
         widget:SetShown(row ~= nil)
+        Theme.stripeRow(widget, index)
+        Theme.selectRow(widget, row ~= nil and row == self.selected)
         if row then
-            local author = core.roster.members[row.owner]
-            widget:SetText(
-                addon.Widgets.display(row.text) .. "  ·  " .. addon.Widgets.display(author.target or L.none)
+            local author = core.roster.members[row.owner] or {}
+            Theme.setAvatar(widget.avatar, author.target, colors.gold)
+            Theme.setText(widget.title, display(row.text))
+            Theme.setText(
+                widget.meta,
+                L.announcementRowMeta:format(display(author.target or L.none), remaining(row.expires - at))
             )
-            widget.fill:SetColorTexture(unpack(row == self.selected and colors.selected or colors.surface))
         end
     end
-    local active = ready and self.selected and service:get(self.selected.owner .. ":" .. self.selected.id, at)
-    local publish = ready and core.policy:displayCan("publishAnnouncement")
-    local editOwn = publish and (not self.selected or active and active.owner == core.character)
-    local withdraw = active and (editOwn or core.policy:displayCan("moderatePublic"))
-    local body = #rows == 0 and L.announcementEmpty or L.announcementSelect
-    if active then
-        body = addon.Widgets.display(active.text)
-            .. "\n"
-            .. L.announcementExpiry:format(addon.CalendarDate.formatRome(active.expires))
+end
+
+function View:renderDetail(active, at, publish, wide)
+    local core = self.core
+    self.compose:SetShown(publish and not wide)
+    local shown = active ~= nil
+    for _, region in ipairs({ self.author, self.authorName, self.presence, self.dates, self.whisper }) do
+        region:SetShown(shown)
     end
-    self.body:SetText(body)
-    self.new:SetShown(publish == true)
-    self.message:SetShown(editOwn == true)
-    self.hours:SetShown(publish == true and not self.selected)
-    self.hoursLabel:SetShown(publish == true and not self.selected)
+    if not active then
+        self.body:ClearAllPoints()
+        self.body:SetPoint("TOPLEFT")
+        self.body:SetPoint("TOPRIGHT")
+        self.body:SetText(L.announcementEmpty)
+        self.body:SetTextColor(unpack(colors.muted))
+        self.edit:Hide()
+        self.remove:Hide()
+        return
+    end
+    local author = core.roster.members[active.owner] or {}
+    local online = author.presence == "memberStatusOnline"
+    local color = Theme.classColor(author.classID)
+    Theme.setAvatar(self.author, author.target, color, online)
+    Theme.setText(self.authorName, display(author.target or L.none))
+    self.authorName:SetTextColor(unpack(color))
+    Theme.setText(self.presence, online and L.announcementOnline or "")
+    Theme.setText(
+        self.dates,
+        L.announcementDates:format(
+            addon.CalendarDate.formatRome(active.changed),
+            addon.CalendarDate.formatRome(active.expires)
+        )
+    )
+    self.body:ClearAllPoints()
+    self.body:SetPoint("TOPLEFT", 0, -46)
+    self.body:SetPoint("TOPRIGHT", 0, -46)
+    self.body:SetText(display(active.text))
+    self.body:SetTextColor(unpack(colors.text))
+    local own = active.owner == core.character
+    self.whisper:SetShown(not own)
+    self.whisper:SetEnabled(not not self.canContact)
+    local editOwn = publish and own
+    local withdraw = editOwn or (at and core.policy:displayCan("moderatePublic"))
+    self.edit:SetShown(editOwn == true)
     self.remove:SetShown(not not withdraw)
-    self.save:SetShown(editOwn == true)
+    self.remove:ClearAllPoints()
+    if editOwn then
+        self.remove:SetPoint("LEFT", self.edit, "RIGHT", 8, 0)
+    else
+        self.remove:SetPoint("BOTTOMLEFT")
+    end
 end

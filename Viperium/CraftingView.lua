@@ -1,7 +1,7 @@
 local _, addon = ...
 local L, Order, Theme = addon.L, addon.Order, addon.Theme
-local colors = Theme.colors
-local button, display = addon.Widgets.button, addon.Widgets.display
+local colors, sizes = Theme.colors, Theme.sizes
+local display = addon.Widgets.display
 local Picker = addon.NamePicker
 local View = {}
 View.__index = View
@@ -17,33 +17,20 @@ local recipeProfessions = {
     [202] = true,
     [333] = true,
 }
+local gathering = { [182] = true, [186] = true, [393] = true }
+local secondary = { [129] = true, [185] = true, [356] = true }
+-- Side cards and two-column layouts need this much page width.
+View.sideWidth = 700
 
-local function text(parent, x, y, template)
-    local label = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlight")
-    label:SetPoint("TOPLEFT", x, y)
-    label:SetJustifyH("LEFT")
+local function text(parent, style, color)
+    return Theme.text(parent, style or "body", color)
+end
+
+-- A small uppercase caption above a field or a section.
+local function caption(parent, value)
+    local label = Theme.text(parent, "label", colors.muted)
+    label:SetText(value)
     return label
-end
-
-local function edit(parent, label, width, x, y, limit)
-    text(parent, x, y, "GameFontNormalSmall"):SetText(label)
-    local field = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
-    field:SetPoint("TOPLEFT", x + 4, y - 14)
-    if width then
-        field:SetSize(width, 22)
-    else
-        field:SetHeight(22)
-        field:SetPoint("TOPRIGHT", -4, y - 14)
-    end
-    field:SetAutoFocus(false)
-    field:SetMaxLetters(limit)
-    return field
-end
-
-local function control(parent, label, width, x, y, callback)
-    local widget = button(parent, label, width, callback)
-    widget:SetPoint("TOPLEFT", x, y)
-    return widget
 end
 
 local function group(parent)
@@ -52,30 +39,50 @@ local function group(parent)
     return section
 end
 
-local function card(parent)
-    local section = CreateFrame("Frame", nil, parent)
-    Theme.rectangle(section, colors.surface):SetAllPoints()
-    Theme.outline(section, colors.divider)
-    return section
+-- A breadcrumb row: "‹ Ordini" link, a slash and the current place.
+local function breadcrumb(parent, onBack)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetPoint("TOPLEFT")
+    row:SetPoint("TOPRIGHT")
+    row:SetHeight(30)
+    row.back = Theme.link(row, L.craftCrumbOrders, onBack)
+    row.back:SetPoint("LEFT")
+    row.slash = text(row, "body", Theme.hex("#5B665F"))
+    row.slash:SetPoint("LEFT", row.back, "RIGHT", 6, 0)
+    row.slash:SetText("/")
+    row.place = text(row, "body", colors.text)
+    row.place:SetPoint("LEFT", row.slash, "RIGHT", 8, 0)
+    row.place:SetWordWrap(false)
+    return row
 end
 
-View.ui = { text = text, edit = edit, control = control, group = group, card = card }
+-- The fixed order icon: every order wears the same seal, the item follows.
+local function orderSeal(parent, size)
+    local seal = Theme.slot(parent, size)
+    seal:EnableMouse(false)
+    seal.icon = Theme.icon(seal, "crafting", size - 8, colors.gold)
+    seal.icon:SetPoint("CENTER")
+    return seal
+end
+
+View.ui = { text = text, caption = caption, group = group, breadcrumb = breadcrumb, seal = orderSeal }
 
 function View.new(core, parent, heading, openUpgrade)
     if not addon.pageAvailable("crafting") then
         return
     end
     local pane = CreateFrame("Frame", nil, parent)
-    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -8)
-    pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -22, 16)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
+    pane:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -sizes.padX, sizes.frame + sizes.padBottom)
     local self = setmetatable({
         core = core,
         service = core.crafting,
         openUpgrade = openUpgrade,
         pane = pane,
+        heading = heading,
         screen = "board",
         page = 1,
-        filter = 1,
+        filter = "forMe",
         duration = Order.defaultDuration,
         method = 0,
     }, View)
@@ -116,6 +123,12 @@ function View:orderTitle(order)
     return self:itemName(order.item)
 end
 
+-- "[icon] Name ×N": services carry no quantity.
+function View:orderLabel(order)
+    local title = display(self:orderTitle(order))
+    return order.service and title or L.craftOrderQuantity:format(title, order.quantity)
+end
+
 function View.actionName(_, order, action)
     return order and order.service and L.craftServiceActionNames[action] or L.craftActionNames[action]
 end
@@ -140,7 +153,7 @@ function View:selectListing(row)
         self.selectedRecipe, self.recipeListPage = row, self.page
         self:show("recipe")
     else
-        self:selectOrder(row)
+        self:previewOrder(row)
     end
 end
 
@@ -157,107 +170,113 @@ function View:setStatus(key)
 end
 
 function View:layout(width, height)
-    local split = width >= 640
-    local details, options = self.draftDetails, self.draftOptions
-    local left = split and math.floor(width * 0.53) or width
-    local right = split and (width - left - 12) or width
-    details:ClearAllPoints()
-    details:SetPoint("TOPLEFT", 0, -39)
-    details:SetSize(left, 127)
-    options:ClearAllPoints()
-    options:SetPoint("TOPLEFT", split and (left + 12) or 0, split and -39 or -176)
-    options:SetSize(right, 127)
-    local step = math.floor((right - 110) / 2)
-    self.durationButton:SetWidth(step)
-    self.methodButton:SetWidth(right - 100 - step)
-    self.methodLabel:ClearAllPoints()
-    self.methodLabel:SetPoint("TOPLEFT", 94 + step, -12)
-    self.methodButton:ClearAllPoints()
-    self.methodButton:SetPoint("TOPLEFT", 94 + step, -26)
-    self.board:resize(height)
+    self.width, self.height = width, height
+    self.wide = width >= View.sideWidth
+    self:layoutDraft(width)
+    self:layoutRegistration(width)
+    self:layoutDetail(width)
+    self.board:resize(width, height)
 end
 
 function View:build()
     local pane = self.pane
-    local function tab(caption, width, x, callback)
-        local widget = Theme.tab(pane, caption, width, callback)
-        widget:SetPoint("TOPLEFT", x, 0)
-        return widget
-    end
-    self.tabs = {
-        board = tab(L.craftBoard, 97, 0, function()
-            self:show("board")
-        end),
-        catalog = tab(L.craftCatalog, 134, 103, function()
-            self:forMember()
-        end),
-        registration = tab(L.craftRegistration, 134, 243, function()
-            self:show("registration")
-        end),
-    }
-    local divider = Theme.rectangle(pane, colors.divider)
-    divider:SetPoint("TOPLEFT", 0, -30)
-    divider:SetPoint("TOPRIGHT", 0, -30)
-    divider:SetHeight(1)
-    self.status = Theme.label(pane, "GameFontHighlightSmall", colors.gold)
-    self.status:SetPoint("BOTTOMLEFT", 100, 8)
-    self.status:SetPoint("BOTTOMRIGHT", -154, 8)
-    self.status:SetWordWrap(true)
-    local list, create, detail, registration, recipe, history =
-        group(pane), group(pane), group(pane), group(pane), group(pane), group(pane)
+    -- The artisan profile sits at the right end of the shell's tab strip.
+    self.profileButton = Theme.button(pane, L.craftMyProfile, 200, 34, function()
+        self:show(self.screen == "registration" and "board" or "registration")
+    end, true)
+    Theme.styleButton(self.profileButton, "secondary")
+    self.profileButton.fill:SetColorTexture(unpack(Theme.hex("#241F12")))
+    self.profileButton.label:SetTextColor(unpack(Theme.chipStyles.gold[3]))
+    self.profileButton.icon = Theme.icon(self.profileButton, "members", 16, colors.gold)
+    self.profileButton.icon:SetPoint("LEFT", 12, 0)
+    self.profileButton.label:SetPoint("TOPLEFT", 32, 0)
+    self.profileButton:SetWidth(math.ceil(Theme.textWidth(self.profileButton.label, 7)) + 52)
+    self.profileButton:SetPoint("BOTTOMRIGHT", self.heading, "TOPRIGHT", 0, 5)
+    self.status = Theme.text(pane, "meta", colors.goldTitle)
+    self.status:SetPoint("BOTTOMLEFT", 0, 2)
+    self.status:SetPoint("BOTTOMRIGHT", -200, 2)
+    self.status:SetWordWrap(false)
+    local list, create, detail, registration, recipe =
+        group(pane), group(pane), group(pane), group(pane), group(pane)
     self.groups = {
         board = list,
         create = create,
         detail = detail,
         registration = registration,
         recipe = recipe,
-        history = history,
     }
     self.board = addon.CraftingBoardView.new(self, list)
     self:buildDraft(create)
     self.groups.materials = group(pane)
     self:buildMaterials(self.groups.materials)
-    self:buildDetail(detail, history)
+    self:buildDetail(detail)
     self:buildRecipe(recipe)
     self:buildRegistration(registration)
-    self.waiting = text(pane, 0, -48)
+    self.waiting = text(pane, "body", colors.muted)
+    self.waiting:SetPoint("TOPLEFT", 0, -4)
     self.waiting:SetText(L.craftWaitingRoster)
 end
 
+-- A switch: dark track with a knob, green when on.
+local function switch(parent, onClick)
+    local control = CreateFrame("Button", nil, parent)
+    control:SetSize(40, 22)
+    control.fill = Theme.rectangle(control, colors.content)
+    control.fill:SetAllPoints()
+    control.edges = Theme.outline(control, Theme.hex("#6B5A36"))
+    control.knob = Theme.rectangle(control, Theme.hex("#6B7A70"), "ARTWORK")
+    control.knob:SetSize(16, 16)
+    control:SetScript("OnClick", onClick)
+    return control
+end
+
+local function setSwitch(control, on)
+    control.on = on
+    control.fill:SetColorTexture(unpack(on and Theme.chipStyles.green[1] or colors.content))
+    Theme.setOutline(control.edges, on and colors.success or Theme.hex("#6B5A36"))
+    control.knob:SetColorTexture(unpack(on and colors.successText or Theme.hex("#6B7A70")))
+    control.knob:ClearAllPoints()
+    control.knob:SetPoint(on and "RIGHT" or "LEFT", on and -3 or 3, 0)
+end
+
 function View:buildRegistration(registration)
-    local intro = Theme.label(registration, "GameFontHighlight", colors.muted)
-    addon.Widgets.span(intro, registration, 4, -40, 4)
-    intro:SetWordWrap(true)
-    intro:SetText(L.craftRegistrationIntro)
+    local strip = Theme.plate(registration)
+    strip:SetPoint("TOPLEFT")
+    strip:SetPoint("TOPRIGHT")
+    strip:SetHeight(48)
+    self.registrationCount = text(strip, "panel", colors.goldBright)
+    self.registrationCount:SetPoint("LEFT", 12, 0)
+    self.registrationWho = text(strip, "meta", colors.muted)
+    self.registrationWho:SetPoint("RIGHT", -12, 0)
+    self.registrationWho:SetJustifyH("RIGHT")
     local scroll = CreateFrame("ScrollFrame", nil, registration, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", intro, "BOTTOMLEFT", -4, -10)
-    scroll:SetPoint("BOTTOMRIGHT", -25, 28)
+    scroll:SetPoint("TOPLEFT", 0, -62)
+    scroll:SetPoint("BOTTOMRIGHT", -25, 20)
     local professions = CreateFrame("Frame", nil, scroll)
     professions:SetSize(1, 1)
     scroll:SetScrollChild(professions)
     scroll:HookScript("OnSizeChanged", function(_, width)
         if width > 0 then
             professions:SetWidth(width)
+            self:layoutRegistration()
         end
     end)
-    self.registrationList = professions
+    self.registrationScroll, self.registrationList = scroll, professions
     self.regRows = {}
     for index = 1, 7 do
-        local offset = -(index - 1) * 39
-        local row = card(professions)
-        row:SetPoint("TOPLEFT", 0, offset)
-        row:SetPoint("TOPRIGHT", 0, offset)
-        row:SetHeight(35)
-        local label = Theme.label(row, "GameFontHighlight", colors.text)
-        label:SetPoint("LEFT", 12, 0)
-        label:SetPoint("RIGHT", -158, 0)
-        label:SetWordWrap(false)
-        local hint = Theme.label(row, "GameFontHighlightSmall", colors.gold)
-        hint:SetPoint("BOTTOMLEFT", 12, 4)
-        hint:SetPoint("BOTTOMRIGHT", -158, 4)
-        hint:SetWordWrap(false)
-        hint:SetText(L.craftRegistrationScan)
-        local toggle = button(row, "", 132, function()
+        local card = Theme.plate(professions)
+        card:SetHeight(96)
+        card.icon = orderSeal(card, 34)
+        card.icon:SetPoint("TOPLEFT", 12, -12)
+        card.name = text(card, "body", colors.text)
+        card.name:SetPoint("TOPLEFT", 56, -13)
+        card.name:SetPoint("TOPRIGHT", -62, -13)
+        card.name:SetWordWrap(false)
+        card.kind = text(card, "meta", colors.muted)
+        card.kind:SetPoint("TOPLEFT", 56, -31)
+        card.kind:SetPoint("TOPRIGHT", -62, -31)
+        card.kind:SetWordWrap(false)
+        card.toggle = switch(card, function()
             local skill = self.regRows[index].skill
             if skill then
                 self:setStatus(
@@ -269,13 +288,68 @@ function View:buildRegistration(registration)
             end
             self:refresh()
         end)
-        toggle:SetPoint("RIGHT", -8, 0)
-        self.regRows[index] = { pane = row, label = label, hint = hint, toggle = toggle }
+        card.toggle:SetPoint("TOPRIGHT", -12, -16)
+        card.bar = Theme.progress(card, 7)
+        card.bar:SetPoint("TOPLEFT", 12, -56)
+        card.bar:SetPoint("TOPRIGHT", -84, -56)
+        card.rank = text(card, "meta", colors.secondary)
+        card.rank:SetPoint("LEFT", card.bar, "RIGHT", 8, 0)
+        card.rank:SetWidth(64)
+        card.meta = text(card, "meta", colors.secondary)
+        card.meta:SetPoint("TOPLEFT", 12, -72)
+        card.meta:SetPoint("TOPRIGHT", -12, -72)
+        card.meta:SetWordWrap(false)
+        self.regRows[index] = card
     end
-    self.registrationEmpty = text(professions, 4, -2)
+    self.registrationEmpty = text(professions, "body", colors.muted)
+    self.registrationEmpty:SetPoint("TOPLEFT", 4, -2)
     self.registrationEmpty:SetPoint("TOPRIGHT", -4, -2)
     self.registrationEmpty:SetWordWrap(true)
     self.registrationEmpty:SetText(L.craftNoProfession)
+
+    local guild = Theme.panel(registration, L.craftGuildView)
+    guild:SetPoint("TOPRIGHT", 0, -62)
+    guild:SetPoint("BOTTOMRIGHT", 0, 20)
+    guild:SetWidth(270)
+    self.registrationCard = guild
+    local body = guild.body
+    self.registrationAvatar = Theme.avatar(body, 38)
+    self.registrationAvatar:SetPoint("TOPLEFT")
+    self.registrationName = text(body, "body", colors.text)
+    self.registrationName:SetPoint("TOPLEFT", 48, -2)
+    self.registrationName:SetPoint("TOPRIGHT", 0, -2)
+    self.registrationSkills = text(body, "meta", colors.muted)
+    self.registrationSkills:SetPoint("TOPLEFT", 48, -21)
+    self.registrationSkills:SetPoint("TOPRIGHT", 0, -21)
+    self.registrationSkills:SetWordWrap(false)
+    self.registrationTotals = text(body, "meta", colors.muted)
+    self.registrationTotals:SetPoint("TOPLEFT", 0, -52)
+    self.registrationTotals:SetPoint("TOPRIGHT", 0, -52)
+    self.registrationTotals:SetWordWrap(true)
+end
+
+function View:layoutRegistration(width)
+    width = width or self.width
+    if not width or not self.regRows then
+        return
+    end
+    local side = width >= View.sideWidth
+    self.registrationCard:SetShown(side and self.screen == "registration")
+    self.registrationScroll:SetPoint("BOTTOMRIGHT", side and -(270 + sizes.gap + 25) or -25, 20)
+    local listWidth = self.registrationList:GetWidth() or 0
+    if listWidth <= 1 then
+        listWidth = width - (side and 270 + sizes.gap or 0) - 25
+    end
+    local columns = listWidth >= 520 and 2 or 1
+    local cardWidth = math.floor((listWidth - (columns - 1) * 10) / columns)
+    for index, card in ipairs(self.regRows) do
+        local column, line = (index - 1) % columns, math.floor((index - 1) / columns)
+        card:ClearAllPoints()
+        card:SetPoint("TOPLEFT", column * (cardWidth + 10), -line * 106)
+        card:SetWidth(cardWidth)
+        card.barWidth = cardWidth - 96
+    end
+    self.registrationColumns = columns
 end
 
 function View:refresh()
@@ -292,13 +366,13 @@ function View:refresh()
     local screen = self.screen
     local board = screen == "board" or screen == "catalog" or screen == "choose"
     self.groups.board:SetShown(ready and board)
-    local selected = screen == "registration" and "registration"
-        or (screen == "catalog" or screen == "recipe") and "catalog"
-        or "board"
-    for key, tab in pairs(self.tabs) do
-        Theme.selectTab(tab, key == selected)
-        tab:SetEnabled(ready)
-    end
+    self.profileButton:SetShown(ready)
+    local profile = screen == "registration"
+    self.profileButton.fill:SetColorTexture(unpack(profile and colors.gold or Theme.hex("#241F12")))
+    self.profileButton.label:SetTextColor(
+        unpack(profile and Theme.hex("#1A140A") or Theme.chipStyles.gold[3])
+    )
+    self.profileButton.icon:SetVertexColor(unpack(profile and Theme.hex("#1A140A") or colors.gold))
     if not ready then
         return
     end
@@ -315,33 +389,85 @@ function View:refresh()
         self:refreshRegistration()
     elseif self.screen == "recipe" then
         self:refreshRecipe()
-    elseif self.screen == "history" then
-        self:refreshHistory()
     end
 end
 
+local function recipeCount(profile, id)
+    local recipes = profile and profile.recipes and profile.recipes[id]
+    local count = 0
+    for _ in pairs(type(recipes) == "table" and type(recipes.values) == "table" and recipes.values or {}) do
+        count = count + 1
+    end
+    return count
+end
+
 function View:refreshRegistration()
-    local profile = self.core.profiles:localProfile(self.core.character)
+    self:layoutRegistration()
+    local core = self.core
+    local profile = core.profiles:localProfile(core.character)
     local skills = profile and profile.professions and profile.professions.values or {}
-    self.registrationList:SetHeight(math.max(39, math.min(#skills, #self.regRows) * 39))
+    local shown = math.min(#skills, #self.regRows)
+    local columns = self.registrationColumns or 1
+    self.registrationList:SetHeight(math.max(106, math.ceil(shown / columns) * 106))
     self.registrationEmpty:SetShown(#skills == 0)
-    for index, row in ipairs(self.regRows) do
+    local registered, recipes, summary = 0, 0, {}
+    for index, card in ipairs(self.regRows) do
         local skill = skills[index]
-        row.skill = skill and skill.id
-        row.pane:SetShown(skill ~= nil)
+        card.skill = skill and skill.id
+        card:SetShown(skill ~= nil)
         if skill then
-            local active = self.service:registered(self.core.character, skill.id)
-            local needsScan = active and recipeProfessions[skill.id] and not (profile.recipes or {})[skill.id]
-            row.hint:SetShown(needsScan == true)
-            row.label:SetPoint("LEFT", 12, needsScan and 6 or 0)
-            row.label:SetPoint("RIGHT", -158, needsScan and 6 or 0)
-            row.label:SetText(
-                L.craftRegistrationLine:format(
-                    display(skill.name),
-                    active and L.craftActive or L.craftInactive
-                )
+            local active = self.service:registered(core.character, skill.id)
+            local known = recipeCount(profile, skill.id)
+            local needsScan = recipeProfessions[skill.id] and not (profile.recipes or {})[skill.id]
+            registered = registered + (active and 1 or 0)
+            if active then
+                recipes = recipes + known
+                summary[#summary + 1] = L.craftSkillShort:format(display(skill.name), skill.rank or 0)
+            end
+            Theme.setOutline(card.edges, active and colors.success or colors.panelEdge)
+            Theme.setText(card.name, display(skill.name))
+            local kind = gathering[skill.id] and L.craftKindGathering
+                or secondary[skill.id] and L.craftKindSecondary
+                or L.craftKindProduction
+            Theme.setText(
+                card.kind,
+                L.craftKindLine:format(kind, active and L.craftRegistered or L.craftNotRegistered)
             )
-            row.toggle:SetText(active and L.craftRegisterOff or L.craftRegisterOn)
+            setSwitch(card.toggle, active)
+            local maximum = addon.isInteger(skill.maximum, 1, 65535) and skill.maximum or nil
+            local rank = addon.isInteger(skill.rank, 0, maximum or 65535) and skill.rank or nil
+            card.bar:SetShown(maximum ~= nil and rank ~= nil)
+            card.rank:SetShown(maximum ~= nil and rank ~= nil)
+            if maximum and rank then
+                Theme.setProgress(card.bar, rank / maximum, card.barWidth)
+                Theme.setText(card.rank, L.profileSkillProgress:format(rank, maximum))
+            end
+            local meta = needsScan and L.craftRegistrationScan
+                or recipeProfessions[skill.id] and L.craftRecipeTotal:format(known)
+                or ""
+            Theme.setText(card.meta, meta)
+            card.meta:SetTextColor(unpack(needsScan and Theme.chipStyles.gold[3] or colors.secondary))
         end
     end
+    Theme.setText(self.registrationCount, L.craftRegisteredCount:format(registered, #skills))
+    local member = core.roster.members[core.character]
+    local name = member and member.target or L.none
+    Theme.setText(
+        self.registrationWho,
+        member and member.level and L.craftProfileWho:format(display(name), member.level) or display(name)
+    )
+    Theme.setAvatar(self.registrationAvatar, name, Theme.classColor(member and member.classID))
+    Theme.setText(self.registrationName, display(name))
+    self.registrationName:SetTextColor(unpack(Theme.classColor(member and member.classID)))
+    Theme.setText(
+        self.registrationSkills,
+        #summary > 0 and table.concat(summary, " · ") or L.craftNotRegistered
+    )
+    local completed = 0
+    for _, order in ipairs(self.service:list()) do
+        if order.assignee == core.character and order.status == "completed" then
+            completed = completed + 1
+        end
+    end
+    Theme.setText(self.registrationTotals, L.craftGuildTotals:format(recipes, completed))
 end

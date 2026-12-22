@@ -242,7 +242,7 @@ end
 function Theme.plate(parent)
     local panel = CreateFrame("Frame", nil, parent)
     Theme.rectangle(panel, colors.surface):SetAllPoints()
-    Theme.outline(panel, colors.panelEdge)
+    panel.edges = Theme.outline(panel, colors.panelEdge)
     return panel
 end
 
@@ -493,6 +493,245 @@ function Theme.selectRow(row, selected)
         unpack(selected and colors.selected or row.striped and colors.stripe or { 0, 0, 0, 0 })
     )
     Theme.showOutline(row.selection, selected)
+end
+
+-- Standard item quality and class colors; rare items and the Shaman use the
+-- legible blue of the mockup instead of #0070DD.
+Theme.qualityColors = {
+    [0] = hex("#9D9D9D"),
+    [1] = hex("#F4EEDC"),
+    [2] = hex("#1EFF00"),
+    [3] = hex("#5AA9FF"),
+    [4] = hex("#A335EE"),
+    [5] = hex("#FF8000"),
+    [6] = hex("#E6CC80"),
+    [7] = hex("#00CCFF"),
+}
+Theme.classColors = {
+    [1] = hex("#C69B6D"),
+    [2] = hex("#F48CBA"),
+    [3] = hex("#AAD372"),
+    [4] = hex("#FFF468"),
+    [5] = hex("#FFFFFF"),
+    [6] = hex("#C41E3A"),
+    [7] = hex("#5AA9FF"),
+    [8] = hex("#3FC7EB"),
+    [9] = hex("#8788EE"),
+    [10] = hex("#00FF98"),
+    [11] = hex("#FF7C0A"),
+}
+
+function Theme.classColor(classID)
+    return Theme.classColors[classID] or colors.text
+end
+
+-- Quality of a cached item, or nil while the client has not loaded it.
+function Theme.itemQuality(id)
+    local items = _G.C_Item
+    local read = items and items.GetItemQualityByID
+    local ok, quality = false, nil
+    if type(read) == "function" then
+        ok, quality = pcall(read, id)
+    end
+    if not ok or type(quality) ~= "number" then
+        local info = items and items.GetItemInfo or _G.GetItemInfo
+        if type(info) == "function" then
+            ok, quality = pcall(function()
+                return select(3, info(id))
+            end)
+        end
+    end
+    return ok and type(quality) == "number" and quality or nil
+end
+
+function Theme.qualityColor(quality)
+    return Theme.qualityColors[quality] or colors.text
+end
+
+-- A framed icon well (dark fill, one-unit border). setItemSlot shows an item
+-- icon from GetItemIcon with the real item tooltip and a quality border.
+function Theme.slot(parent, size)
+    local slot = CreateFrame("Button", nil, parent)
+    slot:SetSize(size, size)
+    Theme.rectangle(slot, hex("#0E1411")):SetAllPoints()
+    slot.edges = Theme.outline(slot, hex("#9FAD9C", 0.55))
+    return slot
+end
+
+function Theme.itemSlot(parent, size)
+    local slot = Theme.slot(parent, size)
+    addon.Widgets.itemIcon(slot, size - 2, 1)
+    return slot
+end
+
+function Theme.setItemSlot(slot, id, link)
+    addon.Widgets.setItem(slot, id, link)
+    local quality = slot.itemLink and Theme.itemQuality(id)
+    local color = Theme.qualityColor(quality)
+    Theme.setOutline(slot.edges, { color[1], color[2], color[3], 0.55 })
+    return color
+end
+
+-- A clickable chip with the same fields as Theme.chip, for filter toggles.
+function Theme.chipButton(parent, style, text, onClick)
+    local chip = CreateFrame("Button", nil, parent)
+    chip:SetHeight(sizes.chip + 4)
+    chip.fill = Theme.rectangle(chip, colors.content)
+    chip.fill:SetAllPoints()
+    chip.edges = Theme.outline(chip, colors.gold)
+    chip.label = Theme.text(chip, "chip")
+    chip.label:SetPoint("CENTER")
+    chip.label:SetWordWrap(false)
+    chip:SetFontString(chip.label)
+    local hover = Theme.rectangle(chip, colors.hover, "HIGHLIGHT")
+    hover:SetAllPoints()
+    chip:SetHighlightTexture(hover, "BLEND")
+    chip:SetScript("OnClick", onClick)
+    Theme.setChip(chip, style, text or "")
+    chip:SetText(text or "")
+    return chip
+end
+
+-- A segmented control: adjacent buttons in a gold frame, the current one on
+-- the selection fill. items are { key, caption } pairs; captions can change.
+function Theme.segmented(parent, height, onSelect)
+    local group = CreateFrame("Frame", nil, parent)
+    group:SetHeight(height or 34)
+    group.edges = Theme.outline(group, colors.frame, 1, 0, "OVERLAY")
+    group.buttons, group.order = {}, {}
+    function group.set(_, items)
+        local x = 1
+        for _, control in pairs(group.buttons) do
+            control:Hide()
+        end
+        group.order = {}
+        for index, item in ipairs(items) do
+            local key, caption = item[1], item[2]
+            local control = group.buttons[key]
+            if not control then
+                control = Theme.button(group, caption, 60, group:GetHeight() - 2, function()
+                    onSelect(key)
+                end, true)
+                control.edge:Hide()
+                control.lip:Hide()
+                Theme.buttonFont(control, "body")
+                control.separator = Theme.line(control, "RIGHT", hex("#6B5A36"))
+                group.buttons[key] = control
+            end
+            Theme.setText(control.label, caption)
+            control:SetText(caption)
+            control:SetWidth(math.ceil(Theme.textWidth(control.label, 7)) + 26)
+            control:ClearAllPoints()
+            control:SetPoint("TOPLEFT", x, -1)
+            control.separator:SetShown(index < #items)
+            control:Show()
+            x = x + control:GetWidth()
+            group.order[index] = key
+        end
+        group:SetWidth(x + 1)
+        group:select(group.current)
+    end
+    function group.select(_, key)
+        group.current = key
+        for name, control in pairs(group.buttons) do
+            local selected = name == key
+            control.selected = selected
+            control.fill:SetColorTexture(unpack(selected and colors.selected or { 0, 0, 0, 0 }))
+            control.label:SetTextColor(unpack(selected and colors.selectedText or colors.secondary))
+        end
+    end
+    return group
+end
+
+-- A bare text button in title gold, for breadcrumbs and "open" links.
+function Theme.link(parent, caption, onClick)
+    local control = Theme.button(parent, caption, 80, 24, onClick)
+    control.fill:SetColorTexture(0, 0, 0, 0)
+    control.edge:Hide()
+    control.lip:Hide()
+    control.hover:SetColorTexture(0, 0, 0, 0)
+    control.label:ClearAllPoints()
+    control.label:SetPoint("LEFT")
+    Theme.buttonFont(control, "body")
+    control.label:SetTextColor(unpack(colors.goldTitle))
+    control:SetWidth(math.ceil(Theme.textWidth(control.label, 7)) + 4)
+    return control
+end
+
+function Theme.setLink(control, caption)
+    control:SetText(caption)
+    Theme.setText(control.label, caption)
+    control:SetWidth(math.ceil(Theme.textWidth(control.label, 7)) + 4)
+end
+
+-- A flat dark text field with an optional placeholder.
+function Theme.input(parent, width, placeholder, limit)
+    local field = CreateFrame("EditBox", nil, parent)
+    field:SetSize(width or 120, 34)
+    field:SetAutoFocus(false)
+    field:SetMaxLetters(limit or 80)
+    field:SetFontObject(Theme.fontObject("body") or "GameFontHighlight")
+    if field.SetTextInsets then
+        field:SetTextInsets(10, 8, 0, 0)
+    end
+    Theme.rectangle(field, colors.content):SetAllPoints()
+    field.edges = Theme.outline(field, hex("#6B5A36"))
+    field.placeholder = Theme.text(field, "body", hex("#7F8A80"))
+    field.placeholder:SetPoint("LEFT", 10, 0)
+    field.placeholder:SetText(placeholder or "")
+    field:HookScript("OnTextChanged", function(box)
+        field.placeholder:SetShown((box:GetText() or "") == "")
+    end)
+    field:SetScript("OnEscapePressed", field.ClearFocus)
+    field:SetScript("OnEnterPressed", field.ClearFocus)
+    return field
+end
+
+-- A thin progress bar: dark track, colored fill sized by the caller's width.
+function Theme.progress(parent, height, color)
+    local bar = CreateFrame("Frame", nil, parent)
+    bar:SetHeight(height or 6)
+    Theme.rectangle(bar, hex("#0E1411")):SetAllPoints()
+    Theme.outline(bar, colors.dividerStrong)
+    bar.fill = Theme.rectangle(bar, color or colors.gold, "ARTWORK")
+    bar.fill:SetPoint("TOPLEFT", 1, -1)
+    bar.fill:SetPoint("BOTTOMLEFT", 1, 1)
+    return bar
+end
+
+function Theme.setProgress(bar, fraction, width, color)
+    fraction = math.max(0, math.min(1, fraction or 0))
+    bar.fill:SetWidth(math.max(1, ((width or 100) - 2) * fraction))
+    bar.fill:SetShown(fraction > 0)
+    if color then
+        bar.fill:SetColorTexture(unpack(color))
+    end
+end
+
+-- A member token: dark square with a class-colored border and initial, and
+-- an optional presence dot.
+function Theme.avatar(parent, size)
+    local avatar = CreateFrame("Frame", nil, parent)
+    avatar:SetSize(size, size)
+    Theme.rectangle(avatar, colors.content):SetAllPoints()
+    avatar.edges = Theme.outline(avatar, colors.gold, 2)
+    avatar.initial = Theme.text(avatar, "panel")
+    avatar.initial:SetPoint("CENTER", 0, 0)
+    avatar.dot = Theme.rectangle(avatar, colors.successText, "OVERLAY")
+    avatar.dot:SetSize(8, 8)
+    avatar.dot:SetPoint("BOTTOMRIGHT", 2, -2)
+    return avatar
+end
+
+function Theme.setAvatar(avatar, name, color, presence)
+    color = color or colors.gold
+    Theme.setOutline(avatar.edges, color)
+    avatar.initial:SetTextColor(unpack(color))
+    Theme.setText(avatar.initial, (name or "?"):match("^[%z\1-\127\194-\244][\128-\191]*") or "?")
+    avatar.dot:SetShown(presence ~= nil)
+    if presence ~= nil then
+        avatar.dot:SetColorTexture(unpack(presence and colors.successText or hex("#5B665F")))
+    end
 end
 
 function Theme.iconButton(parent, name, caption, size, onClick)
