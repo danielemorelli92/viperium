@@ -55,6 +55,12 @@ function View.new(core, frame, heading, openUpgrade)
         headers = {},
         lines = {},
     }, View)
+    -- A picture of the dungeon behind the filters.
+    self.cover = addon.Art.banner(pane, core.platform, Theme.hex("#141B18"), true, 0.35)
+    self.cover:SetPoint("TOPLEFT", -8, 8)
+    self.cover:SetPoint("TOPRIGHT", 8, 8)
+    self.cover:SetHeight(2 * fieldHeight + gap + 16)
+    self.cover:SetFrameLevel(pane:GetFrameLevel() or 1)
     self.dungeon = plain(Picker.dropdown(pane, L.dungeonLootChoose, 280, 0, 0, function(_, menu)
         self:dungeonMenu(menu)
     end))
@@ -170,6 +176,7 @@ function View:open(key)
         end
     end
     local entry, platform = self.entry, self.core.platform
+    self.cover:set(addon.Art.dungeonSubject(key))
     Picker.caption(self.dungeon, Widgets.display(Catalogue.name(platform, key)))
     local parts = {}
     if entry.raid then

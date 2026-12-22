@@ -2,6 +2,7 @@ local _, addon = ...
 local L, Theme = addon.L, addon.Theme
 local colors = Theme.colors
 local View = {}
+local coverHeight = 96
 View.__index = View
 addon.ReputationView = View
 
@@ -95,8 +96,13 @@ function View.new(core, frame, heading)
     for _, group in ipairs(groups) do
         self.strips[group] = Theme.section(content, L[captions[group]])
     end
+    -- The faction's home zone over its summary.
+    self.cover = addon.Art.banner(body, core.platform, Theme.hex("#19261F"), true)
+    self.cover:SetPoint("TOPLEFT")
+    self.cover:SetPoint("TOPRIGHT")
+    self.cover:SetHeight(coverHeight)
     self.summary = Theme.text(body, "body", colors.secondary)
-    self.summary:SetPoint("TOPLEFT")
+    self.summary:SetPoint("TOPLEFT", 0, -(coverHeight + 10))
     self.summary:SetWordWrap(true)
     self.standing = Theme.text(body, "body", colors.goldBright)
     self.points = Theme.text(body, "meta", colors.muted)
@@ -308,9 +314,15 @@ function View:drawDetail(status, width)
     local advice = addon.HomeAdvice
     Theme.setText(self.detail.title, faction.name)
     Theme.setText(self.detail.count, faction.pvp and L.reputationPvp or "")
+    if not (self.cover.subject and self.cover.subject.map == faction.map) then
+        self.cover:set(faction.map and { map = faction.map } or nil)
+    end
+    self.cover:SetShown(faction.map ~= nil)
+    local top = faction.map and coverHeight + 10 or 0
+    self.summary:SetPoint("TOPLEFT", 0, -top)
     self.summary:SetWidth(width)
     Theme.setText(self.summary, L.reputationGuide[faction.id].summary)
-    local y = (self.summary:GetStringHeight() or 14) + 12
+    local y = top + (self.summary:GetStringHeight() or 14) + 12
     local function place(region, right)
         region:ClearAllPoints()
         region:SetPoint(

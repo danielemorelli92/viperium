@@ -2911,6 +2911,17 @@ do
         end
     end
     assert(hasMap)
+    -- Events find the dungeon named in their place, or a zone for their kind.
+    local Art = runtime.Art
+    equal(Art.eventSubject("dungeon", "Ingresso di Maraudon").dungeonKey, "maraudon")
+    equal(Art.eventSubject("social", "").map, 1454)
+    equal(Art.eventSubject("dungeon", "ovunque"), nil)
+    -- Class emblems replace the initial; an unknown class keeps it.
+    local avatar = runtime.Theme.roundAvatar(env.UIParent, 32)
+    Art.setPortrait(avatar, 8)
+    assert(avatar.portrait:IsShown() and not avatar.initial:IsShown())
+    Art.setPortrait(avatar, 99)
+    assert(not avatar.portrait:IsShown() and avatar.initial:IsShown())
     view.lootButton.scripts.OnClick(view.lootButton)
     equal(opened, "razorfenDowns")
 

@@ -775,6 +775,7 @@ function ProfileView:render(member, width)
         Theme.classColor(member.classID),
         member.presence == "memberStatusOnline"
     )
+    addon.Art.setPortrait(self.avatar, member.classID)
     setText(self.bio, table.concat(details, " · "))
     setText(self.status, ProfileView.memberStatus(member))
     self.status:SetTextColor(unpack(ProfileView.presenceColor(member)))

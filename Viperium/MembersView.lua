@@ -729,6 +729,7 @@ function MembersView:renderRows(filtered)
             local color = Theme.classColor(member.classID)
             local online = member.presence == "memberStatusOnline"
             Theme.setRoundAvatar(row.avatar, member.target, color, online)
+            addon.Art.setPortrait(row.avatar, member.classID)
             row[1]:SetWidth(0)
             Theme.setText(row[1], display(member.target))
             row[1]:SetTextColor(unpack(color))

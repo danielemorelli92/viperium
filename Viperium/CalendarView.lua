@@ -552,18 +552,36 @@ function View:buildDetail()
     card:SetPoint("TOPLEFT", 0, -34)
     card:SetPoint("BOTTOMLEFT", 0, 22)
     self.detailCard = card
+    -- A picture of the place on top: the dungeon named in the place, or a
+    -- zone that fits the kind of event.
+    self.detailCover = addon.Art.banner(card, self.core.platform, Theme.hex("#19261F"), true)
+    self.detailCover:SetPoint("TOPLEFT", card.header, "BOTTOMLEFT", 0, -1)
+    self.detailCover:SetPoint("TOPRIGHT", card.header, "BOTTOMRIGHT", 0, -1)
+    self.detailCover:SetHeight(96)
+    local info = CreateFrame("Frame", nil, card.body)
+    info:SetPoint("BOTTOMRIGHT")
+    -- A short window keeps the room for the facts and drops the picture.
+    local function fitCover(height)
+        local shown = (height or 0) >= 470
+        self.detailCover:SetShown(shown)
+        info:SetPoint("TOPLEFT", 0, shown and -(96 - sizes.panelPadding + 8) or 0)
+    end
+    fitCover(card:GetHeight())
+    card:HookScript("OnSizeChanged", function(_, _, height)
+        fitCover(height)
+    end)
     self.detailChips = {}
     for index = 1, 3 do
-        self.detailChips[index] = Theme.chip(card.body, "grey", "")
+        self.detailChips[index] = Theme.chip(info, "grey", "")
     end
     self.detailChips[1]:SetPoint("TOPLEFT")
     self.detailChips[2]:SetPoint("LEFT", self.detailChips[1], "RIGHT", 6, 0)
     self.detailChips[3]:SetPoint("LEFT", self.detailChips[2], "RIGHT", 6, 0)
     self.facts = {}
     for index = 1, 7 do
-        self.facts[index] = factLine(card.body, -34 - (index - 1) * 26)
+        self.facts[index] = factLine(info, -34 - (index - 1) * 26)
     end
-    self.detailText = Theme.text(card.body, "body", colors.secondary)
+    self.detailText = Theme.text(info, "body", colors.secondary)
     self.detailText:SetPoint("TOPLEFT", 0, -34 - 7 * 26 - 6)
     self.detailText:SetPoint("RIGHT", 0, 0)
     self.detailText:SetJustifyV("TOP")
@@ -1374,6 +1392,9 @@ function View:refreshDetail(record, at)
         organizer = organizer .. " · " .. display(assistant.target)
     end
     Theme.setText(self.detailCard.title, display(event.title))
+    self.detailCover:set(
+        addon.Art.eventSubject(event.kind, (event.location or "") .. " " .. (event.title or ""))
+    )
     Theme.setTrail(self.detailBack, display(event.title))
     local color = View.kindColors[event.kind] or colors.gold
     Theme.setChip(self.detailChips[1], "gold", L.calendarKinds[event.kind])
