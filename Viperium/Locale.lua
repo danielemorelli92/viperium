@@ -1823,6 +1823,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.0.4",
+            lines = {
+                "Guidami rifatto: una finestra che puoi spostare, ridimensionare e comprimere, con passo attuale, materiali, passo successivo e mappa.",
+                "La lettura delle ricette resta salvata tra un login e l'altro: basta aprire la professione una volta.",
+                "Immagini di contesto nelle pagine e bordi più netti; corretto il pulsante Bottino in Consigliate e i simboli che comparivano come rettangoli.",
+            },
+        },
+        {
             version = "3.0.3",
             lines = {
                 "Home: consigli utili a ogni livello (missioni, professioni, reputazioni) e una pagina Personalizza più semplice.",
