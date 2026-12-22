@@ -242,8 +242,25 @@ end
 
 function View:layout(width, height)
     self.wide = width >= 700
+    -- The profession and search controls drop to a second line when the
+    -- mode switch leaves them no room.
+    local stacked = (self.modes:GetWidth() or 450) + 10 + 170 + 10 + 180 > width
+    local top = stacked and 88 or 48
+    self.listTop = top
+    self.skills:ClearAllPoints()
+    self.search:ClearAllPoints()
+    self.search:SetPoint("TOPRIGHT", 0, stacked and -42 or 0)
+    if stacked then
+        self.skills:SetPoint("TOPLEFT", 0, -44)
+        self.search:SetPoint("TOPLEFT", self.skills, "TOPRIGHT", 10, 2)
+    else
+        self.search:SetWidth(180)
+        self.skills:SetPoint("RIGHT", self.search, "LEFT", -10, 0)
+    end
+    self.list:SetPoint("TOPLEFT", 0, -top)
+    self.side:SetPoint("TOPRIGHT", 0, -top)
     self.capacity =
-        math.max(1, math.min(maxRows, math.floor((height - 48 - 22 - sizes.tableHeader - 2) / sizes.row)))
+        math.max(1, math.min(maxRows, math.floor((height - top - 22 - sizes.tableHeader - 2) / sizes.row)))
     local narrow = width < 560
     self.columns.where:SetShown(not narrow)
     self.columns.skill:SetShown(width >= 480)
@@ -410,7 +427,7 @@ function View:refreshList(at)
                 Theme.styleButton(row.action, primary and "primary" or "secondary")
             end
             Theme.stripeRow(row, index)
-            Theme.selectRow(row, selected ~= nil and recipe.item == selected)
+            Theme.markRow(row, selected ~= nil and recipe.item == selected)
         end
     end
     -- The missing checklist keeps its status line even with rows.
