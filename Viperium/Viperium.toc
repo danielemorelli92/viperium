@@ -154,6 +154,7 @@ CompetitionRuleDraft.lua
 CompetitionView.lua
 DashboardHighlights.lua
 RewardEquipmentView.lua
+Navigation.lua
 RewardAccessView.lua
 RewardExperienceView.lua
 RewardRecipeMaterialsView.lua
