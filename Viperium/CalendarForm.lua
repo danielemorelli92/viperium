@@ -151,11 +151,30 @@ function Form:buildSeats(frame)
     self.discard = Theme.actionButton(seats.body, "secondary", L.calendarDiscard, 100, function()
         self.view:returnFromForm()
     end, 34)
-    self.discard:SetPoint("BOTTOMLEFT")
     self.saveButton = Theme.actionButton(seats.body, "primary", L.calendarSave, 150, function()
         self:save()
     end, 34)
-    self.saveButton:SetPoint("BOTTOMRIGHT")
+end
+
+-- Annulla beside the save button, right-aligned as in the mockup; a narrow
+-- column stacks them, the save button at the bottom.
+function Form:placeActions(inner)
+    local discard, save = self.discard, self.saveButton
+    discard:SetWidth(math.max(90, math.ceil(Theme.textWidth(discard.label, 7)) + 28))
+    save:SetWidth(math.max(120, math.ceil(Theme.textWidth(save.label, 7)) + 28))
+    discard:ClearAllPoints()
+    save:ClearAllPoints()
+    if discard:GetWidth() + save:GetWidth() + 8 <= inner then
+        save:SetPoint("BOTTOMRIGHT")
+        discard:SetPoint("RIGHT", save, "LEFT", -8, 0)
+        self.seats.scroll:SetPoint("BOTTOMRIGHT", -20, 44)
+    else
+        save:SetPoint("BOTTOMLEFT")
+        save:SetPoint("BOTTOMRIGHT")
+        discard:SetPoint("BOTTOMLEFT", 0, 42)
+        discard:SetPoint("BOTTOMRIGHT", 0, 42)
+        self.seats.scroll:SetPoint("BOTTOMRIGHT", -20, 86)
+    end
 end
 
 --- The pattern caption; a monthly series names its weekday rule.
@@ -255,6 +274,7 @@ function Form:layout()
     self.seats:SetWidth(seatWidth)
     local mainWidth = width - seatWidth - sizes.gap - 2 * sizes.panelPadding - 22
     local seatInner = seatWidth - 2 * sizes.panelPadding - 22
+    self:placeActions(seatWidth - 2 * sizes.panelPadding)
     local content, y = self.content, 0
     self.kindCaption:ClearAllPoints()
     self.kindCaption:SetPoint("TOPLEFT", 0, y)
