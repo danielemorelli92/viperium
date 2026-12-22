@@ -14,10 +14,8 @@ artigianato-ricette@min | overlap | Button 'Nelle borse' / DropdownButton 'Conci
 artigianato-ricette@min | overlap | Button 'Ricette mancanti' / DropdownButton 'Conciatura'
 artigianato-ricette@min | overlap | Button 'Richieste' / DropdownButton 'Conciatura'
 artigianato-ricette@min | overlap | Button 'Richieste' / EditBox 'Cerca'
-avventure-gruppi-nuova | overlap | Button 'Cerca compagni' / Button (no text)
 avventure-gruppi-nuova@min | outside | Button 'PvP nel mondo' leaves the window
 avventure-gruppi-nuova@min | outside | text 'PvP nel mondo' leaves the window
-avventure-gruppi-nuova@min | overlap | Button 'Cerca compagni' / Button (no text)
 eventi-calendario-dettaglio@min | outside | text 'Il pescato più pesante vince.' leaves the window
 eventi-calendario-dettaglio@min | outside | text 'Personalizzata' leaves the window
 eventi-calendario-nuovo@min | overlap | Button 'Annulla' / Button 'Crea evento'

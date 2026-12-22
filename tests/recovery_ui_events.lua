@@ -1851,7 +1851,7 @@ local function accessExperience(ctx)
         return view:detailText():find(text, 1, true) ~= nil
     end
     step("QUEST_LOG_UPDATE")
-    assert(not goal("rewardAccess") and goal("rewardExperience"))
+    assert(not goal("rewardAccess"))
     onyxia = true
     step("QUEST_LOG_UPDATE")
     assert(goal("rewardAccess"))
@@ -1884,12 +1884,10 @@ local function accessExperience(ctx)
     step("BAG_UPDATE_DELAYED")
     assert(includes(view, r.L.accessDalaranKeyUnknown) and not includes(view, r.L.accessDalaranKeyMissing))
     ctx.overview.scripts.OnClick(ctx.overview)
-    assert(not goal("rewardAccess") and goal("rewardExperience"))
+    assert(not goal("rewardAccess"))
     level = 60
     step("PLAYER_LEVEL_UP")
-    assert(not goal("rewardExperience"))
     assert(ctx.ui.tabs.rewardAccess.available and ctx.ui.tabs.rewardExperience.available)
-    assert(goal("rewardEquipment") and goal("rewardRecipeMaterials"))
     env.UnitLevel, env.UnitFactionGroup, env.C_QuestLog, env.C_Item = oldLevel, oldFaction, oldLog, oldItems
     step("QUEST_LOG_UPDATE")
 end

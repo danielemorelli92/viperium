@@ -2843,12 +2843,11 @@ local function configuration()
     dashboardMenu.menuGenerator(dashboardMenu, tree)
     return tree.entries
 end
+-- Home: one action row per card with something to do today.
 local initial = displayedCards()
-assert(initial.online and not initial.shortcuts)
-for id, card in pairs(initial) do
-    if id ~= "activities" then
-        assert(card.signals or tonumber(card.value.text) > 0)
-    end
+assert(next(initial) and not initial.online)
+for id, row in pairs(initial) do
+    assert(row.title.text and row.title.text ~= "", id)
 end
 do
     local host = makeWidget()
@@ -2976,35 +2975,20 @@ local cards = configuration()[runtime.L.dashboardCardsMenu].entries
 local orders = cards[runtime.L.dashboardCards.orders].entries
 assert(orders[runtime.L.dashboardWhenActive].selected)
 orders[runtime.L.dashboardAlways].select()
-equal(displayedCards().orders.value.text, runtime.L.dashboardOrdersEmpty)
+equal(displayedCards().orders.meta.text, runtime.L.dashboardOrdersEmpty)
 cards[runtime.L.dashboardCards.online].entries[runtime.L.dashboardHide].select()
 equal(displayedCards().online, nil)
 for _, card in pairs(cards) do
     card.entries[runtime.L.dashboardHide].select()
 end
 equal(next(displayedCards()), nil)
--- The goal cards stay above the hidden activity cards (2.31 line), so no
--- empty-state text is shown any more.
+-- Home has no goal shortcuts: Progressione opens from the rail.
 do
-    local equipment, professions
-    for _, widget in ipairs(widgets) do
-        if shown(widget) then
-            if widget.rewardGoal == "rewardEquipment" then
-                equipment = widget
-            end
-            if widget.rewardGoal == "rewardRecipeMaterials" then
-                professions = widget
-            end
-        end
-    end
-    assert(equipment and professions)
-    -- The 2.18 slot sources page was folded into the personal equipment list.
-    equipment.scripts.OnClick(equipment)
-    assert(not shown(equipment))
-    assert(upgrades.marker:IsShown() and not upgrades.enabled)
+    local progression = assert(activeControl(runtime.L.navigationProgression))
+    progression.scripts.OnClick(progression)
+    assert(shown(upgrades) and mainUi.page ~= "overview")
     overview.scripts.OnClick(overview)
-    assert(not upgrades.marker:IsShown() and upgrades.enabled)
-    assert(shown(equipment) and shown(professions))
+    equal(mainUi.page, "overview")
     equal(next(displayedCards()), nil)
 end
 do
@@ -3030,7 +3014,7 @@ assert(order[runtime.L.dashboardAutomatic].selected)
 order[runtime.L.dashboardManual].select()
 local scope = configuration()[runtime.L.dashboardScope].entries
 scope[runtime.L.dashboardCharacter].select()
-assert(displayedCards().online)
+assert(next(displayedCards()))
 scope[runtime.L.dashboardShared].select()
 equal(next(displayedCards()), nil)
 for _, card in pairs(configuration()[runtime.L.dashboardCardsMenu].entries) do
@@ -3047,36 +3031,15 @@ local window = membersWindow
 local width, height = window:GetWidth(), window:GetHeight()
 window:SetSize(916, 622)
 tick()
--- The activities card became a goal card (2.31 line).
-equal(visibleCards(), 11)
-local wide = displayedCards()
+-- Every card shown: the action list keeps the panels their lines and the
+-- page scrolls instead of paging.
+local wide = visibleCards()
+assert(wide >= 2)
 window:SetSize(724, 542)
 tick()
-equal(visibleCards(), 8)
-do
-    -- The remaining cards are one page away and come back unchanged.
-    local first = displayedCards()
-    local nextPage = assert(activeControl(runtime.L.membersNext))
-    assert(nextPage.enabled)
-    nextPage.scripts.OnClick(nextPage)
-    local second = displayedCards()
-    assert(next(second))
-    for id in pairs(first) do
-        assert(wide[id] and not second[id], id)
-    end
-    for id in pairs(second) do
-        assert(wide[id], id)
-    end
-    for id in pairs(wide) do
-        assert(first[id] or second[id], id)
-    end
-    local previousPage = assert(activeControl(runtime.L.membersPrevious))
-    assert(previousPage.enabled)
-    previousPage.scripts.OnClick(previousPage)
-    for id in pairs(first) do
-        assert(displayedCards()[id], id)
-    end
-end
+local narrow = visibleCards()
+assert(narrow >= 2 and narrow <= wide)
+assert(not activeControl(runtime.L.membersNext))
 -- The rail lists the seven mockup groups that hold pages; the settings group
 -- has no rail item and opens from the banner gear.
 assert(tournamentsTab.available and admin.available)
@@ -3153,7 +3116,7 @@ end
 window:SetSize(width, height)
 tick()
 configuration()[runtime.L.dashboardReset].select()
-assert(displayedCards().online and not displayedCards().orders)
+assert(next(displayedCards()) and not displayedCards().online and not displayedCards().orders)
 env.SlashCmdList.VIPERIUM("diagnosi")
 assert(discovery.visible)
 local ann = assert(findControl(runtime.L.announcements))

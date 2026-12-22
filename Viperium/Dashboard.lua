@@ -3,7 +3,7 @@ local Dashboard = {}
 Dashboard.__index = Dashboard
 addon.Dashboard = Dashboard
 
-local L, Theme, colors = addon.L, addon.Theme, addon.Theme.colors
+local L, Theme, colors, Order = addon.L, addon.Theme, addon.Theme.colors, addon.Order
 local ids = {
     "orders",
     "personal",
@@ -380,17 +380,169 @@ function Dashboard:menu(menu)
     end)
 end
 
+-- Home (mockup board Home): the shell titles the page "Da fare oggi" with
+-- the date; below it the action list of today's items, one row per card in
+-- the layout's order, then the Ordini aperti, Prossimi eventi and Gruppi in
+-- cerca panels.
+local rowHeight, panelRows, maxActions = 60, 5, 6
+local todoCards = {
+    orders = true,
+    calendar = true,
+    competitions = true,
+    groups = true,
+    help = true,
+    upgrades = true,
+    announcements = true,
+    personal = true,
+    working = true,
+}
+local Date = addon.CalendarDate
+local display = addon.Widgets.display
+
+local function iconTile(parent)
+    local tile = CreateFrame("Button", nil, parent)
+    tile:SetSize(44, 44)
+    tile:SetPoint("LEFT", 14, 0)
+    local fill = Theme.rectangle(tile, colors.content)
+    fill:SetAllPoints()
+    Theme.gradient(fill, Theme.hex("#0E1411"), Theme.hex("#2B3A2F"))
+    tile.edges = Theme.outline(tile, colors.gold, 2, 0, "BORDER")
+    tile.icon = Theme.icon(tile, "crafting", 26, colors.gold)
+    tile.icon:SetPoint("CENTER")
+    addon.Widgets.itemIcon(tile, 40, 2)
+    tile.itemIcon:Hide()
+    -- Date tile: a red month strip and the day.
+    tile.month = Theme.rectangle(tile, Theme.hex("#7E2219"), "ARTWORK")
+    tile.month:SetPoint("TOPLEFT", 2, -2)
+    tile.month:SetPoint("TOPRIGHT", -2, -2)
+    tile.month:SetHeight(12)
+    tile.monthText = Theme.text(tile, "label", { 1, 1, 1, 1 })
+    tile.monthText:SetPoint("TOP", 0, -3)
+    tile.day = Theme.text(tile, "panel", colors.goldBright)
+    tile.day:SetPoint("CENTER", 0, -6)
+    return tile
+end
+
+local function setTile(tile, kind, value, edge)
+    local date, item = kind == "date", kind == "item"
+    tile.icon:SetShown(kind == "icon")
+    tile.month:SetShown(date)
+    tile.monthText:SetShown(date)
+    tile.day:SetShown(date)
+    if kind == "icon" then
+        Theme.setIcon(tile.icon, value, colors.gold)
+    elseif date then
+        Theme.setText(tile.monthText, value.month)
+        Theme.setText(tile.day, value.day)
+    end
+    if item then
+        addon.Widgets.setItem(tile, value)
+    else
+        addon.Widgets.setItem(tile, nil)
+    end
+    Theme.setOutline(tile.edges, edge or colors.gold)
+end
+
+local function actionRow(parent, onAction)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetHeight(rowHeight)
+    row.divider = Theme.line(row, "BOTTOM", colors.divider)
+    row.tile = iconTile(row)
+    row.title = Theme.text(row, "body", colors.text)
+    Theme.font(row.title, "button")
+    row.title:SetPoint("TOPLEFT", 72, -12)
+    row.title:SetWordWrap(false)
+    row.chip = Theme.chip(row, "gold", "")
+    row.meta = Theme.text(row, "meta", colors.muted)
+    row.meta:SetPoint("TOPLEFT", 72, -33)
+    row.meta:SetWordWrap(false)
+    row.action = Theme.actionButton(row, "secondary", "", 110, function()
+        onAction(row)
+    end)
+    row.action:SetPoint("RIGHT", -14, 0)
+    return row
+end
+
+local function fillRow(row, entry)
+    row.entry, row.cardID = entry, not entry.goal and entry.id or nil
+    setTile(row.tile, entry.tileKind, entry.tileValue, entry.tileEdge)
+    Theme.setText(row.title, entry.title)
+    row.title:SetTextColor(unpack(entry.titleColor or colors.text))
+    Theme.setText(row.meta, entry.meta or "")
+    row.chip:SetShown(entry.chip ~= nil)
+    if entry.chip then
+        Theme.setChip(row.chip, entry.chipStyle or "gold", entry.chip)
+    end
+    Theme.styleButton(row.action, entry.primary and "primary" or "secondary")
+    row.action:SetText(entry.action)
+    Theme.setText(row.action.label, entry.action)
+    row.action:SetWidth(math.max(92, math.ceil(Theme.textWidth(row.action.label, 8)) + 36))
+end
+
+local function layoutRow(row)
+    local width = row:GetWidth() or 0
+    local right = (row.action:GetWidth() or 110) + 30
+    local room = math.max(40, width - 72 - right)
+    local chipWidth = row.chip:IsShown() and row.chip:GetWidth() + 8 or 0
+    local titleWidth = math.min(Theme.textWidth(row.title, 8) + 2, room - chipWidth)
+    row.title:SetWidth(math.max(20, titleWidth))
+    row.chip:ClearAllPoints()
+    row.chip:SetPoint("LEFT", row.title, "RIGHT", 8, 0)
+    row.meta:SetWidth(room)
+end
+
+local function listPanel(parent, title, linkCaption, onLink)
+    local panel = Theme.panel(parent, title)
+    panel.lines = {}
+    for index = 1, panelRows do
+        local line = CreateFrame("Frame", nil, panel.body)
+        line:SetHeight(22)
+        line:SetPoint("TOPLEFT", 0, -(index - 1) * 25)
+        line:SetPoint("TOPRIGHT", 0, -(index - 1) * 25)
+        line.left = Theme.text(line, "body", colors.text)
+        line.left:SetPoint("LEFT")
+        line.left:SetWordWrap(false)
+        line.right = Theme.text(line, "body", colors.muted)
+        line.right:SetPoint("RIGHT")
+        line.right:SetJustifyH("RIGHT")
+        line.right:SetWordWrap(false)
+        line.left:SetPoint("RIGHT", line.right, "LEFT", -8, 0)
+        panel.lines[index] = line
+    end
+    panel.empty = Theme.text(panel.body, "body", colors.muted)
+    panel.empty:SetPoint("TOPLEFT")
+    panel.empty:SetPoint("TOPRIGHT")
+    panel.link = Theme.link(panel, linkCaption, onLink)
+    panel.link:SetPoint("BOTTOMLEFT", Theme.sizes.panelPadding, 8)
+    return panel
+end
+
+local function fillPanel(panel, rows, count, empty)
+    Theme.setText(panel.count, count > 0 and tostring(count) or "")
+    for index, line in ipairs(panel.lines) do
+        local row = rows[index]
+        line:SetShown(row ~= nil)
+        if row then
+            Theme.setText(line.left, row[1])
+            Theme.setText(line.right, row[2] or "")
+            line.left:SetTextColor(unpack(row.color or colors.text))
+        end
+    end
+    panel.empty:SetShown(#rows == 0)
+    Theme.setText(panel.empty, empty)
+end
+
 function Dashboard.new(core, frame, heading, open)
+    local sizes = Theme.sizes
     local pane = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -18)
-    pane:SetPoint("BOTTOMRIGHT", -44, 18)
+    pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
+    pane:SetPoint("BOTTOMRIGHT", -sizes.padX - 16, sizes.padBottom + 26)
+    Theme.styleScrollBar(pane)
     local content = CreateFrame("Frame", nil, pane)
     content:SetSize(1, 1)
     pane:SetScrollChild(content)
-    local self = setmetatable(
-        { core = core, frame = frame, pane = pane, content = content, cards = {}, page = 1 },
-        Dashboard
-    )
+    local self =
+        setmetatable({ core = core, frame = frame, pane = pane, content = content, rows = {} }, Dashboard)
     local function activate(page, id, key)
         if not addon.pageAvailable(page) then
             return
@@ -404,130 +556,32 @@ function Dashboard.new(core, frame, heading, open)
         end
         open(page, id, key)
     end
-    self.goals = {}
-    local goals = {
-        { "rewardEquipment", "upgrades" },
-        { "rewardAccess", "dungeon" },
-        { "rewardExperience", "quest" },
-        { "rewardRecipeMaterials", "crafting" },
-    }
-    self.goalsTitle = Theme.text(content, "panel", colors.goldTitle)
-    self.goalsTitle:SetText(L.navigationProgression)
-    for i, goal in ipairs(goals) do
-        local page, iconName = unpack(goal)
-        local card = Theme.button(content, L.rewardGoalTitle[page] or L[page], 1, 96, function(button)
-            local target = button.rewardGoal == "rewardAccess" and self.goalAttunement or nil
-            activate(button.rewardGoal, nil, target)
-        end)
-        card.rewardGoal = page
-        card.lip:Hide()
-        card.edge:Hide()
-        Theme.gradient(card.fill, colors.surface, colors.selected)
-        Theme.outline(card, colors.panelEdge)
-        local emblem = Theme.icon(card, iconName, 28, colors.gold)
-        emblem:SetPoint("LEFT", 12, 0)
-        card.label:ClearAllPoints()
-        card.label:SetPoint("LEFT", 50, 0)
-        card.label:SetPoint("RIGHT", -10, 0)
-        card:SetText(L[page])
-        Theme.buttonFont(card, "body")
-        card.label:SetTextColor(unpack(colors.text))
-        -- The longer goal and its one-line preview stay in the tooltip.
-        card:SetScript("OnEnter", function(button)
-            if GameTooltip then
-                GameTooltip:SetOwner(button, "ANCHOR_TOP")
-                GameTooltip:SetText(L.rewardGoalTitle[page] or L[page])
-                GameTooltip:AddLine(L.rewardPreview[page], 1, 1, 1, true)
-                GameTooltip:Show()
+    self.activate = activate
+    self.todo = Theme.plate(content)
+    self.todo:SetPoint("TOPLEFT")
+    for index = 1, maxActions do
+        local row = actionRow(self.todo, function(control)
+            local entry = control.entry
+            if entry then
+                activate(entry.page, entry.id, entry.target)
             end
         end)
-        card:SetScript("OnLeave", function()
-            if GameTooltip then
-                GameTooltip:Hide()
-            end
-        end)
-        self.goals[i] = card
+        row:SetPoint("TOPLEFT", 1, -1 - (index - 1) * rowHeight)
+        row:SetPoint("TOPRIGHT", -1, -1 - (index - 1) * rowHeight)
+        self.rows[index] = row
     end
-    self.goalsHost = CreateFrame("Frame", nil, content)
-    self.goalsHost:SetSize(1, 1)
-    self.highlightsHost = CreateFrame("Frame", nil, content)
-    self.highlightsHost:SetSize(1, 1)
-    self.highlightsHost:SetPoint("TOPLEFT", 0, 0)
-    self.highlights = addon.DashboardHighlights.new(self.highlightsHost, activate, function()
-        self:refresh(true)
-    end, function()
-        return core.upgrades
+    self.todoEmpty = Theme.text(self.todo, "body", colors.muted)
+    self.todoEmpty:SetPoint("LEFT", 16, 0)
+    self.todoEmpty:SetText(L.homeNothingToday)
+    self.ordersPanel = listPanel(content, L.homeOpenOrders, L.homeSeeAll, function()
+        activate("crafting", "orders")
     end)
-    self.other = Theme.text(content, "panel", colors.goldTitle)
-    self.other:SetText(L.dashboardOther)
-    for index = 1, #ids do
-        local card = Theme.surface(content, function(card)
-            local id = card.cardID
-            if id then
-                activate(pages[id], id)
-            end
-        end)
-        card.lip:Hide()
-        card.edge:Hide()
-        Theme.outline(card, colors.panelEdge)
-        local stripe = Theme.rectangle(card, colors.divider, "BORDER")
-        stripe:SetPoint("TOPLEFT", 1, -1)
-        stripe:SetPoint("BOTTOMLEFT", 1, 1)
-        stripe:SetWidth(2)
-        local title = Theme.text(card, "meta", colors.secondary)
-        title:SetPoint("TOPLEFT", 12, -8)
-        title:SetPoint("TOPRIGHT", -10, -8)
-        title:SetWordWrap(false)
-        local value = Theme.text(card, "page", colors.goldBright)
-        value:SetPoint("BOTTOMLEFT", 12, 7)
-        value:SetPoint("BOTTOMRIGHT", -10, 7)
-        value:SetWordWrap(false)
-        card.title, card.value, card.stripe = title, value, stripe
-        card:RegisterForDrag("LeftButton")
-        card:SetScript("OnEnter", function()
-            self.over = card.cardID
-            local preview = card.signals
-            if preview and GameTooltip then
-                GameTooltip:SetOwner(card, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L.dashboardCards[card.cardID])
-                for _, entry in ipairs(preview) do
-                    local text = entry.timing and L.signalListRow:format(entry.timing, entry.title)
-                        or entry.title
-                    GameTooltip:AddLine(addon.Widgets.display(text), 1, 1, 1, true)
-                    if entry.warning then
-                        GameTooltip:AddLine(entry.warning, 0.72, 0.73, 0.72, true)
-                    end
-                end
-                GameTooltip:Show()
-            end
-        end)
-        card:SetScript("OnLeave", function()
-            self.over = nil
-            if card.signals and GameTooltip then
-                GameTooltip:Hide()
-            end
-        end)
-        card:SetScript("OnDragStart", function()
-            self.dragged = card.cardID
-        end)
-        card:SetScript("OnDragStop", function()
-            local from = self.dragged
-            self.dragged = nil
-            self:move(from, self.over)
-        end)
-        self.cards[index] = card
-    end
-    self.back = Theme.actionButton(content, "secondary", L.membersPrevious, 84, function()
-        self.page = self.page - 1
-        self:refresh(true)
-    end, 24)
-    self.next = Theme.actionButton(content, "secondary", L.membersNext, 76, function()
-        self.page = self.page + 1
-        self:refresh(true)
-    end, 24)
-    local pageNumber = Theme.text(content, "meta", colors.muted)
-    pageNumber:SetPoint("RIGHT", self.next, "LEFT", -10, 0)
-    self.pageNumber = pageNumber
+    self.eventsPanel = listPanel(content, L.homeUpcomingEvents, L.homeOpenCalendar, function()
+        activate("calendar", "calendar")
+    end)
+    self.groupsPanel = listPanel(content, L.homeGroups, L.homeSeeGroups, function()
+        activate("groups", "groups")
+    end)
     return self
 end
 
@@ -561,29 +615,300 @@ function Dashboard:scanRecipes(at)
     end
 end
 
--- Goal shortcuts sit in a strip under the guild cards; positions are local
--- to goalsHost, which refresh places once the grid height is known.
-function Dashboard:placeRewards(width)
-    local columns = width >= 600 and 4 or 2
-    local gap, height = 10, 48
-    local cardWidth = math.floor((width - gap * (columns - 1)) / columns)
-    local count = 0
-    for _, card in ipairs(self.goals) do
-        local page = card.rewardGoal
-        local visible = addon.pageAvailable(page)
-            and (page ~= "rewardAccess" or self.goalAttunement ~= nil)
-            and (page ~= "rewardExperience" or self.goalLeveling == true)
-        card:SetShown(visible)
-        if visible then
-            local x = (count % columns) * (cardWidth + gap)
-            local y = 30 + math.floor(count / columns) * (height + gap)
-            card:ClearAllPoints()
-            card:SetPoint("TOPLEFT", self.goalsHost, "TOPLEFT", x, -y)
-            card:SetSize(cardWidth, height)
-            count = count + 1
+-- Name of a profession id from the profiles the client holds.
+function Dashboard:professionName(id)
+    self.professionNames = self.professionNames or {}
+    local cached = self.professionNames[id]
+    if cached then
+        return cached
+    end
+    local core = self.core
+    local data = core.crafting:data(false)
+    local guids = { core.character }
+    for guid in pairs(data and data.artisans or {}) do
+        guids[#guids + 1] = guid
+    end
+    for _, guid in ipairs(guids) do
+        local profile = core.profiles:memberProfile(guid)
+        for _, skill in ipairs(profile and profile.professions and profile.professions.values or {}) do
+            if skill.id == id and addon.Profile.validText(skill.name, 64) then
+                self.professionNames[id] = skill.name
+                return skill.name
+            end
         end
     end
-    self.goalsHeight = count > 0 and 30 + math.ceil(count / columns) * (height + gap) - gap or 0
+    return nil
+end
+
+function Dashboard:orderTitle(order)
+    local core = self.core
+    if order.service then
+        local name = core.crafting:recipeName(order)
+        return L.craftServiceName:format(name or L.craftServiceUnknown:format(order.recipe))
+    end
+    return addon.DeliveryReader.itemInfo(core.platform, order.item) or L.pickerUnknownItem
+end
+
+function Dashboard:memberName(guid)
+    local member = guid and self.core.roster.members[guid]
+    return member and display(member.target or member.name) or L.none
+end
+
+-- Open orders on the board I can see, and those I can craft.
+function Dashboard:orders(at)
+    local core = self.core
+    local crafting = core.crafting
+    local own = core.character
+    local profile = core.profiles:localProfile(own)
+    local open, available = {}, {}
+    for _, order in ipairs(crafting:list()) do
+        if Order.boardVisible(order, own, at) and Order.state(order, at) == "open" then
+            open[#open + 1] = order
+            if
+                profile
+                and order.owner ~= own
+                and not crafting:publicClaim(order, at)
+                and crafting:eligible(own, order, profile)
+            then
+                available[#available + 1] = order
+            end
+        end
+    end
+    return open, available
+end
+
+local function shortWhen(start, at)
+    local now, moment = Date.toRome(at), Date.toRome(start)
+    local _, _, _, hour, minute, weekday = Date.parts(moment)
+    if start <= at then
+        return L.dashboardEventRunning
+    elseif Date.midnight(now) == Date.midnight(moment) then
+        return L.homeTodayAt:format(hour, minute)
+    end
+    return L.homeDayAt:format(L.homeWeekdaysShort[weekday], hour, minute)
+end
+
+-- Upcoming calendar events and competitions, soonest first.
+function Dashboard:events(at)
+    local core = self.core
+    local list = {}
+    for key, row in pairs(core.calendar:data() or {}) do
+        local event = row.current
+        if
+            not event.cancelled
+            and event.start + event.duration * 60 > at
+            and core.roster.members[event.owner]
+        then
+            local response = row.responses[core.character]
+            list[#list + 1] = {
+                page = "calendar",
+                key = key,
+                title = event.title,
+                start = event.start,
+                joined = response ~= nil and response.status == "C",
+                open = event.cutoff == nil or event.cutoff > at,
+            }
+        end
+    end
+    for key, row in pairs(core.competitions:data() or {}) do
+        local event = row.event
+        if
+            not row.seal
+            and not row.cancelled
+            and addon.CompetitionModel.finish(event) > at
+            and core.roster.members[event.owner]
+            and (not event.hidden or row.players[core.character] or event.owner == core.character)
+        then
+            list[#list + 1] = {
+                page = "competitions",
+                key = key,
+                title = event.title,
+                start = event.start,
+                joined = row.players[core.character] ~= nil,
+            }
+        end
+    end
+    table.sort(list, function(a, b)
+        return a.start < b.start or (a.start == b.start and a.key < b.key)
+    end)
+    return list
+end
+
+local function groupNeed(groups, entry, at)
+    local row = entry.row
+    if row.start > at then
+        return groups:timing(row, at)
+    end
+    if row.kind == "dungeon" and row.roles and row.roles > 0 then
+        local names = {}
+        for _, role in ipairs(addon.SignalModel.roles) do
+            if row.roles % (role.bit * 2) >= role.bit then
+                names[#names + 1] = L.homeRoles[role.name]
+            end
+        end
+        return L.homeSeeks:format(table.concat(names, ", "))
+    end
+    return L.signalKinds[row.kind]
+end
+
+-- One action row for a card id, or nil when the card has nothing today.
+function Dashboard:actionEntry(id, data, at)
+    local core = self.core
+    if id == "orders" then
+        local order = data.available[1]
+        if not order then
+            return nil
+        end
+        local title = L.homeOrderOf:format(self:memberName(order.owner))
+        local item = order.service and L.homeService or L.craftOrderQuantity:format("", order.quantity)
+        local meta = { L.homeYouCanCraft }
+        if #data.available > 1 then
+            meta[#meta + 1] = L.homeMoreOrders:format(#data.available - 1)
+        end
+        meta[#meta + 1] = display(self:orderTitle(order))
+        return {
+            tileKind = order.item ~= 0 and "item" or "icon",
+            tileValue = order.item ~= 0 and order.item or "crafting",
+            title = title,
+            chip = (item:gsub("^%s+", "")),
+            chipStyle = "grey",
+            meta = table.concat(meta, " · "),
+            action = L.homeAccept,
+            primary = true,
+            page = "crafting",
+            target = order,
+        }
+    elseif id == "calendar" or id == "competitions" then
+        local event = data.today[id]
+        if not event then
+            return nil
+        end
+        local moment = Date.toRome(event.start)
+        local _, month, day = Date.parts(moment)
+        local today = Date.midnight(Date.toRome(at)) == Date.midnight(moment)
+        local chip, style
+        if event.joined then
+            chip, style = L.dashboardChipJoined, "green"
+        elseif event.start <= at then
+            chip, style = L.dashboardEventRunning, "green"
+        elseif today then
+            local _, _, _, hour = Date.parts(moment)
+            chip, style = hour >= 18 and L.homeTonight or L.dashboardChipToday, "red"
+        end
+        local signUp = not event.joined and event.open ~= false and event.start > at
+        return {
+            tileKind = id == "calendar" and "date" or "icon",
+            tileValue = id == "calendar"
+                    and { month = L.calendarMonths[month]:sub(1, 3):upper(), day = tostring(day) }
+                or "competitions",
+            title = display(event.title),
+            chip = chip,
+            chipStyle = style,
+            meta = shortWhen(event.start, at),
+            action = signUp and id == "calendar" and L.homeSignUp or L.dashboardOpenEvent,
+            primary = signUp,
+            page = id,
+            target = event.key,
+        }
+    elseif id == "groups" or id == "help" then
+        local entry = data.signals[id]
+        if not entry then
+            return nil
+        end
+        local row = entry.row
+        local kind = row.kind == "pvp" and "tournaments" or row.kind == "questing" and "groups" or row.kind
+        return {
+            tileKind = "icon",
+            tileValue = kind == "help" and "help" or kind == "dungeon" and "dungeon" or "groups",
+            title = display(core.groups:label(row) or L.dashboardCards[id]),
+            meta = L.homeBy:format(self:memberName(row.owner), groupNeed(core.groups, entry, at) or ""),
+            action = L.dashboardOpenSignal,
+            page = "groups",
+            target = entry.key,
+        }
+    elseif id == "upgrades" then
+        local craft = core.upgrades.crafted[#core.upgrades.crafted]
+        local item = craft and addon.Order.item(craft.link)
+        if not craft then
+            return nil
+        end
+        local name = craft.link and craft.link:match("%[(.-)%]")
+        return {
+            tileKind = item and "item" or "icon",
+            tileValue = item or "upgrades",
+            tileEdge = item and Theme.qualityColor(Theme.itemQuality(item)) or nil,
+            title = L.homeUpgradeOf:format(display(name or L.pickerUnknownItem)),
+            meta = L.homeCrafted:format(#core.upgrades.crafted),
+            action = L.homeAssign,
+            page = "upgrades",
+        }
+    elseif id == "announcements" then
+        local row = data.announcement
+        if not row then
+            return nil
+        end
+        local text = display((row.text or ""):match("^[^\n]*") or "")
+        return {
+            tileKind = "icon",
+            tileValue = "announcements",
+            title = L.homeAnnouncementOf:format(self:memberName(row.owner)),
+            meta = text,
+            action = L.homeRead,
+            page = "announcements",
+        }
+    elseif id == "personal" or id == "working" then
+        local count = self.values[id] or 0
+        if count == 0 then
+            return nil
+        end
+        return {
+            tileKind = "icon",
+            tileValue = "crafting",
+            title = L.dashboardCards[id],
+            chip = tostring(count),
+            chipStyle = "gold",
+            meta = id == "personal" and L.homeMyOrdersMeta or L.homeWorkingMeta,
+            action = L.dashboardOpenEvent,
+            page = "crafting",
+        }
+    end
+    return nil
+end
+
+function Dashboard:gather(at)
+    local core = self.core
+    local open, available = self:orders(at)
+    local events = self:events(at)
+    local today = {}
+    for _, event in ipairs(events) do
+        if event.start < at + 86400 and not today[event.page] then
+            today[event.page] = event
+        end
+    end
+    local signals, groups = {}, {}
+    for _, entry in ipairs(core.groups:ready() and core.groups:list(nil, at) or {}) do
+        groups[#groups + 1] = entry
+        local id = entry.row.kind == "help" and "help" or "groups"
+        if entry.dashboard and not entry.own and entry.reason ~= "signalXpMismatch" and not signals[id] then
+            signals[id] = entry
+        end
+    end
+    local announcement
+    for _, row in ipairs(core.announcements:list(at)) do
+        if row.state == "A" and row.changed >= at - 3 * 86400 then
+            announcement = row
+            break
+        end
+    end
+    return {
+        open = open,
+        available = available,
+        events = events,
+        today = today,
+        signals = signals,
+        groups = groups,
+        announcement = announcement,
+    }
 end
 
 function Dashboard:refresh(force)
@@ -592,181 +917,173 @@ function Dashboard:refresh(force)
     if not at or not core:ready() then
         return
     end
-    local width, height =
-        math.floor(self.frame:GetWidth() - Theme.sizes.contentLeft - 44), math.floor(self.frame:GetHeight())
-    local resized = self.width ~= width or self.height ~= height
-    local goalsChanged = false
-    if
-        self.frame:IsShown()
-        and self.pane:IsShown()
-        and (self.goalsDirty or self.goalOwner ~= core.character or self.goalGuild ~= core.guild)
-    then
-        local platform = core.platform
-        local level = platform:read(platform.api.UnitLevel, "player")
-        local access = addon.RewardAccess.readOnyxia(platform)
-        local leveling = addon.isInteger(level, 1, 59)
-        -- Only confirmed raid attunement actions belong on this card.
-        local attunement
+    local sizes = Theme.sizes
+    local width = math.floor(self.pane:GetWidth() or 0)
+    if width <= 1 then
+        width = math.floor(self.frame:GetWidth() - sizes.contentLeft - sizes.padX - 16)
+    end
+    local resized = self.width ~= width or self.paneHeight ~= self.pane:GetHeight()
+    core.announcements:touch()
+    self:scanRecipes(at)
+    if not force and not resized and not self.goalsDirty and self.order and at < (self.nextRead or 0) then
+        return
+    end
+    self.width, self.paneHeight = width, self.pane:GetHeight()
+    self.content:SetWidth(width)
+    self.nextRead, self.values = at + 5, self:measure(at)
+    local layout = self:layout()
+    self.order = Dashboard.rank(layout, self.values, at)
+    local data = self:gather(at)
+    self.data = data
+
+    -- Action list: the cards with something to do today, in layout order.
+    -- A confirmed Onyxia attunement step leads the list (read on quest and
+    -- bag events, which mark goalsDirty).
+    if self.goalsDirty or self.goalOwner ~= core.character or self.goalGuild ~= core.guild then
+        local access = addon.RewardAccess.readOnyxia(core.platform)
+        local step
         if
             access.status == "active"
             and access.amulets == 0
             and type(access.step) == "string"
             and access.step ~= ""
         then
-            attunement = "onyxia"
+            step = access.step
         end
-        goalsChanged = self.goalAttunement ~= attunement or self.goalLeveling ~= leveling
-        self.goalAttunement, self.goalLeveling = attunement, leveling
+        self.attunementStep = step
         self.goalOwner, self.goalGuild, self.goalsDirty = core.character, core.guild, nil
     end
-    if resized then
-        self.width, self.height = width, height
-        self.content:SetWidth(width)
+    -- As many rows as leave the panels their four lines.
+    local panelMinimum = sizes.panelHeader + 2 * sizes.panelPadding + 4 * 25 + 26
+    local paneHeight = self.pane:GetHeight() or 0
+    if paneHeight <= 1 then
+        paneHeight = (self.frame:GetHeight() or 0)
+            - (sizes.frame + sizes.banner + sizes.padTop + sizes.title + sizes.gap)
+            - (sizes.padBottom + 26)
     end
-    if self.rewardDebug ~= addon.debugBuild then
-        self.rewardDebug, self.order, goalsChanged = addon.debugBuild, nil, true
+    local fit = math.floor((paneHeight - panelMinimum - sizes.gap - 2) / rowHeight)
+    local limit = math.max(2, math.min(maxActions, fit))
+    local entries = {}
+    if self.attunementStep and addon.pageAvailable("rewardAccess") then
+        entries[1] = {
+            id = "attunement",
+            goal = "rewardAccess",
+            tileKind = "icon",
+            tileValue = "dungeon",
+            title = L.homeAttunement,
+            meta = display(self.attunementStep),
+            action = L.dashboardOpenEvent,
+            primary = true,
+            page = "rewardAccess",
+            target = "onyxia",
+        }
     end
-    if resized or goalsChanged then
-        self:placeRewards(width)
-    end
-    core.announcements:touch()
-    self:scanRecipes(at)
-    local layout = self:layout()
-    local service = core.upgrades
-    local revision, bag = service and service.personalRevision, service and service.bagRevision
-    local evidenceChanged = self.personalService ~= service
-        or self.personalRevision ~= revision
-        or self.personalBagRevision ~= bag
-        or self.personalOwner ~= core.character
-    self.personalService, self.personalRevision, self.personalBagRevision, self.personalOwner =
-        service, revision, bag, core.character
-    if
-        not force
-        and not resized
-        and not goalsChanged
-        and not evidenceChanged
-        and self.order
-        and at < (self.nextRead or 0)
-    then
-        return
-    end
-    if at >= (self.nextRead or 0) or not self.values then
-        self.nextRead, self.values = at + 5, self:measure(at)
-    end
-    self.order = self.order or Dashboard.rank(layout, self.values, at)
-    local signals, covered = {}, {}
-    for _, signal in ipairs(self.guildHighlights or {}) do
-        if visibility(layout, signal.section) ~= "hidden" then
-            signals[#signals + 1] = signal
-            covered[signal.section] = true
-            if #signals == 2 then
-                break
+    for _, id in ipairs(self.order) do
+        if todoCards[id] and #entries < limit then
+            local entry = self:actionEntry(id, data, at)
+            if not entry and visibility(layout, id) == "always" then
+                entry = {
+                    tileKind = "icon",
+                    tileValue = pages[id] == "calendar" and "calendar" or pages[id],
+                    title = L.dashboardCards[id],
+                    meta = id == "orders" and L.dashboardOrdersEmpty or L.homeNothingNew,
+                    titleColor = colors.muted,
+                    action = L.dashboardOpenEvent,
+                    page = pages[id],
+                }
+            end
+            if entry then
+                entry.id = id
+                entries[#entries + 1] = entry
             end
         end
     end
-    local commitment
-    for page, event in pairs(self.commitments or {}) do
-        if
-            visibility(layout, page) ~= "hidden"
-            and (
-                not commitment
-                or event.joined and not commitment.joined
-                or event.joined == commitment.joined
-                    and (event.start < commitment.start or event.start == commitment.start and event.page < commitment.page)
-            )
-        then
-            commitment = event
+    local count = #entries
+    self.todo:SetSize(width, count > 0 and count * rowHeight + 2 or 52)
+    self.todoEmpty:SetShown(count == 0)
+    for index, row in ipairs(self.rows) do
+        local entry = entries[index]
+        row:SetShown(entry ~= nil)
+        row.cardID, row.rewardGoal = nil, entry and entry.goal
+        if entry then
+            fillRow(row, entry)
+            row.divider:SetShown(index < count)
+            row:SetWidth(width - 2)
+            layoutRow(row)
         end
     end
-    local highlightsHeight = self.highlights:arrange(width, commitment, {}, nil, signals, at)
-    self.highlightsHost:SetHeight(math.max(1, highlightsHeight))
-    local offset = highlightsHeight > 0 and highlightsHeight + Theme.sizes.gap or 0
-    local visible = {}
-    local artisan = core.crafting:isArtisan(core.character)
-    for _, id in ipairs(Dashboard.visibleCards(self.order, layout, self.values, artisan)) do
-        local summarized = commitment and commitment.page == id and self.values[id] == 1
-        if layout.manual or visibility(layout, id) == "always" or not (covered[id] or summarized) then
-            visible[#visible + 1] = id
+
+    -- Panels: three columns, or one under the other in a narrow window.
+    local top = (count > 0 and count * rowHeight + 2 or 52) + sizes.gap
+    local columns = width >= 600 and 3 or 1
+    local gap = sizes.gap
+    local panelWidth = math.floor((width - gap * (columns - 1)) / columns)
+    local visibleHeight = paneHeight - top
+    local panelHeight = math.max(sizes.panelHeader + 2 * sizes.panelPadding + 4 * 25 + 26, visibleHeight)
+    if columns == 1 then
+        panelHeight = sizes.panelHeader + 2 * sizes.panelPadding + 4 * 25 + 26
+    end
+    local panels = { self.ordersPanel, self.eventsPanel, self.groupsPanel }
+    local hidden = {
+        visibility(layout, "orders") == "hidden",
+        visibility(layout, "calendar") == "hidden",
+        visibility(layout, "groups") == "hidden" and visibility(layout, "help") == "hidden",
+    }
+    local placed = 0
+    for index, panel in ipairs(panels) do
+        panel:SetShown(not hidden[index])
+        if not hidden[index] then
+            local column = columns == 3 and placed or 0
+            local y = top + (columns == 1 and placed * (panelHeight + gap) or 0)
+            panel:ClearAllPoints()
+            panel:SetPoint("TOPLEFT", column * (panelWidth + gap), -y)
+            panel:SetSize(columns == 3 and panelWidth or width, panelHeight)
+            placed = placed + 1
         end
     end
-    local columns = math.min(width >= 600 and 3 or 2, math.max(1, #visible))
-    local gap = 8
-    local cardWidth = math.floor((width - gap * (columns - 1)) / columns)
-    local cardHeight = 58
-    self.other:SetShown(#visible > 0)
-    self.other:SetPoint("TOPLEFT", 0, -offset - 4)
-    local gridTop = offset + 30
-    local positions, column, row, page = {}, 0, 0, 1
-    for _, id in ipairs(visible) do
-        local wide = layout.manual and (layout.wide or {})[id]
-        if wide and column > 0 then
-            column, row = 0, row + 1
-        end
-        if row == 4 then
-            row, page = 0, page + 1
-        end
-        positions[#positions + 1] = { id = id, page = page, row = row, column = column, wide = wide }
-        if wide or column + 1 == columns then
-            column, row = 0, row + 1
-        else
-            column = column + 1
+    local orderRows = {}
+    for _, order in ipairs(data.open) do
+        if #orderRows < panelRows then
+            local name = self:professionName(order.profession)
+            local color = not order.service
+                    and order.item ~= 0
+                    and Theme.qualityColor(Theme.itemQuality(order.item))
+                or nil
+            orderRows[#orderRows + 1] =
+                { display(self:orderTitle(order)), name and display(name), color = color }
         end
     end
-    self.page = math.max(1, math.min(self.page, page))
-    self.back:SetEnabled(self.page > 1)
-    self.next:SetEnabled(self.page < page)
-    self.back:SetShown(page > 1)
-    self.next:SetShown(page > 1)
-    self.pageNumber:SetShown(page > 1)
-    self.back:SetPoint("TOPRIGHT", -128, -offset)
-    self.next:SetPoint("TOPRIGHT", 0, -offset)
-    Theme.setText(self.pageNumber, ("%d / %d"):format(self.page, page))
-    local index, gridHeight = 0, 0
-    for _, position in ipairs(positions) do
-        if position.page == self.page then
-            index = index + 1
-            local card = self.cards[index]
-            card.cardID = position.id
-            card:ClearAllPoints()
-            card:SetPoint(
-                "TOPLEFT",
-                position.column * (cardWidth + gap),
-                -gridTop - position.row * (cardHeight + gap)
-            )
-            card:SetSize(position.wide and width or cardWidth, cardHeight)
-            gridHeight = position.row * (cardHeight + gap) + cardHeight
-            local number = self.values[position.id]
-            local emphasis = number and number > 0
-            Theme.setText(card.title, L.dashboardCards[position.id])
-            local preview = self.signalPreviews and self.signalPreviews[position.id]
-            card.signals = preview
-            local upcoming = preview and (preview.upcoming or preview[1])
-            if position.id == "orders" and number == 0 then
-                Theme.font(card.value, "meta")
-                Theme.setText(card.value, L.dashboardOrdersEmpty)
-            elseif upcoming then
-                Theme.font(card.value, "body")
-                Theme.setText(card.value, addon.Widgets.display(upcoming.timing or upcoming.title))
-            else
-                Theme.font(card.value, "page")
-                Theme.setText(card.value, number and tostring(number) or L.dashboardLoading)
+    fillPanel(self.ordersPanel, orderRows, #data.open, L.homeNoOrders)
+    local eventRows = {}
+    for _, event in ipairs(data.events) do
+        if #eventRows < panelRows then
+            eventRows[#eventRows + 1] = { display(event.title), shortWhen(event.start, at) }
+        end
+    end
+    fillPanel(self.eventsPanel, eventRows, #data.events, L.homeNoEvents)
+    local groupRows = {}
+    for _, entry in ipairs(data.groups) do
+        if #groupRows < panelRows then
+            groupRows[#groupRows + 1] = {
+                display(core.groups:label(entry.row) or L.signalKinds[entry.row.kind] or ""),
+                groupNeed(core.groups, entry, at),
+            }
+        end
+    end
+    fillPanel(self.groupsPanel, groupRows, #data.groups, L.homeNoGroups)
+    local rowsShown =
+        math.max(1, math.floor((panelHeight - sizes.panelHeader - 2 * sizes.panelPadding - 26) / 25))
+    for _, panel in ipairs(panels) do
+        for index, line in ipairs(panel.lines) do
+            if index > rowsShown then
+                line:Hide()
             end
-            card.stripe:SetColorTexture(unpack(emphasis and colors.gold or colors.divider))
-            card.value:SetTextColor(
-                unpack(emphasis and not (upcoming and upcoming.warning) and colors.goldBright or colors.muted)
-            )
-            card:Show()
         end
     end
-    for i = index + 1, #self.cards do
-        self.cards[i].cardID = nil
-        self.cards[i]:Hide()
+    local bottom = top + (columns == 1 and placed * (panelHeight + gap) - gap or panelHeight)
+    self.content:SetHeight(math.max(1, bottom))
+    local bar = self.pane.ScrollBar
+    if bar and bar.SetShown then
+        bar:SetShown(bottom > (self.pane:GetHeight() or 0) + 1)
     end
-    local goalsTop = #visible > 0 and gridTop + gridHeight + Theme.sizes.gap or offset
-    self.goalsHost:ClearAllPoints()
-    self.goalsHost:SetPoint("TOPLEFT", 0, -goalsTop)
-    self.goalsTitle:ClearAllPoints()
-    self.goalsTitle:SetPoint("TOPLEFT", self.goalsHost, "TOPLEFT", 0, -4)
-    self.goalsTitle:SetShown(self.goalsHeight > 0)
-    self.content:SetHeight(math.max(38, goalsTop + self.goalsHeight + 4))
 end
