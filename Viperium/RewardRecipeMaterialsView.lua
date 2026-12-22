@@ -162,6 +162,70 @@ local function worldMap(api)
     return api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap)
 end
 
+local function inCombat(platform)
+    local value = platform:read(platform.api.InCombatLockdown)
+    return value == true or value == 1
+end
+
+-- The rank-up NPC of a step ({ map, npc, x?, y? }), nil without a known map.
+local function trainerSource(source, map, npc)
+    if type(source) == "table" and addon.isInteger(source.map, 1, 100000) then
+        return source
+    end
+    if addon.isInteger(map, 1, 100000) and npc then
+        return { map = map, npc = npc }
+    end
+end
+
+local function coordinate(value)
+    return type(value) == "number" and value > 0 and value < 100 and value or nil
+end
+
+-- Opens the world map on the trainer's zone. With known coordinates it
+-- places a user waypoint, unless the player tracks one of their own: a
+-- waypoint is replaced only when absent or the one Viperium placed last.
+-- No super tracking is set (World of Tools owns tracking).
+local function showTrainer(core, source)
+    local platform = core.platform
+    local api = platform.api
+    local open = worldMap(api)
+    if not source or type(open) ~= "function" or inCombat(platform) then
+        return false
+    end
+    platform:read(open, source.map)
+    local map, point = api.C_Map, api.UiMapPoint
+    local x, y = coordinate(source.x), coordinate(source.y)
+    if
+        not x
+        or not y
+        or type(map) ~= "table"
+        or type(point) ~= "table"
+        or platform:read(map.CanSetUserWaypointOnMap, source.map) ~= true
+    then
+        return true
+    end
+    if platform:read(map.HasUserWaypoint) == true then
+        local current, owned = platform:read(map.GetUserWaypoint), core.professionWaypoint
+        local position = type(current) == "table" and current.position
+        local ours = owned
+            and position
+            and current.uiMapID == owned.map
+            and type(position.x) == "number"
+            and type(position.y) == "number"
+            and math.abs(position.x - owned.x) < 0.0005
+            and math.abs(position.y - owned.y) < 0.0005
+        if not ours then
+            return true
+        end
+    end
+    local waypoint = platform:read(point.CreateFromCoordinates, source.map, x / 100, y / 100)
+    if waypoint and type(map.SetUserWaypoint) == "function" then
+        platform:read(map.SetUserWaypoint, waypoint)
+        core.professionWaypoint = { map = source.map, x = x / 100, y = y / 100 }
+    end
+    return true
+end
+
 local function guardianOpener(platform)
     local api = platform.api
     local trades, professions = api.C_TradeSkillUI, api.ProfessionsUtil
@@ -317,8 +381,15 @@ function View:layout(width)
         farm.progressFill:SetWidth(math.max(0.01, (width - 2) * farm.progress))
         place(farm.progressTrack, 6)
         local action = farm.action
-        local buttons = farm.mapButtons or {}
-        local beside = width >= 480 and buttons[1] and buttons[1]:IsShown()
+        local buttons = { farm.trainerMap }
+        for _, button in ipairs(farm.mapButtons or {}) do
+            buttons[#buttons + 1] = button
+        end
+        local shown = 0
+        for _, button in ipairs(buttons) do
+            shown = shown + (button:IsShown() and 1 or 0)
+        end
+        local beside = width >= 480 and shown > 0
         local right = beside and -222 or -8
         action.label:SetPoint("TOPRIGHT", right, -32)
         local labelHeight = action.label:GetStringHeight()
@@ -330,7 +401,8 @@ function View:layout(width)
         farm.batchSummary:SetPoint("TOPRIGHT", right, -40 - labelHeight - detailHeight)
         local summaryHeight = farm.batchSummary:IsShown() and farm.batchSummary:GetStringHeight() or 0
         local height = math.max(80, 50 + labelHeight + detailHeight + summaryHeight)
-        place(action, height)
+        -- Buttons beside the action stay inside its card.
+        place(action, beside and math.max(height, 16 + shown * 32) or height)
         local buttonTop = actionTop + 10
         for _, button in ipairs(buttons) do
             if beside and button:IsShown() then
@@ -405,6 +477,13 @@ function View:layout(width)
     place(self.gatheringSources, self.gatheringSources:GetStringHeight() + 8)
     place(self.destination, self.destination:GetStringHeight() + 4)
     place(self.openMap, 28)
+    if self.trainerMap:IsShown() then
+        -- Compact: its own width, left aligned under the destination.
+        self.trainerMap:ClearAllPoints()
+        self.trainerMap:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -y)
+        self.trainerMap:SetSize(math.min(width, 170), 28)
+        y = y + 36
+    end
     place(self.threadChoice, 28)
     place(self.details, 28)
     place(self.materials, self.materials:GetStringHeight() + 8)
@@ -574,6 +653,13 @@ function View.new(core, frame, heading)
         end
     end)
     styled(self.openMap, "primary", true)
+    self.trainerMap = Theme.button(guide, L.experienceZoneMap, 170, 28, function()
+        if self.pane:IsVisible() then
+            showTrainer(self.core, self.trainerSource)
+        end
+    end)
+    styled(self.trainerMap, "secondary", true)
+    self.trainerMap:Hide()
     local body = Theme.label(step, "GameFontHighlight", Theme.colors.text)
     Theme.font(body, "body")
     body:SetPoint("TOPLEFT", 12, -34)
@@ -966,7 +1052,15 @@ function View:presentEvidence(progress, result, recipes)
     if zone then
         Theme.setText(self.destination, L.rewardProfessionSource .. " · " .. zone)
     end
-    self.openMap:SetShown(self.mapID ~= nil and type(worldMap(api)) == "function")
+    local canOpen = type(worldMap(api)) == "function"
+    -- A step naming an NPC (rank trainer, book or quest giver, the First Aid
+    -- vendor and doctor) gets "Mostra sulla mappa" instead of "Apri mappa".
+    local rankStep = progress.state == "trainer" or progress.state == "book" or progress.state == "quest"
+    -- Coordinates only on an actionable rank step; otherwise the zone alone.
+    local source = trainerSource(rankStep and progress.source, self.mapID, progress.trainer)
+    self.trainerSource = canOpen and self.mapID and source or nil
+    self.trainerMap:SetShown(self.trainerSource ~= nil)
+    self.openMap:SetShown(self.mapID ~= nil and canOpen and not self.trainerSource)
 end
 
 local function combinedArtisan(unlock)
@@ -1057,7 +1151,16 @@ function View:presentCombined(result)
         message = L.rewardProfessionCombinedUnavailable
     end
     Theme.setText(self.body, message)
-    self:presentEvidence({ map = result.map }, result.craft)
+    local unlock = state == "cap" and result.unlock
+    if unlock and (unlock.state == "trainer" or unlock.state == "book" or unlock.state == "quest") then
+        -- The Cooking rank NPC: "Mostra sulla mappa" with its waypoint.
+        self:presentEvidence(
+            { map = unlock.map, source = unlock.source, state = unlock.state, trainer = unlock.trainer },
+            result.craft
+        )
+    else
+        self:presentEvidence({ map = result.map }, result.craft)
+    end
     if stage and (state == "verifyRecipe" or state == "learn") then
         local name = addon.NameCatalog.itemName(self.core.platform, stage.recipe)
             or L.rewardProfessionRecipe:format(stage.batch.name)
@@ -1869,6 +1972,17 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             "secondary",
             true
         )
+        -- The Skinning or Leatherworking rank NPC of the current action.
+        farm.trainerMap = styled(
+            Theme.button(frame, L.experienceZoneMap, 210, 28, function()
+                if farm.frame:IsShown() then
+                    showTrainer(self.core, farm.trainerSource)
+                end
+            end),
+            "secondary",
+            true
+        )
+        farm.trainerMap:Hide()
         if addon.FarmZoneMap then
             farm.mapButtons = {}
             for index = 1, 2 do
@@ -1990,6 +2104,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     Theme.setText(farm.lastReading, table.concat(history, "\n"))
     farm.lastReading:SetShown(not not saved)
     local trainer
+    farm.trainerSource = nil
     if nextAction and nextAction.kind == "trainer" and nextAction.source then
         local source = nextAction.source
         local zone = destinationName(platform, source.map)
@@ -2068,6 +2183,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
         if choice and (choice.kind == "skinning_skillup" or choice.kind == "skinning_trainer") then
             text = farmingAction(choice, platform)
             item, actionTexture = nil, professionArt[393]
+            farm.trainerSource = trainerSource(nil, choice.map, choice.npc)
             diagnostic.action = choice.kind
             diagnostic.reason = choice.kind == "skinning_trainer" and "skinning_cap" or "skinning_rank"
         elseif choice then
@@ -2168,6 +2284,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             diagnostic.item, diagnostic.left = reagent, choice.quantity
         elseif nextAction then
             text, item = trainer or L.farmUnknownRank, nil
+            farm.trainerSource = trainer and trainerSource(nextAction.source) or nil
             diagnostic.action = trainer and "trainer" or "none"
             diagnostic.reason = nextAction.eligible and "rank_cap"
                 or (
@@ -2250,6 +2367,10 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     then
         metrics.steps = metrics.steps + 1
     end
+    if type(worldMap(platform.api)) ~= "function" then
+        farm.trainerSource = nil
+    end
+    farm.trainerMap:SetShown(farm.trainerSource ~= nil)
     self.farmDiagnostic = diagnostic
     self.guidamiInputsPending = nil
     self:layout()
