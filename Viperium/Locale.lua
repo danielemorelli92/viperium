@@ -2597,4 +2597,6 @@ addon.L = {
     helpNormal = "/viperium e /vm aprono la finestra. Comandi: cerca, hash, autorizza.",
     resize = "Ridimensiona",
     minimap = "Viperium\nSinistro: apri o chiudi\nDestro: notifiche\nTrascina per spostare",
+    -- Gilda and Artigianato
+    craftQuantityShort = "×%d",
 }

@@ -247,10 +247,11 @@ end
 local function node(parent)
     local circle = CreateFrame("Frame", nil, parent)
     circle:SetSize(26, 26)
-    circle.fill = Theme.rectangle(circle, colors.content)
-    circle.fill:SetAllPoints()
-    circle.edges = Theme.outline(circle, colors.muted, 2)
-    circle.mark = Theme.text(circle, "body")
+    circle.ring = Theme.disc(circle, 26, colors.muted, "BORDER", 0)
+    circle.ring:SetPoint("CENTER")
+    circle.fill = Theme.disc(circle, 22, colors.content, "BORDER", 1)
+    circle.fill:SetPoint("CENTER")
+    circle.mark = Theme.text(circle, "meta")
     circle.mark:SetPoint("CENTER")
     circle.label = Theme.text(parent, "meta")
     circle.label:SetPoint("TOP", circle, "BOTTOM", 0, -4)
@@ -262,10 +263,10 @@ end
 local function setNode(circle, index, mode)
     local done, current = mode == "done", mode == "current"
     local color = done and colors.successText or current and colors.goldTitle or Theme.hex("#8A968C")
-    circle.fill:SetColorTexture(
+    circle.fill:SetVertexColor(
         unpack(done and Theme.chipStyles.green[1] or current and Theme.chipStyles.gold[1] or colors.content)
     )
-    Theme.setOutline(circle.edges, color)
+    circle.ring:SetVertexColor(unpack(color))
     circle.mark:SetTextColor(unpack(color))
     circle.label:SetTextColor(unpack(color))
     Theme.setText(circle.mark, done and "✓" or tostring(index))
@@ -302,13 +303,10 @@ function View:buildDetail(detail)
     progress:SetPoint("TOPLEFT", 0, -40)
     self.progressPanel = progress
     local body = progress.body
-    self.connector = Theme.rectangle(body, Theme.hex("#3A463F"), "BORDER")
+    self.connector = Theme.rectangle(body, Theme.hex("#3A463F"), "BACKGROUND")
     self.connector:SetHeight(2)
-    self.connector:SetPoint("TOPLEFT", 13, -12)
-    self.connector:SetPoint("TOPRIGHT", -13, -12)
-    self.connectorDone = Theme.rectangle(body, colors.successText, "ARTWORK")
+    self.connectorDone = Theme.rectangle(body, colors.successText, "BACKGROUND")
     self.connectorDone:SetHeight(2)
-    self.connectorDone:SetPoint("TOPLEFT", 13, -12)
     self.nodes = {}
     for index = 1, 5 do
         self.nodes[index] = node(body)
@@ -524,11 +522,18 @@ function View:layoutDetail(width)
     self.detailSwitch:SetShown(not wide)
     self.detailDue:SetShown(wide)
     local inner = (wide and width - sideWidth - sizes.gap or width) - 2 * sizes.panelPadding
-    local step = (inner - 26) / 4
+    -- Five equal columns: each node and its label centered in its column.
+    local step = inner / 5
     for index, circle in ipairs(self.nodes) do
         circle:ClearAllPoints()
-        circle:SetPoint("TOPLEFT", math.floor((index - 1) * step), 0)
+        circle:SetPoint("TOPLEFT", math.floor((index - 0.5) * step) - 13, 0)
+        circle.label:SetWidth(math.floor(step) - 4)
     end
+    self.connector:ClearAllPoints()
+    self.connector:SetPoint("TOPLEFT", math.floor(step / 2), -12)
+    self.connector:SetWidth(math.floor(step * 4))
+    self.connectorDone:ClearAllPoints()
+    self.connectorDone:SetPoint("TOPLEFT", math.floor(step / 2), -12)
     self.stepWidth = step
     self.historyWidth = (wide and sideWidth or width) - 2 * sizes.panelPadding
 end
@@ -564,11 +569,39 @@ function View:refreshDetail()
     )
     local style, chip = Board.stateChip(self, order, now)
     Theme.setChip(self.detailState, style, chip)
+    -- On a narrow page the "Storico" switch shares the crumb row: drop the
+    -- chips that would run under it, scope first.
+    Theme.setLink(self.detailSwitch, self.detailTab == "history" and L.craftProgress or L.craftHistoryTitle)
+    if not self.detailDue:IsShown() then
+        local crumb = self.detailCrumb
+        local used = crumb.back:GetWidth() + 46 + Theme.textWidth(crumb.place, 8)
+        if self.detailItem:IsShown() then
+            used = used + 38 + Theme.textWidth(self.detailCount, 7)
+        end
+        local room = (self.width or 600) - self.detailSwitch:GetWidth() - 14
+        local scope, state = self.detailScope:GetWidth() + 10, self.detailState:GetWidth() + 6
+        self.detailScope:SetShown(used + scope + state <= room)
+        self.detailState:SetShown(used + (self.detailScope:IsShown() and scope or 10) + state <= room)
+        if not self.detailScope:IsShown() then
+            self.detailState:ClearAllPoints()
+            self.detailState:SetPoint(
+                "LEFT",
+                self.detailItem:IsShown() and self.detailCount or crumb.place,
+                "RIGHT",
+                10,
+                0
+            )
+        end
+    else
+        self.detailScope:Show()
+        self.detailState:Show()
+        self.detailState:ClearAllPoints()
+        self.detailState:SetPoint("LEFT", self.detailScope, "RIGHT", 6, 0)
+    end
     Theme.setText(
         self.detailDue,
         Order.open(order, now) and L.craftDueIn:format(self:remaining(Order.workUntil(order) - now)) or ""
     )
-    Theme.setLink(self.detailSwitch, self.detailTab == "history" and L.craftProgress or L.craftHistoryTitle)
 
     -- Steps.
     self.progressPanel.count:SetText(owner and L.craftYouRequester or artisan and L.craftYouArtisan or "")
