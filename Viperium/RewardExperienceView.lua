@@ -34,6 +34,10 @@ local function navigation()
     return addon.Navigation
 end
 
+local function inCombat(platform)
+    return type(platform.inCombat) == "function" and platform:inCombat() == true
+end
+
 local function canOpenMap(platform)
     return navigation() ~= nil and navigation().canOpenMap(platform)
 end
@@ -158,7 +162,7 @@ end
 
 -- Three columns from 760 points, two below: the right column then shows
 -- the quest, or the zones while a zone's quests are listed.
-function View:arrange(width)
+function View:arrange(width, quiet)
     local sizes = Theme.sizes
     local three = type(width) == "number" and width >= threeColumns
     self.threeColumns = three
@@ -207,7 +211,7 @@ function View:arrange(width)
             quest:SetAllPoints(zones)
         end
     end
-    if self.fresh then
+    if self.fresh and not quiet then
         self:refresh(true)
     end
 end
@@ -477,7 +481,7 @@ local function zoneEntries(self, rows, destination, zoneName)
         }
         lines[#lines + 1] = ("%s · %s%s%s%s"):format(
             name,
-            state,
+            L.rewardQuestEvidence[evidence] or state,
             row.elite and (" · " .. L.rewardQuestEliteOptional) or "",
             row.xp and (" · " .. L.activityXP:format(row.xp)) or "",
             pickup and (" · " .. L.rewardQuestPickupZone:format(addon.Widgets.display(pickup))) or ""
@@ -548,7 +552,7 @@ function View:refresh(force)
     self.content:SetWidth(width)
     if not self.questPanel then
         self:makeQuestPanel()
-        self:arrange(self.pane:GetWidth())
+        self:arrange(self.pane:GetWidth(), true)
     end
     local zoneMode = self.mode == "zones"
     -- Two columns: the right one shows the zones while a zone is listed.
@@ -607,7 +611,10 @@ function View:refresh(force)
         entries, lines = questEntries(self, rows)
         Theme.setText(self.list.title, self.mode == "class" and L.experienceModes.class or L.experienceSteps)
         if #entries == 0 then
-            message = snapshot and L.activityEmpty or L.activityUnavailable
+            -- Without quests to list, the zones on the right are the way in.
+            message = #groups > 0 and L.rewardZoneChoose
+                or snapshot and L.activityEmpty
+                or L.activityUnavailable
         end
     end
     Theme.setText(self.list.count, #entries > 0 and L.experienceQuestCount:format(#entries) or "")
@@ -681,10 +688,7 @@ function View:makeQuestPanel()
     local host = CreateFrame("Frame", nil, content)
     host:SetSize(1, 1)
     self.detailsHost = host
-    local core = self.core
-    self.details = addon.ActivityDetails.new(host, core.platform, function()
-        return core.upgrades
-    end)
+    self:ensureDetails()
     scroll:HookScript("OnSizeChanged", function(_, width)
         self:arrangeQuest(width)
     end)
@@ -705,12 +709,23 @@ function View:makeQuestPanel()
     end)
     self.compare = button("secondary", L.experienceCompare, function()
         local row = self.selectedQuest
-        local item = addon.Activities.recommendedItem(row)
+        local item = addon.Activities and addon.Activities.recommendedItem(row)
         if item and self.openUpgrade and addon.pageAvailable("upgrades") then
             self.openUpgrade(row, item)
         end
     end)
     self.questPanel, self.questScroll, self.questContent = panel, scroll, content
+end
+
+-- The reward renderer, once it is loaded (light test hosts add it late).
+function View:ensureDetails()
+    if not self.details and addon.ActivityDetails and self.detailsHost then
+        local core = self.core
+        self.details = addon.ActivityDetails.new(self.detailsHost, core.platform, function()
+            return core.upgrades
+        end)
+    end
+    return self.details
 end
 
 -- Two rows of half-width buttons at the bottom of the quest column; a row
@@ -767,7 +782,9 @@ function View:arrangeQuest(width)
     y = y + 12
     self.detailsHost:ClearAllPoints()
     self.detailsHost:SetPoint("TOPLEFT", 0, -y)
-    self.details:arrange(width)
+    if self.details then
+        self.details:arrange(width)
+    end
     self.questContent:SetHeight(math.max(1, y + (self.detailsHost:GetHeight() or 0)))
 end
 
@@ -777,17 +794,19 @@ function View:refreshQuest(selected, force)
     self.questScroll:SetShown(selected ~= nil)
     local journal = selected and not selected.source and self:inJournal(selected)
     local map = selected and selected.map and canOpenMap(platform)
-    local inCombat = platform:inCombat()
+    local fighting = inCombat(platform)
     self.trackQuest:SetShown(selected ~= nil and (journal or map) and true or false)
     local tracked = selected and self.tracked[selected.id]
     Theme.setText(self.trackQuest, tracked and L.experienceTracked or L.experienceTrack)
-    self.trackQuest:SetEnabled(not inCombat and not tracked)
+    self.trackQuest:SetEnabled(not fighting and not tracked)
     self.journal:SetShown(not not (journal or map))
-    self.journal:SetEnabled(not inCombat)
+    self.journal:SetEnabled(not fighting)
     Theme.setText(self.journal, journal and L.activityOpenQuest or L.activityOpenMap)
     self.help:SetShown(journal and self.openHelp ~= nil and addon.pageAvailable("groups") or false)
     self.compare:SetShown(
-        addon.pageAvailable("upgrades") and addon.Activities.recommendedItem(selected) ~= nil
+        addon.pageAvailable("upgrades")
+            and addon.Activities ~= nil
+            and addon.Activities.recommendedItem(selected) ~= nil
     )
     self:arrangeButtons()
     if not selected then
@@ -807,15 +826,19 @@ function View:refreshQuest(selected, force)
     Theme.setText(facts.zone.value, area and addon.Widgets.display(area) or "")
     facts.npc:SetShown(selected.npc ~= nil)
     Theme.setText(facts.npc.value, selected.npc and addon.Widgets.display(selected.npc) or "")
-    self.details:set(selected)
-    -- The facts above already say where the quest is and its state.
-    local sections = {}
-    for _, section in ipairs(self.details.sections) do
-        if section.caption ~= L.activityDetailNext then
-            sections[#sections + 1] = section
+    if self:ensureDetails() then
+        self.details:set(selected)
+        -- The facts above already say where the quest is and its state.
+        local sections = {}
+        for _, section in ipairs(self.details.sections or {}) do
+            if section.caption ~= L.activityDetailNext then
+                sections[#sections + 1] = section
+            end
+        end
+        if self.details.sections then
+            self.details.sections = sections
         end
     end
-    self.details.sections = sections
     self:arrangeQuest()
     if force then
         self.questScroll:SetVerticalScroll(0)
@@ -826,7 +849,7 @@ end
 function View:openQuest()
     local platform, row = self.core.platform, self.selectedQuest
     local api = platform.api
-    if not row or platform:inCombat() then
+    if not row or inCombat(platform) then
         return
     end
     if self:inJournal(row) then

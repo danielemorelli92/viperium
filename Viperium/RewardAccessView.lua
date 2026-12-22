@@ -354,6 +354,10 @@ function View:refresh(force)
     end
     local access = addon.RewardAccess.readOnyxia(core.platform, true)
     local chips = { { stateChips[access.status] or "grey", L.accessState[access.status] } }
+    -- No amulet and a starting direction: the chain is still to begin.
+    if access.status == "verify" and access.amulets == 0 and access.guide then
+        chips[1] = { "grey", L.accessStateStart }
+    end
     if access.level then
         chips[2] = {
             access.level >= access.minimum and "green" or "gold",
