@@ -1,5 +1,7 @@
 # WoW Forever API evidence
 
+Current live build: 1.60.1.71542 (observed 2026-12-18, [build log](research/engineering/builds/forever-build-log.md)). The evidence below was gathered on 71139 and stays as recorded; nothing in this matrix has been re-verified on 71542 yet, and the Interface number on 71542 is unconfirmed.
+
 Reviewed 2026-11-27 for milestone 0.1. The owner reported `1.60.1 71139 16001 18` from `GetBuildInfo()` and `WOW_PROJECT_ID`. This confirms the target client identity and TOC number. Addon execution, return values under load, and traffic delivery still need in-game verification.
 
 | Source | Identified client | Scope |

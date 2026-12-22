@@ -1,5 +1,9 @@
 # Viperium — development environment and release
 
+**Version naming.** The internal release line is now **3.0.0** (minimum 3.0.0). The "1.0" names in this file, ROADMAP.md and TESTING.md (for example "Internal 1.0 release candidate" and `1.0.0-rc.N`) are historical scope labels for the milestone plan, not package versions.
+
+**Repository visibility (open owner decision).** The setup below assumes a private repository, but the repository is currently **public**. GitHub Actions artifacts of a public repository can be downloaded by any signed-in GitHub user, so a configured artifact exposes the guild digest. The owner has not decided between making the repository private, distributing the configured ZIP by hand without artifacts, or accepting the exposure (the digest is an access filter, not authentication, S2). Until then, treat configured artifacts as visible to anyone with a GitHub account.
+
 ## Initial setup (owner)
 1. Create a private GitHub repository `Viperium`, default branch `main`. Initialize with README if needed, then replace with supplied README. Do not choose an arbitrary license: original-code project license is still undecided. Restrict repository access to collaborators. Enable 2FA on GitHub.
 2. Clone locally using GitHub Desktop, Git CLI or VS Code. Extract the design package into repository root so AGENTS.md, PROMPT.md and SPECIFICATION.md are at root, not nested. Commit `docs: initialize Viperium project specification` and push. Do not add WoW installation files, real SavedVariables, secrets or downloaded reference addon source.
@@ -21,21 +25,21 @@ Archive root `Viperium/` with correctly named TOC and runtime modules, approved 
 
 ## Internal 1.0 release candidate
 
-Use the configured debug artifact for the consolidated acceptance session and export only the built-in report. Keep the final native client results, coexistence with World of Tools, clean installation and upgrade checks, and publication approval as explicit release gates. Production packaging comes from the same commit and removes the debug logger, probes, rehearsal transport and test report. Run the existing Windows installer fixture and check the same candidate on all participating clients.
+For 3.0.0 the session plan is [TESTING.md › 3.0.0 client sessions](TESTING.md#300-client-sessions) and the tester guide is [docs/TESTER.md](docs/TESTER.md). Use the configured debug artifact for the consolidated acceptance session and export only the built-in report. Keep the final native client results, coexistence with World of Tools, clean installation and upgrade checks, and publication approval as explicit release gates. Production packaging comes from the same commit and removes the debug logger, probes, rehearsal transport and test report. Run the existing Windows installer fixture and check the same candidate on all participating clients.
 
 ## CurseForge
 Confirm the unlisted workflow below before scheduling multi-client tests through CurseForge. Run the install and update trial after the owner approves distribution and reviews the license and [Blizzard addon policy][blizzard-policy]. For future automated publishing, use a restricted publishing token in GitHub Actions Secrets and a manually approved trigger. Verify the package and its download hash locally, then document the tested update procedure.
 
 ## Internal 0.1 review build
 
-Use `bash scripts/check.sh` and `python3 scripts/package.py` from the checkout root. The workflow produces a review ZIP, and the [development guide](docs/DEVELOPMENT.md) describes the Windows installer and the pending Forever client checks. The project license and public distribution gate remain open.
+Use `bash scripts/check.sh` from the checkout root. Packaging now requires the guild digest: `VIPERIUM_GUILD_HASH=<hash> python3 scripts/package.py --mode debug` (or `--mode production`). For a local build that must never be distributed, `python3 scripts/package.py --mode debug --unconfigured`, then `/vm autorizza <hash>` in game; the digest itself comes from `/vm hash`. The workflow produces a review ZIP, and the [development guide](docs/DEVELOPMENT.md) describes the Windows installer and the pending Forever client checks. The project license and public distribution gate remain open.
 
 ### Draft setup for CurseForge App updates
 
 - Create a World of Warcraft addon project named **Viperium** and select **WoW Forever** and the tested game version when submitting its file. Check the name and slug in the author dashboard.
 - Suggested summary: “Strumenti di collaborazione in italiano per una gilda di World of Warcraft: Forever.”
 - Suggested description: “Versione di prova di Viperium per WoW Forever. Apri la finestra con `/vm` o `/viperium`. Questa versione include verifica di appartenenza alla gilda, diagnostica e rilevamento degli altri client Viperium.”
-- Verify the RC.22 native leader and deputy permissions and the omission of the role preview from production before submitting a CurseForge file.
+- Verify the administrator's permission records on a second client (native leader and deputy authority was removed in 3.0.0) and the omission of the role preview and Diagnostics for non-administrators from production before submitting a CurseForge file.
 - Confirm the project license, icon, and distribution visibility with the owner. GitHub Actions injects the expected guild hash from a repository secret and the archive exposes it to anyone who downloads it. Confirm distribution intent before uploading.
 - An approved Beta or Release file is required for a new project to appear in the app. Submit the first approved candidate as Beta. For subsequent Alpha files, select the Alpha release type for Viperium on each test machine. Confirm the change in version on both installations and verify that the local configuration survives.
 - CurseForge App updates the addon runtime. WoW SavedVariables remain per installation unless transferred separately.

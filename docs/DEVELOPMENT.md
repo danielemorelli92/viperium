@@ -1,6 +1,6 @@
 # Viperium 0.1 development
 
-The alpha targets WoW Forever 1.60.1, build 71139, Interface 16001, Camelot project 18. Client-source evidence and the status of each API are in [FOREVER-API.md](FOREVER-API.md).
+The alpha targeted WoW Forever 1.60.1, build 71139, Interface 16001, Camelot project 18. The live client is now 1.60.1.71542 (observed 2026-12-18, [build log](research/engineering/builds/forever-build-log.md)); the 3.0.0 TOC still declares Interface 16001, to be confirmed on 71542 in session 0 of [TESTER.md](TESTER.md). Client-source evidence and the status of each API are in [FOREVER-API.md](FOREVER-API.md).
 
 ## Local checks and archive
 

@@ -1,5 +1,7 @@
 # Viperium — roadmap
 
+**Versioni.** La linea di rilascio interna attuale è la **3.0.0** (minimo 3.0.0). I nomi «1.0», «Internal 1.0 release candidate» e `1.0.0-rc.N` sono etichette storiche del perimetro delle milestone, non numeri di pacchetto. Il collaudo in gioco della 3.0.0 segue [TESTING.md › 3.0.0 client sessions](TESTING.md#300-client-sessions).
+
 Milestone sequenziali per ridurre rischio e tempi. Ogni fase termina con test, demo installabile quando possibile, changelog e commit/PR verificabile. Non sviluppare tutte le feature in una sola richiesta. Le versioni 0.x sono prototipi interni, non release pubbliche.
 
 | Fase | Deliverable | Gate |
@@ -51,7 +53,7 @@ The internal alpha and offline toolchain are available. Simulated checks cover p
 
 ## Milestone 0.2 status
 
-The owner approved starting with a read-only member directory while the remaining 0.1 multi-client checks are deferred. Officers can see roster-only rows, and ordinary members see their own character and confirmed Viperium peers. The owner confirmed that live names, ranks, and online/offline status matched the native roster in alpha.1 and that pagination worked.
+The owner approved starting with a read-only member directory while the remaining 0.1 multi-client checks are deferred. Officers could see roster-only rows (3.0.0: only the addon administrator), and ordinary members see their own character and confirmed Viperium peers. The owner confirmed that live names, ranks, and online/offline status matched the native roster in alpha.1 and that pagination worked.
 
 The owner confirmed the current character's equipment matches the live client and updates after equipment changes in alpha.3. The owner also verified the alpha.4 fix for reading cached equipment after switching characters on one installation and passed the alpha.5 checks for sortable class and level columns. Alpha.6 adds class, rank and level filters and local talent snapshots. Alpha.7 adds main/secondary links, the profession filter and learned recipe observations. The owner deferred live testing of both increments.
 
