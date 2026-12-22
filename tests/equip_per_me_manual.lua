@@ -461,11 +461,7 @@ return function(runtime, ui, fire)
                 and rows.auto.label == L.upgradeAutomaticNamed:format(L.upgradeManualModelNames.feralBear)
         )
         assert(view.pilotBuildMenu.defaultText == rows.auto.label)
-        assert(
-            titles[L.upgradeDetectedBuilds]
-                and titles[L.upgradeManualProfiles]
-                and titles[L.upgradeManualGenericProfiles]
-        )
+        assert(titles[L.upgradeChooseBuild] and titles[L.upgradeChooseRole])
         assert(rows["model:feralBear"] and rows["model:feralCat"] and not rows["model:retribution"])
         local beforeActivity, beforeOffers, beforeGear = activityReads, offerReads, gearReads
         local automaticCacheCalls, automaticCatalogueReads = cacheCalls, catalogueReads
@@ -583,7 +579,7 @@ return function(runtime, ui, fire)
         member.classID = 1
         rows, titles = menu()
         assert(not rows["model:retribution"] and not rows["model:feralBear"] and not rows["model:feralCat"])
-        assert(titles[L.upgradeNoSpecificModels] and titles[L.upgradeManualGenericProfiles])
+        assert(not titles[L.upgradeChooseBuild] and titles[L.upgradeChooseRole])
         for _, key in ipairs({ "TANK", "HEALER", "physical", "caster" }) do
             assert(rows["generic:" .. key])
         end

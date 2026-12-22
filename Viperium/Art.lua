@@ -442,3 +442,22 @@ function Art.eventSubject(kind, location)
     local map = eventMaps[kind]
     return map and { map = map } or nil
 end
+
+-- Role icons for the equipment pages; a Druid gets its forms.
+local roleIcons = {
+    TANK = "Ability_Defend",
+    HEALER = "Spell_Holy_Heal",
+    physical = "Ability_MeleeDamage",
+    caster = "Spell_Fire_Fireball02",
+}
+local druidIcons = {
+    TANK = "Ability_Racial_BearForm",
+    HEALER = "Spell_Nature_HealingTouch",
+    physical = "Ability_Druid_CatForm",
+    caster = "Spell_Nature_StarFall",
+}
+
+function Art.roleIcon(mode, classID)
+    local name = (classID == 11 and druidIcons[mode]) or roleIcons[mode] or "INV_Misc_QuestionMark"
+    return icons .. name
+end

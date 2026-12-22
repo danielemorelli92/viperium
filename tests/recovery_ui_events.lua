@@ -234,15 +234,7 @@ local function activeHands(ctx)
             assert(not titleSet[title], "duplicate build menu title: " .. title)
             titleSet[title] = true
         end
-        for _, title in ipairs({
-            L.upgradeDetectedBuilds,
-            L.upgradePreviousBuildUnavailable,
-            L.upgradePreviousBuildLiveChecks,
-            L.upgradeManualProfiles,
-            L.upgradeManualGenericProfiles,
-            L.upgradeManualCoverage,
-            L.upgradeManualEligibility,
-        }) do
+        for _, title in ipairs({ L.upgradeChooseRole }) do
             assert(titleSet[title], title)
         end
         for title in pairs(unavailable) do
@@ -257,7 +249,10 @@ local function activeHands(ctx)
                 equal(option.label, view:automaticCaption())
                 assert(option.selected(option.value))
             else
-                equal(option.label, assert(expected[option.value], "unexpected profile: " .. option.value))
+                equal(
+                    option.label:gsub("^|T.-|t ", ""),
+                    assert(expected[option.value], "unexpected profile: " .. option.value)
+                )
                 assert(not option.selected(option.value))
                 expected[option.value] = nil
             end
