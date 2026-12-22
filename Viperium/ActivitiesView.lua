@@ -1,22 +1,17 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
-local tabs = { "all", "zones", "professions", "quests", "class", "offers", "dungeons" }
-local minTabWidths =
-    { all = 58, zones = 57, professions = 98, quests = 84, class = 79, offers = 102, dungeons = 94 }
-
-local function worldMap(api)
-    return api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap)
-end
+-- Avventure recommends expeditions only: quests and zones live in
+-- Progressione › Esperienza, profession advice in Progressione › Professioni.
 local View = {}
 View.__index = View
 addon.ActivitiesView = View
 
-local heroHeight, chipHeight, chipGap = 144, 26, 6
+local heroHeight, chipHeight = 144, 26
 local artWidth = 320
 
 -- Hero buttons flow from the left in this order; hidden ones leave no gap.
-local heroButtons = { "group", "lootButton", "journal", "upgrade" }
+local heroButtons = { "group", "lootButton", "upgrade" }
 
 local function fitButton(control)
     control:SetWidth(math.max(96, math.ceil(Theme.textWidth(control.label, 7)) + 28))
@@ -26,18 +21,11 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
-    local self = setmetatable({ core = core, pane = pane, filter = "all", index = 1, tabs = {} }, View)
-    for _, filter in ipairs(tabs) do
-        local width = minTabWidths[filter]
-        local tab = Theme.filterChip(pane, L.activityFilters[filter], width, function()
-            self.filter, self.index, self.selected = filter, 1, nil
-            self.exactRecommendation = nil
-            self:refresh()
-        end, chipHeight)
-        width = math.max(width, math.ceil(Theme.textWidth(tab.label, 7)) + 18)
-        tab:SetWidth(width)
-        self.tabs[filter] = tab
-    end
+    local self = setmetatable({ core = core, pane = pane, index = 1 }, View)
+    -- Section line: caption on the left, carousel controls on the right.
+    self.caption = Theme.text(pane, "label", colors.mint)
+    self.caption:SetPoint("LEFT", pane, "TOPLEFT", 0, -chipHeight / 2)
+    self.caption:SetText(L.activityRecommended:upper())
     self.next = Theme.iconButton(pane, "right", L.membersNext, chipHeight, function()
         self:advance(1)
     end)
@@ -110,66 +98,15 @@ function View.new(core, frame, heading, openDungeon, openUpgrade)
     self.empty:SetWordWrap(true)
     self.loadingView = addon.LoadingView.new(pane)
     self.loadingView.pane:SetHeight(108)
-    local function arrangeTabs(_, width)
-        width = width and width > 1 and width or 450
-        -- Leave room for the carousel controls on the first line.
-        local limit, x, y = width - 110, 0, 0
-        for _, filter in ipairs(tabs) do
-            local tab = self.tabs[filter]
-            local size = tab:GetWidth()
-            if x > 0 and x + size > limit then
-                x, y = 0, y + chipHeight + chipGap
-            end
-            tab:ClearAllPoints()
-            tab:SetPoint("TOPLEFT", x, -y)
-            x = x + size + chipGap
-        end
-        local top = y + chipHeight + Theme.sizes.gap
-        self.card:SetPoint("TOPLEFT", 0, -top)
-        self.empty:SetPoint("TOPLEFT", 4, -top - 4)
-        self.empty:SetPoint("TOPRIGHT", -4, -top - 4)
-        self.loadingView.pane:SetPoint("TOPLEFT", 0, -top)
-        self.loadingView.pane:SetPoint("TOPRIGHT", 0, -top)
-    end
-    pane:HookScript("OnSizeChanged", arrangeTabs)
-    arrangeTabs(pane, pane:GetWidth())
+    local top = chipHeight + Theme.sizes.gap
+    self.empty:SetPoint("TOPLEFT", 4, -top - 4)
+    self.empty:SetPoint("TOPRIGHT", -4, -top - 4)
+    self.loadingView.pane:SetPoint("TOPLEFT", 0, -top)
+    self.loadingView.pane:SetPoint("TOPRIGHT", 0, -top)
     self.group = Theme.actionButton(text, "primary", L.activityOpenGroup, 150, function()
         local row = self.selected
-        local dungeon = row and (row.activity or (not row.chain and row.dungeon))
-        if dungeon then
-            openDungeon(dungeon)
-        end
-    end)
-    self.journal = Theme.actionButton(text, "secondary", L.activityOpenQuest, 133, function()
-        local platform = self.core.platform
-        local api = platform.api
-        local row = self.selected
-        if not row or platform:inCombat() then
-            return
-        end
-        local quest = row.questID or (row.kind == "quest" and row.id)
-        if
-            quest
-            and type(api.QuestMapFrame_OpenToQuestDetails) == "function"
-            and platform:read(api.C_QuestLog and api.C_QuestLog.IsOnQuest, quest) == true
-        then
-            platform:read(api.QuestMapFrame_OpenToQuestDetails, quest)
-        elseif row.map then
-            platform:read(worldMap(api), row.map)
-            local source, map, point = row.family == "profession" and row.source, api.C_Map, api.UiMapPoint
-            if
-                source
-                and source.x
-                and map
-                and point
-                and platform:read(map.CanSetUserWaypointOnMap, row.map) == true
-            then
-                local position =
-                    platform:read(point.CreateFromCoordinates, row.map, source.x / 100, source.y / 100)
-                if position then
-                    platform:read(map.SetUserWaypoint, position)
-                end
-            end
+        if row and row.activity then
+            openDungeon(row.activity)
         end
     end)
     self.upgrade = Theme.actionButton(text, "secondary", L.upgradeCompareReward, 145, function()
@@ -285,12 +222,10 @@ function View:advance(direction)
 end
 
 function View:selectExactRecommendation(target)
-    if
-        target.id == nil or (target.kind ~= "quest" and (target.kind ~= "dungeon" or not target.dungeonKey))
-    then
+    if target.id == nil or target.kind ~= "dungeon" or not target.dungeonKey then
         return false
     end
-    self.filter, self.index, self.selected = "all", 1, nil
+    self.index, self.selected = 1, nil
     self.exactRecommendation = target
     return true
 end
@@ -298,11 +233,8 @@ end
 function View:showRecommendation(target)
     self.exactRecommendation = nil
     local snapshot = self.core.activities:snapshot()
-    local filter = target.family == "profession" and "professions"
-        or target.kind == "zone" and "zones"
-        or "all"
-    self.filter, self.index, self.selected = filter, 1, nil
-    for index, row in ipairs(snapshot and snapshot[filter] or {}) do
+    self.index, self.selected = 1, nil
+    for index, row in ipairs(snapshot and snapshot.dungeons or {}) do
         if row.kind == target.kind and row.id == target.id then
             self.index = index
             break
@@ -335,7 +267,7 @@ function View:refresh()
         end
     end
     local snapshot, loading = self.core.activities:snapshot()
-    local rows = snapshot and snapshot[self.filter] or {}
+    local rows = snapshot and snapshot.dungeons or {}
     local exact = self.exactRecommendation
     local found
     if exact then
@@ -355,8 +287,9 @@ function View:refresh()
     end
     self.index = math.max(1, math.min(self.index, #rows))
     local row = (not exact or found) and rows[self.index] or nil
-    local switched = self.drawnFilter ~= self.filter
-        or (row and (not self.selected or self.selected.id ~= row.id or self.selected.kind ~= row.kind))
+    local switched = (
+        row and (not self.selected or self.selected.id ~= row.id or self.selected.kind ~= row.kind)
+    )
     local service = self.core.upgrades
     local revision, bag = service and service.personalRevision, service and service.bagRevision
     local evidenceChanged = self.personalService ~= service
@@ -369,37 +302,13 @@ function View:refresh()
         or self.snapshot ~= snapshot
         or self.selected ~= row
         or self.loading ~= loading
-        or self.drawnFilter ~= self.filter
-    self.snapshot, self.selected, self.loading, self.drawnFilter = snapshot, row, loading, self.filter
-    local platform = self.core.platform
-    self.journal:SetEnabled(not platform:inCombat())
+    self.snapshot, self.selected, self.loading = snapshot, row, loading
     self.group:SetEnabled(self.core.groups:ready())
     if not changed then
         return
     end
-    for filter, tab in pairs(self.tabs) do
-        local selected = filter == self.filter
-        tab:SetEnabled(not selected)
-        Theme.selectFilterChip(tab, selected)
-    end
     self.card:SetShown(row ~= nil)
-    local read = snapshot
-        and (
-            (self.filter == "offers" and snapshot.hasOffers)
-            or ((self.filter == "quests" or self.filter == "class") and (snapshot.hasJournal or snapshot.hasOffers))
-            or (self.filter == "dungeons" and snapshot.hasDungeons)
-            or (self.filter == "zones" and (snapshot.hasJournal or snapshot.hasOffers))
-            or (self.filter == "professions" and snapshot.hasProfessions)
-            or (
-                self.filter == "all"
-                and (
-                    snapshot.hasJournal
-                    or snapshot.hasDungeons
-                    or snapshot.hasOffers
-                    or snapshot.hasProfessions
-                )
-            )
-        )
+    local read = snapshot and snapshot.hasDungeons
     local waiting = not snapshot and loading
     self.loadingView:set(waiting and L.activityReading or nil)
     self.empty:SetShown(row == nil and not waiting)
@@ -413,40 +322,17 @@ function View:refresh()
     self.prev:SetEnabled(self.index > 1)
     self.next:SetEnabled(self.index < #rows)
     Theme.setText(self.counter, ("%d / %d"):format(self.index, #rows))
-    self.group:SetShown(row ~= nil and (row.kind == "dungeon" or (row.dungeon ~= nil and not row.chain)))
-    local quest = row and (row.questID or (row.kind == "quest" and row.id))
-    local journal = quest
-        and type(platform.api.QuestMapFrame_OpenToQuestDetails) == "function"
-        and platform:read(platform.api.C_QuestLog and platform.api.C_QuestLog.IsOnQuest, quest) == true
-    local map = row and row.map and type(worldMap(platform.api)) == "function"
-    self.journal:SetShown(not not (journal or map))
-    Theme.setText(self.journal, journal and L.activityOpenQuest or L.activityOpenMap)
-    fitButton(self.journal)
+    self.group:SetShown(row ~= nil and row.activity ~= nil)
     self.upgrade:SetShown(addon.pageAvailable("upgrades") and addon.Activities.recommendedItem(row) ~= nil)
     self.lootButton:SetShown(row ~= nil and row.dungeonKey ~= nil)
     self:placeButtons()
     if row then
-        Theme.setText(
-            self.category,
-            L.activityGoals[row.goal]
-                or row.kind == "dungeon" and L.signalKinds.dungeon
-                or row.class and L.activityClass
-                or L.activityFilters.quests
-        )
+        Theme.setText(self.category, L.activityGoals[row.goal] or L.signalKinds.dungeon)
         Theme.setText(self.title, Widgets.display(row.name))
-        local profession, activity = row.profession, row.activity
+        local activity = row.activity
         Theme.setText(
             self.subtitle,
-            profession
-                    and L.activitySkill:format(
-                        Widgets.display(profession.name),
-                        profession.rank,
-                        profession.maximum
-                    )
-                or activity and addon.DungeonDraftView.range(activity.low, activity.high)
-                or row.kind == "zone" and addon.DungeonDraftView.range(row.low, row.high)
-                or row.ready and L.activityTurnIn
-                or ""
+            activity and addon.DungeonDraftView.range(activity.low, activity.high) or ""
         )
         self.heroArt:set(row)
         self.details:set(row)

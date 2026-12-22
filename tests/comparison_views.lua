@@ -295,7 +295,7 @@ local highlights = addon.DashboardHighlights.new(parent, function(_, _, value)
 end, function() end, function()
     return revisionService
 end)
-local published = { all = { quest }, hasJournal = true }
+local published = { all = { quest }, quests = { quest }, hasJournal = true }
 local activityCore = {
     platform = core.platform,
     upgrades = revisionService,
@@ -310,16 +310,13 @@ local activityCore = {
         end,
     },
 }
-local activity = addon.ActivitiesView.new(
-    activityCore,
-    parent,
-    parent,
-    function() end,
-    function(row, selectedItem)
-        activityTarget = { row = row, item = selectedItem }
-    end
-)
+-- Quest recommendations live in Progressione › Esperienza.
+local activity = addon.RewardExperienceView.new(activityCore, parent, parent, nil, function(row, selectedItem)
+    activityTarget = { row = row, item = selectedItem }
+end)
 activity.scroll:SetWidth(600)
+activity:setMode("quests")
+activity.questScroll:SetWidth(220)
 local function renderPublished(expected)
     highlights:drawActivities(700, published.all)
     local tile = highlights.tiles[1]
@@ -331,8 +328,8 @@ local function renderPublished(expected)
     assert(tile.itemIcon:IsShown() and tile.compare:IsShown())
     tile.compare.scripts.OnClick(tile.compare)
     equal(target.result, reward)
-    activity:refresh()
-    equal(activity.selected, quest)
+    activity:refresh(true)
+    equal(activity.selectedQuest, quest)
     local found
     for _, panel in ipairs(activity.details.panels) do
         for _, row in ipairs(panel.rows) do
@@ -347,7 +344,8 @@ local function renderPublished(expected)
         end
     end
     assert(found and found.itemIcon:IsShown())
-    activity.upgrade.scripts.OnClick(activity.upgrade)
+    assert(activity.compare:IsShown())
+    activity.compare.scripts.OnClick(activity.compare)
     equal(activityTarget.row, quest)
     equal(activityTarget.item, legacy)
     view.screen, view.page = "personal", 1

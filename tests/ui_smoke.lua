@@ -1626,7 +1626,8 @@ do
     equal(view.origin, source)
     assert(shown(view.sourceButton))
     equal(view.sourceButton:GetText(), runtime.L.upgradeViewQuest)
-    local activityView = runtime.ActivitiesView
+    -- Quest sources open in Progressione › Esperienza.
+    local activityView = runtime.RewardExperienceView
     local showRecommendation, seen = activityView.showRecommendation, nil
     activityView.showRecommendation = function(self, target)
         seen = target
@@ -2633,42 +2634,58 @@ do
         world.now = world.now + 0.5
         tick()
     end
-    -- The overview card was replaced by the goal cards (2.31 line).
+    -- Avventure › Consigliate keeps only expeditions: no quest, zone or
+    -- profession filters (owner decision B, 2026-12-22).
     local suggested = assert(findControl(runtime.L.navigationTabs.activities))
     suggested.scripts.OnClick(suggested)
-    -- Other pages reuse some tab captions: stay within the activities pane.
-    local dungeonsTab = assert(activeControl(runtime.L.activityFilters.dungeons))
-    local activitiesPane = dungeonsTab.parent
-    local function activityTab(caption)
-        for _, widget in ipairs(widgets) do
-            if widget.text == caption and widget.parent == activitiesPane and widget.scripts.OnClick then
-                return widget
-            end
+    local activitiesPane = assert(mainUi.activities).pane
+    for _, widget in ipairs(widgets) do
+        if widget.parent == activitiesPane and widget.scripts.OnClick and shown(widget) then
+            assert(
+                widget.text ~= runtime.L.experienceModes.quests
+                    and widget.text ~= runtime.L.experienceModes.class
+            )
         end
     end
-    local missions = assert(activityTab(runtime.L.activityFilters.quests))
-    local professionsTab = assert(activityTab(runtime.L.activityFilters.professions))
-    activitiesPane.scripts.OnSizeChanged(activitiesPane, 440)
-    assert(professionsTab:GetWidth() >= 95)
-    assert(dungeonsTab.point[3] < professionsTab.point[3])
-    activitiesPane.scripts.OnSizeChanged(activitiesPane, 720)
-    equal(dungeonsTab.point[3], professionsTab.point[3])
+    assert(not activeControl(runtime.L.activityOpenQuest) and not activeControl(runtime.L.activityOpenMap))
+    equal(mainUi.activities.selected.kind, "dungeon")
+    -- Quests moved to Progressione › Esperienza, with the journal and map actions.
+    local experienceTab = assert(findControl(runtime.L.rewardExperience))
+    experienceTab.scripts.OnClick(experienceTab)
+    local experience = assert(mainUi.rewardExperience)
+    assert(shown(experience.pane))
+    local zonesChip = assert(activeControl(runtime.L.experienceModes.zones))
+    zonesChip.scripts.OnClick(zonesChip)
+    assert(shown(experience.zonePanel) and not shown(experience.questPanel))
+    local missions = assert(activeControl(runtime.L.experienceModes.quests))
     missions.scripts.OnClick(missions)
+    equal(experience.mode, "quests")
+    assert(shown(experience.questPanel) and not shown(experience.zonePanel))
+    assert(activeControl(runtime.L.experienceModes.class))
+    equal(experience.selectedQuest.id, 101)
     local openQuest = assert(activeControl(runtime.L.activityOpenQuest))
     local combat = player.combat
     player.combat = false
     openQuest.scripts.OnClick(openQuest)
     player.combat = combat
     equal(opened, 101)
-    local offers = assert(activeControl(runtime.L.activityFilters.offers))
-    offers.scripts.OnClick(offers)
+    local offerRow
+    for _, row in ipairs(experience.rows) do
+        if shown(row) and row.quest and row.quest.id == 102 then
+            offerRow = row
+        end
+    end
+    assert(offerRow, "the quest to accept is listed in Esperienza")
+    equal(offerRow.chip.label:GetText(), runtime.L.experienceOffer)
+    offerRow.scripts.OnClick(offerRow)
+    equal(experience.selectedQuest.id, 102)
     local openMap = assert(activeControl(runtime.L.activityOpenMap))
     player.combat = false
     openMap.scripts.OnClick(openMap)
     player.combat = combat
     equal(mapOpened, 42)
-    local expedition = assert(activeControl(runtime.L.activityFilters.dungeons))
-    expedition.scripts.OnClick(expedition)
+    -- The expedition keeps its group action in Avventure.
+    suggested.scripts.OnClick(suggested)
     local findGroup = assert(activeControl(runtime.L.activityOpenGroup))
     findGroup.scripts.OnClick(findGroup)
     assert(activeControl(runtime.L.signalQuestCount:format(1)))
@@ -2738,7 +2755,7 @@ do
         platform = platform,
         activities = {
             snapshot = function()
-                return { all = { nearby }, hasDungeons = true }
+                return { dungeons = { nearby }, hasDungeons = true }
             end,
         },
         groups = {
@@ -2853,6 +2870,10 @@ do
     first.scripts.OnEnter(first)
     equal(env.GameTooltip.link, first.itemLink)
     first.scripts.OnLeave(first)
+    -- Expedition tiles stay in Avventure.
+    first.scripts.OnClick(first)
+    equal(route.page, "activities")
+    equal(route.key.id, 4)
     first.compare.scripts.OnClick(first.compare)
     equal(route.page, "upgrades")
     equal(route.key.id, 274598)
@@ -2894,8 +2915,9 @@ do
     assert(highlights.prevItem.enabled and not highlights.nextItem.enabled)
     equal(second.category:GetText(), runtime.L.dashboardDungeonQuest)
     equal(second.source:GetText(), "Nelle profondità")
+    -- Quest tiles open Progressione › Esperienza (owner decision B).
     first.scripts.OnClick(first)
-    equal(route.page, "activities")
+    equal(route.page, "rewardExperience")
     equal(route.key.id, 7)
     highlights:arrange(1000, event, rows, nil, {}, now)
     assert(fourth:IsShown() and fifth:IsShown())

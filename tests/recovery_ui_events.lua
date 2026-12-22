@@ -715,8 +715,9 @@ local function activeHands(ctx)
     checkQuestAction(nil)
     questReady = true
     do
-        local exactQuest, refreshQuest = nil, r.ActivitiesView.refresh
-        r.ActivitiesView.refresh = function(self, ...)
+        -- Quest sources open in Progressione › Esperienza, on the exact quest.
+        local exactQuest, refreshQuest = nil, r.RewardExperienceView.refresh
+        r.RewardExperienceView.refresh = function(self, ...)
             exactQuest = self
             return refreshQuest(self, ...)
         end
@@ -724,13 +725,16 @@ local function activeHands(ctx)
         view.openSource = openSource
         checkQuestAction(nil)
         assert(exactQuest and ctx.shown(exactQuest.pane))
-        equal(exactQuest.selected, legacyQuest)
-        equal(exactQuest.selected.reward.id, 99302)
-        local questBack = assert(ctx.activeControl(r.L.navigationProgression))
+        equal(exactQuest.mode, "quests")
+        equal(exactQuest.selectedQuest, legacyQuest)
+        equal(exactQuest.selectedQuest.reward.id, 99302)
+        assert(ctx.shown(exactQuest.questPanel) and not ctx.shown(exactQuest.zonePanel))
+        -- Esperienza shares the Progressione group: its tab leads back.
+        local questBack = assert(ctx.activeControl(r.L.upgrades))
         questBack.scripts.OnClick(questBack)
         assert(ctx.shown(view.pane))
         equal(view.pilotKind, "quest")
-        view.openSource, r.ActivitiesView.refresh = interceptQuest, refreshQuest
+        view.openSource, r.RewardExperienceView.refresh = interceptQuest, refreshQuest
     end
 
     mergedSources.dungeon.click()

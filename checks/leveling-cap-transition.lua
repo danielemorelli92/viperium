@@ -175,6 +175,25 @@ assert(ui.page == "overview", "Livellamento resta aperto dopo 59→60")
 assert(not leveling.shown and professions.shown)
 open(leveling) -- Stale navigation callback cannot reopen the capped page.
 assert(ui.page == "overview")
+-- Owner decision B (2026-12-22): recommended quests live in Esperienza. A quest
+-- link (Home tile, Equipaggiamento source) still opens it at the cap, on that quest.
+addon.ActivityDetails = { new = function()
+    return { requested = {}, set = function(self, row) self.row = row end, arrange = function() end }
+end }
+addon.Activities = { recommendedItem = function() end }
+local capQuest = { kind = "quest", id = 4, name = "Fixture level 60 quest", reward = { id = 9, delta = 3 } }
+local levelingSnapshot = core.activities.snapshot
+core.platform.inCombat = function() return false end
+core.activities.snapshot = function()
+    return { quests = { capQuest }, class = {} }, false
+end
+ui:navigate("rewardExperience", "activities", capQuest)
+assert(ui.page == "rewardExperience" and ui.activeView == detail and detail.mode == "quests")
+assert(detail.selectedQuest == capQuest and detail.details.row == capQuest)
+assert(detail:detailText():find("Fixture level 60 quest", 1, true))
+open(leveling) -- The goal card itself stays closed at the cap.
+assert(ui.page == "overview" and not detail.questLink)
+core.activities.snapshot = levelingSnapshot
 open(professions)
 assert(ui.page == "rewardRecipeMaterials")
 print("PASS 59→60 senza reload: Livellamento chiuso e Professioni personali accessibile")

@@ -185,6 +185,17 @@ local function bestReward(service, quest, measure, step, staticOnly)
     return best, rewards, alternate ~= best and alternate or nil, positiveRewards
 end
 
+-- The page that shows a recommendation: expeditions stay in Avventure,
+-- quests and zones go to Esperienza, profession advice to Professioni.
+function Service.page(row)
+    if row.family == "profession" then
+        return "rewardRecipeMaterials"
+    elseif row.kind == "quest" or row.kind == "zone" then
+        return "rewardExperience"
+    end
+    return "activities"
+end
+
 function Service.recommendedItem(row)
     local item = row and ((row.loot and row.loot.upgrades[1]) or row.reward)
     return item and addon.Profile.id(item.id) and item or nil

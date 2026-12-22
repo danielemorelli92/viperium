@@ -113,10 +113,11 @@ local function makePage(ui, name)
                 ui.crafting:openForm(row, true)
             end
         end, function(source, snapshot)
+            local page = addon.Activities.page(source)
             if snapshot then
-                ui:navigate("activities", "exactRecommendation", { source = source, snapshot = snapshot })
+                ui:navigate(page, "exactRecommendation", { source = source, snapshot = snapshot })
             else
-                ui:navigate("activities", nil, source)
+                ui:navigate(page, "recommendation", source)
             end
         end, true)
     elseif name == "calendar" then
@@ -133,6 +134,8 @@ local function makePage(ui, name)
     elseif name == "rewardAccess" or name == "rewardExperience" then
         return view.new(core, frame, heading, function()
             ui:navigate("overview")
+        end, function(row, item)
+            ui:navigate("upgrades", nil, { id = item.id, source = row, result = item.comparisonResult })
         end)
     elseif name == "recipeExchange" then
         return view.new(core, frame, heading, function()
@@ -1443,7 +1446,8 @@ function UI:refresh(guidamiInputsChanged)
     if self.page == "rewardExperience" then
         local platform = core.platform
         local level = platform:read(platform.api.UnitLevel, "player")
-        if addon.isInteger(level, 60, 65535) then
+        local questLink = self.rewardExperience and self.rewardExperience.questLink
+        if addon.isInteger(level, 60, 65535) and not questLink then
             self.page = "overview"
         end
     end
@@ -1624,7 +1628,9 @@ function UI:navigate(page, card, target)
     if page == "rewardEquipment" then
         page, card, target = "upgrades", "personal", nil
     end
-    if page == "activities" then
+    -- Recommendations open on their page: expeditions in Avventure, quests
+    -- and zones in Esperienza (also at the level cap for a quest link).
+    if page == "activities" or page == "rewardExperience" then
         if card == "exactRecommendation" then
             if
                 not self.core:ready()
@@ -1632,14 +1638,23 @@ function UI:navigate(page, card, target)
             then
                 return
             end
-            local view = self.activities or makePage(self, "activities")
+            local view = self[page] or makePage(self, page)
             if not view:selectExactRecommendation(target.source) then
                 return
             end
-            self.activities = view
+            self[page] = view
             target = nil
-        elseif self.activities then
-            self.activities.exactRecommendation = nil
+        elseif self[page] then
+            self[page].exactRecommendation = nil
+        end
+    end
+    if page == "rewardExperience" and card ~= "exactRecommendation" then
+        local view = self.rewardExperience
+        if type(target) == "table" and target.kind == "quest" and self.core:ready() then
+            view = view or makePage(self, page)
+            self.rewardExperience, view.questLink = view, true
+        elseif view then
+            view.questLink = nil
         end
     end
     if page == "rewardAccess" and (target == "onyxia" or target == "dalaran") and self.core:ready() then
@@ -1665,8 +1680,10 @@ function UI:navigate(page, card, target)
     if (not card and not target) or self.page ~= page then
         return
     end
-    if page == "activities" and target then
-        self.activities:showRecommendation(target)
+    if (page == "activities" or page == "rewardExperience") and target then
+        self[page]:showRecommendation(target)
+    elseif page == "rewardRecipeMaterials" and target then
+        self.rewardRecipeMaterials:showSkill(target.id)
     elseif page == "calendar" and target then
         self.calendar:openEvent(target)
     elseif page == "competitions" and target then

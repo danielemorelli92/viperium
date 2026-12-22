@@ -32,125 +32,6 @@ local function zone(platform, id)
     return name and Widgets.display(name)
 end
 
-local function zoneSections(platform, row, sections)
-    local stats = section(sections, L.activityDetailZone, "activities")
-    if row.active + row.available > 0 then
-        line(stats, L.activityZoneWork:format(row.active, row.available))
-    elseif row.potential == 0 then
-        line(stats, L.activityZoneUnknown)
-    end
-    if row.potential > 0 then
-        line(
-            stats,
-            L.activityZonePossible:format(row.potential),
-            row.potentialWork > 0 and L.activityZoneObjectives:format(row.potentialWork)
-        )
-    end
-    local places = {}
-    for id in pairs(row.remoteStarts) do
-        local name = zone(platform, id)
-        if name then
-            places[#places + 1] = name
-        end
-    end
-    table.sort(places)
-    if #places > 0 then
-        line(stats, L.activityZoneSources:format(table.concat(places, ", ")))
-    end
-    if row.readyCount > 0 then
-        line(stats, L.activityZoneReady:format(row.readyCount), row.xp and L.activityXP:format(row.xp))
-    end
-    if #row.examples > 0 then
-        local examples = section(sections, L.activityDetailExamples, "quest")
-        for _, example in ipairs(row.examples) do
-            local start = example.catalogued and example.start ~= row.map and zone(platform, example.start)
-            line(
-                examples,
-                Widgets.display(example.name),
-                start and L.activityDetailPickup:format(start),
-                nil,
-                not example.catalogued and example.id
-            )
-        end
-    end
-end
-
-local function professionSections(platform, row, sections)
-    local target, place = row.source, zone(platform, row.map)
-    if target then
-        local steps = section(sections, L.activityDetailNext, "quest")
-        local location = join(place, target.x and ("%.1f, %.1f"):format(target.x, target.y))
-        line(
-            steps,
-            L.activityRankNPC:format(Widgets.display(target.npc)),
-            join(location, row.locked and L.activityRankLevel:format(row.requiredLevel))
-        )
-        if target.estimate then
-            line(steps, L.activityRankTrainerEstimate)
-        end
-        if row.nextQuest then
-            local follow = section(sections, L.activityDetailFollow, "quest")
-            line(follow, Widgets.display(row.nextQuest), L.activityDetailAcceptRank)
-        else
-            local objectives = not row.ready and L.activityRankObjectives[target.quest]
-            if objectives then
-                line(steps, objectives)
-            end
-            if target.item then
-                line(steps, nil, L.activityRankBook, target.item)
-            end
-            if target.materials and not row.ready then
-                local supplies = section(sections, L.activityDetailSupplies, "crafting")
-                for _, material in ipairs(target.materials) do
-                    line(supplies, nil, L.activityDetailQuantity:format(material[2]), material[1])
-                end
-            end
-        end
-    elseif row.kind == "gather" then
-        local gathering = section(sections, L.activityDetailNext, "activities")
-        line(
-            gathering,
-            place and L.activityGather:format(place)
-                or row.profession.id == 356 and L.activityGatherFishing
-                or L.activityUnavailable
-        )
-    elseif row.options and #row.options > 0 then
-        for _, option in ipairs(row.options) do
-            local recipe = option.recipe
-            local supplies = section(sections, L.activityCraftTitle, "crafting")
-            line(
-                supplies,
-                Widgets.display(recipe.name),
-                L.activityCraftDifficulty[recipe.difficulty],
-                recipe.item
-            )
-            for _, material in ipairs(option.materials) do
-                local availability = not material.missing and L.activityDetailStockUnknown
-                    or material.missing == 0 and L.activityDetailInBag
-                    or L.activityDetailMissing:format(material.missing)
-                line(
-                    supplies,
-                    nil,
-                    join(L.activityDetailQuantity:format(material.need), availability),
-                    material.id
-                )
-            end
-        end
-        if row.farm and place then
-            local farm = section(sections, L.activityDetailFarm, "activities")
-            local alternative = zone(platform, row.farm.alternative)
-            line(
-                farm,
-                nil,
-                join(L.activityDetailQuantity:format(row.farm.quantity), place, alternative),
-                row.farm.item
-            )
-        end
-    else
-        line(section(sections, L.activityDetailNext, "crafting"), L.activityCraftRead)
-    end
-end
-
 local function reward(rows, item, source, service)
     local slot = item.slot and L.equipmentSlots[item.slot]
     local score = item.delta and L.activityDetailGain:format(item.delta)
@@ -270,7 +151,7 @@ local function dungeonSections(platform, row, sections, service)
         end
     end
     if #sections == 0 then
-        line(section(sections, L.activityFilters.quests, "quest"), L.activityDetailDungeonQuestEmpty)
+        line(section(sections, L.experienceModes.quests, "quest"), L.activityDetailDungeonQuestEmpty)
     end
     if row.reward then
         local rewards = section(sections, L.activityDetailRewards, "upgrades")
@@ -378,11 +259,7 @@ end
 function Details:set(row)
     local sections, platform = {}, self.platform
     local service = self.personalService and self.personalService()
-    if row.kind == "zone" then
-        zoneSections(platform, row, sections)
-    elseif row.family == "profession" then
-        professionSections(platform, row, sections)
-    elseif row.kind == "quest" then
+    if row.kind == "quest" then
         questSections(platform, row, sections, service)
     else
         dungeonSections(platform, row, sections, service)
@@ -517,11 +394,7 @@ function Details.artwork(parent, platform, frameWidth, frameHeight)
         local custom = row.dungeonKey == "drownedCity"
         illustration:SetShown(custom)
         fallback:SetShown(not custom)
-        Theme.setIcon(
-            fallback,
-            row.profession and "crafting" or row.kind == "dungeon" and "dungeon" or "quest",
-            colors.gold
-        )
+        Theme.setIcon(fallback, row.kind == "dungeon" and "dungeon" or "quest", colors.gold)
         local map = row.map or (row.activity and row.activity.mapID)
         local api = platform.api.C_Map
         if custom or not map or not api then

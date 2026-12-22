@@ -1172,3 +1172,13 @@ test(
         equal(plan().potential, 0)
     end
 )
+
+test("recommendations open on their page after owner decision B", function()
+    local page = addon.Activities.page
+    equal(page({ kind = "dungeon", id = 1 }), "activities")
+    equal(page({ kind = "quest", id = 2 }), "rewardExperience")
+    equal(page({ kind = "quest", id = 3, class = true }), "rewardExperience")
+    equal(page({ kind = "zone", id = 1411 }), "rewardExperience")
+    equal(page({ family = "profession", kind = "craft", id = 165 }), "rewardRecipeMaterials")
+    equal(page({ family = "profession", kind = "profession", id = 185 }), "rewardRecipeMaterials")
+end)

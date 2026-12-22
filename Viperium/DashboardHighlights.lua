@@ -62,7 +62,7 @@ end
 local function rewardTile(parent, open, move)
     local tile = Theme.surface(parent, function(control)
         if control.row then
-            open("activities", "activities", control.row)
+            open(addon.Activities.page(control.row), "activities", control.row)
         end
     end)
     tile.cardID = "activities"
