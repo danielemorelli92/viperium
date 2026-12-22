@@ -181,6 +181,10 @@ local function makePage(ui, name)
                 end
             end,
         })
+    elseif name == "diagnostics" then
+        return view.new(core, frame, heading, function()
+            ui:refresh()
+        end)
     elseif name == "administration" then
         return ui.admin:attach(frame, heading, function()
             ui:refresh()
@@ -974,6 +978,54 @@ local function pageVisible(page, group, memberAccess, adminVisible)
         and (page ~= "administration" or adminVisible)
 end
 
+-- Tabs fit the strip: the padding shrinks first, then the font, and only
+-- then the captions are cut.
+function UI:layoutTabs(tabs)
+    local sizes = Theme.sizes
+    local count = #tabs
+    if count == 0 then
+        return
+    end
+    local available = math.floor((self.frame:GetWidth() or 0) - sizes.contentLeft - sizes.padX)
+    local function textSum()
+        local sum = 0
+        for _, tab in ipairs(tabs) do
+            sum = sum + math.ceil(Theme.textWidth(tab.label, 8))
+        end
+        return sum
+    end
+    local function setStyle(style)
+        for _, tab in ipairs(tabs) do
+            if tab.fontStyle ~= style then
+                tab.fontStyle = style
+                Theme.buttonFont(tab, style)
+            end
+        end
+    end
+    local gaps = 2 * (count - 1)
+    setStyle("tab")
+    local sum = textSum()
+    local pad = 32
+    if available > 0 and sum + pad * count + gaps > available then
+        pad = math.max(16, math.floor((available - sum - gaps) / count))
+        if sum + pad * count + gaps > available then
+            setStyle("meta")
+            sum = textSum()
+            pad = math.max(10, math.min(32, math.floor((available - sum - gaps) / count)))
+        end
+    end
+    local total = sum + pad * count + gaps
+    local scale = available > 0 and total > available and (available - gaps) / (total - gaps) or 1
+    local x = 0
+    for _, tab in ipairs(tabs) do
+        local width = math.floor((math.ceil(Theme.textWidth(tab.label, 8)) + pad) * scale)
+        tab:SetWidth(math.max(40, width))
+        tab:ClearAllPoints()
+        tab:SetPoint("BOTTOMLEFT", x, 0)
+        x = x + tab:GetWidth() + 2
+    end
+end
+
 -- Unread notices for the bell badge. The visibility checks run at most once
 -- a second unless the stored notices or their read state change.
 function UI:unreadNotices()
@@ -1048,18 +1100,21 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
         Theme.setText(self.railCard.scaglie, card.scaglie)
     end
 
-    local x, count = 0, 0
+    local shownTabs = {}
     for _, group in ipairs(navigation) do
         for _, page in ipairs(group.pages) do
             local tab = self.tabs[page]
             local visible = group == current and tab.available
             tab:SetShown(visible)
             if visible then
-                count = count + 1
-                tab:ClearAllPoints()
-                tab:SetPoint("BOTTOMLEFT", x, 0)
-                x = x + tab:GetWidth() + 2
+                shownTabs[#shownTabs + 1] = tab
             end
+        end
+    end
+    self:layoutTabs(shownTabs)
+    for _, group in ipairs(navigation) do
+        for _, page in ipairs(group.pages) do
+            local tab = self.tabs[page]
             local selected = page == self.page
             local waiting = page == "administration" and authority == nil
             tab:SetEnabled(not selected and not waiting)
@@ -1069,6 +1124,7 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
             end
         end
     end
+    local count = #shownTabs
     -- Views hang below this anchor: under the tabs, or under the title of a
     -- single-page group.
     local tabbed = count > 1
@@ -1697,6 +1753,10 @@ function UI:build()
     end)
     equipCheck:SetPoint("BOTTOMLEFT", sizes.contentLeft, 18)
     Theme.styleButton(equipCheck, "secondary")
+    equipCheck.label:ClearAllPoints()
+    equipCheck.label:SetPoint("TOPLEFT", 5, 0)
+    equipCheck.label:SetPoint("BOTTOMRIGHT", -5, 0)
+    equipCheck.label:SetJustifyH("CENTER")
     equipCheck:SetEnabled(false)
     equipCheck:Hide()
     self.equipCheckButton = equipCheck
@@ -1846,18 +1906,58 @@ function UI:refresh(guidamiInputsChanged)
         self.equipCheckButton:SetShown(showEquip)
         self.arrangeSummary(nil, self.summaryScroll:GetWidth() or 1)
     end
-    -- The diagnostics actions sit in one row under the page.
-    local anchor = self.discovery:IsShown() and self.discovery or self.action:IsShown() and self.action
-    self.equipCheckButton:ClearAllPoints()
-    if anchor then
-        self.equipCheckButton:SetPoint("BOTTOMLEFT", anchor, "BOTTOMRIGHT", 8, 0)
-    else
-        self.equipCheckButton:SetPoint("BOTTOMLEFT", self.action, "BOTTOMLEFT")
-    end
     if label then
         Theme.setText(self.action, label)
     end
+    self:layoutPageActions(view)
     self:refreshChrome(view)
+end
+
+-- Page actions: in the Amministrazione banner, or one row under the page
+-- (Diagnostica), each button as wide as its caption.
+function UI:layoutPageActions(view)
+    local sizes = Theme.sizes
+    local controls = { self.action, self.discovery, self.equipCheckButton }
+    for _, control in ipairs(controls) do
+        control:ClearAllPoints()
+    end
+    self.adminStatus:ClearAllPoints()
+    local banner = self.page == "administration" and view and view.banner
+    local shown = {}
+    for _, control in ipairs(controls) do
+        if control:IsShown() and not (banner and control == self.action) then
+            shown[#shown + 1] = control
+        else
+            control:SetPoint("BOTTOMLEFT", sizes.contentLeft, 18)
+        end
+    end
+    if banner then
+        self.action:ClearAllPoints()
+        self.action:SetHeight(30)
+        self.action:SetWidth(math.ceil(Theme.textWidth(self.action.label, 8)) + 32)
+        self.action:SetPoint("RIGHT", banner, "RIGHT", -10, 0)
+        self.adminStatus:SetPoint("RIGHT", banner, "RIGHT", -14, 0)
+        local reserve = self.action:IsShown() and self.action:GetWidth() + 24
+            or self.adminStatus:IsShown() and Theme.textWidth(self.adminStatus, 7) + 28
+            or 12
+        view.bannerText:SetPoint("RIGHT", banner, "RIGHT", -reserve, 0)
+        return
+    end
+    self.action:SetHeight(34)
+    self.adminStatus:SetPoint("BOTTOMRIGHT", -28, 27)
+    local available = (self.frame:GetWidth() or 0) - sizes.contentLeft - sizes.padX - 20
+    local total = 8 * math.max(0, #shown - 1)
+    for _, control in ipairs(shown) do
+        total = total + math.ceil(Theme.textWidth(control.label, 8)) + 36
+    end
+    local pad = total > available and 20 or 36
+    local x = sizes.contentLeft
+    for _, control in ipairs(shown) do
+        local width = math.ceil(Theme.textWidth(control.label, 8)) + pad
+        control:SetWidth(width)
+        control:SetPoint("BOTTOMLEFT", sizes.contentLeft + (x - sizes.contentLeft), 18)
+        x = x + width + 8
+    end
 end
 
 -- Home heading date and footer, and the global component styles on the
