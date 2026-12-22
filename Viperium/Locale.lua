@@ -1390,7 +1390,6 @@ addon.L = {
     craftChooseRecipe = "Scegli una ricetta",
     craftRegistration = "Profili artigiano",
     craftRegistrationIntro = "Registra le professioni per cui vuoi offrire i tuoi servizi alla gilda. Le ricette che conosci per quelle professioni compariranno nel catalogo degli ordini. Sarai tu a scegliere quali ordini prendere in carico.",
-    craftRegistrationScan = "Apri la finestra della professione per leggere le ricette.",
     craftAsRequester = "Ordine richiesto da me",
     craftAsArtisan = "Ordine che sto lavorando",
     craftTakeOrder = "Prendi in carico",
@@ -2602,4 +2601,6 @@ addon.L = {
     craftOneCraft = "1 creazione",
     craftMaterialsLink = "Materiali ›",
     craftOrderBack = "‹ Ordine",
+    craftRecipesUnread = "Ricette da leggere",
+    craftOpenInGame = "Apri %s in gioco",
 }
