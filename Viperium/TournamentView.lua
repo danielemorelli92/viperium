@@ -37,7 +37,8 @@ local BANNER, STAGE_ROW, FILTERS = 60, 42, 460
 -- prize task fills it.
 local PRIZE_COLUMN = 0
 
--- Standard class colors by class ID, with the readable Shaman blue.
+-- Standard class colors by class ID, with the readable Shaman blue. A
+-- shared Theme.classColor takes over when the theme provides one.
 local classColors = {
     "#C69B6D",
     "#F48CBA",
@@ -55,6 +56,12 @@ local classColors = {
 }
 for index, color in ipairs(classColors) do
     classColors[index] = Theme.hex(color)
+end
+function View.classColor(classID)
+    if Theme.classColor then
+        return Theme.classColor(classID)
+    end
+    return classColors[classID] or colors.text
 end
 local rankColors = { colors.goldTitle, colors.secondary, Theme.hex("#C08A5A") }
 local totalColor = Theme.hex("#F1DDA8")
@@ -194,9 +201,9 @@ function View:applyDates(clear)
     self:open("board")
 end
 
-function View:classColor(guid)
+function View:memberColor(guid)
     local member = self.core.roster.members[guid]
-    return member and classColors[member.classID] or colors.text
+    return View.classColor(member and member.classID)
 end
 
 function View:member(guid)
@@ -765,7 +772,7 @@ function View:refreshBoard(record, at, top, width, height)
                 name = name .. L.competitionWinner
             end
             Theme.setText(control.name, name)
-            control.name:SetTextColor(unpack(self:classColor(score.guid)))
+            control.name:SetTextColor(unpack(self:memberColor(score.guid)))
             for column = 1, columns do
                 local stage = stages[firstColumn + column]
                 local value = stage and score.stages[stage.id]

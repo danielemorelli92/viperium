@@ -644,23 +644,39 @@ function View:buildDetail()
         row:SetPoint("TOPLEFT", 0, -(index - 1) * 44)
         row:SetPoint("TOPRIGHT", 0, -(index - 1) * 44)
         Theme.line(row, "BOTTOM", colors.divider)
-        row.badge = Theme.rectangle(row, colors.well, "ARTWORK")
-        row.badge:SetSize(26, 26)
-        row.badge:SetPoint("LEFT", 2, 0)
-        row.badgeEdges = Theme.outline(row, colors.wellEdge, 1, 0, "OVERLAY")
-        Theme.showOutline(row.badgeEdges, false)
-        row.rank = Theme.text(row, "body", colors.text)
-        row.rank:SetPoint("CENTER", row.badge, "CENTER")
+        -- The own row is selected, as in the mockup.
+        row.highlight = Theme.rectangle(row, colors.selected)
+        row.highlight:SetPoint("TOPLEFT", -sizes.panelPadding + 1, 0)
+        row.highlight:SetPoint("BOTTOMRIGHT", sizes.panelPadding - 1, 1)
+        row.highlight:Hide()
+        local badge = CreateFrame("Frame", nil, row)
+        badge:SetSize(28, 28)
+        badge:SetPoint("LEFT", 2, 0)
+        row.badge = Theme.rectangle(badge, colors.well, "ARTWORK")
+        row.badge:SetAllPoints()
+        row.badgeEdges = Theme.outline(badge, colors.wellEdge, 1, 0, "OVERLAY")
+        row.rank = Theme.text(badge, "body", colors.text)
+        row.rank:SetPoint("CENTER")
         row.name = Theme.text(row, "body", colors.text)
-        row.name:SetPoint("TOPLEFT", 40, -7)
+        row.name:SetPoint("TOPLEFT", 42, -7)
         row.name:SetWordWrap(false)
         row.meta = Theme.text(row, "meta", colors.muted)
-        row.meta:SetPoint("TOPLEFT", 40, -25)
+        row.meta:SetPoint("TOPLEFT", 42, -25)
         row.meta:SetWordWrap(false)
         row.points = Theme.text(row, "body", colors.goldBright)
         row.points:SetPoint("RIGHT", -4, 0)
+        row.points:SetWidth(70)
         row.points:SetJustifyH("RIGHT")
-        row.name:SetPoint("RIGHT", row.points, "LEFT", -8, 0)
+        -- Points as a share of the leader's.
+        row.bar = CreateFrame("Frame", nil, row)
+        row.bar:SetSize(160, 8)
+        row.bar:SetPoint("RIGHT", row.points, "LEFT", -12, 0)
+        Theme.rectangle(row.bar, Theme.hex("#26342D")):SetAllPoints()
+        Theme.outline(row.bar, colors.dividerStrong)
+        row.barFill = Theme.rectangle(row.bar, colors.gold, "ARTWORK")
+        row.barFill:SetPoint("TOPLEFT", 1, -1)
+        row.barFill:SetPoint("BOTTOMLEFT", 1, 1)
+        row.meta:SetPoint("RIGHT", row.bar, "LEFT", -8, 0)
         self.standingRows[index] = row
     end
     self.standingsEmpty = Theme.text(standings.body, "body", colors.muted)
@@ -1541,20 +1557,38 @@ function View:refreshStandings(record)
         players = players + 1
     end
     self.standings.count:SetText(L.competitionPlayers:format(players))
-    local _, height = self:size()
+    local width, height = self:size()
     local size = math.max(1, math.min(#self.standingRows, math.floor((height - 34 - 22 - 34 - 24 - 36) / 44)))
+    local me = self.core.character
+    local leader = board[1] and math.max(0, board[1].total) or 0
+    -- The bar takes what is left of the standings once names have room.
+    local cardWidth = math.max(240, math.min(320, math.floor(width * 0.38)))
+    local barWidth = math.min(180, width - cardWidth - sizes.gap - 2 * sizes.panelPadding - 42 - 140 - 90)
+    barWidth = barWidth >= 60 and barWidth or 0
     for index, control in ipairs(self.standingRows) do
         local row = index <= size and board[index] or nil
         control:SetShown(row ~= nil)
         if row then
             local first = row.rank == 1
-            control.badge:SetColorTexture(unpack(first and colors.goldTitle or colors.well))
-            control.rank:SetTextColor(unpack(first and Theme.hex("#1A140A") or colors.text))
+            control.badge:SetColorTexture(unpack(first and colors.gold or colors.well))
+            Theme.showOutline(control.badgeEdges, not first)
+            control.rank:SetTextColor(unpack(first and Theme.hex("#1A140A") or colors.goldTitle))
             Theme.setText(control.rank, tostring(row.rank))
-            local name = record.event.teams > 0 and L.competitionTeam:format(row.key) or self:member(row.key)
+            local team = record.event.teams > 0
+            local name = team and L.competitionTeam:format(row.key) or self:member(row.key)
             Theme.setText(control.name, name)
+            local member = not team and self.core.roster.members[row.key]
+            control.name:SetTextColor(
+                unpack(
+                    member and addon.TournamentView and addon.TournamentView.classColor(member.classID)
+                        or colors.text
+                )
+            )
+            control.highlight:SetShown(
+                row.key == me or (team and record.players[me] and record.players[me].team == row.key) or false
+            )
             local meta = {}
-            local player = record.event.teams == 0 and record.players[row.key]
+            local player = not team and record.players[row.key]
             if player and player.team > 0 then
                 meta[#meta + 1] = L.competitionTeam:format(player.team)
             end
@@ -1562,9 +1596,15 @@ function View:refreshStandings(record)
                 meta[#meta + 1] = L.competitionWinnerShort
             end
             Theme.setText(control.meta, table.concat(meta, " · "))
+            control.bar:SetShown(barWidth > 0)
+            if barWidth > 0 then
+                control.bar:SetWidth(barWidth)
+                local share = leader > 0 and math.max(0, row.total) / leader or 0
+                control.barFill:SetWidth(math.max(1, math.floor((barWidth - 2) * share)))
+            end
             control.name:ClearAllPoints()
-            control.name:SetPoint(#meta > 0 and "TOPLEFT" or "LEFT", 40, #meta > 0 and -7 or 0)
-            control.name:SetPoint("RIGHT", control.points, "LEFT", -8, 0)
+            control.name:SetPoint(#meta > 0 and "TOPLEFT" or "LEFT", 42, #meta > 0 and -7 or 0)
+            control.name:SetPoint("RIGHT", barWidth > 0 and control.bar or control.points, "LEFT", -8, 0)
             Theme.setText(control.points, L.competitionPointsValue:format(row.total))
         end
     end
