@@ -78,11 +78,23 @@ end
 
 function Service:bagChanged()
     self.bagRevision = (self.bagRevision or 0) + 1
-    -- A bag signal may accompany a temporary enchant application. Reuse the
-    -- existing consumer invalidation only when hand observations were cached.
+    -- A bag signal may accompany a temporary enchant application (an oil, a
+    -- sharpening stone). The cached hand observations are read again: only
+    -- a changed one retires the comparisons, a plain loot keeps them.
     if next(self.temporaryCache) then
-        self:dirty(true)
-        self.core.activities:invalidate()
+        local changed = false
+        for slot, cached in pairs(self.temporaryCache) do
+            local row = cached.row
+            local equipped = row and { id = row.id, identity = cached.identity }
+            if not equipped or Reader.temporary(self.core.platform, slot, equipped) ~= cached.state then
+                changed = true
+                break
+            end
+        end
+        if changed then
+            self:dirty(true)
+            self.core.activities:invalidate()
+        end
     else
         self.temporaryCache = {}
     end
