@@ -28,6 +28,7 @@ function Service.new(core)
         requests = {},
         askedAt = {},
         unavailable = {},
+        personalWaits = {},
         revision = 0,
         weightsVersion = Upgrade.version,
         olderItems = {},
@@ -286,6 +287,9 @@ function Service:resolve(query, request)
     end
     if pending and not item and errorKey == "upgradeLoading" and id then
         pending.waiting[id] = true
+        -- Every item a Per me pass found loading, across its passes: only
+        -- their arrivals start a follow-up pass (Service:itemChanged).
+        self.personalWaits[id] = true
         if #pending < 4 and not pending.seen[id] then
             pending.seen[id] = true
             pending[#pending + 1] = query
@@ -353,7 +357,9 @@ function Service:itemChanged(id)
     local waiting = observed and observed.pendingReads and observed.pendingReads.waiting
     local relevant = self.requests[id] ~= nil or waiting and waiting[id] == true
     local returned = false
+    local awaited = self.personalWaits[id] or waiting and waiting[id] == true
     if self.unavailable[id] then
+        awaited = false
         -- An item set aside counts only once it can be read: the client
         -- also fires the event for items it answers without the data.
         relevant = false
@@ -362,6 +368,9 @@ function Service:itemChanged(id)
             relevant, returned = true, true
         end
     end
+    local personal = awaited or returned
+    relevant = relevant or personal
+    self.personalWaits[id] = nil
     if waiting then
         waiting[id] = nil
     end
@@ -397,6 +406,14 @@ function Service:itemChanged(id)
             self.rereadRevision = self.arrivalRevision
         end
         self.arrived = true
+    end
+    -- What the Per me scan waits on: an item it found loading, one it had
+    -- set aside, or a changed read. Other reads (recipes, reputation
+    -- rewards, tooltips) bump `arrivalRevision` only, and never start a
+    -- follow-up pass of Per me.
+    if personal or changed then
+        self.personalArrivals = (self.personalArrivals or 0) + 1
+        self.lastPersonalArrivalAt = self.core.platform:time()
     end
     if self.core:verified() then
         local now = self.core.platform:serverTime()
