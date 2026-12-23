@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.2.0
 
 - Progressione › Professioni has a full route from 1 to 300 for Alchemy, Blacksmithing, Enchanting, Engineering and Tailoring: the recipe to craft now, the average number of crafts left, the materials still to get against your bags, where the recipe is learned (trainer of your city, vendor, creature or quest, with the map when the zone is known) and the next three steps. "Precedente" and "Successiva" browse the steps ahead. The numbers are averages from community guides.
 - New race window (board PuntiEvento): while a competition you joined runs, a small movable window shows your points, your place, the distance from the first, the Scaglie at stake for that place and the time left. New points fly to it and stay listed below for a few seconds; an overtaking shows a short banner. A hidden competition shows only your own points. Impostazioni › Opzioni turns it off; its points no longer show a second popup.

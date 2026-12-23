@@ -1836,6 +1836,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.2.0",
+            lines = {
+                "Professioni: percorso completo da 1 a 300 per Alchimia, Forgiatura, Incantamento, Ingegneria e Sartoria.",
+                "Durante una competizione a cui partecipi, una piccola finestra mostra punti, posizione e Scaglie in palio.",
+                "Il saldo delle Scaglie compare sotto il pulsante della minimappa, e Guidami è disponibile per tutti.",
+            },
+        },
+        {
             version = "3.1.1",
             lines = {
                 "Diagnostica mostra le conversioni di difesa, parata e blocco lette dal gioco.",
