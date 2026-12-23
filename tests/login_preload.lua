@@ -19,7 +19,11 @@
 --   list fills, the pass publishes and later passes run;
 -- * reputation rewards that improve the character: Home shows them and
 --   Ricompense "Per me" its names as soon as the window opens; standing,
---   gear and level changes update them in place (3.2.4).
+--   gear and level changes update them in place (3.2.4);
+-- * Per me ready at login on the owner's data with every step: the search
+--   ends inside the preload, the page opens on its list with no reading
+--   caption (groups folded too) and no new pass, a follow-up pass over the
+--   list shows none, and a warm login shows the saved list at once (3.3.1).
 bit = require("bit")
 
 local measure = arg and arg[1] == "--measure"
@@ -1469,6 +1473,235 @@ do
         factionGaps + gearGaps + levelGaps == 0,
         "the Home reputation items disappeared while the comparisons ran again"
     )
+end
+
+-- 9. Per me ready at login (3.3.1) --------------------------------------------------------------
+
+-- The owner's data with every step of the preload: about 400 slow catalogue
+-- reads, items that never arrive, the Leatherworking recipe world and the
+-- reputation rewards. The Per me search ends inside the preload; opening the
+-- page afterwards shows the final list, no reading caption and no new pass.
+local function ownerFull()
+    local ids = {}
+    for id in pairs(cold.cached) do
+        if not cold.stats.recipes.recipes[id] then
+            ids[#ids + 1] = id
+        end
+    end
+    table.sort(ids)
+    local lost, blank = {}, { [900014] = "nil", [900015] = "empty" }
+    for index, id in ipairs(ids) do
+        if id < 900000 then
+            if index % 4 == 0 then
+                lost[id] = true
+            elseif index % 8 == 1 then
+                blank[id] = "nil"
+            elseif index % 8 == 5 then
+                blank[id] = "empty"
+            end
+        end
+    end
+    return login(nil, { lost = lost, blankStats = blank, readCost = 8, reputationUpgrades = true })
+end
+
+-- Follows the Per me scan frame by frame: every pass start (restart or
+-- follow-up) and the moment the last one ended.
+local function scanTrace(session)
+    local trace = { starts = {}, lastEnd = nil }
+    local seen, running = nil, false
+    return trace,
+        function()
+            -- The core makes its services again when the roster first resets.
+            local service = session.core.upgrades
+            local scan = service.preloadScan or service.preloadAdoptedScan
+            local ui = session.ui()
+            local view = ui and ui.upgrades
+            scan = view and view.inventory or scan
+            if scan and scan ~= seen then
+                seen = scan
+                trace.starts[#trace.starts + 1] = { at = session.clock(), passes = scan.passes }
+                if os.getenv("PMDEBUG") then
+                    print("START", session.clock(), scan.passes)
+                end
+            end
+            local now = scan ~= nil and scan.worker ~= nil
+            if running and not now then
+                trace.lastEnd = session.clock()
+            end
+            running = now
+        end
+end
+
+-- The reading caption and the state of Per me, frame by frame: "reading"
+-- when the page shows "Cerco le migliorie…" in any form (loading pane,
+-- table caption) or has no list.
+local function personalState(session, view)
+    local L = session.runtime.L
+    local tip = view.tip and view.tip:GetText() or ""
+    local message = view.loading and view.loading.message
+    return {
+        reading = view.initial ~= nil
+            or tip == L.upgradePersonalReading
+            or message == L.upgradePersonalReading,
+        tip = tip,
+        listed = listShown(view),
+    }
+end
+
+-- Folds every source group of the list, like the owner's screenshot.
+local function foldGroups(session, view)
+    view.grouping = "source"
+    view.collapsed = view.collapsed or {}
+    for _, page in ipairs(view.sourceProjection and view.sourceProjection.result or {}) do
+        for _, entry in ipairs(page) do
+            if entry.group then
+                view.collapsed[entry.group.key] = true
+            end
+        end
+    end
+    view.sourceProjection = nil
+    view:refreshList()
+    session.client.settle()
+end
+
+local perMeDB
+do
+    -- 9a. Cold login on the owner's data.
+    local session = ownerFull()
+    local trace, step = scanTrace(session)
+    local preload = session.core.preload
+    local start = session.clock()
+    for _ = 1, (Preload.cap + 30) * 10 do
+        if preload.finished then
+            break
+        end
+        session.frame()
+        step()
+    end
+    local total = session.clock() - start
+    local steps = preload.steps
+    local equipment = steps[5].finishedAt and steps[5].finishedAt - (steps[4].finishedAt or 0) or -1
+    local startsInPreload = #trace.starts
+    -- The window opens on Per me right after the preload, its groups folded.
+    local view = openPersonal(session)
+    step()
+    view:refreshList()
+    foldGroups(session, view)
+    local opened = personalState(session, view)
+    local openPasses = #trace.starts
+    -- A minute with the page open: whatever pass runs in the background
+    -- never shows the reading caption.
+    local readingFrames, frames = 0, 0
+    for _ = 1, 600 do
+        session.frame()
+        step()
+        frames = frames + 1
+        readingFrames = readingFrames + (personalState(session, view).reading and 1 or 0)
+    end
+    local after, lastEnd = 0, trace.lastEnd
+    for _, entry in ipairs(trace.starts) do
+        after = after + (entry.at > start + total and 1 or 0)
+    end
+    -- An item the list waited on arrives: a follow-up pass over the list on
+    -- screen, with the groups folded and unfolded.
+    local service = session.core.upgrades
+    local followUps, followReading = 0, 0
+    for _, folded in ipairs({ true, false }) do
+        if not folded then
+            view.collapsed = {}
+            view.sourceProjection = nil
+            view:refreshList()
+        end
+        local scan = view.inventory
+        scan.rows.pending = true
+        service.personalArrivals = (service.personalArrivals or 0) + 1
+        service.lastPersonalArrivalAt = session.clock() - 1
+        local ran = false
+        for _ = 1, 200 do
+            session.frame()
+            step()
+            ran = ran or (view.inventory and view.inventory.worker ~= nil)
+            followReading = followReading + (personalState(session, view).reading and 1 or 0)
+            if ran and not view.inventory.worker then
+                break
+            end
+        end
+        followUps = followUps + (ran and 1 or 0)
+    end
+    session.run(30)
+    report[#report + 1] = ("per me at login, cold: preload %.1fs (cap %ds; %s), equipment step %.1fs, passes in the preload %d, after it %d, last pass end %s from the preload end"):format(
+        total,
+        Preload.cap,
+        states(preload),
+        equipment,
+        startsInPreload,
+        after,
+        lastEnd and ("%+.1fs"):format(lastEnd - (start + total)) or "none"
+    )
+    report[#report + 1] = ('  open: list %s, reading %s, caption "%s"; reading frames %d/%d with the page open, %d follow-up passes on screen with %d reading frames'):format(
+        opened.listed and "shown" or "missing",
+        tostring(opened.reading),
+        opened.tip,
+        readingFrames,
+        frames,
+        followUps,
+        followReading
+    )
+    check(steps[5].state == "done", "the equipment step did not finish its search: " .. steps[5].state)
+    check(preload.reason == nil, "the preload ended by its cap on the owner's data")
+    check(opened.listed, "Per me opened without its list after the preload")
+    check(not opened.reading, "Per me showed the reading caption after the preload: " .. opened.tip)
+    check(openPasses == startsInPreload, "opening Per me started a new pass")
+    check(lastEnd and lastEnd <= start + total, "the Per me search ended after the preload")
+    check(readingFrames == 0, "a background pass showed the reading caption")
+    check(followUps == 2, "the follow-up passes did not run")
+    check(followReading == 0, "a follow-up pass over the list showed the reading caption")
+    session.fire("PLAYER_LOGOUT")
+    perMeDB = session.env.ViperiumDB
+end
+
+do
+    -- 9b. Warm login: the list saved by the last session shows at once and
+    -- is replaced in place.
+    local savedList
+    for _, row in pairs(perMeDB["local"].privateCharacters or {}) do
+        savedList = row.upgradeSnapshot or savedList
+    end
+    local session = login(perMeDB)
+    local ui = session.ui()
+    session.run(0.3)
+    ui:show()
+    ui:navigate("upgrades")
+    session.client.settle()
+    if ui.loading.enter then
+        ui.loading.enter:Click()
+    end
+    session.client.settle()
+    local view = ui.upgrades
+    local first = view and personalState(session, view)
+    local fromSnapshot = view and view.snapshotPages ~= nil
+    local reading, gaps = 0, 0
+    until_(session, function()
+        local state = personalState(session, view)
+        reading = reading + (state.reading and 1 or 0)
+        gaps = gaps + (state.listed and 0 or 1)
+        return session.core.preload.finished ~= nil and view.personalProjection ~= nil
+    end, Preload.cap + 10)
+    session.run(2)
+    local replaced = view.personalProjection ~= nil and view.snapshotPages == nil
+    report[#report + 1] = ("per me at login, warm: saved list %s, shown at once %s (from the saved list %s), reading frames %d, frames without a list %d, replaced in place %s, %s"):format(
+        savedList and "present" or "missing",
+        tostring(first and first.listed),
+        tostring(fromSnapshot),
+        reading,
+        gaps,
+        tostring(replaced),
+        states(session.core.preload)
+    )
+    check(savedList ~= nil, "the Per me list was not saved for the next login")
+    check(first and first.listed and not first.reading, "the saved Per me list did not show at once")
+    check(reading == 0 and gaps == 0, "Per me went back to reading before its new list")
+    check(replaced, "the saved Per me list was not replaced by the new one")
 end
 
 local text = table.concat(report, "\n")
