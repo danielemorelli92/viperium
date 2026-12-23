@@ -77,7 +77,8 @@ local scales = {
     },
 }
 
-local function feralBuild(talents)
+-- Ranks spent in the Feral Combat tree and elsewhere (also in Diagnostica).
+function Druid.feralRanks(talents)
     local feral, other = 0, 0
     for _, talent in ipairs(talents) do
         if feralTalents[talent.spellID] then
@@ -86,6 +87,11 @@ local function feralBuild(talents)
             other = other + talent.rank
         end
     end
+    return feral, other
+end
+
+local function feralBuild(talents)
+    local feral, other = Druid.feralRanks(talents)
     return feral >= 3 and feral > other
 end
 

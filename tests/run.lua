@@ -1818,6 +1818,9 @@ assert(loadfile("tests/live_check_models.lua"))(addon, test)
 if addon.DebugLog then
     assert(loadfile("tests/debug_log.lua"))(addon, equal, test)
 end
+if addon.ForeverProbe then
+    assert(loadfile("tests/forever_probe.lua"))(addon, equal, test)
+end
 if addon.LiveChecks then
     assert(loadfile("tests/live_checks.lua"))(addon, World, equal, test)
 end

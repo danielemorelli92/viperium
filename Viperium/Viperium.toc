@@ -190,6 +190,7 @@ ActivitiesView.lua
 DungeonLootView.lua
 GuidamiFrame.lua
 RaceHud.lua
+ForeverProbe.lua
 UI.lua
 Commands.lua
 LiveSurfaceChecks.lua

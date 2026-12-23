@@ -1789,6 +1789,16 @@ function UI:build()
                 addon.RewardRecipeMaterialsView.farmingDiagnostic(core, profile, self.rewardRecipeMaterials)
         end
         addon.LiveChecks.appendLocalSummary(lines, _G.ViperiumTestReport)
+        -- Forever probe (3.2.1): every fact the code still assumes, last.
+        if addon.ForeverProbe then
+            local probe = {}
+            if not pcall(addon.ForeverProbe.append, core, probe) then
+                probe = { "PROBE header | error" }
+            end
+            for _, line in ipairs(probe) do
+                lines[#lines + 1] = line
+            end
+        end
         addon.DebugLog.showReport(table.concat(lines, "\n"), L.liveChecksCopy)
     end)
     equipCheck:SetPoint("BOTTOMLEFT", sizes.contentLeft, 18)

@@ -50,6 +50,14 @@ local statNames = {
     DAMAGE_PER_SECOND = "weaponDps",
 }
 
+--- The canonical stat a GetItemStats key maps to, or nil (Diagnostica).
+function Reader.statName(key)
+    if type(key) ~= "string" then
+        return nil
+    end
+    return statNames[key:match("^ITEM_MOD_(.+)_SHORT$") or key]
+end
+
 -- Canonical rating fields and the scoring key each one projects to.
 local scoreNames = {
     critRating = "crit",

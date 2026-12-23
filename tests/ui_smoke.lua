@@ -1196,6 +1196,52 @@ if runtime.debugBuild == true and runtime.LiveChecks and runtime.DebugLog then
     assert(ok, err)
 end
 
+if runtime.ForeverProbe then
+    -- Privacy scan of the whole "Raccogli diagnostica" report with the
+    -- Forever probe appended: no guild name or hash, no member names, no
+    -- GUIDs, no realm; the probe lines carry no character name at all.
+    local ui, originalReport, report = mainUi, runtime.DebugLog.showReport, nil
+    local oldPage = ui.page
+    ui:navigate("diagnostics")
+    runtime.DebugLog.showReport = function(value, ...)
+        report = value
+        return originalReport(value, ...)
+    end
+    ui.equipCheckButton.scripts.OnClick(ui.equipCheckButton)
+    runtime.DebugLog.showReport = originalReport
+    ui:navigate(oldPage)
+    assert(report and report:find("\nPROBE header | v=" .. runtime.version, 1, true), "probe missing")
+    local probeLines = 0
+    for _ in report:gmatch("\nPROBE [^\n]*") do
+        probeLines = probeLines + 1
+    end
+    assert(probeLines > 10 and probeLines <= 150, "probe lines: " .. probeLines)
+    local plain = report:lower()
+    local guild = addon.trim(world.guildName)
+    for _, secret in ipairs({
+        guild,
+        world.guildName,
+        addon.Auth.nameDigest(world.guildName),
+        runtime.configuredGuildHash,
+        string.rep("a", 64),
+    }) do
+        assert(not plain:find(secret:lower(), 1, true), "report leaks guild data: " .. secret)
+    end
+    assert(not report:find("Player%-%d+%-%x+"), "report leaks a GUID")
+    assert(not plain:find("realm", 1, true))
+    for index, member in ipairs(world.players) do
+        local text = table.concat({ report:match("(\nPROBE .*)$") or "" }, "")
+        if index ~= player.index then
+            assert(
+                not plain:find(member.name:lower(), 1, true),
+                "report leaks a member name: " .. member.name
+            )
+        end
+        assert(not text:find(member.name, 1, true), "probe leaks a character name: " .. member.name)
+        assert(not text:find(member.guid, 1, true))
+    end
+end
+
 assert(loadfile("tests/equip_per_me_r2.lua"))()(runtime, mainUi, world, fire, tick)
 assert(loadfile("tests/equip_per_me_manual.lua"))()(runtime, mainUi, fire)
 assert(loadfile("tests/equip_per_me_slots.lua"))()(runtime, mainUi)
