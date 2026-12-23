@@ -6,6 +6,10 @@
 - Opening the profession window no longer starts the reading again ("Lettura delle ricette in corso…"): the list only drops what you know and adds what you lack, in place.
 - If the profession window was never opened with Viperium, Ricette mancanti says so and offers "Apri <professione>": one click opens the window, Viperium reads the recipes and closes it again. The game does not let an addon open it without a click.
 - Diagnostica: a `PROBE learned` line tells, per profession, how many known recipes are saved, the missing and unread ones, and the last "Apri" attempt.
+- Equipaggiamento › Per me is ready when the loading screen closes: the search for your upgrades now ends during the loading, including the second look at the items the game sent late. Before, it often stopped after 10 seconds and finished in the background after you entered.
+- "Cerco le migliorie per il tuo equipaggiamento…" no longer shows under a list that is already there. It appeared under the groups of "Per fonte" when they were all folded, whenever Viperium was checking a few items again in the background. It now shows only the first time, when there is no list yet.
+- Items loaded for recipes and reputation rewards no longer make Per me search again.
+- The loading screen can stay up to 75 seconds when the game is slow to answer (was 60). "Entra subito" still takes you in at once.
 
 ## 3.3.0
 

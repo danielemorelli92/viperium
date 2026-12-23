@@ -717,3 +717,31 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
   - First time (nothing saved): the unknown recipes stay out, as they cannot be told apart, and the page says "Ricette conosciute non ancora lette" with an "Apri <professione>" button. The click (a hardware event) opens the window; once the read is saved, or after 6 s, Viperium closes it with `C_TradeSkillUI.CloseTradeSkill`. Never in combat, never over a window the player has open. Listing the whole catalogue as "da verificare" was rejected: about 200 rows, most of them already known, would not be honest about what is missing.
 - Simulated tests and offline previews only: **NOT RUN** on Forever. To check in game: open Ricette mancanti right after login (full list, no reading), then open Leatherworking (no reading, the list updates), and `PROBE learned` in Diagnostica (`165=saved:N`).
 
+## Per me ready at login (owner report on 3.3.0, 2026-12-23)
+
+- Owner: after the login preload, Per me (Gatto, by source, groups folded) showed its groups and still said "Cerco le migliorie per il tuo equipaggiamento…" under them. He wants no long loads after entering: the search must end during the loading screen.
+- **Cause of the caption.** `UpgradeView:refreshList` counted only item rows, not source group headers. With every group folded, a page has headers only, so `count == 0`, and any `pending` state (a follow-up pass, a retry due, the offers retry) chose `L.upgradePersonalReading`. The caption had nothing to do with a first load. With nothing pending, the same count showed "Nessuna miglioria trovata." under the folded groups.
+- **Cause of the late search** (measured on the owner-shaped fixture of `tests/login_preload.lua` section 9: about 400 slow catalogue reads, one in four never arrives, the recipe world and the reputation rewards in the preload):
+  - The equipment step had a 10 s timeout. The first pass alone took about 8.3 s. The follow-up pass for the items that arrived started at 11 s, the step timed out, and the pass then **stood still** while the recipe and reputation steps ran (16 s). `Preload:continueScan` ran only after the whole preload. It finished 10.4 s after the preload ended.
+  - Arrivals of items Per me never waited on started its follow-up passes. `Service:itemChanged` counted any item the service had requested, including reputation rewards that `ReputationGains` compared, in `arrivalRevision`. Every scan whose list still had a pending item (there always is one when items never arrive) took that as a reason for a new pass.
+- **Changes.**
+  - Per me follow-ups and retry counting use `Service.personalArrivals`. It counts only arrivals of items a Per me pass found loading (`personalWaits`, kept across passes), items it had set aside that became readable, and changed reads. `arrivalRevision` still counts every relevant arrival for the memo and the reread logic.
+  - The equipment step runs the first pass, then the follow-ups for the items that arrive. It is done when 2 s (`followUpLatest`) pass after the last pass with no awaited arrival. Items that never arrive stay pending, and the step is "done". Timeout 30 s (was 10 s).
+  - Once the equipment step is over, `Preload:continueScan` drives the scan on every frame during the later steps and after the preload, within the frame budget: an unfinished pass, a follow-up or a bounded retry (at most 3, 8 s apart). `Preload:idle` waits until the scan is settled, the page takes it over, or `backgroundCap` (90 active seconds) runs out.
+  - The global cap went from 60 to 75 active seconds (+15 s), so the longer equipment step still leaves time for the recipe and reputation steps when the client is slow. "Entra subito" is unchanged.
+  - Caption: source group headers count as rows. "Cerco le migliorie…" shows only when Per me has no list at all, neither its own nor the saved one (`upgradeSnapshot`). A pass over a list on screen shows no caption; rows whose comparison is out of date keep their own "In aggiornamento" title.
+- **Measured** (simulated, owner-shaped fixture, cold login):
+
+  | | before | after |
+  | --- | --- | --- |
+  | preload total | 27.4 s (equipment partial) | 36.6 s (equipment done) |
+  | equipment step | 10.1 s (timeout) | 19.4 s |
+  | last Per me pass ended | 10.4 s after the preload end | 4.1 s before the preload end |
+  | passes after the preload | 1 | 0 |
+  | reading caption on open, groups folded | yes | no |
+  | reading frames over 60 s with the page open | 57 of 600 | 0 of 600 |
+
+  The fixture with an item that never arrives now ends in 32.4 s instead of 39.7 s: the equipment step no longer waits out its timeout. The cold and warm logins of the plain fixture are unchanged (14.5 s and 3.3 s).
+- **Saved list.** On a warm login, opened through "Entra subito" before the equipment step, Per me shows the list the last session saved (`upgradeSnapshot`) at once. The new list replaces it in place, with no frame of reading and none without a list.
+- **Not changed.** The reputations step still ends partial on the owner-shaped fixture (8 s is not enough for its comparisons at that read cost; Core:tick finishes them). Raising it to 15 s was not enough either and lengthened the preload, so it stays at 8 s.
+- Simulated tests only: **NOT RUN** on Forever. To check in game: log in, wait for the loading screen to close, open Equipaggiamento › Per me, fold every group of "Per fonte". No "Cerco le migliorie…" should appear, and the Diagnostica scan line should show `worker=none`.
