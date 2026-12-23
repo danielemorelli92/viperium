@@ -717,3 +717,10 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
   - First time (nothing saved): the unknown recipes stay out, as they cannot be told apart, and the page says "Ricette conosciute non ancora lette" with an "Apri <professione>" button. The click (a hardware event) opens the window; once the read is saved, or after 6 s, Viperium closes it with `C_TradeSkillUI.CloseTradeSkill`. Never in combat, never over a window the player has open. Listing the whole catalogue as "da verificare" was rejected: about 200 rows, most of them already known, would not be honest about what is missing.
 - Simulated tests and offline previews only: **NOT RUN** on Forever. To check in game: open Ricette mancanti right after login (full list, no reading), then open Leatherworking (no reading, the list updates), and `PROBE learned` in Diagnostica (`165=saved:N`).
 
+## Guidami trusts the last stock read (owner report on 3.3.0, 2026-12-23)
+
+- Owner: rely on the last stock read, and do not say that the step depends on it. Supersedes "An unread or stale reserve is checked first" for a stock that was read earlier.
+- A bank or mail read earlier gives a normal `withdraw` action (`saved = true`) and lowers what is missing, as a live read does. `verify_reserve` stays only for a stock that changed after its read or cannot be read: counting it could count leather already withdrawn twice.
+- A bank or mail never read creates no step. Telling the player about data not read yet belongs to Home.
+- **Button.** The owner left the choice open. Guidami moved from below the steps to the guide banner, 160 x 34, gold while off and secondary while running, so the page has one clear start. "Professioni" sits to its left; on narrow pages both take their own row.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
