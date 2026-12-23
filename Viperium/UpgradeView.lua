@@ -551,6 +551,16 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         Theme.line(band, "BOTTOM", colors.frame)
         band:SetHeight(36)
         band:Hide()
+        -- A dungeon group lays its name on a strip of the dungeon's picture,
+        -- fading into the header tint.
+        local bandArt = band:CreateTexture(nil, "BORDER")
+        bandArt:SetPoint("TOPLEFT", 0, -1)
+        bandArt:SetPoint("BOTTOMLEFT", 0, 1)
+        bandArt:SetWidth(260)
+        bandArt:SetAlpha(0.55)
+        local bandFade = band:CreateTexture(nil, "ARTWORK", nil, -1)
+        bandFade:SetAllPoints(bandArt)
+        Theme.gradient(bandFade, { 0.055, 0.078, 0.067, 0.1 }, colors.panelHeader, "HORIZONTAL")
         local chevron = Theme.icon(band, "right", 12, colors.goldTitle)
         chevron:SetPoint("LEFT", 10, 0)
         local headingRow = Theme.font(Theme.label(band, "GameFontNormal", colors.goldTitle), "panel")
@@ -595,6 +605,10 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         slot:SetWordWrap(false)
         local replaces = Theme.font(Theme.label(control, "GameFontHighlightSmall", colors.secondary), "body")
         replaces:SetWordWrap(false)
+        local replacesIcon = control:CreateTexture(nil, "ARTWORK")
+        replacesIcon:SetSize(16, 16)
+        replacesIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        replacesIcon:Hide()
         local gain = Theme.text(control, "body", colors.mint)
         gain:SetJustifyH("RIGHT")
         gain:SetWordWrap(false)
@@ -603,6 +617,8 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
             action = action,
             heading = headingRow,
             band = band,
+            bandArt = bandArt,
+            bandFade = bandFade,
             chevron = chevron,
             groupMeta = groupMeta,
             groupGain = groupGain,
@@ -612,6 +628,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
             detail = detail,
             slot = slot,
             replaces = replaces,
+            replacesIcon = replacesIcon,
             gain = gain,
         }
     end
@@ -1370,6 +1387,11 @@ function View:renderComparison()
     then
         issue = "upgradeItemUnreadable"
     end
+    -- The verdict compares roles only for your own character.
+    self.comparison.roles = self.result
+        and not self.recipient
+        and not self.recipientSnapshot
+        and self:rolePercents(self.result)
     self.comparison:render(
         self.result,
         self.candidate,
@@ -2190,6 +2212,20 @@ function View:saveSnapshot(pages)
     record.upgradeSnapshot = { key = key, rows = rows, at = self.core.platform:serverTime() }
 end
 
+-- The catalogue key of a dungeon from the name its group shows.
+local dungeonNames
+local function dungeonByName(name)
+    if not dungeonNames then
+        dungeonNames = {}
+        for key, instance in pairs(addon.DungeonData and addon.DungeonData.instances or {}) do
+            for _, alias in ipairs(instance.names or {}) do
+                dungeonNames[Widgets.display(alias)] = key
+            end
+        end
+    end
+    return name and dungeonNames[name]
+end
+
 local function groupMeta(count)
     return count == 1 and L.upgradeGroupOne or L.upgradeGroupMany:format(count)
 end
@@ -2264,7 +2300,7 @@ end
 
 -- Column offsets from the right edge of a row; columns drop out as the
 -- table narrows.
-local function columnLayout(width)
+local function columnLayout(width, slotInDetail)
     local layout = { gainWidth = 64, gainRight = 12 }
     local right = layout.gainRight + layout.gainWidth + 14
     layout.replacesWidth = width >= 560 and 150 or width >= 430 and 112 or 0
@@ -2272,7 +2308,7 @@ local function columnLayout(width)
     if layout.replacesWidth > 0 then
         right = right + layout.replacesWidth + 10
     end
-    layout.slotWidth = width >= 500 and 76 or 0
+    layout.slotWidth = not slotInDetail and width >= 500 and 76 or 0
     layout.slotRight = right
     if layout.slotWidth > 0 then
         right = right + layout.slotWidth + 10
@@ -2338,7 +2374,16 @@ function View:layoutTable(showActions)
     local personal = self.screen == "personal"
     local wide = personal and self:wideLayout()
     local detailWidth = wide and 292 or 0
-    local key = tostring(wide) .. ":" .. tostring(showActions) .. ":" .. tostring(self.pane:GetWidth())
+    -- Grouped by source, the slot moves under the item name and its column
+    -- goes, since the group header already names the source.
+    local slotInDetail = personal and self.grouping == "source"
+    local key = tostring(wide)
+        .. ":"
+        .. tostring(showActions)
+        .. ":"
+        .. tostring(self.pane:GetWidth())
+        .. ":"
+        .. tostring(slotInDetail)
     self.wide = wide
     if self.layoutKey == key then
         return self.layout
@@ -2353,7 +2398,7 @@ function View:layoutTable(showActions)
         - detailWidth
         - (wide and 14 or 0)
     local rowWidth = width - 2 - (showActions and 112 or 0)
-    local layout = columnLayout(rowWidth)
+    local layout = columnLayout(rowWidth, slotInDetail)
     layout.actionWidth = showActions and 112 or 0
     self.layout = layout
     local header = self.tableHeader
@@ -2381,10 +2426,14 @@ function View:layoutTable(showActions)
             region:ClearAllPoints()
             if columnWidth > 0 then
                 local right = layout[column .. "Right"]
-                region:SetPoint("LEFT", control, "RIGHT", -right - columnWidth, 0)
+                -- The replaced item's icon sits before its name.
+                local indent = column == "replaces" and 20 or 0
+                region:SetPoint("LEFT", control, "RIGHT", -right - columnWidth + indent, 0)
                 region:SetPoint("RIGHT", control, "RIGHT", -right, 0)
             end
         end
+        row.replacesIcon:ClearAllPoints()
+        row.replacesIcon:SetPoint("LEFT", control, "RIGHT", -layout.replacesRight - layout.replacesWidth, 0)
         local band = row.band
         row.heading:ClearAllPoints()
         row.heading:SetPoint("LEFT", band, "LEFT", 28, 0)
@@ -2541,6 +2590,23 @@ function View:refreshList()
         row.groupMeta:SetShown(group ~= nil)
         row.groupGain:SetShown(group ~= nil and (group.bestResult ~= nil or group.bestGain ~= nil))
         row.control:SetShown(isEntry)
+        if not isEntry then
+            row.replacesIcon:Hide()
+        end
+        -- Only a dungeon group has a picture behind its name.
+        local dungeonKey = group and group.kind == "dungeon" and dungeonByName(group.caption)
+        local bandFile = dungeonKey
+            and addon.Art.setFirst(
+                row.bandArt,
+                addon.Art.dungeonFiles(self.core.platform, dungeonKey, nil, "wide")
+            )
+        if not dungeonKey then
+            row.bandArt:SetTexture(nil)
+        elseif bandFile then
+            addon.Art.cover(row.bandArt, 260, height, 2)
+        end
+        row.bandArt:SetShown(bandFile and true or false)
+        row.bandFade:SetShown(bandFile and true or false)
         if isHeading then
             row.band:ClearAllPoints()
             row.band:SetPoint("TOPLEFT", self.table, "TOPLEFT", 1, -top)
@@ -2585,6 +2651,28 @@ function View:refreshList()
                 title, detail, replaces, slot, gain = self:entryText(entry)
             end
             row.control.sourceDetails = sourceDetails
+            if bySource and slot and slot ~= "" then
+                local labels = { slot }
+                if result then
+                    estimateLabel(labels, result)
+                elseif detail and detail:find(L.activityEstimate, 1, true) then
+                    labels[2] = L.activityEstimate
+                end
+                detail = table.concat(labels, " · ")
+            end
+            local old = personal
+                and result
+                and result.equipped
+                and result.slot
+                and result.equipped[result.slot]
+            local api = self.core.platform.api.C_Item
+            local oldIcon = old
+                and old.id
+                and layout.replacesWidth > 0
+                and api
+                and self.core.platform:read(api.GetItemIconByID, old.id)
+            row.replacesIcon:SetTexture(oldIcon or nil)
+            row.replacesIcon:SetShown(oldIcon ~= nil and oldIcon ~= false)
             Theme.setText(row.title, title or "")
             Theme.setText(row.detail, detail or "")
             Theme.setText(row.slot, slot or "")

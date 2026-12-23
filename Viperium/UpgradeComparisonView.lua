@@ -79,6 +79,12 @@ function Comparison.new(platform, parent)
     self.statsTitle:SetText(L.comparisonStatsTitle:upper())
     self.statsHeader = self:statLine(true)
     self.statLines = {}
+    self.verdictTitle = Theme.text(content, "label", colors.muted)
+    self.verdictTitle:SetText(L.comparisonVerdict:upper())
+    self.verdict = Theme.text(content, "body", colors.text)
+    self.verdict:SetWordWrap(true)
+    self.verdict:SetJustifyV("TOP")
+    self.roleLines = {}
     self.howButton = Theme.button(content, L.comparisonShowHow, 200, 24, function()
         self.howOpen = not self.howOpen
         self:refreshHow()
@@ -144,8 +150,12 @@ function Comparison:arrange(width)
         top = top + self.caption:GetStringHeight() + 12
     end
     local count = self.statCount or 0
+    local roles = self.roleCount or 0
+    local side = roles > 0 and width >= 600
+    local tableWidth = side and width - 236 or width
     self.statsTitle:SetShown(count > 0)
     self.statsHeader.frame:SetShown(count > 0)
+    local sectionTop = top
     if count > 0 then
         self.statsTitle:ClearAllPoints()
         self.statsTitle:SetPoint("TOPLEFT", 0, -top)
@@ -154,12 +164,36 @@ function Comparison:arrange(width)
             local row = index == 0 and self.statsHeader or self.statLines[index]
             row.frame:ClearAllPoints()
             row.frame:SetPoint("TOPLEFT", 0, -top)
-            row.frame:SetPoint("TOPRIGHT", 0, -top)
-            row.points:SetWidth(math.min(110, width / 4))
-            row.delta:SetWidth(math.min(110, width / 4))
+            row.frame:SetWidth(tableWidth)
+            row.points:SetWidth(math.min(110, tableWidth / 4))
+            row.delta:SetWidth(math.min(110, tableWidth / 4))
             top = top + 22
         end
         top = top + 10
+    end
+    -- The verdict: one line per role of the class, beside the table on a
+    -- wide pane and under it on a narrow one.
+    self.verdictTitle:SetShown(roles > 0)
+    self.verdict:SetShown(roles > 0)
+    if roles > 0 then
+        local left = side and tableWidth + 16 or 0
+        local verdictWidth = side and width - left or width
+        local y = side and sectionTop or top
+        self.verdictTitle:ClearAllPoints()
+        self.verdictTitle:SetPoint("TOPLEFT", left, -y)
+        y = y + 18
+        self.verdict:ClearAllPoints()
+        self.verdict:SetPoint("TOPLEFT", left, -y)
+        self.verdict:SetWidth(verdictWidth)
+        y = y + self.verdict:GetStringHeight() + 8
+        for index = 1, roles do
+            local line = self.roleLines[index]
+            line.frame:ClearAllPoints()
+            line.frame:SetPoint("TOPLEFT", left, -y)
+            line.frame:SetWidth(verdictWidth)
+            y = y + 40
+        end
+        top = math.max(top, y + 8)
     end
     if self.howButton:IsShown() then
         self.howButton:ClearAllPoints()
@@ -193,6 +227,64 @@ function Comparison:statLine(header)
         row.points:SetText(L.comparisonPointsColumn:upper())
     end
     return row
+end
+
+-- A role line of the verdict: icon, role, better or worse, percent.
+function Comparison:roleLine(index)
+    local line = self.roleLines[index]
+    if line then
+        return line
+    end
+    local frame = CreateFrame("Frame", nil, self.content)
+    frame:SetHeight(36)
+    Theme.rectangle(frame, colors.surface):SetAllPoints()
+    Theme.outline(frame, colors.panelEdge)
+    line = { frame = frame }
+    line.icon = frame:CreateTexture(nil, "ARTWORK")
+    line.icon:SetSize(22, 22)
+    line.icon:SetPoint("LEFT", 8, 0)
+    line.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    line.label = Theme.text(frame, "body", colors.text)
+    line.label:SetPoint("TOPLEFT", 38, -4)
+    line.label:SetWordWrap(false)
+    line.state = Theme.text(frame, "meta", colors.muted)
+    line.state:SetPoint("TOPLEFT", 38, -19)
+    line.value = Theme.text(frame, "body", colors.mint)
+    line.value:SetPoint("RIGHT", -10, 0)
+    line.value:SetJustifyH("RIGHT")
+    self.roleLines[index] = line
+    return line
+end
+
+-- Fills the verdict from the gain of the same item for each role.
+function Comparison:fillRoles(roles)
+    local shown, better, worse = 0, {}, {}
+    for _, role in ipairs(type(roles) == "table" and #roles > 1 and roles or {}) do
+        local value = P.percent(role.percent)
+        if value then
+            shown = shown + 1
+            local line = self:roleLine(shown)
+            local negative = role.percent < 0
+            line.icon:SetTexture(addon.Art.roleIcon(role.mode, role.classID))
+            Theme.setText(line.label, Widgets.display(role.label))
+            Theme.setText(line.state, negative and L.comparisonWorse or L.comparisonBetter)
+            line.value:SetText(value)
+            line.value:SetTextColor(unpack(negative and lowerScore or colors.mint))
+            line.frame:Show()
+            local list = negative and worse or better
+            list[#list + 1] = Widgets.display(role.label)
+        end
+    end
+    for index = shown + 1, #self.roleLines do
+        self.roleLines[index].frame:Hide()
+    end
+    self.roleCount = shown
+    local verdict = #better > 0 and L.comparisonBetterAs:format(table.concat(better, ", "))
+        or L.comparisonNoRole
+    if #worse > 0 then
+        verdict = verdict .. "\n" .. L.comparisonWorseAs:format(table.concat(worse, ", "))
+    end
+    Theme.setText(self.verdict, shown > 0 and verdict or "")
 end
 
 -- Fills the stat table from the result's changes, largest weight first.
@@ -654,6 +746,7 @@ function Comparison:render(result, candidate, issue, recipient, effectLines)
     self.caption:SetShown(caption and true or false)
     Theme.setText(self.caption, caption or "")
     self:fillStats(result)
+    self:fillRoles(result and self.roles)
     Theme.setText(self.note, note or "")
     Theme.setText(self.summary, summary or "")
     Theme.setText(self.body, table.concat(lines, "\n"))
