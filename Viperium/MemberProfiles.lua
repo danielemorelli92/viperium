@@ -130,7 +130,7 @@ function MemberProfiles:markProfileDirty(category, resetEligibility)
     end
     if category == "talents" or category == "combat" then
         self.buildTransition = self.buildTransition or self.buildSnapshot ~= nil
-        self.buildSnapshot, self.buildStatus = nil, "pending"
+        self.buildSnapshot, self.buildStatus, self.otherBuild = nil, "pending", nil
         if not resetEligibility then
             self.core.upgrades:dirty(true)
         end
@@ -318,8 +318,10 @@ function MemberProfiles:refreshProfile(now)
                     self.buildStatus = status
                     self.buildSnapshot = status == "committed" and { talents = talents, combat = combat }
                         or nil
+                    self.otherBuild, self.otherBuildStatus = nil, nil
                     if self.buildSnapshot then
                         self.buildTransition = nil
+                        self.otherBuild, self.otherBuildStatus = Reader.otherBuild(self.platform, at, combat)
                     end
                     self.core.upgrades:dirty(true)
                     self.core.activities:invalidate()

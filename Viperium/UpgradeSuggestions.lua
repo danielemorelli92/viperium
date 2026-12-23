@@ -241,7 +241,8 @@ function Suggestions.measure(service, input, loadout, manual)
             return entry.result, entry.reason, entry.candidate
         end
     end
-    local result, reason, candidate = service:measure(input, loadout, manual)
+    local measure = loadout and loadout.second and service.measureBoth or service.measure
+    local result, reason, candidate = measure(service, input, loadout, manual)
     -- Only final answers are kept: a partial comparison may complete later.
     -- An estimate for a profile chosen by hand is partial by nature: it is
     -- final when its only open points are those of the simulation.
@@ -1318,8 +1319,13 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
         local sources = selection and manualSources(core) or nil
         local worker = coroutine.create(function()
             observed.phase = "loadout"
-            local loadout =
-                service:loadout(core.roster.members[core.character], nil, observed.items, nil, selection)
+            local member = core.roster.members[core.character]
+            local loadout
+            if selection then
+                loadout = service:loadout(member, nil, observed.items, nil, selection)
+            else
+                loadout = service:loadoutBoth(member, observed.items)
+            end
             observed.ratings = loadout and loadout.ratingRevision
             local rows, measured = {}, {}
             observed.live = rows

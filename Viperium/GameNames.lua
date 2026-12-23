@@ -62,6 +62,14 @@ function Names.quest(id, name)
     return chosen(name, call(module("Viewer"), "ItalianTitle", id, name))
 end
 
+-- One objective line of a quest, with its counter ("0/10 Shadowshard Fragment").
+function Names.objective(id, text)
+    if not usable(text) or call(module("Core"), "Enabled", "quests") ~= true or not addon.Profile.id(id) then
+        return text
+    end
+    return chosen(text, call(module("Viewer"), "ObjectiveTextIT", id, text))
+end
+
 -- QuestIT looks up by name only the characters of its dictionary. The rest
 -- (Hahrana Ironhide) it knows by creature ID: index those by name, leaving
 -- out a name whose creatures are translated differently.

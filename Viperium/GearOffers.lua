@@ -181,7 +181,7 @@ function Service:options(scan, at)
             }
         end
         local worker = coroutine.create(function()
-            local loadout = upgrades:loadout(self.core.roster.members[self.core.character])
+            local loadout = upgrades:loadoutBoth(self.core.roster.members[self.core.character])
             local rows, pending = {}, false
             for index, row in ipairs(raw) do
                 if index > 1 and index % 12 == 1 then
@@ -190,7 +190,7 @@ function Service:options(scan, at)
                 local own = row.owner == self.core.character
                 local comparison, issue
                 if not own then
-                    comparison, issue = upgrades:measure(row.variant, loadout)
+                    comparison, issue = upgrades:measureBoth(row.variant, loadout)
                 end
                 if own or (addon.Upgrade.isRecommendation(comparison)) then
                     local item = comparison and comparison.item or upgrades:resolve(row.variant, true)

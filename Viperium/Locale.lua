@@ -2519,6 +2519,7 @@ addon.L = {
     activityLootForYou = "Bottino per te",
     activityLootFor = "Bottino per te · %s",
     activityLootRole = "come %s",
+    activityLootBoth = "%s e %s",
     activityLootMore = "Altri %d oggetti utili",
     activityDetailGain = "+%.1f punti",
     activityDetailChoice = "Ricompensa a scelta",
@@ -3209,7 +3210,8 @@ addon.L = {
     upgradeManualCoverage = "Solo borse e banca osservata. Catalogo e altre fonti non ricalcolati.",
     upgradeManualEligibility = "Equip corrente; utilizzabilità verificata solo sul personaggio attivo. Armi e borse escluse.",
     upgradePreviousBuildLiveChecks = "Equipaggiabilità e capacità sono verificate sulla build attiva.",
-    upgradePreviousBuildUnavailable = "Ultima osservazione · Non disponibile",
+    upgradeSecondBuild = "Seconda: %s",
+    upgradeSecondBuildUnknown = "Seconda build non letta",
     -- Equipaggiamento: profiles chosen by hand score the whole catalogue.
     upgradeManualCaption = "Stime per la build scelta · armi escluse",
     upgradeManualNone = "Con questa build non trovo migliorie.",
