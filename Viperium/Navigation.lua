@@ -65,6 +65,40 @@ function Navigation.watchQuest(platform, id)
     return false
 end
 
+-- Makes a journal quest the one the client's arrow (and World of Tools')
+-- follows. Only a press on a "Traccia" button calls it; the player's own
+-- map pin is never touched.
+function Navigation.focusQuest(platform, id)
+    local track = platform.api.C_SuperTrack
+    if type(track) ~= "table" or type(track.SetSuperTrackedQuestID) ~= "function" or inCombat(platform) then
+        return false
+    end
+    platform:read(track.SetSuperTrackedQuestID, id)
+    return true
+end
+
+-- Whether a journal quest is the one being followed: the client's focused
+-- quest where it tells, else any quest in the objective tracker.
+function Navigation.isTracked(platform, id)
+    local track, log = platform.api.C_SuperTrack, platform.api.C_QuestLog
+    if type(track) == "table" and type(track.GetSuperTrackedQuestID) == "function" then
+        return platform:read(track.GetSuperTrackedQuestID) == id
+    end
+    return type(log) == "table"
+        and type(log.GetQuestWatchType) == "function"
+        and platform:read(log.GetQuestWatchType, id) ~= nil
+end
+
+-- Opens the map on a journal quest; false when the client cannot.
+function Navigation.openQuest(platform, id)
+    local open = platform.api.QuestMapFrame_OpenToQuestDetails
+    if type(open) ~= "function" or inCombat(platform) then
+        return false
+    end
+    platform:read(open, id)
+    return true
+end
+
 -- Tracks a Progressione destination ({ quest?, map?, x?, y? }): the journal
 -- quest goes to the objective tracker, verified coordinates get a user
 -- waypoint, and the map opens on the zone. Returns what was done.
@@ -76,6 +110,7 @@ function Navigation.track(core, target)
     local done = {}
     if target.quest then
         done.watched = Navigation.watchQuest(platform, target.quest)
+        done.focused = done.watched and Navigation.focusQuest(platform, target.quest)
     end
     if target.map then
         done.waypoint = Navigation.placeWaypoint(core, target.map, target.x, target.y)

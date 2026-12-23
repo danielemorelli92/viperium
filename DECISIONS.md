@@ -501,3 +501,9 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
 - Bug found on the way: candidates were accepted only when their inventory type equalled one type per slot, so robes (`INVTYPE_ROBE`, 38 of the 137 chest items of the catalogue) were dropped as a mismatch. Acceptance now uses `Upgrade.slotOptions`.
 - Pool for a level-49 Druid over the real catalogue and the 1.60.1.71346 item export (offline count): ten armor slots 119 candidates (93 wearable at level 49), rings/trinkets/weapons 138 more (with Staves and one-hand Maces trained, 73 wearable and trained: 19 rings, 9 trinkets, 36 main-hand, 9 off-hand items; 111 with every druid weapon skill). No relic for druids in the catalogue range.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Tracking and trainers (in-game report on 3.0.7, 2026-12-23)
+
+- A press on "Traccia" or "Traccia la prossima tappa" may set `C_SuperTrack.SetSuperTrackedQuestID`: the press is the player's request, like Guidami's. It replaces the earlier "super tracking is never set" for journal quests only; user waypoints keep the ownership rule and are never super tracked.
+- Trainers: the capital of the hearthstone (`GetBindLocation`, city or English district name) when it teaches the needed cap, else the documented trainer. The player's position is not used: automatic refreshes make no map query. Silken Thread vendors keep their earlier order (current capital, hearthstone, Orgrimmar).
+- Recipes with one documented trainer keep it. Una's list (icy-veins NPC 3007) has no Nightscape Pants; Wowhead Forever comments place it with Hahrana Ironhide, Camp Mojache.

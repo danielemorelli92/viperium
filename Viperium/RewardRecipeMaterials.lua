@@ -1036,13 +1036,31 @@ local function capitalOnMap(platform)
     end
 end
 
+-- Districts a hearthstone can name instead of the city.
+local capitalDistricts = {
+    ["Valley of Strength"] = 1454,
+    ["Valley of Honor"] = 1454,
+    ["Valley of Spirits"] = 1454,
+    ["Valley of Wisdom"] = 1454,
+    ["The Drag"] = 1454,
+    ["Lower Rise"] = 1456,
+    ["Middle Rise"] = 1456,
+    ["High Rise"] = 1456,
+    ["Hunter Rise"] = 1456,
+    ["Spirit Rise"] = 1456,
+    ["Elder Rise"] = 1456,
+    ["Trade Quarter"] = 1458,
+    ["The Trade Quarter"] = 1458,
+}
+
 local function localizedCapital(platform, id)
     return addon.NameCatalog.zoneName(platform, id)
 end
 
 local function capitalAtBind(platform)
     -- Forever exposes the localized bind text, with no bind map ID.
-    -- Match a localized capital exactly; inn and district names are unresolved.
+    -- Match a localized capital exactly, then an English district name; other
+    -- inn names are unresolved.
     local bind = platform:read(platform.api.GetBindLocation)
     if type(bind) ~= "string" or bind == "" then
         return nil
@@ -1056,7 +1074,23 @@ local function capitalAtBind(platform)
             matched = id
         end
     end
-    return matched
+    return matched or capitalDistricts[bind]
+end
+
+-- The city whose trainers are advised: the capital the hearthstone returns
+-- to, or nil (callers fall back to the documented trainer). The player's
+-- position is not read: pages refresh too often for a map query.
+function RecipeMaterials.preferredCapital(platform)
+    return capitalAtBind(platform)
+end
+
+-- Sends a progress() result to the trainer of the player's city.
+function RecipeMaterials.localProgress(progress, id, capital)
+    if progress and progress.source and not progress.book then
+        local source = addon.ProfessionAdvice.localTrainer(id, progress.source, progress.target, capital)
+        progress.source, progress.map, progress.trainer = source, source.map, source.npc
+    end
+    return progress
 end
 
 function RecipeMaterials.silkenThreadSource(platform)

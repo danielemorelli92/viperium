@@ -350,6 +350,8 @@ function View:layoutFarming(farm, width, top)
                 button:ClearAllPoints()
                 button:SetPoint("TOPLEFT", guide, "TOPLEFT", pad + x, -(y + rowTop))
                 button:SetSize(buttonWidth, 30)
+                -- Above the card, which takes the mouse for its item tooltip.
+                button:SetFrameLevel((action:GetFrameLevel() or 0) + 5)
                 x, any = x + buttonWidth + 8, true
             end
         end
@@ -932,7 +934,15 @@ end
 -- One line per profession card: the next step of its guide, and a chip
 -- for guided paths and ready rank-ups. Nothing is asserted beyond the
 -- progress model: unknown ranks or routes keep the line empty.
-local function nextStepLine(platform, profile, faction, level, skill)
+-- Sends the rank steps of a Pesca e Cucina step to the player's city.
+local function localUnlocks(step, capital)
+    local model = addon.RewardRecipeMaterials
+    model.localProgress(step.unlock, 185, capital)
+    model.localProgress(step.fishingUnlock, 356, capital)
+    return step
+end
+
+local function nextStepLine(platform, profile, faction, level, skill, capital)
     local next = L.professionNext
     if skill.id == "combined" then
         local shared = { "gold", L.professionChips.shared }
@@ -940,6 +950,7 @@ local function nextStepLine(platform, profile, faction, level, skill)
         local step = addon.RewardRecipeMaterials.combinedStep(profile, faction, level, function()
             return nil
         end)
+        localUnlocks(step, capital)
         local stage = step.stage
         if stage and stage.batch and stage.batch.name then
             return next.craft:format(addon.Widgets.display(stage.batch.name)), shared
@@ -948,7 +959,11 @@ local function nextStepLine(platform, profile, faction, level, skill)
         end
         return next.combined, shared
     end
-    local progress = addon.RewardRecipeMaterials.progress(profile, faction, level, skill.id)
+    local progress = addon.RewardRecipeMaterials.localProgress(
+        addon.RewardRecipeMaterials.progress(profile, faction, level, skill.id),
+        skill.id,
+        capital
+    )
     local state = progress.state
     local zone = destinationName(platform, progress.map)
     zone = zone and addon.Widgets.display(zone)
@@ -987,7 +1002,7 @@ end
 function View:summarizeSkills(skills, profile, faction, level)
     local platform = self.core.platform
     for _, skill in ipairs(skills) do
-        local ok, line, chip = pcall(nextStepLine, platform, profile, faction, level, skill)
+        local ok, line, chip = pcall(nextStepLine, platform, profile, faction, level, skill, self.capital)
         skill.nextLine, skill.chip = ok and line or nil, ok and chip or nil
     end
 end
@@ -2501,12 +2516,14 @@ function View:recipeReadStep(skill, route, current, recipeName)
         self.farmOpenProfession = nil
         local source = route.recipe.source
         if source == "trainer" or source == "known" then
-            local trainer = (addon.ProfessionAdvice.trainers(skill.id) or {})[1]
+            local npc = route.preview and route.preview.npc
+            local trainer =
+                addon.ProfessionAdvice.recipeTrainer(skill.id, route.minimum or skill.rank, npc, self.capital)
             if trainer then
-                local zone = destinationName(platform, trainer[1])
-                self.farmLearnTrainer = trainerSource(nil, trainer[1], trainer[2])
+                local zone = destinationName(platform, trainer.map)
+                self.farmLearnTrainer = trainer
                 return L.farmLearnRecipe:format(recipeName),
-                    L.farmLearnTrainer:format(zone and ("%s · %s"):format(trainer[2], zone) or trainer[2])
+                    L.farmLearnTrainer:format(zone and ("%s · %s"):format(trainer.npc, zone) or trainer.npc)
             end
         end
         return L.farmLearnRecipe:format(recipeName), leatherLearningSource(platform, route)
@@ -2746,7 +2763,9 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     farm.trainerSource = nil
     self.farmOpenProfession, self.farmLearnTrainer = nil, nil
     if nextAction and nextAction.kind == "trainer" and nextAction.source then
-        local source = nextAction.source
+        local source =
+            addon.ProfessionAdvice.localTrainer(skill.id, nextAction.source, nextAction.target, self.capital)
+        nextAction.source = source
         local zone = destinationName(platform, source.map)
         local destination = zone and ("%s · %s"):format(source.npc, zone) or source.npc
         trainer = L.farmTrainer:format(destination, nextAction.requiredLevel)
@@ -2822,9 +2841,19 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             material = row
         end
         if choice and (choice.kind == "skinning_skillup" or choice.kind == "skinning_trainer") then
+            local spot
+            if choice.kind == "skinning_trainer" then
+                spot = addon.ProfessionAdvice.localTrainer(
+                    393,
+                    { map = choice.map, npc = choice.npc },
+                    choice.target,
+                    self.capital
+                )
+                choice.map, choice.npc = spot.map, spot.npc
+            end
             text = farmingAction(choice, platform)
             item, actionTexture = nil, professionArt[393]
-            farm.trainerSource = trainerSource(nil, choice.map, choice.npc)
+            farm.trainerSource = trainerSource(spot, choice.map, choice.npc)
             diagnostic.action = choice.kind
             diagnostic.reason = choice.kind == "skinning_trainer" and "skinning_cap" or "skinning_rank"
         elseif choice then
@@ -3047,6 +3076,7 @@ function View:refresh(force)
     local activities = core.activities
     local captured = professionCaptures(activities, owner)
     local priorCapture = captured and captured[self.selectedSkill]
+    local capital = addon.RewardRecipeMaterials.preferredCapital(core.platform)
     local member = core.roster and core.roster.members[owner]
     local level = member and member.level
     if self.owner ~= owner or self.guild ~= core.guild then
@@ -3072,6 +3102,7 @@ function View:refresh(force)
         and self.farmWithdrawal == withdrawal
         and self.level == level
         and self.capture == priorCapture
+        and self.capital == capital
     then
         if self.farmMetrics and self.farmDiagnostic and self.farmingEnabled then
             self.farmMetrics.hits = self.farmMetrics.hits + 1
@@ -3080,7 +3111,7 @@ function View:refresh(force)
     end
     self.fresh, self.owner, self.guild, self.skill, self.recipes, self.bags =
         true, owner, core.guild, professions, recipes, bags
-    self.level, self.farmLocalMap = level, localMap
+    self.level, self.farmLocalMap, self.capital = level, localMap, capital
     self.farmBags, self.farmBank, self.farmMail =
         inventory and inventory.bags, inventory and inventory.bank, inventory and inventory.mailbox
     self.farmBagsPending, self.farmBankPending, self.farmMailPending =
@@ -3249,10 +3280,16 @@ function View:refresh(force)
         end
     end
     if self.combined then
-        self:presentCombined(model.combinedStep(profile, faction, level, bagStock))
+        self:presentCombined(
+            localUnlocks(model.combinedStep(profile, faction, level, bagStock), self.capital)
+        )
         return
     end
-    local progress = model.progress(profile, faction, level, self.selectedSkill)
+    local progress = model.localProgress(
+        model.progress(profile, faction, level, self.selectedSkill),
+        self.selectedSkill,
+        self.capital
+    )
     local lines = {}
     local nextPoints
     local belowCap = selected

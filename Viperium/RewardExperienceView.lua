@@ -367,7 +367,12 @@ end
 function View:track(row)
     local nav = navigation()
     if not row or not nav then
-        return
+        return {}
+    end
+    local name = addon.Widgets.display(row.name)
+    if inCombat(self.core.platform) then
+        addon.Widgets.printLine(L.experienceTrackCombat)
+        return {}
     end
     local done = nav.track(self.core, {
         quest = not row.source and row.id or nil,
@@ -378,7 +383,20 @@ function View:track(row)
     if done.watched or done.waypoint == "placed" then
         self.tracked[row.id] = true
     end
+    local followed = done.watched or done.waypoint or done.map
+    addon.Widgets.printLine((followed and L.experienceTrackDone or L.experienceTrackFailed):format(name))
     self:refresh(true)
+    return done
+end
+
+-- "Tracciata" follows the client, so a quest untracked elsewhere can be
+-- tracked again; an offer keeps the mark of its own waypoint.
+function View:isTracked(row)
+    local nav = navigation()
+    if nav and not row.source then
+        return nav.isTracked(self.core.platform, row.id)
+    end
+    return self.tracked[row.id] == true
 end
 
 function View:trackNextStop()
@@ -392,7 +410,16 @@ function View:trackNextStop()
         return
     end
     self.mode, self.exactRecommendation, self.selected, self.selectedQuest = "quests", nil, nil, row
-    self:track(row)
+    local done = self:track(row)
+    -- The map shows where to go, also when the quest was already tracked.
+    if
+        done.watched
+        and not done.map
+        and not navigation().openQuest(self.core.platform, row.id)
+        and row.map
+    then
+        navigation().openMap(self.core.platform, row.map)
+    end
 end
 
 -- Zone rows: name, suggested range and one meta line with the counts.
@@ -796,7 +823,7 @@ function View:refreshQuest(selected, force)
     local map = selected and selected.map and canOpenMap(platform)
     local fighting = inCombat(platform)
     self.trackQuest:SetShown(selected ~= nil and (journal or map) and true or false)
-    local tracked = selected and self.tracked[selected.id]
+    local tracked = selected and self:isTracked(selected)
     Theme.setText(self.trackQuest, tracked and L.experienceTracked or L.experienceTrack)
     self.trackQuest:SetEnabled(not fighting and not tracked)
     self.journal:SetShown(not not (journal or map))

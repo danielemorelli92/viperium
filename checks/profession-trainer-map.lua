@@ -185,12 +185,26 @@ for _, width in ipairs({ 360, 460, 620 }) do
     end
 end
 
--- Skinning at 75: Thuwd has no coordinates, so only the map opens.
+-- Skinning at 75: Thuwd in Orgrimmar, or the trainer of the hearthstone's city.
 reset()
 view:showSkill(393)
 assert(view.trainerMap.shown and not view.openMap.shown)
 view.trainerMap.click()
-assert(table.concat(calls, ",") == "open:1454", table.concat(calls, ","))
+assert(table.concat(calls, ",") == "open:1454,point:1454:0.632:0.453,waypoint", table.concat(calls, ","))
+zones[1456] = "Picco del Tuono"
+for _, bind in ipairs({ "Picco del Tuono", "Lower Rise" }) do
+    reset()
+    api.GetBindLocation = function() return bind end
+    view:refresh()
+    view.trainerMap.click()
+    assert(table.concat(calls, ",") == "open:1456,point:1456:0.446:0.429,waypoint", table.concat(calls, ","))
+end
+-- An inn outside the capitals leaves the documented trainer.
+api.GetBindLocation = function() return "Camp Mojache" end
+view:refresh()
+assert(view.trainerSource.npc == "Thuwd")
+api.GetBindLocation = nil
+zones[1456] = nil
 
 -- Without a map API neither button shows.
 api.OpenWorldMap = nil
@@ -227,6 +241,32 @@ do
     assert(rawget(addon.WorldMap.marker, "target") == nil and not addon.WorldMap.marker:IsShown())
     combat = true
     assert(not addon.WorldMap.open(platform, 1445) and #seen == 3)
+end
+
+-- The step card takes the mouse for its item tooltip: its map buttons must
+-- stand above it, or the clicks never reach them.
+do
+    local farm = setmetatable({ mapButtons = { frame() }, steps = {}, routeRows = {}, materialRows = {} }, {
+        __index = function(self, key)
+            local widget = frame()
+            widget.label, widget.detail, widget.lines = frame(), frame(), {}
+            rawset(self, key, widget)
+            return widget
+        end,
+    })
+    farm.zone = { frame = frame(), layout = function() return 20 end }
+    farm.action.GetFrameLevel = function() return 7 end
+    local buttons = { farm.placeMapButton, farm.trainerMap, farm.mapButtons[1] }
+    for _, button in ipairs(buttons) do
+        button.SetFrameLevel = function(self, level) self.level = level end
+    end
+    local owner = setmetatable({ guide = frame(), scroll = frame(), finishLayout = function() end }, {
+        __index = addon.RewardRecipeMaterialsView,
+    })
+    owner:layoutFarming(farm, 500, 0)
+    for _, button in ipairs(buttons) do
+        assert(button.level and button.level > 7, "map button above the step card")
+    end
 end
 
 print("PASS Professioni: Mostra sulla mappa apre la zona del maestro e mette il segnalino senza toccare quello del giocatore")

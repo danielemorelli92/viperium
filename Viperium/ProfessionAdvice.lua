@@ -79,6 +79,77 @@ local trainers = {
     [356] = { { 1454, "Lumak" } },
 }
 
+-- Horde trainers of the three capitals, plus the outposts of the rank routes:
+-- name, UI map, x, y and the highest cap they train. From the tables of
+-- docs/FOREVER-PROFESSIONS.md; in each list the first match is preferred.
+local cityTrainers = {
+    [171] = {
+        { "Rogvar", 1435, 48.4, 55.7, 300 },
+        { "Yelmak", 1454, 56.7, 33.3, 150 },
+        { "Bena Winterhoof", 1456, 46.8, 33.5, 150 },
+        { "Doctor Herbert Halsey", 1458, 47.7, 73.0, 225 },
+    },
+    [164] = {
+        { "Brikk Keencraft", 1434, 29.0, 75.5, 300 },
+        { "Saru Steelfury", 1454, 82.2, 23.1, 225 },
+        { "Karn Stonehoof", 1456, 39.5, 55.4, 150 },
+        { "James Van Brunt", 1458, 61.3, 30.1, 150 },
+    },
+    [333] = {
+        { "Hgarth", 1442, 49.2, 57.2, 225 },
+        { "Godan", 1454, 53.8, 38.4, 150 },
+        { "Mot Dawnstrider", 1456, 44.8, 38.9, 150 },
+        { "Lavinia Crowe", 1458, 62.3, 61.5, 150 },
+    },
+    [202] = {
+        { "Buzzek Bracketswing", 1446, 52.3, 27.7, 300 },
+        { "Roxxik", 1454, 76.0, 25.1, 225 },
+        { "Franklin Lloyd", 1458, 76.0, 73.8, 150 },
+    },
+    [182] = {
+        { "Jandi", 1454, 55.5, 39.7, 300 },
+        { "Komin Winterhoof", 1456, 49.9, 39.9, 300 },
+        { "Martha Alliestar", 1458, 54.2, 49.7, 300 },
+    },
+    [165] = {
+        { "Hahrana Ironhide", 1444, 74.4, 43.1, 300 },
+        { "Karolek", 1454, 62.8, 44.4, 150 },
+        { "Una", 1456, 41.8, 42.7, 225 },
+        { "Arthur Moore", 1458, 70.3, 57.8, 150 },
+    },
+    [186] = {
+        { "Makaru", 1454, 73.1, 26.4, 300 },
+        { "Brek Stonehoof", 1456, 34.6, 57.6, 300 },
+        { "Brom Killian", 1458, 55.9, 37.1, 300 },
+    },
+    [393] = {
+        { "Thuwd", 1454, 63.2, 45.3, 300 },
+        { "Mooranta", 1456, 44.6, 42.9, 300 },
+        { "Killian Hagey", 1458, 70.4, 59.1, 300 },
+    },
+    [197] = {
+        { "Daryl Stack", 1424, 63.7, 20.8, 300 },
+        { "Magar", 1454, 63.5, 50.0, 150 },
+        { "Tepa", 1456, 44.3, 45.0, 150 },
+        { "Josef Gregorian", 1458, 70.7, 30.3, 225 },
+    },
+    [185] = {
+        { "Zamja", 1454, 57.5, 53.7, 150 },
+        { "Aska Mistrunner", 1456, 51.0, 52.8, 150 },
+        { "Eunice Burch", 1458, 62.3, 44.6, 150 },
+    },
+    [129] = {
+        { "Arnok", 1454, 34.1, 84.4, 150 },
+        { "Pand Stonebinder", 1456, 29.5, 21.4, 150 },
+        { "Mary Edras", 1458, 73.5, 55.5, 150 },
+    },
+    [356] = {
+        { "Lumak", 1454, 69.7, 29.3, 150 },
+        { "Kah Mistrunner", 1456, 56.1, 46.9, 150 },
+        { "Armand Cromwell", 1458, 81.0, 31.2, 150 },
+    },
+}
+
 local function trainerRow(trainer, minimum, level, target)
     return {
         action = "trainer",
@@ -358,9 +429,49 @@ local rankRegistry = {
     },
 }
 
--- The documented trainers of a skill line, { { map, npc }, ... }.
-function Advice.trainers(id)
-    return trainers[id]
+-- A documented trainer as a map source, with the spot when it is known.
+local function trainerPoint(row)
+    return { npc = row[1], map = row[2], x = row[3], y = row[4] }
+end
+
+-- The trainer to send the player to for a cap: the one in their city (see
+-- RewardRecipeMaterials.preferredCapital) when it teaches that cap, else the
+-- documented source, with its coordinates. Books and quest givers have one
+-- place only and are returned as they are.
+function Advice.localTrainer(id, source, cap, capital)
+    if type(source) ~= "table" or source.quest or source.item then
+        return source
+    end
+    local documented
+    for _, row in ipairs(cityTrainers[id] or {}) do
+        documented = row[1] == source.npc and row or documented
+    end
+    for _, row in ipairs(cityTrainers[id] or {}) do
+        if documented and row[2] == capital and addon.isInteger(cap, 1, row[5]) then
+            return trainerPoint(row)
+        end
+    end
+    return documented and trainerPoint(documented) or source
+end
+
+-- Where a trainer recipe is learned: its documented NPC when it has one,
+-- else a trainer of its rank in the player's city, in Orgrimmar, or the
+-- first that teaches the rank.
+function Advice.recipeTrainer(id, skill, npc, capital)
+    local cap = skill < 75 and 75 or skill < 150 and 150 or skill < 225 and 225 or 300
+    local choice, weight
+    for _, row in ipairs(cityTrainers[id] or {}) do
+        local value
+        if npc then
+            value = row[1] == npc and 1
+        elseif row[5] >= cap then
+            value = row[2] == capital and 3 or row[2] == 1454 and 2 or 1
+        end
+        if value and (not weight or value > weight) then
+            choice, weight = row, value
+        end
+    end
+    return choice and trainerPoint(choice)
 end
 
 function Advice.rankEntry(id)
@@ -476,8 +587,15 @@ local function rankPlan(platform, profession, level)
         if not trainer then
             return
         end
-        row.source = { map = trainer[1], npc = trainer[2], estimate = id == 333 and maximum == 225 }
-        row.map = trainer[1]
+        local materials = addon.RewardRecipeMaterials
+        row.source = Advice.localTrainer(
+            id,
+            { map = trainer[1], npc = trainer[2] },
+            maximum + 75,
+            materials and materials.preferredCapital(platform)
+        )
+        row.source.estimate = id == 333 and maximum == 225
+        row.map = row.source.map
         local isGatherer = gathering[id] ~= nil
         if id ~= 185 and id ~= 129 then
             row.requiredLevel = isGatherer and ({ 1, 10, 25 })[index] or ({ 10, 20, 35 })[index]
