@@ -178,13 +178,20 @@ function ProfileReader.professions(platform, observedAt, previous, allowEmpty)
     return { values = rows, observedAt = observedAt, removed = next(removed) and removed or nil }
 end
 
-local function readTalent(platform, configID, nodeID)
+-- `branches` (group ID -> ranks) collects the ranks spent in each talent
+-- tree. `inactive`: the configuration is not the one in play, whose purchased
+-- ranks the client may not report as active.
+local function readTalent(platform, configID, nodeID, branches, inactive)
     local traits = platform.api.C_Traits
     local node = platform:read(traits.GetNodeInfo, configID, nodeID)
     if type(node) ~= "table" or platform:plain(node.ID) ~= nodeID then
         return nil
     end
     local rank = platform:plain(node.activeRank)
+    if inactive then
+        local purchased = platform:plain(node.ranksPurchased)
+        rank = addon.isInteger(purchased, 0, 255) and purchased or rank
+    end
     if not addon.isInteger(rank, 0, 255) then
         return nil
     end
@@ -194,6 +201,9 @@ local function readTalent(platform, configID, nodeID)
     local activeEntry = platform:plain(node.activeEntry)
     local entryID = type(activeEntry) == "table" and traitID(platform:plain(activeEntry.entryID))
     local committed = platform:plain(node.entryIDsWithCommittedRanks)
+    if inactive and not entryID and type(committed) == "table" then
+        entryID = traitID(platform:plain(committed[1]))
+    end
     if
         not entryID
         or (
@@ -225,6 +235,13 @@ local function readTalent(platform, configID, nodeID)
         name = platform:plain(subtree.name)
     else
         return nil
+    end
+    local groups = branches and platform:plain(node.groupIDs)
+    for _, group in ipairs(type(groups) == "table" and groups or {}) do
+        group = platform:plain(group)
+        if traitID(group) then
+            branches[group] = (branches[group] or 0) + rank
+        end
     end
     return {
         nodeID = nodeID,
@@ -277,7 +294,7 @@ local function sameIdentity(a, b)
         and a.specialization == b.specialization
 end
 
-local function captureTalents(platform, configID)
+local function captureTalents(platform, configID, branches, inactive)
     local traits = platform.api.C_Traits
     local config = platform:read(traits.GetConfigInfo, configID)
     local treeIDs = type(config) == "table" and platform:plain(config.treeIDs)
@@ -298,7 +315,7 @@ local function captureTalents(platform, configID)
                 return nil
             end
             if not seen[nodeID] then
-                local talent = readTalent(platform, configID, nodeID)
+                local talent = readTalent(platform, configID, nodeID, branches, inactive)
                 if talent == nil then
                     return nil
                 end
@@ -313,6 +330,25 @@ local function captureTalents(platform, configID)
         return a.nodeID < b.nodeID
     end)
     return rows
+end
+
+-- Same nodes, entries and ranks in two captures of one configuration.
+local function sameTalents(rows, confirmed)
+    if not confirmed or #rows ~= #confirmed then
+        return false
+    end
+    for i, row in ipairs(rows) do
+        local other = confirmed[i]
+        if
+            row.nodeID ~= other.nodeID
+            or row.entryID ~= other.entryID
+            or row.rank ~= other.rank
+            or row.spellID ~= other.spellID
+        then
+            return false
+        end
+    end
+    return true
 end
 
 function ProfileReader.talents(platform, observedAt)
@@ -333,19 +369,8 @@ function ProfileReader.talents(platform, observedAt)
     if not confirmed or #rows ~= #confirmed then
         return nil, "incomplete"
     end
-    if not sameIdentity(identity, talentIdentity(platform)) then
+    if not sameIdentity(identity, talentIdentity(platform)) or not sameTalents(rows, confirmed) then
         return nil, "changed"
-    end
-    for i, row in ipairs(rows) do
-        local other = confirmed[i]
-        if
-            row.nodeID ~= other.nodeID
-            or row.entryID ~= other.entryID
-            or row.rank ~= other.rank
-            or row.spellID ~= other.spellID
-        then
-            return nil, "changed"
-        end
     end
     local status = identity.specialization and "committed" or "unknown-specialization"
     return {
@@ -664,4 +689,123 @@ function ProfileReader.build(platform, observedAt, previous)
         return talents, combat, status == "committed" and "incomplete-combat" or status
     end
     return talents, combat, "committed"
+end
+
+-- The talent tree with most ranks: its place among the trees of the class
+-- (the order of the talent window). Nil on a tie or without tree data.
+local function mainBranch(platform, configID, branches)
+    local traits = platform.api.C_Traits
+    if type(traits.GetGroupDisplayInfoByTreeID) ~= "function" then
+        return nil
+    end
+    local config = platform:read(traits.GetConfigInfo, configID)
+    local treeIDs = type(config) == "table" and platform:plain(config.treeIDs)
+    local trees = {}
+    for _, tree in ipairs(type(treeIDs) == "table" and treeIDs or {}) do
+        local infos = platform:read(traits.GetGroupDisplayInfoByTreeID, platform:plain(tree))
+        for _, info in ipairs(type(infos) == "table" and infos or {}) do
+            local group, order = platform:plain(info.groupID), platform:plain(info.orderIndex)
+            if traitID(group) and type(order) == "number" then
+                trees[#trees + 1] = { order = order, ranks = branches[group] or 0 }
+            end
+        end
+    end
+    table.sort(trees, function(a, b)
+        return a.order < b.order
+    end)
+    local best, tie
+    for index, tree in ipairs(trees) do
+        if not best or tree.ranks > trees[best].ranks then
+            best, tie = index, false
+        elseif tree.ranks == trees[best].ranks then
+            tie = true
+        end
+    end
+    return best and not tie and trees[best].ranks > 0 and best or nil
+end
+
+-- The specialization of the build not in play. The client takes the talent
+-- group as an argument, but no Forever client has confirmed that it answers
+-- for that group: where the talent trees can be read, they decide.
+local function otherSpecialization(platform, identity, group, configID, branches)
+    local index = platform:read(platform.api.C_SpecializationInfo.GetSpecialization, false, false, group)
+    index = addon.isInteger(index, 1, 32) and index or nil
+    local own = {}
+    local place = captureTalents(platform, identity.configID, own)
+        and mainBranch(platform, identity.configID, own)
+    local other = mainBranch(platform, configID, branches)
+    if place and other then
+        if other == place then
+            return identity.index
+        elseif place == identity.index then
+            return other
+        end
+    end
+    -- The same specialization as the active build is also what a client that
+    -- ignores the group would answer.
+    return index ~= identity.index and index or nil
+end
+
+--- The build of the second talent group (dual specialization): its committed
+--- talents and the role of its specialization, shaped as a scoring profile.
+--- `combat` is the reading of the active build, whose trained skills belong
+--- to the character. Returns nil and a reason when there is none or a part
+--- of it cannot be read. Local comparisons only: never shared.
+function ProfileReader.otherBuild(platform, observedAt, combat)
+    local api = platform.api
+    local identity, reason = talentIdentity(platform)
+    if not identity then
+        return nil, reason
+    end
+    local specs, traits = api.C_SpecializationInfo, api.C_Traits
+    if platform:read(specs.GetNumSpecGroups or api.GetNumSpecGroups) ~= 2 then
+        return nil, "single"
+    end
+    local group = 3 - identity.group
+    local configID = traitID(platform:read(specs.GetCombatConfigIDForSpecGroup, group))
+    if not configID or configID == identity.configID then
+        return nil, "unknown-config"
+    end
+    if platform:read(traits.ConfigHasStagedChanges, configID) ~= false then
+        return nil, "staged"
+    end
+    local branches = {}
+    local rows = captureTalents(platform, configID, branches, true)
+    if not rows or not sameTalents(rows, captureTalents(platform, configID, nil, true)) then
+        return nil, "incomplete"
+    elseif #rows == 0 then
+        return nil, "empty"
+    end
+    local index = otherSpecialization(platform, identity, group, configID, branches)
+    if not index then
+        return nil, "unknown-specialization"
+    end
+    local ok, specID, name, _, _, role, primary = pcall(specs.GetSpecializationInfo, index)
+    specID, name = ok and traitID(platform:plain(specID)), platform:plain(name)
+    role, primary = platform:plain(role), platform:plain(primary)
+    if not specID or not Profile.combatRoles[role] then
+        return nil, "unknown-role"
+    end
+    if not sameIdentity(identity, talentIdentity(platform)) then
+        return nil, "changed"
+    end
+    return {
+        buildStatus = "committed",
+        talents = {
+            group = group,
+            configID = configID,
+            specialization = specID,
+            values = rows,
+            observedAt = observedAt,
+        },
+        combat = {
+            name = textField(name, 128) and name or nil,
+            role = role,
+            primary = (primary == 1 or primary == 2 or primary == 4) and primary or nil,
+            specialization = specID,
+            skills = combat and combat.skills,
+            armor = combat and combat.armor,
+            observedAt = observedAt,
+        },
+    }
 end

@@ -24,6 +24,9 @@ local function questIT(settings)
             ItalianTitle = function(id, title)
                 return id == 7 and title == "Test Quest" and "Missione di Prova" or nil
             end,
+            ObjectiveTextIT = function(_, text)
+                return text == "0/3 Test Pants" and "0/3 Pantaloni di Prova" or text
+            end,
         },
         Interface = {
             SpellName = function(name)
@@ -67,6 +70,8 @@ local function expectOriginals()
     equal(Names.item(nil), nil)
     equal(Names.npc(nil), nil)
     equal(Names.quest(7, nil), nil)
+    equal(Names.objective(7, "0/3 Test Pants"), "0/3 Test Pants")
+    equal(Names.objective(7, nil), nil)
 end
 
 test("names stay original without QuestIT, with it in English or with changed internals", function()
@@ -94,6 +99,8 @@ test("names follow QuestIT and its settings", function()
         equal(Names.recipe("Smelt Test"), "Fusione di Prova")
         equal(Names.quest(7, "Test Quest"), "Missione di Prova")
         equal(Names.quest(8, "Test Quest"), "Test Quest")
+        equal(Names.objective(7, "0/3 Test Pants"), "0/3 Pantaloni di Prova")
+        equal(Names.objective(7, "Speak with Test"), "Speak with Test")
         equal(Names.npc("Test Boar", true), "Cinghiale di Prova")
         equal(Names.npc("Test Trainer"), "Istruttrice di Prova")
         -- Two creatures share the name and QuestIT tells them apart.
@@ -103,6 +110,7 @@ test("names follow QuestIT and its settings", function()
         equal(Names.npc("Test Trainer"), "Test Trainer")
         settings.level, settings.quests, settings.plates = nil, true, true
         equal(Names.quest(7, "Test Quest"), "Test Quest")
+        equal(Names.objective(7, "0/3 Test Pants"), "0/3 Test Pants")
         equal(Names.npc("Test Trainer"), "Test Trainer")
     end)
 end)

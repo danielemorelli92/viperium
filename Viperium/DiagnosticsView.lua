@@ -302,9 +302,12 @@ function View:statusRows()
     -- Equipaggiamento: what the build menu used to list besides the choices.
     if addon.UpgradeView and core:verified() then
         local name = addon.UpgradeView.activeBuildLabel(core) or L.upgradeBuildUnknown
+        local other = addon.UpgradeView.secondBuildLabel(core)
         add(
             L.diagnosticsUpgradeBuild,
-            L.upgradeDetectedActive:format(name) .. " · " .. L.upgradePreviousBuildUnavailable,
+            L.upgradeDetectedActive:format(name)
+                .. " · "
+                .. (other and L.upgradeSecondBuild:format(other) or L.upgradeSecondBuildUnknown),
             "ok",
             ""
         )

@@ -507,7 +507,9 @@ local function applyLocalAttributeTalent(context, platform, real)
     end
 end
 
-function Service:loadout(member, mode, observedItems, trace, selection)
+-- `build` replaces the active build of the player's own character with the one
+-- of its second talent group (ProfileReader.otherBuild).
+function Service:loadout(member, mode, observedItems, trace, selection, build)
     self:checkVersion()
     local core = self.core
     local own = member.guid == core.character
@@ -599,7 +601,7 @@ function Service:loadout(member, mode, observedItems, trace, selection)
         context =
             Upgrade.manualContext(member, selection.key, type(observed) == "boolean" and observed or nil)
     else
-        profile = core.profiles:scoringProfile(member.guid, profile)
+        profile = own and build or core.profiles:scoringProfile(member.guid, profile)
         local primary = profile.combat and profile.combat.primary
         local dual
         if own then

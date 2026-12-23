@@ -974,10 +974,11 @@ function View:layoutDrawer()
         gain = addon.ComparisonPresentation.percent(value.percent)
             or value.delta and L.activityDetailGain:format(value.delta)
         gain = gain and (self.compact and gain or L.dungeonLootForYou:format(gain))
+        local note = Loot.note(value, self.builds and self.builds.second ~= nil)
         if value.kind == "role" then
-            gain = L.activityLootRole:format(value.role)
-        elseif value.kind == "estimate" then
-            gain = gain and gain .. " · " .. L.activityEstimate or L.activityEstimate
+            gain = note
+        elseif note then
+            gain = gain and gain .. " · " .. note or note
         end
         color = soft(value) and colors.goldTitle or colors.successText
     elseif not wearable then

@@ -920,7 +920,11 @@ function Fixtures.views(ui, client)
         function()
             local view = ui.activities
             local service = view.core.activities
-            local function useful(id, name, slot, percent, kind, role)
+            local function useful(id, name, slot, percent, kind, ...)
+                local builds = {}
+                for _, label in ipairs({ ... }) do
+                    builds[#builds + 1] = { label = label }
+                end
                 return {
                     id = id,
                     name = name,
@@ -928,7 +932,7 @@ function Fixtures.views(ui, client)
                     delta = percent,
                     percent = percent,
                     kind = kind,
-                    role = role,
+                    builds = builds,
                 }
             end
             local row = {
@@ -966,12 +970,13 @@ function Fixtures.views(ui, client)
                 },
                 loot = {
                     upgrades = {},
-                    build = "Gatto",
+                    build = "Gatto e Orso",
+                    dual = true,
                     useful = {
-                        useful(17751, "Brusslehide Leggings", "LegsSlot", 3.4, "gain"),
-                        useful(17713, "Blackstone Ring", "Finger0Slot", 2.1, "gain"),
-                        useful(17749, "Phytoskin Spaulders", "ShoulderSlot", 1.2, "estimate"),
-                        useful(17707, "Gemshard Heart", "NeckSlot", 2.8, "role", "Orso"),
+                        useful(17751, "Brusslehide Leggings", "LegsSlot", 3.4, "gain", "Gatto"),
+                        useful(17713, "Blackstone Ring", "Finger0Slot", 2.1, "gain", "Gatto", "Orso"),
+                        useful(17749, "Phytoskin Spaulders", "ShoulderSlot", 1.2, "estimate", "Gatto"),
+                        useful(17707, "Gemshard Heart", "NeckSlot", 2.8, "gain", "Orso"),
                     },
                 },
             }

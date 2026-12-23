@@ -103,7 +103,10 @@ function Gains:step(rows, context, limit, milliseconds)
     if self.done == self.found then
         return self.result, false
     end
-    self.loadout = self.loadout or service:loadout(member)
+    if not self.loadout then
+        self.loadout = service:loadout(member)
+        self.second, self.activeLabel = addon.DungeonLoot.second(service, member, self.loadout)
+    end
     if not self.loadout then
         return self.result, false
     end
@@ -128,9 +131,21 @@ function Gains:step(rows, context, limit, milliseconds)
             local comparison, problem, candidate = service:measure(item, self.loadout)
             local tries = (self.tries[item] or 0) + 1
             self.tries[item] = tries
-            if comparison and candidate and candidate.name and addon.Upgrade.isRecommendation(comparison) then
+            -- With two builds the reward counts for the one it improves most.
+            local gain = addon.Upgrade.isRecommendation(comparison) and comparison or nil
+            local build = gain and self.activeLabel
+            if self.second and problem ~= "upgradeLoading" then
+                local paired = service:measure(item, self.second.loadout)
+                if
+                    addon.Upgrade.isRecommendation(paired)
+                    and (not gain or (paired.gainPercent or 0) > (gain.gainPercent or 0))
+                then
+                    gain, build = paired, self.second.label
+                end
+            end
+            if gain and candidate and candidate.name then
                 self.found[item] =
-                    { name = candidate.name, delta = comparison.delta, comparison = comparison }
+                    { name = candidate.name, delta = gain.delta, comparison = gain, build = build }
             elseif problem == "upgradeLoading" and tries < maximumTries then
                 self.retryAt[item] = now and now + retryGap or nil
                 waiting[#waiting + 1] = item

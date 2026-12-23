@@ -133,6 +133,7 @@ local function questPanels(platform, row, sections)
             state = state,
             quest = open and entry.id,
             objectives = entry.objectives,
+            questID = entry.id,
             value = entry.xp and L.activityXP:format(entry.xp),
         }
         return rows[#rows]
@@ -213,9 +214,7 @@ local function lootPanel(row, sections, service)
             item = item.id,
             link = result and result.item and result.item.link,
             value = lootValue(item, service),
-            note = item.kind == "role" and L.activityLootRole:format(item.role)
-                or (item.kind == "estimate" or item.partial) and L.activityEstimate
-                or nil,
+            note = addon.DungeonLoot.note(item, loot.dual),
             soft = item.kind == "role" or item.kind == "estimate",
         }
     end
@@ -303,8 +302,9 @@ local function makeLine(panel, platform)
     return button
 end
 
--- One line per objective, as the game words it, with a bar when it counts.
-local function placeObjectives(control, objectives, y, width)
+-- One line per objective, as the game words it (in Italian with QuestIT),
+-- with a bar when it counts.
+local function placeObjectives(control, questID, objectives, y, width)
     for index, objective in ipairs(objectives or {}) do
         local row = control.objectives[index]
         if not row then
@@ -323,7 +323,7 @@ local function placeObjectives(control, objectives, y, width)
         Theme.setText(
             row.text,
             (objective.done and "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t " or "")
-                .. Widgets.display(objective.text)
+                .. Widgets.display(addon.GameNames.objective(questID, objective.text))
         )
         local height = math.max(12, row.text:GetStringHeight() or 0)
         local bar = not objective.done and objective.need and objective.need > 1
@@ -465,9 +465,10 @@ function Details:arrange(width)
             end
             control.sub:SetShown(detail ~= nil and detail ~= false and detail ~= "")
             if entry.objectives then
-                height = placeObjectives(control, entry.objectives, height - 2, columnWidth) + 4
+                height = placeObjectives(control, entry.questID, entry.objectives, height - 2, columnWidth)
+                    + 4
             else
-                placeObjectives(control, nil, 0, 0)
+                placeObjectives(control, nil, nil, 0, 0)
             end
             height = math.max(height, entry.item and 40 or Theme.sizes.row)
             control:SetHeight(height)

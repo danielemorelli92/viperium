@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- With two specializations, the loot of Avventure › Consigliate and Bottini and the reputation rewards are valued for both builds. The title names them ("Gatto e Cura") and each item says which one it improves. Diagnostica shows the second build too.
+- Quest objectives in Consigliate are in Italian when QuestIT is running.
 - Artigianato › Ricette mancanti is complete at login. Viperium remembers the recipes you know from the last time you opened the profession window, so the list no longer waits for that window: before, it showed only the copies in your bags or bank.
 - Opening the profession window no longer starts the reading again ("Lettura delle ricette in corso…"): the list only drops what you know and adds what you lack, in place.
 - If the profession window was never opened with Viperium, Ricette mancanti says so and offers "Apri <professione>": one click opens the window, Viperium reads the recipes and closes it again. The game does not let an addon open it without a click.

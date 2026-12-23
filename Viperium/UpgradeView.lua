@@ -190,6 +190,13 @@ function View.activeBuildLabel(core)
     return View.buildLabel(member, addon.Upgrade.resolveBuild(member, scoring))
 end
 
+-- The build of the second talent group, when the client gave it.
+function View.secondBuildLabel(core)
+    local member = core:verified() and personalMember(core)
+    local other = member and core.profiles and core.profiles.otherBuild
+    return other and View.buildLabel(member, addon.Upgrade.resolveBuild(member, other)) or nil
+end
+
 function View:automaticCaption()
     local name = self:activeBuildName()
     return name and L.upgradeAutomaticNamed:format(name) or L.upgradeAutomaticBuildUnknown

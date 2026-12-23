@@ -239,7 +239,11 @@ function Service.page(row)
 end
 
 function Service.recommendedItem(row)
-    local item = row and ((row.loot and row.loot.upgrades[1]) or row.reward)
+    local loot = row and row.loot
+    -- An item that only serves the second build still beats none.
+    local second = loot and loot.dual and loot.useful[1]
+    local item = row
+        and (loot and loot.upgrades[1] or row.reward or second and second.kind == "gain" and second)
     return item and addon.Profile.id(item.id) and item or nil
 end
 
@@ -688,14 +692,24 @@ function Service:scan(member, level, now)
                 local pending
                 loot.useful, pending =
                     Loot.useful(DungeonCatalogue.equipment(row.dungeonKey), upgrades, builds, measure, step)
-                loot.build, loot.pending = builds.label, loot.pending or pending or nil
+                loot.build, loot.pending = Loot.caption(builds), loot.pending or pending or nil
+                loot.dual = builds.second and true or nil
             end
-            local best = loot and loot.upgrades[1]
+            local best, count = loot and loot.upgrades[1], loot and #loot.upgrades or 0
+            if loot and loot.dual then
+                -- Sure gains of either build make the expedition worthwhile.
+                local sure, slots = 0, {}
+                for _, item in ipairs(loot.useful) do
+                    if item.kind == "gain" then
+                        best = best or item
+                        sure, slots[item.slot] = sure + (slots[item.slot] and 0 or 1), true
+                    end
+                end
+                count = math.max(count, sure)
+            end
             if best then
                 completed.goal = "gear"
-                completed.priority = completed.priority
-                    + math.min(12, best.delta)
-                    + math.min(8, #loot.upgrades * 2)
+                completed.priority = completed.priority + math.min(12, best.delta) + math.min(8, count * 2)
             end
             withLoot[index] = completed
         end

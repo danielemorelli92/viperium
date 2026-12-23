@@ -65,33 +65,80 @@ local function roleLabel(classID, mode)
     return (classID == 11 and L.upgradeRoleDruid or L.upgradeRoleShort)[mode]
 end
 
---- The builds the loot of an expedition is valued for: the profile chosen in
---- Equipaggiamento › Per me, else the active build and its companion role.
-function Loot.builds(service, member)
-    local selection = service.chosenProfile
-    if selection and selection.owner == member.guid and selection.classID == member.classID then
-        local loadout = service:loadout(member, nil, nil, nil, selection)
-        if loadout and loadout.context then
-            return { selection = selection, loadout = loadout, label = selection.name }
+local function buildLabel(member, context)
+    return roleLabel(member.classID, roleOf[context.scale] or context.scale)
+end
+
+--- The second talent group beside the active `loadout`: `{ loadout, label }`
+--- and the label of the active build. Nil without a second build, or when both
+--- are valued alike.
+function Loot.second(service, member, loadout)
+    local profiles = service.core and service.core.profiles
+    local build = profiles and profiles.buildSnapshot and profiles.otherBuild
+    local context = loadout and loadout.context
+    if not build or not context then
+        return nil
+    end
+    local paired = service:loadout(member, nil, nil, nil, nil, build)
+    if not paired or not paired.context then
+        return nil
+    end
+    local active, label = buildLabel(member, context), buildLabel(member, paired.context)
+    if label == active then
+        -- Two damage trees of one class: only their names differ.
+        local combat = profiles.buildSnapshot.combat
+        active, label = combat and combat.name, build.combat.name
+        if not active or not label or active == label then
+            return nil
         end
     end
+    return { loadout = paired, label = label }, active
+end
+
+--- The builds an item is valued for. With two talent groups (dual
+--- specialization): the active build and the second one. Otherwise the
+--- profile chosen in Equipaggiamento › Per me, else the active build and its
+--- companion role.
+---
+--- Returns `active` (loadout), `label`, and when known `second` or `other`
+--- (`{ loadout, label }`), or `selection` with its `loadout`.
+function Loot.builds(service, member)
     local loadout = service:loadout(member)
+    local second, active = Loot.second(service, member, loadout)
+    local selection = not second and service.chosenProfile
+    if selection and selection.owner == member.guid and selection.classID == member.classID then
+        local chosen = service:loadout(member, nil, nil, nil, selection)
+        if chosen and chosen.context then
+            return { selection = selection, loadout = chosen, label = selection.name }
+        end
+    end
     local context = loadout and loadout.context
     if not context then
         return {}
     end
-    local mode = roleOf[context.scale] or context.scale
-    local builds = { active = loadout, label = roleLabel(member.classID, mode) }
-    local modes = addon.UpgradeSuggestions.roleModes[member.classID]
-    for _, other in ipairs(modes or {}) do
-        if other == companions[mode] then
-            local companion = service:loadout(member, other)
-            if companion and companion.context then
-                builds.other = { loadout = companion, label = roleLabel(member.classID, other) }
+    local builds = { active = loadout, second = second, label = active or buildLabel(member, context) }
+    -- Two builds valued alike (a Druid with two Feral groups) say nothing on
+    -- the other role, which stays marked as such.
+    if not builds.second then
+        local mode = roleOf[context.scale] or context.scale
+        for _, other in ipairs(addon.UpgradeSuggestions.roleModes[member.classID] or {}) do
+            if other == companions[mode] then
+                local companion = service:loadout(member, other)
+                if companion and companion.context then
+                    builds.other = { loadout = companion, label = roleLabel(member.classID, other) }
+                end
             end
         end
     end
     return builds
+end
+
+--- The builds in words: "Gatto e Cura", or the only one.
+function Loot.caption(builds)
+    if builds.label and builds.second then
+        return addon.L.activityLootBoth:format(builds.label, builds.second.label)
+    end
+    return builds.label
 end
 
 local ranks = { gain = 1, estimate = 2, role = 3 }
@@ -104,37 +151,68 @@ local function moreUseful(a, b)
     elseif a.delta ~= b.delta then
         return a.delta > b.delta
     end
-    return a.id < b.id
+    return (a.id or 0) < (b.id or 0)
+end
+
+local function gainKind(result)
+    if result and result.slot and addon.Upgrade.isRecommendation(result) then
+        return result.partial and "estimate" or "gain"
+    elseif addon.UpgradeSuggestions.likelyGain(result) then
+        return "estimate"
+    end
 end
 
 -- A rich expedition would otherwise list every item of a weak slot.
 local perSlot = 2
 
---- The items worth getting, up to two per slot: sure gains, then
+--- The items worth getting, up to two per slot and build: sure gains, then
 --- partial estimates, then gains for the companion role. `measure` answers
 --- comparison, name and problem for the active build, already made by
 --- Loot.evaluate, so only new comparisons take a step.
+---
+--- Each row has `builds`: one entry per build the item improves, the best
+--- first (`{ label, kind, delta, percent, slot, comparisonResult }`). The
+--- row repeats the values of the first.
 function Loot.useful(items, service, builds, measure, step)
-    local Suggestions = addon.UpgradeSuggestions
     local rows = {}
     local pending = false
     for _, id in ipairs(items or {}) do
-        local result, name, problem, kind, label
-        if builds.selection then
-            local candidate
-            result, problem, candidate = service:measure(id, builds.loadout)
+        local name
+        local gains = {}
+        local function add(label, kind, result)
+            if kind and result.slot then
+                gains[#gains + 1] = {
+                    label = label,
+                    kind = kind,
+                    slot = result.slot,
+                    delta = result.delta,
+                    percent = result.gainPercent,
+                    comparisonResult = result,
+                }
+            end
+        end
+        local function compare(loadout)
+            local result, problem, candidate = service:measure(id, loadout)
             step()
-            name = candidate and candidate.name
-            if Suggestions.positive(service, result, builds.selection, true) then
-                kind = result.deltaPartial and "estimate" or "gain"
+            name = name or candidate and candidate.name
+            pending = pending or problem == "upgradeLoading"
+            return result
+        end
+        if builds.selection then
+            local result = compare(builds.loadout)
+            if addon.UpgradeSuggestions.positive(service, result, builds.selection, true) then
+                add(builds.label, result.deltaPartial and "estimate" or "gain", result)
             end
         else
-            result, name, problem = measure(id)
-            if result and result.slot and addon.Upgrade.isRecommendation(result) then
-                kind = result.partial and "estimate" or "gain"
-            elseif Suggestions.likelyGain(result) then
-                kind = "estimate"
-            elseif result and result.item and builds.other then
+            local result, known, problem = measure(id)
+            name, pending = known, pending or problem == "upgradeLoading"
+            add(builds.label, gainKind(result), result)
+            -- A bag is worth the same whatever the build.
+            local capacity = result and result.comparisonMetric == "capacity"
+            if builds.second and not capacity and problem ~= "upgradeLoading" then
+                local paired = compare(builds.second.loadout)
+                add(builds.second.label, gainKind(paired), paired)
+            elseif #gains == 0 and result and result.item and builds.other then
                 local loadout = builds.other.loadout
                 local other = addon.Upgrade.compare(
                     result.item,
@@ -146,34 +224,59 @@ function Loot.useful(items, service, builds, measure, step)
                     true
                 )
                 step()
-                if other and other.slot and other.delta > 0 and not other.deltaPartial then
-                    result, kind, label = other, "role", builds.other.label
+                if other and other.delta > 0 and not other.deltaPartial then
+                    add(builds.other.label, "role", other)
                 end
             end
         end
-        pending = pending or problem == "upgradeLoading"
-        if kind and name and result.slot then
+        if name and gains[1] then
+            table.sort(gains, moreUseful)
+            local best = gains[1]
             rows[#rows + 1] = {
                 id = id,
                 name = name,
-                kind = kind,
-                role = label,
-                slot = result.slot,
-                delta = result.delta,
-                percent = result.gainPercent,
-                comparisonResult = result,
+                kind = best.kind,
+                role = best.kind == "role" and best.label or nil,
+                slot = best.slot,
+                delta = best.delta,
+                percent = best.percent,
+                comparisonResult = best.comparisonResult,
+                builds = gains,
             }
         end
     end
     table.sort(rows, moreUseful)
-    local shown, slots = {}, {}
+    local shown, counts = {}, {}
     for _, row in ipairs(rows) do
-        slots[row.slot] = (slots[row.slot] or 0) + 1
-        if slots[row.slot] <= perSlot then
+        local fits = false
+        for _, gain in ipairs(row.builds) do
+            local key = gain.slot .. "|" .. tostring(gain.label)
+            counts[key] = (counts[key] or 0) + 1
+            fits = fits or counts[key] <= perSlot
+        end
+        if fits then
             shown[#shown + 1] = row
         end
     end
     return shown, pending
+end
+
+--- What to write beside the gain of a row of Loot.useful: the build it serves
+--- when the character has two, the companion role, the partial estimate.
+function Loot.note(row, dual)
+    local L = addon.L
+    local parts = {}
+    if row.kind == "role" then
+        return L.activityLootRole:format(row.role)
+    end
+    if dual and row.builds and row.builds[1].label then
+        local first, second = row.builds[1].label, row.builds[2] and row.builds[2].label
+        parts[1] = second and L.activityLootBoth:format(first, second) or first
+    end
+    if row.kind == "estimate" or row.partial then
+        parts[#parts + 1] = L.activityEstimate
+    end
+    return parts[1] and table.concat(parts, " · ") or nil
 end
 
 local function noStep() end
