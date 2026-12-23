@@ -3080,7 +3080,7 @@ do
     journal:refresh()
     equal(measured, before + 1)
     -- The illustrated list: the suited dungeons are compared too.
-    journal.chooser.scripts.OnClick(journal.chooser)
+    journal.strip.chooser.scripts.OnClick(journal.strip.chooser)
     assert(journal.picker.pane:IsShown() and not journal.page:IsShown())
     before = measured
     journal:refresh()
@@ -3109,9 +3109,68 @@ do
     equal(journal.key, "razorfenDowns")
     equal(journal.source.name, "Glutton")
     equal(journal.selected.id, itemID)
-    journal.activity = { id = 1 }
-    journal.group.scripts.OnClick(journal.group)
-    equal(grouped, journal.activity)
+    journal.strip.activity = { id = 1 }
+    journal.strip.group.scripts.OnClick(journal.strip.group)
+    equal(grouped, journal.strip.activity)
+
+    -- Guida: same dungeon as Bottini, one click per encounter.
+    local looted
+    local guide = runtime.DungeonGuideView.new(core, frame, frame, function()
+        grouped = "guide"
+    end, function(key, group)
+        looted = { key = key, group = group }
+    end)
+    guide:arrange(900, 900)
+    guide:refresh()
+    equal(guide.key, "razorfenDowns")
+    equal(guide.bossName:GetText(), runtime.L.dungeonGuideOverview)
+    local function pick(name)
+        for _, row in ipairs(guide.rows) do
+            if row:IsShown() and row.name:GetText() == name then
+                row.scripts.OnClick(row)
+            end
+        end
+        equal(guide.bossName:GetText(), name)
+    end
+    local function shownBlocks(name)
+        local count = 0
+        for _, block in ipairs(guide.pools[name] or {}) do
+            count = count + (block:IsShown() and 1 or 0)
+        end
+        return count
+    end
+    pick(runtime.L.dungeonGuideMobs)
+    equal(shownBlocks("card"), #runtime.DungeonGuide.get("razorfenDowns").mobs)
+    assert(not guide.diagram.pane:IsShown())
+    pick("Amnennar the Coldbringer")
+    equal(shownBlocks("card"), 4)
+    equal(shownBlocks("step"), 3)
+    assert(guide.diagram.pane:IsShown())
+    guide.strip.activity = { id = 1 }
+    guide.strip.group.scripts.OnClick(guide.strip.group)
+    equal(grouped, "guide")
+    guide.strip.other.scripts.OnClick(guide.strip.other)
+    equal(looted.key, "razorfenDowns")
+    equal(looted.group.name, "Amnennar the Coldbringer")
+    -- An encounter no guide describes says so and draws nothing.
+    guide:open("zulfarrak", { index = 1 })
+    equal(guide.chosen.kind, "overview")
+    pick("Dustwraith")
+    equal(shownBlocks("card"), 0)
+    assert(not guide.diagram.pane:IsShown())
+    -- Bottini follows, and entering a dungeon opens its guide once.
+    journal:refresh()
+    equal(journal.key, "zulfarrak")
+    local instance = platform.api.GetInstanceInfo
+    platform.api.GetInstanceInfo = function()
+        return "Maraudon", "party", 1, "", 5, 0, false, 349
+    end
+    guide:refresh()
+    equal(guide.key, "maraudon")
+    guide:open("uldaman")
+    guide:refresh()
+    equal(guide.key, "uldaman")
+    platform.api.GetInstanceInfo = instance
 end
 local function homeToggle(section, wanted)
     local toggle = assert(homeSettings.toggles[section])

@@ -21,7 +21,7 @@ La barra a sinistra contiene i gruppi. Le pagine di ogni gruppo sono le schede i
 | Gilda | Membri, Annunci |
 | Progressione | Equipaggiamento, Sblocca accesso, Esperienza, Professioni |
 | Artigianato | Ordini, Ricette |
-| Avventure | Consigliate, Bottini, Gruppi |
+| Avventure | Consigliate, Guida, Bottini, Gruppi |
 | Eventi | Calendario, Competizioni, Tornei |
 | Tesoro | Bottega |
 

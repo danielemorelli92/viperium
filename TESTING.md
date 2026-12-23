@@ -595,6 +595,17 @@ Automated tests (`tests/dungeon_loot.lua`, UI smoke additions, offline preview v
 7. In **Consigliate** turn the pages: each expedition has its own picture and its text stays readable. **Bottino** opens the page on that dungeon.
 8. Resize the window to its minimum and maximum: nothing overlaps. At the minimum the boss list shows only the portraits.
 
+## Dungeon strategy guide (2026-12-23)
+
+Automated tests (`tests/dungeon_guide.lua`, UI smoke additions, offline preview views `avventure-guida*`) cover: a guide for every instance, a strategy or a listed gap for every encounter, valid plans, actions and texts, the client's spell names with their fallback, the switch to and from Bottini and the page at the default and minimum size. The simulated client draws no portraits and no spell icons. The in-game test is **NOT RUN**.
+
+1. In **Avventure › Consigliate** press **Guida**. Expect the guide of that dungeon on "Panoramica".
+2. Choose a boss: portrait, drawing of the positions, ability cards. Report cards whose icon or name does not match the ability described.
+3. Press **Bottino**, then **Guida** on another boss: each page opens on the same boss.
+4. Enter a dungeon and open the page: it shows that dungeon. During the run, report every strategy that does not match the fight, with boss and ability.
+5. Zul'Farrak › Dustwraith says that guides do not describe it yet. Sunken Temple › Dreamscythe says that it comes from Classic.
+6. Resize the window to its minimum: the list shows only portraits and glyphs, nothing overlaps.
+
 ## Home suggestions, Reputazioni and Home settings (owner, 2026-12-22)
 
 Automated tests (`tests/reputations.lua`, `tests/milestone09.lua`, UI smoke, preview lint) cover: a suggestion at every level from 1 to 60, subject order and focus, hidden sections, reputation texts and steps matching, missing points and completions, and migration of sections hidden with the old menu. They run on a simulated client. Not yet verified in game: the values of `C_Reputation.GetFactionDataByID` for factions never met, the published gains, quest IDs and vendor positions.

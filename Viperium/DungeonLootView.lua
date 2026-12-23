@@ -3,6 +3,7 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors = Theme.colors
 local Catalogue, Model, Loot = addon.DungeonCatalogue, addon.DungeonLootModel, addon.DungeonLoot
 local Picker, Portrait = addon.DungeonPickerView, addon.BossPortrait
+local Strip = addon.DungeonStrip
 -- Avventure › Bottini: a dungeon under its picture, its bosses with their
 -- portraits on the left and the loot of the chosen one on the right. The
 -- comparison with the worn item shows only for the item selected. Another
@@ -11,7 +12,7 @@ local View = {}
 View.__index = View
 addon.DungeonLootView = View
 
-local gap, stripHeight = 10, 78
+local gap, stripHeight = 10, Strip.height
 local bossHeight, kindHeight, bossGap = 62, 26, 6
 local itemHeight, itemGap, sectionHeight = 52, 6, 26
 local headHeight, drawerHeight = 92, 114
@@ -25,7 +26,7 @@ local budget = 4 -- milliseconds
 
 local softStyle, gainStyle = Theme.chipStyles.gold, Theme.chipStyles.green
 
-function View.new(core, frame, heading, openUpgrade, openGroup)
+function View.new(core, frame, heading, openUpgrade, openGroup, openGuide)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
@@ -33,7 +34,6 @@ function View.new(core, frame, heading, openUpgrade, openGroup)
         core = core,
         pane = pane,
         openUpgrade = openUpgrade,
-        openGroup = openGroup,
         mine = true,
         query = "",
         names = {},
@@ -51,7 +51,15 @@ function View.new(core, frame, heading, openUpgrade, openGroup)
     self:buildSearch()
     self.page = CreateFrame("Frame", nil, pane)
     self.page:SetAllPoints()
-    self:buildStrip()
+    self.strip = Strip.new(core, self.page, L.dungeonGuideOpen, {
+        pick = function()
+            self:showPicker(true)
+        end,
+        group = openGroup,
+        other = openGuide and function()
+            openGuide(self.key, self.source)
+        end,
+    })
     self:buildBosses()
     self:buildLoot()
     self:buildDrawer()
@@ -84,52 +92,6 @@ function View:buildSearch()
             self:showPicker(false)
         end
     end)
-end
-
-function View:buildStrip()
-    local strip = CreateFrame("Frame", nil, self.page)
-    strip:SetPoint("TOPLEFT")
-    strip:SetPoint("TOPRIGHT")
-    strip:SetHeight(stripHeight)
-    self.cover = addon.Art.banner(strip, self.core.platform, Theme.hex("#0A0F0D"), true)
-    self.cover:SetPoint("TOPLEFT", 1, -1)
-    self.cover:SetPoint("BOTTOMRIGHT", -1, 1)
-    local top = CreateFrame("Frame", nil, strip)
-    top:SetAllPoints()
-    top:SetFrameLevel((strip:GetFrameLevel() or 1) + 4)
-    Theme.outline(top, colors.frame)
-    -- The name opens the list of dungeons.
-    local chooser = CreateFrame("Button", nil, top)
-    chooser:SetPoint("TOPLEFT", 8, -10)
-    chooser:SetHeight(34)
-    chooser.name = Theme.text(chooser, "page", colors.goldBright)
-    chooser.name:SetPoint("LEFT", 6, 0)
-    chooser.name:SetWordWrap(false)
-    chooser.arrow = Theme.icon(chooser, "down", 16, colors.goldBright)
-    chooser.arrow:SetPoint("LEFT", chooser.name, "RIGHT", 6, -1)
-    local hover = Theme.rectangle(chooser, colors.hover, "HIGHLIGHT")
-    hover:SetAllPoints()
-    chooser:SetScript("OnClick", function()
-        self:showPicker(true)
-    end)
-    chooser:SetScript("OnEnter", function(control)
-        Theme.showTooltip(control, L.dungeonLootPick)
-    end)
-    chooser:SetScript("OnLeave", Theme.hideTooltip)
-    self.chooser = chooser
-    self.meta = Theme.text(top, "meta", colors.railText)
-    self.meta:SetPoint("TOPLEFT", 14, -50)
-    self.meta:SetWordWrap(false)
-    self.group = Theme.actionButton(top, "secondary", L.activityOpenGroup, 116, function()
-        if self.activity then
-            self.openGroup(self.activity)
-        end
-    end, 32)
-    self.group:SetPoint("RIGHT", -14, 0)
-    self.map = Theme.actionButton(top, "secondary", L.dungeonLootMap, 80, function()
-        addon.Navigation.openMap(self.core.platform, self.entry.zone)
-    end, 32)
-    self.strip = strip
 end
 
 function View:buildBosses()
@@ -262,26 +224,8 @@ function View:open(key, group, item)
         return
     end
     self.key, self.source, self.cursor = key, group or journal.groups[1], 1
-    for _, entry in ipairs(Catalogue.journal()) do
-        if entry.key == key then
-            self.entry = entry
-        end
-    end
-    local entry, platform = self.entry, self.core.platform
-    self.cover:set(addon.Art.dungeonSubject(key))
-    Theme.setText(self.chooser.name, Widgets.display(Catalogue.name(platform, key)))
-    local parts = {}
-    if entry.raid then
-        parts[#parts + 1] = L.dungeonLootRaid
-    end
-    parts[#parts + 1] = Picker.levels(entry)
-    local zone = entry.zone and addon.NameCatalog.zoneName(platform, entry.zone)
-    if zone then
-        parts[#parts + 1] = Widgets.display(zone)
-    end
-    parts[#parts + 1] = Picker.bosses(key)
-    Theme.setText(self.meta, table.concat(parts, " · "))
-    self.activity = self:findActivity(key)
+    Catalogue.chosen = key
+    self.strip:set(key, self:member())
     self.search:SetText("")
     self.query, self.selected = "", nil
     self.bossScroll:SetVerticalScroll(0)
@@ -289,19 +233,6 @@ function View:open(key, group, item)
     if item then
         self:select(item)
     end
-end
-
--- The group finder activity of a dungeon, for the group form.
-function View:findActivity(key)
-    local platform, member = self.core.platform, self:member()
-    if not self.activities then
-        local rows = addon.SignalReader.dungeons(platform, member and member.level, true)
-        if not rows then
-            return nil
-        end
-        self.activities = select(2, Catalogue.forActivities(platform, rows))
-    end
-    return self.activities[key]
 end
 
 function View:chooseSource(group)
@@ -423,7 +354,7 @@ function View:arrange(width, height)
         return
     end
     self.width, self.height = width, height
-    self.search:SetWidth(math.max(150, math.min(300, width * 0.36)))
+    self.search:SetWidth(math.max(110, math.min(300, width - 350)))
     Theme.setText(self.search.placeholder, width >= 720 and L.dungeonLootSearch or L.dungeonLootSearchShort)
     self.picker:arrange(width, height)
     self:layoutPage()
@@ -436,7 +367,7 @@ function View:layoutPage()
         return
     end
     local searching, wide = self:searching(), self.width >= 720
-    self.strip:SetShown(not searching)
+    self.strip.frame:SetShown(not searching)
     self.bosses:SetShown(not searching)
     self.results:SetShown(searching)
     local top = searching and 40 or stripHeight + gap
@@ -465,22 +396,7 @@ function View:layoutPage()
         self.bossName:SetPoint("TOPRIGHT", -10, -14)
     end
     self.bossMeta:SetShown(wide)
-    local strip = self.width - 28
-    local canMap = addon.Navigation.canOpenMap(self.core.platform) and self.entry and self.entry.zone
-    self.map:SetShown(canMap and true or false)
-    self.group:SetShown(self.activity ~= nil and self.openGroup ~= nil)
-    self.map:ClearAllPoints()
-    if self.group:IsShown() then
-        self.map:SetPoint("RIGHT", self.group, "LEFT", -10, 0)
-        strip = strip - 126
-    else
-        self.map:SetPoint("RIGHT", -14, 0)
-    end
-    strip = strip - (canMap and 90 or 0)
-    self.meta:SetWidth(strip)
-    local name = math.min(strip - 40, math.ceil(Theme.textWidth(self.chooser.name, 11)) + 4)
-    self.chooser.name:SetWidth(math.max(60, name))
-    self.chooser:SetWidth(math.max(60, name) + 38)
+    self.strip:arrange(self.width)
 end
 
 function View:bossRow(index)
@@ -1124,11 +1040,9 @@ end
 
 function View:refresh()
     self.requests = requestsPerRefresh
-    if not self.key then
-        local member, core = self:member(), self.core
-        local snapshot = core.activities and core.activities:snapshot()
-        local row = snapshot and snapshot.dungeons and snapshot.dungeons[1]
-        self:open(Model.initial(core.platform, member and member.level, row and row.dungeonKey))
+    -- Bottini and Guida stay on the same dungeon.
+    if not self.key or (Catalogue.chosen and Catalogue.chosen ~= self.key) then
+        self:open(Catalogue.chosen or Model.start(self.core, self:member()))
     end
     self:arrange()
     Portrait.settle(self.core.platform)

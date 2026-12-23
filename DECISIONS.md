@@ -717,3 +717,11 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
   - First time (nothing saved): the unknown recipes stay out, as they cannot be told apart, and the page says "Ricette conosciute non ancora lette" with an "Apri <professione>" button. The click (a hardware event) opens the window; once the read is saved, or after 6 s, Viperium closes it with `C_TradeSkillUI.CloseTradeSkill`. Never in combat, never over a window the player has open. Listing the whole catalogue as "da verificare" was rejected: about 200 rows, most of them already known, would not be honest about what is missing.
 - Simulated tests and offline previews only: **NOT RUN** on Forever. To check in game: open Ricette mancanti right after login (full list, no reading), then open Leatherworking (no reading, the list updates), and `PROBE learned` in Diagnostica (`165=saved:N`).
 
+## Dungeon strategy guide (owner request, 2026-12-23)
+
+- Owner: a page with the guide of the selected dungeon, for enemies and bosses, based on guides found online, with pictures to make it clear; layout left to Viperium.
+- A tab of its own (Avventure › Guida) with the layout of Bottini, because the two pages answer questions about the same dungeon. One selection for both; a button switches page and keeps the boss.
+- Pictures: the instance cover, the client's boss portraits and spell icons, and a drawing of the positions made of original shapes. No screenshot or map of a guide is used.
+- Thirteen plans instead of a drawing for each of 322 encounters: the drawing shows the rule that matters most (stay at the sides, spread, adds first), and the cards the exceptions.
+- Unknown is said, not filled in: encounters without a published guide show a neutral text, Classic-only ones carry a note.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

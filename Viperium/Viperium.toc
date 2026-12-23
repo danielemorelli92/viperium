@@ -7,6 +7,8 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\InterfaceIcons.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\Disc.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\GuideTokens.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\GuideFloor.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\BannerHome.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\BannerGuild.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\BannerProgression.tga
@@ -148,6 +150,11 @@ ProfessionCosts.lua
 RecipeSources.lua
 DungeonLoot.lua
 DungeonLootModel.lua
+DungeonGuide.lua
+DungeonGuideLow.lua
+DungeonGuideMid.lua
+DungeonGuideHigh.lua
+DungeonGuideRaids.lua
 RewardEvidence.lua
 RewardAccess.lua
 RewardDalaran.lua
@@ -233,7 +240,10 @@ ActivityDetails.lua
 ActivitiesView.lua
 BossPortrait.lua
 DungeonPickerView.lua
+DungeonStrip.lua
 DungeonLootView.lua
+DungeonGuideDiagram.lua
+DungeonGuideView.lua
 GuidamiFrame.lua
 RaceHud.lua
 ForeverProbe.lua
