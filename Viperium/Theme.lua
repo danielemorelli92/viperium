@@ -209,13 +209,38 @@ function Theme.gradient(texture, from, to, orientation)
 end
 
 -- Sizes a line in whole screen pixels, never under one, so thin edges do not
--- vanish when the UI scale puts them between pixels.
+-- vanish when the UI scale puts them between pixels. The size is worked out
+-- for the scale at that moment, so every line is remembered and sized again
+-- by Theme.refreshLines when the UI scale or the window changes; pixel-grid
+-- snapping is off on lines, because it rounds a line that sits between
+-- pixels down to nothing (the bottom edge of buttons went missing in game).
+local pixelLines = setmetatable({}, { __mode = "k" })
+
 function Theme.pixelSize(region, method, size)
     local util = PixelUtil
+    if region.SetSnapToPixelGrid then
+        region:SetSnapToPixelGrid(false)
+    end
+    if region.SetTexelSnappingBias then
+        region:SetTexelSnappingBias(0)
+    end
+    pixelLines[region] = { method, size }
     if util and util[method] and region.GetEffectiveScale then
         util[method](region, size, 1)
     else
         region[method](region, size)
+    end
+end
+
+function Theme.refreshLines()
+    local util = PixelUtil
+    if not util then
+        return
+    end
+    for region, entry in pairs(pixelLines) do
+        if util[entry[1]] and region.GetEffectiveScale then
+            util[entry[1]](region, entry[2], 1)
+        end
     end
 end
 
@@ -374,11 +399,11 @@ function Theme.surface(parent, onClick)
     local edge = Theme.rectangle(control, Theme.colors.divider, "BORDER")
     edge:SetPoint("BOTTOMLEFT")
     edge:SetPoint("BOTTOMRIGHT")
-    edge:SetHeight(1)
+    Theme.pixelSize(edge, "SetHeight", 1)
     local lip = Theme.rectangle(control, { 0.78, 0.82, 0.60, 0.10 }, "BORDER")
     lip:SetPoint("TOPLEFT", 1, 0)
     lip:SetPoint("TOPRIGHT", -1, 0)
-    lip:SetHeight(1)
+    Theme.pixelSize(lip, "SetHeight", 1)
     local hover = Theme.rectangle(control, Theme.colors.hover, "HIGHLIGHT")
     hover:SetAllPoints()
     control:SetHighlightTexture(hover, "BLEND")

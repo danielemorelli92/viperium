@@ -563,6 +563,7 @@ Fixtures.pageViewNames = {
     tournaments = "TournamentView",
     treasury = "TreasuryView",
     notifications = "InboxView",
+    notificationSettings = "InboxView",
     publicCopies = "PublicRelayView",
     options = "ReleaseView",
     administration = "AdminView",
@@ -806,7 +807,7 @@ function Fixtures.views(ui, client)
     page("eventi-tornei-nuovo", "tournaments", { "Nuovo torneo" })
     page("tesoro", "treasury")
     page("notifiche", "notifications")
-    page("notifiche-preferenze", "notifications", { "Preferenze" })
+    page("notifiche-preferenze", "notificationSettings")
     page("impostazioni-opzioni", "options")
     -- Resizing from the page itself keeps the options on screen.
     page("impostazioni-opzioni-compatta", "options", { "Grande", "Compatta" })

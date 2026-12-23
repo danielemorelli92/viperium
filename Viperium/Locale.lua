@@ -2470,6 +2470,7 @@ addon.L = {
         dungeonLoot = "Bottini",
         groups = "Gruppi",
         treasury = "Bottega",
+        notificationSettings = "Notifiche",
     },
     treasury = "Tesoro",
     treasuryBalance = "Il tuo saldo",
@@ -3149,6 +3150,8 @@ addon.L = {
         attackPowerVsMechanical = "Potenza d’attacco contro meccanici",
         attackPowerVsUndead = "Potenza d’attacco contro non morti",
     },
+    -- Notifications page (3.2.3)
+    noticeOptionsOpen = "Opzioni notifiche",
     upgradeProbeRatingStats = {
         expertise = "Perizia",
         parry = "Probabilità di parata",

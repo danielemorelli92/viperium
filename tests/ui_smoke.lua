@@ -3357,7 +3357,7 @@ assert(findControl(runtime.L.announcementPublish).visible)
 local copies = assert(findControl(runtime.L.publicCopies))
 copies.scripts.OnClick(copies)
 assert(findControl(runtime.L.relayRequest).visible)
-local notices = assert(findControl(runtime.L.notifications))
+local notices = assert(mainUi.tabs.notificationSettings)
 local settings = env.ViperiumDB["local"]
 local previousNotices = settings.notices[player.guid]
 local at = env.GetServerTime()
@@ -3368,7 +3368,18 @@ settings.notices[player.guid] = {
     { key = "noticeOrder", at = at, guild = "Other guild" },
 }
 minimap.scripts.OnClick(minimap, "RightButton")
-equal(notices.enabled, false)
+-- The inbox is a page of its own: no tab strip, no rail entry, and the
+-- Impostazioni tab "Notifiche" holds only the options.
+equal(mainUi.page, "notifications")
+assert(not shown(mainUi.tabStrip) and not shown(notices))
+assert(not mainUi.railItems.inbox)
+local optionsLink = assert(findControl(runtime.L.noticeOptionsOpen))
+optionsLink.scripts.OnClick(optionsLink)
+equal(mainUi.page, "notificationSettings")
+assert(shown(mainUi.tabStrip) and shown(notices) and notices.enabled == false)
+assert(not shown(mainUi.notifications.list) and shown(mainUi.notificationSettings.settingsPanel))
+minimap.scripts.OnClick(minimap, "RightButton")
+equal(mainUi.page, "notifications")
 -- The banner bell counts unread notices this guild can still open.
 assert(shown(mainUi.noticeBadge))
 equal(mainUi.noticeBadge.label.text, "1")

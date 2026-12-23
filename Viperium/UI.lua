@@ -57,7 +57,14 @@ local navigation = {
         key = "tools",
         label = "navigationSettings",
         tools = true,
-        pages = { "options", "notifications", "diagnostics", "publicCopies", "administration" },
+        pages = { "options", "notificationSettings", "diagnostics", "publicCopies", "administration" },
+    },
+    -- The inbox is a page of its own, opened from the bell: no rail entry.
+    {
+        key = "inbox",
+        label = "notifications",
+        hidden = true,
+        pages = { "notifications" },
     },
 }
 local pageGroups = {}
@@ -85,6 +92,7 @@ local pageViews = {
     rewardRecipeMaterials = addon.RewardRecipeMaterialsView,
     reputations = addon.ReputationView,
     notifications = addon.InboxView,
+    notificationSettings = addon.InboxView,
     announcements = addon.AnnouncementsView,
     publicCopies = addon.PublicRelayView,
     options = addon.ReleaseView,
@@ -206,9 +214,20 @@ local function makePage(ui, name)
             ui:refresh()
         end)
     elseif name == "notifications" then
-        return view.new(core, frame, heading, function(notice)
-            ui:openNotice(notice)
-        end)
+        return view.new(
+            core,
+            frame,
+            heading,
+            function(notice)
+                ui:openNotice(notice)
+            end,
+            "inbox",
+            function()
+                ui:navigate("notificationSettings")
+            end
+        )
+    elseif name == "notificationSettings" then
+        return view.new(core, frame, heading, nil, "settings")
     elseif name == "activities" then
         return view.new(core, frame, heading, function(dungeon)
             ui:navigate("groups")
@@ -833,7 +852,7 @@ function UI:buildNavigation(frame)
     Theme.line(rail, "RIGHT", colors.dividerStrong)
     self.rail, self.railItems, self.groupPages = rail, {}, {}
     for _, group in ipairs(navigation) do
-        if not group.tools then
+        if not group.tools and not group.hidden then
             self.railItems[group.key] = railItem(rail, group, function()
                 self:openGroup(group)
             end)
@@ -1053,6 +1072,7 @@ local bannerFiles = {
     events = "BannerEvents",
     treasury = "BannerTreasury",
     tools = "BannerHome",
+    inbox = "BannerHome",
 }
 
 function UI:refreshBannerArt(group)
@@ -1356,7 +1376,11 @@ function UI:build()
     frame:RegisterEvent("UI_SCALE_CHANGED")
     frame:SetScript("OnEvent", function()
         self:applyWindowBounds()
+        Theme.refreshLines()
     end)
+    -- The UI scale is often applied after the window is built: size the
+    -- one-pixel edges again whenever the window opens.
+    frame:HookScript("OnShow", Theme.refreshLines)
     frame:SetPoint(
         "CENTER",
         UIParent,
