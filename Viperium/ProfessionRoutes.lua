@@ -402,6 +402,22 @@ local function describe(id, route, index)
     return step
 end
 
+-- The taught recipes of every route, { [spell] = English name }, and the
+-- patterns its vendors sell, { [item] = true }.
+function Routes.learnable()
+    local taught, patterns = {}, {}
+    for _, route in pairs(routes) do
+        for _, row in ipairs(route) do
+            if not row.disenchant and not row.source then
+                taught[row[2]] = row[3]
+            elseif row.source == "vendor" and row.pattern then
+                patterns[row.pattern] = true
+            end
+        end
+    end
+    return taught, patterns
+end
+
 -- Adds the item IDs of every route's materials to `ids`.
 function Routes.materials(ids)
     for _, route in pairs(routes) do

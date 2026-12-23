@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Guidami and Progressione › Professioni show what a recipe costs before your first visit: "circa 40 argenti" from two Forever guides that agree, for Leatherworking and the five routed crafting professions, trainers and most vendor patterns. The price your trainer or merchant shows replaces it and stays saved. A recipe without a published price has no cost line.
+- Guidami asks first for what you are missing: "Procurati 219 × Thick Leather", with the bags, bank and mail counts, where to gather it and what it costs at the auction house. The bank becomes a stop after it. A bank stock read earlier counts even with the bank closed; a bank or mail not read yet, or changed since, still comes first.
+- Guidami tells you when the trainer at hand also teaches the next rank ("Già che ci sei: sblocca il grado fino a 300"), with its price, both before the trip and at the trainer's window.
+
 ## 3.2.3
 
 - Diagnostica › Log tecnico no longer records "L'accesso ai dati condivisi è stato sospeso" when the client briefly reports no guild (loading screens, zoning, reloads); only a real loss of access is logged.

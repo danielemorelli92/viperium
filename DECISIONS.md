@@ -645,3 +645,10 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - A reward sold at several levels is one row (`versions`), shown at the best level the character can use. Consumables (`minor`) are listed but never become the next goal.
 - Next goals and Home suggestions now also skip rewards of other classes.
 - Rewards without a Forever source or item ID are left out and listed in docs/FOREVER-REPUTATIONS.md, not guessed.
+
+## Listed learning prices and procuring first (owner request, 2026-12-23)
+
+- `ProfessionCosts.lua` holds published prices, which supersedes "recipe prices are never estimated": they are always shown with "circa". Sources: classicwowforever.com and timesaver.gg, equal wherever both list a price. The owner's trainer asked 36 silver for Nightscape Pants (listed 40) and 4 gold 50 silver for Artisan (listed 5 gold), which fits a 10% discount. foreverwiki.net and wow-forever.gg carry other figures labelled Classic data and were not used. Missing prices stay missing.
+- The step order of the Leatherworking batch: gather or auction purchase of the missing quantity, then bank and mail, then crafts. Missing = total - bags - last stock read in bank and mail. An unread or stale reserve is checked first, because the missing quantity is unknown. When only vendor supplies are missing, the bank stays first.
+- Guidami titles the step "Procurati" while the source is not chosen on the page; the page card keeps "Raccogli" beside its Raccogli/Asta switch.
+- The rank notice uses the open trainer's list, matched by the English service name the Italian client shows ("Artisan Leatherworking"), or the documented cap of the recipe's trainer. It needs the rank's level and skill.
