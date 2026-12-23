@@ -404,6 +404,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
     self.tip:SetPoint("TOPLEFT", self.tableHeader, "BOTTOMLEFT", 12, -14)
     self.tip:SetPoint("TOPRIGHT", self.tableHeader, "BOTTOMRIGHT", -12, -14)
     self.tip:SetJustifyV("TOP")
+    self.vacant = addon.PageParts.notice(self.table, "upgrades", 31)
     if self.activeSlotPilot then
         self.pilotBuildMenu = Picker.dropdown(
             pane,
@@ -3291,6 +3292,10 @@ function View:refreshList()
     if captionRoom > 0 and (tipTop or 31) + 12 + 16 > captionRoom then
         self.tip:SetShown(false)
     end
+    -- With no rows the caption is all there is to read: it moves to the middle.
+    local vacant = count == 0 and not self.initial and caption ~= ""
+    self.vacant:say(vacant and caption or nil)
+    self.tip:SetAlpha(vacant and 0 or 1)
     self:placeDetail()
     local detail = self.itemDetail
     local previous

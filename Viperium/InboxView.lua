@@ -99,9 +99,7 @@ function View.new(core, frame, heading, open, fixed, openSettings)
     self.list = list
     self.summary = list.count
     self.summary:SetTextColor(unpack(colors.goldTitle))
-    local empty = Theme.text(list, "body", colors.muted)
-    empty:SetPoint("TOP", list.header, "BOTTOM", 0, -40)
-    self.empty = empty
+    self.empty = addon.PageParts.notice(list, "notifications", sizes.panelHeader)
     self.previous = Theme.iconButton(list, "left", L.membersPrevious, 28, function()
         self.page = self.page - 1
         self:refresh()
@@ -396,8 +394,7 @@ function View:refresh(markRead)
     Theme.setText(self.filter.label, filterText)
     self.markRead:SetEnabled(unread > 0)
     self:layoutToolbar(width)
-    self.empty:SetShown(#rows == 0)
-    Theme.setText(self.empty, self.unreadOnly and L.noticeNoUnread or L.noNotifications)
+    self.empty:say(#rows == 0 and (self.unreadOnly and L.noticeNoUnread or L.noNotifications) or nil)
     self.summary:SetShown(offline > 0)
     Theme.setText(self.summary, offline > 0 and L.noticeOffline:format(offline) or "")
     for index, card in ipairs(self.cards) do

@@ -153,15 +153,17 @@ function ProfileView:buildHeader(back, openCrafting)
     end, 30)
     self.order:SetPoint("RIGHT", self.contact, "LEFT", -6, 0)
 
-    local hero = Theme.plate(pane)
-    hero:SetPoint("TOPLEFT", 0, -34)
-    hero:SetPoint("TOPRIGHT", 0, -34)
-    hero:SetHeight(67)
+    local band = addon.PageParts.band(pane, core, 67)
+    band:SetPoint("TOPLEFT", 0, -34)
+    band:SetPoint("TOPRIGHT", 0, -34)
+    band:show(addon.Art.picture("GuildFire"))
+    self.band = band
+    local hero = band.top
     self.avatar = Theme.roundAvatar(hero, 42)
     self.avatar:SetPoint("LEFT", 12, 0)
     self.name = label(hero, "GameFontNormalLarge", colors.text, 64, -13, 144)
     Theme.font(self.name, "panel")
-    self.bio = label(hero, "GameFontHighlight", colors.muted, 64, -36, 144)
+    self.bio = label(hero, "GameFontHighlight", colors.railText, 64, -36, 144)
     self.status = label(hero, "GameFontHighlight", colors.mint, 0, -14, 11)
     self.status:SetPoint("TOPLEFT", hero, "TOPRIGHT", -139, -14)
     self.status:SetJustifyH("RIGHT")
@@ -290,6 +292,7 @@ function ProfileView:buildList()
     self.listTitle = label(list, "GameFontNormalLarge", colors.gold, 0, -3)
     self.listNote = label(list, "GameFontHighlightSmall", colors.muted, 0, -27)
     self.listNote:SetWordWrap(true)
+    self.vacant = addon.PageParts.notice(list, "members", 24)
     self.listDate = label(list, "GameFontHighlightSmall", colors.muted, 0, -52)
     local function trainingTab(mode)
         self.trainingMode, self.page = mode, 1
@@ -719,7 +722,13 @@ function ProfileView:renderList(saved, current, width, progress)
     local height = top + math.ceil(count / columns) * 43
     local stamp = observedLine(self.core.platform, observedAt)
     setText(self.listTitle, title)
-    setText(self.listNote, note)
+    -- A section with nothing in it says so in the middle of the page.
+    local vacant = #entries == 0 and not training
+    setText(self.listNote, vacant and "" or note)
+    self.vacant:say(vacant and note or nil, not current and L.profileVacantHint or nil)
+    if vacant then
+        height = math.max(height, 200)
+    end
     self.listDate:SetShown(stamp ~= nil)
     setText(self.listDate, stamp or "")
     self.listDate:SetPoint("TOPLEFT", 0, -height - 2)

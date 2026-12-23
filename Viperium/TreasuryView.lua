@@ -201,9 +201,7 @@ function View:buildMovements(pane)
         row.meta:SetWordWrap(false)
         self.movementRows[index] = row
     end
-    self.movementsEmpty = Theme.text(movements.body, "body", colors.muted)
-    self.movementsEmpty:SetPoint("TOPLEFT", 0, -4)
-    self.movementsEmpty:SetPoint("RIGHT")
+    self.movementsEmpty = addon.PageParts.notice(movements.body, "treasury")
     self.movementsMore = Theme.text(movements.body, "meta", colors.muted)
     self.movementsMore:SetPoint("BOTTOMLEFT")
 end
@@ -352,6 +350,6 @@ function View:refresh()
         end
     end
     self.movements.count:SetText(#rows > 0 and tostring(#rows) or "")
-    Theme.setText(self.movementsEmpty, #rows == 0 and L.treasuryNoMovements or "")
+    self.movementsEmpty:say(#rows == 0 and L.treasuryNoMovements or nil, L.treasuryNoMovementsHint)
     Theme.setText(self.movementsMore, #rows > slots and ("+%d"):format(#rows - slots) or "")
 end

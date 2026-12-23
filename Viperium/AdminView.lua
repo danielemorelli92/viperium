@@ -217,7 +217,8 @@ function AdminView:attach(frame, heading, redraw)
     self.rankCaption = headerText(L.adminRankColumn)
     self.columns = editable()
     for _, column in ipairs(self.columns) do
-        column.caption = headerText(L.adminCapShort[column.definition.key])
+        column.caption = headerText("")
+        column.caption:SetText(L.adminCapShort[column.definition.key])
         column.caption:SetJustifyH("CENTER")
     end
     self.roleRows = {}
@@ -291,6 +292,7 @@ function AdminView:attach(frame, heading, redraw)
         report(core.release:setFloor(core.release.current.text))
     end, 30)
     self.raise:SetPoint("TOPLEFT", self.installedField, "BOTTOMLEFT", 0, -10)
+    self.raise:SetWidth(math.max(150, math.ceil(Theme.textWidth(self.raise.label, 7)) + 28))
     self.debugRule = Theme.rectangle(versions.body, colors.divider, "BORDER")
     self.debugRule:SetHeight(1)
     self.debugTitle = Theme.text(versions.body, "label", colors.muted)
@@ -302,6 +304,7 @@ function AdminView:attach(frame, heading, redraw)
     self.debugList:SetPoint("RIGHT")
     self.debugList:SetJustifyV("TOP")
     self.debugList:SetWordWrap(true)
+    self.debugList:SetSpacing(4)
 
     local scaglie = Theme.panel(content, L.adminScaglie)
     self.scaglie = scaglie
@@ -334,9 +337,14 @@ function AdminView:layoutTable(width)
     local sizes = Theme.sizes
     local count = #self.columns
     local inner = width - 2 * sizes.panelPadding
-    local role = math.max(72, math.min(96, math.floor(inner * 0.2)))
-    local cap = math.max(40, math.min(64, math.floor((inner - role - 110) / count)))
-    local rank = math.max(100, math.min(170, inner - role - cap * count))
+    local role = math.max(72, math.min(96, math.floor(inner * 0.16)))
+    -- A caption never runs into the next one.
+    local need = 40
+    for _, column in ipairs(self.columns) do
+        need = math.max(need, math.ceil(Theme.textWidth(column.caption, 6)) + 3)
+    end
+    local cap = math.max(need, math.min(64, math.floor((inner - role - 150) / count)))
+    local rank = math.max(90, math.min(190, inner - role - cap * count))
     local x = sizes.panelPadding
     self.roleCaption:ClearAllPoints()
     self.roleCaption:SetPoint("LEFT", x, 0)
@@ -366,7 +374,7 @@ function AdminView:layoutTable(width)
             cell:SetPoint("LEFT", capLeft + (index - 1) * cap + (cap - 36) / 2, 0)
         end
     end
-    return 2 * sizes.panelPadding + role + 100 + 40 * count
+    return 2 * sizes.panelPadding + role + rank + cap * count
 end
 
 function AdminView:layout(width, visible)
@@ -381,15 +389,17 @@ function AdminView:layout(width, visible)
     self.versions:ClearAllPoints()
     self.scaglie:ClearAllPoints()
     if wide then
-        local side = math.floor((width - 2 * gap) * 0.25)
-        local main = width - 2 * (side + gap)
-        height = math.max(tableHeight, sideHeight, visible)
+        -- The table, and the two short panels one above the other.
+        local side = math.floor((width - gap) * 0.36)
+        local main = width - side - gap
+        local versions = self.versionsHeight or 200
+        height = math.max(tableHeight, versions + gap + (self.scaglieHeight or 200), visible)
         self.permissions:SetPoint("TOPLEFT")
         self.permissions:SetSize(main, height)
         self.versions:SetPoint("TOPLEFT", main + gap, 0)
-        self.versions:SetSize(side, height)
-        self.scaglie:SetPoint("TOPLEFT", main + side + 2 * gap, 0)
-        self.scaglie:SetSize(side, height)
+        self.versions:SetSize(side, versions)
+        self.scaglie:SetPoint("TOPLEFT", main + gap, -versions - gap)
+        self.scaglie:SetSize(side, height - versions - gap)
         self:layoutTable(main)
     else
         self.permissions:SetPoint("TOPLEFT")

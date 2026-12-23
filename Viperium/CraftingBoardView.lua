@@ -131,16 +131,7 @@ function Board.new(view, pane)
     self.loader.pane:SetPoint("TOPLEFT", 12, -12)
     self.loader.pane:SetPoint("TOPRIGHT", -12, -12)
     self.loader.pane:SetHeight(108)
-    self.empty = CreateFrame("Frame", nil, list)
-    self.empty:SetPoint("TOPLEFT", 1, -1)
-    self.empty:SetPoint("TOPRIGHT", -1, -1)
-    self.empty:SetHeight(64)
-    local icon = Theme.icon(self.empty, "crafting", 24, colors.gold)
-    icon:SetPoint("LEFT", 14, 0)
-    self.emptyText = Theme.text(self.empty, "body", colors.muted)
-    self.emptyText:SetPoint("LEFT", 50, 0)
-    self.emptyText:SetPoint("RIGHT", -14, 0)
-    self.emptyText:SetWordWrap(true)
+    self.empty = addon.PageParts.notice(list, "crafting")
     for index = 1, maxRows do
         local row = orderRow(self, list)
         row:SetPoint("TOPLEFT", 1, -1 - (index - 1) * rowHeight)
@@ -397,8 +388,12 @@ function Board:refresh()
                 or L.craftNoArtisanRecipe
         end
     end
-    self.empty:SetShown(empty ~= nil)
-    Theme.setText(self.emptyText, empty or "")
+    self.empty:say(empty, isBoard and L.craftEmptyHint or nil)
+    if side and #rows == 0 then
+        -- Nothing to preview: the list takes the whole page.
+        self.listPanel:SetPoint("BOTTOMRIGHT", 0, 22)
+        self.listWidth = self.width or 600
+    end
     local pageCount = math.max(1, math.ceil(#rows / self.capacity))
     view.page = math.max(1, math.min(view.page, pageCount))
     for _, control in ipairs({ self.pageText, self.previous, self.next }) do

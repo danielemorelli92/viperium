@@ -2653,36 +2653,22 @@ for _, guild in pairs(env.ViperiumDB.guilds) do
 end
 world.now = world.now + finishedBy - env.GetServerTime() + 1
 tick()
-local function clickIn(parent, text)
-    for _, widget in ipairs(widgets) do
-        if widget.parent == parent and widget.text == text and widget.scripts.OnClick then
-            widget.scripts.OnClick(widget)
-            return widget
-        end
-    end
-    error("Missing control: " .. text)
-end
 assert(activeControl(runtime.L.calendarBack)).scripts.OnClick(assert(activeControl(runtime.L.calendarBack)))
 local pendingFilter = assert(findControl(runtime.L.competitionPending))
 assert(pendingFilter.visible)
-local function includesRow(parent, name)
+-- A competition shows as a clickable row with its title over the picture.
+local function includesRow(name)
     for _, widget in ipairs(widgets) do
-        if
-            widget.parent == parent
-            and widget.kind == "Button"
-            and widget.visible
-            and widget.text
-            and widget.text:find(name, 1, true)
-        then
+        if widget.text == name and widget.parent and widget.parent.scripts.OnClick and shown(widget) then
             return true
         end
     end
     return false
 end
-assert(not includesRow(pendingFilter.parent, "Raccolta modificata"))
+assert(not includesRow("Raccolta modificata"))
 pendingFilter.scripts.OnClick(pendingFilter)
-assert(includesRow(pendingFilter.parent, "Raccolta modificata"))
-assert(not includesRow(pendingFilter.parent, "Gara di prova"))
+assert(includesRow("Raccolta modificata"))
+assert(not includesRow("Gara di prova"))
 pendingFilter.scripts.OnClick(pendingFilter)
 local history = assert(findControl(runtime.L.competitionHistory))
 history.scripts.OnClick(history)
@@ -2694,7 +2680,9 @@ for _, widget in ipairs(widgets) do
         historyPane = widget.parent
     end
 end
-clickIn(assert(historyPane), runtime.L.calendarBack)
+assert(historyPane)
+local historyBack = assert(activeControl(runtime.L.calendarBack))
+historyBack.scripts.OnClick(historyBack)
 local tournamentsTab = assert(findControl(runtime.L.tournaments))
 equal(tournamentsTab.parent, competitionsTab.parent)
 assert(tournamentsTab.visible and competitionsTab.visible)
@@ -2731,8 +2719,9 @@ do
     assert(prizeLine)
     assert(shownText(runtime.L.scaglie:upper()))
 end
--- The board: banner with kicker and chips, stages and standings panels.
-assert(shownText(runtime.L.tournamentKicker))
+-- The board: banner with title and chips, stages and standings panels. This
+-- low window leaves the kicker out.
+assert(not shownText(runtime.L.tournamentKicker))
 assert(shownText("Torneo di collaudo"))
 assert(shownText(runtime.L.tournamentStagesDone:format(0, 0)))
 assert(shownText(runtime.L.tournamentStages:upper()))
@@ -3004,8 +2993,9 @@ do
     -- Events find the dungeon named in their place, or a zone for their kind.
     local Art = runtime.Art
     equal(Art.eventSubject("dungeon", "Ingresso di Maraudon").dungeonKey, "maraudon")
-    equal(Art.eventSubject("social", "").map, 1454)
-    equal(Art.eventSubject("dungeon", "ovunque"), nil)
+    equal(Art.eventSubject("social", "").file, Art.addonFile("GuildFire"))
+    equal(Art.eventSubject("dungeon", "ovunque").file, Art.addonFile("GuildFire"))
+    equal(Art.eventSubject("pvp", "").file, Art.addonFile("RepWarsong"))
     -- Class emblems replace the initial; an unknown class keeps it.
     local avatar = runtime.Theme.roundAvatar(env.UIParent, 32)
     Art.setPortrait(avatar, 8)

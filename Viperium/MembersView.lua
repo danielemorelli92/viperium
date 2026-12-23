@@ -334,10 +334,7 @@ function MembersView:build(frame, heading, openCrafting, openComparison)
     self:buildMemberFilters(filters)
     self:buildTable(directory)
     self:buildSide(directory)
-    self.empty = Theme.text(self.listPanel, "body", colors.muted)
-    self.empty:SetPoint("TOPLEFT", self.tableHeader, "BOTTOMLEFT", 12, -14)
-    self.empty:SetPoint("TOPRIGHT", self.tableHeader, "BOTTOMRIGHT", -12, -14)
-    self.empty:SetWordWrap(true)
+    self.empty = addon.PageParts.notice(self.listPanel, "members", Theme.sizes.tableHeader)
     -- Paging sits in the list header so every row of height goes to members.
     local header = self.tableHeader
     self.membersNext = Theme.iconButton(header, "right", L.membersNext, 22, function()
@@ -632,8 +629,7 @@ function MembersView:renderDirectory(members, full)
         or #filtered == 0 and self.memberFilter == "online" and count == 0 and not needed and self.memberQuery == "" and L.membersNobodyOnline
         or #filtered == 0 and L.membersNoMatches
         or nil
-    self.empty:SetShown(message ~= nil)
-    Theme.setText(self.empty, message or "")
+    self.empty:say(message, message == L.membersNoMatches and L.membersNoMatchesHint or nil)
     local listCaption
     if needed then
         listCaption = L.membersCanHelpCount:format(#filtered)

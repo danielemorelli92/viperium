@@ -214,11 +214,7 @@ function View:buildTable(pane)
         row:SetFontString(row.name)
         self.rows[index] = row
     end
-    self.body = Theme.text(list, "body", colors.muted)
-    self.body:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 12, -12)
-    self.body:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", -12, -12)
-    self.body:SetJustifyV("TOP")
-    self.body:SetWordWrap(true)
+    self.body = addon.PageParts.notice(list, "crafting", Theme.sizes.tableHeader)
     self.loading = addon.LoadingView.new(list)
     self.loading.pane:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 12, -12)
     self.loading.pane:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", -12, -12)
@@ -587,8 +583,7 @@ function View:refreshList(at)
             and L.recipeSearchEmpty
         or status and #entries == 0 and L[status]
         or ""
-    Theme.setText(self.body, initial and "" or message)
-    self.body:SetShown(#entries == 0)
+    self.body:say(#entries == 0 and not initial and message or nil)
     local selected = self.selection and self.selection.item
     for index, row in ipairs(self.rows) do
         local entry = index <= pageSize and shown[(self.page - 1) * pageSize + index]
@@ -889,8 +884,7 @@ function View:refresh()
         if self.core.state ~= "authorized" then
             self.selection, self.status, self.skill, self.profession = nil, nil, nil, nil
         end
-        self.body:Show()
-        Theme.setText(self.body, L.unavailable)
+        self.body:say(L.unavailable)
     else
         if not self.nextRecovery or at >= self.nextRecovery then
             self.nextRecovery = at + 300
