@@ -102,3 +102,81 @@ test("navigation watches journal quests once and opens the map only when useful"
     equal(done.map, true)
     equal(next(Navigation.track(core, nil)), nil)
 end)
+
+test("trainers follow the hearthstone's city when it teaches the rank", function()
+    local Advice = addon.ProfessionAdvice
+    local function npc(...)
+        local source = Advice.localTrainer(...)
+        return source and source.npc
+    end
+    local karolek = { map = 1454, npc = "Karolek" }
+    equal(npc(165, karolek, 150, 1456), "Una")
+    equal(npc(165, karolek, 150, nil), "Karolek")
+    -- Undercity trains Leatherworking to 150 only: Expert stays with Una.
+    equal(npc(165, { map = 1456, npc = "Una" }, 225, 1458), "Una")
+    equal(npc(165, { map = 1444, npc = "Hahrana Ironhide" }, 300, 1456), "Hahrana Ironhide")
+    equal(npc(186, { map = 1454, npc = "Makaru" }, 300, 1456), "Brek Stonehoof")
+    -- Books, quests and trainers outside the tables have one place.
+    local quest = { map = 1417, npc = "Doctor Gregory Victor", quest = 6622 }
+    equal(Advice.localTrainer(129, quest, 300, 1456), quest)
+    local alliance = { map = 1455, npc = "Bengus Deepforge" }
+    equal(Advice.localTrainer(164, alliance, 225, 1456), alliance)
+    -- Recipes: a trainer of the needed rank, or the documented NPC alone.
+    equal(Advice.recipeTrainer(165, 30, nil, 1456).npc, "Una")
+    equal(Advice.recipeTrainer(165, 30, nil, nil).npc, "Karolek")
+    equal(Advice.recipeTrainer(165, 185, nil, 1454).map ~= 1454, true)
+    equal(Advice.recipeTrainer(165, 205, "Hahrana Ironhide", 1456).map, 1444)
+end)
+
+test("Traccia focuses the quest, says so and the next step opens the map", function()
+    local state = { quests = { [77] = 0 } }
+    local core, calls = client(state)
+    local api = core.platform.api
+    local focused
+    api.C_SuperTrack.SetSuperTrackedQuestID = function(id)
+        focused = id
+    end
+    api.C_SuperTrack.GetSuperTrackedQuestID = function()
+        return focused
+    end
+    api.QuestMapFrame_OpenToQuestDetails = function(id)
+        calls[#calls + 1] = "quest:" .. id
+    end
+    local row = { id = 77, name = "Seed of Life", map = 1443 }
+    core.activities = {
+        snapshot = function()
+            return { quests = { row } }
+        end,
+    }
+    local refreshed, lines = 0, {}
+    local view = setmetatable({
+        core = core,
+        tracked = {},
+        refresh = function()
+            refreshed = refreshed + 1
+        end,
+    }, addon.RewardExperienceView)
+    local printLine = addon.Widgets.printLine
+    addon.Widgets.printLine = function(message)
+        lines[#lines + 1] = message
+    end
+    -- Watched by the client already, but not the followed quest.
+    equal(view:isTracked(row), false)
+    view:trackNextStop()
+    equal(focused, 77)
+    equal(view:isTracked(row), true)
+    equal(calls[#calls], "quest:77")
+    equal(lines[1], addon.L.experienceTrackDone:format("Seed of Life"))
+    -- A second press opens the map again instead of doing nothing.
+    view:trackNextStop()
+    equal(#calls, 2)
+    -- Following something else frees the button.
+    focused = 5
+    equal(view:isTracked(row), false)
+    state.combat = true
+    view:trackNextStop()
+    equal(#calls, 2)
+    equal(lines[#lines], addon.L.experienceTrackCombat)
+    equal(refreshed, 2)
+    addon.Widgets.printLine = printLine
+end)

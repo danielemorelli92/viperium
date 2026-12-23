@@ -509,3 +509,8 @@ Use a lightweight guild board for opt-in quest matching, single-quest help, dung
 - Item cache generation raised from 256 to 1024 entries: the catalogue of a level (each item under its ID and its link) overflowed two 256-entry generations, so every pass and every profile switch read items again.
 - The item detail shows the catalogue routes and bag/bank copies of an estimate too (no action buttons for a manual estimate).
 - Verified with a parametrized fixture (`tests/upgrade_profiles.lua`): Warrior, Paladin, Hunter, Rogue, Priest, Shaman, Mage, Warlock and Druid, automatic and every menu profile, each gets neck, cloak, chest, ring and trinket suggestions. Simulated tests only: **NOT RUN** on Forever.
+## Tracking and trainers (in-game report on 3.0.7, 2026-12-23)
+
+- A press on "Traccia" or "Traccia la prossima tappa" may set `C_SuperTrack.SetSuperTrackedQuestID`: the press is the player's request, like Guidami's. It replaces the earlier "super tracking is never set" for journal quests only; user waypoints keep the ownership rule and are never super tracked.
+- Trainers: the capital of the hearthstone (`GetBindLocation`, city or English district name) when it teaches the needed cap, else the documented trainer. The player's position is not used: automatic refreshes make no map query. Silken Thread vendors keep their earlier order (current capital, hearthstone, Orgrimmar).
+- Recipes with one documented trainer keep it. Una's list (icy-veins NPC 3007) has no Nightscape Pants; Wowhead Forever comments place it with Hahrana Ironhide, Camp Mojache.
