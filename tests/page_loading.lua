@@ -185,6 +185,7 @@ local loadingKeys = {
     "dashboardLoading",
     "dashboardRefreshing",
     "loadingGuild",
+    "reputationItemLoading",
 }
 local loadingTexts = {}
 for _, key in ipairs(loadingKeys) do
@@ -230,6 +231,11 @@ local instant = {
     ["progressione-equipaggiamento-offerte"] = true,
     ["avventure-spedizioni"] = true,
     ["home"] = true,
+    ["home-reputazioni"] = true,
+    ["progressione-reputazioni"] = true,
+    ["progressione-reputazioni-dettaglio"] = true,
+    ["progressione-reputazioni-ricompense"] = true,
+    ["progressione-reputazioni-ricompense-oggetto"] = true,
     ["eventi-calendario"] = true,
     ["eventi-calendario-agenda"] = true,
 }

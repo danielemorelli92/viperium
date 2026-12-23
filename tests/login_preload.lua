@@ -16,7 +16,10 @@
 --   background, the page resumes it and shows a list at once or within
 --   seconds, never goes back to loading and settles;
 -- * a row picked on the provisional list keeps its docked detail while the
---   list fills, the pass publishes and later passes run.
+--   list fills, the pass publishes and later passes run;
+-- * reputation rewards that improve the character: Home shows them and
+--   Ricompense "Per me" its names as soon as the window opens; standing,
+--   gear and level changes update them in place (3.2.4).
 bit = require("bit")
 
 local measure = arg and arg[1] == "--measure"
@@ -38,6 +41,19 @@ local World = assert(loadfile("tests/world.lua"))(addon)
 local Client = assert(loadfile("tests/preview_client.lua"))()
 local fixtures = assert(loadfile("tests/preview_fixtures.lua"))()
 local RecipeWorld = assert(loadfile("tests/recipe_world.lua"))()
+
+-- Every reward item of the reputation guide, each level version included.
+local reputationRewards = {}
+for _, faction in ipairs(addon.ReputationGuide.factions) do
+    for _, reward in ipairs(faction.rewards) do
+        if not reward.skill and not reward.minor then
+            reputationRewards[reward.item] = true
+            for _, version in ipairs(reward.versions or {}) do
+                reputationRewards[version[2]] = true
+            end
+        end
+    end
+end
 
 local function boot(savedDB, options)
     options = options or {}
@@ -199,6 +215,13 @@ local function boot(savedDB, options)
             end
             subclass = 0
             name = ("Worn %d"):format(id)
+        elseif options.reputationUpgrades and reputationRewards[id] then
+            -- Reputation rewards above the worn level-40 gear (section 8).
+            level = 52
+            required = 48
+            slot = armorSlots[id % #armorSlots + 1]
+            subclass = (slot == "INVTYPE_CLOAK" or slot == "INVTYPE_NECK") and 0 or 2
+            name = ("Reputation %d"):format(id)
         elseif id > 0 and id < 900000 then
             -- Quest rewards and crafted pieces named by the reader: plain level-30
             -- items of the slot the reviewed list gives them, or of their ID.
@@ -1270,6 +1293,182 @@ do
     check(skipped >= 1, "no provisional refresh without a change was skipped")
     check(rebuilds <= 30, ("the list was made again %d times in about a minute"):format(rebuilds))
     check(laterPass, "no later pass ran with the detail open")
+end
+
+-- 8. Reputation items at login (3.2.4) -----------------------------------------------------------
+
+-- Reputation rewards that improve the druid: the preload compares them, so
+-- the Home reputation items and the Ricompense "Per me" names are there the
+-- moment the window opens; level, gear and standing changes update them in
+-- place, in the background.
+local function homeReputations(ui)
+    local count = 0
+    for _, row in ipairs(ui.dashboard and ui.dashboard.rows or {}) do
+        if row.section == "reputations" and row:IsShown() then
+            count = count + 1
+        end
+    end
+    return count
+end
+
+local function openHome(session)
+    local ui = session.ui()
+    ui:show()
+    ui:navigate("overview")
+    -- The reputations section leads, so every one of its items has room.
+    local home = ui.dashboard
+    home:layout().focus = "reputations"
+    home:refresh(true)
+    session.client.settle()
+    return ui
+end
+
+-- Ricompense "Per me" of every reputation: rows shown and rows still loading.
+local function rewardNames(session, ui)
+    local L = session.runtime.L
+    ui:navigate("reputations")
+    session.client.settle()
+    local view = ui.reputations
+    view:show("rewards")
+    local shown, loading = 0, 0
+    for _, status in ipairs(view.rows or {}) do
+        view:select(status.faction.id)
+        session.client.settle()
+        local page = view.rewardsPage
+        check(page.mine, "the Ricompense tab did not start on Per me")
+        for _, row in ipairs(page.rows) do
+            if row:IsShown() then
+                shown = shown + 1
+                loading = loading + (row.name:GetText() == L.reputationItemLoading and 1 or 0)
+            end
+        end
+    end
+    return shown, loading
+end
+
+local reputationDB
+do
+    local session = login(nil, { reputationUpgrades = true })
+    local preloadTime = until_(session, preloadOver(session), Preload.cap + 10)
+    local preload = session.core.preload
+    local step = preload.steps[#preload.steps]
+    local gains = session.core.reputationGains
+    local found = 0
+    for _ in pairs(gains:current() or {}) do
+        found = found + 1
+    end
+    local ui = openHome(session)
+    local atOpen = homeReputations(ui)
+    local wait = until_(session, function()
+        return homeReputations(ui) > 0
+    end, 20)
+    local shown, loading = rewardNames(session, ui)
+    report[#report + 1] = ("reputation items, cold login: preload %.1fs, step %s after %.1fs, %d improving rewards, Home items at open %d (wait %.1fs), Ricompense Per me %d rows, %d loading"):format(
+        preloadTime,
+        step.state,
+        step.finishedAt or -1,
+        found,
+        atOpen,
+        wait,
+        shown,
+        loading
+    )
+    check(step.definition.key == "reputations", "the preload has no reputations step")
+    check(step.state == "done", "the reputations step did not complete: " .. step.state)
+    check(found > 0, "the preload found no reputation reward that improves the character")
+    check(atOpen > 0, "the Home reputation items were not there when Home opened")
+    check(shown > 0 and loading == 0, ("Ricompense Per me waited for %d item names"):format(loading))
+
+    -- Reads still arriving are saved too, as in section 1.
+    session.run(5)
+    session.fire("PLAYER_LOGOUT")
+    reputationDB = session.env.ViperiumDB
+end
+
+do
+    -- Warm login: the saved reads make the step a local pass.
+    local session = login(reputationDB, { reputationUpgrades = true })
+    local preloadTime = until_(session, preloadOver(session), Preload.cap + 10)
+    local preload = session.core.preload
+    local step = preload.steps[#preload.steps]
+    local preloadRequests = requests(session)
+    local gains = session.core.reputationGains
+    local ui = openHome(session)
+    local atOpen = homeReputations(ui)
+    local shown, loading = rewardNames(session, ui)
+    report[#report + 1] = ("reputation items, warm login: preload %.1fs, step %s after %.1fs, %d client requests by the preload, Home items at open %d, Ricompense Per me %d rows, %d loading"):format(
+        preloadTime,
+        step.state,
+        step.finishedAt or -1,
+        preloadRequests,
+        atOpen,
+        shown,
+        loading
+    )
+    check(step.state == "done", "the warm reputations step did not complete")
+    check(preloadRequests <= 5, "the warm preload asked the client again: " .. preloadRequests)
+    check(atOpen > 0, "the Home reputation items were not there after the warm preload")
+    check(shown > 0 and loading == 0, "Ricompense Per me waited for item names after the warm preload")
+
+    -- Changes after the preload: the rows stay on screen while the
+    -- comparisons run again in the background.
+    ui:navigate("overview")
+    session.client.settle()
+    local service = session.core.upgrades
+    -- Comparisons made for the reputation items (the Per me scan of the
+    -- equipment page has its own, not counted here).
+    local measured, inside = 0, false
+    local measureItem = service.measure
+    service.measure = function(...)
+        measured = measured + (inside and 1 or 0)
+        return measureItem(...)
+    end
+    local stepGains = gains.step
+    gains.step = function(...)
+        inside = true
+        local result, over = stepGains(...)
+        inside = false
+        return result, over
+    end
+    local function follow(seconds)
+        local gaps, revision = 0, gains.revision
+        local start = session.clock()
+        local over
+        for _ = 1, math.floor(seconds * 10 + 0.5) do
+            session.frame()
+            gaps = gaps + (homeReputations(ui) == 0 and 1 or 0)
+            if not over and gains.revision ~= revision then
+                over = session.clock() - start
+            end
+        end
+        return gaps, over
+    end
+    -- A standing change compares nothing again.
+    session.fire("UPDATE_FACTION")
+    local factionGaps, factionPass = follow(3)
+    local factionMeasures = measured
+    -- New gear or a new build: a new pass, the old items stay meanwhile.
+    service:dirty(true)
+    local gearGaps, gearPass = follow(15)
+    -- A level-up: a new pass for the new level.
+    session.player.level = 50
+    session.fire("PLAYER_LEVEL_UP", 50)
+    local levelGaps, levelPass = follow(15)
+    report[#report + 1] = ("reputation items after login: standing change %d comparisons, gear change pass %.1fs, level-up pass %.1fs, frames without items %d/%d/%d"):format(
+        factionMeasures,
+        gearPass or -1,
+        levelPass or -1,
+        factionGaps,
+        gearGaps,
+        levelGaps
+    )
+    check(factionMeasures == 0 and factionPass == nil, "a standing change compared the rewards again")
+    check(gearPass ~= nil, "a gear change did not compare the rewards again in the background")
+    check(levelPass ~= nil and gains.level == 50, "a level-up did not compare the rewards again")
+    check(
+        factionGaps + gearGaps + levelGaps == 0,
+        "the Home reputation items disappeared while the comparisons ran again"
+    )
 end
 
 local text = table.concat(report, "\n")
