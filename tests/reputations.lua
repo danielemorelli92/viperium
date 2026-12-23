@@ -221,6 +221,27 @@ test("the class filter reads item types and the classes a trinket names", functi
     equal(use[272107], "no")
 end)
 
+test("every picture of a profession, a competition or an event ships with the addon", function()
+    local toc = assert(io.open("Viperium/Viperium.toc", "rb"))
+    local listed = toc:read("*a")
+    toc:close()
+    local Art = addon.Art
+    local names = { "GuildFire", "EventTrophy" }
+    for _, set in ipairs({ Art.professionPictures, Art.competitionPictures }) do
+        for _, name in pairs(set) do
+            names[#names + 1] = name
+        end
+    end
+    for _, name in ipairs(names) do
+        assert(listed:find("\\" .. name .. ".tga", 1, true), name)
+        assert(io.open("Viperium/" .. name .. ".tga", "rb"), name):close()
+    end
+    equal(#Art.competitionPictures, #L.competitionKinds)
+    -- An unknown profession or competition still has a picture.
+    equal(Art.professionPicture(1), Art.picture("GuildFire"))
+    equal(Art.competitionPicture(99), Art.picture("EventTrophy"))
+end)
+
 local Journey = addon.ReputationJourney
 
 test("every reputation has a complete guide whose data and Italian texts match", function()

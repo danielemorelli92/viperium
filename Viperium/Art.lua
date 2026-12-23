@@ -70,6 +70,43 @@ function Art.reputationFile(id)
     return file
 end
 
+-- Original pictures of the professions, the competitions and the guild. The
+-- forge and the workshop share the instance pictures that show an anvil and
+-- the gears, battlegrounds the banner of the Warsong Outriders.
+Art.professionPictures = {
+    [129] = "ProfFirstAid",
+    [164] = "CoverBlackrockDepths",
+    [165] = "ProfLeather",
+    [171] = "ProfAlchemy",
+    [182] = "ProfHerbalism",
+    [185] = "ProfFishing",
+    [186] = "ProfMining",
+    [197] = "ProfTailoring",
+    [202] = "CoverGnomeregan",
+    [333] = "ProfEnchanting",
+    [356] = "ProfFishing",
+    [393] = "ProfLeather",
+}
+-- In the order of Locale competitionKinds.
+Art.competitionPictures =
+    { "ProfFishing", "ProfHerbalism", "EventHunt", "EventDuel", "EventTrophy", "RepWarsong" }
+
+--- The path of a wide picture by its name, ready for a banner.
+function Art.picture(name)
+    local file = Art.addonFile(name)
+    covers[file] = covers[file] or { aspect = 6, focus = 0.66 }
+    return file
+end
+
+--- The picture of a profession by skill line; the guild fire for others.
+function Art.professionPicture(id)
+    return Art.picture(Art.professionPictures[id] or "GuildFire")
+end
+
+function Art.competitionPicture(kind)
+    return Art.picture(Art.competitionPictures[kind] or "EventTrophy")
+end
+
 --- Crops the subject of an original picture as a square, for a list row.
 function Art.thumbnail(texture, file)
     local cover = covers[file]
@@ -440,16 +477,6 @@ function Art.dungeonSubject(key)
     return { dungeonKey = key, map = instance.map, zone = instance.zone, icon = "dungeon" }
 end
 
--- Icons of the competition kinds (Locale competitionKinds order).
-Art.competitionIcons = {
-    icons .. "Trade_Fishing",
-    icons .. "INV_Misc_Bag_10",
-    icons .. "Ability_Tracking",
-    icons .. "Ability_DualWield",
-    icons .. "INV_Misc_Note_01",
-    icons .. "INV_BannerPVP_01",
-}
-
 --- A small framed icon: a thin gold edge around a game icon.
 function Art.iconTile(parent, size)
     local tile = CreateFrame("Frame", nil, parent)
@@ -467,11 +494,11 @@ function Art.setIconTile(tile, file)
     tile:SetShown(file ~= nil and Art.setFirst(tile.icon, { file }) ~= nil)
 end
 
--- Zones behind an event whose place names no catalogued dungeon.
-local eventMaps = { pvp = 1459, social = 1454, custom = 1454, progression = 1454, competition = 1456 }
+-- Pictures of an event whose place names no catalogued dungeon.
+local eventPictures = { pvp = "RepWarsong", competition = "EventTrophy" }
 
 --- The banner subject for a calendar event: the dungeon whose name appears
---- in its place, otherwise a zone that fits its kind.
+--- in its place, otherwise a picture that fits its kind.
 function Art.eventSubject(kind, location)
     local text = type(location) == "string" and location:lower() or ""
     local instances = addon.DungeonData and addon.DungeonData.instances or {}
@@ -489,8 +516,7 @@ function Art.eventSubject(kind, location)
             return Art.dungeonSubject(best)
         end
     end
-    local map = eventMaps[kind]
-    return map and { map = map } or nil
+    return { file = Art.picture(eventPictures[kind] or "GuildFire") }
 end
 
 -- Role icons for the equipment pages; a Druid gets its forms.

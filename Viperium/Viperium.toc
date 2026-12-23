@@ -73,6 +73,18 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\RepTimbermaw.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\RepWarsong.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\RepWatchers.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\EventDuel.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\EventHunt.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\EventTrophy.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\GuildFire.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfAlchemy.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfEnchanting.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfFirstAid.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfFishing.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfHerbalism.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfLeather.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfMining.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\ProfTailoring.tga
 ## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
@@ -215,6 +227,7 @@ Theme.lua
 LoadingView.lua
 Widgets.lua
 Art.lua
+PageParts.lua
 GroupParts.lua
 GroupHud.lua
 GroupAlert.lua
