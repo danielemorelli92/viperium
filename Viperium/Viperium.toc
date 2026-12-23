@@ -64,10 +64,13 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\RepEverlook.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\RepFrostwolf.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\RepGadgetzan.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepGelkis.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\RepHyjal.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepMagram.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\RepNightclaw.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\RepPowderfuse.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\RepRatchet.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepRavasaur.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\RepSupply.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\RepThorium.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\RepTimbermaw.tga

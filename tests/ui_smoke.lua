@@ -3175,6 +3175,7 @@ do
     equal(looted.key, "razorfenDowns")
     equal(looted.group.name, "Amnennar the Coldbringer")
     -- An encounter no guide describes says so and draws nothing.
+    runtime.DungeonGuide.get("zulfarrak").bosses[10081] = nil
     guide:open("zulfarrak", { index = 1 })
     equal(guide.chosen.kind, "overview")
     pick("Dustwraith")

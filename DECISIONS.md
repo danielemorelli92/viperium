@@ -787,6 +787,15 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Unknown is said, not filled in: encounters without a published guide show a neutral text, Classic-only ones carry a note.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
+## Data completion (owner request, 2026-12-23)
+
+- Owner: complete what is missing, check the data, find what can be found online.
+- A value goes in only with a source: a missing boss level or recipe price stays missing. Where two sources disagree, docs/FOREVER-REPUTATIONS.md and REFERENCES.md say which one was taken.
+- Quest reputation follows QuestieDB's Forever data, checked on a sample against Wowhead Forever, instead of the older guides.
+- Only reputations with a reward worth buying get a guide. Gelkis and Magram are both listed, because their recipes serve different professions.
+- Riverglades is an ordinary zone now: the special case for one journal quest is gone.
+- Simulated tests only: **NOT RUN** on Forever.
+
 ## Group search rethought (owner request, 2026-12-23)
 
 - Owner: a minimap button while searching, sounds, richer pages, a notice to everybody of the right level, more important and with the reason when the dungeon is useful to the reader; no open world PvP; clearer labels.

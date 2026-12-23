@@ -330,6 +330,23 @@ test("the step of the one-time quests follows the quest log", function()
     equal(status.step.index, 2)
 end)
 
+test("the centaur clans start above Neutral and exclude each other", function()
+    local context = { level = 40, skills = { [333] = 150 } }
+    context.completed = function(id)
+        return id == 94872
+    end
+    local status = Guide.status(Guide.faction(92), nil, context)
+    equal(status.standing, 2000)
+    equal(status.target, 6)
+    -- An enchanter gets the recipes sooner with the Gelkis.
+    equal(Guide.status(Guide.faction(93), nil, context).target, 8)
+    for _, row in ipairs((Journey.quests(92, 4, context))) do
+        if row.quest.id == 94873 then
+            equal(row.state, "done")
+        end
+    end
+end)
+
 test("phases follow the standing and count the completions left in each", function()
     local context = { level = 60, skills = {} }
     local status = Guide.status(Guide.faction(576), standing(4, 1850), context)

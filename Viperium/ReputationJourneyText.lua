@@ -23,6 +23,7 @@ L.reputationChapterInfo = {
     quests = "%d fatte su %d",
     sources = "%d ripetibili",
     noSources = "Nessuna nota",
+    noQuests = "Solo ripetibili",
     tips = "%d da sapere",
     people = "%d da conoscere",
     rewards = "%d per te su %d",
@@ -40,6 +41,7 @@ L.reputationQuestStates = {
     done = "Fatte",
 }
 L.reputationQuestPoints = "Altri %s punti dalle missioni"
+L.reputationQuestNone = "Nessuna missione da fare una volta sola: contano quelle ripetibili."
 L.reputationQuestPartial = "Elenco non completo: in zona trovi altre missioni."
 L.reputationSourceGain = "+%s"
 L.reputationSourceLevel = "Dal livello %d"
@@ -959,6 +961,146 @@ L.reputationJourney = {
                 "Unnerving Silence e A Sacrifice in Vain si escludono: basta prenderne una.",
             },
             { "bag", "Il venditore si sblocca", "Vayn Moongaze vende solo dopo Mercy Falls on Deaf Ears." },
+        },
+    },
+    [92] = {
+        phases = {
+            {
+                "Scegli il clan",
+                "Gelkis Alliance, poi i centauri Magram e Buying Friendship: Gelkis. Si parte da Neutral, a 2.000 punti.",
+            },
+            {
+                "Missioni del clan",
+                "Le missioni di Desolace valgono da 500 a 1.000 punti. I centauri Magram contano fino a Honored.",
+            },
+            {
+                "Totem e Shen'dralas",
+                "A Honored si apre la catena di Nerlokh a Shen'dralas, che finisce con Khan Jehn: 6.000 punti. Il resto viene dai totem.",
+            },
+        },
+        sources = {
+            {
+                "Centauri Magram",
+                "Magram Village, a sud-est di Desolace. Ogni uccisione toglie punti con i Magram.",
+            },
+            {
+                "Economic Warfare",
+                "Si apre dopo Buying Friendship. I Carved Centaur Totem cadono dai centauri di Desolace e si possono comprare.",
+            },
+        },
+        people = {
+            "Prima missione, a Ghost Walker Post",
+            "Missioni di Desolace",
+            "Ricette e totem",
+            "Missioni di Shen'dralas",
+        },
+        tips = {
+            {
+                "warn",
+                "Uno esclude l'altro",
+                "Ogni punto con i Gelkis ne costa 5 con i Magram. Scegli in base alla tua professione prima di cominciare.",
+            },
+            {
+                "gold",
+                "Gelkis o Magram?",
+                "A Honored i Gelkis hanno le ricette per incantatori, conciatori e sarti. Le altre ricette arrivano a Exalted e costano 60 totem.",
+            },
+            {
+                "bag",
+                "Conta i totem",
+                "Una ricetta costa 15 totem a Honored e 60 a Exalted, oltre a quelli consegnati.",
+            },
+        },
+    },
+    [93] = {
+        phases = {
+            {
+                "Scegli il clan",
+                "Magram Alliance, poi i centauri Gelkis e Buying Friendship: Magram. Si parte da Neutral, a 2.000 punti.",
+            },
+            {
+                "Missioni del clan",
+                "Le missioni di Desolace valgono da 500 a 1.000 punti. I centauri Gelkis contano fino a Honored.",
+            },
+            {
+                "Totem e Shen'dralas",
+                "A Honored si apre la catena di Orgrul a Shen'dralas, che finisce con Khan Jehn: 6.000 punti. Il resto viene dai totem.",
+            },
+        },
+        sources = {
+            {
+                "Centauri Gelkis",
+                "Gelkis Village, a sud-ovest di Desolace. Ogni uccisione toglie punti con i Gelkis.",
+            },
+            {
+                "Economic Warfare",
+                "Si apre dopo Buying Friendship. I Carved Centaur Totem cadono dai centauri di Desolace e si possono comprare.",
+            },
+        },
+        people = {
+            "Prima missione, a Ghost Walker Post",
+            "Missioni di Desolace",
+            "Ricette e totem",
+            "Missioni di Shen'dralas",
+        },
+        tips = {
+            {
+                "warn",
+                "Uno esclude l'altro",
+                "Ogni punto con i Magram ne costa 5 con i Gelkis. Scegli in base alla tua professione prima di cominciare.",
+            },
+            {
+                "gold",
+                "Magram o Gelkis?",
+                "A Honored i Magram hanno le ricette per alchimisti, fabbri e ingegneri. Le altre ricette arrivano a Exalted e costano 60 totem.",
+            },
+            {
+                "bag",
+                "Conta i totem",
+                "Una ricetta costa 15 totem a Honored e 60 a Exalted, oltre a quelli consegnati.",
+            },
+        },
+    },
+    [630] = {
+        phases = {
+            {
+                "Carne per i ravasaur",
+                "Solo Ravasaur Provisions all'inizio. Da 1.500 punti Mor'vek aggiunge Silithid Intrusion: falle insieme.",
+            },
+            { "Due missioni a giro", "Carne e silithid insieme valgono 100 punti a giro." },
+            {
+                "Verso la cavalcatura",
+                "A Honored si aggiunge Stomping Giants. Da Neutral a Exalted servono 840 consegne in tutto.",
+            },
+        },
+        sources = {
+            {
+                "Ravasaur Provisions",
+                "5 Diemetradon Meat e 5 Pterrordax Meat, da diemetradon e pterrordax di Un'Goro.",
+            },
+            {
+                "Silithid Intrusion",
+                "5 Gorishi Wasp e 5 Gorishi Tunneler a The Slithering Scar. Si apre a 1.500 punti.",
+            },
+            { "Stomping Giants", "8 stegodon a Terror Run: sono forti, meglio in gruppo." },
+        },
+        people = { "Tutte le missioni, a est di Un'Goro" },
+        tips = {
+            {
+                "time",
+                "Tutto si ripete",
+                "Le tre missioni si rifanno subito, senza attendere il giorno dopo.",
+            },
+            {
+                "group",
+                "Vai in gruppo",
+                "Uccisioni e nemici da colpire si dividono: a Terror Run un gruppo fa molto prima.",
+            },
+            {
+                "note",
+                "Raptor Riding non serve",
+                "Dal 17 dicembre 2026 tutta l'Orda può usare il Whistle of the Venomhide Ravasaur, dal livello 60.",
+            },
         },
     },
 }

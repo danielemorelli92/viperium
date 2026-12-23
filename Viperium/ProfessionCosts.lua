@@ -4,9 +4,15 @@ local _, addon = ...
 -- and a merchant for a pattern (by item). Read on 23 December 2026 from
 --   https://classicwowforever.com/professions/<profession>/leveling/
 --   https://timesaver.gg/tools/wow-forever/professions/<profession>
--- which agree wherever both list a price. Checked in game on the same day:
+-- which agree wherever both list a price. The blacksmithing and tailoring
+-- trainer prices those two miss come from https://stillsixty.com and
+-- https://theforeverera.com, which show them 10% below the base, and the seven
+-- merchant recipes at the end of the list from prices observed in Forever by
+-- the DungeonsForever addon, brought back to the base the same way.
+-- Checked in game on the same day:
 -- Nightscape Pants 36 silver and the Artisan rank 4 gold 50 silver, both 10%
--- below the listed price. A recipe without a published price is not here.
+-- below the listed price. A recipe without a published price is not here:
+-- item 16224 is a drop, spell 1231583 comes from a quest.
 -- Private.learningCost replaces these with the price seen in game.
 local Costs = {}
 addon.ProfessionCosts = Costs
@@ -45,6 +51,13 @@ local recipes = {
     [9931] = 5000,
     [9959] = 15000,
     [9968] = 20000,
+    [2674] = 1000,
+    [8768] = 250,
+    [3506] = 1000,
+    [16640] = 10000,
+    [9961] = 15000,
+    [10001] = 15000,
+    [19669] = 10000,
     -- Enchanting
     [14293] = 50,
     [7426] = 100,
@@ -90,6 +103,13 @@ local recipes = {
     [3865] = 1000,
     [12053] = 5000,
     [18402] = 10000,
+    [3848] = 500,
+    [6690] = 1000,
+    [8764] = 900,
+    [8770] = 1000,
+    [12048] = 4000,
+    [12061] = 2500,
+    [18401] = 10000,
 }
 
 local patterns = {
@@ -107,6 +127,13 @@ local patterns = {
     [275580] = 75000, -- Venomspew Gloves
     [275581] = 75000, -- Venomspew Cord
     [275582] = 75000, -- Venomspew Footpads
+    [9303] = 8000, -- Philosopher's Stone
+    [251468] = 100000, -- Bold Dirk
+    [12819] = 16000, -- Ornate Thorium Handaxe
+    [11039] = 800, -- Enchant Cloak - Minor Agility
+    [11101] = 2500, -- Enchant Bracer - Lesser Strength
+    [14472] = 12000, -- Runecloth Cloak
+    [19215] = 22000, -- Wisdom of the Timbermaw
 }
 
 -- Rank training of a crafting profession, by the cap it unlocks.

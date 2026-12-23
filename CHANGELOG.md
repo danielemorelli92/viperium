@@ -24,7 +24,7 @@
 - Home › Spedizioni adatte a te names the quests still to take and to complete and the items that improve you, each with its tooltip and, with two specializations, the build it is for. An expedition with neither is no longer suggested.
 - Home shows "Completa i dati di Viperium" while something useful was never read on this character: bank, profession windows, mailbox or auction house. Each line says what to open and why, and goes away after the reading.
 - New Avventure › Guida page: how to clear each of the 37 dungeons and raids. The way through and what to know before starting, the enemies to watch, and every boss with a drawing of where to stand, its abilities as cards (game icon, what to do) and one line for tank, healer and damage dealers. It opens on the dungeon you are in and stays on the same dungeon as Bottini; "Guida" and "Bottino" switch between the two pages on the same boss, and Consigliate has a "Guida" button.
-- The strategies come from online guides for Forever. The page marks the bosses known only from Classic guides, and says so when no guide describes a boss yet (15 of 322).
+- The strategies come from online guides for Forever. The page marks the bosses known only from Classic guides, and says so when no guide describes a boss yet (none at the moment).
 - Artigianato › Ricette: "Nelle borse" is now "In mio possesso" and lists the recipes in your bags, bank and incoming mail, each with where it is ("In borsa", "In banca (date)", "Nella posta (date)"). The game reads bank and mail only while they are open, so those two are as your last visit left them. Ricette mancanti also says when a copy is in the mail.
 - Equipaggiamento › Per me: one list that scrolls with the mouse wheel instead of pages, with a thin bar showing where you are. Only the group with the best item starts open; the others open with a click. A group's best gain sits under "Miglior.", and the dungeon picture is on the right of the group heading, fading in, no longer under the name.
 - Artigianato › Ricette mancanti is complete at login. Viperium remembers the recipes you know from the last time you opened the profession window, so the list no longer waits for that window: before, it showed only the copies in your bags or bank.
@@ -35,6 +35,12 @@
 - "Cerco le migliorie per il tuo equipaggiamento…" no longer shows under a list that is already there. It appeared under the groups of "Per fonte" when they were all folded, whenever Viperium was checking a few items again in the background. It now shows only the first time, when there is no list yet.
 - Items loaded for recipes and reputation rewards no longer make Per me search again.
 - The loading screen can stay up to 75 seconds when the game is slow to answer (was 60). "Entra subito" still takes you in at once.
+- Avventure › Guida: the 15 bosses without a strategy have one (rare bosses, the ones summoned with a Brazier, King Op, Kroog, Darkreaver), and more than 80 abilities that had only a name now have the game icon and tooltip, most of them in Hyjal Summit and The Drowned City.
+- Bottini and Guida show the level of every boss of the new dungeons. Only two rare bosses of Blackmaw Hold and the raid bosses have none: no source publishes it. Krol'dok Stronghold now says where its entrance is (Riverglades).
+- Progressione › Reputazioni: three new guides, Gelkis Clan Centaur, Magram Clan Centaur and Ravasaur Trainers, each with its picture.
+- Progressione › Reputazioni: the quest lists of Ratchet, Booty Bay, Gadgetzan, Everlook, Powderfuse, Argent Dawn and Cenarion Circle went from 56 to 281 quests, with the points Forever gives today. Many of the old values were too high.
+- Home and the leveling zones know Riverglades, Shen'dralas and Mount Hyjal, with 128 new quests to pick up.
+- Profession guides know the price of 14 more trainer recipes (Blacksmithing and Tailoring) and seven more merchant recipes.
 
 ## 3.3.0
 
