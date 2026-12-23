@@ -3002,4 +3002,8 @@ addon.L = {
     upgradeManualCaption = "Stime per il profilo scelto · armi escluse",
     upgradeManualNone = "Nessun miglioramento trovato per questo profilo.",
     upgradeManualCoverageAll = "Catalogo (dungeon, missioni, artigianato), borse e banca. Offerte di gilda e missioni del diario non ricalcolate.",
+    -- Per me: hand-picked builds (3.0.9)
+    upgradeManualCaptionAll = "Stime per il profilo scelto",
+    upgradeManualCoverageSources = "Catalogo con armi, missioni del diario, artigiani, offerte di gilda, borse e banca: ricalcolati per il profilo.",
+    upgradeManualEligibilityOwn = "Equip corrente; armi che sai usare e doppia impugnatura del personaggio attivo.",
 }

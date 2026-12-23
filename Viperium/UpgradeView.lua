@@ -1169,7 +1169,11 @@ function View:readPersonal(service, now)
     local selection = self.manualSelection
     self.inventory = Suggestions.inventory(service, self.inventory, now, self.activeSlotPilot, selection)
     local activity, activityLoading
-    if not selection then
+    if selection then
+        -- The activity scan keeps its snapshot current; the pass for the
+        -- profile scores the quest rewards of that snapshot itself.
+        self.core.activities:snapshot()
+    else
         activity, activityLoading = self.core.activities:snapshot()
         local gear, at = self.core.gearOffers, self.core.platform:serverTime()
         if at and gear.outbox then
@@ -1252,8 +1256,9 @@ function View:readPersonal(service, now)
         local owned, acquire, sourceGroups, pages
         if selection then
             -- The catalogue groups by slot come from the scan (pilot); the
-            -- copies in bags and bank are the items available now.
-            owned, acquire = Suggestions.manualRows(service, inventory, selection), {}
+            -- copies in bags and bank are the items available now, and the
+            -- quest rewards, offers and guild listings the items to get.
+            owned, acquire = Suggestions.manualRows(service, inventory, selection)
             pages = personalPages(owned, acquire, self.pageSize - 1)
         else
             -- While the activity scan is due or runs again, its last rows
@@ -1790,6 +1795,13 @@ function View:personalPilotPages(saved)
         or self.pilotProjection.verificationCurrent ~= verificationCurrent
     then
         local kinds, inventoryIndex, sourceIndex = {}, {}, {}
+        if self.manualSelection then
+            -- A profile chosen by hand has no source groups: its quest,
+            -- offer and guild rows give their kinds to the source menu.
+            for _, entry in ipairs(saved.acquire) do
+                kinds[entry.kind] = true
+            end
+        end
         for _, entry in ipairs(saved.owned) do
             if not verificationDuplicate(pilot, entry) then
                 kinds[entry.kind] = true
@@ -1967,7 +1979,7 @@ function View:personalPilotPages(saved)
         end
         local owned = projectedLegacy(saved.owned, kind, covered, pilot)
         local acquire = projectedLegacy(saved.acquire, kind, covered, pilot)
-        if kind == "artisan" then
+        if kind == "artisan" and not self.manualSelection then
             -- Project already measured offers even without a catalogue match or
             -- when another source won the legacy per-ID acquisition list.
             acquire = {}
@@ -2613,7 +2625,7 @@ function View:refreshList()
             or caption
     end
     if personal and self.manualSelection and not buildPending and not loading then
-        caption = count == 0 and L.upgradeManualNone or L.upgradeManualCaption
+        caption = count == 0 and L.upgradeManualNone or L.upgradeManualCaptionAll
     end
     -- Row actions belong to the rows only while the list is by slot; by
     -- source the group header carries the action.

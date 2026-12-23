@@ -1,6 +1,8 @@
 -- Every class and every profile its Per me build menu offers (the automatic
 -- build and each profile chosen by hand) gets suggestions from the catalogue
--- when better items exist for that role.
+-- (armor, rings, trinkets and a weapon of a kind the class trains), from a
+-- journal quest reward, an artisan offer and a guild listing when better
+-- items exist for that role. PROFILE_REPORT=1 prints the count per source.
 local addon, World, _, test = ...
 do
     local Suggestions, View = addon.UpgradeSuggestions, addon.UpgradeView
@@ -33,7 +35,7 @@ do
                         item.slot,
                         nil,
                         nil,
-                        4,
+                        item.class or 4,
                         item.subclass,
                         2
                 end
@@ -41,7 +43,7 @@ do
             GetItemInfoInstant = function(query)
                 local item = configured(query)
                 if item then
-                    return item.id, nil, nil, item.slot, nil, 4, item.subclass
+                    return item.id, nil, nil, item.slot, nil, item.class or 4, item.subclass
                 end
             end,
             GetItemStats = function(query)
@@ -52,7 +54,13 @@ do
                 return false
             end,
             RequestLoadItemDataByID = function() end,
+            -- No oil or stone on the worn weapon.
+            GetWeaponEnchantInfo = function()
+                return { { hasEnchant = false } }
+            end,
         }
+        api.Enum.ItemWeaponSubclass = { Mace1H = 4, Dagger = 15 }
+        api.Enum.WeaponSlot = { MainHand = 0, OffHand = 1 }
         api.C_TooltipInfo = {
             GetHyperlink = function(link)
                 local item = configured(link)
@@ -66,6 +74,10 @@ do
         }
     end
 
+    -- A one-hand weapon each class trains: a mace for Paladins, a dagger
+    -- for the others.
+    local weaponKind = { [2] = 4 }
+    local handIndex = { MainHandSlot = 16, SecondaryHandSlot = 17 }
     -- The armor each class prefers at level 50.
     local armor = { [1] = 4, [2] = 4, [3] = 3, [4] = 2, [5] = 1, [7] = 3, [8] = 1, [9] = 1, [11] = 2 }
     local slots = {
@@ -88,6 +100,14 @@ do
         ITEM_MOD_SPELL_POWER_SHORT = 30,
         ITEM_MOD_ATTACK_POWER_SHORT = 40,
     }
+    local weaponWorn = { ITEM_MOD_STAMINA_SHORT = 1, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 10 }
+    local weaponBetter = { ITEM_MOD_DAMAGE_PER_SECOND_SHORT = 30 }
+    for key, value in pairs(better) do
+        weaponBetter[key] = value
+    end
+    -- The other sources, each in a slot the catalogue does not cover.
+    local sourceSlots = { quest = "WaistSlot", artisan = "FeetSlot", guild = "HandsSlot" }
+    local sourceTypes = { WaistSlot = "INVTYPE_WAIST", FeetSlot = "INVTYPE_FEET", HandsSlot = "INVTYPE_HAND" }
     local function item(id, slot, subclass, stats, name)
         return {
             id = id,
@@ -115,6 +135,7 @@ do
     local function run(classID)
         local world = World.new()
         local player = world:player("Profiles" .. classID, 1)
+        local artisan = world:player("Artisan" .. classID, 2)
         player.classID, player.level = classID, 50
         -- A committed build the engine recognizes: the class's main role and
         -- primary stat, and for Paladin and Druid the talents of their model.
@@ -153,7 +174,100 @@ do
                 },
             }
         end
+        -- The worn main hand and a better one of the same kind.
+        id = id + 1
+        local weapon = item(id, "INVTYPE_WEAPONMAINHAND", weaponKind[classID] or 15, weaponWorn, "Worn")
+        weapon.class, items[id], worn.MainHandSlot = 2, weapon, id
+        id = id + 1
+        local betterWeapon =
+            item(id, "INVTYPE_WEAPONMAINHAND", weaponKind[classID] or 15, weaponBetter, "Catalogue")
+        betterWeapon.class, items[id] = 2, betterWeapon
+        candidates.MainHandSlot = {
+            {
+                id = id,
+                sources = {
+                    {
+                        key = "dungeon:maraudon:boss:" .. id,
+                        kind = "dungeon",
+                        dungeon = "maraudon",
+                        name = "Boss",
+                    },
+                },
+            },
+        }
+        local extra = {}
+        for kind, slot in pairs(sourceSlots) do
+            local invType = sourceTypes[slot]
+            id = id + 1
+            items[id] = item(id, invType, armor[classID], { ITEM_MOD_STAMINA_SHORT = 1 }, "Worn")
+            worn[slot] = id
+            id = id + 1
+            items[id] = item(id, invType, armor[classID], better, kind)
+            extra[kind] = id
+        end
         itemAPI(core, items)
+        local api = core.platform.api
+        api.C_PaperDollInfo = api.C_PaperDollInfo or {}
+        api.C_PaperDollInfo.GetInventorySlotInfo = function(slot)
+            return handIndex[slot]
+        end
+        api.GetInventoryItemID = function(_, index)
+            local wornID = index == 16 and worn.MainHandSlot or nil
+            return wornID
+        end
+        api.GetInventoryItemLink = function(_, index)
+            return index == 16 and items[worn.MainHandSlot].link or nil
+        end
+        -- A journal quest whose choice is the better belt, an artisan who
+        -- makes the better boots, a guild listing of the better gloves.
+        local questRow =
+            { id = 880001, name = "Fixture quest", kind = "quest", rewards = { choice = { extra.quest } } }
+        core.activities.result = { quests = {}, dungeons = {}, rewardQuests = { questRow } }
+        local artisanProfile = {
+            recipes = {
+                [197] = {
+                    values = {
+                        [880002] = {
+                            name = "Fixture recipe",
+                            output = {
+                                item = extra.artisan,
+                                minimum = 1,
+                                maximum = 1,
+                                requirementsKnown = true,
+                            },
+                        },
+                    },
+                },
+            },
+        }
+        core.visibleMembers = function()
+            return { core.roster.members[artisan.guid] }
+        end
+        core.crafting.isArtisan = function(_, guid)
+            return guid == artisan.guid
+        end
+        core.crafting.eligible = function(_, guid)
+            return guid == artisan.guid
+        end
+        local memberProfile = core.profiles.memberProfile
+        core.profiles.memberProfile = function(self, guid, ...)
+            if guid == artisan.guid then
+                return artisanProfile
+            end
+            return memberProfile(self, guid, ...)
+        end
+        local listing = {
+            owner = artisan.guid,
+            id = extra.guild,
+            variant = items[extra.guild].link,
+            state = "A",
+            expires = core.platform:serverTime() + 3600,
+        }
+        core.gearOffers.outbox = core.gearOffers.outbox or {}
+        local listings = { listing }
+        core.gearOffers.list = function()
+            return listings
+        end
         local service, profiles = core.upgrades, core.profiles
         local profile = profiles:localProfile(player.guid)
         local at = core.platform:serverTime()
@@ -207,7 +321,8 @@ do
                     end
                 end
                 assert(not scan.worker and scan.rows, "scan did not finish")
-                local found, count = {}, 0
+                local found, count, sources =
+                    {}, 0, { catalogue = 0, weapon = 0, quest = 0, artisan = 0, guild = 0 }
                 for slot, group in pairs(scan.rows.pilot or {}) do
                     for _, variant in ipairs(group.cache) do
                         local result = variant.comparison
@@ -219,10 +334,40 @@ do
                         then
                             found[slot] = true
                             count = count + 1
+                            if slot == "MainHandSlot" then
+                                sources.weapon = sources.weapon + 1
+                            else
+                                sources.catalogue = sources.catalogue + 1
+                            end
                         end
                     end
                 end
-                results[#results + 1] = { key = row.key, count = count, found = found }
+                if selection then
+                    local _, acquire = Suggestions.manualRows(service, scan.rows, selection)
+                    for _, entry in ipairs(acquire) do
+                        sources[entry.kind] = sources[entry.kind] + 1
+                    end
+                else
+                    -- The automatic build's own scans of the same sources.
+                    local loadout = service:loadout(member)
+                    if addon.Upgrade.isRecommendation(service:measure(extra.quest, loadout)) then
+                        sources.quest = sources.quest + 1
+                    end
+                    sources.artisan = #service:offers()
+                    local gear
+                    for _ = 1, 50 do
+                        gear = core.gearOffers:options(gear, core.platform:serverTime())
+                        if not gear.worker then
+                            break
+                        end
+                    end
+                    for _, option in ipairs(gear.rows or {}) do
+                        if option.comparison and addon.Upgrade.isRecommendation(option.comparison) then
+                            sources.guild = sources.guild + 1
+                        end
+                    end
+                end
+                results[#results + 1] = { key = row.key, count = count, found = found, sources = sources }
             end
         end)
         for key, fn in pairs(saved) do
@@ -251,7 +396,22 @@ do
             function()
                 local lines = {}
                 for _, result in ipairs(run(classID)) do
-                    lines[#lines + 1] = ("%s=%d"):format(result.key, result.count)
+                    local n = result.sources
+                    lines[#lines + 1] = ("%s=%d (catalogue %d, weapon %d, quest %d, artisan %d, guild %d)"):format(
+                        result.key,
+                        result.count,
+                        n.catalogue,
+                        n.weapon,
+                        n.quest,
+                        n.artisan,
+                        n.guild
+                    )
+                    for _, kind in ipairs({ "weapon", "quest", "artisan", "guild" }) do
+                        assert(
+                            n[kind] >= 1,
+                            ("%s %s: missing %s suggestion"):format(names[classID], result.key, kind)
+                        )
+                    end
                     -- Neck, cloak, chest, two rings and two trinkets: the rings
                     -- and trinkets are each compared once, against the weaker copy.
                     assert(
@@ -265,7 +425,7 @@ do
                     )
                 end
                 if os.getenv("PROFILE_REPORT") then
-                    print(names[classID] .. ": " .. table.concat(lines, " "))
+                    print(names[classID] .. ":\n  " .. table.concat(lines, "\n  "))
                 end
             end
         )
