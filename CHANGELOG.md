@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.0.8
 
 - Equipaggiamento › Per me with a build chosen by hand (for example "Orso · difesa · scelta a mano") suggests items again: it now scores the same level-appropriate dungeon catalogue (and the catalogue's quest and crafted sources) as the automatic build, plus bags and bank, instead of bags and bank only, which left the list empty. Weapons and bags stay out of a hand-picked build. Switching between builds keeps each build's comparisons: coming back to one shows its list at once, and no item is read again. The empty list says "Nessun miglioramento trovato per questo profilo." and the caption "Stime per il profilo scelto · armi escluse". Rows no longer repeat "Stima:" before the item name.
 - "Traccia la prossima tappa" and "Traccia" make the quest the one the arrow follows and confirm it in chat; the former also opens the map on the quest, every time it is pressed. "Tracciata" now follows the client. "Mostra sulla mappa" in the Professioni step card takes clicks again. Trainers are those of the hearthstone's city when it teaches the needed rank, with their spot on the map; a recipe taught by a single documented trainer names that one (Nightscape Pants: Hahrana Ironhide in Feralas, not Karolek).

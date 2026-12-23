@@ -1827,6 +1827,13 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.0.8",
+            lines = {
+                "Per me propone di nuovo oggetti anche con una build scelta a mano (per esempio Orso · difesa), e cambiare build non ricarica la lista.",
+                "Traccia la prossima tappa e Mostra sulla mappa funzionano di nuovo, e gli istruttori seguono la città della tua pietra del ritorno.",
+            },
+        },
+        {
             version = "3.0.7",
             lines = {
                 "Per me controlla anche anelli, monili e armi, rispettando le armi che sai usare, e propone di nuovo le tuniche per il torso.",
