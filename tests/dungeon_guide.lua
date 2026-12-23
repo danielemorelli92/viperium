@@ -2,40 +2,14 @@ return function(addon, test, equal)
     local Guide, Catalogue, L = addon.DungeonGuide, addon.DungeonCatalogue, addon.L
     local Data = addon.DungeonData
 
-    -- Encounters no published Forever guide describes: the page says so.
-    local unknown = {
-        [4627] = true, -- Arugal's Voidwalker
-        [10080] = true, -- Sandarr Dunereaver
-        [10081] = true, -- Dustwraith
-        [16059] = true, -- Theldren
-        [9217] = true, -- Spirestone Lord Magus
-        [16080] = true, -- Mor Grayhoof
-        [10263] = true, -- Burning Felguard
-        [9718] = true, -- Ghok Bashguud
-        [16042] = true, -- Lord Valthalak
-        [16097] = true, -- Isalien
-        [14516] = true, -- Death Knight Darkreaver
-        [16118] = true, -- Kormok
-        [16101] = true, -- Jarien and Sothos
-        [262716] = true, -- Kroog
-        [261993] = true, -- King Op
-    }
-
-    test("Every instance has a guide and every encounter a strategy or a known gap", function()
-        local gaps, expected = 0, 0
-        for _ in pairs(unknown) do
-            expected = expected + 1
-        end
+    test("Every instance has a guide and every encounter a strategy", function()
         for _, entry in ipairs(Catalogue.journal()) do
             local guide = assert(Guide.get(entry.key), entry.key)
             assert(#guide.route > 0, entry.key)
             for _, id in ipairs(Data.instances[entry.key].encounters) do
-                local known = Guide.boss(entry.key, id) ~= nil
-                assert(known ~= (unknown[id] == true), entry.key .. " " .. id)
-                gaps = gaps + (known and 0 or 1)
+                assert(Guide.boss(entry.key, id), entry.key .. " " .. id)
             end
         end
-        equal(gaps, expected)
     end)
 
     test("Guides name only encounters, plans and actions that exist", function()

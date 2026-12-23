@@ -444,6 +444,18 @@ add("shadowfangKeep", {
             { 7587, "Shadow Port", "watch", "Non inseguirlo verso l'healer: aspetta che torni." },
             { 7803, "Thundershock", "range", "Colpisce chi gli sta vicino." },
         },
+        [4627] = {
+            "Quando Fenrus muore appaiono quattro Voidwalker nella sua stanza: prendili subito.",
+            "adds",
+            healer = "Aspetta che il tank li abbia presi, poi cura.",
+            {
+                0,
+                "Quattro Voidwalker",
+                "tank",
+                "Vanno verso chi cura: il tank li raccoglie appena appaiono.",
+            },
+            { 0, "Danni ad area", "kill", "Non sono élite: uccidili insieme." },
+        },
     },
 })
 
@@ -489,7 +501,7 @@ add("blackfathomDeeps", {
         [12902] = {
             "Uno sciamano che combatte con i fulmini.",
             "interrupt",
-            { 0, "Lightning Bolt", "interrupt", "Interrompi i fulmini." },
+            { 12167, "Lightning Bolt", "interrupt", "Interrompi i fulmini." },
             classic = true,
         },
         [4830] = {
@@ -512,7 +524,7 @@ add("blackfathomDeeps", {
         [12876] = {
             "Un elementale d'acqua legato a una missione.",
             "interrupt",
-            { 0, "Frostbolt", "interrupt", "Interrompi i dardi di gelo." },
+            { 15043, "Frostbolt", "interrupt", "Interrompi i dardi di gelo." },
             classic = true,
         },
     },

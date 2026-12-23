@@ -28,7 +28,7 @@ add("sunkenTemple", {
         [5714] = {
             "Il più resistente dei sei difensori.",
             "simple",
-            { 0, "Shield Spike", "tank", "Chi lo colpisce da vicino si ferisce." },
+            { 12782, "Shield Spike", "tank", "Chi lo colpisce da vicino si ferisce." },
             classic = true,
         },
         [5715] = {
@@ -40,20 +40,20 @@ add("sunkenTemple", {
         [5716] = {
             "Indebolisce chi lo affronta.",
             "simple",
-            { 0, "Frailty", "dispel", "Riduce le statistiche: toglilo." },
+            { 12530, "Frailty", "dispel", "Riduce le statistiche: toglilo." },
             classic = true,
         },
         [5712] = {
             "Evoca scheletri con i suoi totem.",
             "adds",
             { 0, "Totem", "kill", "Distruggi i totem, poi gli scheletri." },
-            { 0, "Chain Lightning", "spread", "Rimbalza fra chi è vicino." },
+            { 2860, "Chain Lightning", "spread", "Rimbalza fra chi è vicino." },
             classic = true,
         },
         [5717] = {
             "È il guaritore dei sei.",
             "interrupt",
-            { 0, "Healing Ward", "kill", "Distruggi il totem che cura." },
+            { 11899, "Healing Ward", "kill", "Distruggi il totem che cura." },
             classic = true,
         },
         [5713] = {
@@ -76,27 +76,27 @@ add("sunkenTemple", {
         [5721] = {
             "Drago con soffio e spinta: spalle al muro, gli altri di lato.",
             "sides",
-            { 0, "Soffio", "face", "Davanti resta solo il tank." },
-            { 0, "Colpo d'ala", "tank", "Spinge indietro il tank." },
+            { 12533, "Acid Breath", "face", "Davanti resta solo il tank." },
+            { 12882, "Wing Flap", "tank", "Spinge indietro il tank." },
             classic = true,
         },
         [5720] = {
             "Come Dreamscythe: spalle al muro, gli altri di lato.",
             "sides",
-            { 0, "Soffio", "face", "Davanti resta solo il tank." },
-            { 0, "Colpo d'ala", "tank", "Spinge indietro il tank." },
+            { 12533, "Acid Breath", "face", "Davanti resta solo il tank." },
+            { 12882, "Wing Flap", "tank", "Spinge indietro il tank." },
             classic = true,
         },
         [5719] = {
             "Arriva insieme a Hazzas. Girateli entrambi e uccidetene uno alla volta.",
             "sides",
-            { 0, "Soffio", "face", "Due soffi: nessuno davanti oltre al tank." },
+            { 12533, "Acid Breath", "face", "Due soffi: nessuno davanti oltre al tank." },
             classic = true,
         },
         [5722] = {
             "Arriva insieme a Morphaz. Scegliete un bersaglio comune.",
             "sides",
-            { 0, "Soffio", "face", "Due soffi: nessuno davanti oltre al tank." },
+            { 12533, "Acid Breath", "face", "Due soffi: nessuno davanti oltre al tank." },
             classic = true,
         },
         [5709] = {
@@ -296,6 +296,21 @@ add("blackrockDepths", {
             { 17492, "Hand of Thaurissan", "watch", "Stordisce un giocatore e chi ha vicino: state larghi." },
             { 15636, "Avatar of Flame", "tank", "Colpisce molto più forte: allontanati o usa una difesa." },
         },
+        [16059] = {
+            "Arriva nell'arena con quattro gladiatori scelti a caso. Prima chi cura e chi lancia magie.",
+            "control",
+            classic = true,
+            tank = "Le provocazioni non funzionano: ferma i nemici con stordimenti e rallentamenti.",
+            damage = "Lascia Theldren per ultimo.",
+            {
+                0,
+                "Quattro gladiatori",
+                "control",
+                "Controllane uno o due e uccidi gli altri uno alla volta.",
+            },
+            { 0, "Mortal Strike", "heal", "Dimezza le cure ricevute: tieni alta la vita." },
+            { 0, "Intercept", "slow", "Corre addosso e stordisce: rallentalo o bloccalo." },
+        },
     },
 })
 
@@ -376,6 +391,38 @@ add("lowerBlackrockSpire", {
         [9218] = { "Raro, fra gli ogre. Tiralo da solo, prima di Omokk se è sulla strada.", "simple" },
         [9596] = { "Raro, vicino al corridoio dei Firebrand. Libera prima i maghi.", "simple" },
         [10376] = { "Raro, vicino a Mother Smolderweb. Tieni pronto chi toglie i veleni.", "simple" },
+        [9217] = {
+            "Raro, nel gruppo di ogre prima di Omokk. Uccidilo per primo.",
+            "interrupt",
+            { 15230, "Arcane Bolt", "interrupt", "Interrompi i lanci." },
+            { 13323, "Polymorph", "dispel", "Trasforma un compagno: dissolvi." },
+            { 16170, "Bloodlust", "dispel", "Rende più veloce un ogre: toglilo se puoi." },
+            { 8365, "Enlarge", "dispel", "Rende più forte un ogre: toglilo se puoi." },
+        },
+        [9718] = {
+            "Raro, dopo la stanza di Halycon, con due élite. Controlla gli aiutanti e uccidilo per primo.",
+            "control",
+            { 0, "Due élite", "control", "Tienili fermi finché il boss è vivo." },
+            { 11972, "Shield Bash", "watch", "Interrompe le magie di chi ha vicino per alcuni secondi." },
+            { 8269, "Enrage", "heal", "Con poca vita colpisce più forte." },
+        },
+        [10263] = {
+            "Raro, esce dai portali degli Scarshield Warlock. Solo il tank gli sta vicino.",
+            "range",
+            { 16046, "Blast Wave", "range", "Fuoco intorno a lui: chi può resti lontano." },
+            { 15588, "Thunderclap", "range", "Colpisce e rallenta chi è vicino." },
+            { 15580, "Strike", "heal", "Un colpo più forte sul tank." },
+        },
+        [16080] = {
+            "Si evoca con il Brazier nella stanza di Voone. Cambia forma e si cura.",
+            "interrupt",
+            damage = "Non contare sugli stordimenti: ne è immune.",
+            { 27527, "Healing Touch", "interrupt", "Interrompi ogni cura." },
+            { 27530, "Hurricane", "move", "Esci dalla tempesta." },
+            { 27564, "Reflection", "watch", "In forma di spirito rimanda le magie: smetti di lanciarle." },
+            { 27543, "Forma d'orso", "heal", "Colpisce molto più forte: cura il tank." },
+            { 27545, "Forma di felino", "heal", "Attacca più in fretta: tieni alta la vita del tank." },
+        },
     },
 })
 
@@ -400,7 +447,7 @@ add("upperBlackrockSpire", {
             "Uccidi insieme gli Incarcerator, poi il boss. Chi può resti lontano.",
             "range",
             { 0, "Blackhand Incarcerator", "kill", "Colpiscili ad area." },
-            { 0, "Fire Nova", "range", "Fuoco su chi è vicino." },
+            { 16079, "Fire Nova", "range", "Fuoco su chi è vicino." },
         },
         [10264] = {
             "Ondate di draconici, poi Solakar. Uccidi subito chi rompe le uova.",
@@ -449,6 +496,26 @@ add("upperBlackrockSpire", {
             { 16805, "Conflagration", "watch", "Il bersaglio brucia: allontanati da lui." },
             { 9573, "Flame Breath", "face", "Davanti solo il tank." },
             { 20569, "Cleave", "face", "Tienilo di spalle al gruppo." },
+        },
+        [16042] = {
+            "Si evoca con il Brazier nella stanza di The Beast, già libera. Tieni le difese per il finale.",
+            "adds",
+            healer = "Tieni il mana e le cure di gruppo per l'ultimo 40%.",
+            damage = "Uccidi gli assassini prima del boss.",
+            {
+                27249,
+                "Summon Spectral Assassin",
+                "kill",
+                "Uccidilo subito: altrimenti uccide il suo bersaglio.",
+            },
+            {
+                27382,
+                "Shadow Bolt Volley",
+                "heal",
+                "Sotto il 40% colpisce tutto il gruppo, più forte sotto il 20%.",
+            },
+            { 27286, "Shadow Wrath", "heal", "Danni d'ombra: tieni tutti con la vita alta." },
+            { 8269, "Enrage", "watch", "Colpisce più forte: usa una difesa." },
         },
     },
 })
@@ -501,6 +568,16 @@ add("direMaulEast", {
             { 22689, "Mangle", "heal", "Forma ferale: sanguinamento sul tank." },
             { 10101, "Knock Away", "tank", "Lancia via il tank." },
         },
+        [16097] = {
+            "Si evoca con il Brazier nella stanza di Alzzin. Prima Empyrean, poi lei.",
+            "adds",
+            damage = "È immune a stordimenti e paura.",
+            { 27639, "Call Pet", "kill", "Chiama Empyrean: uccidilo per primo." },
+            { 27637, "Regrowth", "interrupt", "Si cura: interrompi." },
+            { 27636, "Starshards", "heal", "Danni arcani su un bersaglio: curalo." },
+            { 14443, "Multi-Shot", "heal", "Colpisce più compagni insieme." },
+            { 12024, "Net", "dispel", "Blocca un compagno sul posto." },
+        },
     },
 })
 
@@ -546,7 +623,7 @@ add("direMaulWest", {
         [11496] = {
             "Uccidi gli occhi che genera. Al 50% si infuria.",
             "adds",
-            { 0, "Eye of Immol'thar", "kill", "Cambia bersaglio appena compaiono." },
+            { 22899, "Eye of Immol'thar", "kill", "Cambia bersaglio appena compaiono." },
             { 0, "Teletrasporto", "tank", "Richiama un giocatore: il tank lo riprende subito." },
             { 16128, "Infected Bite", "dispel", "Togli la malattia." },
             { 8269, "Enrage", "heal", "Dal 50% colpisce più forte." },
@@ -662,7 +739,7 @@ add("scholomance", {
         [10503] = {
             "Si divide in copie identiche: trovate quella vera e colpitela.",
             "adds",
-            { 0, "Illusioni", "kill", "Colpite ad area: le copie hanno pochissima vita." },
+            { 17773, "Summon Illusions", "kill", "Colpite ad area: le copie hanno pochissima vita." },
             { 18647, "Banish", "watch", "Il tank sparisce per poco: calma con i danni." },
             { 8282, "Curse of Blood", "dispel", "Aumenta i danni subiti." },
         },
@@ -741,6 +818,23 @@ add("scholomance", {
             { 0, "Portale", "kill", "Libera la stanza in fretta e torna al centro." },
             { 18702, "Curse of the Darkmaster", "dispel", "Togli la maledizione." },
             { 12040, "Shadow Shield", "watch", "Assorbe i danni." },
+        },
+        [14516] = {
+            "Si evoca per la missione della cavalcatura, dopo gli spiriti. Giralo lontano dal gruppo.",
+            "cleave",
+            { 0, "Ondate di spiriti", "kill", "Uccidili tutti prima che arrivi il cavaliere." },
+            { 7645, "Dominate Mind", "control", "Controlla un compagno: tienilo fermo senza ucciderlo." },
+            { 15284, "Cleave", "face", "Davanti solo il tank." },
+            { 17393, "Shadow Bolt", "heal", "Danni d'ombra su un bersaglio." },
+        },
+        [16118] = {
+            "Si evoca con il Brazier nella stanza di Ras Frostwhisper. Raccogli i servitori.",
+            "adds",
+            { 27687, "Bone Minions", "tank", "Molti scheletri: il tank li raccoglie, poi danni ad area." },
+            { 27695, "Bone Mages", "kill", "Lanciano magie: uccidili presto." },
+            { 27688, "Bone Shield", "watch", "Assorbe i danni: continua a colpire." },
+            { 20741, "Shadow Bolt Volley", "heal", "Colpisce tutto il gruppo." },
+            { 8269, "Enrage", "heal", "Colpisce più forte nel finale." },
         },
     },
 })
@@ -875,6 +969,18 @@ add("stratholme", {
             { 0, "Scheletri", "kill", "Abbatteteli prima che possa consumarli." },
             { 16856, "Mortal Strike", "tank", "Meno cure sul tank." },
             { 15496, "Cleave", "face", "Davanti solo il tank." },
+        },
+        [16101] = {
+            "Si evocano con il Brazier nella stanza di Balnazzar. Tienili lontani e uccidine uno alla volta.",
+            "control",
+            tank = "Prendi Sothos. Un altro compagno robusto tiene Jarien lontano.",
+            damage = "Uccidi prima Sothos.",
+            { 27646, "Shadow Bolt Volley", "heal", "Sothos colpisce tutto il gruppo." },
+            { 27641, "Fear", "dispel", "Sothos fa scappare i compagni: dissolvi." },
+            { 15749, "Shield Charge", "watch", "Sothos corre addosso a un compagno." },
+            { 0, "Mortal Strike", "heal", "Jarien riduce le cure sul suo bersaglio." },
+            { 0, "Cleave", "face", "Jarien: davanti solo chi lo tiene." },
+            { 0, "L'ultimo rimasto", "watch", "Diventa più forte quando l'altro muore: tieni una difesa." },
         },
     },
 })
@@ -1052,6 +1158,11 @@ add("shapersTerrace", {
             { 1290463, "Powerful Slam", "tank", "Colpo pesante sul tank." },
             { 1291301, "Poison Cloud", "move", "Cristallo verde: esci dalla nube." },
             { 1291167, "Blizzard", "move", "Cristallo blu: esci dalla bufera." },
+        },
+        [261993] = {
+            "Raro gorilla bianco, all'estremo sud-est. Tieni il tank con la vita alta.",
+            "simple",
+            { 12553, "Shock", "heal", "Danni di natura sul tank: cura." },
         },
     },
 })
