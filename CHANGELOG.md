@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Equipaggiamento › Per me with a build chosen by hand (for example "Orso · difesa · scelta a mano" at level 50) values dodge, hit, crit, haste and expertise rating with your client's conversion for your level, like the automatic build, and with your current hit and expertise against the cap of the chosen role. Items with those ratings are now suggested instead of being left as unlisted partial estimates. Your own Intellect and Spirit talents count when the chosen role values them. Defense, parry and block rating still cannot be converted below level 60 (the client conversion is not read), for any build.
+
 ## 3.0.9
 
 - Equipaggiamento › Per me with a build chosen by hand gives the same kinds of suggestions as the automatic build: weapons (main hand, off hand, ranged/relic, only kinds you have trained, with your own dual wield and the oils and stones on your weapons), bags by capacity, journal quest rewards, artisan offers ("Artigiani") and guild listings, each scored for the chosen build. A trinket or weapon whose "Use:" or "Equip:" effect cannot be valued is at most a "stima parziale" from its stats, as in the automatic build. The caption reads "Stime per il profilo scelto".
