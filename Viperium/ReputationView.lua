@@ -58,13 +58,16 @@ local function rewardRow(parent)
     row:SetHeight(rewardHeight)
     Theme.divider(row)
     addon.Widgets.itemIcon(row, 26, 0)
-    row.right = Theme.text(row, "meta", colors.muted)
-    row.right:SetPoint("RIGHT")
-    row.right:SetJustifyH("RIGHT")
+    -- The name over its standing and requirement, so a narrow column keeps
+    -- both readable.
     row.name = Theme.text(row, "body", colors.text)
-    row.name:SetPoint("LEFT", 36, 0)
-    row.name:SetPoint("RIGHT", row.right, "LEFT", -8, 0)
+    row.name:SetPoint("TOPLEFT", 36, -3)
+    row.name:SetPoint("RIGHT", -2, 0)
     row.name:SetWordWrap(false)
+    row.right = Theme.text(row, "meta", colors.muted)
+    row.right:SetPoint("TOPLEFT", 36, -19)
+    row.right:SetPoint("RIGHT", -2, 0)
+    row.right:SetWordWrap(false)
     return row
 end
 
@@ -101,6 +104,18 @@ function View.new(core, frame, heading)
     self.cover:SetPoint("TOPLEFT")
     self.cover:SetPoint("TOPRIGHT")
     self.cover:SetHeight(coverHeight)
+    -- The faction's name and summary lie on its picture.
+    local caption = CreateFrame("Frame", nil, self.cover)
+    caption:SetAllPoints()
+    caption:SetFrameLevel(self.cover.canvas:GetFrameLevel() + 2)
+    self.coverTitle = Theme.text(caption, "page", colors.goldTitle)
+    self.coverTitle:SetPoint("TOPLEFT", 14, -18)
+    self.coverTitle:SetPoint("RIGHT", -14, 0)
+    self.coverTitle:SetWordWrap(false)
+    self.coverSummary = Theme.text(caption, "body", colors.secondary)
+    self.coverSummary:SetPoint("TOPLEFT", self.coverTitle, "BOTTOMLEFT", 0, -6)
+    self.coverSummary:SetPoint("RIGHT", -14, 0)
+    self.coverSummary:SetWordWrap(true)
     self.summary = Theme.text(body, "body", colors.secondary)
     self.summary:SetPoint("TOPLEFT", 0, -(coverHeight + 10))
     self.summary:SetWordWrap(true)
@@ -230,7 +245,8 @@ local function stepMeta(entry)
     return table.concat(parts, " · ")
 end
 
-function View:drawSteps(status, width, y)
+function View:drawSteps(status, width, y, x)
+    x = x or 0
     local texts = L.reputationGuide[status.faction.id].steps
     for index, entry in ipairs(status.steps) do
         local row = self.steps[index]
@@ -251,7 +267,7 @@ function View:drawSteps(status, width, y)
         )
         row.text:SetTextColor(unpack(entry.state == "open" and colors.text or colors.muted))
         row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", 0, -y)
+        row:SetPoint("TOPLEFT", x, -y)
         row:SetWidth(width)
         Theme.setText(row.text, texts[index])
         Theme.setText(row.meta, stepMeta(entry))
@@ -269,7 +285,8 @@ function View:drawSteps(status, width, y)
     return y
 end
 
-function View:drawRewards(status, width, y)
+function View:drawRewards(status, width, y, x)
+    x = x or 0
     local shown, guide = 0, addon.ReputationGuide
     for _, reward in ipairs(status.faction.rewards) do
         -- Recipes of professions the character does not have stay out.
@@ -281,7 +298,7 @@ function View:drawRewards(status, width, y)
                 self.rewards[shown] = row
             end
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 0, -y)
+            row:SetPoint("TOPLEFT", x, -y)
             row:SetWidth(width)
             row:Show()
             y = y + rewardHeight
@@ -318,11 +335,15 @@ function View:drawDetail(status, width)
         self.cover:set(faction.map and { map = faction.map } or nil)
     end
     self.cover:SetShown(faction.map ~= nil)
-    local top = faction.map and coverHeight + 10 or 0
-    self.summary:SetPoint("TOPLEFT", 0, -top)
+    local summary = L.reputationGuide[faction.id].summary
+    local covered = faction.map ~= nil
+    Theme.setText(self.coverTitle, covered and faction.name or "")
+    Theme.setText(self.coverSummary, covered and summary or "")
+    self.summary:SetShown(not covered)
+    self.summary:SetPoint("TOPLEFT", 0, 0)
     self.summary:SetWidth(width)
-    Theme.setText(self.summary, L.reputationGuide[faction.id].summary)
-    local y = top + (self.summary:GetStringHeight() or 14) + 12
+    Theme.setText(self.summary, covered and "" or summary)
+    local y = covered and coverHeight + 12 or (self.summary:GetStringHeight() or 14) + 12
     local function place(region, right)
         region:ClearAllPoints()
         region:SetPoint(
@@ -359,16 +380,29 @@ function View:drawDetail(status, width)
             or L.reputationNoRewards
     )
     y = y + 26
+    -- What to do and the rewards side by side on a wide pane.
+    local split = width >= 480
+    local stepsWidth = split and math.floor(width * 0.56) or width
+    local rewardsX = split and stepsWidth + 16 or 0
+    local rewardsWidth = split and width - rewardsX or width
+    local sectionTop = y
     place(self.stepsStrip)
-    self.stepsStrip:SetWidth(width)
-    y = self:drawSteps(status, width, y + sectionHeight + 10)
-    place(self.rewardsStrip)
-    self.rewardsStrip:SetWidth(width)
+    self.stepsStrip:SetWidth(stepsWidth)
+    local stepsEnd = self:drawSteps(status, stepsWidth, y + sectionHeight + 10)
+    if not split then
+        y = stepsEnd
+    end
+    self.rewardsStrip:ClearAllPoints()
+    self.rewardsStrip:SetPoint("TOPLEFT", self.body, "TOPLEFT", rewardsX, -y)
+    self.rewardsStrip:SetWidth(rewardsWidth)
     self.vendor = faction.vendor
-    Theme.setText(self.rewardsStrip.meta, L.reputationVendor:format(faction.vendor.npc))
+    -- A narrow rewards column names the vendor in the note under it.
+    local vendor = L.reputationVendor:format(faction.vendor.npc)
+    Theme.setText(self.rewardsStrip.meta, split and "" or vendor)
+    Theme.setText(self.note, split and vendor .. "\n" .. L.reputationBase or L.reputationBase)
     self.vendorMap:SetShown(faction.vendor.map ~= nil and mapReady(self.core.platform))
-    y = self:drawRewards(status, width, y + sectionHeight)
-    y = y + 12
+    y = self:drawRewards(status, rewardsWidth, y + sectionHeight, rewardsX)
+    y = math.max(y, split and stepsEnd or 0, sectionTop) + 12
     place(self.note)
     self.note:SetWidth(width)
     y = y + (self.note:GetStringHeight() or 12)

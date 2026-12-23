@@ -1278,6 +1278,20 @@ function View:refreshBoard(at)
             end
         end
     end
+    -- The first visit opens the one race in progress directly; the list
+    -- stays one "Indietro" away.
+    local live = {}
+    for _, entry in ipairs(entries) do
+        if at >= entry.record.event.start then
+            live[#live + 1] = entry
+        end
+    end
+    if #live == 1 and not self.boardSeen and not self.showPending then
+        self.boardSeen = true
+        self:open(live[1].key)
+        return
+    end
+    self.boardSeen = true
     self.boardFilter:SetShown(self.showPending or #pending > 0)
     self.boardFilter:SetText(self.showPending and L.competitionActive or L.competitionPending)
     Theme.setText(self.boardPanel.title, self.showPending and L.competitionPending or L.competitionActive)

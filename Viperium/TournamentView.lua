@@ -1013,7 +1013,22 @@ function View:refreshContent(record, at)
         if self.needsDiscovery and self.service:discover(self.core.platform:time()) then
             self.needsDiscovery = nil
         end
-        for _, row in ipairs(self.service:list()) do
+        local list = self.service:list()
+        -- The first visit opens the one running tournament directly; the
+        -- list stays one "Indietro" away.
+        local running = {}
+        for _, row in ipairs(list) do
+            if not row.header.closed and row.header.first <= at and at < row.header.finish then
+                running[#running + 1] = row
+            end
+        end
+        if #running == 1 and not self.listSeen then
+            self.listSeen = true
+            self:select(running[1])
+            return
+        end
+        self.listSeen = true
+        for _, row in ipairs(list) do
             local header = row.header
             local meta = { L.tournamentDateRange:format(shortDay(header.first), shortDay(header.finish - 1)) }
             meta[#meta + 1] = addon.ScaglieUI.prizeLine(header.prizes)
