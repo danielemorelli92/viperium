@@ -40,7 +40,7 @@ function Reader.context(platform, limit)
         for _, quest in ipairs(active) do
             if not names[quest.id] then
                 quests[#quests + 1] = quest.id
-                names[quest.id] = quest.name
+                names[quest.id] = quest.original or quest.name
             end
             if name and quest.detail == name then
                 nearby = true
@@ -84,15 +84,17 @@ function Reader.helpQuest(platform, id, playerLevel)
     for _, quest in ipairs(Catalog.quests(platform) or {}) do
         if quest.id == id then
             local api = platform.api
+            -- Published to the guild: the original name.
+            local name = quest.original or quest.name
             local known = DungeonCatalogue.quest(id)
             if known then
-                return quest.name, known.minimum
+                return name, known.minimum
             end
             local database = api.LibQuestieDB
             local quests = type(database) == "table" and database.Quest
             local required = type(quests) == "table" and platform:read(quests.requiredLevel, id)
             if addon.isInteger(required, 0, 100) then
-                return quest.name, math.max(1, required)
+                return name, math.max(1, required)
             end
             local level = quest.difficultyLevel
             if not Model.level(level) then
@@ -103,7 +105,7 @@ function Reader.helpQuest(platform, id, playerLevel)
             end
             -- The journal supplies a difficulty level. The author already has
             -- the quest, so the estimate can never exceed their current level.
-            return quest.name, Model.level(level) and math.min(level, playerLevel) or 0
+            return name, Model.level(level) and math.min(level, playerLevel) or 0
         end
     end
 end

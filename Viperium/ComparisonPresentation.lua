@@ -205,12 +205,12 @@ function Presentation.replaced(result)
         if Presentation.metric(result) == "capacity" then
             local bag = result.bag
             local item = bag and bag.id and bag
-            return item and item.name and Widgets.display(item.name)
+            return item and item.name and Widgets.display(addon.GameNames.item(item.name))
                 or Presentation.slotStatus(result, nil, item)
         end
         for _, slot in ipairs(result.replacementSlots or {}) do
             local item = result.equipped and result.equipped[slot]
-            names[#names + 1] = item and item.name and Widgets.display(item.name)
+            names[#names + 1] = item and item.name and Widgets.display(addon.GameNames.item(item.name))
                 or Presentation.slotStatus(result, slot, item)
         end
     else

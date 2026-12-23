@@ -374,7 +374,7 @@ function Prices:cheapestLine(best, suggested)
     if not best or (best.compared < 2 and best.recipe.id == suggested) then
         return nil
     end
-    local L, name = addon.L, addon.Widgets.display(best.recipe.name)
+    local L, name = addon.L, addon.Widgets.display(addon.GameNames.recipe(best.recipe.name))
     local current = best.costs[suggested]
     if best.recipe.id == suggested or current == best.cost then
         return L.priceCheapestThis:format(self:money(best.cost))

@@ -94,6 +94,7 @@ CalendarWire.lua
 RecordTransport.lua
 Announcements.lua
 Calendar.lua
+GameNames.lua
 NameCatalog.lua
 DungeonData.lua
 QuestData.lua

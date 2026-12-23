@@ -477,7 +477,7 @@ function Exchange:checkMatches(at)
             local revision = tostring(wish.revision) .. ":" .. tostring(offer.revision)
             marked[key] = revision
             if self.matched[key] ~= revision then
-                self.core:notify("noticeRecipeAvailable", false, entry.recipe.name, key)
+                self.core:notify("noticeRecipeAvailable", false, addon.GameNames.item(entry.recipe.name), key)
             end
         end
     end

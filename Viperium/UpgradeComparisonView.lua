@@ -337,7 +337,10 @@ function Comparison:showItem(control, item, detail, slotStatus)
     control.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
     control.icon:SetShown(item ~= nil or not slotStatus)
     control.link = item and item.link
-    Theme.setText(control.name, name and Widgets.display(name) or slotStatus or L.pickerUnknownItem)
+    Theme.setText(
+        control.name,
+        name and Widgets.display(addon.GameNames.item(name)) or slotStatus or L.pickerUnknownItem
+    )
     Theme.setText(control.detail, detail or "")
     control:Show()
 end
@@ -442,7 +445,7 @@ function Comparison.effects(_, result)
         end
         if #block > 0 then
             local heading = equipped and L.upgradeEffectEquipped or L.upgradeEffectCandidate
-            lines[#lines + 1] = heading:format(Widgets.display(item.name))
+            lines[#lines + 1] = heading:format(Widgets.display(addon.GameNames.item(item.name)))
             for _, value in ipairs(block) do
                 lines[#lines + 1] = value
             end

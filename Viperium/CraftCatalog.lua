@@ -66,7 +66,9 @@ function Catalog.search(self, query, guid, step, options)
                                     (output and item == output)
                                     or item == recipe
                                     or groupMatches
-                                    or Names.key(entry.name):find(query, 1, true)
+                                    or addon.GameNames
+                                        .searchKey(addon.GameNames.recipe(entry.name), entry.name)
+                                        :find(query, 1, true)
                                 )
                             then
                                 local row = {

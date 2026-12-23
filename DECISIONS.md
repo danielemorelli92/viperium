@@ -645,3 +645,10 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - A reward sold at several levels is one row (`versions`), shown at the best level the character can use. Consumables (`minor`) are listed but never become the next goal.
 - Next goals and Home suggestions now also skip rewards of other classes.
 - Rewards without a Forever source or item ID are left out and listed in docs/FOREVER-REPUTATIONS.md, not guessed.
+## Italian names from QuestIT (owner request, 2026-12-23)
+
+- `GameNames.lua` is the only place that reads QuestIT. It covers items, recipes, characters and quests; zones, professions, factions and class spells are not included.
+- QuestIT 1.0.5 publishes no interface for other addons. The module calls the functions its own compatibility files use (`Viewer.ItemNameIT`, `Viewer.ItalianTitle`, `Interface.SpellName`, `Npc.NameByName`, `Search.Find`, `Core.Enabled`, `Core.NameLevel`) and reads one table, `NpcNamesByIDIT`. Each call is guarded: after a QuestIT change the names go back to English instead of raising errors.
+- Names are read live, so the player's QuestIT settings apply. No QuestIT text or data is copied into Viperium (its translations have their own license).
+- Translate on the way to the screen only. Saved data, comparisons and everything sent to the guild keep the original name: group quest names go out in English, and each member reads them in their own language. `NameCatalog.itemName` and `questName` return the shown name and, if translated, the original; picker rows carry it as `original`.
+- A character name shared by creatures that QuestIT translates differently stays in English.

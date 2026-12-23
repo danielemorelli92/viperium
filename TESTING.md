@@ -638,3 +638,13 @@ Automated tests (`tests/reputations.lua`, preview lint) cover the list data, lev
 2. Click a belt: the detail shows the versions by level and the game's own stats. Another level changes the item shown.
 3. At a vendor you can reach (for example Rettrick for Gadgetzan) compare the list and the standing of each item with the vendor window. Report missing or extra items with the reputation's name.
 4. Narrow the window to its minimum: a click on a reward opens it in place of the list, "Ricompense" goes back.
+
+## Italian names from QuestIT
+
+Needs QuestIT 1.0.5 or later. **NOT RUN** on Forever.
+
+1. With QuestIT active, open Progressione › Professioni and Guidami: recipe, trainer and materials have the same names as in the trainer's window.
+2. Avventure › Bottini: items and bosses are in Italian. Search the same item by its Italian name, then by its English name: both find it.
+3. In QuestIT choose English and `/reload`: every name in Viperium is back in English. Switch back.
+4. Publish a "Cerco aiuto" group for a quest. A guild member without QuestIT reads its English title.
+5. Disable QuestIT and `/reload`: English names, no Lua errors.

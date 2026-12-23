@@ -152,7 +152,7 @@ function Catalogue.sources(key, id)
 end
 
 function Catalogue.sourceName(group)
-    return group.name or addon.L.activityLootSources[group.kind]
+    return addon.GameNames.npc(group.name, true) or addon.L.activityLootSources[group.kind]
 end
 
 function Catalogue.questIDs(byKey)

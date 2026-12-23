@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- With the QuestIT addon active, Viperium shows its Italian names for items, recipes, characters and quests, at the name level chosen in QuestIT: "Pantaloni della Fuga Notturna" from "Hahrana Pelle Grama" instead of "Nightscape Pants" from "Hahrana Ironhide". Without QuestIT, or where it has no translation, the names stay in English.
+- Searches of items, recipes and quests find both the Italian and the English name.
+
 ## 3.2.3
 
 - Diagnostica › Log tecnico no longer records "L'accesso ai dati condivisi è stato sospeso" when the client briefly reports no guild (loading screens, zoning, reloads); only a real loss of access is logged.

@@ -40,7 +40,7 @@ function View:applyRecipe(row, preserve)
     if row.service then
         self.method = 1
     end
-    self.formProfessionName, self.formRecipeName = row.professionName, row.name
+    self.formProfessionName, self.formRecipeName = row.professionName, addon.GameNames.recipe(row.name)
     self.recipeOutput, self.partialMaterials = row.output, nil
     self.supplierRows = nil
     self:setStatus(nil)
@@ -682,10 +682,10 @@ end
 
 function View:refreshRecipe()
     local row = self.selectedRecipe
-    Theme.setText(self.recipeCrumb.place, display(row.name))
+    Theme.setText(self.recipeCrumb.place, display(addon.GameNames.recipe(row.name)))
     self.recipePanel.title:SetText(display(row.professionName))
     local color = Theme.setItemSlot(self.recipeItem, row.item, row.variant)
-    Theme.setText(self.recipeName, display(row.name))
+    Theme.setText(self.recipeName, display(addon.GameNames.recipe(row.name)))
     self.recipeName:SetTextColor(unpack(row.service and Theme.qualityColor(4) or color))
     Theme.setText(
         self.recipeMeta,

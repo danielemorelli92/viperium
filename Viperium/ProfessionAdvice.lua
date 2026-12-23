@@ -569,7 +569,8 @@ local function rankPlan(platform, profession, level)
         row.source, row.map, row.questID = source, source.map, source.quest
         row.name = (source.quest and addon.NameCatalog.questName(platform, source.quest))
             or (source.item and addon.NameCatalog.itemName(platform, source.item))
-            or source.title
+            or (source.quest and addon.GameNames.quest(source.quest, source.title))
+            or addon.GameNames.item(source.title)
             or row.name
         row.requiredLevel = source.level
         local log = platform.api.C_QuestLog
@@ -583,7 +584,8 @@ local function rankPlan(platform, profession, level)
             if not row.active and source.lead and platform:read(log.IsOnQuest, source.lead) == true then
                 row.nextQuestID, row.nextQuest = source.quest, row.name
                 row.questID, row.active = source.lead, true
-                row.name = addon.NameCatalog.questName(platform, source.lead) or source.leadTitle
+                row.name = addon.NameCatalog.questName(platform, source.lead)
+                    or addon.GameNames.quest(source.lead, source.leadTitle)
             end
             row.ready = row.active and platform:read(log.ReadyForTurnIn, row.questID) == true
         end

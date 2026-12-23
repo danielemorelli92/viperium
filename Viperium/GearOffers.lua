@@ -262,7 +262,11 @@ function Service:choices(query)
     local key = catalogue.key(query)
     for variant, link in pairs(copies) do
         local name = link:match("|h%[([^|]+)%]|h")
-        if addon.Profile.validText(name, 180) and catalogue.key(name):find(key, 1, true) then
+        local title = addon.GameNames.item(name)
+        if
+            addon.Profile.validText(name, 180)
+            and addon.GameNames.searchKey(title, name):find(key, 1, true)
+        then
             local id = addon.Order.item(variant)
             local items = self.core.platform.api.C_Item
             local instant = items and items.GetItemInfoInstant
@@ -274,7 +278,7 @@ function Service:choices(query)
                     or slot == "INVTYPE_BAG"
                     or slot == "INVTYPE_REAGENTBAG"
                 then
-                    rows[#rows + 1] = { id = id, name = name, link = link, item = true }
+                    rows[#rows + 1] = { id = id, name = title, original = name, link = link, item = true }
                 end
             end
         end

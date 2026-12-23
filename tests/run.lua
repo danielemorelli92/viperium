@@ -1825,6 +1825,7 @@ assert(loadfile("tests/reward_sources.lua"))(addon, World, equal, test)
 assert(loadfile("tests/releases.lua"))(addon, World, equal, test)
 assert(loadfile("tests/presence.lua"))(addon, World, equal, test)
 assert(loadfile("tests/navigation.lua"))(addon, equal, test)
+assert(loadfile("tests/game_names.lua"))(addon, equal, test)
 assert(loadfile("tests/live_check_models.lua"))(addon, test)
 if addon.DebugLog then
     assert(loadfile("tests/debug_log.lua"))(addon, equal, test)

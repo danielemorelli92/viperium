@@ -1582,7 +1582,7 @@ local function slotCaption(result)
 end
 
 local function itemName(result)
-    return result.item.name and Widgets.display(result.item.name) or L.pickerUnknownItem
+    return result.item.name and Widgets.display(addon.GameNames.item(result.item.name)) or L.pickerUnknownItem
 end
 
 -- Rows keep one short marker of a partial estimate; the model and profile
@@ -1651,7 +1651,8 @@ local function personalText(entry, service, selection)
                 labels[#labels + 1] = Widgets.display(kind)
             end
             if route.kind ~= "bags" and route.kind ~= "bank" then
-                sourceDetails[#sourceDetails + 1] = Widgets.display(route.data.name or kind or "")
+                local origin = addon.GameNames.source(route.data)
+                sourceDetails[#sourceDetails + 1] = Widgets.display(origin or kind or "")
                     .. " · "
                     .. L.rewardSourceState[route.state]
                     .. " · "
@@ -1679,7 +1680,7 @@ local function personalText(entry, service, selection)
                 ""
         end
         estimateLabel(labels, result)
-        return Widgets.display(result.item.name),
+        return Widgets.display(addon.GameNames.item(result.item.name)),
             table.concat(labels, " · "),
             P.replaced(result),
             slotCaption(result),
@@ -1721,8 +1722,9 @@ function View:entryText(entry)
     local result = entry.comparison
     if self.screen == "gear" or self.screen == "offers" then
         local gear = self.screen == "gear"
-        local name = gear and (entry.item and Widgets.display(entry.item.name) or L.pickerUnknownItem)
-            or Widgets.display(result.item.name)
+        local name = gear
+                and (entry.item and Widgets.display(addon.GameNames.item(entry.item.name)) or L.pickerUnknownItem)
+            or Widgets.display(addon.GameNames.item(result.item.name))
         if gear and entry.own then
             return L.gearOwnRow:format(name), "", "", "", ""
         end
@@ -1754,7 +1756,7 @@ function View:entryText(entry)
         return Widgets.display(entry.member), table.concat(parts, " · "), "", "", ""
     end
     local item = self.source:resolve(entry.link, false)
-    return Widgets.display(item and item.name or L.pickerUnknownItem), "", "", "", ""
+    return Widgets.display(item and addon.GameNames.item(item.name) or L.pickerUnknownItem), "", "", "", ""
 end
 
 local function samePilotComparison(existing, comparison)
@@ -2273,7 +2275,10 @@ local function updatingPersonalTitle(entry)
     local result = entry.comparisonResult or entry.comparison
     return L.comparisonUpdating
         .. " · "
-        .. (result.item.name and Widgets.display(result.item.name) or L.pickerUnknownItem)
+        .. (
+            result.item.name and Widgets.display(addon.GameNames.item(result.item.name))
+            or L.pickerUnknownItem
+        )
 end
 
 function View:retirePersonalRows()
@@ -2810,7 +2815,9 @@ function View:refreshList()
     if self.screen == "gear" then
         caption = not self.core.gearOffers.outbox and L.gearOffersUnavailable
             or self.gearStatus and L[self.gearStatus]
-            or self.gearDraft and L.gearOfferConfirm:format(Widgets.display(self.gearDraft.name))
+            or self.gearDraft and L.gearOfferConfirm:format(
+                Widgets.display(addon.GameNames.item(self.gearDraft.name))
+            )
             or count == 0 and not loading and L.gearOffersEmpty
             or caption
     end

@@ -23,7 +23,7 @@ local defaultDuration = 2
 local maxRows, sideWidth = 14, 250
 
 local function nameOf(recipe)
-    return recipe.name and Widgets.display(recipe.name) or L.pickerUnknownItem
+    return recipe.name and Widgets.display(addon.GameNames.item(recipe.name)) or L.pickerUnknownItem
 end
 
 function View.new(core, parent, heading, openProfile)
@@ -375,7 +375,11 @@ function View:refreshList(at)
         if not cache or cache.source ~= entries or cache.query ~= query then
             local filtered = {}
             for _, entry in ipairs(entries) do
-                if Catalog.key(entry.recipe.name):find(query, 1, true) then
+                if
+                    addon.GameNames
+                        .searchKey(addon.GameNames.item(entry.recipe.name), entry.recipe.name)
+                        :find(query, 1, true)
+                then
                     filtered[#filtered + 1] = entry
                 end
             end

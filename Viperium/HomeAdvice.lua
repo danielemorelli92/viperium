@@ -135,7 +135,8 @@ local function professions(input, add)
             if row.questID and row.name then
                 parts[#parts + 1] = display(row.name)
             end
-            parts[#parts + 1] = row.source and row.source.npc and display(row.source.npc) or nil
+            parts[#parts + 1] = row.source and row.source.npc and display(addon.GameNames.npc(row.source.npc))
+                or nil
             parts[#parts + 1] = zone and display(zone) or nil
             entry.meta = joined(parts)
         else
@@ -144,7 +145,7 @@ local function professions(input, add)
             local best = row.options and row.options[1]
             if best then
                 entry.item = row.product
-                entry.meta = L.homeProfessionCraft:format(display(best.recipe.name))
+                entry.meta = L.homeProfessionCraft:format(display(addon.GameNames.recipe(best.recipe.name)))
             elseif row.kind == "gather" and zone then
                 entry.meta = L.homeProfessionGather:format(display(zone))
             else

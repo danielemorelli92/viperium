@@ -444,7 +444,7 @@ function View:drawDetail(status, width)
     self.rewardsStrip:SetWidth(rewardsWidth)
     self.vendor = faction.vendor
     -- A narrow rewards column names the vendor in the note under it.
-    local vendor = L.reputationVendor:format(faction.vendor.npc)
+    local vendor = L.reputationVendor:format(addon.GameNames.npc(faction.vendor.npc))
     Theme.setText(self.rewardsStrip.meta, split and "" or vendor)
     Theme.setText(self.note, split and vendor .. "\n" .. L.reputationBase or L.reputationBase)
     self.vendorMap:SetShown(faction.vendor.map ~= nil and mapReady(self.core.platform))

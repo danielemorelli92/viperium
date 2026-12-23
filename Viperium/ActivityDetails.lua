@@ -48,7 +48,7 @@ local function reward(rows, item, source, service)
     end
     line(
         rows,
-        item.name and Widgets.display(item.name),
+        item.name and Widgets.display(addon.GameNames.item(item.name)),
         join(source, score, slot, partial and L.activityEstimate),
         item.id
     )
@@ -60,7 +60,7 @@ local function questSections(platform, row, sections, service)
         or row.source == "map" and L.activityMapOffer
         or row.source == "chain" and L.activityChainOffer
         or (row.source == "npc" or row.source == "catalogue") and row.npc and L.activityCatalogueOffer:format(
-            Widgets.display(row.npc)
+            Widgets.display(addon.GameNames.npc(row.npc))
         )
         or row.source == "npc" and L.activityNpcOfferUnknown
         or not row.source and L.activityDetailInJournal
@@ -115,7 +115,7 @@ local function questSections(platform, row, sections, service)
 end
 
 local function questLocation(platform, entry)
-    return join(entry.npc and Widgets.display(entry.npc), zone(platform, entry.map))
+    return join(entry.npc and Widgets.display(addon.GameNames.npc(entry.npc)), zone(platform, entry.map))
 end
 
 local function dungeonSections(platform, row, sections, service)

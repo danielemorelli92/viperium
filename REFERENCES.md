@@ -144,3 +144,7 @@ Routes of `RewardKeys.lua`, Horde:
 - UBRS, Seal of Ascension 12344: Wowhead Forever quests [4742](https://www.wowhead.com/forever/quest=4742) and [4743](https://www.wowhead.com/forever/quest=4743), and [Method](https://www.method.gg/wow-forever/how-to-get-the-seal-of-ascension-for-upper-blackrock-spire-in-wow-forever) (level 57, Scarshield Infiltrator).
 - City of Dalaran, Dalaran Sewer Key 277507: [Wowhead guide](https://www.wowhead.com/forever/guide/city-of-dalaran-dungeon-overview-location-rewards) and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/city-of-dalaran-quests/).
 - Barrow Deeps, Brooch of the Wardens 277136: [Icy Veins](https://www.icy-veins.com/wow-forever/news/only-one-raider-needs-the-key-to-open-all-of-barrow-deeps-in-wow-forever/) (the only source of the 200 gold price) and [Method](https://www.method.gg/wow-forever/how-to-unlock-the-final-three-bosses-for-the-barrow-deeps-raid-in-wow-forever).
+
+## QuestIT (2026-12-23)
+
+[QuestIT-Forever](https://www.curseforge.com/wow/addons/questit-forever) 1.0.5 (file 9918727, SHA-256 `cde13cc84a3d0e8fc84c80f260ee334f0e7995089beba7e72374c8c2d0b1e064`), code MIT, translations under their own license. Read to find which names other addons can use; nothing was copied. Viperium reads the names from the installed addon.
