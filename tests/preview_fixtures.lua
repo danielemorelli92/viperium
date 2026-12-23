@@ -802,6 +802,7 @@ function Fixtures.views(ui, client)
     page("progressione-equipaggiamento", "upgrades", nil, upgradesReady)
     page("progressione-equipaggiamento-offerte", "upgrades", { "In gilda" }, upgradesReady)
     page("progressione-equipaggiamento-slot", "upgrades", { "Per slot" }, upgradesReady)
+    page("progressione-equipaggiamento-ordinata", "upgrades", { "MIGLIOR OPZIONE" }, upgradesReady)
     page("progressione-equipaggiamento-dettaglio", "upgrades", { "Collana di Gilneas" }, upgradesReady)
     page("progressione-equipaggiamento-confronta", "upgrades", { "Confronta" }, upgradesReady)
     page("progressione-equipaggiamento-confronta-oggetto", "upgrades", {

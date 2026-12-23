@@ -143,11 +143,12 @@ function View:buildTable(pane)
         return control
     end
     -- The action column fits the widest caption its buttons can show.
-    local probe = Theme.text(header, "body", colors.text)
+    -- Measured on a real row button, whose font is larger than a cell's.
+    local probe = Theme.actionButton(header, "secondary", "", 96, nil, 28)
     local actionWidth = 96
     for _, caption in ipairs({ L.recipeCreateWish, L.recipeAskIt, L.recipeCancel }) do
-        probe:SetText(caption)
-        actionWidth = math.max(actionWidth, math.ceil(Theme.textWidth(probe, 7)) + 28)
+        Theme.setText(probe.label, caption)
+        actionWidth = math.max(actionWidth, math.ceil(Theme.textWidth(probe.label, 8)) + 32)
     end
     probe:Hide()
     self.actionWidth = actionWidth
