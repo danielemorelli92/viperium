@@ -149,14 +149,103 @@ local function client()
         end,
         RequestLoadItemDataByID = function() end,
     }
-    api.C_Map = { GetBestMapForUnit = function() end }
+    api.C_Item.GetItemNameByID = function(id)
+        return id == 20754 and "Fixture Item 20754" or nil
+    end
+    api.GetItemInfo = function(id)
+        return id == 249726 and "Fixture Item 249726" or nil
+    end
+    api.requested = {}
+    api.C_Item.RequestLoadItemDataByID = function(id)
+        api.requested[#api.requested + 1] = id
+    end
+    api.C_Spell = {
+        GetSpellName = function(id)
+            return id == 14293 and "Fixture Spell" or nil
+        end,
+    }
+    api.GetSpellInfo = function(id)
+        return id == 25127 and "Fixture Legacy Spell" or nil, nil, 1
+    end
+    local maps = {
+        [1414] = { { mapID = 1445, name = "Fixture Zone" }, { mapID = 1447, name = "Fixture Zone 2" } },
+        [1447] = { { mapID = 2000, name = "Mount Hyjal" } },
+    }
+    api.C_Map = {
+        GetBestMapForUnit = function()
+            return 1413
+        end,
+        GetMapInfo = function(id)
+            return id == 1421 and { mapID = id, name = "Silverpine Forest" } or nil
+        end,
+        GetMapChildrenInfo = function(id)
+            return maps[id] or {}
+        end,
+    }
     api.RequestTimePlayed = function() end
+    api.NUM_CHAT_WINDOWS = 10
+    api.ChatFrame1 = {
+        IsEventRegistered = function(self, event)
+            return self == api.ChatFrame1 and event == "TIME_PLAYED_MSG"
+        end,
+    }
+    api.SOUNDKIT = { LOOT_WINDOW_COIN_SOUND = 120, LEVEL_UP = 888 }
+    api.UIParent = {
+        GetCenter = function()
+            return 960, 540
+        end,
+        GetWidth = function()
+            return 1920
+        end,
+        GetHeight = function()
+            return 1080
+        end,
+    }
+    -- Alchemy 60/150 with its window open: the route's Minor Mana Potion step.
+    api.GetProfessions = function()
+        return 1
+    end
+    api.GetProfessionInfo = function()
+        return "Alchimia", 1, 60, 150, 0, 0, 171
+    end
+    api.C_TradeSkillUI = {
+        IsTradeSkillReady = function()
+            return true
+        end,
+        GetBaseProfessionInfo = function()
+            return { professionID = 171 }
+        end,
+        GetRecipeInfo = function(id)
+            return id == 2331 and { recipeID = id, learned = true } or nil
+        end,
+        GetRecipeSchematic = function(id)
+            return id == 2331
+                    and {
+                        recipeID = id,
+                        reagentSlotSchematics = {
+                            { reagents = { { itemID = 785 } }, quantityRequired = 1 },
+                            { reagents = { { itemID = 2447 } }, quantityRequired = 1 },
+                            { reagents = { { itemID = 3371 } }, quantityRequired = SECRET },
+                        },
+                    }
+                or nil
+        end,
+    }
     return api
 end
 
 test("Forever probe reads the pane, ratings and enchants and survives missing and secret answers", function()
-    local platform = addon.Platform.new(client())
-    local lines = Probe.lines(platform)
+    local api = client()
+    local platform = addon.Platform.new(api)
+    local record = { playedSeconds = 987654, playedByLevel = { [50] = 43210 } }
+    local core = {
+        private = {
+            record = function()
+                return record
+            end,
+        },
+    }
+    local lines = Probe.lines(platform, core)
     local text = table.concat(lines, "\n")
     assert(#lines <= 150, "probe too long: " .. #lines)
     for _, line in ipairs(lines) do
@@ -189,7 +278,35 @@ test("Forever probe reads the pane, ratings and enchants and survives missing an
     has("C_Item main={1={expiration=secret,hasEnchant=true}} off={1={expiration=secret,hasEnchant=false}}")
     has("legacy GetWeaponEnchantInfo=missing")
     has("reader MainHand=active SecondaryHand=empty")
-    has("gates | build=71619 talentAttribute[71346]=off")
+    -- Live 71619 is a later build of the verified 1.60.1 client: every gate is on.
+    has("gates | build=71619 talentAttribute[>=71346]=on")
+    has("guidamiRecipeOpen[>=71542]=on worldMapFarmLayer[>=71542]=on")
+    has(
+        "PROBE played | RequestTimePlayed=function NUM_CHAT_WINDOWS=10 ChatFrame1.TIME_PLAYED_MSG=true record=yes seconds=set level=set"
+    )
+    has(
+        "PROBE racehud | LOOT_WINDOW_COIN_SOUND=number:120 LEVEL_UP=number:888 UIParent center=960/540 width=1920 height=1080"
+    )
+    has("C_GuildInfo.GuildRoster=false")
+    has("C_TradeSkillUI.GetRecipeInfo=true")
+    has("WOW_PROJECT_ID=18")
+    has(
+        "PROBE professions | window skill=171 rank=60/150 step=3 recipe=2331 learned=true client=785x1,2447x1,3371xsecret route=785x1,2447x1,3371x1"
+    )
+    has('14293="Fixture Spell" 25127="Fixture Legacy Spell"')
+    has("1245250=nil")
+    has('PROBE itemnames | 249726="Fixture Item 249726" 247786=loading')
+    has('20754="Fixture Item 20754"')
+    local requested = {}
+    for _, id in ipairs(api.requested) do
+        requested[id] = true
+    end
+    equal(requested[247786] and requested[275582] and not requested[20754] and not requested[249726], true)
+    has('PROBE maps | 1421="Silverpine Forest" 1422="nil"')
+    has('PROBE maps | hyjal=2000="Mount Hyjal" best=1413')
+    -- /played is reported as set/unset only, never as a value.
+    assert(not text:find("987654", 1, true))
+    assert(not text:find("43210", 1, true))
     has('SHIELD_BLOCK_TEMPLATE="%d Block" ARMOR_TEMPLATE=missing')
     has("1203 stats=BLOCK_VALUE:33,RESISTANCE0_NAME:1800 tooltipBlock=missing")
     has("12602 stats=loading")
@@ -215,4 +332,42 @@ test("Forever probe gives one readable line per section on an empty client", fun
     assert(text:find("level=missing", 1, true))
     assert(text:find("gear=none", 1, true))
     assert(text:find("PROBE cr | undefined=WEAPON_SKILL,DEFENSE_SKILL", 1, true))
+    assert(text:find("PROBE professions | no window", 1, true))
+    assert(
+        text:find(
+            "RequestTimePlayed=nil NUM_CHAT_WINDOWS=nil ChatFrame1.TIME_PLAYED_MSG=missing record=none",
+            1,
+            true
+        )
+    )
+    assert(text:find("hyjal=missing best=missing", 1, true))
+    assert(text:find("PROBE itemnames | 249726=loading", 1, true))
+end)
+
+test("build gates accept the verified 1.60.1 build and later ones, never another client", function()
+    local function at(version, build)
+        return addon.buildAtLeast({ version = version, build = build }, "1.60.1", 71346)
+    end
+    equal(at("1.60.1", "71309"), false)
+    equal(at("1.60.1", "71346"), true)
+    equal(at("1.60.1", "71619"), true)
+    equal(at("1.60.1", 71619), true)
+    equal(at("1.60.2", "71619"), false)
+    equal(at("1.60.1", "71619a"), false)
+    equal(at("1.60.1", nil), false)
+    equal(addon.buildAtLeast(nil, "1.60.1", 71346), false)
+    local function gates(version, build)
+        local platform = addon.Platform.new({
+            GetBuildInfo = function()
+                return version, build
+            end,
+        })
+        return table.concat(Probe.lines(platform), "\n")
+    end
+    local between = gates("1.60.1", "71400")
+    assert(between:find("talentAttribute[>=71346]=on", 1, true), between)
+    assert(between:find("guidamiRecipeOpen[>=71542]=off", 1, true), between)
+    local other = gates("1.61.0", "71619")
+    assert(other:find("talentAttribute[>=71346]=off", 1, true), other)
+    assert(other:find("worldMapFarmLayer[>=71542]=off", 1, true), other)
 end)

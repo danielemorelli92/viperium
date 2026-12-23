@@ -177,15 +177,30 @@ Probe.guardedFunctions = {
     "GetCombatRatingBonus",
 }
 
--- Exact build gates in the code (version 1.60.1 plus this build).
+-- Build gates in the code: the same 1.60.1 client with a build at least
+-- the one the data was verified on.
 Probe.gates = {
-    { "talentAttribute", "71346" }, -- Upgrades.applyLocalAttributeTalent
-    { "druidFormRead", "71346" }, -- Upgrades: activeFormSpellID on a manual Druid
-    { "hunterStriderNote", "71346" },
-    { "rogueMutilateNote", "71346" },
-    { "shamanMentalQuickness", "71346" },
-    { "guidamiRecipeOpen", "71542" }, -- RewardRecipeMaterialsView
-    { "worldMapFarmLayer", "71542" }, -- UI world map layer
+    { "talentAttribute", 71346 }, -- Upgrades.applyLocalAttributeTalent
+    { "druidFormRead", 71346 }, -- Upgrades: activeFormSpellID on a manual Druid
+    { "hunterStriderNote", 71346 },
+    { "rogueMutilateNote", 71346 },
+    { "shamanMentalQuickness", 71346 },
+    { "guidamiRecipeOpen", 71542 }, -- RewardRecipeMaterialsView
+    { "worldMapFarmLayer", 71542 }, -- UI world map layer and Guidami label
+}
+
+-- Names the routes and the race HUD rely on, printed so a press confirms
+-- them on the live client.
+Probe.spells = { 1245250, 1231583, 1252365, 1257487, 1297120, 1297121, 1297122, 14293, 25127 }
+Probe.items = { 249726, 247786, 251468, 254124, 275580, 275581, 275582, 20754 }
+Probe.maps = { 1421, 1422, 1442, 1444, 1446, 1448, 1450, 1451, 1452, 1454, 1458 }
+Probe.professionFunctions = {
+    "C_TradeSkillUI.GetRecipeInfo",
+    "C_Item.RequestLoadItemDataByID",
+    "C_Item.GetItemCount",
+    "C_GuildInfo.GuildRoster",
+    "ProfessionsUtil.OpenProfessionFrameToRecipe",
+    "C_TradeSkillUI.GetTradeSkillLineForRecipe",
 }
 
 -- Shields used by the shield block value note (DECISIONS, engine 7): 1203
@@ -574,19 +589,256 @@ function sections.skills(platform)
     return { "PROBE skills | " .. (#parts > 0 and table.concat(parts, " ") or "none") }
 end
 
--- Which exact-build gates pass on this client.
+-- Which build gates pass on this client.
 function sections.gates(platform)
     local client = platform:build()
-    local version, build = platform:plain(client.version), tostring(platform:plain(client.build))
+    local plain = { version = platform:plain(client.version), build = platform:plain(client.build) }
     local parts = {}
     for _, gate in ipairs(Probe.gates) do
-        parts[#parts + 1] = ("%s[%s]=%s"):format(
+        parts[#parts + 1] = ("%s[>=%d]=%s"):format(
             gate[1],
             gate[2],
-            (version == "1.60.1" and build == gate[2]) and "on" or "off"
+            addon.buildAtLeast(plain, "1.60.1", gate[2]) and "on" or "off"
         )
     end
-    return { "PROBE gates | build=" .. build .. " " .. table.concat(parts, " ") }
+    return { "PROBE gates | build=" .. tostring(plain.build) .. " " .. table.concat(parts, " ") }
+end
+
+local function method(platform, object, name)
+    if type(object) ~= "table" then
+        return "missing"
+    end
+    return Probe.call(platform, object[name], object)
+end
+
+-- /played capture: the request, the chat frames that listen for its answer
+-- and whether the private record holds a value. Never the values.
+function sections.played(platform, core)
+    local api = platform.api
+    local frame = api.ChatFrame1
+    local record, level = nil, platform:read(api.UnitLevel, "player")
+    if core and core.private then
+        local ok, value = pcall(core.private.record, core.private)
+        record = ok and type(value) == "table" and value or nil
+    end
+    local byLevel = record and record.playedByLevel
+    local function set(value)
+        return value ~= nil and "set" or "unset"
+    end
+    return {
+        ("PROBE played | RequestTimePlayed=%s NUM_CHAT_WINDOWS=%s ChatFrame1.TIME_PLAYED_MSG=%s record=%s seconds=%s level=%s"):format(
+            type(api.RequestTimePlayed),
+            Probe.format(platform, api.NUM_CHAT_WINDOWS),
+            type(frame) == "table" and Probe.call(platform, frame.IsEventRegistered, frame, "TIME_PLAYED_MSG")
+                or "missing",
+            record and "yes" or "none",
+            set(record and record.playedSeconds),
+            set(type(byLevel) == "table" and addon.isInteger(level, 1, 255) and byLevel[level] or nil)
+        ),
+    }
+end
+
+-- Race HUD: the sounds it plays and the screen it centres on.
+function sections.racehud(platform)
+    local api = platform.api
+    local kit = type(api.SOUNDKIT) == "table" and api.SOUNDKIT or {}
+    local function sound(name)
+        local value = kit[name]
+        return ("%s=%s:%s"):format(name, type(value), Probe.format(platform, value))
+    end
+    return {
+        ("PROBE racehud | %s %s UIParent center=%s width=%s height=%s"):format(
+            sound("LOOT_WINDOW_COIN_SOUND"),
+            sound("LEVEL_UP"),
+            method(platform, api.UIParent, "GetCenter"),
+            method(platform, api.UIParent, "GetWidth"),
+            method(platform, api.UIParent, "GetHeight")
+        ),
+    }
+end
+
+local function materialList(pairs_)
+    local parts = {}
+    for _, pair in ipairs(pairs_) do
+        parts[#parts + 1] = pair[1] .. "x" .. pair[2]
+    end
+    return #parts > 0 and table.concat(parts, ",") or "none"
+end
+
+local function openProfession(platform, trades)
+    if not trades or platform:read(trades.IsTradeSkillReady) ~= true then
+        return nil
+    end
+    for _, name in ipairs({ "GetChildProfessionInfo", "GetBaseProfessionInfo" }) do
+        local info = platform:read(trades[name])
+        if type(info) == "table" then
+            local id = platform:plain(info.parentProfessionID)
+            if not addon.isInteger(id, 1, 4294967295) then
+                id = platform:plain(info.professionID)
+            end
+            if addon.isInteger(id, 1, 4294967295) then
+                return id
+            end
+        end
+    end
+end
+
+-- Profession APIs, then the open window's route recipe as the client
+-- describes it next to the route's own materials.
+function sections.professions(platform)
+    local api = platform.api
+    local present = {}
+    for _, path in ipairs(Probe.professionFunctions) do
+        present[#present + 1] = path .. "=" .. tostring(type(resolve(api, path)) == "function")
+    end
+    present[#present + 1] = "WOW_PROJECT_ID=" .. Probe.format(platform, api.WOW_PROJECT_ID)
+    local lines = { "PROBE professions | " .. table.concat(present, " ") }
+    local trades = api.C_TradeSkillUI
+    local skill = openProfession(platform, trades)
+    if not skill then
+        lines[#lines + 1] = "PROBE professions | no window"
+        return lines
+    end
+    local rows = addon.ProfileReader.professions(platform, 0, nil, true)
+    local row
+    for _, candidate in ipairs(rows and rows.values or {}) do
+        if candidate.id == skill then
+            row = candidate
+        end
+    end
+    local step = row
+        and addon.ProfessionRoutes.step({ id = skill, rank = row.rank, maximum = row.maximum }, "Horde")
+    local recipe = step and step.recipe and step.recipe.id
+    if not recipe then
+        lines[#lines + 1] = ("PROBE professions | window skill=%d rank=%s route=none"):format(
+            skill,
+            row and (row.rank .. "/" .. row.maximum) or "unknown"
+        )
+        return lines
+    end
+    local info = platform:read(trades.GetRecipeInfo, recipe)
+    local schematic = platform:read(trades.GetRecipeSchematic, recipe, false)
+    local slots = type(schematic) == "table" and platform:plain(schematic.reagentSlotSchematics)
+    local client = "unreadable"
+    if type(slots) == "table" then
+        local found = {}
+        for index, slot in ipairs(slots) do
+            if index > 12 then
+                break
+            end
+            local plain = type(slot) == "table" and slot or {}
+            local reagents = platform:plain(plain.reagents)
+            local first = type(reagents) == "table" and platform:plain(reagents[1])
+            local item = type(first) == "table" and platform:plain(first.itemID)
+            found[#found + 1] =
+                { Probe.format(platform, item), Probe.format(platform, plain.quantityRequired) }
+        end
+        client = materialList(found)
+    end
+    lines[#lines + 1] = ("PROBE professions | window skill=%d rank=%d/%d step=%d recipe=%d learned=%s client=%s route=%s"):format(
+        skill,
+        row.rank,
+        row.maximum,
+        step.index,
+        recipe,
+        type(info) == "table" and Probe.format(platform, info.learned)
+            or (info == nil and "nil" or "unreadable"),
+        client,
+        materialList(step.materials or {})
+    )
+    return lines
+end
+
+-- Spell names of the routes and the race HUD.
+function sections.spellnames(platform)
+    local api, parts = platform.api, {}
+    local spells = api.C_Spell
+    for _, id in ipairs(Probe.spells) do
+        local name = spells and platform:read(spells.GetSpellName, id)
+        if name == nil then
+            name = platform:read(api.GetSpellInfo, id)
+        end
+        parts[#parts + 1] = name == nil and (id .. "=nil")
+            or ('%d="%s"'):format(id, Probe.format(platform, name))
+    end
+    return { "PROBE spellnames | " .. table.concat(parts, " ") }
+end
+
+-- Item names; an uncached item asks the client to load it, and the next
+-- press prints its name.
+function sections.itemnames(platform)
+    local api, parts = platform.api, {}
+    local items = api.C_Item
+    for _, id in ipairs(Probe.items) do
+        local name = items and platform:read(items.GetItemNameByID, id)
+        if name == nil then
+            name = platform:read(api.GetItemInfo, id)
+        end
+        if name == nil then
+            if items then
+                platform:read(items.RequestLoadItemDataByID, id)
+            end
+            parts[#parts + 1] = id .. "=loading"
+        else
+            parts[#parts + 1] = ('%d="%s"'):format(id, Probe.format(platform, name))
+        end
+    end
+    return { "PROBE itemnames | " .. table.concat(parts, " ") }
+end
+
+local function mapName(platform, maps, id)
+    local info = maps and platform:read(maps.GetMapInfo, id)
+    local name = type(info) == "table" and platform:plain(info.name)
+    return type(name) == "string" and name or nil
+end
+
+-- Map names of the route vendors, a bounded search for Mount Hyjal under
+-- Kalimdor and the player's current map.
+function sections.maps(platform)
+    local api, parts = platform.api, {}
+    local maps = api.C_Map
+    for _, id in ipairs(Probe.maps) do
+        local name = mapName(platform, maps, id)
+        parts[#parts + 1] = ('%d="%s"'):format(id, name and clean(name) or "nil")
+    end
+    local hits, visited = {}, 0
+    local children = maps and maps.GetMapChildrenInfo
+    local function scan(parent, depth)
+        local list = platform:read(children, parent)
+        if type(list) ~= "table" then
+            return
+        end
+        for _, child in ipairs(list) do
+            visited = visited + 1
+            if visited > 300 or #hits >= 4 then
+                return
+            end
+            local id = type(child) == "table" and platform:plain(child.mapID)
+            local name = type(child) == "table" and platform:plain(child.name)
+            if addon.isInteger(id, 1, 1000000) then
+                if type(name) == "string" and name:find("Hyjal", 1, true) then
+                    hits[#hits + 1] = ('%d="%s"'):format(id, clean(name))
+                end
+                if depth < 3 then
+                    scan(id, depth + 1)
+                end
+            end
+        end
+    end
+    local hyjal
+    if type(children) == "function" then
+        scan(1414, 1)
+        hyjal = #hits > 0 and table.concat(hits, ",") or ("none(visited=" .. visited .. ")")
+    else
+        hyjal = "missing"
+    end
+    return {
+        "PROBE maps | " .. table.concat(parts, " "),
+        ("PROBE maps | hyjal=%s best=%s"):format(
+            hyjal,
+            maps and Probe.call(platform, maps.GetBestMapForUnit, "player") or "missing"
+        ),
+    }
 end
 
 -- Tooltip templates the item reader parses.
@@ -709,6 +961,12 @@ Probe.order = {
     "skills",
     "enchant",
     "gates",
+    "played",
+    "racehud",
+    "professions",
+    "spellnames",
+    "itemnames",
+    "maps",
     "strings",
     "shields",
     "items",
