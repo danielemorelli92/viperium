@@ -4,6 +4,7 @@
 
 - Artigianato › Ricette no longer reads the recipes every time you open it. The recipes of your professions are read while Viperium loads at login and stay saved for the next logins: Ricette mancanti, Nelle borse, Richieste and Disponibili open on their lists at once. Only the first login after an update or a new game build reads them from the game again.
 - The loading screen stays until everything is ready instead of closing after 20 seconds. It shows how many steps are done and which one is running, and "Entra subito" takes you to the page right away with what is ready while the rest finishes in the background. A step the game never answers still ends after its own time limit.
+- Home's reputation items are there as soon as you open it: the rewards are compared with your gear while Viperium loads, and after a level-up, new gear or a new build they are compared again in the background while the current items stay on screen. Reputazioni › Ricompense shows the reward names at once too; they stay saved for the next logins.
 - Equipaggiamento › In gilda asks the guild for its offers during the loading, so the page no longer waits three seconds on an empty list.
 - Avventure consigliate keeps the current suggestions on screen after a level-up while the new ones are prepared.
 - Avventure › Consigliate separates the quests of an expedition: "Da consegnare" (done, with their experience), "Da completare" (each objective with its progress), "Da accettare" and the chains. Quests ready to hand in were missing from the page.
