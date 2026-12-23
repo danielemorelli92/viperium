@@ -105,6 +105,32 @@ local function routeText(route, facts, actionMatches)
     return heading, table.concat(parts, " · ")
 end
 
+-- The routes of the source groups that match the result, in the order the
+-- panel lists them, with the keys seen.
+local function sourceRoutes(saved, result, link)
+    local list, seen = {}, {}
+    if link and not result.simulation then
+        for _, group in ipairs(saved.sourceGroups or {}) do
+            if matches(group.comparison, result) then
+                for _, route in ipairs(group.routes or {}) do
+                    local actionResult = route.action
+                        and (route.action.comparisonResult or route.action.comparison)
+                    local actionMatches = actionResult ~= nil and matches(actionResult, result)
+                    if
+                        type(route.key) == "string"
+                        and not seen[route.key]
+                        and (actionMatches or #(route.evidence or {}) > 0)
+                    then
+                        seen[route.key] = true
+                        list[#list + 1] = { route = route, actionMatches = actionMatches }
+                    end
+                end
+            end
+        end
+    end
+    return list, seen
+end
+
 local routeCaptions = {
     dungeon = L.upgradeViewDungeon,
     quest = L.upgradeViewQuest,
@@ -310,10 +336,13 @@ function Detail:arrange(width)
     self.gainCaption:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -32)
     self.gainCaption:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
     self.gainCaption:SetWordWrap(false)
+    -- "In aggiornamento" takes the caption's line while it shows, so the
+    -- marker never moves the rest of the panel.
+    self.status:ClearAllPoints()
+    self.status:SetPoint("TOPLEFT", self.content, "TOPLEFT", 0, -32)
+    self.status:SetPoint("RIGHT", self.content, "RIGHT", 0, 0)
+    self.status:SetWordWrap(false)
     local top = 52
-    if self.status:IsShown() then
-        top = top + place(self.status, self.content, 0, top) + 6
-    end
     for _, row in ipairs(self.roleRows) do
         if row.frame:IsShown() then
             row.frame:ClearAllPoints()
@@ -369,6 +398,7 @@ end
 function Detail:clear()
     hideTooltip(self)
     self.entry, self.saved, self.result, self.callbacks, self.link, self.stale = nil, nil, nil, nil, nil, nil
+    self.shownSignature = nil
     for _, row in ipairs(self.rows) do
         row.route = nil
         row.action:SetEnabled(false)
@@ -402,10 +432,11 @@ function Detail:refresh()
     end
     local current = not self.stale
     local status = current and self.baseStatus or L.comparisonUpdating
-    local changed = self.status:GetText() ~= status or self.status:IsShown() == current
     Theme.setText(self.status, status)
-    -- The data confidence is a chip; the line only says the panel is updating.
+    -- The data confidence is a chip; the line only says the panel is updating,
+    -- in place of the caption (no layout change).
     self.status:SetShown(not current)
+    self.gainCaption:SetShown(current)
     self.compare:SetEnabled(current and self.link ~= nil and cb.onCompare ~= nil)
     for _, row in ipairs(self.rows) do
         if row.route then
@@ -417,9 +448,6 @@ function Detail:refresh()
                     and cb.canRoute(row.route, self.entry, self.saved, self.result) == true
             )
         end
-    end
-    if changed then
-        self:arrange(self.scroll:GetWidth())
     end
     return current
 end
@@ -440,8 +468,9 @@ function Detail:dispatch(route)
     end
 end
 
-function Detail:open(entry, saved, callbacks, appearance, routeFacts)
-    self:close()
+-- Whether the panel may show `entry`: current (actions enabled), or, when
+-- the caller allows it with canShow, as updating (actions disabled).
+local function showable(entry, saved, callbacks)
     local result = entry and (entry.comparisonResult or entry.comparison)
     if
         type(result) ~= "table"
@@ -451,18 +480,127 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
         or type(callbacks) ~= "table"
         or type(callbacks.isCurrent) ~= "function"
     then
-        return false
+        return nil
     end
     local item = result.item
     local link, identity = exact(item)
     local inputID, inputIdentity = addon.Order.item(entry.input)
     if (inputID and inputID ~= item.id) or (inputIdentity and inputIdentity ~= identity) then
+        return nil
+    end
+    local live = callbacks.isCurrent(entry, saved, result) == true
+    if not live and not (callbacks.canShow and callbacks.canShow(entry, saved, result) == true) then
+        return nil
+    end
+    return result, link, live
+end
+
+-- What the panel shows for `entry`, as one string: the panel is drawn again
+-- only when this changes.
+function Detail:signature(entry, saved, callbacks)
+    local result = entry.comparisonResult or entry.comparison
+    local item = result.item
+    local link = exact(item)
+    local icon
+    local api = self.platform and self.platform.api and self.platform.api.C_Item
+    if link and api and type(api.GetItemIconByID) == "function" then
+        icon = self.platform:read(api.GetItemIconByID, item.id)
+    end
+    local parts = {
+        tostring(item.id),
+        tostring(link),
+        tostring(item.name),
+        tostring(icon),
+        tostring(addon.Profile.id(item.id) and Theme.itemQuality(item.id)),
+        tostring(result.slot),
+        tostring(P.percent(result) or P.gain(result)),
+        tostring((result.deltaRaw or 0) < 0),
+        tostring(result.simulation and true or P.isPartial(result)),
+        tostring(P.itemLevel(result)),
+        tostring(result.dataConfidence),
+        tostring(result.partial),
+        tostring(result.deltaPartial),
+        tostring(P.replaced(result)),
+        tostring(entry.kind),
+        tostring(entry.observedAt),
+    }
+    local roles = callbacks.rolePercents and callbacks.rolePercents(entry, result)
+    for _, role in ipairs(type(roles) == "table" and roles or {}) do
+        parts[#parts + 1] = tostring(role.label)
+            .. "="
+            .. tostring(P.percent(role.percent))
+            .. tostring(role.mode)
+    end
+    for _, change in ipairs(statChanges(result)) do
+        parts[#parts + 1] = tostring(change.label) .. "=" .. delta(change.value)
+    end
+    for _, listed in ipairs((sourceRoutes(saved, result, link))) do
+        local heading, body = routeText(listed.route, nil, listed.actionMatches)
+        parts[#parts + 1] = listed.route.key
+            .. ":"
+            .. heading
+            .. ":"
+            .. body
+            .. ":"
+            .. tostring(listed.actionMatches)
+    end
+    for _, route in ipairs(entry.pilotSources or {}) do
+        local data = type(route.data) == "table" and route.data or {}
+        parts[#parts + 1] = tostring(route.kind)
+            .. ":"
+            .. tostring(route.key)
+            .. ":"
+            .. tostring(data.name)
+            .. ":"
+            .. tostring(data.dungeon)
+            .. ":"
+            .. tostring(data.observedAt)
+    end
+    return table.concat(parts, "\031")
+end
+
+-- The same item again, from a list made again: when what the panel shows
+-- has not changed, it only takes the new entry (and its routes) without
+-- being drawn again. Returns false when the caller has to open it again.
+function Detail:rebind(entry, saved, callbacks)
+    if not self.entry or not self.pane:IsShown() then
         return false
     end
-    if callbacks.isCurrent(entry, saved, result) ~= true then
+    local result, link, live = showable(entry, saved, callbacks)
+    if
+        not result
+        or link ~= self.link
+        or result.slot ~= self.result.slot
+        or result.item.id ~= self.result.item.id
+        or self:signature(entry, saved, callbacks) ~= self.shownSignature
+    then
         return false
     end
+    self.entry, self.saved, self.result, self.callbacks = entry, saved, result, callbacks
+    for index, listed in ipairs((sourceRoutes(saved, result, link))) do
+        self.rows[index].route = listed.route
+    end
+    self.stale = not live or nil
+    self:refresh()
+    return true
+end
+
+function Detail:open(entry, saved, callbacks, appearance, routeFacts)
+    local result, link, live = showable(entry, saved, callbacks)
+    if not result then
+        self:close()
+        return false
+    end
+    -- The same item opened again keeps its place in the panel; the pane is
+    -- not hidden in between.
+    local scroll = self.pane:IsShown()
+        and self.link ~= nil
+        and self.link == link
+        and self.scroll:GetVerticalScroll()
+    self:clear()
+    local item = result.item
     self.entry, self.saved, self.result, self.callbacks, self.link = entry, saved, result, callbacks, link
+    self.stale = not live or nil
     local knownAppearance = link and type(appearance) == "table" and appearance.link == link
     local icon = knownAppearance and appearance.icon
     if type(icon) ~= "number" and type(icon) ~= "string" then
@@ -562,40 +700,21 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
         self.statRows[index].frame:Hide()
     end
     self.statsTitle:SetShown(#changes > 0)
-    local count, seen = 0, {}
-    if link and not result.simulation then
-        for _, group in ipairs(saved.sourceGroups or {}) do
-            if matches(group.comparison, result) then
-                for _, route in ipairs(group.routes or {}) do
-                    local actionResult = route.action
-                        and (route.action.comparisonResult or route.action.comparison)
-                    local actionMatches = actionResult ~= nil and matches(actionResult, result)
-                    if
-                        type(route.key) == "string"
-                        and not seen[route.key]
-                        and (actionMatches or #(route.evidence or {}) > 0)
-                    then
-                        seen[route.key] = true
-                        count = count + 1
-                        local row = self:row(count)
-                        row.route = route
-                        local heading, body =
-                            routeText(route, routeFacts and routeFacts[route], actionMatches)
-                        row.heading:SetText(heading)
-                        row.body:SetText(body)
-                        local actionable = actionMatches
-                            and callbacks.onRoute ~= nil
-                            and callbacks.canRoute ~= nil
-                        row.action:SetShown(actionable)
-                        Theme.setText(row.action, routeCaptions[route.kind] or L.upgradeDetailOpenRoute)
-                        row.bullet:SetColorTexture(
-                            unpack(actionable and colors.gold or Theme.chipStyles.grey[2])
-                        )
-                        row.frame:Show()
-                    end
-                end
-            end
-        end
+    local routes, seen = sourceRoutes(saved, result, link)
+    local count = 0
+    for _, listed in ipairs(routes) do
+        local route, actionMatches = listed.route, listed.actionMatches
+        count = count + 1
+        local row = self:row(count)
+        row.route = route
+        local heading, body = routeText(route, routeFacts and routeFacts[route], actionMatches)
+        row.heading:SetText(heading)
+        row.body:SetText(body)
+        local actionable = actionMatches and callbacks.onRoute ~= nil and callbacks.canRoute ~= nil
+        row.action:SetShown(actionable)
+        Theme.setText(row.action, routeCaptions[route.kind] or L.upgradeDetailOpenRoute)
+        row.bullet:SetColorTexture(unpack(actionable and colors.gold or Theme.chipStyles.grey[2]))
+        row.frame:Show()
     end
     -- A copy already in the bags or the bank is a source without an action.
     local copies = {}
@@ -651,8 +770,9 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
     end
     self.noRoutes:SetShown(count == 0)
     self.pane:Show()
-    self.scroll:SetVerticalScroll(0)
     self:refresh()
     self:arrange(self.scroll:GetWidth())
+    self.scroll:SetVerticalScroll(scroll or 0)
+    self.shownSignature = self:signature(entry, saved, callbacks)
     return true
 end
