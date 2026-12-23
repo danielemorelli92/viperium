@@ -43,8 +43,21 @@ function Art.addonFile(name)
     return "Interface\\AddOns\\Viperium\\" .. name .. ".tga"
 end
 
--- Pictures that ship with the addon, for instances the client has no art for.
-Art.custom = { drownedCity = "CoverDrownedCity" }
+-- One original picture for every instance, composed for a wide, low band: a
+-- dark, calm left side for text and the subject at two thirds of the width,
+-- which stays in sight when a narrower frame crops the sides.
+Art.custom = {}
+for key in pairs(addon.DungeonData and addon.DungeonData.instances or {}) do
+    Art.custom[key] = {
+        file = "Cover" .. key:sub(1, 1):upper() .. key:sub(2),
+        aspect = 6,
+        focus = 0.66,
+    }
+end
+local covers = {}
+for _, cover in pairs(Art.custom) do
+    covers[Art.addonFile(cover.file)] = cover
+end
 
 local icons = "Interface\\Icons\\"
 Art.professionIcons = {
@@ -97,7 +110,7 @@ function Art.dungeonFiles(platform, key, map, shape)
     local record = journal(platform, map)
     local stem = key and Art.dungeonStems[key]
     if shape ~= "icon" and key and Art.custom[key] then
-        add(Art.addonFile(Art.custom[key]))
+        add(Art.addonFile(Art.custom[key].file))
     end
     if shape == "icon" then
         if stem then
@@ -142,9 +155,11 @@ function Art.setFirst(texture, files)
     return nil
 end
 
---- Crops a picture of the given aspect so it covers width x height.
-function Art.cover(texture, width, height, aspect)
-    aspect = aspect or 2
+--- Crops a picture of the given aspect so it covers width x height. Focus is
+--- the subject's place as a share of the width (the middle by default): a crop
+--- of the sides leaves the subject at the same share of the frame.
+function Art.cover(texture, width, height, aspect, focus)
+    aspect, focus = aspect or 2, focus or 0.5
     if not (width and height and width > 0 and height > 0) then
         texture:SetTexCoord(0, 1, 0, 1)
         return
@@ -155,8 +170,15 @@ function Art.cover(texture, width, height, aspect)
         texture:SetTexCoord(0, 1, (1 - visible) / 2, (1 + visible) / 2)
     else
         local visible = frame / aspect
-        texture:SetTexCoord((1 - visible) / 2, (1 + visible) / 2, 0, 1)
+        local left = focus * (1 - visible)
+        texture:SetTexCoord(left, left + visible, 0, 1)
     end
+end
+
+--- Crops the picture a texture was given, by its own proportions.
+function Art.coverFile(texture, file, width, height)
+    local cover = covers[file]
+    Art.cover(texture, width, height, cover and cover.aspect, cover and cover.focus)
 end
 
 --- The outdoor zone of an instance in the catalogue.
@@ -263,7 +285,7 @@ function Art.banner(parent, platform, shadeFrom, quiet, dim)
             Art.setFirst(picture, Art.dungeonFiles(platform, subject.dungeonKey, subject.map, "wide"))
         local drawn
         if file then
-            Art.cover(picture, width, height, file:find("AddOns", 1, true) and 8 or 2)
+            Art.coverFile(picture, file, width, height)
             picture:Show()
             for _, texture in ipairs(tiles) do
                 texture:Hide()

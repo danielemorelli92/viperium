@@ -22,9 +22,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = (
-    "InterfaceIcons", "Emblem", "MinimapIcon", "Disc", "Scales", "CoverDrownedCity",
+    "InterfaceIcons", "Emblem", "MinimapIcon", "Disc", "Scales",
     "BannerHome", "BannerGuild", "BannerProgression", "BannerCrafting", "BannerAdventures", "BannerEvents", "BannerTreasury",
-)
+) + tuple(sorted(path.stem for path in (ROOT / "Viperium").glob("Cover*.tga")))
 # Friz Quadrata (body) and Morpheus (titles) are client fonts; DejaVu Serif
 # keeps the width of the first, small capitals suggest the second. Every
 # line is then stretched to the width the preview client measured.

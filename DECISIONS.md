@@ -694,3 +694,13 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Names are read live, so the player's QuestIT settings apply. No QuestIT text or data is copied into Viperium (its translations have their own license).
 - Translate on the way to the screen only. Saved data, comparisons and everything sent to the guild keep the original name: group quest names go out in English, and each member reads them in their own language. `NameCatalog.itemName` and `questName` return the shown name and, if translated, the original; picker rows carry it as `original`.
 - A character name shared by creatures that QuestIT translates differently stays in English.
+
+## Loot page redesign and instance pictures (owner request, 2026-12-23)
+
+- Owner: the loot page is confusing and needs pictures, with boss icons as in DungeonJournal; every dungeon needs a picture made for wide, low frames. The page follows the mockup the owner approved on the same day.
+- **One path instead of filters.** Dungeon, boss, item. The slot menu and the dungeon drop-down are gone: the search covers items and bosses of every instance, and the choice of a dungeon is a page of pictures.
+- **Portraits** come from the client (`SetPortraitTextureFromCreatureDisplayID`), so no game art ships with the addon. The client needs the model first, so the call is made off-screen and applied after three seconds; until then, or without the function, the boss shows its initial. That the function works this way on Forever is taken from DungeonJournal's behavior and is **not verified** in game.
+- **Gains** use the same builds and rules as Consigliate (`Loot.builds`, `Suggestions.likelyGain`), so an item has the same value in both pages.
+- **Pictures.** One per instance, dark, with few subjects at two thirds of the width and a calm left side for text. The owner chose this style on Maraudon. A crop of the sides keeps the subject at the same share of the frame, so titles stay clear in the narrower tiles too. They come before the client's own art, which stays as the icon source.
+- **Size.** 1024 x 128, 24 bits: about 393 KB each and 14 MB for 37. DXT1 would be six times smaller but shows bands in dark gradients.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

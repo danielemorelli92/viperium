@@ -81,7 +81,7 @@ function Loot.builds(service, member)
         return {}
     end
     local mode = roleOf[context.scale] or context.scale
-    local builds = { label = roleLabel(member.classID, mode) }
+    local builds = { active = loadout, label = roleLabel(member.classID, mode) }
     local modes = addon.UpgradeSuggestions.roleModes[member.classID]
     for _, other in ipairs(modes or {}) do
         if other == companions[mode] then
@@ -174,4 +174,17 @@ function Loot.useful(items, service, builds, measure, step)
         end
     end
     return shown, pending
+end
+
+local function noStep() end
+
+--- What one item is worth for the builds of Loot.builds: its row of
+--- Loot.useful, or nil when it does not improve. The second value is true
+--- while the client still loads the item.
+function Loot.value(id, service, builds)
+    local rows, pending = Loot.useful({ id }, service, builds, function()
+        local result, problem, candidate = service:measure(id, builds.active)
+        return result, candidate and candidate.name, problem
+    end, noStep)
+    return rows[1], pending
 end

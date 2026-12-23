@@ -132,6 +132,11 @@ def validate(data):
         if not ids(equipment) or not set(equipment) <= drops:
             raise ValueError(f"invalid equipment for {key}")
 
+    # Display and level facts of the named creatures, both optional.
+    for field, limit in (("bossPortraits", None), ("bossLevels", 63)):
+        for source, value in data.get(field, {}).items():
+            if source not in data["bossNames"] or not positive_id(value) or (limit and value > limit):
+                raise ValueError(f"invalid {field} entry {source}")
     for sources, labels in (("bosses", "bossNames"), ("containers", "containerNames")):
         referenced = {source for instance in instances.values() for source in instance.get(sources, {})}
         named = set(data.get(labels, {}))
@@ -237,6 +242,11 @@ def render(data):
         lines.append(f"    {field} = {{")
         for source, name in sorted(data.get(field, {}).items(), key=lambda row: int(row[0])):
             lines.append(f"        [{source}] = {lua(name)},")
+        lines.append("    },")
+    for field in ("bossLevels", "bossPortraits"):
+        lines.append(f"    {field} = {{")
+        for source, value in sorted(data.get(field, {}).items(), key=lambda row: int(row[0])):
+            lines.append(f"        [{source}] = {value},")
         lines.append("    },")
     lines.append("    quests = {")
     for record in sorted(data["quests"], key=lambda quest: quest["id"]):

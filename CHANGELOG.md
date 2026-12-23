@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- New Avventure › Bottini page. The dungeon has its own picture on top; its bosses are on the left, each with a round portrait and level (rare bosses in blue), and the items of the chosen boss are cards with icon, slot and how much they improve you. "Per me" shows the equipment for your class and what serves your other role, "Tutti" adds the other classes. Recipes are listed apart.
+- A click on an item opens its detail below the list: comparison with what you wear, who drops it, and the button for Equipaggiamento.
+- Choosing a dungeon is a page of pictures, grouped by the ones for your level, the others and the raids, with the number of items that improve you. The search looks for items and bosses in every dungeon.
+- Every dungeon and raid has a new original picture, used in Avventure › Consigliate, in Bottini and behind the dungeon names of Per me.
+
 - Artigianato › Ricette no longer reads the recipes every time you open it. The recipes of your professions are read while Viperium loads at login and stay saved for the next logins: Ricette mancanti, Nelle borse, Richieste and Disponibili open on their lists at once. Only the first login after an update or a new game build reads them from the game again.
 - The loading screen stays until everything is ready instead of closing after 20 seconds. It shows how many steps are done and which one is running, and "Entra subito" takes you to the page right away with what is ready while the rest finishes in the background. A step the game never answers still ends after its own time limit.
 - Home's reputation items are there as soon as you open it: the rewards are compared with your gear while Viperium loads, and after a level-up, new gear or a new build they are compared again in the background while the current items stay on screen. Reputazioni › Ricompense shows the reward names at once too; they stay saved for the next logins.

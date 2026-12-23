@@ -2887,25 +2887,6 @@ do
     fire("QUEST_LOG_UPDATE")
     overview.scripts.OnClick(overview)
 end
-local function menuBranch()
-    local branch = { entries = {} }
-    function branch:CreateButton(label, callback)
-        local child = menuBranch()
-        child.select = callback
-        self.entries[label] = child
-        return child
-    end
-    function branch:CreateRadio(label, isSelected, callback, value)
-        self.entries[label] = {
-            selected = isSelected(value),
-            select = function()
-                callback(value)
-            end,
-        }
-    end
-    branch.CreateDivider = function() end
-    return branch
-end
 do
     local itemID, nearby =
         274385, {
@@ -2971,10 +2952,16 @@ do
     loot.rows[1].scripts.OnEnter(loot.rows[1])
     equal(env.GameTooltip.link, "item:" .. itemID)
     loot.rows[1].scripts.OnLeave(loot.rows[1])
-    -- The hero shows the client's own art for a known dungeon...
-    assert(tostring(view.heroArt.picture.texture):find("RazorfenDowns", 1, true))
-    -- ...and the map tiles for an instance the client has no art for.
+    -- The hero shows the addon's own picture of the dungeon, one for each...
+    equal(view.heroArt.picture.texture, runtime.Art.addonFile("CoverRazorfenDowns"))
+    for key in pairs(runtime.DungeonData.instances) do
+        assert(runtime.Art.custom[key], key)
+    end
+    -- ...and the map tiles for an instance without any art.
+    local alcazCover = runtime.Art.custom.alcazPrison
+    runtime.Art.custom.alcazPrison = nil
     view.heroArt:set({ dungeonKey = "alcazPrison", map = 129 })
+    runtime.Art.custom.alcazPrison = alcazCover
     local hasMap
     for _, widget in ipairs(widgets) do
         if widget.parent == view.heroArt.canvas and widget.texture == 155000 then
@@ -2996,8 +2983,19 @@ do
     view.lootButton.scripts.OnClick(view.lootButton)
     equal(opened, "razorfenDowns")
 
-    -- Bottini: bosses in encounter order, filters, search and upgrades.
-    local compared, measured = nil, 0
+    -- Bottini: bosses with portraits, the loot of the chosen one, the
+    -- comparison of a selected item, the list of dungeons and the search.
+    local compared, grouped, measured, painted = nil, nil, 0, {}
+    local clock = 100
+    platform.api.GetTime = function()
+        return clock
+    end
+    platform.api.SetPortraitTextureFromCreatureDisplayID = function(texture, display)
+        if display == 7845 then
+            error("no such display")
+        end
+        texture.display, painted[display] = display, (painted[display] or 0) + 1
+    end
     local member = { classID = 8, level = 40 }
     local core = {
         platform = platform,
@@ -3006,7 +3004,7 @@ do
         upgrades = {
             personalRevision = 1,
             loadout = function()
-                return {}
+                return { context = { scale = "caster" }, equipment = {} }
             end,
             measure = function(_, id)
                 measured = measured + 1
@@ -3016,22 +3014,44 @@ do
     }
     local journal = runtime.DungeonLootView.new(core, frame, frame, function(id)
         compared = id
+    end, function(activity)
+        grouped = activity
     end)
     journal:open("razorfenDowns")
-    journal:arrange(900, 480)
+    journal:arrange(900, 900)
     journal:refresh()
     assert(measured > 0 and measured <= 12)
-    local listed = {}
-    for _, row in ipairs(journal.sourceRows) do
-        if row:IsShown() and row.selectable and row.group then
-            listed[#listed + 1] = row.group
+    local groups = runtime.DungeonCatalogue.lootGroups("razorfenDowns").groups
+    equal(journal.source, groups[1])
+    local listed = 0
+    for _, row in ipairs(journal.bossRows) do
+        if row:IsShown() then
+            listed = listed + 1
             if row.group.name == "Glutton" then
                 row.scripts.OnClick(row)
             end
         end
     end
-    equal(#listed, #runtime.DungeonCatalogue.lootGroups("razorfenDowns").groups)
-    equal(journal.group.name, "Glutton")
+    equal(listed, #groups)
+    equal(journal.source.name, "Glutton")
+    -- A portrait waits off-screen until its model had time to load.
+    local face = journal.face
+    assert(face.texture and face.texture.parent ~= face and face.initial:IsShown())
+    clock = clock + 4
+    journal:refresh()
+    assert(face.texture.parent == face and not face.initial:IsShown())
+    equal(face.texture.display, journal.source.portrait)
+    equal(painted[journal.source.portrait], 2) -- the list and the header
+    journal:chooseSource(groups[1])
+    journal:chooseSource(journal.bossRows[2].group)
+    clock = clock + 4
+    journal:refresh()
+    journal.audience.buttons.all.scripts.OnClick(journal.audience.buttons.all)
+    for _, row in ipairs(journal.bossRows) do
+        if row.group.name == "Glutton" then
+            row.scripts.OnClick(row)
+        end
+    end
     local visible
     for _, row in ipairs(journal.itemRows) do
         if row:IsShown() and row.item.id == itemID then
@@ -3043,39 +3063,55 @@ do
     equal(env.GameTooltip.link, "item:" .. itemID)
     visible.scripts.OnLeave(visible)
     visible.item.facts = { invType = "INVTYPE_NECK" }
+    assert(not journal.drawer:IsShown())
     visible.scripts.OnClick(visible)
+    assert(journal.drawer:IsShown() and not journal.drawer.worn:IsShown())
+    equal(journal.drawer.gain:GetText(), runtime.L.upgradeLoading)
+    journal.drawer.compare.scripts.OnClick(journal.drawer.compare)
     equal(compared, itemID)
-    local menu = menuBranch()
-    menu.CreateTitle = function() end
-    journal.slotFilter.menuGenerator(journal.slotFilter, menu)
-    menu.entries[runtime.L.dungeonLootSlots.weapon].select()
-    assert(journal.empty:IsShown())
-    menu.entries[runtime.L.dungeonLootAllSlots].select()
-    journal.group = nil
-    journal.query = "abomination"
-    journal:rebuild(true)
-    equal(#journal.sections, 1)
-    assert(journal.meta:GetText():find("Cerco", 1, true))
-    equal(journal.sections[1].rows[1].id, itemID)
+    journal.drawer.close.scripts.OnClick(journal.drawer.close)
+    assert(not journal.drawer:IsShown())
     -- The chain is measured again until loaded; the others only once.
     for _ = 1, 10 do
         journal:refresh()
     end
-    equal(journal.gains[itemID], nil)
+    equal(journal.values[itemID], nil)
     local before = measured
     journal:refresh()
     equal(measured, before + 1)
-    -- From another dungeon the search finds the chain and opens its dungeon.
+    -- The illustrated list: the suited dungeons are compared too.
+    journal.chooser.scripts.OnClick(journal.chooser)
+    assert(journal.picker.pane:IsShown() and not journal.page:IsShown())
+    before = measured
+    journal:refresh()
+    assert(measured > before + 1)
+    local card = journal.picker.cards[1]
+    card.scripts.OnClick(card)
+    equal(journal.key, card.key)
+    assert(not journal.picker.pane:IsShown() and journal.page:IsShown())
+    -- From another dungeon the search finds the chain and opens its boss.
     journal:open("maraudon")
+    journal.query = "abomination"
+    journal:layoutPage()
+    journal:rebuild(true)
     for _ = 1, 30 do
         journal:refresh()
     end
-    assert(not journal:namesPending())
+    assert(not journal:namesPending() and journal.results:IsShown())
     equal(journal.sections[1].dungeon.key, "razorfenDowns")
     equal(journal.sections[1].rows[1].id, itemID)
-    journal.headers[1].scripts.OnClick(journal.headers[1])
+    for _, row in ipairs(journal.itemRows) do
+        if row:IsShown() and row.item.id == itemID then
+            visible = row
+        end
+    end
+    visible.scripts.OnClick(visible)
     equal(journal.key, "razorfenDowns")
-    equal(journal.sections[1].group.name, "Glutton")
+    equal(journal.source.name, "Glutton")
+    equal(journal.selected.id, itemID)
+    journal.activity = { id = 1 }
+    journal.group.scripts.OnClick(journal.group)
+    equal(grouped, journal.activity)
 end
 local function homeToggle(section, wanted)
     local toggle = assert(homeSettings.toggles[section])

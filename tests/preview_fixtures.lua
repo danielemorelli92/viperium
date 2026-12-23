@@ -992,14 +992,48 @@ function Fixtures.views(ui, client)
     local function maraudonLoot()
         ui:navigate("dungeonLoot", nil, "maraudon")
     end
+    -- A small window shows the bosses without their names.
+    local function theradras()
+        for _, row in ipairs(ui.dungeonLoot.bossRows) do
+            if row:IsShown() and row.group.name == "Princess Theradras" then
+                row:Click()
+            end
+        end
+        assert(ui.dungeonLoot.source.name == "Princess Theradras")
+    end
     page("avventure-bottini", "dungeonLoot", { maraudonLoot })
     page("avventure-bottini-tutti", "dungeonLoot", { maraudonLoot, "Tutti" })
-    page("avventure-bottini-boss", "dungeonLoot", { maraudonLoot, "Tutti", "Princess Theradras" })
+    page("avventure-bottini-boss", "dungeonLoot", { maraudonLoot, "Tutti", theradras })
+    -- The first item that improves, or the first one, against the worn item.
+    page("avventure-bottini-oggetto", "dungeonLoot", {
+        maraudonLoot,
+        theradras,
+        function()
+            local view = ui.dungeonLoot
+            for _ = 1, 20 do
+                view:refresh()
+            end
+            local chosen
+            for _, line in ipairs(view.lines) do
+                chosen = chosen or line.item and view.values[line.item.id] and line.item
+            end
+            view:select(assert(chosen or view.lines[2].item))
+        end,
+    })
+    page("avventure-bottini-scelta", "dungeonLoot", {
+        maraudonLoot,
+        function()
+            ui.dungeonLoot:showPicker(true)
+            for _ = 1, 20 do
+                ui.dungeonLoot:refresh()
+            end
+        end,
+    })
     page("avventure-bottini-cerca", "dungeonLoot", {
         maraudonLoot,
         function()
             local view = ui.dungeonLoot
-            view.search:SetText("Pattern: Fiery")
+            view.search:SetText("lord")
             for _ = 1, 40 do
                 view:refresh()
             end

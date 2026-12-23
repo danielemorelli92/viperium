@@ -15,7 +15,43 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\BannerEvents.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\BannerTreasury.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\Scales.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverAlcazPrison.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverBarrowDeeps.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverBlackfathomDeeps.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverBlackmawHold.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverBlackrockDepths.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverCityOfDalaran.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverDeadmines.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverDireMaulEast.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverDireMaulNorth.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverDireMaulWest.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CoverDrownedCity.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverExcavationWetlands.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverGnomeregan.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverHallOfThanes.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverHyjalSummit.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverKroldokStronghold.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverLowerBlackrockSpire.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverMaraudon.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverOnyxiasLair.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverRagefireChasm.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverRazorfenDowns.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverRazorfenKraul.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverRuinsOfLordaeron.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverScarletArmory.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverScarletCathedral.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverScarletGraveyard.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverScarletLibrary.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverScholomance.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverShadowfangKeep.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverShapersTerrace.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverStockade.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverStratholme.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverSunkenTemple.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverUldaman.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverUpperBlackrockSpire.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverWailingCaverns.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\CoverZulfarrak.tga
 ## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
@@ -195,6 +231,8 @@ ReleaseView.lua
 DiagnosticsView.lua
 ActivityDetails.lua
 ActivitiesView.lua
+BossPortrait.lua
+DungeonPickerView.lua
 DungeonLootView.lua
 GuidamiFrame.lua
 RaceHud.lua

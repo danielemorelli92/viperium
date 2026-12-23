@@ -106,6 +106,8 @@ function Catalogue.lootGroups(key)
                         kind = kind,
                         items = items,
                         name = names and names[id],
+                        portrait = kind == "boss" and Data.bossPortraits[id] or nil,
+                        level = kind == "boss" and Data.bossLevels[id] or nil,
                         index = index,
                         rare = index and rares[id] or nil,
                         common = common or nil,

@@ -582,16 +582,18 @@ Automated tests (`tests/competitions.lua`, `tests/scaglie.lua`, `tests/tournamen
 3. After the end the organizer seals it. Within a minute every client shows "Conclusa", the full standings and the Registro; the chip disappears; the winner gets "+100 Scaglie a fine gara" and no second "+N punti" notice. A member who logs in later sees the same standings.
 4. `/reload` on a member: the standings and the archive in **Storico gare** stay. Report anything that differs; redact names.
 
-## Dungeon loot page (2026-12-22)
+## Dungeon loot page (2026-12-22, redesigned 2026-12-23)
 
-Automated tests (`tests/dungeon_loot.lua`, UI smoke additions, offline preview views `avventure-bottini*`) cover the encounter order, completeness of the groups against the catalogue, the class filter, slot and name filters, recipe deduplication, the slot index, the starting dungeon, row tooltips, the measuring budget and the page layout at the default and minimum window size. They use the simulated client. The in-game test is **NOT RUN**.
+Automated tests (`tests/dungeon_loot.lua`, UI smoke additions, offline preview views `avventure-bottini*`) cover the encounter order, completeness of the groups against the catalogue, the sections of a boss, the search, the shelves of the dungeon page, a picture for every instance, the starting dungeon, row tooltips, the measuring budget and the page layout at the default and minimum window size. They use the simulated client, which draws no portraits. The in-game test is **NOT RUN**.
 
-1. Open **Avventure › Bottini**. Expect the dungeon you are in, or the one recommended in Consigliate. Open the dungeon menu: it lists "Adatte al tuo livello", "Altre spedizioni" and "Incursioni", and scrolls.
-2. Choose Maraudon and scroll both lists. Bosses follow the usual order, Meshlok the Harvester is marked "raro", names and icons appear within a second or two and the tooltips are the game's.
-3. Switch between "Per la mia classe" and "Tutti", then choose a slot. Report any item your class can use that the class filter hides.
-4. Type part of an item name. The list narrows while you type; items still loading join it as they arrive. From three letters, matches in the other dungeons follow under the dungeon name: the first search of a session shows "Cerco in tutti i dungeon… N%" and should finish in about 30 seconds without a hitch. Press **Apri**: that dungeon opens with the search kept.
-5. After a few seconds green "+N punti" chips appear on upgrades and the boss list counts them. Click one: Equipaggiamento opens its comparison with the same gain. Shift-click with the chat open links the item.
-6. In **Consigliate** press **Bottino**: the page opens on that dungeon. Resize the window to its minimum and maximum: nothing overlaps. Report missing or wrong drops with boss and item name.
+1. Open **Avventure › Bottini**. Expect the dungeon you are in, or the one recommended in Consigliate, with its picture on top.
+2. Look at the boss list for five seconds. Each boss first shows its initial, then its portrait. Report by name the bosses that keep the initial, end as an empty ring or show the wrong creature. Rare bosses have a blue ring.
+3. Choose Maraudon, then a boss. Items are cards with icon, slot and gain. **Tutti** adds the items of other classes. Report any item your class can use that **Per me** hides.
+4. Click an item: its detail opens with the comparison. The button to Equipaggiamento opens the same item with the same gain. Shift-click with the chat open links it.
+5. Click the dungeon name: the page of pictures opens, with "Adatte al tuo livello" first. Scroll it all: every dungeon and raid has a picture. Choose one.
+6. Write part of an item or boss name in the search. The first search of a session reads every dungeon and should finish in about 30 seconds without a hitch.
+7. In **Consigliate** turn the pages: each expedition has its own picture and its text stays readable. **Bottino** opens the page on that dungeon.
+8. Resize the window to its minimum and maximum: nothing overlaps. At the minimum the boss list shows only the portraits.
 
 ## Home suggestions, Reputazioni and Home settings (owner, 2026-12-22)
 

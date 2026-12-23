@@ -83,6 +83,17 @@ function Widgets.setItem(control, id, link)
     end
 end
 
+-- A scroll frame that fills its parent but the bar, with a content frame.
+function Widgets.scrollFrame(parent)
+    local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 1, -1)
+    scroll:SetPoint("BOTTOMRIGHT", -21, 1)
+    scroll.content = CreateFrame("Frame", nil, scroll)
+    scroll.content:SetSize(1, 1)
+    scroll:SetScrollChild(scroll.content)
+    return scroll
+end
+
 function Widgets.printLine(message)
     print(addon.L.title .. " — " .. message)
 end

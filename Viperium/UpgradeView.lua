@@ -2895,7 +2895,7 @@ function View:refreshList()
         if not dungeonKey then
             row.bandArt:SetTexture(nil)
         elseif bandFile then
-            addon.Art.cover(row.bandArt, 260, height, 2)
+            addon.Art.coverFile(row.bandArt, bandFile, 260, height)
         end
         row.bandArt:SetShown(bandFile and true or false)
         row.bandFade:SetShown(bandFile and true or false)
