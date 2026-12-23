@@ -2,13 +2,14 @@ local _, addon = ...
 local L, Theme = addon.L, addon.Theme
 local colors = Theme.colors
 local View = {}
-local coverHeight = 96
+local coverHeight = 104
 View.__index = View
 addon.ReputationView = View
 
 -- Progressione › Reputazioni: the reputations worth raising now on the left;
--- on the right what to do for the chosen one and, on their own page
--- (ReputationRewards), all its rewards.
+-- on the right the next step for the chosen one and, on their own page
+-- (ReputationRewards), all its rewards. The complete guide opens over both
+-- (ReputationDetailView).
 local rowHeight, sectionHeight, rewardHeight = 50, 26, 36
 local groups = { "now", "later", "complete" }
 local captions = { now = "reputationNow", later = "reputationLater", complete = "reputationComplete" }
@@ -21,39 +22,34 @@ local function listRow(parent, onClick)
     row:SetHeight(rowHeight)
     row.lip:Hide()
     row.name = Theme.text(row, "body", colors.text)
-    row.name:SetPoint("TOPLEFT", 12, -8)
+    row.picture = row:CreateTexture(nil, "ARTWORK")
+    row.picture:SetSize(38, 38)
+    row.picture:SetPoint("LEFT", 6, 0)
+    row.name:SetPoint("TOPLEFT", 54, -8)
     row.name:SetPoint("RIGHT", -10, 0)
     row.name:SetWordWrap(false)
     row.meta = Theme.text(row, "meta", colors.muted)
-    row.meta:SetPoint("TOPLEFT", 12, -26)
+    row.meta:SetPoint("TOPLEFT", 54, -26)
     row.meta:SetPoint("RIGHT", -10, 0)
     row.meta:SetWordWrap(false)
     return row
 end
 
-local function stepRow(parent, onMap)
-    local row = CreateFrame("Frame", nil, parent)
-    row.marker = CreateFrame("Frame", nil, row)
-    row.marker:SetSize(24, 24)
-    row.marker:SetPoint("TOPLEFT")
-    row.marker.fill = Theme.rectangle(row.marker, colors.content)
-    row.marker.fill:SetAllPoints()
-    row.marker.edges = Theme.outline(row.marker, colors.gold)
-    row.marker.label = Theme.text(row.marker, "body", colors.gold)
-    row.marker.label:SetPoint("CENTER")
-    row.map = Theme.iconButton(row, "search", L.reputationMap, 24, function()
-        onMap(row.source)
+-- The one thing to do now, in a gold frame with its place on the map.
+local function nextCard(parent, onMap)
+    local card = Theme.plate(parent)
+    Theme.setOutline(card.edges, colors.gold)
+    card.map = Theme.iconButton(card, "search", L.reputationMap, 24, function()
+        onMap(card.source)
     end)
-    row.map:SetPoint("TOPRIGHT")
-    row.text = Theme.text(row, "body", colors.text)
-    row.text:SetPoint("TOPLEFT", 34, -3)
-    row.text:SetPoint("RIGHT", -34, 0)
-    row.text:SetWordWrap(true)
-    row.meta = Theme.text(row, "meta", colors.muted)
-    row.meta:SetPoint("TOPLEFT", row.text, "BOTTOMLEFT", 0, -3)
-    row.meta:SetPoint("RIGHT", -34, 0)
-    row.meta:SetWordWrap(true)
-    return row
+    card.map:SetPoint("TOPRIGHT", -8, -8)
+    card.text = Theme.text(card, "body", colors.text)
+    card.text:SetPoint("TOPLEFT", 12, -10)
+    card.text:SetWordWrap(true)
+    card.meta = Theme.text(card, "meta", colors.goldBright)
+    card.meta:SetPoint("TOPLEFT", card.text, "BOTTOMLEFT", 0, -5)
+    card.meta:SetWordWrap(true)
+    return card
 end
 
 local function rewardRow(parent)
@@ -84,7 +80,6 @@ function View.new(core, frame, heading)
         pane = pane,
         listRows = {},
         strips = {},
-        steps = {},
         rewards = {},
         requested = {},
     }, View)
@@ -118,7 +113,7 @@ function View.new(core, frame, heading)
     for _, group in ipairs(groups) do
         self.strips[group] = Theme.section(content, L[captions[group]])
     end
-    -- The faction's home zone over its summary.
+    -- The faction's picture behind its name and summary.
     self.cover = addon.Art.banner(body, core.platform, Theme.hex("#19261F"), true)
     self.cover:SetPoint("TOPLEFT")
     self.cover:SetPoint("TOPRIGHT")
@@ -128,23 +123,27 @@ function View.new(core, frame, heading)
     caption:SetAllPoints()
     caption:SetFrameLevel(self.cover.canvas:GetFrameLevel() + 2)
     self.coverTitle = Theme.text(caption, "page", colors.goldTitle)
-    self.coverTitle:SetPoint("TOPLEFT", 14, -18)
+    self.coverTitle:SetPoint("TOPLEFT", 14, -14)
     self.coverTitle:SetPoint("RIGHT", -14, 0)
     self.coverTitle:SetWordWrap(false)
     self.coverSummary = Theme.text(caption, "body", colors.secondary)
     self.coverSummary:SetPoint("TOPLEFT", self.coverTitle, "BOTTOMLEFT", 0, -6)
-    self.coverSummary:SetPoint("RIGHT", -14, 0)
     self.coverSummary:SetWordWrap(true)
-    self.summary = Theme.text(body, "body", colors.secondary)
-    self.summary:SetPoint("TOPLEFT", 0, -(coverHeight + 10))
-    self.summary:SetWordWrap(true)
     self.standing = Theme.text(body, "body", colors.goldBright)
     self.points = Theme.text(body, "meta", colors.muted)
     self.points:SetJustifyH("RIGHT")
     self.bar = Theme.progress(body, 10, colors.success)
     self.goal = Theme.text(body, "meta", colors.successText)
     self.goal:SetWordWrap(false)
-    self.stepsStrip = Theme.section(body, L.reputationSteps)
+    self.stepsStrip = Theme.section(body, L.reputationNextStep)
+    self.next = nextCard(body, function(source)
+        self:openMap(source)
+    end)
+    self.quests = Theme.text(body, "meta", colors.secondary)
+    self.quests:SetWordWrap(true)
+    self.openGuide = Theme.actionButton(body, "primary", L.reputationOpenGuide, 180, function()
+        self:openDetail()
+    end, 34)
     self.rewardsStrip = Theme.section(body, L.reputationRewards)
     self.vendorMap = Theme.iconButton(self.rewardsStrip, "search", L.reputationMap, 22, function()
         self:openMap(self.vendor)
@@ -156,6 +155,11 @@ function View.new(core, frame, heading)
     self.note = Theme.text(body, "meta", colors.muted)
     self.note:SetText(L.reputationBase)
     self.note:SetWordWrap(true)
+    self.guide = addon.ReputationDetailView.new(core, pane, function()
+        self:closeDetail()
+    end, function(source)
+        self:openMap(source)
+    end)
     pane:SetScript("OnSizeChanged", function(_, width)
         if type(width) == "number" and width > 0 then
             list:SetWidth(math.max(210, math.min(290, math.floor(width * 0.34))))
@@ -185,9 +189,22 @@ function View:show(tab)
     self:refresh(true)
 end
 
+--- Opens the complete guide of the chosen reputation over the whole page.
+function View:openDetail()
+    self.open = true
+    self.guide:reset()
+    self:refresh(true)
+end
+
+function View:closeDetail()
+    self.open = false
+    self:refresh(true)
+end
+
 --- Opens one reputation, as the Home suggestions do.
 function View:select(id)
     if addon.ReputationGuide.faction(id) then
+        self.open = false
         self.selected = id
         self.rewardsPage:reset()
         self.detail.scroll:SetVerticalScroll(0)
@@ -249,6 +266,8 @@ function View:drawList(width)
                 row.fill:SetColorTexture(unpack(chosen and colors.selected or { 0, 0, 0, 0 }))
                 row.name:SetTextColor(unpack(group == "now" and colors.text or colors.secondary))
                 Theme.setText(row.name, status.faction.name)
+                addon.Art.thumbnail(row.picture, addon.Art.reputationFile(status.faction.id))
+                row.picture:SetAlpha(group == "now" and 1 or 0.65)
                 local early = self.context.level < status.faction.low
                 Theme.setText(
                     row.meta,
@@ -274,10 +293,10 @@ local function stepMeta(entry)
             parts[#parts + 1] = L.reputationStepLevel:format(step.level)
         end
     end
-    if step.gain then
-        parts[#parts + 1] = L.reputationGain:format(step.gain)
+    if entry.gain then
+        parts[#parts + 1] = "+" .. addon.HomeAdvice.number(entry.gain)
     end
-    if step.quest or step.once then
+    if step.quest or step.once or step.quests then
         parts[#parts + 1] = L.reputationOnce
     elseif entry.count and entry.count > 1 then
         parts[#parts + 1] = L.reputationTimes:format(entry.count)
@@ -285,44 +304,49 @@ local function stepMeta(entry)
     return table.concat(parts, " · ")
 end
 
-function View:drawSteps(status, width, y, x)
-    x = x or 0
-    local texts = L.reputationGuide[status.faction.id].steps
-    for index, entry in ipairs(status.steps) do
-        local row = self.steps[index]
-        if not row then
-            row = stepRow(self.body, function(source)
-                self:openMap(source)
-            end)
-            self.steps[index] = row
-        end
-        local current = status.step == entry
-        local palette = Theme.chipStyles[entry.state == "done" and "green" or current and "gold" or "grey"]
-        row.marker.fill:SetColorTexture(unpack(palette[1]))
-        Theme.setOutline(row.marker.edges, palette[2])
-        row.marker.label:SetTextColor(unpack(palette[3]))
+-- The next step, the quests done and the way into the complete guide.
+function View:drawNext(status, width, y)
+    local entry, card = status.step, self.next
+    local x = 0
+    card:SetShown(entry ~= nil)
+    if entry then
+        local mapped = entry.step.map ~= nil and mapReady(self.core.platform)
+        card.source = entry.step
+        card.map:SetShown(mapped)
+        local inner = math.max(1, width - 24 - (mapped and 28 or 0))
+        card.text:SetWidth(inner)
+        card.meta:SetWidth(inner)
+        Theme.setText(card.text, L.reputationGuide[status.faction.id].steps[entry.index])
+        Theme.setText(card.meta, stepMeta(entry))
+        card:ClearAllPoints()
+        card:SetPoint("TOPLEFT", x, -y)
+        card:SetWidth(width)
+        local height = 10 + (card.text:GetStringHeight() or 14) + 5 + (card.meta:GetStringHeight() or 12) + 12
+        card:SetHeight(math.max(44, height))
+        y = y + card:GetHeight() + 10
+    end
+    local _, totals = addon.ReputationJourney.quests(status.faction.id, status.rank, self.context)
+    self.quests:SetShown(totals.count > 0)
+    if totals.count > 0 then
+        self.quests:ClearAllPoints()
+        self.quests:SetPoint("TOPLEFT", x, -y)
+        self.quests:SetWidth(width)
         Theme.setText(
-            row.marker.label,
-            entry.state == "done" and "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t" or tostring(index)
+            self.quests,
+            totals.points > 0
+                    and L.reputationQuestsLeft:format(
+                        totals.done,
+                        totals.count,
+                        addon.HomeAdvice.number(totals.points)
+                    )
+                or L.reputationQuestsAll
         )
-        row.text:SetTextColor(unpack(entry.state == "open" and colors.text or colors.muted))
-        row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", x, -y)
-        row:SetWidth(width)
-        Theme.setText(row.text, texts[index])
-        Theme.setText(row.meta, stepMeta(entry))
-        row.source = entry.step
-        row.map:SetShown(entry.step.map ~= nil and mapReady(self.core.platform))
-        local height = 3 + (row.text:GetStringHeight() or 14) + 3 + (row.meta:GetStringHeight() or 12)
-        height = math.max(28, height)
-        row:SetHeight(height)
-        row:Show()
-        y = y + height + 10
+        y = y + (self.quests:GetStringHeight() or 12) + 10
     end
-    for index = #status.steps + 1, #self.steps do
-        self.steps[index]:Hide()
-    end
-    return y
+    self.openGuide:ClearAllPoints()
+    self.openGuide:SetPoint("TOPLEFT", x, -y)
+    self.openGuide:SetWidth(math.min(width, 200))
+    return y + 34
 end
 
 -- The next rewards for the character, the closest reaction first; without
@@ -387,19 +411,16 @@ function View:drawDetail(status, width)
         self.rewardsPage:draw(status, self.context)
         return
     end
-    if not (self.cover.subject and self.cover.subject.map == faction.map) then
-        self.cover:set(faction.map and { map = faction.map } or nil)
+    local file = addon.Art.reputationFile(faction.id)
+    if not (self.cover.subject and self.cover.subject.file == file) then
+        self.cover:set({ file = file })
     end
-    self.cover:SetShown(faction.map ~= nil)
-    local summary = L.reputationGuide[faction.id].summary
-    local covered = faction.map ~= nil
-    Theme.setText(self.coverTitle, covered and faction.name or "")
-    Theme.setText(self.coverSummary, covered and summary or "")
-    self.summary:SetShown(not covered)
-    self.summary:SetPoint("TOPLEFT", 0, 0)
-    self.summary:SetWidth(width)
-    Theme.setText(self.summary, covered and "" or summary)
-    local y = covered and coverHeight + 12 or (self.summary:GetStringHeight() or 14) + 12
+    Theme.setText(self.coverTitle, faction.name)
+    -- Beside the subject of the picture, which sits at two thirds of it.
+    self.coverSummary:SetWidth(math.floor(width * 0.52))
+    self.coverSummary:SetShown(width >= 360)
+    Theme.setText(self.coverSummary, L.reputationGuide[faction.id].summary)
+    local y = coverHeight + 12
     local function place(region, right)
         region:ClearAllPoints()
         region:SetPoint(
@@ -444,9 +465,9 @@ function View:drawDetail(status, width)
     local sectionTop = y
     place(self.stepsStrip)
     self.stepsStrip:SetWidth(stepsWidth)
-    local stepsEnd = self:drawSteps(status, stepsWidth, y + sectionHeight + 10)
+    local stepsEnd = self:drawNext(status, stepsWidth, y + sectionHeight + 10)
     if not split then
-        y = stepsEnd
+        y = stepsEnd + 14
     end
     self.rewardsStrip:ClearAllPoints()
     self.rewardsStrip:SetPoint("TOPLEFT", self.body, "TOPLEFT", rewardsX, -y)
@@ -473,12 +494,15 @@ function View:refresh(force)
     end
     if self.owner ~= core.character then
         self.owner, self.selected = core.character, nil
+        self.open = false
         self.rewardsPage:reset()
     end
     self.nextRead = at + readEvery
     local rows, context = addon.ReputationGuide.read(core)
-    self.detail:SetShown(rows ~= nil)
-    self.list:SetShown(rows ~= nil)
+    local open = rows ~= nil and self.open == true
+    self.detail:SetShown(rows ~= nil and not open)
+    self.list:SetShown(rows ~= nil and not open)
+    self.guide.pane:SetShown(open)
     if not rows then
         return
     end
@@ -491,6 +515,10 @@ function View:refresh(force)
     end
     chosen = chosen or rows[1]
     self.selected = chosen.faction.id
+    if open then
+        self.guide:draw(chosen, context)
+        return
+    end
     self:drawList(math.max(1, math.floor(self.list.scroll:GetWidth() or 0)))
     self:drawDetail(chosen, math.max(1, math.floor(self.detail.scroll:GetWidth() or 0)))
 end

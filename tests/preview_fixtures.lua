@@ -862,6 +862,39 @@ function Fixtures.views(ui, client)
     page("progressione-professioni-percorso", "rewardRecipeMaterials", { "Conciatura" })
     page("progressione-reputazioni", "reputations")
     page("progressione-reputazioni-dettaglio", "reputations", { "Argent Dawn" })
+    -- The narrow page shows the chapters as icons, without a caption to click.
+    local function chapter(key)
+        return function()
+            ui.reputations.guide:show(key)
+            client.settle()
+        end
+    end
+    page("progressione-reputazioni-guida", "reputations", { "Timbermaw Hold", "Guida completa" })
+    page(
+        "progressione-reputazioni-guida-missioni",
+        "reputations",
+        { "Timbermaw Hold", "Guida completa", chapter("quests") }
+    )
+    page(
+        "progressione-reputazioni-guida-punti",
+        "reputations",
+        { "Timbermaw Hold", "Guida completa", chapter("sources") }
+    )
+    page(
+        "progressione-reputazioni-guida-consigli",
+        "reputations",
+        { "Argent Dawn", "Guida completa", chapter("tips") }
+    )
+    page(
+        "progressione-reputazioni-guida-personaggi",
+        "reputations",
+        { "Everlook", "Guida completa", chapter("people") }
+    )
+    page(
+        "progressione-reputazioni-guida-ricompense",
+        "reputations",
+        { "The Defilers", "Guida completa", chapter("rewards") }
+    )
     page("progressione-reputazioni-ricompense", "reputations", { "The Defilers", "Ricompense" })
     page(
         "progressione-reputazioni-ricompense-oggetto",

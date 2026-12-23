@@ -769,4 +769,12 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Level rule: the item of the recommended recipe must ask for a level not above the character's. No required level counts as suitable, and so does an item the client has not loaded yet (it is requested, and Home reads it again within five seconds). A rank or a target that waits for a higher level is not suggested either. The guide itself hides nothing.
 - Expeditions read `loot.useful` (both builds of a dual specialization, from `DungeonLoot`) and split quests into to take (`source` set) and to complete (in the log). Quests ready to hand in are left out: they need no run. Rows useful only for a companion role (`kind = "role"`) are left out: they are not a build of the character.
 - `HomeData.missing` lists readings never made, not old ones: the owner wants the last reading trusted. The mailbox is asked only for Horde Leatherworking, the only guide that counts it; the auction house only for crafting professions with no price from any source. Nothing is asked until the character's professions are known.
+## Complete reputation guides (owner request, 2026-12-23)
+
+- Owner: the guides are squeezed into a small panel; each reputation needs a detail page with its complete guide and its own picture, with free choice of style.
+- **A page over the whole tab**, opened from the overview. The overview keeps one thing to do now, the quests left and the rewards. The page has six chapters instead of one long text, and each fact is a card of one or two lines.
+- **Data and texts apart.** `ReputationJourney` holds phases, sources, quests and people with numbers and places; `ReputationJourneyText` holds the Italian texts in the same order; a test keeps them aligned. `ReputationGuide` keeps the short steps used by Home and the overview.
+- **Progress is calculated, never written in the texts**: completions left come from the standing, quests from the quest log. A quest whose ID is not known is listed as "Da controllare in gioco".
+- **Disagreements between guides are said in the text** where they change what to do, and listed in docs/FOREVER-REPUTATIONS.md.
+- **Pictures** follow the instance pictures the owner approved: dark, few subjects at two thirds of the width, 1024 x 128, 24 bits, about 7.5 MB for 19. The list shows the same file cropped to its subject.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.

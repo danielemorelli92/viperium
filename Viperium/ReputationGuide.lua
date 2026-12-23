@@ -15,6 +15,7 @@ Guide.floors = floors
 --               `from` the first reaction that can use it, `gain` the base
 --               reputation of one completion (absent when no source gives
 --               it), `quest` a one-time quest checked in the quest log,
+--               `quests` the one-time quests of ReputationJourney.lua,
 --               `once` a one-time source without a checked quest ID. An NPC
 --               inside a camp or a cave takes the published point of its
 --               camp or entrance.
@@ -74,8 +75,10 @@ local factions = {
         map = 1413,
         vendor = { npc = "Winklespark", map = 1413, x = 62.4, y = 37.6 },
         steps = {
-            { map = 1413, level = 10 },
-            { npc = "Mupsi Shacklefridd", map = 1413, x = 61.2, y = 37.8 },
+            { npc = "Mupsi Shacklefridd", map = 1413, x = 61.2, y = 37.8, gain = 500, upTo = 4 },
+            { map = 1413, level = 10, quests = true },
+            { map = 1413, level = 12, gain = 5, upTo = 7 },
+            { map = 1444, level = 45, gain = 50 },
         },
         rewards = {
             { rank = 5, item = 274740, level = 20 },
@@ -94,8 +97,10 @@ local factions = {
         map = 1434,
         vendor = { npc = "Gezzy Gunkgear", map = 1434, x = 28.2, y = 74.8 },
         steps = {
-            { map = 1434, level = 30 },
-            { npc = "Bloodsail Traitor", map = 1434, x = 31.6, y = 70.8 },
+            { npc = "Bloodsail Traitor", map = 1434, x = 31.6, y = 70.8, gain = 500, upTo = 4 },
+            { map = 1434, level = 26, quests = true },
+            { map = 1434, level = 34, gain = 5, upTo = 7 },
+            { map = 1444, level = 45, gain = 50 },
         },
         rewards = {
             { rank = 5, item = 274745, level = 30 },
@@ -114,8 +119,10 @@ local factions = {
         map = 1446,
         vendor = { npc = "Rettrick", map = 1446, x = 51.6, y = 28.6 },
         steps = {
-            { map = 1446, level = 40 },
-            { npc = "Rumsen Fizzlebrack", map = 1446, x = 50.4, y = 26.2 },
+            { npc = "Rumsen Fizzlebrack", map = 1446, x = 50.4, y = 26.2, gain = 500, upTo = 4 },
+            { map = 1446, level = 40, quests = true },
+            { map = 1446, level = 44, gain = 5, upTo = 7 },
+            { map = 1444, level = 45, gain = 50 },
         },
         rewards = {
             { rank = 5, item = 274750, level = 40 },
@@ -133,8 +140,10 @@ local factions = {
         map = 1452,
         vendor = { npc = "Zippie Fizzbolt", map = 1452, x = 61.4, y = 38.4 },
         steps = {
-            { map = 1452, level = 50 },
-            { npc = "Bronn Fitzwrench", map = 1452, x = 60.0, y = 40.0 },
+            { npc = "Bronn Fitzwrench", map = 1452, x = 60.0, y = 40.0, gain = 500, upTo = 4 },
+            { map = 1452, level = 50, quests = true },
+            { map = 1446, level = 44, gain = 2, upTo = 7 },
+            { map = 1444, level = 45, gain = 50 },
         },
         rewards = {
             { rank = 5, item = 274755, level = 50 },
@@ -155,8 +164,8 @@ local factions = {
         map = 2548,
         vendor = { npc = "Friz Frazzlespark", map = 2548, x = 77.2, y = 52.8 },
         steps = {
-            { npc = "Friz Frazzlespark", map = 2548, x = 77.2, y = 52.8, level = 36 },
-            { npc = "Friz Frazzlespark", map = 2548, x = 77.2, y = 52.8, level = 38 },
+            { npc = "Fimbo Greasemitz", map = 2548, level = 36, gain = 100, quest = 95121 },
+            { npc = "Friz Frazzlespark", map = 2548, x = 77.2, y = 52.8, level = 38, quests = true },
         },
         rewards = {
             { rank = 5, item = 276200, level = 40 },
@@ -175,8 +184,17 @@ local factions = {
         map = 1413,
         vendor = { npc = "Kelm Hargunth", map = 1413, x = 46.7, y = 8.4 },
         steps = {
-            { npc = "Captain Shatterskull", map = 1440, level = 10, gain = 200 },
+            {
+                npc = "Captain Shatterskull",
+                map = 1413,
+                x = 46.6,
+                y = 8.4,
+                level = 10,
+                gain = 200,
+                once = true,
+            },
             { level = 10, gain = 35 },
+            { npc = "Horde Warbringer", level = 10, gain = 100 },
         },
         rewards = {
             { rank = 5, item = 21567, versions = { { 40, 21567 }, { 20, 21568 } } },
@@ -255,8 +273,9 @@ local factions = {
         map = 1417,
         vendor = { npc = "Rutherford Twing", map = 1417, x = 73.4, y = 29.8 },
         steps = {
-            { npc = "Deathstalker Mortis", map = 1417, level = 20, gain = 200 },
-            { level = 20, gain = 100 },
+            { npc = "Deathstalker Mortis", map = 1417, level = 20, gain = 200, once = true },
+            { level = 20, gain = 120 },
+            { npc = "Horde Warbringer", level = 20, gain = 100 },
         },
         rewards = {
             {
@@ -437,7 +456,11 @@ local factions = {
         pvp = true,
         map = 1416,
         vendor = { npc = "Jekyll Flandring", map = 1416, x = 62.8, y = 59.4 },
-        steps = { { level = 51 } },
+        steps = {
+            { level = 51, quests = true },
+            { level = 51 },
+            { npc = "Horde Warbringer", level = 51, gain = 100 },
+        },
         rewards = {
             { rank = 5, item = 19031 },
             { rank = 5, item = 19318, level = 55, minor = true },
@@ -484,17 +507,8 @@ local factions = {
         map = 1412,
         vendor = { npc = "Sutara Plainstalker", map = 1412, x = 34.6, y = 22.8 },
         steps = {
-            {
-                npc = "Nuara Tremorhoof",
-                map = 1412,
-                x = 34.6,
-                y = 22.8,
-                level = 48,
-                gain = 500,
-                quest = 98477,
-                upTo = 6,
-            },
-            { npc = "Nuara Tremorhoof", map = 1412, x = 34.6, y = 22.8, level = 48, gain = 150, upTo = 6 },
+            { map = 1412, level = 20, quests = true, upTo = 6 },
+            { npc = "Nuara Tremorhoof", map = 1412, x = 33.4, y = 22.6, level = 48, gain = 150, upTo = 6 },
         },
         rewards = {
             { rank = 5, item = 276976, skill = blacksmithing, need = 175 },
@@ -515,7 +529,8 @@ local factions = {
         map = 1448,
         vendor = { npc = "Meilosh", map = 1448, x = 65.6, y = 2.8 },
         steps = {
-            { npc = "Grazle", map = 1448, x = 51, y = 85, level = 45, quest = 6131 },
+            { npc = "Grazle", map = 1448, x = 51, y = 85, level = 45, quest = 8460 },
+            { map = 1448, level = 45, quests = true },
             { npc = "Nafien", map = 1448, x = 64.8, y = 8.2, level = 45, gain = 50 },
             { npc = "Ekkal", map = 1447, x = 42, y = 38.9, level = 47, gain = 100 },
             { npc = "Salfa", map = 1452, x = 27.8, y = 34.6, level = 50, gain = 50 },
@@ -546,7 +561,7 @@ local factions = {
         map = 1427,
         vendor = { npc = "Lokhtos Darkbargainer" },
         steps = {
-            { npc = "Master Smith Burninate", map = 1427, x = 38.4, y = 28.4, level = 48, quest = 7722 },
+            { map = 1427, x = 38.4, y = 28.4, level = 45, quests = true },
             {
                 npc = "Master Smith Burninate",
                 map = 1427,
@@ -611,8 +626,8 @@ local factions = {
         steps = {
             { npc = "Argent Officer Garush", map = 1420, x = 83.3, y = 68.1, level = 50, quest = 5401 },
             { map = 1422, level = 50, gain = 5, upTo = 5 },
-            { map = 1422, level = 50, gain = 25 },
-            { level = 55, gain = 25 },
+            { level = 55, gain = 450 },
+            { map = 1422, level = 50, from = 6, gain = 50 },
         },
         rewards = {
             { rank = 5, item = 13724, level = 45, minor = true },
@@ -646,9 +661,9 @@ local factions = {
         map = 2482,
         vendor = { npc = "Dala Fairmaw", map = 2482, x = 20.6, y = 71.6 },
         steps = {
-            { npc = "Brerufa", map = 2482, x = 20.6, y = 71.6, level = 54, gain = 400, upTo = 3 },
+            { npc = "Brerufa", map = 2482, x = 20.6, y = 71.6, level = 54, gain = 400, quest = 93952 },
+            { map = 2482, x = 20.6, y = 71.6, level = 54, quests = true },
             { npc = "Brerufa", map = 2482, x = 20.6, y = 71.6, level = 54, from = 3, gain = 150 },
-            { npc = "Osi Mistpaw", map = 2482, x = 20.6, y = 71.6, level = 54, gain = 200, once = true },
         },
         rewards = {
             { rank = 5, item = 274415, skill = cooking, need = 275 },
@@ -670,9 +685,10 @@ local factions = {
         map = 1451,
         vendor = { npc = "Vargus" },
         steps = {
-            { npc = "Bor Wildmane", map = 1451, level = 55, gain = 100, quest = 8318 },
-            { map = 2482, level = 54, gain = 150, quest = 92833 },
-            { map = 1451, level = 55, gain = 1 },
+            { map = 1451, level = 54, quests = true },
+            { map = 1451, level = 55, gain = 100 },
+            { npc = "Bor Wildmane", map = 1451, x = 48.6, y = 37.4, level = 58, gain = 50 },
+            { map = 1451, level = 55, gain = 1, upTo = 6 },
         },
         rewards = {
             { rank = 5, item = 275580, skill = tailoring, need = 285, npc = "Mishta" },
@@ -711,7 +727,7 @@ local factions = {
         map = 2482,
         vendor = { npc = "Rhylin Stonethorn", map = 2482, x = 70.6, y = 51.2 },
         steps = {
-            { npc = "Velician", map = 2482, level = 54 },
+            { npc = "Tiala Whitemane", map = 2482, x = 68.8, y = 50.4, level = 54, quests = true },
             { map = 2482, level = 60, gain = 30, upTo = 5 },
             { map = 2482, level = 60, gain = 250 },
         },
@@ -770,7 +786,7 @@ local factions = {
         map = 2521,
         vendor = { npc = "Vayn Moongaze", map = 2521, x = 63.8, y = 36.0 },
         steps = {
-            { npc = "Lotheluum Starbreeze", map = 2521, x = 64.0, y = 75.0, level = 10 },
+            { npc = "Lotheluum Starbreeze", map = 2521, x = 64.0, y = 75.0, level = 8, quests = true },
             { npc = "Vayn Moongaze", map = 2521, x = 63.8, y = 36.0, level = 10, gain = 200 },
         },
         rewards = {
@@ -920,6 +936,14 @@ function Guide.rewardSections(faction, context, mine)
     return sections, total
 end
 
+-- The quests of the complete guide the character can take alone now: open
+-- while there are any, done once every one the client knows is completed.
+local function questsState(faction, rank, context)
+    local _, totals = addon.ReputationJourney.quests(faction.id, rank, context)
+    local state = totals.solo > 0 and "open" or totals.done == totals.count and "done" or "locked"
+    return state, totals.soloPoints
+end
+
 local function stepState(step, rank, context)
     if step.quest and context.completed and context.completed(step.quest) then
         return "done"
@@ -958,7 +982,11 @@ function Guide.status(faction, standing, context)
     result.missing = math.max(0, floors[goal] - value)
     for index, step in ipairs(faction.steps) do
         local state = stepState(step, rank, context)
-        local row = { index = index, step = step, state = state }
+        local row = { index = index, step = step, state = state, gain = step.gain }
+        if step.quests and state == "open" then
+            row.state, row.gain = questsState(faction, rank, context)
+            state = row.state
+        end
         -- Completions left to the next goal, or to where the source stops.
         -- One-time steps have no count.
         if state == "open" and step.gain and not step.quest and not step.once then

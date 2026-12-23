@@ -55,6 +55,23 @@ Prices are not shown, because the sources print them inconsistently. The standin
 
 "Per me" follows the class with the same rule as Avventure › Bottini (the armor type worn from level 40, the weapons the class can train). A trinket's classes come from the client's tooltip. Recipes count for the professions the character has. An item needing a higher level or skill stays listed with that requirement.
 
+## Complete guides
+
+`Viperium/ReputationJourney.lua` and `Viperium/ReputationJourneyText.lua` were written on 23 December 2026 from the guides linked in this page and the other per-faction guides of the same sites. Where they agree the guide says it plainly. Where they do not:
+
+| Subject | What the guides say | What Viperium does |
+|---|---|---|
+| Cloth hand-ins of the four goblin towns | repeatable only below Neutral | first step, closed at Neutral (it was wrongly shown as always repeatable) |
+| Goblin town pirates | stop at Honored in one guide, at Revered in another | counts them to Revered and says to check |
+| Encrypted Twilight Text (Cenarion Circle) | the repeatable hand-in is disabled; the first one is disputed | not suggested, with a note |
+| Powderfuse | no repeatable source; the known quests give about 2,200 points, less than Friendly needs | says so and lists the quests |
+| Clear the Forest! (Warsong Outriders) | one guide only, 1,000 points a day | listed as reported by one guide |
+| Vanndar Stormpike (Frostwolf Clan) | 350 points in one guide, recently lowered in another | listed with the doubt |
+| Bosses of Barrow Deeps (The Watchers) | 700 points in one guide, no figure in the others | listed as reported by one guide |
+| Unsullied Owl Statuette (The Watchers) | repeatable in one guide, once in another | listed with the doubt |
+
+The quest lists of the goblin towns and of the reputations marked `partial` are not complete: the page says so. Quests without a published ID cannot be checked in the quest log and are listed apart.
+
 ## Choices and open points
 
 - The `low` and `high` levels are Viperium's judgement of when a reputation is worth the time, from the levels of its quests and rewards. The sources do not publish them as ranges. Cenarion Circle uses 55, the level of its Silithus quests.
