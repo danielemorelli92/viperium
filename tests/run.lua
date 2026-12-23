@@ -348,6 +348,16 @@ test(
         assert(not a:transportReady())
         world:step(4)
         assert(a.db.guilds[key].members[alice.guid])
+        -- A pause while the client reports no guild is not a fault.
+        local function accessLogged()
+            for _, entry in ipairs(addon.TechnicalLog.list(a.settings, alice.guid, a.platform:serverTime())) do
+                if entry.kind == "access" then
+                    return true
+                end
+            end
+            return false
+        end
+        equal(accessLogged(), false)
         world:step(5)
         equal(a.reason, "noGuild")
         equal(a.db.guilds[key].members[alice.guid], nil)

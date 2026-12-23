@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Diagnostica › Log tecnico no longer records "L'accesso ai dati condivisi è stato sospeso" when the client briefly reports no guild (loading screens, zoning, reloads); only a real loss of access is logged.
+
 ## 3.2.2
 
 - Defense is valued from what a point does on Forever, checked in game: 0.04% miss, dodge, parry, block and crit taken per point, each tank valuing only what it can use. For a Bear a point of defense is now worth about as much as a point of dodge rating, plus the crit reduction.

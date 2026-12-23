@@ -172,8 +172,13 @@ function Core:localAdministrator()
     return type(name) == "string" and name == addon.administratorName
 end
 
-function Core:clearSession()
-    if self.sync then
+--- Ends the shared session. `lost` marks a real loss of access (another
+--- guild, a hash mismatch, a confirmed departure): only that goes to the
+--- technical log. A pause while the client briefly reports no guild (a
+--- loading screen, zoning, a reload) is normal and is not logged; the
+--- session comes back on the next read.
+function Core:clearSession(lost)
+    if self.sync and lost then
         self:logTechnical("access")
     end
     self.guild, self.roster, self.sync, self.rosterStaleAt = nil, nil, nil, nil
@@ -249,11 +254,12 @@ function Core:refresh(now)
     end
     self.state, self.reason, self.absenceSince = state, reason, absenceSince
     if self.identity and self.identity.key ~= identity.key then
-        self:clearSession()
+        -- A different guild is a real change; a missing key is a pause.
+        self:clearSession(self.identity.key ~= nil and identity.key ~= nil)
     end
     self.identity = identity
     if state ~= "authorized" then
-        self:clearSession()
+        self:clearSession(state == "denied")
         if state == "denied" and identity.kind == "absent" then
             Store.retire(self.db, identity.guid, nil, identity.region)
         elseif state == "denied" and identity.kind == "guild" then
