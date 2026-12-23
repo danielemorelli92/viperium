@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Login preload: after the login Viperium reads in the background, a little each frame and never in combat, what used to load when a page opened: guild roster, orders and calendar, profile and profession reads, the dungeon loot catalogue, Equipaggiamento › Per me for the automatic build and the recommended activities. A step whose data never arrives (an item the server does not answer) ends after a few seconds and its data keeps loading on the page; the whole preload stops after 30 seconds of play out of combat.
+- Loading screen ("Caricamento" of the mockup): opening the window while the preload runs shows the emblem, the guild name, a progress bar and the six steps until the preload ends (at most 20 seconds), then the page you asked for. Opened later, the window goes straight to the page.
+- Cache: item reads used by Per me and the activities, quest titles and item names are kept in the SavedVariables for the next login (per character for item reads, bounded, renewed on a new addon version, client build or level, unused entries dropped after 14 days). In the login test a second login asks the client for no item at all (331 requests on the first) and the preload takes 2.9 s instead of 6.0 s. The reputation plan and map names are read once per session.
+
 ## 3.0.8
 
 - Equipaggiamento › Per me no longer flickers while levelling. A weapon, defense or profession skill-up keeps the list and its comparisons as they are (it changes neither what you can equip nor the crafted sources), a loot keeps them unless a weapon oil or stone changed, and the "stima parziale" rows stay while the list refreshes. New gear, a new build or a level-up keep the last list on screen, its out-of-date rows marked "Aggiornamento", until the new comparisons replace it, instead of emptying it or going back to loading.
