@@ -992,8 +992,16 @@ function View:rolePercents(result)
     if not contexts or not member or self.manualSelection or type(result.item) ~= "table" then
         return nil
     end
+    -- The detail is opened again at every refresh of the page: the
+    -- percentages of a result are kept while the scan's role contexts stand.
+    self.rolePercentCache = self.rolePercentCache or setmetatable({}, { __mode = "k" })
+    local cached = self.rolePercentCache[result]
+    if cached and cached.contexts == contexts and cached.equipment == rows.equipment then
+        return cached.percents
+    end
     local labels = member.classID == 11 and L.upgradeRoleDruid or L.upgradeRoleShort
     local percents = {}
+    self.rolePercentCache[result] = { contexts = contexts, equipment = rows.equipment, percents = percents }
     for _, role in ipairs(contexts) do
         local ok, other =
             pcall(addon.Upgrade.compare, result.item, rows.equipment, role.context, nil, nil, nil, true)
@@ -1150,8 +1158,12 @@ function View:readPersonal(service, now)
     local profiles = self.activeSlotPilot and self.core.profiles
     local build = profiles and profiles.buildSnapshot
     if profiles and profiles.buildTransition then
-        self.inventory, self.personalProjection, self.pilotProjection = nil, nil, nil
-        self.initial, self.pending = nil, nil
+        -- The scan waits for the new build; the last list stays, as updating.
+        if not self:refreshingList(self.personalProjection) then
+            self.inventory, self.personalProjection, self.pilotProjection = nil, nil, nil
+        end
+        self.initial, self.pending = nil, self.personalProjection and 1 or nil
+        self.nextRefresh = now + 0.5
         return
     end
     local selection = self.manualSelection
@@ -1195,7 +1207,13 @@ function View:readPersonal(service, now)
             or selection and saved.inventory ~= inventory
         )
     then
-        self.personalProjection, self.pilotProjection, saved = nil, nil, nil
+        if saved.selection == selection and self:refreshingList(saved) then
+            -- A new build or level with the rows of the last pass: the list
+            -- is made again at once, without the wait of a first list.
+            saved.outdated = true
+        else
+            self.personalProjection, self.pilotProjection, saved = nil, nil, nil
+        end
     end
     local secondary = activityLoading
         or not selection and self.personalOfferScan
@@ -1223,6 +1241,7 @@ function View:readPersonal(service, now)
         not self.initial
         and (
             not saved
+            or saved.outdated
             or saved.inventory ~= inventory
             or saved.activity ~= activity
             or saved.offers ~= offers
@@ -1237,6 +1256,23 @@ function View:readPersonal(service, now)
             owned, acquire = Suggestions.manualRows(service, inventory, selection), {}
             pages = personalPages(owned, acquire, self.pageSize - 1)
         else
+            -- While the activity scan is due or runs again, its last rows
+            -- made for the current build stay (as updating) until its new
+            -- snapshot replaces them. Rows of an earlier build never return.
+            if build ~= self.seenBuild then
+                self.seenBuild, self.buildSince = build, service.personalRevision or 0
+            end
+            local refreshingActivity
+            if activityLoading or self.core.activities.nextRead ~= nil then
+                local character, since = self.core.character, self.buildSince
+                refreshingActivity = function(result)
+                    return service:currentPersonalResult(result)
+                        or self.inventory.owner == character
+                            and result.personalOwner == character
+                            and type(result.personalRevision) == "number"
+                            and result.personalRevision >= since
+                end
+            end
             owned, acquire, sourceGroups = Suggestions.merge(
                 inventory,
                 activity,
@@ -1248,7 +1284,8 @@ function View:readPersonal(service, now)
                 build ~= nil,
                 function(row)
                     return self.core.activities:currentRecommendation(activity, row)
-                end
+                end,
+                refreshingActivity
             )
             pages = personalPages(owned, acquire, self.pageSize - 1)
         end
@@ -1267,8 +1304,9 @@ function View:readPersonal(service, now)
         }
         self.personalProjection = saved
     end
-    self.pending = (scanning or self.inventory.retry or self.personalOffersRetry) and 1 or 0
-    self.nextRefresh = now + (scanning and 0.5 or 2)
+    local equipment = self.core.profiles and self.core.profiles.equipmentComparisonPending
+    self.pending = (scanning or equipment or self.inventory.retry or self.personalOffersRetry) and 1 or 0
+    self.nextRefresh = now + ((scanning or equipment) and 0.5 or 2)
 end
 
 function View:pumpPersonal()
@@ -1513,6 +1551,16 @@ local function personalText(entry, service, selection)
                 shownKinds[kind] = true
             end
         end
+        if
+            selection and not service:currentPersonalResult(result, selection)
+            or not selection and P.personalStale(result, service)
+        then
+            return L.comparisonUpdating .. " · " .. itemName(result),
+                table.concat(labels, " · "),
+                "",
+                slotCaption(result),
+                ""
+        end
         estimateLabel(labels, result)
         return Widgets.display(result.item.name),
             table.concat(labels, " · "),
@@ -1643,8 +1691,34 @@ local function projectedLegacy(rows, kind, covered, pilot)
     return #projected == #rows and rows or projected
 end
 
+-- The list on screen comes from the character's last complete pass. When
+-- that pass is no longer current (new bags, gear, build or level), the next
+-- read makes it again: until the new list replaces it, its rows stay, those
+-- whose comparison is out of date marked as updating, so the list never
+-- empties for an ordinary change. Retired catalogue sources (a quest turned
+-- in, a reputation) still hide the catalogue rows until the next pass.
+function View:refreshingList(saved)
+    local scan = self.inventory
+    return scan ~= nil
+        and saved ~= nil
+        and saved.inventory ~= nil
+        and saved.inventory == scan.rows
+        and saved.selection == self.manualSelection
+        and scan.selection == self.manualSelection
+        and scan.owner == self.core.character
+        and not scan.pilotSourcesStale
+        and not (scan.itemObservation and scan.itemObservation.stale)
+end
+
 function View:personalPilotPages(saved)
     local service = self.core.upgrades
+    local refreshing = self:refreshingList(saved)
+    local character = self.core.character
+    -- A row of the list: current, or kept as updating while it is refreshed.
+    local function listed(result, selection)
+        return service:currentPersonalResult(result, selection)
+            or refreshing and result.personalOwner == character
+    end
     if
         self.manualSelection
         and (
@@ -1652,7 +1726,7 @@ function View:personalPilotPages(saved)
             or saved.selection ~= self.manualSelection
             or not self.inventory
             or self.inventory.selection ~= self.manualSelection
-            or not Suggestions.activePilotCurrent(service, self.inventory)
+            or not (refreshing or Suggestions.activePilotCurrent(service, self.inventory))
         )
     then
         self.pilotKinds, self.pilotKind, self.pilotProjection = nil, nil, nil
@@ -1663,7 +1737,7 @@ function View:personalPilotPages(saved)
         not pilot
         and saved
         and self.activeSlotPilot
-        and Suggestions.activePilotCurrent(service, self.inventory)
+        and (refreshing or Suggestions.activePilotCurrent(service, self.inventory))
     then
         -- Offers need not have an entry in the indexed catalogue.
         for _, group in ipairs(saved.sourceGroups or {}) do
@@ -1678,7 +1752,7 @@ function View:personalPilotPages(saved)
             end
         end
     end
-    if not pilot or not Suggestions.activePilotCurrent(service, self.inventory) then
+    if not pilot or not (refreshing or Suggestions.activePilotCurrent(service, self.inventory)) then
         self.pilotKinds, self.pilotKind, self.pilotProjection = nil, nil, nil
         if not pilot then
             return saved and saved.pages
@@ -1699,12 +1773,12 @@ function View:personalPilotPages(saved)
     end
     local scan = self.inventory
     local member = personalMember(self.core)
+    -- The estimates of the last complete pass stay while a new pass runs.
     local verificationCurrent = saved.inventory
         and saved.inventory.hasVerification
         and (
             self.core:ready()
             and not self.manualSelection
-            and not scan.worker
             and saved.inventory == scan.rows
             and member ~= nil
             and scan.level == member.level
@@ -1726,7 +1800,7 @@ function View:personalPilotPages(saved)
                 variant
                 and result.item
                 and variant == result.item.identity
-                and service:currentPersonalResult(result, self.manualSelection)
+                and listed(result, self.manualSelection)
             then
                 local key = personalSourceKey(result)
                 local copies = inventoryIndex[key] or {}
@@ -1758,7 +1832,7 @@ function View:personalPilotPages(saved)
             end
             for _, variant in ipairs(pilot[slot] and pilot[slot].cache or {}) do
                 local result = variant.comparison
-                if result and service:currentPersonalResult(result, self.manualSelection) then
+                if result and listed(result, self.manualSelection) then
                     for _, route in ipairs(variant.sources) do
                         kinds[route.kind] = true
                     end
@@ -1785,7 +1859,7 @@ function View:personalPilotPages(saved)
                             break
                         end
                         local result = row.comparison
-                        if result and service:currentPersonalResult(result, self.manualSelection) then
+                        if result and listed(result, self.manualSelection) then
                             local key = personalSourceKey(result)
                             local choices, source = {}, nil
                             for _, choice in ipairs(sourceIndex[key] or {}) do
@@ -1871,7 +1945,7 @@ function View:personalPilotPages(saved)
                             and result
                             and result.item
                             and not emitted[personalSourceKey(result)]
-                            and service:currentPersonalResult(result)
+                            and listed(result)
                         then
                             emitted[personalSourceKey(result)] = true
                             options[#options + 1] = {
@@ -1898,7 +1972,7 @@ function View:personalPilotPages(saved)
             -- when another source won the legacy per-ID acquisition list.
             acquire = {}
             for _, group in ipairs(Suggestions.projectSources(saved.sourceGroups or {}, kind)) do
-                if not artisanEmitted[group.key] and service:currentPersonalResult(group.comparison) then
+                if not artisanEmitted[group.key] and listed(group.comparison) then
                     local choices = {}
                     for _, choice in ipairs(sourceIndex[group.key] or {}) do
                         if choice.route.kind == kind then
@@ -2013,8 +2087,12 @@ function View:retirePilotIfStale()
         return
     end
     if self.activeSlotPilot and self.core.profiles.buildTransition then
-        self.inventory, self.personalProjection, self.pilotProjection = nil, nil, nil
-        self.initial, self.pending = nil, nil
+        if self:refreshingList(self.personalProjection) then
+            self.pilotProjection = nil
+        else
+            self.inventory, self.personalProjection, self.pilotProjection = nil, nil, nil
+            self.initial, self.pending = nil, nil
+        end
         self:refreshList()
     elseif
         self.manualSelection

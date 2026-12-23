@@ -5402,13 +5402,22 @@ test("U23 queues a chest change without suggesting the old comparison", function
     core.profiles:equipmentChanged(index)
     local now = assert(service:compare(1002))
     local simulated = assert(service:compare(1002, nil, "caster"))
+    -- The scan waits for the new chest: it keeps its list, which the page
+    -- shows as updating, and suggests nothing from the old comparison.
     local during = scan(before)
+    local suggested = 0
+    for _, row in ipairs(during.rows) do
+        if service:currentPersonalResult(row.comparison) and Upgrade.isRecommendation(row.comparison) then
+            suggested = suggested + 1
+        end
+    end
+    assert(during.worker == nil, "a pass started before the chest was read")
     assert(
-        not service:currentPersonalResult(initial) and not Upgrade.isRecommendation(now) and #during.rows == 0,
+        not service:currentPersonalResult(initial) and not Upgrade.isRecommendation(now) and suggested == 0,
         ("queued chest: local=%s simulation=%s suggested=%d"):format(
             now.deltaRaw,
             simulated.deltaRaw,
-            #during.rows
+            suggested
         )
     )
     equal(service.loadoutRevision, revision + 1)

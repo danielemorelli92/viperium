@@ -560,7 +560,9 @@ return function(runtime, ui, fire)
         -- commit B synthetically, without calling any inactive or mutating native API.
         fire("ACTIVE_TALENT_GROUP_CHANGED")
         view:refresh()
-        assert(view.manualSelection == secondSelection and not view.personalProjection)
+        -- The list waits for the new build: its rows stay as updating.
+        assert(view.manualSelection == secondSelection)
+        assert(not view.personalProjection or view:refreshingList(view.personalProjection))
         assert(not service:currentPersonalResult(second, secondSelection))
         rows = menu()
         assert(rows.auto.label == L.upgradeAutomaticBuildUnknown and rows["model:feralCat"].selected())

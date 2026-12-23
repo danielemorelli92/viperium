@@ -158,7 +158,10 @@ function Suggestions.measure(service, input, loadout, manual)
         local reread = id and service.rereadAt and service.rereadAt[id]
         -- Bag capacity comparisons also depend on the bags worn.
         local bags = entry.bagRevision == (service.bagRevision or 0)
-        if (not reread or reread <= entry.at) and (bags or not entry.capacity) then
+        -- A partial comparison stands until an item arrives or the bags
+        -- change: either may complete it, so the next pass makes it again.
+        local fresh = not entry.partial or entry.at == (service.arrivalRevision or 0) and bags
+        if fresh and (not reread or reread <= entry.at) and (bags or not entry.capacity) then
             return entry.result, entry.reason, entry.candidate
         end
     end
@@ -171,11 +174,16 @@ function Suggestions.measure(service, input, loadout, manual)
     if selection and result and reason ~= "upgradeLoading" and not final then
         final = Suggestions.manualEstimate(service, result, selection)
     end
-    if memo and final then
+    -- A partial comparison is kept too, for the passes that start before
+    -- any item arrives (a skill-up, a bag update): the same inputs give the
+    -- same estimate. One made for a build in transition is never kept.
+    local keep = final or reason ~= "upgradeLoading" and not (result and result.buildTransitionPartial)
+    if memo and keep then
         memo[key] = {
             result = result,
             reason = reason,
             candidate = candidate,
+            partial = not final or nil,
             at = service.arrivalRevision or 0,
             bagRevision = service.bagRevision or 0,
             capacity = (result and result.comparisonMetric == "capacity" or candidate and candidate.bagKind)
@@ -851,6 +859,92 @@ function Suggestions.pilotEpochCurrent(service, scan)
         and not core.profiles.equipmentComparisonPending
 end
 
+-- What the crafted sources of the catalogue read from the saved professions
+-- and recipes: which professions are learned or removed, and the recipes
+-- with their outputs and reagents. Ranks are not part of it: a skill-up
+-- saves new profession rows with the same gate. Keys are kept per table.
+local gateKeys = setmetatable({}, { __mode = "k" })
+
+local function professionGate(professions)
+    if type(professions) ~= "table" then
+        return ""
+    end
+    local key = gateKeys[professions]
+    if not key then
+        local parts = {}
+        for _, row in ipairs(type(professions.values) == "table" and professions.values or {}) do
+            if type(row) == "table" then
+                parts[#parts + 1] = "p" .. tostring(row.id) .. ":" .. tostring(row.name)
+            end
+        end
+        for id in pairs(type(professions.removed) == "table" and professions.removed or {}) do
+            parts[#parts + 1] = "r" .. tostring(id)
+        end
+        table.sort(parts)
+        key = table.concat(parts, ",")
+        gateKeys[professions] = key
+    end
+    return key
+end
+
+local function recipeGate(recipes)
+    if type(recipes) ~= "table" then
+        return ""
+    end
+    local key = gateKeys[recipes]
+    if not key then
+        local parts = {}
+        for profession, group in pairs(recipes) do
+            parts[#parts + 1] = "g" .. tostring(profession)
+            for id, row in
+                pairs(type(group) == "table" and type(group.values) == "table" and group.values or {})
+            do
+                local output = type(row) == "table" and type(row.output) == "table" and row.output or nil
+                local reagents = {}
+                for _, slot in ipairs(output and type(output.materials) == "table" and output.materials or {}) do
+                    local options = type(slot) == "table" and type(slot.options) == "table" and slot.options
+                        or {}
+                    local first = type(options[1]) == "table" and options[1] or {}
+                    reagents[#reagents + 1] = ("%s*%s/%d%s"):format(
+                        tostring(first.id),
+                        tostring(slot.quantity),
+                        #options,
+                        first.currency and "c" or ""
+                    )
+                end
+                parts[#parts + 1] = ("%s.%s=%s[%s]"):format(
+                    tostring(profession),
+                    tostring(id),
+                    tostring(output and output.item),
+                    table.concat(reagents, ";")
+                )
+            end
+        end
+        table.sort(parts)
+        key = table.concat(parts, ",")
+        gateKeys[recipes] = key
+    end
+    return key
+end
+
+-- Whether the scan still describes the saved professions and recipes. New
+-- tables with the same gate (a profession or weapon skill-up) are adopted,
+-- so the scan, its memo and its list stay current.
+local function professionsCurrent(scan, profile)
+    local professions, recipes = profile and profile.professions, profile and profile.recipes
+    if scan.professions == professions and scan.recipes == recipes then
+        return true
+    end
+    if
+        professionGate(scan.professions) ~= professionGate(professions)
+        or recipeGate(scan.recipes) ~= recipeGate(recipes)
+    then
+        return false
+    end
+    scan.professions, scan.recipes = professions, recipes
+    return true
+end
+
 function Suggestions.activePilotCurrent(service, scan, cachedProfile, profileProvided)
     local core = service.core
     if not scan or not scan.pilotEnabled then
@@ -860,9 +954,7 @@ function Suggestions.activePilotCurrent(service, scan, cachedProfile, profilePro
     if not profileProvided then
         profile = core.profiles:localProfile(core.character)
     end
-    return scan.professions == (profile and profile.professions)
-        and scan.recipes == (profile and profile.recipes)
-        and Suggestions.pilotEpochCurrent(service, scan)
+    return professionsCurrent(scan, profile) and Suggestions.pilotEpochCurrent(service, scan)
 end
 
 function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
@@ -879,6 +971,22 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
         or scan.level ~= level
         or scan.loadout ~= service.loadoutRevision
         or scan.bagRevision ~= service.bagRevision
+    -- While a worn piece is read again, a pass would compare against the old
+    -- gear or none: the scan keeps its list, which the page shows as
+    -- updating, and starts again once the new gear is read.
+    if
+        restart
+        and scan
+        and scan.rows
+        and core.profiles.equipmentComparisonPending
+        and scan.owner == core.character
+        and scan.selection == selection
+        and scan.pilotEnabled == pilotEnabled
+    then
+        scan.worker = nil
+        service.inventoryItemObservation = scan.itemObservation
+        return scan
+    end
     -- Item arrivals never restart the scan. Once a pass is over, the items it
     -- was waiting for that have arrived since are read in a follow-up pass:
     -- it reuses every comparison already made, keeps the published list on
@@ -1458,7 +1566,9 @@ function Suggestions.manualRows(service, inventory, selection)
     return sorted(options)
 end
 
-function Suggestions.merge(inventory, activities, offers, gear, current, freshBuild, questCurrent)
+-- `listed`, when given, admits an acquisition row whose comparison is being
+-- made again: it stays on the list, marked as updating, instead of `current`.
+function Suggestions.merge(inventory, activities, offers, gear, current, freshBuild, questCurrent, listed)
     local owned, ownedIDs, acquire, groups = {}, {}, {}, {}
     if current then
         catalogueRoutes(inventory, groups, current)
@@ -1483,7 +1593,7 @@ function Suggestions.merge(inventory, activities, offers, gear, current, freshBu
     end
     local function acquisition(entry, ownedRows, key, sourcesOnly)
         local result = entry.comparisonResult or entry.comparison
-        if freshBuild and not current(result) then
+        if freshBuild and not (listed or current)(result) then
             return
         end
         if current then

@@ -191,11 +191,13 @@ local function activeHands(ctx)
         end
         return count
     end
-    -- An incomplete comparison with a likely gain is listed as an estimate;
-    -- only a row without the estimate mark is a confirmed suggestion.
+    -- An incomplete comparison with a likely gain is listed as an estimate,
+    -- and a row kept while its comparison is made again is marked as
+    -- updating; only a row with neither mark is a confirmed suggestion.
     local function suggestedGloves(widget)
         local title = ctx.shown(widget.control) and widget.title:GetText() or ""
         return title:find("Serpent Gloves", 1, true) ~= nil
+            and not title:find(r.L.comparisonUpdating, 1, true)
             and not widget.detail:GetText():find(r.L.activityEstimate, 1, true)
     end
     local function checkBuildMenu()
@@ -362,7 +364,9 @@ local function activeHands(ctx)
     equal(#sources, 1)
     equal(sources[1].kind, "dungeon")
     equal(counters.measures, 5)
-    equal(visibleGloves(), 2)
+    -- The source filter chosen earlier stays while the rows are refreshed.
+    equal(view.pilotKind, "dungeon")
+    equal(visibleGloves(), 1)
     local idOnlyMenu = radios(view.pilotSourceMenu)
     idOnlyMenu[false].click()
     equal(visibleGloves(), 2)
@@ -455,8 +459,14 @@ local function activeHands(ctx)
     equal(counters.measures, 1)
     phase = "back-partial"
     ctx.fire("ACTIVE_TALENT_GROUP_CHANGED")
-    equal(visibleGloves(), 0)
-    assert(not ctx.shown(view.rows[4].control))
+    -- The rows stay, marked as updating, until the new comparisons replace
+    -- them: none is a suggestion meanwhile.
+    for _, widget in ipairs(view.rows) do
+        local title = ctx.shown(widget.control) and widget.title:GetText() or ""
+        if title:find("Serpent Gloves", 1, true) or title:find(back.name, 1, true) then
+            assert(title:find(r.L.comparisonUpdating, 1, true), title)
+        end
+    end
     view:refresh()
     equal(visibleGloves(), 1)
     equal(visibleCloaks(), 1)
@@ -1234,7 +1244,8 @@ local function activeHands(ctx)
     equal(counters.loadouts, 2)
     equal(counters.reads, 5)
     -- The dungeon neck keeps its comparison: a turn-in changes the sources.
-    equal(counters.measures, 4)
+    -- The partial comparison is kept as well, as no item arrived since.
+    equal(counters.measures, 3)
 
     local questItem = extra[279859]
     bags = { containers = { { slots = { { id = questItem.id, link = questItem.link } } } } }
