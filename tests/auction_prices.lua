@@ -406,34 +406,73 @@ test("one recipe is recommended: the guide's, or a learned one that costs clearl
     equal(Choice.line(prices, choice), L.priceGuide:format(prices:money(choice.guideCost)))
 end)
 
-test("Home and the guide name the same recipe and say when it must be learned", function()
-    local prices = fixture()
-    leatherPrices(prices)
+-- The owner's character: Leatherworking 205, level 50, with a bag count of
+-- Thick Leather and the levels its crafts ask for.
+local function leatherCore(prices, thick, levels)
     local skill = { id = 165, name = "Conciatura", rank = 205, maximum = 225 }
+    local skinning = { id = 393, name = "Skinning", rank = 283, maximum = 300 }
     local capture = leather()
-    local core = {
+    local platform = prices.platform
+    platform.api.C_Item = {
+        GetItemInfo = function(id)
+            return "Item " .. id, nil, 1, 40, levels[id] or 0
+        end,
+    }
+    local bags = {
+        complete = true,
+        observedAt = NOW,
+        containers = {
+            [0] = { slots = { [1] = { id = 4304, count = thick }, [2] = { id = 4291, count = 40 } } },
+        },
+    }
+    local record = { farmInventory = { bags = bags } }
+    return {
         character = "A",
         prices = prices,
-        platform = prices.platform,
-        profiles = {
-            localProfile = function()
-                return { professions = { values = { skill } }, recipes = {} }
+        platform = platform,
+        private = {
+            record = function()
+                return record
             end,
         },
-        activities = { professionOwner = "A", professionRecipes = { [165] = capture } },
+        profiles = {
+            localProfile = function()
+                return { professions = { values = { skill, skinning } }, recipes = {} }
+            end,
+        },
+        activities = {
+            professionCaptures = function()
+                return { [165] = capture }
+            end,
+        },
     }
-    local api = core.platform.api
-    local faction = api.UnitFactionGroup
-    api.UnitFactionGroup = function()
-        return "Horde"
-    end
-    local line, item = addon.RewardRecipeMaterialsView.nextStep(core, 165, 50)
-    prices:store().items = {}
-    local learn = addon.RewardRecipeMaterialsView.nextStep(core, 165, 50)
-    api.UnitFactionGroup = faction
-    equal(line, "Crea Nightscape Headband")
-    equal(item, 8176)
-    equal(learn, "Impara Nightscape Pants")
+end
+
+test("Home knows when the guide's current step is gathering, and what suits the level", function()
+    local prices = fixture()
+    leatherPrices(prices)
+    local Step = addon.ProfessionStep
+    -- Leather short: the step is gathering, with the material as its picture.
+    local gather = Step.read(leatherCore(prices, 18, { [8176] = 41 }), 165, 50)
+    -- Everything in the bags: any other step carries no name of an item.
+    local craft = Step.read(leatherCore(prices, 100, { [8176] = 41 }), 165, 50)
+    local high = Step.read(leatherCore(prices, 100, { [8176] = 51 }), 165, 50)
+    local kit = Step.read(leatherCore(prices, 100, {}), 165, 50)
+    -- An item the client has not loaded yet hides nothing.
+    local core = leatherCore(prices, 18, {})
+    core.platform.api.C_Item.GetItemInfo = function() end
+    local unknown = Step.read(core, 165, 50)
+    equal(gather.kind, "gather")
+    equal(gather.item, 4304)
+    assert(gather.text:find("^Raccogli "), gather.text)
+    equal(gather.unusable, false)
+    equal(craft.kind, "next")
+    equal(craft.text, nil)
+    equal(craft.crafted, 8176)
+    equal(craft.unusable, false)
+    equal(high.unusable, true)
+    equal(kit.unusable, false)
+    equal(unknown.unusable, false)
 end)
 
 test("the guided batch plans the chosen recipe in short lots", function()

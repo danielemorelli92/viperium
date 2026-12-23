@@ -784,6 +784,36 @@ function Fixtures.views(ui, client)
             client.settle()
         end,
     }
+    -- A gathering step and a character with two builds, set on the snapshot.
+    list[#list + 1] = {
+        name = "home-raccolta",
+        page = "overview",
+        open = function()
+            client.settle()
+            local home = ui.dashboard
+            local suggestions = getmetatable(home).suggestions
+            function home.suggestions(...)
+                local rows, level = suggestions(...)
+                for _, row in ipairs(rows) do
+                    if row.section == "professions" then
+                        row.title, row.chip = "Conciatura", "205/225"
+                        row.meta = "Raccogli Cuoio Spesso · Feralas"
+                        row.tileKind, row.tileValue = "item", 4304
+                    end
+                end
+                return rows, level
+            end
+            for _, row in ipairs(home.snapshot.dungeons) do
+                local loot = row.loot
+                for index, gain in ipairs(loot and loot.useful or {}) do
+                    gain.builds = { { label = index % 2 == 1 and "Gatto" or "Orso" } }
+                    loot.dual = true
+                end
+            end
+            home:refresh(true)
+            client.settle()
+        end,
+    }
     page("home-personalizza", "overview", { "Personalizza" })
     page("home-hover-rail", "overview", { "hover:Gilda" })
     page("home-menu-compresso", "overview", { "Comprimi menu" })

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Home › Professioni da alzare no longer names an item to craft: it says to go on to the next step of the guide. When that step is gathering, the row says what to gather and where ("Raccogli Cuoio Spesso · Feralas") and shows the material or the zone.
+- Home suggests a profession only when what it crafts now can be used at your level. Items without a required level, such as armor kits, always count.
+- Home › Spedizioni adatte a te names the quests still to take and to complete and the items that improve you, each with its tooltip and, with two specializations, the build it is for. An expedition with neither is no longer suggested.
+- Home shows "Completa i dati di Viperium" while something useful was never read on this character: bank, profession windows, mailbox or auction house. Each line says what to open and why, and goes away after the reading.
 - Artigianato › Ricette mancanti is complete at login. Viperium remembers the recipes you know from the last time you opened the profession window, so the list no longer waits for that window: before, it showed only the copies in your bags or bank.
 - Opening the profession window no longer starts the reading again ("Lettura delle ricette in corso…"): the list only drops what you know and adds what you lack, in place.
 - If the profession window was never opened with Viperium, Ricette mancanti says so and offers "Apri <professione>": one click opens the window, Viperium reads the recipes and closes it again. The game does not let an addon open it without a click.
