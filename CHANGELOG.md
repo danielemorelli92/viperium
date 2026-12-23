@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.1.0
 
 - Equipaggiamento › Per me with a build chosen by hand (for example "Orso · difesa · scelta a mano" at level 50) values dodge, hit, crit, haste and expertise rating with your client's conversion for your level, like the automatic build, and with your current hit and expertise against the cap of the chosen role. Items with those ratings are now suggested instead of being left as unlisted partial estimates. Your own Intellect and Spirit talents count when the chosen role values them. Defense, parry and block rating still cannot be converted below level 60 (the client conversion is not read), for any build.
 
