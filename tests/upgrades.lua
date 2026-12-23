@@ -1662,3 +1662,40 @@ test("Diagnostica shows the defense conversions and current values in two short 
     equal(rows[1], "Per 100 rating: difesa 66.667 (12) · parata 9.524 (0) · blocco NA")
     equal(rows[2], "Difesa 250+8 · schivata 21.25 · parata NA · blocco NA · liv. 50")
 end)
+
+test("Per me column sorting reorders rows inside each group and repeats carried headings", function()
+    local View = addon.UpgradeView
+    local view = setmetatable(
+        { pageSize = 4, sort = { field = "best", descending = false } },
+        { __index = View }
+    )
+    view.sortKeys = function(_, listed)
+        return { best = listed.name, slot = "", replaces = "", gain = listed.gain }
+    end
+    local first, second = { section = "Prima" }, { section = "Seconda" }
+    local function row(name, gain)
+        return { name = name, gain = gain }
+    end
+    local pages = {
+        { first, row("c", 9), row("a", 8), row("d", 7) },
+        { first, row("b", 6), second, row("z", 5) },
+        { second, row("y", 4) },
+    }
+    local function names(result)
+        local out = {}
+        for _, page in ipairs(result) do
+            local line = {}
+            for _, listed in ipairs(page) do
+                line[#line + 1] = listed.section or listed.name
+            end
+            out[#out + 1] = table.concat(line, ",")
+        end
+        return table.concat(out, "|")
+    end
+    equal(names(view:sortedPages(pages, true)), "Prima,a,b,c|Prima,d,Seconda,y|Seconda,z")
+    view.sort = { field = "gain", descending = false }
+    equal(names(view:sortedPages(pages, true)), "Prima,b,d,a|Prima,c,Seconda,y|Seconda,z")
+    -- The best gain first is the order the list already has.
+    view.sort = { field = "gain", descending = true }
+    equal(view:sortedPages(pages, true), pages)
+end)

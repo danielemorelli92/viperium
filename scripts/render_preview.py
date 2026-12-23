@@ -127,6 +127,16 @@ def texture_html(region, assets):
         asset = assets.get(key) if "viperium" in texture.lower() else None
         if asset:
             l, r, t, b = region.get("texCoord") or [0, 1, 0, 1]
+            # The client mirrors a texture whose coordinates run backwards.
+            flip = []
+            if r < l:
+                l, r = r, l
+                flip.append("scaleX(-1)")
+            if b < t:
+                t, b = b, t
+                flip.append("scaleY(-1)")
+            if flip:
+                style += "transform:%s;" % " ".join(flip)
             bw = region["w"] / max(r - l, 1e-6)
             bh = region["h"] / max(b - t, 1e-6)
             position = "%.2fpx %.2fpx" % (-l * bw, -t * bh)
