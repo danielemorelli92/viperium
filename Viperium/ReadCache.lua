@@ -8,7 +8,8 @@ local _, addon = ...
 --   A read depends on the character (tooltip requirement lines are "met" or
 --   not for them, and the level line for the level), so it is kept per
 --   character and keyed by addon version, upgrade engine, client build and
---   level. Bounded to `itemLimit` entries, least recently used first out,
+--   level. Bounded to `itemLimit` entries (the Per me reads and the
+--   reputation rewards Home compares, 3.2.4), least recently used first out,
 --   and entries unused for `maxAge` are dropped.
 -- * recipe reads (`settings.recipeReads`, account-wide): the parsed recipe
 --   item of `RecipeItemReader.read` (taught spell, profession, skill rank,
@@ -21,7 +22,7 @@ local _, addon = ...
 --
 -- Everything stored is plain data (strings, numbers, booleans and tables of
 -- them); a stored value that does not validate is ignored and dropped.
-local ReadCache = { schema = 1, itemLimit = 400, nameLimit = 800, recipeLimit = 2000, maxAge = 14 * 86400 }
+local ReadCache = { schema = 1, itemLimit = 600, nameLimit = 800, recipeLimit = 2000, maxAge = 14 * 86400 }
 addon.ReadCache = ReadCache
 
 -- The core of this session (its settings, client build and private record)
