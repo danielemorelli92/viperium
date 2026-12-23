@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.3.0
 
 - New Avventure › Bottini page. The dungeon has its own picture on top; its bosses are on the left, each with a round portrait and level (rare bosses in blue), and the items of the chosen boss are cards with icon, slot and how much they improve you. "Per me" shows the equipment for your class and what serves your other role, "Tutti" adds the other classes. Recipes are listed apart.
 - A click on an item opens its detail below the list: comparison with what you wear, who drops it, and the button for Equipaggiamento.

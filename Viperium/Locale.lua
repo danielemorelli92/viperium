@@ -1832,6 +1832,15 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.3.0",
+            lines = {
+                "Al login si caricano anche ricette e ricompense delle reputazioni; la schermata resta fino alla fine, con Entra subito.",
+                "Nuova pagina Bottini con le immagini dei dungeon, i boss e le schede degli oggetti.",
+                "Home raggruppata per tipo, una sola ricetta consigliata per professione e costi delle ricette in Guidami.",
+                "Liste ordinabili in Ricette, Per me e In gilda; con QuestIT attivo i nomi sono in italiano.",
+            },
+        },
+        {
             version = "3.2.3",
             lines = {
                 "Le notifiche hanno una pagina tutta loro, dalla campanella; le opzioni restano in Impostazioni.",
