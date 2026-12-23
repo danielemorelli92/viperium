@@ -148,35 +148,83 @@ local function shown(value)
     return (("%.3f"):format(value):gsub("0+$", ""):gsub("%.$", ""))
 end
 
-function Reader.defenseReadout(platform)
-    local api, parts = platform.api, {}
-    parts[#parts + 1] = "level=" .. shown(platform:read(api.UnitLevel, "player"))
+function Reader.defenseValues(platform)
+    local api, values = platform.api, { ratings = {} }
+    values.level = platform:read(api.UnitLevel, "player")
     for _, entry in ipairs(defenseGlobals) do
         local stat, global = entry[1], entry[2]
         local rating = platform:plain(api[global])
         if addon.isInteger(rating, 1, 100) then
+            values.ratings[stat] = {
+                id = rating,
+                per100 = platform:read(api.GetCombatRatingBonusForCombatRatingValue, rating, 100),
+                rating = platform:read(api.GetCombatRating, rating),
+                bonus = platform:read(api.GetCombatRatingBonus, rating),
+            }
+        end
+    end
+    local ok, base, modifier = pcall(api.UnitDefense or error, "player")
+    if ok then
+        values.skillBase, values.skillBonus = platform:plain(base), platform:plain(modifier)
+    end
+    values.dodge = platform:read(api.GetDodgeChance)
+    values.parry = platform:read(api.GetParryChance)
+    values.block = platform:read(api.GetBlockChance)
+    return values
+end
+
+function Reader.defenseReadout(platform)
+    local values, parts = Reader.defenseValues(platform), {}
+    parts[#parts + 1] = "level=" .. shown(values.level)
+    for _, entry in ipairs(defenseGlobals) do
+        local stat, read = entry[1], values.ratings[entry[1]]
+        if read then
             parts[#parts + 1] = ("%s=id%d per100=%s rating=%s bonus=%s"):format(
                 stat,
-                rating,
-                shown(platform:read(api.GetCombatRatingBonusForCombatRatingValue, rating, 100)),
-                shown(platform:read(api.GetCombatRating, rating)),
-                shown(platform:read(api.GetCombatRatingBonus, rating))
+                read.id,
+                shown(read.per100),
+                shown(read.rating),
+                shown(read.bonus)
             )
         else
             parts[#parts + 1] = stat .. "=NA"
         end
     end
-    local ok, base, modifier = pcall(api.UnitDefense or error, "player")
-    if ok then
-        base, modifier = platform:plain(base), platform:plain(modifier)
-    end
-    parts[#parts + 1] = ("skill=%s+%s"):format(shown(ok and base or nil), shown(ok and modifier or nil))
+    parts[#parts + 1] = ("skill=%s+%s"):format(shown(values.skillBase), shown(values.skillBonus))
     parts[#parts + 1] = ("chance dodge=%s parry=%s block=%s"):format(
-        shown(platform:read(api.GetDodgeChance)),
-        shown(platform:read(api.GetParryChance)),
-        shown(platform:read(api.GetBlockChance))
+        shown(values.dodge),
+        shown(values.parry),
+        shown(values.block)
     )
     return "defense ratings | " .. table.concat(parts, " | ")
+end
+
+--- Two short rows for the Diagnostica table: the conversions per 100
+--- rating, then the character's current defense values.
+function Reader.defenseRows(platform, L)
+    local values = Reader.defenseValues(platform)
+    local function conversion(stat, label)
+        local read = values.ratings[stat]
+        if not read then
+            return label .. " NA"
+        end
+        return ("%s %s (%s)"):format(label, shown(read.per100), shown(read.rating))
+    end
+    return {
+        L.diagnosticsDefenseConversion:format(
+            conversion("defense", L.diagnosticsDefenseSkill),
+            conversion("parry", L.diagnosticsDefenseParry),
+            conversion("block", L.diagnosticsDefenseBlock)
+        ),
+        L.diagnosticsDefenseCurrent:format(
+            shown(values.skillBase),
+            shown(values.skillBonus),
+            shown(values.dodge),
+            shown(values.parry),
+            shown(values.block),
+            shown(values.level)
+        ),
+    }
 end
 
 -- The Forever character pane (Camelot PaperDollFrameStats, build 71139) shows

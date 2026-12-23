@@ -1836,6 +1836,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.2.1",
+            lines = {
+                "Diagnostica mostra difesa, parata e blocco direttamente nella tabella Stato.",
+            },
+        },
+        {
             version = "3.2.0",
             lines = {
                 "Professioni: percorso completo da 1 a 300 per Alchimia, Forgiatura, Incantamento, Ingegneria e Sartoria.",
@@ -3040,6 +3046,14 @@ addon.L = {
     upgradeManualCaptionAll = "Stime per il profilo scelto",
     upgradeManualCoverageSources = "Catalogo con armi, missioni del diario, artigiani, offerte di gilda, borse e banca: ricalcolati per il profilo.",
     upgradeManualEligibilityOwn = "Equip corrente; armi che sai usare e doppia impugnatura del personaggio attivo.",
+    -- Diagnostica: defense readout (3.2.1)
+    diagnosticsDefenseRatings = "Conversioni difesa",
+    diagnosticsDefenseNow = "Difesa attuale",
+    diagnosticsDefenseConversion = "Per 100 rating: %s · %s · %s",
+    diagnosticsDefenseSkill = "difesa",
+    diagnosticsDefenseParry = "parata",
+    diagnosticsDefenseBlock = "blocco",
+    diagnosticsDefenseCurrent = "Difesa %s+%s · schivata %s · parata %s · blocco %s · liv. %s",
     -- Loading screen and preload (3.0.9)
     preloadStepOrders = "Ordini e calendario",
     preloadStepProfile = "Profili e professioni",

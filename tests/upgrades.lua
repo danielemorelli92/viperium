@@ -1614,3 +1614,25 @@ test("Diagnostica reports the client's defense, parry and block conversions with
         "defense ratings | level=NA | defense=NA | parry=NA | block=NA | skill=NA+NA | chance dodge=NA parry=NA block=NA"
     )
 end)
+
+test("Diagnostica shows the defense conversions and current values in two short rows", function()
+    local api = { CR_DEFENSE_SKILL = 2, CR_PARRY = 4 }
+    api.UnitLevel = function()
+        return 50
+    end
+    api.GetCombatRatingBonusForCombatRatingValue = function(rating, value)
+        return value / (rating == 2 and 1.5 or 10.5)
+    end
+    api.GetCombatRating = function(rating)
+        return rating == 2 and 12 or 0
+    end
+    api.UnitDefense = function()
+        return 250, 8
+    end
+    api.GetDodgeChance = function()
+        return 21.25
+    end
+    local rows = addon.UpgradeReader.defenseRows(addon.Platform.new(api), addon.L)
+    equal(rows[1], "Per 100 rating: difesa 66.667 (12) · parata 9.524 (0) · blocco NA")
+    equal(rows[2], "Difesa 250+8 · schivata 21.25 · parata NA · blocco NA · liv. 50")
+end)

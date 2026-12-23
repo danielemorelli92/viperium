@@ -315,6 +315,16 @@ function View:statusRows()
             "ok",
             ""
         )
+        -- The client's defense, parry and block conversions, shown so the
+        -- owner can check them in game before they feed any score.
+        local platform = core.platform
+        if platform and type(platform.read) == "function" and addon.UpgradeReader.defenseRows then
+            local ok, lines = pcall(addon.UpgradeReader.defenseRows, platform, L)
+            if ok and lines then
+                add(L.diagnosticsDefenseRatings, lines[1], "ok", "")
+                add(L.diagnosticsDefenseNow, lines[2], "ok", "")
+            end
+        end
     end
     for _, line in ipairs(addon.BattlegroundHonor.report(core.competitions)) do
         add(L.diagnosticsRows.battlegrounds, line, "ok", "")
