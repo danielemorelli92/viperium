@@ -854,7 +854,32 @@ function Fixtures.views(ui, client)
         { "Nuovo ordine", "Tunica di seta", "?Materiali ›" }
     )
     page("artigianato-profilo", "crafting", { "Il mio profilo artigiano" })
-    page("artigianato-ricette", "recipeExchange")
+    -- Ricette: the Leatherworking patterns still to learn, already read,
+    -- grouped by profession rank with the character's Expert group open.
+    local function missingPatterns()
+        local job = { index = 1, pending = {}, missing = {}, resume = 0 }
+        local exchange = ui.core.recipes
+        for pattern, rank in pairs(Fixtures.patternRanks) do
+            local recipe = {
+                item = pattern,
+                spell = 900000 + pattern,
+                name = Fixtures.materialData[pattern][1],
+                profession = 165,
+                professionName = "Conciatura",
+                rank = rank,
+                transferable = true,
+            }
+            job.missing[recipe.spell] = recipe
+            exchange.metadata[pattern] = { recipe, nil, 165 }
+        end
+        exchange.checklist.jobs[165] = job
+        ui.recipeExchange.profession = 165
+        ui.recipeExchange:refresh()
+    end
+    page("artigianato-ricette", "recipeExchange", { missingPatterns })
+    page("artigianato-ricette-ordinate", "recipeExchange", { missingPatterns, "?ABILITÀ" })
+    page("artigianato-ricette-gruppi", "recipeExchange", { missingPatterns, "Journeyman · abilità 76-150" })
+    page("artigianato-ricette-dettaglio", "recipeExchange", { missingPatterns, "?Pattern: Swift Boots" })
     page("artigianato-ricette-borse", "recipeExchange", { "Nelle borse" })
     page("artigianato-ricette-richieste", "recipeExchange", { "Richieste" })
     page("artigianato-ricette-disponibili", "recipeExchange", { "Disponibili" })
@@ -1136,13 +1161,39 @@ local materials = {
     [3358] = { "Khadgar's Whisker", 1, 134188, 6 },
     [8365] = { "Raw Mithril Head Trout", 1, 133888, 0 },
     [17062] = { "Recipe: Mithril Head Trout", 1, 134939, 1 },
+    -- Ricette: Leatherworking patterns, three of them dungeon drops.
+    [2407] = { "Pattern: White Leather Jerkin", 1, 134939, 0 },
+    [4293] = { "Pattern: Hillman's Leather Vest", 1, 134939, 0 },
+    [7361] = { "Pattern: Herbalist's Gloves", 2, 134939, 0 },
+    [7613] = { "Pattern: Green Leather Armor", 1, 134939, 0 },
+    [5973] = { "Pattern: Barbaric Leggings", 1, 134939, 0 },
+    [7451] = { "Pattern: Green Whelp Bracers", 2, 134939, 0 },
+    [7453] = { "Pattern: Swift Boots", 2, 134939, 0 },
+    [8385] = { "Pattern: Turtle Scale Gloves", 1, 134939, 0 },
+    [8387] = { "Pattern: Turtle Scale Breastplate", 1, 134939, 0 },
+    [15770] = { "Pattern: Black Dragonscale Shoulders", 3, 134939, 0 },
+    [15776] = { "Pattern: Runic Leather Armor", 2, 134939, 0 },
     -- Attunement: no key and no amulet in the bags yet.
     [277507] = { "Dalaran Sewer Key", 1, 134245, 0 },
     [16309] = { "Drakefire Amulet", 4, 133296, 0 },
 }
 Fixtures.materialData = materials
+Fixtures.patternRanks = {
+    [2407] = 60,
+    [4293] = 100,
+    [7361] = 135,
+    [7613] = 155,
+    [5973] = 170,
+    [7451] = 190,
+    [7453] = 200,
+    [8385] = 205,
+    [8387] = 210,
+    [15770] = 270,
+    [15776] = 275,
+}
 function Fixtures.materials(env)
-    local qualityColors = { [0] = "ff9d9d9d", [1] = "ffffffff", [2] = "ff1eff00", [4] = "ffa335ee" }
+    local qualityColors =
+        { [0] = "ff9d9d9d", [1] = "ffffffff", [2] = "ff1eff00", [3] = "ff0070dd", [4] = "ffa335ee" }
     local function id(query)
         local value = type(query) == "number" and query
             or tonumber(tostring(query):match("item:(%d+)") or query)

@@ -498,6 +498,15 @@ test("recipe discoveries survive late item metadata without treating login conte
     local world = World.new()
     local player = world:player("Collector", 1)
     local core = connect(world, player)
+    -- Another blacksmith in the guild could use what the collector finds.
+    local smith = connect(world, world:player("Smith", 2))
+    world:step(4)
+    local seen = addon.Store.remoteProfile(core.guild, smith.character, true)
+    local at = core.platform:serverTime()
+    seen.professions = {
+        observedAt = at,
+        values = { { slot = 1, id = 164, name = "Forgiatura", rank = 120, maximum = 150, observedAt = at } },
+    }
     player.loading = { [100] = true, [105] = true }
     snapshot(core, "bags", true, { copy(100, false) })
     world:step(6)
@@ -515,4 +524,44 @@ test("recipe discoveries survive late item metadata without treating login conte
     equal(#found, 2)
     equal(found[1].recipe.item, 105)
     equal(notices(core, "noticeRecipeFound"), 1)
+    local list = addon.Notifications.list(core.settings, core.character, core.platform:serverTime())
+    local entry = list[#list]
+    equal(
+        addon.Notifications.text(entry.key, entry.subject),
+        addon.L.noticeRecipeFoundNamed:format(entry.subject)
+    )
+end)
+
+test("a found recipe is not announced when nobody else in the guild could use it", function()
+    local world = World.new()
+    local player = world:player("Loner", 1)
+    local core = connect(world, player)
+    local tailor = connect(world, world:player("Tailor", 2))
+    world:step(4)
+    local seen = addon.Store.remoteProfile(core.guild, tailor.character, true)
+    local at = core.platform:serverTime()
+    seen.professions = {
+        observedAt = at,
+        values = { { slot = 1, id = 197, name = "Sartoria", rank = 120, maximum = 150, observedAt = at } },
+    }
+    snapshot(core, "bags", true)
+    world:step(4)
+    snapshot(core, "bags", true, { copy(105, false) })
+    world:step(6)
+    equal(#core.recipes:find("bags"), 1)
+    equal(notices(core, "noticeRecipeFound"), 0)
+end)
+
+test("recipe sources name the dungeon boss or the route vendor of a pattern", function()
+    local Sources = addon.RecipeSources
+    local drop = Sources.of({ item = 7453 })
+    equal(drop.kind, "drop")
+    equal(drop.name, "Baelog")
+    equal(drop.place, "Uldaman")
+    equal(Sources.text(drop), addon.L.recipeSourceBoss:format("Baelog", "Uldaman"))
+    local vendor = Sources.of({ item = 9303 })
+    equal(vendor.kind, "vendor")
+    equal(Sources.text(vendor), addon.L.recipeSourceVendor:format("Alchemist Pestlezugg"))
+    equal(Sources.of({ item = 1 }), nil)
+    equal(Sources.text(nil), nil)
 end)

@@ -375,6 +375,9 @@ function Notifications.text(key, subject, points)
     if key == "noticeRecipeWanted" and addon.Profile.validText(subject, 260) then
         return addon.Widgets.display(subject)
     end
+    if key == "noticeRecipeFound" and addon.Profile.validText(subject, 70) then
+        return addon.L.noticeRecipeFoundNamed:format(addon.Widgets.display(subject))
+    end
     local category = Notifications.category(key)
     local limit = (category == "groups" or category == "quests") and 260 or 70
     if addon.Profile.validText(subject, limit) then

@@ -108,6 +108,7 @@ QuestZones.lua
 ProfessionAdvice.lua
 ProfessionRoutes.lua
 ProfessionCosts.lua
+RecipeSources.lua
 DungeonLoot.lua
 DungeonLootModel.lua
 RewardEvidence.lua

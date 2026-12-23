@@ -1838,6 +1838,21 @@ do
     -- A table row: name, then where to find the recipe, then its one action.
     local missing = assert(activeControl("Progetto del collaudo"))
     equal(missing.where.text, runtime.L.recipeNoOffer)
+    -- Rank groups: an unknown rank sits with Artisan, open while the
+    -- character's own group is empty; a click closes and opens it.
+    local artisan =
+        assert(activeControl(runtime.L.recipeTierGroup:format(runtime.L.recipeTiers[4], 226, 300)))
+    artisan.scripts.OnClick(artisan)
+    assert(not activeControl("Progetto del collaudo"))
+    artisan.scripts.OnClick(artisan)
+    assert(activeControl("Progetto del collaudo"))
+    -- Column captions sort: a first click by the column, a second reverses.
+    local byName = assert(activeControl(runtime.L.recipeColumnRecipe))
+    byName.scripts.OnClick(byName)
+    equal(mainUi.recipeExchange.sort.field, "name")
+    equal(mainUi.recipeExchange.sort.descending, false)
+    byName.scripts.OnClick(byName)
+    equal(mainUi.recipeExchange.sort.descending, true)
     local request = assert(activeControl(runtime.L.recipeCreateWish))
     request.scripts.OnClick(request)
     local search = mainUi.recipeExchange.search

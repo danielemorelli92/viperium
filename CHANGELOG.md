@@ -14,6 +14,11 @@
 - One recipe for each profession: Home, the profession cards, the guide page, its materials and Guidami now recommend the same one, and say "Impara" when it must be learned first. The guide's recipe is the rule; a recipe you already know takes its place when it costs at least 10% less per skill point at current prices, and the Materiali box says why. Without prices for the guide's materials the guide stays and the box says it cannot compare them.
 - Home groups its suggestions by kind (where to quest, professions, expeditions, items from reputations) under one caption each.
 - Home suggests a reputation only for an item that improves your equipment: the item leads, with its gain, the standing it needs and the points left, or the vendor when you can already take it. "Vedi" opens that item in Reputazioni › Ricompense. Reputations without an improvement stay in their own page.
+- A recipe you loot is announced only when another guild member could learn it (someone with that profession, by the profiles the addon shares). The notice names the recipe: "Hai trovato <ricetta>. Apri Scambio ricette per vedere se qualcuno può essere interessato." Members who do not run the addon are not counted, because the addon cannot see their professions.
+- Artigianato › Ricette: click a column caption (Ricetta, Abilità, Dove trovarla) to sort the list by it, click again to reverse; an arrow marks the sorted column. The list starts by skill, lowest first.
+- Ricette mancanti are grouped by profession rank (Apprentice, Journeyman, Expert, Artisan) under rows you click to open or close. Your own rank's group starts open; sorting applies inside each group, and a search opens every group with a match.
+- "Cerca in gilda" is no longer cut off: the action column fits its buttons, and "Dove trovarla" narrows when the detail card is open so recipe names keep their room.
+- "Dove trovarla" and the detail say where a recipe no one offers comes from when the addon knows it: the boss and dungeon that drop it, or the vendor or quest of a leveling route.
 
 ## 3.2.3
 

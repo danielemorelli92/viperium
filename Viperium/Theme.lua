@@ -378,10 +378,14 @@ function Theme.icon(parent, name, size, color)
     return icon
 end
 
-function Theme.setIcon(texture, name, color)
+function Theme.setIcon(texture, name, color, flipped)
     local index = icons[name] or icons.activities
     local x, y = index % 8 * 32, math.floor(index / 8) * 32
-    texture:SetTexCoord((x + 1) / 256, (x + 31) / 256, (y + 1) / 128, (y + 31) / 128)
+    local top, bottom = (y + 1) / 128, (y + 31) / 128
+    if flipped then
+        top, bottom = bottom, top
+    end
+    texture:SetTexCoord((x + 1) / 256, (x + 31) / 256, top, bottom)
     texture:SetVertexColor(unpack(color or colors.gold))
 end
 
@@ -512,6 +516,42 @@ function Theme.tableHeader(parent)
     Theme.rectangle(header, colors.panelHeader):SetAllPoints()
     Theme.line(header, "BOTTOM", colors.frame)
     return header
+end
+
+-- A column caption that sorts its list: the first click sorts by the column,
+-- the next one reverses; the sorted column shows an arrow and a brighter
+-- caption. Theme.setSortCaption marks the state ("asc", "desc" or nil).
+function Theme.sortCaption(header, caption, onClick)
+    local control = CreateFrame("Button", nil, header)
+    control:SetHeight(sizes.tableHeader)
+    local label = Theme.text(control, "label", colors.muted)
+    label:SetPoint("LEFT")
+    label:SetWordWrap(false)
+    control:SetFontString(label)
+    control:SetText(caption)
+    local arrow = Theme.icon(control, "down", 10, colors.gold)
+    arrow:SetPoint("LEFT", label, "RIGHT", 4, 0)
+    arrow:Hide()
+    control.label, control.arrow = label, arrow
+    control:SetScript("OnClick", onClick)
+    control:SetScript("OnEnter", function()
+        label:SetTextColor(unpack(colors.text))
+    end)
+    control:SetScript("OnLeave", function()
+        label:SetTextColor(unpack(control.sorted and colors.goldTitle or colors.muted))
+    end)
+    control:SetWidth(math.ceil(Theme.textWidth(label, 0)) + 16)
+    return control
+end
+
+function Theme.setSortCaption(control, state)
+    control.sorted = state ~= nil
+    control.label:SetTextColor(unpack(state and colors.goldTitle or colors.muted))
+    control.arrow:SetShown(state ~= nil)
+    if state then
+        -- Ascending shows the "down" glyph turned upside down.
+        Theme.setIcon(control.arrow, "down", colors.gold, state == "asc")
+    end
 end
 
 function Theme.tableRow(parent, onClick)

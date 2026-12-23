@@ -408,7 +408,7 @@ function Exchange:trackDiscoveries(bags, at)
     if not previous then
         return
     end
-    local found = {}
+    local found, resolved = {}, {}
     for spell, entry in pairs(bags.recipes) do
         local before = previous.recipes[spell]
         if
@@ -433,16 +433,41 @@ function Exchange:trackDiscoveries(bags, at)
             self.pendingFinds[item] = nil
         elseif recipe then
             found[recipe.spell] = math.max(found[recipe.spell] or 0, stamped)
+            resolved[recipe.spell] = recipe
             self.pendingFinds[item] = nil
         end
     end
+    local named, interesting = nil, 0
     for spell, stamped in pairs(found) do
         self.recent[spell] = stamped
         self.findCache.bags = nil
+        local entry = bags.recipes[spell]
+        local recipe = entry and entry.recipe or resolved[spell]
+        if recipe and self:interested(recipe) then
+            interesting = interesting + 1
+            named = recipe.name
+        end
     end
-    if next(found) then
-        self.core:notify("noticeRecipeFound", true)
+    -- Only worth a notice when another member could use the recipe: someone
+    -- else with that profession who does not know it yet, or who asked for it.
+    if interesting == 1 then
+        self.core:notify("noticeRecipeFound", true, named)
+    elseif interesting > 1 then
+        self.core:notify("noticeRecipeFound", true, addon.L.noticeRecipeFoundCount:format(interesting))
     end
+end
+
+--- True when another guild member has the recipe's profession and does not
+--- know it yet, or asked for it. Professions come from the members' shared
+--- addon profiles, so members without Viperium are not counted.
+function Exchange:interested(recipe)
+    for _, candidate in ipairs(self:candidates(recipe)) do
+        -- Ranked candidates are never excluded; tier 1 asked for the recipe.
+        if candidate.rank ~= nil or candidate.tier == 1 then
+            return true
+        end
+    end
+    return false
 end
 
 function Exchange:checkLocal(at)
