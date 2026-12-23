@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Artigianato › Ricette no longer reads the recipes every time you open it. The recipes of your professions are read while Viperium loads at login and stay saved for the next logins: Ricette mancanti, Nelle borse, Richieste and Disponibili open on their lists at once. Only the first login after an update or a new game build reads them from the game again.
+- The loading screen stays until everything is ready instead of closing after 20 seconds. It shows how many steps are done and which one is running, and "Entra subito" takes you to the page right away with what is ready while the rest finishes in the background. A step the game never answers still ends after its own time limit.
+- Equipaggiamento › In gilda asks the guild for its offers during the loading, so the page no longer waits three seconds on an empty list.
+- Avventure consigliate keeps the current suggestions on screen after a level-up while the new ones are prepared.
+
 ## 3.2.3
 
 - Diagnostica › Log tecnico no longer records "L'accesso ai dati condivisi è stato sospeso" when the client briefly reports no guild (loading screens, zoning, reloads); only a real loss of access is logged.
