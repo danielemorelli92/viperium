@@ -54,7 +54,7 @@ local definitions = {
         key = "orders",
         label = "preloadStepOrders",
         timeout = 5,
-        run = function(preload)
+        run = function(preload, _, now)
             local core = preload.core
             if not ready(core) then
                 return "skipped"
@@ -62,6 +62,10 @@ local definitions = {
             -- Orders, calendar and groups start with the guild channel.
             if core.sync then
                 core.crafting:data(false)
+                -- Equipaggiamento › In gilda asks the guild for its offers
+                -- now, not when the page opens (it waited three seconds for
+                -- the replies on an empty list).
+                core.gearOffers:touch(now)
                 return "done"
             end
         end,
@@ -192,6 +196,9 @@ local definitions = {
                 return "skipped"
             end
             if over then
+                -- The guild offers probe, if the channel was not ready
+                -- for the orders step (at most one every 90 s).
+                core.gearOffers:touch(now)
                 recipes:inventory("bags")
                 recipes:inventory("bank")
                 for _, kind in ipairs({ "bags", "O", "W" }) do

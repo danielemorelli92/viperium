@@ -755,6 +755,9 @@ function Service:snapshot()
     end
     if self.owner ~= guid or self.level ~= level then
         local npc, followUp = self.npc, self.followUp
+        -- A level-up keeps the last recommendations on screen while the new
+        -- scan runs (they are replaced in place), instead of the skeleton.
+        local previous = self.owner == guid and self.result or nil
         self:reset()
         if npc and npc.owner == guid then
             self.npc = npc
@@ -763,6 +766,9 @@ function Service:snapshot()
             self.followUp = followUp
         end
         self.owner, self.level = guid, level
+        if previous then
+            self.result, self.nextRead = previous, now
+        end
     end
     if self.npc and now >= self.npc.expires then
         self.npc = nil
