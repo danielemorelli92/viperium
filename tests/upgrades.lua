@@ -1228,7 +1228,7 @@ test("weight versions, coalesced item arrivals, bounded requests and a two-gener
 
     service:invalidateEligibility()
     local first = assert(service:resolve("500"))
-    for id = 1000, 1000 + 255 do
+    for id = 1000, 1000 + 1023 do
         items[id] = entry(id, 10, { ITEM_MOD_STRENGTH_SHORT = 1 }, { subclass = 4 })
         if id == 1100 then
             equal(service:resolve("500"), first)

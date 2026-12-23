@@ -5,8 +5,10 @@ Service.__index = Service
 addon.Upgrades = Service
 
 -- Item metadata cache: two generations, so a full young generation retires
--- only the entries that were not used since the previous turnover.
-local cacheGeneration = 256
+-- only the entries that were not used since the previous turnover. A
+-- generation holds the Per me catalogue of a level (each item under its ID
+-- and its link), so a pass or a profile switch never reads it again.
+local cacheGeneration = 1024
 -- Item data requests allowed per second when a caller sets no pass budget.
 local requestRate = 8
 -- Item arrivals are folded into one revision change per interval.

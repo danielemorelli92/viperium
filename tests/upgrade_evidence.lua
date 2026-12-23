@@ -766,20 +766,20 @@ test("same ID variants keep independent reader data and compare actual links", f
     equal(next(service.items), nil)
     equal(service.cachedCount, 0)
 
-    -- The alias index has exactly the same lifetime as the two 256-entry cache generations.
+    -- The alias index has exactly the same lifetime as the two 1024-entry cache generations.
     local many = {}
-    for itemID = 1000, 1512 do
+    for itemID = 1000, 3048 do
         many[itemID] = entry(itemID, 20, { STRENGTH = 1 })
     end
     itemAPI(core, many)
-    for itemID = 1000, 1512 do
+    for itemID = 1000, 3048 do
         assert(service:resolve(itemID))
     end
     equal(service.cachedCount, 1)
     equal(service.items["1000"], nil)
     equal(service.itemAliases[1000], nil)
-    equal(service.itemAliases[1512]["1512"], true)
-    equal(next(service.itemAliases[1512], "1512"), nil)
+    equal(service.itemAliases[3048]["3048"], true)
+    equal(next(service.itemAliases[3048], "3048"), nil)
 end)
 
 test("metadata and eligibility keep missing levels, class, restrictions and false distinct", function()
