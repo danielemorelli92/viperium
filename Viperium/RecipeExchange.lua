@@ -132,10 +132,16 @@ function Exchange:itemChanged(item)
     self.findCache = {}
 end
 
+-- "bags", "bank" or "mailbox": the last read of each. The bank and the
+-- inbox are read only while open, so theirs is the one of the last visit.
 function Exchange:inventory(category)
     local private = self.core.private
     local record = private:record()
     local snapshot = record and record[category]
+    if category == "mailbox" then
+        local farm = record and type(record.farmInventory) == "table" and record.farmInventory
+        snapshot = farm and farm.mailbox
+    end
     local cache = self.inventoryCache[category]
     if cache and cache.source == snapshot then
         return cache
@@ -149,12 +155,22 @@ function Exchange:inventory(category)
         missing = {},
     }
     self.inventoryCache[category] = inventory
-    if type(snapshot) ~= "table" or type(snapshot.containers) ~= "table" then
+    -- The inbox read is one list of attachments, complete when it was made.
+    local containers = type(snapshot) == "table"
+        and (
+            snapshot.containers
+            or category == "mailbox"
+                and type(snapshot.slots) == "table"
+                and {
+                    { slots = snapshot.slots },
+                }
+        )
+    if type(containers) ~= "table" then
         return inventory
     end
     inventory.at = addon.isInteger(snapshot.observedAt, 1, 4294967295) and snapshot.observedAt or nil
-    inventory.complete = snapshot.complete == true and inventory.at ~= nil
-    for _, bag in pairs(snapshot.containers) do
+    inventory.complete = (snapshot.complete == true or category == "mailbox") and inventory.at ~= nil
+    for _, bag in pairs(containers) do
         if type(bag) == "table" and type(bag.slots) == "table" then
             for _, slot in pairs(bag.slots) do
                 if
@@ -743,13 +759,18 @@ function Exchange:find(kind)
     if not kind or not at or not self.core:verified() then
         return result
     end
+    -- "bags" lists every copy the character owns: bags, bank and inbox.
     local bags = kind == "bags" and self:inventory("bags")
+    local bank = bags and self:inventory("bank")
+    local mailbox = bags and self:inventory("mailbox")
     local roster = self.core.roster
     local cached = self.findCache[kind]
     if
         cached
         and cached.roster == roster
         and cached.bags == bags
+        and cached.bank == bank
+        and cached.mailbox == mailbox
         and (not cached.expires or at < cached.expires)
     then
         return cached.rows
@@ -761,14 +782,21 @@ function Exchange:find(kind)
         end
     end
     if bags then
-        for spell, entry in pairs(bags.recipes) do
-            local acquired = self.recent[spell]
-            local recent = acquired and acquired > at - Model.day and acquired or nil
-            expire(recent and recent + Model.day)
-            result[#result + 1] = {
-                recipe = entry.recipe,
-                acquired = recent,
-            }
+        local bySpell = {}
+        for _, source in ipairs({ { "bags", bags }, { "bank", bank }, { "mailbox", mailbox } }) do
+            local place, inventory = source[1], source[2]
+            for spell, entry in pairs(inventory.recipes) do
+                local row = bySpell[spell]
+                if not row then
+                    local acquired = place == "bags" and self.recent[spell]
+                    local recent = acquired and acquired > at - Model.day and acquired or nil
+                    expire(recent and recent + Model.day)
+                    row = { recipe = entry.recipe, acquired = recent, places = {} }
+                    bySpell[spell] = row
+                    result[#result + 1] = row
+                end
+                row.places[#row.places + 1] = { place = place, count = entry.count, at = inventory.at }
+            end
         end
     else
         for guid, rows in pairs(self.core.guild.recipeExchange or {}) do
@@ -805,7 +833,8 @@ function Exchange:find(kind)
         end
         return (a.owner or "") < (b.owner or "")
     end)
-    self.findCache[kind] = { rows = result, roster = roster, bags = bags, expires = expires }
+    self.findCache[kind] =
+        { rows = result, roster = roster, bags = bags, bank = bank, mailbox = mailbox, expires = expires }
     return result
 end
 

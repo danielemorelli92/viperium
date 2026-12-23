@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Artigianato › Ricette: "Nelle borse" is now "In mio possesso" and lists the recipes in your bags, bank and incoming mail, each with where it is ("In borsa", "In banca (date)", "Nella posta (date)"). The game reads bank and mail only while they are open, so those two are as your last visit left them. Ricette mancanti also says when a copy is in the mail.
+- Equipaggiamento › Per me: one list that scrolls with the mouse wheel instead of pages, with a thin bar showing where you are. Only the group with the best item starts open; the others open with a click. A group's best gain sits under "Miglior.", and the dungeon picture is on the right of the group heading, fading in, no longer under the name.
 - Artigianato › Ricette mancanti is complete at login. Viperium remembers the recipes you know from the last time you opened the profession window, so the list no longer waits for that window: before, it showed only the copies in your bags or bank.
 - Opening the profession window no longer starts the reading again ("Lettura delle ricette in corso…"): the list only drops what you know and adds what you lack, in place.
 - If the profession window was never opened with Viperium, Ricette mancanti says so and offers "Apri <professione>": one click opens the window, Viperium reads the recipes and closes it again. The game does not let an addon open it without a click.

@@ -443,7 +443,9 @@ local function activeHands(ctx)
         return count
     end
     equal(visibleGloves(), 1)
-    equal(visibleCloaks(), 1)
+    -- The list scrolls instead of paging, so the bag copy of the cloak under
+    -- "Disponibili ora" is on screen too.
+    equal(visibleCloaks(), 2)
     equal(counters.loadouts, 1)
     equal(counters.reads, 2)
     -- The gloves keep their comparison across the bag change.
@@ -452,7 +454,7 @@ local function activeHands(ctx)
     equal(visibleCloaks(), 1)
     equal(visibleGloves(), 1)
     both[false].click()
-    equal(visibleCloaks(), 1)
+    equal(visibleCloaks(), 2)
     equal(visibleGloves(), 1)
     equal(counters.loadouts, 1)
     equal(counters.reads, 2)
@@ -498,21 +500,25 @@ local function activeHands(ctx)
     equal(counters.reads, 7)
     -- The gloves comparison of the same gear and build is kept.
     equal(counters.measures, 6)
-    assert(ctx.shown(view.next) and view.next.enabled)
-    view.next.scripts.OnClick(view.next)
-    equal(
-        view.rows[1].heading:GetText(),
-        r.L.upgradePilotCurrent:format(r.L.equipmentSlots.WaistSlot, r.L.rewardEmptySlot)
-    )
-    equal(
-        view.rows[3].heading:GetText(),
-        r.L.upgradePilotCurrent:format(r.L.equipmentSlots.LegsSlot, r.L.rewardEmptySlot)
-    )
-    view.next.scripts.OnClick(view.next)
-    equal(
-        view.rows[1].heading:GetText(),
-        r.L.upgradePilotCurrent:format(r.L.equipmentSlots.FeetSlot, r.L.rewardEmptySlot)
-    )
+    -- The slots follow one another in one scrolling list.
+    assert(view.next.enabled)
+    local function listed()
+        return view.flatProjection and view.flatProjection.rows or {}
+    end
+    local function headingAt(label)
+        for index, entry in ipairs(listed()) do
+            if entry.section == label then
+                return index
+            end
+        end
+    end
+    local waist =
+        assert(headingAt(r.L.upgradePilotCurrent:format(r.L.equipmentSlots.WaistSlot, r.L.rewardEmptySlot)))
+    local legs =
+        assert(headingAt(r.L.upgradePilotCurrent:format(r.L.equipmentSlots.LegsSlot, r.L.rewardEmptySlot)))
+    local feet =
+        assert(headingAt(r.L.upgradePilotCurrent:format(r.L.equipmentSlots.FeetSlot, r.L.rewardEmptySlot)))
+    assert(waist < legs and legs < feet)
     local wristNote = r.L.upgradePilotCurrent:format(r.L.equipmentSlots.WristSlot, r.L.rewardEmptySlot)
         .. " · "
         .. r.L.rewardComparisonIncomplete
@@ -520,26 +526,15 @@ local function activeHands(ctx)
         .. " · "
         .. r.L.upgradePilotNoGain
     local seenNotes = {}
-    while true do
-        for _, row in ipairs(view.rows) do
-            if ctx.shown(row.heading) then
-                local label = row.heading:GetText()
-                if label == wristNote or label == chestNote then
-                    seenNotes[label] = (seenNotes[label] or 0) + 1
-                end
-            end
+    for _, entry in ipairs(listed()) do
+        if entry.section == wristNote or entry.section == chestNote then
+            seenNotes[entry.section] = (seenNotes[entry.section] or 0) + 1
         end
-        if not (ctx.shown(view.next) and view.next.enabled) then
-            break
-        end
-        assert(view.page < 8, "pagination failed to advance")
-        view.next.scripts.OnClick(view.next)
     end
     equal(seenNotes[wristNote], 1)
     equal(seenNotes[chestNote], 1)
-    while view.page > 1 do
-        view.previous.scripts.OnClick(view.previous)
-    end
+    view.page = 1
+    view:refreshList()
     equal(visibleGloves(), 1)
     equal(visibleCloaks(), 1)
     local fullMenu = radios(view.pilotSourceMenu)
@@ -563,12 +558,9 @@ local function activeHands(ctx)
     -- The retry pass measures again only the comparison that was waiting
     -- for item data; final comparisons of the same gear are kept.
     equal(counters.measures, 7)
-    view.next.scripts.OnClick(view.next)
-    equal(
-        view.rows[1].heading:GetText(),
-        r.L.upgradePilotCurrent:format(r.L.equipmentSlots.WristSlot, r.L.rewardEmptySlot)
-    )
-    assert(ctx.shown(view.rows[2].control))
+    local wrist =
+        assert(headingAt(r.L.upgradePilotCurrent:format(r.L.equipmentSlots.WristSlot, r.L.rewardEmptySlot)))
+    assert(listed()[wrist + 1] and not listed()[wrist + 1].section)
     r.RewardEquipmentReader.catalogueCandidate = catalogue
 
     reader.neckCandidates = neckCatalogue
@@ -1434,11 +1426,13 @@ local function activeHands(ctx)
         local lines = {}
         view.page = 1
         view:refreshList()
-        local pages = view:personalPilotPages(view.personalProjection)
+        local pages, seen = view:personalPilotPages(view.personalProjection), {}
         for page = 1, #pages do
             for index, entry in pairs(view.visible) do
                 local result = entry.comparisonResult or entry.comparison
-                if result and result.item.id == necklace.id then
+                -- The last screen of the scrolling list can show rows again.
+                if result and result.item.id == necklace.id and not seen[entry] then
+                    seen[entry] = true
                     local widget = view.rows[index]
                     assert(ctx.shown(widget.control))
                     lines[#lines + 1] = { entry = entry, text = widget.detail:GetText() }
