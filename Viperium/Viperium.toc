@@ -111,6 +111,7 @@ DungeonLootModel.lua
 RewardEvidence.lua
 RewardAccess.lua
 RewardDalaran.lua
+RewardKeys.lua
 RewardEquipment.lua
 RewardRecipeMaterials.lua
 AuctionPrices.lua

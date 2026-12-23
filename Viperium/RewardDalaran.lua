@@ -13,7 +13,6 @@ local routes = {
         },
     },
     Horde = {
-        guide = "accessDalaranHordeStart",
         quests = {
             { id = 544, title = "Prison Break In" },
             { id = 93680, title = "Key to the City" },

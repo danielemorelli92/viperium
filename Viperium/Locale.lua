@@ -579,7 +579,7 @@ addon.L = {
         rewardRecipeMaterials = "Vedi il tuo grado e come sbloccare il prossimo.",
     },
     rewardEquipment = "Equipaggiamento",
-    rewardAccess = "Attunement",
+    rewardAccess = "Sblocca accesso",
     rewardExperience = "Esperienza",
     rewardRecipeMaterials = "Professioni",
     rewardLeatherRoutePrevious = "Precedente",
@@ -911,16 +911,14 @@ addon.L = {
     accessOnyxia = "Onyxia’s Lair",
     accessDalaran = "City of Dalaran",
     accessBarrow = "Barrow Deeps",
-    accessBarrowEntrance = "Incursione di livello 60: nessun attunement per entrare e raggiungere i primi cinque boss.",
-    accessBarrowFinalGate = "Per aprire la porta della prigione interna a tutto il raid basta che un giocatore abbia il Brooch of the Wardens.",
-    accessBarrowBroochGuide = "Assegnate i cinque frammenti dei primi boss alla stessa persona: dovrà anche raggiungere il grado Onorato con The Watchers.",
-    accessBarrowGateUnknown = "Non sappiamo se la porta è aperta o se qualcuno nel raid ha il Brooch.",
+    accessBarrowEntrance = "I primi cinque boss non richiedono nessuna chiave.",
+    accessBarrowFinalGate = "Per la porta della prigione interna basta un giocatore del raid con il Brooch of the Wardens.",
     accessUBRS = "UBRS",
     accessScholomance = "Scholomance",
     accessDungeonLevels = "Livello 55–60",
     accessBarrowLevel = "Livello 60",
     accessSteps = "Passi",
-    accessKeyChip = "Chiave in borsa",
+    accessKeyChip = "In borsa",
     accessInProgress = "In corso",
     accessCardMeta = {
         dalaran = "Dalaran Sewer Key · facoltativa",
@@ -930,19 +928,17 @@ addon.L = {
         barrow = "Brooch of the Wardens per i boss finali",
     },
     accessCardChip = { scholomance = "Livello 55+", ubrs = "Livello 55+", barrow = "Livello 60" },
-    accessUBRSGate = "Upper Blackrock Spire: il Seal of Ascension apre la porta interna di Blackrock Spire; non è un requisito personale.",
-    accessUBRSAlternative = "È sufficiente un membro del gruppo con il sigillo per aprire la porta. Dopo l’apertura può lasciare il gruppo.",
-    accessScholomanceGate = "La Skeleton Key apre il cancello esterno di Scholomance, a Caer’Darrow. Non è obbligatoria per ogni giocatore.",
-    accessScholomanceAlternatives = "Può aprire un membro con la chiave, con Powerful Seaforium Charge (Ingegneria 275), un ladro con Scassinamento 280 o chi è già oltre il cancello usando la torcia.",
-    accessDungeonGateUnknown = "Non sappiamo chi del gruppo può aprire l’ingresso.",
-    accessDalaranKeyFound = "Chiave delle fogne in borsa",
-    accessDalaranKeyMissing = "Chiave delle fogne non in borsa",
-    accessDalaranKeyUnknown = "Chiave delle fogne: borse non ancora lette",
+    accessUBRSGate = "Basta un membro del gruppo con il Seal of Ascension: apre a tutti la porta interna di Blackrock Spire.",
+    accessUBRSAlternative = "Dopo l’apertura può anche lasciare il gruppo.",
+    accessScholomanceGate = "Basta un membro del gruppo con la Skeleton Key: apre a tutti il cancello di Caer’Darrow.",
+    accessScholomanceAlternatives = "In alternativa: Powerful Seaforium Charge (Ingegneria 275), un ladro con Scassinamento 280 o chi è già dentro, con la torcia.",
+    accessDalaranKeyFound = "Chiave in borsa",
+    accessDalaranKeyMissing = "Chiave non in borsa",
+    accessDalaranKeyUnknown = "Borse non ancora lette",
     accessDalaranLastQuest = "Ultima missione vista: %s",
-    accessDalaranGate = "La Dalaran Sewer Key serve ad aprire il cancello esterno. Per entrare nel dungeon basta rispettare il requisito di livello.",
-    accessDalaranGateAlternatives = "Può aprire anche un giocatore con la chiave fuori dal gruppo, oppure chi è già oltre il cancello usando la leva. Ottenere la chiave è facoltativo.",
+    accessDalaranGate = "Basta una Dalaran Sewer Key: apre a tutti il cancello esterno. Per entrare conta solo il livello.",
+    accessDalaranGateAlternatives = "Può aprire anche chi ha la chiave fuori dal gruppo o chi è già dentro, con la leva.",
     accessDalaranAllianceStart = "Per iniziare: Emissary Jacques a Southshore, con An Alarming Request.",
-    accessDalaranHordeStart = "Per iniziare: Magus Wordeen Voidglare a Tarren Mill, per Prison Break In e Key to the City.",
     accessState = {
         ready = "Requisiti soddisfatti",
         locked = "Da sbloccare",
@@ -1905,7 +1901,7 @@ addon.L = {
         {
             version = "3.0.5",
             lines = {
-                "Nuova intestazione con immagine e immagini di contesto in Gilda, Attunement, Reputazioni, Eventi e Bottini.",
+                "Nuova intestazione con immagine e immagini di contesto in Gilda, Sblocca accesso, Reputazioni, Eventi e Bottini.",
             },
         },
         {
@@ -1930,7 +1926,7 @@ addon.L = {
             lines = {
                 'Equipaggiamento: corretta la lettura degli oggetti che faceva finire tutto in "Da verificare"; ogni riga ha icona, slot, oggetto attuale, tooltip e miglioria in percentuale per ruolo.',
                 "La lista Per me resta salvata tra un login e l’altro e compare subito.",
-                'Professioni, Esperienza e Attunement rifatti: percorso guidato con materiali, tre colonne per le missioni con "Traccia la prossima tappa", mappa per i passi degli attunement.',
+                'Professioni, Esperienza e Sblocca accesso rifatti: percorso guidato con materiali, tre colonne per le missioni con "Traccia la prossima tappa", mappa per i passi degli attunement.',
             },
         },
         {
@@ -1944,7 +1940,7 @@ addon.L = {
         {
             version = "3.0.0",
             lines = {
-                "Progressione riunisce Equipaggiamento, Esperienza, Professioni e Attunement; per Conciatura, Guidami ti accompagna tappa per tappa nella raccolta dei materiali.",
+                "Progressione riunisce Equipaggiamento, Esperienza, Professioni e Sblocca accesso; per Conciatura, Guidami ti accompagna tappa per tappa nella raccolta dei materiali.",
                 "Nuove gare Campi di battaglia: ogni partecipante conta Onore, vittorie e uccisioni onorevoli in tutti i campi o in uno scelto. Le gare si possono modificare o abbandonare.",
                 "I tornei seguono le gare collegate: data, titolo, annullamento e classifica nascosta passano alla tappa.",
                 "Avvisi in tre livelli: gli importanti compaiono a schermo, i medi come breve avviso, i bassi restano nel centro notifiche; ogni categoria si può regolare.",
@@ -1977,7 +1973,7 @@ addon.L = {
         {
             version = "2.15.0",
             lines = {
-                "La Panoramica apre le sezioni di Equipaggiamento, Esperienza, Professioni e Attunement.",
+                "La Panoramica apre le sezioni di Equipaggiamento, Esperienza, Professioni e Sblocca accesso.",
                 "Puoi scegliere lo slot da migliorare e filtrare le ricompense in base alla fonte disponibile.",
                 "Professioni distingue i materiali mancanti da quelli non verificabili; Diagnostica raccoglie i controlli in un unico rapporto locale.",
             },
@@ -2828,7 +2824,7 @@ addon.L = {
     homeRead = "Leggi",
     homeMyOrdersMeta = "In attesa di un artigiano",
     homeWorkingMeta = "Da consegnare",
-    homeAttunement = "Attunement di Onyxia",
+    homeAttunement = "Accesso a Onyxia’s Lair",
     adminScaglie = "Scaglie",
     adminScaglieEarned = "Si vincono con",
     adminScaglieEarnedValue = "tornei e competizioni",
@@ -2845,7 +2841,7 @@ addon.L = {
     noticeMinutesAgo = "%d min fa",
     noticeHoursAgo = "%d h fa",
     noticeDaysAgo = "%d g fa",
-    -- Progressione: Equipaggiamento, Attunement, Esperienza, Professioni.
+    -- Progressione: Equipaggiamento, Sblocca accesso, Esperienza, Professioni.
     upgradeChipMine = "Per me",
     upgradeChipGuild = "In gilda",
     upgradeChipCompare = "Confronta",
@@ -2912,7 +2908,7 @@ addon.L = {
     -- Progressione › Equipaggiamento: gain per role and the saved list.
     upgradeRoleShort = { TANK = "Difesa", HEALER = "Cura", physical = "Fisico", caster = "Magico" },
     upgradeRoleDruid = { TANK = "Orso", HEALER = "Cura", physical = "Gatto", caster = "Equilibrio" },
-    -- Progressione: Professioni, Esperienza, Attunement (second restyle).
+    -- Progressione: Professioni, Esperienza, Sblocca accesso (second restyle).
     accessShowMap = "Mostra sulla mappa",
     accessStateStart = "Da iniziare",
     accessMissingKey = "Ti manca la chiave",
@@ -2926,13 +2922,8 @@ addon.L = {
         turnIn = "Da consegnare",
         last = "Ultima missione vista",
     },
-    accessDalaranKeyTitle = "Chiave delle fogne",
     accessAmuletTitle = "Amuleto di Fuocodrago",
     accessGuideSteps = {
-        accessDalaranHordeStart = {
-            "Parla con Magus Wordeen Voidglare",
-            "Tarren Mill · Prison Break In, Key to the City",
-        },
         accessDalaranAllianceStart = { "Parla con Emissary Jacques", "Southshore · An Alarming Request" },
         accessOnyxiaHordeStart = { "Parla con Warlord Goretooth", "Kargath · Blood and Thunder" },
         accessOnyxiaAllianceStart = { "Parla con Helendis Riverhorn", "Burning Steppes · Dragonkin Menace" },
@@ -2941,18 +2932,116 @@ addon.L = {
             "Controlla la banca",
             "Missione finale completata · porta l’amuleto con te",
         },
-        accessUBRSGate = {
-            "Seal of Ascension",
-            "Apre la porta interna di Blackrock Spire · non è personale",
+    },
+    -- One key for the whole group first, then how to get your own.
+    accessGroupTitle = "In gruppo",
+    accessOwnKeyTitle = "Come averla per te",
+    accessNextStop = "Prossima tappa: %s",
+    accessHordeOnly = "I passi per ottenerla sono verificati solo per l’Orda.",
+    -- By position, as addon.RewardKeys.routes: title, meta, place of the map.
+    accessKeyRoutes = {
+        dalaran = {
+            {
+                "Prison Break In e Key to the City",
+                "Da Magus Wordeen Voidglare a Tarren Mill, livello 30 · quattro Bloodstone e la Grimy Key al Lordamere Internment Camp",
+                "Tarren Mill",
+            },
+            {
+                "Dalaran Patrols",
+                "Stesso PNG · Dalaran Summoner ed Elemental Slave alle rovine di Dalaran",
+                "Tarren Mill",
+            },
+            {
+                "Blood in the Streets",
+                "Stesso PNG · raggiungi Image of Archmage Modera davanti alle fogne di Dalaran",
+                "fogne di Dalaran",
+            },
+            {
+                "Heart of Disruption",
+                "Da Image of Archmage Modera · con questa missione ricevi la chiave",
+                "fogne di Dalaran",
+            },
         },
-        accessScholomanceGate = { "Skeleton Key", "Apre il cancello di Caer’Darrow · non obbligatoria" },
-        accessBarrowBroochGuide = {
-            "Brooch of the Wardens",
-            "Cinque frammenti alla stessa persona · Onorato con The Watchers",
+        scholomance = {
+            {
+                "Scarlet Diversions",
+                "Da High Executor Derrington al Bulwark · brucia la tenda Scarlet a nord-est di Felstone Field",
+                "il Bulwark",
+            },
+            { "All Along the Watchtowers", "Stesso PNG · segna le quattro torri di Andorhal", "Andorhal" },
+            {
+                "Scholomance e Skeletal Fragments",
+                "Da Apothecary Dithers al Bulwark, livello 55 · 15 frammenti dagli scheletri di Andorhal",
+                "Andorhal",
+            },
+            {
+                "Mold Rhymes With...",
+                "Krinkle Goodsteel a Gadgetzan, Tanaris · lo stampo costa 15 oro",
+                "Gadgetzan",
+            },
+            {
+                "Fire Plume Forged",
+                "Lava in cima a Fire Plume Ridge, Un’Goro Crater · servono 2 Thorium Bar",
+                "Un’Goro Crater",
+            },
+            {
+                "Araj’s Scarab",
+                "Centro di Andorhal · Araj the Summoner, élite 61: vai in gruppo",
+                "Andorhal",
+            },
+            {
+                "The Key to Scholomance",
+                "Torna da Apothecary Dithers al Bulwark · ricevi la chiave",
+                "il Bulwark",
+            },
         },
-        accessBarrowFinalGate = {
-            "Porta della prigione interna",
-            "Basta un giocatore con il Brooch per tutto il raid",
+        ubrs = {
+            {
+                "Unadorned Seal of Ascension",
+                "Cade dai nemici di Lower Blackrock Spire",
+                "Blackrock Mountain",
+            },
+            {
+                "Tre gemme",
+                "Da Highlord Omokk, War Master Voone e Overlord Wyrmthalak in Lower Blackrock Spire",
+                "Blackrock Mountain",
+            },
+            {
+                "Seal of Ascension",
+                "Consegna sigillo e gemme a Scarshield Infiltrator (Vaelan) in Lower Blackrock Spire, livello 57",
+                "Blackrock Mountain",
+            },
+            {
+                "Forgia il sigillo da Emberstrife",
+                "Wyrmbog, Dustwallow Marsh, in gruppo · posa il sigillo a terra, sotto il 10% di vita usa l’Orb of Draconic Energy e soffia sul sigillo",
+                "Dustwallow Marsh",
+            },
+            {
+                "Torna da Vaelan",
+                "Lower Blackrock Spire · ricevi il Seal of Ascension",
+                "Blackrock Mountain",
+            },
+        },
+        barrow = {
+            {
+                "Cinque Corrupted Shard",
+                "Uno da ciascuno dei primi cinque boss · tutti alla stessa persona",
+            },
+            {
+                "Secret of the Barrow Deeps",
+                "Unisci i frammenti e parla con Thera Duskwhisper a Lake Kel’Theril, Winterspring",
+                "Winterspring",
+            },
+            {
+                "Intricate Filigree",
+                "Da Nelanna Keeneye, accanto a Thera · Onorato con The Watchers, circa 200 oro",
+                "Winterspring",
+            },
+            {
+                "Consegna a Thera Duskwhisper",
+                "Filigree, 2 Arcanite Bar e 1 Greater Eternal Essence · ricevi il Brooch",
+                "Winterspring",
+            },
         },
     },
     accessPlaces = { blackrock = "Blackrock Mountain", caerDarrow = "Caer’Darrow" },

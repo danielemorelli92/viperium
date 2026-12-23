@@ -13,7 +13,7 @@ local captions = {
     ubrs = "accessUBRS",
     scholomance = "accessScholomance",
 }
--- The instance each attunement opens, for the cover of the detail.
+-- The instance each access opens, for the cover of the detail.
 local instances = {
     dalaran = "cityOfDalaran",
     scholomance = "scholomance",
@@ -21,7 +21,7 @@ local instances = {
     onyxia = "onyxiasLair",
     barrow = "barrowDeeps",
 }
-local coverHeight = 104
+local coverHeight, shortCover = 104, 56
 local stateChips = { ready = "green", locked = "grey", active = "sky", verify = "gold" }
 local markers = {
     done = { "green", "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t" },
@@ -29,7 +29,7 @@ local markers = {
     todo = { "grey" },
 }
 
--- One attunement in the left column: name, a state chip and one meta line.
+-- One access in the left column: name, a state chip and one meta line.
 local function card(parent, target, onClick)
     local control = Theme.surface(parent, onClick)
     control:SetHeight(58)
@@ -98,7 +98,13 @@ function View.new(core, frame, heading)
         end
     end)
     -- The column narrows a little with the window, down to 216.
-    pane:SetScript("OnSizeChanged", function(_, width)
+    pane:SetScript("OnSizeChanged", function(_, width, height)
+        if type(height) == "number" and height > 0 then
+            -- A short window leaves more room to the steps.
+            local tall = height < 400 and shortCover or coverHeight
+            cover:SetHeight(tall)
+            scroll:SetPoint("TOPLEFT", 0, -(tall - sizes.panelPadding + 10))
+        end
         if type(width) == "number" and width > 0 then
             column:SetWidth(math.max(216, math.min(270, math.floor(width * 0.34))))
         end
@@ -107,7 +113,6 @@ function View.new(core, frame, heading)
     self.chips[1]:SetPoint("TOPLEFT")
     self.chips[2]:SetPoint("LEFT", self.chips[1], "RIGHT", 6, 0)
     self.stepsTitle = Theme.text(content, "label", colors.muted)
-    self.stepsTitle:SetText(L.accessSteps:upper())
     self.steps = {}
     return self
 end
@@ -142,27 +147,54 @@ end
 -- known, "Mostra sulla mappa" on its zone (no waypoint: no verified point).
 function View:makeCallout()
     local callout = CreateFrame("Frame", nil, self.content)
-    callout:SetHeight(56)
     Theme.rectangle(callout, { 0, 0, 0, 0.12 }):SetAllPoints()
     callout.edges = Theme.outline(callout, Theme.hex("#9C7F48", 0.7))
     callout.text = Theme.text(callout, "body", colors.secondary)
-    callout.text:SetPoint("LEFT", 14, 0)
-    callout.text:SetWordWrap(false)
     callout.button = Theme.actionButton(callout, "primary", L.accessShowMap, 158, function()
         local map = self.calloutMap
         if map then
             addon.Navigation.openMap(self.core.platform, map)
         end
     end, Theme.sizes.compactButton)
-    callout.button:SetPoint("RIGHT", -14, 0)
-    callout.text:SetPoint("RIGHT", callout.button, "LEFT", -10, 0)
     self.callout = callout
     return callout
 end
 
+-- Shows the callout at `y` and returns the height reached. In a narrow panel
+-- the button goes under the text.
+function View:placeCallout(callout, y)
+    local box = self.callout or self:makeCallout()
+    local mappable = callout.map ~= nil
+        and addon.Navigation ~= nil
+        and addon.Navigation.canOpenMap(self.core.platform) == true
+    local stacked = mappable and (self.content:GetWidth() or 300) < 340
+    local height = stacked and 96 or 56
+    box:ClearAllPoints()
+    box:SetPoint("TOPLEFT", 0, -y)
+    box:SetPoint("RIGHT", self.content, "RIGHT")
+    box:SetHeight(height)
+    box.text:ClearAllPoints()
+    box.button:ClearAllPoints()
+    box.text:SetWordWrap(stacked)
+    if stacked then
+        box.text:SetPoint("TOPLEFT", 14, -12)
+        box.text:SetPoint("RIGHT", -14, 0)
+        box.button:SetPoint("BOTTOMLEFT", 14, 10)
+    else
+        box.button:SetPoint("RIGHT", -14, 0)
+        box.text:SetPoint("LEFT", 14, 0)
+        box.text:SetPoint("RIGHT", mappable and box.button or box, mappable and "LEFT" or "RIGHT", -10, 0)
+    end
+    Theme.setText(box.text, callout.text)
+    self.calloutMap = callout.map
+    box.button:SetShown(mappable)
+    box:Show()
+    return y + height + 8
+end
+
 -- Renders the chips, the step list and the callout; info steps carry no
--- marker. A step shows `title` and one `meta` line when given, else `text`.
-function View:render(chips, items, callout)
+-- marker, a heading item starts a second section. A step shows `title` and one `meta` line when given, else `text`.
+function View:render(chips, items, callout, title)
     local parts = {}
     for index, chip in ipairs(self.chips) do
         local data = chips[index]
@@ -182,12 +214,15 @@ function View:render(chips, items, callout)
         self.chips[2]:SetPoint("LEFT", self.chips[1], "RIGHT", 6, 0)
     end
     local chipsHeight = #chips > 0 and (wrap and 60 or 34) or 0
+    Theme.setText(self.stepsTitle, (title or L.accessSteps):upper())
     self.stepsTitle:ClearAllPoints()
     self.stepsTitle:SetPoint("TOPLEFT", 0, -chipsHeight)
     local y = chipsHeight + 22
-    local number = 0
+    local number, placed = 0, false
     for index, item in ipairs(items) do
         local step = self:step(index)
+        local heading = item.state == "heading"
+        y = y + (heading and 6 or 0)
         step:ClearAllPoints()
         step:SetPoint("TOPLEFT", 0, -y)
         step:SetPoint("RIGHT", self.content, "RIGHT")
@@ -206,10 +241,12 @@ function View:render(chips, items, callout)
         end
         local todo = item.state == "todo"
         step.text:SetTextColor(
-            unpack(item.state == "info" and colors.secondary or todo and colors.secondary or colors.text)
+            unpack(
+                heading and colors.muted or (item.state == "info" or todo) and colors.secondary or colors.text
+            )
         )
-        Theme.setText(step.text, item.title or item.text)
-        Theme.font(step.text, item.state == "info" and "meta" or "body")
+        Theme.setText(step.text, heading and item.text:upper() or item.title or item.text)
+        Theme.font(step.text, heading and "label" or item.state == "info" and "meta" or "body")
         step.meta:SetShown(item.meta ~= nil)
         Theme.setText(step.meta, item.meta or "")
         local textHeight = step.text:GetStringHeight() or 14
@@ -222,27 +259,20 @@ function View:render(chips, items, callout)
         if item.meta and item.text == nil then
             parts[#parts] = parts[#parts] .. " · " .. item.meta
         end
+        -- Under the heading, in sight without scrolling a long route.
+        if heading and callout then
+            y, placed = self:placeCallout(callout, y) + 4, true
+            parts[#parts + 1] = callout.text
+        end
     end
     for index = #items + 1, #self.steps do
         self.steps[index]:Hide()
     end
-    local box = self.callout
-    if callout then
-        box = box or self:makeCallout()
-        box:ClearAllPoints()
-        box:SetPoint("TOPLEFT", 0, -(y + 4))
-        box:SetPoint("RIGHT", self.content, "RIGHT")
-        Theme.setText(box.text, callout.text)
-        self.calloutMap = callout.map
-        local mappable = callout.map ~= nil
-            and addon.Navigation
-            and addon.Navigation.canOpenMap(self.core.platform)
-        box.button:SetShown(mappable == true)
-        box:Show()
-        y = y + 4 + 56 + 8
+    if callout and not placed then
+        y = self:placeCallout(callout, y + 4)
         parts[#parts + 1] = callout.text
-    elseif box then
-        box:Hide()
+    elseif self.callout and not callout then
+        self.callout:Hide()
         self.calloutMap = nil
     end
     self.content:SetHeight(math.max(1, y))
@@ -253,6 +283,33 @@ end
 local function guideStep(key, state)
     local split = L.accessGuideSteps[key]
     return { text = L[key], title = split and split[1], meta = split and split[2], state = state }
+end
+
+-- The section "Come averla per te": every step of the key's route with this
+-- character's progress. `notes` replaces a step's text and state (Dalaran).
+local function addRoute(items, route, target, notes)
+    items[#items + 1] = { text = L.accessOwnKeyTitle, state = "heading" }
+    for index, step in ipairs(route.steps) do
+        local copy, note = L.accessKeyRoutes[target][index], notes and notes[index]
+        local state = note and step.state ~= "done" and note.state or step.state
+        local meta = note and note.meta or state == "current" and L.accessStepMeta.active
+        items[#items + 1] = {
+            text = note and note.text,
+            title = copy[1],
+            meta = state ~= "done" and meta and meta .. " · " .. copy[2] or copy[2],
+            state = state,
+        }
+    end
+    if #route.steps == 0 then
+        items[#items + 1] = { text = L.accessHordeOnly, state = "info" }
+    end
+end
+
+local function nextStop(route, target)
+    local step = route.next and route.steps[route.next]
+    if step and step.map then
+        return { text = L.accessNextStop:format(L.accessKeyRoutes[target][route.next][3]), map = step.map }
+    end
 end
 
 --- The detail panel's visible text: chips, then steps.
@@ -293,52 +350,77 @@ function View:refresh(force)
         return
     end
     local target = self.target
-    if target == "ubrs" or target == "scholomance" then
-        local ubrs = target == "ubrs"
-        self:render({ { "gold", L.accessDungeonLevels } }, {
-            guideStep(ubrs and "accessUBRSGate" or "accessScholomanceGate", "todo"),
-            { text = ubrs and L.accessUBRSAlternative or L.accessScholomanceAlternatives, state = "info" },
-            { text = L.accessDungeonGateUnknown, state = "info" },
-        }, {
-            text = L.accessEntrance:format(ubrs and L.accessPlaces.blackrock or L.accessPlaces.caerDarrow),
-            map = ubrs and 1428 or 1422,
-        })
-        return
-    end
-    if target == "barrow" then
-        self:render({ { "gold", L.accessBarrowLevel } }, {
-            guideStep("accessBarrowBroochGuide", "todo"),
-            guideStep("accessBarrowFinalGate", "todo"),
-            { text = L.accessBarrowEntrance, state = "info" },
-            { text = L.accessBarrowGateUnknown, state = "info" },
-        })
+    -- One key opens for everybody: that first, then how to get your own.
+    local shared = ({
+        ubrs = { L.accessDungeonLevels, L.accessUBRSGate, L.accessUBRSAlternative },
+        scholomance = { L.accessDungeonLevels, L.accessScholomanceGate, L.accessScholomanceAlternatives },
+        barrow = { L.accessBarrowLevel, L.accessBarrowEntrance, L.accessBarrowFinalGate },
+    })[target]
+    if shared then
+        local route = addon.RewardKeys.read(core.platform, target)
+        local chip = route.hasKey and { "green", L.accessKeyChip } or nil
+        self.known[target] = chip
+        if chip then
+            Theme.setChip(self.cards[target].chip, chip[1], chip[2])
+        end
+        local items = { { text = shared[2], state = "info" }, { text = shared[3], state = "info" } }
+        addRoute(items, route, target)
+        local entrance = target ~= "barrow"
+            and {
+                text = L.accessEntrance:format(
+                    target == "ubrs" and L.accessPlaces.blackrock or L.accessPlaces.caerDarrow
+                ),
+                map = target == "ubrs" and 1428 or 1422,
+            }
+        self:render(
+            { { "gold", shared[1] }, chip },
+            items,
+            nextStop(route, target) or entrance,
+            L.accessGroupTitle
+        )
         return
     end
     if target == "dalaran" then
         local data = addon.RewardDalaran.read(core.platform)
+        local route = addon.RewardKeys.read(core.platform, "dalaran")
         local items = {}
         local hasKey = data.keyCount and data.keyCount > 0
-        local observed = {}
-        for _, quest in ipairs(data.activeQuests) do
+        -- Horde: a quest of the log marks its step of the route.
+        local observed, notes = {}, {}
+        local function add(quest, item)
             observed[#observed + 1] = quest
-            items[#items + 1] = {
+            for index, step in ipairs(addon.RewardKeys.routes.dalaran.steps) do
+                for _, id in ipairs(#route.steps > 0 and step.quests or {}) do
+                    if id == quest.id then
+                        local other = notes[index]
+                        if other then
+                            item.text = other.text .. "\n" .. item.text
+                        end
+                        notes[index] = item
+                        return
+                    end
+                end
+            end
+            items[#items + 1] = item
+        end
+        for _, quest in ipairs(data.activeQuests) do
+            add(quest, {
                 text = (quest.turnIn and L.accessTurnInStep or L.accessActiveStep):format(quest.title),
                 title = quest.title,
                 meta = quest.turnIn and L.accessStepMeta.turnIn or L.accessStepMeta.active,
                 state = "current",
-            }
+            })
         end
         local last = self.lastDalaran
         if data.faction and last and data.faction == last.faction then
             for _, quest in ipairs(last.quests) do
                 if not data.journal or data.journal[quest.id] == nil then
-                    items[#items + 1] = {
+                    add(quest, {
                         text = L.accessDalaranLastQuest:format(quest.title),
                         title = quest.title,
                         meta = L.accessStepMeta.last,
                         state = "todo",
-                    }
-                    observed[#observed + 1] = quest
+                    })
                 end
             end
         end
@@ -346,16 +428,18 @@ function View:refresh(force)
         if data.guide and #observed == 0 and not hasKey then
             items[#items + 1] = guideStep(data.guide, "todo")
         end
-        table.insert(items, 1, {
-            text = data.keyCount == nil and L.accessDalaranKeyUnknown
-                or hasKey and L.accessDalaranKeyFound
-                or L.accessDalaranKeyMissing,
-            title = L.accessDalaranKeyTitle,
-            meta = L.accessStepMeta[data.keyCount == nil and "unknown" or hasKey and "found" or "missing"],
-            state = hasKey and "done" or data.keyCount == nil and "info" or "todo",
-        })
-        items[#items + 1] = { text = L.accessDalaranGate, state = "info" }
-        items[#items + 1] = { text = L.accessDalaranGateAlternatives, state = "info" }
+        table.insert(items, 1, { text = L.accessDalaranGate, state = "info" })
+        table.insert(items, 2, { text = L.accessDalaranGateAlternatives, state = "info" })
+        if #route.steps > 0 then
+            addRoute(items, route, "dalaran", notes)
+        else
+            table.insert(items, 3, { text = L.accessOwnKeyTitle, state = "heading" })
+        end
+        local keyChip = hasKey and { "green", L.accessDalaranKeyFound }
+            or {
+                data.keyCount and "grey" or "gold",
+                data.keyCount and L.accessDalaranKeyMissing or L.accessDalaranKeyUnknown,
+            }
         local chip = hasKey and { "green", L.accessKeyChip }
             or #data.activeQuests > 0 and { "sky", L.accessInProgress }
         self.known.dalaran = chip or nil
@@ -365,9 +449,12 @@ function View:refresh(force)
         end
         -- Tarren Mill and Southshore, where both routes start, are in Hillsbrad.
         self:render(
-            {},
+            { keyChip },
             items,
-            not hasKey and data.keyCount ~= nil and { text = L.accessMissingKey, map = 1424 }
+            not hasKey
+                and data.keyCount ~= nil
+                and (nextStop(route, "dalaran") or { text = L.accessMissingKey, map = 1424 }),
+            L.accessGroupTitle
         )
         return
     end

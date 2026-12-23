@@ -610,3 +610,10 @@ Input: the owner's 3.2.1 diagnostics report (client 1.60.1.71619, level-50 Feral
 
 - Owner's test on 71619: removing the neck 274385 and the ring 274642 (6 defense, no Agility) moved dodge from 22.724% to 22.484%, exactly 0.04% per point; Agility stayed 127 and `GetCombatRating(CR_DEFENSE_SKILL)` stayed 0. `Upgrade.defensePerPoint` is now on: 0.04% miss, dodge, parry, block and crit taken per point, each tank model valuing only what it can use (Bear: miss, dodge, crit taken; Warrior and Paladin tanks: all five).
 - Crit taken is valued as a miss: a critical hit deals twice the damage, so 1% fewer crits saves one normal hit per hundred, as 1% more avoidance does. This replaces the per-rating defense weights (Bear 1.77, Warrior 1.0), which came from sources where defense also bought crit immunity at level 70.
+
+## Sblocca accesso (owner request, 2026-12-23)
+
+- The tab "Attunement" is "Sblocca accesso" everywhere, old release notes included. Internal names (`rewardAccess`, preview views) stay.
+- Where one member's key opens for the group, the page says so first and then shows the personal route (`RewardKeys.lua`, texts in `L.accessKeyRoutes`). Progress comes from read-only item counts and quest flags of the current character and is never shared. A finished quest closes the steps before it; an unreadable fact leaves the step to do.
+- Routes checked for the Horde only are not shown to the Alliance. The Barrow Deeps quest IDs are not known, so its steps carry no progress.
+- Sources disagree on whether the Dalaran Sewer Key comes on accepting or completing Heart of Disruption: the step only says the quest gives it.

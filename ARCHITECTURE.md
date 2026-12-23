@@ -75,7 +75,7 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | Area | Responsibility |
 |---|---|
 | `RewardEquipment`, `RewardEquipmentReader`, `RewardEquipmentView` | Progressione → Equipaggiamento: reviewed catalogue candidates per slot, measured with `Upgrades` and grouped by source; `UpgradeItemDetailView` and `ComparisonPresentation` render the item detail and the shared comparison wording. |
-| `RewardExperience`, `RewardAccess`, `RewardDalaran`, `RewardWorldSources`, `RewardEvidence` and their views | Progressione → Esperienza and Attunement: quests to do and turn in, confirmed access chains and reputation sources, from observations of the current character only. |
+| `RewardExperience`, `RewardAccess`, `RewardDalaran`, `RewardKeys`, `RewardWorldSources`, `RewardEvidence` and their views | Progressione → Esperienza and Sblocca accesso: quests to do and turn in, confirmed access chains, the route to each dungeon key and reputation sources, from observations of the current character only. |
 | `RewardRecipeMaterials`, `ProfessionAdvice` | Progressione → Professioni: rank, next unlock, readable skill-up recipes and materials. |
 | `FarmSlicePlanner`, `FarmLeatherworkingSlice`, `FarmZoneMap`, `RewardRecipeMaterialsView` | The Leatherworking farm plan toward the cap and the Guidami route (current stop, vendor point, minimap and world map overlays). Pure planning is separate from the view; no tracking API is written. |
 | `AuctionPrices` | Material prices: adapters for World of Tools and Auctionator, own readings while the auction house or a merchant is open, cost of a batch and cheapest recipe. Local data only (`settings.auctionPrices`). |

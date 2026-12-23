@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Progressione › Attunement is now "Sblocca accesso".
+- City of Dalaran, Scholomance, UBRS and Barrow Deeps still say first that one key is enough for the whole group, then list how to get your own under "Come averla per te": quest or item, who gives it, where, level and materials. Finished steps are ticked, the quest in your log is highlighted, and "Mostra sulla mappa" opens the zone of the next step. The chains of Dalaran and Scholomance are the Horde ones.
+- The detail panel has a shorter picture in a small window, and its map box no longer cuts the text there.
+
 ## 3.2.2
 
 - Defense is valued from what a point does on Forever, checked in game: 0.04% miss, dodge, parry, block and crit taken per point, each tank valuing only what it can use. For a Bear a point of defense is now worth about as much as a point of dodge rating, plus the crit reduction.
