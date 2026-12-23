@@ -311,7 +311,7 @@ function View:statusRows()
         add(L.diagnosticsUpgradeChecks, L.upgradePreviousBuildLiveChecks, "ok", "")
         add(
             L.diagnosticsUpgradeManual,
-            L.upgradeManualCoverage .. " " .. L.upgradeManualEligibility,
+            L.upgradeManualCoverageAll .. " " .. L.upgradeManualEligibility,
             "ok",
             ""
         )

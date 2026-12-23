@@ -599,17 +599,17 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
     end
     -- A copy already in the bags or the bank is a source without an action.
     local copies = {}
-    for _, route in ipairs(not result.simulation and entry.pilotSources or {}) do
+    for _, route in ipairs(entry.pilotSources or {}) do
         if route.kind == "bags" or route.kind == "bank" then
             copies[#copies + 1] = route
         end
     end
-    if #copies == 0 and not result.simulation and (entry.kind == "bags" or entry.kind == "bank") then
+    if #copies == 0 and (entry.kind == "bags" or entry.kind == "bank") then
         copies[1] = { kind = entry.kind, data = { observedAt = entry.observedAt } }
     end
     -- Catalogue routes of an estimate row (a dungeon boss, a quest) without
     -- a matching activity route: where to look, without an action.
-    for _, route in ipairs(not result.simulation and entry.pilotSources or {}) do
+    for _, route in ipairs(entry.pilotSources or {}) do
         local data = type(route.data) == "table" and route.data or nil
         if
             data

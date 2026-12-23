@@ -4,6 +4,7 @@ return function(runtime, ui, fire)
     local reader, native = runtime.RewardEquipmentReader, runtime.UpgradeReader
     local member = assert(core.roster.members[core.character])
     local view = assert(ui.upgrades, "run after equip_per_me_r2")
+    local catalogueItem
     local restore = {}
     local function swap(object, key, value)
         local old = rawget(object, key)
@@ -74,11 +75,6 @@ return function(runtime, ui, fire)
         end
         error("automatic catalogue result missing")
     end
-    local function assertManualIsolation()
-        local rows = assert(view.inventory.rows)
-        assert(rows.pilot == nil and #rows == 0 and type(rows.manualEstimates) == "table")
-        assert(not view.personalProjection.sourceGroups)
-    end
     local function checkVisibleResult(result)
         local pages = view.pilotProjection and view.pilotProjection.pages or view.personalProjection.pages
         for _, page in ipairs(pages) do
@@ -89,6 +85,26 @@ return function(runtime, ui, fire)
             end
         end
         error("manual estimate not projected by the real Per me UI")
+    end
+    -- A profile chosen by hand scores the catalogue as the automatic build
+    -- does, with its own estimates: no automatic row, no activity route.
+    local function manualCatalogueResult(id, selection)
+        local group = assert(view.inventory.rows.pilot and view.inventory.rows.pilot.NeckSlot)
+        for _, row in ipairs(group.cache) do
+            if row.comparison and row.comparison.item.id == id then
+                assert(S.manualEstimate(service, row.comparison, selection))
+                return row.comparison
+            end
+        end
+        error("manual catalogue estimate missing")
+    end
+    local function assertManualIsolation()
+        local rows = assert(view.inventory.rows)
+        assert(#rows == 0 and type(rows.manualEstimates) == "table")
+        assert(not view.personalProjection.sourceGroups)
+        assert(not rows.equipment and not rows.roles and not rows.pilotDiagnostic)
+        local estimate = manualCatalogueResult(catalogueItem.id, view.manualSelection)
+        checkVisibleResult(estimate)
     end
     local ok, err = pcall(function()
         -- Reuse a real source record from the catalogue; only item stats are synthetic.
@@ -237,7 +253,8 @@ return function(runtime, ui, fire)
                 partialStats = false,
             }
         end
-        local bagItem, catalogueItem = item(900501), item(catalogueFixture.id)
+        local bagItem = item(900501)
+        catalogueItem = item(catalogueFixture.id)
         assert(bagItem.id ~= catalogueItem.id)
         local items = { [bagItem.id] = bagItem, [catalogueItem.id] = catalogueItem }
         swap(service, "resolve", function(_, input)
@@ -489,7 +506,8 @@ return function(runtime, ui, fire)
         assert(clicked)
         local detail = assert(view.itemDetail)
         assert(view.screen == "personal" and detail.pane:IsShown() and detail.result == first)
-        assert(detail.link == first.item.link and detail.noRoutes:IsShown())
+        -- The estimate still says where the copy is: in the bags.
+        assert(detail.link == first.item.link and not detail.noRoutes:IsShown())
         assert(detail.status:GetText() == L.upgradeDetailEstimate and detail.compare:IsEnabled())
         detail.compare.scripts.OnClick(detail.compare)
         assert(not detail.pane:IsShown())
@@ -503,8 +521,10 @@ return function(runtime, ui, fire)
         drain()
         assert(view.screen == "personal" and view.manualSelection == firstSelection)
         assertManualIsolation()
-        assert(cacheCalls == automaticCacheCalls)
-        assert(catalogueReads == automaticCatalogueReads)
+        assert(cacheCalls > automaticCacheCalls)
+        assert(catalogueReads > automaticCatalogueReads)
+        local bearEstimate = manualCatalogueResult(catalogueItem.id, firstSelection)
+        assert(bearEstimate.modelId == "feralBear" and math.abs(bearEstimate.delta - deltaA) < 1e-8)
         local rejected = runtime.RewardEquipment.buildCache({
             {
                 key = first.item.identity,
@@ -519,7 +539,6 @@ return function(runtime, ui, fire)
         assert(#rejected == 1 and rejected[1].verify and not rejected[1].comparison)
         local projection = runtime.RewardEquipment.project(rejected)
         assert(not next(projection.slots) and #projection.verify == 1)
-        automaticCacheCalls = cacheCalls
         rows = menu()
         assert(rows["model:feralBear"].selected() and not rows.auto.selected())
         assert(
@@ -533,7 +552,9 @@ return function(runtime, ui, fire)
         assert(not service:currentPersonalResult(first, secondSelection))
         assert(view.inventory.selection == secondSelection and firstSelection ~= secondSelection)
         assertManualIsolation()
-        assert(cacheCalls == automaticCacheCalls and catalogueReads == automaticCatalogueReads)
+        local catEstimate = manualCatalogueResult(catalogueItem.id, secondSelection)
+        assert(catEstimate.modelId == "feralCat" and math.abs(catEstimate.delta - deltaB) < 1e-8)
+        assert(not service:currentPersonalResult(bearEstimate, secondSelection))
         assert(activityReads == beforeActivity and offerReads == beforeOffers and gearReads == beforeGear)
         -- Retain the manual choice across a real profile-invalidation entry point;
         -- commit B synthetically, without calling any inactive or mutating native API.
@@ -550,7 +571,6 @@ return function(runtime, ui, fire)
         assert(after.modelId == "feralCat" and math.abs(after.delta - deltaB) < 1e-8)
         assert(view.manualSelection == secondSelection and lastLoadout.manualSelection == secondSelection)
         assertManualIsolation()
-        assert(cacheCalls == automaticCacheCalls and catalogueReads == automaticCatalogueReads)
         rows = menu()
         assert(rows.auto.label == L.upgradeAutomaticNamed:format(L.upgradeManualModelNames.feralCat))
         assert(activityReads == beforeActivity and offerReads == beforeOffers and gearReads == beforeGear)
@@ -563,7 +583,6 @@ return function(runtime, ui, fire)
         )
         assert(not service:currentPersonalResult(after))
         assert(view.inventory.rows.manualEstimates == nil)
-        assert(cacheCalls > automaticCacheCalls and catalogueReads > automaticCatalogueReads)
         local automatic = catalogueResult(catalogueItem.id)
         assert(not automatic.simulation and automatic.dataConfidence == "observed")
         assert(

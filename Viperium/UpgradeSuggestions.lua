@@ -147,7 +147,11 @@ local requestBatch, requestSpacing = 16, 0.25
 -- again only the comparisons of items read for the first time or read again.
 function Suggestions.measure(service, input, loadout, manual)
     local memo = service.inventoryMemo
-    local key = tostring(input) .. (manual == false and "|auto" or "")
+    -- A comparison belongs to the profile it was made for.
+    local selection = loadout and loadout.manualSelection
+    local key = tostring(input)
+        .. (manual == false and "|auto" or "")
+        .. (selection and "|" .. selection.key or "")
     local entry = memo and memo[key]
     if entry then
         local id = tonumber((addon.Order.item(input)))
@@ -160,8 +164,13 @@ function Suggestions.measure(service, input, loadout, manual)
     end
     local result, reason, candidate = service:measure(input, loadout, manual)
     -- Only final answers are kept: a partial comparison may complete later.
+    -- An estimate for a profile chosen by hand is partial by nature: it is
+    -- final when its only open points are those of the simulation.
     local final = reason ~= "upgradeLoading"
         and not (result and (result.partial or result.deltaPartial or result.buildTransitionPartial))
+    if selection and result and reason ~= "upgradeLoading" and not final then
+        final = Suggestions.manualEstimate(service, result, selection)
+    end
     if memo and final then
         memo[key] = {
             result = result,
@@ -755,6 +764,76 @@ local function scorePilotCandidate(service, loadout, pilot, inventory)
     end
 end
 
+-- A catalogue candidate scored for a profile chosen by hand: the same pool
+-- and routes as the automatic build, accepted as an estimate of that profile.
+local function scoreManualCandidate(service, loadout, pilot, inventory, selection)
+    local group, item = pilot.group, pilot.item
+    local known = false
+    for _, slot in ipairs(addon.Upgrade.slotOptions(item.invType) or { pilot.slot }) do
+        known = known or loadout.equipment[slot] ~= nil
+    end
+    if not known then
+        note(group, "rewardComparisonIncomplete")
+        return
+    end
+    local result, reason = pilot.comparison, nil
+    if not result then
+        result, reason = Suggestions.measure(service, item.link, loadout)
+    end
+    if result and result.slot ~= pilot.slot and pilot.groupFor and fits(result.slot, item.invType) then
+        pilot.slot = result.slot
+        pilot.group = pilot.groupFor(result.slot)
+        group = pilot.group
+    end
+    if
+        not result
+        or result.slot ~= pilot.slot
+        or result.comparisonMetric ~= "score"
+        or not result.item
+        or result.item.identity ~= item.identity
+        or not positive(service, result, selection)
+    then
+        local loading = reason == "upgradeLoading"
+        note(group, (loading or not result) and "rewardComparisonIncomplete" or "upgradePilotNoGain")
+        return loading
+    end
+    local estimates = inventory.manualEstimates
+    local rows = {}
+    local function add(source)
+        if source.kind ~= "craft" then
+            rows[#rows + 1] = { key = item.identity, item = item.link, name = item.name, source = source }
+        end
+    end
+    for _, source in ipairs(pilot.sources or {}) do
+        add(source)
+    end
+    local source = pilot.readSource and pilot.readSource(service.core.platform)
+    if source then
+        add(source)
+    end
+    for _, kind in ipairs({ "bags", "bank" }) do
+        local observation = pilot.owned[kind]
+        if observation then
+            observation.comparison = result
+            estimates[#estimates + 1] = observation
+            add(
+                kind == "bags" and { key = "bags", kind = "bags", state = "ready" }
+                    or { key = "bank", kind = "bank", state = "unknown", observedAt = observation.observedAt }
+            )
+        end
+    end
+    local cache = addon.RewardEquipment.buildCache(rows, function()
+        return result
+    end, function(comparison)
+        return service:currentPersonalResult(comparison, selection)
+    end, function(comparison)
+        return positive(service, comparison, selection)
+    end)
+    for _, variant in ipairs(cache) do
+        group.cache[#group.cache + 1] = variant
+    end
+end
+
 -- Scalar guard for rows already admitted by activePilotCurrent during projection.
 -- No additional profile/roster read for each displayed verification row.
 function Suggestions.pilotEpochCurrent(service, scan)
@@ -892,12 +971,14 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                     end
                 end
                 local pilots, byID = {}, {}
+                -- A profile chosen by hand scores the same catalogue as the
+                -- automatic build (weapons stay out: see Service:measure).
+                local manualHands = { MainHandSlot = true, SecondaryHandSlot = true, RangedSlot = true }
                 if
                     pilotEnabled
-                    and not selection
                     and loadout.equipment
                     and loadout.context
-                    and loadout.context.buildStatus == "committed"
+                    and loadout.context.buildStatus == (selection and "manual" or "committed")
                     and not core.profiles.equipmentComparisonPending
                 then
                     local knownLevels = addon.RewardEquipmentReader.knownLevels(core)
@@ -930,7 +1011,10 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                     local handsCovered = type(main) == "table" and main.invType == "INVTYPE_2HWEAPON"
                     for _, slot in ipairs(Suggestions.pilotSlots) do
                         local candidates, invType, quests
-                        if not (handsCovered and slot == "SecondaryHandSlot") then
+                        if
+                            not (handsCovered and slot == "SecondaryHandSlot")
+                            and not (selection and manualHands[slot])
+                        then
                             candidates, invType, quests = catalogueCandidates(slot, core)
                         end
                         for id, available in pairs(quests or {}) do
@@ -1022,7 +1106,12 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                 rows.pending = rows.pending or destination.pending
                 for _, pilot in ipairs(pilots) do
                     step()
-                    local pending = scorePilotCandidate(service, loadout, pilot, rows)
+                    local pending
+                    if selection then
+                        pending = scoreManualCandidate(service, loadout, pilot, rows, selection)
+                    else
+                        pending = scorePilotCandidate(service, loadout, pilot, rows)
+                    end
                     rows.pending = rows.pending or pending
                 end
             end

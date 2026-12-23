@@ -2981,4 +2981,8 @@ addon.L = {
     upgradeManualEligibility = "Equip corrente; utilizzabilità verificata solo sul personaggio attivo. Armi e borse escluse.",
     upgradePreviousBuildLiveChecks = "Equipaggiabilità e capacità sono verificate sulla build attiva.",
     upgradePreviousBuildUnavailable = "Ultima osservazione · Non disponibile",
+    -- Equipaggiamento: profiles chosen by hand score the whole catalogue.
+    upgradeManualCaption = "Stime per il profilo scelto · armi escluse",
+    upgradeManualNone = "Nessun miglioramento trovato per questo profilo.",
+    upgradeManualCoverageAll = "Catalogo (dungeon, missioni, artigianato), borse e banca. Offerte di gilda e missioni del diario non ricalcolate.",
 }

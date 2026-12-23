@@ -229,12 +229,20 @@ function View:selectPersonalProfile(row)
         if not member or not addon.Upgrade.manualContext(member, row.key) then
             return
         end
-        selection = {
-            owner = self.core.character,
-            classID = member.classID,
-            key = row.key,
-            name = manualName(row),
-        }
+        -- The same choice keeps the same selection, so the comparisons
+        -- already made for it stay current when the player comes back.
+        local cacheKey = ("%s/%s/%s"):format(self.core.character, member.classID, row.key)
+        self.selections = self.selections or {}
+        selection = self.selections[cacheKey]
+        if not selection then
+            selection = {
+                owner = self.core.character,
+                classID = member.classID,
+                key = row.key,
+                name = manualName(row),
+            }
+            self.selections[cacheKey] = selection
+        end
     end
     local old = self.manualSelection
     if
@@ -247,8 +255,15 @@ function View:selectPersonalProfile(row)
     then
         return
     end
+    -- Each profile keeps its last scan: coming back to it reuses its
+    -- comparisons and shows its list at once, while the scan checks that
+    -- character, level, gear and build are still the same.
+    local scans = self.profileScans or {}
+    self.profileScans = scans
+    scans[old or "auto"] = self.inventory
     self:clearPersonalSelection()
     self.manualSelection = selection
+    self.inventory = scans[selection or "auto"]
     self.picker:close()
     self:refresh()
 end
@@ -1200,13 +1215,10 @@ function View:readPersonal(service, now)
         local pilot = inventory and inventory.pilot
         local owned, acquire, sourceGroups, pages
         if selection then
+            -- The catalogue groups by slot come from the scan (pilot); the
+            -- copies in bags and bank are the items available now.
             owned, acquire = Suggestions.manualRows(service, inventory, selection), {}
-            pages = personalPages(
-                {},
-                {},
-                self.pageSize - 1,
-                { { heading = L.upgradeManualEstimates, rows = owned } }
-            )
+            pages = personalPages(owned, acquire, self.pageSize - 1)
         else
             owned, acquire, sourceGroups = Suggestions.merge(
                 inventory,
@@ -2474,7 +2486,7 @@ function View:refreshList()
             or caption
     end
     if personal and self.manualSelection and not buildPending and not loading then
-        caption = count == 0 and L.upgradeManualEmpty or L.upgradeManualAdvice
+        caption = count == 0 and L.upgradeManualNone or L.upgradeManualCaption
     end
     -- Row actions belong to the rows only while the list is by slot; by
     -- source the group header carries the action.
@@ -2565,10 +2577,9 @@ function View:refreshList()
             if personal then
                 title, detail, replaces, slot, gain, sourceDetails =
                     personalText(entry, self.core.upgrades, self.manualSelection)
+                -- An estimate says so in its meta line ("stima parziale").
                 if updating then
                     title, replaces, gain = updatingPersonalTitle(entry), "", ""
-                elseif self.manualSelection then
-                    title = L.upgradeManualEstimateRow:format(title)
                 end
             else
                 title, detail, replaces, slot, gain = self:entryText(entry)

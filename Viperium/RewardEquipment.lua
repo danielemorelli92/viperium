@@ -41,8 +41,9 @@ local function better(a, b)
     return byKey(a, b)
 end
 
--- Measure each resolved variant once for the current profile.
-function Rewards.buildCache(rows, measure, current)
+-- Measure each resolved variant once for the current profile. A profile
+-- chosen by hand passes accept: its estimates are never observed.
+function Rewards.buildCache(rows, measure, current, accept)
     local cache = {}
     local variants, keys = {}, {}
     for _, row in ipairs(rows) do
@@ -92,9 +93,9 @@ function Rewards.buildCache(rows, measure, current)
         if
             not comparison
             or not current(comparison)
-            or comparison.dataConfidence ~= "observed"
-            or comparison.partial
-            or comparison.deltaPartial
+            or accept and not accept(comparison)
+            or not accept
+                and (comparison.dataConfidence ~= "observed" or comparison.partial or comparison.deltaPartial)
         then
             variant.verify = not notApplicable
         elseif
