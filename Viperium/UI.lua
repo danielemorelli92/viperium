@@ -354,14 +354,17 @@ function UI:attachMinimap()
         end
     end)
     tooltip(control, L.minimap)
+    -- The own Scaglie balance under the button (board PuntiEvento).
+    self.minimapBalance = Theme.text(control, "badge", colors.goldBright)
+    self.minimapBalance:SetPoint("TOP", control, "BOTTOM", 0, 5)
+    self.minimapBalance:Hide()
     self.minimap = control
     control:SetShown(not (settings and settings.minimapHidden))
     self:refreshGuidamiMinimap(self.rewardRecipeMaterials)
 end
 
 function UI:refreshGuidamiMinimap(professions)
-    local visible = addon.debugBuild
-        and self.minimap
+    local visible = self.minimap
         and professions
         and professions.guidamiStarted
         and professions.owner == self.core.character
@@ -449,8 +452,7 @@ function UI:refreshGuidamiWorldMap(professions)
         end
     end
     if
-        not addon.debugBuild
-        or addon.releaseBlocked
+        addon.releaseBlocked
         or not core:ready()
         or not build
         or build.project ~= addon.project
@@ -657,8 +659,7 @@ function UI:refreshGuidamiObjective(professions)
     self:refreshGuidamiWorldMap(professions)
     local farm = professions and professions.farmingPanel
     local step = professions and professions.farmDiagnostic
-    local available = addon.debugBuild
-        and not addon.releaseBlocked
+    local available = not addon.releaseBlocked
         and self.core:ready()
         and professions
         and professions.owner == self.core.character
@@ -1860,6 +1861,25 @@ function UI:build()
     self:applyRail()
 end
 
+-- The race window and the balance on the minimap button live outside the
+-- main window, so they follow the ticker on every page.
+function UI:refreshRace()
+    if not addon.RaceHud then
+        return
+    end
+    self.raceHud = self.raceHud or addon.RaceHud.new(self)
+    self.raceHud:tick()
+    local core = self.core
+    local now = core.platform:time()
+    if self.minimapBalance and now and now >= (self.minimapBalanceAt or 0) then
+        self.minimapBalanceAt = now + 5
+        local standing = core:ready() and self:scaglieStanding()
+        local balance = standing and standing.balance or 0
+        self.minimapBalance:SetShown(balance > 0)
+        Theme.setText(self.minimapBalance, balance > 0 and addon.ScaglieUI.amount(balance) or "")
+    end
+end
+
 function UI:refresh(guidamiInputsChanged)
     local core = self.core
     local professions = self.rewardRecipeMaterials
@@ -1879,6 +1899,7 @@ function UI:refresh(guidamiInputsChanged)
     then
         self.toast:Hide()
     end
+    self:refreshRace()
     if not self.frame or not self.frame:IsShown() then
         return
     end
@@ -2493,11 +2514,19 @@ function UI:suspendRelease(required)
         self.guidamiWorldMap,
         self.mailOrder,
         self.toast,
+        self.raceHud and self.raceHud.card,
+        self.raceHud and self.raceHud.flight,
+        self.raceHud and self.raceHud.overtaking,
         addon.DebugLog and addon.DebugLog.window,
     }) do
         frame:Hide()
     end
     printLine(L.releaseBlocked:format(self.core.release.current.text, required))
+end
+
+-- The administrator lowered the minimum again: the client starts afresh.
+function UI.releaseRestored()
+    printLine(L.releaseRestored)
 end
 
 function UI:toggle()
@@ -2523,6 +2552,10 @@ function UI:notify(key, subject, points, entry, importance)
     end
     local guild = core.identity and core.identity.key
     if not core:verified() then
+        return
+    end
+    -- The race window already tells its points as they arrive.
+    if key == "noticeCompetitionPoints" and self.raceHud and self.raceHud:tells(subject) then
         return
     end
     local presentation = Notice.presentation(core.settings, key)

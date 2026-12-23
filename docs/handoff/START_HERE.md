@@ -29,8 +29,8 @@ The tested private source reference is `cf244c839a4c61da9a3a6520bcb6da0659f8d69a
 ## Open owner decisions for the first in-game test
 
 1. **Repository visibility and hash exposure.** Decided 2026-12-22: the repository stays public and configured ZIPs come from the `package.yml` workflow; the digest exposure is accepted (see RELEASE.md).
-2. **Guidami in production.** Guidami (Leatherworking planning toward the cap) exists only in debug builds, and its world map overlay only on build 71542. No written decision says whether it should ship in production builds.
-3. **Listener on a suspended client.** Whether a client suspended by the version floor should keep a minimal listener to accept a later rollback (DECISIONS "Addon administrator", open).
+2. **Guidami in production.** Resolved 2026-12-23: Guidami ships in normal builds (DECISIONS "Completing the planned functions"); the owner can revert it. Its world map label still needs build 71542.
+3. **Listener on a suspended client.** Resolved 2026-12-23: a suspended client hears only the administrator's release record and asks for a `/reload`.
 4. **Administrator name.** Confirmed by the owner on 2026-12-22 ("Muzio Visconti"). Confirm that the roster name matches `addon.administratorName` in `Base.lua` exactly, or set `VIPERIUM_ADMINISTRATOR` for the package. With a mismatch nobody is administrator: no Administration page, no policy or floor publication, and no Diagnostics in production.
 5. **Interface number on 71542.** Confirm `GetBuildInfo()` on the live client still reports Interface 16001, as declared in `Viperium.toc`; otherwise the addon loads only as out of date until the TOC is updated.
 

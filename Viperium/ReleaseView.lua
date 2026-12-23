@@ -184,7 +184,14 @@ function View.new(core, frame, heading, openHomeSettings, onGuidamiPreference, w
         return self.layout
     end)
 
-    if addon.debugBuild and core.settings then
+    if core.settings then
+        section(L.optionsRace)
+        row(L.raceHudPreference, function(line)
+            self.racePreference = Theme.toggle(line, function(checked)
+                core.settings.raceHud = checked and true or false
+            end)
+            return self.racePreference
+        end)
         section(L.optionsGuidami)
         row(L.guidamiPreference, function(line)
             self.guidamiPreference = Theme.toggle(line, function(checked)
@@ -257,6 +264,9 @@ function View:refresh(notes)
     local settings = core.settings
     self.preferenceRow:SetShown(settings ~= nil)
     self.preference:SetChecked(settings and settings.hideReleaseNotes ~= true)
+    if self.racePreference then
+        self.racePreference:SetChecked(settings.raceHud ~= false)
+    end
     if self.guidamiPreference then
         self.guidamiPreference:SetChecked(settings.guidamiEnabled ~= false)
     end

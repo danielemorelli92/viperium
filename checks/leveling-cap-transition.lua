@@ -127,7 +127,7 @@ local noop = function() end
 local invalidations = 0
 core.activities.invalidate = function() invalidations = invalidations + 1 end
 core.profiles = {markProfileDirty = noop, announceChange = noop}
-core.private, core.rosterChanged, core.tick = { dirty = noop, tick = noop }, noop, noop
+core.private, core.rosterChanged, core.tick = { dirty = noop, tick = noop, leveled = noop }, noop, noop
 ui.releaseNotices = noop
 core.platform.plain = function(_, value) return value end
 addon.Platform = {new = function() return core.platform end}
@@ -147,6 +147,7 @@ CreateFrame = function()
 end
 SlashCmdList = {}
 C_Timer = {NewTicker = function(_, callback) ticker = callback end}
+addon.PlayedTime = { new = function() return { enter = noop, answered = noop } end }
 assert(loadfile("Viperium/Main.lua"))("Viperium", addon)
 CreateFrame = newFrame
 dispatch(nil, "ADDON_LOADED", "Viperium")

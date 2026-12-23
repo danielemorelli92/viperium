@@ -111,6 +111,44 @@ test("only the administrator sets the release floor, raising or lowering it", fu
     equal(tester.release.blocked.text, "3.0.0")
 end)
 
+test("a suspended client hears only the administrator lowering the floor again", function()
+    local world = World.new()
+    local muzio = world:administrator(world:player("Muzio Visconti", 3))
+    local member = world:player("Tester", 6)
+    local admin = connect(world, muzio, "2.34.6", "2.0.0", false)
+    local tester = connect(world, member, "2.33.3", "2.0.0", false)
+    world:step(28)
+    equal(admin.release:setFloor("2.34.0"), "releaseFloorSaved")
+    world:step(40)
+    equal(tester.release.blocked.text, "2.34.0")
+    -- Also when the suspension comes from the saved policy of a new login.
+    tester = connect(world, member, "2.33.3", "2.0.0", false, tester.db)
+    local restored = 0
+    tester.onReleaseRestored = function()
+        restored = restored + 1
+    end
+    world:step(4)
+    equal(tester.release.blocked.text, "2.34.0")
+    tester:receive(Release.prefix, "V2|P|2.34.6|2.0.0|9|1", "GUILD", member.name)
+    tester:receive(Release.prefix, "V2|P|2.34.6|2.0.0|9|1", "WHISPER", muzio.name)
+    -- Older than the decision in force.
+    tester:receive(Release.prefix, "V2|P|2.34.6|2.0.0|1|1", "GUILD", muzio.name)
+    equal(restored, 0)
+    local sent = #world.traffic
+    equal(admin.release:setFloor("2.33.0"), "releaseFloorSaved")
+    world:step(40)
+    equal(restored, 1)
+    -- Still suspended until the reload, and silent all along.
+    assert(tester.release.blocked and not tester:ready())
+    for index = sent + 1, #world.traffic do
+        assert(world.traffic[index].sender ~= member.name)
+    end
+    tester = connect(world, member, "2.33.3", "2.0.0", false, tester.db)
+    world:step(4)
+    equal(tester.release.blocked, nil)
+    assert(tester:ready())
+end)
+
 test("a stored floor without an administrator revision is discarded", function()
     local world = World.new()
     local muzio = world:administrator(world:player("Muzio Visconti", 3))

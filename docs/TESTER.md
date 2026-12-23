@@ -106,4 +106,18 @@ Segui i passi 1–9 di [TESTING.md](../TESTING.md#battleground-honor-competition
 |---|---|---|
 | 1 | Installa il pacchetto **production** sopra la debug, poi su un'installazione pulita. | Dati e preferenze restano. In Opzioni compare «Operativa». Diagnostica sparisce per chi non è amministratore. |
 | 2 | Gioca una sessione con World of Tools attivo, con raccolta e segnalini sulla mappa. | Nessun conflitto con i segnalini e nessuna funzione doppia. |
-| 3 | Su due client, l'amministratore alza la versione minima con `/vm minimo <x.y.z>` e poi la riabbassa. | Il client sotto il minimo si sospende e resta sospeso anche se il minimo scende dopo: va aggiornato. Il minimo più basso vale solo per i client che non si erano ancora sospesi. |
+| 3 | Su due client, l'amministratore alza la versione minima con `/vm minimo <x.y.z>` e poi la riabbassa. | Il client sotto il minimo si sospende. Quando il minimo scende compare in chat «La tua versione è di nuovo accettata» e `/reload` lo riattiva. Il minimo più basso vale solo per i client che non si erano ancora sospesi. |
+
+## Sessione 6 · Funzioni completate il 23 dicembre (30 minuti)
+
+| Passo | Cosa fare | Esito atteso |
+|---|---|---|
+| 1. Tempo di gioco | Entra con un personaggio e aspetta 30 secondi. Poi scrivi `/played`. | Nei 30 secondi in chat non compare nessuna riga sul tempo di gioco. Con `/played` la riga compare come sempre. |
+| 2. Percorsi | Con un personaggio dell'Orda che ha Alchimia, Forgiatura, Incantamento, Ingegneria o Sartoria sotto il massimo del grado, apri **Progressione › Professioni** e la sua scheda. Prova **Successiva** e **Segui corrente**. | Vedi la ricetta della tappa, quante crearne (stima), i materiali con quelli in borsa e le tre tappe dopo. I nomi dei materiali si caricano entro pochi secondi. |
+| 3. Dove impararla | Su una ricetta che non hai, controlla la riga «Dove impararla» e premi il pulsante della mappa. | La mappa si apre sulla zona giusta e il PNG vende o insegna davvero quella ricetta. **Riporta** ogni PNG sbagliato. |
+| 4. Riquadro della gara | Crea una gara pubblica breve con premi 100, 50 e 25, iscrivi due personaggi e assegna punti a entrambi. Chiudi Viperium. | Compare il riquadro con punti, posto, distacco, Scaglie in palio e tempo. I nuovi punti volano verso il riquadro. Al sorpasso compare «Ora sei 1°!» per circa due secondi. |
+| 5. Posizione | Trascina il riquadro dal titolo, poi `/reload`. Chiudilo con la X. | Resta dove l'hai messo. Dopo la X non torna per quella gara fino al prossimo ingresso. |
+| 6. Gara nascosta | Ripeti il passo 4 con una gara «Nascosta». | Il riquadro mostra solo i tuoi punti e «Classifica nascosta fino alla fine». |
+| 7. Guidami | Sul pacchetto **production**, con un Leatherworker, apri **Progressione › Professioni › Conciatura**. | Il pulsante **Guidami** c'è e funziona come nella versione debug. |
+
+**Riporta:** eventuali errori Lua, uno screenshot del riquadro in gioco e i PNG o le quantità che non tornano.

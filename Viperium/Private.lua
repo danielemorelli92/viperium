@@ -556,7 +556,27 @@ function Private:played(total, levelTime)
         if addon.isInteger(level, 1, 255) then
             record.playedByLevel = type(record.playedByLevel) == "table" and record.playedByLevel or {}
             record.playedByLevel[level] = levelTime
+            self.levelPlayed =
+                { record = record, level = level, seconds = levelTime, at = self.platform:time() }
         end
+    end
+end
+
+-- Closes the time of the level just finished: the last native value plus the
+-- time since it was read. Unknown when no value was read at that level.
+function Private:leveled(level)
+    local last, now = self.levelPlayed, self.platform:time()
+    self.levelPlayed = nil
+    if
+        last
+        and last.at
+        and now
+        and now >= last.at
+        and last.record == self:record()
+        and level == last.level + 1
+    then
+        last.record.playedByLevel[last.level] = last.seconds + math.floor(now - last.at)
+        self.levelPlayed = { record = last.record, level = level, seconds = 0, at = now }
     end
 end
 

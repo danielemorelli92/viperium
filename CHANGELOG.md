@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Progressione › Professioni has a full route from 1 to 300 for Alchemy, Blacksmithing, Enchanting, Engineering and Tailoring: the recipe to craft now, the average number of crafts left, the materials still to get against your bags, where the recipe is learned (trainer of your city, vendor, creature or quest, with the map when the zone is known) and the next three steps. "Precedente" and "Successiva" browse the steps ahead. The numbers are averages from community guides.
+- New race window (board PuntiEvento): while a competition you joined runs, a small movable window shows your points, your place, the distance from the first, the Scaglie at stake for that place and the time left. New points fly to it and stay listed below for a few seconds; an overtaking shows a short banner. A hidden competition shows only your own points. Impostazioni › Opzioni turns it off; its points no longer show a second popup.
+- Your Scaglie balance appears under the minimap button.
+- Guidami is part of normal builds, no longer of debug builds only.
+- Played time (total and per level) is read once per login without the chat line of /played. It stays private and has no page.
+- A client suspended by the minimum version hears the administrator lower it again and asks for a /reload; it no longer needs an upgrade in that case.
+
 ## 3.0.9
 
 - Equipaggiamento › Per me with a build chosen by hand gives the same kinds of suggestions as the automatic build: weapons (main hand, off hand, ranged/relic, only kinds you have trained, with your own dual wield and the oils and stones on your weapons), bags by capacity, journal quest rewards, artisan offers ("Artigiani") and guild listings, each scored for the chosen build. A trinket or weapon whose "Use:" or "Equip:" effect cannot be valued is at most a "stima parziale" from its stats, as in the automatic build. The caption reads "Stime per il profilo scelto".

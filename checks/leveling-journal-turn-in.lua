@@ -167,7 +167,7 @@ local now = 200
 platform.time = function() return now end
 core.roster = {members = {[core.character] = {classID = 1, raceID = 8}}}
 core.groups = {level = function() return level end}
-core.tick, core.private, ui.releaseNotices = noop, {tick = noop}, noop
+core.tick, core.private, ui.releaseNotices = noop, {tick = noop, leveled = noop}, noop
 core.activities = service
 addon.Platform = {new = function() return platform end}
 addon.Core = {new = function() return core end}
@@ -184,6 +184,7 @@ CreateFrame = function()
 end
 SlashCmdList = {}
 C_Timer = {NewTicker = function(_, callback) ticker = callback end}
+addon.PlayedTime = { new = function() return { enter = noop, answered = noop } end }
 assert(loadfile("Viperium/Main.lua"))("Viperium", addon)
 CreateFrame = create
 dispatch(nil, "ADDON_LOADED", "Viperium")

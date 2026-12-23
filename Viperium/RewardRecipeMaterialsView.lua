@@ -969,8 +969,13 @@ local function nextStepLine(platform, profile, faction, level, skill, capital)
     zone = zone and addon.Widgets.display(zone)
     local chip = skill.farmingSkinning and { "gold", L.professionChips.guided } or nil
     local recipe = progress.recipe and addon.Widgets.display(progress.recipe.name)
+    if progress.route then
+        chip = { "gold", L.professionChips.route }
+    end
     if state == "complete" then
         return next.complete, { "green", L.professionChips.complete }
+    elseif state == "disenchant" then
+        return next.disenchant, chip
     elseif (state == "craft" or state == "cookingPractice" or state == "firstAidStarter") and recipe then
         return next.craft:format(recipe), chip
     elseif state == "gather" and progress.npc then
@@ -1437,6 +1442,13 @@ function View:previewItemInfoUpdated(item)
     if not item then
         return
     end
+    if self.routeRequests and self.routeRequests[item] then
+        -- Asked once: an item the client does not know keeps its number.
+        self.routeRequests[item] = false
+        if self.pane:IsVisible() then
+            self:refresh(true)
+        end
+    end
     if item == self.previewItem then
         leatherItemIcon(self.core.platform, self.recipeRow, item)
     end
@@ -1457,9 +1469,9 @@ function View:previewItemInfoUpdated(item)
     end
 end
 
-local function leatherRecipeLearned(platform, recipes, recipeID)
-    local group = recipes and recipes[165] and recipes[165].values
-    local learned = addon.RecipeReader and addon.RecipeReader.learnedState(platform, 165, recipeID)
+local function recipeLearned(platform, recipes, skillID, recipeID)
+    local group = recipes and recipes[skillID] and recipes[skillID].values
+    local learned = addon.RecipeReader and addon.RecipeReader.learnedState(platform, skillID, recipeID)
     if learned == nil and group and group[recipeID] then
         return true
     end
@@ -1489,7 +1501,7 @@ end
 function View:presentLeatherPreview(skill, recipes, route)
     local recipe, preview = route.recipe, route.preview
     local platform = self.core.platform
-    local learned = leatherRecipeLearned(platform, recipes, recipe.id)
+    local learned = recipeLearned(platform, recipes, 165, recipe.id)
     local lines = {}
     if skill.maximum <= route.minimum then
         lines[#lines + 1] = L.rewardLeatherRouteCap:format(skill.maximum)
@@ -1526,6 +1538,125 @@ function View:presentLeatherPreview(skill, recipes, route)
         #materials > 0 and (L.rewardLeatherPreviewMaterials .. "\n" .. table.concat(materials, " · ")) or ""
     )
     self:layout()
+end
+
+local function routeStepName(row)
+    return row.disenchant and L.professionRouteDisenchantStep or addon.Widgets.display(row.name)
+end
+
+-- Where the recipe of a route step is learned: "Dove impararla · ...".
+local function routeLearning(platform, step, place)
+    local recipe = step.recipe
+    local parts = { L.professionRouteLearnType[recipe.source] }
+    if recipe.pattern then
+        local pattern = addon.NameCatalog.itemName(platform, recipe.pattern)
+        parts[#parts + 1] = pattern and addon.Widgets.display(pattern)
+    end
+    parts[#parts + 1] = place and place.npc
+    local zone = place and (destinationName(platform, place.map) or L.professionRoutePlaces[place.place])
+    if zone then
+        parts[#parts + 1] = addon.Widgets.display(zone)
+    end
+    local line = L.rewardLeatherLearnWhere .. " · " .. table.concat(parts, " · ")
+    if place and place.note then
+        line = line .. "\n" .. L.professionRouteNotes[place.note]
+    end
+    return line
+end
+
+-- A step of the leveling routes (ProfessionRoutes): what to craft, the
+-- average materials still needed against the bags, where the recipe is
+-- learned and the steps that follow.
+function View:presentRoute(skill, step, recipes, stock)
+    local platform, routes = self.core.platform, addon.ProfessionRoutes
+    local inspecting = step.index ~= step.current
+    self.routeButtons[1]:SetEnabled(step.index > step.current)
+    self.routeButtons[2]:SetEnabled(inspecting)
+    self.routeButtons[3]:SetEnabled(step.index < step.last)
+    Theme.setText(
+        self.routeCaption,
+        (inspecting and L.rewardLeatherRoutePreview or L.rewardLeatherRouteFollowing):format(
+            step.index,
+            step.last,
+            step.minimum,
+            step.target
+        )
+    )
+    local lines, evidence, result = {}, { skill = skill }, nil
+    if step.disenchant then
+        lines[#lines + 1] = L.professionRouteDisenchant:format(step.target)
+    else
+        local recipe = step.recipe
+        local learned = recipeLearned(platform, recipes, skill.id, recipe.id)
+        if learned ~= true and recipe.source ~= "known" then
+            local place = routes.learnAt(step, self.capital)
+            lines[#lines + 1] = learned == false and L.rewardLeatherRouteUnlearned
+                or L.rewardLeatherRouteUnobserved
+            lines[#lines + 1] = routeLearning(platform, step, place)
+            if place and place.map then
+                evidence.state, evidence.source = "trainer", place
+                evidence.map, evidence.trainer = place.map, place.npc
+            end
+        end
+        result = { recipe = { id = recipe.id, name = recipe.name } }
+        if step.remaining then
+            result.target, result.craftCount, result.estimatedCraftCount = step.finish, step.remaining, true
+        end
+        result.reagents = {}
+        for index, reagent in ipairs(step.materials) do
+            local have = stock(reagent[1])
+            result.reagents[index] = {
+                id = reagent[1],
+                need = reagent[2],
+                have = addon.isInteger(have, 0, 10000000) and have or nil,
+            }
+        end
+    end
+    if skill.maximum <= step.minimum then
+        table.insert(lines, 1, L.rewardLeatherRouteCap:format(skill.maximum))
+    elseif skill.maximum < step.target then
+        lines[#lines + 1] = L.professionRouteRank:format(skill.maximum)
+    end
+    if not inspecting and step.recipe then
+        local live = addon.RewardRecipeMaterials.nextPoints(skill, self.capture, stock, step.recipe.id)
+        local other = live and (live.state == "covered" and live.recipe or live.coveredAlternative)
+        if other and other.id ~= step.recipe.id then
+            lines[#lines + 1] = L.professionRouteCovered:format(addon.Widgets.display(other.name))
+        end
+    end
+    local following = {}
+    for _, row in ipairs(routes.following(skill.id, step.index, 3)) do
+        following[#following + 1] = L.professionRouteNext:format(row.minimum, routeStepName(row))
+    end
+    if #following > 0 then
+        lines[#lines + 1] = L.professionRouteThen .. "\n" .. table.concat(following, "\n")
+    end
+    self:presentEvidence(evidence, result, recipes)
+    for _, reagent in ipairs(result and result.reagents or {}) do
+        self:requestRouteItem(reagent.id)
+    end
+    Theme.setText(
+        self.stepCaption,
+        step.disenchant and L.rewardProfessionNextStep or L.rewardCraftBatchDetails
+    )
+    Theme.setText(self.body, table.concat(lines, "\n"))
+    self.step:SetShown(#lines > 0)
+    self.details:Hide()
+    self.materials:Hide()
+    self:layout()
+end
+
+-- Names of materials never seen by the client load on request.
+function View:requestRouteItem(item)
+    local platform = self.core.platform
+    local request = platform.api.C_Item and platform.api.C_Item.RequestLoadItemDataByID
+    self.routeRequests = self.routeRequests or {}
+    if type(request) == "function" and self.routeRequests[item] == nil then
+        if not addon.NameCatalog.itemName(platform, item) then
+            self.routeRequests[item] = true
+            platform:read(request, item)
+        end
+    end
 end
 
 function View:refreshGuardianSources()
@@ -1684,8 +1815,7 @@ function View:presentLeatherMaterialPlan(skill, route, recipes, stock)
 end
 
 local function farmingAvailable(skill, faction)
-    return addon.debugBuild
-        and addon.FarmLeatherworkingSlice
+    return addon.FarmLeatherworkingSlice
         and faction == "Horde"
         and skill
         and skill.id == 165
@@ -1802,8 +1932,7 @@ function View:setGuidamiActive(enabled, refresh, keepStep)
     if
         enabled
         and (
-            not addon.debugBuild
-            or self.owner ~= self.core.character
+            self.owner ~= self.core.character
             or self.guild ~= self.core.guild
             or self.core.settings and self.core.settings.guidamiEnabled == false
         )
@@ -2010,7 +2139,7 @@ function View:presentFarmingRoute(farm, coverage, skill, faction)
         local source = not band.beyondCap
             and not (step and step.materials)
             and route
-            and leatherRecipeLearned(platform, self.recipes, band.recipe.id) == false
+            and recipeLearned(platform, self.recipes, 165, band.recipe.id) == false
             and leatherLearningSource(platform, route)
         local title, detail = name
         if band.beyondCap then
@@ -2509,7 +2638,7 @@ function View:recipeReadStep(skill, route, current, recipeName)
         end
     end
     if not recipe then
-        if leatherRecipeLearned(platform, self.recipes, route.recipe.id) == true then
+        if recipeLearned(platform, self.recipes, 165, route.recipe.id) == true then
             -- Learned, but not among the crafts that still give points.
             return L.farmCheckRecipe:format(recipeName, profession), nil
         end
@@ -3283,6 +3412,16 @@ function View:refresh(force)
         self:presentCombined(
             localUnlocks(model.combinedStep(profile, faction, level, bagStock), self.capital)
         )
+        return
+    end
+    local routes = addon.ProfessionRoutes
+    local routeStep = routes
+        and selected.rank ~= selected.maximum
+        and routes.step(selected, faction, self.inspectedStage)
+    if routeStep then
+        self.route = routeStep
+        self.routeNav:Show()
+        self:presentRoute(selected, routeStep, recipes, bagStock)
         return
     end
     local progress = model.localProgress(

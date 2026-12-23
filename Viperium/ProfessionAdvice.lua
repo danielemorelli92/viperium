@@ -474,6 +474,13 @@ function Advice.recipeTrainer(id, skill, npc, capital)
     return choice and trainerPoint(choice)
 end
 
+-- The trainer of the last rank, which no capital teaches for some
+-- professions (Enchanting: Annora, inside Uldaman).
+function Advice.seniorTrainer(id)
+    local row = trainers[id] and trainers[id][3]
+    return row and { map = row[1], npc = row[2] }
+end
+
 function Advice.rankEntry(id)
     return rankRegistry[id]
 end

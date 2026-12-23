@@ -395,6 +395,14 @@ function RecipeMaterials.progress(profile, faction, level, id)
             return result
         end
     end
+    -- The five crafting professions with a leveling route.
+    local routes = addon.ProfessionRoutes
+    local step = routes and routes.available(skill, faction) and routes.step(skill, faction)
+    if step and skill.rank < skill.maximum then
+        result.state = step.disenchant and "disenchant" or "craft"
+        result.recipe, result.route = step.recipe, step
+        return result
+    end
     if faction == "Horde" and id == 129 and skill.maximum == 75 and addon.isInteger(skill.rank, 1, 39) then
         result.state = "firstAidStarter"
         result.recipe = { id = 3275, name = "Linen Bandage" }

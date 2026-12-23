@@ -46,6 +46,7 @@ TrainingReader.lua
 ReputationReader.lua
 ReputationGuide.lua
 Private.lua
+PlayedTime.lua
 TechnicalLog.lua
 Notifications.lua
 NoticeSession.lua
@@ -104,6 +105,7 @@ SignalReader.lua
 ActivityReader.lua
 QuestZones.lua
 ProfessionAdvice.lua
+ProfessionRoutes.lua
 DungeonLoot.lua
 DungeonLootModel.lua
 RewardEvidence.lua
@@ -187,6 +189,7 @@ ActivityDetails.lua
 ActivitiesView.lua
 DungeonLootView.lua
 GuidamiFrame.lua
+RaceHud.lua
 UI.lua
 Commands.lua
 LiveSurfaceChecks.lua

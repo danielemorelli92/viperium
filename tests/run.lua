@@ -655,6 +655,85 @@ test("private bag, bank, and play statistics retain partial data and remain per 
     equal(played, 500)
 end)
 
+test("played time is read once per login without the native chat line", function()
+    local timers, requests = {}, 0
+    local function window(registered)
+        return {
+            registered = registered,
+            IsEventRegistered = function(self)
+                return self.registered
+            end,
+            RegisterEvent = function(self)
+                self.registered = true
+            end,
+            UnregisterEvent = function(self)
+                self.registered = false
+            end,
+        }
+    end
+    local api = {
+        NUM_CHAT_WINDOWS = 2,
+        ChatFrame1 = window(true),
+        ChatFrame2 = window(false),
+        RequestTimePlayed = function()
+            requests = requests + 1
+        end,
+        C_Timer = {
+            After = function(delay, run)
+                timers[#timers + 1] = { delay = delay, run = run }
+            end,
+        },
+    }
+    local reader = addon.PlayedTime.new(addon.Platform.new(api))
+    reader:enter()
+    reader:enter()
+    equal(#timers, 1)
+    timers[1].run()
+    equal(requests, 1)
+    equal(api.ChatFrame1.registered, false)
+    equal(reader:request(), false)
+    reader:answered()
+    equal(timers[3].delay, 0)
+    timers[3].run()
+    -- Only the window that listened listens again.
+    equal(api.ChatFrame1.registered, true)
+    equal(api.ChatFrame2.registered, false)
+    -- A lost answer gives the chat back too.
+    assert(reader:request())
+    equal(api.ChatFrame1.registered, false)
+    timers[#timers].run()
+    equal(api.ChatFrame1.registered, true)
+    api.RequestTimePlayed = nil
+    equal(reader:request(), false)
+    equal(api.ChatFrame1.registered, true)
+end)
+
+test("a level up closes the played time of the level just finished", function()
+    local world = World.new()
+    local player = world:player("Private", 6)
+    local api, level = world:api(player), 31
+    api.UnitLevel = function()
+        return level
+    end
+    local private = addon.Private.new(addon.Platform.new(api), {})
+    private:enter()
+    private:leveled(32)
+    equal(private:record().playedByLevel, nil)
+    world.now = 10
+    private:played(500, 20)
+    world.now = 70
+    level = 32
+    private:leveled(32)
+    equal(private:record().playedByLevel[31], 80)
+    world.now = 100
+    private:leveled(33)
+    equal(private:record().playedByLevel[32], 30)
+    -- A skipped level proves nothing about the one before.
+    private:leveled(35)
+    equal(private:record().playedByLevel[34], nil)
+    equal(private:record().playedByLevel[33], nil)
+end)
+
 test("profile whispers retry lost chunks and relay original observations through a local alt", function()
     local world = World.new()
     local owner, alt = world:player("Owner", 1), world:player("Local Alt", 6)
@@ -1712,6 +1791,7 @@ assert(loadfile("tests/milestone09.lua"))(addon, World, equal, test)
 assert(loadfile("tests/notifications.lua"))(addon, equal, test)
 assert(loadfile("tests/crafting.lua"))(addon, World, equal, test)
 assert(loadfile("tests/services.lua"))(addon, World, equal, test)
+assert(loadfile("tests/profession_routes.lua"))(addon, equal, test)
 assert(loadfile("tests/reputations.lua"))(addon, equal, test)
 assert(loadfile("tests/upgrades.lua"))(addon, World, equal, test)
 assert(loadfile("tests/recipes.lua"))(addon, World, equal, test)
@@ -1726,6 +1806,7 @@ assert(loadfile("tests/battleground_honor.lua"))(addon, World, equal, test)
 assert(loadfile("tests/tournaments.lua"))(addon, World, equal, test)
 assert(loadfile("tests/tournament_links.lua"))(addon, World, equal, test)
 assert(loadfile("tests/scaglie.lua"))(addon, World, equal, test)
+assert(loadfile("tests/race_hud.lua"))(addon, World, equal, test)
 -- Returns the evidence fixtures again with UI renderers for ui_smoke.lua.
 local personalEvidence = assert(loadfile("tests/upgrade_evidence.lua"))(addon, World, equal, test)
 assert(loadfile("tests/upgrade_profiles.lua"))(addon, World, equal, test)

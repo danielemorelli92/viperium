@@ -78,6 +78,9 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | `RewardExperience`, `RewardAccess`, `RewardDalaran`, `RewardWorldSources`, `RewardEvidence` and their views | Progressione → Esperienza and Attunement: quests to do and turn in, confirmed access chains and reputation sources, from observations of the current character only. |
 | `RewardRecipeMaterials`, `ProfessionAdvice` | Progressione → Professioni: rank, next unlock, readable skill-up recipes and materials. |
 | `FarmSlicePlanner`, `FarmLeatherworkingSlice`, `FarmZoneMap`, `RewardRecipeMaterialsView` | The Leatherworking farm plan toward the cap and the Guidami route (current stop, vendor point, minimap and world map overlays). Pure planning is separate from the view; no tracking API is written. |
+| `ProfessionRoutes` | The 1–300 leveling routes of the five crafting professions without a farm plan: data and pure step logic, shown by `RewardRecipeMaterialsView`. |
+| `RaceHud` | The race window over the game: reads the running joined competition from the local ledger and presents it; writes only its own place in the private record. |
+| `PlayedTime` | One silent played-time request per login, recorded by `Private`. |
 | `Notifications`, `NoticeSession` | Per-character notice history with high, medium and low tiers, category preferences, combat deferral and the offline summary. |
 | `TechnicalLog` | Per-character log of technical faults, shown on the Diagnostics page (administrator or debug builds only). |
 | `Release`, `ReleaseView` | Release envelope, minimum floor and the "Novità di Viperium" notes of the current major. |

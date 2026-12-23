@@ -500,7 +500,7 @@ The 3.0.0 line has not been loaded in a client yet: compared with 2.30.1 the she
 | 4 · Battlegrounds | [Battleground Honor competitions](#battleground-honor-competitions-owner-2026-12-21) steps 1–9, including every instance ID (Darkspear Islands 2997 expected) | T18b |
 | 5 · Release candidate | Production package over the debug one and on a clean install (data kept, Diagnostics hidden from non-administrators); World of Tools coexistence; `/vm minimo` raised and lowered on two clients; CurseForge only after owner approval | T21, T22, T23, T24 |
 
-Minimap right click: the code (`UI:attachMinimap`) opens the **Notifiche** page, as RC.15 and RC.19 expect. The tooltip string `L.minimap` still reads "Destro: impostazioni notifiche"; the page opens on the notice list, with the preferences as a second view of the same page. Report the tooltip wording as a known text mismatch, not as a click failure.
+Minimap right click opens the **Notifiche** page, as its tooltip ("Destro: notifiche"), RC.15 and RC.19 expect.
 
 ## Personal progression advice
 
@@ -614,3 +614,7 @@ In game, with the default UI scale and then with UI scale 0.64 (Opzioni di siste
 5. Gilda › Membri and Annunci: each member shows a round class emblem; a member of unknown class keeps the initial.
 6. Attunement, Reputazioni (a faction), Bottini and a calendar event whose place names a dungeon (for example "Maraudon"): a picture on top. On the minimum window size the event detail hides its picture and keeps the description visible.
 
+
+## Planned functions completed on 2026-12-23
+
+Automated: `tests/profession_routes.lua`, `tests/race_hud.lua`, "a suspended client hears only the administrator…" in `tests/releases.lua`, the played time tests in `tests/run.lua`, the Guidami modes of `checks/farm-inventory-gate.lua` on a normal build, and the previews `progressione-professioni-alchimia`, `-sartoria`, `-incantamento`, `gara-riquadro` and `gara-sorpasso`. The client steps are session 6 of [docs/TESTER.md](docs/TESTER.md), **NOT RUN**.

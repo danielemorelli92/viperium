@@ -1384,4 +1384,117 @@ function Fixtures.views(ui, client)
     return list
 end
 
+-- Professioni: the leveling routes of the crafting professions, on a step
+-- learned from a trainer, one from a vendor and the disenchanting one.
+local routeViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = routeViews(ui, client)
+    local core, saved = ui.core, nil
+    local function route(name, id, label, rank, maximum)
+        list[#list + 1] = {
+            name = name,
+            page = "rewardRecipeMaterials",
+            open = function()
+                if not ui.frame:IsShown() then
+                    ui:show()
+                end
+                ui:navigate("rewardRecipeMaterials")
+                local profile = core.profiles:localProfile(core.character)
+                saved = profile.professions
+                profile.professions = {
+                    values = {
+                        { slot = 1, id = id, name = label, rank = rank, maximum = maximum },
+                    },
+                }
+                local view = ui.rewardRecipeMaterials
+                view.selectedSkill = id
+                view:refresh(true)
+                client.settle()
+            end,
+            after = function()
+                core.profiles:localProfile(core.character).professions = saved
+                local view = ui.rewardRecipeMaterials
+                view.selectedSkill = nil
+                view:refresh(true)
+                client.settle()
+            end,
+        }
+    end
+    route("progressione-professioni-alchimia", 171, "Alchimia", 96, 150)
+    route("progressione-professioni-sartoria", 197, "Sartoria", 262, 300)
+    route("progressione-professioni-incantamento", 333, "Incantamento", 8, 75)
+    return list
+end
+
+-- The race window over the game: a public hunt in progress with prizes,
+-- its latest gains, and the overtaking banner.
+local raceViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = raceViews(ui, client)
+    local core, key = ui.core, nil
+    local function race(name, root)
+        list[#list + 1] = {
+            name = name,
+            page = "competitions",
+            root = root,
+            open = function()
+                if ui.frame:IsShown() then
+                    ui:toggle()
+                end
+                local at = core.platform:serverTime()
+                local me, rivals = core.character, {}
+                for guid in pairs(core.roster.members) do
+                    if guid ~= me then
+                        rivals[#rivals + 1] = guid
+                    end
+                end
+                table.sort(rivals)
+                local event = {
+                    id = ("a"):rep(16),
+                    owner = rivals[1],
+                    title = "Caccia nelle Paludi",
+                    start = at - 1065,
+                    duration = 60,
+                    kind = 5,
+                    zone = 0,
+                    teams = 0,
+                    prizes = { 100, 50, 25 },
+                    rules = { { id = 1, points = 2 }, { id = 2, points = 1 } },
+                }
+                local record = { event = event, players = {}, ledger = {}, index = {}, pending = {} }
+                key = Fixtures.context.addon.CompetitionModel.key(event)
+                local function score(target, delta, rule)
+                    local sequence = #record.ledger + 1
+                    record.players[target] = record.players[target] or { at = at - 1000, team = 0 }
+                    record.ledger[sequence] = { target = target, delta = delta, rule = rule }
+                    record.index["entry" .. sequence] = sequence
+                end
+                score(rivals[1], 34, 1)
+                score(rivals[2], 21, 1)
+                score(me, 19, 1)
+                core.guild.competitions[key] = record
+                ui.raceHud:tick()
+                score(me, 1, 2)
+                score(me, 1, 3)
+                score(me, 2, 1)
+                ui.raceHud:tick()
+                client.settle()
+            end,
+            after = function()
+                core.guild.competitions[key] = nil
+                ui.raceHud:tick()
+                ui:show()
+                client.settle()
+            end,
+        }
+    end
+    race("gara-riquadro", function()
+        return ui.raceHud.card
+    end)
+    race("gara-sorpasso", function()
+        return ui.raceHud.overtaking
+    end)
+    return list
+end
+
 return Fixtures

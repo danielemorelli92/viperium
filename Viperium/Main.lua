@@ -1,7 +1,7 @@
 local name, addon = ...
 local frame = CreateFrame("Frame")
 local platform = addon.Platform.new(_G)
-local core, ui, private, ticker
+local core, ui, private, playedTime, ticker
 
 function addon.startBgAutoDiagnostic(session)
     if addon.debugBuild ~= true or addon.releaseBlocked or session.bgAutoDiagnostic then
@@ -76,6 +76,9 @@ local function initialize(loadedName)
     end
     ui = addon.UI.new(core)
     core.onReleaseBlocked = suspend
+    core.onReleaseRestored = function()
+        ui.releaseRestored()
+    end
     -- The login preload works a slice every frame until it is over.
     local preload = core.preload
     if preload then
@@ -90,6 +93,7 @@ local function initialize(loadedName)
         end)
     end
     private = core.private
+    playedTime = addon.PlayedTime.new(platform)
     local api = platform.api
     if type(api.hooksecurefunc) == "function" and type(api.SendMail) == "function" then
         platform:read(api.hooksecurefunc, "SendMail", function(recipient, subject)
@@ -227,7 +231,7 @@ local function craftingContextChanged()
 end
 
 local function zoneContextChanged()
-    if addon.debugBuild and addon.FarmLeatherworkingSlice then
+    if addon.FarmLeatherworkingSlice then
         core.farmLocalMap = addon.FarmLeatherworkingSlice.readStarterMap(platform)
     end
     craftingContextChanged()
@@ -267,6 +271,7 @@ local handlers = {
         core.activities:invalidate()
         addon.BattlegroundHonor.maintain(core.competitions, platform:serverTime())
         private:enter()
+        playedTime:enter()
         zoneContextChanged()
         if core.build.project == addon.project then
             ui:attachMinimap()
@@ -287,6 +292,7 @@ local handlers = {
     end,
     TIME_PLAYED_MSG = function(_, total, level)
         private:played(platform:plain(total), platform:plain(level))
+        playedTime:answered()
     end,
     BANKFRAME_OPENED = function()
         private:bank(true)
@@ -476,8 +482,7 @@ local handlers = {
         data = platform:plain(data)
         core.upgrades:recordCraft(data)
         if
-            addon.debugBuild
-            and type(data) == "table"
+            type(data) == "table"
             and platform:plain(data.isEnchant) == false
             and addon.isInteger(platform:plain(data.quantity), 1, 100000)
         then
@@ -533,7 +538,8 @@ local handlers = {
     GUILD_ROSTER_UPDATE = function()
         core:rosterChanged(false)
     end,
-    PLAYER_LEVEL_UP = function()
+    PLAYER_LEVEL_UP = function(_, level)
+        private:leveled(platform:plain(level))
         reputationChanged()
         rewardAccessChanged()
         talentChanged()
@@ -635,11 +641,14 @@ frame:SetScript("OnEvent", function(_, event, ...)
         if handler then
             handler(event, ...)
         end
-        if addon.debugBuild and guidamiEvents[event] then
+        if guidamiEvents[event] then
             core.guidamiInputsChanged = true
         end
         if not addon.releaseBlocked and addon.LiveChecks and _G.ViperiumTestReport then
             addon.LiveChecks.observe(_G.ViperiumTestReport, core, event, ...)
         end
+    elseif core and event == "CHAT_MSG_ADDON" then
+        -- Suspended: Transport passes on only the administrator's release record.
+        handlers[event](event, ...)
     end
 end)

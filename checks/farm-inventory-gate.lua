@@ -769,10 +769,11 @@ if arg[2] == "guidami-minimap" then
     assert(not view.farmingEnabled)
     preference:Click()
     assert(minimapButton:IsShown() and not view.farmingEnabled)
+    -- Normal builds carry Guidami too.
     addon.debugBuild = false
     ui:refreshGuidamiMinimap(view)
-    assert(not minimapButton:IsShown())
-    print("PASS Guidami minimap: explicit start, pause/resume closed without replan, next step, OFF/ON and normal guard")
+    assert(minimapButton:IsShown())
+    print("PASS Guidami minimap: explicit start, pause/resume closed without replan, next step, OFF/ON and normal build")
     return
 end
 
@@ -807,14 +808,14 @@ if arg[2] == "guidami-preference" then
     farm.toggle:Click()
     assert(view.farmingEnabled and farm.toggle.text == "Smetti di guidarmi")
 
+    -- Normal builds carry Guidami and its preference too.
     addon.debugBuild = false
-    pants.name = "Nightscape Pants"
     ui.options = nil
     ui:navigate("options")
-    assert(not ui.activeView.guidamiPreference)
+    assert(ui.activeView.guidamiPreference)
     ui:navigate("rewardRecipeMaterials")
-    assert(view.legacyGuide:IsShown() and not farm.frame:IsShown())
-    print("PASS Guidami preference: default, stop with guide closed, saved OFF, explicit start after ON, normal mode")
+    assert(farm.frame:IsShown() and not view.legacyGuide:IsShown())
+    print("PASS Guidami preference: default, stop with guide closed, saved OFF, explicit start after ON, normal build")
     return
 end
 

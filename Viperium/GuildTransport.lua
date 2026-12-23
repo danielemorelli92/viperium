@@ -149,7 +149,11 @@ end
 
 function Transport.receive(core, prefix, packet, channel, sender)
     local route = routes[prefix]
-    if not route or (channel ~= "GUILD" and channel ~= "WHISPER") or core.release.blocked then
+    if core.release.blocked then
+        core.release:listen(prefix, packet, channel, sender)
+        return
+    end
+    if not route or (channel ~= "GUILD" and channel ~= "WHISPER") then
         return
     end
     local required = core.release.required
