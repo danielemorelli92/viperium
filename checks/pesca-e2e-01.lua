@@ -5,43 +5,21 @@ bit = bit or bit32
 local function noop() end
 local function frame()
     local methods = {
-        Show = function(self)
-            self.shown = true
-        end,
-        Hide = function(self)
-            self.shown = false
-        end,
-        SetShown = function(self, value)
-            self.shown = not not value
-        end,
-        IsShown = function(self)
-            return self.shown == true
-        end,
-        SetEnabled = function(self, value)
-            self.enabled = value
-        end,
-        SetText = function(self, value)
-            self.text = value
-        end,
-        GetText = function(self)
-            return self.text
-        end,
-        GetWidth = function()
-            return 850
-        end,
-        GetHeight = function()
-            return 600
-        end,
-        SetScript = function(self, event, callback)
-            self.scripts[event] = callback
-        end,
+        Show = function(self) self.shown = true end,
+        Hide = function(self) self.shown = false end,
+        SetShown = function(self, value) self.shown = not not value end,
+        IsShown = function(self) return self.shown == true end,
+        SetEnabled = function(self, value) self.enabled = value end,
+        SetText = function(self, value) self.text = value end,
+        GetText = function(self) return self.text end,
+        GetWidth = function() return 850 end,
+        GetHeight = function() return 600 end,
+        SetScript = function(self, event, callback) self.scripts[event] = callback end,
     }
     methods.CreateFontString, methods.CreateTexture = frame, frame
-    return setmetatable({ scripts = {}, shown = true }, {
-        __index = function(_, key)
-            return methods[key] or (key:match("^[A-Z]") and noop) or nil
-        end,
-    })
+    return setmetatable({scripts = {}, shown = true}, {__index = function(_, key)
+        return methods[key] or (key:match("^[A-Z]") and noop) or nil
+    end})
 end
 
 CreateFrame = frame
@@ -59,9 +37,7 @@ local function click(control)
 end
 local function findButton(parent, title)
     for _, control in ipairs(buttons) do
-        if control.parent == parent and control.text == title then
-            return control
-        end
+        if control.parent == parent and control.text == title then return control end
     end
     error("Missing button: " .. title)
 end
@@ -75,81 +51,18 @@ addon.Theme.surface = function(parent, onClick)
     buttons[#buttons + 1] = control
     return control
 end
-addon.Widgets = {
-    button = button,
-    itemIcon = noop,
-    setItem = noop,
-    display = function(value)
-        return value
-    end,
-    span = noop,
-}
-addon.LoadingView = {
-    new = function()
-        return { pane = frame(), set = noop }
-    end,
-}
-addon.NamePicker = {
-    new = function()
-        return { close = noop }
-    end,
-    caption = noop,
-    dropdown = frame,
-    upcoming = function()
-        return {}
-    end,
-}
-addon.DatePicker = {
-    new = function()
-        return {
-            set = noop,
-            close = noop,
-            field = function()
-                return { frame = frame(), set = noop }
-            end,
-            frame = frame(),
-        }
-    end,
-}
-addon.CalendarForm = {
-    new = function()
-        return { frame = frame() }
-    end,
-}
+addon.Widgets = {button = button, itemIcon = noop, setItem = noop, display = function(value) return value end, span = noop}
+addon.LoadingView = {new = function() return {pane = frame(), set = noop} end}
+addon.NamePicker = {new = function() return {close = noop} end, caption = noop, dropdown = frame, upcoming = function() return {} end}
+addon.DatePicker = {new = function() return {set = noop, close = noop, field = function() return {frame = frame(), set = noop} end, frame = frame()} end}
+addon.CalendarForm = {new = function() return {frame = frame()} end}
 
 for _, file in ipairs({
-    "Base",
-    "Locale",
-    "Digest",
-    "Store",
-    "Wire",
-    "RecordWire",
-    "Permissions",
-    "Platform",
-    "RosterReader",
-    "Profile",
-    "Order",
-    "CalendarDate",
-    "CalendarEvent",
-    "CalendarWire",
-    "Calendar",
-    "NameCatalog",
-    "Scaglie",
-    "CompetitionModel",
-    "TournamentModel",
-    "TournamentWire",
-    "CompetitionWire",
-    "Tournaments",
-    "Competitions",
-    "CompetitionEvidence",
-    "CompetitionLoot",
-    "GatheringSource",
-    "LootEvidence",
-    "CompetitionRuleDraft",
-    "ScaglieUI",
-    "Art",
-    "CompetitionView",
-    "CalendarView",
+    "Base", "Locale", "Digest", "Store", "Wire", "RecordWire", "Permissions", "Platform", "RosterReader", "Profile",
+    "Order", "CalendarDate", "CalendarEvent", "CalendarWire", "Calendar", "NameCatalog",
+    "Scaglie", "CompetitionModel", "TournamentModel", "TournamentWire", "CompetitionWire", "Tournaments", "Competitions",
+    "CompetitionEvidence", "CompetitionLoot", "GatheringSource", "LootEvidence",
+    "CompetitionRuleDraft", "ScaglieUI", "Art", "CompetitionView", "CalendarView",
 }) do
     assert(loadfile(source .. "/" .. file .. ".lua"))("Viperium", addon)
 end
@@ -158,94 +71,38 @@ local owner, guildKey = "Player-1-AAAA", "synthetic-guild"
 local now, serial = 1780000000, 0
 local link = "|Hitem:6291|h[Raw Brilliant Smallfish]|h"
 local platform = addon.Platform.new({
-    GetServerTime = function()
-        return now
-    end,
-    GetTime = function()
-        return now
-    end,
-    IsFishingLoot = function()
-        return true
-    end,
-    GetNumLootItems = function()
-        return 1
-    end,
-    GetLootSlotInfo = function()
-        return 1, "Raw Brilliant Smallfish", 2, nil
-    end,
-    GetLootSlotLink = function()
-        return link
-    end,
-    LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d.",
-    LOOT_ITEM_SELF = "You receive loot: %s.",
-    C_Map = {
-        GetBestMapForUnit = function()
-            return 1456
-        end,
-        GetMapInfo = function()
-            return { name = "Thunder Bluff" }
-        end,
-    },
+    GetServerTime = function() return now end, GetTime = function() return now end,
+    IsFishingLoot = function() return true end, GetNumLootItems = function() return 1 end,
+    GetLootSlotInfo = function() return 1, "Raw Brilliant Smallfish", 2, nil end,
+    GetLootSlotLink = function() return link end,
+    LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d.", LOOT_ITEM_SELF = "You receive loot: %s.",
+    C_Map = {GetBestMapForUnit = function() return 1456 end, GetMapInfo = function() return {name = "Thunder Bluff"} end},
 })
 function platform:nonce()
     serial = serial + 1
     return ("%016x"):format(serial)
 end
-platform.jitter = function()
-    return 0
-end
+platform.jitter = function() return 0 end
 local packets, notifications = {}, 0
 local transport = {
-    outbox = {
-        canEnqueue = function()
-            return true
-        end,
-    },
+    outbox = {canEnqueue = function() return true end},
     enqueue = function(_, frames)
-        for _, packet in ipairs(frames) do
-            packets[#packets + 1] = packet
-        end
+        for _, packet in ipairs(frames) do packets[#packets + 1] = packet end
         return true
     end,
 }
 local core, view, calendar, dispatch
 local function boot(saved)
     local db = assert(addon.Store.open(saved))
-    local identity = { key = guildKey, guid = owner }
+    local identity = {key = guildKey, guid = owner}
     core = {
-        db = db,
-        settings = db["local"],
-        character = owner,
-        identity = identity,
-        guild = addon.Store.associate(db, guildKey, owner),
-        platform = platform,
-        roster = {
-            members = {
-                [owner] = {
-                    guid = owner,
-                    level = 44,
-                    name = "Organizzatore",
-                    target = "Organizzatore",
-                    nameKey = "organizzatore",
-                },
-            },
-            leader = owner,
-            byName = { ["organizzatore forever"] = owner },
-        },
-        policy = {
-            displayCan = function()
-                return true
-            end,
-        },
-        ready = function()
-            return true
-        end,
-        verified = function()
-            return true
-        end,
-        notify = function()
-            notifications = notifications + 1
-        end,
+        db = db, settings = db["local"], character = owner, identity = identity,
+        guild = addon.Store.associate(db, guildKey, owner), platform = platform,
+        roster = {members = {[owner] = {guid = owner, level = 44, name = "Organizzatore", target = "Organizzatore", nameKey = "organizzatore"}},
+            leader = owner, byName = {["organizzatore forever"] = owner}},
+        policy = {displayCan = function() return true end},
+        ready = function() return true end, verified = function() return true end,
+        notify = function() notifications = notifications + 1 end,
     }
     core.competitions = addon.Competitions.new(core)
     core.competitions.transport = transport
@@ -254,62 +111,38 @@ local function boot(saved)
     local parent = frame()
     view = addon.CompetitionView.new(core, parent, frame())
     view:refresh()
-    calendar = addon.CalendarView.new(core, parent, frame(), function(key)
-        view:open(key)
-    end)
+    calendar = addon.CalendarView.new(core, parent, frame(), function(key) view:open(key) end)
     calendar.mode = "list"
     local originalCreate = CreateFrame
     local eventFrame = frame()
-    CreateFrame = function()
-        return eventFrame
-    end
+    CreateFrame = function() return eventFrame end
     assert(loadfile(source .. "/Main.lua"))("Viperium", addon)
     CreateFrame = originalCreate
     local onEvent = assert(eventFrame.scripts.OnEvent)
     for i = 1, math.huge do
         local name = debug.getupvalue(onEvent, i)
         assert(name, "Missing core upvalue")
-        if name == "core" then
-            debug.setupvalue(onEvent, i, core)
-            break
-        end
+        if name == "core" then debug.setupvalue(onEvent, i, core); break end
     end
-    dispatch = function(event, ...)
-        return onEvent(eventFrame, event, ...)
-    end
+    dispatch = function(event, ...) return onEvent(eventFrame, event, ...) end
 end
 
 boot()
 if arg[2] == "calendar-cancel" then
     local status, key = core.calendar:save({
-        kind = "social",
-        title = "Serata di gilda",
-        description = "Storico della serata",
-        start = now + 1800,
-        cutoff = now + 900,
-        duration = 60,
-        capacity = 5,
-        minimum = 0,
-        maximum = 0,
-        tanks = 0,
-        healers = 0,
-        damage = 0,
-        location = "",
+        kind = "social", title = "Serata di gilda", description = "Storico della serata",
+        start = now + 1800, cutoff = now + 900, duration = 60, capacity = 5,
+        minimum = 0, maximum = 0, tanks = 0, healers = 0, damage = 0, location = "",
     }, nil, 1)
     assert(status == "calendarSaved", tostring(status))
     calendar:refresh()
     for index, item in pairs(calendar.visible) do
-        if item.key == key then
-            click(calendar.eventButtons[index])
-            break
-        end
+        if item.key == key then click(calendar.eventButtons[index]); break end
     end
     assert(calendar.screen == "detail" and calendar.key == key)
     local function answer(code)
         for index, value in ipairs(addon.CalendarEvent.rsvps) do
-            if value == code then
-                return calendar.rsvp.buttons[index]
-            end
+            if value == code then return calendar.rsvp.buttons[index] end
         end
     end
     click(answer("C"))
@@ -321,9 +154,7 @@ if arg[2] == "calendar-cancel" then
     assert(calendar.awaitingCancel and not record.current.cancelled)
     click(calendar.cancel)
     assert(calendar.screen == "detail" and calendar.detail:IsShown() and calendar.key == key)
-    assert(
-        record.current.cancelled and calendar.detailChips[2].label:GetText() == addon.L.calendarStateCancelled
-    )
+    assert(record.current.cancelled and calendar.detailChips[2].label:GetText() == addon.L.calendarStateCancelled)
     assert(record.responses[owner] == response and response.status == "C")
     assert(calendar.detailText:GetText():find("Storico della serata", 1, true))
     assert(not calendar.cancel:IsShown() and not calendar.edit:IsShown() and not calendar.role:IsShown())
@@ -336,25 +167,14 @@ if arg[2] == "calendar-cancel" then
     end
     click(calendar.participants)
     assert(calendar.screen == "lineup" and calendar.visibleMembers[1].guid == owner)
-    print(
-        "PASS Calendar: organizer cancels from open detail, RSVP history retained and participation disabled"
-    )
+    print("PASS Calendar: organizer cancels from open detail, RSVP history retained and participation disabled")
     return
 end
 
 local status, key = core.competitions:create({
-    kind = 1,
-    start = now + 60,
-    duration = 30,
-    zone = 1456,
-    teams = 0,
-    minimum = 0,
-    maximum = 0,
-    hidden = false,
-    title = "Gara Pesca",
-    description = "",
-    prize = "",
-    rules = { { id = 6291, points = 3 } },
+    kind = 1, start = now + 60, duration = 30, zone = 1456, teams = 0,
+    minimum = 0, maximum = 0, hidden = false, title = "Gara Pesca", description = "", prize = "",
+    rules = {{id = 6291, points = 3}},
 })
 assert(status == "competitionSaved", tostring(status))
 local function fromCalendar()
@@ -375,21 +195,8 @@ end
 now = now + 61
 
 local function receipt(line)
-    dispatch(
-        "CHAT_MSG_LOOT",
-        ("You receive loot: %sx2."):format(link),
-        nil,
-        nil,
-        nil,
-        nil,
-        nil,
-        nil,
-        nil,
-        nil,
-        nil,
-        line,
-        owner
-    )
+    dispatch("CHAT_MSG_LOOT", ("You receive loot: %sx2."):format(link),
+        nil, nil, nil, nil, nil, nil, nil, nil, nil, line, owner)
 end
 
 local function catch(line)
@@ -405,13 +212,9 @@ local function assertEmptyResults()
     fromCalendar()
     click(view.resultsButton)
     assert(view.resultHeading:GetText():find(addon.L.competitionNoScores, 1, true))
-    for _, row in ipairs(view.resultRows) do
-        assert(row:GetText() == "")
-    end
+    for _, row in ipairs(view.resultRows) do assert(row:GetText() == "") end
     click(view.toggleAudit)
-    for _, row in ipairs(view.resultRows) do
-        assert(row:GetText() == "")
-    end
+    for _, row in ipairs(view.resultRows) do assert(row:GetText() == "") end
     click(view.toggleAudit)
 end
 
@@ -438,13 +241,9 @@ dispatch("LOOT_SLOT_CLEARED", 1)
 assert(competition().head == 1 and notifications == 1)
 
 local function totals(points, rows)
-    if view.screen ~= "detail" then
-        fromCalendar()
-    end
+    if view.screen ~= "detail" then fromCalendar() end
     click(view.resultsButton)
-    assert(
-        view.resultRows[1]:GetText() == addon.L.competitionResultRow:format(1, "Organizzatore", points, "")
-    )
+    assert(view.resultRows[1]:GetText() == addon.L.competitionResultRow:format(1, "Organizzatore", points, ""))
     assert(view.resultRows[2]:GetText() == "")
     click(view.toggleAudit)
     assert(view.resultRows[rows]:GetText():find("+6", 1, true))
@@ -462,21 +261,15 @@ for _, packet in ipairs(packets) do
         parts[index] = part
         if #parts == total then
             local row = addon.CompetitionWire.unpack(table.concat(parts), now)
-            if row and row.packet == "L" then
-                issuedEntry = row
-            end
+            if row and row.packet == "L" then issuedEntry = row end
         end
     end
 end
 assert(issuedEntry, "Missing organizer's confirmed ledger packet")
 local function copy(value)
-    if type(value) ~= "table" then
-        return value
-    end
+    if type(value) ~= "table" then return value end
     local result = {}
-    for k, v in pairs(value) do
-        result[k] = copy(v)
-    end
+    for k, v in pairs(value) do result[k] = copy(v) end
     return result
 end
 boot(copy(core.db))

@@ -1,13 +1,6 @@
 local source = assert(arg[1])
 local addon = {}
-for _, file in ipairs({
-    "Base",
-    "Locale",
-    "Profile",
-    "SignalModel",
-    "ProfessionAdvice",
-    "RewardRecipeMaterials",
-}) do
+for _, file in ipairs({ "Base", "Locale", "Profile", "SignalModel", "ProfessionAdvice", "RewardRecipeMaterials" }) do
     assert(loadfile(source .. "/" .. file .. ".lua"))("Viperium", addon)
 end
 local firstAid = { id = 129, name = "Primo soccorso", rank = 150, maximum = 150 }
@@ -17,62 +10,28 @@ local profile = { professions = { values = { firstAid, skinning } }, recipes = {
 unpack = table.unpack or unpack
 local function frame()
     local methods = {
-        Show = function(self)
-            self.shown = true
-        end,
-        Hide = function(self)
-            self.shown = false
-        end,
-        SetShown = function(self, shown)
-            self.shown = shown
-        end,
-        IsShown = function(self)
-            return self.shown
-        end,
-        IsVisible = function(self)
-            return self.shown
-        end,
-        SetEnabled = function(self, enabled)
-            self.enabled = enabled
-        end,
-        SetText = function(self, value)
-            self.text = value
-        end,
-        ClearAllPoints = function(self)
-            self.points = {}
-        end,
+        Show = function(self) self.shown = true end,
+        Hide = function(self) self.shown = false end,
+        SetShown = function(self, shown) self.shown = shown end,
+        IsShown = function(self) return self.shown end,
+        IsVisible = function(self) return self.shown end,
+        SetEnabled = function(self, enabled) self.enabled = enabled end,
+        SetText = function(self, value) self.text = value end,
+        ClearAllPoints = function(self) self.points = {} end,
         SetPoint = function(self, point, relative, _, x, y)
             self.points = rawget(self, "points") or {}
             self.points[point] = { relative = relative, x = x, y = y }
         end,
-        SetHeight = function(self, height)
-            self.height = height
-        end,
-        SetWidth = function(self, width)
-            self.width = width
-        end,
-        SetSize = function(self, width, height)
-            self.width, self.height = width, height
-        end,
-        GetWidth = function()
-            return 500
-        end,
-        GetHeight = function()
-            return 500
-        end,
-        GetStringHeight = function()
-            return 20
-        end,
-        GetVerticalScroll = function()
-            return 0
-        end,
+        SetHeight = function(self, height) self.height = height end,
+        SetWidth = function(self, width) self.width = width end,
+        SetSize = function(self, width, height) self.width, self.height = width, height end,
+        GetWidth = function() return 500 end,
+        GetHeight = function() return 500 end,
+        GetStringHeight = function() return 20 end,
+        GetVerticalScroll = function() return 0 end,
     }
     methods.CreateTexture = frame
-    return setmetatable({ shown = true }, {
-        __index = function(_, key)
-            return methods[key] or function() end
-        end,
-    })
+    return setmetatable({ shown = true }, { __index = function(_, key) return methods[key] or function() end end })
 end
 
 CreateFrame = frame
@@ -82,82 +41,38 @@ local function surface(_, click)
     return widget
 end
 addon.Theme = {
-    surface = surface,
-    plate = frame,
-    rectangle = frame,
-    label = frame,
+    surface = surface, plate = frame, rectangle = frame, label = frame,
     colors = { selected = {}, surface = {} },
     button = function(_, text, _, _, click)
         local widget = surface(nil, click)
         widget.text = text
         return widget
     end,
-    setText = function(widget, value)
-        widget:SetText(value)
-    end,
+    setText = function(widget, value) widget:SetText(value) end,
 }
 local function inert()
     local widget = surface()
-    for _, key in ipairs({
-        "title",
-        "count",
-        "body",
-        "header",
-        "label",
-        "value",
-        "meta",
-        "caption",
-        "edge",
-        "lip",
-    }) do
+    for _, key in ipairs({ "title", "count", "body", "header", "label", "value", "meta", "caption", "edge", "lip" }) do
         widget[key] = frame()
     end
     widget.buttons, widget.select, widget.rename = {}, function() end, function() end
     return widget
 end
-addon.Theme.hex = function()
-    return {}
-end
-addon.Theme.font = function(region)
-    return region
-end
-addon.Theme.styleButton = function(control)
-    return control
-end
-addon.Theme.buttonStyles = setmetatable({}, {
-    __index = function()
-        return {}
-    end,
-})
-addon.Theme.chipStyles = setmetatable({}, {
-    __index = function()
-        return { {}, {}, {} }
-    end,
-})
-setmetatable(addon.Theme, {
-    __index = function()
-        return inert
-    end,
-})
-setmetatable(addon.Theme.colors, {
-    __index = function()
-        return {}
-    end,
-})
+addon.Theme.hex = function() return {} end
+addon.Theme.font = function(region) return region end
+addon.Theme.styleButton = function(control) return control end
+addon.Theme.buttonStyles = setmetatable({}, { __index = function() return {} end })
+addon.Theme.chipStyles = setmetatable({}, { __index = function() return { {}, {}, {} } end })
+setmetatable(addon.Theme, { __index = function() return inert end })
+setmetatable(addon.Theme.colors, { __index = function() return {} end })
 addon.Widgets = {
-    display = function(value)
-        return value
-    end,
-    itemIcon = function(parent)
-        parent.itemIcon = frame()
-    end,
+    display = function(value) return value end,
+    itemIcon = function(parent) parent.itemIcon = frame() end,
     setItem = function() end,
 }
 local zones = { [1445] = "Dustwallow Marsh", [1454] = "Orgrimmar" }
 addon.NameCatalog = {
-    zoneName = function(_, id)
-        return zones[id]
-    end,
+    zoneName = function(_, id) return zones[id] end,
     itemName = function() end,
     questName = function() end,
 }
@@ -171,16 +86,10 @@ local function reset()
 end
 reset()
 local api = {
-    UnitFactionGroup = function()
-        return "Horde"
-    end,
+    UnitFactionGroup = function() return "Horde" end,
     GetItemCount = function() end,
-    InCombatLockdown = function()
-        return combat
-    end,
-    OpenWorldMap = function(map)
-        calls[#calls + 1] = "open:" .. map
-    end,
+    InCombatLockdown = function() return combat end,
+    OpenWorldMap = function(map) calls[#calls + 1] = "open:" .. map end,
     UiMapPoint = {
         CreateFromCoordinates = function(map, x, y)
             calls[#calls + 1] = ("point:%d:%.3f:%.3f"):format(map, x, y)
@@ -188,15 +97,9 @@ local api = {
         end,
     },
     C_Map = {
-        CanSetUserWaypointOnMap = function()
-            return canSet
-        end,
-        HasUserWaypoint = function()
-            return userWaypoint ~= nil
-        end,
-        GetUserWaypoint = function()
-            return userWaypoint
-        end,
+        CanSetUserWaypointOnMap = function() return canSet end,
+        HasUserWaypoint = function() return userWaypoint ~= nil end,
+        GetUserWaypoint = function() return userWaypoint end,
         SetUserWaypoint = function(point)
             calls[#calls + 1] = "waypoint"
             userWaypoint = point
@@ -204,28 +107,12 @@ local api = {
     },
 }
 local core = {
-    private = {
-        farmMissing = function()
-            return ""
-        end,
-    },
+    private = { farmMissing = function() return "" end },
     character = "player",
-    profiles = {
-        localProfile = function()
-            return profile
-        end,
-    },
-    platform = {
-        read = function(_, fn, ...)
-            return fn and fn(...)
-        end,
-        api = api,
-    },
-    upgrades = {},
-    activities = {},
-    verified = function()
-        return true
-    end,
+    profiles = { localProfile = function() return profile end },
+    platform = { read = function(_, fn, ...) return fn and fn(...) end, api = api },
+    upgrades = {}, activities = {},
+    verified = function() return true end,
     roster = { members = { player = { level = 35 } } },
 }
 local view = addon.RewardRecipeMaterialsView.new(core, frame(), frame())
@@ -307,17 +194,13 @@ assert(table.concat(calls, ",") == "open:1454,point:1454:0.632:0.453,waypoint", 
 zones[1456] = "Picco del Tuono"
 for _, bind in ipairs({ "Picco del Tuono", "Lower Rise" }) do
     reset()
-    api.GetBindLocation = function()
-        return bind
-    end
+    api.GetBindLocation = function() return bind end
     view:refresh()
     view.trainerMap.click()
     assert(table.concat(calls, ",") == "open:1456,point:1456:0.446:0.429,waypoint", table.concat(calls, ","))
 end
 -- An inn outside the capitals leaves the documented trainer.
-api.GetBindLocation = function()
-    return "Camp Mojache"
-end
+api.GetBindLocation = function() return "Camp Mojache" end
 view:refresh()
 assert(view.trainerSource.npc == "Thuwd")
 api.GetBindLocation = nil
@@ -333,16 +216,8 @@ do
     local seen, timers = {}, {}
     local platform = { api = api, read = core.platform.read }
     local canvas = frame()
-    api.C_Timer = {
-        After = function(_, fn)
-            timers[#timers + 1] = fn
-        end,
-    }
-    api.WorldMapFrame = {
-        GetCanvas = function()
-            return canvas
-        end,
-    }
+    api.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+    api.WorldMapFrame = { GetCanvas = function() return canvas end }
     api.OpenWorldMap = function(map)
         local marker = addon.WorldMap.marker
         seen[#seen + 1] = { map = map, target = marker and marker.target }
@@ -379,20 +254,11 @@ do
             return widget
         end,
     })
-    farm.zone = {
-        frame = frame(),
-        layout = function()
-            return 20
-        end,
-    }
-    farm.action.GetFrameLevel = function()
-        return 7
-    end
+    farm.zone = { frame = frame(), layout = function() return 20 end }
+    farm.action.GetFrameLevel = function() return 7 end
     local buttons = { farm.placeMapButton, farm.trainerMap, farm.mapButtons[1] }
     for _, button in ipairs(buttons) do
-        button.SetFrameLevel = function(self, level)
-            self.level = level
-        end
+        button.SetFrameLevel = function(self, level) self.level = level end
     end
     local owner = setmetatable({ guide = frame(), scroll = frame(), finishLayout = function() end }, {
         __index = addon.RewardRecipeMaterialsView,
@@ -403,6 +269,4 @@ do
     end
 end
 
-print(
-    "PASS Professioni: Mostra sulla mappa apre la zona del maestro e mette il segnalino senza toccare quello del giocatore"
-)
+print("PASS Professioni: Mostra sulla mappa apre la zona del maestro e mette il segnalino senza toccare quello del giocatore")

@@ -1,41 +1,22 @@
 local source = assert(arg[1])
 local addon = {}
-for _, name in ipairs({
-    "Base",
-    "Locale",
-    "Profile",
-    "SignalModel",
-    "ProfessionAdvice",
-    "RewardRecipeMaterials",
-    "FarmSlicePlanner",
-    "FarmLeatherworkingSlice",
-}) do
+for _, name in ipairs({ "Base", "Locale", "Profile", "SignalModel", "ProfessionAdvice",
+    "RewardRecipeMaterials", "FarmSlicePlanner", "FarmLeatherworkingSlice" }) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 
 local skill = { id = 165, rank = 30, maximum = 39 }
-local kit = {
-    id = 2152,
-    difficulty = "medium",
-    skillUpConfirmed = true,
-    gates = "clear",
-    materials = { { quantity = 1, options = { { id = 2318 } } } },
-}
+local kit = { id = 2152, difficulty = "medium", skillUpConfirmed = true, gates = "clear",
+    materials = { { quantity = 1, options = { { id = 2318 } } } } }
 local capture = { rank = 30, maximum = 39, recipes = { kit } }
 local bag = { slots = { [4] = { id = 2318, count = 2 }, [5] = { id = 2934, count = 3 } } }
-local record = {
-    farmInventory = {
-        bags = { complete = true, observedAt = 101, containers = { [0] = bag } },
-        bank = {
-            complete = true,
-            observedAt = 99,
-            containers = {
-                [6] = { slots = { { id = 2318, count = 10 } } },
-            },
-        },
-        mailbox = { observedAt = 98, slots = { { id = 2318, count = 5 } } },
-    },
-}
+local record = { farmInventory = {
+    bags = { complete = true, observedAt = 101, containers = { [0] = bag } },
+    bank = { complete = true, observedAt = 99, containers = {
+        [6] = { slots = { { id = 2318, count = 10 } } },
+    } },
+    mailbox = { observedAt = 98, slots = { { id = 2318, count = 5 } } },
+} }
 local skinning
 local function run(previous)
     return addon.FarmLeatherworkingSlice.plan(skill, capture, record, "Horde", skinning, 5, nil, previous)
@@ -58,11 +39,7 @@ assert(run(ready).from == 31 and run(ready).craftCount == 1)
 bag.slots[4] = nil
 local short = run().materials[1]
 assert(short.inBags == 0 and short.uncovered == 1 and #short.actions == 1)
-assert(
-    short.actions[1].kind == "verify_reserve"
-        and short.actions[1].source == "bank"
-        and short.actions[1].saved == 10
-)
+assert(short.actions[1].kind == "verify_reserve" and short.actions[1].source == "bank" and short.actions[1].saved == 10)
 record.farmInventory.bank.containers[6].slots = {}
 short = run().materials[1]
 assert(short.actions[1].source == "mailbox" and short.actions[1].saved == 5)
@@ -77,12 +54,8 @@ skinning.rank = 0
 assert(#run().materials[1].actions == 1)
 
 -- The learned conversion is never inserted speculatively in the kit.
-capture.recipes[2] = {
-    id = 2881,
-    skillUpConfirmed = true,
-    gates = "clear",
-    materials = { { quantity = 3, options = { { id = 2934 } } } },
-}
+capture.recipes[2] = { id = 2881, skillUpConfirmed = true, gates = "clear",
+    materials = { { quantity = 3, options = { { id = 2934 } } } } }
 assert(run().materials[1].uncovered == 1)
 capture.rank = 29
 assert(run().status == "await_recipe_observation")
@@ -102,68 +75,38 @@ skill.rank, skill.maximum = 31, 31
 assert(run().status == "at_cap")
 print("PASS Light Armor Kit single lot, observed provenance, fresh observation boundary and sources")
 
-local pants = {
-    id = 10548,
-    difficulty = "optimal",
-    skillUpConfirmed = true,
-    gates = "clear",
-    materials = {
-        { quantity = 14, options = { { id = 4304 } } },
-        { quantity = 4, options = { { id = 4291 } } },
-    },
-}
+
+local pants = { id = 10548, difficulty = "optimal", skillUpConfirmed = true, gates = "clear", materials = {
+    { quantity = 14, options = { { id = 4304 } } },
+    { quantity = 4, options = { { id = 4291 } } },
+} }
 skill.rank, skill.maximum = 205, 225
 capture.rank, capture.maximum, capture.recipes = 205, 225, { pants }
 local inv = record.farmInventory
-inv.bags = {
-    complete = true,
-    observedAt = 200,
-    containers = {
-        [0] = { slots = { { id = 4304, count = 100 }, { id = 4291, count = 50 } } },
-    },
-}
-inv.bank = {
-    complete = true,
-    observedAt = 200,
-    containers = {
-        [6] = { slots = { { id = 4304, count = 50 }, { id = 4291, count = 40 } } },
-    },
-}
+inv.bags = { complete = true, observedAt = 200, containers = {
+    [0] = { slots = { { id = 4304, count = 100 }, { id = 4291, count = 50 } } },
+} }
+inv.bank = { complete = true, observedAt = 200, containers = {
+    [6] = { slots = { { id = 4304, count = 50 }, { id = 4291, count = 40 } } },
+} }
 inv.mailbox = { observedAt = 200, slots = { { id = 4304, count = 999 } } }
 local withdrawal = { source = "bank", bags = inv.bags, snapshot = inv.bank }
 local function batch(skin, level, verifiedWithdrawal)
-    return addon.FarmLeatherworkingSlice.plan(
-        skill,
-        capture,
-        record,
-        "Horde",
-        skin,
-        level,
-        verifiedWithdrawal
-    )
+    return addon.FarmLeatherworkingSlice.plan(skill, capture, record, "Horde", skin, level, verifiedWithdrawal)
 end
 local function action(row, kind)
     for _, entry in ipairs(row.actions) do
-        if entry.kind == kind then
-            return entry
-        end
+        if entry.kind == kind then return entry end
     end
 end
 
 local result = batch(nil, 44, withdrawal)
 local leather, thread = table.unpack(result.materials)
-assert(
-    result.scope == "slice"
-        and result.craftCount == 20
-        and result.target == 225
-        and result.skillGainGuaranteed
-)
+assert(result.scope == "slice" and result.craftCount == 20 and result.target == 225 and result.skillGainGuaranteed)
 assert(leather.total == 280 and leather.inBags == 100 and leather.uncovered == 130)
 assert(action(leather, "in_bags").quantity == 100 and action(leather, "withdraw").quantity == 50)
 assert(action(leather, "withdraw").source == "bank" and action(leather, "verify_reserve").quantity == 130)
-assert(
-    action(leather, "verify_reserve").source == "mailbox" and action(leather, "verify_reserve").saved == 999
-)
+assert(action(leather, "verify_reserve").source == "mailbox" and action(leather, "verify_reserve").saved == 999)
 assert(not action(leather, "purchase") and not action(leather, "gather"))
 assert(thread.total == 80 and thread.inBags == 50 and action(thread, "withdraw").quantity == 30)
 assert(not thread.uncovered and not action(thread, "purchase"))
@@ -173,7 +116,7 @@ leather, thread = table.unpack(result.materials)
 assert(leather.uncovered == 180 and not action(leather, "withdraw"), "same timestamp is insufficient")
 assert(action(leather, "verify_reserve").source == "bank" and not action(leather, "gather"))
 inv.bank.containers[6].slots, inv.mailbox.slots = {}, {}
-leather, thread = table.unpack(batch({ id = 393, rank = 220 }, 44).materials)
+leather, thread = table.unpack(batch({id = 393, rank = 220}, 44).materials)
 assert(action(leather, "gather").map == 1444 and action(leather, "gather").npc == 5292)
 assert(action(thread, "purchase").source == "vendor" and action(thread, "purchase").quantity == 30)
 assert(not action(batch({ id = 393, rank = 219 }, 44).materials[1], "gather"))
@@ -181,13 +124,9 @@ assert(not action(batch({ id = 393, rank = 220 }, 43).materials[1], "gather"))
 
 skill.rank, capture.rank = 218, 218
 skill.maximum, capture.maximum = 220, 220
-inv.bags = {
-    complete = true,
-    observedAt = 201,
-    containers = {
-        [0] = { slots = { { id = 4304, count = 26 }, { id = 4291, count = 11 } } },
-    },
-}
+inv.bags = { complete = true, observedAt = 201, containers = {
+    [0] = { slots = { { id = 4304, count = 26 }, { id = 4291, count = 11 } } },
+} }
 result = batch(nil, 44, withdrawal)
 leather, thread = table.unpack(result.materials)
 assert(result.target == 220 and result.craftCount == 2)

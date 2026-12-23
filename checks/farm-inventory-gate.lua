@@ -1,13 +1,6 @@
 local source = assert(arg[1])
 local addon = {}
-for _, name in ipairs({
-    "Base",
-    "Locale",
-    "Profile",
-    "SignalModel",
-    "ProfessionAdvice",
-    "RewardRecipeMaterials",
-}) do
+for _, name in ipairs({ "Base", "Locale", "Profile", "SignalModel", "ProfessionAdvice", "RewardRecipeMaterials" }) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 local skill = { id = 165, name = "Conciatura", rank = 165, maximum = 225 }
@@ -15,112 +8,48 @@ local skill = { id = 165, name = "Conciatura", rank = 165, maximum = 225 }
 unpack = table.unpack or unpack
 local function frame()
     local methods = {
-        Show = function(self)
-            self.shown = true
-        end,
-        Hide = function(self)
-            self.shown = false
-        end,
-        SetShown = function(self, shown)
-            self.shown = shown
-        end,
-        IsShown = function(self)
-            return self.shown
-        end,
-        SetEnabled = function(self, enabled)
-            self.enabled = enabled
-        end,
-        SetText = function(self, value)
-            self.text = value
-        end,
-        SetTexture = function(self, value)
-            self.texture = value
-        end,
-        GetTexture = function(self)
-            return self.texture
-        end,
-        GetText = function(self)
-            return self.text
-        end,
-        SetAtlas = function(self, value)
-            self.atlas = value
-        end,
-        SetSize = function(self, width, height)
-            self.width, self.height = width, height
-        end,
-        SetWidth = function(self, value)
-            self.width = value
-        end,
-        SetHeight = function(self, value)
-            self.height = value
-        end,
+        Show = function(self) self.shown = true end,
+        Hide = function(self) self.shown = false end,
+        SetShown = function(self, shown) self.shown = shown end,
+        IsShown = function(self) return self.shown end,
+        SetEnabled = function(self, enabled) self.enabled = enabled end,
+        SetText = function(self, value) self.text = value end,
+        SetTexture = function(self, value) self.texture = value end,
+        GetTexture = function(self) return self.texture end,
+        GetText = function(self) return self.text end,
+        SetAtlas = function(self, value) self.atlas = value end,
+        SetSize = function(self, width, height) self.width, self.height = width, height end,
+        SetWidth = function(self, value) self.width = value end,
+        SetHeight = function(self, value) self.height = value end,
         SetPoint = function(self, anchor, x, y, offsetX, offsetY)
-            if anchor == "TOPLEFT" and type(x) == "number" then
-                self.left, self.topOffset = x, y
-            end
-            if anchor == "TOPLEFT" and y == "TOPLEFT" then
-                self.left, self.topOffset = offsetX, offsetY
-            end
-            if anchor == "CENTER" and (y == "CENTER" or y == "BOTTOMLEFT") then
-                self.centerAnchor, self.offsetX, self.offsetY = x, offsetX, offsetY
-            end
+            if anchor == "TOPLEFT" and type(x) == "number" then self.left, self.topOffset = x, y end
+            if anchor == "TOPLEFT" and y == "TOPLEFT" then self.left, self.topOffset = offsetX, offsetY end
+            if anchor == "CENTER" and (y == "CENTER" or y == "BOTTOMLEFT") then self.centerAnchor, self.offsetX, self.offsetY = x, offsetX, offsetY end
         end,
-        SetVerticalScroll = function(self, value)
-            self.scrollY = value
-        end,
-        Click = function(self)
-            self.click(self)
-        end,
+        SetVerticalScroll = function(self, value) self.scrollY = value end,
+        Click = function(self) self.click(self) end,
         SetScript = function(self, key, handler)
-            if type(self.scripts) ~= "table" then
-                self.scripts = {}
-            end
+            if type(self.scripts) ~= "table" then self.scripts = {} end
             self.scripts[key] = handler
         end,
-        HookScript = function(self, key, handler)
-            self:SetScript(key, handler)
-        end,
-        EnableMouse = function(self, value)
-            self.mouseEnabled = value
-        end,
-        StartMoving = function(self)
-            self.moving = true
-        end,
-        StopMovingOrSizing = function(self)
-            self.moving = false
-        end,
-        GetCenter = function(self)
-            return self.centerX, self.centerY
-        end,
-        GetWidth = function()
-            return 500
-        end,
-        GetHeight = function()
-            return 500
-        end,
-        GetStringHeight = function()
-            return 20
-        end,
-        GetVerticalScroll = function(self)
-            return tonumber(self.scrollY) or 0
-        end,
+        HookScript = function(self, key, handler) self:SetScript(key, handler) end,
+        EnableMouse = function(self, value) self.mouseEnabled = value end,
+        StartMoving = function(self) self.moving = true end,
+        StopMovingOrSizing = function(self) self.moving = false end,
+        GetCenter = function(self) return self.centerX, self.centerY end,
+        GetWidth = function() return 500 end,
+        GetHeight = function() return 500 end,
+        GetStringHeight = function() return 20 end,
+        GetVerticalScroll = function(self) return tonumber(self.scrollY) or 0 end,
     }
     methods.CreateTexture = function(self, _, layer)
         local texture = frame()
         local textures = rawget(self, "textures") or {}
         self.textures = textures
-        if layer then
-            textures[layer] = texture
-        end
+        if layer then textures[layer] = texture end
         return texture
     end
-    return setmetatable({ shown = true }, {
-        __index = function(_, key)
-            if key ~= "batchColumns" then
-                return methods[key] or function() end
-            end
-        end,
-    })
+    return setmetatable({ shown = true }, { __index = function(_, key) if key ~= "batchColumns" then return methods[key] or function() end end end })
 end
 
 CreateFrame = function(kind, _, _, template)
@@ -137,117 +66,50 @@ local function surface(_, click)
     return widget
 end
 addon.Theme = {
-    surface = surface,
-    plate = frame,
-    rectangle = frame,
-    label = frame,
+    surface = surface, plate = frame, rectangle = frame, label = frame,
     colors = { selected = {}, surface = {} },
-    button = function(_, _, _, _, click)
-        return surface(nil, click)
-    end,
-    setText = function(widget, value)
-        widget:SetText(value)
-    end,
+    button = function(_, _, _, _, click) return surface(nil, click) end,
+    setText = function(widget, value) widget:SetText(value) end,
 }
 -- The restyled Professioni page uses more theme helpers: inert frames.
 local function inert()
     local widget = surface()
-    for _, key in ipairs({
-        "title",
-        "count",
-        "body",
-        "header",
-        "label",
-        "value",
-        "meta",
-        "caption",
-        "edge",
-        "lip",
-    }) do
+    for _, key in ipairs({ "title", "count", "body", "header", "label", "value", "meta", "caption", "edge", "lip" }) do
         widget[key] = frame()
     end
     widget.buttons, widget.select, widget.rename = {}, function() end, function() end
     return widget
 end
-addon.Theme.hex = function()
-    return {}
-end
-addon.Theme.font = function(region)
-    return region
-end
-addon.Theme.styleButton = function(control)
-    return control
-end
-addon.Theme.buttonStyles = setmetatable({}, {
-    __index = function()
-        return {}
-    end,
-})
-addon.Theme.chipStyles = setmetatable({}, {
-    __index = function()
-        return { {}, {}, {} }
-    end,
-})
-setmetatable(addon.Theme, {
-    __index = function()
-        return inert
-    end,
-})
-setmetatable(addon.Theme.colors, {
-    __index = function()
-        return {}
-    end,
-})
+addon.Theme.hex = function() return {} end
+addon.Theme.font = function(region) return region end
+addon.Theme.styleButton = function(control) return control end
+addon.Theme.buttonStyles = setmetatable({}, { __index = function() return {} end })
+addon.Theme.chipStyles = setmetatable({}, { __index = function() return { {}, {}, {} } end })
+setmetatable(addon.Theme, { __index = function() return inert end })
+setmetatable(addon.Theme.colors, { __index = function() return {} end })
 addon.Widgets = {
-    display = function(value)
-        return value
-    end,
-    itemIcon = function(parent)
-        parent.itemIcon = frame()
-    end,
-    setItem = function(row, id)
-        row.itemID = id
-    end,
+    display = function(value) return value end,
+    itemIcon = function(parent) parent.itemIcon = frame() end,
+    setItem = function(row, id) row.itemID = id end,
 }
 addon.NameCatalog = { zoneName = function() end, itemName = function() end }
 assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 local faction, verified = "Horde", true
 local core = {
-    private = {
-        farmMissing = function()
-            return ""
-        end,
-    },
+    private = { farmMissing = function() return "" end },
     character = "player",
 
     platform = {
-        read = function(_, fn, ...)
-            return fn and fn(...)
-        end,
-        api = {
-            UnitFactionGroup = function()
-                return faction
-            end,
-            GetItemCount = function()
-                return 0
-            end,
-        },
+        read = function(_, fn, ...) return fn and fn(...) end,
+        api = { UnitFactionGroup = function() return faction end, GetItemCount = function() return 0 end },
     },
-    upgrades = {},
-    activities = {},
-    verified = function()
-        return verified
-    end,
+    upgrades = {}, activities = {},
+    verified = function() return verified end,
 }
 addon.Theme.colors.gold = {}
 addon.ProfileReader = {}
-if
-    arg[2] == "guidami-preference"
-    or arg[2] == "guidami-minimap"
-    or arg[2] == "guidami-overlay"
-    or arg[2] == "guidami-world-map"
-then
+if arg[2] == "guidami-preference" or arg[2] == "guidami-minimap" or arg[2] == "guidami-overlay" or arg[2] == "guidami-world-map" then
     addon.Theme.icon = function(parent, name, size)
         local texture = parent:CreateTexture(nil, "ARTWORK")
         texture:SetSize(size, size)
@@ -259,9 +121,7 @@ then
             self.checked = not self.checked
             onChange(self.checked)
         end)
-        control.SetChecked = function(self, checked)
-            self.checked = checked
-        end
+        control.SetChecked = function(self, checked) self.checked = checked end
         return control
     end
     -- The restyled Options page: switches toggle on click; other theme
@@ -271,54 +131,32 @@ then
             self.checked = not self.checked
             onChange(self.checked)
         end)
-        control.SetChecked = function(self, checked)
-            self.checked = checked
-        end
+        control.SetChecked = function(self, checked) self.checked = checked end
         return control
     end
     addon.Theme.sizes = { gap = 14, padX = 24, panelPadding = 12 }
     addon.Theme.colors.goldTitle, addon.Theme.colors.muted = {}, {}
-    setmetatable(addon.Theme, {
-        __index = function()
-            return surface
-        end,
-    })
+    setmetatable(addon.Theme, { __index = function() return surface end })
     assert(loadfile(source .. "/ReleaseView.lua"))("Viperium", addon)
 end
-for _, name in ipairs({ "Store", "MemberProfiles", "RecipeReader", "Upgrades", "GuidamiFrame", "UI" }) do
+for _, name in ipairs({"Store", "MemberProfiles", "RecipeReader", "Upgrades", "GuidamiFrame", "UI"}) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 addon.Theme.setIcon = function() end
 core.state = "authorized"
-core.ready = function()
-    return true
-end
-core.platform.time = function()
-    return 100
-end
+core.ready = function() return true end
+core.platform.time = function() return 100 end
 local ui = setmetatable({
-    core = core,
-    frame = frame(),
-    page = "overview",
-    settingsSelected = false,
-    admin = { refreshAccess = function() end },
-    refreshNavigation = function() end,
-    loading = { set = function() end },
-    body = frame(),
-    summary = frame(),
-    adminStatus = frame(),
-    action = frame(),
-    discovery = frame(),
-    equipCheckButton = frame(),
-    summaryScroll = frame(),
-    arrangeSummary = function() end,
-    heading = frame(),
-    pageAccent = frame(),
-    pageIcon = frame(),
-    applyWindowBounds = function() end,
+    core = core, frame = frame(), page = "overview", settingsSelected = false,
+    admin = {refreshAccess = function() end}, refreshNavigation = function() end,
+    loading = {set = function() end}, body = frame(), summary = frame(),
+    adminStatus = frame(), action = frame(), discovery = frame(), equipCheckButton = frame(),
+    summaryScroll = frame(), arrangeSummary = function() end, heading = frame(),
+    pageAccent = frame(), pageIcon = frame(), applyWindowBounds = function() end,
 }, addon.UI)
 
-for _, name in ipairs({ "Platform", "ContainerReader", "TrainingReader", "Private" }) do
+
+for _, name in ipairs({"Platform", "ContainerReader", "TrainingReader", "Private"}) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 local main, alt = "Player-1-AAAA", "Player-1-BBBB"
@@ -327,36 +165,18 @@ local bankOpen, mailOpen = false, false
 local bagCount, bankCount, mailCount, totalMail = 0, 0, 0, 0
 local partialBank, partialMail = false, false
 local api = core.platform.api
-api.GetServerTime = function()
-    return now
-end
+api.GetServerTime = function() return now end
 api.GetTime = api.GetServerTime
-api.GetCurrentRegion = function()
-    return 1
-end
-api.UnitGUID = function()
-    return owner
-end
+api.GetCurrentRegion = function() return 1 end
+api.UnitGUID = function() return owner end
 api.Enum = {
     BankType = { Character = 0 },
-    BagIndex = {
-        Backpack = 0,
-        Bag_1 = 1,
-        Bag_2 = 2,
-        Bag_3 = 3,
-        Bag_4 = 4,
-        CharacterBankTab_1 = 6,
-        CharacterBankTab_9 = 14,
-    },
+    BagIndex = { Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4,
+        CharacterBankTab_1 = 6, CharacterBankTab_9 = 14 },
 }
 api.C_Bank = {
-    CanViewBank = function()
-        assert(bankOpen)
-        return true
-    end,
-    FetchPurchasedBankTabIDs = function()
-        return { 6 }
-    end,
+    CanViewBank = function() assert(bankOpen); return true end,
+    FetchPurchasedBankTabIDs = function() return { 6 } end,
 }
 api.C_Container = {
     GetContainerNumSlots = function(id)
@@ -368,9 +188,7 @@ api.C_Container = {
     end,
     GetContainerItemInfo = function(id)
         local count = id == 6 and bankCount or (id == 0 and bagCount or 0)
-        if count > 0 then
-            return { itemID = 4234, stackCount = count }
-        end
+        if count > 0 then return { itemID = 4234, stackCount = count } end
     end,
 }
 api.GetInboxNumItems = function()
@@ -381,13 +199,9 @@ api.GetInboxHeaderInfo = function()
     assert(mailOpen)
     return nil, nil, "Sender", "Materials", 0, 0, 10, 1
 end
-api.HasInboxItem = function(_, slot)
-    return slot == 4
-end
+api.HasInboxItem = function(_, slot) return slot == 4 end
 api.GetInboxItem = function()
-    if not partialMail then
-        return "Heavy Leather", 4234, 0, mailCount
-    end
+    if not partialMail then return "Heavy Leather", 4234, 0, mailCount end
 end
 local activeCalls = 0
 local function unexpected()
@@ -398,14 +212,10 @@ api.CheckInbox, api.TakeInboxItem, api.SendMail = unexpected, unexpected, unexpe
 api.C_Bank.FetchDepositedMoney = unexpected
 
 core.platform = addon.Platform.new(api)
-core.db = assert(addon.Store.open({ schemaVersion = 2, ["local"] = {}, guilds = {} }))
-core.identity = { key = "guild", guid = main }
-core.profiles = {
-    localProfile = function()
-        return { professions = { values = { skill } } }
-    end,
-}
-core.roster = { members = { [main] = { level = 40 }, [alt] = { level = 40 } } }
+core.db = assert(addon.Store.open({schemaVersion = 2, ["local"] = {}, guilds = {}}))
+core.identity = {key = "guild", guid = main}
+core.profiles = { localProfile = function() return { professions = {values = {skill}} } end }
+core.roster = { members = {[main] = {level = 40}, [alt] = {level = 40}} }
 local function enter()
     core.character = owner
     core.private = addon.Private.new(core.platform, core.db["local"])
@@ -517,47 +327,28 @@ assert(enter().tabs[1]:IsShown() and core.private:farmMissing() == "bags,bank,ma
 owner = main
 assert(enter().tabs[1]:IsShown())
 assert(activeCalls == 0)
-print(
-    "PASS FARM-01 optional reserve reads, complete empty, partial/exhausted, transfers, relog, character isolation"
-)
+print("PASS FARM-01 optional reserve reads, complete empty, partial/exhausted, transfers, relog, character isolation")
 
 -- FARM-03A exercises the normal profession chooser and the same private
 -- readers, with no game actions available in the simulated client.
 assert(loadfile(source .. "/FarmLeatherworkingSlice.lua"))("Viperium", addon)
 assert(loadfile(source .. "/FarmZoneMap.lua"))("Viperium", addon)
 api.GetItemCount, api.CheckInbox, api.TakeInboxItem = unexpected, unexpected, unexpected
-local wardrobe = {
-    [0] = {
-        { itemID = 4304, stackCount = 100 },
-        { itemID = 4291, stackCount = 80 },
-    },
-    [6] = { { itemID = 4304, stackCount = 50 } },
-}
-api.C_Container.GetContainerNumSlots = function(id)
-    return id == 0 and 2 or id == 6 and 1 or 0
-end
-api.C_Container.GetContainerItemInfo = function(id, slot)
-    return wardrobe[id] and wardrobe[id][slot]
-end
+local wardrobe = { [0] = {
+    {itemID = 4304, stackCount = 100}, {itemID = 4291, stackCount = 80},
+}, [6] = { {itemID = 4304, stackCount = 50} } }
+api.C_Container.GetContainerNumSlots = function(id) return id == 0 and 2 or id == 6 and 1 or 0 end
+api.C_Container.GetContainerItemInfo = function(id, slot) return wardrobe[id] and wardrobe[id][slot] end
 local skinning = { id = 393, name = "Scuoiatura", rank = 220, maximum = 300 }
-local profile = { professions = { values = { skill, skinning } } }
-core.profiles.localProfile = function()
-    return profile
-end
+local profile = { professions = { values = {skill, skinning} } }
+core.profiles.localProfile = function() return profile end
 core.roster.members[main].level = 44
 skill.rank = 205
 core.activities.professionOwner = main
-local pants = {
-    id = 10548,
-    difficulty = "optimal",
-    skillUpConfirmed = true,
-    gates = "clear",
-    materials = {
-        { quantity = 14, options = { { id = 4304 } } },
-        { quantity = 4, options = { { id = 4291 } } },
-    },
-}
-core.activities.professionRecipes = { [165] = { rank = 205, maximum = 225, recipes = { pants } } }
+local pants = { id = 10548, difficulty = "optimal", skillUpConfirmed = true, gates = "clear", materials = {
+    {quantity = 14, options = {{id = 4304}}}, {quantity = 4, options = {{id = 4291}}},
+} }
+core.activities.professionRecipes = { [165] = { rank = 205, maximum = 225, recipes = {pants} } }
 view = enter()
 tick()
 assert(#view.skills == 1 and view.tabs[1].label.text == "Conciatura e Scuoiatura")
@@ -596,31 +387,24 @@ view.tabs[1]:Click()
 assert(farm.toggle.text == "Guidami")
 farm.toggle:Click()
 assert(farm.toggle.text == "Smetti di guidarmi")
-assert(
-    farm.action.label.text:find("Raccogli 180 × Thick Leather · Feralas", 1, true),
-    farm.action.label.text
-)
+assert(farm.action.label.text:find("Raccogli 180 × Thick Leather · Feralas", 1, true), farm.action.label.text)
 assert(metrics.steps == 0 and metrics.replans == 2)
 assert(farm.action.itemID == 4304 and view.scroll:GetVerticalScroll() == 0)
 assert(farm.action.detail.text:find("In borsa: 100", 1, true))
 local mapButton = farm.mapButtons[1]
 assert(mapButton.text:find("Apri mappa", 1, true))
 -- The map action stays inside the action card, in the path column, at any width.
-for _, width in ipairs({ 620, 300 }) do
+for _, width in ipairs({620, 300}) do
     view:layout(width)
     assert(mapButton.left > 0 and mapButton.left + mapButton.width <= farm.pathBox.width)
-    assert(
-        mapButton.topOffset < farm.action.topOffset
-            and mapButton.topOffset - mapButton.height > farm.action.topOffset - farm.action.height
-    )
+    assert(mapButton.topOffset < farm.action.topOffset
+        and mapButton.topOffset - mapButton.height > farm.action.topOffset - farm.action.height)
 end
 assert(not farm.progressTrack:IsShown() and farm.routeRows[1].topOffset < farm.action.topOffset)
 assert(farm.routeToggle:IsShown())
 local shortRoute, currentAction = farm.routeRows[1].label.text, farm.action.label.text
 local viewport = view.scroll:GetHeight()
-view.scroll.GetHeight = function()
-    return viewport
-end
+view.scroll.GetHeight = function() return viewport end
 viewport = 180
 view.scroll.scripts.OnSizeChanged(view.scroll, 620)
 farm.routeToggle:Click()
@@ -638,25 +422,12 @@ assert(farm.routeRows[1].label.text == shortRoute and not farm.routeRows[2]:IsSh
 assert(metrics.steps == 0 and metrics.replans == 4)
 if arg[2] == "guidami-route-scroll" then
     viewport = 700
-    profile.professions.values = {
-        skill,
-        skinning,
-        { id = 129, name = "Primo Soccorso", rank = 25, maximum = 75 },
-        { id = 185, name = "Cucina", rank = 25, maximum = 75 },
-    }
+    profile.professions.values = {skill, skinning, {id = 129, name = "Primo Soccorso", rank = 25, maximum = 75},
+        {id = 185, name = "Cucina", rank = 25, maximum = 75}}
     view.back:Click()
     view.scroll.scripts.OnSizeChanged(view.scroll, 780)
-    assert(
-        #view.skills == 3 and not view.scroll.ScrollBar:IsShown() and view.scroll:GetVerticalScroll() == 0,
-        ("%d / %s / %d / %d"):format(
-            #view.skills,
-            tostring(view.scroll.ScrollBar:IsShown()),
-            view.scroll:GetVerticalScroll(),
-            view.contentHeight
-        )
-            .. " / "
-            .. view.scroll:GetHeight()
-    )
+    assert(#view.skills == 3 and not view.scroll.ScrollBar:IsShown() and view.scroll:GetVerticalScroll() == 0,
+        ("%d / %s / %d / %d"):format(#view.skills, tostring(view.scroll.ScrollBar:IsShown()), view.scroll:GetVerticalScroll(), view.contentHeight) .. " / " .. view.scroll:GetHeight())
     for index, profession in ipairs(view.skills) do
         if profession.id == 165 then
             view.tabs[index]:Click()
@@ -671,22 +442,14 @@ if arg[2] == "guidami-route-scroll" then
     view.back:Click()
     viewport = 700
     view.scroll.scripts.OnSizeChanged(view.scroll, 780)
-    assert(
-        #view.skills == 3 and not view.scroll.ScrollBar:IsShown() and view.scroll:GetVerticalScroll() == 0,
-        ("%d / %s / %d / %d"):format(
-            #view.skills,
-            tostring(view.scroll.ScrollBar:IsShown()),
-            view.scroll:GetVerticalScroll(),
-            view.contentHeight
-        )
-            .. " / "
-            .. view.scroll:GetHeight()
-    )
+    assert(#view.skills == 3 and not view.scroll.ScrollBar:IsShown() and view.scroll:GetVerticalScroll() == 0,
+        ("%d / %s / %d / %d"):format(#view.skills, tostring(view.scroll.ScrollBar:IsShown()), view.scroll:GetVerticalScroll(), view.contentHeight) .. " / " .. view.scroll:GetHeight())
     print("PASS Professions: three cards, real overflow, expansion, resize and return")
     return
 end
 view.scroll.GetHeight = nil
 print("PASS Professions layout: side and stacked map buttons, current action and expandable route")
+
 
 local artReads, artAvailable, artMap = 0, false
 local waypoint = { map = 1454, x = 0.25, y = 0.60 }
@@ -696,21 +459,15 @@ api.C_Map = {
         assert(map == 1444 or map == 1411 or map == 1412 or map == 1413 or map == 1441 or map == 1449)
         artMap = map
         artReads = artReads + 1
-        if artAvailable then
-            return { { layerWidth = 700, layerHeight = 400, tileWidth = 256, tileHeight = 256 } }
-        end
+        if artAvailable then return {{layerWidth = 700, layerHeight = 400, tileWidth = 256, tileHeight = 256}} end
     end,
     GetMapArtLayerTextures = function(map, layer)
         assert(map == artMap and layer == 1)
-        return { 101, 102, 103, 104, 105, 106 }
+        return {101, 102, 103, 104, 105, 106}
     end,
-    GetPlayerMapPosition = unexpected,
-    GetBestMapForUnit = unexpected,
-    SetUserWaypoint = unexpected,
-    ClearUserWaypoint = unexpected,
-    GetUserWaypoint = function()
-        return waypoint
-    end,
+    GetPlayerMapPosition = unexpected, GetBestMapForUnit = unexpected,
+    SetUserWaypoint = unexpected, ClearUserWaypoint = unexpected,
+    GetUserWaypoint = function() return waypoint end,
 }
 api.C_SuperTrack = { SetSuperTrackedUserWaypoint = unexpected, SetSuperTrackedQuestID = unexpected }
 api.OpenWorldMap = unexpected
@@ -720,18 +477,10 @@ if arg[2] == "objective" then
         local step = view.farmDiagnostic
         local destination = assert(farm.zoneCandidates and farm.zoneCandidates[1])
         assert(step.mode == "on" and step.action == "gather" and step.item == destination.material)
-        assert(
-            destination.map == 1444 and destination.npc == 5292 and destination.npcName == "Feral Scar Yeti"
-        )
+        assert(destination.map == 1444 and destination.npc == 5292 and destination.npcName == "Feral Scar Yeti")
         assert(step.item == 4304 and destination.materialName == "Thick Leather")
         assert(step.left == remaining and farm.zoneRemaining == remaining)
-        assert(
-            farm.action.label.text:find(
-                ("Raccogli %d × Thick Leather · Feralas"):format(remaining),
-                1,
-                true
-            )
-        )
+        assert(farm.action.label.text:find(("Raccogli %d × Thick Leather · Feralas"):format(remaining), 1, true))
     end
 
     -- The entry point above activates Guidami through the profession card.
@@ -767,23 +516,16 @@ assert(zone.caption.text:find("180", 1, true) and artReads == 1)
 assert(zone.icon.atlas == "QuestNormal")
 farm.mapButtons[1]:Click()
 assert(not zone.frame:IsShown())
-api.GetItemIcon = function(id)
-    if id == 4304 then
-        return 24304
-    end
-end
+api.GetItemIcon = function(id) if id == 4304 then return 24304 end end
 artAvailable = true
 farm.mapButtons[1]:Click()
 assert(zone.frame:IsShown() and not zone.artReady and zone.note.text:find("Caricamento mappa", 1, true))
 assert(zone.icon.texture == 24304)
 assert(zone.tiles[1].texture == 101 and zone.tiles[6].texture == 106 and artReads == 2)
-for _, tile in ipairs(zone.tiles) do
-    tile.IsObjectLoaded = function()
-        return true
-    end
-end
+for _, tile in ipairs(zone.tiles) do tile.IsObjectLoaded = function() return true end end
 zone.frame.scripts.OnUpdate(zone.frame, 0.1)
 assert(zone.artReady and zone.note.text:find("Feral Scar Yeti", 1, true) and not zone.frame.scripts.OnUpdate)
+
 
 local updates = 0
 local coverage = addon.FarmLeatherworkingSlice.coverage
@@ -791,29 +533,19 @@ addon.FarmLeatherworkingSlice.coverage = function(...)
     updates = updates + 1
     return coverage(...)
 end
-for _ = 1, 15 do
-    ui:refresh()
-end
+for _ = 1, 15 do ui:refresh() end
 assert(updates == 0, "unchanged refreshes must not replan")
 
 if arg[2] == "guidami-world-map" then
     local callbacks, mapID, hooks = {}, 1444, 0
-    api.EventRegistry = {
-        RegisterCallback = function(_, event, callback)
-            assert(not callbacks[event])
-            callbacks[event] = callback
-        end,
-    }
+    api.EventRegistry = {RegisterCallback = function(_, event, callback)
+        assert(not callbacks[event])
+        callbacks[event] = callback
+    end}
     local map, container = frame(), frame()
-    map.GetMapID = function()
-        return mapID
-    end
-    map.GetCanvasContainer = function()
-        return container
-    end
-    map.GetFrameLevel = function()
-        return 20
-    end
+    map.GetMapID = function() return mapID end
+    map.GetCanvasContainer = function() return container end
+    map.GetFrameLevel = function() return 20 end
     map.OnMapChanged = function() end
     map.AcquirePin, map.AddDataProvider = unexpected, unexpected
     api.hooksecurefunc = function(target, method, callback)
@@ -821,7 +553,7 @@ if arg[2] == "guidami-world-map" then
         hooks = hooks + 1
         target[method] = callback
     end
-    core.build = { project = addon.project, build = "71542" }
+    core.build = {project = addon.project, build = "71542"}
     ui:refreshGuidamiWorldMap(view)
     assert(not ui.guidamiWorldMap)
     api.WorldMapFrame = map
@@ -857,13 +589,7 @@ if arg[2] == "guidami-world-map" then
     farm.toggle:Click()
     assert(indicator:IsShown())
     core.settings = core.db["local"]
-    core.release = {
-        current = { text = "test" },
-        mode = "D",
-        canInspect = function()
-            return false
-        end,
-    }
+    core.release = {current = {text = "test"}, mode = "D", canInspect = function() return false end}
     ui:toggle()
     local hud, minimap = assert(ui.guidamiObjective), assert(ui.guidamiMinimap)
     assert(not ui.frame:IsShown() and map:IsShown() and indicator:IsShown())
@@ -884,69 +610,42 @@ if arg[2] == "guidami-world-map" then
     ui:navigate("options")
     assert(hud:IsShown())
     ui.activeView.guidamiPreference:Click()
-    assert(
-        not indicator:IsShown() and not hud:IsShown() and not minimap:IsShown() and not farm.toggle:IsShown()
-    )
+    assert(not indicator:IsShown() and not hud:IsShown() and not minimap:IsShown() and not farm.toggle:IsShown())
     assert(not view.farmingEnabled and map:IsShown())
     assert(ui.guidamiWorldMap == indicator and hooks == 1 and activeCalls == 0)
     assert(api.C_Map.GetUserWaypoint() == waypoint and tracking.quest == 123)
-    print(
-        "PASS Guidami world map: one zone label, fallback, closed-guide HUD craft transition, OFF and no tracking writes"
-    )
+    print("PASS Guidami world map: one zone label, fallback, closed-guide HUD craft transition, OFF and no tracking writes")
     return
 end
 
 if arg[2] == "guidami-overlay" then
     local minimapButton = assert(ui.guidamiMinimap)
     assert(not ui.guidamiObjective)
-    local background, ring, art =
-        minimapButton.textures.BACKGROUND, minimapButton.textures.OVERLAY, minimapButton.textures.ARTWORK
+    local background, ring, art = minimapButton.textures.BACKGROUND, minimapButton.textures.OVERLAY,
+        minimapButton.textures.ARTWORK
     assert(minimapButton.width == 31 and minimapButton.height == 31)
-    assert(
-        background.width == 20
-            and background.height == 20
-            and background.left == 7
-            and background.topOffset == -5
-    )
+    assert(background.width == 20 and background.height == 20 and background.left == 7 and background.topOffset == -5)
     assert(background.texture == ui.minimap.textures.BACKGROUND.texture)
     assert(ring.width == 53 and ring.height == 53 and ring.texture == ui.minimap.textures.OVERLAY.texture)
-    assert(
-        art.width == 17 and art.height == 17 and art.artwork == "crafting" and art.centerAnchor == background
-    )
+    assert(art.width == 17 and art.height == 17 and art.artwork == "crafting" and art.centerAnchor == background)
     local function expectRim(width, height)
         assert(minimapButton.centerAnchor == Minimap and ui.minimap.centerAnchor == Minimap)
         local x, y = minimapButton.offsetX + 1.5, minimapButton.offsetY + 0.5
-        assert(math.abs((x / (width / 2 + 5)) ^ 2 + (y / (height / 2 + 5)) ^ 2 - 1) < 0.00001)
-        assert((x - ui.minimap.offsetX) ^ 2 + (y - ui.minimap.offsetY) ^ 2 > 30 ^ 2)
+        assert(math.abs((x / (width / 2 + 5))^2 + (y / (height / 2 + 5))^2 - 1) < 0.00001)
+        assert((x - ui.minimap.offsetX)^2 + (y - ui.minimap.offsetY)^2 > 30^2)
     end
     expectRim(500, 500)
-    Minimap.GetWidth = function()
-        return 160
-    end
-    Minimap.GetHeight = function()
-        return 160
-    end
+    Minimap.GetWidth = function() return 160 end
+    Minimap.GetHeight = function() return 160 end
     Minimap.scripts.OnSizeChanged()
     expectRim(160, 160)
 
     local width, height = 1000, 800
-    UIParent.GetWidth = function()
-        return width
-    end
-    UIParent.GetHeight = function()
-        return height
-    end
-    UIParent.GetCenter = function()
-        return width / 2, height / 2
-    end
+    UIParent.GetWidth = function() return width end
+    UIParent.GetHeight = function() return height end
+    UIParent.GetCenter = function() return width / 2, height / 2 end
     core.settings = core.db["local"]
-    core.release = {
-        current = { text = "test" },
-        mode = "D",
-        canInspect = function()
-            return false
-        end,
-    }
+    core.release = {current = {text = "test"}, mode = "D", canInspect = function() return false end}
     -- The Guidami window (GuidamiFrame.lua) moves by its header only, saves
     -- its place, size and collapsed state per character, and re-clamps on
     -- screen changes. Positions are the TOP anchor's offsets from the screen
@@ -1043,13 +742,7 @@ if arg[2] == "guidami-minimap" then
     assert(minimapButton:IsShown())
     assert(farm.action.label.text:find("180 × Thick Leather", 1, true))
     local selection, action = view.selectedSkill, farm.action.label.text
-    core.release = {
-        current = { text = "test" },
-        mode = "D",
-        canInspect = function()
-            return false
-        end,
-    }
+    core.release = {current = {text = "test"}, mode = "D", canInspect = function() return false end}
     ui:toggle()
     assert(not ui.frame:IsShown())
     minimapButton.scripts.OnClick(minimapButton)
@@ -1079,21 +772,13 @@ if arg[2] == "guidami-minimap" then
     addon.debugBuild = false
     ui:refreshGuidamiMinimap(view)
     assert(not minimapButton:IsShown())
-    print(
-        "PASS Guidami minimap: explicit start, pause/resume closed without replan, next step, OFF/ON and normal guard"
-    )
+    print("PASS Guidami minimap: explicit start, pause/resume closed without replan, next step, OFF/ON and normal guard")
     return
 end
 
 if arg[2] == "guidami-preference" then
     core.settings = core.db["local"]
-    core.release = {
-        current = { text = "test" },
-        mode = "D",
-        canInspect = function()
-            return false
-        end,
-    }
+    core.release = {current = {text = "test"}, mode = "D", canInspect = function() return false end}
     ui.releaseNotices = function() end
     ui.settingsButton = surface()
 
@@ -1129,44 +814,30 @@ if arg[2] == "guidami-preference" then
     assert(not ui.activeView.guidamiPreference)
     ui:navigate("rewardRecipeMaterials")
     assert(view.legacyGuide:IsShown() and not farm.frame:IsShown())
-    print(
-        "PASS Guidami preference: default, stop with guide closed, saved OFF, explicit start after ON, normal mode"
-    )
+    print("PASS Guidami preference: default, stop with guide closed, saved OFF, explicit start after ON, normal mode")
     return
 end
 
 if arg[2] == "guidami-vendor" then
     local map, bind, hasPosition = 1454, "Picco del Tuono", true
     local playerX, playerY = 0.63, 0.46
-    api.C_Map.GetBestMapForUnit = function()
-        return map
-    end
+    api.C_Map.GetBestMapForUnit = function() return map end
     api.C_Map.GetPlayerMapPosition = function(id)
         assert(id == map)
-        if hasPosition then
-            return {
-                GetXY = function()
-                    return playerX, playerY
-                end,
-            }
-        end
+        if hasPosition then return {GetXY = function() return playerX, playerY end} end
     end
     api.C_Map.GetMapWorldSize = function(id)
         assert(id == map)
         return 3000, 1000
     end
-    api.GetBindLocation = function()
-        return bind
-    end
+    api.GetBindLocation = function() return bind end
     api.GetMerchantItemInfo, api.BuyMerchantItem, api.InteractUnit = unexpected, unexpected, unexpected
     addon.NameCatalog.zoneName = function(_, id)
-        return ({ [1454] = "Orgrimmar", [1456] = "Picco del Tuono" })[id]
+        return ({[1454] = "Orgrimmar", [1456] = "Picco del Tuono"})[id]
     end
     local function expectVendor(name, city, priceText)
-        assert(
-            farm.action.label.text == ("Compra 80 × Silken Thread da %s · %s"):format(name, city),
-            farm.action.label.text
-        )
+        assert(farm.action.label.text == ("Compra 80 × Silken Thread da %s · %s"):format(name, city),
+            farm.action.label.text)
         assert(farm.action.detail.text:find(priceText, 1, true), farm.action.detail.text)
     end
 
@@ -1175,40 +846,23 @@ if arg[2] == "guidami-vendor" then
     tick()
     expectVendor("Tamar", "Orgrimmar", "450 rame per pezzo")
     assert(view.farmDiagnostic.vendor.x == 0.630 and view.farmDiagnostic.vendor.y == 0.452)
-    core.build = { project = addon.project, build = "71542" }
+    core.build = {project = addon.project, build = "71542"}
     local mapFrame, container, canvas = frame(), frame(), frame()
     local canvasLeft, shownMap = 0, 1454
     local function noop() end
-    mapFrame.GetMapID = function()
-        return shownMap
-    end
-    mapFrame.GetCanvasContainer = function()
-        return container
-    end
-    mapFrame.GetCanvas = function()
-        return canvas
-    end
-    mapFrame.GetFrameLevel = function()
-        return 20
-    end
+    mapFrame.GetMapID = function() return shownMap end
+    mapFrame.GetCanvasContainer = function() return container end
+    mapFrame.GetCanvas = function() return canvas end
+    mapFrame.GetFrameLevel = function() return 20 end
     mapFrame.OnMapChanged, mapFrame.OnCanvasPanChanged = noop, noop
     mapFrame.OnCanvasScaleChanged, mapFrame.OnCanvasSizeChanged = noop, noop
-    UIParent.GetEffectiveScale = function()
-        return 1
-    end
-    canvas.GetEffectiveScale, container.GetEffectiveScale =
-        UIParent.GetEffectiveScale, UIParent.GetEffectiveScale
-    canvas.GetRect = function()
-        return canvasLeft, 0, 500, 500
-    end
-    container.GetRect = function()
-        return 0, 0, 500, 500
-    end
+    UIParent.GetEffectiveScale = function() return 1 end
+    canvas.GetEffectiveScale, container.GetEffectiveScale = UIParent.GetEffectiveScale, UIParent.GetEffectiveScale
+    canvas.GetRect = function() return canvasLeft, 0, 500, 500 end
+    container.GetRect = function() return 0, 0, 500, 500 end
     api.WorldMapFrame = mapFrame
-    api.EventRegistry = { RegisterCallback = function() end }
-    api.hooksecurefunc = function(target, method, callback)
-        target[method] = callback
-    end
+    api.EventRegistry = {RegisterCallback = function() end}
+    api.hooksecurefunc = function(target, method, callback) target[method] = callback end
     ui:refreshGuidamiWorldMap(view)
     local destination = assert(ui.guidamiWorldMap)
     local point = assert(destination.vendorPoint)
@@ -1218,12 +872,8 @@ if arg[2] == "guidami-vendor" then
     if arg[3] == "zone-change" then
         local eventFrame = frame()
         local makeFrame, platformNew = CreateFrame, addon.Platform.new
-        CreateFrame = function()
-            return eventFrame
-        end
-        addon.Platform.new = function()
-            return core.platform
-        end
+        CreateFrame = function() return eventFrame end
+        addon.Platform.new = function() return core.platform end
         assert(loadfile(source .. "/Main.lua"))("Viperium", addon)
         CreateFrame, addon.Platform.new = makeFrame, platformNew
 
@@ -1232,9 +882,7 @@ if arg[2] == "guidami-vendor" then
                 local name, value = debug.getupvalue(fn, i)
                 assert(name, key)
                 if name == key then
-                    if replacement then
-                        debug.setupvalue(fn, i, replacement)
-                    end
+                    if replacement then debug.setupvalue(fn, i, replacement) end
                     return value
                 end
             end
@@ -1247,17 +895,9 @@ if arg[2] == "guidami-vendor" then
         core.activities.invalidate = noop
         -- 3.0 also maintains battleground competitions on zone change; that is
         -- covered by tests/battleground_honor.lua and is inert here.
-        addon.BattlegroundHonor = { maintain = noop }
-        core.platform.serverTime = core.platform.serverTime or function()
-            return 0
-        end
-        core.release = {
-            current = { text = "test" },
-            mode = "D",
-            canInspect = function()
-                return false
-            end,
-        }
+        addon.BattlegroundHonor = {maintain = noop}
+        core.platform.serverTime = core.platform.serverTime or function() return 0 end
+        core.release = {current = {text = "test"}, mode = "D", canInspect = function() return false end}
         ui:toggle()
         assert(not ui.frame:IsShown() and view.farmingEnabled)
 
@@ -1279,17 +919,13 @@ if arg[2] == "guidami-vendor" then
         assert(point:IsShown() and math.abs(point.offsetX - 203) < 0.001)
 
         local readPlayerPosition = api.C_Map.GetPlayerMapPosition
-        api.C_Map.GetMapWorldSize = function()
-            return 3000, 1000
-        end
+        api.C_Map.GetMapWorldSize = function() return 3000, 1000 end
         api.C_Map.GetPlayerMapPosition = function(id)
             assert(id == 1454)
-            return {
-                GetXY = function()
-                    map = 1456 -- the client switches map while delivering the previous position
-                    return 0.48, 0.80
-                end,
-            }
+            return {GetXY = function()
+                map = 1456 -- the client switches map while delivering the previous position
+                return 0.48, 0.80
+            end}
         end
         map, shownMap = 1454, 1454
         changeZone()
@@ -1300,9 +936,7 @@ if arg[2] == "guidami-vendor" then
         shownMap = 1456
         changeZone()
         assert(destination:IsShown() and point:IsShown())
-        print(
-            "PASS Guidami vendor: dispatcher changes capital once, rejects stale position, preserves closed session"
-        )
+        print("PASS Guidami vendor: dispatcher changes capital once, rejects stale position, preserves closed session")
         return
     end
 
@@ -1310,13 +944,9 @@ if arg[2] == "guidami-vendor" then
     view:refresh(true)
     expectVendor("Shimra", "Orgrimmar", "Prezzo non noto.")
     assert(not view.farmDiagnostic.vendor.price)
-    assert(
-        destination.vendorPoint == point
-            and point:IsShown()
-            and point.offsetX == 240
-            and math.abs(point.offsetY - 99) < 0.001
-            and destination.title.text:find("48.0, 80.2", 1, true)
-    )
+    assert(destination.vendorPoint == point and point:IsShown()
+        and point.offsetX == 240 and math.abs(point.offsetY - 99) < 0.001
+        and destination.title.text:find("48.0, 80.2", 1, true))
     canvasLeft = -500
     mapFrame:OnCanvasPanChanged()
     assert(not point:IsShown())
@@ -1338,14 +968,12 @@ if arg[2] == "guidami-vendor" then
     view:refresh(true)
     expectVendor("Tamar", "Orgrimmar", "450 rame per pezzo")
 
-    wardrobe[0][2] = { itemID = 4291, stackCount = 80 }
+    wardrobe[0][2] = {itemID = 4291, stackCount = 80}
     core.private:dirty("bags")
     tick()
     assert(farm.action.label.text == "Crea 20 × Nightscape Pants" and not view.farmDiagnostic.vendor)
     assert(not destination:IsShown() and not point:IsShown() and activeCalls == 0)
-    print(
-        "PASS Guidami vendor: Tamar/Shimra from observed points, price guard, fallback, map clipping and craft"
-    )
+    print("PASS Guidami vendor: Tamar/Shimra from observed points, price guard, fallback, map clipping and craft")
     return
 end
 
@@ -1357,19 +985,13 @@ if arg[2] == "guidami-supply-stop" then
     local first = { id = 2165, name = "Medium Armor Kit" }
     local second = { id = 7135, name = "Dark Leather Pants" }
     local function reagents(leather)
-        return { { 2321, 2 }, { 2319, leather }, { 2320, 1 } }
+        return {{2321, 2}, {2319, leather}, {2320, 1}}
     end
     model.leatherworkingRoute = function(value, faction)
-        if value.rank ~= 100 and value.rank ~= 101 then
-            return original(value, faction)
-        end
+        if value.rank ~= 100 and value.rank ~= 101 then return original(value, faction) end
         local atStart = value.rank == 100
-        return {
-            recipe = atStart and first or second,
-            firstYellow = value.rank + 1,
-            target = value.rank + 1,
-            materials = reagents(atStart and 8 or 6),
-        }
+        return { recipe = atStart and first or second, firstYellow = value.rank + 1,
+            target = value.rank + 1, materials = reagents(atStart and 8 or 6) }
     end
     model.guidamiMerchantSource = function(_, id)
         if id == 2320 or id == 2321 then
@@ -1379,27 +1001,20 @@ if arg[2] == "guidami-supply-stop" then
     local function recipe(info, amount)
         local materials = {}
         for _, row in ipairs(reagents(amount)) do
-            materials[#materials + 1] = { quantity = row[2], options = { { id = row[1] } } }
+            materials[#materials + 1] = {quantity = row[2], options = {{id = row[1]}}}
         end
-        return {
-            id = info.id,
-            difficulty = "optimal",
-            skillUpConfirmed = true,
-            gates = "clear",
-            materials = materials,
-        }
+        return { id = info.id, difficulty = "optimal", skillUpConfirmed = true, gates = "clear",
+            materials = materials }
     end
     skill.rank = 100
-    local capture = { rank = 100, maximum = 225, recipes = { recipe(first, 8), recipe(second, 6) } }
+    local capture = { rank = 100, maximum = 225, recipes = {recipe(first, 8), recipe(second, 6)} }
     core.activities.professionRecipes[165] = capture
-    api.C_Container.GetContainerNumSlots = function(id)
-        return (id == 0 or id == 6) and 3 or 0
-    end
+    api.C_Container.GetContainerNumSlots = function(id) return (id == 0 or id == 6) and 3 or 0 end
     local function stock(leather, coarse, fine)
         wardrobe[0] = {
-            leather > 0 and { itemID = 2319, stackCount = leather } or nil,
-            coarse > 0 and { itemID = 2320, stackCount = coarse } or nil,
-            fine > 0 and { itemID = 2321, stackCount = fine } or nil,
+            leather > 0 and {itemID = 2319, stackCount = leather} or nil,
+            coarse > 0 and {itemID = 2320, stackCount = coarse} or nil,
+            fine > 0 and {itemID = 2321, stackCount = fine} or nil,
         }
         core.private:dirty("bags")
         tick()
@@ -1439,7 +1054,7 @@ if arg[2] == "guidami-supply-stop" then
     stock(14, 2, 4)
     expect("Crea 1 × Medium Armor Kit")
 
-    wardrobe[6] = { { itemID = 2321, stackCount = 1 }, { itemID = 2320, stackCount = 1 } }
+    wardrobe[6] = {{itemID = 2321, stackCount = 1}, {itemID = 2320, stackCount = 1}}
     openBank()
     core.private:dirty("bank")
     stock(14, 0, 0)
@@ -1452,36 +1067,25 @@ if arg[2] == "guidami-supply-stop" then
     sortedAmounts("1 × Coarse Thread", "3 × Fine Thread")
     stock(14, 2, 4)
     expect("Crea 1 × Medium Armor Kit")
-    print(
-        "PASS Guidami supply stop: 11 → 9 → 6 → craft, verified future, sorted vendor and bank, no double count"
-    )
+    print("PASS Guidami supply stop: 11 → 9 → 6 → craft, verified future, sorted vendor and bank, no double count")
     return
 end
 
 if arg[2] == "guidami-current-batch" then
-    local kit = {
-        id = 10487,
-        item = 8173,
-        difficulty = "medium",
-        skillUpConfirmed = true,
-        gates = "clear",
-        materials = {
-            { quantity = 5, options = { { id = 4304 } } },
-            { quantity = 1, options = { { id = 4291 } } },
-        },
-    }
-    api.C_Container.GetContainerNumSlots = function(id)
-        return (id == 0 or id == 6) and 2 or 0
-    end
+    local kit = { id = 10487, item = 8173, difficulty = "medium", skillUpConfirmed = true,
+        gates = "clear", materials = {
+            {quantity = 5, options = {{id = 4304}}}, {quantity = 1, options = {{id = 4291}}},
+        } }
+    api.C_Container.GetContainerNumSlots = function(id) return (id == 0 or id == 6) and 2 or 0 end
     api.C_Map.GetBestMapForUnit = function() end
     local function stage(rank, recipe)
         skill.rank = rank
-        core.activities.professionRecipes[165] = { rank = rank, maximum = 225, recipes = { recipe } }
+        core.activities.professionRecipes[165] = { rank = rank, maximum = 225, recipes = {recipe} }
     end
     local function stock(leather, thread)
         wardrobe[0] = {
-            leather > 0 and { itemID = 4304, stackCount = leather } or nil,
-            thread > 0 and { itemID = 4291, stackCount = thread } or nil,
+            leather > 0 and {itemID = 4304, stackCount = leather} or nil,
+            thread > 0 and {itemID = 4291, stackCount = thread} or nil,
         }
         core.private:dirty("bags")
         tick()
@@ -1494,13 +1098,7 @@ if arg[2] == "guidami-current-batch" then
         return card
     end
 
-    core.release = {
-        current = { text = "test" },
-        mode = "D",
-        canInspect = function()
-            return false
-        end,
-    }
+    core.release = {current = {text = "test"}, mode = "D", canInspect = function() return false end}
     stage(195, kit)
     ui:toggle()
     assert(not ui.frame:IsShown() and view.farmingEnabled)
@@ -1509,12 +1107,12 @@ if arg[2] == "guidami-current-batch" then
     stock(75, 1)
     expect("Compra 14 × Silken Thread")
     stock(60, 1)
-    wardrobe[6] = { { itemID = 4304, stackCount = 15 }, { itemID = 4291, stackCount = 5 } }
+    wardrobe[6] = {{itemID = 4304, stackCount = 15}, {itemID = 4291, stackCount = 5}}
     openBank()
     tick()
     ui:refresh(true)
     local card = expect("Ritira dalla banca")
-    for _, material in ipairs({ "15 × Thick Leather", "5 × Silken Thread" }) do
+    for _, material in ipairs({"15 × Thick Leather", "5 × Silken Thread"}) do
         assert(farm.action.detail.text:find(material, 1, true), farm.action.detail.text)
         assert(card.progress.text:find(material, 1, true), card.progress.text)
     end
@@ -1537,9 +1135,7 @@ if arg[2] == "guidami-current-batch" then
     expect("Compra 1 × Silken Thread")
     stock(280, 80)
     expect("Crea 20 × Nightscape Pants")
-    print(
-        "PASS Guidami current batches: full-range estimate, indicative budget, bank grouping and exact recipe"
-    )
+    print("PASS Guidami current batches: full-range estimate, indicative budget, bank grouping and exact recipe")
     return
 end
 
@@ -1569,18 +1165,14 @@ if arg[2] == "reserve" then
     core.private:bank(false)
     tick()
     expect("Controlla Banca personale", "action=verify_reserve reason=bank_unverified item=4304 left=130")
-    assert(
-        inventory().bags.containers[0].slots[1].count == 150
-            and inventory().bank.containers[6].slots[1].count == 50
-    )
+    assert(inventory().bags.containers[0].slots[1].count == 150
+        and inventory().bank.containers[6].slots[1].count == 50)
     local replans = updates
-    for _ = 1, 10 do
-        ui:refresh()
-    end
+    for _ = 1, 10 do ui:refresh() end
     assert(updates == replans)
     expect("Controlla Banca personale", "action=verify_reserve reason=bank_unverified")
     openBank()
-    wardrobe[6][1] = { itemID = 4304, stackCount = 130 }
+    wardrobe[6][1] = {itemID = 4304, stackCount = 130}
     tick()
     expect("Ritira 130 × Thick Leather", "action=withdraw reason=observed_bank")
     wardrobe[0][1].stackCount, wardrobe[6][1] = 280, nil
@@ -1598,9 +1190,7 @@ if arg[2] == "reserve" then
     core.private:bank(false)
     wardrobe[0][1].stackCount = 150
     mailCount, totalMail = 130, 1
-    api.GetInboxItem = function()
-        return "Thick Leather", 4304, 0, mailCount
-    end
+    api.GetInboxItem = function() return "Thick Leather", 4304, 0, mailCount end
     inbox("MAIL_SHOW")
     inbox("MAIL_INBOX_UPDATE")
     core.private:dirty("bags")
@@ -1619,9 +1209,7 @@ if arg[2] == "reserve" then
     tick()
     expect("Controlla Posta", "action=verify_reserve reason=mailbox_unverified item=4304 left=130")
     replans = updates
-    for _ = 1, 10 do
-        ui:refresh()
-    end
+    for _ = 1, 10 do ui:refresh() end
     assert(updates == replans)
     inbox("MAIL_SHOW")
     inbox("MAIL_INBOX_UPDATE")
@@ -1629,9 +1217,7 @@ if arg[2] == "reserve" then
     inbox("MAIL_CLOSED")
     expect("Raccogli 130 × Thick Leather", "action=gather reason=needs_materials")
     assert(activeCalls == 0)
-    print(
-        "PASS FARM-RESERVE: saved/partial/empty, bank and mail close before debounce, UI/diagnostic parity, no repeat recalculation"
-    )
+    print("PASS FARM-RESERVE: saved/partial/empty, bank and mail close before debounce, UI/diagnostic parity, no repeat recalculation")
     return
 end
 
@@ -1641,26 +1227,14 @@ if arg[2] == "diagnostics" then
     local file = assert(io.open(source .. "/UI.lua", "r"))
     local uiCode = file:read("*a")
     file:close()
-    local body = assert(
-        uiCode:match(
-            "local equipCheck = Theme%.button%(frame, L%.diagnosticsCollect, 180, 36, function%(%)\n(.-)\n    end%)\n    equipCheck:SetPoint"
-        )
-    )
+    local body = assert(uiCode:match('local equipCheck = Theme%.button%(frame, L%.diagnosticsCollect, 180, 36, function%(%)\n(.-)\n    end%)\n    equipCheck:SetPoint'))
     local export = assert(load("return function(self, addon, L)\n" .. body .. "\nend"))()
     local report, exports
     exports = 0
     addon.LiveChecks = { appendLocalSummary = function() end }
-    addon.DebugLog = {
-        showReport = function(value)
-            report, exports = value, exports + 1
-        end,
-    }
+    addon.DebugLog = { showReport = function(value) report, exports = value, exports + 1 end }
     addon.RewardEquipmentView = { appendEquipmentChecks = function() end }
-    addon.ProfileReader = {
-        dualSpecDiagnostic = function()
-            return "test"
-        end,
-    }
+    addon.ProfileReader = { dualSpecDiagnostic = function() return "test" end }
     addon.UpgradeSuggestions = { appendPilotDiagnostic = function() end }
     local diagnostics = { page = "diagnostics", core = core, rewardRecipeMaterials = view }
     -- Close the widget as navigation does. The snapshot describes the last
@@ -1670,11 +1244,7 @@ if arg[2] == "diagnostics" then
     inventory().bags.containers[0].slots[1].name = "PRIVATE-INVENTORY"
     export(diagnostics, addon, addon.L)
     local sample = assert(report:match("\n(FARMING | [^\n]+)"))
-    assert(
-        sample
-            == "FARMING | bags=complete bank=complete mail=complete mode=on LW=205/225 SK=220/300 action=gather reason=needs_materials item=4304 left=180 map=open steps=0 replans=4 cache_hits=15",
-        sample
-    )
+    assert(sample == "FARMING | bags=complete bank=complete mail=complete mode=on LW=205/225 SK=220/300 action=gather reason=needs_materials item=4304 left=180 map=open steps=0 replans=4 cache_hits=15", sample)
     local _, occurrences = report:gsub("\nFARMING |", "")
     assert(occurrences == 1 and not sample:find(main, 1, true))
     assert(not sample:find("PRIVATE", 1, true) and not sample:find("0.25", 1, true))
@@ -1689,7 +1259,7 @@ if arg[2] == "diagnostics" then
     farm.mapButtons[1]:Click()
     export(diagnostics, addon, addon.L)
     assert(report:find("left=179 map=fallback steps=1 replans=5", 1, true))
-    inventory().bags = { complete = false }
+    inventory().bags = {complete = false}
     export(diagnostics, addon, addon.L)
     assert(report:find("bags=partial", 1, true) and report:find("action=unverified", 1, true))
     farm.toggle:Click()
@@ -1706,9 +1276,7 @@ if arg[2] == "diagnostics" then
     export(diagnostics, addon, addon.L)
     assert(exports == 4)
     print(sample)
-    print(
-        "PASS private Diagnostics export, privacy, stale inputs, debug/release/page guards, and no extra reads"
-    )
+    print("PASS private Diagnostics export, privacy, stale inputs, debug/release/page guards, and no extra reads")
     return
 end
 
@@ -1742,7 +1310,7 @@ ui:refresh()
 assert(zone.caption.text:find("130", 1, true))
 bankOpen = false
 core.private:bank(false)
-profile.professions = { values = { skill } }
+profile.professions = {values = {skill}}
 ui:refresh()
 assert(farm.action.label.text:find("Cerca 130 × Thick Leather all’asta", 1, true))
 assert(not zone.frame:IsShown() and not farm.mapButtons[1]:IsShown())
@@ -1752,7 +1320,7 @@ tick()
 assert(farm.action.label.text == "Crea 20 × Nightscape Pants" and farm.action.itemID == 8193)
 
 -- Reopen on a shortage, then disable farming before changing recipe.
-profile.professions = { values = { skill, skinning } }
+profile.professions = {values = {skill, skinning}}
 wardrobe[0][1].stackCount = 200
 core.private:dirty("bags")
 tick()
@@ -1768,16 +1336,11 @@ farm.mapButtons[1]:Click()
 assert(zone.frame:IsShown())
 
 skill = { id = 165, name = "Conciatura", rank = 20, maximum = 75 }
-profile.professions = { values = { skill } }
-wardrobe[0] = { { itemID = 2934, stackCount = 3 } }
-local scraps = {
-    id = 2881,
-    difficulty = "medium",
-    skillUpConfirmed = true,
-    gates = "clear",
-    materials = { { quantity = 3, options = { { id = 2934 } } } },
-}
-core.activities.professionRecipes[165] = { rank = 20, maximum = 75, recipes = { scraps } }
+profile.professions = {values = {skill}}
+wardrobe[0] = {{itemID = 2934, stackCount = 3}}
+local scraps = { id = 2881, difficulty = "medium", skillUpConfirmed = true, gates = "clear",
+    materials = {{quantity = 3, options = {{id = 2934}}}} }
+core.activities.professionRecipes[165] = {rank = 20, maximum = 75, recipes = {scraps}}
 core.private:dirty("bags")
 tick()
 assert(not zone.frame:IsShown() and not farm.mapButtons[1]:IsShown())
@@ -1787,17 +1350,12 @@ wardrobe[0] = {}
 core.private:dirty("bags")
 tick()
 assert(farm.action.label.text:find("Cerca 3 × Ruined Leather Scraps", 1, true))
-inventory().bags = { complete = false }
+inventory().bags = {complete = false}
 ui:refresh()
 assert(farm.action.label.text == addon.L.farmAwaitStock)
 assert(activeCalls == 0, "no automatic game operations, coordinates, or live stock query")
-assert(
-    api.C_Map.GetUserWaypoint() == waypoint
-        and waypoint.map == 1454
-        and waypoint.x == 0.25
-        and waypoint.y == 0.60
-        and tracking.quest == 123
-)
+assert(api.C_Map.GetUserWaypoint() == waypoint and waypoint.map == 1454
+    and waypoint.x == 0.25 and waypoint.y == 0.60 and tracking.quest == 123)
 local delayed = addon.FarmZoneMap.new(frame(), core.platform, function() end)
 delayed:open(addon.FarmLeatherworkingSlice.gatheringZones(10548, 4304, skinning, 44)[1], "Feralas")
 delayed.frame.scripts.OnUpdate(delayed.frame, 2)
@@ -1806,96 +1364,72 @@ assert(delayed.note.text:find("Mappa non disponibile", 1, true))
 delayed:close()
 print("PASS FARM-03B explicit zone map, delayed art, transfer counter, OFF and stage change")
 
-local firstAid = { id = 129, name = "Primo Soccorso", rank = 1, maximum = 75 }
-local cooking = { id = 185, name = "Cucina", rank = 50, maximum = 75 }
-local fishing = { id = 356, name = "Pesca", rank = 50, maximum = 75 }
-skill = { id = 165, name = "Conciatura", rank = 185, maximum = 225 }
-profile.professions = { values = { skill, skinning, firstAid, cooking, fishing } }
+local firstAid = {id = 129, name = "Primo Soccorso", rank = 1, maximum = 75}
+local cooking = {id = 185, name = "Cucina", rank = 50, maximum = 75}
+local fishing = {id = 356, name = "Pesca", rank = 50, maximum = 75}
+skill = {id = 165, name = "Conciatura", rank = 185, maximum = 225}
+profile.professions = {values = {skill, skinning, firstAid, cooking, fishing}}
 view.back:Click()
 local choices = {}
-for i, tab in ipairs(view.tabs) do
-    choices[tab.skillID or false] = i
-end
+for i, tab in ipairs(view.tabs) do choices[tab.skillID or false] = i end
 assert(#view.skills == 3 and choices[165] and choices[129] and choices.combined and not choices[393])
-api.GetItemCount = function()
-    return 0
-end
-local aidCapture = {
-    rank = 1,
-    maximum = 75,
-    recipes = {
-        {
-            id = 3275,
-            name = "Linen Bandage",
-            difficulty = "optimal",
-            skillUpConfirmed = true,
-            gates = "clear",
-            materials = { { quantity = 1, options = { { id = 2589 } } } },
-        },
-    },
-}
+api.GetItemCount = function() return 0 end
+local aidCapture = {rank = 1, maximum = 75, recipes = {{
+    id = 3275, name = "Linen Bandage", difficulty = "optimal", skillUpConfirmed = true, gates = "clear",
+    materials = {{quantity = 1, options = {{id = 2589}}}},
+}}}
 core.activities.professionRecipes[129] = aidCapture
 local savedBank, savedMail = inventory().bank, inventory().mailbox
 inventory().bank, inventory().mailbox = nil, nil
 local function checkNextStep(professions, id, expected)
-    profile.professions = { values = professions }
+    profile.professions = {values = professions}
     ui:refresh()
     assert(view.tabs[1].skillID == id)
     view.tabs[1]:Click()
     assert(view.legacyGuide:IsShown() and not farm.frame:IsShown())
     assert(view.step:IsShown() and view.stepCaption.text == addon.L.rewardProfessionNextStep, tostring(id))
     assert(view.body.text:find(expected, 1, true), view.body.text)
-    if view.recipeRow:IsShown() then
-        assert(view.step.topOffset > view.recipeRow.topOffset)
-    end
+    if view.recipeRow:IsShown() then assert(view.step.topOffset > view.recipeRow.topOffset) end
     view.back:Click()
 end
-checkNextStep({ skinning }, 393, "Cerca")
-checkNextStep({ firstAid }, 129, "Linen Bandage")
+checkNextStep({skinning}, 393, "Cerca")
+checkNextStep({firstAid}, 129, "Linen Bandage")
 assert(core.activities.professionRecipes[129] == aidCapture)
-checkNextStep({ firstAid }, 129, "Linen Bandage")
-checkNextStep({ cooking }, 185, "Smoked Bear Meat")
-checkNextStep({ fishing }, 356, "Pesca")
-checkNextStep({ cooking, fishing }, "combined", "ricetta")
+checkNextStep({firstAid}, 129, "Linen Bandage")
+checkNextStep({cooking}, 185, "Smoked Bear Meat")
+checkNextStep({fishing}, 356, "Pesca")
+checkNextStep({cooking, fishing}, "combined", "ricetta")
 assert(not inventory().bank and not inventory().mailbox)
 inventory().bank, inventory().mailbox = savedBank, savedMail
 print("PASS Professioni: action first in Skinning, First Aid, Cooking, Fishing and the combined guide")
 api.GetItemCount = unexpected
 
 owner = alt
-skill = { id = 165, name = "Conciatura", rank = 205, maximum = 225 }
-profile.professions = { values = { skill, skinning } }
+skill = {id = 165, name = "Conciatura", rank = 205, maximum = 225}
+profile.professions = {values = {skill, skinning}}
 view = enter()
 assert(view.tabs[1]:IsShown() and not view.farmingPanel)
-print(
-    "PASS FARM-03A chooser, consultation, single actions, cohort transfers, cache refresh and other professions"
-)
+print("PASS FARM-03A chooser, consultation, single actions, cohort transfers, cache refresh and other professions")
 
 owner = main
-skill = { id = 165, name = "Conciatura", rank = 1, maximum = 75 }
-profile.professions = { values = { skill } }
+skill = {id = 165, name = "Conciatura", rank = 1, maximum = 75}
+profile.professions = {values = {skill}}
 view = enter()
 tick()
 local function prepared(rank, cap)
-    skill = { id = 165, name = "Conciatura", rank = rank, maximum = cap }
-    profile.professions = { values = { skill } }
+    skill = {id = 165, name = "Conciatura", rank = rank, maximum = cap}
+    profile.professions = {values = {skill}}
     local band = coverage(skill, "Horde", 44).bands[1]
-    local snapshot = { complete = true, observedAt = now, containers = { [0] = { slots = {} } } }
-    local capture = { rank = rank, maximum = cap, recipes = {} }
+    local snapshot = {complete = true, observedAt = now, containers = {[0] = {slots = {}}}}
+    local capture = {rank = rank, maximum = cap, recipes = {}}
     if rank < cap then
         local materials = {}
         for i, row in ipairs(band.materials) do
-            materials[i] = { quantity = row.total / band.craftCount, options = { { id = row.id } } }
-            snapshot.containers[0].slots[i] =
-                { id = row.id, count = band.state == "conditional" and row.total * 15 or row.total }
+            materials[i] = {quantity = row.total / band.craftCount, options = {{id = row.id}}}
+            snapshot.containers[0].slots[i] = {id = row.id, count = band.state == "conditional" and row.total * 15 or row.total}
         end
-        capture.recipes[1] = {
-            id = band.recipe.id,
-            materials = materials,
-            gates = "clear",
-            skillUpConfirmed = true,
-            difficulty = band.state == "exact" and "optimal" or "medium",
-        }
+        capture.recipes[1] = {id = band.recipe.id, materials = materials, gates = "clear", skillUpConfirmed = true,
+            difficulty = band.state == "exact" and "optimal" or "medium"}
     end
     inventory().bags = snapshot
     core.activities.professionRecipes[165] = capture
@@ -1925,15 +1459,13 @@ for rank = 1, 300 do
 
     -- Same recipe observation with an incomplete bag read must not create a zero.
     local complete = inventory().bags
-    inventory().bags = { complete = false }
+    inventory().bags = {complete = false}
     ui:refresh()
-    if rank < cap then
-        assert(farm.action.label.text == addon.L.farmAwaitStock, rank)
-    end
+    if rank < cap then assert(farm.action.label.text == addon.L.farmAwaitStock, rank) end
 
     -- A fresh bag read without a readable recipe is still insufficient.
     inventory().bags = complete
-    core.activities.professionRecipes[165] = { rank = rank, maximum = cap, recipes = {} }
+    core.activities.professionRecipes[165] = {rank = rank, maximum = cap, recipes = {}}
     ui:refresh()
     if rank < cap then
         -- The read lacks the route recipe: learn it (from the trainer), no farming.
@@ -1941,39 +1473,24 @@ for rank = 1, 300 do
         assert(not farm.mapButtons[1]:IsShown(), rank)
     end
 
-    for _ = 1, 5 do
-        ui:refresh()
-    end
+    for _ = 1, 5 do ui:refresh() end
 end
 assert(updates - totalUpdates == 900, updates - totalUpdates)
 assert(activeCalls == 0, "matrix must not call live inventory, map or game actions")
-print(
-    ("PASS FARM-03C: 300 ranks × 3 inputs, 900 invalidations, 1500 unchanged refreshes, %.3fs simulated"):format(
-        os.clock() - start
-    )
-)
+print(("PASS FARM-03C: 300 ranks × 3 inputs, 900 invalidations, 1500 unchanged refreshes, %.3fs simulated")
+    :format(os.clock() - start))
 
 -- Start from a different character with no stored reads and an empty inventory.
 owner = "Player-1-CCCC"
-core.roster.members[owner] = { level = 1 }
-skill = { id = 165, name = "Conciatura", rank = 1, maximum = 75 }
-skinning = { id = 393, name = "Scuoiatura", rank = 1, maximum = 75 }
-profile.professions = { values = { skill, skinning } }
+core.roster.members[owner] = {level = 1}
+skill = {id = 165, name = "Conciatura", rank = 1, maximum = 75}
+skinning = {id = 393, name = "Scuoiatura", rank = 1, maximum = 75}
+profile.professions = {values = {skill, skinning}}
 core.activities.professionOwner = owner
-core.activities.professionRecipes[165] = {
-    rank = 1,
-    maximum = 75,
-    recipes = {
-        {
-            id = 2881,
-            item = 2318,
-            difficulty = "optimal",
-            skillUpConfirmed = true,
-            gates = "clear",
-            materials = { { quantity = 3, options = { { id = 2934 } } } },
-        },
-    },
-}
+core.activities.professionRecipes[165] = {rank = 1, maximum = 75, recipes = {{
+    id = 2881, item = 2318, difficulty = "optimal", skillUpConfirmed = true, gates = "clear",
+    materials = {{quantity = 3, options = {{id = 2934}}}},
+}}}
 wardrobe[0], wardrobe[6] = {}, {}
 bankOpen, mailOpen, mailCount, totalMail = false, false, 0, 0
 view = enter()
@@ -1986,12 +1503,12 @@ tick()
 assertFarmReads("complete", "first-read", "first-read")
 assert(farm.action.label.text:find("Raccogli 105 × Ruined Leather Scraps", 1, true))
 assert(not inventory().bank and not inventory().mailbox)
-wardrobe[6] = { { itemID = 2934, stackCount = 6 } }
+wardrobe[6] = {{itemID = 2934, stackCount = 6}}
 openBank()
 tick()
 assert(farm.action.label.text:find("Ritira 6 × Ruined Leather Scraps", 1, true))
 assert(farm.action.detail.text:find("Totale fino a 30: 105", 1, true))
-wardrobe[6], wardrobe[0] = {}, { { itemID = 2934, stackCount = 6 } }
+wardrobe[6], wardrobe[0] = {}, {{itemID = 2934, stackCount = 6}}
 core.private:dirty("bank")
 core.private:dirty("bags")
 tick()
@@ -2008,9 +1525,7 @@ assert(farm.action.label.text:find("Raccogli 99 × Ruined Leather Scraps", 1, tr
 assertFarmReads("complete", "complete", "first-read")
 
 local getInboxItem = api.GetInboxItem
-api.GetInboxItem = function()
-    return "Ruined Leather Scraps", 2934, 0, mailCount
-end
+api.GetInboxItem = function() return "Ruined Leather Scraps", 2934, 0, mailCount end
 mailCount, totalMail = 3, 1
 inbox("MAIL_SHOW")
 inbox("MAIL_INBOX_UPDATE")
@@ -2034,138 +1549,88 @@ view.tabs[1]:Click()
 farm = assert(view.farmingPanel)
 local readsBefore = artReads
 farm.toggle:Click()
-assert(
-    farm.action.label.text:find(
-        "Raccogli 105 × Ruined Leather Scraps · Valle delle Sfide, Durotar",
-        1,
-        true
-    )
-)
-assert(
-    farm.action.label.text:find("Mottled Boar", 1, true)
-        and farm.action.label.text:find("Alternativa: Mulgore · Plainstrider", 1, true)
-)
+assert(farm.action.label.text:find("Raccogli 105 × Ruined Leather Scraps · Valle delle Sfide, Durotar", 1, true))
+assert(farm.action.label.text:find("Mottled Boar", 1, true)
+    and farm.action.label.text:find("Alternativa: Mulgore · Plainstrider", 1, true))
 assert(farm.action.detail.text:find("Totale fino a 30: 105 (stima)", 1, true))
-assert(
-    farm.mapButtons[1]:IsShown()
-        and farm.mapButtons[2]:IsShown()
-        and not farm.zone
-        and artReads == readsBefore
-)
+assert(farm.mapButtons[1]:IsShown() and farm.mapButtons[2]:IsShown() and not farm.zone and artReads == readsBefore)
 local bestMap, locationReads = 9001, 0
 local oldBestMap, oldMapInfo = api.C_Map.GetBestMapForUnit, api.C_Map.GetMapInfo
-api.Enum.UIMapType = { Zone = 3, Dungeon = 4, Micro = 5 }
+api.Enum.UIMapType = {Zone = 3, Dungeon = 4, Micro = 5}
 api.C_Map.GetBestMapForUnit = function(unit)
     assert(unit == "player")
     locationReads = locationReads + 1
     return bestMap
 end
 api.C_Map.GetMapInfo = function(id)
-    if id == 9001 then
-        return { mapType = 5, parentMapID = 1412 }
-    end
-    if id == 9002 then
-        return { mapType = 4, parentMapID = 1412 }
-    end
+    if id == 9001 then return {mapType = 5, parentMapID = 1412} end
+    if id == 9002 then return {mapType = 4, parentMapID = 1412} end
 end
 local function changedZone()
     core.farmLocalMap = addon.FarmLeatherworkingSlice.readStarterMap(core.platform)
     ui:refresh()
 end
 changedZone()
-assert(
-    farm.action.label.text:find("Raccogli 105 × Ruined Leather Scraps · Mulgore · Plainstrider", 1, true)
-)
+assert(farm.action.label.text:find("Raccogli 105 × Ruined Leather Scraps · Mulgore · Plainstrider", 1, true))
 local locationUpdates = updates
 ui:refresh()
 assert(locationReads == 1 and updates == locationUpdates and artReads == readsBefore)
-profile.professions = { values = { skill } }
+profile.professions = {values = {skill}}
 ui:refresh()
 assert(farm.action.label.text:find("Cerca 105 × Ruined Leather Scraps", 1, true))
 assert(not farm.mapButtons[1]:IsShown())
-profile.professions = { values = { skill, skinning } }
-for _, map in ipairs({ 9002, 1444, false }) do
+profile.professions = {values = {skill, skinning}}
+for _, map in ipairs({9002, 1444, false}) do
     bestMap = map or nil
     changedZone()
-    assert(
-        farm.action.label.text:find(
-            "Raccogli 105 × Ruined Leather Scraps · Valle delle Sfide, Durotar",
-            1,
-            true
-        )
-    )
+    assert(farm.action.label.text:find("Raccogli 105 × Ruined Leather Scraps · Valle delle Sfide, Durotar", 1, true))
 end
 api.C_Map.GetBestMapForUnit, api.C_Map.GetMapInfo = oldBestMap, oldMapInfo
-print(
-    "PASS FARM-MAP-LOCAL: local parent, unknown or ineligible map, Skinning eligibility and unchanged refresh"
-)
+print("PASS FARM-MAP-LOCAL: local parent, unknown or ineligible map, Skinning eligibility and unchanged refresh")
 
 farm.mapButtons[1]:Click()
 assert(farm.zone.frame:IsShown() and artMap == 1411 and farm.zone.caption.text:find("105", 1, true))
 farm.mapButtons[2]:Click()
 assert(farm.zone.frame:IsShown() and artMap == 1412 and farm.zone.caption.text:find("105", 1, true))
 readsBefore = artReads
-wardrobe[0] = { { itemID = 2934, stackCount = 100 } }
+wardrobe[0] = {{itemID = 2934, stackCount = 100}}
 core.private:dirty("bags")
 tick()
-assert(
-    farm.action.label.text:find("Raccogli 5 × Ruined Leather Scraps", 1, true)
-        and farm.action.detail.text:find("Totale fino a 30: 105 (stima)", 1, true)
-)
-assert(
-    farm.zone.frame:IsShown()
-        and artMap == 1412
-        and farm.zone.caption.text:find("ancora da raccogliere: 5", 1, true)
-)
+assert(farm.action.label.text:find("Raccogli 5 × Ruined Leather Scraps", 1, true)
+    and farm.action.detail.text:find("Totale fino a 30: 105 (stima)", 1, true))
+assert(farm.zone.frame:IsShown() and artMap == 1412 and farm.zone.caption.text:find("ancora da raccogliere: 5", 1, true))
 wardrobe[0][1].stackCount = 105
 core.private:dirty("bags")
 tick()
-assert(
-    farm.action:IsShown()
-        and farm.action.label.text == "Crea 35 × Light Leather (stima)"
-        and farm.action.itemID == 2318
-)
-assert(
-    farm.zone.frame:IsShown()
-        and artMap == 1412
-        and farm.zone.caption.text:find("ancora da raccogliere: 0", 1, true)
-)
+assert(farm.action:IsShown() and farm.action.label.text == "Crea 35 × Light Leather (stima)"
+    and farm.action.itemID == 2318)
+assert(farm.zone.frame:IsShown() and artMap == 1412 and farm.zone.caption.text:find("ancora da raccogliere: 0", 1, true))
 assert(artReads == readsBefore and farm.mapButtons[1]:IsShown())
 farm.mapButtons[2]:Click()
-assert(
-    not farm.zone.frame:IsShown() and not farm.mapButtons[1]:IsShown() and not farm.mapButtons[2]:IsShown()
-)
+assert(not farm.zone.frame:IsShown() and not farm.mapButtons[1]:IsShown() and not farm.mapButtons[2]:IsShown())
 
 wardrobe[0] = {}
 core.private:dirty("bags")
-profile.professions = { values = { skill } }
+profile.professions = {values = {skill}}
 tick()
 assert(farm.action.label.text:find("Cerca 105 × Ruined Leather Scraps all’asta", 1, true))
 assert(not farm.mapButtons[1]:IsShown() and not farm.mapButtons[2]:IsShown())
-profile.professions = { values = { skill, skinning } }
-core.activities.professionRecipes[165] = { rank = 1, maximum = 75, recipes = {} }
+profile.professions = {values = {skill, skinning}}
+core.activities.professionRecipes[165] = {rank = 1, maximum = 75, recipes = {}}
 ui:refresh()
 assert(farm.action.label.text:find("Impara Light Leather", 1, true) and not farm.mapButtons[1]:IsShown())
 assert(activeCalls == 0)
-print(
-    "PASS FARM-03D: new empty character, verified starter alternatives, 105 estimate held, and farm-to-craft"
-)
+print("PASS FARM-03D: new empty character, verified starter alternatives, 105 estimate held, and farm-to-craft")
 
 -- Release gate for the historical rank-30 divergence. This uses the actual
 -- Light Armor Kit reagent and observed color, unlike the old generic fixture.
-skill = { id = 165, name = "Conciatura", rank = 30, maximum = 75 }
-profile.professions = { values = { skill } }
+skill = {id = 165, name = "Conciatura", rank = 30, maximum = 75}
+profile.professions = {values = {skill}}
 core.roster.members[owner].level = 5
-local lightKit = {
-    id = 2152,
-    item = 2304,
-    difficulty = "medium",
-    skillUpConfirmed = true,
-    gates = "clear",
-    materials = { { quantity = 1, options = { { id = 2318 } } } },
-}
-core.activities.professionRecipes[165] = { rank = 30, maximum = 75, recipes = { lightKit } }
-wardrobe[0] = { { itemID = 2318, stackCount = 14 } }
+local lightKit = {id = 2152, item = 2304, difficulty = "medium", skillUpConfirmed = true, gates = "clear",
+    materials = {{quantity = 1, options = {{id = 2318}}}}}
+core.activities.professionRecipes[165] = {rank = 30, maximum = 75, recipes = {lightKit}}
+wardrobe[0] = {{itemID = 2318, stackCount = 14}}
 core.private:dirty("bags")
 view.back:Click()
 tick()
@@ -2175,7 +1640,7 @@ assert(farm.action:IsShown() and farm.action.label.text == "Crea 14 × Light Arm
 farm.toggle:Click()
 assert(farm.action.label.text == "Crea 14 × Light Armor Kit (stima)" and farm.action.itemID == 2304)
 
-inventory().bags = { complete = false }
+inventory().bags = {complete = false}
 ui:refresh()
 assert(farm.action.label.text == addon.L.farmAwaitStock and not farm.mapButtons[1]:IsShown())
 wardrobe[0] = {}
@@ -2184,67 +1649,49 @@ tick()
 assert(farm.action.label.text:find("Cerca 14 × Light Leather all’asta", 1, true))
 assert(not farm.mapButtons[1]:IsShown())
 
-profile.professions = { values = { skill, skinning } }
+profile.professions = {values = {skill, skinning}}
 ui:refresh()
 assert(farm.action.label.text:find("Raccogli 14 × Light Leather · Durotar", 1, true))
 assert(farm.action.detail.text:find("Totale fino a 40: 14 (stima)", 1, true))
-assert(
-    not farm.mapButtons[1]:IsShown(),
-    "the generic Light Leather hint does not claim a verified map marker"
-)
+assert(not farm.mapButtons[1]:IsShown(), "the generic Light Leather hint does not claim a verified map marker")
 
-local lightConversion = {
-    id = 2881,
-    item = 2318,
-    outputMinimum = 1,
-    outputMaximum = 1,
-    conversionOnly = true,
-    materials = { { quantity = 3, options = { { id = 2934 } } } },
-}
-core.activities.professionRecipes[165] =
-    { rank = 30, maximum = 75, recipes = { lightKit, lightConversion = lightConversion } }
-wardrobe[0] = { { itemID = 2934, stackCount = 35 }, { itemID = 2318, stackCount = 2 } }
+local lightConversion = {id = 2881, item = 2318, outputMinimum = 1, outputMaximum = 1,
+    conversionOnly = true, materials = {{quantity = 3, options = {{id = 2934}}}}}
+core.activities.professionRecipes[165] = {rank = 30, maximum = 75,
+    recipes = {lightKit, lightConversion = lightConversion}}
+wardrobe[0] = {{itemID = 2934, stackCount = 35}, {itemID = 2318, stackCount = 2}}
 core.private:dirty("bags")
 tick()
 assert(farm.action.label.text:find("Raccogli 12 × Light Leather", 1, true))
 wardrobe[0][1].stackCount = 36
 core.private:dirty("bags")
 tick()
-assert(
-    farm.action.label.text:find("Converti 36 × Ruined Leather Scraps in 12 × Light Leather", 1, true),
-    farm.action.label.text
-)
+assert(farm.action.label.text:find("Converti 36 × Ruined Leather Scraps in 12 × Light Leather", 1, true),
+    farm.action.label.text)
 assert(not farm.mapButtons[1]:IsShown())
 ui:refresh()
 assert(farm.action.label.text:find("Converti 36 × Ruined Leather Scraps in 12 × Light Leather", 1, true))
-wardrobe[0] = { { itemID = 2934, stackCount = 18 }, { itemID = 2318, stackCount = 8 } }
+wardrobe[0] = {{itemID = 2934, stackCount = 18}, {itemID = 2318, stackCount = 8}}
 core.private:dirty("bags")
 tick()
 assert(farm.action.label.text:find("Converti 18 × Ruined Leather Scraps in 6 × Light Leather", 1, true))
-wardrobe[0] = { { itemID = 2318, stackCount = 14 } }
+wardrobe[0] = {{itemID = 2318, stackCount = 14}}
 core.private:dirty("bags")
 tick()
 assert(farm.action.label.text == "Crea 14 × Light Armor Kit (stima)")
-print(
-    "PASS FARM-CURRENT-CONVERSION: actual unit balance, neutral conversion and craft after observed results"
-)
+print("PASS FARM-CURRENT-CONVERSION: actual unit balance, neutral conversion and craft after observed results")
 
 -- An observed alternative alone is not evidence that Light Armor Kit can be crafted.
-local curedHide = {
-    id = 3816,
-    difficulty = "medium",
-    skillUpConfirmed = true,
-    gates = "clear",
-    materials = { { quantity = 1, options = { { id = 783 } } }, { quantity = 1, options = { { id = 4289 } } } },
-}
-core.activities.professionRecipes[165] = { rank = 30, maximum = 75, recipes = { curedHide } }
+local curedHide = {id = 3816, difficulty = "medium", skillUpConfirmed = true, gates = "clear",
+    materials = {{quantity = 1, options = {{id = 783}}}, {quantity = 1, options = {{id = 4289}}}}}
+core.activities.professionRecipes[165] = {rank = 30, maximum = 75, recipes = {curedHide}}
 ui:refresh()
 assert(farm.action.label.text:find("Impara Light Armor Kit", 1, true))
 assert(farm.action.detail.text:find("Karolek", 1, true))
 -- Once learned (persisted recipe list) but absent from the read, the step
 -- asks to check it in the window, named as the client names the profession.
 local recipesBefore = profile.recipes
-profile.recipes = { [165] = { values = { [2152] = { name = "Light Armor Kit" } } } }
+profile.recipes = {[165] = {values = {[2152] = {name = "Light Armor Kit"}}}}
 skill.name = "Leatherworking"
 ui:refresh()
 assert(farm.action.label.text == "Controlla Light Armor Kit in Leatherworking", farm.action.label.text)
@@ -2252,62 +1699,23 @@ profile.recipes, skill.name = recipesBefore, "Conciatura"
 core.activities.professionRecipes[165] = nil
 ui:refresh()
 assert(farm.action.label.text == "Apri Conciatura per leggere ricette e colori", farm.action.label.text)
-core.activities.professionRecipes[165] = { rank = 30, maximum = 75, recipes = { curedHide } }
+core.activities.professionRecipes[165] = {rank = 30, maximum = 75, recipes = {curedHide}}
 ui:refresh()
 assert(not farm.mapButtons[1]:IsShown() and activeCalls == 0)
-print(
-    "PASS FARM-RC rank 30: consultation, 14-kit estimate, unknown stock, auction/gather alternatives, unverified kit"
-)
+print("PASS FARM-RC rank 30: consultation, 14-kit estimate, unknown stock, auction/gather alternatives, unverified kit")
 
 -- FARM-SOURCES replay. Keep all other ingredients covered, so the single
 -- action is driven by the verified source under test.
 local sourceScenarios = {
-    {
-        rank = 75,
-        cap = 150,
-        recipe = 2165,
-        name = "Medium Armor Kit",
-        difficulty = "optimal",
-        map = 1413,
-        zone = "Savane",
-        skin = 100,
-        level = 20,
-        npc = "Thunderhawk Hatchling",
-        leather = "Medium Leather",
-        costs = { { 2319, 4 }, { 2320, 1 } },
-        crafts = 15,
-    },
-    {
-        rank = 150,
-        cap = 225,
-        recipe = 7151,
-        name = "Barbaric Shoulders",
-        difficulty = "optimal",
-        map = 1441,
-        zone = "Mille Picchi",
-        skin = 135,
-        level = 27,
-        npc = "Pesterhide Hyena",
-        leather = "Heavy Leather",
-        costs = { { 4234, 8 }, { 4236, 1 }, { 2321, 2 } },
-        crafts = 15,
-    },
-    {
-        rank = 225,
-        cap = 300,
-        recipe = 19058,
-        name = "Rugged Armor Kit",
-        difficulty = "medium",
-        map = 1449,
-        zone = "Cratere di Un’Goro",
-        skin = 250,
-        level = 50,
-        npc = "Ravasaur Runner",
-        leather = "Rugged Leather",
-        costs = { { 8170, 5 } },
-        crafts = 20,
-        estimate = " (stima)",
-    },
+    { rank = 75, cap = 150, recipe = 2165, name = "Medium Armor Kit", difficulty = "optimal",
+        map = 1413, zone = "Savane", skin = 100, level = 20, npc = "Thunderhawk Hatchling",
+        leather = "Medium Leather", costs = {{2319, 4}, {2320, 1}}, crafts = 15 },
+    { rank = 150, cap = 225, recipe = 7151, name = "Barbaric Shoulders", difficulty = "optimal",
+        map = 1441, zone = "Mille Picchi", skin = 135, level = 27, npc = "Pesterhide Hyena",
+        leather = "Heavy Leather", costs = {{4234, 8}, {4236, 1}, {2321, 2}}, crafts = 15 },
+    { rank = 225, cap = 300, recipe = 19058, name = "Rugged Armor Kit", difficulty = "medium",
+        map = 1449, zone = "Cratere di Un’Goro", skin = 250, level = 50, npc = "Ravasaur Runner",
+        leather = "Rugged Leather", costs = {{8170, 5}}, crafts = 20, estimate = " (stima)" },
 }
 api.C_Container.GetContainerNumSlots = function(id)
     return id == 0 and math.max(1, #wardrobe[0]) or id == 6 and 1 or 0
@@ -2316,44 +1724,33 @@ artAvailable = false
 for _, test in ipairs(sourceScenarios) do
     local material, perCraft = table.unpack(test.costs[1])
     local required = perCraft * test.crafts
-    local recipe = {
-        id = test.recipe,
-        difficulty = test.difficulty,
-        skillUpConfirmed = true,
-        gates = "clear",
-        materials = {},
-    }
+    local recipe = { id = test.recipe, difficulty = test.difficulty, skillUpConfirmed = true, gates = "clear",
+        materials = {} }
     wardrobe[0] = {}
     for index, row in ipairs(test.costs) do
-        recipe.materials[index] = { quantity = row[2], options = { { id = row[1] } } }
-        wardrobe[0][index] =
-            { itemID = row[1], stackCount = index == 1 and required - 10 or row[2] * test.crafts }
+        recipe.materials[index] = { quantity = row[2], options = {{id = row[1]}} }
+        wardrobe[0][index] = { itemID = row[1], stackCount = index == 1 and required - 10 or row[2] * test.crafts }
     end
-    skill = { id = 165, name = "Conciatura", rank = test.rank, maximum = test.cap }
-    profile.professions = { values = { skill } }
+    skill = {id = 165, name = "Conciatura", rank = test.rank, maximum = test.cap}
+    profile.professions = {values = {skill}}
     core.roster.members[owner].level = test.level
-    core.activities.professionRecipes[165] = { rank = test.rank, maximum = test.cap, recipes = { recipe } }
+    core.activities.professionRecipes[165] = {rank = test.rank, maximum = test.cap, recipes = {recipe}}
     core.private:dirty("bags")
     tick()
     assert(farm.action.label.text:find(("Cerca 10 × %s all’asta"):format(test.leather), 1, true))
     assert(not farm.mapButtons[1]:IsShown())
 
-    profile.professions =
-        { values = { skill, { id = 393, name = "Scuoiatura", rank = test.skin - 1, maximum = 300 } } }
+    profile.professions = {values = {skill, {id = 393, name = "Scuoiatura", rank = test.skin - 1, maximum = 300}}}
     ui:refresh()
     assert(not farm.mapButtons[1]:IsShown() and not farm.action.label.text:find("Raccogli", 1, true))
 
     if test.map == 1413 then
-        assert(
-            farm.action.label.text == "Alza Skinning fino a 100 · Ornery Plainstrider · Savane",
-            farm.action.label.text
-        )
+        assert(farm.action.label.text == "Alza Skinning fino a 100 · Ornery Plainstrider · Savane", farm.action.label.text)
         assert(farm.batchSummary.text:find("60 × Medium Leather", 1, true))
         local report = addon.RewardRecipeMaterialsView.farmingDiagnostic(core, profile, view)
         assert(report:find("action=skinning_skillup reason=skinning_rank item=NA left=NA", 1, true))
         local function mediumSkinning(rank, level, cap)
-            profile.professions =
-                { values = { skill, { id = 393, name = "Scuoiatura", rank = rank, maximum = cap or 150 } } }
+            profile.professions = {values = {skill, {id = 393, name = "Scuoiatura", rank = rank, maximum = cap or 150}}}
             core.roster.members[owner].level = level
             ui:refresh()
             assert(not farm.mapButtons[1]:IsShown())
@@ -2361,12 +1758,12 @@ for _, test in ipairs(sourceScenarios) do
         end
         assert(mediumSkinning(74, 20):find("Cerca 10 × Medium Leather all’asta", 1, true))
         assert(mediumSkinning(75, 20, 75):find("Sblocca Skinning fino a 150 · Thuwd", 1, true))
-        for _, rank in ipairs({ 75, 79 }) do
+        for _, rank in ipairs({75, 79}) do
             assert(mediumSkinning(rank, 20) == "Alza Skinning fino a 80 · Ornery Plainstrider · Savane")
             local report = addon.RewardRecipeMaterialsView.farmingDiagnostic(core, profile, view)
             assert(report:find("action=skinning_skillup reason=skinning_rank item=NA left=NA", 1, true))
         end
-        for _, rank in ipairs({ 80, 84 }) do
+        for _, rank in ipairs({80, 84}) do
             assert(mediumSkinning(rank, 20) == "Alza Skinning fino a 85 · Zhevra Charger · Savane")
             local report = addon.RewardRecipeMaterialsView.farmingDiagnostic(core, profile, view)
             assert(report:find("action=skinning_skillup reason=skinning_rank item=NA left=NA", 1, true))
@@ -2375,8 +1772,7 @@ for _, test in ipairs(sourceScenarios) do
         assert(mediumSkinning(85, 20) == "Alza Skinning fino a 100 · Ornery Plainstrider · Savane")
     end
 
-    profile.professions =
-        { values = { skill, { id = 393, name = "Scuoiatura", rank = test.skin, maximum = 300 } } }
+    profile.professions = {values = {skill, {id = 393, name = "Scuoiatura", rank = test.skin, maximum = 300}}}
     core.roster.members[owner].level = test.level - 1
     ui:refresh()
     assert(not farm.mapButtons[1]:IsShown() and not farm.action.label.text:find("Raccogli", 1, true))
@@ -2388,74 +1784,51 @@ for _, test in ipairs(sourceScenarios) do
     if test.map == 1413 then
         assert(not farm.mapButtons[2]:IsShown())
         core.roster.members[owner].level = 24
-        profile.professions =
-            { values = { skill, { id = 393, name = "Scuoiatura", rank = 120, maximum = 300 } } }
+        profile.professions = {values = {skill, {id = 393, name = "Scuoiatura", rank = 120, maximum = 300}}}
         ui:refresh()
         assert(farm.mapButtons[2]:IsShown() and farm.action.label.text:find("Greater Thunderhawk", 1, true))
     end
 
     farm.mapButtons[1]:Click()
     assert(artMap == test.map and farm.zone.frame:IsShown())
-    assert(
-        farm.zone.note.text:find("Mappa non disponibile", 1, true)
-            and farm.zone.note.text:find(test.npc, 1, true)
-            and farm.zone.note.text:find(test.zone, 1, true)
-    )
+    assert(farm.zone.note.text:find("Mappa non disponibile", 1, true)
+        and farm.zone.note.text:find(test.npc, 1, true) and farm.zone.note.text:find(test.zone, 1, true))
     assert(farm.zone.caption.text:find("ancora da raccogliere: 10", 1, true))
     local reads = artReads
     wardrobe[0][1].stackCount = required
     core.private:dirty("bags")
     tick()
     assert(farm.action.label.text == ("Crea %d × %s%s"):format(test.crafts, test.name, test.estimate or ""))
-    assert(
-        farm.zone.frame:IsShown()
-            and farm.zone.caption.text:find("ancora da raccogliere: 0", 1, true)
-            and artReads == reads
-            and artMap == test.map
-    )
+    assert(farm.zone.frame:IsShown() and farm.zone.caption.text:find("ancora da raccogliere: 0", 1, true)
+        and artReads == reads and artMap == test.map)
     farm.mapButtons[1]:Click()
     assert(not farm.zone.frame:IsShown() and not farm.mapButtons[1]:IsShown())
 end
 assert(activeCalls == 0)
-print(
-    "PASS FARM-SOURCES: three materials, gated zones, textual fallback, and gathering-to-craft without map reload"
-)
+print("PASS FARM-SOURCES: three materials, gated zones, textual fallback, and gathering-to-craft without map reload")
 
 -- The profession chooser reaches both read-only projection and the existing
 -- Farming action. The projection uses the same captured rank and private bags.
-skill = { id = 165, name = "Conciatura", rank = 270, maximum = 300 }
-profile.professions = { values = { skill } }
+skill = {id = 165, name = "Conciatura", rank = 270, maximum = 300}
+profile.professions = {values = {skill}}
 local function projectedRecipe(id, costs)
-    local recipe =
-        { id = id, difficulty = "optimal", gates = "clear", skillUpConfirmed = true, materials = {} }
+    local recipe = {id = id, difficulty = "optimal", gates = "clear", skillUpConfirmed = true, materials = {}}
     for _, row in ipairs(costs) do
-        recipe.materials[#recipe.materials + 1] = { quantity = row[2], options = { { id = row[1] } } }
+        recipe.materials[#recipe.materials + 1] = {quantity = row[2], options = {{id = row[1]}}}
     end
     return recipe
 end
-local observedProjection = {
-    rank = 270,
-    maximum = 300,
-    recipes = {
-        projectedRecipe(19071, { { 8170, 12 }, { 2325, 1 }, { 14341, 1 } }),
-        projectedRecipe(19082, { { 8170, 14 }, { 14047, 10 }, { 14341, 1 } }),
-        ruggedConversion = {
-            id = 22331,
-            item = 8170,
-            outputMinimum = 1,
-            outputMaximum = 1,
-            conversionOnly = true,
-            materials = { { quantity = 6, options = { { id = 4304 } } } },
-        },
-    },
-}
+local observedProjection = {rank = 270, maximum = 300, recipes = {
+    projectedRecipe(19071, {{8170, 12}, {2325, 1}, {14341, 1}}),
+    projectedRecipe(19082, {{8170, 14}, {14047, 10}, {14341, 1}}),
+    ruggedConversion = {id = 22331, item = 8170, outputMinimum = 1, outputMaximum = 1, conversionOnly = true,
+        materials = {{quantity = 6, options = {{id = 4304}}}}},
+}}
 core.activities.professionRecipes[165] = observedProjection
 wardrobe[0] = {
-    { itemID = 8170, stackCount = 190 },
-    { itemID = 4304, stackCount = 63 },
-    { itemID = 2325, stackCount = 5 },
-    { itemID = 14341, stackCount = 15 },
-    { itemID = 14047, stackCount = 100 },
+    {itemID = 8170, stackCount = 190}, {itemID = 4304, stackCount = 63},
+    {itemID = 2325, stackCount = 5}, {itemID = 14341, stackCount = 15},
+    {itemID = 14047, stackCount = 100},
 }
 core.private:dirty("bags")
 view.back:Click()
@@ -2464,9 +1837,7 @@ view.tabs[1]:Click()
 farm = assert(view.farmingPanel)
 assert(farm.routeToggle:IsShown())
 assert(farm.action:IsShown() and farm.routeRows[1]:IsShown())
-api.GetSpellTexture = function(id)
-    return id + 100000
-end
+api.GetSpellTexture = function(id) return id + 100000 end
 farm.routeToggle:Click()
 local projected, unknown = table.unpack(farm.routeRows)
 assert(projected:IsShown() and unknown:IsShown())
@@ -2485,17 +1856,13 @@ assert(not unknown:IsShown() and farm.action.label.text == actionBefore)
 farm.routeToggle:Click()
 assert(projected:IsShown() and farm.action.label.text == actionBefore and artReads == artBefore)
 local replansBefore, projectionBefore = updates, projected.label.text
-for _ = 1, 15 do
-    ui:refresh()
-end
+for _ = 1, 15 do ui:refresh() end
 assert(updates == replansBefore and projected:IsShown() and projected.label.text == projectionBefore)
 assert(farm.action.label.text == actionBefore and artReads == artBefore)
 
 -- Leave the future consultation open while the current lot loses one reagent.
 local originalHeight = view.scroll.GetHeight
-view.scroll.GetHeight = function()
-    return 150
-end
+view.scroll.GetHeight = function() return 150 end
 view.scroll:SetVerticalScroll(60)
 local beforeStockChange = view.farmMetrics.replans
 wardrobe[0][1].stackCount = 59
@@ -2504,10 +1871,7 @@ tick()
 assert(view.farmMetrics.replans == beforeStockChange + 1)
 assert(view.scroll:GetVerticalScroll() == 60 and projected:IsShown())
 assert(projected.label.text:find("275–285 · Runic Leather Headband", 1, true))
-assert(
-    not projected.label.text:find("In attesa", 1, true)
-        and not projected.label.text:find("da conversione", 1, true)
-)
+assert(not projected.label.text:find("In attesa", 1, true) and not projected.label.text:find("da conversione", 1, true))
 assert(farm.action.label.text:find("1 × Rugged Leather", 1, true), farm.action.label.text)
 assert(not projected.label.text:find("270–275", 1, true))
 assert(farm.toggle.text == "Smetti di guidarmi")
@@ -2526,23 +1890,17 @@ core.activities.professionRecipes[165] = nil
 ui:refresh()
 assert(projected:IsShown() and not projected.label.text:find("Crea", 1, true))
 assert(activeCalls == 0)
-print(
-    "PASS FARM-NEXT-UI: real chooser, native icon, two read-only stages, unknown total, inactive snapshots and unchanged refresh"
-)
+print("PASS FARM-NEXT-UI: real chooser, native icon, two read-only stages, unknown total, inactive snapshots and unchanged refresh")
 
 -- Heavy Leather is short but the character cannot yet use the verified
 -- Pesterhide Hyena source. Keep all other reagents available.
-skill = { id = 165, name = "Conciatura", rank = 150, maximum = 225 }
-local shoulders = projectedRecipe(7151, { { 4234, 8 }, { 4236, 1 }, { 2321, 2 } })
-core.activities.professionRecipes[165] = { rank = 150, maximum = 225, recipes = { shoulders } }
-wardrobe[0] = {
-    { itemID = 4234, stackCount = 110 },
-    { itemID = 4236, stackCount = 15 },
-    { itemID = 2321, stackCount = 30 },
-}
+skill = {id = 165, name = "Conciatura", rank = 150, maximum = 225}
+local shoulders = projectedRecipe(7151, {{4234, 8}, {4236, 1}, {2321, 2}})
+core.activities.professionRecipes[165] = {rank = 150, maximum = 225, recipes = {shoulders}}
+wardrobe[0] = {{itemID = 4234, stackCount = 110}, {itemID = 4236, stackCount = 15},
+    {itemID = 2321, stackCount = 30}}
 local function skinAt(rank, cap, level)
-    profile.professions =
-        { values = { skill, { id = 393, name = "Scuoiatura", rank = rank, maximum = cap } } }
+    profile.professions = {values = {skill, {id = 393, name = "Scuoiatura", rank = rank, maximum = cap}}}
     core.roster.members[owner].level = level
 end
 skinAt(119, 150, 27)
@@ -2576,7 +1934,7 @@ core.private:dirty("bags")
 tick()
 assert(farm.action.label.text:find("Compra 1 × Fine Thread", 1, true))
 wardrobe[0][3].stackCount = 30
-wardrobe[6] = { { itemID = 4234, stackCount = 10 } }
+wardrobe[6] = {{itemID = 4234, stackCount = 10}}
 openBank()
 core.private:dirty("bags")
 tick()
@@ -2587,15 +1945,13 @@ core.private:dirty("bank")
 tick()
 assert(farm.action.label.text == "Crea 15 × Barbaric Shoulders")
 assert(not farm.mapButtons[1]:IsShown() and activeCalls == 0)
-print(
-    "PASS FARM-SKILLUP: documented 120–134 bridge, trainer at cap, level gate, alternatives and bags first"
-)
+print("PASS FARM-SKILLUP: documented 120–134 bridge, trainer at cap, level gate, alternatives and bags first")
 
-skill = { id = 165, name = "Conciatura", rank = 225, maximum = 300 }
-local ruggedKit = projectedRecipe(19058, { { 8170, 5 } })
+skill = {id = 165, name = "Conciatura", rank = 225, maximum = 300}
+local ruggedKit = projectedRecipe(19058, {{8170, 5}})
 ruggedKit.difficulty = "medium"
-core.activities.professionRecipes[165] = { rank = 225, maximum = 300, recipes = { ruggedKit } }
-wardrobe[0], wardrobe[6] = { { itemID = 8170, stackCount = 90 } }, {}
+core.activities.professionRecipes[165] = {rank = 225, maximum = 300, recipes = {ruggedKit}}
+wardrobe[0], wardrobe[6] = {{itemID = 8170, stackCount = 90}}, {}
 bankOpen = false
 core.private:bank(false)
 skinAt(219, 300, 50)
@@ -2629,30 +1985,17 @@ print("PASS FARM-SKILLUP-RUGGED: 219/220, 249/250, cap, player level and no mate
 
 -- Recreate the session-local services while retaining the same SavedVariables.
 local previousOwner = owner
-local originalSkill = { id = 165, name = "Conciatura", rank = 205, maximum = 225 }
+local originalSkill = {id = 165, name = "Conciatura", rank = 205, maximum = 225}
 skill = originalSkill
 skinAt(220, 300, 44)
-profile.recipes = {
-    [165] = {
-        values = {
-            [10548] = {
-                name = "Nightscape Pants",
-                observedAt = now,
-                output = {
-                    item = 8193,
-                    minimum = 1,
-                    maximum = 1,
-                    materials = pants.materials,
-                    requirementsKnown = true,
-                },
-            },
-        },
-    },
-}
+profile.recipes = {[165] = {values = {[10548] = {
+    name = "Nightscape Pants", observedAt = now,
+    output = {item = 8193, minimum = 1, maximum = 1, materials = pants.materials, requirementsKnown = true},
+}}}}
 core.activities.professionOwner = owner
-core.activities.professionRecipes[165] = { rank = 205, maximum = 225, recipes = { pants } }
-wardrobe[0] = { { itemID = 4304, stackCount = 280 }, { itemID = 4291, stackCount = 80 } }
-wardrobe[6] = { { itemID = 4304, stackCount = 25 } }
+core.activities.professionRecipes[165] = {rank = 205, maximum = 225, recipes = {pants}}
+wardrobe[0] = {{itemID = 4304, stackCount = 280}, {itemID = 4291, stackCount = 80}}
+wardrobe[6] = {{itemID = 4304, stackCount = 25}}
 openBank()
 core.private:dirty("bags")
 tick()
@@ -2690,7 +2033,7 @@ skinAt(220, 300, 44)
 ui:refresh()
 assert(not farm.lastReading:IsShown())
 
-skill = { id = 165, name = "Conciatura", rank = 206, maximum = 225 }
+skill = {id = 165, name = "Conciatura", rank = 206, maximum = 225}
 skinAt(220, 300, 44)
 ui:refresh()
 assert(not view.capture and not farm.batchSummary:IsShown() and not farm.lastReading:IsShown())
@@ -2698,10 +2041,8 @@ assert(farm.action.label.text:find("Apri Conciatura", 1, true))
 assert(loadfile(source .. "/Activities.lua"))("Viperium", addon)
 setmetatable(core.activities, addon.Activities)
 core.activities.core = core
-addon.ProfileReader.professions = function()
-    return profile.professions
-end
-core.activities:observeProfession(165, { pants })
+addon.ProfileReader.professions = function() return profile.professions end
+core.activities:observeProfession(165, {pants})
 ui:refresh()
 assert(farm.action.label.text == "Crea 19 × Nightscape Pants", farm.action.label.text)
 local nextPlan = core.private:record().leatherworkingPlan
@@ -2709,10 +2050,10 @@ assert(nextPlan ~= firstPlan and nextPlan.count == 19 and nextPlan.rank == 206)
 assert(not farm.lastReading:IsShown())
 
 -- Leave a stale live capture attributed to the first owner as an isolation check.
-core.activities.professionOwner, core.activities.professionRecipes =
-    previousOwner, { [165] = { rank = 205, maximum = 225, recipes = { pants } } }
+core.activities.professionOwner, core.activities.professionRecipes = previousOwner,
+    {[165] = {rank = 205, maximum = 225, recipes = {pants}}}
 owner = "Player-1-DDDD"
-core.roster.members[owner] = { level = 44 }
+core.roster.members[owner] = {level = 44}
 profile.recipes = nil
 wardrobe[0], wardrobe[6] = {}, {}
 view = enter()
@@ -2725,6 +2066,4 @@ assert(next(inventory().bags.containers[0].slots) == nil)
 assert(farm.action.label.text:find("Apri Conciatura", 1, true))
 assert(not farm.batchSummary:IsShown() and not farm.lastReading:IsShown())
 assert(core.private:record().leatherworkingPlan == nil)
-print(
-    "PASS Leatherworking last reading: saved lot, relog, rank/cap/version guards, fresh replacement and alt isolation"
-)
+print("PASS Leatherworking last reading: saved lot, relog, rank/cap/version guards, fresh replacement and alt isolation")
