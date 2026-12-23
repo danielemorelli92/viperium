@@ -77,6 +77,7 @@ addon.NameCatalog = {
     questName = function() end,
 }
 assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionChoice.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 
 -- Map APIs: every call is recorded.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- One recipe for each profession: Home, the profession cards, the guide page, its materials and Guidami now recommend the same one, and say "Impara" when it must be learned first. The guide's recipe is the rule; a recipe you already know takes its place when it costs at least 10% less per skill point at current prices, and the Materiali box says why. Without prices for the guide's materials the guide stays and the box says it cannot compare them.
+- Home groups its suggestions by kind (where to quest, professions, expeditions, items from reputations) under one caption each.
+- Home suggests a reputation only for an item that improves your equipment: the item leads, with its gain, the standing it needs and the points left, or the vendor when you can already take it. "Vedi" opens that item in Reputazioni › Ricompense. Reputations without an improvement stay in their own page.
+
 ## 3.2.3
 
 - Diagnostica › Log tecnico no longer records "L'accesso ai dati condivisi è stato sospeso" when the client briefly reports no guild (loading screens, zoning, reloads); only a real loss of access is logged.

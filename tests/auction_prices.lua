@@ -333,10 +333,136 @@ test("the cheapest recipe weighs colour, owned materials and full prices", funct
     equal(best.cost, 100)
     equal(best.compared, 2)
     equal(best.costs[11], 128)
-    assert(prices:cheapestLine(best, 11):find("R10", 1, true))
-    equal(prices:cheapestLine(best, 10), addon.L.priceCheapestThis:format("1a"))
     owned[2] = 8
     equal(prices:cheapest(capture, stock).recipe.id, 11)
     equal(prices:cheapest({ recipes = { capture.recipes[3] } }, stock), nil)
     equal(prices:cheapest(nil, stock), nil)
+end)
+
+-- The owner's case at Leatherworking 205: Home, the guide and the materials
+-- each named a different recipe.
+local function leather(difficulty)
+    local function recipe(id, name, item, thick, silken, colour)
+        return {
+            id = id,
+            name = name,
+            item = item,
+            difficulty = colour,
+            skillUpConfirmed = true,
+            gates = "clear",
+            materials = {
+                { quantity = thick, options = { { id = 4304 } } },
+                { quantity = silken, options = { { id = 4291 } } },
+            },
+        }
+    end
+    return {
+        rank = 205,
+        maximum = 225,
+        recipes = { recipe(10507, "Nightscape Headband", 8176, 5, 2, difficulty or "medium") },
+    },
+        recipe(10548, "Nightscape Pants", 8193, 14, 4, "optimal")
+end
+
+local function leatherPrices(prices)
+    prices:store().items = { [4304] = { p = 500, q = 900, t = NOW }, [4291] = { p = 400, q = 900, t = NOW } }
+end
+
+local function none()
+    return 0
+end
+
+test("one recipe is recommended: the guide's, or a learned one that costs clearly less", function()
+    local Choice, L = addon.ProfessionChoice, addon.L
+    local prices = fixture()
+    local skill = { id = 165, name = "Conciatura", rank = 205, maximum = 225 }
+    local capture, pants = leather()
+    -- No prices: the guide's recipe, still to learn.
+    prices:store().items = {}
+    local route = Choice.leatherworking(prices, skill, "Horde", capture, none)
+    local choice
+    equal(route.recipe.id, 10548)
+    equal(route.advised, nil)
+    leatherPrices(prices)
+    route, choice = Choice.leatherworking(prices, skill, "Horde", capture, none)
+    equal(route.recipe.id, 10507)
+    equal(route.advised, true)
+    equal(route.recipe.source, "known")
+    equal(route.materials[1][2], 5)
+    assert(choice.cost < choice.guideCost)
+    assert(Choice.line(prices, choice):find("Nightscape Pants", 1, true))
+    -- The catalogue band is not changed by the swap.
+    equal(addon.RewardRecipeMaterials.leatherworkingRoute(skill, "Horde").recipe.id, 10548)
+    -- A reading of another rank no longer counts.
+    capture.rank = 204
+    equal(Choice.leatherworking(prices, skill, "Horde", capture, none).recipe.id, 10548)
+    -- A small saving does not move the advice, and the page names no rival.
+    capture.rank = 205
+    capture.recipes[2] = pants
+    capture.recipes[1].materials[1].quantity, capture.recipes[1].materials[2].quantity = 14, 3
+    capture.recipes[1].difficulty = "optimal"
+    route, choice = Choice.leatherworking(prices, skill, "Horde", capture, none)
+    equal(route.recipe.id, 10548)
+    equal(Choice.line(prices, choice), L.priceGuide:format(prices:money(choice.guideCost)))
+end)
+
+test("Home and the guide name the same recipe and say when it must be learned", function()
+    local prices = fixture()
+    leatherPrices(prices)
+    local skill = { id = 165, name = "Conciatura", rank = 205, maximum = 225 }
+    local capture = leather()
+    local core = {
+        character = "A",
+        prices = prices,
+        platform = prices.platform,
+        profiles = {
+            localProfile = function()
+                return { professions = { values = { skill } }, recipes = {} }
+            end,
+        },
+        activities = { professionOwner = "A", professionRecipes = { [165] = capture } },
+    }
+    local api = core.platform.api
+    local faction = api.UnitFactionGroup
+    api.UnitFactionGroup = function()
+        return "Horde"
+    end
+    local line, item = addon.RewardRecipeMaterialsView.nextStep(core, 165, 50)
+    prices:store().items = {}
+    local learn = addon.RewardRecipeMaterialsView.nextStep(core, 165, 50)
+    api.UnitFactionGroup = faction
+    equal(line, "Crea Nightscape Headband")
+    equal(item, 8176)
+    equal(learn, "Impara Nightscape Pants")
+end)
+
+test("the guided batch plans the chosen recipe in short lots", function()
+    local prices = fixture()
+    leatherPrices(prices)
+    local skill = { id = 165, name = "Conciatura", rank = 205, maximum = 225 }
+    local capture = leather()
+    local route = addon.ProfessionChoice.leatherworking(prices, skill, "Horde", capture, none)
+    local record = {
+        farmInventory = {
+            bags = {
+                complete = true,
+                observedAt = NOW,
+                containers = { [0] = { slots = { [1] = { id = 4304, count = 18 } } } },
+            },
+        },
+    }
+    local coverage = addon.FarmLeatherworkingSlice.coverage(
+        skill,
+        "Horde",
+        50,
+        { capture = capture, record = record, route = route }
+    )
+    local current = coverage.current
+    equal(current.recipe, 10507)
+    equal(current.craftCount, 5)
+    equal(current.lotOnly, true)
+    equal(current.materials[1].id, 4304)
+    equal(current.materials[1].total, 25)
+    equal(current.materials[1].inBags, 18)
+    equal(coverage.bands[1].recipe.id, 10548)
 end)

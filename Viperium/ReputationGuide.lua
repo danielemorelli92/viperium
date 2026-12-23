@@ -1032,6 +1032,74 @@ function Guide.plan(standings, context)
     return rows
 end
 
+-- A reward worth comparing with what the character wears.
+local function wearable(status, reward, context)
+    return context.level >= status.faction.low
+        and not reward.skill
+        and not reward.minor
+        and Guide.usable(reward, context) == "yes"
+end
+
+--- The item IDs to compare with the character's equipment.
+function Guide.candidates(rows, context)
+    local items, seen = {}, {}
+    for _, status in ipairs(rows) do
+        for _, reward in ipairs(status.faction.rewards) do
+            local item = Guide.version(reward, context.level)
+            if not seen[item] and wearable(status, reward, context) then
+                seen[item] = true
+                items[#items + 1] = item
+            end
+        end
+    end
+    return items
+end
+
+--- The rewards that improve the character's equipment, one for each
+--- reputation: what can be taken now first, then the closest standing.
+--- `gains` = { [item] = { name, delta, … } } from the comparison. Rows are
+--- { status, reward, item, gain, unlocked, missing }.
+function Guide.upgrades(rows, context, gains)
+    local result = {}
+    for _, status in ipairs(rows) do
+        local faction, best = status.faction, nil
+        local open = status.step and not (faction.started and not (status.known and status.standing > 0))
+        for _, reward in ipairs(faction.rewards) do
+            local item = Guide.version(reward, context.level)
+            local gain = gains[item]
+            local unlocked = status.rank >= reward.rank
+            if gain and (unlocked or open) and wearable(status, reward, context) then
+                local rank = unlocked and 0 or reward.rank
+                if not best or rank < best.rank or (rank == best.rank and gain.delta > best.gain.delta) then
+                    best = {
+                        status = status,
+                        reward = reward,
+                        item = item,
+                        gain = gain,
+                        rank = rank,
+                        unlocked = unlocked,
+                        missing = unlocked and 0 or math.max(0, floors[reward.rank] - status.standing),
+                    }
+                end
+            end
+        end
+        result[#result + 1] = best
+    end
+    table.sort(result, function(a, b)
+        if a.unlocked ~= b.unlocked then
+            return a.unlocked
+        elseif (a.status.faction.pvp == true) ~= (b.status.faction.pvp == true) then
+            return b.status.faction.pvp == true
+        elseif a.missing ~= b.missing then
+            return a.missing < b.missing
+        elseif a.gain.delta ~= b.gain.delta then
+            return a.gain.delta > b.gain.delta
+        end
+        return a.item < b.item
+    end)
+    return result
+end
+
 -- Whether the character's class can use an item. Armor and weapon types
 -- answer for most; a trinket names its classes only in the tooltip, kept once
 -- the client has loaded it.

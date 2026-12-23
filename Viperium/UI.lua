@@ -2383,7 +2383,11 @@ function UI:navigate(page, card, target)
     elseif page == "dungeonLoot" and target then
         self.dungeonLoot:open(target)
     elseif page == "reputations" and target then
-        self.reputations:select(target)
+        if type(target) == "table" then
+            self.reputations:selectReward(target.faction, target.reward)
+        else
+            self.reputations:select(target)
+        end
     elseif page == "calendar" and target then
         self.calendar:openEvent(target)
     elseif page == "competitions" and target then
