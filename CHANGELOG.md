@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Progressione › Professioni shows what the materials cost: the price of one unit, what it takes to buy the ones you miss, where and when the prices were read, and the cheapest recipe per skill point among those you know. "Compra tutto ciò che manca" shows its price.
+- Prices come from World of Tools or Auctionator when installed (the most recent reading wins). Without them Viperium reads the materials of the profession guides and of your recipes when you open your faction's auction house, at most every 15 minutes, and learns merchant prices when you visit one. It never buys or posts anything, and prices stay on your computer.
+
 ## 3.2.0
 
 - Progressione › Professioni has a full route from 1 to 300 for Alchemy, Blacksmithing, Enchanting, Engineering and Tailoring: the recipe to craft now, the average number of crafts left, the materials still to get against your bags, where the recipe is learned (trainer of your city, vendor, creature or quest, with the map when the zone is known) and the next three steps. "Precedente" and "Successiva" browse the steps ahead. The numbers are averages from community guides.

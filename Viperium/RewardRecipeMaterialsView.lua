@@ -414,6 +414,12 @@ function View:layoutFarming(farm, width, top)
             rows = rows + 1
         end
     end
+    if farm.priceNote:IsShown() then
+        farm.priceNote:SetWidth(rightWidth - 2 * pad)
+        local height = farm.priceNote:GetStringHeight() + 4
+        put(farm.priceNote, rightX + pad, ry + 8, rightWidth - 2 * pad, height)
+        ry = ry + height + 12
+    end
     local materialsShown = farm.materialsTitle:IsShown()
     farm.materialsBox:SetShown(materialsShown)
     farm.materialsTitle:Hide()
@@ -1134,6 +1140,63 @@ local function batchColumnsFor(row)
     return row.batchColumns
 end
 
+-- Unit price of a reagent, and the units on sale when they are fewer than
+-- the missing ones. Nil without a price.
+function View:priceText(id, missing)
+    local prices = self.core.prices
+    local unit = prices and prices:unit(id)
+    if not unit then
+        return nil
+    end
+    local text = (unit.source == "vendor" and L.priceEachVendor or L.priceEach):format(
+        prices:money(unit.price)
+    )
+    if missing and unit.quantity and unit.quantity < missing then
+        text = text .. " · " .. L.priceListed:format(unit.quantity)
+    end
+    return text
+end
+
+-- What is left to buy for the batch (one craft without a count) and the
+-- cheapest learned recipe. Adds its lines to `lines`.
+function View:addPriceLines(lines, result, skill)
+    local prices = self.core.prices
+    if not prices or not result or not result.reagents or #result.reagents == 0 then
+        return
+    end
+    local added = prices:costLines(prices:cost(result.reagents, result.craftCount or 1)) or {}
+    for _, line in ipairs(added) do
+        lines[#lines + 1] = line
+    end
+    lines[#lines + 1] = result.recipe and self:cheapestLine(skill, result.recipe.id)
+end
+
+-- Bags only: the bank is not at hand while crafting.
+local function bagCount(platform, id)
+    local api = platform.api
+    return platform:read(
+        api.C_Item and api.C_Item.GetItemCount or api.GetItemCount,
+        id,
+        false,
+        false,
+        false,
+        false
+    )
+end
+
+-- The cheapest learned recipe at this rank against the suggested one. The
+-- colours of a read made at another rank no longer hold.
+function View:cheapestLine(skill, suggested)
+    local prices, capture = self.core.prices, self.capture
+    if not prices or not skill or not capture or capture.rank ~= skill.rank then
+        return nil
+    end
+    local best = prices:cheapest(capture, function(id)
+        return bagCount(self.core.platform, id)
+    end)
+    return prices:cheapestLine(best, suggested)
+end
+
 function View:presentEvidence(progress, result, recipes)
     local platform = self.core.platform
     local skill = progress.skill
@@ -1277,12 +1340,15 @@ function View:presentEvidence(progress, result, recipes)
                     stock.have or unknown,
                     total and stock.have and math.max(0, total - stock.have) or unknown,
                 }
-                Theme.setText(row.label, addon.Widgets.display(name))
+                local price = self:priceText(stock.id, type(values[3]) == "number" and values[3] or nil)
+                Theme.setText(row.label, addon.Widgets.display(name) .. (price and "\n" .. price or ""))
                 for i, column in ipairs(batchColumnsFor(row)) do
                     Theme.setText(column, L[batchColumns[i]] .. "\n" .. tostring(values[i]))
                     column:Show()
                 end
             else
+                local price = self:priceText(stock.id)
+                counts = price and counts .. " · " .. price or counts
                 Theme.setText(row.label, addon.Widgets.display(name) .. "\n" .. counts)
             end
         end
@@ -1624,6 +1690,7 @@ function View:presentRoute(skill, step, recipes, stock)
             lines[#lines + 1] = L.professionRouteCovered:format(addon.Widgets.display(other.name))
         end
     end
+    self:addPriceLines(lines, step.remaining and result, not inspecting and skill)
     local following = {}
     for _, row in ipairs(routes.following(skill.id, step.index, 3)) do
         following[#following + 1] = L.professionRouteNext:format(row.minimum, routeStepName(row))
@@ -2206,6 +2273,7 @@ local function materialRow(view, farm, index)
     row.count = Theme.text(row, "meta", Theme.colors.secondary)
     row.count:SetPoint("BOTTOMLEFT", 42, 6)
     row.count:SetJustifyH("LEFT")
+    row.count:SetWordWrap(false)
     row.source = Theme.segmented(
         row,
         { { "gather", L.farmSourceGather }, { "auction", L.farmSourceAuction } },
@@ -2224,10 +2292,12 @@ end
 
 -- Materials of the current batch: icon, name, bags/total and the source.
 -- Returns the set of materials whose source the player can switch.
-function View:presentFarmMaterials(farm, current, preview)
+function View:presentFarmMaterials(farm, current, preview, skill, recipeID)
     local platform = self.core.platform
     local switchable, order, priced, price = {}, {}, true, 0
     local count = 0
+    local prices = self.core.prices
+    local reagents, batch = {}, true
     local materials = current and current.materials
     if not (materials and materials[1]) then
         materials = preview or {}
@@ -2246,8 +2316,9 @@ function View:presentFarmMaterials(farm, current, preview)
         if canSwitch then
             switchable[material.id] = true
             order[#order + 1] = material.id
-            if auction.priceKnown and type(auction.unitPrice) == "number" then
-                price = price + auction.unitPrice * (auction.quantity or 0)
+            local unit = prices and prices:unit(material.id)
+            if unit then
+                price = price + unit.price * (auction.quantity or 0)
             else
                 priced = false
             end
@@ -2258,19 +2329,26 @@ function View:presentFarmMaterials(farm, current, preview)
             or (sourceText[material.id] and sourceText[material.id].name)
             or farmItems[material.id]
         Theme.setText(row.name, addon.Widgets.display(name or ("#" .. material.id)))
-        Theme.setText(
-            row.count,
-            material.perCraft and ("× %d"):format(material.total)
-                or ("%d/%d"):format(math.min(material.inBags or 0, material.total), material.total)
-        )
+        local counts = material.perCraft and ("× %d"):format(material.total)
+            or ("%d/%d"):format(math.min(material.inBags or 0, material.total), material.total)
+        local unit = prices and prices:unit(material.id)
+        Theme.setText(row.count, unit and counts .. " · " .. prices:money(unit.price) or counts)
+        batch = batch and not material.perCraft
+        -- What the bags, bank and conversions do not cover, once planned.
+        reagents[count] = { id = material.id, need = material.total, have = material.inBags }
+        if material.actions then
+            reagents[count] = { id = material.id, need = material.uncovered or 0 }
+        end
         row.source:SetShown(canSwitch and true or false)
         row.vendor:SetShown(not canSwitch and vendor and (material.uncovered or 0) > 0 or false)
         local right = canSwitch and row.source or row.vendor:IsShown() and row.vendor or nil
         if right then
             row.name:SetPoint("RIGHT", right, "LEFT", -8, 0)
+            row.count:SetPoint("RIGHT", right, "LEFT", -8, 0)
             row.source.select(self.farmSource[material.id] or "gather")
         else
             row.name:SetPoint("RIGHT", -12, 0)
+            row.count:SetPoint("RIGHT", -12, 0)
         end
         Theme.stripeRow(row, count)
         row:Show()
@@ -2284,11 +2362,19 @@ function View:presentFarmMaterials(farm, current, preview)
     for _, id in ipairs(order) do
         pending = pending or self.farmSource[id] ~= "auction"
     end
-    local coin = priced and #order > 0 and platform.api.GetCoinTextureString
-    coin = coin and platform:read(coin, price)
+    local coin = priced and #order > 0 and prices and prices:money(price)
     Theme.setText(farm.buyAll, coin and L.farmBuyAllPrice:format(coin) or L.farmBuyAll)
     farm.buyAll:SetShown(count > 0 and #order > 0)
     farm.buyAll:SetEnabled(pending)
+    local lines = {}
+    self:addPriceLines(lines, { reagents = reagents })
+    -- One craft of a preview has unit prices only; its total would mislead.
+    if not batch then
+        lines = {}
+    end
+    lines[#lines + 1] = self:cheapestLine(skill, recipeID)
+    Theme.setText(farm.priceNote, table.concat(lines, "\n"))
+    farm.priceNote:SetShown(count > 0 and #lines > 0)
     return switchable
 end
 
@@ -2713,6 +2799,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             complete = wrapped(frame, "GameFontHighlight", Theme.colors.gold, 4),
             batchSummary = wrapped(action, "GameFontHighlightSmall", Theme.colors.muted, 70),
             lastReading = wrapped(frame, "GameFontHighlightSmall", Theme.colors.muted, 4),
+            priceNote = wrapped(materialsBox, "GameFontHighlightSmall", Theme.colors.muted, 4),
         }
         farm.routeToggle = Theme.button(frame, L.farmRouteExpand, 234, 28, function()
             farm.routeExpanded = not farm.routeExpanded
@@ -2912,7 +2999,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     end
     farm.batchSummary:SetShown(#summary > 0)
     local preview, previewMeta = self:farmMaterialsPreview(coverage, route, record)
-    local switchable = self:presentFarmMaterials(farm, current, preview)
+    local switchable = self:presentFarmMaterials(farm, current, preview, skill, route.recipe.id)
     Theme.setText(farm.batchSummary, table.concat(summary, " · "))
     farm.objectiveProgress = nil
     if not complete then
@@ -3232,6 +3319,7 @@ function View:refresh(force)
         and self.level == level
         and self.capture == priorCapture
         and self.capital == capital
+        and self.priceRevision == (core.prices and core.prices.revision)
     then
         if self.farmMetrics and self.farmDiagnostic and self.farmingEnabled then
             self.farmMetrics.hits = self.farmMetrics.hits + 1
@@ -3241,6 +3329,7 @@ function View:refresh(force)
     self.fresh, self.owner, self.guild, self.skill, self.recipes, self.bags =
         true, owner, core.guild, professions, recipes, bags
     self.level, self.farmLocalMap, self.capital = level, localMap, capital
+    self.priceRevision = core.prices and core.prices.revision
     self.farmBags, self.farmBank, self.farmMail =
         inventory and inventory.bags, inventory and inventory.bank, inventory and inventory.mailbox
     self.farmBagsPending, self.farmBankPending, self.farmMailPending =
@@ -3369,15 +3458,7 @@ function View:refresh(force)
         self.farmingPanel.frame:Hide()
     end
     local function bagStock(id)
-        local api = platform.api
-        return platform:read(
-            api.C_Item and api.C_Item.GetItemCount or api.GetItemCount,
-            id,
-            false,
-            false,
-            false,
-            false
-        )
+        return bagCount(platform, id)
     end
     local route = model.leatherworkingRoute(selected, faction, self.inspectedStage)
     self.route = route
@@ -3698,6 +3779,7 @@ function View:refresh(force)
             lines[#lines + 1] = L.rewardLeatherworkingThickFeralas
         end
     end
+    self:addPriceLines(lines, nextPoints, selected)
     local detailsText = table.concat(lines, "\n"):gsub("^\n+", "")
     Theme.setText(self.body, detailsText)
     self.step:SetShown(not self.batch or detailsText ~= "")

@@ -249,6 +249,14 @@
     },
     {
       "topic": "engineering",
+      "path": "engineering/api/auction-prices.md",
+      "title": "Auction and merchant prices",
+      "scope": "WoW Forever 1.60.1 and later; reviewed 2026-12-23.",
+      "evidence": "Published API pages and simulated tests; not run in game.",
+      "keywords": "auction prices asta prezzi SearchForItemKeys Auctionator World of Tools merchant"
+    },
+    {
+      "topic": "engineering",
       "path": "engineering/api/rc-21-selectors-and-native-calendar-agenda.md",
       "title": "RC.21 selectors and native calendar agenda",
       "scope": "Historical documentation at Viperium 2.14.1; follow the source build noted in the text.",

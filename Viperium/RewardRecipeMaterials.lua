@@ -731,6 +731,32 @@ local firstAidBatches = {
 local tiers = { optimal = 3, medium = 2, easy = 1 }
 local stockEvidence = { covered = 3, short = 2, unknown = 1 }
 
+-- Adds the materials of the Leatherworking, First Aid and Cooking guides to
+-- `ids`, for the auction prices.
+function RecipeMaterials.trackedMaterials(ids)
+    for _, preview in pairs(leatherworkingPreviews) do
+        for _, reagent in ipairs(preview.materials) do
+            ids[reagent[1]] = true
+        end
+    end
+    for _, materials in pairs(leatherworkingMaterials) do
+        for _, reagent in ipairs(materials) do
+            ids[reagent[1]] = true
+        end
+    end
+    for _, batch in pairs(firstAidBatches) do
+        ids[batch[3]] = true
+    end
+    for _, band in ipairs(cookingBands) do
+        for _, id in ipairs(band[4]) do
+            ids[id] = true
+        end
+    end
+    for _, id in ipairs({ 2318, 2319, 4234, 4304, 8170 }) do
+        ids[id] = true
+    end
+end
+
 -- This checks one craft, not a series or a guaranteed skill point. Bound
 -- both rows and distinct item count reads; no scan of bags or recipe panels.
 function RecipeMaterials.nextPoints(skill, capture, stock, preferredRecipe)

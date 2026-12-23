@@ -618,3 +618,14 @@ In game, with the default UI scale and then with UI scale 0.64 (Opzioni di siste
 ## Planned functions completed on 2026-12-23
 
 Automated: `tests/profession_routes.lua`, `tests/race_hud.lua`, "a suspended client hears only the administrator…" in `tests/releases.lua`, the played time tests in `tests/run.lua`, the Guidami modes of `checks/farm-inventory-gate.lua` on a normal build, and the previews `progressione-professioni-alchimia`, `-sartoria`, `-incantamento`, `gara-riquadro` and `gara-sorpasso`. The client steps are session 6 of [docs/TESTER.md](docs/TESTER.md), **NOT RUN**.
+
+## Auction prices of the materials (2026-12-23)
+
+Automated: `tests/auction_prices.lua` and the previews `progressione-professioni-prezzi` and `progressione-professioni-alchimia-prezzi`. They use a simulated client. On Forever: **NOT RUN**.
+
+1. With World of Tools active, open the auction house and wait for its scan. In Progressione › Professioni › Conciatura every material on sale shows a unit price and the note says "World of Tools". Compare two prices with its window. If the note names another source, report it.
+2. With Auctionator active and World of Tools off, make a scan in Auctionator: the note says "Auctionator" and the prices match its tooltips.
+3. With both off, `/reload`, open the auction house in Orgrimmar and touch nothing for about 10 seconds. Expected: the list shows profession materials, no error, and Professioni says "letti da Viperium".
+4. Still with both off, after 15 minutes open the auction house and search something at once: your results stay on screen.
+5. Open a merchant that sells thread or vials: that material shows "dal mercante" or its price without an auction price.
+6. Read a profession window with two or more recipes that give points: the line "Più economica tra quelle che conosci" or "È la ricetta più economica" appears when their materials have prices.

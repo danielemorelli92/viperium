@@ -294,6 +294,24 @@ local handlers = {
         private:played(platform:plain(total), platform:plain(level))
         playedTime:answered()
     end,
+    AUCTION_HOUSE_SHOW = function()
+        core.prices:opened()
+    end,
+    AUCTION_HOUSE_CLOSED = function()
+        core.prices:closed()
+    end,
+    AUCTION_HOUSE_BROWSE_RESULTS_UPDATED = function()
+        core.prices:results()
+    end,
+    AUCTION_HOUSE_BROWSE_RESULTS_ADDED = function(_, rows)
+        core.prices:observe(platform:plain(rows))
+    end,
+    AUCTION_HOUSE_THROTTLED_SYSTEM_READY = function()
+        core.prices:send()
+    end,
+    MERCHANT_SHOW = function()
+        core.prices:merchant()
+    end,
     BANKFRAME_OPENED = function()
         private:bank(true)
     end,

@@ -402,6 +402,17 @@ local function describe(id, route, index)
     return step
 end
 
+-- Adds the item IDs of every route's materials to `ids`.
+function Routes.materials(ids)
+    for _, route in pairs(routes) do
+        for _, row in ipairs(route) do
+            for _, reagent in ipairs(row[5] or {}) do
+                ids[reagent[1]] = true
+            end
+        end
+    end
+end
+
 function Routes.available(skill, faction)
     return type(skill) == "table"
         and routes[skill.id] ~= nil

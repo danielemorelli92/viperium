@@ -226,6 +226,7 @@ Quick search from the repository root: `python3 docs/research/search.py 'Fiera d
 - [Private money, spellbook and training](engineering/api/private-money-spellbook-and-training.md)
 - [Questing and profession progression](engineering/api/questing-and-profession-progression.md)
 - [RC.1 auction-house diagnostics](engineering/api/rc-1-auction-house-diagnostics.md)
+- [Auction and merchant prices](engineering/api/auction-prices.md)
 - [RC.21 selectors and native calendar agenda](engineering/api/rc-21-selectors-and-native-calendar-agenda.md)
 - [RC.4 equipment refresh](engineering/api/rc-4-equipment-refresh.md)
 - [Recipe exchange](engineering/api/recipe-exchange.md)

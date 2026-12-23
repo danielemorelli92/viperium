@@ -21,6 +21,7 @@ These are candidate sources, not verified API contracts. Earlier conversation id
 | Altoholic | account-wide snapshot and cache patterns |
 | Postal | mail event semantics and attachment tracking |
 | TradeSkillMaster | recipe/material indexing |
+| [Auctionator](https://www.curseforge.com/wow/addons/auctionator) 341 | auction prices through its public `Auctionator.API.v1` functions only; All Rights Reserved, the rest of its code is not a reference |
 | World of Tools | compatibility and overlapping features; do not replicate map tracking |
 | [OneForAll - Forever](https://www.curseforge.com/wow/addons/oneforall-forever) | Equipment evaluation, staged recipe sync, and scoped performance measurement |
 | GuildOS / TOGTools | candidate references if available and relevant; verify actual functionality |

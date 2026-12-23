@@ -561,3 +561,15 @@ Owner: "Voglio un addon che contenga tutte le funzioni previste, funzionanti al 
 - **Played time** (`PlayedTime.lua`): one `RequestTimePlayed` 12 s after login. The chat windows that listen to `TIME_PLAYED_MSG` are unregistered for that answer only and registered again on the next frame, or after 10 s without an answer.
 - Left out on purpose: redeeming in the Bottega (owner: later version), auction prices and CurseForge publication.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Auction prices of the materials (owner request, 2026-12-23)
+
+Owner: World of Tools is used for auctions today; use our own algorithms when it is missing, reproduce what is missing, and connect Auctionator too. This supersedes "auction prices" in the list left out above.
+
+- **Sources** (`AuctionPrices.lua`): World of Tools, Auctionator, own readings. The most recent day wins, in that order on the same day. A merchant price replaces an auction price that is not lower.
+- **World of Tools** has no public price function, so its SavedVariables are read (`auctionData`, layout of 1.3.6). Its license and its AGENTS.md forbid use as a reference without written permission; the owner stated on 2026-12-22 that they hold the authors' permission. No code is copied. A changed layout gives no price, never an error.
+- **Auctionator** is used only through the public functions it offers to other addons. Its AGENTS.md forbids use as a reference: its scan code was not used.
+- **Own readings** follow the idea of a quick reading at every visit, with a different method: `C_AuctionHouse.SearchForItemKeys` for the tracked materials only (100 per request) instead of a scan of the whole house. A search by the player or another addon cancels it. It is skipped when Auctionator is loaded or World of Tools scanned in the last 7 days, because two searches replace each other's list. Browse results of any search are read too. The neutral houses are ignored: they are another market.
+- A lowest price under half of the median of at least three earlier days is taken for a bait: the median is used.
+- **Cheapest recipe**: cost of what is missing for 5 points, with 1 craft a point for orange, 1.5 for yellow and 4 for green (estimates), over learned recipes with every price known. It is a line next to the suggested step; it does not replace the step of the guide.
+- Simulated tests only: **NOT RUN** on Forever.

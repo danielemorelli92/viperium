@@ -1285,6 +1285,13 @@ function Fixtures.views(ui, client)
         end
         reread()
     end
+    derived("progressione-professioni-prezzi", function()
+        Fixtures.prices(core, { [4304] = { 1250, 150 }, [4291] = { 612, 900 }, [8170] = { 2400, 500 } })
+        reread()
+    end, function()
+        Fixtures.prices(core)
+        reread()
+    end)
     derived("progressione-professioni-da-leggere", dropRead, restoreRead)
     derived("progressione-professioni-da-imparare", function()
         local captures = core.activities:professionCaptures()
@@ -1347,6 +1354,16 @@ function Fixtures.views(ui, client)
     return list
 end
 
+-- Own auction readings { [item] = { price, units } }, or none.
+function Fixtures.prices(core, rows)
+    local store = core.prices:store()
+    store.items = {}
+    for id, row in pairs(rows or {}) do
+        core.prices.record(store.items, id, row[1], row[2], core.platform:serverTime())
+    end
+    core.prices:changed()
+end
+
 -- Loading screen and preload (3.0.9): the board "Caricamento" shown while
 -- the login preload runs, frozen halfway (three steps done, the fourth
 -- under way, one ended partial for the "!" mark).
@@ -1390,7 +1407,7 @@ local routeViews = Fixtures.views
 function Fixtures.views(ui, client)
     local list = routeViews(ui, client)
     local core, saved = ui.core, nil
-    local function route(name, id, label, rank, maximum)
+    local function route(name, id, label, rank, maximum, prices)
         list[#list + 1] = {
             name = name,
             page = "rewardRecipeMaterials",
@@ -1408,11 +1425,13 @@ function Fixtures.views(ui, client)
                 }
                 local view = ui.rewardRecipeMaterials
                 view.selectedSkill = id
+                Fixtures.prices(core, prices)
                 view:refresh(true)
                 client.settle()
             end,
             after = function()
                 core.profiles:localProfile(core.character).professions = saved
+                Fixtures.prices(core)
                 local view = ui.rewardRecipeMaterials
                 view.selectedSkill = nil
                 view:refresh(true)
@@ -1421,6 +1440,14 @@ function Fixtures.views(ui, client)
         }
     end
     route("progressione-professioni-alchimia", 171, "Alchimia", 96, 150)
+    route(
+        "progressione-professioni-alchimia-prezzi",
+        171,
+        "Alchimia",
+        96,
+        150,
+        { [785] = { 340, 210 }, [2450] = { 505, 12 }, [3371] = { 60, 400 } }
+    )
     route("progressione-professioni-sartoria", 197, "Sartoria", 262, 300)
     route("progressione-professioni-incantamento", 333, "Incantamento", 8, 75)
     return list
