@@ -2005,10 +2005,12 @@ function UI:refresh(guidamiInputsChanged)
         waiting and (preloading and core.preload:screenSteps() or self:loadingSteps()) or nil,
         waiting and self:guildTitle() or nil
     )
-    if preloading then
-        self.loading:setProgress(core.preload:progress())
-    else
-        self.loading:setProgress()
+    if self.loading.setProgress then
+        if preloading then
+            self.loading:setProgress(core.preload:progress())
+        else
+            self.loading:setProgress()
+        end
     end
     if self.loading.enter then
         self.loading.enter:SetShown(preloading)
