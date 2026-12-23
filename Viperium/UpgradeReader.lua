@@ -808,7 +808,11 @@ end
 
 function Reader.player(platform, item, level)
     local player = platform.api.C_PlayerInfo
-    local usable = player and platform:read(player.CanUseItem, item.id)
+    -- A saved answer of this character and level (ReadCache) stands for the read.
+    local usable = item.savedUsable
+    if usable == nil then
+        usable = player and platform:read(player.CanUseItem, item.id)
+    end
     local source = "C_PlayerInfo.CanUseItem + C_TooltipInfo.GetHyperlink + level"
     if item.minLevel and type(level) == "number" then
         local enough = level >= item.minLevel

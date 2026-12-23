@@ -1,0 +1,331 @@
+local _, addon = ...
+local L = addon.L
+-- The login preload: after PLAYER_ENTERING_WORLD the long reads of the
+-- addon run in the background, before the window is first opened, so the
+-- pages open on data that is already there. Steps run in order, one slice
+-- per frame within a frame budget, and pause in combat. Every step has a
+-- timeout: a reply the client never sends (an item, a roster) marks that
+-- step "partial" and the preload goes on; the whole preload has a cap too.
+-- What a partial step left out keeps loading the usual way (the pages show
+-- it as updating).
+local Preload = {}
+Preload.__index = Preload
+addon.Preload = Preload
+
+-- Active (out of combat) seconds for the whole preload.
+Preload.cap = 30
+-- Seconds the loading screen may stay, from the moment it is first shown.
+Preload.screenCap = 20
+-- Milliseconds of work per frame across steps.
+Preload.frameBudget = 6
+
+local function ready(core)
+    return core:ready()
+end
+
+-- Steps: key, label, timeout (active seconds) and run(preload, step, now),
+-- which returns "done", "partial" or "skipped" when the step is over.
+local definitions = {
+    {
+        key = "roster",
+        label = "loadingStepRoster",
+        timeout = 15,
+        run = function(preload)
+            local core = preload.core
+            if ready(core) then
+                return "done"
+            end
+            if
+                core.release.blocked
+                or core.issue
+                or core.state == "denied"
+                or core.reason == "needsHash"
+                or core.reason == "hashUnavailable"
+            then
+                return "skipped"
+            end
+        end,
+    },
+    {
+        key = "orders",
+        label = "preloadStepOrders",
+        timeout = 5,
+        run = function(preload)
+            local core = preload.core
+            if not ready(core) then
+                return "skipped"
+            end
+            -- Orders, calendar and groups start with the guild channel.
+            if core.sync then
+                core.crafting:data(false)
+                return "done"
+            end
+        end,
+    },
+    {
+        key = "profile",
+        label = "preloadStepProfile",
+        timeout = 6,
+        run = function(preload, step)
+            local core = preload.core
+            if not ready(core) then
+                return "skipped"
+            end
+            if not step.primed then
+                step.primed = true
+                -- Saved profession reads and the reputation plan.
+                core.activities:professionCaptures()
+                addon.ReputationGuide.read(core)
+            end
+            local profiles = core.profiles
+            if profiles.buildSnapshot and not profiles.buildTransition then
+                return "done"
+            end
+            -- The client could not confirm a build: the pages say so.
+            if step.active >= 3 and profiles.buildStatus ~= "pending" and profiles.buildStatus ~= nil then
+                return "partial"
+            end
+        end,
+    },
+    {
+        key = "catalogue",
+        label = "preloadStepCatalogue",
+        timeout = 5,
+        run = function(preload, step)
+            local core = preload.core
+            if not step.job then
+                local platform = core.platform
+                step.job = coroutine.create(function()
+                    local count = 0
+                    return addon.DungeonCatalogue.prepareSlots(platform, function()
+                        count = count + 1
+                        if count % 150 == 0 then
+                            coroutine.yield()
+                        end
+                    end)
+                end)
+            end
+            local ok, prepared = coroutine.resume(step.job)
+            if not ok then
+                if addon.DebugLog then
+                    addon.DebugLog.capture(prepared, true)
+                end
+                return "partial"
+            end
+            if coroutine.status(step.job) == "dead" then
+                return prepared and "done" or "partial"
+            end
+        end,
+    },
+    {
+        key = "equipment",
+        label = "preloadStepEquipment",
+        timeout = 10,
+        run = function(preload, step, now)
+            local core = preload.core
+            if not ready(core) or not addon.pageAvailable("upgrades") then
+                return "skipped"
+            end
+            local service, profiles = core.upgrades, core.profiles
+            if service.preloadAdopted then
+                -- The page opened and took the scan over.
+                local scan = service.preloadAdoptedScan
+                return scan and scan.rows and not scan.worker and "done" or "partial"
+            end
+            if profiles.buildTransition or not profiles.buildSnapshot then
+                -- The scan waits for the build like the page does.
+                return step.active >= 6 and "partial" or nil
+            end
+            local scan = addon.UpgradeSuggestions.inventory(service, service.preloadScan, now, true, nil)
+            service.preloadScan = scan
+            step.started = step.started or now
+            if scan.worker or not scan.rows then
+                return nil
+            end
+            -- The first pass is over; follow-up passes read the items that
+            -- arrived meanwhile, while the client still answers.
+            if not scan.rows.pending then
+                return "done"
+            end
+            if not scan.retry and (service.arrivalRevision or 0) == scan.arrivalStart then
+                -- Nothing more is coming: what is missing stays pending.
+                return "partial"
+            end
+        end,
+    },
+    {
+        key = "activities",
+        label = "preloadStepActivities",
+        timeout = 12,
+        run = function(preload)
+            local core = preload.core
+            if not ready(core) then
+                return "skipped"
+            end
+            local snapshot, loading = core.activities:snapshot()
+            if snapshot and not loading then
+                return "done"
+            end
+        end,
+    },
+}
+Preload.definitions = definitions
+
+function Preload.new(core)
+    local steps = {}
+    for index, definition in ipairs(definitions) do
+        steps[index] = { definition = definition, state = "todo", active = 0 }
+    end
+    return setmetatable({ core = core, steps = steps, index = 1, active = 0 }, Preload)
+end
+
+--- Starts the preload once per session (the first PLAYER_ENTERING_WORLD).
+function Preload:start()
+    if self.started then
+        return
+    end
+    local now = self.core.platform:time()
+    if not now then
+        return
+    end
+    self.started, self.lastPump = now, now
+    self.steps[1].state = "active"
+end
+
+function Preload:running()
+    return self.started ~= nil and not self.finished
+end
+
+function Preload:inCombat()
+    local platform = self.core.platform
+    return platform:inCombat() or platform:read(platform.api.UnitAffectingCombat, "player") == true
+end
+
+function Preload:advance(state)
+    local step = self.steps[self.index]
+    step.state = state
+    step.finishedAt = self.active
+    self.index = self.index + 1
+    local following = self.steps[self.index]
+    if following then
+        following.state = "active"
+    else
+        self:finish()
+    end
+end
+
+function Preload:finish(reason)
+    if self.finished then
+        return
+    end
+    for index = self.index, #self.steps do
+        local step = self.steps[index]
+        if step.state == "todo" or step.state == "active" then
+            step.state = "partial"
+        end
+    end
+    self.index = #self.steps + 1
+    self.finished, self.reason = self.core.platform:time() or self.started, reason
+    -- An unfinished Per me pass stays on the service: the page takes it over
+    -- and continues it (Service:takePreloadScan).
+    if self.onFinish then
+        self.onFinish()
+    end
+end
+
+--- One frame of work: the current step runs a slice, then the next steps as
+--- long as the frame budget lasts. Nothing runs in combat.
+function Preload:pump()
+    if not self:running() then
+        return
+    end
+    local core = self.core
+    local platform = core.platform
+    local now = platform:time()
+    if not now then
+        return
+    end
+    -- Only out-of-combat time counts towards the timeouts.
+    local elapsed = math.max(0, math.min(1, now - (self.lastPump or now)))
+    self.lastPump = now
+    if core.release.blocked then
+        self:finish("blocked")
+        return
+    end
+    if self:inCombat() then
+        self.paused = true
+        return
+    end
+    self.paused = nil
+    self.active = self.active + elapsed
+    local step = self.steps[self.index]
+    if step then
+        step.active = step.active + elapsed
+    end
+    if self.active >= Preload.cap then
+        self:finish("cap")
+        return
+    end
+    local timer = platform.api.debugprofilestop
+    local started = platform:read(timer)
+    for _ = 1, #self.steps do
+        step = self.steps[self.index]
+        if not step then
+            return
+        end
+        local ok, result = pcall(step.definition.run, self, step, now)
+        if not ok then
+            if addon.DebugLog then
+                addon.DebugLog.capture(result, true)
+            end
+            result = "partial"
+        end
+        if not result and step.active >= step.definition.timeout then
+            result = "partial"
+        end
+        if not result then
+            return
+        end
+        self:advance(result)
+        local spent = started and platform:read(timer)
+        if not spent or spent - started >= Preload.frameBudget then
+            return
+        end
+    end
+end
+
+--- Steps done (finished in any way), the total and the current label.
+function Preload:progress()
+    local done = 0
+    for _, step in ipairs(self.steps) do
+        if step.state ~= "todo" and step.state ~= "active" then
+            done = done + 1
+        end
+    end
+    local current = self.steps[self.index]
+    return done, #self.steps, current and L[current.definition.label] or nil
+end
+
+--- The checklist of the loading screen.
+function Preload:screenSteps()
+    local rows = {}
+    for index, step in ipairs(self.steps) do
+        rows[index] = { label = L[step.definition.label], state = step.state }
+    end
+    return rows
+end
+
+--- One diagnostic line in English codes: state, active time and each step.
+function Preload:diagnostic()
+    local parts = {}
+    for _, step in ipairs(self.steps) do
+        parts[#parts + 1] = ("%s=%s"):format(step.definition.key, step.state)
+    end
+    local state = not self.started and "not_started" or self.finished and "finished" or "running"
+    return ("preload | state=%s active=%.1fs%s | %s"):format(
+        state,
+        self.active,
+        self.reason and (" reason=" .. self.reason) or "",
+        table.concat(parts, " ")
+    )
+end

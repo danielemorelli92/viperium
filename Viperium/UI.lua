@@ -1760,6 +1760,16 @@ function UI:build()
             lines[#lines + 1] = "BG-AUTO-01 | capture=not_captured attribution=unverified"
         end
 
+        if core.preload then
+            local cache = addon.ReadCache
+            lines[#lines + 1] = core.preload:diagnostic()
+            lines[#lines + 1] = ("read cache | items=%d hits=%d stored=%d names=%d"):format(
+                cache.itemCount(core),
+                cache.stats.itemHits,
+                cache.stats.itemStores,
+                cache.stats.nameHits
+            )
+        end
         lines[#lines + 1] = "Equipaggiamento · Per me"
         if self.upgrades then
             self.upgrades:appendPersonalDiagnostic(lines, profile)
@@ -1783,9 +1793,18 @@ function UI:build()
     equipCheck:SetEnabled(false)
     equipCheck:Hide()
     self.equipCheckButton = equipCheck
+    -- The loading board covers everything under the banner (rail, title and
+    -- page), like the mockup's "Caricamento", and takes the clicks.
     self.loading = addon.LoadingView.screen(frame)
-    self.loading.pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -12)
-    self.loading.pane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -sizes.padX, sizes.padBottom)
+    local loadingPane = self.loading.pane
+    loadingPane:SetPoint("TOPLEFT", frame, "TOPLEFT", sizes.frame, -(sizes.frame + sizes.banner))
+    loadingPane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -sizes.frame, sizes.frame)
+    loadingPane:SetFrameLevel(frame:GetFrameLevel() + 40)
+    loadingPane:EnableMouse(true)
+    Theme.rectangle(loadingPane, colors.window, "BACKGROUND"):SetAllPoints()
+    local glow = loadingPane:CreateTexture(nil, "BORDER")
+    glow:SetAllPoints()
+    Theme.gradient(glow, Theme.hex("#0A0F0D", 0.6), Theme.hex("#2B5642", 0.35), "VERTICAL")
     self.members = makePage(self, "members")
 
     local action = Theme.primaryButton(frame, L.liveChecksStart, 207, function()
@@ -1888,26 +1907,35 @@ function UI:refresh(guidamiInputsChanged)
     end
     self:refreshNavigation(memberAccess, adminVisible, authority)
     local previousView = self.activeView
-    local view = self:refreshPage()
+    -- The loading screen covers the page while the login preload runs; the
+    -- page is built once it ends.
+    local preloading = self:preloadScreen()
+    local view
+    if preloading then
+        self:hideActiveView()
+    else
+        view = self:refreshPage()
+    end
     if
         previousView ~= view
         or inProfessions and self.guidamiObjective and self.guidamiObjective:IsShown()
     then
         self:refreshGuidamiObjective(self.rewardRecipeMaterials)
     end
-    local waiting = self.page == "overview"
-        and not core:ready()
-        and (core.reason == "checking" or core.state == "authorized" and not core.roster)
+    local waiting = preloading
+        or self.page == "overview"
+            and not core:ready()
+            and (core.reason == "checking" or core.state == "authorized" and not core.roster)
     self.loading:set(
         waiting and L.loadingGuild or nil,
-        waiting and self:loadingSteps() or nil,
+        waiting and (preloading and core.preload:screenSteps() or self:loadingSteps()) or nil,
         waiting and self:guildTitle() or nil
     )
     self.body:SetShown(not view and not waiting)
     self.summary:SetShown(not view and not waiting)
     local lines, label
     -- Diagnostics and Administration keep the page action under their view.
-    if not view or self.page == "diagnostics" or self.page == "administration" then
+    if not preloading and (not view or self.page == "diagnostics" or self.page == "administration") then
         lines, label = self:pageText(authority)
     end
     local content = lines and table.concat(lines, "\n") or ""
@@ -2025,6 +2053,47 @@ function UI:refreshChrome(view)
     if self.skinnedPage ~= self.page or now >= (self.skinnedAt or 0) then
         self.skinnedPage, self.skinnedAt = self.page, now + 1
         Theme.skinTree(self.frame)
+    end
+end
+
+-- Whether the loading screen covers the page: only while the login preload
+-- runs, for at most Preload.screenCap seconds from its first display, and
+-- never again in the session once it has ended. A window opened after the
+-- preload never shows it.
+function UI:preloadScreen()
+    local preload = self.core.preload
+    if self.preloadScreenOver or not preload then
+        return false
+    end
+    if not preload:running() then
+        self.preloadScreenOver = preload.started ~= nil
+        return false
+    end
+    local now = self.core.platform:time() or 0
+    self.preloadScreenSince = self.preloadScreenSince or now
+    if now - self.preloadScreenSince >= addon.Preload.screenCap then
+        self.preloadScreenOver = true
+        return false
+    end
+    return true
+end
+
+-- Ends the loading screen at once: a deep link (a notice, a comparison)
+-- needs its page now. The preload goes on in the background.
+function UI:leavePreloadScreen()
+    if self.core.preload and self.core.preload:running() then
+        self.preloadScreenOver = true
+    end
+end
+
+function UI:hideActiveView()
+    local view = self.activeView
+    if view then
+        view.pane:Hide()
+        if view == self.dashboard then
+            self.dashboard.order = nil
+        end
+        self.activeView = nil
     end
 end
 
@@ -2175,6 +2244,9 @@ function UI:navigate(page, card, target)
     if not addon.pageAvailable(page) then
         return
     end
+    if card or target then
+        self:leavePreloadScreen()
+    end
     if page == "rewardEquipment" then
         page, card, target = "upgrades", "personal", nil
     end
@@ -2272,6 +2344,7 @@ function UI:navigate(page, card, target)
 end
 
 function UI:openNotice(notice)
+    self:leavePreloadScreen()
     local page = addon.Notifications.page(notice.key, notice.page)
     if not page or not addon.pageAvailable(page) or not self.tabs[page] then
         return
@@ -2343,6 +2416,7 @@ function UI:openNotice(notice)
 end
 
 function UI:openComparison(guid)
+    self:leavePreloadScreen()
     if not addon.pageAvailable("upgrades") then
         return
     end
@@ -2357,6 +2431,7 @@ function UI:openComparison(guid)
 end
 
 function UI:openUpgrade(row)
+    self:leavePreloadScreen()
     if not addon.pageAvailable("upgrades") then
         return
     end
@@ -2570,6 +2645,7 @@ end
 -- Progressione › Esperienza: "Cerca aiuto in gilda" opens the help request
 -- of Avventure › Gruppi with the journal quest already chosen.
 function UI:openGroupHelp(quest)
+    self:leavePreloadScreen()
     if not quest or not addon.Profile.id(quest.id) or not addon.pageAvailable("groups") then
         return
     end

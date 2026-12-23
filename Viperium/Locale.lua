@@ -3002,4 +3002,10 @@ addon.L = {
     upgradeManualCaption = "Stime per il profilo scelto · armi escluse",
     upgradeManualNone = "Nessun miglioramento trovato per questo profilo.",
     upgradeManualCoverageAll = "Catalogo (dungeon, missioni, artigianato), borse e banca. Offerte di gilda e missioni del diario non ricalcolate.",
+    -- Loading screen and preload (3.0.9)
+    preloadStepOrders = "Ordini e calendario",
+    preloadStepProfile = "Profili e professioni",
+    preloadStepCatalogue = "Catalogo dei bottini",
+    preloadStepEquipment = "Equipaggiamento consigliato",
+    preloadStepActivities = "Attività consigliate",
 }

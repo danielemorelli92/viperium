@@ -677,7 +677,38 @@ function Guide.plan(standings, context)
 end
 
 --- Reads the player's standings, level, professions and quests.
+-- Session cache of the last read: 19 factions, the professions and the plan
+-- are read again only after a reputation, skill, quest or level event
+-- (`Guide.invalidate`), for another character, or after a minute.
+local lastRead
+local readLife = 60
+
+function Guide.invalidate()
+    lastRead = nil
+end
+
 function Guide.read(core)
+    local clock = core.platform:time()
+    local cached = lastRead
+    if
+        cached
+        and cached.core == core
+        and cached.character == core.character
+        and type(clock) == "number"
+        and clock >= cached.at
+        and clock < cached.at + readLife
+    then
+        return cached.rows, cached.context
+    end
+    local rows, context = Guide.readNow(core)
+    lastRead = rows
+            and type(clock) == "number"
+            and { core = core, character = core.character, at = clock, rows = rows, context = context }
+        or nil
+    return rows, context
+end
+
+function Guide.readNow(core)
     local platform = core.platform
     local api = platform.api
     local level = platform:read(api.UnitLevel, "player")

@@ -66,6 +66,8 @@ function Core.new(platform, saved)
     if addon.LiveCheckShare then
         self.liveCheckShare = addon.LiveCheckShare.new(self)
     end
+    self.preload = addon.Preload.new(self)
+    addon.ReadCache.attach(self)
     addon.activeCore = self
     return self
 end
@@ -83,6 +85,9 @@ function Core:enter()
     self.entered = true
     self.absenceSince = nil
     self:invalidate(true)
+    if self.db then
+        self.preload:start()
+    end
 end
 
 function Core:invalidate(membership)

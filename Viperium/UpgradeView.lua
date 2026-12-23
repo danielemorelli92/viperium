@@ -284,6 +284,8 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         openSource = openSource,
         activeSlotPilot = activeSlotPilot == true,
     }, View)
+    -- The automatic scan of the login preload, when it ran.
+    self.inventory = self.activeSlotPilot and core.upgrades:takePreloadScan() or nil
     -- Sub-views of Equipaggiamento: one segmented strip, as on the board.
     self.chips = Theme.segmented(pane, {
         { "personal", L.upgradeChipMine },

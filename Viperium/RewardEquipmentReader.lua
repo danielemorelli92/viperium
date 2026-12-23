@@ -51,8 +51,14 @@ function Reader.knownLevels(core)
         return nil
     end
     local cache = record.upgradeItemLevels
-    if type(cache) ~= "table" or cache.engine ~= addon.Upgrade.version or type(cache.levels) ~= "table" then
-        cache = { engine = addon.Upgrade.version, levels = {} }
+    local build = addon.ReadCache.buildKey(core)
+    if
+        type(cache) ~= "table"
+        or cache.engine ~= addon.Upgrade.version
+        or cache.build ~= build
+        or type(cache.levels) ~= "table"
+    then
+        cache = { engine = addon.Upgrade.version, build = build, levels = {} }
         record.upgradeItemLevels = cache
     end
     return cache.levels
