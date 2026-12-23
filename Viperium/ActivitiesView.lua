@@ -146,7 +146,14 @@ function View.summary(row)
     if quests > 0 then
         parts[#parts + 1] = L.activityQuestCount:format(quests)
     end
-    local upgrades = row.loot and row.loot.upgrades and #row.loot.upgrades or 0
+    local ready = #(row.turnIn or {})
+    if ready > 0 then
+        parts[#parts + 1] = L.activityReadyCount:format(ready)
+    end
+    local upgrades = 0
+    for _, item in ipairs(row.loot and (row.loot.useful or row.loot.upgrades) or {}) do
+        upgrades = upgrades + (item.kind ~= "role" and 1 or 0)
+    end
     if upgrades > 0 then
         parts[#parts + 1] = L.activityUpgradeCount:format(upgrades)
     end

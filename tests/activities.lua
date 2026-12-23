@@ -152,6 +152,49 @@ test("suggestions rank unlocks, turn-ins, compatible rewards and in-range dungeo
     equal(result.dungeons[1].name, "Caverne")
     equal(#result.dungeons[1].quests, 1)
     equal(result.dungeons[1].quests[1].name, "Missione interna")
+    equal(#result.dungeons[1].turnIn, 1)
+    equal(result.dungeons[1].turnIn[1].id, 10)
+
+    -- The objectives of a quest still to do, then the same quest once done:
+    -- it moves to the quests to hand in of its expedition.
+    local done, wasReady = false, api.C_QuestLog.ReadyForTurnIn
+    api.C_QuestLog.GetQuestObjectives = function(id)
+        return id == 11
+                and {
+                    { text = "4/10 Frammento", finished = false, numFulfilled = 4, numRequired = 10 },
+                    { text = "Parla con Celebras", finished = true },
+                    { text = 7 },
+                }
+            or nil
+    end
+    api.C_QuestLog.ReadyForTurnIn = function(id)
+        return done and id == 11 or wasReady(id)
+    end
+    core.activities:invalidate()
+    world:step(2)
+    result = assert(read())
+    local objectives = result.dungeons[1].quests[1].objectives
+    equal(#objectives, 2)
+    equal(objectives[1].have, 4)
+    equal(objectives[1].need, 10)
+    equal(objectives[1].done, false)
+    equal(objectives[2].done, true)
+    equal(objectives[2].need, nil)
+    done = true
+    core.activities:invalidate()
+    world:step(2)
+    result = assert(read())
+    local cave
+    for _, row in ipairs(result.dungeons) do
+        cave = row.name == "Caverne" and row or cave
+    end
+    equal(#cave.quests, 0)
+    equal(#cave.turnIn, 2)
+    equal(cave.turnIn[2].id, 11)
+    api.C_QuestLog.ReadyForTurnIn, api.C_QuestLog.GetQuestObjectives = wasReady, nil
+    core.activities:invalidate()
+    world:step(2)
+    assert(read())
 
     local count, choice = api.GetNumQuestLogChoices, api.GetQuestLogChoiceInfo
     local onQuest, ready = api.C_QuestLog.IsOnQuest, api.C_QuestLog.ReadyForTurnIn
@@ -1323,4 +1366,81 @@ test("an English-client profession read persists per character until the rank or
     equal(learner.activities:forgetProfessionCaptures(), true)
     equal(learner.activities:professionCaptures()[165], nil)
     equal(session("Muzio").activities:professionCaptures()[165], nil)
+end)
+
+test("expedition loot lists partial gains, the companion role and the profile chosen by hand", function()
+    local world = World.new()
+    local player = world:player("Looter", 1)
+    local core = world:connect(player)
+    local Loot = addon.DungeonLoot
+    local member = { guid = core.character, classID = 11, level = 50 }
+    local selection = { owner = member.guid, classID = 11, key = "model:feralBear", name = "Orso" }
+    local service = {
+        chosenProfile = nil,
+        loadout = function(_, _, mode, _, _, chosen)
+            return {
+                mode = chosen and "chosen" or mode,
+                equipment = {},
+                context = { scale = mode or "feralCat" },
+            }
+        end,
+        measure = function(_, id, loadout)
+            equal(loadout.mode, "chosen")
+            return { delta = id, slot = "LegsSlot", gainPercent = id }, nil, { name = "Item " .. id }
+        end,
+    }
+    local function result(slot, delta, extra)
+        local row =
+            { contractVersion = 1, slot = slot, delta = delta, gainPercent = delta, item = {}, equipped = {} }
+        for key, value in pairs(extra or {}) do
+            row[key] = value
+        end
+        return row
+    end
+    local loot = {
+        [1] = result("LegsSlot", 3),
+        [2] = result("NeckSlot", 5, { deltaPartial = true, partial = true }),
+        [3] = result("HeadSlot", -2, { item = { bear = 4 } }),
+        [4] = result("HeadSlot", -2, { item = { bear = -1 } }),
+        [5] = result("BackSlot", 6, { deltaPartial = true, armorConditional = true, item = { bear = -1 } }),
+        [6] = result("LegsSlot", 2),
+        [7] = result("LegsSlot", 1),
+    }
+    local function measure(id)
+        if id == 8 then
+            return nil, nil, "upgradeLoading"
+        end
+        return loot[id], "Item " .. id
+    end
+    local compare, positive = addon.Upgrade.compare, addon.UpgradeSuggestions.positive
+    addon.Upgrade.compare = function(item, _, context)
+        equal(context.scale, "TANK")
+        return { slot = "HeadSlot", delta = item.bear or 0, gainPercent = item.bear }
+    end
+    addon.UpgradeSuggestions.positive = function(_, _, chosen)
+        return chosen == selection
+    end
+    local builds = Loot.builds(service, member)
+    equal(builds.label, addon.L.upgradeRoleDruid.physical)
+    equal(builds.other.label, addon.L.upgradeRoleDruid.TANK)
+    local rows, pending = Loot.useful({ 1, 2, 3, 4, 5, 6, 7, 8 }, service, builds, measure, function() end)
+    equal(pending, true)
+    local seen = {}
+    for _, row in ipairs(rows) do
+        seen[#seen + 1] = row.id .. row.kind
+    end
+    -- Sure gains first (two per slot), then the estimate, then the Bear's.
+    equal(table.concat(seen, " "), "1gain 6gain 2estimate 3role")
+    equal(rows[4].role, addon.L.upgradeRoleDruid.TANK)
+    -- The profile chosen in Per me replaces the active build.
+    service.chosenProfile = selection
+    builds = Loot.builds(service, member)
+    equal(builds.label, "Orso")
+    equal(builds.other, nil)
+    rows = Loot.useful({ 9 }, service, builds, measure, function() end)
+    equal(rows[1].kind, "gain")
+    -- A profile chosen on another character does not count.
+    selection.owner = "other"
+    equal(Loot.builds(service, member).selection, nil)
+    addon.Upgrade.compare, addon.UpgradeSuggestions.positive = compare, positive
 end)

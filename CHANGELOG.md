@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Avventure › Consigliate separates the quests of an expedition: "Da consegnare" (done, with their experience), "Da completare" (each objective with its progress), "Da accettare" and the chains. Quests ready to hand in were missing from the page.
+- "Bottino per te" is one list: icon, name in its quality color, the boss that drops it, the slot and how much it improves you. It no longer says that nothing improves you when the gain is only a partial estimate: those items are listed as "stima parziale", as in Equipaggiamento › Per me. Items that serve the other role of the same talents are marked (for a Cat, "come Orso"). A profile chosen by hand in Per me is used here too, and the title names the build. At most two items per slot.
+
 ## 3.2.3
 
 - Diagnostica › Log tecnico no longer records "L'accesso ai dati condivisi è stato sospeso" when the client briefly reports no guild (loading screens, zoning, reloads); only a real loss of access is logged.

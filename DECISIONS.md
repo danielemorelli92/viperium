@@ -645,3 +645,10 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - A reward sold at several levels is one row (`versions`), shown at the best level the character can use. Consumables (`minor`) are listed but never become the next goal.
 - Next goals and Home suggestions now also skip rewards of other classes.
 - Rewards without a Forever source or item ID are left out and listed in docs/FOREVER-REPUTATIONS.md, not guessed.
+
+## Recommended expeditions: quests and loot (owner report on 3.2.3, 2026-12-23)
+
+- Owner (level-50 Feral Druid, active build Cat): Maraudon showed "Nel bottino noto non c'è niente che ti migliori" while useful items drop there, and quests to hand in could not be told from quests to do.
+- **Loot, causes found in the code.** `Loot.evaluate` kept only complete gains for the automatic build, while Per me also lists partial estimates; it ignored the profile chosen by hand in Per me; and it said nothing about items that serve the other role. Which of the three hid the owner's items is not confirmed: no in-game report names an item.
+- `Loot.useful` is a separate list for the page. `loot.upgrades` (complete gains, best per slot) keeps feeding the Home, the priority of an expedition and Per me, so their counts do not change. The estimate rule is shared with Per me (`Suggestions.likelyGain`). The companion role is tank with physical damage and caster with healer, which share armor. The chosen profile lives on the upgrade service (`chosenProfile`) for the session, as before in the view.
+- **Quests.** A quest ready to hand in goes to `turnIn` of its expedition and does not raise its priority: the dungeon has nothing left to do for it. Objectives come from `C_QuestLog.GetQuestObjectives`, in the game's own words; without an answer the row has only a hint.
