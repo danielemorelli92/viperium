@@ -2952,10 +2952,14 @@ function View:refreshList()
     local count = 0
     for index = 1, size do
         local entry = entries[offset + index]
-        if entry and not entry.section then
+        -- A source group header counts as a row: folded groups are a list.
+        if entry and (not entry.section or entry.group) then
             count = count + 1
         end
     end
+    -- "Cerco le migliorie…" belongs to a first open with no list at all; a
+    -- pass over a list already there (a follow-up, a retry) shows nothing.
+    local listed = personal and (self.personalProjection ~= nil or self.snapshotPages ~= nil)
     if buildPending then
         caption = L.upgradeActiveBuildUpdating
     elseif count == 0 and personal and self.provisional and not self.snapshotPages then
@@ -2963,7 +2967,7 @@ function View:refreshList()
         local observed = self.inventory and self.inventory.itemObservation
         caption = L.upgradePersonalPartialEmpty:format(observed and observed.read or 0)
     elseif count == 0 and loading then
-        caption = personal and L.upgradePersonalReading or L.upgradeLoading
+        caption = not personal and L.upgradeLoading or not listed and L.upgradePersonalReading or ""
     elseif count == 0 then
         caption = personal and (self.activeSlotPilot and L.upgradePilotEmpty or L.upgradePersonalEmpty)
             or L.upgradeEmpty
