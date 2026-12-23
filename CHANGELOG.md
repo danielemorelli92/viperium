@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Artigianato › Ricette mancanti is complete at login. Viperium remembers the recipes you know from the last time you opened the profession window, so the list no longer waits for that window: before, it showed only the copies in your bags or bank.
+- Opening the profession window no longer starts the reading again ("Lettura delle ricette in corso…"): the list only drops what you know and adds what you lack, in place.
+- If the profession window was never opened with Viperium, Ricette mancanti says so and offers "Apri <professione>": one click opens the window, Viperium reads the recipes and closes it again. The game does not let an addon open it without a click.
+- Diagnostica: a `PROBE learned` line tells, per profession, how many known recipes are saved, the missing and unread ones, and the last "Apri" attempt.
+
 ## 3.3.0
 
 - New Avventure › Bottini page. The dungeon has its own picture on top; its bosses are on the left, each with a round portrait and level (rare bosses in blue), and the items of the chosen boss are cards with icon, slot and how much they improve you. "Per me" shows the equipment for your class and what serves your other role, "Tutti" adds the other classes. Recipes are listed apart.

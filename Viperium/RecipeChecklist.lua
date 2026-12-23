@@ -5,7 +5,7 @@ Checklist.__index = Checklist
 addon.RecipeChecklist = Checklist
 
 function Checklist.new(exchange)
-    return setmetatable({ exchange = exchange, jobs = {}, nextStep = 0 }, Checklist)
+    return setmetatable({ exchange = exchange, jobs = {}, nextStep = 0, learnedRevision = 0 }, Checklist)
 end
 
 function Checklist:professions(now)
@@ -18,6 +18,49 @@ end
 
 function Checklist:invalidate()
     self.jobs, self.professionAt = {}, nil
+end
+
+--- The learned state may have changed (the profession window was read, a
+--- recipe was learned): every job rechecks the recipes it holds on its next
+--- use, in place. The catalogue is not read again and no reading state shows.
+function Checklist:relearn()
+    self.learnedRevision, self.professionAt = self.learnedRevision + 1, nil
+end
+
+-- Rechecks the missing and pending recipes of a job against the current
+-- learned state. Only recipes already read are rechecked (no client read);
+-- items still unread stay pending, and the items not yet reached are
+-- checked by the read as usual.
+function Checklist:recheck(job, profession)
+    if job.learnedRevision == self.learnedRevision then
+        return
+    end
+    job.learnedRevision = self.learnedRevision
+    local exchange = self.exchange
+    for spell, recipe in pairs(job.missing) do
+        if exchange:learning(recipe) == true then
+            job.missing[spell] = nil
+        end
+    end
+    local still = {}
+    for _, item in ipairs(job.pending) do
+        local cached = exchange.metadata[item]
+        local recipe = cached and cached[1]
+        local learned
+        if recipe and recipe.profession == profession and recipe.transferable ~= false and recipe.name then
+            learned = exchange:learning(recipe)
+        end
+        if learned == false then
+            local previous = job.missing[recipe.spell]
+            if not previous or item < previous.item then
+                job.missing[recipe.spell] = recipe
+            end
+        elseif learned == nil then
+            still[#still + 1] = item
+        end
+    end
+    job.pending = still
+    job.projection = nil
 end
 
 local function better(a, b)
@@ -47,7 +90,14 @@ function Checklist:job(profession)
         if not ids then
             return nil
         end
-        job = { input = ids, index = 1, pending = {}, missing = {}, resume = 0 }
+        job = {
+            input = ids,
+            index = 1,
+            pending = {},
+            missing = {},
+            resume = 0,
+            learnedRevision = self.learnedRevision,
+        }
         self.jobs[profession] = job
     end
     return job
@@ -107,6 +157,7 @@ function Checklist:preload(clock)
     for _, skill in ipairs(self:professions(clock)) do
         local job = self:job(skill.id)
         if job then
+            self:recheck(job, skill.id)
             self:read(job, skill.id, clock, Checklist.preloadReads, true, Checklist.preloadRetryDelay)
             over = over and job.input == nil
             complete = complete and #job.pending == 0
@@ -125,9 +176,15 @@ function Checklist:rows(profession, at)
     end
     local exchange = self.exchange
     local clock = exchange.platform:time()
+    exchange:settleOpening(clock)
+    self:recheck(job, profession.id)
     if clock then
         self:read(job, profession.id, clock)
     end
+    -- Whether a read of the profession window is saved: without one the
+    -- recipes the client cannot tell stay out of the list, and the page
+    -- offers to open the window once (recipeLearnedUnknown).
+    local known = exchange:savedLearned(profession.id) ~= nil
     local bags, bank = exchange:inventory("bags"), exchange:inventory("bank")
     local offers, wishes = exchange:find("O"), exchange:find("W")
     local level = exchange.platform:read(exchange.platform.api.UnitLevel, "player")
@@ -140,6 +197,7 @@ function Checklist:rows(profession, at)
         and saved.wishes == wishes
         and saved.rank == profession.rank
         and saved.level == level
+        and saved.known == known
     then
         return saved.rows, saved.status, job.input ~= nil and not job.retry
     end
@@ -175,7 +233,7 @@ function Checklist:rows(profession, at)
     end
     table.sort(rows, better)
     local status = job.input and "recipeCatalogReading"
-        or #job.pending > 0 and "recipeCatalogPartial"
+        or #job.pending > 0 and (known and "recipeCatalogPartial" or "recipeLearnedUnknown")
         or #rows == 0 and "recipeMissingEmpty"
         or nil
     job.projection = {
@@ -185,6 +243,7 @@ function Checklist:rows(profession, at)
         wishes = wishes,
         rank = profession.rank,
         level = level,
+        known = known,
         rows = rows,
         status = status,
     }

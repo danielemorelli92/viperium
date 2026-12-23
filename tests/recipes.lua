@@ -565,3 +565,126 @@ test("recipe sources name the dungeon boss or the route vendor of a pattern", fu
     equal(Sources.of({ item = 1 }), nil)
     equal(Sources.text(nil), nil)
 end)
+
+test("the missing checklist uses the saved learned recipes at login and updates them in place", function()
+    local world = World.new()
+    local player = world:player("Learner", 1)
+    local core = connect(world, player)
+    local api = core.platform.api
+    api.Enum.ItemBind = { None = 0, OnAcquire = 1, OnEquip = 2, OnUse = 3 }
+    api.C_Item.GetItemInfo = function(item)
+        return unpack({ [1] = api.C_Item.GetItemNameByID(item), [14] = 2 }, 1, 14)
+    end
+    player.professions[20].rank, player.professions[20].maximum = 160, 225
+    -- The profession window is closed: the client cannot tell what is learned.
+    player.unread = { [500] = true, [501] = true, [504] = true, [505] = true, [506] = true }
+    world:step(4)
+    snapshot(core, "bags", true)
+    snapshot(core, "bank", true)
+    local source = addon.RecipeItems[164]
+    addon.RecipeItems[164] = { 100, 101, 102, 105, 106, 107 }
+    local checklist = core.recipes.checklist
+    local function settle()
+        for _ = 1, 8 do
+            world:step(4)
+            checklist:preload(core.platform:time())
+        end
+        local skill = checklist:professions(core.platform:time())[1]
+        return checklist:rows(skill, core.platform:serverTime())
+    end
+    local function spells(rows)
+        local found = {}
+        for _, row in ipairs(rows) do
+            found[#found + 1] = row.recipe.spell
+        end
+        table.sort(found)
+        return table.concat(found, ",")
+    end
+
+    -- First time, nothing saved: the unknown recipes stay out and the page
+    -- offers to open the profession once.
+    local rows, status, initial = settle()
+    equal(spells(rows), "")
+    equal(status, "recipeLearnedUnknown")
+    equal(initial, false)
+
+    -- The window is read once (MemberProfiles saves the set): the list
+    -- completes in place, the job is not read again.
+    local job = checklist.jobs[164]
+    local profile = addon.Store.profile(core.db, core.identity.key, core.identity.guid, true)
+    profile.recipes = { [164] = { name = "Forgiatura", values = { [501] = { name = "Nota" } } } }
+    core.recipes:learnedChanged()
+    local skill = checklist:professions(core.platform:time())[1]
+    rows, status, initial = checklist:rows(skill, core.platform:serverTime())
+    equal(checklist.jobs[164], job)
+    equal(job.input, nil)
+    equal(spells(rows), "500,504,505,506")
+    equal(status, nil)
+    equal(initial, false)
+
+    -- A later login with the saved set: the full list at once, no unknowns.
+    core.recipes.checklist = addon.RecipeChecklist.new(core.recipes)
+    checklist = core.recipes.checklist
+    rows, status, initial = settle()
+    equal(spells(rows), "500,504,505,506")
+    equal(status, nil)
+    equal(initial, false)
+
+    -- The player opens the window: live reads update the list in place.
+    job = checklist.jobs[164]
+    player.unread = nil
+    player.learned = { [501] = true, [504] = true }
+    core.recipes:itemChanged()
+    rows, status, initial = checklist:rows(skill, core.platform:serverTime())
+    equal(checklist.jobs[164], job)
+    equal(spells(rows), "500,505,506")
+    equal(status, nil)
+    equal(initial, false)
+    addon.RecipeItems[164] = source
+end)
+
+test("Apri professione opens the window from a click and closes it once the read is saved", function()
+    local world = World.new()
+    local player = world:player("Learner", 1)
+    local core = connect(world, player)
+    local api = core.platform.api
+    local opened, closed = {}, 0
+    api.C_TradeSkillUI.OpenTradeSkill = function(skill)
+        opened[#opened + 1] = skill
+        return true
+    end
+    api.C_TradeSkillUI.CloseTradeSkill = function()
+        closed = closed + 1
+    end
+    world:step(4)
+    local combat = true
+    api.InCombatLockdown = function()
+        return combat
+    end
+    equal(core.recipes:openProfession(164), false)
+    equal(core.recipes.openState, "refused")
+    combat = false
+    equal(core.recipes:openProfession(164), true)
+    equal(opened[1], 164)
+    equal(core.recipes.openState, "opening")
+    -- A save without this profession does not close it.
+    core.recipes:learnedChanged()
+    equal(closed, 0)
+    local profile = addon.Store.profile(core.db, core.identity.key, core.identity.guid, true)
+    profile.recipes = { [164] = { name = "Forgiatura", values = { [501] = { name = "Nota" } } } }
+    core.recipes:learnedChanged()
+    equal(closed, 1)
+    equal(core.recipes.openState, "read")
+    equal(core.recipes.opening, nil)
+    -- A window that never gets read closes after the limit.
+    equal(core.recipes:openProfession(165), true)
+    core.recipes:settleOpening(core.platform:time() + addon.RecipeExchange.openLimit)
+    equal(closed, 2)
+    equal(core.recipes.openState, "timeout")
+    local lines = addon.ForeverProbe.lines(core.platform, core)
+    local found
+    for _, line in ipairs(lines) do
+        found = found or line:match("^PROBE learned | .*")
+    end
+    assert(found and found:find("164=saved:1", 1, true) and found:find("open=timeout", 1, true), found)
+end)

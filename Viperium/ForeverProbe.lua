@@ -749,6 +749,43 @@ function sections.professions(platform)
     return lines
 end
 
+-- Ricette mancanti at login: per profession of the character, how many
+-- learned recipes the last read of its window saved (none: the list waits
+-- for one open), the missing and unresolved recipes of the checklist, and
+-- the last "Apri <professione>" attempt.
+function sections.learned(_, core)
+    local recipes = core and core.recipes
+    if not recipes or not core:verified() then
+        return { "PROBE learned | unavailable" }
+    end
+    local parts = {}
+    for _, skill in ipairs(recipes.checklist:professions(core.platform:time() or 0)) do
+        local saved = recipes:savedLearned(skill.id)
+        local count = 0
+        for _ in pairs(saved or {}) do
+            count = count + 1
+        end
+        local job = recipes.checklist.jobs[skill.id]
+        local missing = 0
+        for _ in pairs(job and job.missing or {}) do
+            missing = missing + 1
+        end
+        parts[#parts + 1] = ("%d=%s missing=%d pending=%d%s"):format(
+            skill.id,
+            saved and ("saved:" .. count) or "none",
+            missing,
+            job and #job.pending or 0,
+            job and job.input and " reading" or ""
+        )
+    end
+    return {
+        ("PROBE learned | %s open=%s"):format(
+            #parts > 0 and table.concat(parts, "; ") or "no-profession",
+            recipes.openState or "none"
+        ),
+    }
+end
+
 -- Spell names of the routes and the race HUD.
 function sections.spellnames(platform)
     local api, parts = platform.api, {}
@@ -1036,6 +1073,7 @@ Probe.order = {
     "played",
     "racehud",
     "professions",
+    "learned",
     "spellnames",
     "itemnames",
     "maps",

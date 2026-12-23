@@ -391,6 +391,10 @@ function MemberProfiles:refreshProfile(now)
                         profile[category] = data
                         if category == "recipes" then
                             addon.UpgradeRecipeNotice.observeRecipes(self, profile, at)
+                            -- Ricette mancanti: in place, from the saved set.
+                            if self.core.recipes then
+                                self.core.recipes:learnedChanged()
+                            end
                         end
                         if category == "recipes" or category == "professions" then
                             self.core.crafting:invalidateCatalogue()
