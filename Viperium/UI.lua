@@ -1771,6 +1771,12 @@ function UI:build()
                 cache.stats.nameHits
             )
         end
+        if core.platform and type(core.platform.read) == "function" and addon.UpgradeReader then
+            local ok, line = pcall(addon.UpgradeReader.defenseReadout, core.platform)
+            if ok and line then
+                lines[#lines + 1] = line
+            end
+        end
         lines[#lines + 1] = "Equipaggiamento · Per me"
         if self.upgrades then
             self.upgrades:appendPersonalDiagnostic(lines, profile)

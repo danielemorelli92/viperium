@@ -429,21 +429,12 @@ return function(runtime, ui, fire)
         for _, key in ipairs({ "GetCombatConfigIDForSpecGroup", "GetNumSpecGroups" }) do
             forbidden(api.C_SpecializationInfo, key, "getter")
         end
-        local rating = native.ratingFactors
-        if type(rating) == "function" then
-            swap(native, "ratingFactors", function(...)
-                if view.manualSelection then
-                    activeInputs = activeInputs + 1
-                    error("native rating input in manual mode")
-                end
-                return rating(...)
-            end)
-        end
+        -- The level and the client rating conversions are the character's,
+        -- not the build's (3.1.0): a manual profile may read them. Talent and
+        -- specialization getters stay forbidden.
         local read = core.platform.read
         local blocked = {}
         for _, fn in pairs({
-            api.UnitLevel,
-            native.ratingFactors,
             api.C_SpecializationInfo and api.C_SpecializationInfo.GetActiveSpecGroup,
             api.C_Traits and api.C_Traits.GetNodeInfo,
         }) do
@@ -475,10 +466,11 @@ return function(runtime, ui, fire)
                         and not next(context.skills)
                         and not next(context.armor)
                 )
-                -- Dual wield is the character's, as for the automatic build.
+                -- Dual wield and the rating conversions are the character's,
+                -- as for the automatic build.
                 assert(
                     (context.dualWield == nil or type(context.dualWield) == "boolean")
-                        and context.ratingFactors == nil
+                        and (context.ratingFactors == nil or loadout.ratingCache == service.ratingFactors)
                         and context.combatObservedAt == nil
                 )
             end

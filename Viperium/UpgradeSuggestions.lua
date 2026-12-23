@@ -220,11 +220,13 @@ local requestBatch, requestSpacing = 16, 0.25
 -- again only the comparisons of items read for the first time or read again.
 function Suggestions.measure(service, input, loadout, manual)
     local memo = service.inventoryMemo
-    -- A comparison belongs to the profile it was made for.
+    -- A comparison belongs to the profile it was made for, and to the
+    -- client rating conversions it was valued with (a level-up retires it).
     local selection = loadout and loadout.manualSelection
     local key = tostring(input)
         .. (manual == false and "|auto" or "")
         .. (selection and "|" .. selection.key or "")
+        .. (loadout and loadout.ratingRevision and "|r" .. loadout.ratingRevision or "")
     local entry = memo and memo[key]
     if entry then
         local id = tonumber((addon.Order.item(input)))
@@ -1199,6 +1201,12 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
         or scan.level ~= level
         or scan.loadout ~= service.loadoutRevision
         or scan.bagRevision ~= service.bagRevision
+        -- The rating conversions the pass valued ratings with (automatic
+        -- build or a build chosen by hand) are no longer the client's.
+        or (
+            scan.itemObservation.ratings ~= nil
+            and scan.itemObservation.ratings ~= (service.ratingRevision or 0)
+        )
     -- While a worn piece is read again, a pass would compare against the old
     -- gear or none: the scan keeps its list, which the page shows as
     -- updating, and starts again once the new gear is read.
@@ -1265,6 +1273,10 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
             and previous.loadout == service.loadoutRevision
             and previous.revision == service.personalRevision
             and previous.build == (pilotEnabled and core.profiles.buildSnapshot or nil)
+            and (
+                previous.itemObservation.ratings == nil
+                or previous.itemObservation.ratings == (service.ratingRevision or 0)
+            )
         local memo = sameInputs and previous.memo or {}
         local memoRevision = service.arrivalRevision or 0
         local retries = refresh and arrivalsSame(previous, service) and (previous.retries or 0) + 1 or 0
@@ -1283,6 +1295,7 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
         local worker = coroutine.create(function()
             local loadout =
                 service:loadout(core.roster.members[core.character], nil, observed.items, nil, selection)
+            observed.ratings = loadout and loadout.ratingRevision
             local rows, measured = {}, {}
             local diagnostic = not selection
                 and addon.debugBuild

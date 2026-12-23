@@ -490,7 +490,9 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
         if not manualKind then
             return nil
         end
-        profile, primary, dualWield = { buildStatus = "manual" }, nil, nil
+        -- Dual wield stays: it is the character's own capability (observed
+        -- by the caller), and the dual-wield band past the hit cap needs it.
+        profile, primary = { buildStatus = "manual" }, nil
         mode = manualKind == "generic" and manualId or nil
     end
     local combat = profile.combat or {}
@@ -647,11 +649,11 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
     return capRules(context, member.classID)
 end
 
-function Upgrade.manualContext(member, key)
+function Upgrade.manualContext(member, key, dualWield)
     if not member or not key then
         return nil
     end
-    return Upgrade.context(member, {}, nil, nil, nil, key)
+    return Upgrade.context(member, {}, nil, dualWield, nil, key)
 end
 
 local statOrder = {

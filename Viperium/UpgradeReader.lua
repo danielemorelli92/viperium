@@ -131,6 +131,54 @@ function Reader.ratingFactors(platform)
     return factors
 end
 
+-- Defense, parry and block rating are not scored yet: no sourced weight for
+-- defense and no client conversion was confirmed on Forever. This readout
+-- only reports what the client answers, for Diagnostica, so the owner can
+-- check the numbers in game before they feed any score.
+local defenseGlobals = {
+    { "defense", "CR_DEFENSE_SKILL" },
+    { "parry", "CR_PARRY" },
+    { "block", "CR_BLOCK" },
+}
+
+local function shown(value)
+    if type(value) ~= "number" then
+        return "NA"
+    end
+    return (("%.3f"):format(value):gsub("0+$", ""):gsub("%.$", ""))
+end
+
+function Reader.defenseReadout(platform)
+    local api, parts = platform.api, {}
+    parts[#parts + 1] = "level=" .. shown(platform:read(api.UnitLevel, "player"))
+    for _, entry in ipairs(defenseGlobals) do
+        local stat, global = entry[1], entry[2]
+        local rating = platform:plain(api[global])
+        if addon.isInteger(rating, 1, 100) then
+            parts[#parts + 1] = ("%s=id%d per100=%s rating=%s bonus=%s"):format(
+                stat,
+                rating,
+                shown(platform:read(api.GetCombatRatingBonusForCombatRatingValue, rating, 100)),
+                shown(platform:read(api.GetCombatRating, rating)),
+                shown(platform:read(api.GetCombatRatingBonus, rating))
+            )
+        else
+            parts[#parts + 1] = stat .. "=NA"
+        end
+    end
+    local ok, base, modifier = pcall(api.UnitDefense or error, "player")
+    if ok then
+        base, modifier = platform:plain(base), platform:plain(modifier)
+    end
+    parts[#parts + 1] = ("skill=%s+%s"):format(shown(ok and base or nil), shown(ok and modifier or nil))
+    parts[#parts + 1] = ("chance dodge=%s parry=%s block=%s"):format(
+        shown(platform:read(api.GetDodgeChance)),
+        shown(platform:read(api.GetParryChance)),
+        shown(platform:read(api.GetBlockChance))
+    )
+    return "defense ratings | " .. table.concat(parts, " | ")
+end
+
 -- The Forever character pane (Camelot PaperDollFrameStats, build 71139) shows
 -- hit as GetCombatRatingBonus(CR_HIT_*) plus Get*HitModifier() (talents and
 -- auras) and expertise as the first return of GetExpertise(), in percent.
