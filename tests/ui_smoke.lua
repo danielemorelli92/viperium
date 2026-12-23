@@ -1305,11 +1305,15 @@ do
     assert(not view.rows[1].control.itemIcon:IsShown())
     itemButton.scripts.OnEnter(itemButton)
     equal(env.GameTooltip.link, link)
-    view.page = 2
+    -- A row reused for another item (the list made again) changes its icon
+    -- and the tooltip it holds, and hides both under a heading.
+    view.personalProjection = { pages = { { { section = runtime.L.upgradeToAcquire }, reward } } }
     view:refreshList()
     equal(itemButton.itemIcon.texture, 1013)
     equal(env.GameTooltip.link, "item:13")
-    view.page = 3
+    view.personalProjection = {
+        pages = { { { section = runtime.L.upgradeToAcquire }, { section = runtime.L.upgradeAvailableNow } } },
+    }
     view:refreshList()
     assert(not itemButton.itemIcon:IsShown())
     assert(not env.GameTooltip:IsShown())
@@ -1341,6 +1345,9 @@ do
     equal(view.visible[2], big)
     equal(view.visible[3], small)
     equal(view.rows[4].heading:GetText(), L.upgradeSources.bags)
+    -- Only the group with the best item starts open; a click opens another.
+    equal(view.visible[5], nil)
+    view.rows[4].headingHit.scripts.OnMouseUp(view.rows[4].headingHit)
     equal(view.visible[5], bag)
     assert(view.rows[1].groupAction:IsShown() and not view.rows[2].action:IsShown())
     equal(view.rows[1].groupAction:GetText(), L.upgradeViewQuest)

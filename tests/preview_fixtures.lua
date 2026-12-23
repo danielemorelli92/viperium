@@ -945,7 +945,27 @@ function Fixtures.views(ui, client)
     page("artigianato-ricette-ordinate", "recipeExchange", { missingPatterns, "?ABILITÀ" })
     page("artigianato-ricette-gruppi", "recipeExchange", { missingPatterns, "Journeyman · abilità 76-150" })
     page("artigianato-ricette-dettaglio", "recipeExchange", { missingPatterns, "?Pattern: Swift Boots" })
-    page("artigianato-ricette-borse", "recipeExchange", { "Nelle borse" })
+    -- In mio possesso: one pattern in the bags, two in the bank and one in
+    -- the inbox, the last two as seen at the last visit.
+    local function ownedPatterns()
+        missingPatterns()
+        local record = ui.core.private:record()
+        local at = ui.core.platform:serverTime()
+        local function copies(...)
+            local owned = {}
+            for index, pattern in ipairs({ ... }) do
+                owned[index] = { id = pattern, count = 1, bound = false }
+            end
+            return owned
+        end
+        record.bags = { complete = true, observedAt = at, containers = { { slots = copies(7453) } } }
+        record.bank =
+            { complete = true, observedAt = at - 86400, containers = { { slots = copies(8385, 15770) } } }
+        record.farmInventory = record.farmInventory or {}
+        record.farmInventory.mailbox = { slots = copies(15776), observedAt = at - 3600 }
+        ui.recipeExchange:refresh()
+    end
+    page("artigianato-ricette-borse", "recipeExchange", { "In mio possesso", ownedPatterns })
     page("artigianato-ricette-richieste", "recipeExchange", { "Richieste" })
     page("artigianato-ricette-disponibili", "recipeExchange", { "Disponibili" })
     page("avventure-spedizioni", "activities")
