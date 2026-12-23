@@ -336,3 +336,7 @@ Build 71139 documents `C_Map.GetMapArtLayers(uiMapID)` with layer and tile dimen
 ## Creature portraits
 
 `BossPortrait.lua` calls `SetPortraitTextureFromCreatureDisplayID(texture, displayID)` when the client has it. DungeonJournal uses it on Forever for its boss list. The portrait needs the creature model, so a first call can leave the texture empty until the model arrives; the addon asks once off-screen and applies it three seconds later. Neither the function nor the delay was verified in game by this project.
+
+## Group search window
+
+The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the player), `C_Texture.GetAtlasInfo` for the role icons (`groupfinder-icon-role-large-*`, with the role initial when the atlas is missing) and `PlaySound` with the first `SOUNDKIT` name the client has among `PVP_ENTER_QUEUE`, `UI_GROUP_FINDER_RECEIVE_APPLICATION`, `READY_CHECK`, `PVP_THROUGH_QUEUE` and `IG_PLAYER_INVITE`. A missing name means no sound, never an error. **NOT RUN** on Forever.

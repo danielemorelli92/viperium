@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Avventure › Gruppi has new pages: searches are cards with the picture of the dungeon, the five places of the group (tank, healer, three damage) and what you would find there. An empty board suggests the dungeons worth going to. The new search shows how the guild will see it and how many members online will be told. The page of a search shows the group, why it is useful to you and what its author wants to do.
+- While you look for companions a button beside the minimap one says so, with the number of members who want to join. It opens a small window with the search, the time passed, the places still free, who wants to join (whisper or invite with one click) and "Ferma la ricerca". The window can be moved and hidden; hiding it does not stop the search.
+- Everybody of the right level is told about a dungeon search. Who has quests to do or pick up there, better items or missing recipes gets an important card that says which ones, with "Mi interessa" one click away. The reasons are worked out on your own client and are not sent to anybody.
+- "Mi interessa" also tells the role you can play. The author is told once for each member who wants to join.
+- Sounds for a search started or stopped, a member who wants to join and a dungeon that is useful to you. Turn them off in Impostazioni › Notifiche.
+- "PvP nel mondo" is gone from the group search. "Campi" is now "Campi di battaglia", "Missioni" is "Missioni in gruppo" and "Aiuto" is "Aiuto per quest".
+- Clearer labels in every page: "Dungeon" and "Raid" instead of "Spedizione" and "Incursione", "esperienza" instead of "PE", "elenco della gilda" instead of "roster", and plainer names for notices, orders and competitions.
 - Artigianato › Ricette mancanti is complete at login. Viperium remembers the recipes you know from the last time you opened the profession window, so the list no longer waits for that window: before, it showed only the copies in your bags or bank.
 - Opening the profession window no longer starts the reading again ("Lettura delle ricette in corso…"): the list only drops what you know and adds what you lack, in place.
 - If the profession window was never opened with Viperium, Ricette mancanti says so and offers "Apri <professione>": one click opens the window, Viperium reads the recipes and closes it again. The game does not let an addon open it without a click.

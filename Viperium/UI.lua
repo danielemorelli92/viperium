@@ -291,6 +291,13 @@ local function styleMinimapButton(control)
     return background
 end
 
+-- A bare button in the shape of the minimap ones.
+function UI.createMinimapButton(map)
+    local control = CreateFrame("Button", nil, map)
+    control.background = styleMinimapButton(control)
+    return control
+end
+
 function UI:attachMinimap()
     if self.minimap or not Minimap then
         return
@@ -332,8 +339,16 @@ function UI:attachMinimap()
         -- The 20px background at (7,-5) is offset from the 31px hitbox.
         position(target, math.min(math.pi / 2, 38 / radius), 1.5, 0.5)
     end
+    -- The group search takes the place on the other side.
+    self.positionGroupMinimap = function(target)
+        local radius = math.min(map:GetWidth(), map:GetHeight()) / 2 + 5
+        position(target, -math.min(math.pi / 2, 38 / radius), 1.5, 0.5)
+    end
     local function placeButtons()
         position(control, 0, 0, 0)
+        if self.groupHud and self.groupHud.minimap then
+            self.positionGroupMinimap(self.groupHud.minimap)
+        end
         if self.guidamiMinimap then
             self.positionGuidamiMinimap(self.guidamiMinimap)
         end
@@ -1919,6 +1934,19 @@ function UI:build()
     self:applyRail()
 end
 
+-- The windows that live outside the main one: the group search, its
+-- proposals and the race.
+function UI:refreshFloating()
+    if addon.GroupHud then
+        self.groupHud = self.groupHud or addon.GroupHud.new(self)
+        self.groupHud:tick()
+        if self.groupAlert then
+            self.groupAlert:tick()
+        end
+    end
+    self:refreshRace()
+end
+
 -- The race window and the balance on the minimap button live outside the
 -- main window, so they follow the ticker on every page.
 function UI:refreshRace()
@@ -1957,7 +1985,7 @@ function UI:refresh(guidamiInputsChanged)
     then
         self.toast:Hide()
     end
-    self:refreshRace()
+    self:refreshFloating()
     if not self.frame or not self.frame:IsShown() then
         return
     end
@@ -2580,6 +2608,9 @@ function UI:suspendRelease(required)
         self.guidamiWorldMap,
         self.mailOrder,
         self.toast,
+        self.groupHud and self.groupHud.card,
+        self.groupHud and self.groupHud.minimap,
+        self.groupAlert and self.groupAlert.card,
         self.raceHud and self.raceHud.card,
         self.raceHud and self.raceHud.flight,
         self.raceHud and self.raceHud.overtaking,
@@ -2629,8 +2660,10 @@ function UI:notify(key, subject, points, entry, importance)
         return
     end
     local tier = Notice.tier(key)
+    local alert = self.groupAlert
     if
         core.platform:inCombat()
+        or (alert and alert:shown())
         or (
             self.toast
             and self.toast:IsShown()
@@ -2657,6 +2690,14 @@ function UI:notify(key, subject, points, entry, importance)
             importance = importance,
         }
         return
+    end
+    if presentation == "popup" and addon.GroupAlert and addon.GroupAlert.handles(key) then
+        alert = alert or addon.GroupAlert.new(self)
+        self.groupAlert = alert
+        if alert:show(key, entry) then
+            addon.GroupParts.sound(core, key == "noticeGroupInterest" and "interest" or "proposal")
+            return
+        end
     end
     if not self.toast then
         local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
@@ -2718,7 +2759,11 @@ end
 
 function UI:combatEnded()
     local core = self.core
-    if core.platform:inCombat() or (self.toast and self.toast:IsShown()) then
+    if
+        core.platform:inCombat()
+        or (self.toast and self.toast:IsShown())
+        or (self.groupAlert and self.groupAlert:shown())
+    then
         return
     end
     local pending = self.pendingNotices

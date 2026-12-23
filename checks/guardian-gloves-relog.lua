@@ -482,7 +482,7 @@ local function chooseInterval(text)
     end
     error(text)
 end
-prep("Seleziona le fasce")
+prep("Scegli le tappe")
 assert(next(counts) == nil and not view.guide.shown)
 chooseInterval("Guardian Gloves · 165–185")
 counts = {}
@@ -736,7 +736,7 @@ chooseInterval("Runic Leather Headband · 275–285")
 prep("Inclusa 185–195")
 prep("Da stimare 195–205")
 prep("Da sbloccare 275–285")
-prep("Subtotale delle fasce incluse")
+prep("Totale delle tappe scelte")
 prep("Silken Thread · Totale 10 · In borsa 10 · Da procurare 0")
 prep("Thick Leather · Totale 50 · In borsa 29 · Da procurare 21")
 assert(not view.materialPlan.summary.text:find("300", 1, true))

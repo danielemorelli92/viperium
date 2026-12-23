@@ -110,7 +110,7 @@ bags[4236] = nil
 recipe.outputMinimum, recipe.outputMaximum = 2, 3
 view:refresh(true)
 check(2, 6, "—", "—")
-assert(view.recipeRow.label.text:find("Resa per creazione: 2–3", 1, true))
+assert(view.recipeRow.label.text:find("Oggetti per ogni creazione: 2–3", 1, true))
 check(1, 24, 21, 3)
 view:layout(250)
 assert(view.recipeRow.width == 250 and view.reagentRows[3].width == 250)

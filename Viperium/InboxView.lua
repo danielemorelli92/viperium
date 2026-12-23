@@ -254,13 +254,19 @@ function View.new(core, frame, heading, open, fixed, openSettings)
             stored.sound = checked or nil
         end
     end)
-    self.eventPersistent = checkRow(L.noticeEventKeep, self.sound, function(checked)
+    self.groupSounds = checkRow(L.noticeGroupSounds, self.sound, function(checked)
+        local stored = settings()
+        if stored then
+            stored.groupSounds = checked and nil or false
+        end
+    end)
+    self.eventPersistent = checkRow(L.noticeEventKeep, self.groupSounds, function(checked)
         local stored = settings()
         if stored then
             stored.eventPersistent = checked and nil or false
         end
     end)
-    self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 62 + 6 + 62 + 2 * 34
+    self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 62 + 6 + 62 + 3 * 34
     scroll:HookScript("OnSizeChanged", function()
         self:layoutSettings()
     end)
@@ -314,6 +320,7 @@ function View:refreshSettings()
     self.position.control.select(stored and stored.bottom == true or false)
     self.duration.control.select(core.settings and Notice.duration(core.settings))
     self.sound.control:SetChecked(stored and stored.sound)
+    self.groupSounds.control:SetChecked(not (stored and stored.groupSounds == false))
     self.eventPersistent.control:SetChecked(not (stored and stored.eventPersistent == false))
     self:layoutSettings()
 end

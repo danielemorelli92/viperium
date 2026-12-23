@@ -604,6 +604,12 @@ function Fixtures.populate(context, core, tick)
     try("help", function()
         return peers[3].groups:publish({ kind = "help", minimum = 1, quests = { 7044 } })
     end)
+    try("dungeon", function()
+        return peers[1].groups:publish({ kind = "dungeon", activity = 102, roles = 4, xp = true, loot = true })
+    end)
+    try("battleground", function()
+        return peers[4].groups:publish({ kind = "pvp", activity = 1 })
+    end)
     tick(10)
     context.statuses = statuses
 end
@@ -844,7 +850,7 @@ function Fixtures.views(ui, client)
     page("progressione-professioni-pesca-cucina", "rewardRecipeMaterials", { "Pesca e Cucina" })
     page("artigianato-ordini", "crafting")
     page("artigianato-ordini-tutti", "crafting", { "Tutti" })
-    page("artigianato-ordini-miei", "crafting", { "Miei" })
+    page("artigianato-ordini-miei", "crafting", { "I miei" })
     page("artigianato-ordini-registro", "crafting", { "Registro" })
     page("artigianato-ordini-dettaglio", "crafting", { "Tutti", item(2580).name, "?Apri dettaglio" })
     page("artigianato-nuovo-ordine", "crafting", { "Nuovo ordine" })
@@ -989,7 +995,7 @@ function Fixtures.views(ui, client)
         expectPage("dungeonLoot"),
         expectSameDungeon,
     })
-    page("avventure-spedizioni-gruppo", "groups", { recommended, "Cerca gruppo", expectPage("groups") })
+    page("avventure-spedizioni-gruppo", "groups", { recommended, "Cerca compagni", expectPage("groups") })
     local function maraudonLoot()
         ui:navigate("dungeonLoot", nil, "maraudon")
     end
@@ -1041,11 +1047,27 @@ function Fixtures.views(ui, client)
         end,
     })
     page("avventure-gruppi", "groups")
-    page("avventure-gruppi-dettaglio", "groups", { "Aiuto", "Legends of Maraudon" })
-    page("avventure-gruppi-nuova", "groups", { "Nuova ricerca" })
-    page("avventure-gruppi-nuova-spedizione", "groups", { "Nuova ricerca", "Spedizioni" })
-    page("avventure-gruppi-nuova-campi", "groups", { "Nuova ricerca", "Campi" })
-    page("avventure-gruppi-nuova-mondo", "groups", { "Nuova ricerca", "PvP nel mondo" })
+    local function scholomance()
+        for _, entry in ipairs(ui.core.groups:list("dungeon", ui.core.platform:serverTime())) do
+            if not entry.own then
+                ui.groups:select(entry.key)
+            end
+        end
+    end
+    page("avventure-gruppi-dungeon", "groups", { "Dungeon" })
+    page("avventure-gruppi-dettaglio", "groups", { "Aiuto per quest", "Legends of Maraudon" })
+    page("avventure-gruppi-dettaglio-dungeon", "groups", { scholomance })
+    page("avventure-gruppi-nuova", "groups", { "+ Cerca compagni", "Missioni in gruppo" })
+    page("avventure-gruppi-nuova-aiuto", "groups", { "+ Cerca compagni", "Aiuto per quest" })
+    page("avventure-gruppi-nuova-dungeon", "groups", {
+        "+ Cerca compagni",
+        function()
+            local draft = ui.groups.dungeonDraft
+            Fixtures.context.addon.DungeonDraftView.select(ui.groups, draft.activities[1])
+            ui.groups:refresh()
+        end,
+    })
+    page("avventure-gruppi-nuova-campi", "groups", { "+ Cerca compagni", "Campi di battaglia" })
     page("eventi-calendario", "calendar")
     page("eventi-calendario-settimana", "calendar", { "Settimana" })
     page("eventi-calendario-agenda", "calendar", { "Agenda" })
@@ -1107,6 +1129,9 @@ local baseWorldApi = Fixtures.worldApi
 function Fixtures.worldApi(api, level)
     baseWorldApi(api, level)
     api.ChatFrameUtil = api.ChatFrameUtil or { SendTell = function() end }
+    api.C_PartyInfo = api.C_PartyInfo or { InviteUnit = function() end }
+    -- The offline renderer has no game atlases: role initials are drawn.
+    api.C_Texture = api.C_Texture or { GetAtlasInfo = function() end }
     api.C_LFGList = {
         GetAvailableActivities = function()
             return { 101, 102, 103, 104 }
@@ -1846,6 +1871,113 @@ function Fixtures.views(ui, client)
     end)
     race("gara-sorpasso", function()
         return ui.raceHud.overtaking
+    end)
+    return list
+end
+
+-- The group search over the game: the player looks for companions for a
+-- dungeon and two members want to join; then the proposal card of a search
+-- that matters to the player and the one for a member who wants to join.
+local groupViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = groupViews(ui, client)
+    local core, key = ui.core, nil
+    local function floating(name, root, open)
+        list[#list + 1] = {
+            name = name,
+            page = "groups",
+            root = root,
+            open = function()
+                if ui.frame:IsShown() then
+                    ui:toggle()
+                end
+                open()
+                client.settle()
+            end,
+            after = function()
+                if ui.groupAlert then
+                    ui.groupAlert:finish()
+                end
+                if key then
+                    core.groups:withdraw(key)
+                    core.guild.signals[key], key = nil, nil
+                end
+                ui.groupHud:tick()
+                ui:show()
+                client.settle()
+            end,
+        }
+    end
+    local function search(joined)
+        local _, published =
+            core.groups:publish({ kind = "dungeon", activity = 101, roles = 4, xp = true, loot = true })
+        key = assert(published)
+        core.guild.signals[key].created = core.platform:serverTime() - 750
+        local fitting = {}
+        for guid, member in pairs(core.roster.members) do
+            if
+                guid ~= core.character
+                and member.presence == "memberStatusOnline"
+                and (member.level or 0) >= 48
+            then
+                fitting[#fitting + 1] = guid
+            end
+        end
+        table.sort(fitting)
+        for index = 1, joined and math.min(2, #fitting) or 0 do
+            local guid = fitting[index]
+            core.groups:acceptInterest(key, 1, true, guid)
+            core.groups:acceptInterestRoles(key, 1, index, guid)
+        end
+        ui.groupHud:tick()
+        ui.groupHud:toggle(true)
+    end
+    floating("gruppo-riquadro", function()
+        return ui.groupHud.card
+    end, function()
+        search(true)
+    end)
+    floating("gruppo-riquadro-attesa", function()
+        return ui.groupHud.card
+    end, function()
+        search(false)
+    end)
+    -- The board of a guild where nobody is searching.
+    local groups = core.groups
+    list[#list + 1] = {
+        name = "avventure-gruppi-vuota",
+        page = "groups",
+        open = function()
+            groups.board = function()
+                return {}
+            end
+            ui:navigate("groups")
+            ui.groups:open()
+            client.settle()
+        end,
+        after = function()
+            groups.board = nil
+            ui.groups:refresh()
+        end,
+    }
+    local function proposal(notice, entity, scope)
+        ui.groupAlert = ui.groupAlert or Fixtures.context.addon.GroupAlert.new(ui)
+        assert(ui.groupAlert:show(notice, { entity = entity, scope = scope }))
+    end
+    floating("gruppo-proposta", function()
+        return ui.groupAlert.card
+    end, function()
+        for _, entry in ipairs(core.groups:list("dungeon", core.platform:serverTime())) do
+            if not entry.own then
+                proposal("noticeSignalDungeonNeeded", entry.key)
+            end
+        end
+    end)
+    floating("gruppo-interessato", function()
+        return ui.groupAlert.card
+    end, function()
+        search(true)
+        proposal("noticeGroupInterest", key, key .. "/" .. core.groups:people(key)[2].guid)
     end)
     return list
 end

@@ -717,3 +717,13 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
   - First time (nothing saved): the unknown recipes stay out, as they cannot be told apart, and the page says "Ricette conosciute non ancora lette" with an "Apri <professione>" button. The click (a hardware event) opens the window; once the read is saved, or after 6 s, Viperium closes it with `C_TradeSkillUI.CloseTradeSkill`. Never in combat, never over a window the player has open. Listing the whole catalogue as "da verificare" was rejected: about 200 rows, most of them already known, would not be honest about what is missing.
 - Simulated tests and offline previews only: **NOT RUN** on Forever. To check in game: open Ricette mancanti right after login (full list, no reading), then open Leatherworking (no reading, the list updates), and `PROBE learned` in Diagnostica (`165=saved:N`).
 
+## Group search rethought (owner request, 2026-12-23)
+
+- Owner: a minimap button while searching, sounds, richer pages, a notice to everybody of the right level, more important and with the reason when the dungeon is useful to the reader; no open world PvP; clearer labels.
+- **Who is told.** The level rules of the signal decide, as before. A reader with something to do there gets `noticeSignalDungeonNeeded` or `noticeSignalHelpNeeded` (high) instead of the ordinary notice (medium), also outside the recommended range as long as the minimum level is met. One signal gives one notice.
+- **The reason is local.** `GroupNeeds` reads the recommendations already kept by Activities, DungeonLoot and RecipeChecklist. Nothing about quests, gear or recipes is sent. An item good only for the other role of the class does not raise the importance. While the recommendations are being read the notice waits, at most 20 seconds, then goes out as an ordinary one.
+- **Roles of who answers.** A second packet `R|owner|id|revision|roles` follows the interest packet `J` with the same revision. Versions without it ignore `R`: their members appear without a role, and nothing else changes. The role starts from the active build and the last choice is saved per character.
+- **Places.** `Model.seat` fills one tank, one healer and three damage dealers from the declared roles, single-role members first. It is a hint: nobody is assigned, and inviting stays a click of the author (`C_PartyInfo.InviteUnit`).
+- **Open world PvP** (activity 6) is not published and is refused from older versions.
+- **Hiding is not stopping.** The search window can be hidden; only "Ferma la ricerca" withdraws the signal.
+- Simulated tests and offline previews only: **NOT RUN** on Forever. The two-player session is in docs/TESTER.md.

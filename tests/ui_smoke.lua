@@ -67,6 +67,9 @@ local function makeWidget()
     widget.SetHeight = function(self, height)
         self.height = height
     end
+    widget.GetParent = function(self)
+        return self.parent
+    end
     widget.GetWidth = function(self)
         return self.width
     end
@@ -266,6 +269,7 @@ setmetatable(env, { __index = _G })
 env._G = env
 env.SlashCmdList = {}
 env.UIParent = makeWidget()
+env.UIParent:SetSize(1920, 1080)
 env.Minimap = makeWidget()
 env.Minimap.GetWidth = function()
     return 140
@@ -2014,8 +2018,10 @@ end
 local groupsTab = assert(findControl(runtime.L.navigationTabs.groups))
 do
     groupsTab.scripts.OnClick(groupsTab)
-    equal(runtime.L.signalKinds.questing, "Missioni")
-    equal(runtime.L.signalKinds.help, "Aiuto")
+    equal(runtime.L.signalKinds.questing, "Missioni in gruppo")
+    equal(runtime.L.signalKinds.help, "Aiuto per quest")
+    equal(runtime.L.signalKinds.battleground, "Campi di battaglia")
+    equal(runtime.L.signalKinds.world, nil)
     local newGroup = assert(activeControl(runtime.L.signalNew))
     local missionsFilter = assert(activeControl(runtime.L.signalKinds.questing))
     missionsFilter.scripts.OnClick(missionsFilter)
@@ -2092,7 +2098,7 @@ do
     available = visibleActivities()
     assert(available[78] and available[79])
     local dungeonScroll = available[77].parent.parent
-    dungeonScroll:SetVerticalScroll(24 * 4)
+    dungeonScroll:SetVerticalScroll(runtime.DungeonDraftView.rowHeight * 5)
     available = visibleActivities()
     assert(available[84] and not available[77])
     dungeonScroll:SetVerticalScroll(0)
@@ -2144,17 +2150,15 @@ do
     equal(chooseQuest.text, runtime.L.signalQuestCount:format(2))
     local healerRole = assert(activeControl(runtime.L.calendarRoles.H))
     equal(healerRole.icon.atlas, "groupfinder-icon-role-large-heal")
-    healerRole.scripts.OnClick(healerRole)
-    assert(healerRole.mark.visible)
     local damageRole = assert(activeControl(runtime.L.calendarRoles.D))
+    -- The build already says healer; more roles can be offered.
+    assert(healerRole.mark.visible and not damageRole.mark.visible)
     damageRole.scripts.OnClick(damageRole)
     assert(healerRole.mark.visible and damageRole.mark.visible)
     damageRole.scripts.OnClick(damageRole)
     assert(healerRole.mark.visible and not damageRole.mark.visible)
+    -- A level 24 character gains experience there: the goal is already on.
     local xp = assert(groupCheckbox(runtime.L.signalXp))
-    equal(xp:GetChecked(), false)
-    xp:SetChecked(true)
-    xp.scripts.OnClick(xp)
     equal(xp:GetChecked(), true)
     local saveGroup = assert(activeControl(runtime.L.signalPublish.dungeon))
     equal(saveGroup, questingSubmit)
@@ -2176,6 +2180,34 @@ do
     groupBack.scripts.OnClick(groupBack)
     local allGroups = assert(activeControl(runtime.L.signalAll))
     allGroups.scripts.OnClick(allGroups)
+    -- Runs a step on every page of the board, then returns to the first.
+    local function eachBoardPage(step)
+        step()
+        local forward = activeControl("›")
+        while forward and forward.enabled ~= false do
+            forward.scripts.OnClick(forward)
+            step()
+            forward = activeControl("›")
+        end
+        allGroups.scripts.OnClick(allGroups)
+    end
+    -- The kinds of the cards on the board, in category order.
+    local function boardSections()
+        local present, sections = {}, {}
+        eachBoardPage(function()
+            for _, widget in ipairs(frames) do
+                if widget.entry and widget.entry.row and shown(widget) then
+                    present[runtime.SignalModel.category(widget.entry.row)] = true
+                end
+            end
+        end)
+        for _, category in ipairs(runtime.SignalModel.categories) do
+            if present[category] then
+                sections[#sections + 1] = runtime.L.signalKinds[category]
+            end
+        end
+        return table.concat(sections, ",")
+    end
     -- The kinds of the cards on the current board page, in category order.
     local function visibleGroupSections()
         local present, sections = {}, {}
@@ -2193,9 +2225,8 @@ do
     end
     equal(visibleGroupSections(), runtime.L.signalKinds.dungeon)
     newGroup.scripts.OnClick(newGroup)
-    local battlegroundForm = assert(activeControl(runtime.L.signalBattlegroundTab))
+    local battlegroundForm = assert(activeControl(runtime.L.signalKinds.battleground))
     battlegroundForm.scripts.OnClick(battlegroundForm)
-    assert(not activeControl(runtime.L.signalZoneOptional))
     local function stageControl(name)
         for _, widget in ipairs(frames) do
             if
@@ -2219,27 +2250,11 @@ do
     saveGroup.scripts.OnClick(saveGroup)
     assert(activeControl(runtime.L.signalWithdraw))
     groupBack.scripts.OnClick(groupBack)
-    equal(visibleGroupSections(), runtime.L.signalKinds.dungeon .. "," .. runtime.L.signalKinds.battleground)
+    equal(boardSections(), runtime.L.signalKinds.dungeon .. "," .. runtime.L.signalKinds.battleground)
 
     newGroup.scripts.OnClick(newGroup)
-    local worldForm = assert(activeControl(runtime.L.signalKinds.world))
-    worldForm.scripts.OnClick(worldForm)
-    assert(not stageControl(runtime.L.signalPvpActivities[runtime.SignalModel.pvp.arathi]))
-    env.C_Map = {
-        GetBestMapForUnit = function()
-            return 41
-        end,
-        GetMapInfo = function(zone)
-            return zone == 41 and { name = "Mulgore", mapID = 41 } or nil
-        end,
-    }
-    local useZone = assert(activeControl(runtime.L.signalUseCurrentZone))
-    assert(not activeControl(runtime.L.signalClearZone))
-    useZone.scripts.OnClick(useZone)
-    local clearZone = assert(activeControl(runtime.L.signalClearZone))
-    clearZone.scripts.OnClick(clearZone)
-    assert(not activeControl(runtime.L.signalClearZone))
-    useZone.scripts.OnClick(useZone)
+    battlegroundForm.scripts.OnClick(battlegroundForm)
+    eligible.scripts.OnClick(eligible)
     local plan = assert(groupCheckbox(runtime.L.signalSchedule))
     plan:SetChecked(true)
     plan.scripts.OnClick(plan)
@@ -2265,6 +2280,7 @@ do
             widget.kind == "DropdownButton"
             and widget.parent == dateControl.parent
             and widget.point[2] == 111
+            and shown(widget)
         then
             hourSelector = widget
             break
@@ -2283,46 +2299,55 @@ do
     saveGroup.scripts.OnClick(saveGroup)
     assert(activeControl(runtime.L.signalWithdraw))
     groupBack.scripts.OnClick(groupBack)
-    local pvpSections = table.concat(
-        { runtime.L.signalKinds.dungeon, runtime.L.signalKinds.battleground, runtime.L.signalKinds.world },
-        ","
-    )
-    equal(visibleGroupSections(), pvpSections)
-    local worldFilter = assert(activeControl(runtime.L.signalKinds.world))
-    worldFilter.scripts.OnClick(worldFilter)
-    equal(visibleGroupSections(), runtime.L.signalKinds.world)
-    local worldCount = 0
-    for _, widget in ipairs(frames) do
-        if widget.entry and shown(widget) then
-            local signal = widget.entry.row
-            equal(runtime.SignalModel.category(signal), "world")
-            equal(signal.zone, 41)
-            assert(widget.timing.text:find("In programma", 1, true))
-            equal(select(4, runtime.CalendarDate.parts(runtime.CalendarDate.toRome(signal.start))), 21)
-            worldCount = worldCount + 1
-        end
-    end
-    equal(worldCount, 1)
-    local battlegroundFilter = assert(activeControl(runtime.L.signalBattlegroundTab))
+    equal(boardSections(), runtime.L.signalKinds.dungeon .. "," .. runtime.L.signalKinds.battleground)
+    local battlegroundFilter = assert(activeControl(runtime.L.signalKinds.battleground))
     battlegroundFilter.scripts.OnClick(battlegroundFilter)
-    for _, widget in ipairs(frames) do
-        if widget.entry and shown(widget) then
-            equal(runtime.SignalModel.category(widget.entry.row), "battleground")
-            equal(widget.entry.row.activity, runtime.SignalModel.pvp.arathi)
+    equal(visibleGroupSections(), runtime.L.signalKinds.battleground)
+    local scheduled = 0
+    eachBoardPage(function()
+        for _, widget in ipairs(frames) do
+            if widget.entry and widget.entry.row and shown(widget) then
+                local signal = widget.entry.row
+                equal(signal.activity, runtime.SignalModel.pvp.arathi)
+                if signal.start > 0 then
+                    assert(widget.timing.text:find("Parte ", 1, true))
+                    equal(
+                        select(4, runtime.CalendarDate.parts(runtime.CalendarDate.toRome(signal.start))),
+                        21
+                    )
+                    scheduled = scheduled + 1
+                end
+            end
         end
-    end
+    end)
+    equal(scheduled, 1)
     allGroups.scripts.OnClick(allGroups)
     for _ = 1, 4 do
         world.now = world.now + 1
         newGroup.scripts.OnClick(newGroup)
-        worldForm.scripts.OnClick(worldForm)
+        battlegroundForm.scripts.OnClick(battlegroundForm)
+        eligible.scripts.OnClick(eligible)
         saveGroup.scripts.OnClick(saveGroup)
         groupBack.scripts.OnClick(groupBack)
     end
     membersWindow:SetSize(724, 542)
     tick()
+    -- Searching shows its own minimap button and window; hiding the window
+    -- never stops the search.
+    do
+        local hud = mainUi.groupHud
+        assert(#hud.states > 1 and hud.minimap.visible and hud.card.visible)
+        hud.minimap.scripts.OnClick(hud.minimap, "LeftButton")
+        assert(not hud.card.visible and hud.minimap.visible)
+        hud.minimap.scripts.OnClick(hud.minimap, "LeftButton")
+        assert(hud.card.visible)
+        local before, key = #hud.states, hud.key
+        hud.card.stop.scripts.OnClick(hud.card.stop)
+        equal(#hud.states, before - 1)
+        assert(hud.key ~= key)
+    end
     -- The narrow board pages its cards: the first page starts with the
-    -- expedition, later pages hold the rest.
+    -- dungeon, later pages hold the rest.
     local firstPage = visibleGroupSections()
     assert(firstPage:find(runtime.L.signalKinds.dungeon, 1, true) == 1)
     local nextGroups = assert(activeControl("›"))

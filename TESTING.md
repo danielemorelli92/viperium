@@ -314,7 +314,7 @@ Run the following on updated clients on the verified guild roster.
 1. With A and B sharing a quest, publish **Missioni insieme** on A. Check that B receives one alert. Try with a character who has no quest in common and has an active quest in the same zone. Then check that a similar-level character in a different zone sees the signal in Overview without an alert.
 2. Select one active group quest under **Aiuto per una missione**. Check alerts on characters above and below the chosen minimum. Turn in the quest and verify the signal closes.
 3. Publish one dungeon for experience, loot and a named quest. Select two offered roles and use **Programma un orario** with a future hour. Confirm the hour in the board and Overview. Check that a character within the range gets an alert and a higher-level character gets an experience warning.
-4. Publish one specific battleground with compatible and incompatible readers. Check the gray level warning and linked-alt names when available. Try generic battlegrounds across the ordinary level 60 boundary, using Alterac Valley as the compatible activity. Publish World PvP with a named zone and verify that a low-level character can see it and receives the alert.
+4. Publish one specific battleground with compatible and incompatible readers. Check the gray level warning and linked-alt names when available. Try generic battlegrounds across the ordinary level 60 boundary, using Alterac Valley as the compatible activity.
 5. Connect C after A goes offline while B retains a confirmed scheduled signal. Verify that C sees the scheduled signal with the copy label and that the owner's later direct revision takes precedence. Withdraw the signal and check the disappearance on other clients.
 6. On the designated tester, open the debug build and change from the native role to Signore and Novizio. Reopen Administration and a feature with creation controls. Reload to restore the native role. Check a second character and the production build for the absence of the selector.
 
@@ -345,6 +345,8 @@ Open **Nuova ricerca → Spedizioni** at the narrowest and widest addon sizes. C
 The simulated client covers role toggles, filtered rows, scroll recycling, selection and publication. Native rendering and mouse behaviour remain pending.
 
 ### RC.27 Battleground and World PvP searches
+
+Superseded on 2026-12-23: open world PvP searches no longer exist. The group search session is in docs/TESTER.md, steps 9 to 12.
 
 1. Open **Nuova ricerca → Campi** at minimum window size. Check the current bracket at the top and the bracket or entry level beside each battlefield. Click an available row and verify the selection mark. With a character between levels 51 and 59, compare **Qualsiasi campo di battaglia** with **Alterac Valley**. Enable **Programma partenza** and publish the search.
 2. Open **Nuova ricerca → PvP nel mondo**. Check **Qualsiasi zona**, then choose a named zone, replace it using **Usa la zona attuale**, and remove it. Publish with the zone empty.

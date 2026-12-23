@@ -25,7 +25,7 @@ La barra a sinistra contiene i gruppi. Le pagine di ogni gruppo sono le schede i
 | Eventi | Calendario, Competizioni, Tornei |
 | Tesoro | Bottega |
 
-L'ingranaggio nel banner apre **Impostazioni**, con le schede Opzioni, Notifiche, Diagnostica, Copie condivise e Amministrazione. La campanella apre direttamente **Notifiche**.
+L'ingranaggio nel banner apre **Impostazioni**, con le schede Opzioni, Notifiche, Diagnostica, Dati di chi è offline e Amministrazione. La campanella apre direttamente **Notifiche**.
 
 - **Diagnostica**: nelle build debug la vedono tutti; in produzione solo l'amministratore.
 - **Amministrazione**: la vede solo l'amministratore (Muzio).
@@ -74,7 +74,10 @@ Un pacchetto autorizzato con `/vm autorizza` vale solo per quella installazione:
 | 6. Gara pubblica | In **Eventi › Competizioni** crea una gara breve con «Scaglie ai primi posti» 100 e 50. Assegna punti a entrambi e sigilla dopo la fine. | Il primo riceve «+100 Scaglie a fine gara», il secondo «+50». **Tesoro** mostra il saldo e il movimento. |
 | 7. Gara nascosta | Crea una gara «Nascosta» con 100 Scaglie al primo. Assegna punti a entrambi e sigilla. | Durante la gara ognuno vede solo i propri punti e «Classifica nascosta fino alla fine della gara.». Dopo il sigillo la classifica diventa pubblica per tutti, il vincitore riceve «+100 Scaglie» senza un secondo avviso di punti. |
 | 8. Torneo e duello | Crea un torneo con «Premi in Scaglie», collega la gara pubblica e chiudi il torneo. Registra un duello assistito. | Il torneo somma le tappe. Alla chiusura il podio riceve le Scaglie. |
-| 9. Segnali | In **Avventure › Gruppi** pubblica un segnale per una spedizione, poi ritiralo. Pubblicane un altro: l'amministratore lo ritira con **Ritira (moderazione)**. | In entrambi i casi il segnale sparisce per tutti. |
+| 9. Segnali | In **Avventure › Gruppi** pubblica una ricerca per un dungeon, poi fermala. Pubblicane un altro: l'amministratore lo ritira con **Ritira (moderazione)**. | In entrambi i casi il segnale sparisce per tutti. |
+| 10. Ricerca compagni | A cerca compagni per un dungeon dove B ha una missione nel diario. B è del livello giusto. | A sente un suono e vede il tasto sulla minimappa e il riquadro «Cerchi compagni». A B arriva la scheda «Questo dungeon ti serve» con il nome della missione. Un terzo gildano senza niente da fare lì riceve l'avviso normale. |
+| 11. Risposta | B sceglie il ruolo e preme **Mi interessa**. A preme **Invita** nel riquadro. | A riceve un solo avviso con il ruolo di B, il posto si riempie e il numero sul tasto sale. L'invito di gioco arriva a B. |
+| 12. Fine | A nasconde il riquadro, lo riapre dal tasto, poi preme **Ferma la ricerca**. | Nascondere non ferma la ricerca. Dopo lo stop il tasto sparisce e la ricerca sparisce anche per B. |
 
 **Riporta:** un rapporto per client per tutta la sessione.
 

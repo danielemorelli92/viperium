@@ -162,6 +162,7 @@ RewardEquipmentReader.lua
 Activities.lua
 RewardExperience.lua
 SignalCopies.lua
+GroupNeeds.lua
 Groups.lua
 Scaglie.lua
 CompetitionModel.lua
@@ -186,6 +187,9 @@ Theme.lua
 LoadingView.lua
 Widgets.lua
 Art.lua
+GroupParts.lua
+GroupHud.lua
+GroupAlert.lua
 NamePicker.lua
 DatePicker.lua
 MemberDirectory.lua
