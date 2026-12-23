@@ -7,11 +7,14 @@ View.__index = View
 addon.ReputationView = View
 
 -- Progressione › Reputazioni: the reputations worth raising now on the left;
--- what to do and what it unlocks for the chosen one on the right.
+-- on the right what to do for the chosen one and, on their own page
+-- (ReputationRewards), all its rewards.
 local rowHeight, sectionHeight, rewardHeight = 50, 26, 36
 local groups = { "now", "later", "complete" }
 local captions = { now = "reputationNow", later = "reputationLater", complete = "reputationComplete" }
-local readEvery = 5
+local readEvery, tabsHeight = 5, 28
+-- The guide lists the first rewards; the rest are one click away.
+local rewardLimit = 6
 
 local function listRow(parent, onClick)
     local row = Theme.surface(parent, onClick)
@@ -96,6 +99,22 @@ function View.new(core, frame, heading)
     detail:SetPoint("BOTTOMRIGHT")
     Theme.styleScrollBar(detail.scroll)
     self.detail, self.body = detail, body
+    -- Guide and rewards of the chosen reputation, under one switch.
+    self.tab = "guide"
+    self.tabs = Theme.segmented(detail.body, {
+        { "guide", L.reputationGuideTab },
+        { "rewards", L.reputationRewardsTab },
+    }, function(key)
+        self:show(key)
+    end, 28)
+    self.tabs:SetPoint("TOPLEFT")
+    self.tabs.select("guide")
+    detail.scroll:ClearAllPoints()
+    detail.scroll:SetPoint("TOPLEFT", 0, -(tabsHeight + 10))
+    detail.scroll:SetPoint("BOTTOMRIGHT", -20, 0)
+    self.rewardsPage = addon.ReputationRewards.new(core, detail.body, tabsHeight + 10, function(source)
+        self:openMap(source)
+    end)
     for _, group in ipairs(groups) do
         self.strips[group] = Theme.section(content, L[captions[group]])
     end
@@ -131,6 +150,9 @@ function View.new(core, frame, heading)
         self:openMap(self.vendor)
     end)
     self.vendorMap:SetPoint("RIGHT", -2, 0)
+    self.allRewards = Theme.link(body, "", function()
+        self:show("rewards")
+    end)
     self.note = Theme.text(body, "meta", colors.muted)
     self.note:SetText(L.reputationBase)
     self.note:SetWordWrap(true)
@@ -155,10 +177,19 @@ function View:openMap(source)
     end
 end
 
+--- Switches between the guide and the rewards; the choice stays while
+--- browsing the list.
+function View:show(tab)
+    self.tab = tab
+    self.tabs.select(tab)
+    self:refresh(true)
+end
+
 --- Opens one reputation, as the Home suggestions do.
 function View:select(id)
     if addon.ReputationGuide.faction(id) then
         self.selected = id
+        self.rewardsPage:reset()
         self.detail.scroll:SetVerticalScroll(0)
         self:refresh(true)
     end
@@ -285,45 +316,54 @@ function View:drawSteps(status, width, y, x)
     return y
 end
 
+-- The next rewards for the character, the closest reaction first; without
+-- any, the ones already earned.
 function View:drawRewards(status, width, y, x)
     x = x or 0
-    local shown, guide = 0, addon.ReputationGuide
-    for _, reward in ipairs(status.faction.rewards) do
-        -- Recipes of professions the character does not have stay out.
-        if guide.usable(reward, self.context) ~= "no" then
-            shown = shown + 1
-            local row = self.rewards[shown]
-            if not row then
-                row = rewardRow(self.body)
-                self.rewards[shown] = row
+    local guide = addon.ReputationGuide
+    local sections = guide.rewardSections(status.faction, self.context, true)
+    local rows = {}
+    for _, ahead in ipairs({ true, false }) do
+        for _, section in ipairs(sections) do
+            for _, row in ipairs(section.rows) do
+                local earned = status.known and status.rank >= row.reward.rank
+                if earned ~= ahead and section.rank and #rows < rewardLimit then
+                    rows[#rows + 1] = row
+                end
             end
-            row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", x, -y)
-            row:SetWidth(width)
-            row:Show()
-            y = y + rewardHeight
-            addon.Widgets.setItem(row, reward.item)
-            local name = self:itemName(reward.item)
-            local earned = status.known and status.rank >= reward.rank
-            Theme.setText(row.name, name and addon.Widgets.display(name) or L.reputationItemLoading)
-            row.name:SetTextColor(
-                unpack(name and Theme.qualityColor(Theme.itemQuality(reward.item)) or colors.muted)
-            )
-            local parts = {}
-            if reward.skill and (self.context.skills[reward.skill] or 0) < (reward.need or 1) then
-                parts[1] = L.reputationNeedSkill:format(L.reputationSkills[reward.skill], reward.need)
-            elseif reward.level and self.context.level < reward.level then
-                parts[1] = L.reputationNeedLevel:format(reward.level)
-            end
-            parts[#parts + 1] = addon.HomeAdvice.standingName(reward.rank)
-            Theme.setText(row.right, table.concat(parts, " · "))
-            row.right:SetTextColor(unpack(earned and colors.successText or colors.muted))
         end
     end
-    for index = shown + 1, #self.rewards do
+    for index, entry in ipairs(rows) do
+        local reward = entry.reward
+        local row = self.rewards[index]
+        if not row then
+            row = rewardRow(self.body)
+            self.rewards[index] = row
+        end
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", x, -y)
+        row:SetWidth(width)
+        row:Show()
+        y = y + rewardHeight
+        addon.Widgets.setItem(row, entry.item)
+        local name = self:itemName(entry.item)
+        Theme.setText(row.name, name and addon.Widgets.display(name) or L.reputationItemLoading)
+        row.name:SetTextColor(
+            unpack(name and Theme.qualityColor(Theme.itemQuality(entry.item)) or colors.muted)
+        )
+        local parts = { addon.ReputationRewards.missing(entry, self.context) }
+        parts[#parts + 1] = addon.HomeAdvice.standingName(reward.rank)
+        Theme.setText(row.right, table.concat(parts, " · "))
+        local earned = status.known and status.rank >= reward.rank
+        row.right:SetTextColor(unpack(earned and colors.successText or colors.muted))
+    end
+    for index = #rows + 1, #self.rewards do
         self.rewards[index]:Hide()
     end
-    return y, shown
+    self.allRewards:ClearAllPoints()
+    self.allRewards:SetPoint("TOPLEFT", self.body, "TOPLEFT", x, -(y + 6))
+    Theme.setLink(self.allRewards, L.reputationAllRewards:format(#status.faction.rewards))
+    return y + 32
 end
 
 function View:drawDetail(status, width)
@@ -331,6 +371,13 @@ function View:drawDetail(status, width)
     local advice = addon.HomeAdvice
     Theme.setText(self.detail.title, faction.name)
     Theme.setText(self.detail.count, faction.pvp and L.reputationPvp or "")
+    local rewards = self.tab == "rewards"
+    self.detail.scroll:SetShown(not rewards)
+    self.rewardsPage.pane:SetShown(rewards)
+    if rewards then
+        self.rewardsPage:draw(status, self.context)
+        return
+    end
     if not (self.cover.subject and self.cover.subject.map == faction.map) then
         self.cover:set(faction.map and { map = faction.map } or nil)
     end
@@ -417,6 +464,7 @@ function View:refresh(force)
     end
     if self.owner ~= core.character then
         self.owner, self.selected = core.character, nil
+        self.rewardsPage:reset()
     end
     self.nextRead = at + readEvery
     local rows, context = addon.ReputationGuide.read(core)

@@ -1,6 +1,6 @@
 # WoW Forever reputations for the Horde
 
-Reviewed 22 December 2026 for Forever 1.60.1. This is the source record of `Viperium/ReputationGuide.lua` (data) and `Viperium/ReputationText.lua` (Italian texts). The guide texts are our own; facts come from the public guides below. **Nothing here has been checked in the game client yet**: gains, quest IDs, vendor positions and reward standings need the in-game checks in TESTING.md.
+Reviewed 22 December 2026, rewards reviewed again 23 December 2026, for Forever 1.60.1. This is the source record of `Viperium/ReputationGuide.lua` (data) and `Viperium/ReputationText.lua` (Italian texts). The guide texts are our own; facts come from the public guides below. **Nothing here has been checked in the game client yet**: gains, quest IDs, vendor positions and reward standings need the in-game checks in TESTING.md.
 
 ## How the data is used
 
@@ -27,6 +27,34 @@ Reviewed 22 December 2026 for Forever 1.60.1. This is the source record of `Vipe
 | The Watchers | 2819 | 60 | [Wowhead][watchers] |
 | Nightclaw Druids | 2758 | 10, Zephras Isle | [Icy Veins][nightclaw], [Conquest Capped][nightclaw2] |
 
+## Rewards: what was checked and what is missing
+
+Item IDs come from the vendor stock and item pages of the [Icy Veins Forever database][db], the per-faction guides above and, for the level versions of the battleground items, the public Classic item data ([wow-classic-items][classic]) compared by name and ID with the Forever vendor lists. Where the two disagreed (Defiler's Mail and Plate Girdle, level 28) the Forever list was used.
+
+| Faction | Rewards | Checked against |
+|---|---|---|
+| The Defilers | all sold items | full stock of Rutherford Twing in the Forever database |
+| Darkspear Raiders | all sold items, plus the tabard | full stock of Creeg Bothunk. The level 28 versions exist in the database but are not in that stock |
+| Frostwolf Clan | all sold items | full stock of Jekyll Flandring |
+| Nightclaw Druids | all 48 recipes, the pet and the mantle | full stock of Vayn Moongaze |
+| Cenarion Circle | 24 new recipes, Herb Bag, two cloak formulas | full stock of Mishta, Vargus, Aendel Windspear and Kania |
+| Argent Dawn | all sold items, plus Dawnbringer Shoulders and the Chromatic Mantle | full stock of Quartermaster Miranda Breechlock |
+| Warsong Outriders | all listed items | guides only: the page of Kelm Hargunth's stock could not be read |
+| Thorium Brotherhood | 31 recipes | guides only: the database shows no stock for Lokhtos |
+| Guardians of Hyjal | tabard, Seed Pod, quest recipes, Seal of Armorcrafting | full stock of Rhylin Stonethorn, guide for the quests |
+| Ratchet, Booty Bay, Gadgetzan, Everlook, Powderfuse, Earthen Ring, Barkskin Burrow, The Watchers, Timbermaw Hold, Durotar Supply and Logistics | complete per guide | Icy Veins guides; Gishah's stock for DSL |
+
+Left out because no source confirms them for Forever:
+
+- **Formula: Enchant Shield - Law of Nature** (Timbermaw Hold, Revered): named by one guide, no item ID found.
+- **Sylvan** patterns, Gaea's Embrace, Satchel of Cenarius, Jagged Obsidian Shield and Obsidian Mail Tunic (Cenarion Circle) and **Icebane** plans (Argent Dawn): listed by a guide, absent from the vendor stock.
+- Wicked Smoothie (Durotar Supply and Logistics): the reputation it needs is not confirmed.
+- Hyjal armor recipes learned with a Seal of Armorcrafting: no item IDs published.
+
+Prices are not shown, because the sources print them inconsistently. The standing of the Warsong Gulch bandages (Friendly here) differs between guides.
+
+"Per me" follows the class with the same rule as Avventure › Bottini (the armor type worn from level 40, the weapons the class can train). A trinket's classes come from the client's tooltip. Recipes count for the professions the character has. An item needing a higher level or skill stays listed with that requirement.
+
 ## Choices and open points
 
 - The `low` and `high` levels are Viperium's judgement of when a reputation is worth the time, from the levels of its quests and rewards. The sources do not publish them as ranges. Cenarion Circle uses 55, the level of its Silithus quests.
@@ -35,6 +63,8 @@ Reviewed 22 December 2026 for Forever 1.60.1. This is the source record of `Vipe
 - Alliance-only factions and the four Horde cities are left out: the cities rise with normal questing and their mount rewards are not a guide of their own.
 - One-time deliveries without a checked quest ID are passed over once the standing already exceeds what they give.
 
+[db]: https://db.icy-veins.com/wow-forever/npcs/15126
+[classic]: https://www.npmjs.com/package/wow-classic-items
 [aca]: https://www.wowhead.com/forever/guide/azeroth-commerce-authority-reputation-professions
 [watchers]: https://www.wowhead.com/forever/guide/reputation/the-watchers-quests-quartermaster-rewards
 [iv]: https://www.icy-veins.com/wow-forever/reputations-overview

@@ -110,7 +110,7 @@ Home (richiesta del committente, 2026-12-22): non dice mai che non c'è niente d
 
 Configurazione della Home: una sola finestra "Personalizza la Home", aperta dalla Home o da Opzioni, con l'argomento in primo piano (Automatico, Missioni, Professioni, Spedizioni, Reputazioni), un interruttore per ogni sezione, "Solo per questo personaggio" e Ripristina. Sostituisce modalità manuale, trascinamento, dimensioni e pin. Nessun widget punti/statistiche personali in 1.0; il saldo delle Scaglie compare solo nel Tesoro (S13a). Uso UI privato.
 
-Reputazioni (Progressione): elenco Consigliate ora, Più avanti e Completate secondo livello, professioni e reputazione attuale; per ognuna cosa fare passo per passo, punti mancanti al prossimo traguardo, ricompense utili e venditore. Fonti in docs/FOREVER-REPUTATIONS.md.
+Reputazioni (Progressione): elenco Consigliate ora, Più avanti e Completate secondo livello, professioni e reputazione attuale; per ognuna cosa fare passo per passo, punti mancanti al prossimo traguardo, ricompense utili e venditore. La scheda Ricompense di ogni reputazione le elenca tutte per livello di reputazione, con il filtro "Per me" (classe e professioni) o "Tutte" e il dettaglio dell'oggetto scelto. Fonti in docs/FOREVER-REPUTATIONS.md.
 
 Raccomandazioni per pagina (decisione del committente, 2026-12-22): Avventure › Consigliate propone solo spedizioni (missioni, bottino per boss, gruppo); le missioni consigliate, quelle di classe e le zone stanno in Progressione › Esperienza (filtri Zone, Missioni, Di classe), i consigli di professione e la zona di raccolta in Progressione › Professioni. Le schede raccomandazione della Home e i collegamenti da Equipaggiamento aprono la pagina corrispondente.
 

@@ -249,7 +249,7 @@ local function reputations(input, add)
         local reward = status.rewards[1]
         add({
             icon = "tournaments",
-            item = reward and reward.item,
+            item = reward and addon.ReputationGuide.version(reward, input.level),
             title = L.homeReputation:format(status.faction.name),
             meta = Advice.reputationMeta(status),
             page = "reputations",

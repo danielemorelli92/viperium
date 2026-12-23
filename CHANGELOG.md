@@ -10,6 +10,7 @@
 - Progressione › Attunement is now "Sblocca accesso".
 - City of Dalaran, Scholomance, UBRS and Barrow Deeps still say first that one key is enough for the whole group, then list how to get your own under "Come averla per te": quest or item, who gives it, where, level and materials. Finished steps are ticked, the quest in your log is highlighted, and "Mostra sulla mappa" opens the zone of the next step. The chains of Dalaran and Scholomance are the Horde ones.
 - The detail panel has a shorter picture in a small window, and its map box no longer cuts the text there.
+- Progressione › Reputazioni: each reputation has a "Ricompense" tab with all its rewards by standing, a "Per me"/"Tutte" filter by class and professions, and the chosen reward in detail (points left, level versions, vendor, stats). The reward lists were checked again: The Defilers, Warsong Outriders, Darkspear Raiders, Frostwolf Clan, Nightclaw Druids, Cenarion Circle, Argent Dawn, Thorium Brotherhood, The Watchers and Guardians of Hyjal were incomplete. Rewards no source confirms are listed in docs/FOREVER-REPUTATIONS.md.
 
 ## 3.2.2
 

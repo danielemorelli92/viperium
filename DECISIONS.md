@@ -636,3 +636,12 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Where one member's key opens for the group, the page says so first and then shows the personal route (`RewardKeys.lua`, texts in `L.accessKeyRoutes`). Progress comes from read-only item counts and quest flags of the current character and is never shared. A finished quest closes the steps before it; an unreadable fact leaves the step to do.
 - Routes checked for the Horde only are not shown to the Alliance. The Barrow Deeps quest IDs are not known, so its steps carry no progress.
 - Sources disagree on whether the Dalaran Sewer Key comes on accepting or completing Heart of Disruption: the step only says the quest gives it.
+## Reputation rewards page (owner feedback on 3.2.2, 2026-12-23)
+
+- Owner: make the rewards easier to reach, perhaps on a page of their own, with a filter for what the character can use by class; some lists looked incomplete.
+- The chosen reputation has two tabs, "Guida" and "Ricompense". The tab stays while browsing the list on the left, so comparing the rewards of several reputations takes one click each. The guide keeps up to six next rewards and a link to all of them.
+- "Ricompense" lists by reaction, consumables last, and opens on "Per me". The chosen reward shows the points left, the requirement, its level versions, the vendor, the map button and the client's own tooltip text. In a narrow window the reward replaces the list, with a link back.
+- One rule decides what a class uses: `DungeonLootModel.forClass`, shared with Avventure › Bottini. "Per me" does not hide what only needs a level, a skill rank or a standing.
+- A reward sold at several levels is one row (`versions`), shown at the best level the character can use. Consumables (`minor`) are listed but never become the next goal.
+- Next goals and Home suggestions now also skip rewards of other classes.
+- Rewards without a Forever source or item ID are left out and listed in docs/FOREVER-REPUTATIONS.md, not guessed.

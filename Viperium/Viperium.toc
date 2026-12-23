@@ -176,6 +176,7 @@ RewardEquipmentView.lua
 Navigation.lua
 RewardAccessView.lua
 RewardExperienceView.lua
+ReputationRewards.lua
 ReputationView.lua
 RewardRecipeMaterialsView.lua
 HomeAdvice.lua

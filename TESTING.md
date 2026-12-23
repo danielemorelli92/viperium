@@ -629,3 +629,12 @@ Automated: `tests/auction_prices.lua` and the previews `progressione-professioni
 4. Still with both off, after 15 minutes open the auction house and search something at once: your results stay on screen.
 5. Open a merchant that sells thread or vials: that material shows "dal mercante" or its price without an auction price.
 6. Read a profession window with two or more recipes that give points: the line "Più economica tra quelle che conosci" or "È la ricetta più economica" appears when their materials have prices.
+
+## Reputation rewards (owner, 2026-12-23)
+
+Automated tests (`tests/reputations.lua`, preview lint) cover the list data, level versions, the class and profession filter and the grouping, on a simulated client. In game:
+
+1. **Progressione › Reputazioni**, choose The Defilers, tab **Ricompense**. "Per me" lists only your armor type, weapons your class can use and trinkets for your class; "Tutte" lists everything.
+2. Click a belt: the detail shows the versions by level and the game's own stats. Another level changes the item shown.
+3. At a vendor you can reach (for example Rettrick for Gadgetzan) compare the list and the standing of each item with the vendor window. Report missing or extra items with the reputation's name.
+4. Narrow the window to its minimum: a click on a reward opens it in place of the list, "Ricompense" goes back.
