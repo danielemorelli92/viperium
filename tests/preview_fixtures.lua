@@ -811,6 +811,23 @@ function Fixtures.views(ui, client)
     page("impostazioni-diagnostica-log", "diagnostics", { "Log tecnico" })
     page("impostazioni-copie", "publicCopies")
     page("impostazioni-amministrazione", "administration")
+    -- Equipaggiamento: the first profile chosen by hand scores the catalogue.
+    page("progressione-equipaggiamento-profilo", "upgrades", {
+        function()
+            local view = ui.upgrades
+            local member = view.core.roster.members[view.core.character]
+            local row = view.buildProfiles(member)[1]
+            if row then
+                view:selectPersonalProfile(row)
+            end
+            for _ = 1, 40 do
+                if upgradesReady() then
+                    break
+                end
+                client.tick(1)
+            end
+        end,
+    }, upgradesReady)
     return list
 end
 

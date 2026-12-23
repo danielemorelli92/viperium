@@ -721,10 +721,6 @@ if os.getenv("DEBUG_LOADING") then
         end
     end
 end
-if measure then
-    print(table.concat(report, "\n"))
-    os.exit(0)
-end
 local function check(condition, message)
     if not condition then
         error("upgrade_loading: " .. message .. "\n" .. table.concat(report, "\n"), 0)
@@ -764,4 +760,105 @@ for key in pairs(dungeons) do
     check(captions[Data.instances[key].names[1]], "no Per fonte group named " .. Data.instances[key].names[1])
 end
 check(listed >= 3 and dungeons.maraudon and dungeons.sunkenTemple, "suggestions from too few dungeons")
+
+-- Switch to the profiles chosen by hand and back -------------------------------------------
+--
+-- A profile chosen by hand scores the same catalogue: switching shows at most
+-- one short loading phase, never goes back to loading, reads no item again
+-- and compares again only for a profile not seen before.
+local Reader = runtime.UpgradeReader
+local itemReads, compares, arrival = 0, 0, false
+do
+    -- An arrival event checks the item it names; only the scan's reads count.
+    local changed = core.upgrades.itemChanged
+    core.upgrades.itemChanged = function(...)
+        arrival = true
+        local ok, err = pcall(changed, ...)
+        arrival = false
+        assert(ok, err)
+    end
+    local read = Reader.item
+    Reader.item = function(...)
+        if not arrival then
+            itemReads = itemReads + 1
+        end
+        return read(...)
+    end
+    local compare = runtime.Upgrade.compare
+    runtime.Upgrade.compare = function(...)
+        compares = compares + 1
+        return compare(...)
+    end
+end
+local member = core.roster.members[core.character]
+local profilesByKey = {}
+for _, row in ipairs(view.buildProfiles(member)) do
+    profilesByKey[row.key] = row
+end
+local function switch(key)
+    local before = { reads = itemReads, compares = compares, scans = scans, requests = stats.requests }
+    if key then
+        view:selectPersonalProfile(assert(profilesByKey[key], "no profile " .. key))
+    else
+        view:selectPersonalProfile(nil)
+    end
+    client.settle()
+    state, phases, sinceOpen, firstList, lastCount, timeline = nil, {}, 0, nil, nil, {}
+    local switchCycles = 0
+    for _ = 1, 150 do
+        frame()
+        sinceOpen = sinceOpen + 0.1
+        local previous = state
+        observe()
+        if previous == "list" and state == "loading" then
+            switchCycles = switchCycles + 1
+        end
+    end
+    local result = {
+        key = key or "auto",
+        rows = shownRows(),
+        reads = itemReads - before.reads,
+        compares = compares - before.compares,
+        scans = scans - before.scans,
+        requests = stats.requests - before.requests,
+        cycles = switchCycles,
+        phases = table.concat(phases, ","),
+        phaseCount = #phases,
+        firstList = firstList,
+        selection = view.manualSelection,
+    }
+    report[#report + 1] = ("switch %s: rows=%d reads=%d compares=%d scans=%d requests=%d cycles=%d phases=%s"):format(
+        result.key,
+        result.rows,
+        result.reads,
+        result.compares,
+        result.scans,
+        result.requests,
+        result.cycles,
+        result.phases
+    )
+    return result
+end
+local bear = switch("model:feralBear")
+local cat = switch("model:feralCat")
+local bearAgain = switch("model:feralBear")
+local automatic = switch(nil)
+if measure then
+    print(table.concat(report, "\n"))
+    os.exit(0)
+end
+for _, result in ipairs({ bear, cat, bearAgain, automatic }) do
+    check(result.cycles == 0, result.key .. ": the list went back to loading after the switch")
+    check(result.phaseCount <= 2 and result.phases:match("list@[%d.]+$"), result.key .. ": loading phases")
+    check(result.firstList and result.firstList <= 2, result.key .. ": the list took over two seconds")
+    check(result.reads == 0 and result.requests == 0, result.key .. ": items read again")
+    check(result.scans <= 3, result.key .. ": too many scan passes")
+end
+check(bear.selection and bear.selection == bearAgain.selection, "the Bear selection was not kept")
+check(bear.rows >= 5 and cat.rows >= 5, "too few suggestions for a profile chosen by hand")
+-- Back on a profile already seen, its list shows at once and its final
+-- comparisons are reused (the automatic build still remakes the partial ones).
+check(bearAgain.compares == 0, "comparisons made again for a profile already seen")
+check(bearAgain.phaseCount == 1 and automatic.phaseCount == 1, "loading again for a profile already seen")
+check(automatic.rows == rows, "the automatic list changed after the switches")
 print("upgrade_loading: " .. table.concat(report, " | "))

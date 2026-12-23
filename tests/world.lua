@@ -123,7 +123,7 @@ function World:api(player)
                 return player.combatRole and 1
             end,
             GetSpecializationInfo = function()
-                return 1, "Specializzazione fixture", nil, nil, player.combatRole
+                return 1, "Specializzazione fixture", nil, nil, player.combatRole, player.primaryStat
             end,
             GetActiveSpecGroup = function()
                 return player.talentGroup
