@@ -780,6 +780,9 @@ function Reader.item(platform, input)
     end
     local itemSpell = platform:read(items.GetItemSpell, variantLink)
     if itemSpell then
+        -- Only the Use or Equip spell, which the engine does not score, makes
+        -- this item partial: a comparison can still be listed as an estimate.
+        item.effectPartialOnly = not item.partial or nil
         item.partial = true
         local hasTrigger = false
         for _, effect in ipairs(item.effects) do

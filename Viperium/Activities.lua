@@ -279,8 +279,18 @@ function Service:scan(member, level, now)
     self.items = items
     local faction = platform:read(api.UnitFactionGroup, "player")
     local journal = Catalog.quests(platform)
-    local result =
-        { quests = {}, dungeons = {}, offers = {}, class = {}, all = {}, hasJournal = journal ~= nil }
+    -- rewardQuests: every candidate quest with item rewards, whatever the
+    -- automatic build makes of them; a Per me profile chosen by hand scores
+    -- them for itself.
+    local result = {
+        quests = {},
+        dungeons = {},
+        offers = {},
+        class = {},
+        all = {},
+        rewardQuests = {},
+        hasJournal = journal ~= nil,
+    }
     local remaining = 80
     local timer = api.debugprofilestop
     local started = platform:read(timer)
@@ -534,6 +544,22 @@ function Service:scan(member, level, now)
             if offered then
                 result.offers[#result.offers + 1] = row
             end
+            if rewards and next(rewards) then
+                result.rewardQuests[#result.rewardQuests + 1] = row
+            end
+        elseif rewards and next(rewards) then
+            result.rewardQuests[#result.rewardQuests + 1] = {
+                id = id,
+                name = quest.name,
+                kind = "quest",
+                area = area,
+                source = quest.source,
+                map = quest.map,
+                npc = quest.npc,
+                ready = ready,
+                rewards = rewards,
+                goal = "gear",
+            }
         end
         step()
     end

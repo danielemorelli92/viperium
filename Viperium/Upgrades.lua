@@ -465,6 +465,12 @@ function Service:loadout(member, mode, observedItems, trace, selection)
     local context
     if selection then
         context = Upgrade.manualContext(member, selection.key)
+        -- Dual wield is the character's own capability, as for the automatic
+        -- build: without it a one-hand pair could only be a partial estimate.
+        local observed = context and core.platform:read(core.platform.api.CanDualWield)
+        if type(observed) == "boolean" then
+            context.dualWield = observed
+        end
     else
         profile = core.profiles:scoringProfile(member.guid, profile)
         local primary = profile.combat and profile.combat.primary
@@ -545,8 +551,10 @@ end
 function Service:temporaryHands(loadout)
     local profiles = self.core.profiles
     local profile = loadout.temporaryProfile
+    -- A profile chosen by hand is a simulation of the weights only: the
+    -- oils and stones on the worn weapons are the character's, as observed.
     local coherent = loadout.own
-        and not loadout.context.simulation
+        and (not loadout.context.simulation or loadout.manualSelection ~= nil)
         and profile
         and loadout.temporaryCache == self.temporaryCache
         and not profiles.temporaryEquipmentPending
@@ -630,15 +638,9 @@ function Service:measure(input, loadout, manual, slotTrace)
         return nil, problem, nil, diagnostic
     end
     local platform = self.core.platform
-    if loadout.manualSelection then
-        -- Current item eligibility is not evidence of an alternative build's capabilities.
-        -- No manual recommendation for capacity or capability-sensitive weapon slots.
-        local options = Upgrade.slotOptions(item.invType)
-        local slot = options and options[1]
-        if item.bagKind or slot == "MainHandSlot" or slot == "SecondaryHandSlot" or slot == "RangedSlot" then
-            return nil, "upgradeEligibilityUnknown", item
-        end
-    end
+    -- A profile chosen by hand is measured by the automatic build's rules:
+    -- weapons by the character's own proficiencies (C_PlayerInfo.CanUseItem)
+    -- and its observed dual wield, bags by capacity, which no build changes.
     if item.bagKind then
         if not loadout.own then
             return nil, "upgradeBagLocal"
@@ -886,12 +888,24 @@ end
 
 local eligibleRecipe = Service.eligibleRecipe
 
-function Service:offerRows(step, cacheOnly)
+-- `manual`, for a Per me profile chosen by hand, gives that profile's
+-- loadout, the measure (the scan's memo) and the test of a positive estimate.
+function Service:offerRows(step, cacheOnly, manual)
     local core = self.core
     if not core:verified() then
         return {}, 0
     end
-    local loadout = self:loadout(core.roster.members[core.character])
+    local loadout
+    if manual then
+        loadout = manual.loadout
+    else
+        loadout = self:loadout(core.roster.members[core.character])
+    end
+    local measure = manual and manual.measure
+        or function(input, held)
+            return self:measure(input, held)
+        end
+    local accept = manual and manual.accept or addon.Upgrade.isRecommendation
     local rows, compared, pending = {}, {}, 0
     if loadout then
         for _, member in ipairs(core:visibleMembers() or {}) do
@@ -920,17 +934,14 @@ function Service:offerRows(step, cacheOnly)
                         then
                             local key = tostring(entry.output.item)
                             if compared[key] == nil then
-                                local result, reason = self:measure(key, loadout)
+                                local result, reason = measure(key, loadout)
                                 compared[key] = result or false
                                 if reason == "upgradeLoading" then
                                     pending = pending + 1
                                 end
                             end
                             local comparison = compared[key]
-                            if
-                                addon.Upgrade.isRecommendation(comparison)
-                                and comparison.item.transferable == true
-                            then
+                            if accept(comparison) and comparison.item.transferable == true then
                                 rows[#rows + 1] = {
                                     guid = member.guid,
                                     member = member.target,
