@@ -119,7 +119,7 @@ assert(view.recipeRow.label.text:find("1 da creare", 1, true))
 skill.rank, capture.rank = 185, 185
 recipe.difficulty = "medium"
 view:refresh(true)
-assert(view.recipeRow.label.text:match("\n([^\n]+)") == "Quantità da stimare")
+assert(view.recipeRow.label.text:match("\n([^\n]+)") == "Quantità ancora da calcolare")
 check(1, "—", 21, "—")
 skill.rank, capture.rank = 179, 179
 skill.maximum, capture.maximum = 180, 180
@@ -148,7 +148,7 @@ setStage(225, 300, 19058, "Rugged Armor Kit", "medium", 8170, 5)
 assert(view.recipeRow.label.text:find("20 da creare (stima)", 1, true))
 check(1, 100, 21, 79)
 setStage(226, 300, 19058, "Rugged Armor Kit", "medium", 8170, 5)
-assert(view.recipeRow.label.text:find("Quantità da stimare", 1, true))
+assert(view.recipeRow.label.text:find("Quantità ancora da calcolare", 1, true))
 check(1, "—", 21, "—")
 -- This legacy renderer sees a simulated orange recipe at the exact catalog
 -- boundary. That observation supports one craft, without extrapolating a lot.
@@ -160,7 +160,7 @@ assert(singleCraft.craftCount == 1 and singleCraft.target == 31 and singleCraft.
 assert(view.recipeRow.label.text:find(addon.L.rewardCraftOrangeSingle, 1, true))
 check(1, 1, 0, 1)
 setStage(30, 75, 2152, "Light Armor Kit", "medium", 2318, 1)
-assert(view.recipeRow.label.text:find("Quantità da stimare", 1, true))
+assert(view.recipeRow.label.text:find("Quantità ancora da calcolare", 1, true))
 check(1, "—", 0, "—")
 print("PASS legacy Light Armor Kit 30: observed orange single craft, medium quantity unknown")
 
@@ -184,7 +184,7 @@ for _, band in ipairs({
     { 285, 300, 19082 }, { 225, 234, 19058 },
 }) do
     setStage(band[1], band[2], band[3], "Fixture", "medium", 8170, 1)
-    assert(view.recipeRow.label.text:find("Quantità da stimare", 1, true), tostring(band[1]))
+    assert(view.recipeRow.label.text:find("Quantità ancora da calcolare", 1, true), tostring(band[1]))
 end
 print("PASS fine tratto garantito e stima non applicabile a cap ridotto")
 
@@ -215,9 +215,9 @@ assert(view.recipeRow.label.text:find("Runic Leather Headband", 1, true))
 bags[14047] = 0
 view:refresh(true)
 assert(view.recipeRow.label.text:find("Wicked Leather Belt", 1, true))
-assert(view.recipeRow.label.text:find("Quantità da stimare", 1, true))
+assert(view.recipeRow.label.text:find("Quantità ancora da calcolare", 1, true))
 capture.recipes[2] = nil
 skill.rank, capture.rank = 291, 291
 view:refresh(true)
-assert(view.recipeRow.label.text:find("Quantità da stimare", 1, true))
+assert(view.recipeRow.label.text:find("Quantità ancora da calcolare", 1, true))
 print("PASS Runic 290–300: stima, totali, mancanti e scelta invariata a parità di scorte")

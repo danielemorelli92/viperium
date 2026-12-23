@@ -1605,7 +1605,7 @@ test(
         equal(invalid.delta, rankZero)
         equal(invalid.partial, true)
         equal(addon.ComparisonPresentation.isPartial(invalid), true)
-        assert(addon.ComparisonPresentation.summary(invalid):find("non conclusiva", 1, true))
+        assert(addon.ComparisonPresentation.summary(invalid):find(addon.L.upgradePartialScore, 1, true))
         learned.activeRank = 3
         core.profiles:markProfileDirty("talents")
         world:step(1)
@@ -3052,7 +3052,11 @@ test("synthetic on-use comparison requires explicit applicable scenario and excl
     fixture.scenario = "other"
     result = assert(Upgrade.compare(item, equipment, context, nil, fixture))
     equal(result.effectPartial, true)
-    assert(table.concat(addon.UpgradeComparisonView:effects(result), "\n"):find("Non valutato", 1, true))
+    assert(
+        table
+            .concat(addon.UpgradeComparisonView:effects(result), "\n")
+            :find(addon.L.upgradeEffectUnknown, 1, true)
+    )
     fixture = effectFixture()
     context.remoteHands = true
     equal(assert(Upgrade.compare(item, equipment, context, nil, fixture)).effectPartial, true)

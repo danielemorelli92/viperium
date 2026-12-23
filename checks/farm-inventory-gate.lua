@@ -942,7 +942,7 @@ if arg[2] == "guidami-vendor" then
 
     playerX, playerY = 0.48, 0.80
     view:refresh(true)
-    expectVendor("Shimra", "Orgrimmar", "Prezzo da verificare.")
+    expectVendor("Shimra", "Orgrimmar", "Prezzo non noto.")
     assert(not view.farmDiagnostic.vendor.price)
     assert(destination.vendorPoint == point and point:IsShown()
         and point.offsetX == 240 and math.abs(point.offsetY - 99) < 0.001
@@ -1126,9 +1126,9 @@ if arg[2] == "guidami-current-batch" then
     stage(200, kit)
     stock(25, 1)
     expect("Compra 4 × Silken Thread")
-    assert(farm.action.detail.text:find("Lotto indicativo: 5", 1, true))
+    assert(farm.action.detail.text:find("Circa 5", 1, true))
     stock(25, 5)
-    expect("Crea 5 × Thick Armor Kit (lotto indicativo)")
+    expect("Crea 5 × Thick Armor Kit (numero indicativo)")
 
     stage(205, pants)
     stock(280, 79)
@@ -1153,8 +1153,8 @@ if arg[2] == "reserve" then
     core.private:bank(false)
     core.private:dirty("bags")
     tick()
-    expect("Verifica Banca personale", "action=verify_reserve reason=bank_saved item=4304 left=180")
-    assert(farm.action.label.text:find("Scorta da lettura salvata: 50.", 1, true))
+    expect("Controlla Banca personale", "action=verify_reserve reason=bank_saved item=4304 left=180")
+    assert(farm.action.label.text:find("Ultima scorta letta: 50.", 1, true))
 
     openBank()
     tick()
@@ -1164,13 +1164,13 @@ if arg[2] == "reserve" then
     bankOpen = false
     core.private:bank(false)
     tick()
-    expect("Verifica Banca personale", "action=verify_reserve reason=bank_unverified item=4304 left=130")
+    expect("Controlla Banca personale", "action=verify_reserve reason=bank_unverified item=4304 left=130")
     assert(inventory().bags.containers[0].slots[1].count == 150
         and inventory().bank.containers[6].slots[1].count == 50)
     local replans = updates
     for _ = 1, 10 do ui:refresh() end
     assert(updates == replans)
-    expect("Verifica Banca personale", "action=verify_reserve reason=bank_unverified")
+    expect("Controlla Banca personale", "action=verify_reserve reason=bank_unverified")
     openBank()
     wardrobe[6][1] = {itemID = 4304, stackCount = 130}
     tick()
@@ -1207,7 +1207,7 @@ if arg[2] == "reserve" then
     wardrobe[0][1].stackCount = 150
     core.private:dirty("bags")
     tick()
-    expect("Verifica Posta", "action=verify_reserve reason=mailbox_unverified item=4304 left=130")
+    expect("Controlla Posta", "action=verify_reserve reason=mailbox_unverified item=4304 left=130")
     replans = updates
     for _ = 1, 10 do ui:refresh() end
     assert(updates == replans)
@@ -1303,7 +1303,7 @@ view.farmSource[4304] = nil
 local observedRecord = core.private:record()
 observedRecord.farmPending.bank = true
 ui:refresh()
-assert(zone.frame:IsShown() and zone.caption.text:find("da verificare", 1, true))
+assert(zone.frame:IsShown() and zone.caption.text:find("non so", 1, true))
 assert(zone.frame.topOffset == mapTop and artReads == 2)
 observedRecord.farmPending.bank = nil
 ui:refresh()
@@ -1598,13 +1598,13 @@ core.private:dirty("bags")
 tick()
 assert(farm.action.label.text:find("Raccogli 5 × Ruined Leather Scraps", 1, true)
     and farm.action.detail.text:find("Totale fino a 30: 105 (stima)", 1, true))
-assert(farm.zone.frame:IsShown() and artMap == 1412 and farm.zone.caption.text:find("residuo: 5", 1, true))
+assert(farm.zone.frame:IsShown() and artMap == 1412 and farm.zone.caption.text:find("ancora da raccogliere: 5", 1, true))
 wardrobe[0][1].stackCount = 105
 core.private:dirty("bags")
 tick()
 assert(farm.action:IsShown() and farm.action.label.text == "Crea 35 × Light Leather (stima)"
     and farm.action.itemID == 2318)
-assert(farm.zone.frame:IsShown() and artMap == 1412 and farm.zone.caption.text:find("residuo: 0", 1, true))
+assert(farm.zone.frame:IsShown() and artMap == 1412 and farm.zone.caption.text:find("ancora da raccogliere: 0", 1, true))
 assert(artReads == readsBefore and farm.mapButtons[1]:IsShown())
 farm.mapButtons[2]:Click()
 assert(not farm.zone.frame:IsShown() and not farm.mapButtons[1]:IsShown() and not farm.mapButtons[2]:IsShown())
@@ -1793,13 +1793,13 @@ for _, test in ipairs(sourceScenarios) do
     assert(artMap == test.map and farm.zone.frame:IsShown())
     assert(farm.zone.note.text:find("Mappa non disponibile", 1, true)
         and farm.zone.note.text:find(test.npc, 1, true) and farm.zone.note.text:find(test.zone, 1, true))
-    assert(farm.zone.caption.text:find("residuo: 10", 1, true))
+    assert(farm.zone.caption.text:find("ancora da raccogliere: 10", 1, true))
     local reads = artReads
     wardrobe[0][1].stackCount = required
     core.private:dirty("bags")
     tick()
     assert(farm.action.label.text == ("Crea %d × %s%s"):format(test.crafts, test.name, test.estimate or ""))
-    assert(farm.zone.frame:IsShown() and farm.zone.caption.text:find("residuo: 0", 1, true)
+    assert(farm.zone.frame:IsShown() and farm.zone.caption.text:find("ancora da raccogliere: 0", 1, true)
         and artReads == reads and artMap == test.map)
     farm.mapButtons[1]:Click()
     assert(not farm.zone.frame:IsShown() and not farm.mapButtons[1]:IsShown())
@@ -1844,7 +1844,7 @@ assert(projected:IsShown() and unknown:IsShown())
 assert(projected.label.text:find("275–285 · Crea 10 × Runic Leather Headband", 1, true))
 assert(projected.itemIcon.texture == 119082)
 assert(projected.label.text:find("10 da conversione", 1, true))
-assert(unknown.label.text == "285–290 · Runic Leather Headband\nQuantità ignota")
+assert(unknown.label.text == "285–290 · Runic Leather Headband\nQuantità non nota")
 assert(farm.action:IsShown() and not farm.mapButtons[1]:IsShown())
 
 farm.toggle:Click()
@@ -1923,7 +1923,7 @@ assert(not farm.mapButtons[1]:IsShown())
 skinAt(75, 75, 27)
 ui:refresh()
 assert(farm.action.label.text:find("Sblocca Skinning fino a 150 · Thuwd · Orgrimmar", 1, true))
-assert(farm.action.label.text:find("Livello richiesto da verificare", 1, true))
+assert(farm.action.label.text:find("controlla il livello richiesto", 1, true))
 skinAt(135, 150, 27)
 ui:refresh()
 assert(farm.action.label.text:find("Raccogli 10 × Heavy Leather · Mille Picchi", 1, true))
