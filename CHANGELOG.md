@@ -2,6 +2,12 @@
 
 ## 3.4.0
 
+- Eventi › Competizioni and Tornei have pictures: each competition and tournament is a card with its scene, and its page opens with the picture, the dates, the state and the prizes. Events without a dungeon have a picture of their own.
+- Progressione › Professioni: each profession is a card with its picture, the levels and the next step. The same picture is behind the header of its guide.
+- Gilda: the profile of a member and the announcements open with the guild fire.
+- Empty lists say what is missing and how to start, in the middle of the page. An empty order board takes the whole page.
+- Amministrazione: ranks, permissions and Scaglie values are no longer cut.
+- At the smallest window size the buttons of tournaments, events and announcements stay inside their panels.
 - Avventure › Gruppi has new pages: searches are cards with the picture of the dungeon, the five places of the group (tank, healer, three damage) and what you would find there. An empty board suggests the dungeons worth going to. The new search shows how the guild will see it and how many members online will be told. The page of a search shows the group, why it is useful to you and what its author wants to do.
 - While you look for companions a button beside the minimap one says so, with the number of members who want to join. It opens a small window with the search, the time passed, the places still free, who wants to join (whisper or invite with one click) and "Ferma la ricerca". The window can be moved and hidden; hiding it does not stop the search.
 - Everybody of the right level is told about a dungeon search. Who has quests to do or pick up there, better items or missing recipes gets an important card that says which ones, with "Mi interessa" one click away. The reasons are worked out on your own client and are not sent to anybody.

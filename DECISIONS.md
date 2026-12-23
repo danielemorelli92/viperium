@@ -797,3 +797,12 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Open world PvP** (activity 6) is not published and is refused from older versions.
 - **Hiding is not stopping.** The search window can be hidden; only "Ferma la ricerca" withdraws the signal.
 - Simulated tests and offline previews only: **NOT RUN** on Forever. The two-player session is in docs/TESTER.md.
+
+## The remaining pages (owner request, 2026-12-23)
+
+- Owner: improve the look of what was not redesigned yet. The pages chosen are the competitions, the tournaments, the event card, the professions, the member profile, the announcements, the orders and the administration page; Home, Bottini, the guides, the reputations and the group search stay as they are.
+- **Pictures.** Twelve original ones in the format of the reputation covers (1024 x 128, 24 bit, 393 KB each, 4.7 MB in all): dark, one subject each. Blacksmithing and Engineering reuse Blackrock Depths and Gnomeregan, battlegrounds the Warsong banner. An event without a dungeon shows one of them instead of a zone map.
+- **Shared parts.** `PageParts.lua` holds the picture band, the picture row and the notice of an empty list, so that every page says "nothing here" the same way: emblem, what is missing, how to start. A list too low for the emblem keeps the words; one too low for the words hides them rather than cover its buttons.
+- **Low windows.** Bands get shorter and buttons stack before a caption is cut. The picture of an announcement goes away under 340 units.
+- **Administration.** Versioni and Scaglie sit one above the other beside the table, so that ranks, permissions and values are readable; the page scrolls a little more.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

@@ -81,6 +81,7 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | `AuctionPrices` | Material prices: adapters for World of Tools and Auctionator, own readings while the auction house or a merchant is open, cost of a batch and cheapest recipe. Local data only (`settings.auctionPrices`). |
 | `ReputationJourney`, `ReputationJourneyText`, `ReputationDetailView` | The complete guide of each reputation: data and pure progress logic, Italian texts, and the page that draws both over the Reputazioni tab. `ReputationGuide` stays the short version for Home and the overview. |
 | `ReputationGains` | Reputation rewards that improve the character, compared in small steps while Home is open. |
+| `PageParts` | Parts shared by the pages: the picture band, the list row over a picture and the notice of an empty list. `Art` names the pictures. |
 | `ProfessionChoice` | The one recommended recipe for each profession: the guide's, or a learned one that costs clearly less per point. Used by Home, the profession cards, the guide page and Guidami. |
 | `ProfessionStep` | The kind of the current step of a profession for Home: gathering (words, zone, material) or any other, and whether what it crafts suits the character's level. |
 | `HomeData` | The useful readings never made on this character (bank, profession windows, mailbox, auction house), for the box in Home. |
