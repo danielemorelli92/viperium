@@ -135,3 +135,12 @@ The raid bosses Onyxia, Well of Sorrow, Khalith the Dreadspinner, Anara Chillwin
 ## Profession leveling routes (2026-12-23)
 
 Steps, average crafts and material totals of `ProfessionRoutes.lua` come from the Wowhead Forever leveling guides for [Alchemy](https://www.wowhead.com/forever/profession-leveling-guides/alchemy), [Blacksmithing](https://www.wowhead.com/forever/profession-leveling-guides/blacksmithing), [Enchanting](https://www.wowhead.com/forever/profession-leveling-guides/enchanting), [Engineering](https://www.wowhead.com/forever/profession-leveling-guides/engineering) and [Tailoring](https://www.wowhead.com/forever/profession-leveling-guides/tailoring), read as stored copies of 2026-12-22. Vendor zones come from the matching `npc=` pages (2026-12-13 to 2026-12-22); some spots are user comments, so Mishta and Kania carry the zone only. Only facts (identifiers, counts, places) were taken, no text. Not verified in the client.
+
+## Dungeon keys (2026-12-23)
+
+Routes of `RewardKeys.lua`, Horde:
+
+- Scholomance, Skeleton Key 13704: series 5096, 5098, 838, 964, 5514, 5802, 5804, 5511 from [Wowhead Forever quest 838](https://www.wowhead.com/forever/quest=838); steps from the [Wowhead Scholomance guide](https://www.wowhead.com/forever/guide/scholomance-dungeon-overview-location-rewards) and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/scholomance-quests/), which notes its text is based on Classic. Minimum level 55 from the zone quest catalogue.
+- UBRS, Seal of Ascension 12344: Wowhead Forever quests [4742](https://www.wowhead.com/forever/quest=4742) and [4743](https://www.wowhead.com/forever/quest=4743), and [Method](https://www.method.gg/wow-forever/how-to-get-the-seal-of-ascension-for-upper-blackrock-spire-in-wow-forever) (level 57, Scarshield Infiltrator).
+- City of Dalaran, Dalaran Sewer Key 277507: [Wowhead guide](https://www.wowhead.com/forever/guide/city-of-dalaran-dungeon-overview-location-rewards) and [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/city-of-dalaran-quests/).
+- Barrow Deeps, Brooch of the Wardens 277136: [Icy Veins](https://www.icy-veins.com/wow-forever/news/only-one-raider-needs-the-key-to-open-all-of-barrow-deeps-in-wow-forever/) (the only source of the 200 gold price) and [Method](https://www.method.gg/wow-forever/how-to-unlock-the-final-three-bosses-for-the-barrow-deeps-raid-in-wow-forever).

@@ -19,7 +19,7 @@ La barra a sinistra contiene i gruppi. Le pagine di ogni gruppo sono le schede i
 |---|---|
 | Home | Panoramica |
 | Gilda | Membri, Annunci |
-| Progressione | Equipaggiamento, Attunement, Esperienza, Professioni |
+| Progressione | Equipaggiamento, Sblocca accesso, Esperienza, Professioni |
 | Artigianato | Ordini, Ricette |
 | Avventure | Consigliate, Gruppi |
 | Eventi | Calendario, Competizioni, Tornei |
@@ -121,3 +121,13 @@ Segui i passi 1–9 di [TESTING.md](../TESTING.md#battleground-honor-competition
 | 7. Guidami | Sul pacchetto **production**, con un Leatherworker, apri **Progressione › Professioni › Conciatura**. | Il pulsante **Guidami** c'è e funziona come nella versione debug. |
 
 **Riporta:** eventuali errori Lua, uno screenshot del riquadro in gioco e i PNG o le quantità che non tornano.
+
+## Sessione 7 · Sblocca accesso (10 minuti)
+
+| Passo | Cosa fare | Esito atteso |
+|---|---|---|
+| 1. Nome | Apri **Progressione › Sblocca accesso**, anche con la finestra al minimo. | Il nome della scheda si legge intero e «Attunement» non compare più. |
+| 2. Passi | Con un personaggio dell'Orda apri City of Dalaran, Scholomance, UBRS e Barrow Deeps. | Prima leggi che basta un membro, poi «Come averla per te» con i passi. Le missioni già consegnate hanno la spunta, quella nel diario è evidenziata. |
+| 3. Mappa | Premi **Mostra sulla mappa** su ogni voce. | La mappa si apre sulla zona della prossima tappa. |
+| 4. Chiave | Con una chiave in borsa apri la sua voce. | Tutti i passi hanno la spunta e la voce mostra «In borsa». |
+| 5. Dalaran | Se fai la catena, guarda quando arriva la Dalaran Sewer Key. | **Riporta** se la ricevi accettando Heart of Disruption o solo consegnandola: le fonti non concordano. |

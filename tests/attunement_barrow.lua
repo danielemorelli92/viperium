@@ -4,6 +4,7 @@ local addon = {}
 assert(loadfile("Viperium/Locale.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardAccess.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardDalaran.lua"))("Viperium", addon)
+assert(loadfile("Viperium/RewardKeys.lua"))("Viperium", addon)
 
 local function widget()
     local self = { scripts = {}, shown = true }
@@ -63,6 +64,7 @@ addon.isInteger = function(value, minimum, maximum)
     return type(value) == "number" and value % 1 == 0 and value >= minimum and value <= maximum
 end
 local reads, verified, amulets, level = 0, true, 0, 60
+local faction, carried, completed, active, ready = "Horde", {}, {}, {}, {}
 local core = {
     character = "fixture",
     verified = function()
@@ -74,11 +76,22 @@ local core = {
                 return level
             end,
             UnitFactionGroup = function()
-                return "Horde"
+                return faction
             end,
             C_Item = {
                 GetItemCount = function(id)
-                    return id == 16309 and amulets or 0
+                    return id == 16309 and amulets or carried[id] or 0
+                end,
+            },
+            C_QuestLog = {
+                IsOnQuest = function(id)
+                    return active[id] == true
+                end,
+                IsQuestFlaggedCompleted = function(id)
+                    return completed[id] == true
+                end,
+                ReadyForTurnIn = function(id)
+                    return ready[id] == true
                 end,
             },
         },
@@ -109,13 +122,12 @@ assert(view.target == "barrow" and view.barrow.enabled == false)
 assert(view.onyxia.enabled and view.dalaran.enabled)
 includes(L.accessBarrowEntrance)
 includes(L.accessBarrowFinalGate)
-includes(L.accessBarrowBroochGuide)
-includes(L.accessBarrowGateUnknown)
+includes("Thera Duskwhisper")
+includes("Nelanna Keeneye")
 assert(not view:detailText():find(L.accessState.locked, 1, true))
 assert(not view:detailText():find(L.accessState.ready, 1, true))
-assert(reads == before)
-view:refresh(true)
-assert(reads == before)
+-- One read: the Brooch in the bags.
+assert(reads == before + 1)
 verified = false
 view:refresh(true)
 assert(view:detailText() == L.unavailable)
@@ -133,7 +145,7 @@ includes(L.accessAmuletFound)
 includes(L.accessState.ready)
 print("PASS attunement Barrow Deeps")
 
--- Shared gates are guides only; no personal-key or level checks.
+-- One member is enough: the page never judges the character's readiness.
 -- The attunements stack in one column beside the detail panel.
 assert(
     view.dalaran.points[1][3] == 0
@@ -145,7 +157,6 @@ for _, case in ipairs({
     { view.ubrs, "ubrs", L.accessUBRSGate, L.accessUBRSAlternative },
     { view.scholomance, "scholomance", L.accessScholomanceGate, L.accessScholomanceAlternatives },
 }) do
-    local start = reads
     click(case[1])
     assert(view.target == case[2] and case[1].enabled == false)
     for _, control in ipairs({ view.onyxia, view.dalaran, view.barrow, view.ubrs, view.scholomance }) do
@@ -154,20 +165,18 @@ for _, case in ipairs({
     includes(L.accessDungeonLevels)
     includes(case[3])
     includes(case[4])
-    includes(L.accessDungeonGateUnknown)
+    includes(L.accessOwnKeyTitle)
     assert(not view:detailText():find(L.accessState.locked, 1, true))
     assert(not view:detailText():find(L.accessState.ready, 1, true))
     level = 1
     view:refresh(true)
     includes(case[3])
-    assert(reads == start)
     verified = false
     view:refresh(true)
     assert(view:detailText() == L.unavailable)
     verified = true
     view:refresh(true)
     includes(case[3])
-    assert(reads == start)
 end
 level = 60
 click(view.barrow)
@@ -177,3 +186,51 @@ includes(L.accessDalaranGateAlternatives)
 click(view.onyxia)
 includes(L.accessState.ready)
 print("PASS attunement UBRS and Scholomance")
+
+-- Every step of a route has its text, and its place when it has a map.
+for target, route in pairs(addon.RewardKeys.routes) do
+    local copy = L.accessKeyRoutes[target]
+    assert(#copy == #route.steps, target)
+    for index, step in ipairs(route.steps) do
+        assert(
+            copy[index][1] and copy[index][2] and (step.map == nil) == (copy[index][3] == nil),
+            target .. index
+        )
+    end
+end
+local function states(target)
+    local list, route = {}, addon.RewardKeys.read(core.platform, target)
+    for index, step in ipairs(route.steps) do
+        list[index] = step.state
+    end
+    return table.concat(list, " "), route
+end
+-- A finished quest closes the steps before it; the log marks the current one.
+completed[838], completed[964], active[5514] = true, true, true
+local list, route = states("scholomance")
+assert(list == "done done done current todo todo todo" and route.next == 4)
+click(view.scholomance)
+includes(L.accessNextStop:format("Gadgetzan"))
+assert(view.calloutMap == 1446)
+-- The key in the bags ends the route and shows on the card.
+carried[13704] = 1
+view:refresh(true)
+includes(L.accessKeyChip)
+includes(L.accessPlaces.caerDarrow)
+assert(select(2, states("scholomance")).next == nil)
+-- Gems in the bags do not vouch for the seal, nor the other way round.
+carried[12335], carried[12336], carried[12337] = 1, 1, 1
+assert(states("ubrs") == "todo done todo todo todo")
+completed[4742], active[4743] = true, true
+assert(states("ubrs") == "done done done current todo")
+ready[4743] = true
+assert(states("ubrs") == "done done done done current")
+-- Chains checked for the Horde are not shown to the Alliance.
+carried, faction = {}, "Alliance"
+assert(states("scholomance") == "" and states("dalaran") == "")
+click(view.barrow)
+click(view.scholomance)
+includes(L.accessHordeOnly)
+click(view.barrow)
+includes("Winterspring")
+print("PASS key routes")

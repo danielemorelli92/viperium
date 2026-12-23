@@ -630,3 +630,9 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 
 - `WorldMap.makeRoom` runs before any map opens and closes the main window (`WorldMap.beforeOpen`, set by the UI). Quest maps go through `Navigation.openQuest` for the same reason. Closing the map does not reopen the window. Guidami's window is separate and stays.
 - Recipe prices are never estimated: no verified Forever source lists them. They are the last ones shown by a trainer (saved per character, as reputation can change them) or by a merchant for a route pattern (per realm and faction, limited stock included).
+## Sblocca accesso (owner request, 2026-12-23)
+
+- The tab "Attunement" is "Sblocca accesso" everywhere, old release notes included. Internal names (`rewardAccess`, preview views) stay.
+- Where one member's key opens for the group, the page says so first and then shows the personal route (`RewardKeys.lua`, texts in `L.accessKeyRoutes`). Progress comes from read-only item counts and quest flags of the current character and is never shared. A finished quest closes the steps before it; an unreadable fact leaves the step to do.
+- Routes checked for the Horde only are not shown to the Alliance. The Barrow Deeps quest IDs are not known, so its steps carry no progress.
+- Sources disagree on whether the Dalaran Sewer Key comes on accepting or completing Heart of Disruption: the step only says the quest gives it.

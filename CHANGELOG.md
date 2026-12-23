@@ -7,6 +7,9 @@
 - The list fills in without visible jumps: a refresh of the filling list that would change nothing on screen is skipped, rows are updated in place, and a page other than the first keeps its top row.
 - Every button that opens the map closes the Viperium window first, so the map is no longer hidden behind it. Guidami's own window stays open.
 - Guidami: when the step is to learn a recipe, its window lists the zone, the trainer or vendor, and the price. The game tells a price only while the trainer's or merchant's window is open, so it appears after your first visit and stays saved; until then the line is left out.
+- Progressione › Attunement is now "Sblocca accesso".
+- City of Dalaran, Scholomance, UBRS and Barrow Deeps still say first that one key is enough for the whole group, then list how to get your own under "Come averla per te": quest or item, who gives it, where, level and materials. Finished steps are ticked, the quest in your log is highlighted, and "Mostra sulla mappa" opens the zone of the next step. The chains of Dalaran and Scholomance are the Horde ones.
+- The detail panel has a shorter picture in a small window, and its map box no longer cuts the text there.
 
 ## 3.2.2
 
