@@ -132,7 +132,10 @@ do
         [9] = { role = "DAMAGER", primary = 4 },
         [11] = { role = "DAMAGER", primary = 2, talents = { 16934, 16942, 16972 } },
     }
-    local function run(classID)
+    -- `options` (rating fixtures): `stats` replaces the catalogue candidates'
+    -- stats, `keys` limits the profiles compared, `conversions` makes the
+    -- client answer rating conversions and the current hit and expertise.
+    local function run(classID, options)
         local world = World.new()
         local player = world:player("Profiles" .. classID, 1)
         local artisan = world:player("Artisan" .. classID, 2)
@@ -158,7 +161,7 @@ do
             items[id] = item(id, invType, subclass, { ITEM_MOD_STAMINA_SHORT = 1 }, "Worn")
             worn[slot] = id
             id = id + 1
-            items[id] = item(id, invType, subclass, better, "Catalogue")
+            items[id] = item(id, invType, subclass, options and options.stats or better, "Catalogue")
             candidates[slot] = {
                 {
                     id = id,
@@ -217,6 +220,31 @@ do
         end
         api.GetInventoryItemLink = function(_, index)
             return index == 16 and items[worn.MainHandSlot].link or nil
+        end
+        api.UnitLevel = function()
+            return 50
+        end
+        if options and options.conversions then
+            -- The client's level-50 conversions (rating per 1%), the
+            -- character pane's hit and expertise: 1% hit, no expertise.
+            api.CR_HIT_MELEE, api.CR_HIT_RANGED, api.CR_HIT_SPELL = 6, 7, 8
+            api.CR_CRIT_MELEE, api.CR_HASTE_MELEE, api.CR_EXPERTISE, api.CR_DODGE = 9, 18, 24, 3
+            local perPercent =
+                { [6] = 7.7, [7] = 7.7, [8] = 7.7, [9] = 10.8, [18] = 7.7, [24] = 7.7, [3] = 9.2 }
+            api.GetCombatRatingBonusForCombatRatingValue = function(rating, value)
+                return perPercent[rating] and value / perPercent[rating]
+            end
+            api.GetCombatRatingBonus = function()
+                return 1
+            end
+            api.GetHitModifier = function()
+                return 0
+            end
+            api.GetRangedHitModifier = api.GetHitModifier
+            api.GetSpellHitModifier = api.GetHitModifier
+            api.GetExpertise = function()
+                return 0
+            end
         end
         -- A journal quest whose choice is the better belt, an artisan who
         -- makes the better boots, a guild listing of the better gloves.
@@ -308,6 +336,12 @@ do
             for _, row in ipairs(View.buildProfiles(member)) do
                 offered[#offered + 1] = row
             end
+            if options then
+                offered = { { key = "auto" } }
+                for _, key in ipairs(options.keys) do
+                    offered[#offered + 1] = { key = key }
+                end
+            end
             assert(#offered >= 2, "no profile offered for class " .. classID)
             for _, row in ipairs(offered) do
                 local selection = row.key ~= "auto"
@@ -367,7 +401,24 @@ do
                         end
                     end
                 end
-                results[#results + 1] = { key = row.key, count = count, found = found, sources = sources }
+                local entry = { key = row.key, count = count, found = found, sources = sources }
+                if options then
+                    -- The neck candidate measured directly, listed or not.
+                    local loadout = service:loadout(member, nil, nil, nil, selection)
+                    entry.neck = service:measure(candidates.NeckSlot[1].id, loadout)
+                    entry.loadout = loadout
+                    entry.selection = selection
+                    entry.service = service
+                    entry.remote =
+                        service:loadout(core.roster.members[artisan.guid], nil, nil, nil, selection)
+                    -- The same conversions keep the pass; new ones (a
+                    -- level-up read) retire its comparisons.
+                    local now = core.platform:time() or 0
+                    entry.kept = Suggestions.inventory(service, scan, now, true, selection) == scan
+                    service:setRatingFactors(nil, nil)
+                    entry.retired = Suggestions.inventory(service, scan, now, true, selection) ~= scan
+                end
+                results[#results + 1] = entry
             end
         end)
         for key, fn in pairs(saved) do
@@ -430,4 +481,73 @@ do
             end
         )
     end
+    -- Rating conversions for hand-picked builds (3.1.0): at level 50 the
+    -- client's conversion values a rating change for a build chosen by hand
+    -- as for the automatic one, so items with ratings are listed estimates.
+    local ratingStats = {
+        ITEM_MOD_STAMINA_SHORT = 4,
+        ITEM_MOD_DODGE_RATING_SHORT = 10,
+        ITEM_MOD_HIT_RATING_SHORT = 8,
+        ITEM_MOD_CRIT_RATING_SHORT = 10,
+        ITEM_MOD_HASTE_RATING_SHORT = 8,
+        ITEM_MOD_EXPERTISE_RATING_SHORT = 6,
+    }
+    local ratingCases = {
+        { 11, "model:feralBear", "Bear" },
+        { 11, "model:feralCat", "Cat" },
+        { 1, "generic:TANK", "Warrior tank" },
+        { 2, "generic:TANK", "Paladin tank" },
+        { 4, "generic:physical", "Rogue physical" },
+    }
+    for _, case in ipairs(ratingCases) do
+        local classID, key, label = case[1], case[2], case[3]
+        test(
+            label .. " chosen by hand at level 50 lists items with ratings through the client conversion",
+            function()
+                local results = run(classID, { stats = ratingStats, keys = { key }, conversions = true })
+                for _, result in ipairs(results) do
+                    local neck = assert(result.neck, label .. " " .. result.key .. ": neck not measured")
+                    assert(
+                        not neck.ratingPartial
+                            and not neck.capUnknown
+                            and not neck.deltaPartial
+                            and neck.delta > 0,
+                        ("%s %s: rating change left partial"):format(label, result.key)
+                    )
+                    assert(neck.changes.dodge or neck.changes.hit, label .. ": no rating valued")
+                    assert(result.kept and result.retired, label .. ": the pass ignores the conversion state")
+                    if result.selection then
+                        assert(next(result.loadout.context.ratingFactors), label .. ": no client conversion")
+                        assert(result.loadout.context.capState.hit, label .. ": hit cap state missing")
+                        assert(Suggestions.manualEstimate(result.service, neck, result.selection))
+                        -- Another member is never compared with a build chosen by hand.
+                        assert(result.remote == nil)
+                    end
+                    assert(
+                        result.found.NeckSlot and result.found.BackSlot and result.found.ChestSlot,
+                        ("%s %s: rating items not listed"):format(label, result.key)
+                    )
+                end
+            end
+        )
+        test(label .. " chosen by hand without a client conversion keeps rating changes partial", function()
+            local results = run(classID, { stats = ratingStats, keys = { key } })
+            local manual = results[2]
+            local neck = assert(manual.neck)
+            assert(neck.ratingPartial or neck.capUnknown, label .. ": partial mark missing")
+            assert(not Suggestions.manualEstimate(manual.service, neck, manual.selection))
+            assert(not manual.found.NeckSlot, label .. ": a partial rating estimate was listed")
+        end)
+    end
+    -- Defense rating has no client conversion read (the reader measures the
+    -- melee ratings only) and no sourced rating per point: below level 60 a
+    -- defense change stays partial for the automatic build and by hand alike.
+    test("Bear and Warrior tank keep defense rating partial below level 60", function()
+        for _, case in ipairs({ { 11, "model:feralBear" }, { 1, "generic:TANK" } }) do
+            local stats = { ITEM_MOD_STAMINA_SHORT = 1, ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = 12 }
+            local results = run(case[1], { stats = stats, keys = { case[2] }, conversions = true })
+            local manual = results[2]
+            assert(manual.neck and manual.neck.ratingPartial and not manual.found.NeckSlot)
+        end
+    end)
 end

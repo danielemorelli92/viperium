@@ -138,8 +138,39 @@ function Service:invalidateEligibility()
     addon.ReadCache.forgetItems(self.core, nil, function()
         return true
     end)
-    self.ratingLevel, self.ratingFactors = nil, nil
+    self:setRatingFactors(nil, nil)
     self:dirty(true)
+end
+
+-- The client's rating conversions at a level. Each change of the cached
+-- conversions moves `ratingRevision`, which the Per me memo and scan carry.
+function Service:setRatingFactors(level, factors)
+    if self.ratingFactors ~= factors or self.ratingLevel ~= level then
+        self.ratingRevision = (self.ratingRevision or 0) + 1
+    end
+    self.ratingLevel, self.ratingFactors = level, factors
+end
+
+--- The player's rating conversions (rating per percent read from the
+--- client) at the current level, read once per level. They depend on the
+--- character's level only, not on the build: the automatic build and a
+--- build chosen by hand value ratings with the same conversions. Nil when
+--- the roster level and the client level differ (a level-up being read).
+function Service:ratingConversions(member)
+    local platform = self.core.platform
+    local nativeLevel = platform:read(platform.api.UnitLevel, "player")
+    if not addon.isInteger(nativeLevel, 1, 255) or nativeLevel ~= member.level then
+        self:setRatingFactors(nil, nil)
+    elseif self.ratingLevel ~= nativeLevel or not self.ratingFactors then
+        local factors = Reader.ratingFactors(platform)
+        -- The roster can lag the client, including during a level-up read.
+        if platform:read(platform.api.UnitLevel, "player") == nativeLevel then
+            self:setRatingFactors(nativeLevel, factors)
+        else
+            self:setRatingFactors(nil, nil)
+        end
+    end
+    return self.ratingFactors
 end
 
 -- Comparisons are cached only through revisions. A different weights version
@@ -369,35 +400,44 @@ local function appliedRank(talents, node, entry, spell, maxRank)
     return rank
 end
 
-local function applyLocalAttributeTalent(context, platform)
+-- `real` (a build chosen by hand) carries the committed talents and observed
+-- primary stat of the character: the talent ranks are the character's, the
+-- scale whose weights they change is the chosen one.
+local function applyLocalAttributeTalent(context, platform, real)
     local build = context.buildIdentity
-    if not build or context.buildStatus ~= "committed" or context.simulation then
+    if not build then
+        return
+    end
+    local talents, primaryInput = build.talents, context.primaryInput
+    if real then
+        talents, primaryInput = real.talents, real.primary
+    elseif context.buildStatus ~= "committed" or context.simulation then
         return
     end
     local weights, rank, kind = context.weights, nil, nil
     if build.classID == 7 then
-        if context.scale == "physical" and context.primaryInput == 2 then
-            rank = appliedRank(build.talents, 104755, 129415, 415140, 3)
+        if context.scale == "physical" and primaryInput == 2 then
+            rank = appliedRank(talents, 104755, 129415, 415140, 3)
             kind = "attack"
-        elseif (context.scale == "HEALER" or context.scale == "caster") and context.primaryInput == 4 then
-            rank = appliedRank(build.talents, 104756, 129416, 17485, 5)
+        elseif (context.scale == "HEALER" or context.scale == "caster") and primaryInput == 4 then
+            rank = appliedRank(talents, 104756, 129416, 17485, 5)
             kind = "intellect"
         end
     elseif build.classID == 11 and context.scale == "HEALER" then
         -- Tree 1089, definition 134372, total Spirit aura, curve 85407.
-        rank = appliedRank(build.talents, 104911, 129571, 1309631, 3)
+        rank = appliedRank(talents, 104911, 129571, 1309631, 3)
         kind = "spirit"
-    elseif build.classID == 11 and context.scale == "caster" and context.primaryInput == 4 then
+    elseif build.classID == 11 and context.scale == "caster" and primaryInput == 4 then
         -- Tree 1089, definition 134419, Intellect curve 85361, not the legacy node.
-        rank = appliedRank(build.talents, 104958, 129618, 17003, 5)
+        rank = appliedRank(talents, 104958, 129618, 17003, 5)
         kind = "druidIntellect"
     elseif build.classID == 5 and (context.scale == "HEALER" or context.scale == "caster") then
         -- Tree 1114, definition 135383: separate damage (83160) and healing (87617) curves.
-        rank = appliedRank(build.talents, 105853, 130582, 14901, 5)
+        rank = appliedRank(talents, 105853, 130582, 14901, 5)
         kind = "spiritualGuidance"
-    elseif build.classID == 8 and context.scale == "caster" and context.primaryInput == 4 then
+    elseif build.classID == 8 and context.scale == "caster" and primaryInput == 4 then
         -- Tree 1112, definition 135330: use only the global Intellect effect (curve 83100).
-        rank = appliedRank(build.talents, 105800, 130529, 11232, 5)
+        rank = appliedRank(talents, 105800, 130529, 11232, 5)
         kind = "arcaneIntellect"
     end
     if not rank then
@@ -520,13 +560,12 @@ function Service:loadout(member, mode, observedItems, trace, selection)
     local lastLogoutAt = profile.lastLogoutAt
     local context
     if selection then
-        context = Upgrade.manualContext(member, selection.key)
         -- Dual wield is the character's own capability, as for the automatic
-        -- build: without it a one-hand pair could only be a partial estimate.
-        local observed = context and core.platform:read(core.platform.api.CanDualWield)
-        if type(observed) == "boolean" then
-            context.dualWield = observed
-        end
+        -- build: without it a one-hand pair could only be a partial estimate,
+        -- and the hit band past the cap depends on it.
+        local observed = core.platform:read(core.platform.api.CanDualWield)
+        context =
+            Upgrade.manualContext(member, selection.key, type(observed) == "boolean" and observed or nil)
     else
         profile = core.profiles:scoringProfile(member.guid, profile)
         local primary = profile.combat and profile.combat.primary
@@ -544,33 +583,39 @@ function Service:loadout(member, mode, observedItems, trace, selection)
         context.remoteHands = not own
         if own and not selection then
             applyLocalAttributeTalent(context, core.platform)
-        end
-        if own and not selection then
-            local nativeLevel = core.platform:read(core.platform.api.UnitLevel, "player")
-            if not addon.isInteger(nativeLevel, 1, 255) or nativeLevel ~= member.level then
-                self.ratingLevel, self.ratingFactors = nil, nil
-            elseif self.ratingLevel ~= nativeLevel or not self.ratingFactors then
-                local factors = Reader.ratingFactors(core.platform)
-                -- The roster can lag the client, including during a level-up read.
-                if core.platform:read(core.platform.api.UnitLevel, "player") == nativeLevel then
-                    self.ratingLevel, self.ratingFactors = nativeLevel, factors
-                else
-                    self.ratingLevel, self.ratingFactors = nil, nil
-                end
+        elseif own then
+            -- A build chosen by hand: only the committed talents of the
+            -- character count, never ranks the chosen role would assume.
+            local scoring = core.profiles:scoringProfile(member.guid, profile)
+            local values = scoring.buildStatus == "committed" and scoring.talents and scoring.talents.values
+            if type(values) == "table" then
+                local combat = scoring.combat or {}
+                applyLocalAttributeTalent(
+                    context,
+                    core.platform,
+                    { talents = values, primary = combat.primary }
+                )
             end
+        end
+        local factors = own and self:ratingConversions(member) or nil
+        if own then
             -- Only the player's own hit and expertise are readable; other
-            -- members keep uncapped values and a partial mark.
-            Upgrade.applyCombatState(context, Reader.combatState(core.platform), self.ratingFactors)
+            -- members keep uncapped values and a partial mark. The current
+            -- percentage is the character's (gear, race, talents), the cap
+            -- bands are the scored role's, so a build chosen by hand uses it.
+            Upgrade.applyCombatState(context, Reader.combatState(core.platform), factors)
             if next(context.capState) then
                 -- Remember the conversions the cap state was built from.
-                ratingCache = self.ratingFactors
+                ratingCache = factors
             end
         end
-        if own and not selection and context.percentWeights then
-            ratingCache = self.ratingFactors
+        -- Rating per percent depends on the level, not on the build: a build
+        -- chosen by hand is valued with the same client conversions.
+        if own and context.percentWeights then
+            ratingCache = factors
             context.ratingFactors = {}
             for stat in pairs(context.percentWeights) do
-                local factor = ratingCache and ratingCache[stat]
+                local factor = factors and factors[stat]
                 if factor then
                     context.ratingFactors[stat] = factor
                 end
@@ -590,6 +635,7 @@ function Service:loadout(member, mode, observedItems, trace, selection)
             personalRevision = personalRevision,
             personalOwner = personalOwner,
             ratingCache = ratingCache,
+            ratingRevision = own and (self.ratingRevision or 0) or nil,
             temporaryCache = self.temporaryCache,
             temporaryProfile = localProfile,
             temporaryRows = handRows,

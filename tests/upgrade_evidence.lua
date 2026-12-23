@@ -4131,10 +4131,21 @@ test("U21 Ancestral Knowledge increases only local Shaman caster or healer item 
     core.profiles:markProfileDirty("talents")
     world:step(1)
     verify(0.10, 200 * 0.4 * 1.1)
+    -- A build chosen by hand (3.1.0) keeps the character's committed ranks
+    -- for the scale it values; the observed primary stat still gates them.
+    local member = core.roster.members[core.character]
+    local function manual(key)
+        local selection = { owner = core.character, classID = 7, key = key, name = key }
+        return assert(service:measure(886, service:loadout(member, nil, nil, nil, selection)))
+    end
+    equal(manual("generic:caster").ancestralKnowledgeRatio, 0.10)
+    equal(manual("generic:HEALER").ancestralKnowledgeRatio, 0.10)
+    equal(manual("generic:physical").ancestralKnowledgeRatio, nil)
     primary = 2
     core.profiles:markProfileDirty("talents")
     world:step(1)
     equal(assert(service:compare(886)).ancestralKnowledgeRatio, nil)
+    equal(manual("generic:caster").ancestralKnowledgeRatio, nil)
 end)
 
 test("U21 Mental Quickness projects only observed item Intellect at the applied rank", function()
