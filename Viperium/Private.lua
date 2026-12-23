@@ -278,6 +278,14 @@ function Private:progression(guid)
     return record and type(record.progression) == "table" and record.progression or nil
 end
 
+-- The last price a trainer asked this character for a recipe, or nil.
+function Private:recipeCost(spell)
+    local record = self:record()
+    local costs = record and record.recipeCosts
+    local cost = type(costs) == "table" and costs[spell]
+    return addon.isInteger(cost, 1, 9007199254740991) and cost or nil
+end
+
 function Private:trainer(open)
     self.trainerOpen = open
     if open then
@@ -300,6 +308,13 @@ function Private:observeProgression(record, category, at)
         )
     elseif self.trainerOpen then
         value = TrainingReader.trainer(self.platform, at)
+        local costs = TrainingReader.recipeCosts(self.platform)
+        if costs then
+            record.recipeCosts = type(record.recipeCosts) == "table" and record.recipeCosts or {}
+            for spell, cost in pairs(costs) do
+                record.recipeCosts[spell] = cost
+            end
+        end
     end
     if value ~= nil then
         local progression = type(record.progression) == "table" and record.progression or {}

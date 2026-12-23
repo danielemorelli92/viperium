@@ -6,6 +6,14 @@ addon.WorldMap = WorldMap
 -- the client's map API, so every button lands on the same map: the client's,
 -- or World of Tools' own when it holds the map key.
 
+--- Called just before any map opens: the UI closes its window here, which
+--- would cover the map (it sits on a higher strata).
+function WorldMap.makeRoom()
+    if WorldMap.beforeOpen then
+        WorldMap.beforeOpen()
+    end
+end
+
 local function nativeOpener(api)
     local open = api.OpenWorldMap or (api.C_Map and api.C_Map.OpenWorldMap)
     return type(open) == "function" and open or nil
@@ -127,6 +135,7 @@ function WorldMap.show(platform, map, x, y, label)
     if not (x and y) then
         x, y = nil, nil
     end
+    WorldMap.makeRoom()
     announce(platform, map, x, y, label)
     platform:read(open, map)
     return true

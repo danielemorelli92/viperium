@@ -170,3 +170,68 @@ test(
         equal(profile and profile.reputation, nil)
     end
 )
+
+test("a profession trainer's prices are kept for the guided recipes only", function()
+    local world = World.new()
+    local core = world:connect(world:player("Tanner", 1))
+    local api, private = core.platform.api, core.private
+    local kind = 2
+    api.Enum.TrainerType = { General = 0, Tradeskills = 2 }
+    api.C_Trainer = {
+        GetTrainerType = function()
+            return kind
+        end,
+    }
+    local rows = {
+        { "Nightscape Pants", 4500 },
+        { "Swift Boots", 900 },
+        { "Kit pesante", 700 },
+        { "Dark Leather Pants", 0 },
+    }
+    api.C_Spell = {
+        GetSpellName = function(id)
+            return id == 3780 and "Kit pesante" or nil
+        end,
+    }
+    api.GetNumTrainerServices = function()
+        return #rows
+    end
+    api.GetTrainerServiceInfo = function(index)
+        return rows[index][1], "available"
+    end
+    api.GetTrainerServiceCost = function(index)
+        return rows[index][2]
+    end
+    local function visit()
+        private:trainer(true)
+        world:step(1)
+        private:tick()
+        private:trainer(false)
+    end
+    private:enter()
+    equal(private:recipeCost(10548), nil)
+    kind = 0
+    visit()
+    equal(private:recipeCost(10548), nil)
+    kind = 2
+    visit()
+    equal(private:recipeCost(10548), 4500)
+    -- Matched by the client's own name; a free or unknown price stays unknown.
+    equal(private:recipeCost(3780), 700)
+    equal(private:recipeCost(7135), nil)
+    -- The window's lines: the price only once seen.
+    local view = setmetatable({ core = core, farmLearnTrainer = { npc = "Hahrana Ironhide", map = 1444 } }, {
+        __index = addon.RewardRecipeMaterialsView,
+    })
+    local route = { recipe = { id = 10548, source = "trainer" }, preview = { map = 1444 } }
+    local labels = addon.L.guidamiFacts
+    local facts = view:recipeFacts(route)
+    assert(facts:find(labels.trainer:format("Hahrana Ironhide"), 1, true), facts)
+    assert(facts:find(labels.cost:format(core.prices:money(4500)), 1, true), facts)
+    route.recipe.id = 7135
+    assert(not view:recipeFacts(route):find("Costo", 1, true))
+    view.farmLearnTrainer = nil
+    route.recipe = { id = 19049, source = "vendor", pattern = 15725, npc = "Werg Thickblade" }
+    facts = view:recipeFacts(route)
+    assert(facts:find(labels.vendor:format("Werg Thickblade"), 1, true), facts)
+end)

@@ -610,3 +610,8 @@ Input: the owner's 3.2.1 diagnostics report (client 1.60.1.71619, level-50 Feral
 
 - Owner's test on 71619: removing the neck 274385 and the ring 274642 (6 defense, no Agility) moved dodge from 22.724% to 22.484%, exactly 0.04% per point; Agility stayed 127 and `GetCombatRating(CR_DEFENSE_SKILL)` stayed 0. `Upgrade.defensePerPoint` is now on: 0.04% miss, dodge, parry, block and crit taken per point, each tank model valuing only what it can use (Bear: miss, dodge, crit taken; Warrior and Paladin tanks: all five).
 - Crit taken is valued as a miss: a critical hit deals twice the damage, so 1% fewer crits saves one normal hit per hundred, as 1% more avoidance does. This replaces the per-rating defense weights (Bear 1.77, Warrior 1.0), which came from sources where defense also bought crit immunity at level 70.
+
+## Map buttons and recipe prices (owner request, 2026-12-23)
+
+- `WorldMap.makeRoom` runs before any map opens and closes the main window (`WorldMap.beforeOpen`, set by the UI). Quest maps go through `Navigation.openQuest` for the same reason. Closing the map does not reopen the window. Guidami's window is separate and stays.
+- Recipe prices are never estimated: no verified Forever source lists them. They are the last ones shown by a trainer (saved per character, as reputation can change them) or by a merchant for a route pattern (per realm and faction, limited stock included).

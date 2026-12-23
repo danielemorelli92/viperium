@@ -152,6 +152,37 @@ function Reader.trainer(platform, observedAt)
     return { entries = entries, level = level, observedAt = observedAt }
 end
 
+-- What an open profession trainer asks for the guided route's recipes, as
+-- { [spell] = copper }: the client tells it only while the window is open.
+-- Nil at any other trainer or when none of them is listed.
+function Reader.recipeCosts(platform)
+    local api = platform.api
+    local kinds, provider = api.Enum and api.Enum.TrainerType, api.C_Trainer
+    local kind = provider and platform:read(provider.GetTrainerType)
+    if not kinds or kinds.Tradeskills == nil or kind ~= kinds.Tradeskills then
+        return nil
+    end
+    local count = platform:read(api.GetNumTrainerServices)
+    if
+        not addon.isInteger(count, 1, limit)
+        or type(api.GetTrainerServiceInfo) ~= "function"
+        or type(api.GetTrainerServiceCost) ~= "function"
+    then
+        return nil
+    end
+    local wanted, costs = addon.RewardRecipeMaterials.trainerRecipes(platform), nil
+    for index = 1, count do
+        local name = platform:read(api.GetTrainerServiceInfo, index)
+        local spell = type(name) == "string" and wanted[name]
+        local cost = spell and platform:read(api.GetTrainerServiceCost, index)
+        if spell and addon.isInteger(cost, 1, maximumMoney) then
+            costs = costs or {}
+            costs[spell] = cost
+        end
+    end
+    return costs
+end
+
 function Reader.missing(trainer, spells)
     local known, rows, total, unpriced = {}, {}, 0, false
     for _, row in ipairs(spells or {}) do

@@ -733,6 +733,30 @@ local stockEvidence = { covered = 3, short = 2, unknown = 1 }
 
 -- Adds the materials of the Leatherworking, First Aid and Cooking guides to
 -- `ids`, for the auction prices.
+-- Taught recipes of the guided route by the name a trainer lists them with
+-- (the client's language, or English), and the patterns sold by vendors.
+function RecipeMaterials.trainerRecipes(platform)
+    local spell = platform.api.C_Spell
+    local names = {}
+    for _, band in ipairs(leatherworking) do
+        if band[4] == "trainer" then
+            local name = spell and platform:read(spell.GetSpellName, band[2])
+            names[type(name) == "string" and name or band[3]] = band[2]
+        end
+    end
+    return names
+end
+
+function RecipeMaterials.vendorPatterns()
+    local ids = {}
+    for _, band in ipairs(leatherworking) do
+        if band[4] == "vendor" then
+            ids[band[5]] = true
+        end
+    end
+    return ids
+end
+
 function RecipeMaterials.trackedMaterials(ids)
     for _, preview in pairs(leatherworkingPreviews) do
         for _, reagent in ipairs(preview.materials) do

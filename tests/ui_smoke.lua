@@ -2835,6 +2835,9 @@ do
     openQuest.scripts.OnClick(openQuest)
     player.combat = combat
     equal(opened, 101)
+    -- The map would open behind the window: map buttons close it.
+    assert(not mainUi.frame:IsShown(), "the quest map closes the window")
+    mainUi:show()
     local offerRow
     for _, row in ipairs(experience.rows) do
         if shown(row) and row.quest and row.quest.id == 102 then
@@ -2850,6 +2853,8 @@ do
     openMap.scripts.OnClick(openMap)
     player.combat = combat
     equal(mapOpened, 42)
+    assert(not mainUi.frame:IsShown(), "the zone map closes the window")
+    mainUi:show()
     -- The expedition keeps its group action in Avventure.
     suggested.scripts.OnClick(suggested)
     local findGroup = assert(activeControl(runtime.L.activityOpenGroup))

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Every button that opens the map closes the Viperium window first, so the map is no longer hidden behind it. Guidami's own window stays open.
+- Guidami: when the step is to learn a recipe, its window lists the zone, the trainer or vendor, and the price. The game tells a price only while the trainer's or merchant's window is open, so it appears after your first visit and stays saved; until then the line is left out.
+
 ## 3.2.2
 
 - Defense is valued from what a point does on Forever, checked in game: 0.04% miss, dodge, parry, block and crit taken per point, each tank valuing only what it can use. For a Bear a point of defense is now worth about as much as a point of dodge rating, plus the crit reduction.

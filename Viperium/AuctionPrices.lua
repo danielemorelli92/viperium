@@ -56,7 +56,7 @@ function Prices:store()
         store = {}
         settings.auctionPrices[key] = store
     end
-    for _, field in ipairs({ "items", "vendors" }) do
+    for _, field in ipairs({ "items", "vendors", "patterns" }) do
         if type(store[field]) ~= "table" then
             store[field] = {}
         end
@@ -216,6 +216,13 @@ function Prices:vendor(id)
     end
     local api = self:auctionatorAPI()
     price = api and self.platform:read(api.GetVendorPriceByItemID, "Viperium", id)
+    return isPrice(price) and price or nil
+end
+
+-- What a merchant asked for a recipe pattern, or nil when never seen.
+function Prices:pattern(id)
+    local store = self:store()
+    local price = store and store.patterns[id]
     return isPrice(price) and price or nil
 end
 
@@ -650,9 +657,10 @@ function Prices:merchant()
         return
     end
     local wanted, found = self:tracked(), false
+    local patterns = addon.RewardRecipeMaterials.vendorPatterns()
     for index = 1, count do
         local id = self.platform:read(api.GetMerchantItemID, index)
-        if id and wanted[id] then
+        if id and (wanted[id] or patterns[id]) then
             local price, stack, available, extended
             if api.C_MerchantFrame and type(api.C_MerchantFrame.GetItemInfo) == "function" then
                 local info = self.platform:read(api.C_MerchantFrame.GetItemInfo, index)
@@ -668,7 +676,17 @@ function Prices:merchant()
                     available, extended = self.platform:plain(left), self.platform:plain(special)
                 end
             end
-            if isPrice(price) and addon.isInteger(stack, 1, 1000) and available == -1 and not extended then
+            if patterns[id] then
+                -- Bought once, so limited stock does not matter.
+                if isPrice(price) and stack == 1 and not extended then
+                    store.patterns[id], found = price, true
+                end
+            elseif
+                isPrice(price)
+                and addon.isInteger(stack, 1, 1000)
+                and available == -1
+                and not extended
+            then
                 store.vendors[id], found = math.ceil(price / stack), true
             end
         end

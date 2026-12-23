@@ -252,6 +252,9 @@ test("merchant prices count only for unlimited stock paid in money", function()
         { 3372, { price = 40, stackCount = 1, numAvailable = 3, hasExtendedCost = false } },
         { 8925, { price = 50, stackCount = 1, numAvailable = -1, hasExtendedCost = true } },
         { 999999, { price = 50, stackCount = 1, numAvailable = -1 } },
+        -- Route patterns are bought once: limited stock still tells the price.
+        { 15725, { price = 12000, stackCount = 1, numAvailable = 1, hasExtendedCost = false } },
+        { 15756, { price = 9000, stackCount = 1, numAvailable = 1, hasExtendedCost = true } },
     }
     local prices = fixture({
         GetMerchantNumItems = function()
@@ -271,6 +274,9 @@ test("merchant prices count only for unlimited stock paid in money", function()
     equal(prices:vendor(3372), nil)
     equal(prices:vendor(8925), nil)
     equal(prices:vendor(999999), nil)
+    equal(prices:pattern(15725), 12000)
+    equal(prices:vendor(15725), nil)
+    equal(prices:pattern(15756), nil)
     prices:store().items[3371] = { p = 15, q = 5, t = NOW }
     equal(prices:unit(3371).price, 15)
 end)

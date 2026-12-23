@@ -159,6 +159,11 @@ function Guide.create(ui, actions)
     card.progress:SetJustifyH("LEFT")
     card.progress:SetWordWrap(true)
 
+    -- Where to learn a recipe, and its price when known.
+    card.facts = Theme.text(card, "meta", Theme.colors.secondary)
+    card.facts:SetJustifyH("LEFT")
+    card.facts:SetWordWrap(true)
+
     -- The step after.
     card.divider = Theme.rectangle(card, Theme.colors.divider, "ARTWORK")
     card.divider:SetHeight(1)
@@ -340,6 +345,7 @@ function Guide.arrange(card, maximum)
             card.kind,
             card.place,
             card.progress,
+            card.facts,
             card.divider,
             card.nextTag,
             card.nextTitle,
@@ -393,10 +399,11 @@ function Guide.arrange(card, maximum)
     end
     local actionsHeight = #buttons > 0 and 22 + 8 or 0
     local progressHeight = card.progress.wanted and measure(card.progress, 14) + 6 or 0
+    local factsHeight = state.facts and measure(card.facts, 42) + 6 or 0
     local nextHeight = state.next and 1 + 8 + 16 + 6 or 0
     local lineCount = math.min(MAX_LINES, #lines)
     local function total()
-        return y + lineCount * 22 + progressHeight + nextHeight + actionsHeight + PAD
+        return y + factsHeight + lineCount * 22 + progressHeight + nextHeight + actionsHeight + PAD
     end
     maximum = maximum or math.huge
     if total() > maximum then
@@ -408,7 +415,17 @@ function Guide.arrange(card, maximum)
     while total() > maximum and lineCount > 1 do
         lineCount = lineCount - 1
     end
+    if total() > maximum then
+        factsHeight = 0
+    end
 
+    card.facts:SetShown(factsHeight > 0)
+    if factsHeight > 0 then
+        card.facts:ClearAllPoints()
+        card.facts:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -y)
+        card.facts:SetPoint("TOPRIGHT", card, "TOPRIGHT", -PAD, -y)
+        y = y + factsHeight
+    end
     -- Material counts, one bar each.
     for index, row in ipairs(card.lines) do
         row:SetShown(index <= lineCount)
@@ -508,6 +525,7 @@ function Guide.present(card, state, action, progress)
     Theme.setText(card.progress, progress or "")
     card.progress.wanted = progress ~= nil
     card.progress:SetShown(progress ~= nil)
+    Theme.setText(card.facts, state.facts or "")
     local after = state.next
     Theme.setText(
         card.nextTitle,

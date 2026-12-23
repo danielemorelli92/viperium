@@ -709,7 +709,13 @@ function Fixtures.views(ui, client)
     page("progressione-esperienza", "rewardExperience")
     page("progressione-esperienza-zona", "rewardExperience", { "Tanaris" })
     page("progressione-esperienza-offerta", "rewardExperience", { "Ghost-o-plasm" })
-    page("progressione-esperienza-traccia", "rewardExperience", { "Portami alla prossima missione" })
+    page("progressione-esperienza-traccia", "rewardExperience", {
+        "Portami alla prossima missione",
+        -- The press opens the map and closes the window: reopen it to see the state.
+        function()
+            ui:show()
+        end,
+    })
     page("progressione-professioni", "rewardRecipeMaterials")
     page("progressione-professioni-percorso", "rewardRecipeMaterials", { "Conciatura" })
     page("progressione-reputazioni", "reputations")
@@ -1293,7 +1299,7 @@ function Fixtures.views(ui, client)
         reread()
     end)
     derived("progressione-professioni-da-leggere", dropRead, restoreRead)
-    derived("progressione-professioni-da-imparare", function()
+    local function toLearn()
         local captures = core.activities:professionCaptures()
         savedCapture = captures[165]
         captures[165] = { rank = 205, maximum = 225, recipes = {} }
@@ -1305,7 +1311,8 @@ function Fixtures.views(ui, client)
             profile.recipes = { [165] = { name = profile.recipes[165].name, values = values } }
         end
         reread()
-    end, restoreRead)
+    end
+    derived("progressione-professioni-da-imparare", toLearn, restoreRead)
     local function window()
         return ui.guidamiObjective
     end
@@ -1335,6 +1342,17 @@ function Fixtures.views(ui, client)
         ui:show()
     end
     derived("guidami", closeShell(), reset, window)
+    derived("guidami-impara", function()
+        toLearn()
+        core.private:record().recipeCosts = { [10548] = 4500 }
+        local view = professions()
+        view:setGuidamiActive(true, true)
+        closeShell()()
+    end, function()
+        core.private:record().recipeCosts = nil
+        restoreRead()
+        reset()
+    end, window)
     derived(
         "guidami-compatto",
         closeShell(function(saved)
