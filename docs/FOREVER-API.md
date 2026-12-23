@@ -157,6 +157,23 @@ Pawn 2.14.8 ships a Forever file with Interface 16001 and a CC BY-NC-ND 3.0 lice
 [bag-strings]: https://github.com/Ketho/BlizzardInterfaceResources/blob/e230342a476eb4ef484ba7b34adc0da6ecc6acc1/Resources/GlobalStrings/itIT.lua#L5023
 [weapon-enchant]: https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_BuffFrame/BuffFrame.lua#L763-L799
 
+## Forever probe on 1.60.1.71619 (3.2.1 report, verified in game)
+
+The owner's "Raccogli diagnostica" report from Viperium 3.2.1 (level-50 Tauren Feral Druid, four presses in caster, Bear, Cat and Travel form). These rows are in-game observations, not export evidence.
+
+| Capability | Observed on 71619 | Use and fallback |
+|---|---|---|
+| Combat rating conversions | `GetCombatRatingBonusForCombatRatingValue(cr, 100)` at level 50: `CR_DODGE` 8.333, `CR_PARRY` 6.667, `CR_BLOCK` 20, every `CR_HIT_*` 10, every `CR_CRIT_*` 7.143, every `CR_HASTE_*` 10, `CR_EXPERTISE`, `CR_ARMOR_PENETRATION` and `CR_MASTERY` 10, `CR_WEAPON_SKILL_RANGED` 0. Exactly the level-60 table (12 dodge, 15 parry, 5 block, 10 hit, 14 crit, 10 haste or expertise rating per 1%), melee, ranged and spell alike. | `UpgradeReader.ratingFactors` reads the melee, ranged and spell conversions; `Upgrade.applyRatingFactors` uses the client's own first and the level-60 table for other members, for a client that does not answer and below level 60 (engine 8). |
+| Defense rating | `CR_DEFENSE_SKILL` = 2, per100 = 100 (one rating is one defense point), but `GetCombatRating(CR_DEFENSE_SKILL)` = 0 with 9 rating worn (neck 274385 and rings 274642, 275045 carry `DEFENSE_SKILL_RATING` 3 each). | Tanks keep the sourced per-rating defense weight. `Upgrade.defensePerPoint` (nil) switches to avoidance per point once the pending in-game test confirms about 0.04% per point. |
+| `UnitDefense` | Missing. | `UpgradeReader.defenseValues` calls it through `pcall(api.UnitDefense or error, ...)`: the skill shows NA. The probe prints `missing`. |
+| `GetItemIcon` | Missing. | Every caller prefers `C_Item.GetItemIconByID`; `Widgets.setItem` then falls back to the fifth return of `GetItemInfoInstant`. `FarmZoneMap` and `RewardRecipeMaterialsView` go through `Platform:read`, which ignores a missing function. |
+| `C_SpecializationInfo.GetNumSpecGroups` | Missing. | Only `ProfileReader.dualSpecDiagnostic` uses it, guarded with the legacy `GetNumSpecGroups` and a type check (`DUAL_SPEC groups=2` was still read). |
+| `CombatLogGetCurrentEventInfo` | Missing. | `COMBAT_LOG_EVENT_UNFILTERED` is registered only when the function exists (Main.lua) and `CompetitionEvidence.combat` checks it again. Kill evidence from the combat log is unavailable on 71619. |
+| Temporary weapon enchants | `C_Item.GetWeaponEnchantInfo(Enum.WeaponSlot.MainHand)` returned `{ { hasEnchant = true, enchantID = 2624, enchantType = 2, charges = 0, timeLeft = 1776859, enchantIconID = 134878 } }`; the legacy `GetWeaponEnchantInfo()` returned `true, 1776859, 0, 2624, false`; `UpgradeReader.temporary` read `active`. **Confirmed.** | No gate treats the API as unconfirmed. An active oil or stone still makes a hand comparison partial because its value is not modeled, not because of the API. |
+| Unmapped `GetItemStats` keys | `NATURE_RESISTANCE` with `RESISTANCE3_NAME`, `FIRE_RESISTANCE` with `RESISTANCE2_NAME` (same value, two keys), `ATTACK_POWER_VS_HUMANOID`. | Mapped as known stats with no weight (engine 8): an item that carries them is no longer partial. |
+| Shield block value | Not a `GetItemStats` key; the tooltip shows "33 Block" (1203) and "40 Block" (12602) with `SHIELD_BLOCK_TEMPLATE` = "%s Block". | `UpgradeReader` parses the template (either `%s` or `%d`) on shields when the stat is absent. |
+| Price addons | World of Tools present (`WorldOfToolsDB` store found), Auctionator absent; modern `C_AuctionHouse` functions present, `QueryAuctionItems` and `GetMerchantItemInfo` absent. | `AuctionPrices.lua` reads World of Tools and its own readings; Auctionator is used only when loaded. |
+
 ## Recipe exchange
 
 | Capability | Forever 1.60.1.71139 source | Verification and fallback |

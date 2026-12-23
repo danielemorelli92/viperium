@@ -1892,14 +1892,17 @@ test("rating fallbacks and cache provenance survive level changes through compar
     equal(#inventory(802), 1)
     equal(check(802, false).delta, initial.delta)
     equal(factorReads, 2)
-    -- A different-level remote has no coherent dedicated build, no local
-    -- conversion, and the fallback's changed weighted rating is diagnostic.
+    -- A different-level remote has no coherent dedicated build and no local
+    -- conversion: ratings use the level-60 table (engine 8), and only the
+    -- unknown current hit percentage keeps a hit change diagnostic.
     local beforeLevels, beforeFactors = levelReads, factorReads
     local other = check(802, true, remote.guid)
     equal(other.buildStatus, "unverified-remote")
-    equal(other.ratingFactors, nil)
+    equal(other.ratingFactors.hit, 0.1)
+    equal(other.ratingPartial, false)
+    equal(other.capUnknown, true)
     equal(#service:recipients(802), 0)
-    equal(check(803, false, remote.guid).ratingFactors, nil)
+    equal(check(803, false, remote.guid).ratingFactors.hit, 0.1)
     equal(#service:recipients(803), 1)
     equal(levelReads, beforeLevels)
     equal(factorReads, beforeFactors)
@@ -1911,12 +1914,14 @@ test("rating fallbacks and cache provenance survive level changes through compar
 
     local held = assert(service:loadout(member))
     nativeLevel, hit = 40, 4
-    local lagging = check(802, true)
-    equal(lagging.ratingFactors.hit, nil)
+    -- While the roster lags the client the level-60 table converts.
+    local lagging = check(802, false)
+    equal(lagging.ratingFactors.hit, 0.1)
     equal(factorReads, beforeFactors)
-    equal(#inventory(802), 0)
+    equal(#inventory(802), 1)
+    -- A held loadout loses its client conversions and its cap state.
     local stale = assert(service:measure(802, held))
-    assert(stale.ratingPartial and not Upgrade.isRecommendation(stale))
+    assert(stale.capUnknown and not Upgrade.isRecommendation(stale))
     check(803, false)
     member.level = 40
     local nextLevel = check(802, false)
@@ -1930,28 +1935,29 @@ test("rating fallbacks and cache provenance survive level changes through compar
     local prepared = newHeld.comparisonEvidence.prepared
     service:invalidateEligibility()
     local invalidated = assert(service:measure(802, newHeld))
-    assert(invalidated.ratingPartial)
+    assert(invalidated.capUnknown)
     assert(newHeld.comparisonEvidence.prepared ~= prepared)
     equal(cachedResult.context.ratingFactors.hit, 0.04)
-    equal(invalidated.context.ratingFactors, nil)
+    equal(invalidated.context.ratingFactors.hit, 0.1)
     assert(cachedResult.contextFingerprint ~= invalidated.contextFingerprint)
     equal(check(802, false).ratingFactors.hit, 0.04)
     equal(factorReads, beforeFactors + 4)
 
-    -- Missing/invalid factors remain absent, including a partial cache with a
-    -- valid crit conversion. The raw delta may be positive on either side.
+    -- A missing or invalid client factor is the level-60 one, next to a valid
+    -- client crit conversion. Expertise stays partial: this fixture client
+    -- does not answer GetExpertise, so its cap state is unknown.
     for _, invalid in ipairs({ false, 0, -1, 0 / 0, math.huge, "10" }) do
         hit = invalid
         service:invalidateEligibility()
-        local absent = check(802, true)
-        equal(absent.ratingFactors.hit, nil)
+        local absent = check(802, false)
+        equal(absent.ratingFactors.hit, 0.1)
         equal(absent.ratingFactors.crit, 0.05)
-        equal(#inventory(802), 0)
-        check(804, true)
+        equal(#inventory(802), 1)
+        check(804, false)
         check(803, false)
         check(805, false)
         check(806, true)
-        check(807, true)
+        check(807, false)
         local validOther = check(809, false)
         assert(math.abs(validOther.changes.crit.points - 2.8) < 1e-9)
         equal(#inventory(803), 1)
@@ -1959,28 +1965,29 @@ test("rating fallbacks and cache provenance survive level changes through compar
     end
     hit = nil
     service:invalidateEligibility()
-    check(802, true)
+    check(802, false)
     local conversion = api.GetCombatRatingBonusForCombatRatingValue
     api.GetCombatRatingBonusForCombatRatingValue = nil
     service:invalidateEligibility()
-    equal(check(807, true).ratingFactors.crit, nil)
+    equal(check(807, false).ratingFactors.crit, 1 / 14)
     api.GetCombatRatingBonusForCombatRatingValue = conversion
     hit = 4
     api.CR_HIT_MELEE = nil
     service:invalidateEligibility()
-    check(802, true)
+    -- Without CR_HIT_MELEE the current hit percentage is unreadable too.
+    equal(check(802, true).capUnknown, true)
     api.CR_HIT_MELEE = 6
     service:invalidateEligibility()
     check(802, false)
     beforeFactors = factorReads
     for _, invalidLevel in ipairs({ false, 0, -1, 39.5, 0 / 0, "40" }) do
         nativeLevel = invalidLevel
-        check(802, true)
+        check(802, false)
         check(803, false)
         equal(factorReads, beforeFactors)
     end
     nativeLevel = nil
-    check(802, true)
+    check(802, false)
     check(803, false)
     equal(factorReads, beforeFactors)
     nativeLevel = 40
@@ -1988,7 +1995,7 @@ test("rating fallbacks and cache provenance survive level changes through compar
     equal(factorReads, beforeFactors + 2)
     -- A level change during the native sampling batch invalidates the batch.
     nativeLevel, member.level, changeDuringRead = 39, 39, true
-    equal(check(802, true).ratingFactors.hit, nil)
+    equal(check(802, false).ratingFactors.hit, 0.1)
     equal(service.ratingLevel, nil)
     changeDuringRead, member.level = false, 40
     check(802, false)
@@ -1996,18 +2003,22 @@ test("rating fallbacks and cache provenance survive level changes through compar
     profile.equipment.NeckSlot = row(808)
     service:invalidateEligibility()
     hit = nil
-    check(802, true)
+    -- The level-60 table converts the rating the client no longer answers.
+    check(802, false)
     profile.equipment.NeckSlot = { id = false, observedAt = at }
-    check(802, true)
+    check(802, false)
     profile.equipment.NeckSlot = nil
     equal(service:compare(802), nil)
-    -- Keep the complete positive replacement even when a raw rating estimate
-    -- on the other ring would have a higher but nonconclusive numerical delta.
+    -- Keep the complete positive replacement even when a capped rating
+    -- estimate on the other ring (current hit unreadable) would have a
+    -- higher but nonconclusive numerical delta.
+    api.GetHitModifier = nil
+    service:invalidateEligibility()
     profile.equipment.Finger0Slot, profile.equipment.Finger1Slot = row(810), row(811)
     local selected = check(812, false)
     equal(selected.slot, "Finger0Slot")
     equal(selected.partialAlternative.slot, "Finger1Slot")
-    equal(selected.partialAlternative.ratingPartial, true)
+    equal(selected.partialAlternative.capUnknown, true)
     assert(selected.partialAlternative.delta > selected.delta)
     equal(#inventory(812), 1)
 end)
@@ -5630,6 +5641,287 @@ test("a held loadout drops its hit cap state when the rating conversions change"
     equal(stale.caps.hit, nil)
     equal(stale.capUnknown, true)
     equal(stale.deltaPartial, true)
+end)
+
+-- Forever probe of 3.2.1 (client 1.60.1.71619, level-50 Tauren Feral Druid).
+-- The GetItemStats keys below are the probe's; the probe gives only the
+-- defense rating of the two rings, so their Stamina is a fixture value.
+local probeItems = {
+    shoulder = {
+        17749,
+        "INVTYPE_SHOULDER",
+        2,
+        {
+            ITEM_MOD_NATURE_RESISTANCE_SHORT = 10,
+            RESISTANCE3_NAME = 10,
+            ITEM_MOD_AGILITY_SHORT = 15,
+            RESISTANCE0_NAME = 111,
+            ITEM_MOD_STAMINA_SHORT = 9,
+        },
+    },
+    back = {
+        17739,
+        "INVTYPE_CLOAK",
+        1,
+        {
+            NATURE_RESISTANCE = 10,
+            RESISTANCE3_NAME = 10,
+            RESISTANCE0_NAME = 37,
+            STAMINA = 12,
+        },
+    },
+    neck = {
+        274385,
+        "INVTYPE_NECK",
+        0,
+        {
+            ITEM_MOD_ATTACK_POWER_VS_HUMANOID_SHORT = 6,
+            ITEM_MOD_ATTACK_POWER_SHORT = 6,
+            ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = 3,
+            ITEM_MOD_STAMINA_SHORT = 10,
+        },
+    },
+    ring1 = { 274642, "INVTYPE_FINGER", 0, { DEFENSE_SKILL_RATING = 3, STAMINA = 6 } },
+    ring2 = { 275045, "INVTYPE_FINGER", 0, { DEFENSE_SKILL_RATING = 3, STAMINA = 5 } },
+}
+
+local function probeWorld(name, level, before)
+    local world = World.new()
+    local player = world:player(name, 1)
+    player.classID, player.level = 11, level
+    local extra = before and before(world)
+    local core = world:connect(player)
+    world:step(4)
+    local items, weaker = {}, {}
+    for key, spec in pairs(probeItems) do
+        local id, slot, subclass, stats = spec[1], spec[2], spec[3], spec[4]
+        items[id] = entry(id, 45, stats, { slot = slot, subclass = subclass })
+        -- A weaker worn piece in the same slot (one Stamina).
+        local worn = 900000 + id % 100000
+        items[worn] = entry(worn, 30, { STAMINA = 1 }, { slot = slot, subclass = subclass })
+        weaker[key] = worn
+    end
+    itemAPI(core, items)
+    core.platform.api.Enum.ItemArmorSubclass = { Generic = 0, Cloth = 1, Leather = 2, Mail = 3, Plate = 4 }
+    local at = core.platform:serverTime()
+    local function row(id)
+        return { id = id, link = items[id].link, observedAt = at, linkObservedAt = at }
+    end
+    local profile = seed(core, weaker.shoulder)
+    profile.equipment = {
+        ShoulderSlot = row(weaker.shoulder),
+        BackSlot = row(weaker.back),
+        NeckSlot = row(weaker.neck),
+        Finger0Slot = row(weaker.ring1),
+        Finger1Slot = row(weaker.ring2),
+    }
+    profile.combat = { role = "DAMAGER", primary = 2, observedAt = at, skills = {} }
+    core.upgrades:dirty(true)
+    return world, core, items, row, at, extra
+end
+
+test("probe 3.2.1: resistances and attack power against humanoids are known, unweighted stats", function()
+    local _, core = probeWorld("ProbeReader", 50)
+    local reader = addon.UpgradeReader
+    for key, spec in pairs(probeItems) do
+        local item = assert(reader.item(core.platform, tostring(spec[1])), key)
+        equal(item.partialStats, false)
+        equal(item.partial, false)
+    end
+    local shoulder = assert(reader.item(core.platform, "17749"))
+    equal(shoulder.stats.natureResistance, 10)
+    equal(shoulder.statData.natureResistance.aliases.RESISTANCE3_NAME, 10)
+    equal(shoulder.statData.natureResistance.aliases.ITEM_MOD_NATURE_RESISTANCE_SHORT, 10)
+    equal(shoulder.stats.agility, 15)
+    equal(assert(reader.item(core.platform, "17739")).stats.natureResistance, 10)
+    local neck = assert(reader.item(core.platform, "274385"))
+    equal(neck.stats.attackPowerVsHumanoid, 6)
+    equal(neck.stats.attackPower, 6)
+    equal(neck.stats.defense, 3)
+    for index, school in ipairs({ "HOLY", "FIRE", "NATURE", "FROST", "SHADOW", "ARCANE" }) do
+        local stat = school:lower() .. "Resistance"
+        equal(reader.statName(school .. "_RESISTANCE"), stat)
+        equal(reader.statName("ITEM_MOD_" .. school .. "_RESISTANCE_SHORT"), stat)
+        equal(reader.statName("RESISTANCE" .. index .. "_NAME"), stat)
+    end
+    equal(reader.statName("RESISTANCE0_NAME"), "armor")
+    equal(reader.statName("ATTACK_POWER_VS_UNDEAD"), "attackPowerVsUndead")
+    equal(reader.statName("ITEM_MOD_ATTACK_POWER_VS_BEAST_SHORT"), "attackPowerVsBeast")
+    -- School spell damage stays deliberately unknown (class-specific value).
+    equal(reader.statName("ITEM_MOD_FIRE_DAMAGE_DONE_SHORT"), nil)
+    -- The green "Equip:" line of conditional attack power is that stat, not
+    -- an unscored effect.
+    local undead = entry(960010, 40, { ATTACK_POWER_VS_UNDEAD = 9, STAMINA = 4 }, {
+        slot = "INVTYPE_NECK",
+        subclass = 0,
+        lines = { { type = 45, leftText = "Equip: +9 Attack Power when fighting Undead." } },
+    })
+    itemAPI(core, { [960010] = undead })
+    local read = assert(reader.item(core.platform, "960010"))
+    equal(read.stats.attackPowerVsUndead, 9)
+    equal(read.partial, false)
+    equal(#read.effects, 0)
+end)
+
+test("probe 3.2.1: a level-50 Feral scores the probe items normally in Cat and Bear", function()
+    local _, core = probeWorld("ProbeFeral", 50)
+    local service = core.upgrades
+    for _, mode in ipairs({ "physical", "TANK" }) do
+        for key, spec in pairs(probeItems) do
+            local result = assert(service:compare(spec[1], nil, mode), key .. " " .. mode)
+            assert(result.delta > 0, key .. " " .. mode)
+            equal(result.deltaPartial, false)
+            equal(result.ratingPartial, false)
+            equal(result.item.partial, false)
+            for _, stat in ipairs({ "natureResistance", "attackPowerVsHumanoid" }) do
+                local line = result.changes[stat]
+                if line then
+                    equal(line.points, 0)
+                    assert(line.delta > 0)
+                end
+            end
+        end
+        equal(service:compare(17749, nil, mode).changes.natureResistance.delta, 10)
+        equal(service:compare(274385, nil, mode).changes.attackPowerVsHumanoid.delta, 6)
+    end
+    -- Bear values the rings' and neck's defense rating with its sourced weight.
+    local ring = assert(service:compare(274642, nil, "TANK"))
+    assert(math.abs(ring.changes.defense.points - 3 * 1.77) < 1e-9)
+    -- The labels exist for the detail.
+    equal(addon.L.upgradeStats.natureResistance, "Resistenza alla Natura")
+    assert(addon.L.upgradeStats.attackPowerVsHumanoid)
+    for _, stat in ipairs(addon.Upgrade.unweightedStats) do
+        assert(addon.L.upgradeStats[stat], stat)
+    end
+    for _, stat in ipairs({ "hit", "crit", "haste", "dodge", "expertise", "parry", "blockRating" }) do
+        assert(addon.L.upgradeRatingStats[stat], stat)
+    end
+end)
+
+test("probe 3.2.1: a remote member below level 60 converts ratings with the level-60 table", function()
+    local _, core, items, row, at, remote = probeWorld("ProbeLocal", 50, function(world)
+        local remote = world:player("ProbeRemote", 2)
+        remote.classID, remote.level = 1, 45
+        return remote
+    end)
+    items[960001] = entry(960001, 40, { STRENGTH = 5, CRIT_RATING = 14, HIT_RATING = 10 }, {
+        slot = "INVTYPE_NECK",
+        subclass = 0,
+    })
+    items[960002] = entry(960002, 30, { STRENGTH = 5 }, { slot = "INVTYPE_NECK", subclass = 0 })
+    local received = addon.Store.remoteProfile(core.guild, remote.guid, true)
+    received.equipment = { NeckSlot = row(960002) }
+    received.combat = { role = "DAMAGER", primary = 1, observedAt = at, skills = {} }
+    core.upgrades:dirty(true)
+    local result = assert(core.upgrades:compare(960001, remote.guid))
+    equal(result.scale, "physical")
+    equal(result.ratingFactors.crit, 1 / 14)
+    equal(result.ratingFactors.hit, 1 / 10)
+    equal(result.ratingPartial, false)
+    -- One crit percent at the Warrior's 13.44 per 1%.
+    assert(math.abs(result.changes.crit.points - 0.96 * 14) < 1e-9)
+    -- The current hit of another member is unknown: only the capped stat stays open.
+    equal(result.capUnknown, true)
+    items[960003] = entry(
+        960003,
+        40,
+        { STRENGTH = 5, CRIT_RATING = 14 },
+        { slot = "INVTYPE_NECK", subclass = 0 }
+    )
+    local crit = assert(core.upgrades:compare(960003, remote.guid))
+    equal(crit.ratingPartial, false)
+    equal(crit.capUnknown, false)
+    equal(crit.deltaPartial, false)
+end)
+
+test("probe 3.2.1: the shield block value is read from a '%s Block' tooltip line", function()
+    local world = World.new()
+    local core = world:connect(world:player("ProbeShield", 1))
+    itemAPI(core, {
+        [1203] = entry(1203, 30, { RESISTANCE0_NAME = 1867, STAMINA = 15, STRENGTH = 6 }, {
+            slot = "INVTYPE_SHIELD",
+            subclass = 6,
+            lines = { { type = 0, leftText = "33 Block" } },
+        }),
+        [12602] = entry(12602, 30, {
+            FIRE_RESISTANCE = 8,
+            RESISTANCE2_NAME = 8,
+            DEFENSE_SKILL_RATING = 10,
+            RESISTANCE0_NAME = 2153,
+            STAMINA = 7,
+        }, { slot = "INVTYPE_SHIELD", subclass = 6, lines = { { type = 0, leftText = "40 Block" } } }),
+    })
+    core.platform.api.SHIELD_BLOCK_TEMPLATE = "%s Block"
+    local reader = addon.UpgradeReader
+    local plain = assert(reader.item(core.platform, "1203"))
+    equal(plain.stats.blockValue, 33)
+    equal(plain.statData.blockValue.source, "C_TooltipInfo.GetHyperlink")
+    equal(addon.Upgrade.shieldBlockValue(plain), 33)
+    local fire = assert(reader.item(core.platform, "12602"))
+    equal(fire.stats.blockValue, 40)
+    equal(fire.stats.fireResistance, 8)
+    equal(fire.partialStats, false)
+end)
+
+test("defense flag: Bear and Warrior tank value defense as avoidance only when enabled", function()
+    local function tank(classID, mode)
+        return assert(
+            Upgrade.context(
+                { classID = classID, level = 50 },
+                { combat = { role = "TANK" }, talents = { values = {} } },
+                nil,
+                false,
+                mode
+            )
+        )
+    end
+    local item = gear(40, "INVTYPE_NECK", { defense = 10 })
+    local base = { NeckSlot = false }
+    local function defense(context)
+        return assert(Upgrade.compare(item, base, context)).changes.defense.points
+    end
+    equal(Upgrade.defensePerPoint, nil)
+    local bear, warrior, paladin = tank(11), tank(1), tank(2)
+    equal(bear.scale, "feralBear")
+    equal(warrior.scale, "TANK")
+    -- Off: the sourced per-rating weights.
+    assert(math.abs(defense(bear) - 17.7) < 1e-9)
+    assert(math.abs(defense(warrior) - 10) < 1e-9)
+    assert(math.abs(defense(paladin) - 10.5) < 1e-9)
+    equal(bear.defenseModel, nil)
+    local cat = tank(11, "physical")
+    equal(cat.weights.defense, nil)
+    -- On: 0.04% per point of each avoidance the model can use.
+    Upgrade.defensePerPoint = { miss = 0.04, dodge = 0.04, parry = 0.04, block = 0.04, critTaken = 0.04 }
+    local ok, err = pcall(function()
+        bear, warrior, paladin, cat = tank(11), tank(1), tank(2), tank(11, "physical")
+        -- Bear: miss and dodge at 2.2 per 1%; no parry or block.
+        assert(math.abs(defense(bear) - 10 * 0.04 * 2.2 * 2) < 1e-9)
+        equal(bear.defenseModel.parts.parry, nil)
+        equal(bear.defenseModel.parts.block, nil)
+        -- Crit reduction has no sourced weight yet.
+        equal(bear.defenseModel.parts.critTaken, nil)
+        -- Warrior: miss, dodge, parry (16.8 per 1% each) and block (5.6).
+        assert(math.abs(defense(warrior) - 10 * 0.04 * (16.8 * 3 + 5.6)) < 1e-9)
+        assert(math.abs(warrior.defenseModel.parts.block - 0.04 * 5.6) < 1e-9)
+        -- Paladin: dodge 0.88, parry 0.7, block 1.12 per rating.
+        local expected = 0.04 * (0.88 * 12 * 2 + 0.7 * 15 + 1.12 * 5)
+        assert(math.abs(defense(paladin) - 10 * expected) < 1e-9)
+        equal(cat.weights.defense, nil)
+        -- Natural Reaction raises dodge, not the miss share.
+        local reaction = assert(
+            Upgrade.context(
+                { classID = 11, level = 50 },
+                { combat = { role = "TANK" }, talents = { values = { { spellID = 417051, rank = 5 } } } }
+            )
+        )
+        assert(math.abs(reaction.defenseModel.parts.miss - 0.04 * 2.2) < 1e-9)
+        assert(math.abs(reaction.defenseModel.parts.dodge - 0.04 * 2.2 * 1.15) < 1e-9)
+    end)
+    Upgrade.defensePerPoint = nil
+    if not ok then
+        error(err, 0)
+    end
 end)
 
 return function(render, renderShield, renderMutilate, renderStrider)

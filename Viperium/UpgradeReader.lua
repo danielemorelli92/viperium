@@ -50,6 +50,34 @@ local statNames = {
     DAMAGE_PER_SECOND = "weaponDps",
 }
 
+-- Magic resistances come as a school name and as RESISTANCEn_NAME with the
+-- same value (Forever probe, 1.60.1.71619: 17749 NATURE_RESISTANCE:10 and
+-- RESISTANCE3_NAME:10; 12602 FIRE_RESISTANCE:8 and RESISTANCE2_NAME:8). They
+-- matter only in some encounters: known stats with no weight in any role,
+-- so an item that carries one is no longer partial.
+for index, school in ipairs({ "holy", "fire", "nature", "frost", "shadow", "arcane" }) do
+    local stat = school .. "Resistance"
+    statNames[school:upper() .. "_RESISTANCE"] = stat
+    statNames["RESISTANCE" .. index .. "_NAME"] = stat
+end
+
+-- Attack power against one creature type (probe: neck 274385 carries
+-- ATTACK_POWER_VS_HUMANOID:6). No source values it for a role, so it is a
+-- known stat with no weight, kept apart from the general attack power.
+local creatureTypes = {
+    BEAST = "Beast",
+    DEMON = "Demon",
+    DRAGONKIN = "Dragonkin",
+    ELEMENTAL = "Elemental",
+    GIANT = "Giant",
+    HUMANOID = "Humanoid",
+    MECHANICAL = "Mechanical",
+    UNDEAD = "Undead",
+}
+for key, name in pairs(creatureTypes) do
+    statNames["ATTACK_POWER_VS_" .. key] = "attackPowerVs" .. name
+end
+
 --- The canonical stat a GetItemStats key maps to, or nil (Diagnostica).
 function Reader.statName(key)
     if type(key) ~= "string" then
@@ -117,12 +145,25 @@ local function numeric(value, low, high)
     return type(value) == "number" and value >= low and value <= high
 end
 
+-- Percent per rating point, read from the client. Melee keys are the
+-- scoring stats; ranged and spell conversions keep their own keys and
+-- Upgrade.applyRatingFactors picks the kind the model scores. The 3.2.1
+-- probe (1.60.1.71619, level 50) read the level-60 table for every one of
+-- them, melee, ranged and spell alike.
 local ratingGlobals = {
     dodge = "CR_DODGE",
+    parry = "CR_PARRY",
+    blockRating = "CR_BLOCK",
     hit = "CR_HIT_MELEE",
     crit = "CR_CRIT_MELEE",
     haste = "CR_HASTE_MELEE",
     expertise = "CR_EXPERTISE",
+    rangedHit = "CR_HIT_RANGED",
+    rangedCrit = "CR_CRIT_RANGED",
+    rangedHaste = "CR_HASTE_RANGED",
+    spellHit = "CR_HIT_SPELL",
+    spellCrit = "CR_CRIT_SPELL",
+    spellHaste = "CR_HASTE_SPELL",
 }
 
 function Reader.ratingFactors(platform)
@@ -139,10 +180,12 @@ function Reader.ratingFactors(platform)
     return factors
 end
 
--- Defense, parry and block rating are not scored yet: no sourced weight for
--- defense and no client conversion was confirmed on Forever. This readout
--- only reports what the client answers, for Diagnostica, so the owner can
--- check the numbers in game before they feed any score.
+-- What the client answers about defense, parry and block, for Diagnostica.
+-- The 3.2.1 probe (1.60.1.71619) read CR_DEFENSE_SKILL per100 = 100 (one
+-- rating is one defense point) but GetCombatRating = 0 with 9 rating worn,
+-- and UnitDefense is missing from that client: the skill pair below stays NA
+-- there. Defense keeps its sourced per-rating weight until the pending
+-- in-game test confirms what a point gives (Upgrade.defensePerPoint).
 local defenseGlobals = {
     { "defense", "CR_DEFENSE_SKILL" },
     { "parry", "CR_PARRY" },
@@ -337,6 +380,12 @@ local equipLineStats = {
     blockValue = true,
     mana = true,
 }
+-- "Equip: +N Attack Power when fighting <creatures>." is that stat too.
+for _, stat in pairs(statNames) do
+    if stat:find("^attackPowerVs") then
+        equipLineStats[stat] = true
+    end
+end
 
 -- Whether every number of an "Equip:" line is the value of a known equip
 -- stat read from GetItemStats.

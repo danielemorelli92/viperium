@@ -3124,4 +3124,34 @@ addon.L = {
     raceHudStake = "in palio %s Scaglie",
     -- Per me loading (3.2.2)
     upgradePersonalPartialEmpty = "Nessuna miglioria per ora · %d oggetti letti",
+    -- Scoring from the Forever probe (3.2.2)
+    upgradeProbeStats = {
+        holyResistance = "Resistenza al Sacro",
+        fireResistance = "Resistenza al Fuoco",
+        natureResistance = "Resistenza alla Natura",
+        frostResistance = "Resistenza al Gelo",
+        shadowResistance = "Resistenza all’Ombra",
+        arcaneResistance = "Resistenza all’Arcano",
+        attackPowerVsHumanoid = "Potenza d’attacco contro umanoidi",
+        attackPowerVsBeast = "Potenza d’attacco contro bestie",
+        attackPowerVsDemon = "Potenza d’attacco contro demoni",
+        attackPowerVsDragonkin = "Potenza d’attacco contro dragoidi",
+        attackPowerVsElemental = "Potenza d’attacco contro elementali",
+        attackPowerVsGiant = "Potenza d’attacco contro giganti",
+        attackPowerVsMechanical = "Potenza d’attacco contro meccanici",
+        attackPowerVsUndead = "Potenza d’attacco contro non morti",
+    },
+    upgradeProbeRatingStats = {
+        expertise = "Perizia",
+        parry = "Probabilità di parata",
+        blockRating = "Probabilità di blocco",
+    },
 }
+
+-- The probe labels join the stat tables the comparison views read.
+for key, label in pairs(addon.L.upgradeProbeStats) do
+    addon.L.upgradeStats[key] = label
+end
+for key, label in pairs(addon.L.upgradeProbeRatingStats) do
+    addon.L.upgradeRatingStats[key] = label
+end
