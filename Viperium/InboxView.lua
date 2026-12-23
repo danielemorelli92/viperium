@@ -50,15 +50,24 @@ local function ago(at, now)
     return L.noticeDaysAgo:format(math.floor(minutes / 1440))
 end
 
-function View.new(core, frame, heading, open)
+-- The bell opens the inbox as a page of its own (fixed = "inbox", with a
+-- button to the options); Impostazioni › Notifiche shows only the options
+-- (fixed = "settings").
+function View.new(core, frame, heading, open, fixed, openSettings)
     local sizes = Theme.sizes
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -sizes.gap)
     pane:SetHeight(330)
-    local self = setmetatable(
-        { core = core, frame = frame, pane = pane, page = 1, cards = {}, mode = "inbox", preferences = {} },
-        View
-    )
+    local self = setmetatable({
+        core = core,
+        frame = frame,
+        pane = pane,
+        page = 1,
+        cards = {},
+        mode = fixed or "inbox",
+        fixed = fixed,
+        preferences = {},
+    }, View)
     self.modes = Theme.segmented(pane, {
         { "inbox", L.noticeInbox },
         { "settings", L.noticeSettings },
@@ -67,6 +76,11 @@ function View.new(core, frame, heading, open)
         self:refresh()
     end)
     self.modes:SetPoint("TOPLEFT")
+    self.modes:SetShown(not fixed)
+    if fixed == "inbox" and openSettings then
+        self.optionsButton = Theme.actionButton(pane, "secondary", L.noticeOptionsOpen, 180, openSettings, 32)
+        self.optionsButton:SetPoint("TOPLEFT", 0, -1)
+    end
     self.filter = Theme.actionButton(pane, "secondary", "", 150, function()
         self.unreadOnly = not self.unreadOnly
         self.page = 1
@@ -149,7 +163,7 @@ function View.new(core, frame, heading, open)
     -- Preferences: the categories table and the style panel in one scroll,
     -- side by side when there is room.
     local settingsPanel = CreateFrame("Frame", nil, pane)
-    settingsPanel:SetPoint("TOPLEFT", 0, -34 - sizes.gap)
+    settingsPanel:SetPoint("TOPLEFT", 0, fixed == "settings" and 0 or -34 - sizes.gap)
     settingsPanel:SetPoint("BOTTOMRIGHT")
     self.settingsPanel = settingsPanel
     local scroll = CreateFrame("ScrollFrame", nil, settingsPanel, "UIPanelScrollFrameTemplate")
@@ -308,7 +322,8 @@ end
 -- is short of room.
 function View:layoutToolbar(width)
     local buttons = { self.filter, self.markRead }
-    local room = width - (self.modes:GetWidth() or 0) - 16
+    local left = self.optionsButton or self.modes
+    local room = width - (left:GetWidth() or 0) - 16
     local total = 8
     for _, control in ipairs(buttons) do
         total = total + math.ceil(Theme.textWidth(control.label, 8)) + 28
