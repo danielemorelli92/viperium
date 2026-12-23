@@ -512,7 +512,7 @@ print("PASS explicit non-contiguous selections, one stock subtraction, unknown a
 
 local nativeSource = arg[3]
 if nativeSource then
-    local build, combat, learned = "71542", false, true
+    local build, combat, learned, version = "71542", false, true, "1.60.1"
     local open, selected, response, openings = false, nil, nil, 0
     local trades = core.platform.api.C_TradeSkillUI or {}
     C_TradeSkillUI = trades
@@ -546,7 +546,7 @@ if nativeSource then
     api.ProfessionsUtil = ProfessionsUtil
     api.C_TradeSkillUI = trades
     api.WOW_PROJECT_ID = addon.project
-    api.GetBuildInfo = function() return "1.60.1", build end
+    api.GetBuildInfo = function() return version, build end
     api.InCombatLockdown = function() return combat end
     bags[4291] = 0
 
@@ -558,7 +558,15 @@ if nativeSource then
     build = "71427"
     view = enter(saved)
     assert(not view.nativeRecipe.shown)
-    build = "71542"
+    -- Verified on 1.60.1.71542: later builds of the same client keep the
+    -- shortcut, another client version does not.
+    build = "71619"
+    view = enter(saved)
+    assert(view.nativeRecipe.shown)
+    version = "1.60.2"
+    view = enter(saved)
+    assert(not view.nativeRecipe.shown)
+    version, build = "1.60.1", "71542"
     view = enter(saved)
     assert(view.nativeRecipe.shown)
     combat = true

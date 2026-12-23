@@ -429,9 +429,9 @@ test("U17 Arcane Mind changes Intellect advice without converting mana or spell 
     local node = { ID = 105800, activeRank = 2, activeEntry = { entryID = 130529 } }
     player.talentConfigs = { { nodeIDs = { 105800 }, nodes = { [105800] = node } } }
     local core = world:connect(player)
-    local api, build = core.platform.api, "71346"
+    local api, build, version = core.platform.api, "71346", "1.60.1"
     api.GetBuildInfo = function()
-        return "1.60.1", build
+        return version, build
     end
     api.C_Traits.GetEntryInfo = function(_, id)
         return id == 130529 and { definitionID = 135330 } or nil
@@ -474,6 +474,13 @@ test("U17 Arcane Mind changes Intellect advice without converting mana or spell 
     verify(0.1, 44, 1207)
     equal(assert(service:compare(1207, nil, "caster")).arcaneMindIntellectRatio, nil)
     build = "71309"
+    service:dirty(true)
+    verify(nil, 40, 1208)
+    -- A later build of the verified 1.60.1 client keeps the talent; another client does not.
+    build = "71619"
+    service:dirty(true)
+    verify(0.1, 44, 1207)
+    version = "1.60.2"
     service:dirty(true)
     verify(nil, 40, 1208)
 end)

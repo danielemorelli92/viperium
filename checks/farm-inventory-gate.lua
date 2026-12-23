@@ -553,7 +553,7 @@ if arg[2] == "guidami-world-map" then
         hooks = hooks + 1
         target[method] = callback
     end
-    core.build = {project = addon.project, build = "71542"}
+    core.build = {project = addon.project, version = "1.60.1", build = "71542"}
     ui:refreshGuidamiWorldMap(view)
     assert(not ui.guidamiWorldMap)
     api.WorldMapFrame = map
@@ -575,10 +575,18 @@ if arg[2] == "guidami-world-map" then
     callbacks.WorldMapOnShow()
     assert(indicator:IsShown())
 
-    core.build.build = "71543"
+    -- Verified on 1.60.1.71542: an earlier build or another client hides
+    -- the layer, a later build of the same client keeps it.
+    core.build.build = "71541"
     ui:refreshGuidamiWorldMap(view)
     assert(not indicator:IsShown() and farm.mapButtons[1]:IsShown() and zone.frame:IsShown())
-    core.build.build = "71542"
+    core.build.build = "71619"
+    ui:refreshGuidamiWorldMap(view)
+    assert(indicator:IsShown())
+    core.build.version = "1.60.2"
+    ui:refreshGuidamiWorldMap(view)
+    assert(not indicator:IsShown())
+    core.build.version, core.build.build = "1.60.1", "71542"
     wardrobe[0][1].stackCount = 101
     core.private:dirty("bags")
     tick()
@@ -847,7 +855,7 @@ if arg[2] == "guidami-vendor" then
     tick()
     expectVendor("Tamar", "Orgrimmar", "450 rame per pezzo")
     assert(view.farmDiagnostic.vendor.x == 0.630 and view.farmDiagnostic.vendor.y == 0.452)
-    core.build = {project = addon.project, build = "71542"}
+    core.build = {project = addon.project, version = "1.60.1", build = "71542"}
     local mapFrame, container, canvas = frame(), frame(), frame()
     local canvasLeft, shownMap = 0, 1454
     local function noop() end

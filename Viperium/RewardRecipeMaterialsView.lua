@@ -181,11 +181,13 @@ local function guardianOpener(platform)
     then
         return nil
     end
-    local build = platform:read(function()
+    local client = { version = platform:read(api.GetBuildInfo) }
+    client.build = platform:read(function()
         local _, value = api.GetBuildInfo()
         return value
     end)
-    if tostring(build) == "71542" then
+    -- Verified on 1.60.1.71542; later builds of the same client keep it.
+    if addon.buildAtLeast(client, "1.60.1", 71542) then
         return professions.OpenProfessionFrameToRecipe
     end
 end

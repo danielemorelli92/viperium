@@ -444,7 +444,8 @@ local function applyLocalAttributeTalent(context, platform, real)
         return
     end
     local client = platform:build()
-    if client.version ~= "1.60.1" or client.build ~= "71346" then
+    -- Verified on 1.60.1.71346; later builds of the same client keep it.
+    if not addon.buildAtLeast(client, "1.60.1", 71346) then
         return
     end
     if kind == "attack" then
@@ -873,7 +874,8 @@ function Service:measure(input, loadout, manual, slotTrace)
         and build.classID == 3
     then
         local client = platform:build()
-        if client.version == "1.60.1" and client.build == "71346" then
+        -- Verified on 1.60.1.71346; later builds of the same client keep it.
+        if addon.buildAtLeast(client, "1.60.1", 71346) then
             for _, talent in ipairs(build.talents) do
                 if
                     talent.nodeID == 104981
@@ -889,7 +891,8 @@ function Service:measure(input, loadout, manual, slotTrace)
     end
     if result.mutilateDaggerWarning then
         local client = platform:build()
-        if client.version ~= "1.60.1" or client.build ~= "71346" then
+        -- Verified on 1.60.1.71346; later builds of the same client keep it.
+        if not addon.buildAtLeast(client, "1.60.1", 71346) then
             result.mutilateDaggerWarning = nil
         end
     end
@@ -902,7 +905,8 @@ function Service:measure(input, loadout, manual, slotTrace)
         and context.buildStatus == "committed"
     then
         local client = platform:build()
-        if client.version == "1.60.1" and client.build == "71346" and not platform:inCombat() then
+        -- Verified on 1.60.1.71346; later builds of the same client keep it.
+        if addon.buildAtLeast(client, "1.60.1", 71346) and not platform:inCombat() then
             result.activeFormSpellID = addon.ProfileReader.activeFormSpellID(platform)
         end
     end
@@ -915,7 +919,8 @@ function Service:measure(input, loadout, manual, slotTrace)
         and context.buildStatus == "committed"
     then
         local client = platform:build()
-        if client.version == "1.60.1" and client.build == "71346" then
+        -- Verified on 1.60.1.71346; later builds of the same client keep it.
+        if addon.buildAtLeast(client, "1.60.1", 71346) then
             result.mentalQuicknessPowerDelta = mentalQuicknessDelta(result, build)
         end
     end

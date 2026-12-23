@@ -456,7 +456,8 @@ function UI:refreshGuidamiWorldMap(professions)
         or not core:ready()
         or not build
         or build.project ~= addon.project
-        or tostring(build.build) ~= "71542"
+        -- Verified on 1.60.1.71542; later builds of the same client keep it.
+        or not addon.buildAtLeast(build, "1.60.1", 71542)
         or not professions
         or not professions.farmingEnabled
         or professions.owner ~= core.character

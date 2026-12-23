@@ -25,6 +25,22 @@ function addon.isInteger(value, minimum, maximum)
     return type(value) == "number" and value >= minimum and value <= maximum and value % 1 == 0
 end
 
+--- True on the same client version with a build at least `minimum`: data
+--- verified on one build of a client stays valid on its later builds.
+function addon.buildAtLeast(client, version, minimum)
+    if type(client) ~= "table" or client.version ~= version then
+        return false
+    end
+    local build = client.build
+    if type(build) == "number" then
+        build = tostring(build)
+    end
+    if type(build) ~= "string" or not build:match("^%d+$") then
+        return false
+    end
+    return tonumber(build) >= minimum
+end
+
 function addon.isGUID(value)
     return type(value) == "string" and #value <= 32 and value:match("^Player%-%d+%-%x+$") ~= nil
 end
