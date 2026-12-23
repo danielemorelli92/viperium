@@ -776,9 +776,12 @@ check(listed >= 3 and dungeons.maraudon and dungeons.sunkenTemple, "suggestions 
 
 -- Switch to the profiles chosen by hand and back -------------------------------------------
 --
--- A profile chosen by hand scores the same catalogue: switching shows at most
--- one short loading phase, never goes back to loading, reads no item again
--- and compares again only for a profile not seen before.
+-- A profile chosen by hand scores the same catalogue, weapons included, and
+-- the same other sources (journal quest rewards, artisan offers, guild
+-- listings): switching shows at most one short loading phase, never goes
+-- back to loading, reads no item again and compares again only for a
+-- profile not seen before. The activity scan keeps its own schedule in
+-- every profile; its comparisons are reported apart.
 local Reader = runtime.UpgradeReader
 local itemReads, compares, arrival = 0, 0, false
 do
@@ -803,13 +806,49 @@ do
         return compare(...)
     end
 end
+-- The comparisons the Per me scan makes (its memo misses), apart from those
+-- of the activity scan and of the item detail.
+local scanCompares = 0
+do
+    local measureItem = core.upgrades.measure
+    core.upgrades.measure = function(self, ...)
+        if self.inventoryMemo then
+            scanCompares = scanCompares + 1
+        end
+        return measureItem(self, ...)
+    end
+end
 local member = core.roster.members[core.character]
 local profilesByKey = {}
 for _, row in ipairs(view.buildProfiles(member)) do
     profilesByKey[row.key] = row
 end
+-- The rows of the list by source kind (catalogue groups count as "catalogue").
+local function sourceCounts()
+    local counts = {}
+    for _, page in ipairs(listPages()) do
+        for _, entry in ipairs(page) do
+            if not entry.section and not entry.heading then
+                local kind = entry.pilotSources and "catalogue" or entry.kind or "other"
+                counts[kind] = (counts[kind] or 0) + 1
+            end
+        end
+    end
+    local parts = {}
+    for kind, n in pairs(counts) do
+        parts[#parts + 1] = kind .. "=" .. n
+    end
+    table.sort(parts)
+    return table.concat(parts, " "), counts
+end
 local function switch(key)
-    local before = { reads = itemReads, compares = compares, scans = scans, requests = stats.requests }
+    local before = {
+        reads = itemReads,
+        compares = compares,
+        scanCompares = scanCompares,
+        scans = scans,
+        requests = stats.requests,
+    }
     if key then
         view:selectPersonalProfile(assert(profilesByKey[key], "no profile " .. key))
     else
@@ -832,6 +871,7 @@ local function switch(key)
         rows = shownRows(),
         reads = itemReads - before.reads,
         compares = compares - before.compares,
+        scanCompares = scanCompares - before.scanCompares,
         scans = scans - before.scans,
         requests = stats.requests - before.requests,
         cycles = switchCycles,
@@ -840,11 +880,25 @@ local function switch(key)
         firstList = firstList,
         selection = view.manualSelection,
     }
-    report[#report + 1] = ("switch %s: rows=%d reads=%d compares=%d scans=%d requests=%d cycles=%d phases=%s"):format(
+    local sources, counts = sourceCounts()
+    result.sources, result.weapons = counts, 0
+    for _, page in ipairs(listPages()) do
+        for _, entry in ipairs(page) do
+            local result_ = not entry.section and (entry.comparisonResult or entry.comparison)
+            local slot = result_ and result_.slot
+            if slot == "MainHandSlot" or slot == "SecondaryHandSlot" or slot == "RangedSlot" then
+                result.weapons = result.weapons + 1
+            end
+        end
+    end
+    report[#report + 1] = ("switch %s: rows=%d (%s, weapons %d) reads=%d compares=%d (scan %d) scans=%d requests=%d cycles=%d phases=%s"):format(
         result.key,
         result.rows,
+        sources,
+        result.weapons,
         result.reads,
         result.compares,
+        result.scanCompares,
         result.scans,
         result.requests,
         result.cycles,
@@ -866,18 +920,6 @@ local automatic = switch(nil)
 -- until a fresher result replaces them. Each event reports the item reads and
 -- comparisons it cost.
 local Presentation = runtime.ComparisonPresentation
--- The comparisons the Per me scan makes (its memo misses), apart from those
--- of the activity scan and of the item detail.
-local scanCompares = 0
-do
-    local measureItem = core.upgrades.measure
-    core.upgrades.measure = function(self, ...)
-        if self.inventoryMemo then
-            scanCompares = scanCompares + 1
-        end
-        return measureItem(self, ...)
-    end
-end
 local function partialMemo()
     local kept = 0
     for _, entry in pairs(view.inventory and view.inventory.memo or {}) do
@@ -984,6 +1026,19 @@ local talent = event("talent", function()
     fire("PLAYER_TALENT_UPDATE")
 end, 8)
 local sequence = { weaponSkill, defense, profession, equipment, bag, talent }
+-- The same events on a profile chosen by hand: its list, with weapons and
+-- the other sources, stays in place too.
+local bearLast = switch("model:feralBear")
+local manualSkill = event("manual weapon skill", function()
+    staves.rank = staves.rank + 1
+    fire("SKILL_LINES_CHANGED")
+end)
+local manualBag = event("manual bag update", function()
+    fire("BAG_UPDATE_DELAYED")
+end)
+local manualTalent = event("manual talent", function()
+    fire("PLAYER_TALENT_UPDATE")
+end, 8)
 if measure then
     print(table.concat(report, "\n"))
     os.exit(0)
@@ -999,7 +1054,10 @@ check(bear.selection and bear.selection == bearAgain.selection, "the Bear select
 check(bear.rows >= 5 and cat.rows >= 5, "too few suggestions for a profile chosen by hand")
 -- Back on a profile already seen, its list shows at once and its final
 -- comparisons are reused (the automatic build still remakes the partial ones).
-check(bearAgain.compares == 0, "comparisons made again for a profile already seen")
+check(bearAgain.scanCompares == 0, "comparisons made again for a profile already seen")
+check(automatic.scanCompares == 0, "comparisons made again back on the automatic build")
+-- Weapons are suggested for the profiles chosen by hand too.
+check(bear.weapons > 0 and cat.weapons > 0, "no weapon suggested for a profile chosen by hand")
 check(bearAgain.phaseCount == 1 and automatic.phaseCount == 1, "loading again for a profile already seen")
 check(automatic.rows == rows, "the automatic list changed after the switches")
 for _, result in ipairs(sequence) do
@@ -1025,6 +1083,20 @@ check(bag.reads == 0, "bag update: items read again")
 check(bag.scanCompares <= bag.partialMemo, "bag update: final comparisons made again")
 check(bag.minRows == bag.rowsBefore, "bag update: rows disappeared")
 check(bag.rowsAfter == bag.rowsBefore, "bag update: the list changed")
+-- On a profile chosen by hand: no loading, no emptied list, the skill-up and
+-- the loot read no item and keep the rows.
+check(bearLast.cycles == 0 and bearLast.reads == 0, "manual: the switch after the events read items")
+for _, result in ipairs({ manualSkill, manualBag, manualTalent }) do
+    check(not result.loading, result.name .. ": the list went back to loading")
+    check(result.minRows > 0, result.name .. ": the list was emptied")
+end
+for _, result in ipairs({ manualSkill, manualBag }) do
+    check(result.reads == 0, result.name .. ": items read again")
+    check(result.minRows == result.rowsBefore, result.name .. ": rows disappeared")
+    check(result.rowsAfter == result.rowsBefore, result.name .. ": the list changed")
+end
+check(manualSkill.scans == 0 and manualSkill.scanCompares == 0, "manual weapon skill: the scan restarted")
+check(manualBag.scanCompares <= manualBag.partialMemo, "manual bag update: final comparisons made again")
 -- New gear makes the comparisons again, reading only the worn items.
 check(equipment.reads <= 10, "equipment: items read again: " .. equipment.reads)
 print("upgrade_loading: " .. table.concat(report, " | "))

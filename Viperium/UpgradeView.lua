@@ -2111,7 +2111,12 @@ function View:retirePilotIfStale()
         and self.personalProjection
         and not Suggestions.activePilotCurrent(self.core.upgrades, self.inventory)
     then
-        self.personalProjection, self.pilotProjection = nil, nil
+        -- A loot or a skill-up keeps the list of a profile chosen by hand,
+        -- as for the automatic build, until the next pass replaces it.
+        if not self:refreshingList(self.personalProjection) then
+            self.personalProjection = nil
+        end
+        self.pilotProjection = nil
         self:refreshList()
     elseif
         self.pilotProjection and not Suggestions.activePilotCurrent(self.core.upgrades, self.inventory)
