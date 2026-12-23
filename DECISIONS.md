@@ -718,6 +718,15 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Simulated tests and offline previews only: **NOT RUN** on Forever. To check in game: open Ricette mancanti right after login (full list, no reading), then open Leatherworking (no reading, the list updates), and `PROBE learned` in Diagnostica (`165=saved:N`).
 ## Two builds of a dual specialization (owner request, 2026-12-23)
 
+- Owner: with two specializations the addon must consider both builds; an expedition shows the items that improve at least one of them.
+- `ProfileReader.otherBuild` reads the committed talents of the talent group not in play, twice like the active one, with `ranksPurchased` because the client may not report ranks of an inactive configuration as active. The result lives in `MemberProfiles.otherBuild` for the session: never saved, never shared.
+- **Role of the second build.** `GetSpecialization` takes a talent group, but no Forever client has confirmed that it answers for it. The talent trees decide instead: ranks per `TraitNodeInfo.groupIDs`, trees in the order of `C_Traits.GetGroupDisplayInfoByTreeID` (what the native talent window uses), accepted only when the same rule finds the active specialization. Without tree data the native answer counts only when it differs from the active one. Otherwise there is no second build and the page works as with one.
+- `DungeonLoot.builds` returns the active and the second build; `Loot.useful` rows carry `builds` (label, gain, comparison per build), used by Consigliate and Bottini, for the Home and Gruppi to reuse. Reputation rewards count for the build they improve most.
+- With two builds the profile chosen by hand in Per me does not filter the loot pages: it was the way to look at the other build. Two builds valued alike (two Feral groups) keep the companion role ("come Orso").
+- The hit and expertise caps of the second build use the character's current percentages, which include the active talents.
+- Everywhere else one comparison per item is kept (`Service:measureBoth`, `pairBuilds`): the one of the active build when it improves, otherwise the one of the second. `result.builds` names the builds that gain and `ComparisonPresentation.buildNote` words them. This covers the automatic list of Per me, quest rewards, artisan and guild offers and the recipe notices. A profile chosen by hand in Per me still shows that profile alone. The item detail and the comparison page show the comparison they are opened with.
+- Sources and mocks only: **NOT RUN** on Forever.
+
 ## Per me ready at login (owner report on 3.3.0, 2026-12-23)
 
 - Owner: after the login preload, Per me (Gatto, by source, groups folded) showed its groups and still said "Cerco le migliorie per il tuo equipaggiamento…" under them. He wants no long loads after entering: the search must end during the loading screen.
@@ -753,14 +762,6 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - A bank or mail never read creates no step. Telling the player about data not read yet belongs to Home.
 - **Button.** The owner left the choice open. Guidami moved from below the steps to the guide banner, 160 x 34, gold while off and secondary while running, so the page has one clear start. "Professioni" sits to its left; on narrow pages both take their own row.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
-- Owner: with two specializations the addon must consider both builds; an expedition shows the items that improve at least one of them.
-- `ProfileReader.otherBuild` reads the committed talents of the talent group not in play, twice like the active one, with `ranksPurchased` because the client may not report ranks of an inactive configuration as active. The result lives in `MemberProfiles.otherBuild` for the session: never saved, never shared.
-- **Role of the second build.** `GetSpecialization` takes a talent group, but no Forever client has confirmed that it answers for it. The talent trees decide instead: ranks per `TraitNodeInfo.groupIDs`, trees in the order of `C_Traits.GetGroupDisplayInfoByTreeID` (what the native talent window uses), accepted only when the same rule finds the active specialization. Without tree data the native answer counts only when it differs from the active one. Otherwise there is no second build and the page works as with one.
-- `DungeonLoot.builds` returns the active and the second build; `Loot.useful` rows carry `builds` (label, gain, comparison per build), used by Consigliate and Bottini, for the Home and Gruppi to reuse. Reputation rewards count for the build they improve most.
-- With two builds the profile chosen by hand in Per me does not filter the loot pages: it was the way to look at the other build. Two builds valued alike (two Feral groups) keep the companion role ("come Orso").
-- The hit and expertise caps of the second build use the character's current percentages, which include the active talents.
-- Everywhere else one comparison per item is kept (`Service:measureBoth`, `pairBuilds`): the one of the active build when it improves, otherwise the one of the second. `result.builds` names the builds that gain and `ComparisonPresentation.buildNote` words them. This covers the automatic list of Per me, quest rewards, artisan and guild offers and the recipe notices. A profile chosen by hand in Per me still shows that profile alone. The item detail and the comparison page show the comparison they are opened with.
-- Sources and mocks only: **NOT RUN** on Forever.
 - Objectives in Consigliate go through QuestIT (`Viewer.ObjectiveTextIT`) when the player runs it.
 ## Home: next step by level, expeditions with names, missing readings (owner request, 2026-12-23)
 

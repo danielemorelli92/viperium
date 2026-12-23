@@ -1845,6 +1845,20 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.4.0",
+            lines = {
+                "Nuova ricerca compagni: schede con i posti del gruppo, avviso a chi trova missioni, oggetti o ricette nel dungeon, finestra accanto alla minimappa.",
+                "Nuova pagina Avventure › Guida: come affrontare i 37 dungeon e raid, con nemici e posizioni per ogni boss.",
+                "Guide complete delle reputazioni, con immagini, missioni, punti e ricompense.",
+                "Con due specializzazioni l’equipaggiamento è valutato per entrambe.",
+                "Per me: un solo elenco che scorre con la rotella; si apre solo il gruppo con l’oggetto migliore.",
+                "Ricette mancanti è completa al login; se la professione non è mai stata letta c’è il tasto Apri.",
+                "Per me è pronto alla chiusura della schermata di caricamento.",
+                "Ricette: In mio possesso mostra le ricette in borsa, in banca e nella posta.",
+                "Etichette più chiare: Dungeon e Raid al posto di Spedizione e Incursione.",
+            },
+        },
+        {
             version = "3.3.0",
             lines = {
                 "Al login si caricano anche ricette e ricompense delle reputazioni; la schermata resta fino alla fine, con Entra subito.",

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.4.0
 
 - Avventure › Gruppi has new pages: searches are cards with the picture of the dungeon, the five places of the group (tank, healer, three damage) and what you would find there. An empty board suggests the dungeons worth going to. The new search shows how the guild will see it and how many members online will be told. The page of a search shows the group, why it is useful to you and what its author wants to do.
 - While you look for companions a button beside the minimap one says so, with the number of members who want to join. It opens a small window with the search, the time passed, the places still free, who wants to join (whisper or invite with one click) and "Ferma la ricerca". The window can be moved and hidden; hiding it does not stop the search.
