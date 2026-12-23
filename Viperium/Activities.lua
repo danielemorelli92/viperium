@@ -254,6 +254,7 @@ end
 function Service:scan(member, level, now)
     local core, items = self.core, {}
     local upgrades = core.upgrades
+    local chosenProfile = upgrades.chosenProfile
     local revision, bagRevision, owner =
         upgrades.personalRevision or 0, upgrades.bagRevision or 0, core.character
     local recommendationRevision = self.recommendationRevision or 0
@@ -268,6 +269,7 @@ function Service:scan(member, level, now)
         if current() then
             self:publish(result)
             self.publishedRevision = revision
+            self.publishedProfile = chosenProfile
             self.publishedBagRevision = usesBag and bagRevision or nil
             -- A scan that yielded before an invalidation may still publish
             -- rows, but those rows must not authorize a source shortcut.
@@ -348,7 +350,7 @@ function Service:scan(member, level, now)
         return cached[1], cached[2], cached[3]
     end
 
-    local byDungeon, preparation, requests = {}, {}, {}
+    local byDungeon, preparation, turnIns, requests = {}, {}, {}, {}
     local function requestQuest(id)
         local previous = self.questRequests[id]
         if not previous or previous <= now - 60 then
@@ -435,6 +437,17 @@ function Service:scan(member, level, now)
         elseif not dungeonEntry and not dungeon and not unlock then
             chain, futureUnlock = Reader.chainTarget(platform, id, match, member, level)
         end
+        if ready then
+            -- Done in the expedition, still to hand in: listed apart.
+            local entry = { name = quest.name, id = id, xp = xp, reward = reward }
+            if dungeonEntry then
+                for _, key in ipairs(dungeonEntry.dungeons) do
+                    trackQuest(turnIns, activityCache.byKey[key], entry)
+                end
+            else
+                trackQuest(turnIns, match(id, quest.detail or Reader.area(platform, id)), entry)
+            end
+        end
         if not ready and (dungeon or chain) then
             local entries = dungeon and not offered and byDungeon or preparation
             local entry = {
@@ -444,6 +457,7 @@ function Service:scan(member, level, now)
                 map = quest.map or (dungeonEntry and dungeonEntry.map),
                 source = quest.source,
                 chain = chain ~= nil,
+                objectives = not offered and Reader.objectives(platform, id) or nil,
                 reward = dungeon and reward or nil,
                 steps = (dungeon or chain) and Reader.dungeonSteps(
                     platform,
@@ -582,6 +596,7 @@ function Service:scan(member, level, now)
             activity = activity,
             quests = quests,
             preparation = prepare,
+            turnIn = turnIns[activity.id] or {},
             reward = best and best.reward,
             rewardQuest = best and best.name,
             lootReading = DungeonCatalogue.equipment(dungeonKey) ~= nil,
@@ -657,7 +672,7 @@ function Service:scan(member, level, now)
     if not result.hasJournal or not result.hasDungeons then
         self.nextRead = math.min(self.nextRead or now + 15, now + 15)
     end
-    local withLoot
+    local withLoot, builds
     for index, row in ipairs(result.dungeons) do
         if row.lootReading then
             withLoot = withLoot or { unpack(result.dungeons) }
@@ -668,6 +683,13 @@ function Service:scan(member, level, now)
             completed.loot = Loot.evaluate(DungeonCatalogue.equipment(row.dungeonKey), measure, step, true)
             completed.lootReading = nil
             local loot = completed.loot
+            if loot and not loot.noEquipment then
+                builds = builds or Loot.builds(upgrades, member)
+                local pending
+                loot.useful, pending =
+                    Loot.useful(DungeonCatalogue.equipment(row.dungeonKey), upgrades, builds, measure, step)
+                loot.build, loot.pending = builds.label, loot.pending or pending or nil
+            end
             local best = loot and loot.upgrades[1]
             if best then
                 completed.goal = "gear"
@@ -755,6 +777,9 @@ function Service:snapshot()
     end
     if self.owner ~= guid or self.level ~= level then
         local npc, followUp = self.npc, self.followUp
+        -- A level-up keeps the last recommendations on screen while the new
+        -- scan runs (they are replaced in place), instead of the skeleton.
+        local previous = self.owner == guid and self.result or nil
         self:reset()
         if npc and npc.owner == guid then
             self.npc = npc
@@ -763,6 +788,9 @@ function Service:snapshot()
             self.followUp = followUp
         end
         self.owner, self.level = guid, level
+        if previous then
+            self.result, self.nextRead = previous, now
+        end
     end
     if self.npc and now >= self.npc.expires then
         self.npc = nil
@@ -776,6 +804,7 @@ function Service:snapshot()
         local upgrades = core.upgrades
         if
             self.publishedRevision ~= (upgrades.personalRevision or 0)
+            or self.publishedProfile ~= upgrades.chosenProfile
             or (self.publishedBagRevision ~= nil and self.publishedBagRevision ~= (upgrades.bagRevision or 0))
         then
             self:invalidate()

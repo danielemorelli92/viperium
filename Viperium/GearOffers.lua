@@ -44,6 +44,7 @@ function Service:reset()
     self.outbox, self.cache, self.nextProbe, self.nextReply = nil, nil, nil, nil
     self.bags, self.startBags, self.checkedBags, self.nextCheck = nil, nil, nil, nil
     self.waitUntil, self.available, self.unknown = nil, nil, nil
+    self.probed = nil
 end
 
 function Service:snapshot()
@@ -349,7 +350,13 @@ function Service:touch(now)
     end
     if self.core.roster.size > 1 and self.outbox:enqueue({ "H" }) then
         self.nextProbe = now + 90
-        self.waitUntil = now + 3
+        -- Only the first probe of the session (the login preload sends it)
+        -- holds an empty In gilda list on "reading" for the replies; later
+        -- probes refresh the list in place.
+        if not self.probed then
+            self.waitUntil = now + 3
+        end
+        self.probed = true
     end
 end
 

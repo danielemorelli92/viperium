@@ -167,6 +167,11 @@ local function batchEvidence(route, start, cap)
         end
         return "gap", orangeEnd, nil, nil, "undocumented_reagents"
     end
+    -- A learned recipe outside the guide (ProfessionChoice): short lots, the
+    -- live colour decides after each one.
+    if route.advised then
+        return "conditional", target, 1, materials
+    end
     if estimate and start < estimate.start then
         target = math.min(estimate.start, target)
     end
@@ -314,7 +319,8 @@ function Adapter.gatheringZones(recipeID, materialID, skinning, level, localMap)
     if recipeID == 2881 and materialID == SCRAPS then
         return localMap == starterZones[2].map and starterZonesMulgoreFirst or starterZones
     end
-    if recipeID == 10548 and materialID == THICK_LEATHER and Adapter.feralasEligible(skinning, level) then
+    -- The Thick Armor Kit keeps the documented sources of its own guide step.
+    if recipeID ~= 10487 and materialID == THICK_LEATHER and Adapter.feralasEligible(skinning, level) then
         return feralasZones
     end
     local entry = leatherZones[materialID]
@@ -497,7 +503,7 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
             evidence, count, detail = "estimate", 15, "Crix: Thick Armor Kit 195–205 (15+)"
         else
             for _, material in ipairs(expected) do
-                if vendorReagents[material[1]] then
+                if route.advised or vendorReagents[material[1]] then
                     -- Bundle supplies for up to five attempts. This is a shopping
                     -- budget, independent of how many skill points the crafts yield.
                     count = math.min(5, target - skill.rank)
@@ -591,15 +597,28 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
             conversion.available = conversion.available - consumed
             remaining, convert = 0, true
         end
+        if inReserve then
+            row.reserves = { [observation.source] = inReserve }
+        end
         if remaining > 0 then
             row.uncovered = remaining
+            -- What is missing beyond the last stock read in bank and mail: it
+            -- can be procured at once. A reserve never read comes first.
+            local missing = remaining
             for _, source in ipairs(reserveSources) do
                 if
                     inventory[source] and (not reserve or source ~= observation.source or inReserve == nil)
                 then
                     local saved = not pending[source]
                         and materialInBags(reserveSnapshot(inventory, source), id)
-                    if saved ~= 0 then
+                    if not saved then
+                        missing = 0
+                    else
+                        missing = math.max(0, missing - saved)
+                        row.reserves = row.reserves or {}
+                        row.reserves[source] = saved
+                    end
+                    if saved ~= 0 and not row.needsReserve then
                         actions[#actions + 1] = {
                             kind = "verify_reserve",
                             source = source,
@@ -607,12 +626,11 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
                             saved = saved or nil,
                         }
                         row.needsReserve, verify = true, true
-                        break
                     end
                 end
             end
-            if not row.needsReserve then
-                shortages[id] = remaining
+            if missing > 0 then
+                row.missing, shortages[id] = missing, missing
             end
         end
         rows[#rows + 1] = row
@@ -644,7 +662,7 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
                     kind = "purchase",
                     conditional = true,
                     source = vendor and "vendor" or "auction",
-                    quantity = row.uncovered,
+                    quantity = row.missing,
                     priceKnown = false,
                 }
             end
@@ -652,7 +670,7 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
                 row.actions[#row.actions + 1] = {
                     kind = "gather",
                     conditional = true,
-                    quantity = row.uncovered,
+                    quantity = row.missing,
                     map = candidate.map,
                     npc = candidate.npc,
                     zone = candidate,
@@ -662,7 +680,7 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
                 row.actions[#row.actions + 1] = {
                     kind = "gather",
                     conditional = true,
-                    quantity = row.uncovered,
+                    quantity = row.missing,
                     map = 1444,
                     npc = 5292,
                 }
@@ -678,7 +696,7 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
                     row.actions[#row.actions + 1] = {
                         kind = "gather",
                         conditional = true,
-                        quantity = row.uncovered,
+                        quantity = row.missing,
                         map = map,
                         alternative = alternative,
                     }
@@ -695,7 +713,7 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
     end
 
     result.status = withdraw and "withdraw"
-        or verify and "verify_reserves"
+        or verify and not next(shortages) and "verify_reserves"
         or convert and "convert"
         or next(shortages) and "needs_materials"
         or "covered"
@@ -713,8 +731,19 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
     return result
 end
 
-function Adapter.plan(skill, capture, record, faction, skinning, level, observation, previous, localMap)
-    local route = addon.RewardRecipeMaterials.leatherworkingRoute(skill, faction)
+function Adapter.plan(
+    skill,
+    capture,
+    record,
+    faction,
+    skinning,
+    level,
+    observation,
+    previous,
+    localMap,
+    route
+)
+    route = route or addon.RewardRecipeMaterials.leatherworkingRoute(skill, faction)
     if not route or skill.rank == 300 then
         return { scope = "slice", status = "outside_slice" }
     end
@@ -1036,7 +1065,8 @@ function Adapter.coverage(skill, faction, level, observed)
             level,
             observed.withdrawal,
             observed.previous,
-            observed.localMap
+            observed.localMap,
+            observed.route
         )
         if observed.project then
             result.projection = futureProjection(result.bands, result.current, observed)

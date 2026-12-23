@@ -639,6 +639,15 @@ Automated tests (`tests/reputations.lua`, preview lint) cover the list data, lev
 3. At a vendor you can reach (for example Rettrick for Gadgetzan) compare the list and the standing of each item with the vendor window. Report missing or extra items with the reputation's name.
 4. Narrow the window to its minimum: a click on a reward opens it in place of the list, "Ricompense" goes back.
 
+## One recipe, grouped Home, reputation items (owner, 2026-12-23)
+
+Simulated client only so far. In game:
+
+1. Open your profession once, then Home, Progressione › Professioni and the guide: all three name the same recipe. The Materiali box says why it was chosen and names no other recipe to craft.
+2. With auction prices read, at Leatherworking 205 with Nightscape Headband learned and Nightscape Pants not, expect "Crea Nightscape Headband" everywhere. Without prices, expect "Impara Nightscape Pants" everywhere.
+3. Craft until the skill rises: the recipe may change, but always in every place.
+4. Home: suggestions of one kind stay under one caption. An item from a reputation shows its gain and the points left; "Vedi" opens it in Ricompense. Compare the gain with the item's comparison in Equipaggiamento.
+
 ## Italian names from QuestIT
 
 Needs QuestIT 1.0.5 or later. **NOT RUN** on Forever.

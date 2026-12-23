@@ -517,7 +517,10 @@ function Guide.present(card, state, action, progress)
     Theme.setText(card.kind, state.kind or "")
     Theme.setText(card.place, state.place or "")
     card.icon:SetTexture(action.itemIcon:GetTexture())
-    local title = action.label:GetText()
+    local title = state.title or action.label:GetText()
+    if state.counted then
+        progress = nil
+    end
     card.fullTitle = title
     Theme.setText(card.title, title)
     local first = state.lines and state.lines[1]

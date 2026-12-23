@@ -208,6 +208,9 @@ function View:clearPersonalSelection()
         self.itemDetail:close()
     end
     self.manualSelection = nil
+    if self.core.upgrades then
+        self.core.upgrades.chosenProfile = nil
+    end
     self.inventory, self.personalProjection, self.pilotProjection = nil, nil, nil
     self.personalOfferScan, self.personalOffers, self.personalOffersRevision = nil, nil, nil
     self.personalOffersRetry, self.personalOffersBags = nil, nil
@@ -263,6 +266,8 @@ function View:selectPersonalProfile(row)
     scans[old or "auto"] = self.inventory
     self:clearPersonalSelection()
     self.manualSelection = selection
+    -- The loot of the recommended expeditions is valued for the same profile.
+    self.core.upgrades.chosenProfile = selection
     self.inventory = scans[selection or "auto"]
     self.picker:close()
     self:refresh()

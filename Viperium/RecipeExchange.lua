@@ -68,19 +68,36 @@ function Exchange:compact(owner, rows, at)
     end
 end
 
+-- The parsed recipe of an item: from this session, else from the reads saved
+-- across logins (ReadCache), else read from the client. The fourth value is
+-- true when the client was asked (a read that may have to wait for the
+-- server); callers that read many items bound those.
 function Exchange:metadataFor(item)
     local cached = self.metadata[item]
+    local fresh = false
     if not cached then
         if self.metadataCount >= 4096 then
             self.metadata, self.metadataCount = {}, 0
             self.boardItems, self.findCache = {}, {}
         end
         self.metadataCount = self.metadataCount + 1
-        local recipe, reason, profession = Reader.read(self.platform, item)
-        cached = { recipe, reason, profession }
+        local cache = addon.ReadCache
+        local recipe = cache.recipe(self.core, item)
+        if recipe then
+            cached = { recipe, nil, recipe.profession }
+        else
+            local reason, profession
+            recipe, reason, profession = Reader.read(self.platform, item)
+            cached = { recipe, reason, profession }
+            fresh = true
+            -- Only a complete read is kept: the name and the bind are in.
+            if recipe and recipe.name and recipe.transferable ~= nil then
+                cache.rememberRecipe(self.core, item, recipe)
+            end
+        end
         self.metadata[item] = cached
     end
-    return cached[1], cached[2], cached[3]
+    return cached[1], cached[2], cached[3], fresh
 end
 
 function Exchange:itemChanged(item)
@@ -391,7 +408,7 @@ function Exchange:trackDiscoveries(bags, at)
     if not previous then
         return
     end
-    local found = {}
+    local found, resolved = {}, {}
     for spell, entry in pairs(bags.recipes) do
         local before = previous.recipes[spell]
         if
@@ -416,16 +433,41 @@ function Exchange:trackDiscoveries(bags, at)
             self.pendingFinds[item] = nil
         elseif recipe then
             found[recipe.spell] = math.max(found[recipe.spell] or 0, stamped)
+            resolved[recipe.spell] = recipe
             self.pendingFinds[item] = nil
         end
     end
+    local named, interesting = nil, 0
     for spell, stamped in pairs(found) do
         self.recent[spell] = stamped
         self.findCache.bags = nil
+        local entry = bags.recipes[spell]
+        local recipe = entry and entry.recipe or resolved[spell]
+        if recipe and self:interested(recipe) then
+            interesting = interesting + 1
+            named = addon.GameNames.item(recipe.name)
+        end
     end
-    if next(found) then
-        self.core:notify("noticeRecipeFound", true)
+    -- Only worth a notice when another member could use the recipe: someone
+    -- else with that profession who does not know it yet, or who asked for it.
+    if interesting == 1 then
+        self.core:notify("noticeRecipeFound", true, named)
+    elseif interesting > 1 then
+        self.core:notify("noticeRecipeFound", true, addon.L.noticeRecipeFoundCount:format(interesting))
     end
+end
+
+--- True when another guild member has the recipe's profession and does not
+--- know it yet, or asked for it. Professions come from the members' shared
+--- addon profiles, so members without Viperium are not counted.
+function Exchange:interested(recipe)
+    for _, candidate in ipairs(self:candidates(recipe)) do
+        -- Ranked candidates are never excluded; tier 1 asked for the recipe.
+        if candidate.rank ~= nil or candidate.tier == 1 then
+            return true
+        end
+    end
+    return false
 end
 
 function Exchange:checkLocal(at)

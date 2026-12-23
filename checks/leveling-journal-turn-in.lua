@@ -83,6 +83,7 @@ assert(loadfile("Viperium/WorldMap.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardExperienceView.lua"))("Viperium", addon)
 
 addon.DashboardHighlights = {new = function() return {} end}
+addon.ReputationGains = {new = function() return {step = function() return {}, false end} end}
 for _, name in ipairs({"Art", "Dashboard", "UI"}) do
     assert(loadfile("Viperium/" .. name .. ".lua"))("Viperium", addon)
 end

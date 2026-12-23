@@ -369,21 +369,6 @@ function Prices:costLines(cost)
     return lines
 end
 
--- The cheapest recipe against the suggested one; nil without a comparison.
-function Prices:cheapestLine(best, suggested)
-    if not best or (best.compared < 2 and best.recipe.id == suggested) then
-        return nil
-    end
-    local L, name = addon.L, addon.Widgets.display(addon.GameNames.recipe(best.recipe.name))
-    local current = best.costs[suggested]
-    if best.recipe.id == suggested or current == best.cost then
-        return L.priceCheapestThis:format(self:money(best.cost))
-    elseif current then
-        return L.priceCheapestOther:format(name, self:money(best.cost), self:money(current))
-    end
-    return L.priceCheapest:format(name, self:money(best.cost))
-end
-
 -- Reading -------------------------------------------------------------------
 
 -- The materials worth a price: every guided route plus the recipes this

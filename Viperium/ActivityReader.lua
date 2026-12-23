@@ -146,6 +146,29 @@ local function catalogueRequirements(platform, quest, log)
     return prerequisites(platform, quest.all, quest.any)
 end
 
+--- The objectives of a quest in the log as the game words them, with the
+--- counts done and needed when it has any.
+function Reader.objectives(platform, id)
+    local log = platform.api.C_QuestLog
+    local rows = platform:read(log and log.GetQuestObjectives, id)
+    local objectives = {}
+    for index = 1, type(rows) == "table" and math.min(#rows, 8) or 0 do
+        local row = rows[index]
+        local text = type(row) == "table" and platform:plain(row.text)
+        if addon.Profile.validText(text, 200) then
+            local have, need = platform:plain(row.numFulfilled), platform:plain(row.numRequired)
+            local counted = addon.isInteger(have, 0, 1000000) and addon.isInteger(need, 1, 1000000)
+            objectives[#objectives + 1] = {
+                text = text,
+                done = platform:plain(row.finished) == true,
+                have = counted and math.min(have, need) or nil,
+                need = counted and need or nil,
+            }
+        end
+    end
+    return #objectives > 0 and objectives or nil
+end
+
 function Reader.canSuggest(platform, offer, member, level, faction)
     local log = platform.api.C_QuestLog
     if

@@ -115,6 +115,18 @@ result = batch({ id = 393, rank = 220 }, 44)
 leather, thread = table.unpack(result.materials)
 assert(leather.uncovered == 180 and not action(leather, "withdraw"), "same timestamp is insufficient")
 assert(action(leather, "verify_reserve").source == "bank" and not action(leather, "gather"))
+-- A stock read earlier shortens the search instead of blocking it.
+inv.mailbox.slots = {}
+result = batch({ id = 393, rank = 220 }, 44)
+leather, thread = table.unpack(result.materials)
+assert(result.status == "needs_materials" and leather.uncovered == 180 and leather.missing == 130)
+assert(action(leather, "gather").quantity == 130 and action(leather, "purchase").quantity == 130)
+assert(action(leather, "verify_reserve").saved == 50 and leather.reserves.bank == 50)
+assert(not thread.missing and not action(thread, "purchase"), "the bank covers the thread")
+record.farmPending = { bank = true }
+result = batch({ id = 393, rank = 220 }, 44)
+assert(result.status == "verify_reserves" and not action(result.materials[1], "gather"), "unknown stock comes first")
+record.farmPending = nil
 inv.bank.containers[6].slots, inv.mailbox.slots = {}, {}
 leather, thread = table.unpack(batch({id = 393, rank = 220}, 44).materials)
 assert(action(leather, "gather").map == 1444 and action(leather, "gather").npc == 5292)

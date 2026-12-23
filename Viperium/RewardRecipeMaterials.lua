@@ -272,6 +272,12 @@ local function leatherworkingRecipe(band)
     return { id = band[2], name = band[3], source = band[4], pattern = band[5], npc = band[6] }
 end
 
+-- The documented rank where a Leatherworking recipe stops being orange.
+function RecipeMaterials.orangeEnd(id)
+    local alternative = leatherworkingAlternative[id]
+    return leatherworkingYellow[id] or alternative and alternative.yellow or nil
+end
+
 function RecipeMaterials.leatherworkingRoute(skill, faction, inspected)
     if
         not skill
@@ -733,22 +739,25 @@ local stockEvidence = { covered = 3, short = 2, unknown = 1 }
 
 -- Adds the materials of the Leatherworking, First Aid and Cooking guides to
 -- `ids`, for the auction prices.
--- Taught recipes of the guided route by the name a trainer lists them with
+-- Taught recipes of the guided routes by the name a trainer lists them with
 -- (the client's language, or English), and the patterns sold by vendors.
 function RecipeMaterials.trainerRecipes(platform)
     local spell = platform.api.C_Spell
-    local names = {}
+    local names, taught = {}, addon.ProfessionRoutes.learnable()
     for _, band in ipairs(leatherworking) do
         if band[4] == "trainer" then
-            local name = spell and platform:read(spell.GetSpellName, band[2])
-            names[type(name) == "string" and name or band[3]] = band[2]
+            taught[band[2]] = band[3]
         end
+    end
+    for id, english in pairs(taught) do
+        local name = spell and platform:read(spell.GetSpellName, id)
+        names[type(name) == "string" and name or english] = id
     end
     return names
 end
 
 function RecipeMaterials.vendorPatterns()
-    local ids = {}
+    local _, ids = addon.ProfessionRoutes.learnable()
     for _, band in ipairs(leatherworking) do
         if band[4] == "vendor" then
             ids[band[5]] = true

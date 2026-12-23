@@ -769,6 +769,21 @@ function Fixtures.views(ui, client)
     end
     local item = Fixtures.item
     page("home", "overview")
+    -- Home once the reputation rewards have been compared: the pass is run to
+    -- its end instead of waiting for the page's own steps.
+    list[#list + 1] = {
+        name = "home-reputazioni",
+        page = "overview",
+        open = function()
+            client.settle()
+            local home = ui.dashboard
+            for _ = 1, 60 do
+                home.reputationGains.openedAt = -10
+                home:refresh()
+            end
+            client.settle()
+        end,
+    }
     page("home-personalizza", "overview", { "Personalizza" })
     page("home-hover-rail", "overview", { "hover:Gilda" })
     page("home-menu-compresso", "overview", { "Comprimi menu" })
@@ -839,7 +854,32 @@ function Fixtures.views(ui, client)
         { "Nuovo ordine", "Tunica di seta", "?Materiali ›" }
     )
     page("artigianato-profilo", "crafting", { "Il mio profilo artigiano" })
-    page("artigianato-ricette", "recipeExchange")
+    -- Ricette: the Leatherworking patterns still to learn, already read,
+    -- grouped by profession rank with the character's Expert group open.
+    local function missingPatterns()
+        local job = { index = 1, pending = {}, missing = {}, resume = 0 }
+        local exchange = ui.core.recipes
+        for pattern, rank in pairs(Fixtures.patternRanks) do
+            local recipe = {
+                item = pattern,
+                spell = 900000 + pattern,
+                name = Fixtures.materialData[pattern][1],
+                profession = 165,
+                professionName = "Conciatura",
+                rank = rank,
+                transferable = true,
+            }
+            job.missing[recipe.spell] = recipe
+            exchange.metadata[pattern] = { recipe, nil, 165 }
+        end
+        exchange.checklist.jobs[165] = job
+        ui.recipeExchange.profession = 165
+        ui.recipeExchange:refresh()
+    end
+    page("artigianato-ricette", "recipeExchange", { missingPatterns })
+    page("artigianato-ricette-ordinate", "recipeExchange", { missingPatterns, "?ABILITÀ" })
+    page("artigianato-ricette-gruppi", "recipeExchange", { missingPatterns, "Journeyman · abilità 76-150" })
+    page("artigianato-ricette-dettaglio", "recipeExchange", { missingPatterns, "?Pattern: Swift Boots" })
     page("artigianato-ricette-borse", "recipeExchange", { "Nelle borse" })
     page("artigianato-ricette-richieste", "recipeExchange", { "Richieste" })
     page("artigianato-ricette-disponibili", "recipeExchange", { "Disponibili" })
@@ -866,7 +906,83 @@ function Fixtures.views(ui, client)
             client.tick(1)
         end
     end
+    -- Maraudon for a level-50 Druid: every quest state, a sure gain, a partial
+    -- estimate and an item that serves the other role.
+    local liveSnapshot
+    local function restoreSnapshot()
+        if liveSnapshot then
+            ui.activities.core.activities.snapshot, liveSnapshot = liveSnapshot, nil
+        end
+    end
+    page("avventure-spedizioni-maraudon", "activities", {
+        recommended,
+        function()
+            local view = ui.activities
+            local service = view.core.activities
+            local function useful(id, name, slot, percent, kind, role)
+                return {
+                    id = id,
+                    name = name,
+                    slot = slot,
+                    delta = percent,
+                    percent = percent,
+                    kind = kind,
+                    role = role,
+                }
+            end
+            local row = {
+                id = 104,
+                kind = "dungeon",
+                name = "Maraudon",
+                dungeonKey = "maraudon",
+                goal = "gear",
+                activity = { id = 104, low = 46, high = 55, mapID = 349 },
+                turnIn = { { id = 7066, name = "Seed of Life", xp = 11900 } },
+                quests = {
+                    {
+                        id = 7070,
+                        name = "Shadowshard Fragments",
+                        objectives = { { text = "4/10 Shadowshard Fragment", have = 4, need = 10 } },
+                    },
+                    {
+                        id = 7067,
+                        name = "The Pariah's Instructions",
+                        objectives = {
+                            { text = "Amulet of Spirits", done = true },
+                            { text = "0/1 Amulet of Union", have = 0, need = 1 },
+                        },
+                    },
+                },
+                preparation = {
+                    {
+                        id = 7028,
+                        name = "Twisted Evils",
+                        npc = "Willow",
+                        map = 1443,
+                        source = "catalogue",
+                        chain = false,
+                    },
+                },
+                loot = {
+                    upgrades = {},
+                    build = "Gatto",
+                    useful = {
+                        useful(17751, "Brusslehide Leggings", "LegsSlot", 3.4, "gain"),
+                        useful(17713, "Blackstone Ring", "Finger0Slot", 2.1, "gain"),
+                        useful(17749, "Phytoskin Spaulders", "ShoulderSlot", 1.2, "estimate"),
+                        useful(17707, "Gemshard Heart", "NeckSlot", 2.8, "role", "Orso"),
+                    },
+                },
+            }
+            liveSnapshot = service.snapshot
+            service.snapshot = function()
+                return { dungeons = { row }, hasDungeons = true }, false
+            end
+            view:refresh()
+        end,
+    })
     page("avventure-spedizioni-bottino", "dungeonLoot", {
+        restoreSnapshot,
         recommended,
         "Bottino",
         expectPage("dungeonLoot"),
@@ -1045,13 +1161,39 @@ local materials = {
     [3358] = { "Khadgar's Whisker", 1, 134188, 6 },
     [8365] = { "Raw Mithril Head Trout", 1, 133888, 0 },
     [17062] = { "Recipe: Mithril Head Trout", 1, 134939, 1 },
+    -- Ricette: Leatherworking patterns, three of them dungeon drops.
+    [2407] = { "Pattern: White Leather Jerkin", 1, 134939, 0 },
+    [4293] = { "Pattern: Hillman's Leather Vest", 1, 134939, 0 },
+    [7361] = { "Pattern: Herbalist's Gloves", 2, 134939, 0 },
+    [7613] = { "Pattern: Green Leather Armor", 1, 134939, 0 },
+    [5973] = { "Pattern: Barbaric Leggings", 1, 134939, 0 },
+    [7451] = { "Pattern: Green Whelp Bracers", 2, 134939, 0 },
+    [7453] = { "Pattern: Swift Boots", 2, 134939, 0 },
+    [8385] = { "Pattern: Turtle Scale Gloves", 1, 134939, 0 },
+    [8387] = { "Pattern: Turtle Scale Breastplate", 1, 134939, 0 },
+    [15770] = { "Pattern: Black Dragonscale Shoulders", 3, 134939, 0 },
+    [15776] = { "Pattern: Runic Leather Armor", 2, 134939, 0 },
     -- Attunement: no key and no amulet in the bags yet.
     [277507] = { "Dalaran Sewer Key", 1, 134245, 0 },
     [16309] = { "Drakefire Amulet", 4, 133296, 0 },
 }
 Fixtures.materialData = materials
+Fixtures.patternRanks = {
+    [2407] = 60,
+    [4293] = 100,
+    [7361] = 135,
+    [7613] = 155,
+    [5973] = 170,
+    [7451] = 190,
+    [7453] = 200,
+    [8385] = 205,
+    [8387] = 210,
+    [15770] = 270,
+    [15776] = 275,
+}
 function Fixtures.materials(env)
-    local qualityColors = { [0] = "ff9d9d9d", [1] = "ffffffff", [2] = "ff1eff00", [4] = "ffa335ee" }
+    local qualityColors =
+        { [0] = "ff9d9d9d", [1] = "ffffffff", [2] = "ff1eff00", [3] = "ff0070dd", [4] = "ffa335ee" }
     local function id(query)
         local value = type(query) == "number" and query
             or tonumber(tostring(query):match("item:(%d+)") or query)
@@ -1402,6 +1544,34 @@ function Fixtures.views(ui, client)
         reread()
     end)
     derived("progressione-professioni-da-leggere", dropRead, restoreRead)
+    -- A learned recipe that costs less than the guide's, still to learn.
+    derived("progressione-professioni-economica", function()
+        local captures = core.activities:professionCaptures()
+        savedCapture = captures[165]
+        captures[165] = {
+            rank = 205,
+            maximum = 225,
+            recipes = {
+                {
+                    id = 10507,
+                    item = 8176,
+                    name = "Nightscape Headband",
+                    difficulty = "medium",
+                    skillUpConfirmed = true,
+                    gates = "clear",
+                    materials = {
+                        { quantity = 5, options = { { id = 4304 } } },
+                        { quantity = 2, options = { { id = 4291 } } },
+                    },
+                },
+            },
+        }
+        Fixtures.prices(core, { [4304] = { 502, 900 }, [4291] = { 476, 900 } })
+        reread()
+    end, function()
+        Fixtures.prices(core)
+        restoreRead()
+    end)
     local function toLearn()
         local captures = core.activities:professionCaptures()
         savedCapture = captures[165]

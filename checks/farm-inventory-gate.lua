@@ -95,6 +95,7 @@ addon.Widgets = {
 addon.NameCatalog = { zoneName = function() end, itemName = function() end }
 assert(loadfile(source .. "/GameNames.lua"))("Viperium", addon)
 assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionChoice.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 local faction, verified = "Horde", true
 local core = {
@@ -157,7 +158,7 @@ local ui = setmetatable({
 }, addon.UI)
 
 
-for _, name in ipairs({"Platform", "ContainerReader", "TrainingReader", "Private"}) do
+for _, name in ipairs({"Platform", "ContainerReader", "TrainingReader", "ProfessionRoutes", "ProfessionCosts", "Private"}) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 local main, alt = "Player-1-AAAA", "Player-1-BBBB"
@@ -602,7 +603,7 @@ if arg[2] == "guidami-world-map" then
     ui:toggle()
     local hud, minimap = assert(ui.guidamiObjective), assert(ui.guidamiMinimap)
     assert(not ui.frame:IsShown() and map:IsShown() and indicator:IsShown())
-    assert(minimap:IsShown() and hud:IsShown() and hud.progress.text == "Feral Scar Yeti · 101/280")
+    assert(minimap:IsShown() and hud:IsShown() and hud.facts.text:find("Borse 101 · Mancano 179 su 280\nRaccogli: Feralas · Feral Scar Yeti", 1, true))
 
     wardrobe[0][1].stackCount = 280
     core.private:dirty("bags")
@@ -700,9 +701,10 @@ if arg[2] == "guidami-overlay" then
     card = assert(ui.guidamiObjective)
     assert(card.anchorX == clampedX and card.anchorY == clampedY)
     print("PASS Guidami placement: minimap rim at both sizes, drag handle, reload and screen clamp")
-    assert(card:IsShown() and card.title.text:find("Thick Leather · Feralas", 1, true))
+    assert(card:IsShown() and card.title.text:find("Procurati 180 × Thick Leather", 1, true))
     view:previewItemInfoUpdated(4304)
-    assert(card.progress.text == "Feral Scar Yeti · 100/280" and card.icon.texture == 24304)
+    assert(card.facts.text:find("Borse 100 · Mancano 180 su 280\nRaccogli: Feralas · Feral Scar Yeti", 1, true)
+        and card.icon.texture == 24304)
 
     local function changeBags(count)
         wardrobe[0][1].stackCount = count
@@ -714,7 +716,7 @@ if arg[2] == "guidami-overlay" then
         assert(not ui.frame:IsShown() and ui.activeView == view)
     end
     changeBags(101)
-    assert(card.progress.text == "Feral Scar Yeti · 101/280" and card.title.text:find("179", 1, true))
+    assert(card.facts.text:find("Borse 101 · Mancano 179 su 280", 1, true) and card.title.text:find("179", 1, true))
     local refreshes = updates
     ui:refresh()
     assert(updates == refreshes)
@@ -1158,13 +1160,19 @@ if arg[2] == "reserve" then
     expect("Raccogli 180 × Thick Leather", "action=gather reason=needs_materials")
     openBank()
     tick()
-    expect("Ritira 50 × Thick Leather", "action=withdraw reason=observed_bank")
+    -- What is missing beyond the bank comes first; the withdrawal is a stop.
+    expect("Raccogli 130 × Thick Leather", "action=gather reason=withdraw")
+    assert(farm.action.detail.text == "Borse 100 · Banca 50 · Mancano 130 su 280", farm.action.detail.text)
+    assert(view.guidamiState.title == "Procurati 130 × Thick Leather")
+    assert(view.guidamiState.next.title:find("Ritira 50 × Thick Leather", 1, true), view.guidamiState.next.title)
     bankOpen = false
     core.private:bank(false)
     core.private:dirty("bags")
     tick()
-    expect("Controlla Banca personale", "action=verify_reserve reason=bank_saved item=4304 left=180")
-    assert(farm.action.label.text:find("Ultima scorta letta: 50.", 1, true))
+    -- The saved bank stock still counts once the bank is closed.
+    expect("Raccogli 130 × Thick Leather", "action=gather reason=needs_materials item=4304 left=130")
+    assert(farm.action.detail.text == "Borse 100 · Banca 50 · Mancano 130 su 280", farm.action.detail.text)
+    assert(view.guidamiState.next.title == "Controlla le scorte", view.guidamiState.next.title)
 
     openBank()
     tick()
@@ -1292,7 +1300,7 @@ end
 
 openBank()
 tick()
-assert(farm.action.label.text:find("Ritira 50 × Thick Leather", 1, true), farm.action.label.text)
+assert(farm.action.label.text:find("Raccogli 130 × Thick Leather", 1, true), farm.action.label.text)
 assert(core.private:farmWithdrawal(core.private:record()).source == "bank")
 assert(zone.caption.text:find("130", 1, true) and zone.frame:IsShown())
 wardrobe[0][1].stackCount, wardrobe[6][1] = 150, nil
@@ -1516,8 +1524,8 @@ assert(not inventory().bank and not inventory().mailbox)
 wardrobe[6] = {{itemID = 2934, stackCount = 6}}
 openBank()
 tick()
-assert(farm.action.label.text:find("Ritira 6 × Ruined Leather Scraps", 1, true))
-assert(farm.action.detail.text:find("Totale fino a 30: 105", 1, true))
+assert(farm.action.label.text:find("Raccogli 99 × Ruined Leather Scraps", 1, true))
+assert(farm.action.detail.text:find("Borse 0 · Banca 6 · Mancano 99 su 105", 1, true), farm.action.detail.text)
 wardrobe[6], wardrobe[0] = {}, {{itemID = 2934, stackCount = 6}}
 core.private:dirty("bank")
 core.private:dirty("bags")
@@ -1540,7 +1548,8 @@ mailCount, totalMail = 3, 1
 inbox("MAIL_SHOW")
 inbox("MAIL_INBOX_UPDATE")
 tick()
-assert(farm.action.label.text:find("Ritira 3 × Ruined Leather Scraps", 1, true), farm.action.label.text)
+assert(farm.action.label.text:find("Raccogli 96 × Ruined Leather Scraps", 1, true), farm.action.label.text)
+assert(farm.action.detail.text == "Borse 6 · Posta 3 · Mancano 96 su 105", farm.action.detail.text)
 wardrobe[0][1].stackCount = 9
 mailCount, totalMail = 0, 0
 inbox("MAIL_INBOX_UPDATE")

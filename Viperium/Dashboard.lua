@@ -151,11 +151,13 @@ end
 -- the date. First the guild's items for today, then the suggestions for the
 -- character's level (HomeAdvice), which are never empty, then the Ordini
 -- aperti, Prossimi eventi and Gruppi in cerca panels.
-local rowHeight, stripHeight, panelRows, maxActions = 56, 28, 5, 8
+local rowHeight, stripHeight, panelRows, maxActions = 50, 28, 5, 8
 local leadHeight = 104
 -- Rows the suggestions always keep, one for each kind, whatever the guild
 -- has for today, and the lines a busy panel keeps.
 local adviceRows, panelLines = 4, 3
+-- The caption over the suggestions of one kind.
+local groupHeight = 22
 local Date = addon.CalendarDate
 local display = addon.Widgets.display
 
@@ -263,11 +265,11 @@ local function actionRow(parent, onAction, platform)
     row.tile:SetFrameLevel(level + 3)
     row.title = Theme.text(front, "body", colors.text)
     Theme.font(row.title, "button")
-    row.title:SetPoint("TOPLEFT", 72, -10)
+    row.title:SetPoint("TOPLEFT", 72, -7)
     row.title:SetWordWrap(false)
     row.chip = Theme.chip(front, "gold", "")
     row.meta = Theme.text(front, "meta", colors.muted)
-    row.meta:SetPoint("TOPLEFT", 72, -31)
+    row.meta:SetPoint("TOPLEFT", 72, -28)
     row.meta:SetWordWrap(false)
     row.action = Theme.actionButton(row, "secondary", "", 110, function()
         onAction(row)
@@ -281,8 +283,8 @@ end
 local function setLead(row, subject)
     row.banner:SetShown(subject ~= nil)
     local offset = subject and (leadHeight - rowHeight) / 2 or 0
-    row.title:SetPoint("TOPLEFT", 72, -10 - offset)
-    row.meta:SetPoint("TOPLEFT", 72, -31 - offset)
+    row.title:SetPoint("TOPLEFT", 72, -7 - offset)
+    row.meta:SetPoint("TOPLEFT", 72, -28 - offset)
     if subject then
         row.banner:set(subject)
     end
@@ -313,6 +315,17 @@ local function layoutRow(row, width)
     row.chip:ClearAllPoints()
     row.chip:SetPoint("LEFT", row.title, "RIGHT", 8, 0)
     row.meta:SetWidth(room)
+end
+
+-- "Dove fare missioni", "Professioni da alzare": one caption for each kind.
+local function groupCaption(parent)
+    local caption = CreateFrame("Frame", nil, parent)
+    caption:SetHeight(groupHeight)
+    Theme.rectangle(caption, Theme.hex("#FFFFFF", 0.03)):SetAllPoints()
+    Theme.line(caption, "TOP", colors.dividerStrong)
+    caption.label = Theme.text(caption, "label", colors.goldTitle)
+    caption.label:SetPoint("LEFT", 14, 0)
+    return caption
 end
 
 local function listPanel(parent, title, linkCaption, onLink)
@@ -367,6 +380,7 @@ function Dashboard.new(core, frame, heading, open)
     pane:SetScrollChild(content)
     local self =
         setmetatable({ core = core, frame = frame, pane = pane, content = content, rows = {} }, Dashboard)
+    self.reputationGains = addon.ReputationGains.new(core)
     local function activate(page, id, key)
         if not addon.pageAvailable(page) then
             return
@@ -400,6 +414,7 @@ function Dashboard.new(core, frame, heading, open)
     for _, strip in ipairs({ self.agendaStrip, self.adviceStrip }) do
         strip:SetHeight(stripHeight)
     end
+    self.captions = {}
     self.customize = Theme.link(self.todo, L.homeCustomize, function()
         self:openSettings()
     end)
@@ -444,6 +459,11 @@ function Dashboard:suggestions(layout, snapshot, loading, limit)
         loading = loading,
         skills = context.skills,
         reputations = reputations,
+        context = context,
+        gains = self.gains,
+        nextStep = function(id)
+            return addon.RewardRecipeMaterialsView.nextStep(core, id, context.level)
+        end,
         focus = Settings.lead(layout),
         hidden = hidden,
     }, limit)
@@ -452,8 +472,7 @@ function Dashboard:suggestions(layout, snapshot, loading, limit)
         row.tileKind = art and "art" or row.item and "item" or "icon"
         row.tileValue = art or row.item or row.icon
         row.tileEdge = not art and row.item and Theme.qualityColor(Theme.itemQuality(row.item)) or nil
-        row.chip = row.chip or L.homeSectionChips[row.section]
-        row.chipStyle = "grey"
+        row.chipStyle = row.chipStyle or "grey"
         row.action = L.homeSectionActions[row.section]
     end
     return rows, context.level
@@ -770,8 +789,16 @@ function Dashboard:refresh(force)
     local resized = self.width ~= width or self.paneHeight ~= self.pane:GetHeight()
     core.announcements:touch()
     local snapshot, loading = core.activities:snapshot()
+    local gained
+    if Settings.shown(self:layout(), "reputations") then
+        local rows, context = addon.ReputationGuide.read(core)
+        if rows then
+            self.gains, gained = self.reputationGains:step(rows, context)
+        end
+    end
     if
         not force
+        and not gained
         and not resized
         and not self.goalsDirty
         and self.order
@@ -816,8 +843,15 @@ function Dashboard:refresh(force)
     -- the suggestions.
     local quiet = #data.open == 0 and #data.events == 0 and #data.groups == 0
     local panelMinimum = sizes.panelHeader + 2 * sizes.panelPadding + (quiet and 24 or panelLines * 25) + 26
+    local suggested, captions = false, 0
+    for _, id in ipairs(Settings.advice) do
+        if Settings.shown(layout, id) then
+            suggested, captions = true, captions + groupHeight
+        end
+    end
     local fit = math.floor(
-        (paneHeight - panelMinimum - sizes.gap - 2 - 2 * stripHeight - (leadHeight - rowHeight)) / rowHeight
+        (paneHeight - panelMinimum - sizes.gap - 2 - 2 * stripHeight - captions - (leadHeight - rowHeight))
+            / rowHeight
     )
     local limit = math.max(adviceRows + 1, math.min(maxActions, fit))
     local agenda = {}
@@ -833,10 +867,6 @@ function Dashboard:refresh(force)
             page = "rewardAccess",
             target = "onyxia",
         }
-    end
-    local suggested = false
-    for _, id in ipairs(Settings.advice) do
-        suggested = suggested or Settings.shown(layout, id)
     end
     local agendaLimit = suggested and limit - adviceRows or limit
     for _, id in ipairs(self.order) do
@@ -858,6 +888,7 @@ function Dashboard:refresh(force)
         - sizes.gap
         - 2
         - 2 * stripHeight
+        - captions
         - (#agenda + #advice) * rowHeight
     if first and spare >= leadHeight - rowHeight then
         first.lead = addon.Art.leadSubject(first)
@@ -871,9 +902,21 @@ function Dashboard:refresh(force)
         region:SetPoint("TOPRIGHT", -1, -y)
         y = y + height
     end
+    for _, caption in pairs(self.captions) do
+        caption:Hide()
+    end
     local function list(strip, entries)
         place(strip, stripHeight)
         for index, entry in ipairs(entries) do
+            local following = entries[index + 1]
+            local previous = entries[index - 1]
+            if entry.section and (not previous or previous.section ~= entry.section) then
+                local caption = self.captions[entry.section] or groupCaption(self.todo)
+                self.captions[entry.section] = caption
+                Theme.setText(caption.label, L.homeSections[entry.section])
+                caption:Show()
+                place(caption, groupHeight)
+            end
             used = used + 1
             local row = self.rows[used]
             local lead = entry.lead
@@ -883,7 +926,7 @@ function Dashboard:refresh(force)
             row:Show()
             fillRow(row, entry)
             setLead(row, lead)
-            row.divider:SetShown(index < #entries)
+            row.divider:SetShown(following ~= nil and following.section == entry.section)
             layoutRow(row, width - 2)
         end
     end

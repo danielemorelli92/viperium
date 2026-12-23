@@ -84,7 +84,7 @@ local function leveling(input, add)
         end
         add({
             icon = "quest",
-            title = (ready > 0 and open == 0 and L.homeZoneTurnIn or L.homeZone):format(display(zone.name)),
+            title = display(zone.name),
             meta = joined(parts),
             page = "rewardExperience",
             target = zone,
@@ -140,17 +140,17 @@ local function professions(input, add)
             parts[#parts + 1] = zone and display(zone) or nil
             entry.meta = joined(parts)
         else
-            entry.title = L.homeProfessionRaise:format(name)
+            entry.title = name
             entry.chip = ("%d/%d"):format(profession.rank, profession.maximum)
-            local best = row.options and row.options[1]
-            if best then
-                entry.item = row.product
-                entry.meta = L.homeProfessionCraft:format(display(addon.GameNames.recipe(best.recipe.name)))
-            elseif row.kind == "gather" and zone then
-                entry.meta = L.homeProfessionGather:format(display(zone))
-            else
-                entry.meta = L.homeProfessionGuide
+            -- The words of the profession's own guide, so the two never differ.
+            local line, item
+            if input.nextStep then
+                line, item = input.nextStep(row.id)
             end
+            entry.item = item
+            entry.meta = line
+                or row.kind == "gather" and zone and L.homeProfessionGather:format(display(zone))
+                or L.homeProfessionGuide
         end
         add(entry)
     end
@@ -219,7 +219,7 @@ local function gear(input, add)
         add({
             icon = "dungeon",
             item = item and item.id,
-            title = L.homeDungeon:format(display(row.name)),
+            title = display(row.name),
             meta = joined(parts),
             page = "activities",
             target = row,
@@ -240,21 +240,34 @@ function Advice.reputationMeta(status)
     })
 end
 
+-- An item to wear, never a reputation for its own sake: without an
+-- improvement the subject stays out of Home and in its own page.
 local function reputations(input, add)
-    local shown = 0
-    for _, status in ipairs(input.reputations or {}) do
-        if status.state ~= "now" or shown == 2 then
+    local gains, context = input.gains, input.context
+    if not gains or not context then
+        return
+    end
+    for index, row in ipairs(addon.ReputationGuide.upgrades(input.reputations or {}, context, gains)) do
+        if index > 2 then
             break
         end
-        shown = shown + 1
-        local reward = status.rewards[1]
+        local faction, comparison = row.status.faction, row.gain.comparison
+        local vendor = row.reward.npc or faction.vendor and faction.vendor.npc
+        local meta
+        if row.unlocked then
+            meta = vendor and L.homeRewardReady:format(addon.GameNames.npc(vendor)) or L.homeRewardReadyNow
+        else
+            meta = L.homeRewardMissing:format(Advice.standingName(row.reward.rank), number(row.missing))
+        end
         add({
             icon = "tournaments",
-            item = reward and addon.ReputationGuide.version(reward, input.level),
-            title = L.homeReputation:format(status.faction.name),
-            meta = Advice.reputationMeta(status),
+            item = row.item,
+            title = display(addon.GameNames.item(row.gain.name)),
+            chip = comparison and (addon.ComparisonPresentation.gain(comparison)),
+            chipStyle = "green",
+            meta = joined({ faction.name, meta }),
             page = "reputations",
-            target = status.faction.id,
+            target = { faction = faction.id, reward = row.reward },
         })
     end
 end
@@ -279,8 +292,9 @@ end
 
 --- Up to `limit` suggestions, one of each section in turn, so a long section
 --- never hides the others; the focus section leads and fills first with two.
---- input = { platform, level, snapshot, loading, skills, reputations, focus,
---- hidden = { [section] = true } }
+--- Returned grouped by section. input = { platform, level, snapshot, loading,
+--- skills, reputations, context, gains, focus, nextStep = function(skill) returning
+--- text and item, hidden = { [section] = true } }
 function Advice.list(input, limit)
     local bySection, order = {}, sectionOrder(input.level, input.focus)
     local visible = 0
@@ -309,6 +323,16 @@ function Advice.list(input, limit)
             end
         end
     end
+    -- Suggestions of one kind stay together, in the order of the first ones.
+    local groups, position = {}, {}
+    for index, entry in ipairs(result) do
+        groups[entry.section] = groups[entry.section] or index
+        position[entry] = index
+    end
+    table.sort(result, function(a, b)
+        local first, second = groups[a.section], groups[b.section]
+        return first < second or (first == second and position[a] < position[b])
+    end)
     -- Nothing readable yet (or an unusual character): the expedition finder
     -- still works for everyone. A page with every section off stays empty.
     if #result == 0 and visible > 0 and not input.loading then

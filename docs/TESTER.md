@@ -131,3 +131,12 @@ Segui i passi 1–9 di [TESTING.md](../TESTING.md#battleground-honor-competition
 | 3. Mappa | Premi **Mostra sulla mappa** su ogni voce. | La mappa si apre sulla zona della prossima tappa. |
 | 4. Chiave | Con una chiave in borsa apri la sua voce. | Tutti i passi hanno la spunta e la voce mostra «In borsa». |
 | 5. Dalaran | Se fai la catena, guarda quando arriva la Dalaran Sewer Key. | **Riporta** se la ricevi accettando Heart of Disruption o solo consegnandola: le fonti non concordano. |
+
+## Sessione 8 · Avventure consigliate (10 minuti)
+
+| Passo | Cosa fare | Esito atteso |
+|---|---|---|
+| 1. Missioni | Apri **Avventure › Consigliate** su una spedizione con missioni nel diario. | Quelle finite sono in «Da consegnare», le altre in «Da completare» con i progressi uguali al diario. |
+| 2. Progressi | Avanza un obiettivo e torna sulla pagina. | Il numero e la barra si aggiornano entro pochi secondi. |
+| 3. Bottino | Guarda «Bottino per te» a Maraudon. | Ogni oggetto ha icona, boss e miglioramento. **Riporta** un oggetto utile che manca. |
+| 4. Profilo | In **Equipaggiamento › Per me** scegli Orso, poi torna su Consigliate. | Il titolo diventa «Bottino per te · Orso» e l'elenco cambia. |

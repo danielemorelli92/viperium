@@ -168,3 +168,29 @@ test("groups publish the original quest name", function()
         equal(addon.SignalReader.context(platform).names[7], "Test Quest")
     end)
 end)
+
+test("the recommended recipe and the source of a recipe follow QuestIT", function()
+    local prices = {
+        money = function(_, amount)
+            return tostring(amount)
+        end,
+    }
+    local choice =
+        { guide = { id = 1, name = "Test Pants" }, best = { id = 2, name = "Smelt Test" }, cost = 9 }
+    local function texts()
+        return addon.ProfessionChoice.line(prices, choice),
+            addon.RecipeSources.text({ kind = "drop", name = "Test Boar" }),
+            addon.RecipeSources.text({ kind = "vendor", name = "Test Trainer" })
+    end
+    local L = addon.L
+    with(questIT({}), function()
+        local line, drop, vendor = texts()
+        equal(line, L.priceGuideUnknown:format("Pantaloni di Prova", "Fusione di Prova", "9"))
+        equal(drop, L.recipeSourceDrop:format("Cinghiale di Prova"))
+        equal(vendor, L.recipeSourceVendor:format("Istruttrice di Prova"))
+    end)
+    local line, drop, vendor = texts()
+    equal(line, L.priceGuideUnknown:format("Test Pants", "Smelt Test", "9"))
+    equal(drop, L.recipeSourceDrop:format("Test Boar"))
+    equal(vendor, L.recipeSourceVendor:format("Test Trainer"))
+end)
