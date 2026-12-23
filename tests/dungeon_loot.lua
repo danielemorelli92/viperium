@@ -46,60 +46,76 @@ return function(addon, test, equal)
         assert(Model.forClass(item(9, 2), 5, 60) and Model.forClass(nil, 5, 60))
     end)
 
-    test("sections filter by slot and name and gather the recipes once", function()
-        local key = "maraudon"
-        local journal = Catalogue.lootGroups(key)
-        local recipe, chest = {}, nil
-        for index, id in ipairs(journal.items) do
-            if index % 4 == 0 then
-                recipe[id] = true
-            elseif not chest then
-                chest = id
-            end
-        end
+    test("a source lists own gear, quest items, other classes and recipes apart", function()
+        local group = { items = { 1, 2, 3, 4, 5 } }
+        local facts = {
+            { class = 9, subclass = 1 },
+            { class = 4, subclass = 4, invType = "INVTYPE_HEAD" },
+            { class = 4, subclass = 1, invType = "INVTYPE_ROBE" },
+            { class = 12, subclass = 0 },
+            { class = 4, subclass = 1, invType = "INVTYPE_HEAD" },
+        }
         local options = {
+            classID = 8,
+            level = 50,
             facts = function(id)
-                return recipe[id] and { class = 9, subclass = 1 }
-                    or { class = 4, subclass = 1, invType = id == chest and "INVTYPE_ROBE" or "INVTYPE_HEAD" }
-            end,
-            nameKey = function(id)
-                return id ~= journal.items[2] and "oggetto " .. id or nil
+                return facts[id]
             end,
         }
-        local sections = Model.sections(key, options)
-        local last = sections[#sections]
-        assert(last.recipes)
-        local seen = {}
-        for _, row in ipairs(last.rows) do
-            assert(recipe[row.id] and not seen[row.id])
-            seen[row.id] = true
+        local function shape()
+            local kinds = {}
+            for _, section in ipairs(Model.sections(group, options)) do
+                kinds[#kinds + 1] = section.kind .. #section.rows
+            end
+            return table.concat(kinds, " ")
         end
-        for id in pairs(recipe) do
-            assert(seen[id])
+        equal(shape(), "mine2 other1 recipes1")
+        equal(Model.sections(group, options)[1].rows[1].id, 5)
+        options.everyone = true
+        equal(shape(), "mine2 other1 classes1 recipes1")
+        options.classID = nil
+        equal(shape(), "mine3 other1 recipes1")
+    end)
+
+    test("the search finds bosses and items in every dungeon, the open one first", function()
+        local options = {
+            facts = function() end,
+            nameKey = function(id)
+                return id % 2 == 0 and "oggetto " .. id or nil
+            end,
+        }
+        local sections, count = Model.search("theradras", "wailingCaverns", options, 50)
+        equal(count, 1)
+        equal(sections[1].dungeon.key, "maraudon")
+        equal(sections[1].groups[1].name, "Princess Theradras")
+        sections, count = Model.search("OGGETTO", "maraudon", options, 50)
+        equal(sections[1].dungeon.key, "maraudon")
+        local listed = 0
+        for _, section in ipairs(sections) do
+            listed = listed + #section.rows
+            for _, row in ipairs(section.rows) do
+                assert(row.id % 2 == 0 and row.group)
+            end
         end
-        for index = 1, #sections - 1 do
-            assert(sections[index].group)
+        equal(listed, 50)
+        assert(count > 50)
+        equal(#Model.search("", "maraudon", options, 50), 0)
+    end)
+
+    test("every encounter has a portrait and the shelves hold every dungeon", function()
+        for key, entry in pairs(Data.instances) do
+            for _, id in ipairs(entry.encounters or {}) do
+                assert(Data.bossPortraits[id], key .. " " .. id)
+            end
         end
-        options.slot = "chest"
-        sections = Model.sections(key, options)
-        equal(sections[1].rows[1].id, chest)
-        equal(#sections, #journal.sources[chest])
-        options.slot, options.query = nil, "OGGETTO " .. chest
-        local loading
-        sections, loading = Model.sections(key, options)
-        equal(sections[1].rows[1].id, chest)
-        equal(loading, true)
-        equal(#Model.sections("unknown", options), 0)
-        -- The same search in the other dungeons, bounded and without this one.
-        options.query = "oggetto"
-        local found = 0
-        for _, section in ipairs(Model.elsewhere(key, options, 50)) do
-            assert(section.dungeon.key ~= key)
-            found = found + #section.rows
+        local shelves = Model.shelves(50)
+        equal(#shelves[1] + #shelves[2] + #shelves[3], #Catalogue.journal())
+        for _, entry in ipairs(shelves[1]) do
+            assert(not entry.raid and entry.low <= 52 and entry.high >= 48)
         end
-        equal(found, 50)
-        options.query = ""
-        equal(#Model.elsewhere(key, options, 50), 0)
+        for _, entry in ipairs(shelves[3]) do
+            assert(entry.raid)
+        end
     end)
 
     test("slot items list every catalogued dungeon and the start fits the character", function()

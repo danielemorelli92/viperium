@@ -677,3 +677,13 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - A recipe outside the guide is planned in lots of five (exact counts only inside a documented orange range), then the colour is read again.
 - Home suggestions are chosen as before (one for each subject in turn), then shown grouped by subject. The row chips naming the subject are gone: the caption says it.
 - Reputation rewards are compared by `ReputationGains`, a few for each refresh while Home is open. They start after Home has been open for a second and after the login search of Per me, so they never change the order in which Per me reads its items. Current level and class only, recipes and consumables excluded. What can be taken now comes first, then the fewest missing points; PvP reputations last. A reputation without an improvement is not proposed on Home.
+
+## Loot page redesign and instance pictures (owner request, 2026-12-23)
+
+- Owner: the loot page is confusing and needs pictures, with boss icons as in DungeonJournal; every dungeon needs a picture made for wide, low frames. The page follows the mockup the owner approved on the same day.
+- **One path instead of filters.** Dungeon, boss, item. The slot menu and the dungeon drop-down are gone: the search covers items and bosses of every instance, and the choice of a dungeon is a page of pictures.
+- **Portraits** come from the client (`SetPortraitTextureFromCreatureDisplayID`), so no game art ships with the addon. The client needs the model first, so the call is made off-screen and applied after three seconds; until then, or without the function, the boss shows its initial. That the function works this way on Forever is taken from DungeonJournal's behavior and is **not verified** in game.
+- **Gains** use the same builds and rules as Consigliate (`Loot.builds`, `Suggestions.likelyGain`), so an item has the same value in both pages.
+- **Pictures.** One per instance, dark, with few subjects at two thirds of the width and a calm left side for text. The owner chose this style on Maraudon. A crop of the sides keeps the subject at the same share of the frame, so titles stay clear in the narrower tiles too. They come before the client's own art, which stays as the icon source.
+- **Size.** 1024 x 128, 24 bits: about 393 KB each and 14 MB for 37. DXT1 would be six times smaller but shows bands in dark gradients.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

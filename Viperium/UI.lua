@@ -161,6 +161,11 @@ local function makePage(ui, name)
     elseif name == "dungeonLoot" then
         return view.new(core, frame, heading, function(id)
             ui:navigate("upgrades", nil, { id = id })
+        end, function(dungeon)
+            ui:navigate("groups")
+            if ui.page == "groups" then
+                ui.groups:begin("dungeon", dungeon)
+            end
         end)
     elseif name == "recipeExchange" then
         return view.new(core, frame, heading, function()

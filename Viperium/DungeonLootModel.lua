@@ -1,14 +1,14 @@
 local _, addon = ...
 local Catalogue = addon.DungeonCatalogue
--- Filters and rows of the dungeon loot journal, without widgets.
+-- Sections and search of the dungeon loot journal, without widgets.
 local Model = {}
 addon.DungeonLootModel = Model
 
 local weaponClass, armorClass, recipeClass = 2, 4, 9
 
--- Slot filters in the order they are listed. "recipes" and "other" collect
--- what cannot be equipped.
-Model.slots = {
+-- Slots in the order they are listed. "recipes" and "other" collect what
+-- cannot be equipped.
+local slots = {
     "head",
     "neck",
     "shoulder",
@@ -28,7 +28,7 @@ Model.slots = {
     "other",
 }
 local slotOrder = {}
-for index, slot in ipairs(Model.slots) do
+for index, slot in ipairs(slots) do
     slotOrder[slot] = index
 end
 local slotByType = {
@@ -118,88 +118,88 @@ local function better(a, b)
     return a.id < b.id
 end
 
-local function accepted(facts, slot, options)
-    return (not options.slot or options.slot == slot)
-        and (not options.classID or Model.forClass(facts, options.classID, options.level))
+local function rowFor(id, group, options)
+    local facts = options.facts(id)
+    local slot = Model.slot(facts)
+    return { id = id, slot = slot, facts = facts, order = slotOrder[slot], group = group }
 end
 
--- The sections to list for a dungeon. options: group (nil for the whole
--- dungeon), classID and level (nil classID lists every class), slot, query,
--- facts(id) and nameKey(id), the normalized name. Recipes of the whole dungeon form one section.
-function Model.sections(key, options)
-    local journal = Catalogue.lootGroups(key)
-    if not journal then
-        return {}
+-- The loot of one source in the order it is listed: equipment for the class,
+-- quest items and reagents, equipment of the other classes (only with
+-- options.everyone) and recipes. options: classID, level, everyone and
+-- facts(id). A member without a known class sees every piece as its own.
+function Model.sections(group, options)
+    local lists = { mine = {}, other = {}, classes = {}, recipes = {} }
+    for _, id in ipairs(group.items) do
+        local row = rowFor(id, group, options)
+        local kind = row.slot == "recipes" and "recipes"
+            or row.slot == "other" and "other"
+            or Model.forClass(row.facts, options.classID, options.level) and "mine"
+            or "classes"
+        table.insert(lists[kind], row)
     end
-    local query = addon.NameCatalog.key(options.query)
-    local sections, recipes, seenRecipes = {}, {}, {}
-    local loading = false
-    for _, group in ipairs(journal.groups) do
-        if not options.group or options.group == group then
-            local rows, groupRecipes = {}, options.group and {} or recipes
-            for _, id in ipairs(group.items) do
-                local facts = options.facts(id)
-                local slot = Model.slot(facts)
-                local listed = accepted(facts, slot, options)
-                if listed and query ~= "" then
-                    local name = options.nameKey(id)
-                    loading = loading or name == nil
-                    listed = name ~= nil and name:find(query, 1, true) ~= nil
-                end
-                if listed then
-                    local row =
-                        { id = id, slot = slot, facts = facts, order = slotOrder[slot], group = group }
-                    if slot ~= "recipes" then
-                        rows[#rows + 1] = row
-                    elseif not seenRecipes[id] then
-                        seenRecipes[id] = true
-                        groupRecipes[#groupRecipes + 1] = row
-                    end
-                end
-            end
-            table.sort(rows, better)
-            if #rows > 0 then
-                sections[#sections + 1] = { group = group, rows = rows }
-            end
-            if options.group and #groupRecipes > 0 then
-                sections[#sections + 1] = { recipes = true, rows = groupRecipes }
-            end
-        end
-    end
-    if #recipes > 0 then
-        table.sort(recipes, better)
-        sections[#sections + 1] = { recipes = true, rows = recipes }
-    end
-    return sections, loading
-end
-
--- Matches of a search in the other dungeons, one section each, at most
--- limit items in all. Only names already known are searched.
-function Model.elsewhere(key, options, limit)
-    local query = addon.NameCatalog.key(options.query)
     local sections = {}
-    if query == "" then
-        return sections
-    end
-    for _, dungeon in ipairs(Catalogue.journal()) do
-        local rows = {}
-        for _, id in ipairs(dungeon.key ~= key and Catalogue.lootGroups(dungeon.key).items or {}) do
-            local name = limit > 0 and options.nameKey(id)
-            if name and name:find(query, 1, true) then
-                local facts = options.facts(id)
-                local slot = Model.slot(facts)
-                if accepted(facts, slot, options) then
-                    rows[#rows + 1] = { id = id, slot = slot, facts = facts, order = slotOrder[slot] }
-                    limit = limit - 1
-                end
-            end
-        end
-        if #rows > 0 then
-            table.sort(rows, better)
-            sections[#sections + 1] = { dungeon = dungeon, rows = rows }
+    for _, kind in ipairs({ "mine", "other", "classes", "recipes" }) do
+        if #lists[kind] > 0 and (kind ~= "classes" or options.everyone) then
+            table.sort(lists[kind], better)
+            sections[#sections + 1] = { kind = kind, rows = lists[kind] }
         end
     end
     return sections
+end
+
+-- Every dungeon where a source or an item carries the searched name, the
+-- open dungeon first. nameKey(id) is the normalized name of an item, nil
+-- while unknown. At most limit items are listed; the count covers all.
+function Model.search(query, key, options, limit)
+    query = addon.NameCatalog.key(query)
+    local sections, count = {}, 0
+    if query == "" then
+        return sections, count
+    end
+    local function search(dungeon)
+        local loot = Catalogue.lootGroups(dungeon.key)
+        local groups, rows = {}, {}
+        for _, group in ipairs(loot.groups) do
+            if group.name and addon.NameCatalog.key(group.name):find(query, 1, true) then
+                groups[#groups + 1] = group
+            end
+        end
+        for _, id in ipairs(loot.items) do
+            local name = options.nameKey(id)
+            if name and name:find(query, 1, true) then
+                count = count + 1
+                if limit > 0 then
+                    limit = limit - 1
+                    rows[#rows + 1] = rowFor(id, loot.sources[id][1], options)
+                end
+            end
+        end
+        count = count + #groups
+        if #groups + #rows > 0 then
+            table.sort(rows, better)
+            sections[#sections + 1] = { dungeon = dungeon, groups = groups, rows = rows }
+        end
+    end
+    for _, open in ipairs({ true, false }) do
+        for _, dungeon in ipairs(Catalogue.journal()) do
+            if (dungeon.key == key) == open then
+                search(dungeon)
+            end
+        end
+    end
+    return sections, count
+end
+
+-- Dungeons that suit a level, the others and the raids.
+function Model.shelves(level)
+    local shelves = { {}, {}, {} }
+    for _, entry in ipairs(Catalogue.journal()) do
+        local suited = entry.low > 0 and (level or 1) >= entry.low - 2 and (level or 1) <= entry.high + 2
+        local shelf = shelves[entry.raid and 3 or suited and 1 or 2]
+        shelf[#shelf + 1] = entry
+    end
+    return shelves
 end
 
 -- The dungeon to open first: the one the character is in, the recommended

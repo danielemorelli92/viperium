@@ -332,3 +332,7 @@ The reads remain in private character SavedVariables on the local installation. 
 ### Activity detail artwork
 
 Build 71139 documents `C_Map.GetMapArtLayers(uiMapID)` with layer and tile dimensions and `C_Map.GetMapArtLayerTextures(uiMapID, layerIndex)` with ordered texture file IDs. Viperium uses the first layer for the small activity map preview, with a sixteen-tile limit and an icon fallback for unavailable art. The Drowned City uses the manifest-declared Viperium illustration. The source and missing-map fallback are covered by the shared simulated UI. Map appearance and tile ordering still need verification in game. [Generated map API](https://github.com/Gethe/wow-ui-source/blob/d9c22e32cb240afb82bb2ecefbb78ef935333f59/Interface/AddOns/Blizzard_APIDocumentationGenerated/MapDocumentation.lua).
+
+## Creature portraits
+
+`BossPortrait.lua` calls `SetPortraitTextureFromCreatureDisplayID(texture, displayID)` when the client has it. DungeonJournal uses it on Forever for its boss list. The portrait needs the creature model, so a first call can leave the texture empty until the model arrives; the addon asks once off-screen and applies it three seconds later. Neither the function nor the delay was verified in game by this project.
