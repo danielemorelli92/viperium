@@ -380,7 +380,9 @@ function Dashboard.new(core, frame, heading, open)
     pane:SetScrollChild(content)
     local self =
         setmetatable({ core = core, frame = frame, pane = pane, content = content, rows = {} }, Dashboard)
-    self.reputationGains = addon.ReputationGains.new(core)
+    -- The session's comparison of reputation rewards: the login preload ran
+    -- it, Core:tick keeps it current; Home only reads it.
+    self.reputationGains = core and core.reputationGains or addon.ReputationGains.new(core)
     local function activate(page, id, key)
         if not addon.pageAvailable(page) then
             return
@@ -788,12 +790,16 @@ function Dashboard:refresh(force)
     local resized = self.width ~= width or self.paneHeight ~= self.pane:GetHeight()
     core.announcements:touch()
     local snapshot, loading = core.activities:snapshot()
+    -- A new comparison result or new standings (UPDATE_FACTION) redraw the
+    -- reputation items at once, with no loading state.
     local gained
     if Settings.shown(self:layout(), "reputations") then
-        local rows, context = addon.ReputationGuide.read(core)
-        if rows then
-            self.gains, gained = self.reputationGains:step(rows, context)
-        end
+        local gains = self.reputationGains
+        local rows = addon.ReputationGuide.read(core)
+        local revision = gains.revision
+        self.gains = gains:current()
+        gained = rows ~= self.reputationRows or revision ~= self.gainsRevision
+        self.reputationRows, self.gainsRevision = rows, revision
     end
     if
         not force

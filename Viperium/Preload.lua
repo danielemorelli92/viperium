@@ -22,6 +22,10 @@ Preload.frameBudget = 6
 -- preload, one slice per frame out of combat, until its first pass is over
 -- or the page takes it over: at most this many active seconds.
 Preload.backgroundCap = 90
+-- Item data requests per frame of the reputations step.
+Preload.requestBatch = 16
+-- Active seconds the reputations step waits for reward names.
+Preload.nameWait = 5
 
 local function ready(core)
     return core:ready()
@@ -209,6 +213,78 @@ local definitions = {
             end
         end,
     },
+    {
+        -- Reputazioni: the names of the rewards the Ricompense "Per me" list
+        -- and the faction detail show (saved in ReadCache for the next
+        -- logins), then the comparison of the wearable rewards with the gear,
+        -- for the Home reputation items. Afterwards Core:tick keeps the
+        -- comparison current in the background.
+        key = "reputations",
+        label = "preloadStepReputations",
+        timeout = 8,
+        run = function(preload, step)
+            local core = preload.core
+            if not ready(core) then
+                return "skipped"
+            end
+            local guide = addon.ReputationGuide
+            local rows, context = guide.read(core)
+            if not rows then
+                return "skipped"
+            end
+            local platform = core.platform
+            if not step.names then
+                step.names, step.asked = {}, {}
+                local seen = {}
+                for _, status in ipairs(rows) do
+                    for _, section in ipairs((guide.rewardSections(status.faction, context, true))) do
+                        for _, entry in ipairs(section.rows) do
+                            if not seen[entry.item] then
+                                seen[entry.item] = true
+                                step.names[#step.names + 1] = entry.item
+                            end
+                        end
+                    end
+                end
+            end
+            -- Names: what is not known yet is asked for, a batch per frame.
+            local items, asked, left = platform.api.C_Item, 0, {}
+            for _, id in ipairs(step.names) do
+                -- A name saved at an earlier login asks the client nothing.
+                if not addon.ReadCache.name("item", id) and not addon.NameCatalog.itemName(platform, id) then
+                    left[#left + 1] = id
+                    if not step.asked[id] and asked < Preload.requestBatch then
+                        step.asked[id], asked = true, asked + 1
+                        platform:read(items and items.RequestLoadItemDataByID, id)
+                    end
+                end
+            end
+            -- A name the client never sends (an ID it does not know) holds
+            -- the step for `nameWait` seconds at most; the pages show it
+            -- loading and ask again.
+            step.names = step.active < Preload.nameWait and left or {}
+            left = step.names
+            -- The comparison, within what is left of the frame budget.
+            local gains = core.reputationGains
+            local pending = gains:pending(context)
+            if pending then
+                local timer = platform.api.debugprofilestop
+                local spent = platform:read(timer)
+                local share = spent
+                    and preload.frameStarted
+                    and Preload.frameBudget - (spent - preload.frameStarted)
+                gains:step(rows, context, 40, math.max(1, share or Preload.frameBudget))
+                pending = gains:pending(context)
+            end
+            if pending == nil and step.active >= 6 then
+                -- The gear is still being read: Core:tick finishes the pass.
+                return "partial"
+            end
+            if not pending and #left == 0 then
+                return "done"
+            end
+        end,
+    },
 }
 Preload.definitions = definitions
 
@@ -369,6 +445,7 @@ function Preload:pump()
     end
     local timer = platform.api.debugprofilestop
     local started = platform:read(timer)
+    self.frameStarted = started
     for _ = 1, #self.steps do
         step = self.steps[self.index]
         if not step then

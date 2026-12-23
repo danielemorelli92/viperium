@@ -3304,6 +3304,8 @@ addon.L = {
     preloadEnterNow = "Entra subito",
     preloadProgress = "%d/%d · %s",
     preloadProgressCount = "%d/%d",
+    -- Reputation gains at login (3.2.4)
+    preloadStepReputations = "Ricompense delle reputazioni",
 }
 
 -- The probe labels join the stat tables the comparison views read.

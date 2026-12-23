@@ -385,8 +385,12 @@ test("reputation rewards are compared in steps and the last complete result stay
             end
         end
     end
-    equal(gains:step(rows, context), nil)
+    -- No result before the first pass is over.
+    equal(gains:current(), nil)
+    equal(gains:pending(context), true)
     local result = finish()
+    equal(gains:pending(context), false)
+    equal(gains:current(), result)
     equal(result[first].delta, 4)
     equal(measured, #Guide.candidates(rows, context) + 1)
     gains:step(rows, context)
@@ -395,8 +399,16 @@ test("reputation rewards are compared in steps and the last complete result stay
     service.personalRevision, best = 2, nil
     equal(gains:step(rows, context), result)
     equal(next(finish()), nil)
+    -- A level-up compares again, the old rows stay until the pass ends.
+    local revision = gains.revision
+    local higher = { level = 51, skills = {} }
+    equal(gains:pending(higher), true)
+    equal(gains:step(rows, higher), gains:current())
+    assert(gains:current() ~= nil)
+    equal(gains.revision, revision)
     -- Another character never sees these rows.
     core.character, core.roster.members.B, best = "B", {}, first
+    equal(gains:current(), nil)
     equal(gains:step(rows, context), nil)
 end)
 

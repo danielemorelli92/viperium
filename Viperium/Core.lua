@@ -51,6 +51,7 @@ function Core.new(platform, saved)
     self.profiles = addon.MemberProfiles.new(self)
     self.crafting = addon.Crafting.new(self)
     self.upgrades = addon.Upgrades.new(self)
+    self.reputationGains = addon.ReputationGains.new(self)
     self.gearOffers = addon.GearOffers.new(self)
     self.private = addon.Private.new(platform, self.settings)
     self.recipes = addon.RecipeExchange.new(self)
@@ -408,6 +409,9 @@ function Core:tick()
     self.profiles:refreshProfile(now)
     if self:ready() then
         self.activities:continueScan(now)
+        -- Reputation items that improve the character, kept current after
+        -- the login preload (level, gear, build).
+        self.reputationGains:background()
     end
     if self:ready() and self.sync and not self.rosterStaleAt then
         if now >= (self.noticeCheckpointAt or 0) then

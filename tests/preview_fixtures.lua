@@ -778,9 +778,9 @@ function Fixtures.views(ui, client)
             client.settle()
             local home = ui.dashboard
             for _ = 1, 60 do
-                home.reputationGains.openedAt = -10
-                home:refresh()
+                home.reputationGains:background()
             end
+            home:refresh(true)
             client.settle()
         end,
     }
