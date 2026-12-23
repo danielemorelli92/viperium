@@ -141,6 +141,7 @@ Segui i passi 1–9 di [TESTING.md](../TESTING.md#battleground-honor-competition
 | 3. Bottino | Guarda «Bottino per te» a Maraudon. | Ogni oggetto ha icona, boss e miglioramento. **Riporta** un oggetto utile che manca. |
 | 4. Profilo | Con una sola build: in **Equipaggiamento › Per me** scegli Orso, poi torna su Consigliate. | Il titolo diventa «Bottino per te · Orso» e l'elenco cambia. |
 | 5. Doppia build | Con la doppia specializzazione apri Consigliate, poi **Avventure › Bottini**. | Il titolo nomina le due build («Gatto e Cura») e ogni oggetto dice per quale serve. **Riporta** il titolo se manca la seconda build o se è sbagliata. |
-| 6. Cambio build | Cambia specializzazione e riapri Consigliate. | Le due build restano nel titolo, con quella attiva per prima. |
-| 7. Diagnostica | Apri **Impostazioni › Diagnostica** ed esporta. | **Riporta** la riga `PROBE talents \| second`. |
-| 8. QuestIT | Con QuestIT attivo guarda «Da completare». | Gli obiettivi sono in italiano come in QuestIT. |
+| 6. Per me | Con la doppia specializzazione apri **Equipaggiamento › Per me** su «Automatica». | Compaiono anche gli oggetti utili solo alla seconda build, con il suo nome accanto alla fonte. |
+| 7. Cambio build | Cambia specializzazione e riapri Consigliate. | Le due build restano nel titolo, con quella attiva per prima. |
+| 8. Diagnostica | Apri **Impostazioni › Diagnostica** ed esporta. | **Riporta** la riga `PROBE talents \| second`. |
+| 9. QuestIT | Con QuestIT attivo guarda «Da completare». | Gli obiettivi sono in italiano come in QuestIT. |

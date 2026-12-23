@@ -535,6 +535,7 @@ service.measure = function(_, itemVariant)
     revisionService:stampPersonalResult(result, { own = true })
     return result
 end
+service.loadoutBoth, service.measureBoth = service.loadout, service.measure
 service.resolve = function(_, itemVariant)
     local result = measured(6)
     result.item.link = itemVariant

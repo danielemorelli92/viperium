@@ -1626,6 +1626,30 @@ test("a character with two builds compares with both loadouts and drops the seco
     equal(builds.second.loadout.context.scale, "HEALER")
     equal(builds.second.loadout.context.buildIdentity.group, 2)
     equal(addon.UpgradeView.secondBuildLabel(core), "Cura")
+    -- Quest rewards, Per me and the guild offers take the better build.
+    local service = core.upgrades
+    local both = service:loadoutBoth(member)
+    equal(both.activeLabel, "Gatto")
+    local original, gains = service.measure, { cat = -1, heal = 4 }
+    service.measure = function(_, _, loadout)
+        local delta = loadout == both and gains.cat or gains.heal
+        return { delta = delta }, nil, { name = "Item" }
+    end
+    local note = addon.ComparisonPresentation.buildNote
+    local result = service:measureBoth(1, both)
+    equal(result.delta, 4)
+    equal(note(result), "Cura")
+    gains.cat = 1
+    result = service:measureBoth(1, both)
+    equal(result.delta, 1)
+    equal(note(result), "Gatto e Cura")
+    gains.heal = -2
+    equal(note((service:measureBoth(1, both))), "Gatto")
+    gains.cat = -3
+    result = service:measureBoth(1, both)
+    equal(result.delta, -3)
+    equal(note(result), nil)
+    service.measure = original
     core.profiles:markProfileDirty("talents")
     equal(core.profiles.otherBuild, nil)
     equal(addon.DungeonLoot.builds(core.upgrades, member).second, nil)

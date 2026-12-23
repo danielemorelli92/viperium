@@ -353,6 +353,25 @@ function Service:scan(member, level, now)
         local cached = comparisons[item]
         return cached[1], cached[2], cached[3]
     end
+    -- A quest reward counts for the active build or for the second one.
+    local paired = {}
+    local function measureReward(item)
+        local comparison, name, problem = measure(item)
+        if not loadout or problem == "upgradeLoading" or problem == "upgradeIneligible" then
+            return comparison, name, problem
+        end
+        if loadout.pairRead == nil then
+            loadout.pairRead = true
+            loadout.second, loadout.activeLabel = Loot.second(upgrades, member, loadout)
+        end
+        if not loadout.second then
+            return comparison, name, problem
+        end
+        if paired[item] == nil then
+            paired[item] = upgrades:pairBuilds(item, comparison, loadout) or false
+        end
+        return paired[item] or nil, name, problem
+    end
 
     local byDungeon, preparation, turnIns, requests = {}, {}, {}, {}
     local function requestQuest(id)
@@ -429,7 +448,7 @@ function Service:scan(member, level, now)
         end
         if rewardReady or configured then
             reward, rewards, alternateReward, positiveRewards =
-                bestReward(self, id, measure, step, not rewardReady)
+                bestReward(self, id, measureReward, step, not rewardReady)
         end
         local class = Reader.isClassQuest(platform, id, member.classID)
         local dungeon = not ready and match(id, quest.detail or Reader.area(platform, id)) or nil

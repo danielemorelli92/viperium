@@ -724,5 +724,6 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - `DungeonLoot.builds` returns the active and the second build; `Loot.useful` rows carry `builds` (label, gain, comparison per build), used by Consigliate and Bottini, for the Home and Gruppi to reuse. Reputation rewards count for the build they improve most.
 - With two builds the profile chosen by hand in Per me does not filter the loot pages: it was the way to look at the other build. Two builds valued alike (two Feral groups) keep the companion role ("come Orso").
 - The hit and expertise caps of the second build use the character's current percentages, which include the active talents.
-- Not included yet: the Per me list and quest rewards still follow the active or the chosen build. Sources and mocks only: **NOT RUN** on Forever.
+- Everywhere else one comparison per item is kept (`Service:measureBoth`, `pairBuilds`): the one of the active build when it improves, otherwise the one of the second. `result.builds` names the builds that gain and `ComparisonPresentation.buildNote` words them. This covers the automatic list of Per me, quest rewards, artisan and guild offers and the recipe notices. A profile chosen by hand in Per me still shows that profile alone. The item detail and the comparison page show the comparison they are opened with.
+- Sources and mocks only: **NOT RUN** on Forever.
 - Objectives in Consigliate go through QuestIT (`Viewer.ObjectiveTextIT`) when the player runs it.

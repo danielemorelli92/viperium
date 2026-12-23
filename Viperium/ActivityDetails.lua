@@ -49,7 +49,13 @@ local function reward(rows, item, source, service)
     line(
         rows,
         item.name and Widgets.display(addon.GameNames.item(item.name)),
-        join(source, score, slot, partial and L.activityEstimate),
+        join(
+            source,
+            score,
+            slot,
+            addon.ComparisonPresentation.buildNote(item.comparisonResult),
+            partial and L.activityEstimate
+        ),
         item.id
     )
     rows[#rows].link = item.comparisonResult and item.comparisonResult.item.link

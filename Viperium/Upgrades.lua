@@ -1001,6 +1001,50 @@ function Service:measure(input, loadout, manual, slotTrace)
     return result, "upgradeNotComparable", candidate
 end
 
+--- The player's loadout for the automatic build. With a dual specialization
+--- it carries the one of the second build (`second`, `activeLabel`).
+function Service:loadoutBoth(member, observedItems)
+    local loadout = self:loadout(member, nil, observedItems)
+    if loadout and loadout.own then
+        loadout.second, loadout.activeLabel = addon.DungeonLoot.second(self, member, loadout)
+    end
+    return loadout
+end
+
+local function worth(result)
+    return addon.Upgrade.isRecommendation(result) and 2
+        or addon.UpgradeSuggestions.likelyGain(result) and 1
+        or 0
+end
+
+--- `result` (the comparison of `input` for the active build) or the one for
+--- the second build, when only that one improves. With a gain, `builds` lists
+--- the names of the builds the item improves, the one of the result first.
+function Service:pairBuilds(input, result, loadout, manual)
+    local second = loadout and loadout.second
+    if not second or result and result.comparisonMetric == "capacity" then
+        return result
+    end
+    local other = self:measure(input, second.loadout, manual)
+    local own, paired = worth(result), worth(other)
+    if paired > own then
+        other.builds = { second.label, own > 0 and loadout.activeLabel or nil }
+        return other
+    elseif own > 0 then
+        result.builds = { loadout.activeLabel, paired > 0 and second.label or nil }
+    end
+    return result
+end
+
+--- As `measure`, for a loadout of `loadoutBoth`.
+function Service:measureBoth(input, loadout, manual)
+    local result, reason, candidate, diagnostic = self:measure(input, loadout, manual)
+    if reason ~= "upgradeLoading" and reason ~= "upgradeIneligible" then
+        result = self:pairBuilds(input, result, loadout, manual)
+    end
+    return result, reason, candidate, diagnostic
+end
+
 function Service:compare(input, guid, mode, recommended, selection)
     local core = self.core
     if not core:verified() then
@@ -1009,6 +1053,9 @@ function Service:compare(input, guid, mode, recommended, selection)
     local member = core.roster.members[guid or core.character]
     if not member then
         return nil, "upgradeNoEquipment"
+    end
+    if recommended and not mode and not selection and member.guid == core.character then
+        return self:measureBoth(input, self:loadoutBoth(member), false)
     end
     return self:measure(input, self:loadout(member, mode, nil, nil, selection), not recommended)
 end
@@ -1037,11 +1084,11 @@ function Service:offerRows(step, cacheOnly, manual)
     if manual then
         loadout = manual.loadout
     else
-        loadout = self:loadout(core.roster.members[core.character])
+        loadout = self:loadoutBoth(core.roster.members[core.character])
     end
     local measure = manual and manual.measure
         or function(input, held)
-            return self:measure(input, held)
+            return self:measureBoth(input, held)
         end
     local accept = manual and manual.accept or addon.Upgrade.isRecommendation
     local rows, compared, pending = {}, {}, 0
