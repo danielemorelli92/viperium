@@ -332,6 +332,9 @@ function Detail:questCards(add)
     if totals.points > 0 then
         notes[1] = L.reputationQuestPoints:format(addon.HomeAdvice.number(totals.points))
     end
+    if #rows == 0 then
+        notes[1] = L.reputationQuestNone
+    end
     if data.partial then
         notes[#notes + 1] = L.reputationQuestPartial
     end
@@ -560,7 +563,7 @@ function Detail:infos()
     local _, mine = addon.ReputationGuide.rewardSections(status.faction, context, true)
     return {
         path = at and info.path:format(at, #phases) or info.pathDone,
-        quests = info.quests:format(totals.done, totals.count),
+        quests = #data.quests > 0 and info.quests:format(totals.done, totals.count) or info.noQuests,
         sources = #data.sources > 0 and info.sources:format(#data.sources) or info.noSources,
         tips = info.tips:format(#L.reputationJourney[id].tips),
         people = info.people:format(#data.people),

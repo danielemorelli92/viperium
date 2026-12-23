@@ -1217,6 +1217,29 @@ test(
     end
 )
 
+test("the zones new in Forever rank from the journal and from the bundled catalogue", function()
+    local names = { [2548] = "Riverglades", [2482] = "Mount Hyjal", [2652] = "Shen'dralas" }
+    local platform = addon.Platform.new({
+        C_Map = {
+            GetMapInfo = function(id)
+                return names[id] and { name = names[id] }
+            end,
+        },
+    })
+    local function plan(level, quests)
+        return addon.QuestZones.plan(platform, level, 1413, "Horde", quests, function() end, function()
+            return true
+        end, function() end, function() end)
+    end
+    local journal = { id = 93788, name = "Borrowed Blades", area = "Riverglades", level = 41, ready = true }
+    local rows = plan(41, { journal })
+    equal(rows[1].id, 2548)
+    equal(rows[1].readyCount, 1)
+    assert(rows[1].potential > 0)
+    equal(rows[2].id, 2652)
+    equal(plan(57, {})[1].id, 2482)
+end)
+
 test("recommendations open on their page after owner decision B", function()
     local page = addon.Activities.page
     equal(page({ kind = "dungeon", id = 1 }), "activities")

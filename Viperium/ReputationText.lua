@@ -215,4 +215,30 @@ L.reputationGuide = {
             "More Al'Aketh Ears: consegna 5 Al'Aketh Cultist's Ear per volta.",
         },
     },
+    [92] = {
+        summary = "Ricette per incantatori, conciatori e sarti a Honored, per alchimisti, fabbri e ingegneri a Exalted. Si paga in totem. Rivale: Magram.",
+        steps = {
+            "Gelkis Alliance: parla con Gurda Wildmane a Ghost Walker Post.",
+            "Elimina i centauri Magram: 20 punti l'uno. Tieni i Carved Centaur Totem.",
+            "Buying Friendship: Gelkis, da Gurda Wildmane: 3.000 punti in una volta. Puoi farla con un clan solo.",
+            "Fai le missioni del clan a Desolace e, dal livello 35, a Shen'dralas.",
+            "Economic Warfare: consegna 5 Carved Centaur Totem per volta. Tienine 15 o 60 per la ricetta.",
+        },
+    },
+    [93] = {
+        summary = "Ricette per alchimisti, fabbri e ingegneri a Honored, per incantatori, conciatori e sarti a Exalted. Si paga in totem. Rivale: Gelkis.",
+        steps = {
+            "Magram Alliance: parla con Gurda Wildmane a Ghost Walker Post.",
+            "Elimina i centauri Gelkis: 20 punti l'uno. Tieni i Carved Centaur Totem.",
+            "Buying Friendship: Magram, da Gurda Wildmane: 3.000 punti in una volta. Puoi farla con un clan solo.",
+            "Fai le missioni del clan a Desolace e, dal livello 35, a Shen'dralas.",
+            "Economic Warfare: consegna 5 Carved Centaur Totem per volta. Tienine 15 o 60 per la ricetta.",
+        },
+    },
+    [630] = {
+        summary = "Solo per l'Orda: la cavalcatura Venomhide Ravasaur a Exalted.",
+        steps = {
+            "Ravasaur Provisions: porta a Mor'vek 5 Diemetradon Meat e 5 Pterrordax Meat, quante volte vuoi.",
+        },
+    },
 }

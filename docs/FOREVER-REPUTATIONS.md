@@ -26,6 +26,8 @@ Reviewed 22 December 2026, rewards reviewed again 23 December 2026, for Forever 
 | Guardians of Hyjal | 2765 | 54 | [Conquest Capped][hyjal], [ExpCarry][ec] |
 | The Watchers | 2819 | 60 | [Wowhead][watchers] |
 | Nightclaw Druids | 2758 | 10, Zephras Isle | [Icy Veins][nightclaw], [Conquest Capped][nightclaw2] |
+| Gelkis Clan Centaur, Magram Clan Centaur | 92, 93 | 30, start at Neutral 2,000 | [Icy Veins][clans], [Conquest Capped][clans2], QuestieDB (quests) |
+| Ravasaur Trainers | 630 | 58 | [Conquest Capped][ravasaur], QuestieDB (quests) |
 
 ## Rewards: what was checked and what is missing
 
@@ -70,6 +72,12 @@ Prices are not shown, because the sources print them inconsistently. The standin
 | Bosses of Barrow Deeps (The Watchers) | 700 points in one guide, no figure in the others | listed as reported by one guide |
 | Unsullied Owl Statuette (The Watchers) | repeatable in one guide, once in another | listed with the doubt |
 
+| Kills of the rival centaur clan | they count to the end of Friendly in most guides; Icy Veins gives no limit | counts them to Honored |
+| Shen'dralas quests of the centaur clans | the quest log asks to keep Honored; the database says Friendly | locked until Honored |
+| Price of the Whistle of the Venomhide Ravasaur | not confirmed | no price shown |
+
+The one-time quests of the goblin towns, Powderfuse, Argent Dawn and Cenarion Circle were rebuilt on 2026-12-23 from QuestieDB's Forever data (quests open to the Horde, not repeatable, not seasonal, not of a class). Its values were compared with Wowhead Forever on a sample and agree; the guides used before gave 75, 150, 250, 350 or 500 points where the game now gives 25 to 200. A quest that rewards several goblin towns is listed under the one it rewards most.
+
 The quest lists of the goblin towns and of the reputations marked `partial` are not complete: the page says so. Quests without a published ID cannot be checked in the quest log and are listed apart.
 
 ## Choices and open points
@@ -77,9 +85,13 @@ The quest lists of the goblin towns and of the reputations marked `partial` are 
 - The `low` and `high` levels are Viperium's judgement of when a reputation is worth the time, from the levels of its quests and rewards. The sources do not publish them as ranges. Cenarion Circle uses 55, the level of its Silithus quests.
 - Nightclaw Druids belongs to a zone sold with a paid pack, so it is suggested only to a character that already has reputation there.
 - Steps whose NPC is inside a camp, a cave or a dungeon show the camp or entrance, or no position when none is published.
+- Left out because nothing useful can be bought or the content is not out: Hydraxian Waterlords, Zandalar Tribe, Brood of Nozdormu, Windshapers, Bolder'ok Clan, Cenarion Scouts, Ravenholdt, Syndicate, Bloodsail Buccaneers, Shen'dralar, Darkmoon Faire.
 - Alliance-only factions and the four Horde cities are left out: the cities rise with normal questing and their mount rewards are not a guide of their own.
 - One-time deliveries without a checked quest ID are passed over once the standing already exceeds what they give.
 
+[clans]: https://www.icy-veins.com/wow-forever/gelkis-magram-centaur-reputation-guide
+[clans2]: https://conquestcapped.com/guides/wow-forever/wow-forever-gelkis-magram-reputation/
+[ravasaur]: https://conquestcapped.com/guides/wow-forever/ravasaur-trainers-reputation/
 [db]: https://db.icy-veins.com/wow-forever/npcs/15126
 [classic]: https://www.npmjs.com/package/wow-classic-items
 [aca]: https://www.wowhead.com/forever/guide/azeroth-commerce-authority-reputation-professions
