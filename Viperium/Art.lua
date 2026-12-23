@@ -313,6 +313,14 @@ end
 --- The picture for a Home suggestion, or nil to keep its item icon.
 function Art.adviceTile(platform, row)
     local target = type(row.target) == "table" and row.target or {}
+    if row.gather then
+        -- Gathering shows its material, else the map of its zone.
+        if row.item then
+            return nil
+        elseif row.map then
+            return { map = row.map, glyph = row.icon }
+        end
+    end
     if row.page == "rewardRecipeMaterials" then
         local icon = Art.professionIcons[target.id]
         if row.item or not icon then

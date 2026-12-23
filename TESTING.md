@@ -650,6 +650,15 @@ Simulated client only so far. In game:
 3. Craft until the skill rises: the recipe may change, but always in every place.
 4. Home: suggestions of one kind stay under one caption. An item from a reputation shows its gain and the points left; "Vedi" opens it in Ricompense. Compare the gain with the item's comparison in Equipaggiamento.
 
+## Home: next step, expeditions, missing readings (owner, 2026-12-23)
+
+Automated tests (`tests/home_advice.lua`, `tests/auction_prices.lua`, UI smoke, preview lint) cover the level rule, the gathering step of the guided Leatherworking batch, open quests, items of two builds and each missing reading. They run on a simulated client. In game:
+
+1. Open Home, then the guide of each profession named there. If the guide's first step is gathering, Home says what and where; otherwise it says "Prosegui la professione al prossimo passo". Report a row that differs, with the first step of the guide.
+2. A profession whose guide makes an item above your level is not in Home. Report by name one that still is.
+3. In "Spedizioni adatte a te" hover the items: the tooltip opens. With two specializations each item names its build. The quests listed are not completed ones.
+4. On a character that never opened the bank with Viperium, "Completa i dati di Viperium" asks for it. Open the bank: the line goes away within a few seconds. Repeat with a profession window, the mailbox and the auction house. With nothing missing the box is gone, also after `/reload`.
+
 ## Italian names from QuestIT
 
 Needs QuestIT 1.0.5 or later. **NOT RUN** on Forever.

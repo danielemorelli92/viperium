@@ -956,7 +956,6 @@ local function localUnlocks(step, capital)
     return step
 end
 
--- The third result is the item the next craft makes, for its icon.
 local function nextStepLine(core, profile, faction, level, skill, capital, capture)
     local platform, next = core.platform, L.professionNext
     if skill.id == "combined" then
@@ -996,8 +995,7 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
         return (craft.learn and next.learn or next.craft):format(
             addon.Widgets.display(Names.recipe(craft.name))
         ),
-            chip,
-            craft.item
+            chip
     elseif state == "gather" and progress.npc then
         local creature = Names.npc(progress.npc, true)
         return zone and next.gather:format(creature, zone) or creature, chip
@@ -1024,46 +1022,6 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
         return skill.rank < skill.maximum and next.raise:format(skill.maximum) or next.cap, chip
     end
     return nil, chip
-end
-
---- The next step of a profession, as its card and its guide say it: the text
---- and the item to show. Home asks here, so it repeats the guide.
-function View.nextStep(core, id, level)
-    local platform = core.platform
-    local profile = core.profiles and core.profiles:localProfile(core.character)
-    if not profile then
-        return nil
-    end
-    local model = addon.RewardRecipeMaterials
-    local skill, other
-    for _, row in ipairs(model.skills(profile)) do
-        if row.id == id then
-            skill = row
-        elseif row.id == 356 then
-            other = true
-        end
-    end
-    if not skill then
-        return nil
-    end
-    if id == 185 and other then
-        skill = { id = "combined" }
-    end
-    local captures = professionCaptures(core.activities, core.character)
-    local faction = platform:read(platform.api.UnitFactionGroup, "player")
-    local ok, line, _, item = pcall(
-        nextStepLine,
-        core,
-        profile,
-        faction,
-        level,
-        skill,
-        model.preferredCapital(platform),
-        captures and captures[id]
-    )
-    if ok then
-        return line, item
-    end
 end
 
 function View:summarizeSkills(skills, profile, faction, level)
@@ -2320,6 +2278,32 @@ local function sourceOf(action)
     end
 end
 
+--- The action of the guided batch to do now and its material row, or nil when
+--- the materials ask for none. `preferred(id)` names the source ("gather" or
+--- "auction") chosen on the page. Home asks here too.
+function View.currentAction(current, preferred)
+    local choice, material
+    local missing = procuring(current)
+    for _, row in ipairs(current and current.materials or {}) do
+        local source = preferred and preferred(row.id)
+        for _, action in ipairs(row.actions) do
+            local priority = farmingPriority(action, missing)
+            if source and (sourceOf(action) or source) ~= source then
+                priority = nil
+            end
+            if priority and (not choice or priority < farmingPriority(choice, missing)) then
+                choice, material = action, row
+            end
+        end
+    end
+    return choice, material
+end
+
+--- The catalogue name of a guided material the client has not loaded yet.
+function View.materialName(id)
+    return sourceText[id] and Names.item(sourceText[id].name) or farmItems[id] and Names.item(farmItems[id])
+end
+
 local function materialRow(view, farm, index)
     local row = farm.materialRows[index]
     if row then
@@ -3238,19 +3222,9 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                 end
             end
         end
-        local missing = procuring(current)
-        for _, row in ipairs(current and current.materials or {}) do
-            local preferred = switchable[row.id] and self.farmSource[row.id]
-            for _, action in ipairs(row.actions) do
-                local priority = farmingPriority(action, missing)
-                if preferred and (sourceOf(action) or preferred) ~= preferred then
-                    priority = nil
-                end
-                if priority and (not choice or priority < farmingPriority(choice, missing)) then
-                    choice, material = action, row
-                end
-            end
-        end
+        choice, material = View.currentAction(current, function(id)
+            return switchable[id] and self.farmSource[id]
+        end)
         local stop = addon.FarmLeatherworkingSlice.supplyStop(
             current,
             coverage.supplyProjection,

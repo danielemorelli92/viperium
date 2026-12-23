@@ -81,6 +81,8 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | `AuctionPrices` | Material prices: adapters for World of Tools and Auctionator, own readings while the auction house or a merchant is open, cost of a batch and cheapest recipe. Local data only (`settings.auctionPrices`). |
 | `ReputationGains` | Reputation rewards that improve the character, compared in small steps while Home is open. |
 | `ProfessionChoice` | The one recommended recipe for each profession: the guide's, or a learned one that costs clearly less per point. Used by Home, the profession cards, the guide page and Guidami. |
+| `ProfessionStep` | The kind of the current step of a profession for Home: gathering (words, zone, material) or any other, and whether what it crafts suits the character's level. |
+| `HomeData` | The useful readings never made on this character (bank, profession windows, mailbox, auction house), for the box in Home. |
 | `ProfessionRoutes` | The 1–300 leveling routes of the five crafting professions without a farm plan: data and pure step logic, shown by `RewardRecipeMaterialsView`. |
 | `RaceHud` | The race window over the game: reads the running joined competition from the local ledger and presents it; writes only its own place in the private record. |
 | `PlayedTime` | One silent played-time request per login, recorded by `Private`. |

@@ -153,6 +153,8 @@ end
 -- aperti, Prossimi eventi and Gruppi in cerca panels.
 local rowHeight, stripHeight, panelRows, maxActions = 50, 28, 5, 8
 local leadHeight = 104
+-- The line of items under an expedition, and the rows of missing readings.
+local itemsHeight, maxItems, dataHeight = 26, 3, 28
 -- Rows the suggestions always keep, one for each kind, whatever the guild
 -- has for today, and the lines a busy panel keeps.
 local adviceRows, panelLines = 4, 3
@@ -279,10 +281,82 @@ local function actionRow(parent, onAction, platform)
     return row
 end
 
+-- An item an expedition offers: icon with its tooltip, name and the build it
+-- is for.
+local function itemPill(row)
+    local pill = CreateFrame("Button", nil, row)
+    pill:SetHeight(20)
+    pill:SetFrameLevel((row:GetFrameLevel() or 1) + 3)
+    addon.Widgets.itemIcon(pill, 18, 0)
+    pill.name = Theme.text(pill, "meta", colors.text)
+    pill.name:SetPoint("LEFT", 24, 0)
+    pill.name:SetWordWrap(false)
+    pill.build = Theme.text(pill, "meta", colors.goldTitle)
+    pill.build:SetPoint("LEFT", pill.name, "RIGHT", 6, 0)
+    pill.build:SetWordWrap(false)
+    return pill
+end
+
+local function setItems(row, items)
+    row.pills = row.pills or {}
+    for index = 1, math.max(#row.pills, math.min(maxItems, #(items or {}))) do
+        local item = items and items[index]
+        local pill = row.pills[index] or itemPill(row)
+        row.pills[index] = pill
+        pill:SetShown(item ~= nil)
+        addon.Widgets.setItem(pill, item and item.id)
+        if item then
+            Theme.setText(pill.name, display(item.name))
+            pill.name:SetTextColor(unpack(Theme.qualityColor(Theme.itemQuality(item.id)) or colors.text))
+            Theme.setText(pill.build, item.build and display(item.build) or "")
+        end
+    end
+    row.itemsMore = row.itemsMore or Theme.text(row.front, "meta", colors.muted)
+end
+
+-- As many items as fit on the line; the others are counted.
+local function layoutItems(row, room, top)
+    local items = row.entry.items
+    local x, shown = 0, 0
+    for index, pill in ipairs(row.pills) do
+        if items and items[index] then
+            local build = items[index].build and Theme.textWidth(pill.build, 8) + 8 or 0
+            local name = math.min(Theme.textWidth(pill.name, 8) + 2, math.max(40, room - 24 - build))
+            local width = 24 + name + build
+            local fits = x == 0 or x + width + 60 <= room
+            pill:SetShown(fits)
+            if fits then
+                pill.name:SetWidth(name)
+                pill:SetWidth(width)
+                pill:ClearAllPoints()
+                pill:SetPoint("TOPLEFT", 72 + x, -top)
+                x, shown = x + width + 16, shown + 1
+            else
+                items = nil
+            end
+        else
+            pill:Hide()
+        end
+    end
+    local more = #(row.entry.items or {}) - shown
+    Theme.setText(
+        row.itemsMore,
+        more == 1 and L.homeDungeonItemsMoreOne or more > 1 and L.homeDungeonItemsMore:format(more) or ""
+    )
+    row.itemsMore:ClearAllPoints()
+    row.itemsMore:SetPoint("TOPLEFT", 72 + x, -top - 3)
+end
+
+local function entryHeight(entry)
+    return entry.lead and leadHeight or rowHeight + (entry.items and itemsHeight or 0)
+end
+
 -- The lead row is taller and shows its picture.
 local function setLead(row, subject)
     row.banner:SetShown(subject ~= nil)
-    local offset = subject and (leadHeight - rowHeight) / 2 or 0
+    local content = rowHeight + (row.entry.items and itemsHeight or 0)
+    local offset = subject and (leadHeight - content) / 2 or 0
+    row.itemsTop = 49 + offset
     row.title:SetPoint("TOPLEFT", 72, -7 - offset)
     row.meta:SetPoint("TOPLEFT", 72, -28 - offset)
     if subject then
@@ -296,6 +370,7 @@ local function fillRow(row, entry)
     Theme.setText(row.title, entry.title)
     row.title:SetTextColor(unpack(entry.titleColor or colors.text))
     Theme.setText(row.meta, entry.meta or "")
+    setItems(row, entry.items)
     row.chip:SetShown(entry.chip ~= nil)
     if entry.chip then
         Theme.setChip(row.chip, entry.chipStyle or "gold", entry.chip)
@@ -315,6 +390,22 @@ local function layoutRow(row, width)
     row.chip:ClearAllPoints()
     row.chip:SetPoint("LEFT", row.title, "RIGHT", 8, 0)
     row.meta:SetWidth(room)
+    layoutItems(row, room, row.itemsTop)
+end
+
+-- One reading still missing: what to open and what it is for.
+local function dataRow(parent)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetHeight(dataHeight)
+    row.icon = Theme.icon(row, "ring", 16, colors.gold)
+    row.icon:SetPoint("LEFT", 14, 0)
+    row.title = Theme.text(row, "body", colors.text)
+    row.title:SetPoint("LEFT", 42, 0)
+    row.title:SetWordWrap(false)
+    row.meta = Theme.text(row, "meta", colors.muted)
+    row.meta:SetPoint("LEFT", row.title, "RIGHT", 10, 0)
+    row.meta:SetWordWrap(false)
+    return row
 end
 
 -- "Dove fare missioni", "Professioni da alzare": one caption for each kind.
@@ -417,6 +508,15 @@ function Dashboard.new(core, frame, heading, open)
         strip:SetHeight(stripHeight)
     end
     self.captions = {}
+    -- "Completa i dati di Viperium": shown only while a reading is missing.
+    self.dataBox = Theme.plate(content)
+    self.dataBox.strip = Theme.section(self.dataBox, L.homeDataTitle)
+    self.dataBox.strip:SetHeight(stripHeight)
+    self.dataBox.strip:SetPoint("TOPLEFT", 1, -1)
+    self.dataBox.strip:SetPoint("TOPRIGHT", -1, -1)
+    Theme.setText(self.dataBox.strip.meta, L.homeDataMeta)
+    self.dataBox.rows = {}
+    self.dataBox:Hide()
     self.customize = Theme.link(self.todo, L.homeCustomize, function()
         self:openSettings()
     end)
@@ -464,7 +564,7 @@ function Dashboard:suggestions(layout, snapshot, loading, limit)
         context = context,
         gains = self.gains,
         nextStep = function(id)
-            return addon.RewardRecipeMaterialsView.nextStep(core, id, context.level)
+            return addon.ProfessionStep.read(core, id, context.level)
         end,
         focus = Settings.lead(layout),
         hidden = hidden,
@@ -478,6 +578,36 @@ function Dashboard:suggestions(layout, snapshot, loading, limit)
         row.action = L.homeSectionActions[row.section]
     end
     return rows, context.level
+end
+
+-- The readings still missing, one row each; returns the height of the box,
+-- 0 when nothing is missing.
+function Dashboard:presentData(missing, width, top)
+    local box = self.dataBox
+    box:SetShown(#missing > 0)
+    for index = 1, math.max(#box.rows, #missing) do
+        local entry, row = missing[index], box.rows[index] or dataRow(box)
+        box.rows[index] = row
+        row:SetShown(entry ~= nil)
+        if entry then
+            Theme.setText(row.title, entry.title)
+            Theme.setText(row.meta, entry.meta)
+            local title = math.min(Theme.textWidth(row.title, 8) + 2, width - 60)
+            row.title:SetWidth(title)
+            row.meta:SetWidth(math.max(1, width - 66 - title))
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", 1, -1 - stripHeight - (index - 1) * dataHeight)
+            row:SetPoint("TOPRIGHT", -1, -1 - stripHeight - (index - 1) * dataHeight)
+        end
+    end
+    if #missing == 0 then
+        return 0
+    end
+    local height = stripHeight + #missing * dataHeight + 2
+    box:ClearAllPoints()
+    box:SetPoint("TOPLEFT", 0, -top)
+    box:SetSize(width, height)
+    return height
 end
 
 -- Name of a profession id from the profiles the client holds.
@@ -802,9 +932,16 @@ function Dashboard:refresh(force)
         gained = rows ~= self.reputationRows or revision ~= self.gainsRevision
         self.reputationRows, self.gainsRevision = rows, revision
     end
+    -- A reading just made takes its row away at once.
+    local missing, keys = addon.HomeData.missing(core), {}
+    for index, entry in ipairs(missing) do
+        keys[index] = entry.title
+    end
+    local missingKey = table.concat(keys, "\n")
     if
         not force
         and not gained
+        and self.missingKey == missingKey
         and not resized
         and not self.goalsDirty
         and self.order
@@ -814,7 +951,7 @@ function Dashboard:refresh(force)
     then
         return
     end
-    self.snapshot, self.loading = snapshot, loading
+    self.snapshot, self.loading, self.missingKey = snapshot, loading, missingKey
     self.width, self.paneHeight = width, self.pane:GetHeight()
     self.content:SetWidth(width)
     self.nextRead, self.values = at + 5, self:measure(at)
@@ -849,6 +986,11 @@ function Dashboard:refresh(force)
     -- the suggestions.
     local quiet = #data.open == 0 and #data.events == 0 and #data.groups == 0
     local panelMinimum = sizes.panelHeader + 2 * sizes.panelPadding + (quiet and 24 or panelLines * 25) + 26
+    -- Counted with the panels: the suggestions give up the room of the box.
+    local reserved = panelMinimum
+    if #missing > 0 then
+        reserved = reserved + stripHeight + #missing * dataHeight + 2 + sizes.gap
+    end
     local suggested, captions = false, 0
     for _, id in ipairs(Settings.advice) do
         if Settings.shown(layout, id) then
@@ -856,7 +998,7 @@ function Dashboard:refresh(force)
         end
     end
     local fit = math.floor(
-        (paneHeight - panelMinimum - sizes.gap - 2 - 2 * stripHeight - captions - (leadHeight - rowHeight))
+        (paneHeight - reserved - sizes.gap - 2 - 2 * stripHeight - captions - (leadHeight - rowHeight))
             / rowHeight
     )
     local limit = math.max(adviceRows + 1, math.min(maxActions, fit))
@@ -890,12 +1032,15 @@ function Dashboard:refresh(force)
     -- It takes the room only when the panels keep theirs.
     local first = advice[1]
     local spare = paneHeight
-        - panelMinimum
+        - reserved
         - sizes.gap
         - 2
         - 2 * stripHeight
         - captions
         - (#agenda + #advice) * rowHeight
+    for _, entry in ipairs(advice) do
+        spare = spare - (entry.items and itemsHeight or 0)
+    end
     if first and spare >= leadHeight - rowHeight then
         first.lead = addon.Art.leadSubject(first)
     end
@@ -926,8 +1071,8 @@ function Dashboard:refresh(force)
             used = used + 1
             local row = self.rows[used]
             local lead = entry.lead
-            row:SetHeight(lead and leadHeight or rowHeight)
-            place(row, lead and leadHeight or rowHeight)
+            row:SetHeight(entryHeight(entry))
+            place(row, entryHeight(entry))
             row.cardID, row.rewardGoal, row.section = entry.id, entry.goal, entry.section
             row:Show()
             fillRow(row, entry)
@@ -966,6 +1111,10 @@ function Dashboard:refresh(force)
 
     -- Panels: three columns, or one under the other in a narrow window.
     local top = y + 1 + sizes.gap
+    local dataBox = self:presentData(missing, width, top)
+    if dataBox > 0 then
+        top = top + dataBox + sizes.gap
+    end
     local columns = width >= 600 and 3 or 1
     local gap = sizes.gap
     local panelWidth = math.floor((width - gap * (columns - 1)) / columns)
