@@ -1444,3 +1444,213 @@ test("expedition loot lists partial gains, the companion role and the profile ch
     equal(Loot.builds(service, member).selection, nil)
     addon.Upgrade.compare, addon.UpgradeSuggestions.positive = compare, positive
 end)
+
+-- A Druid with two talent groups: Feral in play, `second` in the other. The
+-- trees are the three groups of the talent window.
+local function dualDruid(second, options)
+    options = options or {}
+    local world = World.new()
+    local player = world:player("Dual", 1)
+    player.classID, player.combatRole, player.primaryStat, player.talentGroup = 11, "DAMAGER", 2, 1
+    local function config(spell, group, inactive)
+        return {
+            nodeIDs = { 10, 20 },
+            nodes = {
+                [10] = {
+                    ID = 10,
+                    activeRank = inactive and 0 or 5,
+                    ranksPurchased = 5,
+                    activeEntry = not inactive and { entryID = spell } or nil,
+                    entryIDsWithCommittedRanks = { spell },
+                    groupIDs = { group, 900 },
+                },
+                [20] = { ID = 20, activeRank = 0, ranksPurchased = 0, groupIDs = { 71 } },
+            },
+        }
+    end
+    player.talentConfigs = { config(16929, 72), config(second.spell, second.group, true) }
+    local api = world:api(player)
+    local specs = api.C_SpecializationInfo
+    local rows = { { "Balance", "DAMAGER", 4 }, { "Feral", "DAMAGER", 2 }, { "Restoration", "HEALER", 4 } }
+    api.GetNumSpecGroups = function()
+        return options.groups or 2
+    end
+    -- A client that ignores the talent group answers for the active build.
+    specs.GetSpecialization = function(_, _, group)
+        return group == 2 and options.native or 2
+    end
+    specs.GetSpecializationInfo = function(index)
+        local row = rows[index]
+        return 100 + index, row[1], nil, nil, row[2], row[3]
+    end
+    api.C_Traits.GetGroupDisplayInfoByTreeID = not options.noTrees
+            and function()
+                return {
+                    { groupID = 73, orderIndex = 3 },
+                    { groupID = 71, orderIndex = 1 },
+                    { groupID = 72, orderIndex = 2 },
+                }
+            end
+        or nil
+    return addon.Platform.new(api), player, api
+end
+
+test("the second talent group is read with the role of its own tree", function()
+    local read = addon.ProfileReader.otherBuild
+    local platform = dualDruid({ spell = 17003, group = 73 })
+    local other = assert(read(platform, 42, { skills = { [54] = { rank = 1 } } }))
+    equal(other.buildStatus, "committed")
+    equal(other.talents.group, 2)
+    equal(other.talents.values[1].spellID, 17003)
+    equal(other.talents.values[1].rank, 5)
+    equal(other.combat.role, "HEALER")
+    equal(other.combat.name, "Restoration")
+    equal(other.combat.skills[54].rank, 1)
+    local function refused(expected, second, options, change)
+        local client, owner = dualDruid(second or { spell = 17003, group = 73 }, options)
+        if change then
+            change(owner)
+        end
+        local build, reason = read(client, 42)
+        equal(build, nil)
+        equal(reason, expected)
+    end
+    refused("single", nil, { groups = 1 })
+    -- Without tree data an answer equal to the active one proves nothing.
+    refused("unknown-specialization", nil, { noTrees = true })
+    refused("staged", nil, nil, function(owner)
+        owner.talentConfigs[2].staged = true
+    end)
+    refused("empty", nil, nil, function(owner)
+        owner.talentConfigs[2].nodes[10].ranksPurchased = 0
+    end)
+    platform = dualDruid({ spell = 17003, group = 73 }, { noTrees = true, native = 3 })
+    equal(assert(read(platform, 42)).combat.role, "HEALER")
+    -- Two Feral groups.
+    platform = dualDruid({ spell = 16929, group = 72 })
+    equal(assert(read(platform, 42)).combat.name, "Feral")
+end)
+
+test("loot is valued for both builds of a dual specialization", function()
+    local Loot = addon.DungeonLoot
+    local member = { guid = "own", classID = 11, level = 50 }
+    local second = { combat = { name = "Restoration" } }
+    local profiles = { buildSnapshot = { combat = { name = "Feral" } }, otherBuild = second }
+    local values = {
+        [1] = { cat = 3 },
+        [2] = { heal = 5 },
+        [3] = { cat = 2, heal = 6 },
+        [4] = { cat = -1, heal = -1 },
+        [5] = { heal = 4, partial = true },
+    }
+    local scale = "HEALER"
+    local service = {
+        core = { profiles = profiles },
+        chosenProfile = { owner = "own", classID = 11, key = "model:feralBear", name = "Orso" },
+        loadout = function(_, _, mode, _, _, selection, build)
+            equal(selection, nil)
+            return { equipment = {}, context = { scale = mode or build and scale or "feralCat" } }
+        end,
+        measure = function(_, id, loadout)
+            local value = values[id]
+            local delta = value[loadout.context.scale == "feralCat" and "cat" or "heal"] or -1
+            return {
+                contractVersion = 1,
+                slot = "Slot" .. id,
+                delta = delta,
+                gainPercent = delta,
+                partial = value.partial,
+                deltaPartial = value.partial,
+                item = {},
+                equipped = {},
+            },
+                nil,
+                { name = "Item " .. id }
+        end,
+    }
+    local builds = Loot.builds(service, member)
+    equal(Loot.caption(builds), "Gatto e Cura")
+    equal(builds.other, nil)
+    equal(builds.selection, nil)
+    local steps = 0
+    local rows = Loot.useful({ 1, 2, 3, 4, 5 }, service, builds, function(id)
+        return service:measure(id, builds.active), "Item " .. id
+    end, function()
+        steps = steps + 1
+    end)
+    equal(steps, 5)
+    local seen = {}
+    for _, row in ipairs(rows) do
+        seen[#seen + 1] = row.id .. " " .. Loot.note(row, true)
+    end
+    equal(table.concat(seen, ", "), "3 Cura e Gatto, 2 Cura, 1 Gatto, 5 Cura · stima parziale")
+    equal(rows[1].percent, 6)
+    equal(rows[1].builds[2].percent, 2)
+    equal(Loot.note(rows[3], false), nil)
+    -- Two groups valued alike: the Bear stays a companion role.
+    scale, second.combat.name = "feralCat", "Feral"
+    service.chosenProfile = nil
+    builds = Loot.builds(service, member)
+    equal(builds.second, nil)
+    equal(builds.other.label, addon.L.upgradeRoleDruid.TANK)
+    equal(Loot.caption(builds), "Gatto")
+    -- Two damage trees of one class are told apart by name.
+    member.classID, second.combat.name, profiles.buildSnapshot.combat.name = 1, "Fury", "Arms"
+    scale = "physical"
+    service.loadout = function()
+        return { equipment = {}, context = { scale = "physical" } }
+    end
+    equal(Loot.caption(Loot.builds(service, member)), "Arms e Fury")
+end)
+
+test("a character with two builds compares with both loadouts and drops the second on a change", function()
+    local _, source, api = dualDruid({ spell = 17003, group = 73 })
+    local world = World.new()
+    local player = world:player("Dual", 1)
+    for key, value in pairs({ classID = 11, combatRole = "DAMAGER", primaryStat = 2, talentGroup = 1 }) do
+        player[key] = value
+    end
+    player.talentConfigs, player.equipment = source.talentConfigs, {}
+    local core = world:connect(player)
+    local own = core.platform.api
+    own.GetNumSpecGroups = api.GetNumSpecGroups
+    own.C_SpecializationInfo.GetSpecialization = api.C_SpecializationInfo.GetSpecialization
+    own.C_SpecializationInfo.GetSpecializationInfo = api.C_SpecializationInfo.GetSpecializationInfo
+    own.C_Traits.GetGroupDisplayInfoByTreeID = api.C_Traits.GetGroupDisplayInfoByTreeID
+    core.profiles:markProfileDirty("talents")
+    world:step(1)
+    local member = core.roster.members[core.character]
+    local builds = addon.DungeonLoot.builds(core.upgrades, member)
+    equal(addon.DungeonLoot.caption(builds), "Gatto e Cura")
+    equal(builds.active.context.scale, "feralCat")
+    equal(builds.second.loadout.context.scale, "HEALER")
+    equal(builds.second.loadout.context.buildIdentity.group, 2)
+    equal(addon.UpgradeView.secondBuildLabel(core), "Cura")
+    -- Quest rewards, Per me and the guild offers take the better build.
+    local service = core.upgrades
+    local both = service:loadoutBoth(member)
+    equal(both.activeLabel, "Gatto")
+    local original, gains = service.measure, { cat = -1, heal = 4 }
+    service.measure = function(_, _, loadout)
+        local delta = loadout == both and gains.cat or gains.heal
+        return { delta = delta }, nil, { name = "Item" }
+    end
+    local note = addon.ComparisonPresentation.buildNote
+    local result = service:measureBoth(1, both)
+    equal(result.delta, 4)
+    equal(note(result), "Cura")
+    gains.cat = 1
+    result = service:measureBoth(1, both)
+    equal(result.delta, 1)
+    equal(note(result), "Gatto e Cura")
+    gains.heal = -2
+    equal(note((service:measureBoth(1, both))), "Gatto")
+    gains.cat = -3
+    result = service:measureBoth(1, both)
+    equal(result.delta, -3)
+    equal(note(result), nil)
+    service.measure = original
+    core.profiles:markProfileDirty("talents")
+    equal(core.profiles.otherBuild, nil)
+    equal(addon.DungeonLoot.builds(core.upgrades, member).second, nil)
+end)

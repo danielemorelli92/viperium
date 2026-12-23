@@ -716,6 +716,75 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
   - The checklist is updated in place (`RecipeChecklist:relearn` / `recheck`): the trade-skill events, a learned recipe and a new saved set bump a revision; each job rechecks only the recipes it already holds, with no client read and no loading state.
   - First time (nothing saved): the unknown recipes stay out, as they cannot be told apart, and the page says "Ricette conosciute non ancora lette" with an "Apri <professione>" button. The click (a hardware event) opens the window; once the read is saved, or after 6 s, Viperium closes it with `C_TradeSkillUI.CloseTradeSkill`. Never in combat, never over a window the player has open. Listing the whole catalogue as "da verificare" was rejected: about 200 rows, most of them already known, would not be honest about what is missing.
 - Simulated tests and offline previews only: **NOT RUN** on Forever. To check in game: open Ricette mancanti right after login (full list, no reading), then open Leatherworking (no reading, the list updates), and `PROBE learned` in Diagnostica (`165=saved:N`).
+## Two builds of a dual specialization (owner request, 2026-12-23)
+
+## Per me ready at login (owner report on 3.3.0, 2026-12-23)
+
+- Owner: after the login preload, Per me (Gatto, by source, groups folded) showed its groups and still said "Cerco le migliorie per il tuo equipaggiamento…" under them. He wants no long loads after entering: the search must end during the loading screen.
+- **Cause of the caption.** `UpgradeView:refreshList` counted only item rows, not source group headers. With every group folded, a page has headers only, so `count == 0`, and any `pending` state (a follow-up pass, a retry due, the offers retry) chose `L.upgradePersonalReading`. The caption had nothing to do with a first load. With nothing pending, the same count showed "Nessuna miglioria trovata." under the folded groups.
+- **Cause of the late search** (measured on the owner-shaped fixture of `tests/login_preload.lua` section 9: about 400 slow catalogue reads, one in four never arrives, the recipe world and the reputation rewards in the preload):
+  - The equipment step had a 10 s timeout. The first pass alone took about 8.3 s. The follow-up pass for the items that arrived started at 11 s, the step timed out, and the pass then **stood still** while the recipe and reputation steps ran (16 s). `Preload:continueScan` ran only after the whole preload. It finished 10.4 s after the preload ended.
+  - Arrivals of items Per me never waited on started its follow-up passes. `Service:itemChanged` counted any item the service had requested, including reputation rewards that `ReputationGains` compared, in `arrivalRevision`. Every scan whose list still had a pending item (there always is one when items never arrive) took that as a reason for a new pass.
+- **Changes.**
+  - Per me follow-ups and retry counting use `Service.personalArrivals`. It counts only arrivals of items a Per me pass found loading (`personalWaits`, kept across passes), items it had set aside that became readable, and changed reads. `arrivalRevision` still counts every relevant arrival for the memo and the reread logic.
+  - The equipment step runs the first pass, then the follow-ups for the items that arrive. It is done when 2 s (`followUpLatest`) pass after the last pass with no awaited arrival. Items that never arrive stay pending, and the step is "done". Timeout 30 s (was 10 s).
+  - Once the equipment step is over, `Preload:continueScan` drives the scan on every frame during the later steps and after the preload, within the frame budget: an unfinished pass, a follow-up or a bounded retry (at most 3, 8 s apart). `Preload:idle` waits until the scan is settled, the page takes it over, or `backgroundCap` (90 active seconds) runs out.
+  - The global cap went from 60 to 75 active seconds (+15 s), so the longer equipment step still leaves time for the recipe and reputation steps when the client is slow. "Entra subito" is unchanged.
+  - Caption: source group headers count as rows. "Cerco le migliorie…" shows only when Per me has no list at all, neither its own nor the saved one (`upgradeSnapshot`). A pass over a list on screen shows no caption; rows whose comparison is out of date keep their own "In aggiornamento" title.
+- **Measured** (simulated, owner-shaped fixture, cold login):
+
+  | | before | after |
+  | --- | --- | --- |
+  | preload total | 27.4 s (equipment partial) | 36.6 s (equipment done) |
+  | equipment step | 10.1 s (timeout) | 19.4 s |
+  | last Per me pass ended | 10.4 s after the preload end | 4.1 s before the preload end |
+  | passes after the preload | 1 | 0 |
+  | reading caption on open, groups folded | yes | no |
+  | reading frames over 60 s with the page open | 57 of 600 | 0 of 600 |
+
+  The fixture with an item that never arrives now ends in 32.4 s instead of 39.7 s: the equipment step no longer waits out its timeout. The cold and warm logins of the plain fixture are unchanged (14.5 s and 3.3 s).
+- **Saved list.** On a warm login, opened through "Entra subito" before the equipment step, Per me shows the list the last session saved (`upgradeSnapshot`) at once. The new list replaces it in place, with no frame of reading and none without a list.
+- **Not changed.** The reputations step still ends partial on the owner-shaped fixture (8 s is not enough for its comparisons at that read cost; Core:tick finishes them). Raising it to 15 s was not enough either and lengthened the preload, so it stays at 8 s.
+- Simulated tests only: **NOT RUN** on Forever. To check in game: log in, wait for the loading screen to close, open Equipaggiamento › Per me, fold every group of "Per fonte". No "Cerco le migliorie…" should appear, and the Diagnostica scan line should show `worker=none`.
+## Guidami trusts the last stock read (owner report on 3.3.0, 2026-12-23)
+
+- Owner: rely on the last stock read, and do not say that the step depends on it. Supersedes "An unread or stale reserve is checked first" for a stock that was read earlier.
+- A bank or mail read earlier gives a normal `withdraw` action (`saved = true`) and lowers what is missing, as a live read does. `verify_reserve` stays only for a stock that changed after its read or cannot be read: counting it could count leather already withdrawn twice.
+- A bank or mail never read creates no step. Telling the player about data not read yet belongs to Home.
+- **Button.** The owner left the choice open. Guidami moved from below the steps to the guide banner, 160 x 34, gold while off and secondary while running, so the page has one clear start. "Professioni" sits to its left; on narrow pages both take their own row.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+- Owner: with two specializations the addon must consider both builds; an expedition shows the items that improve at least one of them.
+- `ProfileReader.otherBuild` reads the committed talents of the talent group not in play, twice like the active one, with `ranksPurchased` because the client may not report ranks of an inactive configuration as active. The result lives in `MemberProfiles.otherBuild` for the session: never saved, never shared.
+- **Role of the second build.** `GetSpecialization` takes a talent group, but no Forever client has confirmed that it answers for it. The talent trees decide instead: ranks per `TraitNodeInfo.groupIDs`, trees in the order of `C_Traits.GetGroupDisplayInfoByTreeID` (what the native talent window uses), accepted only when the same rule finds the active specialization. Without tree data the native answer counts only when it differs from the active one. Otherwise there is no second build and the page works as with one.
+- `DungeonLoot.builds` returns the active and the second build; `Loot.useful` rows carry `builds` (label, gain, comparison per build), used by Consigliate and Bottini, for the Home and Gruppi to reuse. Reputation rewards count for the build they improve most.
+- With two builds the profile chosen by hand in Per me does not filter the loot pages: it was the way to look at the other build. Two builds valued alike (two Feral groups) keep the companion role ("come Orso").
+- The hit and expertise caps of the second build use the character's current percentages, which include the active talents.
+- Everywhere else one comparison per item is kept (`Service:measureBoth`, `pairBuilds`): the one of the active build when it improves, otherwise the one of the second. `result.builds` names the builds that gain and `ComparisonPresentation.buildNote` words them. This covers the automatic list of Per me, quest rewards, artisan and guild offers and the recipe notices. A profile chosen by hand in Per me still shows that profile alone. The item detail and the comparison page show the comparison they are opened with.
+- Sources and mocks only: **NOT RUN** on Forever.
+- Objectives in Consigliate go through QuestIT (`Viewer.ObjectiveTextIT`) when the player runs it.
+## Home: next step by level, expeditions with names, missing readings (owner request, 2026-12-23)
+
+- Owner, on 3.3.0: Home still showed a wrong item, because it named the recipe of the craft step while the guide was at the bank. Home now never names a craft: every step that is not gathering reads "Prosegui la professione al prossimo passo" with the profession's own icon.
+- `ProfessionStep.read` gives Home the kind of the current step. For Leatherworking it plans the same batch as the guide (`FarmLeatherworkingSlice.coverage`) and asks the guide which action comes first (`RewardRecipeMaterialsView.currentAction`, taken out of `presentFarming` with no change of behaviour). The source chosen on the guide page (Raccogli/Asta) belongs to that page and is not known to Home, which assumes gathering.
+- Level rule: the item of the recommended recipe must ask for a level not above the character's. No required level counts as suitable, and so does an item the client has not loaded yet (it is requested, and Home reads it again within five seconds). A rank or a target that waits for a higher level is not suggested either. The guide itself hides nothing.
+- Expeditions read `loot.useful` (both builds of a dual specialization, from `DungeonLoot`) and split quests into to take (`source` set) and to complete (in the log). Quests ready to hand in are left out: they need no run. Rows useful only for a companion role (`kind = "role"`) are left out: they are not a build of the character.
+- `HomeData.missing` lists readings never made, not old ones: the owner wants the last reading trusted. The mailbox is asked only for Horde Leatherworking, the only guide that counts it; the auction house only for crafting professions with no price from any source. Nothing is asked until the character's professions are known.
+## Complete reputation guides (owner request, 2026-12-23)
+
+- Owner: the guides are squeezed into a small panel; each reputation needs a detail page with its complete guide and its own picture, with free choice of style.
+- **A page over the whole tab**, opened from the overview. The overview keeps one thing to do now, the quests left and the rewards. The page has six chapters instead of one long text, and each fact is a card of one or two lines.
+- **Data and texts apart.** `ReputationJourney` holds phases, sources, quests and people with numbers and places; `ReputationJourneyText` holds the Italian texts in the same order; a test keeps them aligned. `ReputationGuide` keeps the short steps used by Home and the overview.
+- **Progress is calculated, never written in the texts**: completions left come from the standing, quests from the quest log. A quest whose ID is not known is listed as "Da controllare in gioco".
+- **Disagreements between guides are said in the text** where they change what to do, and listed in docs/FOREVER-REPUTATIONS.md.
+- **Pictures** follow the instance pictures the owner approved: dark, few subjects at two thirds of the width, 1024 x 128, 24 bits, about 7.5 MB for 19. The list shows the same file cropped to its subject.
+## Dungeon strategy guide (owner request, 2026-12-23)
+
+- Owner: a page with the guide of the selected dungeon, for enemies and bosses, based on guides found online, with pictures to make it clear; layout left to Viperium.
+- A tab of its own (Avventure › Guida) with the layout of Bottini, because the two pages answer questions about the same dungeon. One selection for both; a button switches page and keeps the boss.
+- Pictures: the instance cover, the client's boss portraits and spell icons, and a drawing of the positions made of original shapes. No screenshot or map of a guide is used.
+- Thirteen plans instead of a drawing for each of 322 encounters: the drawing shows the rule that matters most (stay at the sides, spread, adds first), and the cards the exceptions.
+- Unknown is said, not filled in: encounters without a published guide show a neutral text, Classic-only ones carry a note.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
 
 ## Group search rethought (owner request, 2026-12-23)
 

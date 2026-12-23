@@ -57,6 +57,9 @@ function View.new(core, parent, heading, openProfile)
         -- Lowest skill first until a column caption is clicked.
         sort = { field = "skill", descending = false },
     }, View)
+    self.dateText = function(at)
+        return self:date(at)
+    end
     if openProfile then
         -- The artisan profile button of the Artigianato tab strip.
         local profile = Theme.button(pane, L.craftMyProfile, 200, 34, openProfile, true)
@@ -399,7 +402,7 @@ function View:missing(at)
 end
 
 -- Where the recipe is: text and tone for the "Dove trovarla" column.
-local function whereText(entry, missing)
+local function whereText(entry, missing, date)
     if missing then
         if entry.location then
             return L[entry.location], colors.secondary
@@ -419,6 +422,20 @@ local function whereText(entry, missing)
             or entry.row.state == "open" and "recipeExpired"
             or states[entry.row.state]
         return L.recipeWhereRow:format(Widgets.display(entry.name or L.none), L[status]), colors.secondary
+    elseif entry.places then
+        -- Bank and inbox are as the last visit left them: their date says so.
+        local parts = {}
+        for _, place in ipairs(entry.places) do
+            if place.place == "bags" then
+                parts[#parts + 1] = entry.acquired and L.recipeRecent or L.recipeOwnedBags
+            else
+                local when = place.at and date and date(place.at) or L.none
+                parts[#parts + 1] = (place.place == "bank" and L.recipeOwnedBank or L.recipeOwnedMail):format(
+                    when
+                )
+            end
+        end
+        return table.concat(parts, ", "), entry.acquired and colors.mint or colors.secondary
     elseif entry.acquired then
         return L.recipeRecent, colors.mint
     end
@@ -581,14 +598,24 @@ function View:refreshList(at)
             if entry.tier then
                 View.fillTier(row, entry)
             else
-                View.fillRecipe(row, entry, missing)
+                View.fillRecipe(row, entry, missing, self.dateText)
             end
             Theme.stripeRow(row, index)
             Theme.markRow(row, selected ~= nil and not entry.tier and entry.recipe.item == selected)
         end
     end
-    -- The missing checklist keeps its status line even with rows.
+    -- The missing checklist keeps its status line even with rows; the owned
+    -- list says that bank and inbox are as the last visit left them.
     self.listNote = missing and status and #entries > 0 and L[status] or nil
+    if self.mode == "bags" then
+        for _, entry in ipairs(entries) do
+            for _, place in ipairs(entry.places or {}) do
+                if place.place ~= "bags" then
+                    self.listNote = L.recipeOwnedNote
+                end
+            end
+        end
+    end
     self.listStatus = missing and status or nil
     for _, widget in ipairs({ self.previous, self.next, self.pageLabel }) do
         widget:SetShown(pages > 1)
@@ -623,7 +650,7 @@ function View.fillTier(row, entry)
     row.action:Hide()
 end
 
-function View.fillRecipe(row, entry, missing)
+function View.fillRecipe(row, entry, missing, date)
     row.slot:Show()
     row.chevron:Hide()
     row.name:SetPoint("RIGHT", row.skill, "LEFT", -8, 0)
@@ -633,7 +660,7 @@ function View.fillRecipe(row, entry, missing)
     Theme.setText(row.name, nameOf(recipe))
     row.name:SetTextColor(unpack(color))
     Theme.setText(row.skill, recipe.rank and tostring(recipe.rank) or "")
-    local where, tone = whereText(entry, missing)
+    local where, tone = whereText(entry, missing, date)
     Theme.setText(row.where, where)
     row.where:SetTextColor(unpack(tone))
     local action, primary
@@ -692,8 +719,10 @@ function View:refreshDetail(at)
         lines[#lines + 1] = L.recipePersonalOnly
     end
     local bags, bank = self.recipes:inventory("bags"), self.recipes:inventory("bank")
+    local mailbox = self.recipes:inventory("mailbox")
     local owned = bags.recipes[recipe.spell] and "recipeInBags"
         or bank.recipes[recipe.spell] and "recipeInBank"
+        or mailbox.recipes[recipe.spell] and "recipeInMail"
     if owned then
         lines[#lines + 1] = L[owned]
         if owned == "recipeInBank" then

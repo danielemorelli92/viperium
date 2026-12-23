@@ -657,6 +657,7 @@ Fixtures.pageViewNames = {
     recipeExchange = "RecipeExchangeView",
     activities = "ActivitiesView",
     dungeonLoot = "DungeonLootView",
+    dungeonGuide = "DungeonGuideView",
     groups = "GroupsView",
     calendar = "CalendarView",
     competitions = "CompetitionView",
@@ -790,6 +791,36 @@ function Fixtures.views(ui, client)
             client.settle()
         end,
     }
+    -- A gathering step and a character with two builds, set on the snapshot.
+    list[#list + 1] = {
+        name = "home-raccolta",
+        page = "overview",
+        open = function()
+            client.settle()
+            local home = ui.dashboard
+            local suggestions = getmetatable(home).suggestions
+            function home.suggestions(...)
+                local rows, level = suggestions(...)
+                for _, row in ipairs(rows) do
+                    if row.section == "professions" then
+                        row.title, row.chip = "Conciatura", "205/225"
+                        row.meta = "Raccogli Cuoio Spesso · Feralas"
+                        row.tileKind, row.tileValue = "item", 4304
+                    end
+                end
+                return rows, level
+            end
+            for _, row in ipairs(home.snapshot.dungeons) do
+                local loot = row.loot
+                for index, gain in ipairs(loot and loot.useful or {}) do
+                    gain.builds = { { label = index % 2 == 1 and "Gatto" or "Orso" } }
+                    loot.dual = true
+                end
+            end
+            home:refresh(true)
+            client.settle()
+        end,
+    }
     page("home-personalizza", "overview", { "Personalizza" })
     page("home-hover-rail", "overview", { "hover:Gilda" })
     page("home-menu-compresso", "overview", { "Comprimi menu" })
@@ -838,6 +869,39 @@ function Fixtures.views(ui, client)
     page("progressione-professioni-percorso", "rewardRecipeMaterials", { "Conciatura" })
     page("progressione-reputazioni", "reputations")
     page("progressione-reputazioni-dettaglio", "reputations", { "Argent Dawn" })
+    -- The narrow page shows the chapters as icons, without a caption to click.
+    local function chapter(key)
+        return function()
+            ui.reputations.guide:show(key)
+            client.settle()
+        end
+    end
+    page("progressione-reputazioni-guida", "reputations", { "Timbermaw Hold", "Guida completa" })
+    page(
+        "progressione-reputazioni-guida-missioni",
+        "reputations",
+        { "Timbermaw Hold", "Guida completa", chapter("quests") }
+    )
+    page(
+        "progressione-reputazioni-guida-punti",
+        "reputations",
+        { "Timbermaw Hold", "Guida completa", chapter("sources") }
+    )
+    page(
+        "progressione-reputazioni-guida-consigli",
+        "reputations",
+        { "Argent Dawn", "Guida completa", chapter("tips") }
+    )
+    page(
+        "progressione-reputazioni-guida-personaggi",
+        "reputations",
+        { "Everlook", "Guida completa", chapter("people") }
+    )
+    page(
+        "progressione-reputazioni-guida-ricompense",
+        "reputations",
+        { "The Defilers", "Guida completa", chapter("rewards") }
+    )
     page("progressione-reputazioni-ricompense", "reputations", { "The Defilers", "Ricompense" })
     page(
         "progressione-reputazioni-ricompense-oggetto",
@@ -887,7 +951,27 @@ function Fixtures.views(ui, client)
     page("artigianato-ricette-ordinate", "recipeExchange", { missingPatterns, "?ABILITÀ" })
     page("artigianato-ricette-gruppi", "recipeExchange", { missingPatterns, "Journeyman · abilità 76-150" })
     page("artigianato-ricette-dettaglio", "recipeExchange", { missingPatterns, "?Pattern: Swift Boots" })
-    page("artigianato-ricette-borse", "recipeExchange", { "Nelle borse" })
+    -- In mio possesso: one pattern in the bags, two in the bank and one in
+    -- the inbox, the last two as seen at the last visit.
+    local function ownedPatterns()
+        missingPatterns()
+        local record = ui.core.private:record()
+        local at = ui.core.platform:serverTime()
+        local function copies(...)
+            local owned = {}
+            for index, pattern in ipairs({ ... }) do
+                owned[index] = { id = pattern, count = 1, bound = false }
+            end
+            return owned
+        end
+        record.bags = { complete = true, observedAt = at, containers = { { slots = copies(7453) } } }
+        record.bank =
+            { complete = true, observedAt = at - 86400, containers = { { slots = copies(8385, 15770) } } }
+        record.farmInventory = record.farmInventory or {}
+        record.farmInventory.mailbox = { slots = copies(15776), observedAt = at - 3600 }
+        ui.recipeExchange:refresh()
+    end
+    page("artigianato-ricette-borse", "recipeExchange", { "In mio possesso", ownedPatterns })
     page("artigianato-ricette-richieste", "recipeExchange", { "Richieste" })
     page("artigianato-ricette-disponibili", "recipeExchange", { "Disponibili" })
     page("avventure-spedizioni", "activities")
@@ -926,7 +1010,11 @@ function Fixtures.views(ui, client)
         function()
             local view = ui.activities
             local service = view.core.activities
-            local function useful(id, name, slot, percent, kind, role)
+            local function useful(id, name, slot, percent, kind, ...)
+                local builds = {}
+                for _, label in ipairs({ ... }) do
+                    builds[#builds + 1] = { label = label }
+                end
                 return {
                     id = id,
                     name = name,
@@ -934,7 +1022,7 @@ function Fixtures.views(ui, client)
                     delta = percent,
                     percent = percent,
                     kind = kind,
-                    role = role,
+                    builds = builds,
                 }
             end
             local row = {
@@ -972,12 +1060,13 @@ function Fixtures.views(ui, client)
                 },
                 loot = {
                     upgrades = {},
-                    build = "Gatto",
+                    build = "Gatto e Orso",
+                    dual = true,
                     useful = {
-                        useful(17751, "Brusslehide Leggings", "LegsSlot", 3.4, "gain"),
-                        useful(17713, "Blackstone Ring", "Finger0Slot", 2.1, "gain"),
-                        useful(17749, "Phytoskin Spaulders", "ShoulderSlot", 1.2, "estimate"),
-                        useful(17707, "Gemshard Heart", "NeckSlot", 2.8, "role", "Orso"),
+                        useful(17751, "Brusslehide Leggings", "LegsSlot", 3.4, "gain", "Gatto"),
+                        useful(17713, "Blackstone Ring", "Finger0Slot", 2.1, "gain", "Gatto", "Orso"),
+                        useful(17749, "Phytoskin Spaulders", "ShoulderSlot", 1.2, "estimate", "Gatto"),
+                        useful(17707, "Gemshard Heart", "NeckSlot", 2.8, "gain", "Orso"),
                     },
                 },
             }
@@ -997,7 +1086,7 @@ function Fixtures.views(ui, client)
     })
     page("avventure-spedizioni-gruppo", "groups", { recommended, "Cerca compagni", expectPage("groups") })
     local function maraudonLoot()
-        ui:navigate("dungeonLoot", nil, "maraudon")
+        ui:navigate("dungeonLoot", nil, { key = "maraudon" })
     end
     -- A small window shows the bosses without their names.
     local function theradras()
@@ -1045,6 +1134,38 @@ function Fixtures.views(ui, client)
                 view:refresh()
             end
         end,
+    })
+    -- The strategy guide: way through, enemies, encounters.
+    local function guide(key, name)
+        return function()
+            ui:navigate("dungeonGuide", nil, { key = key })
+            local view = ui.dungeonGuide
+            for _, row in ipairs(view.rows) do
+                if name and row:IsShown() and row.name:GetText() == name then
+                    row:Click()
+                end
+            end
+            assert(not name or view.bossName:GetText() == name, "no guide row " .. tostring(name))
+        end
+    end
+    page("avventure-guida", "dungeonGuide", { guide("maraudon") })
+    page("avventure-guida-nemici", "dungeonGuide", { guide("maraudon", "Nemici") })
+    page("avventure-guida-boss", "dungeonGuide", { guide("maraudon", "Princess Theradras") })
+    page("avventure-guida-ruoli", "dungeonGuide", {
+        guide("maraudon", "Princess Theradras"),
+        function()
+            ui.dungeonGuide.scroll:SetVerticalScroll(260)
+        end,
+    })
+    page("avventure-guida-nuovo", "dungeonGuide", { guide("shapersTerrace", "Direhorn Matriarch") })
+    page("avventure-guida-classic", "dungeonGuide", { guide("sunkenTemple", "Dreamscythe") })
+    page("avventure-guida-incursione", "dungeonGuide", { guide("barrowDeeps", "Umbrinoth") })
+    page("avventure-guida-mancante", "dungeonGuide", { guide("zulfarrak", "Dustwraith") })
+    page("avventure-spedizioni-guida", "dungeonGuide", {
+        restoreSnapshot,
+        recommended,
+        "Guida",
+        expectPage("dungeonGuide"),
     })
     page("avventure-gruppi", "groups")
     local function scholomance()

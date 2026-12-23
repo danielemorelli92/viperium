@@ -13,7 +13,6 @@ L.reputationStandings =
     { "Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted" }
 L.reputationProgress = "%s / %s"
 L.reputationMissing = "%s punti a %s"
-L.reputationSteps = "Cosa fare"
 L.reputationRewards = "Ricompense"
 L.reputationGuideTab = "Guida"
 L.reputationRewardsTab = "Ricompense"
@@ -34,7 +33,6 @@ L.reputationConsumables = "Consumabili"
 L.reputationNext = "Prossimo traguardo: %s"
 L.reputationAll = "Hai raggiunto il massimo."
 L.reputationNoRewards = "Nessun'altra ricompensa per te."
-L.reputationGain = "+%d"
 L.reputationTimes = "ancora %d volte circa"
 L.reputationOnce = "una volta sola"
 L.reputationStepLevel = "dal livello %d"
@@ -65,56 +63,66 @@ L.reputationGuide = {
             "You're Hired!: consegna 3 casse riempite. Riempile con il gruppo di materiali che ti costa meno.",
             "Special Deliveries: consegna 3 Craftsman's Writ ai clienti indicati nelle missioni.",
             "Compra le Forged Delivery Receipt (15 Favor), applicale alle casse vuote e consegnale a Dokimi.",
-            "Fai ogni giorno i Craftsman's Writ: l'oggetto richiesto puoi crearlo, comprarlo o ordinarlo in gilda.",
+            "Consegna i Craftsman's Writ, 175, 225 o 300 punti l'uno: l'oggetto richiesto puoi crearlo, comprarlo o ordinarlo in gilda.",
         },
     },
     [470] = {
         summary = "Mantello, bracciali e gambali dal livello 20.",
         steps = {
-            "Fai le missioni di Ratchet ed elimina i pirati sulla costa delle Savane.",
-            "Mending Old Wounds: consegna 40 Linen Cloth e 4 Empty Vial, ripetibile.",
+            "Mending Old Wounds: consegna 40 Linen Cloth e 4 Empty Vial, solo finché sei sotto Neutral.",
+            "Fai le missioni di Ratchet e dintorni.",
+            "Elimina i pirati Southsea sulla Merchant Coast. Non colpire mai i Bruiser.",
+            "Per salire ancora, dal 45 consegna The Gordok Ogre Suit a Dire Maul: nessuna ricompensa oltre Revered.",
         },
     },
     [21] = {
         summary = "Guanti, anello e stivali dal livello 30.",
         steps = {
-            "Fai le missioni di Booty Bay ed elimina i pirati Bloodsail lungo la costa.",
-            "Traitor to the Bloodsail: consegna 40 Silk Cloth e 4 Red Dye, ripetibile.",
+            "Traitor to the Bloodsail: consegna 40 Silk Cloth e 4 Red Dye, solo finché sei sotto Neutral.",
+            "Fai le missioni di Booty Bay e di Stranglethorn.",
+            "Elimina i nemici della Venture Co. a Stranglethorn.",
+            "Per salire ancora, dal 45 consegna The Gordok Ogre Suit a Dire Maul: nessuna ricompensa oltre Revered.",
         },
     },
     [369] = {
         summary = "Bracciali, spalle ed elmo dal livello 40.",
         steps = {
-            "Fai le missioni di Gadgetzan ed elimina i pirati di Tanaris.",
-            "War at Sea: consegna 40 Mageweave Cloth e 4 Strong Flux, ripetibile.",
+            "War at Sea: consegna 40 Mageweave Cloth e 4 Strong Flux, solo finché sei sotto Neutral.",
+            "Fai le missioni di Gadgetzan e Tanaris.",
+            "Elimina i pirati di Lost Rigger Cove, nell'est di Tanaris.",
+            "Per salire ancora, dal 45 consegna The Gordok Ogre Suit a Dire Maul: nessuna ricompensa oltre Revered.",
         },
     },
     [577] = {
         summary = "Equipaggiamento dal livello 50 e ninnoli utili a Honored.",
         steps = {
-            "Fai le missioni di Everlook a Winterspring.",
-            "Making Amends: consegna 40 Runecloth e 4 Coal, ripetibile.",
+            "Making Amends: consegna 40 Runecloth e 4 Coal, solo finché sei sotto Neutral.",
+            "Fai le missioni di Everlook tra Winterspring, Feralas e Burning Steppes.",
+            "Elimina i pirati di Lost Rigger Cove, a Tanaris: metà dei punti di Gadgetzan arriva anche qui.",
+            "Dal 45 consegna The Gordok Ogre Suit a Dire Maul.",
         },
     },
     [2827] = {
-        summary = "Anello, guanti e gambali dal livello 40, solo con le missioni.",
+        summary = "Anello, guanti e gambali dal livello 40. Le missioni note valgono circa 2.200 punti.",
         steps = {
-            "Fai le missioni di Powderfuse Port, a partire da A Taste of the Sea.",
-            "Dal 38 continua con Unfriendly Competition e la catena di Friz Frazzlespark (circa 100 punti l'una).",
+            "A Taste of the Sea: è la prima missione di Powderfuse Port.",
+            "Continua con i pirati di Whizzbuzz e la catena di Friz Frazzlespark.",
         },
     },
     [889] = {
         summary = "Anelli, collana e arco dal Warsong Gulch.",
         steps = {
-            "Gioca Warsong Gulch e consegna 1 Mark of Honor con Quell the Silverwing Usurpers.",
-            "In partita porta le bandiere: ogni cattura vale 35 punti per tutta la squadra, 45 nel fine settimana dedicato.",
+            "Quell the Silverwing Usurpers: consegna la prima Mark of Honor. Torna a ogni nuova fascia di livello.",
+            "In partita porta le bandiere: ogni cattura vale 35 punti per tutta la squadra.",
+            "Consegna 3 Mark of Honor per volta a un Horde Warbringer. Una vittoria ne dà 3, una sconfitta 1.",
         },
     },
     [510] = {
         summary = "Ninnolo, cinture, stivali e spalle da Arathi Basin.",
         steps = {
-            "Gioca Arathi Basin e consegna 1 Mark of Honor con Cut Arathor Supply Lines.",
-            "Vinci le partite: 2.000 risorse valgono 100 punti, 130 nel fine settimana dedicato.",
+            "Cut Arathor Supply Lines: riporta una cassa di rifornimenti. Torna a ogni nuova fascia di livello.",
+            "Gioca Arathi Basin: ogni 160 risorse valgono 10 punti, circa 120 a vittoria.",
+            "Consegna 3 Mark of Honor per volta a un Horde Warbringer. Una vittoria ne dà 3, una sconfitta 1.",
         },
     },
     [2798] = {
@@ -127,13 +135,15 @@ L.reputationGuide = {
     [729] = {
         summary = "Cavalcatura e armi epiche dalla Alterac Valley.",
         steps = {
-            "Gioca Alterac Valley: torri, cimiteri, miniere e luogotenenti danno reputazione, come le consegne.",
+            "Prendi Proving Grounds e le altre missioni del campo prima di entrare in battaglia.",
+            "Gioca Alterac Valley: torri, cimiteri, miniere e ufficiali danno punti a tutta la squadra.",
+            "Consegna 3 Mark of Honor per volta a un Horde Warbringer. Una vittoria ne dà 3, una sconfitta 1.",
         },
     },
     [2787] = {
         summary = "Ricette di elmi e spalle a Friendly per chi ha 175 in una professione.",
         steps = {
-            "Unstable Magic: prendi la missione da Nuara Tremorhoof e consegna 10 Mote of Unstable Magic.",
+            "Fai le missioni dei dungeon e, dal 48, Unstable Magic: dà l'Elemental Attractor.",
             "More Unstable Magic: consegna 5 Mote per volta, fino a Honored.",
         },
     },
@@ -141,6 +151,7 @@ L.reputationGuide = {
         summary = "Ricette per quasi tutte le professioni e un ninnolo a Exalted.",
         steps = {
             "Timbermaw Ally: parla con Grazle nel sud di Felwood. Non attaccare mai i Timbermaw.",
+            "Fai le missioni dei Timbermaw tra Felwood, Azshara e Winterspring.",
             "Elimina i Deadwood (5 punti l'uno fino a Revered) e consegna 5 Deadwood Headdress Feather per volta.",
             "Ad Azshara, dopo The Legashi Threat, consegna 5 Severed Legashi Horn per volta.",
             "A Winterspring, dopo Winterfall Activity, consegna 5 Winterfall Spirit Beads per volta.",
@@ -149,7 +160,7 @@ L.reputationGuide = {
     [59] = {
         summary = "Ricette di alto livello per cinque professioni.",
         steps = {
-            "Fai le missioni di Thorium Point a Searing Gorge: ognuna vale 100 punti o più.",
+            "Fai le missioni di Thorium Point a Searing Gorge.",
             "Consegna a Burninate 2 Incendosaur Scale e 1 Coal con 4 Iron Bar, 4 Kingsblood o 10 Heavy Leather.",
             "Consegna 4 Dark Iron Residue per volta: cadono dai Dark Iron di Blackrock Depths.",
             "Consegna a Lokhtos, a Blackrock Depths, 10 Dark Iron Ore per volta. I materiali di Molten Core valgono di più.",
@@ -159,31 +170,32 @@ L.reputationGuide = {
         summary = "Ricette a Honored e Revered, mantelli di resistenza per le incursioni.",
         steps = {
             "Argent Dawn Commission: prendi il ninnolo al Bulwark e tienilo addosso contro i non morti.",
-            "Fai missioni ed elimina non morti nelle Terre Infette: 5 punti l'uno fino a Friendly.",
-            "Consegna le Scourgestone e completa le missioni dei calderoni.",
-            "Fai Scholomance e Stratholme: 25 punti per boss, 50 per quello finale, e molte Scourgestone.",
+            "Elimina i non morti delle Terre Infette: 5 punti l'uno, fino a Friendly.",
+            "Fai Scholomance e Stratholme: fino a Honored contano anche i nemici comuni, circa 450 punti a giro.",
+            "Consegna le Scourgestone messe da parte e continua con i boss dei due dungeon.",
         },
     },
     [2747] = {
         summary = "Borsa da 18 posti a Honored, armi a Revered, ninnolo a Exalted.",
         steps = {
             "Balance Through Strength: elimina 9 Deadwood Den Guardian per Brerufa.",
+            "Fai le missioni degli anziani e torna da loro a ogni traguardo.",
             "Beads for Brerufa: consegna 8 Deadwood Tribal Beads per volta. Tienine 15 per la borsa.",
-            "Sweetpaw Jam: porta 30 Bear Berries a Osi Mistpaw.",
         },
     },
     [609] = {
         summary = "Ricette con resistenza alla natura per sarti, fabbri e conciatori.",
         steps = {
-            "Secret Communication: consegna 10 Encrypted Twilight Text a Bor Wildmane.",
-            "Ve'han's Fall, al Monte Hyjal: vale anche per i Guardians of Hyjal.",
-            "Elimina i cultisti Twilight di Silithus, circa 1 punto l'uno. Più in fretta con un gruppo.",
+            "Fai le missioni di Silithus: valgono circa 5.500 punti.",
+            "Scouring the Desert: raccogli il Silithyst e portalo al campo dell'Orda.",
+            "Evoca i Templar dell'Abyssal Council e consegna 3 Abyssal Crest per volta a Bor Wildmane.",
+            "Elimina i cultisti Twilight, 1 punto l'uno fino a Honored.",
         },
     },
     [2765] = {
         summary = "Incantamenti e munizioni a Friendly, più pezzi artigianali equipaggiabili a Revered.",
         steps = {
-            "The Dying God: segui le missioni del Monte Hyjal da Velician. In tutto valgono 650 punti.",
+            "The Staff of the Mountain: segui le missioni del Monte Hyjal da Tiala Whitemane, fino a 1.250 punti.",
             "Entra a Hyjal Summit con la gilda: ogni nemico comune vale da 10 a 50 punti fino a Friendly.",
             "Continua con i boss di Hyjal Summit, 250 punti l'uno, ogni settimana.",
         },

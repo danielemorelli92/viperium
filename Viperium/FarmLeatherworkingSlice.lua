@@ -582,6 +582,29 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
             withdraw = true
             remaining = remaining - quantity
         end
+        if inReserve then
+            row.reserves = { [observation.source] = inReserve }
+        end
+        -- The last complete read of bank and mail counts as stock. One that
+        -- changed since, or that lacks the item's count, has to be opened.
+        local unread
+        for _, source in ipairs(reserveSources) do
+            if inventory[source] and (not reserve or source ~= observation.source or inReserve == nil) then
+                local saved = not pending[source] and materialInBags(reserveSnapshot(inventory, source), id)
+                if not saved then
+                    unread = unread or source
+                else
+                    row.reserves = row.reserves or {}
+                    row.reserves[source] = saved
+                    local quantity = math.min(remaining, saved)
+                    if quantity > 0 then
+                        actions[#actions + 1] =
+                            { kind = "withdraw", source = source, quantity = quantity, saved = true }
+                        withdraw, remaining = true, remaining - quantity
+                    end
+                end
+            end
+        end
         -- Only offer conversion when it can cover the entire remaining deficit.
         -- Credit production only after an actual bag read.
         local conversion = conversions[id]
@@ -597,40 +620,14 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
             conversion.available = conversion.available - consumed
             remaining, convert = 0, true
         end
-        if inReserve then
-            row.reserves = { [observation.source] = inReserve }
-        end
         if remaining > 0 then
             row.uncovered = remaining
-            -- What is missing beyond the last stock read in bank and mail: it
-            -- can be procured at once. A reserve never read comes first.
-            local missing = remaining
-            for _, source in ipairs(reserveSources) do
-                if
-                    inventory[source] and (not reserve or source ~= observation.source or inReserve == nil)
-                then
-                    local saved = not pending[source]
-                        and materialInBags(reserveSnapshot(inventory, source), id)
-                    if not saved then
-                        missing = 0
-                    else
-                        missing = math.max(0, missing - saved)
-                        row.reserves = row.reserves or {}
-                        row.reserves[source] = saved
-                    end
-                    if saved ~= 0 and not row.needsReserve then
-                        actions[#actions + 1] = {
-                            kind = "verify_reserve",
-                            source = source,
-                            quantity = remaining,
-                            saved = saved or nil,
-                        }
-                        row.needsReserve, verify = true, true
-                    end
-                end
-            end
-            if missing > 0 then
-                row.missing, shortages[id] = missing, missing
+            if unread then
+                -- What is missing is unknown until that reserve is read.
+                actions[#actions + 1] = { kind = "verify_reserve", source = unread, quantity = remaining }
+                row.needsReserve, verify = true, true
+            else
+                row.missing, shortages[id] = remaining, remaining
             end
         end
         rows[#rows + 1] = row

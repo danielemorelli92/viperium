@@ -153,8 +153,9 @@ return function(runtime, ui, result)
             opened[#opened + 1] = source
         end)
         view:refreshList()
-        eq(view.visible[2], entry)
-        click(view.rows[2].control)
+        -- One scrolling list: both headings, then the entry.
+        eq(view.visible[3], entry)
+        click(view.rows[3].control)
         local panel = assert(view.itemDetail)
         assert(panel.pane:IsVisible() and panel.compare:IsEnabled())
         eq(panel.result, result)
@@ -201,15 +202,16 @@ return function(runtime, ui, result)
         allowed = true
         click(panel.back)
         assert(not panel.pane:IsShown())
-        eq(view.page, 2)
+        -- The whole list fits: it stays scrolled to the top.
+        eq(view.page, 1)
         eq(view.pilotKind, "dungeon")
         eq(view.personalProjection, saved)
-        eq(view.visible[2], entry)
+        eq(view.visible[3], entry)
         view.pilotKind = "quest"
         view.pilotProjection = { saved = saved, kind = "quest", pages = pages }
         entry.sourceChoices = { choice(q, questID) }
         view:refreshList()
-        click(view.rows[2].control)
+        click(view.rows[3].control)
         rows = detailRows()
         assert(rows[q.key].action:IsEnabled())
         questAvailable = false
@@ -220,9 +222,9 @@ return function(runtime, ui, result)
         eq(opened[2], quest)
         click(panel.back)
         questAvailable = false
-        click(view.rows[2].action)
+        click(view.rows[3].action)
         eq(#opened, 2)
-        click(view.rows[2].control)
+        click(view.rows[3].control)
         rows = detailRows()
         scan.pilotSourcesStale = true
         view:retirePilotIfStale()
@@ -237,7 +239,7 @@ return function(runtime, ui, result)
         view.page, view.pilotKind = 2, "quest"
         view.pilotProjection = { saved = saved, kind = "quest", pages = pages }
         view:refreshList()
-        click(view.rows[2].control)
+        click(view.rows[3].control)
         assert(panel.compare:IsEnabled())
         click(panel.compare)
         eq(view.screen, "compare")

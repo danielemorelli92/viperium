@@ -9,10 +9,26 @@
 - Sounds for a search started or stopped, a member who wants to join and a dungeon that is useful to you. Turn them off in Impostazioni › Notifiche.
 - "PvP nel mondo" is gone from the group search. "Campi" is now "Campi di battaglia", "Missioni" is "Missioni in gruppo" and "Aiuto" is "Aiuto per quest".
 - Clearer labels in every page: "Dungeon" and "Raid" instead of "Spedizione" and "Incursione", "esperienza" instead of "PE", "elenco della gilda" instead of "roster", and plainer names for notices, orders and competitions.
+- Guidami trusts the last bank and mail it read: "Ritira 7 × Thick Leather", without asking to check first or repeating that it depends on an earlier read. It asks to check only when that bank or mail changed since the read.
+- On the page of a profession guide, Guidami is now the main button: large and gold in the banner at the top, beside the profession levels, at every window size. While it runs, it becomes "Smetti di guidarmi".
+- With two specializations, equipment is valued for both builds: the loot of Avventure › Consigliate and Bottini, quest and reputation rewards, Equipaggiamento › Per me, the offers of artisans and guild members. Titles name both builds ("Gatto e Cura") and each item says which one it improves. Diagnostica shows the second build too.
+- Quest objectives in Consigliate are in Italian when QuestIT is running.
+- Home › Professioni da alzare no longer names an item to craft: it says to go on to the next step of the guide. When that step is gathering, the row says what to gather and where ("Raccogli Cuoio Spesso · Feralas") and shows the material or the zone.
+- Home suggests a profession only when what it crafts now can be used at your level. Items without a required level, such as armor kits, always count.
+- Home › Spedizioni adatte a te names the quests still to take and to complete and the items that improve you, each with its tooltip and, with two specializations, the build it is for. An expedition with neither is no longer suggested.
+- Home shows "Completa i dati di Viperium" while something useful was never read on this character: bank, profession windows, mailbox or auction house. Each line says what to open and why, and goes away after the reading.
+- New Avventure › Guida page: how to clear each of the 37 dungeons and raids. The way through and what to know before starting, the enemies to watch, and every boss with a drawing of where to stand, its abilities as cards (game icon, what to do) and one line for tank, healer and damage dealers. It opens on the dungeon you are in and stays on the same dungeon as Bottini; "Guida" and "Bottino" switch between the two pages on the same boss, and Consigliate has a "Guida" button.
+- The strategies come from online guides for Forever. The page marks the bosses known only from Classic guides, and says so when no guide describes a boss yet (15 of 322).
+- Artigianato › Ricette: "Nelle borse" is now "In mio possesso" and lists the recipes in your bags, bank and incoming mail, each with where it is ("In borsa", "In banca (date)", "Nella posta (date)"). The game reads bank and mail only while they are open, so those two are as your last visit left them. Ricette mancanti also says when a copy is in the mail.
+- Equipaggiamento › Per me: one list that scrolls with the mouse wheel instead of pages, with a thin bar showing where you are. Only the group with the best item starts open; the others open with a click. A group's best gain sits under "Miglior.", and the dungeon picture is on the right of the group heading, fading in, no longer under the name.
 - Artigianato › Ricette mancanti is complete at login. Viperium remembers the recipes you know from the last time you opened the profession window, so the list no longer waits for that window: before, it showed only the copies in your bags or bank.
 - Opening the profession window no longer starts the reading again ("Lettura delle ricette in corso…"): the list only drops what you know and adds what you lack, in place.
 - If the profession window was never opened with Viperium, Ricette mancanti says so and offers "Apri <professione>": one click opens the window, Viperium reads the recipes and closes it again. The game does not let an addon open it without a click.
 - Diagnostica: a `PROBE learned` line tells, per profession, how many known recipes are saved, the missing and unread ones, and the last "Apri" attempt.
+- Equipaggiamento › Per me is ready when the loading screen closes: the search for your upgrades now ends during the loading, including the second look at the items the game sent late. Before, it often stopped after 10 seconds and finished in the background after you entered.
+- "Cerco le migliorie per il tuo equipaggiamento…" no longer shows under a list that is already there. It appeared under the groups of "Per fonte" when they were all folded, whenever Viperium was checking a few items again in the background. It now shows only the first time, when there is no list yet.
+- Items loaded for recipes and reputation rewards no longer make Per me search again.
+- The loading screen can stay up to 75 seconds when the game is slow to answer (was 60). "Entra subito" still takes you in at once.
 
 ## 3.3.0
 
@@ -20,6 +36,10 @@
 - A click on an item opens its detail below the list: comparison with what you wear, who drops it, and the button for Equipaggiamento.
 - Choosing a dungeon is a page of pictures, grouped by the ones for your level, the others and the raids, with the number of items that improve you. The search looks for items and bosses in every dungeon.
 - Every dungeon and raid has a new original picture, used in Avventure › Consigliate, in Bottini and behind the dungeon names of Per me.
+
+- Progressione › Reputazioni: every reputation has a complete guide on its own page ("Guida completa"). It shows your standing on an original picture and six chapters: the way up in phases with the current one highlighted, the one-time quests with what is done and what comes later, where to earn points and how many times, advice, who to talk to, and the rewards. Map buttons open the place.
+- The Reputazioni page shows the picture of each reputation in the list and only the next step, instead of a compressed list.
+- Reputation steps corrected after a new review of the guides: the cloth hand-ins of the goblin towns only count below Neutral; the Encrypted Twilight Text hand-in of Cenarion Circle is no longer suggested; Powderfuse has no known repeatable source; one-time quests are followed in the quest log.
 
 - Artigianato › Ricette no longer reads the recipes every time you open it. The recipes of your professions are read while Viperium loads at login and stay saved for the next logins: Ricette mancanti, Nelle borse, Richieste and Disponibili open on their lists at once. Only the first login after an update or a new game build reads them from the game again.
 - The loading screen stays until everything is ready instead of closing after 20 seconds. It shows how many steps are done and which one is running, and "Entra subito" takes you to the page right away with what is ready while the rest finishes in the background. A step the game never answers still ends after its own time limit.

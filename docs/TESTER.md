@@ -21,7 +21,7 @@ La barra a sinistra contiene i gruppi. Le pagine di ogni gruppo sono le schede i
 | Gilda | Membri, Annunci |
 | Progressione | Equipaggiamento, Sblocca accesso, Esperienza, Professioni |
 | Artigianato | Ordini, Ricette |
-| Avventure | Consigliate, Bottini, Gruppi |
+| Avventure | Consigliate, Guida, Bottini, Gruppi |
 | Eventi | Calendario, Competizioni, Tornei |
 | Tesoro | Bottega |
 
@@ -142,4 +142,9 @@ Segui i passi 1–9 di [TESTING.md](../TESTING.md#battleground-honor-competition
 | 1. Missioni | Apri **Avventure › Consigliate** su una spedizione con missioni nel diario. | Quelle finite sono in «Da consegnare», le altre in «Da completare» con i progressi uguali al diario. |
 | 2. Progressi | Avanza un obiettivo e torna sulla pagina. | Il numero e la barra si aggiornano entro pochi secondi. |
 | 3. Bottino | Guarda «Bottino per te» a Maraudon. | Ogni oggetto ha icona, boss e miglioramento. **Riporta** un oggetto utile che manca. |
-| 4. Profilo | In **Equipaggiamento › Per me** scegli Orso, poi torna su Consigliate. | Il titolo diventa «Bottino per te · Orso» e l'elenco cambia. |
+| 4. Profilo | Con una sola build: in **Equipaggiamento › Per me** scegli Orso, poi torna su Consigliate. | Il titolo diventa «Bottino per te · Orso» e l'elenco cambia. |
+| 5. Doppia build | Con la doppia specializzazione apri Consigliate, poi **Avventure › Bottini**. | Il titolo nomina le due build («Gatto e Cura») e ogni oggetto dice per quale serve. **Riporta** il titolo se manca la seconda build o se è sbagliata. |
+| 6. Per me | Con la doppia specializzazione apri **Equipaggiamento › Per me** su «Automatica». | Compaiono anche gli oggetti utili solo alla seconda build, con il suo nome accanto alla fonte. |
+| 7. Cambio build | Cambia specializzazione e riapri Consigliate. | Le due build restano nel titolo, con quella attiva per prima. |
+| 8. Diagnostica | Apri **Impostazioni › Diagnostica** ed esporta. | **Riporta** la riga `PROBE talents \| second`. |
+| 9. QuestIT | Con QuestIT attivo guarda «Da completare». | Gli obiettivi sono in italiano come in QuestIT. |

@@ -571,6 +571,19 @@ function sections.talents(platform, core)
     else
         lines[#lines + 1] = "PROBE talents | scoring profile=none"
     end
+    -- The second talent group, read as DungeonLoot.second uses it.
+    local other, reason = addon.ProfileReader.otherBuild(platform, platform:time() or 0, combat)
+    local group = platform:read(specs and specs.GetActiveSpecGroup)
+    local asked = addon.isInteger(group, 1, 2)
+        and platform:read(specs.GetSpecialization, false, false, 3 - group)
+    lines[#lines + 1] = ("PROBE talents | second status=%s spec=%s role=%s primary=%s native=%s %s"):format(
+        other and "read" or tostring(reason or "nil"),
+        Probe.format(platform, other and other.combat.name),
+        Probe.format(platform, other and other.combat.role),
+        Probe.format(platform, other and other.combat.primary),
+        Probe.format(platform, asked or nil),
+        talentSummary(other and other.talents.values)
+    )
     return lines
 end
 

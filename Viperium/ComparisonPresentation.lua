@@ -48,6 +48,15 @@ local function values(result)
     return result.delta, result.baseline, result.value
 end
 
+-- The builds an item improves, for a character with two; nil otherwise.
+function Presentation.buildNote(result)
+    local builds = result and result.builds
+    if not builds or not builds[1] then
+        return nil
+    end
+    return builds[2] and addon.L.activityLootBoth:format(builds[1], builds[2]) or builds[1]
+end
+
 function Presentation.isPartial(result)
     local raw, baseline, candidate = values(result)
     return not result.contractVersion

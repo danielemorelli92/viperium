@@ -286,9 +286,14 @@ function View:layoutBanner(width)
     title = type(title) == "number" and title or 200
     local caption = Theme.textWidth(self.guideCaption, 7)
     title = math.max(title, type(caption) == "number" and caption or 0)
-    local backWidth = 128
     local barWidth = 170
-    local beside = 14 + title + 24 + #bars * (barWidth + 22) + backWidth + 12 <= width
+    -- Guidami is the page's main action: gold, at the right end of the banner.
+    local toggle = self.farmingPanel and self.farmingPanel.toggle
+    local guided = toggle and toggle:IsShown()
+    local actions = 128 + (guided and 160 + 8 or 0)
+    local beside = 14 + title + 24 + #bars * (barWidth + 22) + actions + 12 <= width
+    -- On a narrow page the actions take a row of their own under the bars.
+    local below = not beside and 14 + title + 16 + actions + 12 > width
     local x = beside and 14 + title + 24 or 14
     for _, bar in ipairs(bars) do
         bar:ClearAllPoints()
@@ -301,9 +306,15 @@ function View:layoutBanner(width)
         bar.fill:SetWidth(math.max(0.01, barWidth * (bar.fraction or 0)))
         x = x + barWidth + 22
     end
+    local point, offset = beside and "RIGHT" or "TOPRIGHT", beside and 0 or below and -86 or -11
+    if guided then
+        toggle:ClearAllPoints()
+        toggle:SetPoint(point, -12, offset)
+        toggle:SetSize(160, 34)
+    end
     back:ClearAllPoints()
-    back:SetPoint(beside and "RIGHT" or "TOPRIGHT", -12, beside and 0 or -14)
-    return beside and 58 or 88
+    back:SetPoint(point, guided and -180 or -12, beside and 0 or offset - 3)
+    return beside and 58 or below and 130 or 88
 end
 
 -- Guided path (board Professioni): "Il tuo percorso" with the current step
@@ -364,18 +375,9 @@ function View:layoutFarming(farm, width, top)
         local height = any and rowTop + 30 + 10 or inside + 6
         put(action, pad, y, inner, height)
         y = y + height + 8
-        -- Guidami changes how the whole page behaves, so it sits under the card.
-        if farm.toggle:IsShown() then
-            put(farm.toggle, pad, y, math.min(inner, 234), 28)
-            y = y + 36
-        end
-    else
-        for _, button in ipairs({ farm.trainerMap, farm.toggle }) do
-            if button:IsShown() then
-                put(button, pad, y, math.min(inner, 234), 28)
-                y = y + 36
-            end
-        end
+    elseif farm.trainerMap:IsShown() then
+        put(farm.trainerMap, pad, y, math.min(inner, 234), 28)
+        y = y + 36
     end
     for _, card in ipairs(farm.steps or {}) do
         if card:IsShown() then
@@ -954,7 +956,6 @@ local function localUnlocks(step, capital)
     return step
 end
 
--- The third result is the item the next craft makes, for its icon.
 local function nextStepLine(core, profile, faction, level, skill, capital, capture)
     local platform, next = core.platform, L.professionNext
     if skill.id == "combined" then
@@ -994,8 +995,7 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
         return (craft.learn and next.learn or next.craft):format(
             addon.Widgets.display(Names.recipe(craft.name))
         ),
-            chip,
-            craft.item
+            chip
     elseif state == "gather" and progress.npc then
         local creature = Names.npc(progress.npc, true)
         return zone and next.gather:format(creature, zone) or creature, chip
@@ -1022,46 +1022,6 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
         return skill.rank < skill.maximum and next.raise:format(skill.maximum) or next.cap, chip
     end
     return nil, chip
-end
-
---- The next step of a profession, as its card and its guide say it: the text
---- and the item to show. Home asks here, so it repeats the guide.
-function View.nextStep(core, id, level)
-    local platform = core.platform
-    local profile = core.profiles and core.profiles:localProfile(core.character)
-    if not profile then
-        return nil
-    end
-    local model = addon.RewardRecipeMaterials
-    local skill, other
-    for _, row in ipairs(model.skills(profile)) do
-        if row.id == id then
-            skill = row
-        elseif row.id == 356 then
-            other = true
-        end
-    end
-    if not skill then
-        return nil
-    end
-    if id == 185 and other then
-        skill = { id = "combined" }
-    end
-    local captures = professionCaptures(core.activities, core.character)
-    local faction = platform:read(platform.api.UnitFactionGroup, "player")
-    local ok, line, _, item = pcall(
-        nextStepLine,
-        core,
-        profile,
-        faction,
-        level,
-        skill,
-        model.preferredCapital(platform),
-        captures and captures[id]
-    )
-    if ok then
-        return line, item
-    end
 end
 
 function View:summarizeSkills(skills, profile, faction, level)
@@ -2016,11 +1976,7 @@ local function farmingAction(action, platform, name)
         ) .. (action.levelUnverified and L.farmSkinningTrainerLevel or "")
     end
     local source = action.source == "bank" and L.farmBank or L.farmMailbox
-    local text = L.farmVerifyReserveAction:format(source, name, action.quantity)
-    if action.saved then
-        text = text .. " · " .. L.farmSavedReserveStock:format(action.saved)
-    end
-    return text
+    return L.farmVerifyReserveAction:format(source, name)
 end
 
 local function farmingMapButtons(farm, platform)
@@ -2081,6 +2037,13 @@ function View:setGuidamiActive(enabled, refresh, keepStep)
     end
 end
 
+-- Gold while it invites to start, plain while Guidami runs.
+function View:presentToggle()
+    local toggle, active = self.farmingPanel.toggle, self.farmingEnabled
+    Theme.setText(toggle, active and L.farmToggleOn or L.farmToggleOff)
+    Theme.styleButton(toggle, active and "secondary" or "primary")
+end
+
 function View:guidamiPreferenceChanged(enabled)
     if not enabled then
         self:setGuidamiActive(false)
@@ -2091,9 +2054,9 @@ function View:guidamiPreferenceChanged(enabled)
         end
     end
     if self.farmingPanel then
-        local toggle = self.farmingPanel.toggle
-        toggle:SetShown(enabled)
-        Theme.setText(toggle, L.farmToggleOff)
+        self.farmingPanel.toggle:SetShown(enabled and self.farmingPanel.frame:IsShown())
+        self:presentToggle()
+        self:layout()
     end
 end
 
@@ -2313,6 +2276,32 @@ local function sourceOf(action)
     elseif action.kind == "purchase" and action.source == "auction" then
         return "auction"
     end
+end
+
+--- The action of the guided batch to do now and its material row, or nil when
+--- the materials ask for none. `preferred(id)` names the source ("gather" or
+--- "auction") chosen on the page. Home asks here too.
+function View.currentAction(current, preferred)
+    local choice, material
+    local missing = procuring(current)
+    for _, row in ipairs(current and current.materials or {}) do
+        local source = preferred and preferred(row.id)
+        for _, action in ipairs(row.actions) do
+            local priority = farmingPriority(action, missing)
+            if source and (sourceOf(action) or source) ~= source then
+                priority = nil
+            end
+            if priority and (not choice or priority < farmingPriority(choice, missing)) then
+                choice, material = action, row
+            end
+        end
+    end
+    return choice, material
+end
+
+--- The catalogue name of a guided material the client has not loaded yet.
+function View.materialName(id)
+    return sourceText[id] and Names.item(sourceText[id].name) or farmItems[id] and Names.item(farmItems[id])
 end
 
 local function materialRow(view, farm, index)
@@ -2551,7 +2540,8 @@ end
 local function materialStep(view, material, switchable, reserves)
     local kinds = {}
     for _, action in ipairs(material.actions or {}) do
-        kinds[action.kind == "purchase" and "purchase" or action.kind] = action
+        -- The first stop wins: bank before mail.
+        kinds[action.kind] = kinds[action.kind] or action
     end
     if reserves then
         if kinds.withdraw then
@@ -3019,11 +3009,10 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             farm.routeExpanded = not farm.routeExpanded
             self:refresh(true)
         end)
-        farm.toggle = Theme.button(frame, L.farmToggleOff, 234, 28, function()
+        farm.toggle = Theme.button(self.guideHeader, L.farmToggleOff, 160, 34, function()
             self:setGuidamiActive(not self.farmingEnabled, true)
-        end)
+        end, true)
         styled(farm.routeToggle, "secondary", true)
-        styled(farm.toggle, "secondary", true)
         farm.placeMapButton = styled(
             Theme.button(frame, L.experienceZoneMap, 180, 30, function()
                 if farm.frame:IsShown() and farm.placeMap and addon.Navigation then
@@ -3120,7 +3109,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     self.guide:Show()
     local guidamiAvailable = not self.core.settings or self.core.settings.guidamiEnabled ~= false
     farm.toggle:SetShown(guidamiAvailable)
-    Theme.setText(farm.toggle, self.farmingEnabled and L.farmToggleOn or L.farmToggleOff)
+    self:presentToggle()
     local vendors = {}
     local observed = {
         capture = self.capture,
@@ -3233,19 +3222,9 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                 end
             end
         end
-        local missing = procuring(current)
-        for _, row in ipairs(current and current.materials or {}) do
-            local preferred = switchable[row.id] and self.farmSource[row.id]
-            for _, action in ipairs(row.actions) do
-                local priority = farmingPriority(action, missing)
-                if preferred and (sourceOf(action) or preferred) ~= preferred then
-                    priority = nil
-                end
-                if priority and (not choice or priority < farmingPriority(choice, missing)) then
-                    choice, material = action, row
-                end
-            end
-        end
+        choice, material = View.currentAction(current, function(id)
+            return switchable[id] and self.farmSource[id]
+        end)
         local stop = addon.FarmLeatherworkingSlice.supplyStop(
             current,
             coverage.supplyProjection,
@@ -3408,9 +3387,9 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             item = reagent
             diagnostic.action, diagnostic.reason = choice.kind, current.status
             if choice.kind == "verify_reserve" then
-                diagnostic.reason = choice.source .. (choice.saved and "_saved" or "_unverified")
+                diagnostic.reason = choice.source .. "_unverified"
             elseif choice.kind == "withdraw" then
-                diagnostic.reason = "observed_" .. choice.source
+                diagnostic.reason = (choice.saved and "saved_" or "observed_") .. choice.source
             end
             if choice.kind == "gather" then
                 diagnostic.zone = choice.zone
@@ -3599,6 +3578,7 @@ function View:refresh(force)
         self:closeFarmingMap()
         if self.farmingPanel then
             self.farmingPanel.frame:Hide()
+            self.farmingPanel.toggle:Hide()
         end
         Theme.setText(self.body, L.unavailable)
         self.skills, self.combined, self.selectedSkill = nil, nil, nil
@@ -3688,6 +3668,7 @@ function View:refresh(force)
         self:closeFarmingMap()
         if self.farmingPanel then
             self.farmingPanel.frame:Hide()
+            self.farmingPanel.toggle:Hide()
         end
         self.materialPlan.shown = nil
         self.materialPlan.frame:Hide()
@@ -3706,6 +3687,7 @@ function View:refresh(force)
     self:closeFarmingMap()
     if self.farmingPanel then
         self.farmingPanel.frame:Hide()
+        self.farmingPanel.toggle:Hide()
     end
     local function bagStock(id)
         return bagCount(platform, id)

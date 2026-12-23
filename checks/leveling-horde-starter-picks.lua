@@ -124,7 +124,7 @@ local function run(race, current, who, id)
     print(who, localZone.text)
     localZone.click(localZone)
     print(view:detailText())
-    assert(view:detailText():find(titles[id] .. " · Da catalogo", 1, true))
+    assert(view:detailText():find(titles[id] .. " · Da accettare", 1, true))
 end
 run(8,1411,"Troll",837)
 run(6,1412,"Tauren",833)

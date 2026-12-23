@@ -186,6 +186,7 @@ function Checklist:rows(profession, at)
     -- offers to open the window once (recipeLearnedUnknown).
     local known = exchange:savedLearned(profession.id) ~= nil
     local bags, bank = exchange:inventory("bags"), exchange:inventory("bank")
+    local mailbox = exchange:inventory("mailbox")
     local offers, wishes = exchange:find("O"), exchange:find("W")
     local level = exchange.platform:read(exchange.platform.api.UnitLevel, "player")
     local saved = job.projection
@@ -193,6 +194,7 @@ function Checklist:rows(profession, at)
         saved
         and saved.bags == bags
         and saved.bank == bank
+        and saved.mailbox == mailbox
         and saved.offers == offers
         and saved.wishes == wishes
         and saved.rank == profession.rank
@@ -223,7 +225,9 @@ function Checklist:rows(profession, at)
             wish = Model.active(wish, at) and wish or nil,
             offer = holders and holders[1],
             holders = holders,
-            location = bags.recipes[spell] and "recipeInBags" or bank.recipes[spell] and "recipeInBank",
+            location = bags.recipes[spell] and "recipeInBags"
+                or bank.recipes[spell] and "recipeInBank"
+                or mailbox.recipes[spell] and "recipeInMail",
             ready = recipe.rank ~= nil
                     and profession.rank >= recipe.rank
                     and not recipe.restricted
@@ -239,6 +243,7 @@ function Checklist:rows(profession, at)
     job.projection = {
         bags = bags,
         bank = bank,
+        mailbox = mailbox,
         offers = offers,
         wishes = wishes,
         rank = profession.rank,

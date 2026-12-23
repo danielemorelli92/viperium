@@ -251,7 +251,7 @@ local function tileSource(row, reward)
         return L.activityGoals.profession,
             row.source and addon.GameNames.npc(row.source.npc) or row.profession.name
     elseif row.kind == "dungeon" then
-        if reward and row.loot and row.loot.upgrades[1] == reward then
+        if reward and row.loot and (row.loot.upgrades[1] == reward or reward.builds) then
             return L.dashboardDungeonLoot, row.name
         elseif reward and row.rewardQuest then
             return L.dashboardDungeonQuest, row.rewardQuest

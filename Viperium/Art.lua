@@ -59,6 +59,25 @@ for _, cover in pairs(Art.custom) do
     covers[Art.addonFile(cover.file)] = cover
 end
 
+--- The original picture of a reputation, composed like the instance ones, or
+--- nil.
+function Art.reputationFile(id)
+    local journey = addon.ReputationJourney.get(id)
+    local file = journey and journey.cover and Art.addonFile(journey.cover)
+    if file and not covers[file] then
+        covers[file] = { aspect = 6, focus = 0.66 }
+    end
+    return file
+end
+
+--- Crops the subject of an original picture as a square, for a list row.
+function Art.thumbnail(texture, file)
+    local cover = covers[file]
+    texture:SetTexture(file)
+    local half = 1 / cover.aspect / 2
+    texture:SetTexCoord(cover.focus - half, cover.focus + half, 0, 1)
+end
+
 local icons = "Interface\\Icons\\"
 Art.professionIcons = {
     [129] = icons .. "Spell_Holy_SealOfSacrifice",
@@ -240,7 +259,7 @@ end
 
 --- A banner picture: the instance art or the zone map behind a shade that
 --- keeps text on the left readable. banner:set(subject) takes
---- { dungeonKey, map, zone, icon }; banner:redraw() follows size changes.
+--- { file, dungeonKey, map, zone, icon }; banner:redraw() follows size changes.
 --- quiet hides the glyph when nothing can be drawn; dim darkens the picture.
 function Art.banner(parent, platform, shadeFrom, quiet, dim)
     local frame = CreateFrame("Frame", nil, parent)
@@ -281,8 +300,9 @@ function Art.banner(parent, platform, shadeFrom, quiet, dim)
         if not subject then
             return
         end
-        local file =
-            Art.setFirst(picture, Art.dungeonFiles(platform, subject.dungeonKey, subject.map, "wide"))
+        local files = subject.file and { subject.file }
+            or Art.dungeonFiles(platform, subject.dungeonKey, subject.map, "wide")
+        local file = Art.setFirst(picture, files)
         local drawn
         if file then
             Art.coverFile(picture, file, width, height)
@@ -313,6 +333,14 @@ end
 --- The picture for a Home suggestion, or nil to keep its item icon.
 function Art.adviceTile(platform, row)
     local target = type(row.target) == "table" and row.target or {}
+    if row.gather then
+        -- Gathering shows its material, else the map of its zone.
+        if row.item then
+            return nil
+        elseif row.map then
+            return { map = row.map, glyph = row.icon }
+        end
+    end
     if row.page == "rewardRecipeMaterials" then
         local icon = Art.professionIcons[target.id]
         if row.item or not icon then

@@ -65,13 +65,13 @@ test("a reputation counts the missing points and the completions to the next use
     equal(tailor.known, true)
     equal(tailor.target, 5)
     equal(tailor.missing, 1150)
-    equal(tailor.steps[2].count, 23)
+    equal(tailor.steps[3].count, 23)
     -- A quest already done is passed over.
     local done = Guide.status(faction, standing(4, 0), {
         level = 50,
         skills = {},
         completed = function(id)
-            return id == 6131
+            return id == 8460
         end,
     })
     equal(done.steps[1].state, "done")
@@ -219,6 +219,114 @@ test("the class filter reads item types and the classes a trinket names", functi
     equal(use[272103], "no")
     equal(use[272105], "yes")
     equal(use[272107], "no")
+end)
+
+local Journey = addon.ReputationJourney
+
+test("every reputation has a complete guide whose data and Italian texts match", function()
+    local toc = assert(io.open("Viperium/Viperium.toc", "rb"))
+    local listed = toc:read("*a")
+    toc:close()
+    for _, faction in ipairs(Guide.factions) do
+        local data = assert(Journey.get(faction.id), faction.name)
+        local text = assert(L.reputationJourney[faction.id], faction.name)
+        assert(listed:find(data.cover .. ".tga", 1, true), data.cover)
+        local file = assert(io.open("Viperium/" .. data.cover .. ".tga", "rb"), data.cover)
+        file:close()
+        equal(#text.people, #data.people)
+        equal(#text.phases, #data.phases)
+        equal(#text.sources, #data.sources)
+        assert(#text.tips >= 3, faction.name)
+        local ends
+        for _, phase in ipairs(data.phases) do
+            assert(phase.from < phase.to and phase.to <= 8, faction.name)
+            -- The way up has no holes.
+            assert(ends == nil or phase.from == ends, faction.name)
+            ends = phase.to
+            for _, use in ipairs(phase.use) do
+                local source = assert(data.sources[use], faction.name)
+                assert(not source.upTo or source.upTo > phase.from, faction.name)
+            end
+        end
+        local seen = {}
+        for _, quest in ipairs(data.quests) do
+            assert(quest.name ~= "" and not seen[quest.id or quest.name], quest.name)
+            seen[quest.id or quest.name] = true
+            assert(not quest.group or L.reputationQuestGroups[quest.group], quest.name)
+        end
+        for _, row in ipairs({ data.people, data.sources, data.quests }) do
+            for _, place in ipairs(row) do
+                assert(not place.x or place.map and place.x <= 100 and place.y <= 100, faction.name)
+            end
+        end
+    end
+    for id in pairs(L.reputationJourney) do
+        assert(Guide.faction(id), id)
+    end
+end)
+
+test("the guide sorts quests by what can be done now and counts what is left", function()
+    local done = { [8460] = true }
+    local context = {
+        level = 50,
+        skills = {},
+        completed = function(id)
+            return done[id] == true
+        end,
+    }
+    local rows, totals = Journey.quests(576, 4, context)
+    equal(totals.done, 1)
+    equal(rows[#rows].quest.id, 8460)
+    equal(rows[1].state, "open")
+    assert(totals.solo > 0 and totals.points >= totals.soloPoints)
+    -- Too low a level for any of them.
+    context.level = 1
+    totals = select(2, Journey.quests(576, 4, context))
+    equal(totals.solo, 0)
+    -- A quest that excludes one already done is over too.
+    equal(Journey.questState({ id = 1, other = 8460 }, 4, context), "done")
+    -- Without an ID the client cannot answer.
+    context.level = 60
+    equal(Journey.questState({ name = "X", level = 10 }, 4, context), "unknown")
+end)
+
+test("the step of the one-time quests follows the quest log", function()
+    local faction, all = Guide.faction(59), false
+    local context = {
+        level = 60,
+        skills = {},
+        completed = function()
+            return all
+        end,
+    }
+    local status = Guide.status(faction, standing(4, 0), context)
+    equal(status.steps[1].state, "open")
+    assert(status.steps[1].gain > 0)
+    equal(status.steps[1].count, nil)
+    all = true
+    status = Guide.status(faction, standing(4, 0), context)
+    equal(status.steps[1].state, "done")
+    equal(status.step.index, 2)
+end)
+
+test("phases follow the standing and count the completions left in each", function()
+    local context = { level = 60, skills = {} }
+    local status = Guide.status(Guide.faction(576), standing(4, 1850), context)
+    local states = {}
+    for index, row in ipairs(Journey.phases(status)) do
+        states[index] = row.state
+    end
+    equal(table.concat(states, " "), "done done now ahead ahead")
+    local source = { gain = 100, need = 5 }
+    local count, items = Journey.completions(source, status, { from = 4, to = 5 })
+    equal(count, 12)
+    equal(items, 60)
+    -- A later phase counts from its own start.
+    equal(Journey.completions(source, status, { from = 5, to = 6 }), 60)
+    equal(Journey.completions({ gain = 5, upTo = 4 }, status, { from = 4, to = 5 }), nil)
+    -- Cloth is accepted only below Neutral.
+    equal(Guide.status(Guide.faction(21), standing(4, 0), context).steps[1].state, "done")
+    equal(Guide.status(Guide.faction(21), standing(3, -500), context).step.index, 1)
 end)
 
 local platform = { api = {} }

@@ -688,3 +688,38 @@ test("Apri professione opens the window from a click and closes it once the read
     end
     assert(found and found:find("164=saved:1", 1, true) and found:find("open=timeout", 1, true), found)
 end)
+
+test("the owned recipe list joins bags, bank and inbox with the place of each copy", function()
+    local world = World.new()
+    local core = connect(world, world:player("Owner", 1))
+    world:step(4)
+    local seen = core.platform:serverTime() - 600
+    snapshot(core, "bags", true, { copy(105, false) })
+    snapshot(core, "bank", true, { copy(106, true), copy(105, true) }, seen)
+    local record = core.private:record()
+    record.farmInventory = record.farmInventory or {}
+    record.farmInventory.mailbox = { slots = { [1] = { id = 107, count = 1 } }, observedAt = seen }
+    local rows = core.recipes:find("bags")
+    equal(#rows, 3)
+    local places = {}
+    for _, row in ipairs(rows) do
+        local names = {}
+        for _, place in ipairs(row.places) do
+            names[#names + 1] = place.place
+        end
+        places[row.recipe.item] = table.concat(names, ",")
+    end
+    equal(places[105], "bags,bank")
+    equal(places[106], "bank")
+    equal(places[107], "mailbox")
+    for _, row in ipairs(rows) do
+        for _, place in ipairs(row.places) do
+            if place.place ~= "bags" then
+                equal(place.at, seen)
+            end
+        end
+    end
+    -- A new inbox read replaces the list without a stale cache.
+    record.farmInventory.mailbox = { slots = {}, observedAt = seen + 60 }
+    equal(#core.recipes:find("bags"), 2)
+end)

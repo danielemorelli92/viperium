@@ -7,6 +7,8 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\InterfaceIcons.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\Disc.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\GuideTokens.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\GuideFloor.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\BannerHome.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\BannerGuild.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\BannerProgression.tga
@@ -52,6 +54,25 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CoverUpperBlackrockSpire.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CoverWailingCaverns.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CoverZulfarrak.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepArgentDawn.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepBarkskin.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepBootyBay.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepCenarion.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepDarkspear.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepDefilers.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepEarthenRing.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepEverlook.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepFrostwolf.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepGadgetzan.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepHyjal.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepNightclaw.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepPowderfuse.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepRatchet.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepSupply.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepThorium.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepTimbermaw.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepWarsong.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepWatchers.tga
 ## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
@@ -59,6 +80,7 @@
 Base.lua
 Locale.lua
 ReputationText.lua
+ReputationJourneyText.lua
 DebugLog.lua
 Digest.lua
 Store.lua
@@ -81,6 +103,7 @@ TrainingData.lua
 TrainingReader.lua
 ReputationReader.lua
 ReputationGuide.lua
+ReputationJourney.lua
 ReputationGains.lua
 Private.lua
 PlayedTime.lua
@@ -148,6 +171,11 @@ ProfessionCosts.lua
 RecipeSources.lua
 DungeonLoot.lua
 DungeonLootModel.lua
+DungeonGuide.lua
+DungeonGuideLow.lua
+DungeonGuideMid.lua
+DungeonGuideHigh.lua
+DungeonGuideRaids.lua
 RewardEvidence.lua
 RewardAccess.lua
 RewardDalaran.lua
@@ -222,9 +250,12 @@ Navigation.lua
 RewardAccessView.lua
 RewardExperienceView.lua
 ReputationRewards.lua
+ReputationDetailView.lua
 ReputationView.lua
 RewardRecipeMaterialsView.lua
+ProfessionStep.lua
 HomeAdvice.lua
+HomeData.lua
 HomeSettings.lua
 Dashboard.lua
 InboxView.lua
@@ -237,7 +268,10 @@ ActivityDetails.lua
 ActivitiesView.lua
 BossPortrait.lua
 DungeonPickerView.lua
+DungeonStrip.lua
 DungeonLootView.lua
+DungeonGuideDiagram.lua
+DungeonGuideView.lua
 GuidamiFrame.lua
 RaceHud.lua
 ForeverProbe.lua

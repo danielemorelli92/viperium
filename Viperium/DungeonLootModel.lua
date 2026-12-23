@@ -202,19 +202,27 @@ function Model.shelves(level)
     return shelves
 end
 
--- The dungeon to open first: the one the character is in, the recommended
--- one, or the closest to the character's level.
-function Model.initial(platform, level, recommended)
-    local list = Catalogue.journal()
+-- The dungeon the character is in, or nil.
+function Model.current(platform)
     local native = platform.api.GetInstanceInfo
     if type(native) == "function" then
         local ok, _, _, _, _, _, _, _, map = pcall(native)
         map = ok and platform:plain(map)
-        for _, entry in ipairs(list) do
+        for _, entry in ipairs(Catalogue.journal()) do
             if map and entry.map == map then
                 return entry.key
             end
         end
+    end
+end
+
+-- The dungeon to open first: the one the character is in, the recommended
+-- one, or the closest to the character's level.
+function Model.initial(platform, level, recommended)
+    local list = Catalogue.journal()
+    local current = Model.current(platform)
+    if current then
+        return current
     end
     if recommended and Catalogue.lootGroups(recommended) then
         return recommended
@@ -229,4 +237,11 @@ function Model.initial(platform, level, recommended)
         end
     end
     return best
+end
+
+-- The same, with the expedition Consigliate recommends now.
+function Model.start(core, member)
+    local snapshot = core.activities and core.activities:snapshot()
+    local row = snapshot and snapshot.dungeons and snapshot.dungeons[1]
+    return Model.initial(core.platform, member and member.level, row and row.dungeonKey)
 end

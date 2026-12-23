@@ -211,6 +211,7 @@ Suggestions.positive = positive
 -- Work per slice of the Per me scan and the follow-up pass timing.
 local sliceSteps, sliceMilliseconds = 40, 4
 local followUpQuiet, followUpLatest = 0.6, 2
+Suggestions.followUpLatest = followUpLatest
 -- Further passes for requests that are never answered, and their spacing.
 local retryLimit, retryDelay = 3, 8
 -- Item data requests sent per slice.
@@ -240,7 +241,8 @@ function Suggestions.measure(service, input, loadout, manual)
             return entry.result, entry.reason, entry.candidate
         end
     end
-    local result, reason, candidate = service:measure(input, loadout, manual)
+    local measure = loadout and loadout.second and service.measureBoth or service.measure
+    local result, reason, candidate = measure(service, input, loadout, manual)
     -- Only final answers are kept: a partial comparison may complete later.
     -- An estimate for a profile chosen by hand is partial by nature: it is
     -- final when its only open points are those of the simulation.
@@ -269,9 +271,12 @@ function Suggestions.measure(service, input, loadout, manual)
     return result, reason, candidate
 end
 
+-- Whether an item the Per me scan waits on (or a changed read) arrived since
+-- `scan` started: arrivals of other reads do not count (Service:itemChanged).
 local function arrivalsSame(scan, service)
-    return scan.arrivalStart == (service.arrivalRevision or 0)
+    return (scan.personalStart or 0) == (service.personalArrivals or 0)
 end
+Suggestions.arrivalsSame = arrivalsSame
 
 local function forSnapshot(service, loadout, snapshot, kind, measured, rows, step, items, pilotByID)
     local observedAt = snapshot
@@ -1254,9 +1259,8 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
         refresh = reread
     end
     if not refresh and not restart and not scan.worker and scan.rows and scan.rows.pending then
-        local arrivals = service.arrivalRevision or 0
-        if arrivals ~= scan.arrivalStart then
-            local quiet = clock - (service.lastArrivalAt or clock) >= followUpQuiet
+        if not arrivalsSame(scan, service) then
+            local quiet = clock - (service.lastPersonalArrivalAt or clock) >= followUpQuiet
             refresh = quiet or clock - (scan.finishedAt or clock) >= followUpLatest
         elseif scan.retry and clock >= scan.retry then
             -- Requests the client never answered (or the per-pass request
@@ -1315,8 +1319,13 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
         local sources = selection and manualSources(core) or nil
         local worker = coroutine.create(function()
             observed.phase = "loadout"
-            local loadout =
-                service:loadout(core.roster.members[core.character], nil, observed.items, nil, selection)
+            local member = core.roster.members[core.character]
+            local loadout
+            if selection then
+                loadout = service:loadout(member, nil, observed.items, nil, selection)
+            else
+                loadout = service:loadoutBoth(member, observed.items)
+            end
             observed.ratings = loadout and loadout.ratingRevision
             local rows, measured = {}, {}
             observed.live = rows
@@ -1546,6 +1555,7 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
             memo = memo,
             memoRevision = memoRevision,
             arrivalStart = service.arrivalRevision or 0,
+            personalStart = service.personalArrivals or 0,
             retries = retries,
             passes = (refresh and previous.passes or 0) + 1,
             calculationRevision = service.revision,

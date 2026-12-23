@@ -364,8 +364,8 @@ assert(not farm.mapButtons[1]:IsShown())
 -- Exercise a narrower content area than the standard 840px guide window.
 view:layout(300)
 assert(farm.action.topOffset < 0 and farm.action.height >= 76)
-assert(farm.action.topOffset - farm.action.height > farm.toggle.topOffset)
-assert(farm.toggle.topOffset > farm.routeRows[1].topOffset and view.scroll:GetVerticalScroll() == 0)
+-- Guidami stays in the page banner, above the steps.
+assert(farm.toggle:IsShown() and farm.action.topOffset > farm.routeRows[1].topOffset and view.scroll:GetVerticalScroll() == 0)
 assert(farm.batchSummary:IsShown() and farm.batchSummary.text:find("280 × Thick Leather", 1, true))
 assert(not farm.routeRows[1].label.text:find("205–225", 1, true))
 if arg[2] == "guidami-minimap" or arg[2] == "guidami-overlay" or arg[2] == "guidami-world-map" then
@@ -1170,9 +1170,9 @@ if arg[2] == "reserve" then
     core.private:dirty("bags")
     tick()
     -- The saved bank stock still counts once the bank is closed.
-    expect("Raccogli 130 × Thick Leather", "action=gather reason=needs_materials item=4304 left=130")
+    expect("Raccogli 130 × Thick Leather", "action=gather reason=withdraw item=4304 left=130")
     assert(farm.action.detail.text == "Borse 100 · Banca 50 · Mancano 130 su 280", farm.action.detail.text)
-    assert(view.guidamiState.next.title == "Controlla le scorte", view.guidamiState.next.title)
+    assert(view.guidamiState.next.title:find("Ritira 50 × Thick Leather", 1, true), view.guidamiState.next.title)
 
     openBank()
     tick()

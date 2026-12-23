@@ -14,13 +14,17 @@ addon.Preload = Preload
 
 -- Active (out of combat) seconds for the whole preload: the loading screen
 -- stays until the preload is over (3.2.4), so this cap and the step
--- timeouts are what bound it when a server reply never comes.
-Preload.cap = 60
+-- timeouts are what bound it when a server reply never comes. 75 s since
+-- 3.3.1 (was 60): the equipment step now runs the Per me search to its end.
+Preload.cap = 75
 -- Milliseconds of work per frame across steps.
 Preload.frameBudget = 6
--- A Per me scan the equipment step left unfinished goes on after the
--- preload, one slice per frame out of combat, until its first pass is over
--- or the page takes it over: at most this many active seconds.
+-- Once the equipment step is over, its Per me scan goes on in the
+-- background (during the later steps and after the preload), one slice per
+-- frame out of combat: a pass the step left unfinished, the follow-up pass
+-- for items it waited on that arrive, and the bounded retries. It stops
+-- when the scan is settled or the page takes it over, after at most this
+-- many active seconds.
 Preload.backgroundCap = 90
 -- Item data requests per frame of the reputations step.
 Preload.requestBatch = 16
@@ -132,7 +136,11 @@ local definitions = {
     {
         key = "equipment",
         label = "preloadStepEquipment",
-        timeout = 10,
+        -- Sized for the owner's data (about 400 catalogue reads, slow
+        -- reads, items that never arrive): the first pass and the follow-up
+        -- for the items that arrive end here, so Per me opens on its final
+        -- list (3.3.1, was 10 s).
+        timeout = 30,
         run = function(preload, step, now)
             local core = preload.core
             if not ready(core) or not addon.pageAvailable("upgrades") then
@@ -155,14 +163,21 @@ local definitions = {
             if scan.worker or not scan.rows then
                 return nil
             end
-            -- The first pass is over; follow-up passes read the items that
-            -- arrived meanwhile, while the client still answers.
+            -- The first pass is over; follow-up passes read the items it
+            -- waited on that arrived meanwhile, while the client still
+            -- answers. Arrivals of other reads never start one.
             if not scan.rows.pending then
                 return "done"
             end
-            if not scan.retry and (service.arrivalRevision or 0) == scan.arrivalStart then
-                -- Nothing more is coming: what is missing stays pending.
-                return "partial"
+            local Suggestions = addon.UpgradeSuggestions
+            if
+                Suggestions.arrivalsSame(scan, service)
+                and now - (scan.finishedAt or now) >= Suggestions.followUpLatest
+            then
+                -- Nothing more is coming: the list is final, what the client
+                -- never answered stays pending (the bounded retries go on
+                -- in the background, with the list on screen).
+                return "done"
             end
         end,
     },
@@ -287,6 +302,13 @@ local definitions = {
     },
 }
 Preload.definitions = definitions
+local equipmentOrder = 0
+for index, definition in ipairs(definitions) do
+    definition.order = index
+    if definition.key == "equipment" then
+        equipmentOrder = index
+    end
+end
 
 function Preload.new(core)
     local steps = {}
@@ -320,20 +342,40 @@ local function unfinishedScan(core)
     return scan and (scan.worker ~= nil or scan.rows == nil) and scan or nil
 end
 
+-- The Per me scan of the equipment step while it still has work: a pass
+-- running, a follow-up for items it waited on that arrived, or a retry due.
+local function unsettledScan(core)
+    local scan = unfinishedScan(core)
+    if scan then
+        return scan
+    end
+    local service = core.upgrades
+    scan = service and not service.preloadAdopted and service.preloadScan
+    if
+        scan
+        and scan.rows
+        and scan.rows.pending
+        and (scan.retry or not addon.UpgradeSuggestions.arrivalsSame(scan, service))
+    then
+        return scan
+    end
+end
+
 --- Whether the preload has nothing left to do: finished, and no scan of
 --- the equipment step going on in the background.
 function Preload:idle()
     if not self.finished then
         return false
     end
-    return self.backgroundOver == true or unfinishedScan(self.core) == nil
+    return self.backgroundOver == true or unsettledScan(self.core) == nil
 end
 
--- One background slice of the scan the equipment step left unfinished: a
--- timed-out step leaves a resumable scan, never a frozen one.
+-- One background slice of the scan of the equipment step: a timed-out step
+-- leaves a resumable scan, never a frozen one, and the follow-up passes and
+-- retries run here too, so the page opens on a settled list.
 function Preload:continueScan(now, elapsed)
     local core = self.core
-    local scan = unfinishedScan(core)
+    local scan = unsettledScan(core)
     if not scan or self.backgroundOver then
         return
     end
@@ -446,6 +488,11 @@ function Preload:pump()
     local timer = platform.api.debugprofilestop
     local started = platform:read(timer)
     self.frameStarted = started
+    -- The Per me scan goes on while the later steps run.
+    local current = self.steps[self.index]
+    if current and (current.definition.order or 0) > equipmentOrder then
+        self:continueScan(now, elapsed)
+    end
     for _ = 1, #self.steps do
         step = self.steps[self.index]
         if not step then
@@ -500,7 +547,7 @@ function Preload:diagnostic()
         parts[#parts + 1] = ("%s=%s"):format(step.definition.key, step.state)
     end
     local state = not self.started and "not_started" or self.finished and "finished" or "running"
-    local scan = self.finished and unfinishedScan(self.core)
+    local scan = self.finished and unsettledScan(self.core)
     local background = self.backgroundOver and "capped"
         or scan and "running"
         or self.backgroundActive and "done"

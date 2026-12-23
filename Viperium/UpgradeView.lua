@@ -3,7 +3,7 @@ local L, Widgets, Theme = addon.L, addon.Widgets, addon.Theme
 local Catalog, Picker, Suggestions = addon.NameCatalog, addon.NamePicker, addon.UpgradeSuggestions
 local colors = Theme.colors
 local P = addon.ComparisonPresentation
-local View = { pageSize = 6, grouping = "source" }
+local View = { pageSize = 6, maxRows = 16, grouping = "source" }
 View.__index = View
 addon.UpgradeView = View
 
@@ -190,6 +190,13 @@ function View.activeBuildLabel(core)
     return View.buildLabel(member, addon.Upgrade.resolveBuild(member, scoring))
 end
 
+-- The build of the second talent group, when the client gave it.
+function View.secondBuildLabel(core)
+    local member = core:verified() and personalMember(core)
+    local other = member and core.profiles and core.profiles.otherBuild
+    return other and View.buildLabel(member, addon.Upgrade.resolveBuild(member, other)) or nil
+end
+
 function View:automaticCaption()
     local name = self:activeBuildName()
     return name and L.upgradeAutomaticNamed:format(name) or L.upgradeAutomaticBuildUnknown
@@ -345,6 +352,24 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
     self.table = Theme.plate(pane)
     self.table:SetPoint("TOPLEFT", 0, -76)
     self.table:SetPoint("BOTTOMRIGHT", 0, 0)
+    -- The list scrolls with the mouse wheel; a thin thumb on the right
+    -- shows where the rows on screen are.
+    self.table:EnableMouseWheel(true)
+    self.table:SetScript("OnMouseWheel", function(_, delta)
+        local top =
+            math.max(1, math.min(self.page - delta * 2, (self.scrollRows or 0) - (self.scrollSize or 0) + 1))
+        if top ~= self.page then
+            self.page = top
+            self.topIdentity = nil
+            self:refreshList()
+        end
+    end)
+    local thumbLayer = CreateFrame("Frame", nil, self.table)
+    thumbLayer:SetAllPoints()
+    thumbLayer:SetFrameLevel(self.table:GetFrameLevel() + 20)
+    self.scrollThumb = Theme.rectangle(thumbLayer, colors.frame, "OVERLAY")
+    self.scrollThumb:SetWidth(3)
+    self.scrollThumb:Hide()
     self.tableHeader = Theme.tableHeader(self.table)
     self.tableHeader:SetPoint("TOPLEFT", 1, -1)
     self.tableHeader:SetPoint("TOPRIGHT", -1, -1)
@@ -542,7 +567,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
     self.sourceButton:SetPoint("BOTTOMLEFT", 153, 2)
 
     self.rows = {}
-    for index = 1, self.pageSize do
+    for index = 1, self.maxRows do
         local control = Theme.tableRow(pane, function()
             self:openEntry(self.visible[index])
         end)
@@ -570,16 +595,12 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
         Theme.line(band, "BOTTOM", colors.frame)
         band:SetHeight(36)
         band:Hide()
-        -- A dungeon group lays its name on a strip of the dungeon's picture,
-        -- fading into the header tint.
+        -- A dungeon group shows a strip of the dungeon's picture on the right
+        -- of its heading, fading in from the header tint.
         local bandArt = band:CreateTexture(nil, "BORDER")
-        bandArt:SetPoint("TOPLEFT", 0, -1)
-        bandArt:SetPoint("BOTTOMLEFT", 0, 1)
+        bandArt:SetPoint("TOPRIGHT", 0, -1)
+        bandArt:SetPoint("BOTTOMRIGHT", 0, 1)
         bandArt:SetWidth(260)
-        bandArt:SetAlpha(0.55)
-        local bandFade = band:CreateTexture(nil, "ARTWORK", nil, -1)
-        bandFade:SetAllPoints(bandArt)
-        Theme.gradient(bandFade, { 0.055, 0.078, 0.067, 0.1 }, colors.panelHeader, "HORIZONTAL")
         local chevron = Theme.icon(band, "right", 12, colors.goldTitle)
         chevron:SetPoint("LEFT", 10, 0)
         local headingRow = Theme.font(Theme.label(band, "GameFontNormal", colors.goldTitle), "panel")
@@ -607,7 +628,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
             local group = self.visible[index] and self.visible[index].group
             if group then
                 self.collapsed = self.collapsed or {}
-                self.collapsed[group.key] = not self.collapsed[group.key] or nil
+                self.collapsed[group.key] = not group.collapsed
                 self.sourceProjection = nil
                 self:refreshList()
             end
@@ -637,7 +658,6 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
             heading = headingRow,
             band = band,
             bandArt = bandArt,
-            bandFade = bandFade,
             chevron = chevron,
             groupMeta = groupMeta,
             groupGain = groupGain,
@@ -651,13 +671,15 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
             gain = gain,
         }
     end
+    -- The list scrolls instead of paging: these stay hidden and move the
+    -- list by one screen of rows (the views around use them as steps).
     self.previous = Theme.iconButton(pane, "left", L.membersPrevious, 26, function()
-        self.page = self.page - 1
+        self.page, self.topIdentity = self.page - (self.scrollSize or 1), nil
         self:refresh()
     end)
     Theme.styleButton(self.previous, "secondary", true)
     self.next = Theme.iconButton(pane, "right", L.membersNext, 26, function()
-        self.page = self.page + 1
+        self.page, self.topIdentity = self.page + (self.scrollSize or 1), nil
         self:refresh()
     end)
     Theme.styleButton(self.next, "secondary", true)
@@ -1603,6 +1625,11 @@ end
 -- Rows keep one short marker of a partial estimate; the model and profile
 -- labels stay in the comparison and in Diagnostica.
 local function estimateLabel(labels, result)
+    -- With two builds, the builds the item improves ("Gatto e Cura").
+    local note = P.buildNote and P.buildNote(result)
+    if note then
+        labels[#labels + 1] = note
+    end
     if P.isPartial(result) then
         labels[#labels + 1] = L.activityEstimate
     end
@@ -2552,7 +2579,7 @@ function View:sourcePages(pages)
     end)
     local size, result, page = self.pageSize, {}, nil
     local collapsed = self.collapsed or {}
-    for _, group in ipairs(groups) do
+    for position, group in ipairs(groups) do
         table.sort(group.rows, function(a, b)
             if a.value ~= b.value then
                 return a.value > b.value
@@ -2560,7 +2587,13 @@ function View:sourcePages(pages)
             return a.order < b.order
         end)
         group.count = #group.rows
-        group.collapsed = collapsed[group.key] == true
+        -- Only the group with the best item starts open; a click on a
+        -- heading opens or folds it from then on.
+        if collapsed[group.key] ~= nil then
+            group.collapsed = collapsed[group.key]
+        else
+            group.collapsed = position > 1
+        end
         local header = { section = group.caption, group = group }
         if not page or #page >= size - 1 then
             page = {}
@@ -2735,8 +2768,9 @@ function View:layoutTable(showActions)
         row.heading:ClearAllPoints()
         row.heading:SetPoint("LEFT", band, "LEFT", 28, 0)
         row.groupGain:ClearAllPoints()
-        row.groupGain:SetPoint("RIGHT", band, "RIGHT", -(12 + 120), 0)
-        row.groupGain:SetWidth(56)
+        row.groupGain:SetPoint("RIGHT", band, "RIGHT", -(layout.actionWidth + layout.gainRight), 0)
+        row.groupGain:SetWidth(layout.gainWidth)
+        row.groupGainAction = nil
         row.groupMeta:ClearAllPoints()
         row.groupMeta:SetPoint("LEFT", row.heading, "RIGHT", 10, 0)
         row.groupMeta:SetPoint("RIGHT", row.groupGain, "LEFT", -8, 0)
@@ -2794,6 +2828,47 @@ local function sortRows(rows, keys, sort)
     end)
 end
 
+-- The groups of a paged list: each heading once, with all its rows, also
+-- where a page break repeated the heading.
+local function segmentsOf(pages)
+    local segments, current = {}, nil
+    for _, page in ipairs(pages) do
+        for index, entry in ipairs(page) do
+            if entry.section then
+                local continued = index == 1
+                    and current
+                    and current.header
+                    and (current.header == entry or current.header.section == entry.section)
+                if not continued then
+                    current = { header = entry, rows = {} }
+                    segments[#segments + 1] = current
+                end
+            else
+                if not current then
+                    current = { rows = {} }
+                    segments[#segments + 1] = current
+                end
+                current.rows[#current.rows + 1] = entry
+            end
+        end
+    end
+    return segments
+end
+
+-- One scrolling list out of the pages.
+local function flatten(pages)
+    local rows = {}
+    for _, segment in ipairs(segmentsOf(pages)) do
+        if segment.header then
+            rows[#rows + 1] = segment.header
+        end
+        for _, row in ipairs(segment.rows) do
+            rows[#rows + 1] = row
+        end
+    end
+    return rows
+end
+
 -- The list sorted by the chosen column inside each of its groups. The best
 -- gain first is the order the list is built in, so it stays as it is.
 function View:sortedPages(pages, personal)
@@ -2810,27 +2885,11 @@ function View:sortedPages(pages, personal)
     then
         return cached.result
     end
-    local segments, current, keys, order = {}, nil, {}, 0
-    for _, page in ipairs(pages) do
-        for index, entry in ipairs(page) do
-            if entry.section then
-                -- A group carried onto the next page repeats its heading.
-                local continued = index == 1
-                    and current
-                    and (current.header == entry or current.header.section == entry.section)
-                if not continued then
-                    current = { header = entry, rows = {} }
-                    segments[#segments + 1] = current
-                end
-            else
-                if not current then
-                    current = { rows = {} }
-                    segments[#segments + 1] = current
-                end
-                order = order + 1
-                keys[entry] = { value = self:sortKeys(entry, personal), order = order }
-                current.rows[#current.rows + 1] = entry
-            end
+    local segments, keys, order = segmentsOf(pages), {}, 0
+    for _, segment in ipairs(segments) do
+        for _, entry in ipairs(segment.rows) do
+            order = order + 1
+            keys[entry] = { value = self:sortKeys(entry, personal), order = order }
         end
     end
     local size, result, page = self.pageSize, {}, nil
@@ -2881,8 +2940,33 @@ function View:sortedEntries(entries)
     return rows
 end
 
+function View:placeScrollThumb()
+    local thumb, total, shown = self.scrollThumb, self.scrollRows or 0, self.scrollSize or 0
+    local height = self.table:GetHeight()
+    if self.initial or total <= shown or type(height) ~= "number" or height <= 40 then
+        thumb:Hide()
+        return
+    end
+    local track = height - 33
+    local size = math.max(16, track * shown / total)
+    local y = 31 + (track - size) * (self.page - 1) / math.max(1, total - shown)
+    thumb:ClearAllPoints()
+    thumb:SetPoint("TOPRIGHT", self.table, "TOPRIGHT", -2, -y)
+    thumb:SetHeight(size)
+    thumb:Show()
+end
+
+-- Rows that fit in the table: the list scrolls under them.
+function View:visibleRows()
+    local height = self.table:GetHeight()
+    if type(height) ~= "number" or height <= 0 then
+        return self.pageSize
+    end
+    return math.max(1, math.min(self.maxRows, math.floor((height - 33) / 38)))
+end
+
 function View:refreshList()
-    local entries, size = self.entries or {}, self.pageSize
+    local entries, size = self.entries or {}, self:visibleRows()
     local personal = self.screen == "personal"
     local buildPending = personal and self.activeSlotPilot and self.core.profiles.buildTransition
     local pageRows = buildPending and {}
@@ -2900,6 +2984,9 @@ function View:refreshList()
         self:saveSnapshot(pageRows)
     end
     local bySource = personal and pageRows and self.grouping == "source"
+    -- Every listed row, folded groups included: the detail stays on an item
+    -- of a folded group.
+    local listedPages = pageRows
     if bySource then
         pageRows = self:sourcePages(pageRows)
     end
@@ -2924,27 +3011,33 @@ function View:refreshList()
     self.groupingBar:SetShown(personal)
     self.groupingLabel:SetShown(personal)
     self.groupingBar.select(self.grouping)
-    local pages = math.max(1, pageRows and #pageRows or math.ceil(#entries / size))
-    -- A list made again keeps the page the player turned to by its top row,
-    -- wherever that row went (the first page stays the first page).
-    if personal and pageRows and self.topIdentity and self.topPage == self.page and self.page > 1 then
-        for number, page in ipairs(pageRows) do
-            if entryIdentity(page[1]) == self.topIdentity then
-                self.page = number
+    -- One list that scrolls with the mouse wheel; self.page is its top row.
+    -- A list made again keeps the row the player scrolled to at the top,
+    -- wherever that row went (the top stays the top).
+    if pageRows then
+        local cached = self.flatProjection
+        if not cached or cached.pages ~= pageRows then
+            cached = { pages = pageRows, rows = flatten(pageRows) }
+            self.flatProjection = cached
+        end
+        entries = cached.rows
+    end
+    if personal and pageRows and self.topIdentity and self.page > 1 then
+        for index, entry in ipairs(entries) do
+            if entryIdentity(entry) == self.topIdentity then
+                self.page = index
                 break
             end
         end
     end
-    self.page = math.max(1, math.min(self.page, pages))
-    local offset = pageRows and 0 or (self.page - 1) * size
-    if pageRows then
-        entries = pageRows[self.page] or {}
-    end
     if self.initial then
         entries = {}
     end
+    self.page = math.max(1, math.min(self.page, #entries - size + 1))
+    local offset = self.page - 1
+    self.scrollRows, self.scrollSize = #entries, size
     if personal and pageRows then
-        self.topIdentity, self.topPage = entryIdentity(entries[1]), self.page
+        self.topIdentity = entryIdentity(entries[self.page])
     end
     self.visible, self.groupEntries = {}, {}
     local loading = (self.pending or 0) > 0
@@ -2952,10 +3045,14 @@ function View:refreshList()
     local count = 0
     for index = 1, size do
         local entry = entries[offset + index]
-        if entry and not entry.section then
+        -- A source group header counts as a row: folded groups are a list.
+        if entry and (not entry.section or entry.group) then
             count = count + 1
         end
     end
+    -- "Cerco le migliorie…" belongs to a first open with no list at all; a
+    -- pass over a list already there (a follow-up, a retry) shows nothing.
+    local listed = personal and (self.personalProjection ~= nil or self.snapshotPages ~= nil)
     if buildPending then
         caption = L.upgradeActiveBuildUpdating
     elseif count == 0 and personal and self.provisional and not self.snapshotPages then
@@ -2963,7 +3060,7 @@ function View:refreshList()
         local observed = self.inventory and self.inventory.itemObservation
         caption = L.upgradePersonalPartialEmpty:format(observed and observed.read or 0)
     elseif count == 0 and loading then
-        caption = personal and L.upgradePersonalReading or L.upgradeLoading
+        caption = not personal and L.upgradeLoading or not listed and L.upgradePersonalReading or ""
     elseif count == 0 then
         caption = personal and (self.activeSlotPilot and L.upgradePilotEmpty or L.upgradePersonalEmpty)
             or L.upgradeEmpty
@@ -2993,14 +3090,11 @@ function View:refreshList()
     self.table:SetShown(not self.initial)
     Theme.setText(self.tip, self.initial and "" or caption)
     self.previous:SetEnabled(self.page > 1)
-    self.next:SetEnabled(self.page < pages)
-    self.previous:SetShown(pages > 1 and not self.initial)
-    self.next:SetShown(pages > 1 and not self.initial)
-    self.count:SetShown(pages > 1 and not self.initial)
-    Theme.setText(self.count, L.membersPage:format(self.page, pages))
-    if self.narrow then
-        self.columns.gain:SetShown(not (pages > 1 and not self.initial))
-    end
+    self.next:SetEnabled(self.page + size <= #entries)
+    self.previous:Hide()
+    self.next:Hide()
+    self.count:Hide()
+    self:placeScrollThumb()
     -- Rows give up a little height before a full page would leave a short
     -- table.
     local tableHeight = self.table:GetHeight()
@@ -3011,7 +3105,7 @@ function View:refreshList()
     local top, tipTop = 31, nil
     local selected = self.itemDetail and self.itemDetail.pane:IsShown() and self.itemDetail.result
     for index, row in ipairs(self.rows) do
-        local entry = entries[offset + index]
+        local entry = index <= size and entries[offset + index] or nil
         local updating = personal and not personalRowCurrent(self, entry)
         self.visible[index] = entry
         row.control.sourceDetails = nil
@@ -3047,9 +3141,15 @@ function View:refreshList()
             row.bandArt:SetTexture(nil)
         elseif bandFile then
             addon.Art.coverFile(row.bandArt, bandFile, 260, height)
+            -- The picture fades in from the left, behind the gain and the
+            -- group action, so the name and its count stay on plain ground.
+            if CreateColor then
+                row.bandArt:SetGradient("HORIZONTAL", CreateColor(1, 1, 1, 0), CreateColor(1, 1, 1, 0.5))
+            else
+                row.bandArt:SetAlpha(0.35)
+            end
         end
         row.bandArt:SetShown(bandFile and true or false)
-        row.bandFade:SetShown(bandFile and true or false)
         -- Rows are updated in place: a frame is anchored again only when its
         -- place changes, not at every refresh of a list still filling.
         if isHeading and row.bandAnchor ~= top .. ":" .. tostring(group ~= nil) then
@@ -3063,6 +3163,19 @@ function View:refreshList()
         row.action:SetShown(not not action)
         local groupAction = group and group.entry and rowActionCaption(group.entry, true)
         row.groupAction:SetShown(not not groupAction)
+        -- The best gain of a group sits under the gain column, or before the
+        -- group's button when it has one.
+        if row.groupGainAction ~= (groupAction and true or false) then
+            row.groupGainAction = groupAction and true or false
+            row.groupGain:ClearAllPoints()
+            row.groupGain:SetPoint(
+                "RIGHT",
+                row.band,
+                "RIGHT",
+                groupAction and -(12 + 120) or -(layout.actionWidth + layout.gainRight),
+                0
+            )
+        end
         if groupAction then
             self.groupEntries[group.entry] = true
             Theme.setText(row.groupAction, groupAction)
@@ -3203,7 +3316,7 @@ function View:refreshList()
                 break
             end
         end
-        for _, page in ipairs(not kept and pageRows or {}) do
+        for _, page in ipairs(not kept and listedPages or {}) do
             for _, entry in ipairs(page) do
                 if keep(entry) then
                     kept = true

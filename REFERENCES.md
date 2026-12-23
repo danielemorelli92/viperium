@@ -54,7 +54,7 @@ The 2.4 build includes 1,701 item IDs from the Forever physical recipe lists rev
 
 ## Viperium interface artwork
 
-The icon atlas contains original geometric symbols and ships as a power-of-two TGA texture rendered through native frame regions. The generated Drowned City illustration of 2.5 was removed in 3.0.4; the window banner and The Drowned City use client art instead. Since 3.0.6 the section banners (`Banner*.tga`), the window's scale pattern (`Scales.tga`) and the covers of all 37 instances (`Cover*.tga`, 3.2.4) are original pictures drawn by scripts from geometric shapes, gradients and noise (the covers are small 3D scenes of simple solids and lights), with no external image as input; they ship as power-of-two TGA textures.
+The icon atlas contains original geometric symbols and ships as a power-of-two TGA texture rendered through native frame regions. The generated Drowned City illustration of 2.5 was removed in 3.0.4; the window banner and The Drowned City use client art instead. Since 3.0.6 the section banners (`Banner*.tga`), the window's scale pattern (`Scales.tga`) and the covers of all 37 instances (`Cover*.tga`, 3.2.4) and of the 19 reputations (`Rep*.tga`) are original pictures drawn by scripts from geometric shapes, gradients and noise (the covers are small 3D scenes of simple solids and lights), with no external image as input; they ship as power-of-two TGA textures.
 
 Since 3.0.4 the dungeon covers, Home tiles and zone pictures (`Viperium/Art.lua`) only name textures that the game client already holds: Encounter Journal art from `EJ_GetInstanceInfo`, the client's LFG, Encounter Journal and loading screen paths, zone map tiles from `C_Map.GetMapArtLayerTextures`, `Interface\Icons` icons and the class emblems of the character creation screen. No image file is added to the repository or the package, so nothing from Blizzard is redistributed; the client draws its own files. A path the client lacks falls back to the next candidate, then to the zone map, then to an original glyph.
 
@@ -104,6 +104,16 @@ Of the 320 quest records, 206 have objectives assigned to a dungeon and 114 are 
 ## Boss portraits and levels (2026-12-23)
 
 `bossPortraits` holds a creature display ID for each of the 322 encounters (332 sources) and `bossLevels` a level for 274 of them. Both are numeric facts. The display IDs were compared across DungeonJournal 1.6.5, OneForAll Forever, DungeonsForever and AtlasLoot Forever 1.7.7; where they disagree the value shared by most was taken, and Grubbis (144378) and Balnazzar (10691) were chosen by hand. Levels come from QuestieDB with its Forever corrections. No portrait picture ships with the addon: the client draws it. No ID was checked in game.
+
+## Dungeon strategy guide (2026-12-23)
+
+Read on 2026-12-23 for `DungeonGuideLow`, `Mid`, `High` and `Raids`. Only facts were taken: routes, boss mechanics, spell and NPC IDs. Every text is written for Viperium in Italian; no sentence, picture or data file of the guides was copied. The drawings and glyphs (`GuideTokens.tga`, `GuideFloor.tga`) are original.
+
+- [Wowhead, Forever dungeon guides](https://www.wowhead.com/forever/guides/dungeons): most dungeons, with the spell IDs.
+- [Icy Veins, Forever dungeons](https://www.icy-veins.com/wow-forever/dungeons-overview) and [Warcraft Tavern, Forever dungeons](https://www.warcrafttavern.com/forever/guides/dungeons/): Razorfen Kraul, The Drowned City, Excavation Site, Dire Maul West and Sunken Temple, mostly without spell IDs.
+- Raids: [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/raids/), [Icy Veins](https://www.icy-veins.com/wow-forever/raid-guides-for-wow-forever), [Method](https://www.method.gg/wow-forever/raids). Most Hyjal Summit abilities have no published ID.
+
+Limits: twelve entries are marked `classic` because their source is a guide of WoW Classic. Fifteen encounters without a published strategy have no entry and are listed in `tests/dungeon_guide.lua`. The one-line role advice and the position drawing follow from the kind of encounter (its plan); they are Viperium's reading, not a quoted strategy. Nothing was checked in game.
 
 ## Loot journal and catalogue extension (2026-12-22)
 
