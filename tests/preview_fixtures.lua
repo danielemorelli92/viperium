@@ -769,6 +769,21 @@ function Fixtures.views(ui, client)
     end
     local item = Fixtures.item
     page("home", "overview")
+    -- Home once the reputation rewards have been compared: the pass is run to
+    -- its end instead of waiting for the page's own steps.
+    list[#list + 1] = {
+        name = "home-reputazioni",
+        page = "overview",
+        open = function()
+            client.settle()
+            local home = ui.dashboard
+            for _ = 1, 60 do
+                home.reputationGains.openedAt = -10
+                home:refresh()
+            end
+            client.settle()
+        end,
+    }
     page("home-personalizza", "overview", { "Personalizza" })
     page("home-hover-rail", "overview", { "hover:Gilda" })
     page("home-menu-compresso", "overview", { "Comprimi menu" })
@@ -1478,6 +1493,34 @@ function Fixtures.views(ui, client)
         reread()
     end)
     derived("progressione-professioni-da-leggere", dropRead, restoreRead)
+    -- A learned recipe that costs less than the guide's, still to learn.
+    derived("progressione-professioni-economica", function()
+        local captures = core.activities:professionCaptures()
+        savedCapture = captures[165]
+        captures[165] = {
+            rank = 205,
+            maximum = 225,
+            recipes = {
+                {
+                    id = 10507,
+                    item = 8176,
+                    name = "Nightscape Headband",
+                    difficulty = "medium",
+                    skillUpConfirmed = true,
+                    gates = "clear",
+                    materials = {
+                        { quantity = 5, options = { { id = 4304 } } },
+                        { quantity = 2, options = { { id = 4291 } } },
+                    },
+                },
+            },
+        }
+        Fixtures.prices(core, { [4304] = { 502, 900 }, [4291] = { 476, 900 } })
+        reread()
+    end, function()
+        Fixtures.prices(core)
+        restoreRead()
+    end)
     local function toLearn()
         local captures = core.activities:professionCaptures()
         savedCapture = captures[165]

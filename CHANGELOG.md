@@ -11,6 +11,9 @@
 - Guidami and Progressione › Professioni show what a recipe costs before your first visit: "circa 40 argenti" from two Forever guides that agree, for Leatherworking and the five routed crafting professions, trainers and most vendor patterns. The price your trainer or merchant shows replaces it and stays saved. A recipe without a published price has no cost line.
 - Guidami asks first for what you are missing: "Procurati 219 × Thick Leather", with the bags, bank and mail counts, where to gather it and what it costs at the auction house. The bank becomes a stop after it. A bank stock read earlier counts even with the bank closed; a bank or mail not read yet, or changed since, still comes first.
 - Guidami tells you when the trainer at hand also teaches the next rank ("Già che ci sei: sblocca il grado fino a 300"), with its price, both before the trip and at the trainer's window.
+- One recipe for each profession: Home, the profession cards, the guide page, its materials and Guidami now recommend the same one, and say "Impara" when it must be learned first. The guide's recipe is the rule; a recipe you already know takes its place when it costs at least 10% less per skill point at current prices, and the Materiali box says why. Without prices for the guide's materials the guide stays and the box says it cannot compare them.
+- Home groups its suggestions by kind (where to quest, professions, expeditions, items from reputations) under one caption each.
+- Home suggests a reputation only for an item that improves your equipment: the item leads, with its gain, the standing it needs and the points left, or the vendor when you can already take it. "Vedi" opens that item in Reputazioni › Ricompense. Reputations without an improvement stay in their own page.
 
 ## 3.2.3
 

@@ -195,6 +195,15 @@ function View:select(id)
     end
 end
 
+--- Opens one reward in the Ricompense tab.
+function View:selectReward(id, reward)
+    self:select(id)
+    self.tab = "rewards"
+    self.tabs.select("rewards")
+    self.rewardsPage:choose(reward)
+    self:refresh(true)
+end
+
 -- The client's own item name; asks for it once when it is not cached yet.
 function View:itemName(id)
     local platform = self.core.platform

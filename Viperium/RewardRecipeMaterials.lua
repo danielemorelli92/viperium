@@ -272,6 +272,12 @@ local function leatherworkingRecipe(band)
     return { id = band[2], name = band[3], source = band[4], pattern = band[5], npc = band[6] }
 end
 
+-- The documented rank where a Leatherworking recipe stops being orange.
+function RecipeMaterials.orangeEnd(id)
+    local alternative = leatherworkingAlternative[id]
+    return leatherworkingYellow[id] or alternative and alternative.yellow or nil
+end
+
 function RecipeMaterials.leatherworkingRoute(skill, faction, inspected)
     if
         not skill

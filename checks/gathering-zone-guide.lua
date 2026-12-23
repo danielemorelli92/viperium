@@ -64,6 +64,7 @@ addon.Widgets = {
 local zones = { [1411] = "Durotar", [1413] = "The Barrens", [1417] = "Arathi Highlands", [1434] = "Stranglethorn Vale" }
 addon.NameCatalog = { zoneName = function(_, id) return zones[id] end, itemName = function() end }
 assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
+assert(loadfile(source .. "/ProfessionChoice.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 local faction, verified = "Horde", true
 local core = {

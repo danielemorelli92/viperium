@@ -1,5 +1,7 @@
 local _, addon = ...
 local L, Theme = addon.L, addon.Theme
+local Choice = addon.ProfessionChoice
+local bagCount, recipeLearned = Choice.bagCount, Choice.learned
 local function skillName(skill)
     local entry = addon.ProfessionAdvice.rankEntry(skill.id)
     return entry and entry.label and L[entry.label] or addon.Widgets.display(skill.name)
@@ -950,8 +952,9 @@ local function localUnlocks(step, capital)
     return step
 end
 
-local function nextStepLine(platform, profile, faction, level, skill, capital)
-    local next = L.professionNext
+-- The third result is the item the next craft makes, for its icon.
+local function nextStepLine(core, profile, faction, level, skill, capital, capture)
+    local platform, next = core.platform, L.professionNext
     if skill.id == "combined" then
         local shared = { "gold", L.professionChips.shared }
         -- The overview never reads live stock: the stage comes from ranks and recipes.
@@ -976,7 +979,8 @@ local function nextStepLine(platform, profile, faction, level, skill, capital)
     local zone = destinationName(platform, progress.map)
     zone = zone and addon.Widgets.display(zone)
     local chip = skill.farmingSkinning and { "gold", L.professionChips.guided } or nil
-    local recipe = progress.recipe and addon.Widgets.display(progress.recipe.name)
+    local craft = (state == "craft" or state == "cookingPractice" or state == "firstAidStarter")
+        and Choice.summary(core, skill, faction, profile, progress, capture)
     if progress.route then
         chip = { "gold", L.professionChips.route }
     end
@@ -984,8 +988,10 @@ local function nextStepLine(platform, profile, faction, level, skill, capital)
         return next.complete, { "green", L.professionChips.complete }
     elseif state == "disenchant" then
         return next.disenchant, chip
-    elseif (state == "craft" or state == "cookingPractice" or state == "firstAidStarter") and recipe then
-        return next.craft:format(recipe), chip
+    elseif craft then
+        return (craft.learn and next.learn or next.craft):format(addon.Widgets.display(craft.name)),
+            chip,
+            craft.item
     elseif state == "gather" and progress.npc then
         return zone and next.gather:format(progress.npc, zone) or progress.npc, chip
     elseif (state == "gatherLevel" or state == "level") and progress.requirement then
@@ -1012,10 +1018,59 @@ local function nextStepLine(platform, profile, faction, level, skill, capital)
     return nil, chip
 end
 
+--- The next step of a profession, as its card and its guide say it: the text
+--- and the item to show. Home asks here, so it repeats the guide.
+function View.nextStep(core, id, level)
+    local platform = core.platform
+    local profile = core.profiles and core.profiles:localProfile(core.character)
+    if not profile then
+        return nil
+    end
+    local model = addon.RewardRecipeMaterials
+    local skill, other
+    for _, row in ipairs(model.skills(profile)) do
+        if row.id == id then
+            skill = row
+        elseif row.id == 356 then
+            other = true
+        end
+    end
+    if not skill then
+        return nil
+    end
+    if id == 185 and other then
+        skill = { id = "combined" }
+    end
+    local captures = professionCaptures(core.activities, core.character)
+    local faction = platform:read(platform.api.UnitFactionGroup, "player")
+    local ok, line, _, item = pcall(
+        nextStepLine,
+        core,
+        profile,
+        faction,
+        level,
+        skill,
+        model.preferredCapital(platform),
+        captures and captures[id]
+    )
+    if ok then
+        return line, item
+    end
+end
+
 function View:summarizeSkills(skills, profile, faction, level)
-    local platform = self.core.platform
+    local captures = professionCaptures(self.core.activities, self.core.character)
     for _, skill in ipairs(skills) do
-        local ok, line, chip = pcall(nextStepLine, platform, profile, faction, level, skill, self.capital)
+        local ok, line, chip = pcall(
+            nextStepLine,
+            self.core,
+            profile,
+            faction,
+            level,
+            skill,
+            self.capital,
+            captures and captures[skill.id]
+        )
         skill.nextLine, skill.chip = ok and line or nil, ok and chip or nil
     end
 end
@@ -1159,9 +1214,9 @@ function View:priceText(id, missing)
     return text
 end
 
--- What is left to buy for the batch (one craft without a count) and the
--- cheapest learned recipe. Adds its lines to `lines`.
-function View:addPriceLines(lines, result, skill)
+-- What is left to buy for the batch (one craft without a count) and why this
+-- recipe (ProfessionChoice.line). Adds its lines to `lines`.
+function View:addPriceLines(lines, result, choice)
     local prices = self.core.prices
     if not prices or not result or not result.reagents or #result.reagents == 0 then
         return
@@ -1170,33 +1225,7 @@ function View:addPriceLines(lines, result, skill)
     for _, line in ipairs(added) do
         lines[#lines + 1] = line
     end
-    lines[#lines + 1] = result.recipe and self:cheapestLine(skill, result.recipe.id)
-end
-
--- Bags only: the bank is not at hand while crafting.
-local function bagCount(platform, id)
-    local api = platform.api
-    return platform:read(
-        api.C_Item and api.C_Item.GetItemCount or api.GetItemCount,
-        id,
-        false,
-        false,
-        false,
-        false
-    )
-end
-
--- The cheapest learned recipe at this rank against the suggested one. The
--- colours of a read made at another rank no longer hold.
-function View:cheapestLine(skill, suggested)
-    local prices, capture = self.core.prices, self.capture
-    if not prices or not skill or not capture or capture.rank ~= skill.rank then
-        return nil
-    end
-    local best = prices:cheapest(capture, function(id)
-        return bagCount(self.core.platform, id)
-    end)
-    return prices:cheapestLine(best, suggested)
+    lines[#lines + 1] = Choice.line(prices, choice)
 end
 
 function View:presentEvidence(progress, result, recipes)
@@ -1537,15 +1566,6 @@ function View:previewItemInfoUpdated(item)
     end
 end
 
-local function recipeLearned(platform, recipes, skillID, recipeID)
-    local group = recipes and recipes[skillID] and recipes[skillID].values
-    local learned = addon.RecipeReader and addon.RecipeReader.learnedState(platform, skillID, recipeID)
-    if learned == nil and group and group[recipeID] then
-        return true
-    end
-    return learned
-end
-
 local function leatherLearningSource(platform, route)
     local recipe, preview = route.recipe, route.preview
     local parts = { L.rewardLeatherLearnWhere, L.rewardLeatherLearnType[recipe.source] }
@@ -1641,6 +1661,8 @@ end
 function View:presentRoute(skill, step, recipes, stock)
     local platform, routes = self.core.platform, addon.ProfessionRoutes
     local inspecting = step.index ~= step.current
+    local choice
+    step, choice = Choice.routeStep(self.core.prices, skill, step, self.capture, stock)
     self.routeButtons[1]:SetEnabled(step.index > step.current)
     self.routeButtons[2]:SetEnabled(inspecting)
     self.routeButtons[3]:SetEnabled(step.index < step.last)
@@ -1669,7 +1691,7 @@ function View:presentRoute(skill, step, recipes, stock)
                 evidence.map, evidence.trainer = place.map, place.npc
             end
         end
-        result = { recipe = { id = recipe.id, name = recipe.name } }
+        result = { recipe = { id = recipe.id, name = recipe.name, item = recipe.item } }
         if step.remaining then
             result.target, result.craftCount, result.estimatedCraftCount = step.finish, step.remaining, true
         end
@@ -1688,14 +1710,14 @@ function View:presentRoute(skill, step, recipes, stock)
     elseif skill.maximum < step.target then
         lines[#lines + 1] = L.professionRouteRank:format(skill.maximum)
     end
-    if not inspecting and step.recipe then
+    if not inspecting and step.recipe and not step.advised then
         local live = addon.RewardRecipeMaterials.nextPoints(skill, self.capture, stock, step.recipe.id)
         local other = live and (live.state == "covered" and live.recipe or live.coveredAlternative)
         if other and other.id ~= step.recipe.id then
             lines[#lines + 1] = L.professionRouteCovered:format(addon.Widgets.display(other.name))
         end
     end
-    self:addPriceLines(lines, step.remaining and result, not inspecting and skill)
+    self:addPriceLines(lines, step.remaining and result, choice)
     local following = {}
     for _, row in ipairs(routes.following(skill.id, step.index, 3)) do
         following[#following + 1] = L.professionRouteNext:format(row.minimum, routeStepName(row))
@@ -2314,7 +2336,7 @@ end
 
 -- Materials of the current batch: icon, name, bags/total and the source.
 -- Returns the set of materials whose source the player can switch.
-function View:presentFarmMaterials(farm, current, preview, skill, recipeID)
+function View:presentFarmMaterials(farm, current, preview, choice)
     local platform = self.core.platform
     local switchable, order, priced, price = {}, {}, true, 0
     local count = 0
@@ -2394,7 +2416,7 @@ function View:presentFarmMaterials(farm, current, preview, skill, recipeID)
     if not batch then
         lines = {}
     end
-    lines[#lines + 1] = self:cheapestLine(skill, recipeID)
+    lines[#lines + 1] = prices and Choice.line(prices, choice)
     Theme.setText(farm.priceNote, table.concat(lines, "\n"))
     farm.priceNote:SetShown(count > 0 and #lines > 0)
     return switchable
@@ -2862,7 +2884,8 @@ function View.farmMaterialsPreview(_, coverage, route, record)
     end
     local bags = record and record.farmInventory and record.farmInventory.bags
     local rows = {}
-    if band.materials then
+    -- The band knows the guide's recipe only, not one chosen by price.
+    if band.materials and not (route and route.advised) then
         for _, material in ipairs(band.materials) do
             rows[#rows + 1] = {
                 id = material.id,
@@ -3102,6 +3125,10 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             return vendors[item] or nil
         end,
     }
+    local route, costs = Choice.leatherworking(self.core.prices, skill, faction, self.capture, function(id)
+        return bagCount(self.core.platform, id)
+    end)
+    observed.route = route
     local coverage = addon.FarmLeatherworkingSlice.coverage(skill, faction, level, observed)
     self:presentFarmingRoute(farm, coverage, skill, faction)
     local platform, current, nextAction = self.core.platform, coverage.current, coverage.nextAction
@@ -3114,7 +3141,6 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     if nextAction and nextAction.kind == "complete" then
         diagnostic.action, diagnostic.reason = "none", "complete"
     end
-    local route = addon.RewardRecipeMaterials.leatherworkingRoute(skill, faction)
     local private = self.core.private
     local capture = self.capture
     local matchingCapture = capture and capture.rank == skill.rank and capture.maximum == skill.maximum
@@ -3178,7 +3204,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     end
     farm.batchSummary:SetShown(#summary > 0)
     local preview, previewMeta = self:farmMaterialsPreview(coverage, route, record)
-    local switchable = self:presentFarmMaterials(farm, current, preview, skill, route.recipe.id)
+    local switchable = self:presentFarmMaterials(farm, current, preview, costs)
     Theme.setText(farm.batchSummary, table.concat(summary, " · "))
     farm.objectiveProgress = nil
     if not complete then
@@ -3721,14 +3747,19 @@ function View:refresh(force)
         self.capital
     )
     local lines = {}
-    local nextPoints
+    local nextPoints, choice
     local belowCap = selected
         and progress.state ~= "miningUnknown"
         and progress.state ~= "observationUnknown"
         and selected.rank < selected.maximum
     if belowCap and selected.id ~= 186 and selected.id ~= 393 then
-        nextPoints =
-            model.nextPoints(selected, self.capture, bagStock, progress.recipe and progress.recipe.id)
+        nextPoints, choice = Choice.nextPoints(
+            core.prices,
+            selected,
+            self.capture,
+            bagStock,
+            progress.recipe and progress.recipe.id
+        )
         nextPoints = model.savedGuardianBatch(selected, progress, recipes, nextPoints, bagStock) or nextPoints
     end
     local observed = nextPoints and nextPoints.recipe
@@ -3989,7 +4020,7 @@ function View:refresh(force)
             lines[#lines + 1] = L.rewardLeatherworkingThickFeralas
         end
     end
-    self:addPriceLines(lines, nextPoints, selected)
+    self:addPriceLines(lines, nextPoints, choice)
     local detailsText = table.concat(lines, "\n"):gsub("^\n+", "")
     Theme.setText(self.body, detailsText)
     self.step:SetShown(not self.batch or detailsText ~= "")

@@ -45,6 +45,7 @@ TrainingData.lua
 TrainingReader.lua
 ReputationReader.lua
 ReputationGuide.lua
+ReputationGains.lua
 Private.lua
 PlayedTime.lua
 TechnicalLog.lua
@@ -116,6 +117,7 @@ RewardKeys.lua
 RewardEquipment.lua
 RewardRecipeMaterials.lua
 AuctionPrices.lua
+ProfessionChoice.lua
 FarmLeatherworkingSlice.lua
 FarmZoneMap.lua
 RewardEquipmentReader.lua

@@ -167,6 +167,11 @@ local function batchEvidence(route, start, cap)
         end
         return "gap", orangeEnd, nil, nil, "undocumented_reagents"
     end
+    -- A learned recipe outside the guide (ProfessionChoice): short lots, the
+    -- live colour decides after each one.
+    if route.advised then
+        return "conditional", target, 1, materials
+    end
     if estimate and start < estimate.start then
         target = math.min(estimate.start, target)
     end
@@ -314,7 +319,8 @@ function Adapter.gatheringZones(recipeID, materialID, skinning, level, localMap)
     if recipeID == 2881 and materialID == SCRAPS then
         return localMap == starterZones[2].map and starterZonesMulgoreFirst or starterZones
     end
-    if recipeID == 10548 and materialID == THICK_LEATHER and Adapter.feralasEligible(skinning, level) then
+    -- The Thick Armor Kit keeps the documented sources of its own guide step.
+    if recipeID ~= 10487 and materialID == THICK_LEATHER and Adapter.feralasEligible(skinning, level) then
         return feralasZones
     end
     local entry = leatherZones[materialID]
@@ -497,7 +503,7 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
             evidence, count, detail = "estimate", 15, "Crix: Thick Armor Kit 195–205 (15+)"
         else
             for _, material in ipairs(expected) do
-                if vendorReagents[material[1]] then
+                if route.advised or vendorReagents[material[1]] then
                     -- Bundle supplies for up to five attempts. This is a shopping
                     -- budget, independent of how many skill points the crafts yield.
                     count = math.min(5, target - skill.rank)
@@ -725,8 +731,19 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
     return result
 end
 
-function Adapter.plan(skill, capture, record, faction, skinning, level, observation, previous, localMap)
-    local route = addon.RewardRecipeMaterials.leatherworkingRoute(skill, faction)
+function Adapter.plan(
+    skill,
+    capture,
+    record,
+    faction,
+    skinning,
+    level,
+    observation,
+    previous,
+    localMap,
+    route
+)
+    route = route or addon.RewardRecipeMaterials.leatherworkingRoute(skill, faction)
     if not route or skill.rank == 300 then
         return { scope = "slice", status = "outside_slice" }
     end
@@ -1048,7 +1065,8 @@ function Adapter.coverage(skill, faction, level, observed)
             level,
             observed.withdrawal,
             observed.previous,
-            observed.localMap
+            observed.localMap,
+            observed.route
         )
         if observed.project then
             result.projection = futureProjection(result.bands, result.current, observed)

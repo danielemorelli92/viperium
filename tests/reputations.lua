@@ -247,34 +247,157 @@ test("Home always has something to propose, at any level", function()
     )
 end)
 
-test("Home gives every subject one place before a second one, the chosen subject first", function()
-    local snapshot = {
-        hasProfessions = true,
-        zones = {
-            { name = "The Barrens", low = 10, high = 25, readyCount = 0, active = 2 },
-            { name = "Silverpine Forest", low = 10, high = 20, readyCount = 0, available = 3 },
+-- Every wearable reward of a level as an improvement of `delta` points.
+local function gainsFor(level, delta)
+    local context = { level = level, skills = {} }
+    local rows, gains = plan(level), {}
+    for _, item in ipairs(Guide.candidates(rows, context)) do
+        gains[item] = { name = "Oggetto " .. item, delta = delta or 5 }
+    end
+    return gains, context, rows
+end
+
+test(
+    "Home gives every subject one place, keeps each subject together and leads with the chosen one",
+    function()
+        local gains, context, rows = gainsFor(50)
+        local snapshot = {
+            hasProfessions = true,
+            reputationGains = gains,
+            zones = {
+                { name = "Feralas", low = 40, high = 50, readyCount = 0, active = 2 },
+                { name = "The Hinterlands", low = 42, high = 52, readyCount = 0, available = 3 },
+            },
+        }
+        local fields =
+            { snapshot = snapshot, skills = {}, reputations = rows, context = context, gains = gains }
+        local list = advice(50, fields)
+        equal(#list, 4)
+        equal(list[1].section, "leveling")
+        equal(list[2].section, "leveling")
+        equal(list[3].section, "professions")
+        equal(list[3].title, L.homeProfessionFirst)
+        equal(list[4].section, "reputations")
+        fields.focus = "reputations"
+        list = advice(50, fields)
+        equal(list[1].section, "reputations")
+        equal(list[2].section, "reputations")
+        fields.focus, fields.hidden = nil, { leveling = true }
+        for _, row in ipairs(advice(50, fields)) do
+            assert(row.section ~= "leveling")
+        end
+        -- An unread profession list must not claim that a profession is missing.
+        fields.skills, fields.hidden = nil, nil
+        for _, row in ipairs(advice(50, fields)) do
+            assert(row.section ~= "professions")
+        end
+        -- Without an item that improves the character, no reputation at all.
+        fields.gains = {}
+        for _, row in ipairs(advice(50, fields)) do
+            assert(row.section ~= "reputations")
+        end
+    end
+)
+
+test("a reputation suggestion is an item: what can be taken now first, then the closest", function()
+    local context = { level = 60, skills = {} }
+    local friendly, honored
+    local faction = Guide.faction(2798)
+    for _, reward in ipairs(faction.rewards) do
+        if not reward.skill and not reward.minor then
+            if reward.rank == 5 then
+                friendly = friendly or reward
+            elseif reward.rank > 5 then
+                honored = honored or reward
+            end
+        end
+    end
+    local target = honored or friendly
+    local item = Guide.version(target, 60)
+    local gains = { [item] = { name = "Oggetto", delta = 3 } }
+    local far = { Guide.status(faction, standing(4, 100), context) }
+    local row = Guide.upgrades(far, context, gains)[1]
+    equal(row.item, item)
+    equal(row.unlocked, false)
+    equal(row.missing, Guide.floors[target.rank] - 100)
+    local close = { Guide.status(faction, standing(target.rank, Guide.floors[target.rank]), context) }
+    equal(Guide.upgrades(close, context, gains)[1].unlocked, true)
+    equal(#Guide.upgrades(far, context, {}), 0)
+    local both = { far[1], close[1] }
+    equal(Guide.upgrades(both, context, gains)[1].unlocked, true)
+    -- Recipes and consumables are not equipment to compare.
+    for _, id in ipairs(Guide.candidates(far, context)) do
+        for _, reward in ipairs(faction.rewards) do
+            assert(Guide.version(reward, 60) ~= id or not reward.skill and not reward.minor)
+        end
+    end
+    local shown = Advice.list({
+        platform = platform,
+        level = 60,
+        snapshot = {},
+        gains = gains,
+        reputations = far,
+        context = context,
+        hidden = { leveling = true, professions = true, gear = true },
+    }, 4)
+    equal(#shown, 1)
+    equal(shown[1].title, "Oggetto")
+    equal(shown[1].target.reward, target)
+    assert(shown[1].meta:find(faction.name, 1, true))
+end)
+
+test("reputation rewards are compared in steps and the last complete result stays in use", function()
+    local context = { level = 50, skills = {} }
+    local rows, measured, best = plan(50), 0, nil
+    local service = { personalRevision = 1 }
+    function service.loadout()
+        return {}
+    end
+    local clock = 0
+    local first = Guide.candidates(rows, context)[1]
+    function service.measure(_, item)
+        measured = measured + 1
+        if item == first and measured == 1 then
+            return nil, "upgradeLoading"
+        end
+        return { slot = "HeadSlot", delta = item == best and 4 or -1 }, nil, { name = "Oggetto" }
+    end
+    best = first
+    local core = {
+        character = "A",
+        upgrades = service,
+        roster = { members = { A = {} } },
+        platform = {
+            api = {},
+            read = function() end,
+            time = function()
+                clock = clock + 0.5
+                return clock
+            end,
         },
     }
-    local fields = { snapshot = snapshot, skills = {}, reputations = plan(12) }
-    local rows = advice(12, fields)
-    equal(#rows, 4)
-    equal(rows[1].section, "leveling")
-    equal(rows[2].section, "professions")
-    equal(rows[2].title, L.homeProfessionFirst)
-    equal(rows[3].section, "reputations")
-    fields.focus = "reputations"
-    rows = advice(12, fields)
-    equal(rows[1].section, "reputations")
-    equal(rows[1].target, plan(12)[1].faction.id)
-    fields.focus, fields.hidden = nil, { leveling = true }
-    for _, row in ipairs(advice(12, fields)) do
-        assert(row.section ~= "leveling")
+    local gains = addon.ReputationGains.new(core)
+    local function finish()
+        for _ = 1, 100 do
+            local result, new = gains:step(rows, context)
+            if new then
+                return result
+            end
+        end
     end
-    -- An unread profession list must not claim that a profession is missing.
-    fields.skills, fields.hidden = nil, nil
-    for _, row in ipairs(advice(12, fields)) do
-        assert(row.section ~= "professions")
-    end
+    equal(gains:step(rows, context), nil)
+    local result = finish()
+    equal(result[first].delta, 4)
+    equal(measured, #Guide.candidates(rows, context) + 1)
+    gains:step(rows, context)
+    equal(measured, #Guide.candidates(rows, context) + 1)
+    -- New equipment: another pass, the old rows stay until it ends.
+    service.personalRevision, best = 2, nil
+    equal(gains:step(rows, context), result)
+    equal(next(finish()), nil)
+    -- Another character never sees these rows.
+    core.character, core.roster.members.B, best = "B", {}, first
+    equal(gains:step(rows, context), nil)
 end)
 
 test("a corrupt Home layout falls back to everything shown in automatic order", function()
