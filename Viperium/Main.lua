@@ -82,13 +82,17 @@ local function initialize(loadedName)
     -- The login preload works a slice every frame until it is over.
     local preload = core.preload
     if preload then
+        -- After the steps, a Per me scan the equipment step left unfinished
+        -- goes on here until it is over or the page takes it over.
         preload.onFinish = function()
-            frame:SetScript("OnUpdate", nil)
             ui:refresh()
         end
         frame:SetScript("OnUpdate", function()
             if not addon.releaseBlocked then
                 preload:pump()
+                if preload:idle() then
+                    frame:SetScript("OnUpdate", nil)
+                end
             end
         end)
     end

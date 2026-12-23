@@ -286,6 +286,8 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
     }, View)
     -- The automatic scan of the login preload, when it ran.
     self.inventory = self.activeSlotPilot and core.upgrades:takePreloadScan() or nil
+    -- What the preload read is shown at once, even before its pass is over.
+    self.preloadHandover = self.inventory ~= nil or nil
     -- Sub-views of Equipaggiamento: one segmented strip, as on the board.
     self.chips = Theme.segmented(pane, {
         { "personal", L.upgradeChipMine },
@@ -1114,8 +1116,9 @@ function View:choosePersonalSource(entry)
     end
 end
 
--- Seconds the first Per me list waits for the secondary scans.
-local firstListWait = 3
+-- Seconds the first Per me list waits for the first pass of the scan and
+-- for the secondary scans; past them the page shows what is there.
+local firstListWait = 2
 
 local function personalPages(owned, acquire, size, pilotRows, pilotNotes)
     local pages, page = {}, {}
@@ -1169,6 +1172,7 @@ function View:readPersonal(service, now)
         return
     end
     local selection = self.manualSelection
+    self.lastReadAt = now
     self.inventory = Suggestions.inventory(service, self.inventory, now, self.activeSlotPilot, selection)
     local activity, activityLoading
     if selection then
@@ -1201,7 +1205,8 @@ function View:readPersonal(service, now)
         end
         self.personalOffersRevision, self.personalOffersBags = service.revision, service.bagRevision
     end
-    local inventory, offers = self.inventory.rows, not selection and self.personalOffers or nil
+    local offers = not selection and self.personalOffers or nil
+    local scanning = self.inventory.worker
     local shared = not selection and self.gearScan and self.gearScan.rows or nil
     local saved = self.personalProjection
     if
@@ -1210,7 +1215,7 @@ function View:readPersonal(service, now)
         and (
             saved.build ~= build
             or saved.selection ~= selection
-            or selection and saved.inventory ~= inventory
+            or selection and self.inventory.rows and saved.inventory ~= self.inventory.rows
         )
     then
         if saved.selection == selection and self:refreshingList(saved) then
@@ -1224,18 +1229,27 @@ function View:readPersonal(service, now)
     local secondary = activityLoading
         or not selection and self.personalOfferScan
         or not selection and self.gearScan and self.gearScan.worker
-    local scanning = self.inventory.worker or secondary
+    scanning = scanning or secondary
     -- The first list waits for the first pass of the scan, and for the
-    -- activity, offer and guild scans for a moment only: their results, and
-    -- items the client loads later, join the list in place.
+    -- activity, offer and guild scans, for a moment only: past it (at once
+    -- for a scan the login preload handed over) the page shows what the
+    -- pass has so far as a provisional list, and the rest joins in place.
+    -- A list on screen never goes back to loading.
     if saved or not scanning then
         self.readingSince = nil
     else
         self.readingSince = self.readingSince or now
     end
-    local blocking = (self.inventory.worker and not self.inventory.rows)
-        or secondary and now - (self.readingSince or now) < firstListWait
+    local due = saved ~= nil
+        or self.preloadHandover
+        or self.readingSince ~= nil and now - self.readingSince >= firstListWait
+    local inventory, provisional = Suggestions.listRows(self.inventory, due)
+    self.provisional = provisional or nil
+    local blocking = (self.inventory.worker and not inventory) or secondary and not due
     self.initial = not saved and blocking and L.upgradePersonalReading or nil
+    self.loadingReason = self.initial
+            and (self.inventory.worker and not inventory and "first_pass" or "secondary_scans")
+        or nil
     self.snapshotPages = nil
     if self.initial and not selection then
         local snapshot = self:savedSnapshot()
@@ -1243,11 +1257,17 @@ function View:readPersonal(service, now)
             self.snapshotPages, self.initial = snapshot, nil
         end
     end
+    -- A provisional list is the running pass's own table: it is made again
+    -- as the pass reads on (at most once a second) and when the pass ends.
+    local read = provisional and self.inventory.itemObservation.read or nil
+    local grown = provisional and saved ~= nil and saved.read ~= read and now - (saved.madeAt or now) >= 1
     if
         not self.initial
         and (
             not saved
             or saved.outdated
+            or grown
+            or (saved.provisional or false) ~= provisional
             or saved.inventory ~= inventory
             or saved.activity ~= activity
             or saved.offers ~= offers
@@ -1298,6 +1318,9 @@ function View:readPersonal(service, now)
         end
         saved = {
             inventory = inventory,
+            provisional = provisional or nil,
+            read = read,
+            madeAt = now,
             activity = activity,
             offers = offers,
             shared = shared,
@@ -1310,6 +1333,7 @@ function View:readPersonal(service, now)
             pilot = pilot,
         }
         self.personalProjection = saved
+        self.preloadHandover = nil
     end
     local equipment = self.core.profiles and self.core.profiles.equipmentComparisonPending
     self.pending = (scanning or equipment or self.inventory.retry or self.personalOffersRetry) and 1 or 0
@@ -2083,6 +2107,35 @@ function View:appendPersonalDiagnostic(lines, profile)
         value(presentation and #projection.pages),
         filter
     )
+    -- Why the page still loads, and what the scan is doing and waiting for
+    -- (no client read here: times are those of the last page read).
+    local now = self.lastReadAt
+    local reason = "none"
+    if self.screen ~= "personal" then
+        reason = "other_screen"
+    elseif self.activeSlotPilot and self.core.profiles.buildTransition then
+        reason = "build_transition"
+    elseif self.initial then
+        reason = self.loadingReason or "first_pass"
+    elseif self.provisional then
+        reason = "provisional_list"
+    elseif (self.pending or 0) > 0 then
+        reason = self.core.profiles.equipmentComparisonPending and "equipment_reread"
+            or scan and scan.worker and "follow_up_pass"
+            or scan and scan.retry and "retry_due"
+            or self.personalOffersRetry and "offers_retry"
+            or "secondary_scans"
+    end
+    lines[#lines + 1] = ("%s | list=%s | loading_reason=%s | reading_for=%s"):format(
+        Suggestions.scanDiagnostic(service, scan),
+        self.initial and "loading"
+            or self.provisional and "provisional"
+            or self.snapshotPages and "saved_snapshot"
+            or saved and "published"
+            or "none",
+        reason,
+        self.readingSince and now and ("%.1fs"):format(now - self.readingSince) or "-"
+    )
     Suggestions.appendPilotDiagnostic(lines, data, presentation)
 end
 
@@ -2618,6 +2671,10 @@ function View:refreshList()
     end
     if buildPending then
         caption = L.upgradeActiveBuildUpdating
+    elseif count == 0 and personal and self.provisional and not self.snapshotPages then
+        -- The first pass is still reading: what it found so far is nothing.
+        local observed = self.inventory and self.inventory.itemObservation
+        caption = L.upgradePersonalPartialEmpty:format(observed and observed.read or 0)
     elseif count == 0 and loading then
         caption = personal and L.upgradePersonalReading or L.upgradeLoading
     elseif count == 0 then

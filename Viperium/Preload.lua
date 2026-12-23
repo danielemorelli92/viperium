@@ -18,6 +18,10 @@ Preload.cap = 30
 Preload.screenCap = 20
 -- Milliseconds of work per frame across steps.
 Preload.frameBudget = 6
+-- A Per me scan the equipment step left unfinished goes on after the
+-- preload, one slice per frame out of combat, until its first pass is over
+-- or the page takes it over: at most this many active seconds.
+Preload.backgroundCap = 90
 
 local function ready(core)
     return core:ready()
@@ -137,6 +141,7 @@ local definitions = {
                 return step.active >= 6 and "partial" or nil
             end
             local scan = addon.UpgradeSuggestions.inventory(service, service.preloadScan, now, true, nil)
+            scan.fromPreload = true
             service.preloadScan = scan
             step.started = step.started or now
             if scan.worker or not scan.rows then
@@ -196,6 +201,56 @@ function Preload:running()
     return self.started ~= nil and not self.finished
 end
 
+-- The unfinished Per me scan the preload hands over, if any.
+local function unfinishedScan(core)
+    local service = core.upgrades
+    local scan = service and not service.preloadAdopted and service.preloadScan
+    return scan and (scan.worker ~= nil or scan.rows == nil) and scan or nil
+end
+
+--- Whether the preload has nothing left to do: finished, and no scan of
+--- the equipment step going on in the background.
+function Preload:idle()
+    if not self.finished then
+        return false
+    end
+    return self.backgroundOver == true or unfinishedScan(self.core) == nil
+end
+
+-- One background slice of the scan the equipment step left unfinished: a
+-- timed-out step leaves a resumable scan, never a frozen one.
+function Preload:continueScan(now, elapsed)
+    local core = self.core
+    local scan = unfinishedScan(core)
+    if not scan or self.backgroundOver then
+        return
+    end
+    if core.release.blocked or not ready(core) or self:inCombat() then
+        return
+    end
+    self.backgroundActive = (self.backgroundActive or 0) + elapsed
+    if self.backgroundActive >= Preload.backgroundCap then
+        self.backgroundOver = true
+        return
+    end
+    local profiles = core.profiles
+    if profiles.buildTransition or not profiles.buildSnapshot then
+        return
+    end
+    local service = core.upgrades
+    local ok, result = pcall(addon.UpgradeSuggestions.inventory, service, scan, now, true, nil)
+    if not ok then
+        if addon.DebugLog then
+            addon.DebugLog.capture(result, true)
+        end
+        self.backgroundOver = true
+        return
+    end
+    if not service.preloadAdopted then
+        service.preloadScan = result
+    end
+end
+
 function Preload:inCombat()
     local platform = self.core.platform
     return platform:inCombat() or platform:read(platform.api.UnitAffectingCombat, "player") == true
@@ -226,8 +281,9 @@ function Preload:finish(reason)
     end
     self.index = #self.steps + 1
     self.finished, self.reason = self.core.platform:time() or self.started, reason
-    -- An unfinished Per me pass stays on the service: the page takes it over
-    -- and continues it (Service:takePreloadScan).
+    -- An unfinished Per me pass stays on the service and goes on in the
+    -- background (Preload:continueScan) until the page takes it over and
+    -- continues it (Service:takePreloadScan).
     if self.onFinish then
         self.onFinish()
     end
@@ -236,11 +292,20 @@ end
 --- One frame of work: the current step runs a slice, then the next steps as
 --- long as the frame budget lasts. Nothing runs in combat.
 function Preload:pump()
+    local core = self.core
+    local platform = core.platform
+    if self.finished then
+        local now = platform:time()
+        if now then
+            local elapsed = math.max(0, math.min(1, now - (self.lastPump or now)))
+            self.lastPump = now
+            self:continueScan(now, elapsed)
+        end
+        return
+    end
     if not self:running() then
         return
     end
-    local core = self.core
-    local platform = core.platform
     local now = platform:time()
     if not now then
         return
@@ -322,10 +387,17 @@ function Preload:diagnostic()
         parts[#parts + 1] = ("%s=%s"):format(step.definition.key, step.state)
     end
     local state = not self.started and "not_started" or self.finished and "finished" or "running"
-    return ("preload | state=%s active=%.1fs%s | %s"):format(
+    local scan = self.finished and unfinishedScan(self.core)
+    local background = self.backgroundOver and "capped"
+        or scan and "running"
+        or self.backgroundActive and "done"
+        or "none"
+    return ("preload | state=%s active=%.1fs%s | %s | background=%s %.1fs"):format(
         state,
         self.active,
         self.reason and (" reason=" .. self.reason) or "",
-        table.concat(parts, " ")
+        table.concat(parts, " "),
+        background,
+        self.backgroundActive or 0
     )
 end

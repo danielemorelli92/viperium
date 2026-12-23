@@ -3122,4 +3122,6 @@ addon.L = {
     raceHudTeamPlace = "La tua squadra ora è al %d° posto!",
     raceHudPassed = "Hai superato %s",
     raceHudStake = "in palio %s Scaglie",
+    -- Per me loading (3.2.2)
+    upgradePersonalPartialEmpty = "Nessuna miglioria per ora · %d oggetti letti",
 }

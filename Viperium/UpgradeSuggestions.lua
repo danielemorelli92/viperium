@@ -415,6 +415,7 @@ local diagnosticReasons = {
     "simulation",
     "bagSearchPartial",
     "upgradeLoading",
+    "upgradeItemUnreadable",
     "upgradeNoEquipment",
     "upgradeIneligible",
     "upgradeEligibilityUnknown",
@@ -1260,7 +1261,16 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
     if restart or refresh then
         -- A single, bounded set of comparable inventory/equipped IDs, not a
         -- general item event scan.
-        local observed = { items = {}, rewardQuests = {}, pendingReads = { seen = {}, waiting = {} } }
+        -- `live` is the list the running pass is filling and `phase`/`read`
+        -- its progress: the page shows the live list when the first pass
+        -- takes long, Diagnostica the phase and what the pass waits for.
+        local observed = {
+            items = {},
+            rewardQuests = {},
+            pendingReads = { seen = {}, waiting = {} },
+            phase = "start",
+            read = 0,
+        }
         local previous = scan
         -- Comparisons made for the same character, build, gear and bags are
         -- reused by the next pass; an item read again since is compared again.
@@ -1293,10 +1303,12 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
             or nil
         local sources = selection and manualSources(core) or nil
         local worker = coroutine.create(function()
+            observed.phase = "loadout"
             local loadout =
                 service:loadout(core.roster.members[core.character], nil, observed.items, nil, selection)
             observed.ratings = loadout and loadout.ratingRevision
             local rows, measured = {}, {}
+            observed.live = rows
             local diagnostic = not selection
                 and addon.debugBuild
                 and pilotEnabled
@@ -1319,6 +1331,7 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                 local count, started = 0, platform:read(timer)
                 local function step()
                     count = count + 1
+                    observed.read = observed.read + 1
                     local spent = started and count % 4 == 0 and platform:read(timer)
                     if count >= sliceSteps or (spent and spent - started >= sliceMilliseconds) then
                         coroutine.yield()
@@ -1335,6 +1348,7 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                     and loadout.context.buildStatus == (selection and "manual" or "committed")
                     and not core.profiles.equipmentComparisonPending
                 then
+                    observed.phase = "catalogue"
                     local knownLevels = addon.RewardEquipmentReader.knownLevels(core)
                     -- The weapon kinds trained are the character's: a profile
                     -- chosen by hand reads them from the saved profile too.
@@ -1458,9 +1472,11 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                     rows.manualEstimates = {}
                     destination = rows.manualEstimates
                 end
+                observed.phase = "bags"
                 forSnapshot(service, loadout, bags, "bags", measured, destination, step, observed.items, byID)
                 forSnapshot(service, loadout, bank, "bank", measured, destination, step, observed.items, byID)
                 rows.pending = rows.pending or destination.pending
+                observed.phase = "score"
                 for _, pilot in ipairs(pilots) do
                     step()
                     local pending
@@ -1476,11 +1492,13 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
                     -- this profile: journal quest rewards, artisan offers and
                     -- guild listings.
                     rows.manualAcquire = {}
+                    observed.phase = "sources"
                     local pending =
                         scoreManualSources(service, loadout, selection, sources, rows, step, observed.items)
                     rows.pending = rows.pending or pending
                 end
             end
+            observed.phase = "done"
             for slot, group in pairs(rows.pilot or {}) do
                 if diagnostic then
                     diagnostic.slots[slot].state = group.state or "none"
@@ -1497,15 +1515,23 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
         -- The list on screen stays until this pass replaces it: a restart
         -- for new bags or gear keeps the rows whose comparison is still
         -- current (the page filters the others), a follow-up keeps them all.
-        local carried = previous
-                and previous.owner == core.character
-                and previous.selection == selection
-                and previous.pilotEnabled == pilotEnabled
-                and previous.rows
+        local same = previous
+            and previous.owner == core.character
+            and previous.selection == selection
+            and previous.pilotEnabled == pilotEnabled
+        local carried = same and previous.rows or nil
+        -- A pass that never finished leaves its live list: the next pass
+        -- keeps it as the provisional list, so a restart before the first
+        -- list (new bags, gear) does not start the page from nothing.
+        local provisional = same and not carried and (previous.provisional or previous.itemObservation.live)
             or nil
         scan = {
             worker = worker,
             rows = carried,
+            provisional = provisional,
+            startedAt = clock,
+            firstStartedAt = same and previous.firstStartedAt or clock,
+            fromPreload = same and previous.fromPreload or nil,
             memo = memo,
             memoRevision = memoRevision,
             arrivalStart = service.arrivalRevision or 0,
@@ -1531,6 +1557,8 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
         }
     end
     service.inventoryItemObservation = scan.itemObservation
+    -- The time of the last slice: Diagnostica measures from it, without a read.
+    scan.clock = clock
     if scan.worker then
         -- Item data requests go out in batches, at most four per second.
         local batch = clock - (service.lastRequestBatchAt or -math.huge) >= requestSpacing
@@ -1550,6 +1578,7 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
             end
             scan.worker, scan.rows, scan.retry = nil, scan.rows or {}, nil
             scan.finishedAt = clock
+            scan.itemObservation.phase = "failed"
         elseif coroutine.status(scan.worker) == "dead" then
             scan.worker = nil
             scan.finishedAt = clock
@@ -1562,6 +1591,70 @@ function Suggestions.inventory(service, scan, clock, pilotEnabled, selection)
         end
     end
     return scan
+end
+
+--- The list a page can show for `scan`: the rows of its last finished pass,
+--- or, when `provisional` is allowed and no pass has finished yet, the list
+--- an unfinished pass left (or the running pass is filling). The second
+--- value tells a provisional list.
+function Suggestions.listRows(scan, provisional)
+    if not scan then
+        return nil, false
+    end
+    if scan.rows or not provisional then
+        return scan.rows, false
+    end
+    local rows = scan.provisional or scan.itemObservation and scan.itemObservation.live
+    return rows, rows ~= nil
+end
+
+local function idList(set, limit)
+    local ids = {}
+    for id, flag in pairs(set or {}) do
+        if flag and type(id) == "number" then
+            ids[#ids + 1] = id
+        end
+    end
+    table.sort(ids)
+    local shown = {}
+    for index = 1, math.min(#ids, limit) do
+        shown[index] = tostring(ids[index])
+    end
+    return #ids, #shown > 0 and table.concat(shown, ",") .. (#ids > limit and ",..." or "") or "-"
+end
+
+--- One Diagnostica line in English codes for the Per me scan: the phase of
+--- the pass, its number, the seconds since this pass and since the first
+--- pass of the scan started, the steps read, the items it waits for and
+--- those set aside (count and IDs), and whether the scan came from the
+--- login preload. Times are measured to the last slice of the scan.
+function Suggestions.scanDiagnostic(service, scan)
+    if not scan then
+        return "scan | state=none"
+    end
+    local clock = scan.clock
+    local observed = scan.itemObservation or {}
+    local waitingCount, waitingIDs = idList(observed.pendingReads and observed.pendingReads.waiting, 8)
+    local asideCount, asideIDs = idList(service.unavailable, 8)
+    local function seconds(since)
+        return since and clock and ("%.1fs"):format(math.max(0, clock - since)) or "not_captured"
+    end
+    return ("scan | phase=%s | worker=%s | pass=%s | elapsed=%s | since_first=%s | read=%s | rows=%s | provisional=%s | waiting=%d:%s | set_aside=%d:%s | retry=%s | from_preload=%s"):format(
+        scan.worker and tostring(observed.phase or "start") or "idle",
+        scan.worker and "running" or "none",
+        tostring(scan.passes or 0),
+        seconds(scan.startedAt),
+        seconds(scan.firstStartedAt),
+        tostring(observed.read or 0),
+        scan.rows and "present" or "missing",
+        not scan.rows and (scan.provisional or observed.live) and "present" or "-",
+        waitingCount,
+        waitingIDs,
+        asideCount,
+        asideIDs,
+        scan.retry and "due" or "none",
+        tostring(scan.fromPreload == true)
+    )
 end
 
 function Suggestions.appendPilotDiagnostic(lines, diagnostic, presentation)

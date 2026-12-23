@@ -10,7 +10,11 @@
 -- * warm login on the saved reads: client requests near zero;
 -- * an item that never arrives: preload and screen still end by their caps;
 -- * the window opened mid-preload shows the loading screen, then the page;
--- * opened after the preload: no screen; combat pauses the preload.
+-- * opened after the preload: no screen; combat pauses the preload;
+-- * the equipment step timed out on data shaped like the owner's (items that
+--   never arrive, stats that never come, slow reads): the scan goes on in the
+--   background, the page resumes it and shows a list at once or within
+--   seconds, never goes back to loading and settles.
 bit = require("bit")
 
 local measure = arg and arg[1] == "--measure"
@@ -299,8 +303,14 @@ local function boot(savedDB, options)
             return item.id, nil, nil, item.slot, 134400 + item.id % 50, item.class, item.subclass
         end
     end
+    -- Items the client knows whose stats never come: GetItemStats answers
+    -- nil ("nil") or an empty table ("empty"), like 11122 and 263411 in game.
+    local blankStats = options.blankStats or {}
     items.GetItemStats = function(query)
         local item = lookup(query)
+        if item and blankStats[item.id] then
+            return blankStats[item.id] == "empty" and {} or nil
+        end
         return item and item.stats
     end
     items.GetItemQualityByID = function(query)
@@ -378,7 +388,7 @@ local function boot(savedDB, options)
     do
         local info = items.GetItemInfo
         items.GetItemInfo = function(...)
-            profileClock = profileClock + 0.05
+            profileClock = profileClock + (options.readCost or 0.05)
             return info(...)
         end
         env.GetItemInfo = items.GetItemInfo
@@ -765,6 +775,163 @@ do
     check(session.core.preload.paused == nil, "the preload did not resume after combat")
     until_(session, preloadOver(session), Preload.cap + 10)
     check(session.core.preload.finished, "the preload did not finish after combat")
+end
+
+-- 6. The equipment step times out on the owner's data, the window opens after ------------------
+
+-- Shaped like the owner's level-50 druid: about 400 catalogue reads, one in
+-- four never arrives, one in eight is known to the client with no stats
+-- (GetItemStats nil or empty, worn trinkets included), every read is slow,
+-- and the equipment step of the preload runs out of time mid-pass.
+local function ownerData()
+    local ids = {}
+    for id in pairs(cold.cached) do
+        ids[#ids + 1] = id
+    end
+    table.sort(ids)
+    local lost, blank = {}, { [900014] = "nil", [900015] = "empty" }
+    for index, id in ipairs(ids) do
+        if id < 900000 then
+            if index % 4 == 0 then
+                lost[id] = true
+            elseif index % 8 == 1 then
+                blank[id] = "nil"
+            elseif index % 8 == 5 then
+                blank[id] = "empty"
+            end
+        end
+    end
+    local session = login(nil, { lost = lost, blankStats = blank, readCost = 8 })
+    -- The client of the report took longer than the step allows.
+    session.runtime.Preload.definitions[5].timeout = 1
+    return session, #ids
+end
+
+local function listShown(view)
+    return view ~= nil
+        and view.screen == "personal"
+        and view.initial == nil
+        and (view.personalProjection ~= nil or view.snapshotPages ~= nil)
+end
+
+local function openPersonal(session)
+    local ui = session.ui()
+    ui:show()
+    ui:navigate("upgrades")
+    session.client.settle()
+    return ui.upgrades
+end
+
+-- Watches the page for `seconds`: loading after the first list counts as a
+-- cycle; returns the cycles and the seconds of the last pass start.
+local function watch(session, view, seconds)
+    local cycles, shown, lastPass, passes = 0, listShown(view), session.clock(), nil
+    for _ = 1, math.floor(seconds * 10 + 0.5) do
+        session.frame()
+        local now = listShown(view)
+        if shown and not now then
+            cycles = cycles + 1
+        end
+        shown = shown or now
+        local scan = view.inventory
+        if scan and scan.passes ~= passes then
+            passes, lastPass = scan.passes, session.clock()
+        end
+    end
+    return cycles, lastPass
+end
+
+do
+    -- 6a. Opened right after the timed-out preload.
+    local session, count = ownerData()
+    until_(session, preloadOver(session), Preload.cap + 10)
+    local preload = session.core.preload
+    local handed = session.core.upgrades.preloadScan
+    local partial = preload.steps[5].state == "partial"
+    local unfinished = handed ~= nil and (handed.worker ~= nil or handed.rows == nil)
+    local view = openPersonal(session)
+    local adopted = view and view.inventory == handed
+    local firstList = until_(session, function()
+        return listShown(view)
+    end, 30)
+    local cycles, lastPass = watch(session, view, 60)
+    local settled = session.clock() - lastPass
+    local lines = {}
+    view:appendPersonalDiagnostic(lines)
+    local scanLine
+    for _, line in ipairs(lines) do
+        scanLine = line:match("^scan |") and line or scanLine
+    end
+    report[#report + 1] = ("owner data, open after a timed-out preload: %d reads, %s, first list %.1fs, %d loading cycles, quiet %.0fs, pending %s"):format(
+        count,
+        states(preload),
+        firstList,
+        cycles,
+        settled,
+        tostring(view.pending)
+    )
+    report[#report + 1] = "  " .. tostring(scanLine)
+    check(partial, "the equipment step did not time out on the owner's data")
+    check(unfinished, "the timed-out preload left no unfinished scan")
+    check(adopted, "the page did not take the timed-out scan over")
+    check(firstList <= 3, ("the first list took %.1fs after a timed-out preload"):format(firstList))
+    check(cycles == 0, "the page went back to loading after its first list")
+    check(settled >= 20 and view.pending == 0, "the scan never settled with items that never arrive")
+    check(scanLine and scanLine:find("phase=", 1, true), "Diagnostica has no scan phase line")
+end
+
+do
+    -- 6b. The timed-out scan goes on in the background; the window opens later.
+    local session = ownerData()
+    until_(session, preloadOver(session), Preload.cap + 10)
+    local handed = session.core.upgrades.preloadScan
+    local generation = handed and handed.diagnosticGeneration
+    session.run(30)
+    local continued = handed ~= nil and handed.rows ~= nil
+    local view = openPersonal(session)
+    local firstList = until_(session, function()
+        return listShown(view)
+    end, 30)
+    local resumed = view.inventory ~= nil
+        and generation ~= nil
+        and (view.inventory.diagnosticGeneration or 0) >= generation
+    report[#report + 1] = ("owner data, open 30s after a timed-out preload: background pass %s, first list %.1fs"):format(
+        continued and "done" or "not done",
+        firstList
+    )
+    check(continued, "the timed-out scan did not go on in the background")
+    check(
+        firstList <= 0.5,
+        ("the list was not there at once after the background pass (%.1fs)"):format(firstList)
+    )
+    check(resumed, "the page restarted the scan from zero instead of resuming it")
+end
+
+do
+    -- 6c. Nothing handed over (the scan starts with the page): a first list
+    -- within seconds all the same.
+    local session = ownerData()
+    until_(session, preloadOver(session), Preload.cap + 10)
+    session.core.upgrades:takePreloadScan()
+    local view = openPersonal(session)
+    local fresh = view.inventory == nil or view.inventory.fromPreload == nil
+    local firstList = until_(session, function()
+        return listShown(view)
+    end, 30)
+    -- New gear and a loot while the first pass still runs (an oil, an
+    -- auction house visit): the pass starts again, the list stays.
+    local running = view.inventory and view.inventory.worker ~= nil and view.inventory.rows == nil
+    session.core.upgrades:dirty(true)
+    session.core.upgrades:bagChanged()
+    local cycles = watch(session, view, 20)
+    report[#report + 1] = ("owner data, scan started by the page: first list %.1fs, gear change mid-pass, %d loading cycles"):format(
+        firstList,
+        cycles
+    )
+    check(running, "the first pass was over before the gear change")
+    check(fresh, "the page did not start its own scan")
+    check(firstList <= 3, ("the first list of a fresh scan took %.1fs"):format(firstList))
+    check(cycles == 0, "a fresh scan went back to loading after its first list")
 end
 
 local text = table.concat(report, "\n")
