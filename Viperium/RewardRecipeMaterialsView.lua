@@ -1,5 +1,7 @@
 local _, addon = ...
-local L, Theme = addon.L, addon.Theme
+local L, Theme, Art = addon.L, addon.Theme, addon.Art
+-- Height of the picture on top of a profession card.
+local cardBand = 66
 local Choice = addon.ProfessionChoice
 local bagCount, recipeLearned = Choice.bagCount, Choice.learned
 local function skillName(skill)
@@ -252,6 +254,8 @@ function View:presentBanner(selected)
     else
         rows = { selected }
     end
+    self.guideFile = Art.professionPicture(rows[1] and rows[1].id)
+    self.guidePicture:SetTexture(self.guideFile)
     local names = {}
     for index, bar in ipairs(self.bannerBars) do
         local skill = rows[index]
@@ -503,10 +507,12 @@ function View:layout(width)
             card:SetWidth(tileWidth)
             card.top = y
             local wide = tileWidth >= 260
-            local inset = wide and 72 or 14
-            card.icon:SetShown(wide)
-            card.label:SetPoint("TOPLEFT", inset, -16)
-            local offset = math.max(40, card.label:GetStringHeight() + 24)
+            local inset = 14
+            card.tile:SetShown(wide)
+            card.label:ClearAllPoints()
+            card.label:SetPoint("LEFT", wide and 66 or 14, 0)
+            card.label:SetWidth(math.max(60, math.min(tileWidth * 0.5, tileWidth - 80)))
+            local offset = cardBand + 14
             for _, rank in ipairs(card.ranks) do
                 if rank.label:IsShown() then
                     rank.label:SetPoint("TOPLEFT", inset, -offset)
@@ -519,14 +525,17 @@ function View:layout(width)
                 end
             end
             card.nextStep:ClearAllPoints()
-            card.nextStep:SetPoint("BOTTOMLEFT", inset, 14)
-            card.nextStep:SetPoint("BOTTOMRIGHT", -40, 14)
+            card.nextStep:SetPoint("BOTTOMLEFT", inset, 12)
+            card.nextStep:SetPoint(
+                "BOTTOMRIGHT",
+                card.chip:IsShown() and -(card.chip:GetWidth() + 20) or -40,
+                12
+            )
             if card.nextStep:IsShown() then
                 offset = offset + card.nextStep:GetStringHeight() + 4
             end
-            -- Cards keep the 146-point height of the handoff layout; the next
-            -- step sits at their foot.
-            rowHeight = math.max(rowHeight, wide and 146 or 60, offset + 12)
+            -- The next step sits at the foot of the card.
+            rowHeight = math.max(rowHeight, cardBand + 84, offset + 12)
             if column == columns - 1 or i == #self.skills then
                 for index = i - column, i do
                     self.tabs[index]:SetHeight(rowHeight)
@@ -558,7 +567,11 @@ function View:layout(width)
         end
     end
     self.progressFill:SetWidth(math.max(0.01, (width - 2) * (self.progressRatio or 0)))
-    place(self.guideHeader, self:layoutBanner(width))
+    local bannerHeight = self:layoutBanner(width)
+    if self.guideFile then
+        Art.coverFile(self.guidePicture, self.guideFile, width - 2, bannerHeight - 2)
+    end
+    place(self.guideHeader, bannerHeight)
     local farm = self.farmingPanel
     if farm and farm.frame:IsShown() then
         self:layoutFarming(farm, width, y)
@@ -689,6 +702,14 @@ function View.new(core, frame, heading)
     -- bar per profession and the way back to the cards.
     local header = Theme.plate(guide)
     self.guideHeader = header
+    -- The picture of the profession, darkened where the texts and bars are.
+    local picture = header:CreateTexture(nil, "BORDER")
+    picture:SetPoint("TOPLEFT", 1, -1)
+    picture:SetPoint("BOTTOMRIGHT", -1, 1)
+    self.guidePicture = picture
+    local shade = header:CreateTexture(nil, "BORDER", nil, 1)
+    shade:SetAllPoints(picture)
+    Theme.gradient(shade, Theme.hex("#0A0F0D", 0.96), Theme.hex("#0A0F0D", 0.2), "HORIZONTAL")
     self.guideCaption = Theme.text(header, "label", Theme.colors.muted)
     self.guideCaption:SetPoint("TOPLEFT", 14, -10)
     self.guideName = Theme.text(header, "panel", Theme.colors.goldBright)
@@ -1064,17 +1085,24 @@ function View:presentSkills(skills)
                 self.scroll:SetVerticalScroll(0)
                 self:refresh(true)
             end)
+            -- The picture of the profession on top, under its name.
+            card.band = addon.PageParts.band(card, self.core, cardBand)
+            card.band:SetPoint("TOPLEFT")
+            card.band:SetPoint("TOPRIGHT")
+            Theme.showOutline(card.band.edges, false)
+            Theme.line(card.band.top, "BOTTOM", Theme.colors.frame)
             Theme.outline(card, Theme.colors.panelEdge, 1, 0, "ARTWORK")
-            card.icon = card:CreateTexture(nil, "ARTWORK")
-            card.icon:SetSize(44, 44)
-            card.icon:SetPoint("TOPLEFT", 14, -14)
-            card.label = titleStyle(wrapped(card, "GameFontNormalLarge", Theme.colors.gold, 72))
+            card.tile = Art.iconTile(card.band.top, 40)
+            card.tile:SetPoint("LEFT", 14, 0)
+            card.icon = card.tile.icon
+            card.label =
+                titleStyle(wrapped(card.band.top, "GameFontNormalLarge", Theme.colors.goldBright, 66))
+            card.label:SetJustifyV("MIDDLE")
             card.chip = Theme.chip(card, "gold", "")
-            card.chip:SetPoint("TOPRIGHT", -14, -14)
+            card.chip:SetPoint("BOTTOMRIGHT", -12, 9)
             card.chip:Hide()
-            card.label:SetPoint("TOPRIGHT", card.chip, "TOPLEFT", -8, -2)
-            card.marker = Theme.label(card, "GameFontNormalLarge", Theme.colors.gold)
-            card.marker:SetPoint("BOTTOMRIGHT", -14, 10)
+            card.marker = Theme.label(card.band.top, "GameFontNormalLarge", Theme.colors.gold)
+            card.marker:SetPoint("TOPRIGHT", -12, -10)
             card.nextStep = Theme.text(card, "meta", Theme.colors.mint)
             card.nextStep:SetWordWrap(false)
             card.focusLine = Theme.rectangle(card, Theme.colors.gold, "OVERLAY")
@@ -1109,7 +1137,9 @@ function View:presentSkills(skills)
         end
         local combined = skill.id == "combined"
         card.skillID = skill.id
-        card.icon:SetTexture(professionArt[combined and 356 or skill.id] or 134400)
+        local line = combined and 356 or skill.id
+        card.icon:SetTexture(professionArt[line] or 134400)
+        card.band:show(Art.professionPicture(line))
         Theme.setText(
             card.label,
             combined and L.rewardProfessionCombinedChoice
