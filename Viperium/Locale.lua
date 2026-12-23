@@ -1837,6 +1837,7 @@ addon.L = {
             lines = {
                 "Per me propone di nuovo oggetti anche con una build scelta a mano (per esempio Orso · difesa), e cambiare build non ricarica la lista.",
                 "Traccia la prossima tappa e Mostra sulla mappa funzionano di nuovo, e gli istruttori seguono la città della tua pietra del ritorno.",
+                "Per me, Confronta, Tornei, Competizioni e Reputazioni hanno la nuova grafica del mockup.",
             },
         },
         {
