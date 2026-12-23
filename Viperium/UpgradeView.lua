@@ -873,6 +873,39 @@ local function personalRowCurrent(view, entry)
         or view.core.upgrades:currentPersonalResult(result, view.manualSelection)
 end
 
+-- The selection is the item and its slot, not the row: a list made again
+-- has new rows for the same items.
+local function sameItem(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" or type(a.item) ~= "table" or type(b.item) ~= "table" then
+        return false
+    end
+    if a.slot ~= b.slot or a.item.id ~= b.item.id then
+        return false
+    end
+    if a.item.identity and b.item.identity then
+        return a.item.identity == b.item.identity
+    end
+    return a.item.link == b.item.link
+end
+
+-- A row of a page by what it shows, to find it again in a list made again.
+local function entryIdentity(entry)
+    if not entry then
+        return nil
+    end
+    if entry.section then
+        return "#" .. tostring(entry.section)
+    end
+    local result = entry.comparisonResult or entry.comparison
+    local item = result and result.item or entry.cached
+    if type(item) ~= "table" then
+        return nil
+    end
+    return tostring(item.identity or item.link or item.id)
+        .. "@"
+        .. tostring(result and result.slot or entry.cached and entry.cached.slot)
+end
+
 function View:openEntrySource(entry)
     if not entry then
         return
@@ -1021,7 +1054,10 @@ function View:rolePercents(result)
     return percents
 end
 
-function View:openPersonalDetail(entry)
+-- Opens the item detail on `entry`. While a pass runs the detail of a row
+-- the player picks shows as updating (no action) until the pass publishes;
+-- `strict` (the automatic pick of a wide pane) opens only a current one.
+function View:openPersonalDetail(entry, strict)
     local saved, kind, projection = self.personalProjection, self.pilotKind, self.pilotProjection
     local scan, service, selection, page = self.inventory, self.core.upgrades, self.manualSelection, self.page
     local result = entry.comparisonResult or entry.comparison
@@ -1057,15 +1093,34 @@ function View:openPersonalDetail(entry)
             return sourceChoice(route)
         end
     end
-    if not current(entry, saved, result) then
+    local function canShow(e, s, r)
+        return e == entry
+            and s == saved
+            and r == result
+            and (e.comparisonResult or e.comparison) == r
+            and self.personalProjection == saved
+            and self.core.upgrades == service
+            and self.inventory == scan
+            and scan ~= nil
+            and not self.initial
+            and saved.selection == selection
+            and self.manualSelection == selection
+            and (
+                personalRowCurrent(self, e)
+                or self:refreshingList(saved) and r.personalOwner == self.core.character
+            )
+    end
+    if not current(entry, saved, result) and (strict or not canShow(entry, saved, result)) then
         return false
     end
     if not self.itemDetail then
         self.itemDetail = addon.UpgradeItemDetailView.new(self.core.platform, self.pane)
     end
-    self.itemDetail.platform = self.core.platform
-    return self.itemDetail:open(entry, saved, {
+    local detail = self.itemDetail
+    detail.platform = self.core.platform
+    local callbacks = {
         isCurrent = current,
+        canShow = not strict and canShow or nil,
         canRoute = function(route)
             return visibleChoice(route) ~= nil
         end,
@@ -1091,7 +1146,13 @@ function View:openPersonalDetail(entry)
                 self:refresh()
             end
         end,
-    })
+    }
+    -- The same item from a list made again: the panel takes the new row and
+    -- is drawn again only when what it shows changed.
+    if detail.pane:IsShown() and detail:rebind(entry, saved, callbacks) then
+        return true
+    end
+    return detail:open(entry, saved, callbacks)
 end
 
 function View:choosePersonalSource(entry)
@@ -1261,6 +1322,16 @@ function View:readPersonal(service, now)
     -- as the pass reads on (at most once a second) and when the pass ends.
     local read = provisional and self.inventory.itemObservation.read or nil
     local grown = provisional and saved ~= nil and saved.read ~= read and now - (saved.madeAt or now) >= 1
+    -- A provisional list that read further, or whose offer, activity or
+    -- guild scan came back, is made again only when what the page shows
+    -- changed (rows, order, values as displayed). Its rows have no action
+    -- until the pass publishes, which always makes the list again.
+    local quiet = provisional
+        and saved ~= nil
+        and saved.provisional
+        and not saved.outdated
+        and saved.inventory == inventory
+    local previous = saved
     if
         not self.initial
         and (
@@ -1332,8 +1403,23 @@ function View:readPersonal(service, now)
             selection = selection,
             pilot = pilot,
         }
-        self.personalProjection = saved
-        self.preloadHandover = nil
+        local same = false
+        if quiet then
+            local pilotProjection = self.pilotProjection
+            same = self:listSignature(saved) == self:listSignature(previous)
+            if same then
+                self.pilotProjection = pilotProjection
+                previous.activity, previous.offers, previous.shared = activity, offers, shared
+                if grown then
+                    previous.read, previous.madeAt = read, now
+                end
+                saved = previous
+            end
+        end
+        if not same then
+            self.personalProjection = saved
+            self.preloadHandover = nil
+        end
     end
     local equipment = self.core.profiles and self.core.profiles.equipmentComparisonPending
     self.pending = (scanning or equipment or self.inventory.retry or self.personalOffersRetry) and 1 or 0
@@ -2268,6 +2354,33 @@ local function entrySourceGroup(entry)
 end
 
 -- The saved list as pages of read-only rows when its key still matches.
+-- What the personal list of `saved` shows, as one string: rows, order and
+-- the values as displayed.
+function View:listSignature(saved)
+    local service, selection = self.core.upgrades, self.manualSelection
+    local parts = {}
+    for _, page in ipairs(self:personalPilotPages(saved) or {}) do
+        for _, entry in ipairs(page) do
+            if entry.section then
+                parts[#parts + 1] = "#" .. tostring(entry.section)
+            else
+                local title, detail, replaces, slot, gain = personalText(entry, service, selection)
+                parts[#parts + 1] = table.concat({
+                    tostring(entryIdentity(entry)),
+                    tostring(title),
+                    tostring(detail),
+                    tostring(replaces),
+                    tostring(slot),
+                    tostring(gain),
+                    tostring(rowActionCaption(entry, true)),
+                }, "\030")
+            end
+        end
+        parts[#parts + 1] = "|"
+    end
+    return table.concat(parts, "\031")
+end
+
 function View:savedSnapshot()
     local record = self.core.private and self.core.private:record()
     local saved = record and record.upgradeSnapshot
@@ -2651,6 +2764,16 @@ function View:refreshList()
     self.groupingLabel:SetShown(personal)
     self.groupingBar.select(self.grouping)
     local pages = math.max(1, pageRows and #pageRows or math.ceil(#entries / size))
+    -- A list made again keeps the page the player turned to by its top row,
+    -- wherever that row went (the first page stays the first page).
+    if personal and pageRows and self.topIdentity and self.topPage == self.page and self.page > 1 then
+        for number, page in ipairs(pageRows) do
+            if entryIdentity(page[1]) == self.topIdentity then
+                self.page = number
+                break
+            end
+        end
+    end
     self.page = math.max(1, math.min(self.page, pages))
     local offset = pageRows and 0 or (self.page - 1) * size
     if pageRows then
@@ -2658,6 +2781,9 @@ function View:refreshList()
     end
     if self.initial then
         entries = {}
+    end
+    if personal and pageRows then
+        self.topIdentity, self.topPage = entryIdentity(entries[1]), self.page
     end
     self.visible, self.groupEntries = {}, {}
     local loading = (self.pending or 0) > 0
@@ -2720,7 +2846,7 @@ function View:refreshList()
         rowHeight = math.max(32, math.min(38, math.floor((tableHeight - 33) / size)))
     end
     local top, tipTop = 31, nil
-    local selected = self.itemDetail and self.itemDetail.pane:IsShown() and self.itemDetail.entry
+    local selected = self.itemDetail and self.itemDetail.pane:IsShown() and self.itemDetail.result
     for index, row in ipairs(self.rows) do
         local entry = entries[offset + index]
         local updating = personal and not personalRowCurrent(self, entry)
@@ -2761,7 +2887,10 @@ function View:refreshList()
         end
         row.bandArt:SetShown(bandFile and true or false)
         row.bandFade:SetShown(bandFile and true or false)
-        if isHeading then
+        -- Rows are updated in place: a frame is anchored again only when its
+        -- place changes, not at every refresh of a list still filling.
+        if isHeading and row.bandAnchor ~= top .. ":" .. tostring(group ~= nil) then
+            row.bandAnchor = top .. ":" .. tostring(group ~= nil)
             row.band:ClearAllPoints()
             row.band:SetPoint("TOPLEFT", self.table, "TOPLEFT", 1, -top)
             row.band:SetPoint("TOPRIGHT", self.table, "TOPRIGHT", -1, -top)
@@ -2774,16 +2903,26 @@ function View:refreshList()
         if groupAction then
             self.groupEntries[group.entry] = true
             Theme.setText(row.groupAction, groupAction)
-            row.groupAction:ClearAllPoints()
-            row.groupAction:SetPoint("RIGHT", row.band, "RIGHT", -10, 0)
-            row.groupAction:SetHeight(26)
+            if not row.groupActionPlaced then
+                row.groupActionPlaced = true
+                row.groupAction:ClearAllPoints()
+                row.groupAction:SetPoint("RIGHT", row.band, "RIGHT", -10, 0)
+                row.groupAction:SetHeight(26)
+            end
         end
         if isEntry then
-            row.control:ClearAllPoints()
-            row.control:SetPoint("TOPLEFT", self.table, "TOPLEFT", 1, -top)
-            row.control:SetPoint("TOPRIGHT", self.table, "TOPRIGHT", -(1 + layout.actionWidth), -top)
-            row.control:SetHeight(height)
-            Theme.selectRow(row.control, selected ~= nil and selected == entry)
+            local anchor = top .. ":" .. height .. ":" .. layout.actionWidth
+            if row.controlAnchor ~= anchor then
+                row.controlAnchor = anchor
+                row.control:ClearAllPoints()
+                row.control:SetPoint("TOPLEFT", self.table, "TOPLEFT", 1, -top)
+                row.control:SetPoint("TOPRIGHT", self.table, "TOPRIGHT", -(1 + layout.actionWidth), -top)
+                row.control:SetHeight(height)
+            end
+            Theme.selectRow(
+                row.control,
+                selected and sameItem(selected, entry.comparisonResult or entry.comparison)
+            )
             row.title:SetShown(true)
             row.detail:SetShown(true)
             row.slot:SetShown(layout.slotWidth > 0)
@@ -2837,9 +2976,12 @@ function View:refreshList()
             Theme.setText(row.gain, gain or "")
             if action then
                 Theme.setText(row.action, action)
-                row.action:ClearAllPoints()
-                row.action:SetPoint("TOPRIGHT", self.table, "TOPRIGHT", -8, -(top + 7))
-                row.action:SetHeight(24)
+                if row.actionAnchor ~= top then
+                    row.actionAnchor = top
+                    row.action:ClearAllPoints()
+                    row.action:SetPoint("TOPRIGHT", self.table, "TOPRIGHT", -8, -(top + 7))
+                    row.action:SetHeight(24)
+                end
             end
         elseif entry then
             if
@@ -2871,26 +3013,40 @@ function View:refreshList()
     local detail = self.itemDetail
     local previous
     if detail and detail.pane:IsShown() and not detail:refresh() and personal and not self.initial then
-        -- A detail that went out of date with a new reading reopens on the
-        -- same item when it is still listed; docked, it is replaced anyway.
+        -- A detail that went out of date with a new reading stays on the same
+        -- item (and slot) wherever the list made again has it, drawn again
+        -- only when what it shows changed. An item no longer listed keeps
+        -- its panel, as updating, while the pass runs; once the pass is over
+        -- a docked panel goes and the first item is picked.
         previous = detail.link
-        local reopened = false
+        local chosen = detail.result
+        local function keep(entry)
+            local result = entry
+                and not entry.section
+                and not entry.cached
+                and (entry.comparisonResult or entry.comparison)
+            return result ~= nil and sameItem(result, chosen) and self:openPersonalDetail(entry)
+        end
+        local kept = false
         for index = 1, size do
-            local entry = self.visible[index]
-            local result = entry and not entry.section and (entry.comparisonResult or entry.comparison)
-            if
-                previous
-                and result
-                and result.item
-                and result.item.link == previous
-                and personalRowCurrent(self, entry)
-                and self:openPersonalDetail(entry)
-            then
-                reopened = true
+            if keep(self.visible[index]) then
+                kept = true
                 break
             end
         end
-        if not reopened and self.wide then
+        for _, page in ipairs(not kept and pageRows or {}) do
+            for _, entry in ipairs(page) do
+                if keep(entry) then
+                    kept = true
+                    break
+                end
+            end
+            if kept then
+                break
+            end
+        end
+        local running = self.provisional or self.inventory and self.inventory.worker
+        if not kept and self.wide and not running then
             detail:close()
         end
     end
@@ -2910,7 +3066,7 @@ function View:refreshList()
             if
                 self.activeSlotPilot
                 and self.personalProjection
-                and self:openPersonalDetail(self.visible[index])
+                and self:openPersonalDetail(self.visible[index], true)
             then
                 self:placeDetail()
                 for other, row in ipairs(self.rows) do
@@ -2930,10 +3086,15 @@ function View:refreshList()
                 and not (self.itemDetail and self.itemDetail.pane:IsShown())
         )
     end
-    local chosen = self.itemDetail and self.itemDetail.pane:IsShown() and self.itemDetail.entry
+    local chosen = self.itemDetail and self.itemDetail.pane:IsShown() and self.itemDetail.result
     for index, row in ipairs(self.rows) do
         if row.control:IsShown() then
-            Theme.selectRow(row.control, chosen ~= nil and self.visible[index] == chosen)
+            local entry = self.visible[index]
+            Theme.selectRow(
+                row.control,
+                chosen and entry ~= nil and sameItem(chosen, entry.comparisonResult or entry.comparison)
+                    or false
+            )
         end
     end
     self:coverList()
