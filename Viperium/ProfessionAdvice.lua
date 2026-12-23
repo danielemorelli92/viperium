@@ -481,6 +481,15 @@ function Advice.seniorTrainer(id)
     return row and { map = row[1], npc = row[2] }
 end
 
+-- The highest cap a documented trainer teaches, nil when unknown.
+function Advice.trainerCap(id, npc)
+    for _, row in ipairs(cityTrainers[id] or {}) do
+        if row[1] == npc then
+            return row[5]
+        end
+    end
+end
+
 function Advice.rankEntry(id)
     return rankRegistry[id]
 end

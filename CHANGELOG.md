@@ -8,6 +8,9 @@
 - Avventure consigliate keeps the current suggestions on screen after a level-up while the new ones are prepared.
 - Avventure › Consigliate separates the quests of an expedition: "Da consegnare" (done, with their experience), "Da completare" (each objective with its progress), "Da accettare" and the chains. Quests ready to hand in were missing from the page.
 - "Bottino per te" is one list: icon, name in its quality color, the boss that drops it, the slot and how much it improves you. It no longer says that nothing improves you when the gain is only a partial estimate: those items are listed as "stima parziale", as in Equipaggiamento › Per me. Items that serve the other role of the same talents are marked (for a Cat, "come Orso"). A profile chosen by hand in Per me is used here too, and the title names the build. At most two items per slot.
+- Guidami and Progressione › Professioni show what a recipe costs before your first visit: "circa 40 argenti" from two Forever guides that agree, for Leatherworking and the five routed crafting professions, trainers and most vendor patterns. The price your trainer or merchant shows replaces it and stays saved. A recipe without a published price has no cost line.
+- Guidami asks first for what you are missing: "Procurati 219 × Thick Leather", with the bags, bank and mail counts, where to gather it and what it costs at the auction house. The bank becomes a stop after it. A bank stock read earlier counts even with the bank closed; a bank or mail not read yet, or changed since, still comes first.
+- Guidami tells you when the trainer at hand also teaches the next rank ("Già che ci sei: sblocca il grado fino a 300"), with its price, both before the trip and at the trainer's window.
 
 ## 3.2.3
 

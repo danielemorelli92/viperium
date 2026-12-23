@@ -286,10 +286,78 @@ function Private:recipeCost(spell)
     return addon.isInteger(cost, 1, 9007199254740991) and cost or nil
 end
 
+-- What learning a recipe costs: the price a trainer showed this character
+-- (second result true), else the published one.
+function Private:learningCost(spell)
+    local seen = self:recipeCost(spell)
+    return seen or addon.ProfessionCosts.recipe(spell), seen ~= nil
+end
+
+-- The same for the rank of a profession up to `cap`.
+function Private:rankCost(skill, cap)
+    local record = self:record()
+    local costs = record and record.rankCosts
+    local cost = type(costs) == "table" and type(costs[skill]) == "table" and costs[skill][cap]
+    if addon.isInteger(cost, 1, 9007199254740991) then
+        return cost, true
+    end
+    return addon.ProfessionCosts.rank(skill, cap), false
+end
+
 function Private:trainer(open)
     self.trainerOpen = open
     if open then
         self:dirty("trainer")
+    elseif self.trainerRanks then
+        self.trainerRanks = nil
+        self:learningChanged()
+    end
+end
+
+-- Prices or the open trainer's ranks changed: pages plan again.
+function Private:learningChanged()
+    self.learningRevision = (self.learningRevision or 0) + 1
+    self.learningDue = true
+end
+
+function Private:observeTrainer(record)
+    local costs, ranks = TrainingReader.recipeCosts(self.platform)
+    if not ranks then
+        return
+    end
+    local changed = false
+    local function store(field, key, value)
+        if type(field[key]) ~= type(value) or (type(value) == "number" and field[key] ~= value) then
+            field[key], changed = value, true
+        end
+        return field[key]
+    end
+    if costs then
+        local saved = type(record.recipeCosts) == "table" and record.recipeCosts
+            or store(record, "recipeCosts", {})
+        for spell, cost in pairs(costs) do
+            store(saved, spell, cost)
+        end
+    end
+    local previous = self.trainerRanks or {}
+    changed = changed or #previous ~= #ranks
+    for index, rank in ipairs(ranks) do
+        local before = previous[index]
+        changed = changed
+            or before.skill ~= rank.skill
+            or before.cap ~= rank.cap
+            or before.available ~= rank.available
+        if rank.cost then
+            local saved = type(record.rankCosts) == "table" and record.rankCosts
+                or store(record, "rankCosts", {})
+            local skill = type(saved[rank.skill]) == "table" and saved[rank.skill]
+                or store(saved, rank.skill, {})
+            store(skill, rank.cap, rank.cost)
+        end
+    end
+    self.trainerRanks = ranks
+    if changed then
+        self:learningChanged()
     end
 end
 
@@ -308,13 +376,7 @@ function Private:observeProgression(record, category, at)
         )
     elseif self.trainerOpen then
         value = TrainingReader.trainer(self.platform, at)
-        local costs = TrainingReader.recipeCosts(self.platform)
-        if costs then
-            record.recipeCosts = type(record.recipeCosts) == "table" and record.recipeCosts or {}
-            for spell, cost in pairs(costs) do
-                record.recipeCosts[spell] = cost
-            end
-        end
+        self:observeTrainer(record)
     end
     if value ~= nil then
         local progression = type(record.progression) == "table" and record.progression or {}
@@ -641,6 +703,8 @@ function Private:tick()
             end
         end
     end
+    local learning = self.learningDue
+    self.learningDue = nil
     if self.farmDue and now >= self.farmDue and not self.due.bags and not self.platform:inCombat() then
         self.farmDue = nil
         local record, at = self:record(), self.platform:serverTime()
@@ -649,4 +713,5 @@ function Private:tick()
             return true
         end
     end
+    return learning
 end

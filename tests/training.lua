@@ -228,10 +228,76 @@ test("a profession trainer's prices are kept for the guided recipes only", funct
     local facts = view:recipeFacts(route)
     assert(facts:find(labels.trainer:format("Hahrana Ironhide"), 1, true), facts)
     assert(facts:find(labels.cost:format(core.prices:money(4500)), 1, true), facts)
+    -- Never seen in game: about the published price; unknown: no line.
     route.recipe.id = 7135
+    facts = view:recipeFacts(route)
+    assert(facts:find(labels.listed:format(core.prices:money(400)), 1, true), facts)
+    route.recipe.id = 999999
     assert(not view:recipeFacts(route):find("Costo", 1, true))
     view.farmLearnTrainer = nil
     route.recipe = { id = 19049, source = "vendor", pattern = 15725, npc = "Werg Thickblade" }
     facts = view:recipeFacts(route)
     assert(facts:find(labels.vendor:format("Werg Thickblade"), 1, true), facts)
+end)
+
+test("Guidami points out the next rank the trainer at hand teaches", function()
+    local world = World.new()
+    local core = world:connect(world:player("Tanner", 1))
+    local api, private = core.platform.api, core.private
+    local labels, L = addon.L.guidamiFacts, addon.L
+    api.Enum.TrainerType = { General = 0, Tradeskills = 2 }
+    api.C_Trainer = {
+        GetTrainerType = function()
+            return 2
+        end,
+    }
+    local state = "available"
+    api.GetNumTrainerServices = function()
+        return 1
+    end
+    api.GetTrainerServiceInfo = function()
+        return "Artisan Leatherworking", state
+    end
+    api.GetTrainerServiceCost = function()
+        return 45000
+    end
+    local view = setmetatable({ core = core, faction = "Horde", level = 50 }, {
+        __index = addon.RewardRecipeMaterialsView,
+    })
+    local skill = { id = 165, rank = 205, maximum = 225 }
+    local hahrana = { npc = "Hahrana Ironhide" }
+    private:enter()
+    -- Before the visit: the recipe's trainer also teaches the rank.
+    local function price(copper, seen)
+        local text = core.prices:money(copper)
+        return labels.rankCost:format(300, seen and text or L.learningListed:format(text))
+    end
+    equal(view:rankOffer(skill, hahrana), price(50000))
+    equal(view:rankOffer(skill, { npc = "Karolek" }), nil)
+    equal(view:rankOffer(skill, nil), nil)
+    view.level = 34
+    equal(view:rankOffer(skill, hahrana), nil)
+    view.level, skill.rank = 50, 199
+    equal(view:rankOffer(skill, hahrana), nil)
+    skill.rank = 205
+    -- At the open window: any step shows it, with the real price.
+    private:trainer(true)
+    world:step(1)
+    equal(private:tick(), true)
+    equal(view:rankOffer(skill, nil), price(45000, true))
+    private:dirty("trainer")
+    world:step(1)
+    equal(not private:tick(), true)
+    skill.maximum = 300
+    equal(view:rankOffer(skill, nil), nil)
+    skill.maximum = 225
+    state = "unavailable"
+    private:dirty("trainer")
+    world:step(1)
+    private:tick()
+    equal(view:rankOffer(skill, nil), nil)
+    private:trainer(false)
+    equal(private:tick(), true)
+    -- The price seen stays for the next visits.
+    equal(view:rankOffer(skill, hahrana), price(45000, true))
 end)

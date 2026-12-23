@@ -591,15 +591,28 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
             conversion.available = conversion.available - consumed
             remaining, convert = 0, true
         end
+        if inReserve then
+            row.reserves = { [observation.source] = inReserve }
+        end
         if remaining > 0 then
             row.uncovered = remaining
+            -- What is missing beyond the last stock read in bank and mail: it
+            -- can be procured at once. A reserve never read comes first.
+            local missing = remaining
             for _, source in ipairs(reserveSources) do
                 if
                     inventory[source] and (not reserve or source ~= observation.source or inReserve == nil)
                 then
                     local saved = not pending[source]
                         and materialInBags(reserveSnapshot(inventory, source), id)
-                    if saved ~= 0 then
+                    if not saved then
+                        missing = 0
+                    else
+                        missing = math.max(0, missing - saved)
+                        row.reserves = row.reserves or {}
+                        row.reserves[source] = saved
+                    end
+                    if saved ~= 0 and not row.needsReserve then
                         actions[#actions + 1] = {
                             kind = "verify_reserve",
                             source = source,
@@ -607,12 +620,11 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
                             saved = saved or nil,
                         }
                         row.needsReserve, verify = true, true
-                        break
                     end
                 end
             end
-            if not row.needsReserve then
-                shortages[id] = remaining
+            if missing > 0 then
+                row.missing, shortages[id] = missing, missing
             end
         end
         rows[#rows + 1] = row
@@ -644,7 +656,7 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
                     kind = "purchase",
                     conditional = true,
                     source = vendor and "vendor" or "auction",
-                    quantity = row.uncovered,
+                    quantity = row.missing,
                     priceKnown = false,
                 }
             end
@@ -652,7 +664,7 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
                 row.actions[#row.actions + 1] = {
                     kind = "gather",
                     conditional = true,
-                    quantity = row.uncovered,
+                    quantity = row.missing,
                     map = candidate.map,
                     npc = candidate.npc,
                     zone = candidate,
@@ -662,7 +674,7 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
                 row.actions[#row.actions + 1] = {
                     kind = "gather",
                     conditional = true,
-                    quantity = row.uncovered,
+                    quantity = row.missing,
                     map = 1444,
                     npc = 5292,
                 }
@@ -678,7 +690,7 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
                     row.actions[#row.actions + 1] = {
                         kind = "gather",
                         conditional = true,
-                        quantity = row.uncovered,
+                        quantity = row.missing,
                         map = map,
                         alternative = alternative,
                     }
@@ -695,7 +707,7 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
     end
 
     result.status = withdraw and "withdraw"
-        or verify and "verify_reserves"
+        or verify and not next(shortages) and "verify_reserves"
         or convert and "convert"
         or next(shortages) and "needs_materials"
         or "covered"
