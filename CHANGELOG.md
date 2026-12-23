@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Equipaggiamento › Per me stays still while the background read finishes. The selected item and its detail on the right no longer disappear and come back when a new pass starts: the detail stays on the same item, marked "In aggiornamento" in place of its caption, and is drawn again only when what it shows changed. A row picked while the list is still filling opens its detail at once (its buttons wait for the end of the pass). If the item really leaves the list, its detail stays until the pass ends, then the first item is picked.
+- The list fills in without visible jumps: a refresh of the filling list that would change nothing on screen is skipped, rows are updated in place, and a page other than the first keeps its top row.
+
 ## 3.2.2
 
 - Defense is valued from what a point does on Forever, checked in game: 0.04% miss, dodge, parry, block and crit taken per point, each tank valuing only what it can use. For a Bear a point of defense is now worth about as much as a point of dodge rating, plus the crit reduction.
