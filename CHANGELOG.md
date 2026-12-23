@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Equipaggiamento: items with a magic resistance (for example +10 Nature Resistance) or attack power against one creature type (for example against humanoids) are compared normally instead of being left out as partial estimates. Those stats count zero in every role and show in the comparison detail.
+- Ratings (hit, crit, haste, expertise, dodge, parry, block) of other guild members and of characters below level 60 use the level-60 conversion, which the 3.2.1 diagnostics confirmed on Forever at level 50. Their suggestions are no longer marked partial for that reason. Your own client's conversion still comes first.
+- Casters, healers and Hunters value ratings per percent as well, with the spell or ranged conversion of your client.
+- Defense rating is valued below level 60 too, with the same weights as at 60. A new defense model (avoidance per defense point) is ready but off until the in-game defense test confirms it.
+- The item icon in the lists falls back to `GetItemInfoInstant` when `GetItemIcon` is missing (Forever 1.60.1.71619).
+
 ## 3.2.1
 
 - Impostazioni › Diagnostica › Stato shows two rows, "Conversioni difesa" (bonus per 100 rating and current rating for defense, parry and block) and "Difesa attuale" (defense skill, dodge, parry and block chances, level). In 3.1.1 these values were only in the "Raccogli diagnostica" report.
