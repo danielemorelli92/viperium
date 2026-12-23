@@ -12,10 +12,10 @@ local Preload = {}
 Preload.__index = Preload
 addon.Preload = Preload
 
--- Active (out of combat) seconds for the whole preload.
-Preload.cap = 30
--- Seconds the loading screen may stay, from the moment it is first shown.
-Preload.screenCap = 20
+-- Active (out of combat) seconds for the whole preload: the loading screen
+-- stays until the preload is over (3.2.4), so this cap and the step
+-- timeouts are what bound it when a server reply never comes.
+Preload.cap = 60
 -- Milliseconds of work per frame across steps.
 Preload.frameBudget = 6
 -- A Per me scan the equipment step left unfinished goes on after the
@@ -170,6 +170,35 @@ local definitions = {
             local snapshot, loading = core.activities:snapshot()
             if snapshot and not loading then
                 return "done"
+            end
+        end,
+    },
+    {
+        -- The recipe catalogues of the character's professions (Ricette
+        -- mancanti), then the recipes in the bags, the bank and on the
+        -- board. Saved reads (ReadCache) make a later login a local pass;
+        -- what a timeout leaves out the page goes on reading.
+        key = "recipes",
+        label = "preloadStepRecipes",
+        timeout = 20,
+        run = function(preload, _, now)
+            local core = preload.core
+            local recipes = core.recipes
+            if not ready(core) or not recipes then
+                return "skipped"
+            end
+            local over, complete = recipes.checklist:preload(now)
+            if over == nil then
+                return "skipped"
+            end
+            if over then
+                recipes:inventory("bags")
+                recipes:inventory("bank")
+                for _, kind in ipairs({ "bags", "O", "W" }) do
+                    recipes:find(kind)
+                end
+                -- Items the client never answered stay "da verificare".
+                return complete and "done" or "partial"
             end
         end,
     },

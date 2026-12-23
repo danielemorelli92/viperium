@@ -1844,7 +1844,12 @@ function UI:build()
     self.equipCheckButton = equipCheck
     -- The loading board covers everything under the banner (rail, title and
     -- page), like the mockup's "Caricamento", and takes the clicks.
-    self.loading = addon.LoadingView.screen(frame)
+    self.loading = addon.LoadingView.screen(frame, function()
+        -- "Entra subito": the page now, with what is ready; the preload
+        -- goes on in the background.
+        self:leavePreloadScreen()
+        self:refresh()
+    end)
     local loadingPane = self.loading.pane
     loadingPane:SetPoint("TOPLEFT", frame, "TOPLEFT", sizes.frame, -(sizes.frame + sizes.banner))
     loadingPane:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -sizes.frame, sizes.frame)
@@ -2000,6 +2005,14 @@ function UI:refresh(guidamiInputsChanged)
         waiting and (preloading and core.preload:screenSteps() or self:loadingSteps()) or nil,
         waiting and self:guildTitle() or nil
     )
+    if preloading then
+        self.loading:setProgress(core.preload:progress())
+    else
+        self.loading:setProgress()
+    end
+    if self.loading.enter then
+        self.loading.enter:SetShown(preloading)
+    end
     self.body:SetShown(not view and not waiting)
     self.summary:SetShown(not view and not waiting)
     local lines, label
@@ -2126,9 +2139,9 @@ function UI:refreshChrome(view)
 end
 
 -- Whether the loading screen covers the page: only while the login preload
--- runs, for at most Preload.screenCap seconds from its first display, and
--- never again in the session once it has ended. A window opened after the
--- preload never shows it.
+-- runs, until it ends (its step timeouts and active-time cap bound it; no
+-- separate screen cap since 3.2.4), and never again in the session once it
+-- has ended. A window opened after the preload never shows it.
 function UI:preloadScreen()
     local preload = self.core.preload
     if self.preloadScreenOver or not preload then
@@ -2138,17 +2151,11 @@ function UI:preloadScreen()
         self.preloadScreenOver = preload.started ~= nil
         return false
     end
-    local now = self.core.platform:time() or 0
-    self.preloadScreenSince = self.preloadScreenSince or now
-    if now - self.preloadScreenSince >= addon.Preload.screenCap then
-        self.preloadScreenOver = true
-        return false
-    end
     return true
 end
 
--- Ends the loading screen at once: a deep link (a notice, a comparison)
--- needs its page now. The preload goes on in the background.
+-- Ends the loading screen at once: a deep link (a notice, a comparison) or
+-- "Entra subito" needs the page now. The preload goes on in the background.
 function UI:leavePreloadScreen()
     if self.core.preload and self.core.preload:running() then
         self.preloadScreenOver = true

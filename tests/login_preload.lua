@@ -37,6 +37,7 @@ end
 local World = assert(loadfile("tests/world.lua"))(addon)
 local Client = assert(loadfile("tests/preview_client.lua"))()
 local fixtures = assert(loadfile("tests/preview_fixtures.lua"))()
+local RecipeWorld = assert(loadfile("tests/recipe_world.lua"))()
 
 local function boot(savedDB, options)
     options = options or {}
@@ -366,6 +367,31 @@ local function boot(savedDB, options)
         return 0
     end
 
+    -- The Leatherworking recipe catalogue (3.2.4): recipe items the client
+    -- loads like the others; catalogue equipment IDs stay equipment. The
+    -- owner-data sessions of the equipment step keep the world of 3.2.3
+    -- (`noRecipes`): their recipe items answer as plain items.
+    local install = options.noRecipes and function()
+        return { requests = 0, recipes = {} }
+    end or RecipeWorld.install
+    local recipeStats = install(env, addon, {
+        profession = 165,
+        name = "Conciatura",
+        cached = function(id)
+            return cached[id] == true
+        end,
+        request = function(id)
+            if not cached[id] and not arriving[id] then
+                arriving[id] = lost[id] and math.huge or now + 0.3 + (id % 13) * 0.1
+                stats.requests = stats.requests + 1
+            end
+        end,
+        exclude = function(id)
+            return firstDungeon[id] ~= nil or declared[id] ~= nil or id >= 900000
+        end,
+    })
+    stats.recipes = recipeStats
+
     -- Boot -------------------------------------------------------------------------------------
 
     local runtime = {}
@@ -589,6 +615,27 @@ check(coldPreload.finished, "the cold preload did not finish")
 check(coldTime <= Preload.cap, "the cold preload exceeded its cap")
 check(coldPreload.steps[1].state == "done", "the roster step did not complete")
 check(coldScan and coldScan.rows, "the preload left no Per me rows")
+-- The recipes step read the Leatherworking catalogue (Ricette mancanti).
+local function missingRecipes(session)
+    local job = session.core.recipes.checklist.jobs[165]
+    local count = 0
+    for _ in pairs(job and job.missing or {}) do
+        count = count + 1
+    end
+    return job, count
+end
+local coldRecipesStep = coldPreload.steps[7]
+local coldJob, coldMissing = missingRecipes(cold)
+report[#report + 1] = ("cold recipes: step %s after %.1fs, %d recipe items asked, %d missing recipes"):format(
+    coldRecipesStep.state,
+    coldRecipesStep.finishedAt or -1,
+    cold.stats.recipes.requests,
+    coldMissing
+)
+check(coldRecipesStep.definition.key == "recipes", "the preload has no recipes step")
+check(coldRecipesStep.state == "done", "the recipes step did not complete: " .. coldRecipesStep.state)
+check(coldJob and coldJob.input == nil, "the recipe catalogue was not read by the preload")
+check(coldMissing > 200, "the preload found too few missing recipes: " .. coldMissing)
 local equipmentStep = coldPreload.steps[5]
 check(
     equipmentStep.definition.key == "equipment"
@@ -623,12 +670,21 @@ report[#report + 1] = ("saved reads: %d items (%d bytes), %d quest names, %d ite
     db["local"].readNames and db["local"].readNames.count.item or 0
 )
 check(savedItems > 50, "the item reads were not saved")
+local recipeReads = db["local"].recipeReads
+local savedRecipes = recipeReads and recipeReads.count or 0
+report[#report + 1] = ("saved recipe reads: %d recipes (%d bytes)"):format(
+    savedRecipes,
+    recipeReads and size(recipeReads) or 0
+)
+check(savedRecipes >= 400, "the recipe reads were not saved: " .. savedRecipes)
+check(savedRecipes <= cold.runtime.ReadCache.recipeLimit * 1.1, "the recipe reads grew past their bound")
 check(savedItems <= cold.runtime.ReadCache.itemLimit * 1.1, "the item reads grew past their bound")
 
 -- 2. Warm login ----------------------------------------------------------------------------
 
 local warm = login(db)
 local warmTime = until_(warm, preloadOver(warm), Preload.cap + 10)
+local warmRecipeAsks = warm.stats.recipes.requests
 local warmRequests = requests(warm)
 local hits = warm.runtime.ReadCache.stats.itemHits
 report[#report + 1] = ("warm login: preload %.1fs, %d client requests (%d item, %d quest), %d saved reads used, %s"):format(
@@ -646,6 +702,37 @@ check(
     warmRequests <= math.max(5, coldRequests * 0.05),
     "the warm login asked the client again: " .. warmRequests
 )
+
+-- Recipes from the saved reads: no client request for them, the step over
+-- in one pass, and Ricette mancanti open on its rows at once.
+do
+    local step = warm.core.preload.steps[7]
+    local _, missing = missingRecipes(warm)
+    local ui = warm.ui()
+    ui:show()
+    ui:navigate("recipeExchange")
+    warm.client.settle()
+    local view = ui.recipeExchange
+    local reading = view.loading.message ~= nil
+    local rows = 0
+    for _, row in ipairs(view.rows) do
+        rows = rows + (row:IsShown() and 1 or 0)
+    end
+    report[#report + 1] = ("warm recipes: step %s, %d recipe items asked by the preload (%d by the page icons), %d saved recipe reads used, %d missing, %d rows on open, reading %s"):format(
+        step.state,
+        warmRecipeAsks,
+        warm.stats.recipes.requests - warmRecipeAsks,
+        warm.runtime.ReadCache.stats.recipeHits,
+        missing,
+        rows,
+        tostring(reading)
+    )
+    check(step.state == "done", "the warm recipes step did not complete")
+    check(warmRecipeAsks == 0, "the warm preload asked the client for recipes again")
+    check(missing == coldMissing, "the warm login found other missing recipes than the cold one")
+    check(not reading and rows > 0, "Ricette mancanti did not open on its rows after the warm preload")
+    ui:toggle()
+end
 
 -- The store stays within its bound (least recently used out) and drops
 -- reads unused for longer than its age limit at the next login.
@@ -691,38 +778,100 @@ do
         session.env.ViperiumDB["local"].readNames == nil,
         "names of another client build survived the login"
     )
+    check(
+        session.env.ViperiumDB["local"].recipeReads == nil,
+        "recipe reads of another client build survived the login"
+    )
 end
 
 -- 3. An item that never arrives, the window open from the start -------------------------------
 
+-- The screen stays until the preload is over (no screen cap since 3.2.4):
+-- the equipment and recipes steps wait for items that never come and end
+-- by their own timeouts, marked partial, and the preload by its cap at most.
 do
     local lost = {}
-    -- Every catalogue item the cold login asked for never arrives.
+    -- Every catalogue and recipe item the cold login asked for never arrives.
     for id in pairs(cold.cached) do
         lost[id] = true
     end
     local session = login(nil, { lost = lost })
+    -- And a recipes step that never completes: only its timeout ends it.
+    local recipesDefinition = session.runtime.Preload.definitions[7]
+    recipesDefinition.run = function() end
     local ui = session.ui()
     session.run(0.5)
     ui:show()
     ui:navigate("upgrades")
     session.client.settle()
     local shownAtOpen = screenShown(ui)
+    local hiddenEarly = false
     local screenTime = until_(session, function()
-        return not screenShown(ui)
-    end, Preload.screenCap + 10)
-    local preloadTime = until_(session, preloadOver(session), Preload.cap + 10) + screenTime + 0.5
-    report[#report + 1] = ("items never arrive: screen %.1fs, preload %.1fs, %s"):format(
+        local over = session.core.preload.finished ~= nil
+        if not screenShown(ui) and not over then
+            hiddenEarly = true
+        end
+        return not screenShown(ui) or over
+    end, Preload.cap + 10)
+    session.run(0.2)
+    local preload = session.core.preload
+    local recipesStep = preload.steps[7]
+    report[#report + 1] = ("items never arrive: screen %.1fs, preload %.1fs active, %s"):format(
         screenTime,
-        preloadTime,
-        states(session.core.preload)
+        preload.active,
+        states(preload)
     )
     check(shownAtOpen, "the loading screen did not show mid-preload")
-    check(screenTime <= Preload.screenCap + 0.5, "the loading screen outlived its cap")
-    check(session.core.preload.finished, "the preload never ended with a missing item")
-    check(preloadTime <= Preload.cap + 1, "the preload outlived its cap")
+    check(not hiddenEarly, "the loading screen closed before the preload was over")
+    check(screenTime > 20, "the slow preload did not outlast the old 20 s screen cap")
+    check(preload.finished, "the preload never ended with a missing item")
+    check(preload.active <= Preload.cap + 1, "the preload outlived its cap")
+    check(
+        recipesStep.definition.key == "recipes"
+            and recipesStep.state == "partial"
+            and recipesStep.active <= recipesStep.definition.timeout + 0.5,
+        "the recipes step that never completes did not end partial by its timeout: " .. states(preload)
+    )
+    check(not screenShown(ui), "the loading screen outlived the preload")
     session.run(1)
     check(ui.upgrades and ui.upgrades.pane:IsShown(), "Per me did not open after the screen")
+end
+
+-- 3b. "Entra subito" -------------------------------------------------------------------------------
+
+do
+    local session = login(nil)
+    local ui = session.ui()
+    session.run(0.3)
+    ui:show()
+    ui:navigate("recipeExchange")
+    session.client.settle()
+    local button = ui.loading.enter
+    local offered = screenShown(ui) and button ~= nil and button:IsVisible()
+    local caption = ui.loading.progress and ui.loading.progress:GetText() or ""
+    if button then
+        button:Click()
+    end
+    session.client.settle()
+    local left = not screenShown(ui)
+    local running = session.core.preload:running()
+    local page = ui.recipeExchange and ui.recipeExchange.pane:IsShown()
+    until_(session, preloadOver(session), Preload.cap + 10)
+    session.run(0.5)
+    report[#report + 1] = ('"Entra subito": offered %s, caption "%s", page %s, preload went on %s, %s'):format(
+        tostring(offered),
+        caption,
+        tostring(page),
+        tostring(running),
+        states(session.core.preload)
+    )
+    check(offered, 'the loading screen offered no "Entra subito" button')
+    check(caption:find("/", 1, true) ~= nil, "the loading screen showed no steps done/total")
+    check(left, '"Entra subito" did not close the loading screen')
+    check(page and ui.page == "recipeExchange", '"Entra subito" did not show the requested page')
+    check(running, "the preload stopped with the screen")
+    check(session.core.preload.finished, "the preload did not finish in the background")
+    check(not screenShown(ui), 'the loading screen came back after "Entra subito"')
 end
 
 -- 4. The window opened mid-preload shows the screen, then the page ------------------------------
@@ -745,7 +894,7 @@ do
             fills[#fills + 1] = width
         end
         return not screenShown(ui)
-    end, Preload.screenCap + 5)
+    end, Preload.cap + 5)
     session.run(0.5)
     report[#report + 1] = ("open mid-preload: screen %.1fs, progress widths %d, %s"):format(
         screenTime,
@@ -788,7 +937,10 @@ end
 local function ownerData()
     local ids = {}
     for id in pairs(cold.cached) do
-        ids[#ids + 1] = id
+        -- Equipment only: the recipe items keep loading normally.
+        if not cold.stats.recipes.recipes[id] then
+            ids[#ids + 1] = id
+        end
     end
     table.sort(ids)
     local lost, blank = {}, { [900014] = "nil", [900015] = "empty" }
@@ -803,7 +955,7 @@ local function ownerData()
             end
         end
     end
-    local session = login(nil, { lost = lost, blankStats = blank, readCost = 8 })
+    local session = login(nil, { lost = lost, blankStats = blank, readCost = 8, noRecipes = true })
     -- The client of the report took longer than the step allows.
     session.runtime.Preload.definitions[5].timeout = 1
     return session, #ids

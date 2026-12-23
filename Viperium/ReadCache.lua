@@ -10,21 +10,26 @@ local _, addon = ...
 --   character and keyed by addon version, upgrade engine, client build and
 --   level. Bounded to `itemLimit` entries, least recently used first out,
 --   and entries unused for `maxAge` are dropped.
+-- * recipe reads (`settings.recipeReads`, account-wide): the parsed recipe
+--   item of `RecipeItemReader.read` (taught spell, profession, skill rank,
+--   name, bind). Nothing in it depends on the character, so it is keyed by
+--   addon version, client build and locale only. Bounded to `recipeLimit`
+--   entries, least recently used first out (3.2.4).
 -- * names (`settings.readNames`, account-wide): quest titles and item names
 --   the client had to load from the server. Keyed by addon version, client
 --   build and locale, bounded to `nameLimit` entries each.
 --
 -- Everything stored is plain data (strings, numbers, booleans and tables of
 -- them); a stored value that does not validate is ignored and dropped.
-local ReadCache = { schema = 1, itemLimit = 400, nameLimit = 800, maxAge = 14 * 86400 }
+local ReadCache = { schema = 1, itemLimit = 400, nameLimit = 800, recipeLimit = 2000, maxAge = 14 * 86400 }
 addon.ReadCache = ReadCache
 
 -- The core of this session (its settings, client build and private record)
 -- and its open name store (locale and build do not change in a session).
-local active, openNames
+local active, openNames, openRecipes
 
 function ReadCache.attach(core)
-    active, openNames = core, nil
+    active, openNames, openRecipes = core, nil, nil
     ReadCache.prune(core)
 end
 
@@ -224,7 +229,7 @@ local function validItem(id, item)
 end
 
 -- Session statistics, shown by the diagnostics and the login test.
-ReadCache.stats = { itemHits = 0, itemStores = 0, nameHits = 0 }
+ReadCache.stats = { itemHits = 0, itemStores = 0, nameHits = 0, recipeHits = 0, recipeStores = 0 }
 
 --- The saved read of a plain item ID, as a fresh copy, or nil.
 function ReadCache.item(core, id)
@@ -393,6 +398,100 @@ function ReadCache.rememberName(kind, id, name)
     store[kind][id] = name
 end
 
+-- Recipe reads -------------------------------------------------------------------------
+
+-- The recipe store, opened (and reset when its key changed) on first use.
+-- The string table and its reverse index work like the item store's.
+local function recipeStore(core)
+    local settings = core and core.settings
+    if type(settings) ~= "table" then
+        return nil
+    end
+    if openRecipes and settings.recipeReads == openRecipes then
+        return openRecipes
+    end
+    local key = nameKey(core)
+    local store = settings.recipeReads
+    if
+        type(store) ~= "table"
+        or store.schema ~= ReadCache.schema
+        or store.key ~= key
+        or type(store.items) ~= "table"
+        or type(store.strings) ~= "table"
+        or #store.strings > 4000
+    then
+        store = { schema = ReadCache.schema, key = key, items = {}, count = 0, strings = {} }
+        settings.recipeReads = store
+    end
+    local index = {}
+    for number, text in ipairs(store.strings) do
+        index[text] = number
+    end
+    setmetatable(store, { __index = { index = index } })
+    openRecipes = store
+    return store
+end
+
+local function validRecipe(id, recipe)
+    return type(recipe) == "table"
+        and recipe.item == id
+        and addon.Profile.id(recipe.spell) ~= nil
+        and addon.Profile.id(recipe.profession) ~= nil
+        and addon.Profile.validText(recipe.name, 160)
+        and (recipe.rank == nil or addon.isInteger(recipe.rank, 1, 65535))
+        and (recipe.level == nil or addon.isInteger(recipe.level, 1, 255))
+        and (recipe.professionName == nil or addon.Profile.validText(recipe.professionName, 128))
+        and (recipe.transferable == nil or type(recipe.transferable) == "boolean")
+        and type(recipe.restricted) == "boolean"
+        and (recipe.specialization == nil or addon.Profile.id(recipe.specialization) ~= nil)
+end
+
+--- The saved read of a recipe item, as a fresh copy, or nil.
+function ReadCache.recipe(core, id)
+    local store = addon.Profile.id(id) and recipeStore(core)
+    local entry = store and store.items[id]
+    if type(entry) ~= "table" then
+        return nil
+    end
+    local recipe = decode(entry.recipe, store.strings)
+    if not validRecipe(id, recipe) then
+        store.items[id], store.count = nil, math.max(0, (store.count or 1) - 1)
+        return nil
+    end
+    local at = now()
+    if at > 0 then
+        entry.at = at
+    end
+    ReadCache.stats.recipeHits = ReadCache.stats.recipeHits + 1
+    return recipe
+end
+
+--- Keeps a complete recipe read (a taught spell, a profession and a name).
+function ReadCache.rememberRecipe(core, id, recipe)
+    if not addon.Profile.id(id) or not validRecipe(id, recipe) then
+        return
+    end
+    local store = recipeStore(core)
+    if not store or type(store.items[id]) == "table" then
+        return
+    end
+    local copy = encode(recipe, store.strings, store.index)
+    if not copy then
+        return
+    end
+    store.count = (store.count or 0) + 1
+    store.items[id] = { at = now(), recipe = copy }
+    ReadCache.stats.recipeStores = ReadCache.stats.recipeStores + 1
+    if store.count > ReadCache.recipeLimit + math.floor(ReadCache.recipeLimit / 10) then
+        trimItems(store, ReadCache.recipeLimit)
+    end
+end
+
+function ReadCache.recipeCount(core)
+    local store = core and core.settings and core.settings.recipeReads
+    return type(store) == "table" and store.count or 0
+end
+
 -- Pruning ----------------------------------------------------------------------------
 
 --- At login: drops item stores of every character saved for another addon
@@ -436,5 +535,13 @@ function ReadCache.prune(core)
     local names = settings.readNames
     if type(names) == "table" and names.key ~= nameKey(core) then
         settings.readNames = nil
+    end
+    local recipes = settings.recipeReads
+    if type(recipes) == "table" and (recipes.key ~= nameKey(core) or recipes.schema ~= ReadCache.schema) then
+        settings.recipeReads = nil
+    elseif type(recipes) == "table" and type(recipes.items) == "table" then
+        trimItems(recipes, ReadCache.recipeLimit)
+    elseif recipes ~= nil then
+        settings.recipeReads = nil
     end
 end

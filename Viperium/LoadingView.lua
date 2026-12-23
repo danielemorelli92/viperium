@@ -1,5 +1,6 @@
 local _, addon = ...
 local Theme = addon.Theme
+local L = addon.L
 local colors = Theme.colors
 local View = {}
 View.__index = View
@@ -72,12 +73,14 @@ end
 
 -- The loading screen of the mockup: the emblem, the guild name, a progress
 -- bar and a short checklist. Steps are { label = text, state = "done" |
--- "active" | "todo" | "partial" | "skipped" } (the login preload has six).
-local stepCount, barWidth = 6, 380
-function View.screen(parent)
+-- "active" | "todo" | "partial" | "skipped" } (the login preload has seven).
+-- `onEnter`, when given, adds the "Entra subito" button under the list: it
+-- leaves the screen while the preload goes on (3.2.4).
+local stepCount, barWidth = 7, 380
+function View.screen(parent, onEnter)
     local pane = CreateFrame("Frame", nil, parent)
     local column = CreateFrame("Frame", nil, pane)
-    column:SetSize(barWidth, 112 + 14 + 26 + 18 + 8 + 18 + stepCount * 26)
+    column:SetSize(barWidth, 112 + 14 + 26 + 18 + 8 + 18 + stepCount * 26 + (onEnter and 46 or 0))
     column:SetPoint("CENTER", 0, 10)
     local emblem = column:CreateTexture(nil, "ARTWORK")
     emblem:SetSize(112, 112)
@@ -120,6 +123,17 @@ function View.screen(parent)
         row.box, row.check, row.mark, row.caption = box, check, mark, caption
         rows[index] = row
     end
+    -- Steps over out of the total and the step under way, right of the bar.
+    local progress = Theme.text(column, "meta", colors.secondary)
+    progress:SetPoint("BOTTOMRIGHT", track, "TOPRIGHT", 0, 4)
+    progress:SetJustifyH("RIGHT")
+    progress:SetWordWrap(false)
+    local enter
+    if onEnter then
+        enter = Theme.button(column, L.preloadEnterNow, 160, 30, onEnter, true)
+        Theme.styleButton(enter, "secondary")
+        enter:SetPoint("TOP", rows[stepCount], "BOTTOM", 0, -16)
+    end
     local self = setmetatable({
         pane = pane,
         text = name,
@@ -127,9 +141,25 @@ function View.screen(parent)
         lines = {},
         steps = rows,
         fill = fill,
+        progress = progress,
+        enter = enter,
     }, View)
     pane:Hide()
     return self
+end
+
+--- The progress caption of the screen: steps over, the total and the label
+--- of the step under way.
+function View:setProgress(done, total, label)
+    if not self.progress then
+        return
+    end
+    local text = ""
+    if total and total > 0 then
+        text = label and L.preloadProgress:format(done, total, label)
+            or L.preloadProgressCount:format(done, total)
+    end
+    Theme.setText(self.progress, text)
 end
 
 local marks = {

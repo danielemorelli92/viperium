@@ -31,15 +31,47 @@ local function better(a, b)
     return a.recipe.item < b.recipe.item
 end
 
-function Checklist:read(job, profession, clock)
-    if not job.input or clock < self.nextStep or clock < job.resume then
+-- Client reads per slice: the page asks the client for a few items every
+-- half second, the login preload for more per frame (within its frame
+-- budget). Items already read (this session, or saved across logins by
+-- ReadCache) cost no client read and are checked at once, up to `quickLimit`
+-- per slice. A pass that left items unresolved reads them again once, after
+-- `retryDelay` seconds (the server answers meanwhile).
+Checklist.pageReads, Checklist.preloadReads, Checklist.quickLimit = 8, 24, 600
+Checklist.retryDelay, Checklist.preloadRetryDelay = 8, 3
+
+function Checklist:job(profession)
+    local job = self.jobs[profession]
+    if not job then
+        local ids = addon.RecipeItems[profession]
+        if not ids then
+            return nil
+        end
+        job = { input = ids, index = 1, pending = {}, missing = {}, resume = 0 }
+        self.jobs[profession] = job
+    end
+    return job
+end
+
+function Checklist:read(job, profession, clock, reads, force, retryDelay)
+    if not job.input or clock < job.resume or (not force and clock < self.nextStep) then
         return
     end
-    self.nextStep = clock + 0.5
     local exchange = self.exchange
-    for index = job.index, math.min(job.index + 7, #job.input) do
-        local item = job.input[index]
-        local recipe, problem = exchange:metadataFor(item)
+    local asked, checked = 0, 0
+    while job.input and asked < (reads or Checklist.pageReads) and checked < Checklist.quickLimit do
+        if job.index > #job.input then
+            if job.retry or #job.pending == 0 then
+                job.input = nil
+            else
+                job.input, job.pending = job.pending, {}
+                job.index, job.retry = 1, true
+                job.resume = clock + (retryDelay or Checklist.retryDelay)
+            end
+            break
+        end
+        local item = job.input[job.index]
+        local recipe, problem, _, fresh = exchange:metadataFor(item)
         if recipe and recipe.profession == profession and recipe.transferable ~= false and recipe.name then
             local learned = exchange:learning(recipe)
             if learned == false then
@@ -53,31 +85,43 @@ function Checklist:read(job, profession, clock)
         elseif problem == "unresolved" or (recipe and recipe.transferable ~= false and not recipe.name) then
             job.pending[#job.pending + 1] = item
         end
+        job.index = job.index + 1
+        checked = checked + 1
+        asked = asked + (fresh and 1 or 0)
     end
     job.projection = nil
-    job.index = job.index + 8
-    if job.index > #job.input then
-        if job.retry or #job.pending == 0 then
-            job.input = nil
-        else
-            job.input, job.pending = job.pending, {}
-            job.index, job.retry, job.resume = 1, true, clock + 8
+    if asked > 0 then
+        self.nextStep = clock + 0.5
+    end
+end
+
+--- One slice of the login preload: reads the catalogue of every profession
+--- of the character. Returns true once all of them are read, false while
+--- reading, nil when there is nothing to read (no verified membership);
+--- then whether every item was resolved (none left pending).
+function Checklist:preload(clock)
+    if not self.exchange.core:verified() then
+        return nil
+    end
+    local over, complete = true, true
+    for _, skill in ipairs(self:professions(clock)) do
+        local job = self:job(skill.id)
+        if job then
+            self:read(job, skill.id, clock, Checklist.preloadReads, true, Checklist.preloadRetryDelay)
+            over = over and job.input == nil
+            complete = complete and #job.pending == 0
         end
     end
+    return over, complete
 end
 
 function Checklist:rows(profession, at)
     if not profession or not self.exchange.core:verified() then
         return {}, "recipeNoProfession"
     end
-    local ids = addon.RecipeItems[profession.id]
-    if not ids then
-        return {}, "recipeCatalogUnavailable"
-    end
-    local job = self.jobs[profession.id]
+    local job = self:job(profession.id)
     if not job then
-        job = { input = ids, index = 1, pending = {}, missing = {}, resume = 0 }
-        self.jobs[profession.id] = job
+        return {}, "recipeCatalogUnavailable"
     end
     local exchange = self.exchange
     local clock = exchange.platform:time()

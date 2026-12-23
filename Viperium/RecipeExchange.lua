@@ -68,19 +68,36 @@ function Exchange:compact(owner, rows, at)
     end
 end
 
+-- The parsed recipe of an item: from this session, else from the reads saved
+-- across logins (ReadCache), else read from the client. The fourth value is
+-- true when the client was asked (a read that may have to wait for the
+-- server); callers that read many items bound those.
 function Exchange:metadataFor(item)
     local cached = self.metadata[item]
+    local fresh = false
     if not cached then
         if self.metadataCount >= 4096 then
             self.metadata, self.metadataCount = {}, 0
             self.boardItems, self.findCache = {}, {}
         end
         self.metadataCount = self.metadataCount + 1
-        local recipe, reason, profession = Reader.read(self.platform, item)
-        cached = { recipe, reason, profession }
+        local cache = addon.ReadCache
+        local recipe = cache.recipe(self.core, item)
+        if recipe then
+            cached = { recipe, nil, recipe.profession }
+        else
+            local reason, profession
+            recipe, reason, profession = Reader.read(self.platform, item)
+            cached = { recipe, reason, profession }
+            fresh = true
+            -- Only a complete read is kept: the name and the bind are in.
+            if recipe and recipe.name and recipe.transferable ~= nil then
+                cache.rememberRecipe(self.core, item, recipe)
+            end
+        end
         self.metadata[item] = cached
     end
-    return cached[1], cached[2], cached[3]
+    return cached[1], cached[2], cached[3], fresh
 end
 
 function Exchange:itemChanged(item)
