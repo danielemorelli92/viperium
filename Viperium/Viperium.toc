@@ -106,6 +106,7 @@ ActivityReader.lua
 QuestZones.lua
 ProfessionAdvice.lua
 ProfessionRoutes.lua
+RecipeSources.lua
 DungeonLoot.lua
 DungeonLootModel.lua
 RewardEvidence.lua

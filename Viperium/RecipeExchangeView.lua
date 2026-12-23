@@ -1,6 +1,6 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
-local Model, Catalog = addon.RecipeExchangeModel, addon.NameCatalog
+local Model, Catalog, Sources = addon.RecipeExchangeModel, addon.NameCatalog, addon.RecipeSources
 local colors, sizes = Theme.colors, Theme.sizes
 local View = {}
 View.__index = View
@@ -21,6 +21,21 @@ local tabs = {
 local durations = { 7, 14, 30, 60, 90, 0 }
 local defaultDuration = 2
 local maxRows, sideWidth = 14, 250
+local skillWidth, whereWidth = 64, 200
+-- Profession ranks: the highest skill a recipe of each group asks for.
+local tierCaps = { 75, 150, 225, 300 }
+
+local function tierOf(skill)
+    if not skill then
+        return #tierCaps
+    end
+    for tier, cap in ipairs(tierCaps) do
+        if skill <= cap then
+            return tier
+        end
+    end
+    return #tierCaps
+end
 
 local function nameOf(recipe)
     return recipe.name and Widgets.display(recipe.name) or L.pickerUnknownItem
@@ -38,6 +53,9 @@ function View.new(core, parent, heading, openProfile)
         page = 1,
         rows = {},
         capacity = 6,
+        expanded = {},
+        -- Lowest skill first until a column caption is clicked.
+        sort = { field = "skill", descending = false },
     }, View)
     if openProfile then
         -- The artisan profile button of the Artigianato tab strip.
@@ -108,19 +126,39 @@ function View:buildTable(pane)
     local header = Theme.tableHeader(list)
     header:SetPoint("TOPLEFT", 1, -1)
     header:SetPoint("TOPRIGHT", -1, -1)
-    local function column(caption, width)
-        local label = Theme.text(header, "label", colors.muted)
-        label:SetText(caption)
+    local function sortable(field, caption, width)
+        local control = Theme.sortCaption(header, caption, function()
+            local sort = self.sort
+            if sort and sort.field == field then
+                sort.descending = not sort.descending
+            else
+                self.sort = { field = field, descending = false }
+            end
+            self.page = 1
+            self:refresh()
+        end)
         if width then
-            label:SetWidth(width)
+            control:SetWidth(width)
         end
-        return label
+        return control
     end
+    -- The action column fits the widest caption its buttons can show.
+    local probe = Theme.text(header, "body", colors.text)
+    local actionWidth = 96
+    for _, caption in ipairs({ L.recipeCreateWish, L.recipeAskIt, L.recipeCancel }) do
+        probe:SetText(caption)
+        actionWidth = math.max(actionWidth, math.ceil(Theme.textWidth(probe, 7)) + 28)
+    end
+    probe:Hide()
+    self.actionWidth = actionWidth
+    local action = Theme.text(header, "label", colors.muted)
+    action:SetText(L.recipeColumnAction)
+    action:SetWidth(actionWidth)
     self.columns = {
-        name = column(L.recipeColumnRecipe),
-        skill = column(L.recipeColumnSkill, 56),
-        where = column(L.recipeColumnWhere, 180),
-        action = column(L.recipeColumnAction, 96),
+        name = sortable("name", L.recipeColumnRecipe),
+        skill = sortable("skill", L.recipeColumnSkill, skillWidth),
+        where = sortable("where", L.recipeColumnWhere, whereWidth),
+        action = action,
     }
     self.columns.name:SetPoint("LEFT", 12, 0)
     self.columns.action:SetPoint("RIGHT", -12, 0)
@@ -128,35 +166,37 @@ function View:buildTable(pane)
     self.columns.skill:SetPoint("RIGHT", self.columns.where, "LEFT", -8, 0)
     self.header = header
     for index = 1, maxRows do
-        local row = Theme.tableRow(list, function()
+        local function pick()
             local entry = self.visible[index]
-            if entry then
+            if entry and entry.tier then
+                self:toggleTier(entry.tier)
+            elseif entry then
                 self:open(entry.recipe.item, entry.owner, entry.row, self.mode == "missing")
             end
-        end)
+        end
+        local row = Theme.tableRow(list, pick)
         row:SetPoint("TOPLEFT", header, "BOTTOMLEFT", 0, -(index - 1) * sizes.row)
         row:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT", 0, -(index - 1) * sizes.row)
         row.slot = Theme.itemSlot(row, 22)
         row.slot:SetPoint("LEFT", 10, 0)
-        row.slot:SetScript("OnClick", function()
-            local entry = self.visible[index]
-            if entry then
-                self:open(entry.recipe.item, entry.owner, entry.row, self.mode == "missing")
-            end
-        end)
+        row.slot:SetScript("OnClick", pick)
+        -- Rank group rows: an arrow instead of the item.
+        row.chevron = Theme.icon(row, "down", 14, colors.gold)
+        row.chevron:SetPoint("LEFT", 14, 0)
+        row.chevron:Hide()
         row.name = Theme.text(row, "body", colors.text)
         row.name:SetPoint("LEFT", 40, 0)
         row.name:SetWordWrap(false)
-        row.action = Theme.actionButton(row, "secondary", "", 96, function()
+        row.action = Theme.actionButton(row, "secondary", "", actionWidth, function()
             self:act(self.visible[index])
         end, 28)
         row.action:SetPoint("RIGHT", -12, 0)
         row.where = Theme.text(row, "meta", colors.secondary)
-        row.where:SetWidth(180)
-        row.where:SetPoint("RIGHT", -116, 0)
+        row.where:SetWidth(whereWidth)
+        row.where:SetPoint("RIGHT", -(actionWidth + 20), 0)
         row.where:SetWordWrap(false)
         row.skill = Theme.text(row, "body", colors.text)
-        row.skill:SetWidth(56)
+        row.skill:SetWidth(skillWidth)
         row.skill:SetPoint("RIGHT", row.where, "LEFT", -8, 0)
         row.name:SetPoint("RIGHT", row.skill, "LEFT", -8, 0)
         row:SetFontString(row.name)
@@ -269,7 +309,7 @@ function View:layout(width, height)
         row.skill:SetShown(width >= 480)
         row.skill:ClearAllPoints()
         if narrow then
-            row.skill:SetPoint("RIGHT", -116, 0)
+            row.skill:SetPoint("RIGHT", -(self.actionWidth + 20), 0)
         else
             row.skill:SetPoint("RIGHT", row.where, "LEFT", -8, 0)
         end
@@ -279,6 +319,21 @@ function View:layout(width, height)
         self.columns.skill:SetPoint("RIGHT", self.columns.action, "LEFT", -8, 0)
     else
         self.columns.skill:SetPoint("RIGHT", self.columns.where, "LEFT", -8, 0)
+    end
+end
+
+-- "Dove trovarla" takes up to two fifths of what the fixed columns leave,
+-- so the recipe names keep room when the detail card narrows the list.
+function View:fitColumns(listWidth)
+    local free = listWidth - 24 - 40 - skillWidth - self.actionWidth - 24
+    local width = math.floor(math.max(120, math.min(whereWidth, free * 0.4)))
+    if width == self.whereWidth then
+        return
+    end
+    self.whereWidth = width
+    self.columns.where:SetWidth(width)
+    for _, row in ipairs(self.rows) do
+        row.where:SetWidth(width)
     end
 end
 
@@ -344,6 +399,10 @@ local function whereText(entry, missing)
         elseif entry.wish then
             return L.recipeYouWant, Theme.chipStyles.gold[3]
         end
+        local source = Sources.text(Sources.of(entry.recipe))
+        if source then
+            return source, colors.secondary
+        end
         return L.recipeNoOffer, Theme.hex("#F2A08F")
     end
     if entry.row then
@@ -355,6 +414,89 @@ local function whereText(entry, missing)
         return L.recipeRecent, colors.mint
     end
     return "", colors.secondary
+end
+
+-- Sorts a copy of entries by the chosen column; ties keep name, then item.
+local function sorted(entries, sort, missing)
+    if not sort then
+        return entries
+    end
+    local keys, rows = {}, {}
+    for index, entry in ipairs(entries) do
+        rows[index] = entry
+        local recipe = entry.recipe
+        keys[entry] = {
+            name = Catalog.key(recipe.name or ""),
+            skill = recipe.rank or 0,
+            where = sort.field == "where" and Catalog.key((whereText(entry, missing))) or "",
+            item = recipe.item or 0,
+        }
+    end
+    local field, descending = sort.field, sort.descending
+    table.sort(rows, function(a, b)
+        local left, right = keys[a], keys[b]
+        if left[field] ~= right[field] then
+            if descending then
+                return left[field] > right[field]
+            end
+            return left[field] < right[field]
+        elseif left.name ~= right.name then
+            return left.name < right.name
+        end
+        return left.item < right.item
+    end)
+    return rows
+end
+
+function View:toggleTier(tier)
+    local open = self.expanded[self.profession or 0] or {}
+    self.expanded[self.profession or 0] = open
+    open[tier] = not self:tierOpen(tier)
+    self:refresh()
+end
+
+-- The group of the character's own rank starts open, the others closed.
+-- With nothing missing there, the next group up opens instead.
+function View:tierOpen(tier)
+    local open = self.expanded[self.profession or 0]
+    if open and open[tier] ~= nil then
+        return open[tier]
+    end
+    return tier == self.defaultTier
+end
+
+-- The missing recipes under one row per profession rank. A search opens
+-- every group with a match.
+function View:grouped(entries, searching)
+    local byTier = {}
+    for _, entry in ipairs(entries) do
+        local tier = tierOf(entry.recipe.rank)
+        byTier[tier] = byTier[tier] or {}
+        table.insert(byTier[tier], entry)
+    end
+    local skill = self.skill
+    local own = skill and tierOf(skill.maximum or skill.rank) or 1
+    self.defaultTier = nil
+    for tier = own, #tierCaps do
+        if byTier[tier] then
+            self.defaultTier = tier
+            break
+        end
+    end
+    local rows = {}
+    for tier = 1, #tierCaps do
+        local members = byTier[tier]
+        if members then
+            local open = searching or self:tierOpen(tier)
+            rows[#rows + 1] = { tier = tier, count = #members, open = open }
+            if open then
+                for _, entry in ipairs(members) do
+                    rows[#rows + 1] = entry
+                end
+            end
+        end
+    end
+    return rows
 end
 
 function View:refreshList(at)
@@ -370,22 +512,45 @@ function View:refreshList(at)
         entries, status = {}, nil
     end
     local query = Catalog.key(self.search:GetText())
-    if query ~= "" then
-        local cache = self.filtered
-        if not cache or cache.source ~= entries or cache.query ~= query then
-            local filtered = {}
+    local sort = self.sort
+    local cache = self.filtered
+    if
+        not cache
+        or cache.source ~= entries
+        or cache.query ~= query
+        or cache.sort ~= sort
+        or (sort and cache.descending ~= sort.descending)
+    then
+        local filtered = entries
+        if query ~= "" then
+            filtered = {}
             for _, entry in ipairs(entries) do
                 if Catalog.key(entry.recipe.name):find(query, 1, true) then
                     filtered[#filtered + 1] = entry
                 end
             end
-            cache = { source = entries, query = query, rows = filtered }
-            self.filtered = cache
         end
-        entries = cache.rows
+        cache = {
+            source = entries,
+            query = query,
+            sort = sort,
+            descending = sort and sort.descending,
+            rows = sorted(filtered, sort, missing),
+        }
+        self.filtered = cache
     end
+    entries = cache.rows
+    for field, control in pairs(self.columns) do
+        if control.arrow then
+            Theme.setSortCaption(
+                control,
+                sort and sort.field == field and (sort.descending and "desc" or "asc") or nil
+            )
+        end
+    end
+    local shown = missing and #entries > 0 and self:grouped(entries, query ~= "") or entries
     local pageSize = self.capacity
-    local pages = math.max(1, math.ceil(#entries / pageSize))
+    local pages = math.max(1, math.ceil(#shown / pageSize))
     self.page = math.max(1, math.min(self.page, pages))
     self.visible = {}
     local message = (#entries == 0 and query ~= "" and (not status or status == "recipeEmpty"))
@@ -396,38 +561,17 @@ function View:refreshList(at)
     self.body:SetShown(#entries == 0)
     local selected = self.selection and self.selection.item
     for index, row in ipairs(self.rows) do
-        local entry = index <= pageSize and entries[(self.page - 1) * pageSize + index]
-        local action
+        local entry = index <= pageSize and shown[(self.page - 1) * pageSize + index]
         row:SetShown(not not entry)
         if entry then
             self.visible[index] = entry
-            local color = Theme.setItemSlot(row.slot, entry.recipe.item)
-            local recipe = entry.recipe
-            row:SetText(nameOf(recipe))
-            Theme.setText(row.name, nameOf(recipe))
-            row.name:SetTextColor(unpack(color))
-            Theme.setText(row.skill, recipe.rank and tostring(recipe.rank) or "")
-            local where, tone = whereText(entry, missing)
-            Theme.setText(row.where, where)
-            row.where:SetTextColor(unpack(tone))
-            local primary
-            if missing then
-                if not entry.location and entry.offer then
-                    action, primary = L.recipeAskIt, true
-                elseif entry.wish then
-                    action = L.recipeCancel
-                elseif not entry.location and entry.recipe.transferable ~= false then
-                    action = L.recipeCreateWish
-                end
-            end
-            row.action:SetShown(action ~= nil)
-            if action then
-                row.action:SetText(action)
-                Theme.setText(row.action.label, action)
-                Theme.styleButton(row.action, primary and "primary" or "secondary")
+            if entry.tier then
+                View.fillTier(row, entry)
+            else
+                View.fillRecipe(row, entry, missing)
             end
             Theme.stripeRow(row, index)
-            Theme.markRow(row, selected ~= nil and recipe.item == selected)
+            Theme.markRow(row, selected ~= nil and not entry.tier and entry.recipe.item == selected)
         end
     end
     -- The missing checklist keeps its status line even with rows.
@@ -438,6 +582,62 @@ function View:refreshList(at)
     self.previous:SetEnabled(self.page > 1)
     self.next:SetEnabled(self.page < pages)
     Theme.setText(self.pageLabel, ("%d / %d"):format(self.page, pages))
+end
+
+function View.fillTier(row, entry)
+    local tier = entry.tier
+    local caption = L.recipeTierGroup:format(
+        L.recipeTiers[tier],
+        tier == 1 and 1 or tierCaps[tier - 1] + 1,
+        tierCaps[tier]
+    )
+    row.slot:Hide()
+    row.chevron:Show()
+    -- The group caption runs over the empty skill column.
+    row.name:SetPoint("RIGHT", row.where, "LEFT", -8, 0)
+    -- Open groups point down, closed ones right.
+    Theme.setIcon(row.chevron, entry.open and "down" or "right", colors.gold)
+    row:SetText(caption)
+    Theme.setText(row.name, caption)
+    row.name:SetTextColor(unpack(colors.goldTitle))
+    Theme.setText(row.skill, "")
+    Theme.setText(
+        row.where,
+        entry.count == 1 and L.recipeTierCountOne or L.recipeTierCount:format(entry.count)
+    )
+    row.where:SetTextColor(unpack(colors.muted))
+    row.action:Hide()
+end
+
+function View.fillRecipe(row, entry, missing)
+    row.slot:Show()
+    row.chevron:Hide()
+    row.name:SetPoint("RIGHT", row.skill, "LEFT", -8, 0)
+    local color = Theme.setItemSlot(row.slot, entry.recipe.item)
+    local recipe = entry.recipe
+    row:SetText(nameOf(recipe))
+    Theme.setText(row.name, nameOf(recipe))
+    row.name:SetTextColor(unpack(color))
+    Theme.setText(row.skill, recipe.rank and tostring(recipe.rank) or "")
+    local where, tone = whereText(entry, missing)
+    Theme.setText(row.where, where)
+    row.where:SetTextColor(unpack(tone))
+    local action, primary
+    if missing then
+        if not entry.location and entry.offer then
+            action, primary = L.recipeAskIt, true
+        elseif entry.wish then
+            action = L.recipeCancel
+        elseif not entry.location and entry.recipe.transferable ~= false then
+            action = L.recipeCreateWish
+        end
+    end
+    row.action:SetShown(action ~= nil)
+    if action then
+        row.action:SetText(action)
+        Theme.setText(row.action.label, action)
+        Theme.styleButton(row.action, primary and "primary" or "secondary")
+    end
 end
 
 function View:refreshDetail(at)
@@ -467,6 +667,10 @@ function View:refreshDetail(at)
     end
     Theme.setText(self.detailMeta, table.concat(meta, " · "))
     local lines = {}
+    local source = Sources.text(Sources.of(recipe))
+    if source then
+        lines[#lines + 1] = source
+    end
     if recipe.restricted then
         lines[#lines + 1] = L.recipeRestricted
     end
@@ -613,6 +817,7 @@ function View:refresh()
     local listShown = ready and (not detail or side)
     self.list:SetShown(listShown or not ready)
     self.list:SetPoint("BOTTOMRIGHT", side and -(sideWidth + sizes.gap) or 0, 22)
+    self:fitColumns((self.pane:GetWidth() or 600) - (side and sideWidth + sizes.gap or 0))
     self.side:SetWidth(side and sideWidth or (self.pane:GetWidth() or 600))
     self.side:SetShown(detail)
     self.back:SetShown(detail and not side)

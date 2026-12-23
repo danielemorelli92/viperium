@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- A recipe you loot is announced only when another guild member could learn it (someone with that profession, by the profiles the addon shares). The notice names the recipe: "Hai trovato <ricetta>. Apri Scambio ricette per vedere se qualcuno può essere interessato." Members who do not run the addon are not counted, because the addon cannot see their professions.
+- Artigianato › Ricette: click a column caption (Ricetta, Abilità, Dove trovarla) to sort the list by it, click again to reverse; an arrow marks the sorted column. The list starts by skill, lowest first.
+- Ricette mancanti are grouped by profession rank (Apprentice, Journeyman, Expert, Artisan) under rows you click to open or close. Your own rank's group starts open; sorting applies inside each group, and a search opens every group with a match.
+- "Cerca in gilda" is no longer cut off: the action column fits its buttons, and "Dove trovarla" narrows when the detail card is open so recipe names keep their room.
+- "Dove trovarla" and the detail say where a recipe no one offers comes from when the addon knows it: the boss and dungeon that drop it, or the vendor or quest of a leveling route.
+
 ## 3.2.3
 
 - Diagnostica › Log tecnico no longer records "L'accesso ai dati condivisi è stato sospeso" when the client briefly reports no guild (loading screens, zoning, reloads); only a real loss of access is logged.
