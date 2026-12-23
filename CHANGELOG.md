@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Progressione › Reputazioni: each reputation has a "Ricompense" tab with all its rewards by standing, a "Per me"/"Tutte" filter by class and professions, and the chosen reward in detail (points left, level versions, vendor, stats). The reward lists were checked again: The Defilers, Warsong Outriders, Darkspear Raiders, Frostwolf Clan, Nightclaw Druids, Cenarion Circle, Argent Dawn, Thorium Brotherhood, The Watchers and Guardians of Hyjal were incomplete. Rewards no source confirms are listed in docs/FOREVER-REPUTATIONS.md.
+
 ## 3.2.2
 
 - Defense is valued from what a point does on Forever, checked in game: 0.04% miss, dodge, parry, block and crit taken per point, each tank valuing only what it can use. For a Bear a point of defense is now worth about as much as a point of dodge rating, plus the crit reduction.

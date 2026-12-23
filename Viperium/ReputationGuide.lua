@@ -20,7 +20,10 @@ Guide.floors = floors
 --               camp or entrance.
 --   initial     the starting standing when it is not Neutral.
 --   rewards     `rank` is the reaction that unlocks the item; `skill` and
---               `need` its profession; `level` the level to use it.
+--               `need` its profession; `level` the level to use it;
+--               `versions` the same reward at several levels, best first, as
+--               { level, item } (`item` is the best); `npc` its vendor when
+--               it is not the faction's; `minor` a consumable.
 -- The Italian texts of the steps are L.reputationGuide[id].steps, same order.
 local alchemy, blacksmithing, cooking, enchanting, engineering = 171, 164, 185, 333, 202
 local firstAid, leatherworking, tailoring = 129, 165, 197
@@ -176,12 +179,72 @@ local factions = {
             { level = 10, gain = 35 },
         },
         rewards = {
-            { rank = 5, item = 21568 },
-            { rank = 5, item = 21566 },
-            { rank = 6, item = 20429 },
-            { rank = 6, item = 20426 },
-            { rank = 6, item = 20442 },
-            { rank = 7, item = 20437 },
+            { rank = 5, item = 21567, versions = { { 40, 21567 }, { 20, 21568 } } },
+            { rank = 5, item = 21565, versions = { { 40, 21565 }, { 20, 21566 } } },
+            {
+                rank = 5,
+                item = 19060,
+                minor = true,
+                versions = { { 45, 19060 }, { 35, 19061 }, { 25, 19062 } },
+            },
+            { rank = 5, item = 19066, minor = true, skill = firstAid, need = 225, level = 45 },
+            { rank = 5, item = 19067, minor = true, skill = firstAid, need = 175, level = 35 },
+            { rank = 5, item = 19068, minor = true, skill = firstAid, need = 125, level = 25 },
+            { rank = 5, item = 17349, level = 35, minor = true },
+            { rank = 5, item = 17352, level = 35, minor = true },
+            { rank = 6, item = 17348, level = 45, minor = true },
+            { rank = 6, item = 17351, level = 45, minor = true },
+            {
+                rank = 6,
+                item = 19526,
+                versions = { { 58, 19526 }, { 48, 19527 }, { 38, 19528 }, { 28, 19529 }, { 18, 20427 } },
+            },
+            {
+                rank = 6,
+                item = 19518,
+                versions = { { 58, 19518 }, { 48, 19519 }, { 38, 19520 }, { 28, 19521 }, { 18, 20426 } },
+            },
+            {
+                rank = 6,
+                item = 19510,
+                versions = { { 58, 19510 }, { 48, 19511 }, { 38, 19512 }, { 28, 19513 }, { 18, 20429 } },
+            },
+            {
+                rank = 6,
+                item = 19534,
+                versions = { { 58, 19534 }, { 48, 19535 }, { 38, 19536 }, { 28, 19537 }, { 18, 20442 } },
+            },
+            {
+                rank = 7,
+                item = 19542,
+                versions = { { 58, 19542 }, { 48, 19543 }, { 38, 19544 }, { 28, 19545 }, { 18, 20441 } },
+            },
+            {
+                rank = 7,
+                item = 19550,
+                versions = { { 58, 19550 }, { 48, 19551 }, { 38, 19552 }, { 28, 19553 }, { 18, 20430 } },
+            },
+            {
+                rank = 7,
+                item = 19558,
+                versions = { { 58, 19558 }, { 48, 19559 }, { 38, 19560 }, { 28, 19561 }, { 18, 20437 } },
+            },
+            {
+                rank = 7,
+                item = 19566,
+                versions = { { 58, 19566 }, { 48, 19567 }, { 38, 19568 }, { 28, 19569 }, { 18, 20425 } },
+            },
+            { rank = 8, item = 19578, versions = { { 60, 19578 }, { 50, 19580 }, { 40, 19581 } } },
+            { rank = 8, item = 19582, versions = { { 60, 19582 }, { 50, 19583 }, { 40, 19584 } } },
+            { rank = 8, item = 19587, versions = { { 60, 19587 }, { 50, 19589 }, { 40, 19590 } } },
+            { rank = 8, item = 19595, versions = { { 60, 19595 }, { 50, 19596 }, { 40, 19597 } } },
+            { rank = 8, item = 22651, level = 60 },
+            { rank = 8, item = 22676, level = 60 },
+            { rank = 8, item = 22673, level = 60 },
+            { rank = 8, item = 22740, level = 60 },
+            { rank = 8, item = 22741, level = 60 },
+            { rank = 8, item = 22747, level = 60 },
+            { rank = 8, item = 19505 },
         },
     },
     {
@@ -196,7 +259,93 @@ local factions = {
             { level = 20, gain = 100 },
         },
         rewards = {
-            { rank = 5, item = 20120 },
+            {
+                rank = 5,
+                item = 20072,
+                versions = { { 58, 20072 }, { 48, 21115 }, { 38, 21116 }, { 28, 21120 } },
+            },
+            {
+                rank = 5,
+                item = 20222,
+                minor = true,
+                versions = { { 45, 20222 }, { 35, 20224 }, { 25, 20223 } },
+            },
+            { rank = 5, item = 20234, minor = true, skill = firstAid, need = 225, level = 45 },
+            { rank = 5, item = 20232, minor = true, skill = firstAid, need = 175, level = 35 },
+            { rank = 5, item = 20235, minor = true, skill = firstAid, need = 125, level = 25 },
+            { rank = 5, item = 17349, level = 35, minor = true },
+            { rank = 5, item = 17352, level = 35, minor = true },
+            { rank = 6, item = 17348, level = 45, minor = true },
+            { rank = 6, item = 17351, level = 45, minor = true },
+            {
+                rank = 6,
+                item = 20150,
+                versions = { { 58, 20150 }, { 48, 20151 }, { 40, 20153 }, { 28, 20152 } },
+            },
+            {
+                rank = 6,
+                item = 20195,
+                versions = { { 58, 20195 }, { 48, 20196 }, { 40, 20198 }, { 28, 20197 } },
+            },
+            {
+                rank = 6,
+                item = 20163,
+                versions = { { 58, 20163 }, { 48, 20165 }, { 38, 20166 }, { 28, 20164 } },
+            },
+            {
+                rank = 6,
+                item = 20190,
+                versions = { { 58, 20190 }, { 48, 20193 }, { 38, 20192 }, { 28, 20191 } },
+            },
+            {
+                rank = 6,
+                item = 20171,
+                versions = { { 58, 20171 }, { 48, 20174 }, { 38, 20173 }, { 28, 20172 } },
+            },
+            {
+                rank = 6,
+                item = 20204,
+                versions = { { 58, 20204 }, { 48, 20205 }, { 40, 20206 }, { 28, 20207 } },
+            },
+            {
+                rank = 7,
+                item = 20154,
+                versions = { { 58, 20154 }, { 48, 20155 }, { 40, 20156 }, { 28, 20157 } },
+            },
+            {
+                rank = 7,
+                item = 20199,
+                versions = { { 58, 20199 }, { 48, 20202 }, { 40, 20200 }, { 28, 20201 } },
+            },
+            {
+                rank = 7,
+                item = 20159,
+                versions = { { 58, 20159 }, { 48, 20160 }, { 38, 20161 }, { 28, 20162 } },
+            },
+            {
+                rank = 7,
+                item = 20186,
+                versions = { { 58, 20186 }, { 48, 20189 }, { 38, 20187 }, { 28, 20188 } },
+            },
+            {
+                rank = 7,
+                item = 20167,
+                versions = { { 58, 20167 }, { 48, 20170 }, { 38, 20168 }, { 28, 20169 } },
+            },
+            {
+                rank = 7,
+                item = 20208,
+                versions = { { 58, 20208 }, { 48, 20211 }, { 40, 20209 }, { 28, 20210 } },
+            },
+            { rank = 8, item = 20068, level = 60 },
+            { rank = 8, item = 20158, level = 60 },
+            { rank = 8, item = 20203, level = 60 },
+            { rank = 8, item = 20176, level = 60 },
+            { rank = 8, item = 20194, level = 60 },
+            { rank = 8, item = 20175, level = 60 },
+            { rank = 8, item = 20212, level = 60 },
+            { rank = 8, item = 20220, level = 60 },
+            { rank = 8, item = 20214, level = 60 },
             { rank = 8, item = 20131, level = 60 },
         },
     },
@@ -212,16 +361,72 @@ local factions = {
             { npc = "Horde Warbringer", level = 30, gain = 100 },
         },
         rewards = {
-            { rank = 5, item = 272061 },
-            { rank = 5, item = 272060 },
-            { rank = 6, item = 272078 },
-            { rank = 6, item = 272071 },
-            { rank = 6, item = 272067 },
-            { rank = 6, item = 272075 },
-            { rank = 7, item = 272090 },
-            { rank = 7, item = 272086 },
-            { rank = 7, item = 272094 },
-            { rank = 7, item = 272082 },
+            { rank = 5, item = 272061, versions = { { 48, 272061 }, { 33, 272059 } } },
+            { rank = 5, item = 272060, versions = { { 48, 272060 }, { 33, 272062 } } },
+            {
+                rank = 5,
+                item = 272055,
+                minor = true,
+                versions = { { 45, 272055 }, { 35, 272054 }, { 25, 272053 } },
+            },
+            { rank = 5, item = 272058, minor = true, skill = firstAid, need = 225, level = 45 },
+            { rank = 5, item = 272057, minor = true, skill = firstAid, need = 175, level = 35 },
+            { rank = 5, item = 272056, minor = true, skill = firstAid, need = 125, level = 25 },
+            { rank = 5, item = 17349, level = 35, minor = true },
+            { rank = 5, item = 17352, level = 35, minor = true },
+            { rank = 6, item = 17348, level = 45, minor = true },
+            { rank = 6, item = 17351, level = 45, minor = true },
+            {
+                rank = 6,
+                item = 272063,
+                versions = { { 58, 272063 }, { 48, 272076 }, { 38, 272077 }, { 28, 272078 } },
+            },
+            {
+                rank = 6,
+                item = 272068,
+                versions = { { 58, 272068 }, { 48, 272069 }, { 38, 272070 }, { 28, 272071 } },
+            },
+            {
+                rank = 6,
+                item = 272064,
+                versions = { { 58, 272064 }, { 48, 272065 }, { 38, 272066 }, { 28, 272067 } },
+            },
+            {
+                rank = 6,
+                item = 272072,
+                versions = { { 58, 272072 }, { 48, 272073 }, { 38, 272074 }, { 28, 272075 } },
+            },
+            {
+                rank = 7,
+                item = 272087,
+                versions = { { 58, 272087 }, { 48, 272088 }, { 38, 272089 }, { 28, 272090 } },
+            },
+            {
+                rank = 7,
+                item = 272083,
+                versions = { { 58, 272083 }, { 48, 272084 }, { 38, 272085 }, { 28, 272086 } },
+            },
+            {
+                rank = 7,
+                item = 272091,
+                versions = { { 58, 272091 }, { 48, 272092 }, { 38, 272093 }, { 28, 272094 } },
+            },
+            {
+                rank = 7,
+                item = 272079,
+                versions = { { 58, 272079 }, { 48, 272080 }, { 38, 272081 }, { 28, 272082 } },
+            },
+            { rank = 8, item = 272097, versions = { { 60, 272097 }, { 50, 272098 } } },
+            { rank = 8, item = 272099, versions = { { 60, 272099 }, { 50, 272100 } } },
+            { rank = 8, item = 272101, versions = { { 60, 272101 }, { 50, 272102 } } },
+            { rank = 8, item = 272095, versions = { { 60, 272095 }, { 50, 272096 } } },
+            { rank = 8, item = 272103, level = 60 },
+            { rank = 8, item = 272105, level = 60 },
+            { rank = 8, item = 272104, level = 60 },
+            { rank = 8, item = 272106, level = 60 },
+            { rank = 8, item = 272958, level = 60 },
+            { rank = 8, item = 272107, level = 60 },
+            { rank = 8, item = 272108, level = 60 },
             { rank = 8, item = 276502 },
         },
     },
@@ -234,12 +439,42 @@ local factions = {
         vendor = { npc = "Jekyll Flandring", map = 1416, x = 62.8, y = 59.4 },
         steps = { { level = 51 } },
         rewards = {
-            { rank = 6, item = 19301, level = 51 },
+            { rank = 5, item = 19031 },
+            { rank = 5, item = 19318, level = 55, minor = true },
+            { rank = 5, item = 19307, minor = true, skill = firstAid, need = 225 },
+            { rank = 5, item = 17349, level = 35, minor = true },
+            { rank = 5, item = 17352, level = 35, minor = true },
+            { rank = 6, item = 17348, level = 45, minor = true },
+            { rank = 6, item = 17351, level = 45, minor = true },
+            { rank = 6, item = 19083, level = 55 },
+            { rank = 6, item = 19085, level = 55 },
+            { rank = 6, item = 19087, level = 55 },
+            { rank = 6, item = 19088, level = 55 },
+            { rank = 6, item = 19089, level = 55 },
+            { rank = 6, item = 19090, level = 55 },
+            { rank = 6, item = 19095, level = 55 },
+            { rank = 6, item = 19096, level = 55 },
+            { rank = 6, item = 19316, level = 51, minor = true },
+            { rank = 6, item = 19317, level = 51, minor = true },
+            { rank = 6, item = 19301, level = 51, minor = true },
+            { rank = 7, item = 19099, level = 60 },
+            { rank = 7, item = 19103, level = 60 },
+            { rank = 7, item = 19101, level = 60 },
+            { rank = 7, item = 19319, level = 55 },
+            { rank = 7, item = 19320, level = 55 },
             { rank = 7, item = 19046 },
-            { rank = 8, item = 19029 },
-            { rank = 8, item = 19325 },
-            { rank = 8, item = 19323 },
-            { rank = 8, item = 19321 },
+            { rank = 8, item = 19029, level = 60 },
+            { rank = 8, item = 19325, level = 60 },
+            { rank = 8, item = 21563, level = 60 },
+            { rank = 8, item = 19323, level = 60 },
+            { rank = 8, item = 19324, level = 60 },
+            { rank = 8, item = 19321, level = 60 },
+            { rank = 8, item = 19308, level = 60 },
+            { rank = 8, item = 19309, level = 60 },
+            { rank = 8, item = 19310, level = 60 },
+            { rank = 8, item = 19311, level = 60 },
+            { rank = 8, item = 19312, level = 60 },
+            { rank = 8, item = 19315, level = 60 },
         },
     },
     {
@@ -286,22 +521,22 @@ local factions = {
             { npc = "Salfa", map = 1452, x = 27.8, y = 34.6, level = 50, gain = 50 },
         },
         rewards = {
-            { rank = 5, item = 13484, skill = alchemy },
-            { rank = 5, item = 22392, skill = enchanting },
-            { rank = 5, item = 15742, skill = leatherworking },
-            { rank = 5, item = 20254, skill = leatherworking },
-            { rank = 6, item = 19445, skill = enchanting },
-            { rank = 6, item = 19326, skill = leatherworking },
-            { rank = 6, item = 19215, skill = tailoring },
-            { rank = 6, item = 19202, skill = leatherworking },
-            { rank = 6, item = 16768 },
-            { rank = 6, item = 16769 },
-            { rank = 7, item = 19218, skill = tailoring },
-            { rank = 7, item = 19327, skill = leatherworking },
-            { rank = 7, item = 19204, skill = leatherworking },
-            { rank = 7, item = 251469, skill = blacksmithing },
-            { rank = 7, item = 251470, skill = blacksmithing },
-            { rank = 8, item = 21326 },
+            { rank = 5, item = 13484, skill = alchemy, need = 275 },
+            { rank = 5, item = 22392, skill = enchanting, need = 290 },
+            { rank = 5, item = 20253, skill = leatherworking, need = 250 },
+            { rank = 5, item = 20254, skill = leatherworking, need = 260 },
+            { rank = 6, item = 19445, skill = enchanting, need = 290 },
+            { rank = 6, item = 19326, skill = leatherworking, need = 265 },
+            { rank = 6, item = 19215, skill = tailoring, need = 255 },
+            { rank = 6, item = 19202, skill = leatherworking, need = 265 },
+            { rank = 6, item = 16768, npc = "Gorn One Eye" },
+            { rank = 6, item = 16769, npc = "Gorn One Eye" },
+            { rank = 7, item = 19218, skill = tailoring, need = 290 },
+            { rank = 7, item = 19327, skill = leatherworking, need = 295 },
+            { rank = 7, item = 19204, skill = leatherworking, need = 295 },
+            { rank = 7, item = 251469, skill = blacksmithing, need = 300 },
+            { rank = 7, item = 251470, skill = blacksmithing, need = 300 },
+            { rank = 8, item = 21326, npc = "Gorn One Eye" },
         },
     },
     {
@@ -349,12 +584,18 @@ local factions = {
             { rank = 6, item = 17017, skill = tailoring, need = 300 },
             { rank = 6, item = 19219, skill = tailoring, need = 300 },
             { rank = 6, item = 19448, skill = enchanting, need = 300 },
+            { rank = 6, item = 229008, skill = enchanting, need = 300 },
+            { rank = 6, item = 229009, skill = enchanting, need = 300 },
             { rank = 7, item = 17052, skill = blacksmithing, need = 300 },
             { rank = 7, item = 17053, skill = blacksmithing, need = 300 },
             { rank = 7, item = 19331, skill = leatherworking, need = 300 },
             { rank = 7, item = 19332, skill = leatherworking, need = 300 },
             { rank = 7, item = 19220, skill = tailoring, need = 300 },
             { rank = 7, item = 19449, skill = enchanting, need = 300 },
+            { rank = 7, item = 19207, skill = blacksmithing, need = 300 },
+            { rank = 7, item = 19208, skill = blacksmithing, need = 300 },
+            { rank = 7, item = 19209, skill = blacksmithing, need = 300 },
+            { rank = 7, item = 19333, skill = leatherworking, need = 300 },
             { rank = 8, item = 20040, skill = blacksmithing, need = 300 },
             { rank = 8, item = 19210, skill = blacksmithing, need = 300 },
             { rank = 8, item = 19211, skill = blacksmithing, need = 300 },
@@ -374,7 +615,7 @@ local factions = {
             { level = 55, gain = 25 },
         },
         rewards = {
-            { rank = 5, item = 13724, level = 45 },
+            { rank = 5, item = 13724, level = 45, minor = true },
             { rank = 6, item = 22014 },
             { rank = 6, item = 13482, skill = alchemy, need = 275 },
             { rank = 6, item = 19203, skill = blacksmithing, need = 265 },
@@ -388,6 +629,12 @@ local factions = {
             { rank = 7, item = 19447, skill = enchanting, need = 300 },
             { rank = 7, item = 12698, skill = blacksmithing, need = 265 },
             { rank = 7, item = 18169, level = 55 },
+            { rank = 7, item = 18170, level = 55 },
+            { rank = 7, item = 18171, level = 55 },
+            { rank = 7, item = 18172, level = 55 },
+            { rank = 7, item = 18173, level = 55 },
+            { rank = 7, item = 13810, level = 45, minor = true },
+            { rank = 7, item = 13813, level = 45, minor = true },
             { rank = 8, item = 18182, level = 55 },
         },
     },
@@ -428,18 +675,33 @@ local factions = {
             { map = 1451, level = 55, gain = 1 },
         },
         rewards = {
-            { rank = 5, item = 275580, skill = tailoring, need = 285 },
-            { rank = 5, item = 275583, skill = tailoring, need = 285 },
-            { rank = 5, item = 275598, skill = blacksmithing, need = 285 },
-            { rank = 5, item = 275592, skill = leatherworking, need = 285 },
-            { rank = 6, item = 275581, skill = tailoring, need = 290 },
-            { rank = 6, item = 275584, skill = tailoring, need = 290 },
-            { rank = 6, item = 275582, skill = tailoring, need = 295 },
-            { rank = 6, item = 275585, skill = tailoring, need = 295 },
-            { rank = 6, item = 275599, skill = blacksmithing, need = 290 },
-            { rank = 6, item = 275600, skill = blacksmithing, need = 295 },
-            { rank = 6, item = 275593, skill = leatherworking, need = 290 },
-            { rank = 6, item = 275594, skill = leatherworking, need = 295 },
+            { rank = 5, item = 275580, skill = tailoring, need = 285, npc = "Mishta" },
+            { rank = 5, item = 275583, skill = tailoring, need = 285, npc = "Mishta" },
+            { rank = 5, item = 22310, skill = tailoring, need = 230, npc = "Mishta" },
+            { rank = 5, item = 275598, skill = blacksmithing, need = 285, npc = "Vargus" },
+            { rank = 5, item = 275601, skill = blacksmithing, need = 285, npc = "Vargus" },
+            { rank = 5, item = 275592, skill = leatherworking, need = 285, npc = "Aendel Windspear" },
+            { rank = 5, item = 275586, skill = leatherworking, need = 285, npc = "Aendel Windspear" },
+            { rank = 5, item = 275589, skill = leatherworking, need = 285, npc = "Aendel Windspear" },
+            { rank = 5, item = 275595, skill = leatherworking, need = 285, npc = "Aendel Windspear" },
+            { rank = 5, item = 20732, skill = enchanting, need = 300, npc = "Kania" },
+            { rank = 6, item = 275581, skill = tailoring, need = 290, npc = "Mishta" },
+            { rank = 6, item = 275584, skill = tailoring, need = 290, npc = "Mishta" },
+            { rank = 6, item = 275582, skill = tailoring, need = 295, npc = "Mishta" },
+            { rank = 6, item = 275585, skill = tailoring, need = 295, npc = "Mishta" },
+            { rank = 6, item = 275599, skill = blacksmithing, need = 290, npc = "Vargus" },
+            { rank = 6, item = 275602, skill = blacksmithing, need = 290, npc = "Vargus" },
+            { rank = 6, item = 275600, skill = blacksmithing, need = 295, npc = "Vargus" },
+            { rank = 6, item = 275603, skill = blacksmithing, need = 295, npc = "Vargus" },
+            { rank = 6, item = 275593, skill = leatherworking, need = 290, npc = "Aendel Windspear" },
+            { rank = 6, item = 275587, skill = leatherworking, need = 290, npc = "Aendel Windspear" },
+            { rank = 6, item = 275590, skill = leatherworking, need = 290, npc = "Aendel Windspear" },
+            { rank = 6, item = 275596, skill = leatherworking, need = 290, npc = "Aendel Windspear" },
+            { rank = 6, item = 275594, skill = leatherworking, need = 295, npc = "Aendel Windspear" },
+            { rank = 6, item = 275588, skill = leatherworking, need = 295, npc = "Aendel Windspear" },
+            { rank = 6, item = 275591, skill = leatherworking, need = 295, npc = "Aendel Windspear" },
+            { rank = 6, item = 275597, skill = leatherworking, need = 295, npc = "Aendel Windspear" },
+            { rank = 6, item = 20733, skill = enchanting, need = 300, npc = "Kania" },
         },
     },
     {
@@ -460,6 +722,7 @@ local factions = {
             { rank = 5, item = 274392, skill = enchanting, need = 300 },
             { rank = 5, item = 274395, skill = enchanting, need = 300 },
             { rank = 5, item = 274400, skill = enchanting, need = 300 },
+            { rank = 5, item = 274020 },
             { rank = 7, item = 274379, level = 60 },
             { rank = 8, item = 274025 },
         },
@@ -484,6 +747,7 @@ local factions = {
             { rank = 6, item = 275973, level = 60 },
             { rank = 6, item = 275974, level = 60 },
             { rank = 6, item = 275975, level = 60 },
+            { rank = 6, item = 277153 },
             { rank = 7, item = 275976, level = 60 },
             { rank = 7, item = 275977, level = 60 },
             { rank = 7, item = 275979, level = 60 },
@@ -510,6 +774,54 @@ local factions = {
             { npc = "Vayn Moongaze", map = 2521, x = 63.8, y = 36.0, level = 10, gain = 200 },
         },
         rewards = {
+            { rank = 5, item = 276929, skill = blacksmithing, need = 50 },
+            { rank = 5, item = 276930, skill = blacksmithing, need = 55 },
+            { rank = 5, item = 276931, skill = blacksmithing, need = 50 },
+            { rank = 5, item = 276933, skill = blacksmithing, need = 55 },
+            { rank = 5, item = 276953, skill = blacksmithing, need = 50 },
+            { rank = 5, item = 276954, skill = blacksmithing, need = 55 },
+            { rank = 5, item = 276955, skill = blacksmithing, need = 50 },
+            { rank = 5, item = 276957, skill = blacksmithing, need = 55 },
+            { rank = 5, item = 276935, skill = leatherworking, need = 50 },
+            { rank = 5, item = 276936, skill = leatherworking, need = 55 },
+            { rank = 5, item = 276937, skill = leatherworking, need = 50 },
+            { rank = 5, item = 276939, skill = leatherworking, need = 55 },
+            { rank = 5, item = 276941, skill = leatherworking, need = 50 },
+            { rank = 5, item = 276942, skill = leatherworking, need = 55 },
+            { rank = 5, item = 276943, skill = leatherworking, need = 50 },
+            { rank = 5, item = 276945, skill = leatherworking, need = 55 },
+            { rank = 5, item = 276959, skill = leatherworking, need = 50 },
+            { rank = 5, item = 276960, skill = leatherworking, need = 55 },
+            { rank = 5, item = 276961, skill = leatherworking, need = 50 },
+            { rank = 5, item = 276963, skill = leatherworking, need = 55 },
+            { rank = 5, item = 276965, skill = leatherworking, need = 50 },
+            { rank = 5, item = 276966, skill = leatherworking, need = 55 },
+            { rank = 5, item = 276967, skill = leatherworking, need = 50 },
+            { rank = 5, item = 276969, skill = leatherworking, need = 55 },
+            { rank = 5, item = 276947, skill = tailoring, need = 50 },
+            { rank = 5, item = 276948, skill = tailoring, need = 55 },
+            { rank = 5, item = 276949, skill = tailoring, need = 50 },
+            { rank = 5, item = 276951, skill = tailoring, need = 55 },
+            { rank = 5, item = 276971, skill = tailoring, need = 50 },
+            { rank = 5, item = 276972, skill = tailoring, need = 55 },
+            { rank = 5, item = 276973, skill = tailoring, need = 50 },
+            { rank = 5, item = 276975, skill = tailoring, need = 55 },
+            { rank = 6, item = 276928, skill = blacksmithing, need = 60 },
+            { rank = 6, item = 276932, skill = blacksmithing, need = 60 },
+            { rank = 6, item = 276952, skill = blacksmithing, need = 60 },
+            { rank = 6, item = 276956, skill = blacksmithing, need = 60 },
+            { rank = 6, item = 276934, skill = leatherworking, need = 60 },
+            { rank = 6, item = 276938, skill = leatherworking, need = 60 },
+            { rank = 6, item = 276940, skill = leatherworking, need = 60 },
+            { rank = 6, item = 276944, skill = leatherworking, need = 60 },
+            { rank = 6, item = 276958, skill = leatherworking, need = 60 },
+            { rank = 6, item = 276962, skill = leatherworking, need = 60 },
+            { rank = 6, item = 276964, skill = leatherworking, need = 60 },
+            { rank = 6, item = 276968, skill = leatherworking, need = 60 },
+            { rank = 6, item = 276946, skill = tailoring, need = 60 },
+            { rank = 6, item = 276950, skill = tailoring, need = 60 },
+            { rank = 6, item = 276970, skill = tailoring, need = 60 },
+            { rank = 6, item = 276974, skill = tailoring, need = 60 },
             { rank = 7, item = 280347 },
             { rank = 8, item = 280363, level = 15 },
         },
@@ -531,37 +843,81 @@ local function skillRank(context, skill)
     return addon.isInteger(rank, 1, 65535) and rank or nil
 end
 
+-- The version of a reward for a level: the best one the character can already
+-- use, else the first one it will be able to use. Returns item ID and level.
+function Guide.version(reward, level)
+    local versions = reward.versions
+    if not versions then
+        return reward.item, reward.level
+    end
+    for _, version in ipairs(versions) do
+        if version[1] <= level then
+            return version[2], version[1]
+        end
+    end
+    return versions[#versions][2], versions[#versions][1]
+end
+
 -- "yes" for a reward this character can use now, "later" when only the level
--- or the profession rank is missing, "no" for another profession's recipe.
+-- or the profession rank is missing, "no" for another class or profession.
 function Guide.usable(reward, context)
+    if context.fits and not context.fits(reward) then
+        return "no"
+    end
     if reward.skill then
         local rank = skillRank(context, reward.skill)
         if not rank then
             return "no"
+        elseif rank < (reward.need or 1) then
+            return "later"
         end
-        return rank >= (reward.need or 1) and "yes" or "later"
     end
-    return context.level >= (reward.level or 1) and "yes" or "later"
+    local _, level = Guide.version(reward, context.level)
+    return context.level >= (level or 1) and "yes" or "later"
 end
 
 -- The next reaction above the current one that unlocks something, with the
--- rewards this character can use first.
+-- rewards this character can use first. Consumables are not a goal.
 function Guide.nextRewards(faction, rank, context)
     local target
     for _, reward in ipairs(faction.rewards) do
-        if reward.rank > rank and Guide.usable(reward, context) ~= "no" then
+        if not reward.minor and reward.rank > rank and Guide.usable(reward, context) ~= "no" then
             target = math.min(target or reward.rank, reward.rank)
         end
     end
     local rows = {}
     for _, wanted in ipairs({ "yes", "later" }) do
         for _, reward in ipairs(faction.rewards) do
-            if reward.rank == target and Guide.usable(reward, context) == wanted then
+            if not reward.minor and reward.rank == target and Guide.usable(reward, context) == wanted then
                 rows[#rows + 1] = reward
             end
         end
     end
     return target, rows
+end
+
+-- The rewards by reaction, lowest first, for the character ("mine") or all;
+-- consumables close the list in a section without a rank. Returns the
+-- sections and how many rewards they hold.
+function Guide.rewardSections(faction, context, mine)
+    local sections, minor, total = {}, { rows = {} }, 0
+    for _, reward in ipairs(faction.rewards) do
+        local use = Guide.usable(reward, context)
+        if not mine or use ~= "no" then
+            local section = reward.minor and minor or sections[#sections]
+            if not reward.minor and (not section or section.rank ~= reward.rank) then
+                section = { rank = reward.rank, rows = {} }
+                sections[#sections + 1] = section
+            end
+            local item, level = Guide.version(reward, context.level)
+            section.rows[#section.rows + 1] = { reward = reward, item = item, level = level, use = use }
+            total = total + 1
+        end
+    end
+    if #minor.rows > 0 then
+        sections[#sections + 1] = minor
+    end
+    return sections, total
 end
 
 local function stepState(step, rank, context)
@@ -676,6 +1032,77 @@ function Guide.plan(standings, context)
     return rows
 end
 
+-- Whether the character's class can use an item. Armor and weapon types
+-- answer for most; a trinket names its classes only in the tooltip, kept once
+-- the client has loaded it.
+local allowed = {}
+local function classAllows(platform, item, className)
+    local key = className .. ":" .. item
+    if allowed[key] == nil then
+        local prefix = tostring(platform.api.ITEM_CLASSES_ALLOWED or ""):match("^(.-)%%s")
+        local lines = Guide.tooltip(platform, item)
+        if not lines or #lines < 2 or not prefix or prefix == "" then
+            return true
+        end
+        allowed[key] = true
+        for _, line in ipairs(lines) do
+            if line.left:sub(1, #prefix) == prefix then
+                local names = ", " .. line.left:sub(#prefix + 1) .. ","
+                allowed[key] = names:find(", " .. className .. ",", 1, true) ~= nil
+            end
+        end
+    end
+    return allowed[key]
+end
+
+--- The client's own tooltip of an item as { left, right, color } lines, or
+--- nil while it is not loaded.
+function Guide.tooltip(platform, item)
+    local reader = platform.api.C_TooltipInfo
+    local data = reader and platform:read(reader.GetHyperlink, "item:" .. item)
+    local lines = type(data) == "table" and platform:plain(data.lines)
+    if type(lines) ~= "table" then
+        return nil
+    end
+    local result = {}
+    for index = 1, math.min(#lines, 60) do
+        local line = platform:plain(lines[index])
+        local left = type(line) == "table" and platform:plain(line.leftText)
+        if type(left) == "string" then
+            local right, color = platform:plain(line.rightText), platform:plain(line.leftColor)
+            result[#result + 1] = {
+                left = left,
+                right = type(right) == "string" and right ~= "" and right or nil,
+                color = type(color) == "table" and color or nil,
+            }
+        end
+    end
+    return result
+end
+
+-- Asks the roster at each call: the read is kept for a while and may precede
+-- the first roster.
+local function fitsClass(core)
+    local platform = core.platform
+    return function(reward)
+        local roster = core.roster
+        local member = roster and roster.members and roster.members[core.character]
+        if reward.skill or not (member and member.classID) then
+            return true
+        end
+        local level = addon.isInteger(member.level, 1, 65535) and member.level or 1
+        local item = Guide.version(reward, level)
+        local facts = addon.DungeonCatalogue.itemFacts(platform, item)
+        if not addon.DungeonLootModel.forClass(facts, member.classID, level) then
+            return false
+        elseif not facts or facts.invType ~= "INVTYPE_TRINKET" then
+            return true
+        end
+        local className = platform:read(platform.api.UnitClass, "player")
+        return type(className) ~= "string" or classAllows(platform, item, className)
+    end
+end
+
 --- Reads the player's standings, level, professions and quests.
 -- Session cache of the last read: 19 factions, the professions and the plan
 -- are read again only after a reputation, skill, quest or level event
@@ -729,6 +1156,7 @@ function Guide.readNow(core)
     local context = {
         level = level,
         skills = skills,
+        fits = fitsClass(core),
         completed = function(id)
             return log ~= nil and platform:read(log.IsQuestFlaggedCompleted, id) == true
         end,

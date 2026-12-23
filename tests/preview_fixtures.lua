@@ -186,10 +186,86 @@ local maraudon = {
     [275864] = { "Putridus Wall", "INVTYPE_SHIELD", 4, 6, "Scudi", 3 },
 }
 
+-- The Defilers' rewards, for the Ricompense page of Reputazioni.
+local defilers = {
+    [17348] = { "Major Healing Draught", "", 0, 0, "Consumabili", 1 },
+    [17349] = { "Superior Healing Draught", "", 0, 0, "Consumabili", 1 },
+    [17351] = { "Major Mana Draught", "", 0, 0, "Consumabili", 1 },
+    [17352] = { "Superior Mana Draught", "", 0, 0, "Consumabili", 1 },
+    [20068] = { "Deathguard's Cloak", "INVTYPE_CLOAK", 4, 1, "Stoffa", 4 },
+    [20072] = { "Defiler's Talisman", "INVTYPE_TRINKET", 4, 0, "Varie", 3 },
+    [20131] = { "Battle Tabard of the Defilers", "INVTYPE_TABARD", 4, 0, "Varie", 1 },
+    [20150] = { "Defiler's Chain Girdle", "INVTYPE_WAIST", 4, 3, "Maglia", 3 },
+    [20151] = { "Defiler's Chain Girdle", "INVTYPE_WAIST", 4, 3, "Maglia", 3 },
+    [20152] = { "Defiler's Chain Girdle", "INVTYPE_WAIST", 4, 3, "Maglia", 3 },
+    [20153] = { "Defiler's Chain Girdle", "INVTYPE_WAIST", 4, 3, "Maglia", 3 },
+    [20154] = { "Defiler's Chain Greaves", "INVTYPE_FEET", 4, 3, "Maglia", 3 },
+    [20155] = { "Defiler's Chain Greaves", "INVTYPE_FEET", 4, 3, "Maglia", 3 },
+    [20156] = { "Defiler's Chain Greaves", "INVTYPE_FEET", 4, 3, "Maglia", 3 },
+    [20157] = { "Defiler's Chain Greaves", "INVTYPE_FEET", 4, 3, "Maglia", 3 },
+    [20158] = { "Defiler's Chain Pauldrons", "INVTYPE_SHOULDER", 4, 3, "Maglia", 4 },
+    [20159] = { "Defiler's Cloth Boots", "INVTYPE_FEET", 4, 1, "Stoffa", 3 },
+    [20160] = { "Defiler's Cloth Boots", "INVTYPE_FEET", 4, 1, "Stoffa", 3 },
+    [20161] = { "Defiler's Cloth Boots", "INVTYPE_FEET", 4, 1, "Stoffa", 3 },
+    [20162] = { "Defiler's Cloth Boots", "INVTYPE_FEET", 4, 1, "Stoffa", 3 },
+    [20163] = { "Defiler's Cloth Girdle", "INVTYPE_WAIST", 4, 1, "Stoffa", 3 },
+    [20164] = { "Defiler's Cloth Girdle", "INVTYPE_WAIST", 4, 1, "Stoffa", 3 },
+    [20165] = { "Defiler's Cloth Girdle", "INVTYPE_WAIST", 4, 1, "Stoffa", 3 },
+    [20166] = { "Defiler's Cloth Girdle", "INVTYPE_WAIST", 4, 1, "Stoffa", 3 },
+    [20167] = { "Defiler's Lizardhide Boots", "INVTYPE_FEET", 4, 2, "Cuoio", 3 },
+    [20168] = { "Defiler's Lizardhide Boots", "INVTYPE_FEET", 4, 2, "Cuoio", 3 },
+    [20169] = { "Defiler's Lizardhide Boots", "INVTYPE_FEET", 4, 2, "Cuoio", 3 },
+    [20170] = { "Defiler's Lizardhide Boots", "INVTYPE_FEET", 4, 2, "Cuoio", 3 },
+    [20171] = { "Defiler's Lizardhide Girdle", "INVTYPE_WAIST", 4, 2, "Cuoio", 3 },
+    [20172] = { "Defiler's Lizardhide Girdle", "INVTYPE_WAIST", 4, 2, "Cuoio", 3 },
+    [20173] = { "Defiler's Lizardhide Girdle", "INVTYPE_WAIST", 4, 2, "Cuoio", 3 },
+    [20174] = { "Defiler's Lizardhide Girdle", "INVTYPE_WAIST", 4, 2, "Cuoio", 3 },
+    [20175] = { "Defiler's Lizardhide Shoulders", "INVTYPE_SHOULDER", 4, 2, "Cuoio", 4 },
+    [20176] = { "Defiler's Epaulets", "INVTYPE_SHOULDER", 4, 1, "Stoffa", 4 },
+    [20186] = { "Defiler's Leather Boots", "INVTYPE_FEET", 4, 2, "Cuoio", 3 },
+    [20187] = { "Defiler's Leather Boots", "INVTYPE_FEET", 4, 2, "Cuoio", 3 },
+    [20188] = { "Defiler's Leather Boots", "INVTYPE_FEET", 4, 2, "Cuoio", 3 },
+    [20189] = { "Defiler's Leather Boots", "INVTYPE_FEET", 4, 2, "Cuoio", 3 },
+    [20190] = { "Defiler's Leather Girdle", "INVTYPE_WAIST", 4, 2, "Cuoio", 3 },
+    [20191] = { "Defiler's Leather Girdle", "INVTYPE_WAIST", 4, 2, "Cuoio", 3 },
+    [20192] = { "Defiler's Leather Girdle", "INVTYPE_WAIST", 4, 2, "Cuoio", 3 },
+    [20193] = { "Defiler's Leather Girdle", "INVTYPE_WAIST", 4, 2, "Cuoio", 3 },
+    [20194] = { "Defiler's Leather Shoulders", "INVTYPE_SHOULDER", 4, 2, "Cuoio", 4 },
+    [20195] = { "Defiler's Mail Girdle", "INVTYPE_WAIST", 4, 3, "Maglia", 3 },
+    [20196] = { "Defiler's Mail Girdle", "INVTYPE_WAIST", 4, 3, "Maglia", 3 },
+    [20197] = { "Defiler's Mail Girdle", "INVTYPE_WAIST", 4, 3, "Maglia", 3 },
+    [20198] = { "Defiler's Mail Girdle", "INVTYPE_WAIST", 4, 3, "Maglia", 3 },
+    [20199] = { "Defiler's Mail Greaves", "INVTYPE_FEET", 4, 3, "Maglia", 3 },
+    [20200] = { "Defiler's Mail Greaves", "INVTYPE_FEET", 4, 3, "Maglia", 3 },
+    [20201] = { "Defiler's Mail Greaves", "INVTYPE_FEET", 4, 3, "Maglia", 3 },
+    [20202] = { "Defiler's Mail Greaves", "INVTYPE_FEET", 4, 3, "Maglia", 3 },
+    [20203] = { "Defiler's Mail Pauldrons", "INVTYPE_SHOULDER", 4, 3, "Maglia", 4 },
+    [20204] = { "Defiler's Plate Girdle", "INVTYPE_WAIST", 4, 4, "Piastre", 3 },
+    [20205] = { "Defiler's Plate Girdle", "INVTYPE_WAIST", 4, 4, "Piastre", 3 },
+    [20206] = { "Defiler's Plate Girdle", "INVTYPE_WAIST", 4, 4, "Piastre", 3 },
+    [20207] = { "Defiler's Plate Girdle", "INVTYPE_WAIST", 4, 4, "Piastre", 3 },
+    [20208] = { "Defiler's Plate Greaves", "INVTYPE_FEET", 4, 4, "Piastre", 3 },
+    [20209] = { "Defiler's Plate Greaves", "INVTYPE_FEET", 4, 4, "Piastre", 3 },
+    [20210] = { "Defiler's Plate Greaves", "INVTYPE_FEET", 4, 4, "Piastre", 3 },
+    [20211] = { "Defiler's Plate Greaves", "INVTYPE_FEET", 4, 4, "Piastre", 3 },
+    [20212] = { "Defiler's Plate Spaulders", "INVTYPE_SHOULDER", 4, 4, "Piastre", 4 },
+    [20214] = { "Mindfang", "INVTYPE_WEAPONMAINHAND", 2, 15, "Pugnali", 4 },
+    [20220] = { "Ironbark Staff", "INVTYPE_2HWEAPON", 2, 10, "Bastoni", 4 },
+    [20222] = { "Defiler's Enriched Ration", "", 0, 0, "Consumabili", 1 },
+    [20223] = { "Defiler's Field Ration", "", 0, 0, "Consumabili", 1 },
+    [20224] = { "Defiler's Iron Ration", "", 0, 0, "Consumabili", 1 },
+    [20232] = { "Defiler's Mageweave Bandage", "", 0, 0, "Consumabili", 1 },
+    [20234] = { "Defiler's Runecloth Bandage", "", 0, 0, "Consumabili", 1 },
+    [20235] = { "Defiler's Silk Bandage", "", 0, 0, "Consumabili", 1 },
+    [21115] = { "Defiler's Talisman", "INVTYPE_TRINKET", 4, 0, "Varie", 3 },
+    [21116] = { "Defiler's Talisman", "INVTYPE_TRINKET", 4, 0, "Varie", 3 },
+    [21120] = { "Defiler's Talisman", "INVTYPE_TRINKET", 4, 0, "Varie", 3 },
+}
+
 function Fixtures.item(id)
     local index = id % #slots + 1
     local level = 20 + id % 41
-    local known = maraudon[id]
+    local known = maraudon[id] or defilers[id]
     local item = {
         id = id,
         name = names[index] .. " " .. suffixes[id % #suffixes + 1],
@@ -289,7 +365,25 @@ function Fixtures.items(env, addon)
     env.GetItemCount = env.C_Item.GetItemCount
     env.C_TooltipInfo = {
         GetHyperlink = function(query)
-            return lookup(query) and { lines = { { type = 0 } } }
+            local item = lookup(query)
+            if not item then
+                return nil
+            elseif not defilers[item.id] then
+                return { lines = { { type = 0 } } }
+            end
+            return {
+                lines = {
+                    { type = 0, leftText = item.name },
+                    { type = 0, leftText = "Si vincola all'ottenimento" },
+                    { type = 0, leftText = "+17 Forza" },
+                    { type = 0, leftText = "+10 Tempra" },
+                    {
+                        type = 0,
+                        leftText = "Equip: Migliora la possibilità di colpire dell'1%.",
+                        leftColor = { r = 0.12, g = 1, b = 0 },
+                    },
+                },
+            }
         end,
     }
     env.C_PlayerInfo = {
@@ -714,6 +808,13 @@ function Fixtures.views(ui, client)
     page("progressione-professioni-percorso", "rewardRecipeMaterials", { "Conciatura" })
     page("progressione-reputazioni", "reputations")
     page("progressione-reputazioni-dettaglio", "reputations", { "Argent Dawn" })
+    page("progressione-reputazioni-ricompense", "reputations", { "The Defilers", "Ricompense" })
+    page(
+        "progressione-reputazioni-ricompense-oggetto",
+        "reputations",
+        { "The Defilers", "Ricompense", "Defiler's Talisman" }
+    )
+    page("progressione-reputazioni-ricompense-tutte", "reputations", { "Argent Dawn", "Ricompense", "Tutte" })
     page("progressione-professioni-guidami", "rewardRecipeMaterials", { "Conciatura", "Guidami" })
     page("progressione-professioni-primo-soccorso", "rewardRecipeMaterials", { "Primo soccorso" })
     page("progressione-professioni-pesca-cucina", "rewardRecipeMaterials", { "Pesca e Cucina" })

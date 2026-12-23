@@ -610,3 +610,13 @@ Input: the owner's 3.2.1 diagnostics report (client 1.60.1.71619, level-50 Feral
 
 - Owner's test on 71619: removing the neck 274385 and the ring 274642 (6 defense, no Agility) moved dodge from 22.724% to 22.484%, exactly 0.04% per point; Agility stayed 127 and `GetCombatRating(CR_DEFENSE_SKILL)` stayed 0. `Upgrade.defensePerPoint` is now on: 0.04% miss, dodge, parry, block and crit taken per point, each tank model valuing only what it can use (Bear: miss, dodge, crit taken; Warrior and Paladin tanks: all five).
 - Crit taken is valued as a miss: a critical hit deals twice the damage, so 1% fewer crits saves one normal hit per hundred, as 1% more avoidance does. This replaces the per-rating defense weights (Bear 1.77, Warrior 1.0), which came from sources where defense also bought crit immunity at level 70.
+
+## Reputation rewards page (owner feedback on 3.2.2, 2026-12-23)
+
+- Owner: make the rewards easier to reach, perhaps on a page of their own, with a filter for what the character can use by class; some lists looked incomplete.
+- The chosen reputation has two tabs, "Guida" and "Ricompense". The tab stays while browsing the list on the left, so comparing the rewards of several reputations takes one click each. The guide keeps up to six next rewards and a link to all of them.
+- "Ricompense" lists by reaction, consumables last, and opens on "Per me". The chosen reward shows the points left, the requirement, its level versions, the vendor, the map button and the client's own tooltip text. In a narrow window the reward replaces the list, with a link back.
+- One rule decides what a class uses: `DungeonLootModel.forClass`, shared with Avventure › Bottini. "Per me" does not hide what only needs a level, a skill rank or a standing.
+- A reward sold at several levels is one row (`versions`), shown at the best level the character can use. Consumables (`minor`) are listed but never become the next goal.
+- Next goals and Home suggestions now also skip rewards of other classes.
+- Rewards without a Forever source or item ID are left out and listed in docs/FOREVER-REPUTATIONS.md, not guessed.
