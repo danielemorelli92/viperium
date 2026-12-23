@@ -82,8 +82,9 @@ local function initialize(loadedName)
     -- The login preload works a slice every frame until it is over.
     local preload = core.preload
     if preload then
-        -- After the steps, a Per me scan the equipment step left unfinished
-        -- goes on here until it is over or the page takes it over.
+        -- After the steps, the Per me scan of the equipment step goes on
+        -- here (an unfinished pass, follow-ups, retries) until it is
+        -- settled or the page takes it over.
         preload.onFinish = function()
             ui:refresh()
         end
