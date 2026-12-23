@@ -686,3 +686,11 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Item store bound 400 → 600.** Per me already keeps about 400 reads on the owner's character; the 70–170 wearable rewards would push the oldest catalogue reads out at every login and the next login would ask the client again. 600 reads are about 660 KB in the SavedVariables file.
 - Ricompense needs no comparison: its "Per me" filter is by class and profession data. Its names now come from the preload (saved for the next logins). The pages still call the client name function first, as before, and fall back to the saved name.
 - Cost: the cold preload of the test world takes 14.7 s instead of 12.7 s; a warm one 3.4 s with no client request. An item that never arrives ends the step `partial` by its timeout and the background slices go on.
+
+## Italian names from QuestIT (owner request, 2026-12-23)
+
+- `GameNames.lua` is the only place that reads QuestIT. It covers items, recipes, characters and quests; zones, professions, factions and class spells are not included.
+- QuestIT 1.0.5 publishes no interface for other addons. The module calls the functions its own compatibility files use (`Viewer.ItemNameIT`, `Viewer.ItalianTitle`, `Interface.SpellName`, `Npc.NameByName`, `Search.Find`, `Core.Enabled`, `Core.NameLevel`) and reads one table, `NpcNamesByIDIT`. Each call is guarded: after a QuestIT change the names go back to English instead of raising errors.
+- Names are read live, so the player's QuestIT settings apply. No QuestIT text or data is copied into Viperium (its translations have their own license).
+- Translate on the way to the screen only. Saved data, comparisons and everything sent to the guild keep the original name: group quest names go out in English, and each member reads them in their own language. `NameCatalog.itemName` and `questName` return the shown name and, if translated, the original; picker rows carry it as `original`.
+- A character name shared by creatures that QuestIT translates differently stays in English.

@@ -54,13 +54,15 @@ function Sources.text(source)
     local L, display = addon.L, addon.Widgets.display
     if not source then
         return nil
-    elseif source.kind == "drop" and source.place then
-        return source.name and L.recipeSourceBoss:format(display(source.name), display(source.place))
+    end
+    local name = addon.GameNames.npc(source.name, source.kind == "drop")
+    if source.kind == "drop" and source.place then
+        return name and L.recipeSourceBoss:format(display(name), display(source.place))
             or L.recipeSourceDungeon:format(display(source.place))
     elseif source.kind == "drop" then
-        return L.recipeSourceDrop:format(display(source.name))
+        return L.recipeSourceDrop:format(display(name))
     elseif source.kind == "quest" then
-        return L.recipeSourceQuest:format(display(source.name))
+        return L.recipeSourceQuest:format(display(name))
     end
-    return L.recipeSourceVendor:format(display(source.name))
+    return L.recipeSourceVendor:format(display(name))
 end

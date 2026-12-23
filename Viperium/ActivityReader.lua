@@ -121,7 +121,8 @@ function Reader.dungeonSteps(platform, key, questID, member, level, faction)
             and log
             and not completed(platform, id)
         then
-            names[#names + 1] = addon.NameCatalog.questName(platform, id) or quest.name
+            names[#names + 1] = addon.NameCatalog.questName(platform, id)
+                or addon.GameNames.quest(id, quest.name)
             seen[id] = true
         end
     end
@@ -219,7 +220,7 @@ function Reader.catalogueOffer(platform, id, member, level, faction)
     local offer =
         { id = id, source = "catalogue", map = quest.map, npc = quest.npc, progression = standalone }
     if Reader.canSuggest(platform, offer, member, level, faction) then
-        offer.name = addon.NameCatalog.questName(platform, id) or quest.name
+        offer.name = addon.NameCatalog.questName(platform, id) or addon.GameNames.quest(id, quest.name)
         return offer, true
     end
     return nil, true
@@ -244,7 +245,7 @@ local function offers(platform, rows, zone, source, npc, limit)
                 local map = source == "map" and platform:plain(row.startMapID)
                 result[#result + 1] = {
                     id = id,
-                    name = name,
+                    name = addon.GameNames.quest(id, name),
                     source = source,
                     map = addon.Profile.id(map) and map or zone,
                     npc = npc,
@@ -282,7 +283,8 @@ function Reader.followUp(platform, completedID)
     if nextQuest then
         return {
             id = reviewed.next,
-            name = addon.NameCatalog.questName(platform, reviewed.next) or nextQuest.name,
+            name = addon.NameCatalog.questName(platform, reviewed.next)
+                or addon.GameNames.quest(reviewed.next, nextQuest.name),
             source = "chain",
             map = nextQuest.map,
             npc = nextQuest.npc,
@@ -291,7 +293,8 @@ function Reader.followUp(platform, completedID)
     local database = questDatabase(platform.api)
     local id = type(database) == "table" and platform:read(database.nextQuestInChain, completedID)
     if addon.Profile.id(id) and id ~= completedID then
-        local title = addon.NameCatalog.questName(platform, id) or platform:read(database.name, id)
+        local title = addon.NameCatalog.questName(platform, id)
+            or addon.GameNames.quest(id, platform:read(database.name, id))
         if addon.Profile.validText(title, 160) then
             local lines = platform.api.C_QuestLine
             local data = lines and platform:read(lines.GetQuestLineInfo, id)

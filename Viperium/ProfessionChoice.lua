@@ -226,13 +226,13 @@ function Choice.line(prices, choice)
     if choice.recipe then
         return L.priceChosen:format(
             prices:money(choice.cost),
-            display(choice.guide.name),
+            display(addon.GameNames.recipe(choice.guide.name)),
             prices:money(choice.guideCost)
         )
     elseif not choice.guideCost then
         return L.priceGuideUnknown:format(
-            display(choice.guide.name),
-            display(choice.best.name),
+            display(addon.GameNames.recipe(choice.guide.name)),
+            display(addon.GameNames.recipe(choice.best.name)),
             prices:money(choice.cost)
         )
     elseif choice.best.id == choice.guide.id then

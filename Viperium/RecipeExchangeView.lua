@@ -38,7 +38,7 @@ local function tierOf(skill)
 end
 
 local function nameOf(recipe)
-    return recipe.name and Widgets.display(recipe.name) or L.pickerUnknownItem
+    return recipe.name and Widgets.display(addon.GameNames.item(recipe.name)) or L.pickerUnknownItem
 end
 
 function View.new(core, parent, heading, openProfile)
@@ -426,7 +426,7 @@ local function sorted(entries, sort, missing)
         rows[index] = entry
         local recipe = entry.recipe
         keys[entry] = {
-            name = Catalog.key(recipe.name or ""),
+            name = Catalog.key(addon.GameNames.item(recipe.name) or ""),
             skill = recipe.rank or 0,
             where = sort.field == "where" and Catalog.key((whereText(entry, missing))) or "",
             item = recipe.item or 0,
@@ -525,7 +525,11 @@ function View:refreshList(at)
         if query ~= "" then
             filtered = {}
             for _, entry in ipairs(entries) do
-                if Catalog.key(entry.recipe.name):find(query, 1, true) then
+                if
+                    addon.GameNames
+                        .searchKey(addon.GameNames.item(entry.recipe.name), entry.recipe.name)
+                        :find(query, 1, true)
+                then
                     filtered[#filtered + 1] = entry
                 end
             end

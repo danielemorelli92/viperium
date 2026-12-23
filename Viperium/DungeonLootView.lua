@@ -205,9 +205,10 @@ end
 function View:itemName(id)
     local name = self.names[id]
     if not name then
-        name = addon.NameCatalog.itemName(self.core.platform, id)
+        local original
+        name, original = addon.NameCatalog.itemName(self.core.platform, id)
         self.names[id] = name
-        self.nameKeys[id] = name and addon.NameCatalog.key(name)
+        self.nameKeys[id] = name and addon.GameNames.searchKey(name, original)
     end
     return name
 end

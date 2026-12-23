@@ -135,7 +135,8 @@ local function professions(input, add)
             if row.questID and row.name then
                 parts[#parts + 1] = display(row.name)
             end
-            parts[#parts + 1] = row.source and row.source.npc and display(row.source.npc) or nil
+            parts[#parts + 1] = row.source and row.source.npc and display(addon.GameNames.npc(row.source.npc))
+                or nil
             parts[#parts + 1] = zone and display(zone) or nil
             entry.meta = joined(parts)
         else
@@ -254,14 +255,14 @@ local function reputations(input, add)
         local vendor = row.reward.npc or faction.vendor and faction.vendor.npc
         local meta
         if row.unlocked then
-            meta = vendor and L.homeRewardReady:format(vendor) or L.homeRewardReadyNow
+            meta = vendor and L.homeRewardReady:format(addon.GameNames.npc(vendor)) or L.homeRewardReadyNow
         else
             meta = L.homeRewardMissing:format(Advice.standingName(row.reward.rank), number(row.missing))
         end
         add({
             icon = "tournaments",
             item = row.item,
-            title = display(row.gain.name),
+            title = display(addon.GameNames.item(row.gain.name)),
             chip = comparison and (addon.ComparisonPresentation.gain(comparison)),
             chipStyle = "green",
             meta = joined({ faction.name, meta }),

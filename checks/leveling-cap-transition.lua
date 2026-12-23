@@ -60,6 +60,7 @@ addon.Widgets = {
 }
 
 
+assert(loadfile("Viperium/GameNames.lua"))("Viperium", addon)
 assert(loadfile("Viperium/WorldMap.lua"))("Viperium", addon)
 assert(loadfile("Viperium/RewardExperienceView.lua"))("Viperium", addon)
 assert(loadfile("Viperium/Art.lua"))("Viperium", addon)

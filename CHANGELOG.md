@@ -20,6 +20,8 @@
 - Ricette mancanti are grouped by profession rank (Apprentice, Journeyman, Expert, Artisan) under rows you click to open or close. Your own rank's group starts open; sorting applies inside each group, and a search opens every group with a match.
 - "Cerca in gilda" is no longer cut off: the action column fits its buttons, and "Dove trovarla" narrows when the detail card is open so recipe names keep their room.
 - "Dove trovarla" and the detail say where a recipe no one offers comes from when the addon knows it: the boss and dungeon that drop it, or the vendor or quest of a leveling route.
+- With the QuestIT addon active, Viperium shows its Italian names for items, recipes, characters and quests, at the name level chosen in QuestIT: "Pantaloni della Fuga Notturna" from "Hahrana Pelle Grama" instead of "Nightscape Pants" from "Hahrana Ironhide". Without QuestIT, or where it has no translation, the names stay in English.
+- Searches of items, recipes and quests find both the Italian and the English name.
 
 ## 3.2.3
 

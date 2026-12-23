@@ -647,3 +647,13 @@ Simulated client only so far. In game:
 2. With auction prices read, at Leatherworking 205 with Nightscape Headband learned and Nightscape Pants not, expect "Crea Nightscape Headband" everywhere. Without prices, expect "Impara Nightscape Pants" everywhere.
 3. Craft until the skill rises: the recipe may change, but always in every place.
 4. Home: suggestions of one kind stay under one caption. An item from a reputation shows its gain and the points left; "Vedi" opens it in Ricompense. Compare the gain with the item's comparison in Equipaggiamento.
+
+## Italian names from QuestIT
+
+Needs QuestIT 1.0.5 or later. **NOT RUN** on Forever.
+
+1. With QuestIT active, open Progressione › Professioni and Guidami: recipe, trainer and materials have the same names as in the trainer's window.
+2. Avventure › Bottini: items and bosses are in Italian. Search the same item by its Italian name, then by its English name: both find it.
+3. In QuestIT choose English and `/reload`: every name in Viperium is back in English. Switch back.
+4. Publish a "Cerco aiuto" group for a quest. A guild member without QuestIT reads its English title.
+5. Disable QuestIT and `/reload`: English names, no Lua errors.

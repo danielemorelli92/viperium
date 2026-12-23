@@ -24,7 +24,11 @@ end
 function Catalog.results(rows, query)
     local key, matches = Catalog.key(query), {}
     for _, row in ipairs(rows) do
-        if Catalog.key(row.name):find(key, 1, true) or Catalog.key(row.detail):find(key, 1, true) then
+        if
+            Catalog.key(row.name):find(key, 1, true)
+            or Catalog.key(row.detail):find(key, 1, true)
+            or (row.original and Catalog.key(row.original):find(key, 1, true))
+        then
             matches[#matches + 1] = row
         end
     end
@@ -44,6 +48,11 @@ function Catalog.results(rows, query)
     return matches
 end
 
+-- The name to show and, when it is a translation, the original one.
+local function shown(name, original)
+    return name, name ~= original and original or nil
+end
+
 function Catalog.itemName(platform, id)
     local items = platform.api.C_Item
     local name = items and platform:read(items.GetItemNameByID, id)
@@ -55,10 +64,13 @@ function Catalog.itemName(platform, id)
         if cache then
             cache.rememberName("item", id, name)
         end
-        return name
+    else
+        -- Loaded in an earlier session: the caller does not request it again.
+        name = cache and cache.name("item", id)
     end
-    -- Loaded in an earlier session: the caller does not request it again.
-    return cache and cache.name("item", id)
+    if name then
+        return shown(addon.GameNames.item(name), name)
+    end
 end
 
 function Catalog.isRecipe(platform, id)
@@ -84,23 +96,41 @@ function Catalog.items(core, query, seeds)
         end
         seen[id] = true
         local name, link = addon.DeliveryReader.itemInfo(platform, cachedLink or id)
-        name = name
-            or Catalog.itemName(platform, id)
-            or (type(cachedLink) == "string" and cachedLink:match("|h%[([^|]+)%]|h"))
-        if addon.Profile.validText(name, 180) and Catalog.key(name):find(key, 1, true) then
+        local original
+        if name then
+            name, original = shown(addon.GameNames.item(name), name)
+        else
+            name, original = Catalog.itemName(platform, id)
+        end
+        if not name and type(cachedLink) == "string" then
+            name = cachedLink:match("|h%[([^|]+)%]|h")
+            name, original = shown(addon.GameNames.item(name), name)
+        end
+        if
+            addon.Profile.validText(name, 180)
+            and addon.GameNames.searchKey(name, original):find(key, 1, true)
+        then
             local level = native and platform:read(native.GetDetailedItemLevelInfo, cachedLink or link or id)
             local detail
             if addon.isInteger(level, 1, 100000) then
                 detail = addon.L.pickerItemLevel:format(level)
             end
-            rows[#rows + 1] =
-                { id = id, name = name, detail = detail, link = cachedLink or link, item = true }
+            rows[#rows + 1] = {
+                id = id,
+                name = name,
+                original = original,
+                detail = detail,
+                link = cachedLink or link,
+                item = true,
+            }
         end
     end
     if native and #query > 1 and not query:match("^%d+$") and not query:find("|", 1, true) then
-        local id = platform:read(native.GetItemIDForItemInfo, query)
+        -- The client finds an item only by its original name.
+        local wanted = addon.GameNames.originalItem(query) or query
+        local id = platform:read(native.GetItemIDForItemInfo, wanted)
         if not addon.Profile.id(id) then
-            local _, link = addon.DeliveryReader.itemInfo(platform, query)
+            local _, link = addon.DeliveryReader.itemInfo(platform, wanted)
             id = type(link) == "string" and tonumber(link:match("|Hitem:(%d+)"))
         end
         add(id)
@@ -228,9 +258,11 @@ function Catalog.quests(platform)
             if platform:plain(info.isHeader) == true then
                 header = named and name or nil
             elseif named and addon.Profile.id(id) and platform:read(api.IsOnQuest, id) == true then
+                local title, original = shown(addon.GameNames.quest(id, name), name)
                 rows[#rows + 1] = {
                     id = id,
-                    name = name,
+                    name = title,
+                    original = original,
                     detail = header,
                     difficultyLevel = platform:plain(info.difficultyLevel),
                     level = platform:plain(info.level),
@@ -254,7 +286,10 @@ function Catalog.questName(platform, id)
         if cache then
             cache.rememberName("quest", id, name)
         end
-        return name
+    else
+        name = cache and cache.name("quest", id)
     end
-    return cache and cache.name("quest", id)
+    if name then
+        return shown(addon.GameNames.quest(id, name), name)
+    end
 end

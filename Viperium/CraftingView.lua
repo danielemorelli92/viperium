@@ -118,12 +118,12 @@ end
 
 function View:itemName(id)
     local value = addon.DeliveryReader.itemInfo(self.core.platform, id)
-    return value or L.pickerUnknownItem
+    return addon.GameNames.item(value) or L.pickerUnknownItem
 end
 
 function View:orderTitle(order)
     if order.service then
-        local name = self.service:recipeName(order)
+        local name = addon.GameNames.recipe(self.service:recipeName(order))
         return L.craftServiceName:format(name or L.craftServiceUnknown:format(order.recipe))
     end
     return self:itemName(order.item)

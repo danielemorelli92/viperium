@@ -583,7 +583,7 @@ function ProfileView:recipes(saved, current)
                         local profession = display(group.name)
                         rows[#rows + 1] = {
                             id = id,
-                            title = display(recipe.name),
+                            title = display(addon.GameNames.recipe(recipe.name)),
                             profession = profession,
                             detail = recipeYield(output, profession),
                             item = output and addon.Profile.id(output.item),

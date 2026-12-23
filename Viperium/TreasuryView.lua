@@ -317,13 +317,13 @@ function View:refresh()
             ("%s · %s"):format(Widget.display(upcoming.title), Look.prizeLine(upcoming.prizes))
         )
     end
-    -- Shop preview: item names from the client, kept in English.
+    -- Shop preview: item names from the client.
     for _, card in ipairs(self.cards) do
         local entry = card.entry
         local name, color = L.treasuryPreview[entry.category], colors.text
         if entry.item then
             local info = _G.C_Item and _G.C_Item.GetItemInfo or _G.GetItemInfo
-            name = type(info) == "function" and info(entry.item) or entry.name
+            name = addon.GameNames.item(type(info) == "function" and info(entry.item) or entry.name)
             color = Theme.qualityColor(Theme.itemQuality(entry.item) or (entry.item == 13510 and 4 or 2))
         elseif entry.category == "events" then
             color = colors.shaman

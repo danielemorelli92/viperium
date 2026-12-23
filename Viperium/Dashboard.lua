@@ -508,10 +508,11 @@ end
 function Dashboard:orderTitle(order)
     local core = self.core
     if order.service then
-        local name = core.crafting:recipeName(order)
+        local name = addon.GameNames.recipe(core.crafting:recipeName(order))
         return L.craftServiceName:format(name or L.craftServiceUnknown:format(order.recipe))
     end
-    return addon.DeliveryReader.itemInfo(core.platform, order.item) or L.pickerUnknownItem
+    return addon.GameNames.item((addon.DeliveryReader.itemInfo(core.platform, order.item)))
+        or L.pickerUnknownItem
 end
 
 function Dashboard:memberName(guid)
@@ -702,7 +703,7 @@ function Dashboard:actionEntry(id, data, at)
             tileKind = item and "item" or "icon",
             tileValue = item or "upgrades",
             tileEdge = item and Theme.qualityColor(Theme.itemQuality(item)) or nil,
-            title = L.homeUpgradeOf:format(display(name or L.pickerUnknownItem)),
+            title = L.homeUpgradeOf:format(display(addon.GameNames.item(name) or L.pickerUnknownItem)),
             meta = L.homeCrafted:format(#core.upgrades.crafted),
             action = L.homeAssign,
             page = "upgrades",

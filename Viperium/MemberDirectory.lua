@@ -68,7 +68,9 @@ local function matchesRecipe(profile, query)
                         and not numeric
                         and type(recipe) == "table"
                         and type(recipe.name) == "string"
-                        and addon.asciiLower(recipe.name):find(query, 1, true)
+                        and addon.GameNames
+                            .searchKey(addon.GameNames.recipe(recipe.name), recipe.name)
+                            :find(addon.NameCatalog.key(query), 1, true)
                     )
                 then
                     return true

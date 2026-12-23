@@ -615,7 +615,9 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
         end
     end
     self.icon:SetTexture(icon or 134400)
-    self.name:SetText(nonempty(item.name) and Widgets.display(item.name) or L.pickerUnknownItem)
+    self.name:SetText(
+        nonempty(item.name) and Widgets.display(addon.GameNames.item(item.name)) or L.pickerUnknownItem
+    )
     self.name:SetTextColor(unpack(colors.goldTitle))
     local quality = knownAppearance and appearance.quality
     if type(quality) ~= "number" and addon.Profile.id(item.id) then
@@ -748,7 +750,7 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
                     or L.upgradePilotSourceKinds[route.kind]
                     or L.upgradeDetailUnknown
             )
-            row.body:SetText(nonempty(data.name) and Widgets.display(data.name) or "")
+            row.body:SetText(nonempty(data.name) and Widgets.display(addon.GameNames.source(data)) or "")
             row.action:Hide()
             row.bullet:SetColorTexture(unpack(colors.gold))
             row.frame:Show()

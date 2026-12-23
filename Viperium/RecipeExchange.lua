@@ -445,7 +445,7 @@ function Exchange:trackDiscoveries(bags, at)
         local recipe = entry and entry.recipe or resolved[spell]
         if recipe and self:interested(recipe) then
             interesting = interesting + 1
-            named = recipe.name
+            named = addon.GameNames.item(recipe.name)
         end
     end
     -- Only worth a notice when another member could use the recipe: someone
@@ -519,7 +519,7 @@ function Exchange:checkMatches(at)
             local revision = tostring(wish.revision) .. ":" .. tostring(offer.revision)
             marked[key] = revision
             if self.matched[key] ~= revision then
-                self.core:notify("noticeRecipeAvailable", false, entry.recipe.name, key)
+                self.core:notify("noticeRecipeAvailable", false, addon.GameNames.item(entry.recipe.name), key)
             end
         end
     end

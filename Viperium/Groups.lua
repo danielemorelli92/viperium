@@ -111,7 +111,8 @@ function Groups:label(row)
     if row.kind == "questing" then
         name = Catalog.zoneName(self.platform, row.zone) or L.signalKinds.questing
     elseif row.kind == "help" then
-        name = Catalog.questName(self.platform, row.quests[1]) or row.questNames[1]
+        name = Catalog.questName(self.platform, row.quests[1])
+            or addon.GameNames.quest(row.quests[1], row.questNames[1])
     elseif row.kind == "pvp" then
         name = L.signalPvpActivities[row.activity]
         local zone = row.zone > 0 and Catalog.zoneName(self.platform, row.zone)

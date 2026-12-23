@@ -321,7 +321,7 @@ function Rewards:drawCard(entry, width)
     )
     y = self:drawVersions(reward, item, width, y + 4)
     local npc = reward.npc or faction.vendor.npc
-    place(self.vendor, L.reputationVendor:format(npc))
+    place(self.vendor, L.reputationVendor:format(addon.GameNames.npc(npc)))
     -- Only the faction's own vendor has a published position.
     self.source = npc == faction.vendor.npc and faction.vendor or nil
     local world = addon.WorldMap

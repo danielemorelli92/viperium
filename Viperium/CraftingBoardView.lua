@@ -484,7 +484,7 @@ function Board:drawRecipe(row, entry, choosing)
     row.title:SetPoint("TOPLEFT", 54, -11)
     row.quantity:Hide()
     row.title:SetWidth(math.max(40, (self.listWidth or 500) - 54 - 150))
-    Theme.setText(row.title, display(entry.name))
+    Theme.setText(row.title, display(addon.GameNames.recipe(entry.name)))
     row.title:SetTextColor(unpack(entry.service and Theme.qualityColor(4) or color))
     local subtitle = entry.service and (entry.professionName .. " · " .. L.craftServiceLabel)
         or entry.professionName

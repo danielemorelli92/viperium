@@ -852,7 +852,11 @@ function View:refreshDetails(row, at)
             lines[#lines + 1] = L.signalRolesDetail:format(roleNames(row.roles))
         end
         for index, id in ipairs(row.quests) do
-            lines[#lines + 1] = "• " .. (Catalog.questName(self.core.platform, id) or row.questNames[index])
+            lines[#lines + 1] = "• "
+                .. (
+                    Catalog.questName(self.core.platform, id)
+                    or addon.GameNames.quest(id, row.questNames[index])
+                )
         end
         if not row.copy then
             local names, interested = self.service:interestRoster(self.key)

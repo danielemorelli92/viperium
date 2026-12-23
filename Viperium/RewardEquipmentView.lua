@@ -15,7 +15,7 @@ local function sourceText(source)
     if data.kind == "dungeon" and data.ordinaryEntrance == true and source.state == "unknown" and name then
         parts[1] = L.rewardGroupDungeonLoot:format(
             addon.Widgets.display(name),
-            addon.Widgets.display(data.name or "")
+            addon.Widgets.display(addon.GameNames.source(data) or "")
         )
     else
         parts = { L.rewardSourceKind[data.kind] or L.rewardEquipment, L.rewardSourceState[source.state] }
@@ -23,7 +23,7 @@ local function sourceText(source)
             parts[#parts + 1] = addon.Widgets.display(name)
         end
         if data.name and data.name ~= "" then
-            parts[#parts + 1] = addon.Widgets.display(data.name)
+            parts[#parts + 1] = addon.Widgets.display(addon.GameNames.source(data))
         end
     end
     parts[#parts + 1] = L.rewardEffort[source.effort] or L.rewardUnknownEffort

@@ -538,7 +538,7 @@ local function questEntries(self, rows)
         if row.dungeon then
             meta[#meta + 1] = addon.Widgets.display(row.dungeon.name)
         elseif row.npc then
-            meta[#meta + 1] = addon.Widgets.display(row.npc)
+            meta[#meta + 1] = addon.Widgets.display(addon.GameNames.npc(row.npc))
         end
         if row.class and self.mode ~= "class" then
             meta[#meta + 1] = L.experienceModes.class
@@ -852,7 +852,10 @@ function View:refreshQuest(selected, force)
     facts.zone:SetShown(area ~= nil)
     Theme.setText(facts.zone.value, area and addon.Widgets.display(area) or "")
     facts.npc:SetShown(selected.npc ~= nil)
-    Theme.setText(facts.npc.value, selected.npc and addon.Widgets.display(selected.npc) or "")
+    Theme.setText(
+        facts.npc.value,
+        selected.npc and addon.Widgets.display(addon.GameNames.npc(selected.npc)) or ""
+    )
     if self:ensureDetails() then
         self.details:set(selected)
         -- The facts above already say where the quest is and its state.

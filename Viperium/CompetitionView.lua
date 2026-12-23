@@ -564,7 +564,7 @@ function View:chooseRule()
         self.picker:open(L.pickerItem, function(query)
             return Catalog.items(self.core, query)
         end, function(row)
-            self.rules.names[row.id] = row.name
+            self.rules.names[row.id] = row.original or row.name
             self:selectLootItem(row.id)
         end, self.lootSearch:GetText(), L.pickerItemsEmpty)
     end
