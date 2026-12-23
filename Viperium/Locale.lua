@@ -1852,6 +1852,15 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.4.1",
+            lines = {
+                "Immagini nuove per professioni, competizioni, tornei e Gilda; le liste vuote spiegano come iniziare.",
+                "Guida: tutti i boss hanno una strategia e le abilità hanno icona e descrizione.",
+                "Reputazioni: nuove guide per Gelkis, Magram e Ravasaur; missioni di sette fazioni completate con i punti di Forever.",
+                "Home conosce Riverglades, Shen’dralas e Mount Hyjal.",
+            },
+        },
+        {
             version = "3.4.0",
             lines = {
                 "Nuova ricerca compagni: schede con i posti del gruppo, avviso a chi trova missioni, oggetti o ricette nel dungeon, finestra accanto alla minimappa.",
