@@ -367,7 +367,7 @@ test("Feral recommendations handle the reported Forever tank and leveling weapon
     equal(Upgrade.context(member, profile).scale, "HEALER")
 end)
 
-test("generic melee ratings use the client conversion below level 60", function()
+test("generic ratings use the client conversion, else the level-60 table at every level", function()
     local member = { classID = 1, level = 30 }
     local profile = { combat = { role = "DAMAGER", primary = 1 }, talents = { values = {} } }
     local context = Upgrade.context(member, profile, 1)
@@ -375,28 +375,54 @@ test("generic melee ratings use the client conversion below level 60", function(
     equal(context.derivedPercentWeights, true)
     -- 0.96 per crit rating at the level-60 conversion is 13.44 per 1%.
     assert(math.abs(context.percentWeights.crit - 0.96 * 14) < 1e-9)
+    -- Without a client conversion the level-60 table converts (engine 8):
+    -- the 3.2.1 probe read it at level 50, so the change is not partial.
+    equal(context.ratingFactors.crit, 1 / 14)
+    equal(context.ratingFactorSources.crit, "level60")
     local item = gear(30, "INVTYPE_CHEST", { crit = 14 })
     local base = { ChestSlot = gear(29, "INVTYPE_CHEST", { stamina = 0 }) }
-    -- Without a conversion a level-30 rating change stays partial.
     local raw = assert(Upgrade.compare(item, base, context))
-    equal(raw.ratingPartial, true)
+    equal(raw.ratingPartial, false)
     assert(math.abs(raw.changes.crit.points - 14 * 0.96) < 1e-9)
-    -- With the player's own conversion (14 rating = 2% at level 30) it is
-    -- valued per percent and is no longer partial.
-    context.ratingFactors = { crit = 2 / 14 }
+    -- The player's own conversion comes first (14 rating = 2% here).
+    Upgrade.applyRatingFactors(context, { crit = 2 / 14 })
+    equal(context.ratingFactorSources.crit, "client")
     local converted = assert(Upgrade.compare(item, base, context))
     equal(converted.ratingPartial, false)
     assert(math.abs(converted.changes.crit.points - 2 * 0.96 * 14) < 1e-9)
-    -- At level 60 another member's raw rating is not partial.
+    -- An unusable client value falls back to the table.
+    Upgrade.applyRatingFactors(context, { crit = 0 / 0, hit = -1 })
+    equal(context.ratingFactors.crit, 1 / 14)
+    equal(context.ratingFactors.hit, 1 / 10)
+    -- A rating weighted per percent with no conversion at all (a held
+    -- loadout whose conversions were cleared) is still partial.
+    context.ratingFactors = {}
+    equal(assert(Upgrade.compare(item, base, context)).ratingPartial, true)
+    -- At level 60 another member's rating is not partial.
     local remote = Upgrade.context({ classID = 1, level = 60 }, profile, 1)
     equal(assert(Upgrade.compare(item, base, remote)).ratingPartial, false)
-    -- Casters keep raw weights: their spell ratings are not converted.
+    -- Casters weigh per percent too, with the spell conversion.
     local mage = Upgrade.context(
         { classID = 8, level = 30 },
         { combat = { role = "DAMAGER" }, talents = { values = {} } }
     )
     equal(mage.scale, "caster")
-    equal(mage.derivedPercentWeights, nil)
+    equal(mage.derivedPercentWeights, true)
+    assert(math.abs(mage.percentWeights.crit - 0.86 * 14) < 1e-9)
+    Upgrade.applyRatingFactors(mage, { crit = 1, spellCrit = 1 / 14, hit = 1 })
+    equal(mage.ratingFactors.crit, 1 / 14)
+    equal(mage.ratingFactors.hit, 1 / 10)
+    local hunter = Upgrade.context(
+        { classID = 3, level = 30 },
+        { combat = { role = "DAMAGER" }, talents = { values = {} } }
+    )
+    equal(hunter.caps.hit.kind, "ranged")
+    Upgrade.applyRatingFactors(hunter, { hit = 1, rangedHit = 0.1 })
+    equal(hunter.ratingFactors.hit, 0.1)
+    local mageItem = gear(30, "INVTYPE_CHEST", { crit = 14 })
+    local spell = assert(Upgrade.compare(mageItem, base, mage))
+    equal(spell.ratingPartial, false)
+    assert(math.abs(spell.changes.crit.points - 14 * 0.86) < 1e-9)
 end)
 
 test("a Druid tank uses the Bear model without talent evidence", function()
@@ -1170,7 +1196,7 @@ test("class weights and talent multipliers follow the documented Forever sources
     equal(#warriorTank.talents, 0)
     local parry = gear(91, "INVTYPE_CHEST", { parry = 10 })
     assert(math.abs(assert(Upgrade.compare(parry, { ChestSlot = false }, warriorTank)).delta - 11.2) < 1e-9)
-    equal(Upgrade.version, 7)
+    equal(Upgrade.version, 8)
 end)
 
 test("weight versions, coalesced item arrivals, bounded requests and a two-generation cache", function()

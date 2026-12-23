@@ -30,8 +30,9 @@ local feralTalents = {
 -- to percentage points by the current character's client.
 -- Bear: mean of the two WoWSims-derived Forever Bear sets (Wowhead Forever
 -- Pawn string, 2026-12-06, and method.gg EP, 2026-12-11), scaled by 1.44 so
--- that Stamina stays 1.35. Percentages are per 1%; the per-rating fallbacks
--- use the level-60 conversion (12 dodge, 10 hit, 14 crit, 10 haste or
+-- that Stamina stays 1.35. Percentages are per 1%, converted with the
+-- client's reading or the level-60 table (engine 8); the per-rating values
+-- are the same weights at that table (12 dodge, 10 hit, 14 crit, 10 haste or
 -- expertise rating per 1%). Weapon DPS counts fully in forms on Forever.
 local scales = {
     feralBear = {
@@ -127,5 +128,7 @@ function Druid.weights(scale, talents)
             end
         end
     end
-    return weights, percentages
+    -- The third value is the dodge weight before Natural Reaction: a miss
+    -- avoids the hit as a dodge does but generates no rage (defense model).
+    return weights, percentages, model.percentages.dodge
 end

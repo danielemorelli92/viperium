@@ -530,24 +530,58 @@ do
                 end
             end
         )
-        test(label .. " chosen by hand without a client conversion keeps rating changes partial", function()
-            local results = run(classID, { stats = ratingStats, keys = { key } })
-            local manual = results[2]
-            local neck = assert(manual.neck)
-            assert(neck.ratingPartial or neck.capUnknown, label .. ": partial mark missing")
-            assert(not Suggestions.manualEstimate(manual.service, neck, manual.selection))
-            assert(not manual.found.NeckSlot, label .. ": a partial rating estimate was listed")
-        end)
+        -- Without the client's conversions and combat state the level-60
+        -- table converts, but the current hit is unknown: capped changes stay partial.
+        test(
+            label .. " chosen by hand without the client's combat state keeps capped changes partial",
+            function()
+                local results = run(classID, { stats = ratingStats, keys = { key } })
+                local manual = results[2]
+                local neck = assert(manual.neck)
+                assert(neck.ratingPartial or neck.capUnknown, label .. ": partial mark missing")
+                assert(not Suggestions.manualEstimate(manual.service, neck, manual.selection))
+                assert(not manual.found.NeckSlot, label .. ": a partial rating estimate was listed")
+            end
+        )
     end
-    -- Defense rating has no client conversion read (the reader measures the
-    -- melee ratings only) and no sourced rating per point: below level 60 a
-    -- defense change stays partial for the automatic build and by hand alike.
-    test("Bear and Warrior tank keep defense rating partial below level 60", function()
-        for _, case in ipairs({ { 11, "model:feralBear" }, { 1, "generic:TANK" } }) do
-            local stats = { ITEM_MOD_STAMINA_SHORT = 1, ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = 12 }
-            local results = run(case[1], { stats = stats, keys = { case[2] }, conversions = true })
-            local manual = results[2]
-            assert(manual.neck and manual.neck.ratingPartial and not manual.found.NeckSlot)
+    -- One defense rating is one defense point at every level (3.2.1 probe:
+    -- CR_DEFENSE_SKILL per100 = 100 at level 50). Until the pending in-game
+    -- test, tanks keep their sourced per-rating defense weight; with
+    -- Upgrade.defensePerPoint set they value the avoidance a point gives.
+    -- Either way a defense change is no longer partial below level 60.
+    test("Bear and Warrior tank value defense rating below level 60, defense flag off and on", function()
+        local Upgrade = addon.Upgrade
+        local stats = { ITEM_MOD_STAMINA_SHORT = 1, ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = 12 }
+        local expected = {
+            -- Sourced weights: Bear 1.77, Warrior tank 1.0 per rating.
+            off = { [11] = 1.77, [1] = 1 },
+            -- 0.04% per point of miss and dodge at the Bear dodge weight
+            -- (2.2 per 1%); the Warrior adds parry and block (16.8, 16.8,
+            -- 16.8 and 5.6 per 1%). Crit reduction has no sourced weight.
+            on = { [11] = 0.04 * 2.2 * 2, [1] = 0.04 * (16.8 * 3 + 5.6) },
+        }
+        for _, flag in ipairs({ "off", "on" }) do
+            Upgrade.defensePerPoint = flag == "on"
+                    and { miss = 0.04, dodge = 0.04, parry = 0.04, block = 0.04, critTaken = 0.04 }
+                or nil
+            local ok, err = pcall(function()
+                for _, case in ipairs({ { 11, "model:feralBear" }, { 1, "generic:TANK" } }) do
+                    local results = run(case[1], { stats = stats, keys = { case[2] }, conversions = true })
+                    local manual = results[2]
+                    local neck = assert(manual.neck, case[2] .. " " .. flag)
+                    assert(not neck.ratingPartial and not neck.deltaPartial, case[2] .. " " .. flag)
+                    local weight = expected[flag][case[1]]
+                    assert(
+                        math.abs(neck.changes.defense.points - 12 * weight) < 1e-6,
+                        ("%s %s: defense %s"):format(case[2], flag, tostring(neck.changes.defense.points))
+                    )
+                    assert(manual.found.NeckSlot, case[2] .. " " .. flag .. ": defense item not listed")
+                end
+            end)
+            Upgrade.defensePerPoint = nil
+            if not ok then
+                error(err, 0)
+            end
         end
     end)
 end

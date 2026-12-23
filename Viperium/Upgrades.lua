@@ -604,23 +604,18 @@ function Service:loadout(member, mode, observedItems, trace, selection)
             -- members keep uncapped values and a partial mark. The current
             -- percentage is the character's (gear, race, talents), the cap
             -- bands are the scored role's, so a build chosen by hand uses it.
-            Upgrade.applyCombatState(context, Reader.combatState(core.platform), factors)
-            if next(context.capState) then
-                -- Remember the conversions the cap state was built from.
-                ratingCache = factors
-            end
-        end
-        -- Rating per percent depends on the level, not on the build: a build
-        -- chosen by hand is valued with the same client conversions.
-        if own and context.percentWeights then
+            -- A conversion the client does not answer is the level-60 one.
+            Upgrade.applyCombatState(
+                context,
+                Reader.combatState(core.platform),
+                Upgrade.capFactors(context, factors)
+            )
+            -- Rating per percent does not depend on the build: a build chosen
+            -- by hand is valued with the same client conversions. Other
+            -- members keep the level-60 conversions Upgrade.context set.
+            Upgrade.applyRatingFactors(context, factors)
+            -- Remember the client conversions the context was built from.
             ratingCache = factors
-            context.ratingFactors = {}
-            for stat in pairs(context.percentWeights) do
-                local factor = factors and factors[stat]
-                if factor then
-                    context.ratingFactors[stat] = factor
-                end
-            end
         end
         context.slotTimes = slotTimes
         local referenceAt = self.core.platform:serverTime()
@@ -775,7 +770,9 @@ function Service:measure(input, loadout, manual, slotTrace)
         if loadout.ratingCache ~= self.ratingFactors or not member or member.level ~= self.ratingLevel then
             -- The hit and expertise cap state carries the same conversions, so
             -- a held loadout cannot keep valuing capped stats with them either.
-            loadout.context.ratingFactors, loadout.context.capState, loadout.ratingCache = nil, nil, nil
+            -- Ratings fall back to the level-60 conversion.
+            Upgrade.applyRatingFactors(loadout.context, nil)
+            loadout.context.capState, loadout.ratingCache = nil, nil
         end
     end
     local preferred, lighter = Upgrade.recommendsArmor(item, loadout.context)

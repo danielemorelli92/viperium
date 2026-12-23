@@ -4,8 +4,12 @@ local Druid, Paladin = addon.DruidUpgrade, addon.PaladinUpgrade
 -- comparisons computed by an older version. Version 6 joins the version 5
 -- weights and caps with the comparison contract of the 2.31 line. Version 7
 -- treats an unreadable shield block value as unknown when it is weighted
--- and takes the Cat weights from the timesaver.gg Forever set.
-local Upgrade = { version = 7 }
+-- and takes the Cat weights from the timesaver.gg Forever set. Version 8
+-- converts ratings with the level-60 table whenever the client gives no
+-- conversion (other members, levels below 60), weighs every generic role per
+-- percent and knows resistances and attack power against a creature type as
+-- unweighted stats (Forever probe, 3.2.1).
+local Upgrade = { version = 8 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -348,7 +352,8 @@ local registry = {
         variants = {
             feralBear = function(context, talents)
                 context.role = "TANK"
-                context.weights, context.percentWeights = Druid.weights("feralBear", talents)
+                context.weights, context.percentWeights, context.missPercentWeight =
+                    Druid.weights("feralBear", talents)
             end,
             feralCat = function(context, talents)
                 context.role = "DAMAGER"
@@ -479,9 +484,123 @@ function Upgrade.resolveBuild(member, profile, mode)
     }
 end
 
--- Level-60 combat ratings per 1% (forever-stat-weights-71542.md), for the
--- melee ratings whose conversion the reader measures.
-local level60RatingsPerPercent = { hit = 10, crit = 14, haste = 10, expertise = 10, dodge = 12 }
+-- Level-60 combat ratings per 1% (forever-stat-weights-71542.md). The
+-- Forever probe of 3.2.1 (client 1.60.1.71619, a level-50 character) read
+-- exactly these conversions from GetCombatRatingBonusForCombatRatingValue,
+-- for melee, ranged and spell hit, crit and haste alike: on Forever the
+-- conversion does not depend on the level, at least between 50 and 60, nor
+-- on the attack kind. The table is the conversion whenever the client gives
+-- none (another member, an unanswered read) and below level 60.
+local level60RatingsPerPercent =
+    { hit = 10, crit = 14, haste = 10, expertise = 10, dodge = 12, parry = 15, blockRating = 5 }
+Upgrade.level60RatingsPerPercent = level60RatingsPerPercent
+
+-- The reader's keys for the ranged and spell conversions of a stat.
+local kindRatingKeys = {
+    ranged = { hit = "rangedHit", crit = "rangedCrit", haste = "rangedHaste" },
+    spell = { hit = "spellHit", crit = "spellCrit", haste = "spellHaste" },
+}
+
+local function usableFactor(value)
+    return type(value) == "number" and value == value and value > 0 and value < math.huge
+end
+
+--- Sets `context.ratingFactors` (percent per rating point) for every stat the
+--- model weighs per percent. The client's own conversion (`client`, from
+--- UpgradeReader.ratingFactors) comes first, for the attack kind the model
+--- scores (melee, ranged or spell); a stat it does not answer uses the
+--- level-60 table. `context.ratingFactorSources` says which, per stat.
+function Upgrade.applyRatingFactors(context, client)
+    local factors, sources = {}, {}
+    local hit = context.caps and context.caps.hit
+    local keys = kindRatingKeys[hit and hit.kind] or {}
+    for stat in pairs(context.percentWeights or {}) do
+        local ratings = level60RatingsPerPercent[stat]
+        local read = client and client[keys[stat] or stat]
+        if usableFactor(read) then
+            factors[stat], sources[stat] = read, "client"
+        elseif ratings then
+            factors[stat], sources[stat] = 1 / ratings, "level60"
+        end
+    end
+    context.ratingFactors, context.ratingFactorSources = factors, sources
+    return factors
+end
+
+--- The conversion the hit and expertise caps use: the client's own, else
+--- the level-60 table (same precedence as `applyRatingFactors`).
+function Upgrade.capFactors(context, client)
+    local factors = {}
+    for stat, rule in pairs(context.caps or {}) do
+        local key = kindRatingKeys[rule.kind] and kindRatingKeys[rule.kind][stat] or stat
+        local read = client and client[key]
+        factors[stat] = usableFactor(read) and read or 1 / level60RatingsPerPercent[stat]
+    end
+    return factors
+end
+
+-- Defense. Items carry DEFENSE_SKILL_RATING and CR_DEFENSE_SKILL converts
+-- 1 rating to 1 defense skill point (per100 = 100 in the 3.2.1 probe), but
+-- the same probe read GetCombatRating(CR_DEFENSE_SKILL) = 0 with 9 rating
+-- worn and UnitDefense is missing from client 71619, so what a point does on
+-- Forever is not confirmed yet.
+-- TODO(defense test): the owner is removing 6 defense in game without
+-- changing Agility, to see whether dodge moves by about 0.04% per point.
+-- When that confirms it, set `Upgrade.defensePerPoint` to the table below
+-- (percent per defense skill point) and bump `Upgrade.version`. Until then
+-- it is nil and the tank tables keep their sourced per-rating defense weight.
+--   { miss = 0.04, dodge = 0.04, parry = 0.04, block = 0.04, critTaken = 0.04 }
+Upgrade.defensePerPoint = nil
+Upgrade.defenseSkillPerRating = 1
+-- The avoidance each tank model can use. A Bear cannot parry or block; it
+-- keeps miss, dodge and the lower chance to be critically hit.
+local defenseAvoidance = {
+    TANK = { "miss", "dodge", "parry", "block", "critTaken" },
+    feralBear = { "miss", "dodge", "critTaken" },
+}
+-- The per-percent weight of each avoidance, from the model's own per-percent
+-- weights. A miss avoids the hit as a dodge does, so it takes the dodge
+-- weight (without a Bear's rage from Natural Reaction, which only dodges
+-- give). No source in the repository values 1% less chance to be critically
+-- hit, so critTaken has no weight until one is sourced.
+local function avoidanceWeight(context, kind)
+    local percents = context.percentWeights or {}
+    if kind == "miss" then
+        return context.missPercentWeight or percents.dodge
+    elseif kind == "block" then
+        return percents.blockRating
+    elseif kind == "dodge" or kind == "parry" then
+        return percents[kind]
+    end
+end
+
+--- Replaces a tank model's defense weight with the avoidance a defense
+--- point gives, when `Upgrade.defensePerPoint` is set; otherwise nothing.
+function Upgrade.applyDefenseModel(context, perPoint)
+    perPoint = perPoint or Upgrade.defensePerPoint
+    local kinds = defenseAvoidance[context.scale]
+    if type(perPoint) ~= "table" or not kinds then
+        return context
+    end
+    local weight, parts = 0, {}
+    for _, kind in ipairs(kinds) do
+        local value = avoidanceWeight(context, kind)
+        if type(perPoint[kind]) == "number" and value then
+            parts[kind] = perPoint[kind] * value * Upgrade.defenseSkillPerRating
+            weight = weight + parts[kind]
+        end
+    end
+    context.weights.defense = weight
+    context.defenseModel = { perPoint = perPoint, parts = parts }
+    return context
+end
+
+local function finishContext(context, classID)
+    capRules(context, classID)
+    Upgrade.applyDefenseModel(context)
+    Upgrade.applyRatingFactors(context, nil)
+    return context
+end
 
 function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
     local manualKind, manualId, manualModel
@@ -580,7 +699,7 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
             build.model(context, talents, build.ranks)
         end
         context.inferred = fallback or profile.talents == nil
-        return capRules(context, member.classID)
+        return finishContext(context, member.classID)
     end
     primary = not fallback and (primary or combat.primary) or nil
     local stat = primaryStats[primary] or classPrimary[member.classID]
@@ -626,27 +745,26 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
     end
     context.role, context.scale, context.weights = role, scale, weights
     context.primaryInput, context.primaryStat = primary, stat
-    -- Generic melee weights are per rating point at the level-60 conversion.
-    -- Expressed per 1%, the player's own client conversion values them at the
-    -- current level instead of marking every rating change partial below 60.
-    -- Spell and ranged ratings may convert differently from the melee ratings
-    -- the reader measures, so casters, healers and Hunters keep raw weights.
-    if scale == "TANK" or (scale == "physical" and member.classID ~= 3) then
-        local percents = {}
-        for key, ratings in pairs(level60RatingsPerPercent) do
-            if (weights[key] or 0) > 0 then
-                percents[key] = weights[key] * ratings
-            end
+    -- Generic weights are per rating point at the level-60 conversion.
+    -- Expressed per 1%, they value a rating with the conversion the client
+    -- reads for the scored attack kind (melee, ranged for Hunters, spell for
+    -- casters and healers), else with the level-60 table. The 3.2.1 probe
+    -- read the same conversion for all three kinds, so the per-percent
+    -- weights are those of the sourced per-rating ones, for every role.
+    local percents = {}
+    for key, ratings in pairs(level60RatingsPerPercent) do
+        if (weights[key] or 0) > 0 then
+            percents[key] = weights[key] * ratings
         end
-        context.percentWeights, context.derivedPercentWeights = percents, true
     end
+    context.percentWeights, context.derivedPercentWeights = percents, true
     context.inferred = fallback
         or invalidTalent
         or (build.source == "fallback" and registry[member.classID] ~= nil)
         or role == nil
         or profile.talents == nil
         or primaryStats[primary] == nil
-    return capRules(context, member.classID)
+    return finishContext(context, member.classID)
 end
 
 function Upgrade.manualContext(member, key, dualWield)
@@ -682,6 +800,27 @@ local statOrder = {
     "mana",
     "weaponDps",
 }
+-- Stats no role weighs (UpgradeReader maps them from the 3.2.1 probe keys).
+-- They score zero and appear in the detail as plain changes.
+Upgrade.unweightedStats = {}
+for _, school in ipairs({ "holy", "fire", "nature", "frost", "shadow", "arcane" }) do
+    Upgrade.unweightedStats[#Upgrade.unweightedStats + 1] = school .. "Resistance"
+end
+for _, creature in ipairs({
+    "Humanoid",
+    "Beast",
+    "Demon",
+    "Dragonkin",
+    "Elemental",
+    "Giant",
+    "Mechanical",
+    "Undead",
+}) do
+    Upgrade.unweightedStats[#Upgrade.unweightedStats + 1] = "attackPowerVs" .. creature
+end
+for _, stat in ipairs(Upgrade.unweightedStats) do
+    statOrder[#statOrder + 1] = stat
+end
 
 -- Legacy scoring keys whose canonical observations are combat ratings.
 -- Raw model weights are retained for diagnosis, not a level/scenario conversion.
@@ -1766,10 +1905,11 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
         return nil
     end
     deltaPartial = deltaPartial or setPartial or effectPartial or temporaryPartial or blockValueUnknown
-    -- Generic weights are per rating point at the level-60 conversion. A
-    -- rating change is unverified when the model weights it per percent and
-    -- the client gave no conversion, or below level 60 without a conversion.
-    -- A capped stat without the current percentage is unverified as well.
+    -- A rating change is unverified only when the model weights it per
+    -- percent and no conversion is set (a held loadout whose conversions
+    -- were invalidated). The level-60 table converts at every level since
+    -- the 3.2.1 probe (engine version 8). A capped stat without the current
+    -- percentage is unverified as well (capUnknown).
     local ratingPartial = false
     for _, stat in ipairs(ratingStats) do
         if
@@ -1778,13 +1918,8 @@ local function evaluate(item, slot, equipment, context, fixtureSets, fixtureEffe
             and (context.weights[stat] or 0) > 0
             and not (context.ratingFactors and context.ratingFactors[stat])
             and not caps[stat]
-            and (
-                (
-                    context.percentWeights
-                    and context.percentWeights[stat]
-                    and not context.derivedPercentWeights
-                ) or context.level < 60
-            )
+            and context.percentWeights
+            and context.percentWeights[stat]
         then
             ratingPartial = true
             break
