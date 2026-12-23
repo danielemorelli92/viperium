@@ -866,7 +866,83 @@ function Fixtures.views(ui, client)
             client.tick(1)
         end
     end
+    -- Maraudon for a level-50 Druid: every quest state, a sure gain, a partial
+    -- estimate and an item that serves the other role.
+    local liveSnapshot
+    local function restoreSnapshot()
+        if liveSnapshot then
+            ui.activities.core.activities.snapshot, liveSnapshot = liveSnapshot, nil
+        end
+    end
+    page("avventure-spedizioni-maraudon", "activities", {
+        recommended,
+        function()
+            local view = ui.activities
+            local service = view.core.activities
+            local function useful(id, name, slot, percent, kind, role)
+                return {
+                    id = id,
+                    name = name,
+                    slot = slot,
+                    delta = percent,
+                    percent = percent,
+                    kind = kind,
+                    role = role,
+                }
+            end
+            local row = {
+                id = 104,
+                kind = "dungeon",
+                name = "Maraudon",
+                dungeonKey = "maraudon",
+                goal = "gear",
+                activity = { id = 104, low = 46, high = 55, mapID = 349 },
+                turnIn = { { id = 7066, name = "Seed of Life", xp = 11900 } },
+                quests = {
+                    {
+                        id = 7070,
+                        name = "Shadowshard Fragments",
+                        objectives = { { text = "4/10 Shadowshard Fragment", have = 4, need = 10 } },
+                    },
+                    {
+                        id = 7067,
+                        name = "The Pariah's Instructions",
+                        objectives = {
+                            { text = "Amulet of Spirits", done = true },
+                            { text = "0/1 Amulet of Union", have = 0, need = 1 },
+                        },
+                    },
+                },
+                preparation = {
+                    {
+                        id = 7028,
+                        name = "Twisted Evils",
+                        npc = "Willow",
+                        map = 1443,
+                        source = "catalogue",
+                        chain = false,
+                    },
+                },
+                loot = {
+                    upgrades = {},
+                    build = "Gatto",
+                    useful = {
+                        useful(17751, "Brusslehide Leggings", "LegsSlot", 3.4, "gain"),
+                        useful(17713, "Blackstone Ring", "Finger0Slot", 2.1, "gain"),
+                        useful(17749, "Phytoskin Spaulders", "ShoulderSlot", 1.2, "estimate"),
+                        useful(17707, "Gemshard Heart", "NeckSlot", 2.8, "role", "Orso"),
+                    },
+                },
+            }
+            liveSnapshot = service.snapshot
+            service.snapshot = function()
+                return { dungeons = { row }, hasDungeons = true }, false
+            end
+            view:refresh()
+        end,
+    })
     page("avventure-spedizioni-bottino", "dungeonLoot", {
+        restoreSnapshot,
         recommended,
         "Bottino",
         expectPage("dungeonLoot"),

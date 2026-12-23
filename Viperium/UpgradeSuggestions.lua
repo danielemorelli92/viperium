@@ -668,13 +668,13 @@ end
 
 local verificationKinds = { dungeon = true, quest = true, reputation = true, event = true }
 
-local function retainVerification(group, pilot, result, reason, candidate)
+-- An incomplete comparison that still points to a gain: Per me and the loot of
+-- an expedition list it as "stima parziale".
+function Suggestions.likelyGain(result, reason, candidate)
     if
         not result
         or result.contractVersion ~= 1
-        or result.simulation
         or not result.item
-        or result.item.identity ~= pilot.item.identity
         or result.eligibility and result.eligibility.value == false
         or result.item.eligibility and result.item.eligibility.value == false
         or candidate and candidate.eligibility and candidate.eligibility.value == false
@@ -686,13 +686,24 @@ local function retainVerification(group, pilot, result, reason, candidate)
         or result.buildTransitionPartial
         or result.armorConditional
     then
-        return
+        return false
     end
     -- A replaced item whose new link is still unread is not the worn item.
     for _, equipped in pairs(result.equipped or {}) do
         if equipped and equipped.pendingLink then
-            return
+            return false
         end
+    end
+    return true
+end
+
+local function retainVerification(group, pilot, result, reason, candidate)
+    if
+        not Suggestions.likelyGain(result, reason, candidate)
+        or result.simulation
+        or result.item.identity ~= pilot.item.identity
+    then
+        return
     end
     local item = pilot.item
     local entry = group.verificationIndex and group.verificationIndex[item.identity]

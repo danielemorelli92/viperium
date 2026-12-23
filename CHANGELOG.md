@@ -6,6 +6,8 @@
 - The loading screen stays until everything is ready instead of closing after 20 seconds. It shows how many steps are done and which one is running, and "Entra subito" takes you to the page right away with what is ready while the rest finishes in the background. A step the game never answers still ends after its own time limit.
 - Equipaggiamento › In gilda asks the guild for its offers during the loading, so the page no longer waits three seconds on an empty list.
 - Avventure consigliate keeps the current suggestions on screen after a level-up while the new ones are prepared.
+- Avventure › Consigliate separates the quests of an expedition: "Da consegnare" (done, with their experience), "Da completare" (each objective with its progress), "Da accettare" and the chains. Quests ready to hand in were missing from the page.
+- "Bottino per te" is one list: icon, name in its quality color, the boss that drops it, the slot and how much it improves you. It no longer says that nothing improves you when the gain is only a partial estimate: those items are listed as "stima parziale", as in Equipaggiamento › Per me. Items that serve the other role of the same talents are marked (for a Cat, "come Orso"). A profile chosen by hand in Per me is used here too, and the title names the build. At most two items per slot.
 
 ## 3.2.3
 

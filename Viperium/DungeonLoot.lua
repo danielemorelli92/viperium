@@ -54,3 +54,124 @@ function Loot.evaluate(items, measure, step, retainAlternatives)
     table.sort(result.upgrades, better)
     return result
 end
+
+-- The other role the same talents and armor serve: a Cat also tanks as a
+-- Bear, a damage caster also heals.
+local roleOf = { feralBear = "TANK", feralCat = "physical", retribution = "physical" }
+local companions = { TANK = "physical", physical = "TANK", caster = "HEALER", HEALER = "caster" }
+
+local function roleLabel(classID, mode)
+    local L = addon.L
+    return (classID == 11 and L.upgradeRoleDruid or L.upgradeRoleShort)[mode]
+end
+
+--- The builds the loot of an expedition is valued for: the profile chosen in
+--- Equipaggiamento › Per me, else the active build and its companion role.
+function Loot.builds(service, member)
+    local selection = service.chosenProfile
+    if selection and selection.owner == member.guid and selection.classID == member.classID then
+        local loadout = service:loadout(member, nil, nil, nil, selection)
+        if loadout and loadout.context then
+            return { selection = selection, loadout = loadout, label = selection.name }
+        end
+    end
+    local loadout = service:loadout(member)
+    local context = loadout and loadout.context
+    if not context then
+        return {}
+    end
+    local mode = roleOf[context.scale] or context.scale
+    local builds = { label = roleLabel(member.classID, mode) }
+    local modes = addon.UpgradeSuggestions.roleModes[member.classID]
+    for _, other in ipairs(modes or {}) do
+        if other == companions[mode] then
+            local companion = service:loadout(member, other)
+            if companion and companion.context then
+                builds.other = { loadout = companion, label = roleLabel(member.classID, other) }
+            end
+        end
+    end
+    return builds
+end
+
+local ranks = { gain = 1, estimate = 2, role = 3 }
+
+local function moreUseful(a, b)
+    if ranks[a.kind] ~= ranks[b.kind] then
+        return ranks[a.kind] < ranks[b.kind]
+    elseif (a.percent or 0) ~= (b.percent or 0) then
+        return (a.percent or 0) > (b.percent or 0)
+    elseif a.delta ~= b.delta then
+        return a.delta > b.delta
+    end
+    return a.id < b.id
+end
+
+-- A rich expedition would otherwise list every item of a weak slot.
+local perSlot = 2
+
+--- The items worth getting, up to two per slot: sure gains, then
+--- partial estimates, then gains for the companion role. `measure` answers
+--- comparison, name and problem for the active build, already made by
+--- Loot.evaluate, so only new comparisons take a step.
+function Loot.useful(items, service, builds, measure, step)
+    local Suggestions = addon.UpgradeSuggestions
+    local rows = {}
+    local pending = false
+    for _, id in ipairs(items or {}) do
+        local result, name, problem, kind, label
+        if builds.selection then
+            local candidate
+            result, problem, candidate = service:measure(id, builds.loadout)
+            step()
+            name = candidate and candidate.name
+            if Suggestions.positive(service, result, builds.selection, true) then
+                kind = result.deltaPartial and "estimate" or "gain"
+            end
+        else
+            result, name, problem = measure(id)
+            if result and result.slot and addon.Upgrade.isRecommendation(result) then
+                kind = result.partial and "estimate" or "gain"
+            elseif Suggestions.likelyGain(result) then
+                kind = "estimate"
+            elseif result and result.item and builds.other then
+                local loadout = builds.other.loadout
+                local other = addon.Upgrade.compare(
+                    result.item,
+                    loadout.equipment,
+                    loadout.context,
+                    nil,
+                    nil,
+                    nil,
+                    true
+                )
+                step()
+                if other and other.slot and other.delta > 0 and not other.deltaPartial then
+                    result, kind, label = other, "role", builds.other.label
+                end
+            end
+        end
+        pending = pending or problem == "upgradeLoading"
+        if kind and name and result.slot then
+            rows[#rows + 1] = {
+                id = id,
+                name = name,
+                kind = kind,
+                role = label,
+                slot = result.slot,
+                delta = result.delta,
+                percent = result.gainPercent,
+                comparisonResult = result,
+            }
+        end
+    end
+    table.sort(rows, moreUseful)
+    local shown, slots = {}, {}
+    for _, row in ipairs(rows) do
+        slots[row.slot] = (slots[row.slot] or 0) + 1
+        if slots[row.slot] <= perSlot then
+            shown[#shown + 1] = row
+        end
+    end
+    return shown, pending
+end
