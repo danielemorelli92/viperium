@@ -745,3 +745,10 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Saved list.** On a warm login, opened through "Entra subito" before the equipment step, Per me shows the list the last session saved (`upgradeSnapshot`) at once. The new list replaces it in place, with no frame of reading and none without a list.
 - **Not changed.** The reputations step still ends partial on the owner-shaped fixture (8 s is not enough for its comparisons at that read cost; Core:tick finishes them). Raising it to 15 s was not enough either and lengthened the preload, so it stays at 8 s.
 - Simulated tests only: **NOT RUN** on Forever. To check in game: log in, wait for the loading screen to close, open Equipaggiamento › Per me, fold every group of "Per fonte". No "Cerco le migliorie…" should appear, and the Diagnostica scan line should show `worker=none`.
+## Guidami trusts the last stock read (owner report on 3.3.0, 2026-12-23)
+
+- Owner: rely on the last stock read, and do not say that the step depends on it. Supersedes "An unread or stale reserve is checked first" for a stock that was read earlier.
+- A bank or mail read earlier gives a normal `withdraw` action (`saved = true`) and lowers what is missing, as a live read does. `verify_reserve` stays only for a stock that changed after its read or cannot be read: counting it could count leather already withdrawn twice.
+- A bank or mail never read creates no step. Telling the player about data not read yet belongs to Home.
+- **Button.** The owner left the choice open. Guidami moved from below the steps to the guide banner, 160 x 34, gold while off and secondary while running, so the page has one clear start. "Professioni" sits to its left; on narrow pages both take their own row.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
