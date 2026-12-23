@@ -3339,6 +3339,10 @@ addon.L = {
     preloadProgressCount = "%d/%d",
     -- Reputation gains at login (3.2.4)
     preloadStepReputations = "Ricompense delle reputazioni",
+    -- Recipes known at login (3.3.1)
+    recipeLearnedUnknown = "Ricette conosciute non ancora lette: apri la professione una volta.",
+    recipeOpenProfession = "Apri %s",
+    recipeOpenFailed = "La professione non si è aperta: riprova fuori dal combattimento.",
 }
 
 -- The probe labels join the stat tables the comparison views read.

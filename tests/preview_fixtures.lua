@@ -1850,4 +1850,55 @@ function Fixtures.views(ui, client)
     return list
 end
 
+-- Recipes known at login (3.3.1): Ricette mancanti before any read of the
+-- profession window. Only the bank copies the client could tell are listed;
+-- the "Apri <professione>" button reads the window once.
+local learnedViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = learnedViews(ui, client)
+    local exchange = ui.core.recipes
+    list[#list + 1] = {
+        name = "artigianato-ricette-da-leggere",
+        page = "recipeExchange",
+        settle = 0,
+        open = function()
+            ui:navigate("recipeExchange")
+            client.settle()
+            local job = { index = 1, pending = {}, missing = {}, resume = 0 }
+            job.learnedRevision = exchange.checklist.learnedRevision
+            local shown = 0
+            for pattern, rank in pairs(Fixtures.patternRanks) do
+                local recipe = {
+                    item = pattern,
+                    spell = 900000 + pattern,
+                    name = Fixtures.materialData[pattern][1],
+                    profession = 165,
+                    professionName = "Conciatura",
+                    rank = rank,
+                    transferable = true,
+                }
+                exchange.metadata[pattern] = { recipe, nil, 165 }
+                if shown < 2 and rank > 150 then
+                    shown = shown + 1
+                    job.missing[recipe.spell] = recipe
+                else
+                    job.pending[#job.pending + 1] = pattern
+                end
+            end
+            exchange.checklist.jobs[165] = job
+            exchange.savedLearned = function()
+                return nil
+            end
+            ui.recipeExchange.profession = 165
+            ui.recipeExchange:refresh()
+            client.settle()
+        end,
+        after = function()
+            exchange.savedLearned = nil
+            exchange.checklist.jobs[165] = nil
+        end,
+    }
+    return list
+end
+
 return Fixtures

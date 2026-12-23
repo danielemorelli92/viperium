@@ -109,6 +109,14 @@ function View.new(core, parent, heading, openProfile)
     self.statusText:SetPoint("BOTTOMLEFT", 0, 2)
     self.statusText:SetPoint("BOTTOMRIGHT", -140, 2)
     self.statusText:SetWordWrap(false)
+    -- Ricette mancanti before any read of the profession window: one click
+    -- opens it (the client needs the player's click), the read is saved and
+    -- the window closes again.
+    self.openSkill = Theme.actionButton(pane, "secondary", "", 120, function()
+        self:openProfession()
+    end, 22)
+    self.openSkill:SetPoint("BOTTOMLEFT")
+    self.openSkill:Hide()
     pane:HookScript("OnSizeChanged", function(_, width, height)
         if width > 0 and height > 0 then
             self:layout(width, height)
@@ -581,6 +589,7 @@ function View:refreshList(at)
     end
     -- The missing checklist keeps its status line even with rows.
     self.listNote = missing and status and #entries > 0 and L[status] or nil
+    self.listStatus = missing and status or nil
     for _, widget in ipairs({ self.previous, self.next, self.pageLabel }) do
         widget:SetShown(pages > 1)
     end
@@ -872,4 +881,31 @@ function View:refresh()
         end
     end
     Theme.setText(self.statusText, ready and (self.status and L[self.status] or self.listNote) or "")
+    self:refreshOpenSkill(ready and listShown and self.mode == "missing")
+end
+
+-- The "Apri <professione>" button of a checklist that lacks the learned
+-- recipes; the status line moves to its right while it shows.
+function View:refreshOpenSkill(shown)
+    local skill = shown and self.listStatus == "recipeLearnedUnknown" and self.skill
+    local control = self.openSkill
+    control:SetShown(skill and true or false)
+    self.statusText:ClearAllPoints()
+    if skill then
+        local caption = L.recipeOpenProfession:format(Widgets.display(skill.name))
+        Theme.setText(control.label, caption)
+        control:SetWidth(math.ceil(Theme.textWidth(control.label, 7)) + 28)
+        self.statusText:SetPoint("LEFT", control, "RIGHT", 10, 0)
+    else
+        self.statusText:SetPoint("BOTTOMLEFT", 0, 2)
+    end
+    self.statusText:SetPoint("BOTTOMRIGHT", -140, 2)
+end
+
+function View:openProfession()
+    local skill = self.skill
+    if skill and not self.recipes:openProfession(skill.id) then
+        self.status = "recipeOpenFailed"
+    end
+    self:refresh()
 end

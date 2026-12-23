@@ -486,6 +486,7 @@ local handlers = {
     end,
     TRADE_SKILL_CLOSE = function()
         core.profiles:setRecipePane(false)
+        core.recipes:settleOpening(nil, true)
     end,
     SKILL_LINES_CHANGED = function()
         reputationChanged()
