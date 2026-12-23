@@ -4,6 +4,7 @@
 
 - A recipe you loot is announced only when another guild member could learn it (someone with that profession, by the profiles the addon shares). The notice names the recipe: "Hai trovato <ricetta>. Apri Scambio ricette per vedere se qualcuno può essere interessato." Members who do not run the addon are not counted, because the addon cannot see their professions.
 - Artigianato › Ricette: click a column caption (Ricetta, Abilità, Dove trovarla) to sort the list by it, click again to reverse; an arrow marks the sorted column. The list starts by skill, lowest first.
+- Equipaggiamento › Per me (and In gilda) sorts the same way by Miglior opzione, Slot, Al posto di or Miglior.; the list still starts by the best gain, and rows keep their groups (by source or by slot).
 - Ricette mancanti are grouped by profession rank (Apprentice, Journeyman, Expert, Artisan) under rows you click to open or close. Your own rank's group starts open; sorting applies inside each group, and a search opens every group with a match.
 - "Cerca in gilda" is no longer cut off: the action column fits its buttons, and "Dove trovarla" narrows when the detail card is open so recipe names keep their room.
 - "Dove trovarla" and the detail say where a recipe no one offers comes from when the addon knows it: the boss and dungeon that drop it, or the vendor or quest of a leveling route.

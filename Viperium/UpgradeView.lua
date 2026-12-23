@@ -343,12 +343,22 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
     self.tableHeader = Theme.tableHeader(self.table)
     self.tableHeader:SetPoint("TOPLEFT", 1, -1)
     self.tableHeader:SetPoint("TOPRIGHT", -1, -1)
+    -- Column captions sort the list: the best gain first until one is
+    -- clicked; a second click on the same column reverses it.
     self.columns = {}
+    self.sort = { field = "gain", descending = true }
     for _, key in ipairs({ "best", "slot", "replaces", "gain" }) do
-        local caption = Theme.text(self.tableHeader, "label", colors.muted)
-        caption:SetText(L.upgradeColumns[key]:upper())
-        caption:SetWordWrap(false)
-        self.columns[key] = caption
+        self.columns[key] = Theme.sortCaption(self.tableHeader, L.upgradeColumns[key]:upper(), function()
+            local sort = self.sort
+            if sort.field == key then
+                sort.descending = not sort.descending
+            else
+                -- The gain starts from the largest, the names from A.
+                self.sort = { field = key, descending = key == "gain" }
+            end
+            self.page, self.topIdentity = 1, nil
+            self:refreshList()
+        end, key == "gain" and "RIGHT" or nil)
     end
     -- The right column of a wide pane before an item is selected.
     self.detailEmpty = Theme.panel(pane, L.upgradeDetailTitle)
@@ -2672,10 +2682,24 @@ function View:layoutTable(showActions)
     best:SetPoint("RIGHT", header, "RIGHT", -(offset + layout.nameRight), 0)
     for _, column in ipairs({ "slot", "replaces", "gain" }) do
         local region = self.columns[column]
-        placeColumn(region, header, offset + layout[column .. "Right"], layout[column .. "Width"], -9, 12)
-        region:SetShown(layout[column .. "Width"] > 0)
+        local columnWidth = layout[column .. "Width"]
+        placeColumn(region, header, offset + layout[column .. "Right"], columnWidth, -9, 12)
+        region:SetShown(columnWidth > 0)
+        if columnWidth > 0 and column ~= "gain" then
+            -- The clickable caption ends with its text, so the pager a narrow
+            -- pane puts in the header stays clear of it.
+            local captionWidth = math.min(columnWidth, math.ceil(Theme.textWidth(region.label, 7)) + 18)
+            region:ClearAllPoints()
+            region:SetPoint(
+                "TOPLEFT",
+                header,
+                "TOPRIGHT",
+                -(offset + layout[column .. "Right"]) - columnWidth,
+                -9
+            )
+            region:SetSize(captionWidth, 12)
+        end
     end
-    self.columns.gain:SetJustifyH("RIGHT")
     for _, row in ipairs(self.rows) do
         local control = row.control
         row.title:ClearAllPoints()
@@ -2729,6 +2753,124 @@ function View:placeDetail()
     end
 end
 
+-- Sort keys of a row: the texts of its columns and its gain.
+function View:sortKeys(entry, personal)
+    local title, replaces, slot, _
+    if personal then
+        title, _, replaces, slot = personalText(entry, self.core.upgrades, self.manualSelection)
+    else
+        title, _, replaces, slot = self:entryText(entry)
+    end
+    local result = entry.comparisonResult or entry.comparison
+    return {
+        best = Catalog.key(title or ""),
+        slot = Catalog.key(slot or ""),
+        replaces = Catalog.key(replaces or ""),
+        gain = entry.cached and entry.cached.value or gainValue(result),
+    }
+end
+
+local function sortRows(rows, keys, sort)
+    local field, descending = sort.field, sort.descending
+    table.sort(rows, function(a, b)
+        local left, right = keys[a].value[field], keys[b].value[field]
+        if left ~= right then
+            if descending then
+                return left > right
+            end
+            return left < right
+        end
+        return keys[a].order < keys[b].order
+    end)
+end
+
+-- The list sorted by the chosen column inside each of its groups. The best
+-- gain first is the order the list is built in, so it stays as it is.
+function View:sortedPages(pages, personal)
+    local sort = self.sort
+    if not pages or (sort.field == "gain" and sort.descending) then
+        return pages
+    end
+    local cached = self.sortProjection
+    if
+        cached
+        and cached.pages == pages
+        and cached.field == sort.field
+        and cached.descending == sort.descending
+    then
+        return cached.result
+    end
+    local segments, current, keys, order = {}, nil, {}, 0
+    for _, page in ipairs(pages) do
+        for index, entry in ipairs(page) do
+            if entry.section then
+                -- A group carried onto the next page repeats its heading.
+                local continued = index == 1
+                    and current
+                    and (current.header == entry or current.header.section == entry.section)
+                if not continued then
+                    current = { header = entry, rows = {} }
+                    segments[#segments + 1] = current
+                end
+            else
+                if not current then
+                    current = { rows = {} }
+                    segments[#segments + 1] = current
+                end
+                order = order + 1
+                keys[entry] = { value = self:sortKeys(entry, personal), order = order }
+                current.rows[#current.rows + 1] = entry
+            end
+        end
+    end
+    local size, result, page = self.pageSize, {}, nil
+    for _, segment in ipairs(segments) do
+        sortRows(segment.rows, keys, sort)
+        local header = segment.header
+        if not page or (header and #page >= size - 1) or #page >= size then
+            page = {}
+            result[#result + 1] = page
+        end
+        if header then
+            page[#page + 1] = header
+        end
+        for _, row in ipairs(segment.rows) do
+            if #page == size then
+                page = header and { header } or {}
+                result[#result + 1] = page
+            end
+            page[#page + 1] = row
+        end
+    end
+    self.sortProjection = { pages = pages, field = sort.field, descending = sort.descending, result = result }
+    return result
+end
+
+-- The plain lists (offers, gear) sorted the same way.
+function View:sortedEntries(entries)
+    local sort = self.sort
+    if sort.field == "gain" and sort.descending then
+        return entries
+    end
+    local cached = self.entrySort
+    if
+        cached
+        and cached.entries == entries
+        and cached.field == sort.field
+        and cached.descending == sort.descending
+    then
+        return cached.rows
+    end
+    local rows, keys = {}, {}
+    for index, entry in ipairs(entries) do
+        rows[index] = entry
+        keys[entry] = { value = self:sortKeys(entry, false), order = index }
+    end
+    sortRows(rows, keys, sort)
+    self.entrySort = { entries = entries, field = sort.field, descending = sort.descending, rows = rows }
+    return rows
+end
+
 function View:refreshList()
     local entries, size = self.entries or {}, self.pageSize
     local personal = self.screen == "personal"
@@ -2750,6 +2892,15 @@ function View:refreshList()
     local bySource = personal and pageRows and self.grouping == "source"
     if bySource then
         pageRows = self:sourcePages(pageRows)
+    end
+    if pageRows then
+        pageRows = self:sortedPages(pageRows, personal)
+    else
+        entries = self:sortedEntries(entries)
+    end
+    for key, control in pairs(self.columns) do
+        local sort = self.sort
+        Theme.setSortCaption(control, sort.field == key and (sort.descending and "desc" or "asc") or nil)
     end
     if self.pilotSourceMenu then
         self.pilotSourceMenu:SetShown(

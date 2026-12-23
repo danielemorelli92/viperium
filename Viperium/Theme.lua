@@ -521,16 +521,23 @@ end
 -- A column caption that sorts its list: the first click sorts by the column,
 -- the next one reverses; the sorted column shows an arrow and a brighter
 -- caption. Theme.setSortCaption marks the state ("asc", "desc" or nil).
-function Theme.sortCaption(header, caption, onClick)
+-- A "RIGHT" column keeps its caption on the right edge, the arrow before it.
+function Theme.sortCaption(header, caption, onClick, justify)
     local control = CreateFrame("Button", nil, header)
     control:SetHeight(sizes.tableHeader)
     local label = Theme.text(control, "label", colors.muted)
-    label:SetPoint("LEFT")
     label:SetWordWrap(false)
     control:SetFontString(label)
     control:SetText(caption)
     local arrow = Theme.icon(control, "down", 10, colors.gold)
-    arrow:SetPoint("LEFT", label, "RIGHT", 4, 0)
+    label:ClearAllPoints()
+    if justify == "RIGHT" then
+        label:SetPoint("RIGHT")
+        arrow:SetPoint("RIGHT", label, "LEFT", -4, 0)
+    else
+        label:SetPoint("LEFT")
+        arrow:SetPoint("LEFT", label, "RIGHT", 4, 0)
+    end
     arrow:Hide()
     control.label, control.arrow = label, arrow
     control:SetScript("OnClick", onClick)
