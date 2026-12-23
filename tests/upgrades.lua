@@ -1582,3 +1582,35 @@ test("the Per me list is saved and shown at the next login until its inputs chan
     member.level = 49
     equal(view:savedSnapshot(), nil)
 end)
+
+test("Diagnostica reports the client's defense, parry and block conversions without scoring them", function()
+    local api = { CR_DEFENSE_SKILL = 2, CR_PARRY = 4 }
+    api.UnitLevel = function()
+        return 50
+    end
+    api.GetCombatRatingBonusForCombatRatingValue = function(rating, value)
+        return value / (rating == 2 and 1.5 or 10.5)
+    end
+    api.GetCombatRating = function(rating)
+        return rating == 2 and 12 or 0
+    end
+    api.GetCombatRatingBonus = function(rating)
+        return rating == 2 and 8 or 0
+    end
+    api.UnitDefense = function()
+        return 250, 8
+    end
+    api.GetDodgeChance = function()
+        return 21.25
+    end
+    local line = addon.UpgradeReader.defenseReadout(addon.Platform.new(api))
+    equal(
+        line,
+        "defense ratings | level=50 | defense=id2 per100=66.667 rating=12 bonus=8 | parry=id4 per100=9.524 rating=0 bonus=0 | block=NA | skill=250+8 | chance dodge=21.25 parry=NA block=NA"
+    )
+    -- A client without any of these answers still gives a readable line.
+    equal(
+        addon.UpgradeReader.defenseReadout(addon.Platform.new({})),
+        "defense ratings | level=NA | defense=NA | parry=NA | block=NA | skill=NA+NA | chance dodge=NA parry=NA block=NA"
+    )
+end)

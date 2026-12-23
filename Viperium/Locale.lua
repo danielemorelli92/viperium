@@ -1833,6 +1833,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.1.1",
+            lines = {
+                "Diagnostica mostra le conversioni di difesa, parata e blocco lette dal gioco.",
+            },
+        },
+        {
             version = "3.1.0",
             lines = {
                 "Le build scelte a mano sotto il livello 60 valutano schivata, colpire, critico, rapidità ed esperienza come la build automatica, così propongono anche quegli oggetti.",

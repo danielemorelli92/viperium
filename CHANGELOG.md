@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.1
+
+- Impostazioni › Diagnostica adds a `defense ratings` line: the client's conversion per 100 rating, the current rating and bonus for defense, parry and block, the defense skill (base+bonus) and the dodge, parry and block chances. Nothing is scored from it yet; the owner checks the numbers in game first.
+
 ## 3.1.0
 
 - Equipaggiamento › Per me with a build chosen by hand (for example "Orso · difesa · scelta a mano" at level 50) values dodge, hit, crit, haste and expertise rating with your client's conversion for your level, like the automatic build, and with your current hit and expertise against the cap of the chosen role. Items with those ratings are now suggested instead of being left as unlisted partial estimates. Your own Intellect and Spirit talents count when the chosen role values them. Defense, parry and block rating still cannot be converted below level 60 (the client conversion is not read), for any build.
