@@ -216,7 +216,7 @@ L.reputationGuide = {
         },
     },
     [92] = {
-        summary = "Ricette per incantatori, conciatori e sarti a Honored, per alchimisti, fabbri e ingegneri a Exalted. Si paga in totem. Rivale: Magram.",
+        summary = "Ricette per incantatori, conciatori e sarti a Honored. Rivali dei Magram.",
         steps = {
             "Gelkis Alliance: parla con Gurda Wildmane a Ghost Walker Post.",
             "Elimina i centauri Magram: 20 punti l'uno. Tieni i Carved Centaur Totem.",
@@ -226,7 +226,7 @@ L.reputationGuide = {
         },
     },
     [93] = {
-        summary = "Ricette per alchimisti, fabbri e ingegneri a Honored, per incantatori, conciatori e sarti a Exalted. Si paga in totem. Rivale: Gelkis.",
+        summary = "Ricette per alchimisti, fabbri e ingegneri a Honored. Rivali dei Gelkis.",
         steps = {
             "Magram Alliance: parla con Gurda Wildmane a Ghost Walker Post.",
             "Elimina i centauri Gelkis: 20 punti l'uno. Tieni i Carved Centaur Totem.",
