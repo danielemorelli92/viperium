@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Equipaggiamento › Per me no longer stays on loading after a login preload that ran out of time. The unfinished search goes on in the background and the page continues it instead of starting again: the list shows at once, or within 2 seconds when nothing was read yet, and fills in as the search goes on. A change of gear or bags during the first search keeps the list on screen. An item the game never sends, or sends without stats, is set aside after 10 seconds, so the list settles instead of updating forever; it comes back if the game sends it later.
+- Diagnostica (debug builds): Equipaggiamento · Per me adds a `scan` line with the phase of the search, how long it has run, the items it waits for and those set aside (count and IDs), and why the page still loads. The preload line says whether the search goes on in the background.
+
 ## 3.2.1
 
 - Impostazioni › Diagnostica › Stato shows two rows, "Conversioni difesa" (bonus per 100 rating and current rating for defense, parry and block) and "Difesa attuale" (defense skill, dodge, parry and block chances, level). In 3.1.1 these values were only in the "Raccogli diagnostica" report.
