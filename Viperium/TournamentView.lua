@@ -32,7 +32,9 @@ local function field(parent, text, width, x, y, limit)
     return input
 end
 
-local BANNER, STAGE_ROW, FILTERS = 60, 42, 460
+local PageParts = addon.PageParts
+-- The header band, and its height in a low window.
+local BANNER, LOW_BANNER, STAGE_ROW, FILTERS = 88, 62, 42, 460
 -- Width of the Scaglie column at the right of the standings, shown when the
 -- tournament has prizes.
 local PRIZE_COLUMN = 64
@@ -213,49 +215,27 @@ end
 
 -- Content -------------------------------------------------------------------
 
--- The tournament banner: kicker, title and chips on a gold-edged strip,
--- the actions on the right. Room is left between chips and actions.
+-- The tournament banner: kicker, title, then chips and prizes over the
+-- picture of the cup; the actions on the right.
 function View:buildHeader(frame)
     self.backButton = Theme.backLink(frame, L.calendarBack, function()
         self:back()
     end)
     self.backButton:SetPoint("TOPLEFT")
-    local banner = CreateFrame("Frame", nil, frame)
-    banner:SetHeight(BANNER)
-    Theme.gradient(
-        Theme.rectangle(banner, colors.surface),
-        Theme.hex("#3A3018", 0.6),
-        colors.surface,
-        "HORIZONTAL"
-    )
-    Theme.outline(banner, colors.frame)
-    self.header = banner
-    self.trophy = addon.Art.iconTile(banner, 40)
-    self.trophy:SetPoint("LEFT", 12, 0)
-    addon.Art.setIconTile(self.trophy, addon.Art.kindIcons.tournaments)
-    local textLeft = self.trophy:IsShown() and 64 or 14
-    self.kicker = Theme.text(banner, "label", colors.muted)
-    self.kicker:SetPoint("TOPLEFT", textLeft, -9)
+    self.header = PageParts.band(frame, self.core, BANNER)
+    self.header:show(addon.Art.picture("EventTrophy"))
+    local banner = self.header.top
+    self.kicker = Theme.text(banner, "label", colors.railText)
+    self.kicker:SetPoint("TOPLEFT", 16, -10)
     self.title = Theme.text(banner, "page", colors.goldBright)
-    if self.title.SetFont then
-        self.title:SetFont(Theme.fonts.serif, 22, "")
-    end
-    self.title:SetPoint("TOPLEFT", textLeft, -24)
     self.title:SetWordWrap(false)
     self.chips = {}
     for index = 1, 3 do
-        local chip = Theme.chip(banner, "gold", "")
-        if index == 1 then
-            chip:SetPoint("LEFT", self.title, "RIGHT", 16, 0)
-        else
-            chip:SetPoint("LEFT", self.chips[index - 1], "RIGHT", 6, 0)
-        end
-        self.chips[index] = chip
+        self.chips[index] = Theme.chip(banner, "gold", "")
     end
-    self.summary = Theme.text(banner, "meta", colors.secondary)
-    self.summary:SetPoint("LEFT", self.title, "RIGHT", 16, 0)
+    self.summary = Theme.text(banner, "meta", colors.text)
     self.summary:SetWordWrap(false)
-    self.new = Theme.actionButton(frame, "secondary", L.tournamentNew, 150, function()
+    self.new = Theme.actionButton(frame, "primary", L.tournamentNew, 150, function()
         self:addEditor("create")
     end, 32)
     local function action(kind, onClick)
@@ -274,7 +254,6 @@ function View:buildHeader(frame)
         self:addEditor("create")
     end)
     Theme.setText(self.bannerNew, L.tournamentNew)
-    self.primary:SetPoint("RIGHT", -12, 0)
 end
 
 function View:buildFilters(frame)
@@ -335,9 +314,7 @@ function View:buildStages(frame)
         row.meta:SetPoint("RIGHT", row.chip, "LEFT", -8, 0)
         self.stageRows[index] = row
     end
-    self.stagesEmpty = Theme.text(stages.body, "body", colors.muted)
-    self.stagesEmpty:SetPoint("TOPLEFT", 0, -6)
-    self.stagesEmpty:SetPoint("RIGHT")
+    self.stagesEmpty = PageParts.notice(stages.body, "calendar")
     self.linkButton = Theme.actionButton(stages.body, "secondary", L.tournamentLink, 112, function()
         self:open("sources")
     end, 28)
@@ -346,7 +323,6 @@ function View:buildStages(frame)
     self.manualButton = Theme.actionButton(stages.body, "secondary", L.tournamentManual, 118, function()
         self:addEditor("newStage")
     end, 28)
-    self.manualButton:SetPoint("LEFT", self.linkButton, "RIGHT", 6, 0)
     self.manualButton:SetWidth(math.ceil(Theme.textWidth(self.manualButton.label, 7)) + 24)
     self.stagesMore = Theme.text(stages.body, "meta", colors.muted)
     self.stagesMore:SetPoint("BOTTOMRIGHT", 0, 8)
@@ -396,9 +372,7 @@ function View:buildStandings(frame)
         end
         self.standingRows[index] = row
     end
-    self.standingsEmpty = Theme.text(standings.body, "body", colors.muted)
-    self.standingsEmpty:SetPoint("TOPLEFT", 0, -26)
-    self.standingsEmpty:SetPoint("RIGHT")
+    self.standingsEmpty = PageParts.notice(standings.body, "tournaments", 18)
 end
 
 function View:buildContent()
@@ -435,9 +409,21 @@ function View:buildContent()
         row:SetPoint("TOPRIGHT", sizes.panelPadding - 1, -(i - 1) * sizes.row)
         self.rows[i] = row
     end
-    self.listEmpty = Theme.text(list.body, "body", colors.muted)
-    self.listEmpty:SetPoint("TOPLEFT", 0, -6)
-    self.listEmpty:SetPoint("RIGHT")
+    -- The tournaments themselves are rows over the picture of the cup.
+    self.cards = {}
+    for i = 1, 8 do
+        local card = PageParts.pictureRow(list.body, self.core, function()
+            local item = self.items[i]
+            if item and item.action then
+                item.action()
+            end
+        end)
+        card:SetPoint("TOPLEFT", 0, -(i - 1) * (PageParts.rowHeight + 8))
+        card:SetPoint("TOPRIGHT", 0, -(i - 1) * (PageParts.rowHeight + 8))
+        card:Hide()
+        self.cards[i] = card
+    end
+    self.listEmpty = PageParts.notice(list.body, "tournaments")
     self.next = Widget.button(list.body, "›", 30, function()
         self.page = self.page + 1
         self.lastDraw = nil
@@ -634,8 +620,14 @@ local function item(rows, text, action, meta)
     rows[#rows + 1] = { text = text, action = action, meta = meta }
 end
 
-function View:showRows(rows, top, height)
-    local size = math.max(1, math.min(#self.rows, math.floor((height - 34 - 24 - 34) / sizes.row)))
+--- Fills the plain list, or the picture rows for the list of tournaments.
+function View:showRows(rows, top, height, pictured)
+    local controls = pictured and self.cards or self.rows
+    local rowHeight = pictured and PageParts.rowHeight + 8 or sizes.row
+    local size = math.max(
+        1,
+        math.min(#controls, math.floor((height + math.min(top, 0) - 22 - 34 - 24 - 34) / rowHeight))
+    )
     local pages = math.max(1, math.ceil(#rows / size))
     self.page = math.max(1, math.min(self.page, pages))
     self.previous:SetShown(pages > 1)
@@ -647,11 +639,16 @@ function View:showRows(rows, top, height)
     self.listPanel:SetPoint("TOPLEFT", 0, top)
     self.listPanel:SetPoint("BOTTOMRIGHT", 0, 22)
     self.items = {}
-    for index, control in ipairs(self.rows) do
+    for _, control in ipairs(pictured and self.rows or self.cards) do
+        control:Hide()
+    end
+    for index, control in ipairs(controls) do
         local row = index <= size and rows[(self.page - 1) * size + index] or nil
         self.items[index] = row
         control:SetShown(row ~= nil)
-        if row then
+        if row and pictured then
+            control:set(row.card)
+        elseif row then
             Theme.setText(control, row.text)
             Theme.setText(control.meta, row.meta or "")
             control.meta:SetWidth(
@@ -758,14 +755,21 @@ function View:refreshBoard(record, at, top, width, height)
     self.standingsPanel:SetPoint("BOTTOMRIGHT", 0, 22)
     -- Stages.
     self.stagesPanel.count:SetText(#all > 0 and tostring(#all) or "")
+    -- The two ways to add a stage share a line when it is wide enough.
+    local stacked = self.linkButton:GetWidth() + self.manualButton:GetWidth() + 6
+        > stagesWidth - 2 * sizes.panelPadding
+    self.manualButton:ClearAllPoints()
+    if stacked then
+        self.manualButton:SetPoint("BOTTOMLEFT", self.linkButton, "TOPLEFT", 0, 6)
+    else
+        self.manualButton:SetPoint("LEFT", self.linkButton, "RIGHT", 6, 0)
+    end
+    local footer = canEdit and (stacked and 74 or 40) or 12
     self.linkButton:SetShown(canEdit == true)
     self.manualButton:SetShown(canEdit == true)
     local stageSlots = math.max(
         1,
-        math.min(
-            #self.stageRows,
-            math.floor((panelHeight - sizes.tableHeader - (canEdit and 40 or 12)) / STAGE_ROW)
-        )
+        math.min(#self.stageRows, math.floor((panelHeight - sizes.tableHeader - footer) / STAGE_ROW))
     )
     self.stageItems = {}
     for index, control in ipairs(self.stageRows) do
@@ -784,7 +788,8 @@ function View:refreshBoard(record, at, top, width, height)
         end
     end
     Theme.setText(self.stagesMore, #all > stageSlots and ("+%d"):format(#all - stageSlots) or "")
-    Theme.setText(self.stagesEmpty, #all == 0 and L.tournamentNoStages or "")
+    self.stagesEmpty:SetPoint("BOTTOMRIGHT", -16, footer - 12)
+    self.stagesEmpty:say(#all == 0 and L.tournamentNoStages or nil)
     -- Standings: the last stage columns that fit, then the total.
     local points = Model.board(stages, function(stage)
         return self.service:points(stage)
@@ -869,7 +874,7 @@ function View:refreshBoard(record, at, top, width, height)
             )
         end
     end
-    Theme.setText(self.standingsEmpty, #points == 0 and L.competitionNoScores or "")
+    self.standingsEmpty:say(#points == 0 and L.competitionNoScores or nil)
     return Widget.display(header.title), Scaglie.prizeLine(prizes) or ""
 end
 
@@ -925,52 +930,61 @@ function View:showMember(record, rows)
         member and L.tournamentPoints:format(member.total) or L.competitionNoScores
 end
 
---- Places the action buttons right to left in the banner and fits the
---- title to the room left of them.
-function View:layoutActions(width)
-    local previous, used = nil, 12
+--- Places the action buttons at the right of the banner, one under the other
+--- when they would leave the title too little room; then the title and, below,
+--- the chips that fit with the prizes after them.
+function View:layoutActions(width, low)
+    local shown, total, widest = {}, 0, 0
     for _, control in ipairs({ self.bannerNew, self.primary, self.secondary, self.tertiary }) do
         if control:IsShown() then
+            shown[#shown + 1] = control
+            total = total + control:GetWidth() + 8
+            widest = math.max(widest, control:GetWidth())
+        end
+    end
+    local height = low and LOW_BANNER or BANNER
+    local column = #shown > 1 and width - total < 460
+    local used = 12
+    if column then
+        local size = math.min(30, math.floor((height - 12 - 4 * (#shown - 1)) / #shown))
+        local top = math.floor((height - #shown * size - 4 * (#shown - 1)) / 2)
+        for index, control in ipairs(shown) do
             control:ClearAllPoints()
-            if previous then
-                control:SetPoint("RIGHT", previous, "LEFT", -8, 0)
-            else
-                control:SetPoint("RIGHT", -12, 0)
-            end
+            control:SetSize(widest, size)
+            control:SetPoint("TOPRIGHT", -12, -top - (index - 1) * (size + 4))
+        end
+        used = used + widest + 8
+    else
+        for _, control in ipairs(shown) do
+            control:ClearAllPoints()
+            control:SetHeight(32)
+            control:SetPoint("RIGHT", -used, 0)
             used = used + control:GetWidth() + 8
-            previous = control
         end
     end
-    -- The title keeps its natural width when there is room; chips beyond
-    -- the first two drop first, then the title shrinks to 100 before more
-    -- chips go. The Scaglie prize line takes the rest of the row.
-    local room = math.max(80, width - used - 28)
-    local natural = math.ceil(Theme.textWidth(self.title, 12)) + 4
-    local shown = {}
-    for _, chip in ipairs(self.chips) do
+    local room = math.max(80, width - used - 24)
+    self.kicker:SetShown(not low)
+    self.title:ClearAllPoints()
+    self.title:SetPoint("TOPLEFT", 16, low and -8 or -24)
+    self.title:SetWidth(room)
+    local x, y = 16, low and -34 or -55
+    for index, chip in ipairs(self.chips) do
         if chip:IsShown() then
-            shown[#shown + 1] = chip
+            -- The first chip always shows; the others leave when short.
+            if index > 1 and x - 16 + chip:GetWidth() > room then
+                chip:Hide()
+            else
+                chip:ClearAllPoints()
+                chip:SetPoint("TOPLEFT", x, y)
+                x = x + chip:GetWidth() + 6
+            end
         end
     end
-    local function chipsWidth()
-        local total = 0
-        for _, chip in ipairs(shown) do
-            total = total + chip:GetWidth() + 6
-        end
-        return total
-    end
-    local summary = self.summary:GetText() or ""
-    local prizeRoom = summary ~= "" and 120 or 0
-    while #shown > 2 and natural + 16 + chipsWidth() + prizeRoom > room do
-        table.remove(shown):Hide()
-    end
-    while #shown > 0 and math.min(natural, 100) + 16 + chipsWidth() > room do
-        table.remove(shown):Hide()
-    end
-    self.chipsWidth = chipsWidth()
-    local titleWidth = math.max(80, math.min(natural, room - 16 - self.chipsWidth - prizeRoom))
-    self.title:SetWidth(titleWidth)
-    self.summary:SetWidth(math.max(1, room - titleWidth - 16 - self.chipsWidth - 10))
+    local left = room - (x - 16) - 6
+    self.summary:ClearAllPoints()
+    self.summary:SetPoint("TOPLEFT", x + (x > 16 and 6 or 0), y - 4)
+    self.summary:SetWidth(math.max(1, left))
+    self.summary:SetShown(left >= math.min(110, math.ceil(Theme.textWidth(self.summary, 6))))
 end
 
 function View:refreshContent(record, at)
@@ -983,8 +997,11 @@ function View:refreshContent(record, at)
     -- The date filters share the back link row when there is room.
     local inline = width >= FILTERS + 140
     local bannerTop = (board and not inline) and -76 or -38
-    local top = bannerTop - BANNER - sizes.gap
+    local low = height < 420
+    local top = bannerTop - (low and LOW_BANNER or BANNER) - sizes.gap
+    self.header:SetHeight(low and LOW_BANNER or BANNER)
     self.backButton:SetShown(not listed)
+    self.backButton.trail:SetShown(not listed)
     self.new:SetShown(listed and self.core.competitions:canCreate(true) == true)
     self.new:ClearAllPoints()
     self.new:SetPoint("TOPRIGHT")
@@ -1030,14 +1047,23 @@ function View:refreshContent(record, at)
         self.listSeen = true
         for _, row in ipairs(list) do
             local header = row.header
-            local meta = { L.tournamentDateRange:format(shortDay(header.first), shortDay(header.finish - 1)) }
-            meta[#meta + 1] = addon.ScaglieUI.prizeLine(header.prizes)
-            item(rows, Widget.display(header.title), function()
+            local state = header.closed and { "gold", L.tournamentClosed }
+                or at < header.first and { "sky", L.tournamentScheduled }
+                or at < header.finish and { "green", L.competitionStateLive }
+                or { "grey", L.tournamentProvisional }
+            item(rows, "", function()
                 self:select(row)
-            end, table.concat(meta, " · "))
+            end)
+            rows[#rows].card = {
+                file = addon.Art.picture("EventTrophy"),
+                title = Widget.display(header.title),
+                meta = L.tournamentDateRange:format(shortDay(header.first), shortDay(header.finish - 1)),
+                extra = Scaglie.prizeLine(header.prizes),
+                chips = { state },
+            }
         end
         Theme.setText(self.listPanel.title, L.tournaments)
-        Theme.setText(self.listEmpty, #rows == 0 and L.tournamentEmpty or "")
+        self.listEmpty:say(#rows == 0 and L.tournamentEmpty or nil, L.tournamentEmptyHint)
     elseif board or screen == "member" then
         Theme.setTrail(self.backButton, L.tournaments)
         if board then
@@ -1067,48 +1093,29 @@ function View:refreshContent(record, at)
             )
         end
         Theme.setText(self.listPanel.title, L.competitions)
-        Theme.setText(self.listEmpty, #rows == 0 and L.tournamentNoSources or "")
+        self.listEmpty:say(#rows == 0 and L.tournamentNoSources or nil)
     elseif screen == "stage" then
         Theme.setTrail(self.backButton, Widget.display(record.header.title))
         title, summary, chipStyle, chipText =
             self:showStage(record, record.stages[self.stageID], rows, canEdit)
         Theme.styleButton(self.primary, "primary")
         Theme.setText(self.listPanel.title, L.tournamentStandings)
-        Theme.setText(self.listEmpty, #rows == 0 and L.competitionNoScores or "")
+        self.listEmpty:say(#rows == 0 and L.competitionNoScores or nil)
     end
     if screen == "member" then
-        Theme.setText(self.listEmpty, #rows == 0 and L.competitionNoScores or "")
+        self.listEmpty:say(#rows == 0 and L.competitionNoScores or nil)
     end
     -- One chip for a stage state, then its meta line after the chips.
     if chipText then
         Theme.setChip(self.chips[1], chipStyle, chipText)
         self.chips[1]:Show()
     end
-    self.summary:ClearAllPoints()
-    if chipText then
-        self.summary:SetPoint("LEFT", self.chips[1], "RIGHT", 10, 0)
-    else
-        self.summary:SetPoint("LEFT", self.title, "RIGHT", 16, 0)
-    end
     Theme.setText(self.kicker, listed and "" or L.tournamentKicker)
     Theme.setText(self.title, title)
     Theme.setText(self.summary, summary)
-    self:layoutActions(width)
-    -- On the board the prizes follow the chips that fit.
-    if board then
-        local last
-        for _, chip in ipairs(self.chips) do
-            if chip:IsShown() then
-                last = chip
-            end
-        end
-        if last then
-            self.summary:ClearAllPoints()
-            self.summary:SetPoint("LEFT", last, "RIGHT", 12, 0)
-        end
-    end
+    self:layoutActions(width, low)
     if not board then
-        self:showRows(rows, listed and -44 or top, height)
+        self:showRows(rows, listed and -44 or top, height, listed)
     end
 end
 

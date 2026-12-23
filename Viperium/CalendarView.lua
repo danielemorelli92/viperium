@@ -426,8 +426,7 @@ function View:buildBoard()
     -- Week and agenda: one table of events.
     self.listHeading = Theme.text(self.rows, "panel", colors.goldTitle)
     self.listHeading:SetPoint("TOPLEFT", sizes.panelPadding, -10)
-    self.listEmpty = Theme.text(self.rows, "body", colors.muted)
-    self.listEmpty:SetPoint("TOPLEFT", sizes.panelPadding, -40)
+    self.listEmpty = addon.PageParts.notice(self.rows, "calendar", 40)
     self.eventButtons = {}
     for index = 1, 12 do
         local row = Theme.tableRow(self.rows, function()
@@ -552,8 +551,8 @@ function View:buildDetail()
     card:SetPoint("TOPLEFT", 0, -34)
     card:SetPoint("BOTTOMLEFT", 0, 22)
     self.detailCard = card
-    -- A picture of the place on top: the dungeon named in the place, or a
-    -- zone that fits the kind of event.
+    -- A picture on top: the dungeon named in the place or the title, or one
+    -- that fits the kind of event.
     self.detailCover = addon.Art.banner(card, self.core.platform, Theme.hex("#19261F"), true)
     self.detailCover:SetPoint("TOPLEFT", card.header, "BOTTOMLEFT", 0, -1)
     self.detailCover:SetPoint("TOPRIGHT", card.header, "BOTTOMRIGHT", 0, -1)
@@ -562,7 +561,7 @@ function View:buildDetail()
     info:SetPoint("BOTTOMRIGHT")
     -- A short window keeps the room for the facts and drops the picture.
     local function fitCover(height)
-        local shown = (height or 0) >= 470
+        local shown = (height or 0) >= 400
         self.detailCover:SetShown(shown)
         info:SetPoint("TOPLEFT", 0, shown and -(96 - sizes.panelPadding + 8) or 0)
     end
@@ -1314,7 +1313,7 @@ function View:refreshList(first, finish, width, height)
             )
         end
     end
-    Theme.setText(self.listEmpty, #entries == 0 and L.calendarEmpty or "")
+    self.listEmpty:say(#entries == 0 and L.calendarEmpty or nil)
     self.pageCaption:SetText(total > 1 and ("%d / %d"):format(self.page, total) or "")
     self.listPrev:SetShown(total > 1)
     self.listNext:SetShown(total > 1)
@@ -1510,7 +1509,12 @@ function View:refreshDetail(record, at)
         self.participants:SetPoint("BOTTOMLEFT")
     end
     local width = self:size()
-    self.signup:SetWidth(width >= 700 and 280 or 240)
+    local signupWidth = width >= 700 and 280 or 240
+    self.signup:SetWidth(signupWidth)
+    local half = math.floor((signupWidth - 2 * sizes.panelPadding - 8) / 2)
+    for _, control in ipairs({ self.participants, self.cancel, self.edit }) do
+        control:SetWidth(half)
+    end
     local rows = 1 + (manage and 1 or 0) + (series > 1 and 1 or 0)
     local upper = self.signupScroll
     upper:SetPoint("BOTTOMRIGHT", -20, rows * 38 + 4)
