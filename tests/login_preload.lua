@@ -1,0 +1,780 @@
+-- Standalone: lua tests/login_preload.lua [--measure] (run by scripts/check.sh).
+--
+-- The login preload and the loading screen, on the real addon booted on the
+-- preview client as the level-49 Feral Druid of tests/upgrade_loading.lua
+-- (same item world: the client knows no item at login, a read or request
+-- schedules its arrival and GET_ITEM_INFO_RECEIVED). Each login boots a
+-- fresh client and addon on the SavedVariables the previous one left.
+--
+-- * cold login: time until the preload is over and the client requests;
+-- * warm login on the saved reads: client requests near zero;
+-- * an item that never arrives: preload and screen still end by their caps;
+-- * the window opened mid-preload shows the loading screen, then the page;
+-- * opened after the preload: no screen; combat pauses the preload.
+bit = require("bit")
+
+local measure = arg and arg[1] == "--measure"
+local addon = {}
+local files = {}
+do
+    local toc = assert(io.open("Viperium/Viperium.toc", "r"))
+    for line in toc:lines() do
+        if line:match("%.lua$") then
+            files[#files + 1] = line
+            if line ~= "Main.lua" then
+                assert(loadfile("Viperium/" .. line))("Viperium", addon)
+            end
+        end
+    end
+    toc:close()
+end
+local World = assert(loadfile("tests/world.lua"))(addon)
+local Client = assert(loadfile("tests/preview_client.lua"))()
+local fixtures = assert(loadfile("tests/preview_fixtures.lua"))()
+
+local function boot(savedDB, options)
+    options = options or {}
+    local lost = options.lost or {}
+    local client = Client.new({ width = 1600, height = 1000 })
+    local world = World.new()
+    local player = world:administrator(world:player("Muzio Visconti", 1))
+    local env = world:api(player)
+    for key, value in pairs(client.env) do
+        env[key] = value
+    end
+    setmetatable(env, { __index = _G })
+    env._G = env
+    env.SlashCmdList = {}
+    env.print = function() end
+    env.Minimap = client.new("Frame", env.UIParent, { _name = "Minimap" })
+    env.Minimap:SetSize(140, 140)
+    env.GameTooltip = env.CreateFrame("GameTooltip", "GameTooltip", env.UIParent)
+    env.GameTooltip:Hide()
+    env.GameTooltip.SetOwner = function(self, owner)
+        self.owner = owner
+    end
+    env.GameTooltip.IsOwned = function(self, owner)
+        return self.owner == owner
+    end
+    env.GetCursorPosition = function()
+        return 0, 0
+    end
+    env.ViperiumDB = savedDB
+    local profileClock = 0
+    env.debugprofilestop = function()
+        return profileClock
+    end
+
+    fixtures.prepare(world, player, env, addon)
+
+    -- The character -----------------------------------------------------------------------
+
+    player.classID, player.level = 11, 49
+    env.UnitLevel = function()
+        return player.level
+    end
+    env.UnitClass = function()
+        return "Druido", "DRUID", 11
+    end
+    player.combatRole = "DAMAGER"
+    -- Feral talents (Ferocity 5, Sharpened Claws 3, Predatory Strikes 3).
+    player.talentConfigs = {
+        {
+            nodeIDs = { 1, 2, 3 },
+            nodes = {
+                [1] = { ID = 1, activeRank = 5, maxRanks = 5, activeEntry = { entryID = 16934, rank = 5 } },
+                [2] = { ID = 2, activeRank = 3, maxRanks = 3, activeEntry = { entryID = 16942, rank = 3 } },
+                [3] = { ID = 3, activeRank = 3, maxRanks = 3, activeEntry = { entryID = 16972, rank = 3 } },
+            },
+        },
+    }
+
+    -- Items ---------------------------------------------------------------------------------
+
+    -- Catalogue facts. Every equipment ID of the real dungeon catalogue answers
+    -- with deterministic data: the slot and armor kind follow from the ID, the
+    -- required level from the first dungeon that lists it and the stats from that
+    -- level. Worn items are leather of about level 40.
+    local Data = addon.DungeonData
+    local firstDungeon = {}
+    for key, entry in pairs(Data.instances) do
+        for _, id in ipairs(entry.equipment or {}) do
+            local known = firstDungeon[id]
+            if not known or (entry.level and Data.instances[known].level[1] > entry.level[1]) then
+                firstDungeon[id] = key
+            end
+        end
+    end
+    local armorSlots = {
+        "INVTYPE_HEAD",
+        "INVTYPE_SHOULDER",
+        "INVTYPE_CHEST",
+        "INVTYPE_WAIST",
+        "INVTYPE_LEGS",
+        "INVTYPE_FEET",
+        "INVTYPE_WRIST",
+        "INVTYPE_HAND",
+        "INVTYPE_CLOAK",
+        "INVTYPE_NECK",
+    }
+    -- Catalogue items whose ID falls on these get a ring, trinket or weapon
+    -- slot instead (one in eight), so the pool also covers the rings, trinkets
+    -- and hands of Per me. Weapons alternate a kind the druid trains (staff,
+    -- one-hand mace) with a sword, which the class cannot use.
+    local otherSlots =
+        { "INVTYPE_FINGER", "INVTYPE_TRINKET", "INVTYPE_2HWEAPON", "INVTYPE_WEAPON", "INVTYPE_HOLDABLE" }
+    local function otherSlot(id)
+        if id % 8 == 3 then
+            return otherSlots[math.floor(id / 8) % #otherSlots + 1]
+        end
+    end
+    local wornOther = {
+        MainHandSlot = { 900011, "INVTYPE_2HWEAPON" },
+        Finger0Slot = { 900012, "INVTYPE_FINGER" },
+        Finger1Slot = { 900013, "INVTYPE_FINGER" },
+        Trinket0Slot = { 900014, "INVTYPE_TRINKET" },
+        Trinket1Slot = { 900015, "INVTYPE_TRINKET" },
+    }
+    local worn = {
+        HeadSlot = { 900001, "INVTYPE_HEAD" },
+        ShoulderSlot = { 900002, "INVTYPE_SHOULDER" },
+        ChestSlot = { 900003, "INVTYPE_CHEST" },
+        WaistSlot = { 900004, "INVTYPE_WAIST" },
+        LegsSlot = { 900005, "INVTYPE_LEGS" },
+        FeetSlot = { 900006, "INVTYPE_FEET" },
+        WristSlot = { 900007, "INVTYPE_WRIST" },
+        HandsSlot = { 900008, "INVTYPE_HAND" },
+        BackSlot = { 900009, "INVTYPE_CLOAK" },
+        NeckSlot = { 900010, "INVTYPE_NECK" },
+    }
+    local slotTypes = {
+        HeadSlot = "INVTYPE_HEAD",
+        ShoulderSlot = "INVTYPE_SHOULDER",
+        ChestSlot = "INVTYPE_CHEST",
+        WaistSlot = "INVTYPE_WAIST",
+        LegsSlot = "INVTYPE_LEGS",
+        FeetSlot = "INVTYPE_FEET",
+        WristSlot = "INVTYPE_WRIST",
+        HandsSlot = "INVTYPE_HAND",
+        BackSlot = "INVTYPE_CLOAK",
+        NeckSlot = "INVTYPE_NECK",
+    }
+    -- The reviewed per-slot list keeps the slot it names.
+    local declared = {}
+    for slot, entries in pairs(Data.personalEquipmentSlots or {}) do
+        for _, entry in ipairs(entries) do
+            declared[entry.id] = slotTypes[slot]
+        end
+    end
+    local function describe(id)
+        local dungeon = firstDungeon[id]
+        local level, slot, subclass, name, required
+        if dungeon then
+            local range = Data.instances[dungeon].level
+            level = range[1] + id % math.max(1, range[2] - range[1] + 1)
+            -- The required level is a few levels under the item's level.
+            required = math.max(1, level - 4)
+            slot = declared[id] or otherSlot(id) or armorSlots[id % #armorSlots + 1]
+            subclass = (slot == "INVTYPE_CLOAK" or slot == "INVTYPE_NECK") and 0 or id % 4 + 1
+            name = ("Catalogue %d"):format(id)
+        elseif id >= 900001 and id <= 900010 then
+            level = 40
+            slot = armorSlots[id - 900000]
+            subclass = (slot == "INVTYPE_CLOAK" or slot == "INVTYPE_NECK") and 0 or 2
+            name = ("Worn %d"):format(id)
+        elseif id == 900016 then
+            -- The bracers swapped in by the equipment change of the event sequence.
+            level, slot, subclass, name = 42, "INVTYPE_WRIST", 2, "Worn 900016"
+        elseif id >= 900011 and id <= 900015 then
+            level = 40
+            for _, row in pairs(wornOther) do
+                slot = row[1] == id and row[2] or slot
+            end
+            subclass = 0
+            name = ("Worn %d"):format(id)
+        elseif id > 0 and id < 900000 then
+            -- Quest rewards and crafted pieces named by the reader: plain level-30
+            -- items of the slot the reviewed list gives them, or of their ID.
+            level = 30
+            slot = declared[id] or armorSlots[id % #armorSlots + 1]
+            subclass = (slot == "INVTYPE_CLOAK" or slot == "INVTYPE_NECK") and 0 or 1
+            name = ("Reward %d"):format(id)
+        else
+            return nil
+        end
+        local weapon = slot == "INVTYPE_2HWEAPON" or slot == "INVTYPE_WEAPON"
+        if weapon then
+            -- Staff or two-hand sword, one-hand mace or one-hand sword.
+            local sword = id % 2 == 0
+            subclass = slot == "INVTYPE_2HWEAPON" and (sword and 8 or 10) or (sword and 7 or 4)
+        elseif slot == "INVTYPE_FINGER" or slot == "INVTYPE_TRINKET" or slot == "INVTYPE_HOLDABLE" then
+            subclass = 0
+        end
+        return {
+            id = id,
+            name = name,
+            slot = slot,
+            level = level,
+            required = required or level,
+            class = weapon and 2 or 4,
+            subclass = subclass,
+            quality = 3,
+            stats = {
+                ITEM_MOD_AGILITY_SHORT = math.floor(level / 4),
+                ITEM_MOD_STRENGTH_SHORT = math.floor(level / 6),
+                ITEM_MOD_STAMINA_SHORT = math.floor(level / 5),
+                RESISTANCE0_NAME = not weapon and subclass == 2 and level * 2 or nil,
+                ITEM_MOD_DAMAGE_PER_SECOND_SHORT = weapon
+                        and (slot == "INVTYPE_2HWEAPON" and level * 0.9 or level * 0.7)
+                    or nil,
+            },
+        }
+    end
+
+    for slot, row in pairs(wornOther) do
+        worn[slot] = row
+    end
+    -- The druid has trained staves and one-hand maces.
+    player.weaponSkills = {}
+    for id, label in pairs({ [136] = "Staves", [54] = "Maces" }) do
+        player.weaponSkills[id] = { skillID = id, name = label, rank = 245, maxRank = 245, isHeader = false }
+    end
+    for slot, row in pairs(worn) do
+        player.equipment[slot] = {
+            id = row[1],
+            link = ("|cff0070dd|Hitem:%d:0:0:0:0:0:0:0:49:::::|h[Worn %d]|h|r"):format(row[1], row[1]),
+        }
+    end
+
+    -- The client's item cache: nothing is known at login. A read or a request of
+    -- an unknown item schedules its arrival 0.3 to 1.5 seconds later.
+    local cached, arriving = {}, {}
+    local stats = { requests = 0, arrivals = 0, quests = 0 }
+    local now = 0
+    local function want(id)
+        if not cached[id] and not arriving[id] and describe(id) then
+            -- A lost item is asked for but never arrives.
+            arriving[id] = lost[id] and math.huge or now + 0.3 + (id % 13) * 0.1
+            stats.requests = stats.requests + 1
+        end
+    end
+    local function lookup(query)
+        local id = type(query) == "number" and query or addon.Order.item(query)
+        id = tonumber(id)
+        local item = id and describe(id)
+        if item and not cached[id] then
+            want(id)
+            return nil, id
+        end
+        return item, id
+    end
+    local function link(item)
+        return ("|cff0070dd|Hitem:%d:0:0:0:0:0:0:0:49:::::|h[%s]|h|r"):format(item.id, item.name)
+    end
+    env.C_Item = env.C_Item or {}
+    local items = env.C_Item
+    items.GetItemInfo = function(query)
+        local item = lookup(query)
+        if item then
+            return item.name,
+                link(item),
+                item.quality,
+                item.level,
+                item.required,
+                nil,
+                nil,
+                1,
+                item.slot,
+                134400 + item.id % 50,
+                item.level * 10,
+                item.class,
+                item.subclass,
+                2
+        end
+    end
+    items.GetItemInfoInstant = function(query)
+        local id = type(query) == "number" and query or tonumber(addon.Order.item(query))
+        local item = id and describe(id)
+        if item then
+            return item.id, nil, nil, item.slot, 134400 + item.id % 50, item.class, item.subclass
+        end
+    end
+    items.GetItemStats = function(query)
+        local item = lookup(query)
+        return item and item.stats
+    end
+    items.GetItemQualityByID = function(query)
+        local item = lookup(query)
+        return item and item.quality
+    end
+    items.GetItemIconByID = function(query)
+        local id = type(query) == "number" and query or tonumber(addon.Order.item(query))
+        return id and 134400 + id % 50
+    end
+    items.GetItemNameByID = function(query)
+        local item = lookup(query)
+        return item and item.name
+    end
+    items.IsItemDataCachedByID = function(id)
+        return cached[id] == true
+    end
+    items.RequestLoadItemDataByID = function(id)
+        want(id)
+    end
+    env.GetItemInfo = items.GetItemInfo
+    -- No oil or sharpening stone on the worn weapon.
+    env.Enum.WeaponSlot = env.Enum.WeaponSlot or { MainHand = 0, OffHand = 1 }
+    items.GetWeaponEnchantInfo = function()
+        return { { hasEnchant = false } }
+    end
+    -- Every catalogue belt has an "Equip:" effect the model does not weigh: its
+    -- comparison stays partial, and a likely gain is listed as an estimate
+    -- ("Stima") in the waist group.
+    local function unweighedEffect(item)
+        return firstDungeon[item.id] and item.slot == "INVTYPE_WAIST"
+    end
+    env.C_TooltipInfo = {
+        GetHyperlink = function(query)
+            local item = lookup(query)
+            local lines = item and { { type = 0, leftText = item.name } }
+            if item and unweighedEffect(item) then
+                lines[2] = { type = 45, leftText = "Equip: Improves your chance to dodge by 1%." }
+            end
+            return lines and { lines = lines }
+        end,
+    }
+    env.C_PlayerInfo = {
+        CanUseItem = function(query)
+            return (lookup(query)) ~= nil
+        end,
+    }
+    -- The fixture bags hold items of the generic preview catalogue; keep them
+    -- empty here so only the catalogue and the worn items are read.
+    env.C_Container.GetContainerNumSlots = function()
+        return 0
+    end
+
+    -- Boot -------------------------------------------------------------------------------------
+
+    local runtime = {}
+    local mainUi
+    for _, file in ipairs(files) do
+        local chunk = assert(loadfile("Viperium/" .. file))
+        setfenv(chunk, env)("Viperium", runtime)
+        if file == "Base.lua" then
+            runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
+            runtime.administratorName = player.name
+        elseif file == "UI.lua" then
+            local construct = runtime.UI.new
+            runtime.UI.new = function(...)
+                local made = construct(...)
+                mainUi = mainUi or made
+                return made
+            end
+        end
+    end
+
+    -- Every item read costs simulated profile time, so time slices are visible.
+    do
+        local info = items.GetItemInfo
+        items.GetItemInfo = function(...)
+            profileClock = profileClock + 0.05
+            return info(...)
+        end
+        env.GetItemInfo = items.GetItemInfo
+    end
+
+    local root
+    for _, object in ipairs(client.objects) do
+        if object._events.PLAYER_ENTERING_WORLD then
+            root = object
+        end
+    end
+    assert(root, "Main.lua registered no event frame")
+    local function fire(event, ...)
+        if root._events[event] then
+            root._scripts.OnEvent(root, event, ...)
+        end
+    end
+    local elapsed, noise = 0, 0
+    local function frame()
+        now = now + 0.1
+        world.now = world.now + 0.1
+        profileClock = profileClock + 100
+        local ready = {}
+        for id, at in pairs(arriving) do
+            if now >= at then
+                ready[#ready + 1] = id
+            end
+        end
+        table.sort(ready)
+        for _, id in ipairs(ready) do
+            arriving[id], cached[id] = nil, true
+            stats.arrivals = stats.arrivals + 1
+            fire("GET_ITEM_INFO_RECEIVED", id, true)
+        end
+        -- Another addon (a tooltip, a gear advisor) reads items the client
+        -- already knows: the game fires the event for those too.
+        noise = noise + 1
+        if noise % 15 == 0 then
+            local id = 900001 + (noise / 15) % 10
+            fire("GET_ITEM_INFO_RECEIVED", id, true)
+        end
+        -- A skill-up (weapon, defense or Skinning) every ten seconds: the client
+        -- fires SKILL_LINES_CHANGED although nothing the comparisons use changed.
+        if noise % 100 == 50 then
+            fire("SKILL_LINES_CHANGED")
+        end
+        elapsed = elapsed + 0.1
+        if elapsed >= 0.5 - 1e-9 then
+            elapsed = 0
+            for _, ticker in ipairs(client.tickers or {}) do
+                if not ticker.cancelled then
+                    ticker.fn(ticker)
+                end
+            end
+            world:deliver()
+        end
+        client.settle(1)
+    end
+    local function run(seconds)
+        for _ = 1, math.floor(seconds * 10 + 0.5) do
+            frame()
+        end
+    end
+
+    -- Quest data requests count as client requests too.
+    local log = env.C_QuestLog
+    if log and log.RequestLoadQuestByID then
+        local request = log.RequestLoadQuestByID
+        log.RequestLoadQuestByID = function(...)
+            stats.quests = stats.quests + 1
+            return request(...)
+        end
+    end
+    return {
+        env = env,
+        client = client,
+        world = world,
+        player = player,
+        stats = stats,
+        cached = cached,
+        worn = worn,
+        fire = fire,
+        frame = frame,
+        run = run,
+        runtime = runtime,
+        ui = function()
+            return mainUi
+        end,
+        clock = function()
+            return now
+        end,
+    }
+end
+
+-- Helpers ----------------------------------------------------------------------------------
+
+-- SavedVariables survive a logout as plain data: copy them as the client
+-- would write and read them back, and refuse anything that is not data.
+local function saved(value, path)
+    local kind = type(value)
+    if kind == "table" then
+        local result = {}
+        for key, child in pairs(value) do
+            assert(type(key) == "string" or type(key) == "number", "bad SavedVariables key at " .. path)
+            result[key] = saved(child, path .. "." .. tostring(key))
+        end
+        return result
+    end
+    assert(kind == "string" or kind == "number" or kind == "boolean", "not data at " .. path .. ": " .. kind)
+    return value
+end
+
+local function size(value)
+    if type(value) ~= "table" then
+        return #tostring(value) + 2
+    end
+    local total = 2
+    for key, child in pairs(value) do
+        total = total + #tostring(key) + 2 + size(child)
+    end
+    return total
+end
+
+-- Logs in: a fresh client and addon on `db`, the worn items known from the
+-- login screen like in game. Returns the session.
+local function login(db, options)
+    local session = boot(db and saved(db, "ViperiumDB"), options)
+    for _, row in pairs(session.worn) do
+        session.cached[row[1]] = true
+    end
+    session.fire("ADDON_LOADED", "Viperium")
+    session.fire("PLAYER_ENTERING_WORLD")
+    local ui = assert(session.ui(), "Main.lua built no UI")
+    session.core = ui.core
+    session.player.core = ui.core
+    session.fire("GUILD_ROSTER_UPDATE")
+    return session
+end
+
+-- Runs frames until `done()` or `limit` seconds; returns the seconds taken.
+local function until_(session, done, limit)
+    local start = session.clock()
+    for _ = 1, math.floor(limit * 10 + 0.5) do
+        if done() then
+            break
+        end
+        session.frame()
+    end
+    return session.clock() - start
+end
+
+local function preloadOver(session)
+    return function()
+        return session.core.preload.finished ~= nil
+    end
+end
+
+local function requests(session)
+    return session.stats.requests + session.stats.quests
+end
+
+local function screenShown(ui)
+    return ui.loading and ui.loading.pane:IsShown() and ui.loading.steps ~= nil
+end
+
+local report, failures = {}, {}
+local function check(condition, message)
+    if not condition then
+        failures[#failures + 1] = message
+    end
+end
+local function states(preload)
+    local parts = {}
+    for _, step in ipairs(preload.steps) do
+        parts[#parts + 1] = step.definition.key .. "=" .. step.state
+    end
+    return table.concat(parts, " ")
+end
+
+-- 1. Cold login -----------------------------------------------------------------------------
+
+local cold = login(nil)
+local Preload = cold.runtime.Preload
+local coldTime = until_(cold, preloadOver(cold), Preload.cap + 10)
+local coldPreload = cold.core.preload
+local coldRequests = requests(cold)
+local coldScan = cold.core.upgrades.preloadScan
+report[#report + 1] = ("cold login: preload %.1fs, %d client requests (%d item, %d quest), %s"):format(
+    coldTime,
+    coldRequests,
+    cold.stats.requests,
+    cold.stats.quests,
+    states(coldPreload)
+)
+check(coldPreload.finished, "the cold preload did not finish")
+check(coldTime <= Preload.cap, "the cold preload exceeded its cap")
+check(coldPreload.steps[1].state == "done", "the roster step did not complete")
+check(coldScan and coldScan.rows, "the preload left no Per me rows")
+local equipmentStep = coldPreload.steps[5]
+check(
+    equipmentStep.definition.key == "equipment"
+        and (equipmentStep.state == "done" or equipmentStep.state == "partial"),
+    "the equipment step neither completed nor ended partial"
+)
+-- Opened after the preload: no loading screen, the page at once with the
+-- preloaded comparisons.
+local coldUi = cold.ui()
+coldUi:show()
+coldUi:navigate("upgrades")
+cold.client.settle()
+check(not screenShown(coldUi), "the loading screen showed after the preload")
+check(coldUi.upgrades and coldUi.upgrades.pane:IsShown(), "Per me did not open after the preload")
+check(
+    coldUi.upgrades and coldUi.upgrades.inventory == coldScan,
+    "the page did not take the preloaded Per me scan over"
+)
+cold.run(5)
+cold.fire("PLAYER_LOGOUT")
+local db = cold.env.ViperiumDB
+local record
+for _, row in pairs(db["local"].privateCharacters or {}) do
+    record = row.itemReads and row or record
+end
+local itemReads = record and record.itemReads
+local savedItems = itemReads and itemReads.count or 0
+report[#report + 1] = ("saved reads: %d items (%d bytes), %d quest names, %d item names"):format(
+    savedItems,
+    itemReads and size(itemReads) or 0,
+    db["local"].readNames and db["local"].readNames.count.quest or 0,
+    db["local"].readNames and db["local"].readNames.count.item or 0
+)
+check(savedItems > 50, "the item reads were not saved")
+check(savedItems <= cold.runtime.ReadCache.itemLimit * 1.1, "the item reads grew past their bound")
+
+-- 2. Warm login ----------------------------------------------------------------------------
+
+local warm = login(db)
+local warmTime = until_(warm, preloadOver(warm), Preload.cap + 10)
+local warmRequests = requests(warm)
+local hits = warm.runtime.ReadCache.stats.itemHits
+report[#report + 1] = ("warm login: preload %.1fs, %d client requests (%d item, %d quest), %d saved reads used, %s"):format(
+    warmTime,
+    warmRequests,
+    warm.stats.requests,
+    warm.stats.quests,
+    hits,
+    states(warm.core.preload)
+)
+check(warm.core.preload.finished, "the warm preload did not finish")
+check(warmTime < coldTime, "the warm preload was not faster than the cold one")
+check(hits >= savedItems * 0.8, "the warm login did not use the saved reads")
+check(
+    warmRequests <= math.max(5, coldRequests * 0.05),
+    "the warm login asked the client again: " .. warmRequests
+)
+
+-- The store stays within its bound (least recently used out) and drops
+-- reads unused for longer than its age limit at the next login.
+do
+    local cache, core = warm.runtime.ReadCache, warm.core
+    local limit = cache.itemLimit
+    cache.itemLimit = 50
+    local sample = core.upgrades:resolve(next(warm.cached) and tostring(next(warm.cached)) or "900001")
+    local base = sample and sample.id
+    for offset = 1, 80 do
+        local copy = {}
+        for key, value in pairs(sample or {}) do
+            copy[key] = value
+        end
+        copy.id = 5000000 + offset
+        cache.rememberItem(core, copy.id, copy)
+    end
+    check(base ~= nil and cache.itemCount(core) <= 55, "the item store grew past its bound")
+    cache.itemLimit = limit
+    local store = core.private:record().itemReads
+    local old = 0
+    for _, entry in pairs(store.items) do
+        entry.at, old = 1, old + 1
+    end
+    cache.prune(core)
+    check(old > 0 and core.private:record().itemReads == nil, "reads past the age limit survived the pruning")
+end
+
+-- A new client build retires the saved reads.
+do
+    local copy = saved(db, "ViperiumDB")
+    local session = boot(copy, {})
+    session.env.GetBuildInfo = function()
+        return "1.60.1", "71542", "Dec 20 2026", 16001
+    end
+    session.fire("ADDON_LOADED", "Viperium")
+    local stale = 0
+    for _, row in pairs(session.env.ViperiumDB["local"].privateCharacters or {}) do
+        stale = stale + (row.itemReads and 1 or 0)
+    end
+    check(stale == 0, "item reads of another client build survived the login")
+    check(
+        session.env.ViperiumDB["local"].readNames == nil,
+        "names of another client build survived the login"
+    )
+end
+
+-- 3. An item that never arrives, the window open from the start -------------------------------
+
+do
+    local lost = {}
+    -- Every catalogue item the cold login asked for never arrives.
+    for id in pairs(cold.cached) do
+        lost[id] = true
+    end
+    local session = login(nil, { lost = lost })
+    local ui = session.ui()
+    session.run(0.5)
+    ui:show()
+    ui:navigate("upgrades")
+    session.client.settle()
+    local shownAtOpen = screenShown(ui)
+    local screenTime = until_(session, function()
+        return not screenShown(ui)
+    end, Preload.screenCap + 10)
+    local preloadTime = until_(session, preloadOver(session), Preload.cap + 10) + screenTime + 0.5
+    report[#report + 1] = ("items never arrive: screen %.1fs, preload %.1fs, %s"):format(
+        screenTime,
+        preloadTime,
+        states(session.core.preload)
+    )
+    check(shownAtOpen, "the loading screen did not show mid-preload")
+    check(screenTime <= Preload.screenCap + 0.5, "the loading screen outlived its cap")
+    check(session.core.preload.finished, "the preload never ended with a missing item")
+    check(preloadTime <= Preload.cap + 1, "the preload outlived its cap")
+    session.run(1)
+    check(ui.upgrades and ui.upgrades.pane:IsShown(), "Per me did not open after the screen")
+end
+
+-- 4. The window opened mid-preload shows the screen, then the page ------------------------------
+
+do
+    local session = login(nil)
+    local ui = session.ui()
+    session.run(0.3)
+    ui:show()
+    ui:navigate("upgrades")
+    session.client.settle()
+    check(screenShown(ui), "the loading screen did not show mid-preload")
+    check(ui.activeView == nil, "a page showed under the loading screen")
+    local done, total, label = session.core.preload:progress()
+    check(total == #Preload.definitions and done < total and label, "no progress while preloading")
+    local fills = {}
+    local screenTime = until_(session, function()
+        local width = ui.loading.fill:GetWidth()
+        if fills[#fills] ~= width then
+            fills[#fills + 1] = width
+        end
+        return not screenShown(ui)
+    end, Preload.screenCap + 5)
+    session.run(0.5)
+    report[#report + 1] = ("open mid-preload: screen %.1fs, progress widths %d, %s"):format(
+        screenTime,
+        #fills,
+        states(session.core.preload)
+    )
+    check(#fills >= 3, "the progress bar did not advance")
+    check(ui.upgrades and ui.upgrades.pane:IsShown(), "Per me did not open after the screen")
+    check(ui.page == "upgrades", "the requested page was lost")
+    -- A later open never shows the screen again.
+    ui:toggle()
+    ui:toggle()
+    check(not screenShown(ui), "the loading screen showed again")
+end
+
+-- 5. Combat pauses the preload -----------------------------------------------------------------
+
+do
+    local session = login(nil)
+    session.run(0.5)
+    session.player.combat = true
+    local before = session.core.preload.active
+    session.run(3)
+    local paused = session.core.preload.active - before
+    session.player.combat = false
+    session.run(0.5)
+    report[#report + 1] = ("combat: %.1fs of preload work during 3s of combat"):format(paused)
+    check(paused < 0.2, "the preload ran in combat")
+    check(session.core.preload.paused == nil, "the preload did not resume after combat")
+    until_(session, preloadOver(session), Preload.cap + 10)
+    check(session.core.preload.finished, "the preload did not finish after combat")
+end
+
+local text = table.concat(report, "\n")
+if measure then
+    print(text)
+    for _, message in ipairs(failures) do
+        print("FAIL " .. message)
+    end
+elseif #failures > 0 then
+    error("login_preload: " .. table.concat(failures, "; ") .. "\n" .. text, 0)
+else
+    print(text)
+end

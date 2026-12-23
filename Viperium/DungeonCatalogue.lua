@@ -271,30 +271,48 @@ end
 -- { id, dungeons = { key, ... } }. The index is built once per session, when
 -- the client can read its static item table.
 local slotIndex
-function Catalogue.slotItems(platform, slot)
-    if not slotIndex then
-        local index, rows, found = {}, {}, false
-        for _, dungeon in ipairs(Catalogue.journal()) do
-            for _, id in ipairs(Data.instances[dungeon.key].equipment or {}) do
-                if rows[id] then
-                    rows[id].dungeons[#rows[id].dungeons + 1] = dungeon.key
-                else
-                    local fact = Catalogue.itemFacts(platform, id)
-                    if fact and fact.invType then
-                        found = true
-                        rows[id] = { id = id, dungeons = { dungeon.key } }
-                        for _, name in ipairs(slotNames[fact.invType]) do
-                            index[name] = index[name] or {}
-                            index[name][#index[name] + 1] = rows[id]
-                        end
+-- Builds the slot index; `step` (optional) is called once per catalogue
+-- item so a caller can spread the build over frames (the login preload).
+local function buildSlotIndex(platform, step)
+    local index, rows, found = {}, {}, false
+    for _, dungeon in ipairs(Catalogue.journal()) do
+        for _, id in ipairs(Data.instances[dungeon.key].equipment or {}) do
+            if step then
+                step()
+            end
+            if rows[id] then
+                rows[id].dungeons[#rows[id].dungeons + 1] = dungeon.key
+            else
+                local fact = Catalogue.itemFacts(platform, id)
+                if fact and fact.invType then
+                    found = true
+                    rows[id] = { id = id, dungeons = { dungeon.key } }
+                    for _, name in ipairs(slotNames[fact.invType]) do
+                        index[name] = index[name] or {}
+                        index[name][#index[name] + 1] = rows[id]
                     end
                 end
             end
         end
-        if not found then
+    end
+    return found and index or nil
+end
+
+--- Prepares the slot index ahead of the first Per me scan. True when the
+--- index is ready (or the client cannot read its item table yet).
+function Catalogue.prepareSlots(platform, step)
+    if not slotIndex then
+        slotIndex = buildSlotIndex(platform, step)
+    end
+    return slotIndex ~= nil
+end
+
+function Catalogue.slotItems(platform, slot)
+    if not slotIndex then
+        slotIndex = buildSlotIndex(platform)
+        if not slotIndex then
             return {}
         end
-        slotIndex = index
     end
     return slotIndex[slot] or {}
 end

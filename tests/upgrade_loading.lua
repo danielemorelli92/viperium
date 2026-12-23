@@ -474,6 +474,10 @@ fire("ADDON_LOADED", "Viperium")
 fire("PLAYER_ENTERING_WORLD")
 local core = assert(mainUi, "Main.lua built no UI").core
 player.core = core
+-- This test follows a first open from scratch: the login preload, which
+-- would have read Per me before the open, is stopped at once (it has its
+-- own test, tests/login_preload.lua).
+core.preload:finish("test")
 fire("GUILD_ROSTER_UPDATE")
 run(3)
 assert(core:ready(), "the fixture guild did not become ready: " .. tostring(core.reason))

@@ -26,6 +26,7 @@ ReputationText.lua
 DebugLog.lua
 Digest.lua
 Store.lua
+ReadCache.lua
 Auth.lua
 Wire.lua
 Release.lua
@@ -134,6 +135,7 @@ PublicRelay.lua
 LiveCheckNetwork.lua
 LiveCheckShare.lua
 GuildTransport.lua
+Preload.lua
 Core.lua
 Theme.lua
 LoadingView.lua

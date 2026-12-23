@@ -100,8 +100,44 @@ function Service:bagChanged()
     end
 end
 
+--- The automatic Per me scan the login preload ran, for the page to
+--- continue: the scan checks itself that character, level, gear and build
+--- are still the ones it was made for, and starts again otherwise.
+function Service:takePreloadScan()
+    local scan = self.preloadScan
+    self.preloadScan, self.preloadAdopted, self.preloadAdoptedScan = nil, true, scan
+    if scan and scan.owner == self.core.character and scan.selection == nil then
+        return scan
+    end
+end
+
+--- Whether the active character can use an item (C_PlayerInfo.CanUseItem),
+--- kept with the saved read of the item for this level until eligibility
+--- changes (a trained skill, talents, a level).
+function Service:usable(item)
+    local id = item.id
+    local saved = item.savedRead and addon.ReadCache.usable(self.core, id)
+    if saved ~= nil and saved ~= false then
+        return saved
+    end
+    local platform = self.core.platform
+    local player = platform.api.C_PlayerInfo
+    local usable = player and platform:read(player.CanUseItem, id)
+    -- Only a yes is kept: a no may only mean the client had not loaded
+    -- the item yet, and is asked again.
+    if usable == true then
+        addon.ReadCache.rememberUsable(self.core, id, usable)
+    end
+    return usable
+end
+
 function Service:invalidateEligibility()
     self.items, self.olderItems, self.itemAliases, self.cachedCount = {}, {}, {}, 0
+    -- Saved reads go too: a tooltip requirement (a skill, a reputation) or
+    -- CanUseItem may answer differently now.
+    addon.ReadCache.forgetItems(self.core, nil, function()
+        return true
+    end)
     self.ratingLevel, self.ratingFactors = nil, nil
     self:dirty(true)
 end
@@ -175,7 +211,26 @@ function Service:resolve(query, request)
         self:remember(query, cached)
         return cached
     end
+    -- A plain item ID read in an earlier session (same character, level,
+    -- addon version and client build) is not asked of the client again.
+    local plainID = addon.Profile.id(tonumber(query))
+    local saved = plainID and tostring(plainID) == query and addon.ReadCache.item(self.core, plainID)
+    if not plainID and type(query) == "string" then
+        -- The default link of a saved item is the same read.
+        local linked = addon.Profile.id((addon.Order.item(query)))
+        saved = linked and addon.ReadCache.item(self.core, linked)
+        if saved and saved.link ~= query then
+            saved = nil
+        end
+    end
+    if saved then
+        self:remember(query, saved)
+        return saved
+    end
     local item, errorKey, id, diagnostic = Reader.item(self.core.platform, query)
+    if item and plainID and tostring(plainID) == query then
+        addon.ReadCache.rememberItem(self.core, plainID, item)
+    end
     local pending = self.inventoryPendingReads
     if pending and not item and errorKey == "upgradeLoading" and id then
         pending.waiting[id] = true
@@ -260,6 +315,7 @@ function Service:itemChanged(id)
         end
     end
     if changed then
+        addon.ReadCache.forgetItems(self.core, id)
         for key in pairs(aliases) do
             if self.items[key] then
                 self.items[key] = nil
@@ -681,6 +737,7 @@ function Service:measure(input, loadout, manual, slotTrace)
         candidate[key] = value
     end
     if loadout.own then
+        candidate.savedUsable = self:usable(candidate)
         candidate.eligible, candidate.eligibility = Reader.player(platform, candidate, loadout.level)
     else
         candidate.eligible, candidate.eligibility =

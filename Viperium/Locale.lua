@@ -3006,4 +3006,10 @@ addon.L = {
     upgradeManualCaptionAll = "Stime per il profilo scelto",
     upgradeManualCoverageSources = "Catalogo con armi, missioni del diario, artigiani, offerte di gilda, borse e banca: ricalcolati per il profilo.",
     upgradeManualEligibilityOwn = "Equip corrente; armi che sai usare e doppia impugnatura del personaggio attivo.",
+    -- Loading screen and preload (3.0.9)
+    preloadStepOrders = "Ordini e calendario",
+    preloadStepProfile = "Profili e professioni",
+    preloadStepCatalogue = "Catalogo dei bottini",
+    preloadStepEquipment = "Equipaggiamento consigliato",
+    preloadStepActivities = "Attività consigliate",
 }

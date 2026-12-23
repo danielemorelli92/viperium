@@ -1347,4 +1347,41 @@ function Fixtures.views(ui, client)
     return list
 end
 
+-- Loading screen and preload (3.0.9): the board "Caricamento" shown while
+-- the login preload runs, frozen halfway (three steps done, the fourth
+-- under way, one ended partial for the "!" mark).
+local loadingViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = loadingViews(ui, client)
+    local core, saved = ui.core, nil
+    list[#list + 1] = {
+        name = "caricamento",
+        page = "overview",
+        settle = 0,
+        open = function()
+            saved = core.preload
+            local preload = ui.core.preload.new and ui.core.preload.new(core) or saved
+            preload.started = core.platform:time()
+            for index, step in ipairs(preload.steps) do
+                step.state = index <= 2 and "done"
+                    or index == 3 and "partial"
+                    or index == 4 and "active"
+                    or "todo"
+            end
+            preload.index = 4
+            core.preload = preload
+            ui.preloadScreenOver, ui.preloadScreenSince = nil, nil
+            ui:navigate("overview")
+            client.settle()
+        end,
+        after = function()
+            core.preload = saved
+            ui.preloadScreenOver = true
+            ui:refresh()
+            client.settle()
+        end,
+    }
+    return list
+end
+
 return Fixtures

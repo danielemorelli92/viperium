@@ -50,7 +50,15 @@ function Catalog.itemName(platform, id)
     if not name and items then
         name = platform:read(items.GetItemInfo, id)
     end
-    return addon.Profile.validText(name, 180) and name or nil
+    local cache = addon.ReadCache
+    if addon.Profile.validText(name, 180) then
+        if cache then
+            cache.rememberName("item", id, name)
+        end
+        return name
+    end
+    -- Loaded in an earlier session: the caller does not request it again.
+    return cache and cache.name("item", id)
 end
 
 function Catalog.isRecipe(platform, id)
@@ -128,11 +136,32 @@ function Catalog.items(core, query, seeds)
     return Catalog.results(rows, query)
 end
 
+-- Map names are static client data: read once per session (per client
+-- interface and map reader, so test clients do not share them). Unknown
+-- maps are read again, the map table may not be loaded yet.
+local zoneNames = setmetatable({}, { __mode = "k" })
 function Catalog.zoneName(platform, id)
     local map = platform.api.C_Map
-    local info = map and id and platform:read(map.GetMapInfo, id)
-    local name = type(info) == "table" and platform:plain(info.name)
-    return addon.Profile.validText(name, 110) and name or nil
+    local read = map and map.GetMapInfo
+    local known = zoneNames[platform]
+    if known and known.read ~= read then
+        known = nil
+    end
+    local name = known and id and known.names[id]
+    if name then
+        return name
+    end
+    local info = map and id and platform:read(read, id)
+    name = type(info) == "table" and platform:plain(info.name)
+    if not addon.Profile.validText(name, 110) then
+        return nil
+    end
+    if not known then
+        known = { read = read, names = {} }
+        zoneNames[platform] = known
+    end
+    known.names[id] = name
+    return name
 end
 
 function Catalog.zones(platform, current)
@@ -220,5 +249,12 @@ function Catalog.questName(platform, id)
         local info = addon.isInteger(index, 1, 500) and platform:read(api.GetInfo, index)
         name = type(info) == "table" and platform:plain(info.title)
     end
-    return addon.Profile.validText(name, 160) and name or nil
+    local cache = addon.ReadCache
+    if addon.Profile.validText(name, 160) then
+        if cache then
+            cache.rememberName("quest", id, name)
+        end
+        return name
+    end
+    return cache and cache.name("quest", id)
 end

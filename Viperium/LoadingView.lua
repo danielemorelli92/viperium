@@ -72,8 +72,8 @@ end
 
 -- The loading screen of the mockup: the emblem, the guild name, a progress
 -- bar and a short checklist. Steps are { label = text, state = "done" |
--- "active" | "todo" }.
-local stepCount, barWidth = 4, 380
+-- "active" | "todo" | "partial" | "skipped" } (the login preload has six).
+local stepCount, barWidth = 6, 380
 function View.screen(parent)
     local pane = CreateFrame("Frame", nil, parent)
     local column = CreateFrame("Frame", nil, pane)
@@ -136,7 +136,11 @@ local marks = {
     done = { "", "success", "successText" },
     active = { "…", "goldTitle", "goldTitle" },
     todo = { "", "panelEdge", "muted" },
+    -- Over without all of its data (it keeps loading on the page).
+    partial = { "!", "goldTitle", "secondary" },
+    skipped = { "–", "panelEdge", "muted" },
 }
+local finished = { done = 1, partial = 1, skipped = 1, active = 0.5 }
 function View:setSteps(steps)
     steps = steps or {}
     local done = 0
@@ -150,7 +154,7 @@ function View:setSteps(steps)
             Theme.setOutline(row.box.edges, colors[style[2]])
             Theme.setText(row.caption, step.label)
             row.caption:SetTextColor(unpack(colors[style[3]]))
-            done = done + (step.state == "done" and 1 or step.state == "active" and 0.5 or 0)
+            done = done + (finished[step.state] or 0)
         end
     end
     local share = #steps > 0 and done / #steps or 0

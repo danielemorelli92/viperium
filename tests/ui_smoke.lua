@@ -352,6 +352,9 @@ equal(env.SLASH_VIPERIUM2, "/vm")
 env.ViperiumDB["local"].guildHash = string.rep("a", 64)
 player.combat, player.registerCode = true, 2
 fire("PLAYER_ENTERING_WORLD")
+-- The shell checks below read the pages themselves: the login preload (and
+-- its loading screen, tests/login_preload.lua) is stopped at once.
+runtime.activeCore.preload:finish("test")
 local minimap
 for _, frame in ipairs(frames) do
     if frame.kind == "Button" and frame.parent == env.Minimap then

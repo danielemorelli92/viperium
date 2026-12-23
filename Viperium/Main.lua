@@ -76,6 +76,19 @@ local function initialize(loadedName)
     end
     ui = addon.UI.new(core)
     core.onReleaseBlocked = suspend
+    -- The login preload works a slice every frame until it is over.
+    local preload = core.preload
+    if preload then
+        preload.onFinish = function()
+            frame:SetScript("OnUpdate", nil)
+            ui:refresh()
+        end
+        frame:SetScript("OnUpdate", function()
+            if not addon.releaseBlocked then
+                preload:pump()
+            end
+        end)
+    end
     private = core.private
     local api = platform.api
     if type(api.hooksecurefunc) == "function" and type(api.SendMail) == "function" then
@@ -144,6 +157,14 @@ local function initialize(loadedName)
         end)
     elseif core.db then
         core.reason = "clockUnavailable"
+    end
+end
+
+-- Reputation, skill, quest or level events: the reputation plan is read
+-- again on its next use.
+local function reputationChanged()
+    if addon.ReputationGuide then
+        addon.ReputationGuide.invalidate()
     end
 end
 
@@ -353,6 +374,7 @@ local handlers = {
         addon.CompetitionEvidence.hint(core.competitions, 4)
     end,
     QUEST_TURNED_IN = function(_, id)
+        reputationChanged()
         rewardAccessChanged()
         id = platform:plain(id)
         if addon.RewardEquipmentReader.rewardTurnedIn(core, id) then
@@ -412,6 +434,7 @@ local handlers = {
         private:dirty("money")
     end,
     UPDATE_FACTION = function()
+        reputationChanged()
         equipmentPilotSourcesChanged()
         private:dirty("reputation")
     end,
@@ -437,6 +460,7 @@ local handlers = {
         core.profiles:setRecipePane(false)
     end,
     SKILL_LINES_CHANGED = function()
+        reputationChanged()
         core.activities:invalidate()
         core.profiles:recipeDataChanged()
         -- Skill-ups fire this constantly (weapons, defense, gathering); only
@@ -510,6 +534,7 @@ local handlers = {
         core:rosterChanged(false)
     end,
     PLAYER_LEVEL_UP = function()
+        reputationChanged()
         rewardAccessChanged()
         talentChanged()
         core.activities:invalidate()
