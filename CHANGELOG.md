@@ -3,6 +3,7 @@
 ## 3.2.1
 
 - Impostazioni › Diagnostica › Stato shows two rows, "Conversioni difesa" (bonus per 100 rating and current rating for defense, parry and block) and "Difesa attuale" (defense skill, dodge, parry and block chances, level). In 3.1.1 these values were only in the "Raccogli diagnostica" report.
+- Debug builds: "Raccogli diagnostica" ends with `PROBE` lines that read, in one press, every game fact the addon still estimates or has not confirmed on Forever: the character pane values (stats, armor, attack power, speed, damage, crit, spell damage and healing, defense, dodge, parry, block, hit, expertise, power and regeneration), every combat rating conversion per 100 rating, the conversions the scoring uses, shapeshift forms, talents and role as the scoring reads them, weapon skills, temporary weapon enchants, the build gates, tooltip templates, shield block value, the raw stat keys of the equipped items and which guarded client functions exist. The first line describes the captured state (version, client build, level, class, race, form and equipped item IDs). No names, guild data, GUIDs or realm are included.
 
 ## 3.2.0
 
