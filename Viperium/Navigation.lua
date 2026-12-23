@@ -95,6 +95,7 @@ function Navigation.openQuest(platform, id)
     if type(open) ~= "function" or inCombat(platform) then
         return false
     end
+    addon.WorldMap.makeRoom()
     platform:read(open, id)
     return true
 end

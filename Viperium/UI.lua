@@ -1333,6 +1333,13 @@ function UI:build()
     frame:HookScript("OnHide", function()
         self:refreshGuidamiObjective(self.rewardRecipeMaterials)
     end)
+    -- Every map button closes the window, or the map would open behind it.
+    -- Guidami's own window stays.
+    addon.WorldMap.beforeOpen = function()
+        if frame:IsShown() then
+            frame:Hide()
+        end
+    end
     frame:SetFrameStrata("DIALOG")
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)

@@ -875,12 +875,11 @@ end
 -- Opens the quest in the journal when it is there, otherwise the map.
 function View:openQuest()
     local platform, row = self.core.platform, self.selectedQuest
-    local api = platform.api
     if not row or inCombat(platform) then
         return
     end
     if self:inJournal(row) then
-        platform:read(api.QuestMapFrame_OpenToQuestDetails, row.id)
+        navigation().openQuest(platform, row.id)
     elseif row.map then
         navigation().openMap(platform, row.map)
     end

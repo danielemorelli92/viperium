@@ -2636,6 +2636,34 @@ function View:presentFarmSteps(farm, current, activeKind, observed, skill, recip
     )
 end
 
+-- Zone, seller and price of the recipe to learn, for the Guidami window. The
+-- price is the one a trainer or merchant showed this player: without a visit
+-- the line is left out.
+function View:recipeFacts(route)
+    local platform, core, recipe = self.core.platform, self.core, route.recipe
+    local preview, labels = route.preview or {}, L.guidamiFacts
+    local trainer = self.farmLearnTrainer
+    local npc = trainer and trainer.npc or preview.npc or recipe.npc
+    local zone = destinationName(platform, trainer and trainer.map or preview.map)
+    local cost
+    if recipe.source == "vendor" then
+        cost = core.prices and core.prices:pattern(recipe.pattern)
+    elseif trainer then
+        cost = core.private and core.private:recipeCost(recipe.id)
+    end
+    local lines = {}
+    if zone then
+        lines[#lines + 1] = labels.zone:format(addon.Widgets.display(zone))
+    end
+    if npc and labels[recipe.source] then
+        lines[#lines + 1] = labels[recipe.source]:format(npc)
+    end
+    if cost and core.prices then
+        lines[#lines + 1] = labels.cost:format(core.prices:money(cost))
+    end
+    return #lines > 0 and table.concat(lines, "\n") or nil
+end
+
 -- What the Guidami window shows for the current step: the profession and
 -- its rank, the step (kind, title, place, material counts, detail), the
 -- step after and the destinations its actions open. The icon and the title
@@ -2670,6 +2698,7 @@ function View:guidamiStateFor(farm, skill, current, diagnostic, route)
         place = farm.action.place:GetText(),
         lines = self.guidamiLines or {},
         next = self.guidamiNext,
+        facts = self.farmLearning and self:recipeFacts(route) or nil,
         map = map,
         skill = skill.id,
         recipe = current and current.recipe or route and route.recipe and route.recipe.id or nil,
@@ -2730,7 +2759,7 @@ function View:recipeReadStep(skill, route, current, recipeName)
             -- Learned, but not among the crafts that still give points.
             return L.farmCheckRecipe:format(recipeName, profession), nil
         end
-        self.farmOpenProfession = nil
+        self.farmOpenProfession, self.farmLearning = nil, true
         local source = route.recipe.source
         if source == "trainer" or source == "known" then
             local npc = route.preview and route.preview.npc
@@ -2979,7 +3008,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     farm.lastReading:SetShown(not not saved)
     local trainer
     farm.trainerSource = nil
-    self.farmOpenProfession, self.farmLearnTrainer = nil, nil
+    self.farmOpenProfession, self.farmLearnTrainer, self.farmLearning = nil, nil, nil
     if nextAction and nextAction.kind == "trainer" and nextAction.source then
         local source =
             addon.ProfessionAdvice.localTrainer(skill.id, nextAction.source, nextAction.target, self.capital)

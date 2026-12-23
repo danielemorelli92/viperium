@@ -5,6 +5,8 @@
 - Diagnostica › Log tecnico no longer records "L'accesso ai dati condivisi è stato sospeso" when the client briefly reports no guild (loading screens, zoning, reloads); only a real loss of access is logged.
 - Equipaggiamento › Per me stays still while the background read finishes. The selected item and its detail on the right no longer disappear and come back when a new pass starts: the detail stays on the same item, marked "In aggiornamento" in place of its caption, and is drawn again only when what it shows changed. A row picked while the list is still filling opens its detail at once (its buttons wait for the end of the pass). If the item really leaves the list, its detail stays until the pass ends, then the first item is picked.
 - The list fills in without visible jumps: a refresh of the filling list that would change nothing on screen is skipped, rows are updated in place, and a page other than the first keeps its top row.
+- Every button that opens the map closes the Viperium window first, so the map is no longer hidden behind it. Guidami's own window stays open.
+- Guidami: when the step is to learn a recipe, its window lists the zone, the trainer or vendor, and the price. The game tells a price only while the trainer's or merchant's window is open, so it appears after your first visit and stays saved; until then the line is left out.
 
 ## 3.2.2
 

@@ -229,7 +229,7 @@ local function makeLine(panel, platform)
             return
         end
         if self.quest then
-            platform:read(platform.api.QuestMapFrame_OpenToQuestDetails, self.quest)
+            addon.Navigation.openQuest(platform, self.quest)
         elseif self.map then
             addon.WorldMap.open(platform, self.map)
         end
