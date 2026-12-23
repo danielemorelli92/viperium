@@ -786,6 +786,78 @@ function sections.itemnames(platform)
     return { "PROBE itemnames | " .. table.concat(parts, " ") }
 end
 
+-- Auction prices: which sources answer on this client. World of Tools is
+-- read from its SavedVariables, so only the shape is printed (its keys can
+-- hold realm names); Auctionator through its public API. Prices of a few
+-- common materials show which source wins and how old it is.
+Probe.priceItems = { 2318, 2319, 4234, 2589, 2592, 4306, 2770, 2771 }
+
+function sections.prices(platform, core)
+    local api, parts = platform.api, {}
+    local wot = api.WorldOfToolsDB
+    local data = type(wot) == "table" and wot.auctionData
+    local count = 0
+    if type(data) == "table" then
+        for _ in pairs(data) do
+            count = count + 1
+        end
+    end
+    parts[#parts + 1] = ("wot=%s auctionData=%s(%d)"):format(type(wot), type(data), count)
+    local prices = core and core.prices
+    local store = prices and prices.worldOfToolsStore and select(2, pcall(prices.worldOfToolsStore, prices))
+    parts[#parts + 1] = "wotStore=" .. (type(store) == "table" and "found" or "none")
+    local auctionator = api.Auctionator
+    local v1 = type(auctionator) == "table" and type(auctionator.API) == "table" and auctionator.API.v1
+    parts[#parts + 1] = ("auctionator=%s v1=%s price=%s age=%s vendor=%s"):format(
+        type(auctionator),
+        type(v1),
+        type(v1) == "table" and type(v1.GetAuctionPriceByItemID) or "nil",
+        type(v1) == "table" and type(v1.GetAuctionAgeByItemID) or "nil",
+        type(v1) == "table" and type(v1.GetVendorPriceByItemID) or "nil"
+    )
+    local ah = api.C_AuctionHouse
+    local functions = {}
+    for _, name in ipairs({
+        "SendBrowseQuery",
+        "SendSearchQuery",
+        "GetBrowseResults",
+        "GetItemSearchResultInfo",
+        "GetCommoditySearchResultInfo",
+        "GetNumCommoditySearchResults",
+        "MakeItemKey",
+        "ReplicateItems",
+        "GetNumReplicateItems",
+    }) do
+        functions[#functions + 1] = name
+            .. "="
+            .. tostring(type(ah) == "table" and type(ah[name]) == "function")
+    end
+    local lines = {
+        "PROBE prices | " .. table.concat(parts, " "),
+        "PROBE prices | ah " .. table.concat(functions, " ") .. " QueryAuctionItems=" .. tostring(
+            type(api.QueryAuctionItems) == "function"
+        ) .. " merchant=" .. tostring(type(api.GetMerchantItemInfo) == "function"),
+    }
+    if prices and prices.auction then
+        local rows = {}
+        for _, id in ipairs(Probe.priceItems) do
+            local ok, row = pcall(prices.auction, prices, id)
+            if ok and type(row) == "table" then
+                rows[#rows + 1] = ("%d=%s:%s:%dh"):format(
+                    id,
+                    tostring(row.source),
+                    type(row.price) == "number" and number(row.price) or "?",
+                    math.floor((row.age or 0) / 3600)
+                )
+            else
+                rows[#rows + 1] = id .. "=none"
+            end
+        end
+        lines[#lines + 1] = "PROBE prices | items " .. table.concat(rows, " ")
+    end
+    return lines
+end
+
 local function mapName(platform, maps, id)
     local info = maps and platform:read(maps.GetMapInfo, id)
     local name = type(info) == "table" and platform:plain(info.name)
@@ -967,6 +1039,7 @@ Probe.order = {
     "spellnames",
     "itemnames",
     "maps",
+    "prices",
     "strings",
     "shields",
     "items",

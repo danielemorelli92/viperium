@@ -1839,6 +1839,8 @@ addon.L = {
             version = "3.2.1",
             lines = {
                 "Diagnostica mostra difesa, parata e blocco direttamente nella tabella Stato.",
+                "Professioni mostra quanto costano i materiali, con i prezzi di World of Tools, di Auctionator o letti da Viperium alla casa d'aste.",
+                "Guidami sulla mappa, l'apertura delle ricette e alcune note sui talenti funzionano anche sull'ultima build del gioco.",
             },
         },
         {

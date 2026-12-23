@@ -371,3 +371,43 @@ test("build gates accept the verified 1.60.1 build and later ones, never another
     assert(other:find("talentAttribute[>=71346]=off", 1, true), other)
     assert(other:find("worldMapFarmLayer[>=71542]=off", 1, true), other)
 end)
+
+test("Forever probe reports the auction price sources without printing World of Tools keys", function()
+    local api = {
+        WorldOfToolsDB = { auctionData = { ["SomeRealm-Horde"] = {} } },
+        Auctionator = {
+            API = {
+                v1 = {
+                    GetAuctionPriceByItemID = function()
+                        return 120
+                    end,
+                },
+            },
+        },
+        C_AuctionHouse = { SendBrowseQuery = function() end },
+    }
+    local core = {
+        prices = {
+            worldOfToolsStore = function()
+                return nil
+            end,
+            auction = function(_, id)
+                if id == 2318 then
+                    return { source = "auctionator", price = 120, age = 7200 }
+                end
+            end,
+        },
+    }
+    local text = table.concat(Probe.lines(addon.Platform.new(api), core), "\n")
+    assert(
+        text:find(
+            "PROBE prices | wot=table auctionData=table(1) wotStore=none auctionator=table v1=table price=function",
+            1,
+            true
+        ),
+        text
+    )
+    assert(text:find("PROBE prices | ah SendBrowseQuery=true", 1, true))
+    assert(text:find("PROBE prices | items 2318=auctionator:120:2h 2319=none", 1, true))
+    assert(not text:find("SomeRealm", 1, true))
+end)
