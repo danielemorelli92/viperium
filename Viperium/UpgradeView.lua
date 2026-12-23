@@ -3009,6 +3009,12 @@ function View:refreshList()
     self.tip:ClearAllPoints()
     self.tip:SetPoint("TOPLEFT", self.table, "TOPLEFT", 12, -((tipTop or 31) + 12))
     self.tip:SetPoint("TOPRIGHT", self.table, "TOPRIGHT", -12, -((tipTop or 31) + 12))
+    -- On a short window the caption under a full page would fall outside the
+    -- table: leave it out there rather than spill over the window edge.
+    local captionRoom = self.table:GetHeight() or 0
+    if captionRoom > 0 and (tipTop or 31) + 12 + 16 > captionRoom then
+        self.tip:SetShown(false)
+    end
     self:placeDetail()
     local detail = self.itemDetail
     local previous

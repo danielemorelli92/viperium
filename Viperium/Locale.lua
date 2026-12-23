@@ -1832,6 +1832,15 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.2.3",
+            lines = {
+                "Le notifiche hanno una pagina tutta loro, dalla campanella; le opzioni restano in Impostazioni.",
+                "Reputazioni: scheda Ricompense con filtro Per me / Tutte e liste complete.",
+                "Attunement diventa Sblocca accesso e spiega come ottenere la chiave; i pulsanti della mappa chiudono la finestra.",
+                "In Equipaggiamento selezione e dettaglio restano fermi mentre la lista si completa.",
+            },
+        },
+        {
             version = "3.2.2",
             lines = {
                 "Equipaggiamento non resta più in caricamento dopo il login: la lista compare subito e si completa da sola.",

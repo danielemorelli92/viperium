@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.2.3
 
 - Diagnostica › Log tecnico no longer records "L'accesso ai dati condivisi è stato sospeso" when the client briefly reports no guild (loading screens, zoning, reloads); only a real loss of access is logged.
 - Equipaggiamento › Per me stays still while the background read finishes. The selected item and its detail on the right no longer disappear and come back when a new pass starts: the detail stays on the same item, marked "In aggiornamento" in place of its caption, and is drawn again only when what it shows changed. A row picked while the list is still filling opens its detail at once (its buttons wait for the end of the pass). If the item really leaves the list, its detail stays until the pass ends, then the first item is picked.
