@@ -4,6 +4,8 @@
 
 - Impostazioni › Diagnostica › Stato shows two rows, "Conversioni difesa" (bonus per 100 rating and current rating for defense, parry and block) and "Difesa attuale" (defense skill, dodge, parry and block chances, level). In 3.1.1 these values were only in the "Raccogli diagnostica" report.
 - Debug builds: "Raccogli diagnostica" ends with `PROBE` lines that read, in one press, every game fact the addon still estimates or has not confirmed on Forever: the character pane values (stats, armor, attack power, speed, damage, crit, spell damage and healing, defense, dodge, parry, block, hit, expertise, power and regeneration), every combat rating conversion per 100 rating, the conversions the scoring uses, shapeshift forms, talents and role as the scoring reads them, weapon skills, temporary weapon enchants, the build gates, tooltip templates, shield block value, the raw stat keys of the equipped items and which guarded client functions exist. The first line describes the captured state (version, client build, level, class, race, form and equipped item IDs). No names, guild data, GUIDs or realm are included.
+- Progressione › Professioni shows what the materials cost: the price of one unit, what it takes to buy the ones you miss, where and when the prices were read, and the cheapest recipe per skill point among those you know. "Compra tutto ciò che manca" shows its price.
+- Prices come from World of Tools or Auctionator when installed (the most recent reading wins). Without them Viperium reads the materials of the profession guides and of your recipes when you open your faction's auction house, at most every 15 minutes, and learns merchant prices when you visit one. It never buys or posts anything, and prices stay on your computer.
 
 ## 3.2.0
 

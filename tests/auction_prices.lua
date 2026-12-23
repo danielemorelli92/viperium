@@ -1,0 +1,336 @@
+local addon, equal, test = ...
+local Prices = addon.AuctionPrices
+local DAY, NOW = 86400, 1800000000
+
+local function fixture(extra)
+    local timers, sent, state = {}, {}, { rows = {}, full = true, ready = true, map = 1454, now = NOW }
+    local house = {
+        IsThrottledMessageSystemReady = function()
+            return state.ready
+        end,
+        MakeItemKey = function(id)
+            return { itemID = id, itemLevel = 0, itemSuffix = 0 }
+        end,
+        SearchForItemKeys = function(keys, sorts)
+            sent[#sent + 1] = { keys = keys, sorts = sorts }
+        end,
+        SendBrowseQuery = function() end,
+        GetBrowseResults = function()
+            return state.rows
+        end,
+        HasFullBrowseResults = function()
+            return state.full
+        end,
+    }
+    local api = {
+        C_AuctionHouse = house,
+        Enum = { AuctionHouseSortOrder = { Price = 0, Name = 1 } },
+        C_Timer = {
+            After = function(_, callback)
+                timers[#timers + 1] = callback
+            end,
+        },
+        C_Map = {
+            GetBestMapForUnit = function()
+                return state.map
+            end,
+            GetMapInfo = function()
+                return { parentMapID = 0 }
+            end,
+        },
+        UnitGUID = function()
+            return "Player-100-0000000A"
+        end,
+        UnitFactionGroup = function()
+            return "Horde"
+        end,
+        GetServerTime = function()
+            return state.now
+        end,
+        hooksecurefunc = function(object, name, hook)
+            local original = object[name]
+            object[name] = function(...)
+                original(...)
+                hook(...)
+            end
+        end,
+    }
+    for key, value in pairs(extra or {}) do
+        api[key] = value
+    end
+    local core = { platform = addon.Platform.new(api), settings = {} }
+    return Prices.new(core), state, sent, timers, api
+end
+
+local function row(id, price, quantity)
+    return { itemKey = { itemID = id }, minPrice = price, totalQuantity = quantity }
+end
+
+local function runTimers(timers)
+    local due = {}
+    for index, callback in ipairs(timers) do
+        due[index], timers[index] = callback, nil
+    end
+    for _, callback in ipairs(due) do
+        callback()
+    end
+end
+
+test("own price search asks every tracked material once, in bounded requests", function()
+    local prices, state, sent, timers = fixture()
+    prices:opened()
+    equal(#sent, 0)
+    runTimers(timers)
+    equal(#sent, 1)
+    local total = 0
+    for _ in pairs(prices.wanted) do
+        total = total + 1
+    end
+    -- Favourites that arrive first are read but do not answer the search.
+    state.rows = { row(999999, 5, 1) }
+    prices:results()
+    equal(#sent, 1)
+    local asked = 0
+    for _ = 1, 20 do
+        local keys = sent[#sent].keys
+        assert(#keys >= 1 and #keys <= 100)
+        asked = asked + #keys
+        state.rows = { row(keys[1].itemID, 120, 40) }
+        prices:results()
+        if not prices.search then
+            break
+        end
+    end
+    equal(asked, total)
+    equal(prices:auction(sent[1].keys[1].itemID).price, 120)
+    equal(prices:auction(sent[1].keys[2].itemID), nil)
+    local requests = #sent
+    -- A second visit within the pause does not search again.
+    prices:closed()
+    prices:opened()
+    runTimers(timers)
+    equal(#sent, requests)
+end)
+
+test("a search of the player or a throttled client holds back the own search", function()
+    local prices, state, sent, timers, api = fixture()
+    prices:opened()
+    api.C_AuctionHouse.SendBrowseQuery({})
+    runTimers(timers)
+    equal(#sent, 0)
+    prices:closed()
+    state.ready = false
+    prices:opened()
+    runTimers(timers)
+    equal(#sent, 0)
+    state.ready = true
+    prices:send()
+    equal(#sent, 1)
+    api.C_AuctionHouse.SendBrowseQuery({})
+    equal(prices.search, nil)
+    -- The player's results are still read.
+    state.rows = { row(2589, 30, 200), row(2589, 28, 5), row(123456, 1, 1) }
+    prices:results()
+    equal(prices:auction(2589).price, 28)
+    equal(prices:auction(2589).quantity, 205)
+    equal(prices:auction(123456), nil)
+end)
+
+test("a neutral auction house gives no price and starts no search", function()
+    local prices, state, sent, timers = fixture()
+    state.map = 1446
+    prices:opened()
+    runTimers(timers)
+    state.rows = { row(2589, 30, 200) }
+    prices:results()
+    equal(#sent, 0)
+    equal(prices:auction(2589), nil)
+end)
+
+test("closing the auction house ends the search and late callbacks do nothing", function()
+    local prices, _, sent, timers = fixture()
+    prices:opened()
+    prices:closed()
+    runTimers(timers)
+    equal(#sent, 0)
+    prices:opened()
+    runTimers(timers)
+    equal(#sent, 1)
+    runTimers(timers)
+    equal(prices.search, nil)
+end)
+
+test("a bait price is replaced by the usual one and old prices expire", function()
+    local items = {}
+    for day = 5, 2, -1 do
+        Prices.record(items, 1, 100 + day, 10, NOW - day * DAY)
+    end
+    Prices.record(items, 1, 20, 1, NOW)
+    equal(Prices.expected(items[1], NOW), 104)
+    Prices.record(items, 1, 70, 1, NOW)
+    equal(Prices.expected(items[1], NOW), 70)
+    equal(#items[1].days, 5)
+    Prices.record(items, 1, nil, 0, NOW + DAY)
+    equal(items[1].q, 0)
+    equal(items[1].p, 70)
+    Prices.record(items, 2, nil, 0, NOW)
+    equal(items[2], nil)
+    local prices, state = fixture()
+    prices:store().items[2589] = { p = 10, q = 1, t = NOW, days = { "x", { "y", 1 }, {} } }
+    equal(prices:auction(2589).price, 10)
+    state.now = NOW + 31 * DAY
+    equal(prices:auction(2589), nil)
+    prices:store().items[2589] = { p = "10", t = {} }
+    equal(prices:auction(2589), nil)
+end)
+
+test("World of Tools and Auctionator prices are used by age, then by order", function()
+    local ages, failing = { [2589] = 0, [2592] = 2 }, false
+    local registered
+    local prices, _, sent, timers, api = fixture({
+        C_GameRules = {
+            GetCurrentGameModeRecordID = function()
+                return 7
+            end,
+        },
+        WorldOfToolsDB = {
+            auctionData = {
+                ["100-Horde@7"] = {
+                    items = {
+                        [2589] = { p = 40, a = 50, at = NOW - 60, n = 9, t = NOW - 60 },
+                        [2592] = { p = 70, t = NOW - DAY - 5 },
+                        [4306] = { p = "bad", t = NOW },
+                        [4338] = 12,
+                    },
+                },
+            },
+        },
+        Auctionator = {
+            API = {
+                v1 = {
+                    GetAuctionPriceByItemID = function(caller, id)
+                        assert(caller == "Viperium" and not failing)
+                        return ({ [2589] = 45, [2592] = 60, [4306] = 80 })[id]
+                    end,
+                    GetAuctionAgeByItemID = function(_, id)
+                        return ages[id]
+                    end,
+                    GetVendorPriceByItemID = function(_, id)
+                        return id == 3371 and 20 or nil
+                    end,
+                    RegisterForDBUpdate = function(_, callback)
+                        registered = callback
+                    end,
+                },
+            },
+        },
+    })
+    equal(prices:auction(2589).price, 50)
+    equal(prices:auction(2589).source, "worldOfTools")
+    equal(prices:auction(2592).price, 70)
+    equal(prices:auction(4306).source, "auctionator")
+    equal(prices:auction(4338), nil)
+    equal(prices:unit(3371).source, "vendor")
+    prices:store().items[4306] = { p = 75, q = 4, t = NOW - 10 }
+    equal(prices:auction(4306).source, "own")
+    -- Their searches are left alone.
+    prices:opened()
+    runTimers(timers)
+    equal(#sent, 0)
+    local revision = prices.revision
+    registered()
+    equal(prices.revision, revision + 1)
+    failing = true
+    equal(prices:auction(2592).price, 70)
+    api.WorldOfToolsDB = { auctionData = "changed" }
+    equal(prices:auction(2592), nil)
+end)
+
+test("merchant prices count only for unlimited stock paid in money", function()
+    local offers = {
+        { 3371, { price = 100, stackCount = 5, numAvailable = -1, hasExtendedCost = false } },
+        { 3372, { price = 40, stackCount = 1, numAvailable = 3, hasExtendedCost = false } },
+        { 8925, { price = 50, stackCount = 1, numAvailable = -1, hasExtendedCost = true } },
+        { 999999, { price = 50, stackCount = 1, numAvailable = -1 } },
+    }
+    local prices = fixture({
+        GetMerchantNumItems = function()
+            return #offers
+        end,
+        GetMerchantItemID = function(index)
+            return offers[index][1]
+        end,
+        C_MerchantFrame = {
+            GetItemInfo = function(index)
+                return offers[index][2]
+            end,
+        },
+    })
+    prices:merchant()
+    equal(prices:vendor(3371), 20)
+    equal(prices:vendor(3372), nil)
+    equal(prices:vendor(8925), nil)
+    equal(prices:vendor(999999), nil)
+    prices:store().items[3371] = { p = 15, q = 5, t = NOW }
+    equal(prices:unit(3371).price, 15)
+end)
+
+test("the batch cost counts missing units and says when a price is unknown", function()
+    local prices = fixture()
+    local store = prices:store()
+    store.items[2589] = { p = 30, q = 100, t = NOW - DAY - 1 }
+    store.vendors[3371] = 4
+    local reagents = { { id = 2589, need = 2, have = 5 }, { id = 3371, need = 1 } }
+    local cost = prices:cost(reagents, 10)
+    equal(cost.total, 15 * 30 + 10 * 4)
+    equal(cost.known, true)
+    local lines = prices:costLines(cost)
+    equal(lines[1], "Per comprare ciò che manca servono circa 4a 90r.")
+    equal(lines[2], "Prezzi d’asta: letti da Viperium, ieri.")
+    reagents[3] = { id = 765, need = 1 }
+    assert(prices:costLines(prices:cost(reagents, 10))[1]:find("almeno", 1, true))
+    equal(prices:costLines(prices:cost({ reagents[3] }, 1))[1], addon.L.priceNone)
+    equal(prices:costLines(prices:cost({ { id = 765, need = 1, have = 9 } }, 1)), nil)
+    equal(prices:money(1234567), "123o 46a")
+    equal(prices:money(0), "0r")
+end)
+
+test("the cheapest recipe weighs colour, owned materials and full prices", function()
+    local prices = fixture()
+    local store = prices:store()
+    store.items[1] = { p = 100, q = 9, t = NOW }
+    store.items[2] = { p = 80, q = 9, t = NOW }
+    local function recipe(id, difficulty, item, quantity, gates)
+        return {
+            id = id,
+            name = "R" .. id,
+            difficulty = difficulty,
+            skillUpConfirmed = true,
+            gates = gates or "clear",
+            materials = { { quantity = quantity, options = { { id = item } } } },
+        }
+    end
+    local capture = {
+        recipes = {
+            recipe(10, "optimal", 1, 1),
+            recipe(11, "medium", 2, 1),
+            recipe(12, "optimal", 3, 1),
+            recipe(13, "optimal", 2, 1, "gated"),
+        },
+    }
+    local owned = {}
+    local function stock(id)
+        return owned[id] or 0
+    end
+    local best = prices:cheapest(capture, stock)
+    equal(best.recipe.id, 10)
+    equal(best.cost, 100)
+    equal(best.compared, 2)
+    equal(best.costs[11], 128)
+    assert(prices:cheapestLine(best, 11):find("R10", 1, true))
+    equal(prices:cheapestLine(best, 10), addon.L.priceCheapestThis:format("1a"))
+    owned[2] = 8
+    equal(prices:cheapest(capture, stock).recipe.id, 11)
+    equal(prices:cheapest({ recipes = { capture.recipes[3] } }, stock), nil)
+    equal(prices:cheapest(nil, stock), nil)
+end)

@@ -113,6 +113,7 @@ RewardAccess.lua
 RewardDalaran.lua
 RewardEquipment.lua
 RewardRecipeMaterials.lua
+AuctionPrices.lua
 FarmLeatherworkingSlice.lua
 FarmZoneMap.lua
 RewardEquipmentReader.lua
