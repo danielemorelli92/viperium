@@ -178,6 +178,9 @@ local function describe(id)
         slot = armorSlots[id - 900000]
         subclass = (slot == "INVTYPE_CLOAK" or slot == "INVTYPE_NECK") and 0 or 2
         name = ("Worn %d"):format(id)
+    elseif id == 900016 then
+        -- The bracers swapped in by the equipment change of the event sequence.
+        level, slot, subclass, name = 42, "INVTYPE_WRIST", 2, "Worn 900016"
     elseif id >= 900011 and id <= 900015 then
         level = 40
         for _, row in pairs(wornOther) do
@@ -319,10 +322,20 @@ env.Enum.WeaponSlot = env.Enum.WeaponSlot or { MainHand = 0, OffHand = 1 }
 items.GetWeaponEnchantInfo = function()
     return { { hasEnchant = false } }
 end
+-- Every catalogue belt has an "Equip:" effect the model does not weigh: its
+-- comparison stays partial, and a likely gain is listed as an estimate
+-- ("Stima") in the waist group.
+local function unweighedEffect(item)
+    return firstDungeon[item.id] and item.slot == "INVTYPE_WAIST"
+end
 env.C_TooltipInfo = {
     GetHyperlink = function(query)
         local item = lookup(query)
-        return item and { lines = { { type = 0, leftText = item.name } } }
+        local lines = item and { { type = 0, leftText = item.name } }
+        if item and unweighedEffect(item) then
+            lines[2] = { type = 45, leftText = "Equip: Improves your chance to dodge by 1%." }
+        end
+        return lines and { lines = lines }
     end,
 }
 env.C_PlayerInfo = {
@@ -843,6 +856,134 @@ local bear = switch("model:feralBear")
 local cat = switch("model:feralCat")
 local bearAgain = switch("model:feralBear")
 local automatic = switch(nil)
+
+-- Skill-ups, an equipment change and a bag update ----------------------------------------
+--
+-- While levelling the client fires SKILL_LINES_CHANGED at every weapon,
+-- defense or profession skill-up, PLAYER_EQUIPMENT_CHANGED when a piece is
+-- swapped and BAG_UPDATE_DELAYED at every loot. None of them may take the
+-- list back to loading or empty it, and the partial and estimate rows stay
+-- until a fresher result replaces them. Each event reports the item reads and
+-- comparisons it cost.
+local Presentation = runtime.ComparisonPresentation
+-- The comparisons the Per me scan makes (its memo misses), apart from those
+-- of the activity scan and of the item detail.
+local scanCompares = 0
+do
+    local measureItem = core.upgrades.measure
+    core.upgrades.measure = function(self, ...)
+        if self.inventoryMemo then
+            scanCompares = scanCompares + 1
+        end
+        return measureItem(self, ...)
+    end
+end
+local function partialMemo()
+    local kept = 0
+    for _, entry in pairs(view.inventory and view.inventory.memo or {}) do
+        kept = kept + (entry.partial and 1 or 0)
+    end
+    return kept
+end
+local function partialRows()
+    local partial = 0
+    for _, page in ipairs(listPages()) do
+        for _, entry in ipairs(page) do
+            local result = not entry.section and (entry.comparisonResult or entry.comparison)
+            if result and (entry.estimate or Presentation.isPartial(result)) then
+                partial = partial + 1
+            end
+        end
+    end
+    return partial
+end
+local function event(name, act, seconds)
+    local before = { reads = itemReads, compares = compares, scans = scans, scanCompares = scanCompares }
+    local rowsBefore, partialBefore, memoBefore = shownRows(), partialRows(), partialMemo()
+    act()
+    client.settle()
+    local wentLoading, minRows, minPartial = false, shownRows(), partialRows()
+    for _ = 1, math.floor((seconds or 6) * 10 + 0.5) do
+        frame()
+        if loading() then
+            wentLoading = true
+        end
+        minRows = math.min(minRows, shownRows())
+        minPartial = math.min(minPartial, partialRows())
+    end
+    local result = {
+        name = name,
+        loading = wentLoading,
+        rowsBefore = rowsBefore,
+        rowsAfter = shownRows(),
+        minRows = minRows,
+        partialBefore = partialBefore,
+        partialAfter = partialRows(),
+        minPartial = minPartial,
+        reads = itemReads - before.reads,
+        compares = compares - before.compares,
+        scanCompares = scanCompares - before.scanCompares,
+        partialMemo = memoBefore,
+        scans = scans - before.scans,
+    }
+    report[#report + 1] = ("event %s: loading=%s rows=%d>%d (min %d) partial=%d>%d (min %d) reads=%d compares=%d (scan %d, partial memo %d) scans=%d"):format(
+        name,
+        tostring(wentLoading),
+        rowsBefore,
+        result.rowsAfter,
+        minRows,
+        partialBefore,
+        result.partialAfter,
+        minPartial,
+        result.reads,
+        result.compares,
+        result.scanCompares,
+        result.partialMemo,
+        result.scans
+    )
+    return result
+end
+-- Weapon skill-up: Staves 245 -> 246 of 250.
+local staves = player.weaponSkills[136]
+staves.maxRank = 250
+local weaponSkill = event("weapon skill", function()
+    staves.rank = staves.rank + 1
+    fire("SKILL_LINES_CHANGED")
+end)
+-- Defense skill-up: not a weapon skill, the trained skills stay the same.
+local defense = event("defense", function()
+    fire("SKILL_LINES_CHANGED")
+end)
+-- Skinning 277 -> 278: the profession rows are read again.
+local skinning = player.professions[9]
+local profession = event("profession", function()
+    skinning.rank = skinning.rank + 1
+    fire("SKILL_LINES_CHANGED")
+end)
+-- A worn piece swapped for another of the same level.
+local slotIndex
+for index, slot in ipairs(runtime.Profile.slots) do
+    if slot == "WristSlot" then
+        slotIndex = index
+    end
+end
+local equipment = event("equipment", function()
+    player.equipment.WristSlot = {
+        id = 900016,
+        link = "|cff0070dd|Hitem:900016:0:0:0:0:0:0:0:49:::::|h[Worn 900016]|h|r",
+    }
+    fire("PLAYER_EQUIPMENT_CHANGED", slotIndex, true)
+end, 8)
+-- A loot: the bags change, the worn gear does not.
+local bag = event("bag update", function()
+    fire("BAG_UPDATE_DELAYED")
+end)
+-- A talent event that changes nothing (the client fires it at a level-up or
+-- when the talent pane opens): the build is read again, the list stays.
+local talent = event("talent", function()
+    fire("PLAYER_TALENT_UPDATE")
+end, 8)
+local sequence = { weaponSkill, defense, profession, equipment, bag, talent }
 if measure then
     print(table.concat(report, "\n"))
     os.exit(0)
@@ -861,4 +1002,29 @@ check(bear.rows >= 5 and cat.rows >= 5, "too few suggestions for a profile chose
 check(bearAgain.compares == 0, "comparisons made again for a profile already seen")
 check(bearAgain.phaseCount == 1 and automatic.phaseCount == 1, "loading again for a profile already seen")
 check(automatic.rows == rows, "the automatic list changed after the switches")
+for _, result in ipairs(sequence) do
+    check(not result.loading, result.name .. ": the list went back to loading")
+    check(result.minRows > 0, result.name .. ": the list was emptied")
+    check(
+        result.minPartial >= math.min(result.partialBefore, result.partialAfter),
+        result.name .. ": partial rows dropped"
+    )
+end
+-- Skill-ups change nothing the comparisons use: no item is read, the Per me
+-- scan does not start again and compares nothing (the activity scan makes
+-- its own pass for the profession ranks).
+for _, result in ipairs({ weaponSkill, defense, profession }) do
+    check(result.reads == 0 and result.scans == 0, result.name .. ": items read or the scan restarted")
+    check(result.scanCompares == 0, result.name .. ": comparisons made again")
+    check(result.minRows == result.rowsBefore, result.name .. ": rows disappeared")
+    check(result.rowsAfter == result.rowsBefore, result.name .. ": the list changed")
+end
+-- A loot keeps the gear: no item is read and only the partial comparisons,
+-- which a bag change may complete, are made again.
+check(bag.reads == 0, "bag update: items read again")
+check(bag.scanCompares <= bag.partialMemo, "bag update: final comparisons made again")
+check(bag.minRows == bag.rowsBefore, "bag update: rows disappeared")
+check(bag.rowsAfter == bag.rowsBefore, "bag update: the list changed")
+-- New gear makes the comparisons again, reading only the worn items.
+check(equipment.reads <= 10, "equipment: items read again: " .. equipment.reads)
 print("upgrade_loading: " .. table.concat(report, " | "))
