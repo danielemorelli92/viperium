@@ -160,6 +160,14 @@ fire("GUILD_ROSTER_UPDATE")
 tick(3)
 fixtures.populate(context, core, tick)
 tick(2)
+-- The loading screen stays until the login preload is over (3.2.4): the
+-- views start after it.
+for _ = 1, 120 do
+    if not core.preload or core.preload.finished then
+        break
+    end
+    tick(1)
+end
 if not args.quiet and not args.lint then
     print("fixtures: " .. table.concat(context.statuses or {}, ", "))
 end
