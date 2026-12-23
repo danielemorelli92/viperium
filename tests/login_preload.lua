@@ -14,7 +14,9 @@
 -- * the equipment step timed out on data shaped like the owner's (items that
 --   never arrive, stats that never come, slow reads): the scan goes on in the
 --   background, the page resumes it and shows a list at once or within
---   seconds, never goes back to loading and settles.
+--   seconds, never goes back to loading and settles;
+-- * a row picked on the provisional list keeps its docked detail while the
+--   list fills, the pass publishes and later passes run.
 bit = require("bit")
 
 local measure = arg and arg[1] == "--measure"
@@ -932,6 +934,190 @@ do
     check(fresh, "the page did not start its own scan")
     check(firstList <= 3, ("the first list of a fresh scan took %.1fs"):format(firstList))
     check(cycles == 0, "a fresh scan went back to loading after its first list")
+end
+
+do
+    -- 7. The docked detail stays put while the passes run (3.2.3). A fresh
+    -- scan started by the page on the owner's data: the player picks a row of
+    -- the provisional list, then the list fills, the pass publishes and later
+    -- passes (arrivals, retries) run with the list on screen.
+    local session = ownerData()
+    until_(session, preloadOver(session), Preload.cap + 10)
+    session.core.upgrades:takePreloadScan()
+    local view = openPersonal(session)
+    -- Each provisional refresh that would change nothing compares the list
+    -- signatures (two calls) and keeps the list.
+    local checks = 0
+    if view.listSignature then
+        local signature = view.listSignature
+        view.listSignature = function(...)
+            checks = checks + 1
+            return signature(...)
+        end
+    end
+    -- What the list shows (any page), read without counting as a check.
+    local function listText()
+        if view.listSignature and view.personalProjection then
+            local counted = checks
+            local text = view:listSignature(view.personalProjection)
+            checks = counted
+            return text
+        end
+        local parts = {}
+        for _, row in ipairs(view.rows) do
+            parts[#parts + 1] = row.control:IsShown()
+                    and (row.title:GetText() or "") .. (row.gain:GetText() or "")
+                or "-"
+        end
+        return table.concat(parts, "|")
+    end
+    -- List rebuilds from the open on: those from one provisional list to the
+    -- next, and those of them that changed nothing on screen.
+    local projection, text, wasProvisional = view.personalProjection, listText(), view.provisional
+    local rebuilds, provisionalRebuilds, idleRebuilds = 0, 0, 0
+    local function frame()
+        session.frame()
+        if view.personalProjection ~= projection then
+            rebuilds = rebuilds + 1
+            local now = listText()
+            if wasProvisional and view.provisional then
+                provisionalRebuilds = provisionalRebuilds + 1
+                if now == text then
+                    idleRebuilds = idleRebuilds + 1
+                end
+            end
+            projection, text = view.personalProjection, now
+        end
+        wasProvisional = view.provisional
+    end
+    local function firstRow()
+        for index, entry in ipairs(view.visible or {}) do
+            local result = entry and not entry.section and (entry.comparisonResult or entry.comparison)
+            if result and result.contractVersion == 1 and type(result.item) == "table" then
+                return index, result
+            end
+        end
+    end
+    for _ = 1, 300 do
+        if view.provisional and firstRow() then
+            break
+        end
+        frame()
+    end
+    local index, picked = firstRow()
+    local provisionalPick = index ~= nil and view.provisional ~= nil and view.inventory.worker ~= nil
+    if index then
+        view.rows[index].control:Click()
+        session.client.settle()
+    end
+    local detail
+    local function same(result)
+        return type(result) == "table"
+            and type(result.item) == "table"
+            and result.slot == picked.slot
+            and result.item.id == picked.item.id
+            and (result.item.identity or result.item.link) == (picked.item.identity or picked.item.link)
+    end
+    -- The picked item in the list on screen (any page), if listed.
+    local function listed()
+        local pages = view.snapshotPages
+            or view.personalProjection and view:personalPilotPages(view.personalProjection)
+            or {}
+        for _, page in ipairs(pages) do
+            for _, row in ipairs(page) do
+                local result = not row.section and (row.comparisonResult or row.comparison)
+                if result and same(result) then
+                    return row
+                end
+            end
+        end
+    end
+    -- What the detail would show for the listed item (the panel's own
+    -- signature): a draw is due only when it changes.
+    local function shown(row)
+        if detail and detail.signature and detail.callbacks and row then
+            return detail:signature(row, view.personalProjection, detail.callbacks)
+        end
+    end
+    local hides, draws, changes, lost, pageMoves, scrollMoves = 0, 0, 0, 0, 0, 0
+    local page, scroll, signature
+    -- Follows the panel from the first time it shows (the pick, or the
+    -- automatic choice of the first item once the pass has published).
+    local function follow()
+        detail = view.itemDetail
+        if not detail or not detail.pane:IsShown() or detail.followed then
+            return
+        end
+        detail.followed = true
+        local hide = detail.pane.Hide
+        detail.pane.Hide = function(...)
+            hides = hides + 1
+            return hide(...)
+        end
+        local open = detail.open
+        detail.open = function(...)
+            draws = draws + 1
+            return open(...)
+        end
+        detail.scroll:SetVerticalScroll(math.min(detail.scroll:GetVerticalScrollRange() or 0, 20))
+        scroll = detail.scroll:GetVerticalScroll()
+    end
+    follow()
+    local opened = detail ~= nil and detail.pane:IsShown() and same(detail.result)
+    page, signature = view.page, shown(listed())
+    local passes, laterPass = view.inventory and view.inventory.passes, false
+    for _ = 1, 600 do
+        frame()
+        follow()
+        local row = listed()
+        if detail and detail.followed and not detail.pane:IsShown() then
+            hides = hides + 1
+        end
+        if row and not (detail and detail.pane:IsShown() and same(detail.result)) then
+            lost = lost + 1
+        end
+        local now = shown(row)
+        if now and now ~= signature then
+            changes, signature = changes + 1, now
+        end
+        if view.page ~= page then
+            pageMoves, page = pageMoves + 1, view.page
+        end
+        if detail and detail.followed and detail.scroll:GetVerticalScroll() ~= scroll then
+            scrollMoves, scroll = scrollMoves + 1, detail.scroll:GetVerticalScroll()
+        end
+        if view.inventory and view.inventory.passes ~= passes then
+            laterPass, passes = true, view.inventory.passes
+        end
+    end
+    local skipped = math.floor(checks / 2) - provisionalRebuilds
+    report[#report + 1] = ("docked detail while passes run: picked on a provisional list %s, hidden %d, drawn %d for %d changes, selection lost %d frames, page moves %d, scroll moves %d, list rebuilds %d (provisional %d, no change %d, skipped %d), later passes %s"):format(
+        tostring(provisionalPick),
+        hides,
+        draws,
+        changes,
+        lost,
+        pageMoves,
+        scrollMoves,
+        rebuilds,
+        provisionalRebuilds,
+        idleRebuilds,
+        skipped,
+        tostring(laterPass)
+    )
+    check(provisionalPick, "no row to pick while the first pass ran")
+    check(opened, "picking a row of the provisional list opened no detail")
+    check(hides == 0, ("the docked detail was hidden %d times while the passes ran"):format(hides))
+    check(lost == 0, ("the selection was lost for %d frames while the item was listed"):format(lost))
+    check(
+        draws <= changes,
+        ("the detail was drawn %d times for %d changes of its item"):format(draws, changes)
+    )
+    check(pageMoves == 0 and scrollMoves == 0, "the page or the detail scrolled while the list filled")
+    check(idleRebuilds == 0, ("%d provisional list rebuilds changed nothing on screen"):format(idleRebuilds))
+    check(skipped >= 1, "no provisional refresh without a change was skipped")
+    check(rebuilds <= 30, ("the list was made again %d times in about a minute"):format(rebuilds))
+    check(laterPass, "no later pass ran with the detail open")
 end
 
 local text = table.concat(report, "\n")
