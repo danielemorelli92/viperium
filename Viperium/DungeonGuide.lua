@@ -1,0 +1,93 @@
+local _, addon = ...
+-- Strategy guide of every dungeon and raid: the way through, the enemies to
+-- watch and the encounters. The texts are in DungeonGuideLow, Mid, High and
+-- Raids. An encounter without an entry has no published guide for Forever,
+-- and the page says so instead of guessing.
+local Guide = {}
+addon.DungeonGuide = Guide
+
+-- What to do about an ability: the chip style on the card.
+Guide.actions = {
+    interrupt = "red",
+    kill = "red",
+    move = "red",
+    tank = "gold",
+    face = "gold",
+    kite = "gold",
+    heal = "green",
+    dispel = "green",
+    spread = "sky",
+    stack = "sky",
+    range = "sky",
+    control = "sky",
+    slow = "sky",
+    watch = "grey",
+}
+
+-- Where everyone stands: each has a drawing in DungeonGuideDiagram.
+Guide.plans = {
+    "simple",
+    "cleave",
+    "sides",
+    "wall",
+    "range",
+    "spread",
+    "stack",
+    "adds",
+    "control",
+    "interrupt",
+    "move",
+    "kite",
+    "swap",
+}
+
+local entries = {}
+
+-- An ability or an enemy as a card.
+local function card(name, action, advice, spell)
+    return { name = name, action = action, advice = advice, spell = spell ~= 0 and spell or nil }
+end
+
+--- Registers the guide of an instance (format in DungeonGuideLow.lua).
+function Guide.add(key, data)
+    local entry = { route = data.route, tips = data.tips or {}, mobs = {}, bosses = {} }
+    for _, mob in ipairs(data.mobs or {}) do
+        entry.mobs[#entry.mobs + 1] = card(mob[1], mob[2], mob[3], mob[4])
+    end
+    for id, row in pairs(data.bosses) do
+        local boss = {
+            summary = row[1],
+            plan = row[2],
+            abilities = {},
+            classic = row.classic,
+            roles = { tank = row.tank, healer = row.healer, damage = row.damage },
+        }
+        for index = 3, #row do
+            local ability = row[index]
+            boss.abilities[index - 2] = card(ability[2], ability[3], ability[4], ability[1])
+        end
+        entry.bosses[id] = boss
+    end
+    entries[key] = entry
+end
+
+function Guide.get(key)
+    return entries[key]
+end
+
+--- The strategy of an encounter, or nil when no guide describes it.
+function Guide.boss(key, id)
+    local entry = entries[key]
+    return entry and entry.bosses[id]
+end
+
+--- Name and icon of a card's spell as the client knows them.
+function Guide.spell(platform, ability)
+    local spells = platform.api.C_Spell
+    if not ability.spell or not spells then
+        return ability.name
+    end
+    local name = platform:read(spells.GetSpellName, ability.spell)
+    return addon.Profile.validText(name, 80) and name or ability.name,
+        platform:read(spells.GetSpellTexture, ability.spell)
+end

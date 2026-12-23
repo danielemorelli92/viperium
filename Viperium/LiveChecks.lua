@@ -90,6 +90,7 @@ local pageOrder = {
     "calendar",
     "groups",
     "dungeonLoot",
+    "dungeonGuide",
     "competitions",
     "tournaments",
     "notifications",

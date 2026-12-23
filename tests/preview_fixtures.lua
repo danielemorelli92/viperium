@@ -651,6 +651,7 @@ Fixtures.pageViewNames = {
     recipeExchange = "RecipeExchangeView",
     activities = "ActivitiesView",
     dungeonLoot = "DungeonLootView",
+    dungeonGuide = "DungeonGuideView",
     groups = "GroupsView",
     calendar = "CalendarView",
     competitions = "CompetitionView",
@@ -1059,7 +1060,7 @@ function Fixtures.views(ui, client)
     })
     page("avventure-spedizioni-gruppo", "groups", { recommended, "Cerca gruppo", expectPage("groups") })
     local function maraudonLoot()
-        ui:navigate("dungeonLoot", nil, "maraudon")
+        ui:navigate("dungeonLoot", nil, { key = "maraudon" })
     end
     -- A small window shows the bosses without their names.
     local function theradras()
@@ -1107,6 +1108,38 @@ function Fixtures.views(ui, client)
                 view:refresh()
             end
         end,
+    })
+    -- The strategy guide: way through, enemies, encounters.
+    local function guide(key, name)
+        return function()
+            ui:navigate("dungeonGuide", nil, { key = key })
+            local view = ui.dungeonGuide
+            for _, row in ipairs(view.rows) do
+                if name and row:IsShown() and row.name:GetText() == name then
+                    row:Click()
+                end
+            end
+            assert(not name or view.bossName:GetText() == name, "no guide row " .. tostring(name))
+        end
+    end
+    page("avventure-guida", "dungeonGuide", { guide("maraudon") })
+    page("avventure-guida-nemici", "dungeonGuide", { guide("maraudon", "Nemici") })
+    page("avventure-guida-boss", "dungeonGuide", { guide("maraudon", "Princess Theradras") })
+    page("avventure-guida-ruoli", "dungeonGuide", {
+        guide("maraudon", "Princess Theradras"),
+        function()
+            ui.dungeonGuide.scroll:SetVerticalScroll(260)
+        end,
+    })
+    page("avventure-guida-nuovo", "dungeonGuide", { guide("shapersTerrace", "Direhorn Matriarch") })
+    page("avventure-guida-classic", "dungeonGuide", { guide("sunkenTemple", "Dreamscythe") })
+    page("avventure-guida-incursione", "dungeonGuide", { guide("barrowDeeps", "Umbrinoth") })
+    page("avventure-guida-mancante", "dungeonGuide", { guide("zulfarrak", "Dustwraith") })
+    page("avventure-spedizioni-guida", "dungeonGuide", {
+        restoreSnapshot,
+        recommended,
+        "Guida",
+        expectPage("dungeonGuide"),
     })
     page("avventure-gruppi", "groups")
     page("avventure-gruppi-dettaglio", "groups", { "Aiuto", "Legends of Maraudon" })

@@ -37,7 +37,7 @@ local navigation = {
         label = "navigationAdventures",
         icon = "dungeon",
         guild = true,
-        pages = { "activities", "dungeonLoot", "groups" },
+        pages = { "activities", "dungeonGuide", "dungeonLoot", "groups" },
     },
     {
         key = "events",
@@ -82,6 +82,7 @@ local pageViews = {
     calendar = addon.CalendarView,
     groups = addon.GroupsView,
     activities = addon.ActivitiesView,
+    dungeonGuide = addon.DungeonGuideView,
     dungeonLoot = addon.DungeonLootView,
     competitions = addon.CompetitionView,
     tournaments = addon.TournamentView,
@@ -166,6 +167,17 @@ local function makePage(ui, name)
             if ui.page == "groups" then
                 ui.groups:begin("dungeon", dungeon)
             end
+        end, function(key, group)
+            ui:navigate("dungeonGuide", nil, { key = key, group = group })
+        end)
+    elseif name == "dungeonGuide" then
+        return view.new(core, frame, heading, function(dungeon)
+            ui:navigate("groups")
+            if ui.page == "groups" then
+                ui.groups:begin("dungeon", dungeon)
+            end
+        end, function(key, group)
+            ui:navigate("dungeonLoot", nil, { key = key, group = group })
         end)
     elseif name == "recipeExchange" then
         return view.new(core, frame, heading, function()
@@ -242,7 +254,9 @@ local function makePage(ui, name)
         end, function(row, item)
             ui:navigate("upgrades", nil, { id = item.id, source = row, result = item.comparisonResult })
         end, function(key)
-            ui:navigate("dungeonLoot", nil, key)
+            ui:navigate("dungeonLoot", nil, { key = key })
+        end, function(key)
+            ui:navigate("dungeonGuide", nil, { key = key })
         end)
     end
     return view.new(core, frame, heading)
@@ -2394,8 +2408,8 @@ function UI:navigate(page, card, target)
         self[page]:showRecommendation(target)
     elseif page == "rewardRecipeMaterials" and target then
         self.rewardRecipeMaterials:showSkill(target.id)
-    elseif page == "dungeonLoot" and target then
-        self.dungeonLoot:open(target)
+    elseif (page == "dungeonLoot" or page == "dungeonGuide") and target then
+        self[page]:open(target.key, target.group)
     elseif page == "reputations" and target then
         if type(target) == "table" then
             self.reputations:selectReward(target.faction, target.reward)

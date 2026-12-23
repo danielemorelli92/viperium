@@ -777,4 +777,11 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Progress is calculated, never written in the texts**: completions left come from the standing, quests from the quest log. A quest whose ID is not known is listed as "Da controllare in gioco".
 - **Disagreements between guides are said in the text** where they change what to do, and listed in docs/FOREVER-REPUTATIONS.md.
 - **Pictures** follow the instance pictures the owner approved: dark, few subjects at two thirds of the width, 1024 x 128, 24 bits, about 7.5 MB for 19. The list shows the same file cropped to its subject.
+## Dungeon strategy guide (owner request, 2026-12-23)
+
+- Owner: a page with the guide of the selected dungeon, for enemies and bosses, based on guides found online, with pictures to make it clear; layout left to Viperium.
+- A tab of its own (Avventure › Guida) with the layout of Bottini, because the two pages answer questions about the same dungeon. One selection for both; a button switches page and keeps the boss.
+- Pictures: the instance cover, the client's boss portraits and spell icons, and a drawing of the positions made of original shapes. No screenshot or map of a guide is used.
+- Thirteen plans instead of a drawing for each of 322 encounters: the drawing shows the rule that matters most (stay at the sides, spread, adds first), and the cards the exceptions.
+- Unknown is said, not filled in: encounters without a published guide show a neutral text, Classic-only ones carry a note.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.

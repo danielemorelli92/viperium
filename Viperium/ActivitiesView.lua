@@ -11,13 +11,15 @@ local heroHeight, chipHeight = 144, 26
 local artWidth = 320
 
 -- Hero buttons flow from the left in this order; hidden ones leave no gap.
-local heroButtons = { "group", "lootButton", "upgrade" }
+local heroButtons = { "group", "guideButton", "lootButton", "upgrade" }
 
-local function fitButton(control)
-    control:SetWidth(math.max(96, math.ceil(Theme.textWidth(control.label, 7)) + 28))
+-- A small window has narrower buttons, so that all four fit.
+local function fitButton(control, narrow)
+    local width = math.ceil(Theme.textWidth(control.label, 7))
+    control:SetWidth(narrow and width + 18 or math.max(96, width + 28))
 end
 
-function View.new(core, frame, heading, openDungeon, openUpgrade, openLoot)
+function View.new(core, frame, heading, openDungeon, openUpgrade, openLoot, openGuide)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
@@ -120,21 +122,30 @@ function View.new(core, frame, heading, openDungeon, openUpgrade, openLoot)
             openLoot(row.dungeonKey)
         end
     end)
-    for _, key in ipairs(heroButtons) do
-        fitButton(self[key])
-    end
+    self.guideButton = Theme.actionButton(text, "secondary", L.dungeonGuideOpen, 110, function()
+        local row = self.selected
+        if row and row.dungeonKey then
+            openGuide(row.dungeonKey)
+        end
+    end)
+    pane:HookScript("OnSizeChanged", function()
+        self:placeButtons()
+    end)
     return self
 end
 
 -- Places the shown hero buttons from the left, bottom-aligned.
 function View:placeButtons()
+    local width = self.pane:GetWidth() or 0
+    local narrow = width > 0 and width < 580
     local x = 22
     for _, key in ipairs(heroButtons) do
         local control = self[key]
+        fitButton(control, narrow)
         if control:IsShown() then
             control:ClearAllPoints()
             control:SetPoint("BOTTOMLEFT", x, 16)
-            x = x + control:GetWidth() + 8
+            x = x + control:GetWidth() + (narrow and 6 or 8)
         end
     end
 end
@@ -261,6 +272,7 @@ function View:refresh()
     self.group:SetShown(row ~= nil and row.activity ~= nil)
     self.upgrade:SetShown(addon.pageAvailable("upgrades") and addon.Activities.recommendedItem(row) ~= nil)
     self.lootButton:SetShown(row ~= nil and row.dungeonKey ~= nil)
+    self.guideButton:SetShown(row ~= nil and row.dungeonKey ~= nil)
     self:placeButtons()
     if row then
         local goal = L.activityGoals[row.goal]
