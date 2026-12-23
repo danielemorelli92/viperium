@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (3.0.9)
+
+- Equipaggiamento › Per me with a build chosen by hand gives the same kinds of suggestions as the automatic build: weapons (main hand, off hand, ranged/relic, only kinds you have trained, with your own dual wield and the oils and stones on your weapons), bags by capacity, journal quest rewards, artisan offers ("Artigiani") and guild listings, each scored for the chosen build. A trinket or weapon whose "Use:" or "Equip:" effect cannot be valued is at most a "stima parziale" from its stats, as in the automatic build. The caption reads "Stime per il profilo scelto".
+- A loot no longer empties the list of a build chosen by hand for a moment; it stays until the new pass replaces it, as for the automatic build.
+
 ## 3.0.8
 
 - Equipaggiamento › Per me no longer flickers while levelling. A weapon, defense or profession skill-up keeps the list and its comparisons as they are (it changes neither what you can equip nor the crafted sources), a loot keeps them unless a weapon oil or stone changed, and the "stima parziale" rows stay while the list refreshes. New gear, a new build or a level-up keep the last list on screen, its out-of-date rows marked "Aggiornamento", until the new comparisons replace it, instead of emptying it or going back to loading.
