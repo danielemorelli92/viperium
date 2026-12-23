@@ -1,15 +1,29 @@
 local source = assert(arg[1])
 local addon = {}
-for _, name in ipairs({ "Base", "Locale", "Profile", "SignalModel", "ProfessionAdvice", "RewardRecipeMaterials" }) do
+for _, name in ipairs({
+    "Base",
+    "Locale",
+    "Profile",
+    "SignalModel",
+    "ProfessionAdvice",
+    "RewardRecipeMaterials",
+}) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 local skill = { id = 165, name = "Conciatura", rank = 179, maximum = 225 }
 local profile = { professions = { values = { skill } } }
 local bags = { [4234] = 21, [4236] = 0, [4291] = 0 }
-local function stock(id) return bags[id] end
+local function stock(id)
+    return bags[id]
+end
 local recipe = {
-    id = 7156, name = "Guardian Gloves", difficulty = "optimal", skillUpConfirmed = true, gates = "clear",
-    outputMinimum = 1, outputMaximum = 1,
+    id = 7156,
+    name = "Guardian Gloves",
+    difficulty = "optimal",
+    skillUpConfirmed = true,
+    gates = "clear",
+    outputMinimum = 1,
+    outputMaximum = 1,
     materials = {
         { quantity = 4, options = { { id = 4234 } } },
         { quantity = 1, options = { { id = 4236 } } },
@@ -20,20 +34,48 @@ local recipe = {
 unpack = table.unpack or unpack
 local function frame()
     local methods = {
-        Show = function(self) self.shown = true end,
-        Hide = function(self) self.shown = false end,
-        SetShown = function(self, shown) self.shown = shown end,
-        IsShown = function(self) return self.shown end,
-        SetEnabled = function(self, enabled) self.enabled = enabled end,
-        SetText = function(self, value) self.text = value end,
-        SetWidth = function(self, value) self.width = value end,
-        GetWidth = function() return 500 end,
-        GetHeight = function() return 500 end,
-        GetStringHeight = function() return 20 end,
-        GetVerticalScroll = function() return 0 end,
+        Show = function(self)
+            self.shown = true
+        end,
+        Hide = function(self)
+            self.shown = false
+        end,
+        SetShown = function(self, shown)
+            self.shown = shown
+        end,
+        IsShown = function(self)
+            return self.shown
+        end,
+        SetEnabled = function(self, enabled)
+            self.enabled = enabled
+        end,
+        SetText = function(self, value)
+            self.text = value
+        end,
+        SetWidth = function(self, value)
+            self.width = value
+        end,
+        GetWidth = function()
+            return 500
+        end,
+        GetHeight = function()
+            return 500
+        end,
+        GetStringHeight = function()
+            return 20
+        end,
+        GetVerticalScroll = function()
+            return 0
+        end,
     }
     methods.CreateTexture = frame
-    return setmetatable({ shown = true }, { __index = function(_, key) if key ~= "batchColumns" then return methods[key] or function() end end end })
+    return setmetatable({ shown = true }, {
+        __index = function(_, key)
+            if key ~= "batchColumns" then
+                return methods[key] or function() end
+            end
+        end,
+    })
 end
 
 CreateFrame = frame
@@ -43,30 +85,74 @@ local function surface(_, click)
     return widget
 end
 addon.Theme = {
-    surface = surface, plate = frame, rectangle = frame, label = frame,
+    surface = surface,
+    plate = frame,
+    rectangle = frame,
+    label = frame,
     colors = { selected = {}, surface = {} },
-    button = function(_, _, _, _, click) return surface(nil, click) end,
-    setText = function(widget, value) widget:SetText(value) end,
+    button = function(_, _, _, _, click)
+        return surface(nil, click)
+    end,
+    setText = function(widget, value)
+        widget:SetText(value)
+    end,
 }
 -- The restyled Professioni page uses more theme helpers: inert frames.
 local function inert()
     local widget = surface()
-    for _, key in ipairs({ "title", "count", "body", "header", "label", "value", "meta", "caption", "edge", "lip" }) do
+    for _, key in ipairs({
+        "title",
+        "count",
+        "body",
+        "header",
+        "label",
+        "value",
+        "meta",
+        "caption",
+        "edge",
+        "lip",
+    }) do
         widget[key] = frame()
     end
     widget.buttons, widget.select, widget.rename = {}, function() end, function() end
     return widget
 end
-addon.Theme.hex = function() return {} end
-addon.Theme.font = function(region) return region end
-addon.Theme.styleButton = function(control) return control end
-addon.Theme.buttonStyles = setmetatable({}, { __index = function() return {} end })
-addon.Theme.chipStyles = setmetatable({}, { __index = function() return { {}, {}, {} } end })
-setmetatable(addon.Theme, { __index = function() return inert end })
-setmetatable(addon.Theme.colors, { __index = function() return {} end })
+addon.Theme.hex = function()
+    return {}
+end
+addon.Theme.font = function(region)
+    return region
+end
+addon.Theme.styleButton = function(control)
+    return control
+end
+addon.Theme.buttonStyles = setmetatable({}, {
+    __index = function()
+        return {}
+    end,
+})
+addon.Theme.chipStyles = setmetatable({}, {
+    __index = function()
+        return { {}, {}, {} }
+    end,
+})
+setmetatable(addon.Theme, {
+    __index = function()
+        return inert
+    end,
+})
+setmetatable(addon.Theme.colors, {
+    __index = function()
+        return {}
+    end,
+})
 addon.Widgets = {
-    display = function(value) return value end,
-    itemIcon = function(parent) parent.itemIcon = frame() end,
+    display = function(value)
+        return value
+    end,
+    itemIcon = function(parent)
+        parent.itemIcon = frame()
+    end,
     setItem = function() end,
 }
 addon.NameCatalog = { zoneName = function() end, itemName = function() end }
@@ -74,21 +160,41 @@ assert(loadfile(source .. "/WorldMap.lua"))("Viperium", addon)
 assert(loadfile(source .. "/RewardRecipeMaterialsView.lua"))("Viperium", addon)
 local faction, verified = "Horde", true
 local core = {
-    private = { farmMissing = function() return "" end },
-    character = "player",
-    profiles = { localProfile = function() return profile end },
-    platform = {
-        read = function(_, fn, ...) return fn and fn(...) end,
-        api = { UnitFactionGroup = function() return faction end, GetItemCount = stock },
+    private = {
+        farmMissing = function()
+            return ""
+        end,
     },
-    upgrades = {}, activities = {},
-    verified = function() return verified end,
+    character = "player",
+    profiles = {
+        localProfile = function()
+            return profile
+        end,
+    },
+    platform = {
+        read = function(_, fn, ...)
+            return fn and fn(...)
+        end,
+        api = {
+            UnitFactionGroup = function()
+                return faction
+            end,
+            GetItemCount = stock,
+        },
+    },
+    upgrades = {},
+    activities = {},
+    verified = function()
+        return verified
+    end,
 }
 
-
-core.activities = { professionOwner = "player", professionRecipes = {
-    [165] = { rank = 179, maximum = 225, recipes = { recipe } },
-} }
+core.activities = {
+    professionOwner = "player",
+    professionRecipes = {
+        [165] = { rank = 179, maximum = 225, recipes = { recipe } },
+    },
+}
 local view = addon.RewardRecipeMaterialsView.new(core, frame(), frame())
 view:refresh(true)
 view.tabs[1].click(view.tabs[1])
@@ -97,7 +203,7 @@ assert(not view.recipeRow.label.text:find("stima", 1, true))
 assert(not view.body.text:find("Guardian Gloves", 1, true))
 local function check(row, total, have, missing)
     local columns = view.reagentRows[row].batchColumns
-    for i, expected in ipairs({total, have, missing}) do
+    for i, expected in ipairs({ total, have, missing }) do
         assert(columns[i].shown and columns[i].text:match("\n(.+)$") == tostring(expected), row .. "/" .. i)
     end
 end
@@ -165,11 +271,19 @@ check(1, "—", 0, "—")
 print("PASS legacy Light Armor Kit 30: observed orange single craft, medium quantity unknown")
 
 local bands = {
-    {1,75,2881,19}, {40,75,3756,30},
-    {75,150,2165,15}, {90,150,7135,25}, {125,150,3780,20},
-    {150,225,7151,15}, {165,225,7156,20}, {185,225,10487,10},
-    {205,225,10548,20}, {225,300,19058,20,"medium"},
-    {235,300,19049,20}, {255,300,19071,20}, {275,300,19082,10},
+    { 1, 75, 2881, 19 },
+    { 40, 75, 3756, 30 },
+    { 75, 150, 2165, 15 },
+    { 90, 150, 7135, 25 },
+    { 125, 150, 3780, 20 },
+    { 150, 225, 7151, 15 },
+    { 165, 225, 7156, 20 },
+    { 185, 225, 10487, 10 },
+    { 205, 225, 10548, 20 },
+    { 225, 300, 19058, 20, "medium" },
+    { 235, 300, 19049, 20 },
+    { 255, 300, 19071, 20 },
+    { 275, 300, 19082, 10 },
 }
 for _, band in ipairs(bands) do
     local rank, cap, spell, count, difficulty = table.unpack(band)
@@ -179,9 +293,13 @@ for _, band in ipairs(bands) do
 end
 print("PASS 13 altre fasce; lotto esatto, stima integrale, ignoto e scorta eccedente")
 for _, band in ipairs({
-    { 20, 75, 2881 }, { 70, 75, 3756 },
-    { 115, 150, 7135 }, { 145, 150, 3780 }, { 195, 225, 10487 },
-    { 285, 300, 19082 }, { 225, 234, 19058 },
+    { 20, 75, 2881 },
+    { 70, 75, 3756 },
+    { 115, 150, 7135 },
+    { 145, 150, 3780 },
+    { 195, 225, 10487 },
+    { 285, 300, 19082 },
+    { 225, 234, 19058 },
 }) do
     setStage(band[1], band[2], band[3], "Fixture", "medium", 8170, 1)
     assert(view.recipeRow.label.text:find("Quantità ancora da calcolare", 1, true), tostring(band[1]))
@@ -201,7 +319,11 @@ bags[8170], bags[14047], bags[14341] = 400, 300, 50
 view:refresh(true)
 check(1, 378, 400, 0)
 local alternative = {
-    id = 19092, name = "Wicked Leather Belt", difficulty = "medium", skillUpConfirmed = true, gates = "clear",
+    id = 19092,
+    name = "Wicked Leather Belt",
+    difficulty = "medium",
+    skillUpConfirmed = true,
+    gates = "clear",
     materials = {
         { quantity = 14, options = { { id = 8170 } } },
         { quantity = 2, options = { { id = 2325 } } },

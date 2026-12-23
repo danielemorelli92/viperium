@@ -12,10 +12,15 @@ end
 local crafting = progress(165, 125, 150, 35)
 assert(crafting.state == "craft" and crafting.recipe.id == 3780, "Leatherworking recipe progression")
 local trainer = progress(165, 150, 150, 35)
-assert(trainer.state == "trainer" and trainer.target == 225 and trainer.trainer == "Una", "Leatherworking rank unlock")
+assert(
+    trainer.state == "trainer" and trainer.target == 225 and trainer.trainer == "Una",
+    "Leatherworking rank unlock"
+)
 local gathering = progress(393, 100, 150, 35)
-assert(gathering.state == "gather" and gathering.map == 1413 and gathering.npc == "Thunderhawk Hatchling",
-    "Skinning gathering progression")
+assert(
+    gathering.state == "gather" and gathering.map == 1413 and gathering.npc == "Thunderhawk Hatchling",
+    "Skinning gathering progression"
+)
 local skinningTrainer = progress(393, 150, 150, 35)
 assert(skinningTrainer.state == "trainer" and skinningTrainer.target == 225, "Skinning rank unlock")
 print("PASS Leatherworking and Skinning progression and rank unlocks")

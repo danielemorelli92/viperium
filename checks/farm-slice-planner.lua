@@ -6,14 +6,20 @@ end
 
 -- Synthetic fixture authorized for the offline slice. These are not live item or recipe IDs.
 local raw, refined, lw, skinning = 1, 2, 165, 393
-local a = { id = 1, from = 298, to = 299, eligible = true, materials = { {refined, 2} } }
-local b = { id = 2, from = 298, to = 299, eligible = true, materials = { {raw, 3} } }
-local c = { id = 3, from = 299, to = 300, eligible = true, materials = { {refined, 2}, {raw, 1} } }
+local a = { id = 1, from = 298, to = 299, eligible = true, materials = { { refined, 2 } } }
+local b = { id = 2, from = 298, to = 299, eligible = true, materials = { { raw, 3 } } }
+local c = { id = 3, from = 299, to = 300, eligible = true, materials = { { refined, 2 }, { raw, 1 } } }
 local input = {
-    rank = 298, target = 300, cap = 300, recipes = { a, b, c },
-    stock = { [raw] = 4, [refined] = 2 }, professions = { [lw] = true },
-    conversion = { materials = { {raw, 2} }, output = {refined, 1} },
-    sources = { [raw] = { { kind = "purchase" }, { kind = "gather", profession = skinning, eligible = true } } },
+    rank = 298,
+    target = 300,
+    cap = 300,
+    recipes = { a, b, c },
+    stock = { [raw] = 4, [refined] = 2 },
+    professions = { [lw] = true },
+    conversion = { materials = { { raw, 2 } }, output = { refined, 1 } },
+    sources = {
+        [raw] = { { kind = "purchase" }, { kind = "gather", profession = skinning, eligible = true } },
+    },
 }
 local plan = addon.FarmSlicePlanner.plan
 
@@ -41,7 +47,9 @@ local function replay(result)
         assert(consumed[requirement.id] == (requirement.missing or requirement.toVerify))
         consumed[requirement.id] = nil
     end
-    for _, quantity in pairs(consumed) do assert(quantity == 0) end
+    for _, quantity in pairs(consumed) do
+        assert(quantity == 0)
+    end
     return stock
 end
 
@@ -55,7 +63,11 @@ assert(input.stock[raw] == 4 and input.stock[refined] == 2)
 input.recipes = { c, a }
 local fallback = plan(input)
 assert(fallback.status == "needs_materials" and fallback.steps[1].id == a.id)
-assert(#fallback.requirements == 1 and fallback.requirements[1].id == raw and fallback.requirements[1].missing == 1)
+assert(
+    #fallback.requirements == 1
+        and fallback.requirements[1].id == raw
+        and fallback.requirements[1].missing == 1
+)
 replay(fallback)
 
 input.rank, input.stock, input.recipes = 299, { [raw] = 2, [refined] = 1 }, { c, b, a }
@@ -98,4 +110,6 @@ c.eligible = false
 assert(plan(input).status == "no_route")
 c.to = 299
 assert(plan(input).status == "invalid_input")
-print("PASS FARM-02A non-greedy route, isolated replan, conservation, sources, unknowns, ties, cap and transitions")
+print(
+    "PASS FARM-02A non-greedy route, isolated replan, conservation, sources, unknowns, ties, cap and transitions"
+)

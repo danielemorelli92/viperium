@@ -20,21 +20,30 @@ for _, case in ipairs(cases) do
             return addon.RewardRecipeMaterials.progress(profile, "Horde", level, skill.id)
         end
 
-        local route = assert(addon.ProfessionAdvice.rankRoute(skill.id, 75, "Horde"), "missing Journeyman route")
-        assert(route.minimum == 50 and route.target == 150 and route.level == nil, "incorrect rank requirements")
+        local route =
+            assert(addon.ProfessionAdvice.rankRoute(skill.id, 75, "Horde"), "missing Journeyman route")
+        assert(
+            route.minimum == 50 and route.target == 150 and route.level == nil,
+            "incorrect rank requirements"
+        )
         assert(route.source.npcID == case.npcID, "incorrect trainer NPC ID")
         local below = readProgress(49, 75)
         assert(below.state == "skill" and below.requirement == 50, "49/75 should require skill 50")
         for _, rank in ipairs({ 50, 75 }) do
             local eligible = readProgress(rank, 75)
             assert(eligible.state == "trainer" and eligible.target == 150, "expected trainer and cap 150")
-            assert(eligible.trainer == case.trainer and eligible.map == case.map, "incorrect trainer destination")
+            assert(
+                eligible.trainer == case.trainer and eligible.map == case.map,
+                "incorrect trainer destination"
+            )
             assert(eligible.levelUnverified == true, "unverified level should be reported")
         end
 
         local reread = readProgress(75, 150, 35)
-        assert(reread.state == "skill" and reread.requirement == 125 and reread.target == 225,
-            "rereading cap 150 should advance to the Expert skill requirement")
+        assert(
+            reread.state == "skill" and reread.requirement == 125 and reread.target == 225,
+            "rereading cap 150 should advance to the Expert skill requirement"
+        )
         assert(reread.book and reread.book.item == case.book, "incorrect Expert book after reread")
     end)
     print(("%s %s%s"):format(ok and "PASS" or "FAIL", case.trainer, ok and "" or " | " .. tostring(message)))
