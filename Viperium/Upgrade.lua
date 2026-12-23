@@ -540,17 +540,14 @@ function Upgrade.capFactors(context, client)
 end
 
 -- Defense. Items carry DEFENSE_SKILL_RATING and CR_DEFENSE_SKILL converts
--- 1 rating to 1 defense skill point (per100 = 100 in the 3.2.1 probe), but
--- the same probe read GetCombatRating(CR_DEFENSE_SKILL) = 0 with 9 rating
--- worn and UnitDefense is missing from client 71619, so what a point does on
--- Forever is not confirmed yet.
--- TODO(defense test): the owner is removing 6 defense in game without
--- changing Agility, to see whether dodge moves by about 0.04% per point.
--- When that confirms it, set `Upgrade.defensePerPoint` to the table below
--- (percent per defense skill point) and bump `Upgrade.version`. Until then
--- it is nil and the tank tables keep their sourced per-rating defense weight.
---   { miss = 0.04, dodge = 0.04, parry = 0.04, block = 0.04, critTaken = 0.04 }
-Upgrade.defensePerPoint = nil
+-- 1 rating to 1 defense skill point (per100 = 100 in the 3.2.1 probe). The
+-- client does not report it through GetCombatRating (0 with 9 rating worn)
+-- and UnitDefense is missing from client 71619, so the owner checked it in
+-- game: removing 6 defense without changing Agility moved dodge from 22.724%
+-- to 22.484%, exactly 0.04% per point, the classic rule (each point also
+-- adds 0.04% to miss, parry and block and removes 0.04% from the chance to
+-- be critically hit).
+Upgrade.defensePerPoint = { miss = 0.04, dodge = 0.04, parry = 0.04, block = 0.04, critTaken = 0.04 }
 Upgrade.defenseSkillPerRating = 1
 -- The avoidance each tank model can use. A Bear cannot parry or block; it
 -- keeps miss, dodge and the lower chance to be critically hit.
@@ -561,11 +558,12 @@ local defenseAvoidance = {
 -- The per-percent weight of each avoidance, from the model's own per-percent
 -- weights. A miss avoids the hit as a dodge does, so it takes the dodge
 -- weight (without a Bear's rage from Natural Reaction, which only dodges
--- give). No source in the repository values 1% less chance to be critically
--- hit, so critTaken has no weight until one is sourced.
+-- give). A critical hit deals twice the damage, so 1% fewer crits saves one
+-- normal hit per hundred, as 1% more dodge does: critTaken takes the same
+-- weight as a miss.
 local function avoidanceWeight(context, kind)
     local percents = context.percentWeights or {}
-    if kind == "miss" then
+    if kind == "miss" or kind == "critTaken" then
         return context.missPercentWeight or percents.dodge
     elseif kind == "block" then
         return percents.blockRating

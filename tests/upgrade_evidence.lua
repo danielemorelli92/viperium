@@ -5784,9 +5784,10 @@ test("probe 3.2.1: a level-50 Feral scores the probe items normally in Cat and B
         equal(service:compare(17749, nil, mode).changes.natureResistance.delta, 10)
         equal(service:compare(274385, nil, mode).changes.attackPowerVsHumanoid.delta, 6)
     end
-    -- Bear values the rings' and neck's defense rating with its sourced weight.
+    -- Bear values the rings' defense as 0.04% miss, dodge and crit taken per
+    -- point (confirmed in game), at its dodge weight of 2.2 per 1%.
     local ring = assert(service:compare(274642, nil, "TANK"))
-    assert(math.abs(ring.changes.defense.points - 3 * 1.77) < 1e-9)
+    assert(math.abs(ring.changes.defense.points - 3 * 0.04 * 2.2 * 3) < 1e-9)
     -- The labels exist for the detail.
     equal(addon.L.upgradeStats.natureResistance, "Resistenza alla Natura")
     assert(addon.L.upgradeStats.attackPowerVsHumanoid)
@@ -5880,7 +5881,9 @@ test("defense flag: Bear and Warrior tank value defense as avoidance only when e
     local function defense(context)
         return assert(Upgrade.compare(item, base, context)).changes.defense.points
     end
-    equal(Upgrade.defensePerPoint, nil)
+    local confirmed = Upgrade.defensePerPoint
+    equal(confirmed.dodge, 0.04)
+    Upgrade.defensePerPoint = nil
     local bear, warrior, paladin = tank(11), tank(1), tank(2)
     equal(bear.scale, "feralBear")
     equal(warrior.scale, "TANK")
@@ -5891,21 +5894,21 @@ test("defense flag: Bear and Warrior tank value defense as avoidance only when e
     equal(bear.defenseModel, nil)
     local cat = tank(11, "physical")
     equal(cat.weights.defense, nil)
-    -- On: 0.04% per point of each avoidance the model can use.
-    Upgrade.defensePerPoint = { miss = 0.04, dodge = 0.04, parry = 0.04, block = 0.04, critTaken = 0.04 }
+    -- On (the confirmed table): 0.04% per point of each avoidance the model
+    -- can use; crit taken is valued as a miss.
+    Upgrade.defensePerPoint = confirmed
     local ok, err = pcall(function()
         bear, warrior, paladin, cat = tank(11), tank(1), tank(2), tank(11, "physical")
-        -- Bear: miss and dodge at 2.2 per 1%; no parry or block.
-        assert(math.abs(defense(bear) - 10 * 0.04 * 2.2 * 2) < 1e-9)
+        -- Bear: miss, dodge and crit taken at 2.2 per 1%; no parry or block.
+        assert(math.abs(defense(bear) - 10 * 0.04 * 2.2 * 3) < 1e-9)
         equal(bear.defenseModel.parts.parry, nil)
         equal(bear.defenseModel.parts.block, nil)
-        -- Crit reduction has no sourced weight yet.
-        equal(bear.defenseModel.parts.critTaken, nil)
-        -- Warrior: miss, dodge, parry (16.8 per 1% each) and block (5.6).
-        assert(math.abs(defense(warrior) - 10 * 0.04 * (16.8 * 3 + 5.6)) < 1e-9)
+        assert(math.abs(bear.defenseModel.parts.critTaken - 0.04 * 2.2) < 1e-9)
+        -- Warrior: miss, dodge, parry, crit taken (16.8 per 1% each) and block (5.6).
+        assert(math.abs(defense(warrior) - 10 * 0.04 * (16.8 * 4 + 5.6)) < 1e-9)
         assert(math.abs(warrior.defenseModel.parts.block - 0.04 * 5.6) < 1e-9)
         -- Paladin: dodge 0.88, parry 0.7, block 1.12 per rating.
-        local expected = 0.04 * (0.88 * 12 * 2 + 0.7 * 15 + 1.12 * 5)
+        local expected = 0.04 * (0.88 * 12 * 3 + 0.7 * 15 + 1.12 * 5)
         assert(math.abs(defense(paladin) - 10 * expected) < 1e-9)
         equal(cat.weights.defense, nil)
         -- Natural Reaction raises dodge, not the miss share.
@@ -5918,7 +5921,7 @@ test("defense flag: Bear and Warrior tank value defense as avoidance only when e
         assert(math.abs(reaction.defenseModel.parts.miss - 0.04 * 2.2) < 1e-9)
         assert(math.abs(reaction.defenseModel.parts.dodge - 0.04 * 2.2 * 1.15) < 1e-9)
     end)
-    Upgrade.defensePerPoint = nil
+    Upgrade.defensePerPoint = confirmed
     if not ok then
         error(err, 0)
     end

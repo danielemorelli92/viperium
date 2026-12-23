@@ -1836,6 +1836,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.2.2",
+            lines = {
+                "Equipaggiamento non resta più in caricamento dopo il login: la lista compare subito e si completa da sola.",
+                "Gli oggetti con resistenze o potenza d'attacco contro un tipo di nemico vengono proposti normalmente.",
+                "Difesa, parata e blocco entrano nei punteggi con i valori verificati in gioco, e i rating valgono a ogni livello.",
+            },
+        },
+        {
             version = "3.2.1",
             lines = {
                 "Diagnostica mostra difesa, parata e blocco direttamente nella tabella Stato.",

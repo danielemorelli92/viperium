@@ -555,15 +555,14 @@ do
         local expected = {
             -- Sourced weights: Bear 1.77, Warrior tank 1.0 per rating.
             off = { [11] = 1.77, [1] = 1 },
-            -- 0.04% per point of miss and dodge at the Bear dodge weight
-            -- (2.2 per 1%); the Warrior adds parry and block (16.8, 16.8,
-            -- 16.8 and 5.6 per 1%). Crit reduction has no sourced weight.
-            on = { [11] = 0.04 * 2.2 * 2, [1] = 0.04 * (16.8 * 3 + 5.6) },
+            -- 0.04% per point of miss, dodge and crit taken at the Bear dodge
+            -- weight (2.2 per 1%); the Warrior adds parry and block (16.8
+            -- per 1% for miss, dodge, parry and crit taken, 5.6 for block).
+            on = { [11] = 0.04 * 2.2 * 3, [1] = 0.04 * (16.8 * 4 + 5.6) },
         }
+        local confirmed = Upgrade.defensePerPoint
         for _, flag in ipairs({ "off", "on" }) do
-            Upgrade.defensePerPoint = flag == "on"
-                    and { miss = 0.04, dodge = 0.04, parry = 0.04, block = 0.04, critTaken = 0.04 }
-                or nil
+            Upgrade.defensePerPoint = flag == "on" and confirmed or nil
             local ok, err = pcall(function()
                 for _, case in ipairs({ { 11, "model:feralBear" }, { 1, "generic:TANK" } }) do
                     local results = run(case[1], { stats = stats, keys = { case[2] }, conversions = true })
@@ -578,7 +577,7 @@ do
                     assert(manual.found.NeckSlot, case[2] .. " " .. flag .. ": defense item not listed")
                 end
             end)
-            Upgrade.defensePerPoint = nil
+            Upgrade.defensePerPoint = confirmed
             if not ok then
                 error(err, 0)
             end
