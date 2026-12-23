@@ -290,7 +290,7 @@ end
 assert(view.routeNav.shown and view.route.index == view.route.current)
 click(view.routeButtons[3])
 assert(view.recipeRow.label.text:find("Thick Armor Kit", 1, true))
-assert(view.body.text:find("Ricetta appresa non rilevata", 1, true))
+assert(view.body.text:find("Non risulta che tu conosca questa ricetta", 1, true))
 assert(view.body.text:find("Istruttore", 1, true) and not view.reagentRows[1].shown)
 click(view.routeButtons[3])
 assert(view.recipeRow.label.text:find("Nightscape Pants", 1, true))
@@ -329,7 +329,7 @@ end
 setRank(185, "optimal")
 assert(view.recipeRow.label.text:find("Fino a 195 · 10 da creare", 1, true))
 setRank(195, "medium")
-assert(view.recipeRow.label.text:find("Quantità da stimare", 1, true))
+assert(view.recipeRow.label.text:find("Quantità ancora da calcolare", 1, true))
 setRank(205)
 assert(view.route.current == inspected and view.recipeRow.label.text:find("Nightscape Pants", 1, true))
 assert(not view.inspectedStage)
@@ -356,7 +356,7 @@ assert(view.merchantSources.text:find("13 mancanti · 5850 rame", 1, true))
 bags[4291] = nil
 core.upgrades:bagChanged()
 ui:refresh()
-assert(view.merchantSources.text:find("Borsa da verificare", 1, true))
+assert(view.merchantSources.text:find("Apri le borse", 1, true))
 assert(not view.merchantSources.text:find("Costo a listino per", 1, true))
 print("PASS static Tamar price, known and unknown stock, no merchant API calls")
 
@@ -688,7 +688,7 @@ tradeAPI.GetRecipeInfo = function(id) return {recipeID = id, learned = false} en
 tradeAPI.GetChildProfessionInfo = owned
 tradeAPI.GetProfessionInfoByRecipeID = owned
 click(view.routeButtons[3])
-assert(view.recipeRow.itemID == 8193 and view.body.text:find("Ricetta appresa non rilevata", 1, true))
+assert(view.recipeRow.itemID == 8193 and view.body.text:find("Non risulta che tu conosca questa ricetta", 1, true))
 assert(view.body.text:find("Hahrana Ironhide · Feralas · Conciatura 205", 1, true))
 assert(view.materials.text:find("Thick Leather ×14", 1, true))
 assert(view.materials.text:find("Silken Thread ×4", 1, true))

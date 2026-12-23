@@ -1449,7 +1449,7 @@ end, function(core, result, values, forbidden)
     local view = runtime.UpgradeComparisonView.new(core.platform, host)
     view:render(result)
     local body = view.body:GetText()
-    local heading = "Valore di blocco (fuori punteggio): "
+    local heading = runtime.L.upgradeShieldBlockValue:match("^(.-)%%s")
     if result.blockValueScored then
         -- Engine 5 tank tables score block value: it is a stat line, never
         -- the line beside the score.

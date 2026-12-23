@@ -93,7 +93,7 @@ refreshGuide()
 assert(progress().recipe and progress().recipe.id == 3275, "Linen Bandage assente a 1/75")
 assert(view.recipeRow.shown and view.body.text:find("Linen Bandage", 1, true))
 assert(view.body.text:find("1 Linen Cloth", 1, true))
-assert(view.body.text:find("Se non compare", 1, true) and not view.body.text:find("Puoi provare", 1, true))
+assert(view.body.text:find("Se non è tra le tue ricette", 1, true) and not view.body.text:find("Puoi provare", 1, true))
 skill.rank = 39
 assert(progress().recipe.id == 3275)
 skill.rank = 40
