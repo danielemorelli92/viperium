@@ -79,6 +79,7 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | `RewardRecipeMaterials`, `ProfessionAdvice` | Progressione → Professioni: rank, next unlock, readable skill-up recipes and materials. |
 | `FarmSlicePlanner`, `FarmLeatherworkingSlice`, `FarmZoneMap`, `RewardRecipeMaterialsView` | The Leatherworking farm plan toward the cap and the Guidami route (current stop, vendor point, minimap and world map overlays). Pure planning is separate from the view; no tracking API is written. |
 | `AuctionPrices` | Material prices: adapters for World of Tools and Auctionator, own readings while the auction house or a merchant is open, cost of a batch and cheapest recipe. Local data only (`settings.auctionPrices`). |
+| `ReputationJourney`, `ReputationJourneyText`, `ReputationDetailView` | The complete guide of each reputation: data and pure progress logic, Italian texts, and the page that draws both over the Reputazioni tab. `ReputationGuide` stays the short version for Home and the overview. |
 | `ReputationGains` | Reputation rewards that improve the character, compared in small steps while Home is open. |
 | `ProfessionChoice` | The one recommended recipe for each profession: the guide's, or a learned one that costs clearly less per point. Used by Home, the profession cards, the guide page and Guidami. |
 | `ProfessionRoutes` | The 1–300 leveling routes of the five crafting professions without a farm plan: data and pure step logic, shown by `RewardRecipeMaterialsView`. |

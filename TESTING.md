@@ -659,3 +659,15 @@ Needs QuestIT 1.0.5 or later. **NOT RUN** on Forever.
 3. In QuestIT choose English and `/reload`: every name in Viperium is back in English. Switch back.
 4. Publish a "Cerco aiuto" group for a quest. A guild member without QuestIT reads its English title.
 5. Disable QuestIT and `/reload`: English names, no Lua errors.
+
+## Complete reputation guides
+
+Automated tests (`tests/reputations.lua`, page loading, preview lint) cover the data and texts of all 19 guides, quest and phase states, completions and the first opening. **NOT RUN** on Forever. In game:
+
+1. Progressione › Reputazioni, choose a reputation, press **Guida completa**: picture, standing and the six chapters. Every chapter icon is a real icon, not an empty or green square. "‹ Reputazioni" returns to the same reputation.
+2. **Percorso**: the highlighted phase matches the standing in the game's own panel.
+3. **Missioni**: a quest you completed is under "Fatte". Report one that is not, with its name.
+4. Make one hand-in or kill from **Dove fare punti**: the points gained match the "+N" (without bonuses).
+5. Goblin towns: at Neutral or above, the cloth quest is no longer offered.
+6. A map button in Personaggi opens the right zone and point.
+7. Drag the window to its minimum size: the chapters become icons with a tooltip and nothing overlaps.

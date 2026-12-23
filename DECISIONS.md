@@ -704,3 +704,13 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Pictures.** One per instance, dark, with few subjects at two thirds of the width and a calm left side for text. The owner chose this style on Maraudon. A crop of the sides keeps the subject at the same share of the frame, so titles stay clear in the narrower tiles too. They come before the client's own art, which stays as the icon source.
 - **Size.** 1024 x 128, 24 bits: about 393 KB each and 14 MB for 37. DXT1 would be six times smaller but shows bands in dark gradients.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Complete reputation guides (owner request, 2026-12-23)
+
+- Owner: the guides are squeezed into a small panel; each reputation needs a detail page with its complete guide and its own picture, with free choice of style.
+- **A page over the whole tab**, opened from the overview. The overview keeps one thing to do now, the quests left and the rewards. The page has six chapters instead of one long text, and each fact is a card of one or two lines.
+- **Data and texts apart.** `ReputationJourney` holds phases, sources, quests and people with numbers and places; `ReputationJourneyText` holds the Italian texts in the same order; a test keeps them aligned. `ReputationGuide` keeps the short steps used by Home and the overview.
+- **Progress is calculated, never written in the texts**: completions left come from the standing, quests from the quest log. A quest whose ID is not known is listed as "Da controllare in gioco".
+- **Disagreements between guides are said in the text** where they change what to do, and listed in docs/FOREVER-REPUTATIONS.md.
+- **Pictures** follow the instance pictures the owner approved: dark, few subjects at two thirds of the width, 1024 x 128, 24 bits, about 7.5 MB for 19. The list shows the same file cropped to its subject.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

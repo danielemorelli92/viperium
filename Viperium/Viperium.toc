@@ -52,6 +52,25 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CoverUpperBlackrockSpire.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CoverWailingCaverns.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\CoverZulfarrak.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepArgentDawn.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepBarkskin.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepBootyBay.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepCenarion.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepDarkspear.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepDefilers.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepEarthenRing.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepEverlook.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepFrostwolf.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepGadgetzan.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepHyjal.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepNightclaw.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepPowderfuse.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepRatchet.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepSupply.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepThorium.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepTimbermaw.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepWarsong.tga
+## X-Viperium-Texture: Interface\AddOns\Viperium\RepWatchers.tga
 ## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
@@ -59,6 +78,7 @@
 Base.lua
 Locale.lua
 ReputationText.lua
+ReputationJourneyText.lua
 DebugLog.lua
 Digest.lua
 Store.lua
@@ -81,6 +101,7 @@ TrainingData.lua
 TrainingReader.lua
 ReputationReader.lua
 ReputationGuide.lua
+ReputationJourney.lua
 ReputationGains.lua
 Private.lua
 PlayedTime.lua
@@ -218,6 +239,7 @@ Navigation.lua
 RewardAccessView.lua
 RewardExperienceView.lua
 ReputationRewards.lua
+ReputationDetailView.lua
 ReputationView.lua
 RewardRecipeMaterialsView.lua
 HomeAdvice.lua
