@@ -13,6 +13,12 @@ local cacheGeneration = 1024
 local requestRate = 8
 -- Item arrivals are folded into one revision change per interval.
 local arrivalInterval = 1
+-- Seconds the Per me scan waits for an item it asked the client for. An item
+-- still unreadable after that (never sent, or known with no stats) is set
+-- aside for the session: the scan stops waiting for it and the list settles.
+-- An arrival that makes it readable brings it back.
+local itemWait = 10
+Service.itemWait = itemWait
 
 function Service.new(core)
     return setmetatable({
@@ -20,6 +26,8 @@ function Service.new(core)
         items = {},
         itemAliases = {},
         requests = {},
+        askedAt = {},
+        unavailable = {},
         revision = 0,
         weightsVersion = Upgrade.version,
         olderItems = {},
@@ -263,6 +271,19 @@ function Service:resolve(query, request)
         addon.ReadCache.rememberItem(self.core, plainID, item)
     end
     local pending = self.inventoryPendingReads
+    if item and id then
+        self.askedAt[id], self.unavailable[id] = nil, nil
+    elseif pending and errorKey == "upgradeLoading" and id then
+        -- The Per me scan waits a bounded time for an item, from the first
+        -- read that found it loading: past it, the item is no longer
+        -- loading for the scan (Service.itemWait).
+        local asked, now = self.askedAt[id], self.core.platform:time()
+        if self.unavailable[id] or (asked and now and now - asked >= itemWait) then
+            self.unavailable[id] = true
+            return nil, "upgradeItemUnreadable", diagnostic
+        end
+        self.askedAt[id] = asked or now
+    end
     if pending and not item and errorKey == "upgradeLoading" and id then
         pending.waiting[id] = true
         if #pending < 4 and not pending.seen[id] then
@@ -331,6 +352,16 @@ function Service:itemChanged(id)
     local observed = self.inventoryItemObservation
     local waiting = observed and observed.pendingReads and observed.pendingReads.waiting
     local relevant = self.requests[id] ~= nil or waiting and waiting[id] == true
+    local returned = false
+    if self.unavailable[id] then
+        -- An item set aside counts only once it can be read: the client
+        -- also fires the event for items it answers without the data.
+        relevant = false
+        if Reader.item(self.core.platform, tostring(id)) then
+            self.unavailable[id], self.askedAt[id] = nil, nil
+            relevant, returned = true, true
+        end
+    end
     if waiting then
         waiting[id] = nil
     end
@@ -359,7 +390,7 @@ function Service:itemChanged(id)
     if relevant or changed then
         self.arrivalRevision = (self.arrivalRevision or 0) + 1
         self.lastArrivalAt = self.core.platform:time()
-        if changed then
+        if changed or returned then
             -- Comparisons made with the earlier read are made again.
             self.rereadAt = self.rereadAt or {}
             self.rereadAt[id] = self.arrivalRevision
