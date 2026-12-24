@@ -2,6 +2,9 @@ name: Viperium app update
 
 # Run it by hand after a release: a published app moves to the newest one.
 on:
+  push:
+    branches: [claude/project-thread-6w0e2j]
+    paths: [desktop/tests/**]
   workflow_dispatch:
     inputs:
       release:
@@ -20,6 +23,6 @@ jobs:
         with:
           persist-credentials: false
       - shell: pwsh
-        run: ./desktop/tests/update.ps1 -Release $env:RELEASE -Mode button
+        run: ./desktop/tests/history.ps1 -Releases 3.5.0, 3.5.2, 3.5.3 -Expected 'Aggiorna ora'
         env:
           RELEASE: ${{ inputs.release }}
