@@ -100,7 +100,7 @@ local function boot(saved)
         guild = addon.Store.associate(db, guildKey, owner), platform = platform,
         roster = {members = {[owner] = {guid = owner, level = 44, name = "Organizzatore", target = "Organizzatore", nameKey = "organizzatore"}},
             leader = owner, byName = {["organizzatore forever"] = owner}},
-        policy = {displayCan = function() return true end},
+        policy = {displayCan = function() return true end, displayModerates = function() return true end},
         ready = function() return true end, verified = function() return true end,
         notify = function() notifications = notifications + 1 end,
     }
