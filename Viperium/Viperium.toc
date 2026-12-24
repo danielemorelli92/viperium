@@ -209,6 +209,7 @@ Activities.lua
 RewardExperience.lua
 SignalCopies.lua
 GroupNeeds.lua
+GroupQuests.lua
 Groups.lua
 Scaglie.lua
 CompetitionModel.lua
@@ -239,6 +240,7 @@ PageParts.lua
 GroupParts.lua
 GroupHud.lua
 GroupAlert.lua
+GroupQuestsView.lua
 NamePicker.lua
 DatePicker.lua
 MemberDirectory.lua

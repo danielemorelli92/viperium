@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Avventure › Gruppi, quests of a dungeon search: the choice shows only the quests of that dungeon. First the ones in your journal, already ticked, with what is left to do; then the ones still to pick up, with who gives them. Other quests of the journal appear when you search them by name. One list that scrolls, with check boxes, instead of pages.
+- "Aiuto per quest" uses the same list: group quests first, then the journal by zone, from the zone you are in.
+
 ## 3.6.0
 
 - Eventi › Competizioni, fishing races: the loot has a new page with the fish of 46 zones, where only potions were listed for many of them. Each catch shows how often it comes up, how many one angler catches in the race and its points, edited in the list. Fish, rare catches and junk are in separate groups. For 29 zones the percentages come from catches recorded on Forever; for 16 they are the Classic ones, and the page says so. An unknown percentage is shown as "Non nota".

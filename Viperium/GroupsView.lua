@@ -1,6 +1,6 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
-local Model, Catalog, Picker = addon.SignalModel, addon.NameCatalog, addon.NamePicker
+local Model, Catalog = addon.SignalModel, addon.NameCatalog
 local Parts = addon.GroupParts
 local View = {}
 View.__index = View
@@ -215,7 +215,9 @@ function View.new(core, frame, heading)
     self:buildBoard()
     self:buildForm()
     self:buildDetails()
-    self.picker = Picker.new(pane)
+    self.questChoice = addon.GroupQuestsView.new(pane, core, function()
+        self:refresh()
+    end)
     return self
 end
 
@@ -768,38 +770,15 @@ end
 
 function View:pickQuests()
     local input = self.input
-    local help = input.kind == "help"
-    self.picker:open(help and L.signalChooseHelp or L.signalManageQuests, function(query)
-        local rows, issue = Catalog.quests(self.core.platform)
-        local matches = rows and Catalog.results(rows, query)
-        if not help then
-            for _, row in ipairs(matches or {}) do
-                if input.questNames[row.id] then
-                    row.detail = row.detail and (row.detail .. " · " .. L.signalQuestSelected)
-                        or L.signalQuestSelected
-                end
-            end
+    local activity
+    if input.kind ~= "help" then
+        activity = input.activity and addon.SignalReader.activity(self.core.platform, input.activity)
+        if not activity then
+            return
         end
-        return matches, issue
-    end, function(choice)
-        self.message = nil
-        if help then
-            input.quests, input.questNames = { choice.id }, { [choice.id] = choice.name }
-        elseif input.questNames[choice.id] then
-            for index, id in ipairs(input.quests) do
-                if id == choice.id then
-                    table.remove(input.quests, index)
-                    break
-                end
-            end
-            input.questNames[choice.id] = nil
-        elseif #input.quests < Model.maxSelected then
-            input.quests[#input.quests + 1], input.questNames[choice.id] = choice.id, choice.name
-        else
-            self.message = "signalQuestLimit"
-        end
-        self:refresh()
-    end, nil, L.groupNoActiveQuests)
+    end
+    self.message = nil
+    self.questChoice:open(input, activity)
 end
 
 function View:publish()
@@ -1381,7 +1360,7 @@ function View:refresh()
     self.form:SetShown(ready and self.screen == "form" or false)
     self.details:SetShown(ready and self.screen == "details" or false)
     if not ready then
-        self.picker:close()
+        self.questChoice:close()
     elseif self.screen == "form" then
         self:refreshForm()
     elseif self.screen == "details" then
