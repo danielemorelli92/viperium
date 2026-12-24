@@ -67,7 +67,9 @@ $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\sig
 & $tool sign /fd SHA256 /sha1 $certificate.Thumbprint $signed | Out-Null
 
 # A member who already uses the app from GitHub, open near the clock.
-New-Item -ItemType Directory -Force "$game\Interface\AddOns", "$env:LOCALAPPDATA\$id" | Out-Null
+$addon = "$game\Interface\AddOns\Viperium"
+New-Item -ItemType Directory -Force $addon, "$env:LOCALAPPDATA\$id" | Out-Null
+Set-Content "$addon\Viperium.toc" '## Version: 3.0.0'
 Start-Process $Installer '/S' -Wait
 @{ folder = $game; started = $true; lead = 60; features = @{ updates = $false; reminders = $true } } |
     ConvertTo-Json | Set-Content "$env:LOCALAPPDATA\$id\impostazioni.json" -Encoding utf8NoBOM
@@ -110,6 +112,7 @@ Wait-For 'Windows removes it' { -not (Get-AppxPackage $name) -and -not (Get-Stor
 
 # Who never had the app, as who certifies it for the Store: the folder of the
 # game is enough. A build without the update key installs nothing.
+Remove-Item $addon -Recurse
 Add-AppxPackage $signed
 Start-Store
 Wait-For 'the first screen finds the game' { Find-Text $game } | Out-Null
@@ -117,7 +120,7 @@ Wait-For 'nothing is offered to replace' { -not (Find-Text 'Una sola app Viperiu
 Save-Picture 'first'
 if ($env:VIPERIUM_UPDATE_PUBKEY) {
     Invoke-Button 'Installa'
-    Wait-For 'the addon is installed' { Test-Path "$game\Interface\AddOns\Viperium\Viperium.toc" } 120 | Out-Null
+    Wait-For 'the addon is installed' { Test-Path "$addon\Viperium.toc" } 120 | Out-Null
     $discord = Wait-For 'the switch of Discord' { Find-Switch 'Chi è su Discord' }
     if ($discord.Current.ToggleState -ne 'Off') { throw 'Discord is read before the user asks' }
     Write-Host 'ok: Discord waits for the user'
