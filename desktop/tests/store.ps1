@@ -91,9 +91,6 @@ Wait-For 'the old app is gone' { -not (Test-Path $old) -and -not (Get-Process vi
 Wait-For 'Windows no longer lists the old app' { -not (Test-Path $uninstall) } 10 | Out-Null
 Wait-For 'the old app no longer starts with the PC' { -not (Get-ItemProperty $run -ErrorAction Ignore).Viperium } 10 | Out-Null
 
-# The folder of the game is the real one, not a copy kept for the package.
-Wait-For 'it writes among the addons' { Get-ChildItem "$game\Interface\AddOns\Viperium_Dati" -ErrorAction Ignore } | Out-Null
-
 $state = 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\' +
     "$((Get-AppxPackage $name).PackageFamilyName)\ViperiumAvvio"
 Wait-For 'it starts with the PC' { (Get-ItemProperty $state -ErrorAction Ignore).State -eq 2 } 10 | Out-Null
@@ -111,7 +108,8 @@ Remove-AppxPackage (Get-AppxPackage $name).PackageFullName
 Wait-For 'Windows removes it' { -not (Get-AppxPackage $name) -and -not (Get-Store) } | Out-Null
 
 # Who never had the app, as who certifies it for the Store: the folder of the
-# game is enough. A build without the update key installs nothing.
+# game is enough. A build without the update key installs nothing; with it, the
+# addon lands in the real folder of the game, not in a copy kept for the package.
 Remove-Item $addon -Recurse
 Add-AppxPackage $signed
 Start-Store
