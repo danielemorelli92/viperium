@@ -936,3 +936,12 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Conversions in the Leatherworking batch** come from every learned recipe, at its minimum yield, not only Light and Rugged Leather. They take what the bags hold beyond this batch and the later steps of the guide (one craft for each point, a floor). Rejected when the materials, sold at the auction house less 5%, are worth more than the result costs; with a price missing nothing is rejected. Skipped while a bank or mailbox read is outdated: that read comes first. Materials in the bank are not converted.
 - Not counted: learning a recipe, selling what is crafted, learnable recipes the character does not know.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Resale of the crafts (owner request, 2026-12-24)
+
+- Owner, asked whether the crafts are sold to a merchant: "it depends, if it pays I sell them at the auction house". The cost of a recipe is now net of the better income. Supersedes "selling what is crafted" in the list left out above.
+- **Merchant**: the sell price of `GetItemInfo`, for any number. An item not loaded yet counts zero; its arrival redraws the page.
+- **Auction house**: a lowest price read in the last 7 days, less the 5% cut. At most three pieces of the lot, or a tenth of the units on sale if that is more, minus the copies already in bags and bank. The rest goes to the merchant. The auction part never exceeds the cost of the lot's materials, so a lone absurd listing cannot decide. These limits are prudent guesses: the client shows what is on sale, not what sells. Deposits are not counted.
+- A guide recipe whose product cannot be read is compared without resale on both sides.
+- The products of the recipes shown in the profession window are now searched in the auction house with the materials.
+- Simulated tests only: **NOT RUN** on Forever.

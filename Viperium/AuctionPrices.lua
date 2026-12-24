@@ -400,13 +400,72 @@ function Prices.crafts(recipe, rank, points)
     return orange + (points - orange) * craftsPerPoint.medium
 end
 
+-- What selling the crafts brings back. A merchant buys any number; in the
+-- auction house a pile of the same piece does not sell at the lowest price, so
+-- only a few count there, fewer when some are already owned.
+Prices.auctionCut = 0.05 -- kept by a faction house on a sale
+local RESALE_PIECES = 3
+local RESALE_AGE = 7 * DAY
+
+--- What a merchant pays for one unit; nil while the client loads the item.
+function Prices:sellPrice(item)
+    local items = self.platform.api.C_Item
+    if not items or type(items.GetItemInfo) ~= "function" then
+        return 0
+    end
+    local ok, name, _, _, _, _, _, _, _, _, _, price = pcall(items.GetItemInfo, item)
+    if ok and self.platform:plain(name) then
+        price = self.platform:plain(price)
+        return isPrice(price) and price or 0
+    end
+    self.awaited = self.awaited or {}
+    self.awaited[item] = true
+    self.platform:read(items.RequestLoadItemDataByID, item)
+    return nil
+end
+
+--- The client has loaded an item: its sell price may change the choice.
+function Prices:itemChanged(item)
+    if self.awaited and self.awaited[item] then
+        self.awaited[item] = nil
+        self:changed()
+    end
+end
+
+--- The better income of `units` pieces: all to a merchant, or a few in the
+--- auction house and the others to a merchant. `worth` is what the materials
+--- cost: the auction part never counts for more, so one absurd listing cannot
+--- make a recipe look free. Returns { total, auction = pieces sold there,
+--- vendor = whether a merchant buys the others }.
+function Prices:resale(item, units, owned, worth)
+    local vendor = self:sellPrice(item) or 0
+    local result = { total = vendor * units, auction = 0, vendor = vendor > 0 }
+    local row = self:auction(item)
+    if not row or row.age > RESALE_AGE or row.quantity == 0 then
+        return result
+    end
+    local pieces = math.max(RESALE_PIECES, math.floor((row.quantity or 0) / 10))
+    pieces = math.min(units, math.max(0, pieces - (owned or 0)))
+    local income = pieces * row.price * (1 - Prices.auctionCut)
+    income = worth and math.min(income, worth) or income
+    if income > vendor * pieces then
+        result.total = income + vendor * (units - pieces)
+        result.auction = pieces
+        result.vendor = vendor > 0 and units > pieces
+    end
+    return result
+end
+
 --- The learned recipe that costs least for the next points, among those that
 --- still give points, can be made and have every price. Owned materials are
---- free; between equal costs the one whose materials are worth less wins.
---- `cost` and `costs` are copper per point, unrounded. `options`: `makes`
---- (Prices.makes) and `stations`, to admit recipes that need an anvil or a fire.
+--- free and what the crafts sell for is taken off (`resale`), so a cost can be
+--- negative; between equal costs the one whose materials are worth less wins.
+--- `cost` and `costs` are copper per point, unrounded, `resales` the
+--- income by recipe. `options`: `makes` (Prices.makes), `noResale`, and
+--- `stations`, to admit recipes that need an anvil or a fire.
 function Prices:cheapest(capture, stock, options)
     local best, compared, costs, counts = nil, 0, {}, {}
+    local resales = {}
     local makes, stations = options and options.makes, options and options.stations
     local rank = capture and capture.rank
     local points = Prices.points(rank, capture and capture.maximum)
@@ -425,10 +484,14 @@ function Prices:cheapest(capture, stock, options)
             local crafts = Prices.crafts(recipe, rank, points)
             local total, known = self:spend(materials, crafts, count, makes)
             if known then
-                local cost = total / points
+                local worth = self:spend(materials, crafts, nil, makes)
+                local item = not (options and options.noResale) and recipe.item
+                local resale = item
+                    and self:resale(item, crafts * math.max(1, recipe.outputMinimum or 1), count(item), worth)
+                local cost = (total - (resale and resale.total or 0)) / points
+                resales[recipe.id] = resale or nil
                 compared, costs[recipe.id] = compared + 1, cost
                 if not best or cost <= best.cost then
-                    local worth = self:spend(materials, crafts, nil, makes)
                     if
                         not best
                         or cost < best.cost
@@ -443,6 +506,7 @@ function Prices:cheapest(capture, stock, options)
     end
     if best then
         best.compared, best.costs = compared, costs
+        best.resales = resales
     end
     return best
 end
@@ -504,8 +568,9 @@ end
 
 -- Reading -------------------------------------------------------------------
 
--- The materials worth a price: every guided route plus the recipes this
--- character has shown in the profession window.
+-- The items worth a price: the materials of every guided route, plus the
+-- materials and products of the recipes this character has shown in the
+-- profession window.
 function Prices:tracked()
     local ids = {}
     addon.ProfessionRoutes.materials(ids)
@@ -514,6 +579,9 @@ function Prices:tracked()
     local captures = activities and activities:professionCaptures()
     for _, capture in pairs(captures or {}) do
         for _, recipe in ipairs(type(capture) == "table" and capture.recipes or {}) do
+            if addon.Profile.id(recipe.item) then
+                ids[recipe.item] = true
+            end
             for _, slot in ipairs(recipe.materials or {}) do
                 for _, option in ipairs(slot.options or {}) do
                     if not option.currency and addon.Profile.id(option.id) then

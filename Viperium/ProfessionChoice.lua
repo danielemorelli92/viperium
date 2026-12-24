@@ -72,12 +72,30 @@ local function savedRecipes(prices, skillID)
     return group and group.values or nil
 end
 
+-- The product of a recipe, also when it is not learned: item, least yield.
+local function outputOf(platform, guide)
+    if guide.item then
+        return guide.item, 1
+    end
+    local trades = platform and platform.api.C_TradeSkillUI
+    local schematic = trades and platform:read(trades.GetRecipeSchematic, guide.id, false)
+    if type(schematic) ~= "table" or platform:plain(schematic.recipeID) ~= guide.id then
+        return nil
+    end
+    local item, least = platform:plain(schematic.outputItemID), platform:plain(schematic.quantityMin)
+    if addon.Profile.id(item) then
+        return item, addon.isInteger(least, 1, 65535) and least or 1
+    end
+end
+
 --- Compares the guide's recipe with the learned ones. `guide` = { id, name,
 --- materials = { { item, quantity } }, perPoint = average crafts for a point }.
 --- `stations` admits recipes that need an anvil, a forge or a fire.
 --- Returns { recipe, cost, guide, guideCost } where `recipe` is the learned
 --- recipe to prefer, or nil to follow the guide; nil without a comparison.
 --- `guideDone` marks a learned guide recipe that gives no more points.
+--- Costs are net of `resale`, the income of the recipe shown. When the product
+--- of the guide's recipe is unknown, both costs are without it.
 function Choice.compare(prices, skill, capture, guide, stock, stations)
     if not prices or not guide or not current(skill, capture) then
         return nil
@@ -85,11 +103,18 @@ function Choice.compare(prices, skill, capture, guide, stock, stations)
     local saved = savedRecipes(prices, skill.id)
     local makes = prices.makes(skill.id, saved)
     local owned = ownedStock(prices.platform, stock)
-    local best = prices:cheapest(capture, owned, { makes = makes, stations = stations })
+    local item, least = outputOf(prices.platform, guide)
+    local best = prices:cheapest(capture, owned, {
+        makes = makes,
+        stations = stations,
+        noResale = not item and not captured(capture, guide.id),
+    })
     if not best then
         return nil
     end
     local result = { guide = guide, guideCost = best.costs[guide.id], best = best.recipe, cost = best.cost }
+    result.points = prices.points(skill.rank, skill.maximum)
+    result.resale = best.resales[best.recipe.id]
     if best.recipe.id == guide.id then
         return result
     end
@@ -100,21 +125,25 @@ function Choice.compare(prices, skill, capture, guide, stock, stations)
     end
     local floor = result.guideCost
     if not floor and guide.materials then
-        local count = prices.points(skill.rank, skill.maximum)
-        local total, known = prices:spend(guide.materials, count * (guide.perPoint or 1), owned, makes)
-        floor = total / count
+        local crafts = result.points * (guide.perPoint or 1)
+        local total, known = prices:spend(guide.materials, crafts, owned, makes)
+        if item then
+            local worth = known and prices:spend(guide.materials, crafts, nil, makes) or nil
+            result.guideResale = prices:resale(item, crafts * least, owned(item), worth)
+            total = total - result.guideResale.total
+        end
+        floor = total / result.points
         result.guideCost = known and floor or nil
         result.guideFloor = not known and floor or nil
     end
     -- With a price missing, what is known of the guide's cost may be enough.
-    if floor and best.cost < floor then
+    if floor and result.cost < floor then
         result.recipe = best.recipe
+    elseif result.guideCost then
+        result.resale = result.guideResale or best.resales[guide.id]
     end
     return result
 end
-
--- What the auction house keeps of a sale (faction houses).
-local auctionCut = 0.05
 
 --- What the learned recipes can turn into the materials of the guided batch:
 --- { makes, worth(item, make) }. `worth` is false when selling the materials
@@ -132,7 +161,7 @@ function Choice.conversion(prices, skillID)
             end
             for _, row in ipairs(make.materials) do
                 local vendor, auction = prices:vendor(row[1]), prices:auction(row[1])
-                local each = vendor or auction and auction.price * (1 - auctionCut) or 0
+                local each = vendor or auction and auction.price * (1 - prices.auctionCut) or 0
                 value = value + each * row[2]
             end
             return value <= result.price * make.quantity
@@ -156,6 +185,7 @@ function Choice.leatherworking(prices, skill, faction, capture, stock)
     local choice = Choice.compare(prices, skill, capture, {
         id = route.recipe.id,
         name = route.recipe.name,
+        item = route.preview and route.preview.item,
         materials = route.materials,
         perPoint = skill.rank >= route.firstYellow and craftsPerPoint.medium or craftsPerPoint.optimal,
     }, stock)
@@ -250,31 +280,52 @@ function Choice.summary(core, skill, faction, profile, progress, capture)
     return result
 end
 
---- What the guide page says about the cost of its recipe, and why it differs
---- from the guide's or from the cheapest one.
+-- "circa 3a", or "guadagno di circa 2a" when the crafts sell for more than
+-- they cost.
+local function costText(prices, cost)
+    local L = addon.L
+    return (cost < 0 and L.priceGain or L.priceAbout):format(prices:money(math.abs(cost)))
+end
+
+-- Where the income taken off the cost comes from, nil without one.
+local function resaleText(prices, choice)
+    local L, resale = addon.L, choice.resale
+    if not resale or resale.total <= 0 then
+        return nil
+    end
+    local pieces = math.max(1, math.floor(resale.auction + 0.5))
+    local where = resale.auction == 0 and L.priceResaleVendor
+        or (resale.vendor and L.priceResaleBoth or L.priceResaleAuction):format(pieces)
+    return L.priceResale:format(prices:money(resale.total / choice.points), where)
+end
+
+--- What the guide page says about the cost of its recipe, why it differs from
+--- the guide's or from the cheapest one, and what the resale is worth.
 function Choice.line(prices, choice)
     if not choice then
         return nil
     end
-    local L, display = addon.L, addon.Widgets.display
-    if choice.recipe then
-        local text = choice.guideDone and L.priceChosenDone
-            or choice.guideCost and L.priceChosen
-            or L.priceChosenFloor
-        local guideCost = choice.guideCost or choice.guideFloor
-        return text:format(
-            prices:money(choice.cost),
-            display(addon.GameNames.recipe(choice.guide.name)),
-            guideCost and prices:money(guideCost)
-        )
-    elseif not choice.guideCost then
-        return L.priceGuideUnknown:format(
-            display(addon.GameNames.recipe(choice.guide.name)),
-            display(addon.GameNames.recipe(choice.best.name)),
-            prices:money(choice.cost)
-        )
-    elseif choice.best.id == choice.guide.id then
-        return L.priceCheapestThis:format(prices:money(choice.cost))
+    local L = addon.L
+    local function name(recipe)
+        return addon.Widgets.display(addon.GameNames.recipe(recipe.name))
     end
-    return L.priceGuide:format(prices:money(choice.guideCost))
+    local cost = costText(prices, choice.cost)
+    local text
+    if choice.recipe then
+        local guideCost = choice.guideCost or choice.guideFloor
+        text = choice.guideDone and L.priceChosenDone:format(cost, name(choice.guide))
+            or (choice.guideCost and L.priceChosen or L.priceChosenFloor):format(
+                cost,
+                name(choice.guide),
+                costText(prices, guideCost)
+            )
+    elseif not choice.guideCost then
+        text = L.priceGuideUnknown:format(name(choice.guide), name(choice.best), cost)
+    elseif choice.best.id == choice.guide.id then
+        text = L.priceCheapestThis:format(cost)
+    else
+        text = L.priceGuide:format(costText(prices, choice.guideCost))
+    end
+    local resale = resaleText(prices, choice)
+    return resale and text .. "\n" .. resale or text
 end

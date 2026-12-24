@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Progressione › Professioni, Home and Guidami: what the crafted pieces sell for is now taken off the cost of each recipe, at the better of merchant and auction house. The page says how much it is and where it comes from. In the auction house only a few pieces count, fewer while you still hold unsold ones, and never for more than their materials cost.
+
 ## 3.6.3
 
 - Progressione › Professioni, Home and Guidami: the recommended recipe is now the one that costs least for each point. It used to be wrong in several cases:
