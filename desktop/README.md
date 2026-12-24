@@ -13,8 +13,8 @@ What it never does: read the game's memory or screen, touch its process or traff
 |---|---|
 | `_forever_/Interface/AddOns/Viperium` | Replaced by signed packages only |
 | `_forever_/Interface/AddOns/Viperium_Dati` | Written by the app, read by the addon at login and at `/reload` |
-| `_forever_/WTF/Account/*/SavedVariables/Viperium.lua` | Read for copies and for the calendar (`ViperiumExport`); written only by a restore, with the game closed |
-| `%LOCALAPPDATA%/io.github.danielemorelli92.viperium` | Settings, copies, what was published |
+| `_forever_/WTF/Account/*/SavedVariables/Viperium.lua` | Read for the calendar (`ViperiumExport`), never written; deleted only if the user asks while uninstalling, with the game closed |
+| `%LOCALAPPDATA%/io.github.danielemorelli92.viperium` | Settings, what was published |
 | Windows Credential Manager, `Viperium` | Discord webhook and bot token |
 
 Both sides read `tests/fixtures/desktop_dati.txt`; after a change of format, regenerate it with `UPDATE_FIXTURES=1 cargo test -p viperium-desktop-core` and run the addon tests.

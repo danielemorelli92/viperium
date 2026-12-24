@@ -68,7 +68,6 @@ enum Action {
     Options { server: String, lead: u64, only_mine: bool, trials: bool },
     Webhook { value: String },
     Bot { value: String },
-    Restore { account: String, at: u64 },
     Autostart { on: bool },
     ChooseFolder,
     UpdateApp,
@@ -129,7 +128,6 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
         }
         Action::Webhook { value } => ask(&shared, Command::SetSecret { name: Secret::Webhook, value })?,
         Action::Bot { value } => ask(&shared, Command::SetSecret { name: Secret::Bot, value })?,
-        Action::Restore { account, at } => ask(&shared, Command::Restore { account, at })?,
         Action::Autostart { on } => autostart(&app, on)?,
         Action::UpdateApp => renew(&app, &shared)?,
         Action::ChooseFolder => {

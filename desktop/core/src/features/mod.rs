@@ -4,7 +4,6 @@
 use crate::engine::Feature;
 
 pub mod answers;
-pub mod backups;
 pub mod discord;
 pub mod publish;
 pub mod reminders;
@@ -15,7 +14,6 @@ pub fn all(server: &str) -> Vec<Box<dyn Feature>> {
     vec![
         Box::new(updates::Updates::default()),
         Box::new(discord::Discord { server: server.to_string() }),
-        Box::new(backups::Backups::default()),
         Box::new(publish::Publish),
         Box::new(answers::Answers),
         Box::new(reminders::Reminders),

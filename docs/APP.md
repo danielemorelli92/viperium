@@ -17,7 +17,6 @@ Se esce una versione nuova mentre giochi, l'app la installa e ti avvisa: scrivi 
 | Funzione | All'inizio | Note |
 |---|---|---|
 | Aggiornamenti automatici | attiva | Meglio lasciarla attiva. Quando esce una nuova versione dell'app, te la propone alla prossima apertura. |
-| Copie di sicurezza | attiva | Le ultime 5 e una al giorno per 14 giorni. |
 | Promemoria degli eventi | spenta | Avviso di Windows prima di un evento. |
 | Chi è su Discord | attiva | Conosce già il server della gilda. Basta che la usi uno dei membri online: l'elenco arriva a tutti. |
 | Eventi su Discord | spenta | Per **un solo** ufficiale. |
@@ -37,4 +36,4 @@ Indirizzo del webhook e token restano nelle credenziali di Windows del tuo PC. N
 
 ## Disinstallare
 
-Apri l'app e premi **Disinstalla…**. Scegli se cancellare anche i dati salvati e se togliere anche l'app.
+Apri l'app e premi **Disinstalla…**. Scegli se cancellare anche i dati salvati, che poi non si recuperano, e se togliere anche l'app.

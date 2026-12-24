@@ -295,10 +295,13 @@ fn reminds_of_an_event_once() {
 }
 
 #[test]
-fn uninstalls_and_keeps_a_copy_of_deleted_data() {
+fn uninstalls_and_deletes_the_data_only_on_request() {
     let mut bench = started();
     bench.save_calendar(5);
     let saved = bench.file("WTF/Account/ACC/SavedVariables/Viperium.lua");
+    bench.engine.command(Command::Uninstall { data: false }).unwrap();
+    assert!(saved.exists());
+    bench.engine.command(Command::Install).unwrap();
     bench.world.borrow_mut().programs = vec!["WowForever.exe".into()];
     assert!(bench.engine.command(Command::Uninstall { data: true }).is_err());
     assert_eq!(bench.engine.view().installed.as_deref(), Some("3.5.0"));
@@ -307,7 +310,6 @@ fn uninstalls_and_keeps_a_copy_of_deleted_data() {
     let view = bench.engine.view();
     assert_eq!(view.installed, None);
     assert!(!view.settings.started && !saved.exists());
-    assert_eq!(fs::read_dir(bench.root.path().join("app/copie/ACC")).unwrap().count(), 1);
     bench.requests();
     bench.later(7 * 3600);
     assert!(bench.requests().is_empty(), "an uninstalled addon does not come back");

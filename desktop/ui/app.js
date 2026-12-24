@@ -102,17 +102,6 @@ function render(next) {
   for (const box of $$("[data-secret]")) {
     $("input", box).placeholder = view[box.dataset.secret] ? "Salvato: incolla qui per cambiarlo" : "";
   }
-  const date = new Intl.DateTimeFormat("it", { dateStyle: "medium", timeStyle: "short" });
-  $("#copies").hidden = !view.copies.length;
-  $("#copies ul").replaceChildren(...view.copies.map((copy) => {
-    const row = document.createElement("li");
-    const button = Object.assign(document.createElement("button"), { textContent: "Ripristina" });
-    button.addEventListener("click", async () => {
-      if (await confirm($("#recovery"))) act({ do: "restore", account: copy.account, at: copy.at }, button);
-    });
-    row.append(`${date.format(copy.at * 1000)} · ${copy.account} · ${Math.ceil(copy.size / 1024)} KB`, button);
-    return row;
-  }));
 }
 
 function confirm(dialog) {

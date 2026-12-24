@@ -820,11 +820,12 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 
 - Owner: build every feature of the study, then decide what to keep, remove or change. Each one is a separate module with its own switch. Those that talk to Discord or show notices start off.
 - Owner's flow: one screen that finds Forever and installs; updates on, with an advice when turned off; a tip on the window's X; start with the PC in the background; an uninstall button. Uninstalling asks about the saved data and the app itself.
-- **Updates while playing** (owner). Since patch 9.0.1 the client reads new files and TOC changes at `/reload` (warcraft.wiki.gg, TOC format), so the app replaces the folder at once and tells to reload. Restoring or deleting saved data still needs the game closed, because the game writes that file again at logout.
+- **Updates while playing** (owner). Since patch 9.0.1 the client reads new files and TOC changes at `/reload` (warcraft.wiki.gg, TOC format), so the app replaces the folder at once and tells to reload. Deleting saved data still needs the game closed, because the game writes that file again at logout.
 - **No return to an older version** (owner). A faulty version is suspended instead: see RELEASE.md.
 - **No Windows certificate** (owner). Packages are still signed with a free key that the app verifies.
 - **No external server** stays true: the app reads the public Discord widget, posts through a webhook and reads reactions with a bot token kept on the officer's PC.
 - **Data in the game.** The app writes the separate addon `Viperium_Dati`; the addon writes `ViperiumExport` at logout. Nothing else passes, by game rule. Rejected: memory or screen reading, key presses, traffic interception, sound or pixel channels.
 - **Sharing in guild.** Prefix `VIPERIUMDS1`: `P` who is on Discord (kept for the session, 6 hours at most), `L` the Discord name a member declares, `A` the answers, accepted only from who may publish announcements. A name declared by two members identifies nobody. Discord answers never enrol: enrolment is authored by each member's client.
 - **First trial** (owner, 2026-12-24): the app knows the Discord server from a repository secret and that list starts on; a new version of the app waits for the user's consent in the window, while addon updates stay automatic.
+- **No copies of the saved data** (owner, 2026-12-24): the app is a companion of the addon and holds nothing important to keep. It never writes the addon's saved data, and deletes it only on request while uninstalling.
 - Simulated tests, offline previews and a Windows build only: **NOT RUN** on Forever, on a member's PC or against a real Discord server.

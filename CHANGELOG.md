@@ -4,6 +4,7 @@
 
 - App for PC: it already knows the guild's Discord server, and the Discord list is on from the start.
 - App for PC: a new version of the app is offered when you open it and installs only if you accept. The addon keeps updating by itself.
+- App for PC: the copies of the saved data are gone. Updates still leave that data untouched.
 
 ## 3.5.0
 

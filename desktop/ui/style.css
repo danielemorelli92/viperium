@@ -51,9 +51,6 @@ button:disabled { opacity: .55; cursor: default; }
 .danger:hover { background: var(--danger-fill); }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 #app-update { border-color: var(--frame); }
-#copies ul { list-style: none; padding: 8px 0 0; }
-#copies li { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; font-size: 13px; }
-#copies summary { cursor: pointer; font-size: 14px; }
 #bubble { position: fixed; top: 12px; right: 8px; z-index: 2; width: 270px; background: #f7e3b5; color: #2a1f0e; border-radius: 6px; padding: 12px 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .5); font-size: 14px; }
 #bubble::before { content: ""; position: absolute; top: -9px; right: 8px; border: 10px solid transparent; border-top: 0; border-bottom-color: #f7e3b5; }
 #bubble b, #bubble button { display: block; }

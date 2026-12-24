@@ -3,7 +3,6 @@
 //! the `app` crate, behind the `engine::System` trait. The companion only reads and writes addon files; it never
 //! touches the game process, its memory, its network or the input devices.
 
-pub mod backup;
 pub mod engine;
 pub mod events;
 pub mod features;

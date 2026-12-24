@@ -7,7 +7,7 @@ use crate::feed::{self, Feed};
 use crate::presence::valid_id;
 use crate::reminders::Announced;
 use crate::wow::Client;
-use crate::{backup, features, io, release, Result};
+use crate::{features, io, release, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
@@ -137,11 +137,6 @@ pub struct Context<'a> {
 }
 
 impl Context<'_> {
-    /// Copies of the saved data, one folder for each account.
-    pub fn copies(&self) -> PathBuf {
-        self.store.join("copie")
-    }
-
     /// Whether the user turned on a feature that starts off.
     pub fn chosen(&self, feature: &str) -> bool {
         self.settings.features.get(feature) == Some(&true)
@@ -167,7 +162,6 @@ pub struct View {
     pub server_known: bool,
     pub webhook: bool,
     pub bot: bool,
-    pub copies: Vec<backup::Copy>,
     pub update: Option<Update>,
     /// Why the installed version is suspended.
     pub suspended: Option<String>,
@@ -180,7 +174,6 @@ pub enum Command {
     Toggle { feature: String, on: bool },
     Options { server: String, lead: u64, only_mine: bool, trials: bool },
     SetSecret { name: Secret, value: String },
-    Restore { account: String, at: u64 },
 }
 
 struct Slot {
@@ -452,17 +445,6 @@ impl Engine {
                 self.wake();
                 Ok(())
             }
-            Command::Restore { account, at } => {
-                let now = self.system.now();
-                self.look_for_game(now);
-                if self.playing {
-                    return Err(PLAYING.into());
-                }
-                let files = self.client.as_ref().ok_or(NO_FOLDER)?.saved_variables()?;
-                let file = files.into_iter().find(|(name, _)| *name == account);
-                let (_, file) = file.ok_or("Questo account non c'è più nella cartella del gioco")?;
-                backup::restore(&self.store.join("copie"), &account, at, &file, now)
-            }
         }
     }
 
@@ -470,14 +452,8 @@ impl Engine {
         let now = self.system.now();
         self.look_for_game(now);
         let client = self.client.as_ref().ok_or(NO_FOLDER)?;
-        if data {
-            if self.playing {
-                return Err(PLAYING.into());
-            }
-            // The copies stay in the folder of the app, in case of regret.
-            for (account, file) in client.saved_variables()? {
-                backup::save(&self.store.join("copie"), &account, &file, now)?;
-            }
+        if data && self.playing {
+            return Err(PLAYING.into());
         }
         release::uninstall(&client.addons())?;
         feed::remove(&client.addons())?;
@@ -502,7 +478,6 @@ impl Engine {
 
     pub fn view(&self) -> View {
         let installed = self.installed().map(|version| version.to_string());
-        let files = self.client.as_ref().and_then(|client| client.saved_variables().ok()).unwrap_or_default();
         View {
             folder: self.settings.folder.clone(),
             playing: self.playing,
@@ -511,10 +486,6 @@ impl Engine {
             server_known: self.server_known,
             webhook: self.system.secret(Secret::Webhook).is_some(),
             bot: self.system.secret(Secret::Bot).is_some(),
-            copies: files
-                .iter()
-                .flat_map(|(account, _)| backup::list(&self.store.join("copie"), account).unwrap_or_default())
-                .collect(),
             update: self.memory.update.clone(),
             suspended: installed.as_ref().and_then(|version| self.feed.suspended.get(version).cloned()),
             installed,

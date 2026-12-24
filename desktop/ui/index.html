@@ -65,12 +65,6 @@
     </div>
     <button id="check">Controlla ora</button>
   </section>
-  <section class="feature" data-feature="backups">
-    <label class="switch"><span>Copie di sicurezza</span><input type="checkbox" role="switch"></label>
-    <p class="about">Conserva i dati di Viperium ogni volta che il gioco li salva.</p>
-    <p class="status" role="status"></p>
-    <details id="copies"><summary>Ripristina una copia</summary><ul></ul></details>
-  </section>
   <section class="feature" data-feature="reminders">
     <label class="switch"><span>Promemoria degli eventi</span><input type="checkbox" role="switch"></label>
     <p class="about">Ti avvisa sul PC prima di un evento di gilda, anche a gioco chiuso.</p>
@@ -129,16 +123,8 @@
     <h2>Disinstallare Viperium?</h2>
     <label class="check"><input type="checkbox" id="remove-data"> Cancella anche i dati salvati, come ricette e impostazioni</label>
     <label class="check"><input type="checkbox" id="remove-app"> Togli anche questa app</label>
-    <p class="note">Se cancelli i dati, ne resta una copia nella cartella dell'app.</p>
+    <p class="note">I dati cancellati non si recuperano.</p>
     <menu><button value="">Annulla</button><button class="danger" value="yes">Disinstalla</button></menu>
-  </form>
-</dialog>
-
-<dialog id="recovery">
-  <form method="dialog">
-    <h2>Ripristinare questa copia?</h2>
-    <p>I dati di adesso vengono prima copiati, così puoi tornare indietro. Il gioco deve essere chiuso.</p>
-    <menu><button value="">Annulla</button><button class="main" value="yes">Ripristina</button></menu>
   </form>
 </dialog>
 

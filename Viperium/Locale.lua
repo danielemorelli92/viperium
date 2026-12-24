@@ -1855,7 +1855,7 @@ addon.L = {
             version = "3.5.0",
             lines = {
                 "Gilda › Discord: chi è nei canali vocali, con il personaggio di chi ha scritto il proprio nome.",
-                "App Viperium per PC: aggiorna l’addon da sola, conserva copie dei dati e ricorda gli eventi.",
+                "App Viperium per PC: aggiorna l’addon da sola e ricorda gli eventi.",
                 "Gli eventi mostrano anche le risposte date su Discord.",
             },
         },
