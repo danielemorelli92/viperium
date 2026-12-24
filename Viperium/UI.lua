@@ -2317,6 +2317,7 @@ function UI:refreshPage()
     end
     if name == "options" then
         view:refresh(self.releaseNotes)
+        self:releaseNotesSeen()
     elseif name == "rewardAccess" or name == "rewardExperience" or name == "rewardRecipeMaterials" then
         view:refresh(changedView)
     elseif view then
@@ -2591,20 +2592,29 @@ function UI:releaseNotices()
         self.reportedRelease = latest.text
         printLine(L.releaseUpdate:format(latest.text, release.current.text))
     end
-    if not self.checkedReleaseNotes and release.mode == "P" and not core.platform:inCombat() then
+    if not self.checkedReleaseNotes and release.mode == "P" then
         self.checkedReleaseNotes = true
         local settings = core.settings
         local previous = addon.Release.parse(settings.lastOperationalVersion)
         if not previous or previous.code < release.current.code then
-            settings.lastOperationalVersion = release.current.text
             if settings.hideReleaseNotes ~= true then
                 self.releaseNotes = release:notesSince(previous and previous.text)
-                if self.releaseNotes then
-                    self.page = "options"
-                    self:show()
-                end
+            end
+            -- The window never opens on its own: the notes wait for the
+            -- player to open it, in a later session if need be.
+            self.releaseNotesPending = self.releaseNotes ~= nil
+            if not self.releaseNotesPending then
+                settings.lastOperationalVersion = release.current.text
             end
         end
+    end
+end
+
+-- The options page has shown the notes of the update.
+function UI:releaseNotesSeen()
+    if self.releaseNotesPending then
+        self.releaseNotesPending = nil
+        self.core.settings.lastOperationalVersion = self.core.release.current.text
     end
 end
 
@@ -2640,6 +2650,9 @@ function UI:toggle()
         self.frame:Hide()
         self:refreshGuidamiObjective(self.rewardRecipeMaterials)
     else
+        if self.releaseNotesPending and self.core.settings.hideReleaseNotes ~= true then
+            self.page = "options"
+        end
         self:show()
     end
 end
