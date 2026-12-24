@@ -91,9 +91,11 @@ Rogue poisons are not in the training estimate: they are read only at the traine
 
 ## Outdoor quest index
 
-The index ships 1,229 quests in 30 zones: the 1,035 of the pinned reference below, 66 reviewed rows, and 128 rows of 2026-12-23 for Riverglades (2548), Shen'dralas (2652) and Mount Hyjal (2482), read from the public repository of [QuestieDB](https://github.com/Questie/QuestieDB) with the same rules (unambiguous outdoor pickup, open to the Horde; no repeatable, class, profession or reputation gate). Quests whose giver has no published position are left out.
+The index ships 1,278 quests in 30 zones: the 1,035 of the pinned reference below, 66 reviewed rows, 49 rows of 2026-12-24 (last paragraph of this section), and 128 rows of 2026-12-23 for Riverglades (2548), Shen'dralas (2652) and Mount Hyjal (2482), read from the public repository of [QuestieDB](https://github.com/Questie/QuestieDB) with the same rules (unambiguous outdoor pickup, open to the Horde; no repeatable, class, profession or reputation gate). Quests whose giver has no published position are left out.
 
 The pinned reference contains 1,035 candidate quests with pickup evidence in 27 outdoor zones. It records an objective zone for 432 candidates, including 40 that start in a different zone. The importer takes numeric quest IDs, levels, race and prerequisite facts, and AreaID-to-UI-map relationships from the pinned Forever reference. It keeps entries with an unambiguous outdoor NPC pickup, rejects repeating, raid, profession-gated and other unsupported starts, and assigns an objective zone only when the supported objective locations agree. The runtime index stores derived game facts with no QuestieDB code, assets, quest text or runtime dependency. The upstream archive has mixed licensing and stays external. [QuestieDB Forever 1.1.10](https://www.curseforge.com/wow/addons/questiedb/files/9979998).
+
+The 49 rows of 2026-12-24 come from QuestieDB at commit 3bd0486, over all 30 zones. They are quests the pinned import skipped because an objective needs a special item, or because the quest starts at a poster or an object. Still left out by rule: quests that start in a capital, from an item or in more than one zone; raid, profession, reputation, holiday and repeatable quests; the chapters of The Green Hills of Stranglethorn; and rows with IDs of the 80,000 range, which may be leftovers of another game mode.
 
 Rebuild the Lua table from the checked-in snapshot with `python3 scripts/generate_zone_quest_catalogue.py`. Use `--reference PATH_TO_ARCHIVE` to refresh the snapshot from the pinned Forever reference. Native journal and map evidence is preferred in the counts. Archive-only candidates pass the character's level, race, completion, prerequisite and exclusion checks, and remain labeled as candidates because live conditions can change. Mission titles use the client's locale when the game exposes them.
 
@@ -119,10 +121,10 @@ Read on 2026-12-23 for `DungeonGuideLow`, `Mid`, `High` and `Raids`. Only facts 
 
 - [Wowhead, Forever dungeon guides](https://www.wowhead.com/forever/guides/dungeons): most dungeons, with the spell IDs.
 - [Icy Veins, Forever dungeons](https://www.icy-veins.com/wow-forever/dungeons-overview) and [Warcraft Tavern, Forever dungeons](https://www.warcrafttavern.com/forever/guides/dungeons/): Razorfen Kraul, The Drowned City, Excavation Site, Dire Maul West and Sunken Temple, mostly without spell IDs.
-- Raids: [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/raids/), [Icy Veins](https://www.icy-veins.com/wow-forever/raid-guides-for-wow-forever), [Method](https://www.method.gg/wow-forever/raids). The Hyjal Summit IDs come from the ability tables of OneForAll Forever and DungeonSmart; four bosses of Barrow Deeps have none.
+- Raids: [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/raids/), [Icy Veins](https://www.icy-veins.com/wow-forever/raid-guides-for-wow-forever), [Method](https://www.method.gg/wow-forever/raids). The Hyjal Summit IDs come from the ability tables of OneForAll Forever and DungeonSmart. Those of the last four bosses of Barrow Deeps, and of Lunar Mark and Astral Influence, were read on 2026-12-24 from the Wowhead links of [Conquest Capped](https://conquestcapped.com/guides/wow-forever/dellynar-songwood/).
 - The rare and summoned bosses added on 2026-12-23: [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/dungeons/), talentsforever.com, forg.gg and wowforeverprogress.com, with DungeonSmart for the spell IDs. Some IDs of forg.gg come from Classic data.
 
-Limits: thirteen entries are marked `classic` because their source is a guide of WoW Classic. Every encounter has an entry; about 70 cards name an event or an ability without a published ID and show a neutral icon. The one-line role advice and the position drawing follow from the kind of encounter (its plan); they are Viperium's reading, not a quoted strategy. Nothing was checked in game.
+Limits: thirteen entries are marked `classic` because their source is a guide of WoW Classic. Every encounter has an entry; 64 cards name an event, a creature or an ability without a published ID and show a neutral icon. The one-line role advice and the position drawing follow from the kind of encounter (its plan); they are Viperium's reading, not a quoted strategy. Nothing was checked in game.
 
 ## Loot journal and catalogue extension (2026-12-22)
 
@@ -177,6 +179,10 @@ Routes of `RewardKeys.lua`, Horde:
 `FishingData.lua` is compiled by hand; only facts (item IDs, zones, shares) were taken.
 
 - Shares of catches by zone on Forever: [pewpewshop fishing guide](https://pewpewshop.pro/) ("WoW Forever fishing guide: catches by zone and the fishing rack"), which cites Wowhead.
+- Shares without a number of catches, for the six cities, Eastern Plaguelands, Deadwind Pass and Winterspring: [Forever Fishing Guide](https://javiercorisco.com/wow/guides/fishing/), which cites the Forever database of Wowhead on 2026-11-11. It gives Raw Bristle Whisker Catfish as "about 20%" and Raw Brilliant Smallfish as "16 to 18%" in every capital: 20 and 17 are stored. It marks Silithus as Classic, so Silithus stays Classic here.
+- Alterac Mountains and Riverglades: another [pewpewshop page](https://pewpewshop.pro/wow-boost/blog~wow-forever-fishing-gold-farm-best-zones-trunks-and-what-sells) with the catches Wowhead had recorded on 2026-12-08. Its shares for Mount Hyjal (17,966 catches) add up to more than 100%, so only the fish are listed there.
+- Not used: [Azeroth Angler](https://azerothangler.com/catch-rates), whose origin, sample and terms are not stated.
+- No Forever share was found for Western Plaguelands, The Hinterlands, Burning Steppes, Felwood, Un'Goro Crater and Silithus: they keep the Classic figures and say so.
 - Classic loot by kind of water: [Forever Mastery](https://forevermastery.com/en/professions/fishing), from the cMaNGOS Classic database. Not confirmed on Forever.
 - Skill from which nothing gets away: [wclbox](https://wowforever.wclbox.com/en/zhuanye/fishing).
 - Zones of trophies, bloated fish and other rare catches: item pages of [Wowhead Forever](https://www.wowhead.com/forever). Some members of a trophy family are assumed from the family.

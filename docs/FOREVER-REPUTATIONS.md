@@ -40,6 +40,7 @@ Item IDs come from the vendor stock and item pages of the [Icy Veins Forever dat
 | Frostwolf Clan | all sold items | full stock of Jekyll Flandring |
 | Nightclaw Druids | all 48 recipes, the pet and the mantle | full stock of Vayn Moongaze |
 | Cenarion Circle | 24 new recipes, Herb Bag, two cloak formulas | full stock of Mishta, Vargus, Aendel Windspear and Kania |
+| Cenarion Circle, tailoring | Sylvan Shoulders, Crown and Vest, Gaea's Embrace, Satchel of Cenarius | [client data 1.60.1](https://warcraftmaps.com/factions/cenarion-circle) with Mishta as the seller; [Wowhead Forever](https://www.wowhead.com/forever/item=22312/pattern-satchel-of-cenarius) agrees on the Satchel (Tailoring 255 here, 300 in Classic) and [Out of Games](https://outof.games/realms/forever/item/22772-pattern-sylvan-shoulders/) on the Shoulders. For Sylvan Crown the first page is the only source that names the seller |
 | Argent Dawn | all sold items, plus Dawnbringer Shoulders and the Chromatic Mantle | full stock of Quartermaster Miranda Breechlock |
 | Warsong Outriders | all listed items | guides only: the page of Kelm Hargunth's stock could not be read |
 | Thorium Brotherhood | 31 recipes | guides only: the database shows no stock for Lokhtos |
@@ -48,12 +49,13 @@ Item IDs come from the vendor stock and item pages of the [Icy Veins Forever dat
 
 Left out because no source confirms them for Forever:
 
-- **Formula: Enchant Shield - Law of Nature** (Timbermaw Hold, Revered): named by one guide, no item ID found.
-- **Sylvan** patterns, Gaea's Embrace, Satchel of Cenarius, Jagged Obsidian Shield and Obsidian Mail Tunic (Cenarion Circle) and **Icebane** plans (Argent Dawn): listed by a guide, absent from the vendor stock.
+- **Formula: Enchant Shield - Law of Nature** (Timbermaw Hold, Revered, item 228982): [Wowhead Forever](https://www.wowhead.com/forever/item=228982/formula-enchant-shield-law-of-nature) marks it as not available to players.
+- **Jagged Obsidian Shield** (22219) and **Obsidian Mail Tunic** (22221), Cenarion Circle: the client has them with their standing, but the only seller named is an officer of Ruins of Ahn'Qiraj.
+- **Icebane Gauntlets** (22704) and **Breastplate** (22703), Argent Dawn: the client has them with their standing, and the sources disagree on whether anyone sells them.
 - Wicked Smoothie (Durotar Supply and Logistics): the reputation it needs is not confirmed.
 - Hyjal armor recipes learned with a Seal of Armorcrafting: no item IDs published.
 
-Prices are not shown, because the sources print them inconsistently. The standing of the Warsong Gulch bandages (Friendly here) differs between guides.
+Prices are not shown, because the sources print them inconsistently. Checked again on 2026-12-24: only [RankedBoost](https://rankedboost.com/world-of-warcraft/forever/recipes/reputation/) lists them for most recipes, and most other pages show only what a merchant pays. The standing of the Warsong Gulch bandages (Friendly here) differs between guides.
 
 "Per me" follows the class with the same rule as Avventure › Bottini (the armor type worn from level 40, the weapons the class can train). A trinket's classes come from the client's tooltip. Recipes count for the professions the character has. An item needing a higher level or skill stays listed with that requirement.
 

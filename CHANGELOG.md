@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Zone quests: 49 more (1,278 in 30 zones), among them those that start at a wanted poster or an object and those whose objective needs a special item.
+- Fishing: percentages from catches recorded on Forever for the six cities, Alterac Mountains, Eastern Plaguelands, Deadwind Pass and Winterspring, which had only Classic figures. Riverglades now rests on 43,970 catches instead of 1,021. Mount Hyjal lists its five fish.
+- Raid bosses show "??" as their level, as in the game.
+- Raid guide: ten more abilities of Barrow Deeps and Hyjal Summit have their icon and tooltip.
+- Cenarion Circle: the Sylvan patterns, Gaea's Embrace and Satchel of Cenarius, sold by Mishta.
+- Materials: gems, bronze and steel, Swiftthistle, Wildvine, Arthas' Tears, Elemental Earth and Air, spider silk and venom sacs, crawler and white spider meat now name a zone and a vein, herb or creature. Mountain Silversage and Plaguebloom point to the zones that have the most of them.
+- Herbalism, Mining and Skinning: the last rank names the character level it needs.
+
 ## 3.7.0
 
 - Equipment, every class: the addon recognizes your specialization from your talents and scores items for it. Until now only Feral Druids and Retribution Paladins had this; everyone else saw "Build automatica". All of them can also be chosen by hand, by name.
