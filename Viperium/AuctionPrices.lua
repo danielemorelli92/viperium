@@ -208,6 +208,13 @@ function Prices:auction(id)
     return best
 end
 
+-- What a merchant asked somebody else of the guild (FieldData).
+function Prices:heard(kind, id)
+    local field = self.core.fieldData
+    local seen = field and field:seen(kind, id)
+    return seen and seen.price or nil
+end
+
 function Prices:vendor(id)
     local store = self:store()
     local price = store and store.vendors[id]
@@ -216,30 +223,73 @@ function Prices:vendor(id)
     end
     local api = self:auctionatorAPI()
     price = api and self.platform:read(api.GetVendorPriceByItemID, "Viperium", id)
-    -- Merchants never visited: the documented price, or a thread counts at what
+    price = isPrice(price) and price or self:heard("P", id)
+    -- Merchants nobody visited: the documented price, or a thread counts at what
     -- somebody asks for it in the auction house.
     return isPrice(price) and price or addon.ProfessionCosts and addon.ProfessionCosts.supply(id) or nil
 end
 
--- What a merchant asked for a recipe pattern, or nil when never seen.
+-- What a merchant asked for a recipe pattern, this player or somebody else of
+-- the guild; nil when never seen.
 function Prices:pattern(id)
     local store = self:store()
     local price = store and store.patterns[id]
-    return isPrice(price) and price or nil
+    return isPrice(price) and price or self:heard("R", id)
 end
 
--- What a merchant asked for one piece of a reputation reward.
+-- The patterns only other members saw, as `soldPatterns`: the client tells
+-- what they teach, once it has loaded them.
+function Prices:heardPatterns()
+    local field, reader = self.core.fieldData, addon.RecipeItemReader
+    local result = {}
+    if not field or not reader then
+        return result
+    end
+    self.heardRecipes = self.heardRecipes or {}
+    local documented
+    for item in pairs(field:items("R")) do
+        if self.heardRecipes[item] == nil then
+            documented = documented or addon.RewardRecipeMaterials.vendorPatterns()
+            local recipe = not documented[item] and reader.read(self.platform, item)
+            if documented[item] or recipe and recipe.restricted then
+                self.heardRecipes[item] = false
+            elseif recipe and recipe.rank then
+                self.heardRecipes[item] = recipe
+            end
+        end
+        local recipe = self.heardRecipes[item]
+        local seen = recipe and field:seen("R", item)
+        if seen then
+            local npc = field:npc(seen.npc)
+            result[item] = {
+                spell = recipe.spell,
+                skill = recipe.profession,
+                rank = recipe.rank,
+                npc = npc and npc.name,
+                map = npc and npc.map,
+            }
+        end
+    end
+    return result
+end
+
+-- What a merchant asked for one piece of a reputation reward, this player or
+-- somebody else of the guild.
 function Prices:reward(id)
     local store = self:store()
     local price = store and store.rewards[id]
-    return isPrice(price) and price or nil
+    return isPrice(price) and price or self:heard("P", id)
 end
 
 --- The patterns seen at merchants besides the documented ones: { [item] =
 --- { spell, skill, rank, npc, map } }.
 function Prices:soldPatterns()
     local store = self:store()
-    return store and store.recipes or {}
+    local result = self:heardPatterns()
+    for item, row in pairs(store and store.recipes or {}) do
+        result[item] = row
+    end
+    return result
 end
 
 -- What one unit costs: the vendor when it asks no more than the auctions.
@@ -1046,6 +1096,8 @@ function Prices:merchant()
         return
     end
     local wanted, found = self:tracked(), false
+    local field = self.core.fieldData
+    local speaker = field and field:speaker()
     local rewards = addon.ReputationPrices.tracked()
     local reader = addon.RecipeItemReader
     local patterns = addon.RewardRecipeMaterials.vendorPatterns()
@@ -1090,6 +1142,9 @@ function Prices:merchant()
             end
             if rewards[id] and isPrice(price) and addon.isInteger(stack, 1, 1000) and not extended then
                 store.rewards[id], found = math.ceil(price / stack), true
+                if field then
+                    field:price("P", id, store.rewards[id], speaker)
+                end
             end
             if patterns[id] then
                 if store.recipes[id] and (extended or available == 0) then
@@ -1098,6 +1153,9 @@ function Prices:merchant()
                 -- Bought once, so limited stock does not matter.
                 if isPrice(price) and stack == 1 and not extended then
                     store.patterns[id], found = price, true
+                    if field then
+                        field:price("R", id, price, speaker)
+                    end
                 end
             elseif
                 wanted[id]
@@ -1107,6 +1165,9 @@ function Prices:merchant()
                 and not extended
             then
                 store.vendors[id], found = math.ceil(price / stack), true
+                if field then
+                    field:price("P", id, store.vendors[id], speaker)
+                end
             end
         end
     end
