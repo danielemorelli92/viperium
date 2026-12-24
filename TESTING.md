@@ -575,6 +575,18 @@ Automated tests (`tests/scaglie.lua`, UI smoke additions) cover the prize model 
 5. In **Tesoro** the Bottega shows "Non ancora attiva", the "In arrivo" band and dimmed items; Riscatta does nothing. Hovering Runecloth Bag and Flask of the Titans shows their game tooltips.
 6. `/reload`: no notice repeats and the balance is unchanged. Report anything that differs; redact names.
 
+## Races over a number of battlegrounds (owner, 2026-12-24)
+
+Automated tests (`tests/battleground_honor.lua`, `tests/race_hud.lua`, UI smoke additions) cover the three scores, missing battlegrounds at 0, the wire fields, a battleground without points, a fourth one ignored, a short exit, one left early, two in a row, a match already running at the start, the wait after the time, closing with members missing, guild points, hidden races, results by hand and edits. In game: **NOT RUN**.
+
+1. Create a battleground race of 15 minutes, "Campi da giocare" 2, "Il migliore", 1 point per Honor. Two members join.
+2. Both play a battleground. After leaving, the standings show "1 di 2 giocati" with its points.
+3. One member plays the second. The score is the better of the two, not the sum.
+4. After 15 minutes the page says "Tempo scaduto" and "DEVONO FINIRE 1 su 2". The organizer presses "Termina la gara": the warning names the other member with "ne manca 1". "Attendi" goes back.
+5. The other member plays the second battleground: the points still arrive. Close the race: no warning this time.
+6. Repeat and close with "Termina comunque": the missing battleground is worth 0.
+7. In every form with a time (competition, event, Cerca compagni) choose 00, 02, 08, 20 and 58: the field shows the number, never "...".
+
 ## Hidden competitions revealed at the seal (owner, 2026-12-22)
 
 Automated tests (`tests/competitions.lua`, `tests/scaglie.lua`, `tests/tournament_links.lua`, `tests/competition_changes.lua`, UI smoke additions) cover: during the race other members hold no hidden entries or totals while the participant keeps the sum of their whispered gains; after the seal the organizer, a moderator and the participant all hold the whole ledger, the same standings, the archived outcome with `hidden = false`, tournament totals and point totals, with no repeated gain notice; a member who comes online after the seal recovers the ledger from the organizer; a client that missed the race gets the sealed hidden outcome from the archive while a pre-3.0 hidden outcome stays with its organizer; a ledger longer than two publishing batches reaches every client; late submissions acknowledged or rejected by the published ledger; Scaglie prizes on a hidden competition credited on every client; a linked hidden stage with no provisional points confirmed from the public totals with the private request dropped; the administrator's seal of a hidden competition refused by him and by receivers; the form keeping the prizes with the hint and the "Nascosta" chip on the card. They use the simulated client. The in-game test is **NOT RUN**.

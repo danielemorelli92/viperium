@@ -2164,7 +2164,7 @@ end
 local seriesViews = Fixtures.views
 function Fixtures.views(ui, client)
     local list = seriesViews(ui, client)
-    local core, key = ui.core, nil
+    local core, key, before = ui.core, nil, nil
     local function page(name, after)
         list[#list + 1] = {
             name = name,
@@ -2199,8 +2199,15 @@ function Fixtures.views(ui, client)
                     prizes = { 100, 50, 25 },
                     rules = { { id = 1, points = 1 } },
                 }
-                local record =
-                    { event = event, players = {}, ledger = {}, index = {}, pending = {}, duels = {}, head = 0 }
+                local record = {
+                    event = event,
+                    players = {},
+                    ledger = {},
+                    index = {},
+                    pending = {},
+                    duels = {},
+                    head = 0,
+                }
                 local function played(target, results)
                     record.players[target] = { at = at - 8000, team = 0, revision = 1 }
                     for match, honor in ipairs(results) do
@@ -2223,13 +2230,16 @@ function Fixtures.views(ui, client)
                 played(rivals[3], { 388 })
                 key = Model.key(event)
                 core.guild.competitions[key] = record
+                before =
+                    { ui.competitions and ui.competitions.screen, ui.competitions and ui.competitions.key }
                 ui:navigate("competitions", nil, key)
                 after(ui.competitions)
                 client.settle()
             end,
             after = function()
                 core.guild.competitions[key] = nil
-                ui.competitions:show("board")
+                -- Later pages start from the screen they would have found.
+                ui.competitions.screen, ui.competitions.key = before[1], before[2]
                 client.settle()
             end,
         }

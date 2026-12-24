@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Eventi › Competizioni, battleground races: the organizer sets how many battlegrounds to play (1 to 10) and how they make the score: the best one, the average or the sum. The default is the best of three. An empty number keeps the old way: everything inside the time counts and adds up.
+- Such a race waits: after its time results still count, and the page says how many members still have to finish. "Termina la gara" is available from then; if somebody has not finished, it first shows who and how many battlegrounds are left, with "Attendi" and "Termina comunque". A battleground not played is worth 0, also in the average.
+- The standings show the battlegrounds of each member with their points, and the race window how many the player has done.
+- The hour and minute fields no longer show "..." instead of the wider numbers, in every form that has them.
+- Races with a number of battlegrounds are visible only to members who have this version.
+
 ## 3.4.1
 
 - Eventi › Competizioni and Tornei have pictures: each competition and tournament is a card with its scene, and its page opens with the picture, the dates, the state and the prizes. Events without a dungeon have a picture of their own.

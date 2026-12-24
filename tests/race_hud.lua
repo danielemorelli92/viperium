@@ -115,3 +115,27 @@ test("a tie at stake follows the balance rule and a team race shows the team", f
     equal(state.rank, 2)
     equal(state.gap, 2)
 end)
+
+test("the race window counts the battlegrounds and stays for who still has to play", function()
+    local _, cores, players = guild({ "Leader", "Runner", "Chaser" })
+    local core = cores[2]
+    local at = core.platform:serverTime()
+    local row = record(players[1].guid, at, players, { 0, 40, 30 }, {
+        kind = Model.battleground,
+        zone = Model.anyBattleground,
+        matches = 2,
+        scoring = Model.scoring.best,
+    })
+    row.ledger[1].match, row.ledger[2].match = 1, 1
+    core.guild.competitions = { [Model.key(row.event)] = row }
+    local late = Model.finish(row.event) + 100
+    equal(Hud.current(core, late), row)
+    local state = Hud.read(core, row, late)
+    equal(state.left, 0)
+    equal(state.played, 1)
+    equal(state.matches, 2)
+    row.ledger[3] = { target = players[2].guid, delta = 25, rule = 1, match = 2 }
+    row.index.e3 = 3
+    equal(Hud.current(core, late), nil)
+    equal(Hud.read(core, row, at).points, 40)
+end)
