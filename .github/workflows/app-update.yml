@@ -15,7 +15,7 @@ jobs:
       matrix:
         include:
           - { release: 3.5.0, mode: silent }
-          - { release: 3.5.1, mode: button }
+          - { release: 3.5.2, mode: button }
     runs-on: windows-2025
     timeout-minutes: 12
     steps:
