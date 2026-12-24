@@ -979,15 +979,14 @@ test("a recipe still to learn is advised when it pays for its lesson", function(
     equal(Choice.leatherworking(prices, skill, "Horde", capture, none).recipe.id, 10548)
     -- Too close to the rank cap to earn the price back.
     boots[2][1][2] = 10
-    local values
-    prices, _, values = learner(165, { [10558] = boots }, { 10548 })
-    prices:store().items = { [4304] = { p = 500, q = 900, t = NOW } }
+    local late, _, values = learner(165, { [10558] = boots }, { 10548 })
+    late:store().items = { [4304] = { p = 500, q = 900, t = NOW } }
     skill.rank, capture.rank = 224, 224
-    equal(Choice.leatherworking(prices, skill, "Horde", capture, none).recipe.id, 10548)
+    equal(Choice.leatherworking(late, skill, "Horde", capture, none).recipe.id, 10548)
     -- Once learned it is no longer an offer.
     skill.rank, capture.rank = 210, 210
     values[10558] = { name = "Boots" }
-    equal(#addon.RecipeOffers.list(prices, skill, values, none), 0)
+    equal(#addon.RecipeOffers.list(late, skill, values, none), 0)
 end)
 
 test("only green recipes known: the lesson of an orange one comes first", function()
@@ -1095,7 +1094,7 @@ test("every crafting profession offers lessons, with a trainer to visit", functi
                 found = offer.id == entry[1] and offer or found
             end
             assert(found, entry[6])
-            assert(found.learn.cost > 0 and found.learn.place.npc and found.learn.place.map, row[6])
+            assert(found.learn.cost > 0 and found.learn.place.npc and found.learn.place.map, entry[6])
         end
     end
 end)
