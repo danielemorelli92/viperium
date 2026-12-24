@@ -101,6 +101,7 @@ function View.new(core, frame, heading, redraw)
     self.modes = Theme.segmented(pane, {
         { "status", L.diagnosticsStatus },
         { "log", L.diagnosticsLog },
+        { "rehearsals", L.rehearsals },
     }, function(mode)
         self.mode = mode
         self:refresh()
@@ -174,6 +175,11 @@ function View.new(core, frame, heading, redraw)
     self.logEmpty = Theme.text(self.log, "body", colors.muted)
     self.logEmpty:SetPoint("TOP", 0, -70)
     self.logEmpty:SetText(L.technicalLogEmpty)
+
+    -- Notices and pages to try on an invented guild.
+    self.rehearsals = addon.RehearsalView.new(core, pane, frame)
+    self.rehearsals.frame:SetPoint("TOPLEFT", 0, -34 - sizes.gap)
+    self.rehearsals.frame:SetPoint("BOTTOMRIGHT")
     return self
 end
 
@@ -439,12 +445,12 @@ function View:refreshLog()
 end
 
 function View:refresh()
-    local status = self.mode ~= "log"
+    local status, log = self.mode == "status", self.mode == "log"
     self.modes.select(self.mode)
     Theme.setChip(self.owner, "sky", L.diagnosticsAdminOnly:format(addon.administratorName or ""))
-    -- A narrow log toolbar keeps its room for Copia log and Svuota.
+    -- A narrow toolbar keeps its room for the rank preview, Copia log and Svuota.
     local narrow = (self.pane:GetWidth() or 0) < 640
-    self.owner:SetShown(type(addon.administratorName) == "string" and (self.mode ~= "log" or not narrow))
+    self.owner:SetShown(type(addon.administratorName) == "string" and not narrow)
     -- The debug rank preview (coordinator only) sits at the right of the
     -- status toolbar.
     if addon.DebugRole then
@@ -468,15 +474,20 @@ function View:refresh()
         tile:SetShown(status)
     end
     self.checks:SetShown(status)
-    self.characterMenu:SetShown(not status)
-    self.filters:SetShown(not status)
-    self.clear:SetShown(not status)
-    self.copy:SetShown(not status)
-    self.log:SetShown(not status)
+    self.characterMenu:SetShown(log)
+    self.filters:SetShown(log)
+    self.clear:SetShown(log)
+    self.copy:SetShown(log)
+    self.log:SetShown(log)
     -- The log count shows on the tab in both modes.
     self:refreshLog()
-    if status then
+    if not log then
         self.copy:Hide()
+    end
+    self.rehearsals.frame:SetShown(self.mode == "rehearsals")
+    if status then
         self:refreshStatus()
+    elseif not log then
+        self.rehearsals:refresh()
     end
 end

@@ -20,7 +20,7 @@ LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" tests/run.lua
 LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" tests/preview.lua --lint --quiet
 # Standalone view fixtures that stub their own globals.
 for file in tests/attunement_barrow.lua tests/members_layout_regression.lua tests/upgrade_loading.lua tests/login_preload.lua \
-  tests/page_loading.lua tests/suspended.lua; do
+  tests/page_loading.lua tests/suspended.lua tests/rehearsals.lua; do
   LUA_CPATH="$tools/lib/?.so" "$tools/bin/lua" "$file"
 done
 # Handoff fixtures (written for Lua 5.3, run under 5.1 through a compat runner).

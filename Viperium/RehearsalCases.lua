@@ -1,0 +1,543 @@
+local _, addon = ...
+local L, Rehearsal = addon.L, addon.Rehearsal
+local texts = L.rehearsalTexts
+local Signal, Race = addon.SignalModel, addon.CompetitionModel
+
+-- The rehearsals. `stage` is the sandbox (Rehearsal.lua): stage.core has the
+-- real services on an invented guild, stage.guests its members, stage.ui the
+-- notices; stage:after(seconds, action) moves the story on.
+
+local function identifier(index)
+    return ("%016x"):format(index)
+end
+
+local function clock(stage)
+    return stage.core.platform:serverTime()
+end
+
+local function me(stage)
+    return stage.core.character
+end
+
+-- Records --------------------------------------------------------------------
+
+-- A signal as it arrives from its owner.
+local function signal(stage, index, fields)
+    local at = clock(stage)
+    local owner = fields.owner or stage.guests[index]
+    local row = {
+        owner = owner,
+        level = stage.core.roster.members[owner].level,
+        id = identifier(index),
+        revision = 1,
+        created = at,
+        changed = at,
+        start = 0,
+        closed = false,
+        activity = 0,
+        activityName = "",
+        zone = 0,
+        minimum = 0,
+        low = 0,
+        high = 0,
+        quests = {},
+        questNames = {},
+        roles = 0,
+        xp = false,
+        loot = false,
+    }
+    for key, value in pairs(fields) do
+        row[key] = value
+    end
+    stage.core.groups:acceptSnapshot(row, owner, at)
+    return Signal.key(row)
+end
+
+-- The dungeons for the player's level; an invented one when the client lists
+-- none.
+local function dungeons(stage)
+    local level = stage.core.groups:level() or 60
+    local rows = addon.SignalReader.dungeons(stage.core.platform, level) or {}
+    if #rows == 0 then
+        rows[1] = { id = 1, name = texts.dungeon, minimum = level, low = level, high = level }
+    end
+    return rows
+end
+
+local function dungeonSignal(stage, index, dungeon, fields)
+    fields = fields or {}
+    fields.kind, fields.activity, fields.activityName = "dungeon", dungeon.id, dungeon.name
+    fields.minimum, fields.low, fields.high = dungeon.minimum, dungeon.low, dungeon.high
+    fields.roles, fields.loot = fields.roles or 1, true
+    return signal(stage, index, fields)
+end
+
+local function battlegroundSignal(stage, index)
+    local owner = stage.guests[index]
+    local member = stage.core.roster.members[owner]
+    member.level = math.max(10, stage.core.groups:level() or 60)
+    local low, high = Signal.bracket(Signal.pvp.warsong, member.level)
+    return signal(stage, index, {
+        kind = "pvp",
+        activity = Signal.pvp.warsong,
+        minimum = low,
+        low = low,
+        high = high,
+    })
+end
+
+local function calendarEvent(stage, index, start, fields)
+    local at = clock(stage)
+    local owner = stage.guests[1]
+    local event = {
+        owner = owner,
+        actor = owner,
+        id = identifier(index),
+        kind = "social",
+        title = texts.event,
+        description = "",
+        location = texts.place,
+        revision = 1,
+        created = at - 7200,
+        changed = at - 7200,
+        start = start,
+        duration = 60,
+        cutoff = start,
+        minimum = 0,
+        maximum = 0,
+        capacity = 10,
+        tanks = 0,
+        healers = 0,
+        damage = 0,
+        cancelled = false,
+    }
+    for key, value in pairs(fields or {}) do
+        event[key] = value
+    end
+    local record = { origin = event, current = event, responses = {}, decisions = {} }
+    record.responses[me(stage)] = { status = "C", role = "D", at = at - 3600, revision = 1 }
+    stage.core.calendar:data(true)[addon.CalendarEvent.key(owner, event.id)] = record
+    return record
+end
+
+local function race(stage, index, fields)
+    local at = clock(stage)
+    local event = {
+        owner = stage.guests[1],
+        id = identifier(index),
+        kind = Race.battleground,
+        title = texts.race,
+        description = "",
+        prize = "",
+        created = at - 7200,
+        start = at + 3,
+        duration = 60,
+        zone = Race.anyBattleground,
+        teams = 0,
+        minimum = 0,
+        maximum = 0,
+        hidden = false,
+        prizes = { 100, 50, 25 },
+        rules = { { id = 1, points = 1 }, { id = 2, points = 100 } },
+    }
+    for key, value in pairs(fields or {}) do
+        event[key] = value
+    end
+    local record =
+        { event = event, players = {}, ledger = {}, duels = {}, index = {}, head = 0, pending = {} }
+    stage.core.competitions:data(true)[Race.key(event)] = record
+    return record, Race.key(event)
+end
+
+local function enrol(record, guid)
+    record.players[guid] = { at = record.event.created + 60, team = 0, revision = 1 }
+end
+
+local function points(stage, record, guid, amount, match, rule)
+    local sequence = record.head + 1
+    record.ledger[sequence] = {
+        target = guid,
+        actor = guid,
+        delta = amount,
+        amount = amount,
+        rule = rule or 1,
+        match = match,
+        source = "N",
+        at = math.max(record.event.start, math.min(clock(stage), Race.finish(record.event) - 1)),
+        reason = "",
+    }
+    record.index["prova" .. sequence], record.head = sequence, sequence
+end
+
+local function announce(stage, index, text, age)
+    local at, owner = clock(stage), stage.guests[1]
+    stage.core.announcements:acceptSnapshot({
+        owner = owner,
+        id = identifier(index),
+        revision = 1,
+        changed = at - (age or 0),
+        expires = at + 86400,
+        state = "A",
+        text = text,
+    }, owner, at)
+end
+
+local function guestName(stage, index)
+    return stage.core.roster.members[stage.guests[index]].target
+end
+
+local function add(group, id, run, members)
+    Rehearsal.add({ id = id, group = group, run = run, members = members })
+end
+
+-- Notices --------------------------------------------------------------------
+
+local function noNeeds()
+    return { quests = {}, pickup = {}, items = {}, recipes = {} }
+end
+
+add("notices", "dungeon", function(stage)
+    stage.needs = noNeeds()
+    dungeonSignal(stage, 1, dungeons(stage)[1])
+end)
+
+add("notices", "dungeonNeeded", function(stage)
+    local rows, at = dungeons(stage), clock(stage)
+    local needs = stage.core.groups.needs
+    local chosen
+    for _, dungeon in ipairs(rows) do
+        chosen = chosen or needs:dungeon(dungeon, at).strong and dungeon
+    end
+    stage.message = chosen and L.rehearsalRealNeeds or L.rehearsalSampleNeeds
+    if not chosen then
+        chosen = rows[1]
+        local sample = noNeeds()
+        sample.strong, sample.any = true, true
+        sample.quests[1] = { id = 1, name = texts.quest }
+        local key = addon.GroupNeeds.dungeonKey(stage.core, chosen)
+        local drops = addon.DungeonCatalogue.drops(key) or {}
+        for index = 1, math.min(3, #drops) do
+            sample.items[index] = { id = drops[index] }
+        end
+        stage.needs = sample
+    end
+    dungeonSignal(stage, 1, chosen)
+end)
+
+add("notices", "questHelp", function(stage)
+    local context = stage.core.groups:questContext(clock(stage))
+    local id = context.ids[1]
+    if not id then
+        stage.message = L.rehearsalNoQuest
+        return
+    end
+    local level = stage.core.groups:level() or 60
+    signal(stage, 1, {
+        kind = "help",
+        quests = { id },
+        questNames = { context.names[id] },
+        minimum = level,
+        low = level,
+        high = 100,
+    })
+end)
+
+add("notices", "battleground", function(stage)
+    battlegroundSignal(stage, 1)
+end)
+
+add("notices", "groupSearch", function(stage)
+    stage.needs = noNeeds()
+    local key
+    -- The window sounds only for a search that starts now.
+    stage:after(1, function()
+        key = dungeonSignal(stage, 1, dungeons(stage)[1], { owner = me(stage), roles = 4 })
+    end)
+    for index, roles in ipairs({ 1, 2, 4 }) do
+        stage:after(3 + (index - 1) * 7, function()
+            local guest = stage.guests[index]
+            stage.core.roster.members[guest].level = stage.core.groups:level()
+            stage.core.groups:acceptInterest(key, 1, true, guest)
+            stage.core.groups:acceptInterestRoles(key, 1, roles, guest)
+        end)
+    end
+end)
+
+add("notices", "announcement", function(stage)
+    announce(stage, 1, texts.announcement)
+end)
+
+add("notices", "eventReminder", function(stage)
+    calendarEvent(stage, 1, clock(stage) + 895)
+end)
+
+add("notices", "eventStart", function(stage)
+    calendarEvent(stage, 1, clock(stage) + 3)
+end)
+
+add("notices", "eventChanged", function(stage)
+    local calendar, at = stage.core.calendar, clock(stage)
+    local before = calendarEvent(stage, 1, at + 7200).current
+    local after = {}
+    for key, value in pairs(before) do
+        after[key] = value
+    end
+    after.revision, after.changed, after.start, after.cutoff = 2, at, at + 10800, at + 10800
+    calendar:acceptSnapshot(after, after.owner, at)
+end)
+
+add("notices", "recipeWanted", function(stage)
+    local subject = L.recipeWantedBy:format(guestName(stage, 1), texts.recipe)
+    stage.core:notify("noticeRecipeWanted", false, subject, "prova", "recipeExchange")
+end)
+
+add("notices", "order", function(stage)
+    stage.core:notify("noticeOrder", false, nil, "prova", "crafting")
+end)
+
+add("notices", "raceNew", function(stage)
+    local record, key = race(stage, 1, { start = clock(stage) + 3600, created = clock(stage) })
+    stage.core.competitions:data()[key] = nil
+    record.event.packet = "E"
+    stage.core.competitions:acceptSnapshot(record.event, record.event.owner, clock(stage), "GUILD")
+end)
+
+local function raceWindow(stage)
+    if stage.core.settings.raceHud == false then
+        stage.message = L.rehearsalRaceOff
+    end
+end
+
+add("notices", "race", function(stage)
+    raceWindow(stage)
+    local own, rival, third = me(stage), stage.guests[2], stage.guests[3]
+    local record = race(stage, 1)
+    for _, guid in ipairs({ own, rival, third }) do
+        enrol(record, guid)
+    end
+    for _, step in ipairs({
+        { 6, rival, 60 },
+        { 7, third, 40 },
+        { 9, own, 25 },
+        { 13, own, 30 },
+        { 18, own, 100, 2 },
+        { 24, rival, 110 },
+    }) do
+        stage:after(step[1], function()
+            points(stage, record, step[2], step[3], nil, step[4])
+        end)
+    end
+    -- The clock jumps to the last ten seconds.
+    stage:after(28, function()
+        record.event.start = clock(stage) + 10 - record.event.duration * 60
+    end)
+end)
+
+add("notices", "raceLate", function(stage)
+    raceWindow(stage)
+    local own = me(stage)
+    local record = race(stage, 1, {
+        start = clock(stage) - 3700,
+        matches = 3,
+        scoring = Race.scoring.best,
+    })
+    for index = 1, 3 do
+        enrol(record, stage.guests[index + 1])
+        for match = 1, 3 do
+            points(stage, record, stage.guests[index + 1], 300 + 90 * index + 40 * match, match)
+        end
+    end
+    enrol(record, own)
+    points(stage, record, own, 380, 1)
+    stage:after(8, function()
+        points(stage, record, own, 520, 2)
+    end)
+end)
+
+add("notices", "stageMoved", function(stage)
+    stage.core:notify("noticeTournamentStageMoved", false, texts.stage:format(2), "prova", "tournaments")
+end)
+
+add("notices", "scaglie", function(stage)
+    stage.core:notify("noticeScaglieWon", false, texts.race, "prova", "treasury", nil, nil, 100)
+end)
+
+add("notices", "queue", function(stage)
+    announce(stage, 1, texts.announcement)
+    stage.needs = noNeeds()
+    dungeonSignal(stage, 1, dungeons(stage)[1])
+    calendarEvent(stage, 1, clock(stage) + 895)
+    stage.core:notify("noticeOrder", false, nil, "prova", "crafting")
+end)
+
+add("notices", "combat", function(stage)
+    stage.combat = true
+    stage:after(2, function()
+        announce(stage, 1, texts.announcement)
+    end)
+    stage:after(8, function()
+        stage.combat = nil
+    end)
+end)
+
+add("notices", "suspended", function(stage)
+    stage.suspended = stage.suspended or addon.SuspendedView.new(texts.suspended)
+    stage.suspended:Show()
+    stage.message = L.rehearsalShown.popup
+end)
+
+-- Pages -----------------------------------------------------------------------
+
+local function manyRaces(stage)
+    local at = clock(stage)
+    local record, key = race(stage, 1, {
+        title = texts.fullRace,
+        start = at - 1800,
+    })
+    for index = 1, Race.maximumPlayers - 1 do
+        enrol(record, stage.guests[index])
+        points(stage, record, stage.guests[index], 40 + (index * 37) % 700)
+    end
+    enrol(record, me(stage))
+    points(stage, record, me(stage), 512)
+    for index = 2, 14 do
+        race(stage, index, {
+            title = texts.raceNumber:format(index),
+            start = at + index * 5400,
+            kind = index % 2 == 0 and Race.battleground or 5,
+            zone = index % 2 == 0 and Race.anyBattleground or 1454,
+            rules = { { id = 1, points = 10 } },
+        })
+    end
+    return key
+end
+
+local function tournament(stage)
+    local at, day = clock(stage), 86400
+    local owner = stage.guests[1]
+    local header = {
+        owner = owner,
+        id = identifier(1),
+        revision = 1,
+        first = at - 30 * day,
+        finish = at + 30 * day,
+        title = texts.tournament,
+        stages = {},
+        prizes = { 500, 250, 100 },
+        placement = true,
+    }
+    local record = { header = header, stages = {} }
+    for index = 1, 12 do
+        local scores = {}
+        for guest = 1, 40 do
+            if (guest + index) % 3 > 0 then
+                scores[stage.guests[guest]] = (guest * 31 + index * 17) % 240 + 1
+            end
+        end
+        scores[me(stage)] = 150 + index * 5
+        local id = identifier(index)
+        header.stages[id] = 1
+        record.stages[id] = {
+            owner = owner,
+            id = id,
+            tournament = header.id,
+            revision = 1,
+            start = header.first + index * 2 * day,
+            title = texts.stage:format(index),
+            confirmed = true,
+            scores = scores,
+            double = index == 12 or nil,
+        }
+    end
+    stage.core.competitions.tournaments:data(true)[owner .. ":" .. header.id] = record
+end
+
+local sampleNotices = {
+    { "noticeOrder" },
+    { "noticeRecipeFound", texts.recipe },
+    { "noticeCompetitionResult", texts.race },
+    { "noticeScaglieWon", texts.race, 100 },
+    { "noticeRecipeAvailable", texts.recipe },
+    { "noticeOrderShipped" },
+}
+
+add("scenes", "fullGuild", function(stage)
+    local core, at = stage.core, clock(stage)
+    local key = manyRaces(stage)
+    tournament(stage)
+    local rows = dungeons(stage)
+    for index = 1, 24 do
+        if index % 4 == 0 then
+            battlegroundSignal(stage, index)
+        else
+            local fields = { roles = 2 ^ (index % 3) }
+            local dungeon = dungeonSignal(stage, index, rows[index % #rows + 1], fields)
+            for guest = 30, 29 + index % 5 do
+                core.groups:acceptInterest(dungeon, 1, true, stage.guests[guest])
+            end
+        end
+        calendarEvent(stage, index, at + index * 14400, { title = texts.eventNumber:format(index) })
+        announce(stage, index, texts.announcementLong:format(index), index * 600)
+    end
+    for index = 1, 60 do
+        local sample = sampleNotices[index % #sampleNotices + 1]
+        core:notify(sample[1], true, sample[2], "prova" .. index, nil, nil, nil, sample[3])
+    end
+    for index, entry in ipairs(core.settings.notices[me(stage)] or {}) do
+        entry.at, entry.read = at - (90 - index) * 2700, index < 40 or nil
+    end
+    -- Only the pages matter here, not the notices of what was just added.
+    stage.quiet = true
+    stage.ui.pendingNotices = nil
+    if stage.ui.toast then
+        stage.ui.toast:Hide()
+    end
+    core.settings.raceHud = false
+    stage:openPage("competitions", key)
+end, 63)
+
+add("scenes", "emptyGuild", function(stage)
+    stage:openPage("competitions")
+end)
+
+add("scenes", "lateRace", function(stage)
+    local record, key = race(stage, 1, {
+        owner = me(stage),
+        title = texts.lateRace,
+        start = clock(stage) - 3700,
+        matches = 3,
+        scoring = Race.scoring.best,
+    })
+    for index = 1, 9 do
+        enrol(record, stage.guests[index])
+        for match = 1, index > 5 and index % 3 or 3 do
+            points(stage, record, stage.guests[index], 250 + (index * 83 + match * 57) % 600, match)
+        end
+    end
+    stage:openPage("competitions", key)
+end)
+
+add("scenes", "missingData", function(stage)
+    local members = stage.core.roster.members
+    local record, key = race(stage, 1, {
+        title = texts.missingRace,
+        kind = 1,
+        zone = 1413,
+        start = clock(stage) - 600,
+        rules = { { id = 4294967000, points = 5 } },
+    })
+    for index = 1, 9 do
+        enrol(record, stage.guests[index + 1])
+        points(stage, record, stage.guests[index + 1], index * 5, nil, 4294967000)
+    end
+    enrol(record, me(stage))
+    for index = 2, 4 do
+        members[stage.guests[index]] = nil
+    end
+    for index = 5, 7 do
+        local member = members[stage.guests[index]]
+        member.level, member.classID, member.className = nil, nil, nil
+        member.presence = "memberStatusUnknown"
+    end
+    stage:openPage("competitions", key)
+end)

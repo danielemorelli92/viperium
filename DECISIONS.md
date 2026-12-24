@@ -903,3 +903,11 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Earlier versions** get a cancellation for races and calendar events. They do not know tournament deletions or the edits of a tournament by others, and keep showing the old state until they update.
 - The banner of a tournament keeps one action at most; more go in a row under it, or beside the back link in a low window, so the cup is never covered.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## In-game rehearsals (owner, 2026-12-24)
+
+- Owner: a section to test notices in the game alone, such as a dungeon for the own level or a new announcement, and any other state that is useful to see.
+- It is the tab Prove of Diagnostica, so in published versions, trials included, only the administrator's character sees it.
+- A rehearsal never sends and never saves. It uses an invented guild and not the real members, so nobody can take a score or a request for a true one.
+- It follows the player's notice options. A notice that the options turn off does not appear, and the strip says so.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
