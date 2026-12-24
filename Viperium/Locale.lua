@@ -3471,6 +3471,7 @@ addon.L = {
         mailbox = "Posta %d",
         missing = "Mancano %d su %d",
         gather = "Raccogli: %s",
+        convertRefused = "Non convertire %d × %s in %d × %s: vendendoli e comprando spendi meno.",
         auction = "Compra all’asta: circa %s",
         auctionUnread = "Compra all’asta: prezzo non ancora letto",
     },
@@ -3553,6 +3554,8 @@ addon.L = {
     priceOld = "più di 21 giorni fa",
     priceCheapestThis = "È la ricetta più economica tra quelle che conosci: circa %s a punto.",
     priceChosen = "Scelta perché costa meno: circa %s a punto. %s, la ricetta della guida, costa circa %s.",
+    priceChosenFloor = "Scelta perché costa meno: circa %s a punto. %s, la ricetta della guida, costa almeno %s.",
+    priceChosenDone = "Scelta perché è la più economica: circa %s a punto. %s, la ricetta della guida, non fa più salire la professione.",
     priceGuide = "Circa %s a punto.",
     priceGuideUnknown = "Manca il prezzo di qualche materiale di %s: non posso confrontarla. Tra quelle che conosci la più economica è %s, circa %s a punto.",
     -- A suspended client hears that its version is accepted again (3.1).

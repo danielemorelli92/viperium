@@ -136,6 +136,48 @@ local patterns = {
     [19215] = 22000, -- Wisdom of the Timbermaw
 }
 
+-- Supplies every trade merchant sells without a limit, in copper for one
+-- unit and without any reputation discount. Read on 24 December 2026 from
+--   https://wowcalc.net/en/forever/wiki/vendors/thunder-bluff
+--   https://wowcalc.net/en/forever/wiki/vendors/ironforge
+--   https://www.wow-professions.com/forever/npc/lardan (item IDs)
+-- Silken Thread is 4 silver 50 copper in game with the 10% discount.
+-- A price seen at a merchant replaces these (AuctionPrices.vendor).
+local supplies = {
+    [2320] = 10, -- Coarse Thread
+    [2321] = 100, -- Fine Thread
+    [4291] = 500, -- Silken Thread
+    [8343] = 2000, -- Heavy Silken Thread
+    [14341] = 5000, -- Rune Thread
+    [4289] = 50, -- Salt
+    [2324] = 25, -- Bleach
+    [2325] = 1000, -- Black Dye
+    [2604] = 50, -- Red Dye
+    [2605] = 100, -- Green Dye
+    [4340] = 350, -- Gray Dye
+    [4341] = 500, -- Yellow Dye
+    [4342] = 2500, -- Purple Dye
+    [6260] = 50, -- Blue Dye
+    [6261] = 1000, -- Orange Dye
+    [10290] = 2500, -- Pink Dye
+    [2880] = 100, -- Weak Flux
+    [3466] = 2000, -- Strong Flux
+    [3857] = 500, -- Coal
+    [4399] = 200, -- Wooden Stock
+    [4400] = 2000, -- Heavy Stock
+    [3371] = 4, -- Empty Vial
+    [3372] = 40, -- Leaded Vial
+    [8925] = 500, -- Crystal Vial
+    [18256] = 6000, -- Imbued Vial
+    [2678] = 2, -- Mild Spices
+    [2692] = 40, -- Hot Spices
+    [3713] = 160, -- Soothing Spices
+    [159] = 5, -- Refreshing Spring Water
+    [4470] = 38, -- Simple Wood
+    [11291] = 4500, -- Star Wood
+    [6217] = 124, -- Copper Rod
+}
+
 -- Rank training of a crafting profession, by the cap it unlocks.
 local ranks = { [150] = 500, [225] = 5000, [300] = 50000 }
 -- The client lists a rank as "Artisan Leatherworking", in English also in
@@ -156,6 +198,10 @@ end
 
 function Costs.pattern(item)
     return patterns[item]
+end
+
+function Costs.supply(item)
+    return supplies[item]
 end
 
 function Costs.rank(skill, cap)

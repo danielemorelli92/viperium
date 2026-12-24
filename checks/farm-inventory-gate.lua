@@ -1683,7 +1683,8 @@ core.activities.professionRecipes[165] = {rank = 30, maximum = 75,
 wardrobe[0] = {{itemID = 2934, stackCount = 35}, {itemID = 2318, stackCount = 2}}
 core.private:dirty("bags")
 tick()
-assert(farm.action.label.text:find("Raccogli 12 × Light Leather", 1, true))
+assert(farm.action.label.text:find("Converti 33 × Ruined Leather Scraps in 11 × Light Leather", 1, true),
+    farm.action.label.text)
 wardrobe[0][1].stackCount = 36
 core.private:dirty("bags")
 tick()

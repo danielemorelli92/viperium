@@ -271,8 +271,11 @@ test("merchant prices count only for unlimited stock paid in money", function()
     })
     prices:merchant()
     equal(prices:vendor(3371), 20)
-    equal(prices:vendor(3372), nil)
-    equal(prices:vendor(8925), nil)
+    -- Limited stock or another currency: the documented price stays.
+    equal(prices:store().vendors[3372], nil)
+    equal(prices:vendor(3372), 40)
+    equal(prices:store().vendors[8925], nil)
+    equal(prices:vendor(8925), 500)
     equal(prices:vendor(999999), nil)
     equal(prices:pattern(15725), 12000)
     equal(prices:vendor(15725), nil)
@@ -332,7 +335,7 @@ test("the cheapest recipe weighs colour, owned materials and full prices", funct
     equal(best.recipe.id, 10)
     equal(best.cost, 100)
     equal(best.compared, 2)
-    equal(best.costs[11], 128)
+    equal(best.costs[11], 120)
     owned[2] = 8
     equal(prices:cheapest(capture, stock).recipe.id, 11)
     equal(prices:cheapest({ recipes = { capture.recipes[3] } }, stock), nil)
@@ -372,8 +375,8 @@ local function none()
     return 0
 end
 
-test("one recipe is recommended: the guide's, or a learned one that costs clearly less", function()
-    local Choice, L = addon.ProfessionChoice, addon.L
+test("one recipe is recommended: the guide's, or a learned one that costs less", function()
+    local Choice = addon.ProfessionChoice
     local prices = fixture()
     local skill = { id = 165, name = "Conciatura", rank = 205, maximum = 225 }
     local capture, pants = leather()
@@ -396,14 +399,17 @@ test("one recipe is recommended: the guide's, or a learned one that costs clearl
     -- A reading of another rank no longer counts.
     capture.rank = 204
     equal(Choice.leatherworking(prices, skill, "Horde", capture, none).recipe.id, 10548)
-    -- A small saving does not move the advice, and the page names no rival.
+    -- Any saving counts; at the same cost the guide keeps its place.
     capture.rank = 205
     capture.recipes[2] = pants
     capture.recipes[1].materials[1].quantity, capture.recipes[1].materials[2].quantity = 14, 3
     capture.recipes[1].difficulty = "optimal"
+    equal(Choice.leatherworking(prices, skill, "Horde", capture, none).recipe.id, 10507)
+    capture.recipes[1].materials[2].quantity = 4
     route, choice = Choice.leatherworking(prices, skill, "Horde", capture, none)
     equal(route.recipe.id, 10548)
-    equal(Choice.line(prices, choice), L.priceGuide:format(prices:money(choice.guideCost)))
+    -- The page names no rival when the guide's recipe is the choice.
+    assert(not Choice.line(prices, choice):find("Scelta", 1, true))
 end)
 
 -- The owner's character: Leatherworking 205, level 50, with a bag count of
@@ -504,4 +510,229 @@ test("the guided batch plans the chosen recipe in short lots", function()
     equal(current.materials[1].total, 25)
     equal(current.materials[1].inBags, 18)
     equal(coverage.bands[1].recipe.id, 10548)
+end)
+
+local function known(id, colour, materials, gates, requirements)
+    local slots = {}
+    for index, entry in ipairs(materials) do
+        slots[index] = { quantity = entry[2], options = { { id = entry[1] } } }
+    end
+    return {
+        id = id,
+        name = "R" .. id,
+        difficulty = colour,
+        skillUpConfirmed = true,
+        gates = gates or "clear",
+        requirementObservation = requirements and { listKnown = true, values = requirements },
+        materials = slots,
+    }
+end
+
+test("supplies cost what a merchant asks, also before the first visit", function()
+    local prices = fixture()
+    prices:store().items[4291] = { p = 3000, q = 5, t = NOW }
+    equal(prices:unit(4291).price, 500)
+    equal(prices:unit(4291).source, "vendor")
+    prices:store().vendors[4291] = 450
+    equal(prices:unit(4291).price, 450)
+end)
+
+test("professions that work at an anvil are compared too, a missing tool is not", function()
+    local prices = fixture()
+    prices:store().items = {
+        [2840] = { p = 10, q = 99, t = NOW },
+        [2841] = { p = 100, q = 99, t = NOW },
+    }
+    local anvil = { { category = 0, name = "Anvil", met = false } }
+    local skill = { id = 164, name = "Blacksmithing", rank = 80, maximum = 150 }
+    local step = addon.ProfessionRoutes.step(skill, "Horde")
+    equal(step.recipe.id, 2668)
+    local capture =
+        { rank = 80, maximum = 150, recipes = { known(11, "medium", { { 2840, 6 } }, "gated", anvil) } }
+    local route = addon.ProfessionChoice.routeStep(prices, skill, step, capture, none)
+    equal(route.recipe.id, 11)
+    capture.recipes[1].requirementObservation.values[1] = { category = 1, name = "Hammer", met = false }
+    equal(addon.ProfessionChoice.routeStep(prices, skill, step, capture, none).recipe.id, 2668)
+end)
+
+test("every recipe counts, owned materials once, and what costs less to make is made", function()
+    local prices = fixture()
+    prices:store().items = {
+        [1] = { p = 100, q = 9, t = NOW },
+        [2] = { p = 10, q = 9, t = NOW },
+        [3] = { p = 50, q = 9, t = NOW },
+    }
+    local recipes = {}
+    for id = 1, 70 do
+        recipes[id] = known(100 + id, "optimal", { { 1, 2 } })
+    end
+    recipes[71] = known(171, "optimal", { { 1, 1 } })
+    equal(prices:cheapest({ recipes = recipes }, none).recipe.id, 171)
+    -- Item 4 has no price: three of item 2 make it.
+    local makes = { [4] = { quantity = 1, materials = { { 2, 3 } } } }
+    recipes = { known(1, "optimal", { { 3, 1 } }), known(2, "optimal", { { 4, 1 } }) }
+    equal(prices:cheapest({ recipes = recipes }, none).recipe.id, 1)
+    local best = prices:cheapest({ recipes = recipes }, none, { makes = makes })
+    equal(best.recipe.id, 2)
+    equal(best.cost, 30)
+    -- Five owned units cover five of the ten needed by the two slots.
+    local total = prices:spend({ { 1, 1 }, { 1, 1 } }, 5, function()
+        return 5
+    end)
+    equal(total, 500)
+    -- A loop between two recipes ends.
+    makes = {
+        [5] = { quantity = 1, materials = { { 6, 1 } } },
+        [6] = { quantity = 1, materials = { { 5, 1 } } },
+    }
+    local _, priced = prices:spend({ { 5, 1 } }, 1, none, makes)
+    equal(priced, false)
+end)
+
+test("the guide's recipe steps aside when it is grey or surely dearer", function()
+    local prices = fixture()
+    local Choice = addon.ProfessionChoice
+    prices:store().items = { [1] = { p = 100, q = 9, t = NOW }, [2] = { p = 300, q = 9, t = NOW } }
+    local skill = { id = 165, rank = 205, maximum = 225 }
+    local capture = { rank = 205, maximum = 225, recipes = { known(11, "optimal", { { 1, 1 } }) } }
+    local guide = { id = 10, name = "Guide", materials = { { 2, 1 }, { 999, 1 } } }
+    local choice = Choice.compare(prices, skill, capture, guide, none)
+    equal(choice.recipe.id, 11)
+    equal(choice.guideCost, nil)
+    assert(Choice.line(prices, choice):find("almeno", 1, true))
+    guide.materials[1][1] = 1
+    equal(Choice.compare(prices, skill, capture, guide, none).recipe, nil)
+    prices.core.profiles = {
+        localProfile = function()
+            return { recipes = { [165] = { values = { [10] = { name = "Guide" } } } } }
+        end,
+    }
+    choice = Choice.compare(prices, skill, capture, guide, none)
+    equal(choice.recipe.id, 11)
+    assert(Choice.line(prices, choice):find("non fa più salire", 1, true))
+end)
+
+test("materials in the bank are not bought again", function()
+    local prices = fixture({
+        GetItemCount = function(id, bank)
+            return bank and id == 2 and 50 or 0
+        end,
+    })
+    prices:store().items = { [1] = { p = 100, q = 9, t = NOW }, [2] = { p = 300, q = 9, t = NOW } }
+    local capture = {
+        rank = 205,
+        maximum = 225,
+        recipes = { known(11, "optimal", { { 1, 1 } }), known(12, "optimal", { { 2, 1 } }) },
+    }
+    local choice = addon.ProfessionChoice.compare(
+        prices,
+        { id = 165, rank = 205, maximum = 225 },
+        capture,
+        { id = 11, name = "R11" },
+        none
+    )
+    equal(choice.recipe.id, 12)
+    equal(choice.cost, 0)
+end)
+
+-- The owner's screenshots: Leatherworking 210, 21 Thick Leather of 210, 99
+-- Heavy Leather, six of which make one Thick Leather.
+local function pantsBatch(prices, bags, recipes)
+    local function saved(item, materials)
+        return {
+            name = "R" .. item,
+            output = {
+                item = item,
+                minimum = 1,
+                maximum = 1,
+                materials = known(1, "easy", materials).materials,
+            },
+        }
+    end
+    local values = { [20650] = saved(4304, { { 4234, 6 } }) }
+    for id, entry in pairs(recipes or {}) do
+        values[id] = saved(entry[1], entry[2])
+    end
+    prices.core.profiles = {
+        localProfile = function()
+            return { recipes = { [165] = { values = values } } }
+        end,
+    }
+    local slots = {}
+    for id, count in pairs(bags) do
+        slots[#slots + 1] = { id = id, count = count }
+    end
+    local skill = { id = 165, rank = 210, maximum = 300 }
+    local pants = known(10548, "optimal", { { 4304, 14 }, { 4291, 4 } })
+    local coverage = addon.FarmLeatherworkingSlice.coverage(skill, "Horde", 50, {
+        capture = { rank = 210, maximum = 300, recipes = { pants } },
+        record = {
+            farmInventory = {
+                bags = { complete = true, observedAt = NOW, containers = { [0] = { slots = slots } } },
+            },
+        },
+        conversion = addon.ProfessionChoice.conversion(prices, 165),
+    })
+    local entry = coverage.current.materials[1]
+    equal(entry.id, 4304)
+    equal(entry.total, 210)
+    local converts = {}
+    for _, action in ipairs(entry.actions) do
+        if action.kind == "convert" then
+            converts[#converts + 1] = action
+        end
+    end
+    return entry, converts, coverage.current
+end
+
+test("owned leather is converted for the batch when that saves money", function()
+    local prices = fixture()
+    local items = { [4304] = { p = 493, q = 900, t = NOW }, [4234] = { p = 80, q = 900, t = NOW } }
+    prices:store().items = items
+    local entry, converts, current = pantsBatch(prices, { [4304] = 21, [4234] = 99 })
+    equal(#converts, 1)
+    equal(converts[1].quantity, 16)
+    equal(converts[1].consumed, 96)
+    equal(converts[1].input, 4234)
+    equal(entry.missing, 173)
+    equal(addon.RewardRecipeMaterialsView.currentAction(current).kind, "convert")
+    -- Six Heavy Leather sold for more than a Thick Leather costs.
+    items[4234].p = 100
+    entry, converts = pantsBatch(prices, { [4304] = 21, [4234] = 99 })
+    equal(#converts, 0)
+    equal(entry.missing, 189)
+    equal(entry.refused.quantity, 16)
+    -- Without a price nothing can be refused.
+    items[4234] = nil
+    entry, converts = pantsBatch(prices, { [4304] = 21, [4234] = 99 })
+    equal(#converts, 1)
+    equal(entry.missing, 173)
+end)
+
+test("conversions go through several steps and spare what later steps need", function()
+    local prices = fixture()
+    prices:store().items = {
+        [4304] = { p = 1000, q = 900, t = NOW },
+        [4234] = { p = 100, q = 900, t = NOW },
+        [2319] = { p = 10, q = 900, t = NOW },
+    }
+    local medium = { [20649] = { 4234, { { 2319, 5 } } } }
+    -- 10 Heavy + 14 from 70 Medium = 24, so 4 Thick; no Medium beyond that.
+    local entry, converts = pantsBatch(prices, { [4304] = 21, [4234] = 10, [2319] = 74 }, medium)
+    equal(#converts, 2)
+    equal(converts[1].item, 4234)
+    equal(converts[1].quantity, 14)
+    equal(converts[1].consumed, 70)
+    equal(converts[2].item, 4304)
+    equal(converts[2].quantity, 4)
+    equal(entry.missing, 185)
+    -- Rugged Leather belongs to the next steps of the guide.
+    prices:store().items[8170] = { p = 1, q = 900, t = NOW }
+    entry, converts = pantsBatch(
+        prices,
+        { [4304] = 21, [8170] = 60 },
+        { [20650] = { 4304, { { 8170, 1 } } } }
+    )
+    equal(#converts, 0)
+    equal(entry.missing, 189)
 end)

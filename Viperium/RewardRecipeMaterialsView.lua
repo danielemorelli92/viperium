@@ -1964,6 +1964,22 @@ local function farmingArea(platform, zone)
     return zone.areaKey and ("%s, %s"):format(L[zone.areaKey], name) or name
 end
 
+-- "Converti 96 × Heavy Leather in 16 × Thick Leather", or another sentence
+-- with the same four values.
+local function convertText(platform, action, format)
+    local inputs = {}
+    for index, input in ipairs(action.inputs) do
+        local name = itemLabel(platform, input.id)
+        inputs[index] = index == 1 and name or ("%d × %s"):format(input.quantity, name)
+    end
+    return format:format(
+        action.consumed,
+        table.concat(inputs, " + "),
+        action.quantity,
+        itemLabel(platform, action.item)
+    )
+end
+
 local function farmingAction(action, platform, name)
     if action.kind == "withdraw" then
         return L.farmWithdrawAction:format(
@@ -1972,9 +1988,7 @@ local function farmingAction(action, platform, name)
             action.source == "bank" and L.farmBank or L.farmMailbox
         )
     elseif action.kind == "convert" then
-        local input = action.input
-        local ingredient = itemLabel(platform, input)
-        return L.farmConvertAction:format(action.consumed, ingredient, action.quantity, name)
+        return convertText(platform, action, L.farmConvertAction)
     elseif action.kind == "gather" then
         local area = action.zone and farmingArea(platform, action.zone)
             or destinationName(platform, action.map)
@@ -2554,9 +2568,11 @@ local function fillStepLines(view, card, entries)
 end
 
 -- The kind of step a material belongs to, by its planned actions and the
--- chosen Raccogli/Asta source. With `reserves`, the stop at the bank or mail
--- it also needs: a material can have both.
-local function materialStep(view, material, switchable, reserves)
+-- chosen Raccogli/Asta source. A material can have one for each `stage`: the
+-- stop at the bank or mail ("reserves"), the conversion of what is in the bags
+-- ("convert") and what is still missing after them ("missing").
+local function materialStep(view, material, switchable, stage)
+    local reserves = stage == "reserves"
     local kinds = {}
     for _, action in ipairs(material.actions or {}) do
         -- The first stop wins: bank before mail.
@@ -2569,9 +2585,8 @@ local function materialStep(view, material, switchable, reserves)
             return "verify_reserve", kinds.verify_reserve
         end
         return nil
-    end
-    if kinds.convert then
-        return "convert", kinds.convert
+    elseif stage == "convert" then
+        return kinds.convert and "convert", kinds.convert
     end
     if (material.uncovered or 0) <= 0 then
         return nil
@@ -2591,7 +2606,7 @@ end
 
 local stepOrder = { "withdraw", "verify_reserve", "convert", "gather", "purchase", "craft" }
 -- While something is to be procured, the stocks are a stop on the way.
-local procureOrder = { "gather", "purchase", "withdraw", "verify_reserve", "convert", "craft" }
+local procureOrder = { "convert", "gather", "purchase", "withdraw", "verify_reserve", "craft" }
 
 -- The path below the current step: the remaining groups of the batch, in
 -- order, then the craft. The current step card gets its kind, place and
@@ -2600,8 +2615,8 @@ function View:presentFarmSteps(farm, current, activeKind, observed, skill, recip
     local platform = self.core.platform
     local groups = {}
     for _, material in ipairs(current and current.materials or {}) do
-        for _, reserves in ipairs({ true, false }) do
-            local kind, action = materialStep(self, material, switchable or {}, reserves)
+        for _, stage in ipairs({ "reserves", "convert", "missing" }) do
+            local kind, action = materialStep(self, material, switchable or {}, stage)
             if kind then
                 groups[kind] = groups[kind] or {}
                 local source
@@ -2804,6 +2819,9 @@ function View:materialFacts(need)
         local unit = prices and prices:unit(need.id)
         lines[#lines + 1] = unit and labels.auction:format(prices:money(unit.price * need.quantity))
             or labels.auctionUnread
+    end
+    if need.refused then
+        lines[#lines + 1] = convertText(platform, need.refused, labels.convertRefused)
     end
     return table.concat(lines, "\n")
 end
@@ -3147,6 +3165,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
         return bagCount(self.core.platform, id)
     end)
     observed.route = route
+    observed.conversion = Choice.conversion(self.core.prices, skill.id)
     local coverage = addon.FarmLeatherworkingSlice.coverage(skill, faction, level, observed)
     self:presentFarmingRoute(farm, coverage, skill, faction)
     local platform, current, nextAction = self.core.platform, coverage.current, coverage.nextAction
@@ -3300,7 +3319,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                 }
                 for _, row in ipairs(current.materials) do
                     for _, action in ipairs(row.id == reagent and row.actions or {}) do
-                        need.reserves = row.reserves
+                        need.reserves, need.refused = row.reserves, row.refused
                         if action.kind == "gather" then
                             need.gather = action
                         elseif action.kind == "purchase" and action.source == "auction" then

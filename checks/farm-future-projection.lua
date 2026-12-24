@@ -69,8 +69,12 @@ assert(stock[1].count == 190 and stock[2].count == 63)
 stock[1].count = 40
 local supply = run(false, true)
 local planned = supply.supplyProjection.steps[1]
-assert(planned.materials[1].fromBags == 0 and planned.materials[1].fromConversion == 10
-    and planned.materials[1].missing == 130 and planned.conversion.consumed == 60)
+-- The current batch lacks 20: it takes the spare Thick Leather first.
+local partial = supply.current.materials[1]
+assert(supply.current.status == "needs_materials" and partial.missing == 10)
+assert(partial.actions[2].kind == "convert" and partial.actions[2].quantity == 10)
+assert(planned.materials[1].fromBags == 0 and not planned.materials[1].fromConversion
+    and planned.materials[1].missing == 140 and not planned.conversion)
 skill.rank = 275
 stock[1].count = 130
 local reached = run(false).current

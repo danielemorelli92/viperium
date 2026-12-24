@@ -66,6 +66,7 @@ local function leatherworking(core, input)
         withdrawal = type(private.farmWithdrawal) == "function" and private:farmWithdrawal(record) or nil,
         localMap = core.farmLocalMap,
         level = input.level,
+        conversion = addon.ProfessionChoice.conversion(core.prices, input.skill.id),
         route = addon.ProfessionChoice.leatherworking(
             core.prices,
             input.skill,

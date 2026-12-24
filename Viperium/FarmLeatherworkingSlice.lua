@@ -459,7 +459,111 @@ local function ruggedConversion(capture)
         and matchesMaterials(recipe.materials, { { THICK_LEATHER, THICK_PER_RUGGED } })
 end
 
-local function routeBatch(skill, capture, record, route, faction, skinning, level, observation, localMap)
+-- The conversions the reading confirms as neutral, as { [item] = { quantity,
+-- materials } }. `makes` adds what the saved recipes make (AuctionPrices.makes).
+local function conversionsFor(capture, makes)
+    local result = addon.copy(makes or {})
+    -- Light Leather #2881 is already catalogued as three scraps per craft.
+    -- Require a current, neutral schematic and a verified single-item yield.
+    local light = capture.recipes and capture.recipes.lightConversion
+    if
+        light
+        and light.id == 2881
+        and light.conversionOnly == true
+        and light.item == LIGHT_LEATHER
+        and light.outputMinimum == 1
+        and light.outputMaximum == 1
+        and matchesMaterials(light.materials, { { SCRAPS, 3 } })
+    then
+        result[LIGHT_LEATHER] = { quantity = 1, materials = { { SCRAPS, 3 } } }
+    end
+    if ruggedConversion(capture) then
+        result[RUGGED_LEATHER] = { quantity = 1, materials = { { THICK_LEATHER, THICK_PER_RUGGED } } }
+    end
+    return result
+end
+
+-- What the guide's later steps take, at least one craft for each point.
+local function laterNeeds(skill, faction, current)
+    local needs = {}
+    local routeSkill = { id = skill.id, rank = skill.rank, maximum = skill.maximum }
+    for index = (current or 300) + 1, 300 do
+        local band = addon.RewardRecipeMaterials.leatherworkingRoute(routeSkill, faction, index)
+        if not band then
+            break
+        end
+        for _, row in ipairs(band.materials or verifiedReagents[band.recipe.id] or {}) do
+            needs[row[1]] = (needs[row[1]] or 0) + row[2] * (band.target - band.minimum)
+        end
+    end
+    return needs
+end
+
+-- Up to `wanted` units of an item from what `free(id)` says is spare in the
+-- bags, through other conversions too. Appends the convert actions in the
+-- order to do them, takes the materials with `use(id, count)` and returns the
+-- units made. `worth(id, make)` refuses a conversion that wastes money.
+local function convert(id, wanted, makes, free, use, worth, actions, depth)
+    -- What can be had of an item: spare units plus what can be made of them.
+    local function potential(item, left)
+        local count, make = free(item), left > 0 and makes[item]
+        if not make or #make.materials ~= 1 or not worth(item, make) then
+            return count
+        end
+        local input = make.materials[1]
+        return count + math.floor(potential(input[1], left - 1) / input[2]) * make.quantity
+    end
+    local make = makes[id]
+    if not make or wanted <= 0 or not worth(id, make) then
+        return 0
+    end
+    local crafts = math.ceil(wanted / make.quantity)
+    -- Only a conversion of one material goes through others: with more, two
+    -- chains could count the same units.
+    local deeper = #make.materials == 1 and depth or 0
+    for _, row in ipairs(make.materials) do
+        crafts = math.min(crafts, math.floor(potential(row[1], deeper) / row[2]))
+    end
+    if crafts < 1 then
+        return 0
+    end
+    local inputs = {}
+    for index, row in ipairs(make.materials) do
+        local need = row[2] * crafts
+        local short = need - free(row[1])
+        if short > 0 then
+            use(row[1], -convert(row[1], short, makes, free, use, worth, actions, deeper - 1))
+        end
+        use(row[1], need)
+        inputs[index] = { id = row[1], quantity = need }
+    end
+    actions[#actions + 1] = {
+        kind = "convert",
+        item = id,
+        quantity = crafts * make.quantity,
+        consumed = inputs[1].quantity,
+        input = inputs[1].id,
+        inputs = inputs,
+    }
+    return crafts * make.quantity
+end
+
+local function always()
+    return true
+end
+
+local function routeBatch(
+    skill,
+    capture,
+    record,
+    route,
+    faction,
+    skinning,
+    level,
+    observation,
+    localMap,
+    conversion
+)
     local result = { scope = "slice", status = "outside_slice" }
     if skill.rank == skill.maximum then
         result.status = "at_cap"
@@ -522,34 +626,27 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
     local reserve = observation
         and not pending[observation.source]
         and observedReserve(inventory, observation)
-    -- Light Leather #2881 is already catalogued as three scraps per craft.
-    -- Require a current, neutral schematic and a verified single-item yield.
-    local converter = capture.recipes and capture.recipes.lightConversion
-    local conversions = {}
-    if
-        converter
-        and converter.id == 2881
-        and converter.conversionOnly == true
-        and converter.item == LIGHT_LEATHER
-        and converter.outputMinimum == 1
-        and converter.outputMaximum == 1
-        and matchesMaterials(converter.materials, { { SCRAPS, 3 } })
-    then
-        conversions[LIGHT_LEATHER] = { input = SCRAPS, cost = 3 }
-    end
-    if ruggedConversion(capture) then
-        conversions[RUGGED_LEATHER] = { input = THICK_LEATHER, cost = THICK_PER_RUGGED }
-    end
-    for _, conversion in pairs(conversions) do
-        conversion.available = materialInBags(inventory.bags, conversion.input)
-        for _, material in ipairs(expected) do
-            if conversion.available and material[1] == conversion.input then
-                conversion.available = conversion.available - material[2] * count
+    -- Spare units of an item: neither this batch nor a later step takes them.
+    local makes = conversionsFor(capture, conversion and conversion.makes)
+    local worth = conversion and conversion.worth or always
+    local spare, later = {}, laterNeeds(skill, faction, route.current)
+    local function free(id)
+        if spare[id] == nil then
+            local units = (materialInBags(inventory.bags, id) or 0) - (later[id] or 0)
+            for _, material in ipairs(expected) do
+                if material[1] == id then
+                    units = units - material[2] * count
+                end
             end
+            spare[id] = math.max(0, units)
         end
+        return spare[id]
+    end
+    local function use(id, quantity)
+        spare[id] = free(id) - quantity
     end
     local rows, shortages = {}, {}
-    local verify, withdraw, convert = false, false, false
+    local verify, withdraw, converted = false, false, false
     for _, material in ipairs(expected) do
         local id, total = material[1], material[2] * count
         local inBags, locations = materialInBags(inventory.bags, id)
@@ -605,20 +702,28 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
                 end
             end
         end
-        -- Only offer conversion when it can cover the entire remaining deficit.
-        -- Credit production only after an actual bag read.
-        local conversion = conversions[id]
-        if
-            remaining > 0
-            and conversion
-            and conversion.available
-            and conversion.available >= remaining * conversion.cost
-        then
-            local consumed = remaining * conversion.cost
-            actions[#actions + 1] =
-                { kind = "convert", quantity = remaining, consumed = consumed, input = conversion.input }
-            conversion.available = conversion.available - consumed
-            remaining, convert = 0, true
+        -- What the bags can be turned into, also when it covers only a part.
+        -- Production counts only after an actual bag read. An unread bank or
+        -- mailbox may hold the item itself: it is opened first.
+        if remaining > 0 and not unread and makes[id] then
+            local made = convert(id, remaining, makes, free, use, worth, actions, 3)
+            if made > 0 then
+                remaining, converted = math.max(0, remaining - made), true
+            elseif not worth(id, makes[id]) then
+                -- Possible, but dearer than buying: the view says so.
+                local refused = {}
+                local possible = convert(
+                    id,
+                    remaining,
+                    { [id] = makes[id] },
+                    free,
+                    function() end,
+                    always,
+                    refused,
+                    0
+                )
+                row.refused = possible > 0 and refused[1] or nil
+            end
         end
         if remaining > 0 then
             row.uncovered = remaining
@@ -711,8 +816,8 @@ local function routeBatch(skill, capture, record, route, faction, skinning, leve
 
     result.status = withdraw and "withdraw"
         or verify and not next(shortages) and "verify_reserves"
-        or convert and "convert"
         or next(shortages) and "needs_materials"
+        or converted and "convert"
         or "covered"
     result.from, result.target, result.craftCount = skill.rank, target, count
     result.skillGainGuaranteed, result.recipe, result.materials = evidence == "exact", route.recipe.id, rows
@@ -738,7 +843,8 @@ function Adapter.plan(
     observation,
     previous,
     localMap,
-    route
+    route,
+    conversion
 )
     route = route or addon.RewardRecipeMaterials.leatherworkingRoute(skill, faction)
     if not route or skill.rank == 300 then
@@ -754,7 +860,18 @@ function Adapter.plan(
             return { scope = "slice", status = "await_craft_observation" }
         end
     end
-    return routeBatch(skill, capture, record, route, faction, skinning, level, observation, localMap)
+    return routeBatch(
+        skill,
+        capture,
+        record,
+        route,
+        faction,
+        skinning,
+        level,
+        observation,
+        localMap,
+        conversion
+    )
 end
 
 local function futureProjection(bands, current, observed, forSupply)
@@ -780,10 +897,10 @@ local function futureProjection(bands, current, observed, forSupply)
         end
         for _, row in ipairs(current.materials) do
             for _, action in ipairs(row.actions) do
-                if action.kind == "convert" then
-                    local input = action.input
-                    remaining[input] =
-                        math.max(0, (remaining[input] or materialInBags(bags, input)) - action.consumed)
+                for _, input in ipairs(action.kind == "convert" and action.inputs or {}) do
+                    local id = input.id
+                    remaining[id] =
+                        math.max(0, (remaining[id] or materialInBags(bags, id) or 0) - input.quantity)
                 end
             end
         end
@@ -1063,7 +1180,8 @@ function Adapter.coverage(skill, faction, level, observed)
             observed.withdrawal,
             observed.previous,
             observed.localMap,
-            observed.route
+            observed.route,
+            observed.conversion
         )
         if observed.project then
             result.projection = futureProjection(result.bands, result.current, observed)

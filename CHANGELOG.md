@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Progressione › Professioni, Home and Guidami: the recommended recipe is now the one that costs least for each point. It used to be wrong in several cases:
+  - Blacksmithing and every other recipe that needs an anvil or a forge were never compared. The guide's recipe was always shown.
+  - A learned recipe up to 10% cheaper than the guide's was ignored. A yellow recipe was counted about 7% dearer than it is.
+  - Threads, dyes, salt, vials and fluxes had no price, or the auction price, until you visited a merchant. The merchants' prices are now known from the start.
+  - Materials in the bank were counted as still to buy. Materials you can make yourself (cured hides, bolts, stronger leather) are now priced at what they cost to make when that is less.
+  - A guide recipe that no longer gives points is replaced by the cheapest one that does.
+- Guidami, Leatherworking: proposes to convert what you have in the bags into the missing material (99 Heavy Leather into 16 Thick Leather), also in several steps and also when it covers only a part. Not when selling the leather and buying the result costs less, which the step then says, and not with leather that later steps of the guide need.
 - The window no longer opens on its own at the first login after an update. The news of the version show the next time you open it; "Mostra le novità dopo un aggiornamento" still turns them off.
 - App for PC: a package for the Microsoft Store, without the Windows warning. It replaces the app downloaded from GitHub and takes its settings. There "Chi è su Discord" starts off.
 - App for PC: the section "Per gli ufficiali" is hidden for now. Events are no longer posted on Discord and answers are no longer read there, also for who had turned them on.

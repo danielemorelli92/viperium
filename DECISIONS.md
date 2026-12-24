@@ -922,3 +922,17 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Proposed listing: free, reachable with the direct link only, because the addon serves one guild.
 - A Mac version is only a possibility for now: not started.
 - Owner: the section "Per gli ufficiali" of the app is hidden from everybody for now, in both copies. The code stays behind `OFFICERS` in `desktop/core/src/features/mod.rs`. Choices already made are forgotten, so posting on Discord cannot come back by itself. When the section returns, put its lines back in `docs/APP.md`, `docs/PRIVACY.md` and `desktop/store/SCHEDA.md`.
+
+## Cheapest recipe and conversions (owner request, 2026-12-24)
+
+- Owner: the crafting guide sometimes recommends pieces that are not the cheapest among those that still give points, and it does not propose converting owned materials when that pays (Leatherworking 210: 21 of 210 Thick Leather, 99 Heavy Leather, six for one).
+- **Supersedes the 90% margin** of "One recommended recipe": any lower cost per point wins, a tie keeps the guide's recipe, and a tie between learned ones takes the one whose materials are worth less. Materials already owned are free, which is what keeps the advice steady after a purchase.
+- **Expected crafts** are not rounded up any more (7.5 for five yellow points, not 8). An orange recipe with a documented yellow rank counts as yellow from there. The 1 / 1.5 / 4 crafts for a point stay estimates.
+- **Stations.** For the 1-300 routes a recipe whose only unmet requirement is a place (`Enum.RecipeRequirementType.SpellFocus`: anvil, forge) is compared. An unmet tool or area is not. Leatherworking, First Aid and Cooking still require `gates == "clear"`, because their planners do; so Cooking recipes that need a fire are not compared.
+- **Supplies.** `ProfessionCosts.supply` holds the base prices of unlimited merchant goods (sources in the file). A price seen at a merchant or known to Auctionator replaces them.
+- **Bank** counts as owned in the comparison (`GetItemCount` with the bank). The materials to buy shown on the page still follow the bags, and the Leatherworking plan its own bank and mail reads.
+- **Made materials.** `Prices:spend` buys or makes each missing unit, whichever costs less, from the saved recipes of the same profession, three levels deep. Alchemy (transmutes) and Mooncloth are left out for their cooldowns.
+- A guide recipe with a missing price is still replaced when its known part alone costs more. A learned guide recipe absent from the current reading gives no more points and is replaced.
+- **Conversions in the Leatherworking batch** come from every learned recipe, at its minimum yield, not only Light and Rugged Leather. They take what the bags hold beyond this batch and the later steps of the guide (one craft for each point, a floor). Rejected when the materials, sold at the auction house less 5%, are worth more than the result costs; with a price missing nothing is rejected. Skipped while a bank or mailbox read is outdated: that read comes first. Materials in the bank are not converted.
+- Not counted: learning a recipe, selling what is crafted, learnable recipes the character does not know.
+- Simulated tests only: **NOT RUN** on Forever.

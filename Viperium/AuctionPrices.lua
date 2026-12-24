@@ -216,7 +216,9 @@ function Prices:vendor(id)
     end
     local api = self:auctionatorAPI()
     price = api and self.platform:read(api.GetVendorPriceByItemID, "Viperium", id)
-    return isPrice(price) and price or nil
+    -- Merchants never visited: the documented price, or a thread counts at what
+    -- somebody asks for it in the auction house.
+    return isPrice(price) and price or addon.ProfessionCosts and addon.ProfessionCosts.supply(id) or nil
 end
 
 -- What a merchant asked for a recipe pattern, or nil when never seen.
@@ -265,46 +267,176 @@ end
 -- yellow and green chances are estimates, as elsewhere in the guides.
 local craftsPerPoint = { optimal = 1, medium = 1.5, easy = 4 }
 local POINTS = 5
+-- Materials a player makes only once every few days are never "made".
+local cooldowns = { [14342] = true } -- Mooncloth
+local ALCHEMY = 171 -- its intermediate products are transmutes, on a cooldown
 
--- The learned recipe that costs least for the next points, among those that
--- still give points, can be made now and have every price. Owned materials
--- are free. `cost` is copper per point.
-function Prices:cheapest(capture, stock)
+--- What it takes to have `crafts` crafts of { { item, quantity } }: owned units
+--- are free and used once, the rest is bought, or made with `makes` when that
+--- costs less. `crafts` may be an average, not a whole number. Returns the
+--- copper and whether every price is known; without one, the copper is a floor.
+function Prices:spend(materials, crafts, stock, makes)
+    local units = {}
+    local function take(id, quantity, owned, depth)
+        if owned[id] == nil then
+            local count = stock and stock(id)
+            owned[id] = addon.isInteger(count, 0, 10000000) and count or 0
+        end
+        local used = math.min(owned[id], quantity)
+        owned[id], quantity = owned[id] - used, quantity - used
+        if quantity <= 0 then
+            return 0
+        end
+        if units[id] == nil then
+            units[id] = self:unit(id) or false
+        end
+        local buy = units[id] and units[id].price * quantity
+        local make = depth > 0 and makes and makes[id]
+        if make then
+            local left, total = addon.copy(owned), 0
+            for _, row in ipairs(make.materials) do
+                local part = take(row[1], row[2] * quantity / make.quantity, left, depth - 1)
+                total = part and total and total + part or nil
+            end
+            if total and (not buy or total < buy) then
+                for item, count in pairs(left) do
+                    owned[item] = count
+                end
+                return total
+            end
+        end
+        return buy or nil
+    end
+    local owned, total, known = {}, 0, true
+    for _, row in ipairs(materials) do
+        local part = take(row[1], row[2] * crafts, owned, 3)
+        total, known = total + (part or 0), known and part ~= nil
+    end
+    return total, known
+end
+
+-- { { item, quantity } } of a recipe with exactly one item for each slot.
+function Prices.materials(slots)
+    local rows, byItem = {}, {}
+    for _, slot in ipairs(slots or {}) do
+        local option = slot.options and #slot.options == 1 and slot.options[1]
+        if not option or option.currency or not addon.isInteger(slot.quantity, 1, 65535) then
+            return nil
+        end
+        if not byItem[option.id] then
+            byItem[option.id] = { option.id, 0 }
+            rows[#rows + 1] = byItem[option.id]
+        end
+        byItem[option.id][2] = byItem[option.id][2] + slot.quantity
+    end
+    return rows[1] and rows or nil
+end
+
+-- Kept for each saved list: a new reading of the profession is a new table.
+local madeBy = setmetatable({}, { __mode = "k" })
+
+--- The items the learned recipes of a profession make, for its other recipes:
+--- { [item] = { quantity, materials } }. `values` are the saved recipes.
+function Prices.makes(skillID, values)
+    if skillID == ALCHEMY or not values then
+        return {}
+    elseif madeBy[values] then
+        return madeBy[values]
+    end
+    local makes = {}
+    madeBy[values] = makes
+    local ids = {}
+    for id in pairs(values) do
+        ids[#ids + 1] = id
+    end
+    table.sort(ids)
+    for _, id in ipairs(ids) do
+        local output = type(values[id]) == "table" and values[id].output
+        local item = output and output.item
+        if item and not makes[item] and not cooldowns[item] and addon.isInteger(output.minimum, 1, 65535) then
+            local materials = Prices.materials(output.materials)
+            makes[item] = materials and { quantity = output.minimum, materials = materials } or nil
+        end
+    end
+    return makes
+end
+
+-- Whether the recipe can be made: an anvil or a fire is a place to go to, but
+-- a missing tool or a wrong area is not solved by the materials.
+local function usable(recipe, stations)
+    if recipe.gates == "clear" then
+        return true
+    end
+    local observation = recipe.requirementObservation
+    if not stations or recipe.gates ~= "gated" or not observation or not observation.listKnown then
+        return false
+    end
+    for _, requirement in ipairs(observation.values) do
+        -- Enum.RecipeRequirementType.SpellFocus = 0
+        if requirement.category ~= 0 and requirement.met ~= true then
+            return false
+        end
+    end
+    return true
+end
+
+--- Points the comparison looks at: five, fewer before the cap.
+function Prices.points(rank, maximum)
+    return rank and maximum and math.max(1, math.min(POINTS, maximum - rank)) or POINTS
+end
+
+--- Average crafts of a recipe for those points. An orange recipe whose yellow
+--- rank is documented counts as yellow from there.
+function Prices.crafts(recipe, rank, points)
+    local yellow = recipe.difficulty == "optimal"
+        and rank
+        and addon.RewardRecipeMaterials
+        and addon.RewardRecipeMaterials.orangeEnd(recipe.id)
+    -- The colour the client shows wins over a documented rank already passed.
+    if not yellow or yellow <= rank then
+        return points * craftsPerPoint[recipe.difficulty]
+    end
+    local orange = math.min(points, yellow - rank)
+    return orange + (points - orange) * craftsPerPoint.medium
+end
+
+--- The learned recipe that costs least for the next points, among those that
+--- still give points, can be made and have every price. Owned materials are
+--- free; between equal costs the one whose materials are worth less wins.
+--- `cost` and `costs` are copper per point, unrounded. `options`: `makes`
+--- (Prices.makes) and `stations`, to admit recipes that need an anvil or a fire.
+function Prices:cheapest(capture, stock, options)
     local best, compared, costs, counts = nil, 0, {}, {}
-    for index = 1, math.min(60, #(capture and capture.recipes or {})) do
-        local recipe = capture.recipes[index]
-        local rate = craftsPerPoint[recipe.difficulty]
-        if rate and recipe.skillUpConfirmed and recipe.gates == "clear" and recipe.materials then
-            local needs, order, valid = {}, {}, #recipe.materials > 0
-            for _, slot in ipairs(recipe.materials) do
-                local option = slot.options and #slot.options == 1 and slot.options[1]
-                if option and not option.currency and addon.isInteger(slot.quantity, 1, 65535) then
-                    if not needs[option.id] then
-                        order[#order + 1] = option.id
+    local makes, stations = options and options.makes, options and options.stations
+    local rank = capture and capture.rank
+    local points = Prices.points(rank, capture and capture.maximum)
+    local function count(id)
+        if counts[id] == nil then
+            counts[id] = stock(id) or false
+        end
+        return counts[id] or nil
+    end
+    for _, recipe in ipairs(capture and capture.recipes or {}) do
+        local materials = craftsPerPoint[recipe.difficulty]
+            and recipe.skillUpConfirmed
+            and usable(recipe, stations)
+            and Prices.materials(recipe.materials)
+        if materials then
+            local crafts = Prices.crafts(recipe, rank, points)
+            local total, known = self:spend(materials, crafts, count, makes)
+            if known then
+                local cost = total / points
+                compared, costs[recipe.id] = compared + 1, cost
+                if not best or cost <= best.cost then
+                    local worth = self:spend(materials, crafts, nil, makes)
+                    if
+                        not best
+                        or cost < best.cost
+                        or worth < best.worth
+                        or (worth == best.worth and recipe.id < best.recipe.id)
+                    then
+                        best = { recipe = recipe, cost = cost, worth = worth }
                     end
-                    needs[option.id] = (needs[option.id] or 0) + slot.quantity
-                else
-                    valid = false
-                end
-            end
-            local reagents = {}
-            for _, id in ipairs(valid and order or {}) do
-                if counts[id] == nil then
-                    local count = stock(id)
-                    counts[id] = addon.isInteger(count, 0, 10000000) and count or 0
-                end
-                reagents[#reagents + 1] = { id = id, need = needs[id], have = counts[id] }
-            end
-            local cost = valid and self:cost(reagents, math.ceil(POINTS * rate))
-            if cost and cost.known then
-                local perPoint = math.floor(cost.total / POINTS + 0.5)
-                compared, costs[recipe.id] = compared + 1, perPoint
-                if
-                    not best
-                    or perPoint < best.cost
-                    or (perPoint == best.cost and recipe.id < best.recipe.id)
-                then
-                    best = { recipe = recipe, cost = perPoint }
                 end
             end
         end
@@ -320,6 +452,7 @@ end
 -- Copper as the client writes money, or in letters without that function.
 -- From one gold up the copper is dropped: these are estimates.
 function Prices:money(copper)
+    copper = math.floor(copper + 0.5)
     if copper >= 10000 then
         copper = math.floor(copper / 100 + 0.5) * 100
     end
