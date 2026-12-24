@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Zone quests: 49 more (1,278 in 30 zones), among them those that start at a wanted poster or an object and those whose objective needs a special item.
+- Fishing: every zone now has percentages from catches recorded on Forever. Seventeen had only Classic figures or none, among them the six cities, both Plaguelands, The Hinterlands, Felwood, Un'Goro, Silithus and Mount Hyjal. Riverglades now rests on 43,970 catches instead of 1,021. Burning Steppes says that its figures are uncertain.
+- Raid bosses show "??" as their level, as in the game.
+- Dungeon guide: ten more abilities have their icon and tooltip.
+- Raid guide: ten more abilities of Barrow Deeps and Hyjal Summit have their icon and tooltip.
+- Reputation rewards: the card shows the price, or the tokens to hand in at Barkskin Burrow and with the centaur clans. It says "circa" until you open the vendor, then it shows the vendor's own price.
+- Cenarion Circle: the Sylvan patterns, Gaea's Embrace and Satchel of Cenarius, sold by Mishta, and the two Obsidian plans. Argent Dawn: the Icebane plans.
+- Materials: Elemental Water, Heart of the Wild, Ichor of Undeath, Turtle Scale and Long Tail Feather name the creatures to kill.
+- Materials: gems, bronze and steel, Swiftthistle, Wildvine, Arthas' Tears, Elemental Earth and Air, spider silk and venom sacs, crawler and white spider meat now name a zone and a vein, herb or creature. Mountain Silversage and Plaguebloom point to the zones that have the most of them.
+- Herbalism, Mining and Skinning: the last rank names the character level it needs.
+
 ## 3.7.0
 
 - Equipment, every class: the addon recognizes your specialization from your talents and scores items for it. Until now only Feral Druids and Retribution Paladins had this; everyone else saw "Build automatica". All of them can also be chosen by hand, by name.

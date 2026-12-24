@@ -1014,3 +1014,14 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Ranks**: the gates come from docs/FOREVER-PROFESSIONS.md, the trainers from the same tables. Annora teaches the last Enchanting rank inside Uldaman.
 - `Fixtures.sweep` in the preview lint walks the twelve professions, and Cooking with Fishing, through their ranks and caps at levels 5, 30 and 60: no error and no step without words or a destination. Horde only, as the guides of the addon.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Missing data, third pass (owner request, 2026-12-24)
+
+- The owner considers the defensive Shaman an experiment without substance for now. It is not a gap to fill, and the Tank choice stays as it is.
+- A share of catches without its number of catches is shown as Forever data with its own sentence ("Percentuali delle catture registrate su Forever"), because the count is what tells the player how far to trust it.
+- Owner, later the same day: uncertain or conflicting sources count as reliable and are corrected along the way; REFERENCES.md says what came from where. This supersedes leaving out a site that does not say where its catches come from, and the rule against showing reputation prices.
+- Of two sources the more complete one is taken for the whole zone, never a mix. A value that contradicts itself on its own page stays empty.
+- **Reputation prices** are published ones with "circa". The price a merchant shows is saved for the realm and faction and replaces them, without "circa". Prices between two published ends are not interpolated.
+- A raid boss without a published level shows "??", which is what the client shows for it. No number is guessed.
+- A recipe or reward is listed when the client has it with its standing and a Forever source names a seller that players can reach. Items that no source says anybody sells stay out, and docs/FOREVER-REPUTATIONS.md names them.
+- Simulated tests only: **NOT RUN** on Forever.
