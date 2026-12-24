@@ -73,19 +73,6 @@ function Catalog.itemName(platform, id)
     end
 end
 
-function Catalog.isRecipe(platform, id)
-    local api = platform.api
-    local classes = api.Enum and api.Enum.ItemClass
-    local native = api.C_Item and api.C_Item.GetItemInfoInstant
-    if classes and type(native) == "function" then
-        local ok, _, _, _, _, _, class = pcall(native, id)
-        class = ok and platform:plain(class)
-        if type(class) == "number" and type(classes.Recipe) == "number" then
-            return class == classes.Recipe
-        end
-    end
-end
-
 function Catalog.items(core, query, seeds)
     local platform, rows, seen = core.platform, {}, {}
     local native = platform.api.C_Item

@@ -636,13 +636,6 @@ function UI:refreshGuidamiWorldMap(professions)
     end
 end
 
-function UI:layoutGuidamiObjective()
-    local card = self.guidamiObjective
-    if card then
-        addon.GuidamiFrame.layout(card)
-    end
-end
-
 -- Opens the profession window of the guided step: on the step's recipe
 -- where the build supports it (ProfessionsUtil, verified on 71542), else on
 -- the skill line. Nothing in combat.

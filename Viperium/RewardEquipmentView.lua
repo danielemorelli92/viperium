@@ -86,27 +86,3 @@ function View.appendEquipmentChecks(core, lines)
     lines[#lines + 1] = collectSlot(core, "ShoulderSlot", reader.pilotShoulder)
     lines[#lines + 1] = collectSlot(core, "NeckSlot", reader.pilotNeck)
 end
-
-function View:equipmentReportLine(trace)
-    local kinds = 0
-    for _ in pairs(self.kinds) do
-        kinds = kinds + 1
-    end
-    local result = self.result
-    local all = result and (#(result.slots[self.slot] or {}) + #result.verify) or 0
-    local profileDetail = trace.slot and (" | profile=" .. (trace.profileState or "unknown")) or ""
-    return ("Equip %s | slot=%s%s | state=%s | filter=%s | all=%d | visible=%d | sources=%d | %s"):format(
-        self.slot,
-        trace.equipped or "unknown",
-        profileDetail,
-        self.reason
-            or (result and result.pending and "loading")
-            or (result and result.incomplete and "partial")
-            or "read",
-        self.kind or "all",
-        all,
-        trace.visible or 0,
-        kinds,
-        candidateSummary(trace)
-    )
-end

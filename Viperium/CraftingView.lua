@@ -129,12 +129,6 @@ function View:orderTitle(order)
     return self:itemName(order.item)
 end
 
--- "[icon] Name ×N": services carry no quantity.
-function View:orderLabel(order)
-    local title = display(self:orderTitle(order))
-    return order.service and title or L.craftOrderQuantity:format(title, order.quantity)
-end
-
 function View.actionName(_, order, action)
     return order and order.service and L.craftServiceActionNames[action] or L.craftActionNames[action]
 end

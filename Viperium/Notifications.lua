@@ -130,10 +130,6 @@ function Notifications.tier(key)
     return entry and entry[2] or "low"
 end
 
-function Notifications.isOpportunity(key)
-    return opportunities[key] == true
-end
-
 local noticePages = {
     orders = "crafting",
     recipes = "recipeExchange",

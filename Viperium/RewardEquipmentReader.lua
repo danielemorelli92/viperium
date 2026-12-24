@@ -321,13 +321,6 @@ function Reader.blacksmithSource(profile, platform)
     return source
 end
 
-function Reader.drownedCityHead(core, state)
-    return Reader.head(
-        core,
-        { { id = 274609, sources = Reader.dungeonSources("drownedCity", 274609, state) } }
-    )
-end
-
 local function reputation(platform, key, factionID, minimumRank)
     local api = platform.api.C_Reputation
     local at = platform:serverTime()
