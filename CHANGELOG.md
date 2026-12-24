@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.5.0
+
+- Viperium for PC: a small Windows app that installs the addon, keeps it up to date (also while you play: then `/reload`), copies its saved data and stays out of the way beside the clock. Guide: docs/APP.md.
+- Gilda › Discord: who is in the voice channels and who is online. One online member with the app is enough for the whole guild. Write your Discord name there and the guild sees which character you are; Membri shows "In vocale".
+- An officer can publish the calendar events in a Discord channel and collect the answers given there. The event card shows them and asks you to confirm yours in game.
+- The app can remind you of an event on the PC, also with the game closed.
+- A version that does not work can be suspended: the addon shows a notice, asks to wait for the next one and leaves your data as they are.
+
 ## 3.4.1
 
 - Eventi › Competizioni and Tornei have pictures: each competition and tournament is a card with its scene, and its page opens with the picture, the dates, the state and the prizes. Events without a dungeon have a picture of their own.

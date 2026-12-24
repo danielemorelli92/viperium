@@ -20,6 +20,7 @@ Obiettivo: favorire la crescita reciproca dei membri di una gilda di World of Wa
 | AGENTS.md | Istruzioni permanenti per gli agenti |
 | REFERENCES.md | API, fonti, addon da studiare e verifiche richieste |
 | TESTING.md | Piano di test e criteri di accettazione |
+| docs/APP.md | Guida dell'app Viperium per PC, per i membri |
 | docs/TESTER.md | Guida al collaudo in gioco per i tester (3.0.0) |
 | RELEASE.md | GitHub, distribuzione e aggiornamenti |
 | PROMPT.md | Prompt iniziale per Codex |
