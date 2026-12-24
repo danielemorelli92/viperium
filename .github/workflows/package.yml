@@ -19,9 +19,9 @@ on:
         description: Oldest usable version of this major (set to the build version for a mandatory update)
         type: string
       publish:
-        description: Publish for the desktop app (production mode only)
+        description: Publish for the desktop app (production mode only); check builds and signs without publishing
         type: choice
-        options: ["no", trial, stable]
+        options: ["no", check, trial, stable]
         default: "no"
       notes:
         description: Two short lines of news in Italian, separated by " / "
@@ -56,6 +56,7 @@ jobs:
           python3 scripts/package.py "${args[@]}"
           cp scripts/Install-Viperium.ps1 dist/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: inputs.publish != 'check'
         with:
           name: Viperium-review-configured
           path: |
