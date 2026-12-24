@@ -156,21 +156,22 @@ local function batchEvidence(route, start, cap)
     local id = route.recipe.id
     local target = math.min(route.target, cap)
     local materials = route.materials or verifiedReagents[id]
-    local estimate = published[id] or route.estimate
+    -- The recipe worked out by ProfessionChoice brings its own crafts.
+    local estimate = not route.advised and (published[id] or route.estimate) or nil
     if estimate and start == estimate.start and target == estimate.target and materials then
         return "estimate", target, estimate.crafts, materials, estimate.source
     end
     local orangeEnd = math.min(route.firstYellow, target)
+    -- Its number of crafts comes from the chance of a point at each rank; it is
+    -- sure only while the recipe is orange.
+    if route.advised and orangeEnd < target then
+        return "estimate", target, route.lot, materials
+    end
     if orangeEnd > start then
         if materials then
             return "exact", orangeEnd, orangeEnd - start, materials
         end
         return "gap", orangeEnd, nil, nil, "undocumented_reagents"
-    end
-    -- A learned recipe outside the guide (ProfessionChoice): short lots, the
-    -- live colour decides after each one.
-    if route.advised then
-        return "conditional", target, 1, materials
     end
     if estimate and start < estimate.start then
         target = math.min(estimate.start, target)
@@ -537,9 +538,12 @@ local function conversionsFor(capture, makes)
     return result
 end
 
--- What the guide's later steps take, at least one craft for each point.
-local function laterNeeds(skill, faction, current)
-    local needs = {}
+-- What the later steps take: the ones worked out from the context
+-- (`route.later`), then those of the guide, at least one craft for each point.
+local function laterNeeds(skill, faction, route)
+    local steps = route.steps or {}
+    local current, from = route.current, steps[1] and steps[#steps].to or 0
+    local needs = addon.copy(route.later or {})
     local routeSkill = { id = skill.id, rank = skill.rank, maximum = skill.maximum }
     for index = (current or 300) + 1, 300 do
         local band = addon.RewardRecipeMaterials.leatherworkingRoute(routeSkill, faction, index)
@@ -547,7 +551,8 @@ local function laterNeeds(skill, faction, current)
             break
         end
         for _, row in ipairs(band.materials or verifiedReagents[band.recipe.id] or {}) do
-            needs[row[1]] = (needs[row[1]] or 0) + row[2] * (band.target - band.minimum)
+            needs[row[1]] = (needs[row[1]] or 0)
+                + row[2] * math.max(0, band.target - math.max(band.minimum, from))
         end
     end
     return needs
@@ -656,7 +661,7 @@ local function routeBatch(
         return result
     end
     if evidence == "conditional" then
-        if route.recipe.id == 10487 and skill.rank == 195 and target == 205 then
+        if not route.advised and route.recipe.id == 10487 and skill.rank == 195 and target == 205 then
             -- Crix's Forever guide estimates 15+ kits from 195 to 205.
             evidence, count, detail = "estimate", 15, "Crix: Thick Armor Kit 195–205 (15+)"
         else
@@ -683,7 +688,7 @@ local function routeBatch(
     -- Spare units of an item: neither this batch nor a later step takes them.
     local makes = conversionsFor(capture, conversion and conversion.makes)
     local worth = conversion and conversion.worth or always
-    local spare, later = {}, laterNeeds(skill, faction, route.current)
+    local spare, later = {}, laterNeeds(skill, faction, route)
     local function free(id)
         if spare[id] == nil then
             local units = (materialInBags(inventory.bags, id) or 0) - (later[id] or 0)
@@ -1167,6 +1172,26 @@ function Adapter.coverage(skill, faction, level, observed)
     end
     local result = { scope = "catalog", from = skill.rank, target = 300, bands = {} }
     local routeSkill = { id = skill.id, maximum = 300, rank = skill.rank }
+    -- Up to the cap the steps worked out from the context, when there are any.
+    for _, row in ipairs(observed and observed.route and observed.route.steps or {}) do
+        local crafts = math.ceil(row.crafts)
+        local step = {
+            from = row.from,
+            target = row.to,
+            state = "estimate",
+            recipe = { id = row.recipe.id, name = row.recipe.name, item = row.recipe.item },
+            learn = row.recipe.learn,
+            craftCount = crafts,
+            beyondCap = false,
+            materials = {},
+            requiresRecipeObservation = true,
+        }
+        for _, material in ipairs(row.materials) do
+            step.materials[#step.materials + 1] = { id = material[1], total = material[2] * crafts }
+        end
+        result.bands[#result.bands + 1] = step
+        routeSkill.rank = row.to
+    end
     while routeSkill.rank < 300 do
         local band = model.leatherworkingRoute(routeSkill, faction)
         local finish = band.target

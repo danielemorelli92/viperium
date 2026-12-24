@@ -324,6 +324,57 @@ function Prices:spend(materials, crafts, stock, makes)
     return total, known
 end
 
+--- What to do for `crafts` whole crafts, by the same rule as `spend`: units
+--- owned first, then made when that costs less, else bought or gathered.
+--- Returns { used = { [item] = units }, missing = { { item, quantity } },
+--- made = { { item, quantity, crafts, make } } }, `made` in the order to follow.
+--- Something nobody sells is made, but a swap back and forth (`make.swap`)
+--- only with known prices.
+function Prices:plan(materials, crafts, stock, makes)
+    local result = { used = {}, missing = {}, made = {} }
+    local owned, lacking = {}, {}
+    local function count(id)
+        if owned[id] == nil then
+            local units = stock and stock(id)
+            owned[id] = addon.isInteger(units, 0, 10000000) and units or 0
+        end
+        return owned[id]
+    end
+    local function need(id, quantity, depth)
+        local taken = math.min(count(id), quantity)
+        owned[id], quantity = owned[id] - taken, quantity - taken
+        if taken > 0 then
+            result.used[id] = (result.used[id] or 0) + taken
+        end
+        if quantity <= 0 then
+            return
+        end
+        local make = depth > 0 and makes and makes[id]
+        if make then
+            local times, unit = math.ceil(quantity / make.quantity), self:unit(id)
+            local cost, known = self:spend(make.materials, times, count, makes)
+            if known and (not unit or cost < unit.price * quantity) or not unit and not make.swap then
+                for _, row in ipairs(make.materials) do
+                    need(row[1], row[2] * times, depth - 1)
+                end
+                local units = times * make.quantity
+                owned[id] = count(id) + units - quantity
+                result.made[#result.made + 1] = { item = id, quantity = units, crafts = times, make = make }
+                return
+            end
+        end
+        if not lacking[id] then
+            lacking[id] = { id, 0 }
+            result.missing[#result.missing + 1] = lacking[id]
+        end
+        lacking[id][2] = lacking[id][2] + quantity
+    end
+    for _, row in ipairs(materials) do
+        need(row[1], math.ceil(row[2] * crafts), 3)
+    end
+    return result
+end
+
 -- { { item, quantity } } of a recipe with exactly one item for each slot.
 function Prices.materials(slots)
     local rows, byItem = {}, {}
@@ -425,6 +476,19 @@ local function thresholds(recipe, rank)
         return rank - left / 2, grey
     end
     return grey - math.max(SPAN, 2 * left), grey
+end
+
+--- A recipe read at rank `from` as it will be at rank `rank`: its colour comes
+--- from the yellow and grey ranks. Nil once grey, or when they are unknown.
+function Prices.recolour(recipe, from, rank)
+    local yellow, grey = thresholds(recipe, from)
+    if not grey or rank >= grey then
+        return nil
+    end
+    local result = addon.copy(recipe)
+    result.yellow, result.grey = yellow, grey
+    result.difficulty = rank < yellow and "optimal" or rank < (yellow + grey) / 2 and "medium" or "easy"
+    return result
 end
 
 --- Average crafts of a recipe for the next points, and the points it can

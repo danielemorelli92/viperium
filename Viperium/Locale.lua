@@ -3492,6 +3492,8 @@ addon.L = {
     },
     professionStepTitles = {
         gather = "Raccogli",
+        convert = "Lavora i materiali",
+        convertOne = "Crea %d × %s",
         purchase = "Compra il resto",
         purchaseOne = "Compra %d × %s",
         withdraw = "Ritira le scorte",
@@ -3601,6 +3603,8 @@ addon.L = {
         herb = "raccogli",
         fish = "pesca",
     },
+    makeYourself = "Crea tu %d × %s: ti costa meno che comprarli.",
+    makeSwap = "Usa le essenze che hai: ne ricavi %d × %s.",
     gatherLookFor = "Cerca: %s. Ci sono anche in un’altra zona: %s.",
     professionNeedsFire = "Serve un fuoco da cucina.",
     professionRouteThen = "Poi:",

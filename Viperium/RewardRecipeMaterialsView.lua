@@ -1284,11 +1284,35 @@ function View:materialPlace(item)
     }
 end
 
--- Where to gather what is missing for the batch: zone and creature.
-function View:addPlaceLines(lines, result)
-    for _, reagent in ipairs(result and result.reagents or {}) do
-        local missing = (reagent.have or 0) < reagent.need * (result.craftCount or 1)
-        local place = missing and self:materialPlace(reagent.id)
+-- What is left to do for the batch of a page (ProfessionChoice.plan), kept in
+-- the result. Nil without prices to compare.
+function View:batchPlan(result, skillID)
+    local prices, platform = self.core.prices, self.core.platform
+    if not prices or not result or not result.reagents or not result.reagents[1] then
+        return nil
+    end
+    result.places = {}
+    result.plan = Choice.plan(prices, skillID, Choice.rows(result), result.craftCount or 1, function(id)
+        return bagCount(platform, id)
+    end, function(id)
+        result.places[id] = self:materialPlace(id)
+        return result.places[id]
+    end)
+    return result.plan
+end
+
+-- Where to gather what is missing for the batch, zone and creature, and what
+-- to make instead of buying it.
+function View:addPlaceLines(lines, result, skillID)
+    local plan = self:batchPlan(result, skillID)
+    for _, row in ipairs(plan and plan.made or {}) do
+        lines[#lines + 1] = (row.make.swap and L.makeSwap or L.makeYourself):format(
+            row.quantity,
+            itemLabel(self.core.platform, row.item)
+        )
+    end
+    for _, row in ipairs(plan and plan.missing or {}) do
+        local place = result.places[row[1]] or self:materialPlace(row[1])
         if place then
             lines[#lines + 1] = place.text
         end
@@ -1302,8 +1326,17 @@ function View:addPriceLines(lines, result, choice)
     if not prices or not result or not result.reagents or #result.reagents == 0 then
         return
     end
-    local added = prices:costLines(prices:cost(result.reagents, result.craftCount or 1)) or {}
-    for _, line in ipairs(added) do
+    local cost
+    if result.plan then
+        local missing = {}
+        for index, row in ipairs(result.plan.missing) do
+            missing[index] = { id = row[1], need = row[2] }
+        end
+        cost = prices:cost(missing, 1)
+    else
+        cost = prices:cost(result.reagents, result.craftCount or 1)
+    end
+    for _, line in ipairs(prices:costLines(cost) or {}) do
         lines[#lines + 1] = line
     end
     lines[#lines + 1] = Choice.line(prices, choice)
@@ -1807,17 +1840,30 @@ function View:presentRoute(skill, step, recipes, stock)
                 L.professionRouteCovered:format(addon.Widgets.display(Names.recipe(other.name)))
         end
     end
-    self:addPlaceLines(lines, result)
+    self:addPlaceLines(lines, result, skill.id)
     self:addPriceLines(lines, step.remaining and result, choice)
     local following = {}
-    for _, row in ipairs(routes.following(skill.id, step.index, 3)) do
-        following[#following + 1] = L.professionRouteNext:format(row.minimum, routeStepName(row))
+    if choice and choice.steps and choice.steps[2] then
+        for index = 2, #choice.steps do
+            local row = choice.steps[index]
+            -- The same recipe goes on, green from here.
+            if #following < 3 and row.recipe.id ~= choice.steps[index - 1].recipe.id then
+                following[#following + 1] = L.professionRouteNext:format(
+                    row.from,
+                    addon.Widgets.display(Names.recipe(row.recipe.name))
+                )
+            end
+        end
+    elseif not (choice and choice.steps) or choice.steps[1].to < skill.maximum then
+        for _, row in ipairs(routes.following(skill.id, step.index, 3)) do
+            following[#following + 1] = L.professionRouteNext:format(row.minimum, routeStepName(row))
+        end
     end
     if #following > 0 then
         lines[#lines + 1] = L.professionRouteThen .. "\n" .. table.concat(following, "\n")
     end
     self:presentEvidence(evidence, result, recipes)
-    self.evidence.recipe = step.recipe
+    self.evidence.recipe, self.evidence.steps = step.recipe, choice and choice.steps
     for _, reagent in ipairs(result and result.reagents or {}) do
         self:requestRouteItem(reagent.id)
     end
@@ -2360,6 +2406,7 @@ function View:presentFarmingRoute(farm, coverage, skill, faction)
             { id = skill.id, rank = band.from, maximum = 300 },
             faction
         )
+        route = route and route.recipe.id == band.recipe.id and route or nil
         local source = not band.beyondCap
             and not (step and step.materials)
             and route
@@ -2370,6 +2417,8 @@ function View:presentFarmingRoute(farm, coverage, skill, faction)
             detail = L.farmProjectionLocked
         elseif source then
             title, detail = L.farmLearnRecipe:format(name), source
+        elseif band.learn then
+            title = L.farmLearnRecipe:format(name)
         elseif step and step.materials then
             title = L.farmCraftAction:format(step.craftCount, name)
             if band.state == "estimate" then
@@ -2385,7 +2434,7 @@ function View:presentFarmingRoute(farm, coverage, skill, faction)
         local api = platform.api
         local texture =
             platform:read(api.C_Spell and api.C_Spell.GetSpellTexture or api.GetSpellTexture, band.recipe.id)
-        local item = route and route.preview and route.preview.item
+        local item = band.recipe.item or route and route.preview and route.preview.item
         row.iconItem, row.spellTexture = item, texture
         addon.Widgets.setItem(row, item)
         if item then
@@ -3634,43 +3683,68 @@ function View:keepGuided(skills)
     self.farmingEnabled = self.guided ~= nil and self.guided == self.selectedSkill or nil
 end
 
--- What is missing for a batch, by where to get it: { kind, item, missing, map,
--- vendor, place, text }. The bank first, then gathering, then buying.
-function View:procurement(result)
+-- What is left to do for a batch, by kind: { kind, item, missing, total, have,
+-- map, vendor, place, text }.
+function View:procurement(result, skillID)
     local platform, prices = self.core.platform, self.core.prices
-    local api = platform.api
-    local count = api.C_Item and api.C_Item.GetItemCount or api.GetItemCount
+    local plan = result.plan or self:batchPlan(result, skillID)
     local groups = {}
-    for _, reagent in ipairs(result.reagents or {}) do
-        local have, total = reagent.have or 0, math.ceil(reagent.need * (result.craftCount or 1))
-        local missing = total - have
-        if missing > 0 then
-            local all = platform:read(count, reagent.id, true)
-            local bank = addon.isInteger(all, have + 1, 10000000) and all - have or 0
-            local unit = prices and prices:unit(reagent.id)
-            local row = { item = reagent.id, have = have, total = total, missing = missing }
-            local place = self:materialPlace(reagent.id)
-            if bank > 0 then
-                row.kind, row.missing, row.place = "withdraw", math.min(bank, missing), L.farmBank
-            elseif unit and unit.source == "vendor" then
-                local vendor = addon.RewardRecipeMaterials.guidamiMerchantSource(platform, reagent.id)
-                row.kind, row.vendor = "purchase", vendor
-                row.place = vendor and vendor.city and addon.Widgets.display(vendor.city) or nil
-                row.text = vendor and L.guidamiFacts.vendor:format(Names.npc(vendor.name)) or nil
-            elseif place then
-                row.kind, row.place, row.map, row.text = "gather", place.zone, place.map, place.text
-            else
-                row.kind = "purchase"
-            end
-            if unit and unit.source ~= "vendor" and row.kind ~= "withdraw" then
-                local price = L.guidamiFacts.auction:format(prices:money(unit.price * missing))
-                row.text = row.text and row.text .. "\n" .. price or price
-            elseif not unit and row.kind == "purchase" then
-                row.text = L.guidamiFacts.auctionUnread
-            end
-            groups[row.kind] = groups[row.kind] or {}
-            table.insert(groups[row.kind], row)
+    local function add(row)
+        groups[row.kind] = groups[row.kind] or {}
+        table.insert(groups[row.kind], row)
+    end
+    if not plan then
+        return groups
+    end
+    for id, units in pairs(plan.bank) do
+        local total = plan.used[id]
+        add({
+            kind = "withdraw",
+            item = id,
+            missing = units,
+            total = total,
+            have = total - units,
+            place = L.farmBank,
+        })
+    end
+    if groups.withdraw then
+        table.sort(groups.withdraw, function(a, b)
+            return a.item < b.item
+        end)
+    end
+    for _, entry in ipairs(plan.missing) do
+        local id, missing = entry[1], entry[2]
+        local have, unit = plan.used[id] or 0, prices:unit(id)
+        local row = { item = id, missing = missing, have = have, total = have + missing, kind = "purchase" }
+        local source, place = plan.sources[id], result.places[id]
+        if source == "vendor" then
+            local vendor = addon.RewardRecipeMaterials.guidamiMerchantSource(platform, id)
+            row.vendor = vendor
+            row.place = vendor and vendor.city and addon.Widgets.display(vendor.city) or nil
+            row.text = vendor and L.guidamiFacts.vendor:format(Names.npc(vendor.name)) or nil
+        elseif source == "gather" then
+            row.kind, row.place, row.map, row.text = "gather", place.zone, place.map, place.text
         end
+        if unit and source ~= "vendor" then
+            local price = L.guidamiFacts.auction:format(prices:money(unit.price * missing))
+            row.text = row.text and row.text .. "\n" .. price or price
+        elseif not unit and row.kind == "purchase" then
+            row.text = L.guidamiFacts.auctionUnread
+        end
+        add(row)
+    end
+    for _, entry in ipairs(plan.made) do
+        add({
+            kind = "convert",
+            item = entry.item,
+            missing = entry.quantity,
+            skill = entry.make.skill or skillID,
+            swap = entry.make.swap,
+            text = (entry.make.swap and L.makeSwap or L.makeYourself):format(
+                entry.quantity,
+                itemLabel(platform, entry.item)
+            ),
+        })
     end
     return groups
 end
@@ -3754,10 +3828,10 @@ function View:pathState(selected, profile, faction, level)
         state.item = source.pattern or recipe.item
         state.next = { title = step.craft:format(name) }
     elseif recipe and result.reagents and result.reagents[1] then
-        local groups, count = self:procurement(result), result.craftCount or 1
+        local groups, count = self:procurement(result, skill.id), result.craftCount or 1
         local craft = titles.craft:format(count, name)
         local order = {}
-        for _, kind in ipairs({ "withdraw", "gather", "purchase" }) do
+        for _, kind in ipairs({ "withdraw", "gather", "purchase", "convert" }) do
             order[#order + 1] = groups[kind]
         end
         local function titleOf(rows)
@@ -3774,6 +3848,7 @@ function View:pathState(selected, profile, faction, level)
             to(first.kind, titleOf(rows), first.map)
             state.place, state.item, state.left = first.place, first.item, first.missing
             state.vendor = first.vendor
+            state.openProfession, state.opens = first.kind == "convert" and not first.swap, first.skill
             if first.vendor then
                 local vendor = first.vendor
                 state.map = {
@@ -3785,8 +3860,14 @@ function View:pathState(selected, profile, faction, level)
             end
             for _, row in ipairs(rows) do
                 facts[#facts + 1] = row.text
-                state.lines[#state.lines + 1] =
-                    { id = row.item, name = itemLabel(platform, row.item), have = row.have, need = row.total }
+                if row.total then
+                    state.lines[#state.lines + 1] = {
+                        id = row.item,
+                        name = itemLabel(platform, row.item),
+                        have = row.have,
+                        need = row.total,
+                    }
+                end
             end
             state.facts = facts[1] and table.concat(facts, "\n") or nil
             local after = order[2]
@@ -3794,6 +3875,10 @@ function View:pathState(selected, profile, faction, level)
         else
             to("craft", craft)
             state.item, state.recipe, state.openProfession = recipe.item, recipe.id, true
+            local coming = evidence.steps and evidence.steps[2]
+            state.next = coming
+                    and { title = step.craft:format(addon.Widgets.display(Names.recipe(coming.recipe.name))) }
+                or nil
             state.facts = (result.fire or skill.id == 185) and L.professionNeedsFire or nil
         end
     else
@@ -3855,7 +3940,7 @@ function View:pathState(selected, profile, faction, level)
     if state.item then
         self:requestRouteItem(state.item)
     end
-    state.profession, state.skill = skillName(skill), skill.id
+    state.profession, state.skill = skillName(skill), state.opens or skill.id
     state.rank, state.maximum = skill.rank, skill.maximum
     return state
 end
@@ -4455,7 +4540,7 @@ function View:presentPath(selected, profile, faction, level, captured)
         lines[#lines + 1] = L.professionNeedsFire
     end
     if state ~= "learn" then
-        self:addPlaceLines(lines, nextPoints)
+        self:addPlaceLines(lines, nextPoints, selected.id)
     end
     self:addPriceLines(lines, nextPoints, choice)
     local detailsText = table.concat(lines, "\n"):gsub("^\n+", "")

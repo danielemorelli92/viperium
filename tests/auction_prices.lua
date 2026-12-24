@@ -506,11 +506,16 @@ test("the guided batch plans the chosen recipe in short lots", function()
     equal(current.recipe, 10507)
     -- Five yellow points take about 7.5 crafts.
     equal(current.craftCount, 8)
-    equal(current.lotOnly, true)
+    equal(current.lotOnly, nil)
+    equal(current.target, 210)
     equal(current.materials[1].id, 4304)
     equal(current.materials[1].total, 40)
     equal(current.materials[1].inBags, 18)
-    equal(coverage.bands[1].recipe.id, 10548)
+    -- The step worked out comes first, then the documented ones.
+    equal(coverage.bands[1].recipe.id, 10507)
+    equal(coverage.bands[1].target, 210)
+    equal(coverage.bands[2].from, 210)
+    equal(coverage.bands[2].recipe.id, 10548)
 end)
 
 local function known(id, colour, materials, gates, requirements)
@@ -846,7 +851,9 @@ test("a green recipe never wins on what its many crafts sell for", function()
     equal(best.recipe.id, 10548)
     local route = addon.ProfessionChoice.leatherworking(prices, skill, "Horde", capture, stock)
     equal(route.recipe.id, 10548)
-    equal(route.advised, nil)
+    -- The guide's recipe, with the crafts worked out here.
+    equal(route.target, 215)
+    equal(route.lot, 5)
     -- Not learned yet, the guide's orange recipe still comes before a green one.
     capture.recipes[3] = nil
     equal(addon.ProfessionChoice.leatherworking(prices, skill, "Horde", capture, stock).recipe.id, 10548)
@@ -971,7 +978,7 @@ test("a recipe still to learn is advised when it pays for its lesson", function(
         record = { farmInventory = {} },
         route = route,
     })
-    equal(coverage.current.status, "await_eligible_attempt_recipe")
+    equal(coverage.current.status, "await_eligible_estimate_recipe")
     -- A saving under a tenth is not worth the trip.
     boots[2][1][2] = 17
     prices = learner(165, { [10558] = boots }, { 10548 })
@@ -1352,4 +1359,174 @@ test("every recipe of the guides passes the data of the calculation", function()
         end
     end
     equal(table.concat(wrong, "\n"), "")
+end)
+
+test("the plan of a batch uses, makes and buys by the rule of the cost", function()
+    local prices = fixture()
+    prices:store().items = {
+        [1] = { p = 100, q = 9, t = NOW },
+        [2] = { p = 20, q = 9, t = NOW },
+        [3] = { p = 10, q = 9, t = NOW },
+    }
+    local function stock(id)
+        return id == 1 and 2 or id == 2 and 3 or 0
+    end
+    local makes = { [1] = { quantity = 2, materials = { { 2, 3 } }, skill = 186 } }
+    local plan = prices:plan({ { 1, 1 }, { 3, 2 } }, 5, stock, makes)
+    -- Two bars owned, three needed: two crafts of six ores, three of them owned.
+    equal(plan.used[1], 2)
+    equal(plan.used[2], 3)
+    equal(#plan.made, 1)
+    equal(plan.made[1].item, 1)
+    equal(plan.made[1].quantity, 4)
+    equal(plan.made[1].crafts, 2)
+    equal(plan.missing[1][1], 2)
+    equal(plan.missing[1][2], 3)
+    equal(plan.missing[2][1], 3)
+    equal(plan.missing[2][2], 10)
+    -- Dearer to make than to buy.
+    prices:store().items[2].p = 300
+    plan = prices:plan({ { 1, 1 } }, 5, none, makes)
+    equal(#plan.made, 0)
+    equal(plan.missing[1][2], 5)
+    -- Nobody sells it: made, but essences are not swapped back and forth.
+    prices:store().items = {}
+    equal(#prices:plan({ { 1, 1 } }, 2, none, makes).made, 1)
+    makes[1].swap = true
+    equal(#prices:plan({ { 1, 1 } }, 2, none, makes).made, 0)
+end)
+
+test("the steps up to the cap are worked out, with what they take", function()
+    local Choice = addon.ProfessionChoice
+    local prices = fixture()
+    prices:store().items = {
+        [1] = { p = 100, q = 9, t = NOW },
+        [2] = { p = 150, q = 9, t = NOW },
+    }
+    -- Copper Mace (yellow 55, grey 95) is dearer to repeat than the axe
+    -- (60 and 100) once its crafts give fewer points.
+    prices.core.profiles = {
+        localProfile = function()
+            return { recipes = { [164] = { values = { [2737] = {}, [2738] = {} } } } }
+        end,
+    }
+    local mace, axe = known(2737, "optimal", { { 1, 1 } }), known(2738, "optimal", { { 2, 1 } })
+    local capture = { rank = 50, maximum = 90, recipes = { mace, axe } }
+    local skill = { id = 164, rank = 50, maximum = 90 }
+    local choice = Choice.compare(prices, skill, capture, nil, none, true, true)
+    local steps = choice.steps
+    equal(steps[1].recipe.id, 2737)
+    equal(steps[1].from, 50)
+    equal(steps[#steps].to, 90)
+    local crafts, axes = 0, false
+    for index, step in ipairs(steps) do
+        assert(step.crafts >= step.to - step.from - 1e-9, step.crafts)
+        equal(step.from, index == 1 and 50 or steps[index - 1].to)
+        crafts, axes = crafts + step.crafts, axes or step.recipe.id == 2738
+    end
+    assert(crafts > 40 and axes)
+    -- The page and Guidami take the number of crafts and the end from there.
+    local route = Choice.routeStep(prices, skill, {
+        minimum = 40,
+        target = 60,
+        crafts = 20,
+        recipe = { id = 2738, name = "Axe" },
+        materials = { { 2, 1 } },
+    }, capture, none)
+    equal(route.recipe.id, 2737)
+    equal(route.finish, steps[1].to)
+    equal(route.remaining, math.ceil(steps[1].crafts))
+    -- Without the learned recipes only the first points are certain.
+    prices.core.profiles = nil
+    equal(#Choice.compare(prices, skill, capture, nil, none, true, true).steps, 1)
+end)
+
+test("the other professions and the essences supply a craft", function()
+    local Choice = addon.ProfessionChoice
+    local prices = fixture()
+    prices:store().items = {
+        [2840] = { p = 100, q = 9, t = NOW },
+        [2770] = { p = 30, q = 9, t = NOW },
+        [10938] = { p = 10, q = 9, t = NOW },
+        [10939] = { p = 90, q = 9, t = NOW },
+    }
+    local smelt = {
+        output = { item = 2840, minimum = 1, materials = { { quantity = 1, options = { { id = 2770 } } } } },
+    }
+    local profile = {
+        professions = { values = { { id = 164, rank = 20 }, { id = 186, rank = 20 } } },
+        recipes = { [186] = { values = { [2657] = smelt } } },
+    }
+    prices.core.profiles = {
+        localProfile = function()
+            return profile
+        end,
+    }
+    local function nowhere() end
+    local plan = Choice.plan(prices, 164, { { 2840, 2 } }, 3, none, nowhere)
+    equal(plan.made[1].item, 2840)
+    equal(plan.made[1].make.skill, 186)
+    equal(plan.missing[1][1], 2770)
+    equal(plan.sources[2770], "auction")
+    plan = Choice.plan(prices, 164, { { 2840, 2 } }, 3, none, function(id)
+        return id == 2770
+    end)
+    equal(plan.sources[2770], "gather")
+    -- Three lesser essences cost less than a greater one.
+    plan = Choice.plan(prices, 333, { { 10939, 1 } }, 2, none, nowhere)
+    equal(plan.made[1].make.swap, true)
+    equal(plan.missing[1][1], 10938)
+    equal(plan.missing[1][2], 6)
+end)
+
+test("any fish within reach is free while Fishing grows", function()
+    local prices = learner(185, {}, { 7755, 7828 })
+    local profile = prices.core.profiles.localProfile(nil, "A")
+    local fishing = { id = 356, name = "Pesca", rank = 150, maximum = 225 }
+    profile.professions = { values = { { id = 185, name = "Cucina", rank = 135, maximum = 225 }, fishing } }
+    prices:store().items = {
+        [6308] = { p = 200, q = 99, t = NOW },
+        [8365] = { p = 300, q = 99, t = NOW },
+    }
+    -- The fish of the stage gives a yellow recipe, another one an orange one.
+    local capture = {
+        rank = 135,
+        maximum = 225,
+        recipes = {
+            known(7755, "medium", { { 6308, 1 } }, "gated", {}),
+            known(20916, "optimal", { { 8365, 1 } }, "gated", {}),
+        },
+    }
+    prices.core.prices = prices
+    local _, other, choice = addon.ProfessionChoice.combined(prices.core, profile, "Horde", 40, capture, none)
+    equal(other.recipe.id, 20916)
+    assert(choice.cost <= 0, choice.cost)
+end)
+
+test("Home names what to gather for every crafting profession", function()
+    local prices = fixture()
+    prices:store().items = { [2592] = { p = 100, q = 900, t = NOW } }
+    local bags, bank = 0, 0
+    local core = leatherCore(prices, 0, {})
+    local skill = { id = 197, name = "Sartoria", rank = 80, maximum = 150 }
+    core.profiles.localProfile = function()
+        return { professions = { values = { skill } }, recipes = {} }
+    end
+    core.activities.professionCaptures = function()
+        local recipe = known(1, "optimal", { { 2592, 3 } })
+        return { [197] = { rank = 80, maximum = 150, recipes = { recipe } } }
+    end
+    core.platform.api.C_Item.GetItemCount = function(_, withBank)
+        return bags + (withBank and bank or 0)
+    end
+    prices.core.profiles, prices.core.prices = core.profiles, prices
+    local step = addon.ProfessionStep.read(core, 197, 30)
+    equal(step.kind, "gather")
+    equal(step.item, 2592)
+    assert(step.text:find("Item 2592", 1, true) and step.map)
+    -- Enough of it, in the bags or in the bank: the step is not gathering.
+    bags = 900
+    equal(addon.ProfessionStep.read(core, 197, 30).kind, "next")
+    bags, bank = 0, 900
+    equal(addon.ProfessionStep.read(core, 197, 30).kind, "next")
 end)
