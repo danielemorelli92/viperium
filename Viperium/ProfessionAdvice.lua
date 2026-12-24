@@ -429,6 +429,42 @@ local rankRegistry = {
     },
 }
 
+-- The ranks of the primary professions that have no row of their own above:
+-- the gates of docs/FOREVER-PROFESSIONS.md ("Rank gates for primary
+-- professions") and a trainer of its tables, Orgrimmar first.
+local gates = {
+    crafting = { [75] = { 50, 10 }, [150] = { 125, 20 }, [225] = { 200, 35 } },
+    gathering = { [75] = { 50 }, [150] = { 125, 10 }, [225] = { 200, 25 } },
+}
+for id, kind in pairs({
+    [164] = "crafting",
+    [165] = "crafting",
+    [171] = "crafting",
+    [197] = "crafting",
+    [202] = "crafting",
+    [333] = "crafting",
+    [182] = "gathering",
+    [186] = "gathering",
+    [393] = "gathering",
+}) do
+    local entry = rankRegistry[id] or { cap = 300, ranks = {} }
+    rankRegistry[id] = entry
+    entry.ranks.Horde = entry.ranks.Horde or {}
+    for cap, gate in pairs(gates[kind]) do
+        if not entry.ranks.Horde[cap] then
+            local found
+            for _, row in ipairs(cityTrainers[id]) do
+                if row[5] >= cap + 75 and (not found or row[2] == 1454 and found[1] ~= 1454) then
+                    found = { row[2], row[1] }
+                end
+            end
+            -- No outpost teaches the last Enchanting rank: Annora, in Uldaman.
+            found = found or trainers[id][3]
+            entry.ranks.Horde[cap] = trainerRow(found, gate[1], gate[2], cap + 75)
+        end
+    end
+end
+
 -- A documented trainer as a map source, with the spot when it is known.
 local function trainerPoint(row)
     return { npc = row[1], map = row[2], x = row[3], y = row[4] }

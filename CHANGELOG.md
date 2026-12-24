@@ -7,6 +7,17 @@
 - Dungeon loot: Rogues see one-hand axes and Druids polearms. Warriors and Paladins keep seeing mail until level 46, because few plate items drop before that.
 - Training: the estimate no longer counts ranks of talents you do not have. Blind is counted for Rogues.
 - Class quests added: Priest (Troll and Undead), Warlock (succubus and felhunter), Shaman (earth and water), Warrior (Berserker Stance), Druid (aquatic form) and Undead Paladin (Redemption).
+- Guidami follows every profession, no longer only Leatherworking: crafting, gathering, First Aid, Cooking and Fishing. The window says what to do now (take from the bank, gather, buy, learn, craft), where, with the materials you hold and the step after. It keeps following its profession while you look at another one.
+- Progressione › Professioni, Home and Guidami, every profession: the addon works out the cheapest recipe from your rank, recipes, materials, prices and income. The recipe of the online guides is now one candidate like the others and is used only when prices or recipes are missing. The step then says so, and how to fix it.
+- The recipe is worked out also when the profession was last opened at another rank, or on another day. The page says that opening the profession confirms it.
+- The page names the next cheapest recipe instead of the guide's, and how many recipes lack a price.
+- Rank trainers were missing for Alchemy, Engineering, Enchanting, Tailoring, Herbalism and Mining at some ranks: with the profession at its cap nothing said where to go. All nine primary professions now have the three.
+- How many to craft and which recipes come next are worked out too, up to your rank cap, from the chance of a point at each rank, prices and what you own.
+- Materials you can make for less are made: cloth bolts, bars and alloys with Mining, engineering parts, and essences three to one or back. The page and Guidami say what to make and with which profession.
+- Leather that the next worked-out steps need is no longer converted.
+- Cooking with Fishing: every fish you can already catch costs nothing, not only the one of the route.
+- Home names the material to gather, and where, for every crafting profession.
+- With Cooking complete, Fishing goes on alone.
 
 ## 3.6.5
 

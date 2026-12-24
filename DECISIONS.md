@@ -998,3 +998,19 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Training estimate**: later ranks of a talent count only when the character has the talent.
 - Still open: single-school damage has no verified stat key; Rogue poisons are read only at the trainer; other members' talents are not verified by the client, so they are compared with the class table.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## The addon works out the step, the guides check it (owner, 2026-12-24)
+
+- Owner: "online guides should be a check more than a source; the cheapest step should be worked out by the addon from the context", and Guidami must follow every member, not only the owner's Leatherworking. Supersedes "a tie keeps the guide's recipe", "a guide recipe with a missing price stays" and "Guidami still follows only Leatherworking" above.
+- **Without a reading of this rank** the learned recipes come from the profile, with the ranks of the client first, then the documented ones, and for a reading at most five ranks old its colour. A recipe whose ranks nobody knows is left out.
+- **A guide recipe without a price** gives way to what can be compared, unless only green recipes can. The page counts the recipes left out.
+- **The 10% margin** of a recipe to learn now holds for the guide's own recipe too.
+- **Fallback**: the guide's recipe stays when nothing can be compared, and the page declares it. In the tests the guides are a control: every recipe of the five routes must still give points by the data of the calculation.
+- **Steps up to the cap**: the comparison runs again every five points with the colours of that rank, the recipes learnable by then and what the crafts before have used. That gives the number of crafts, the recipes to come and the materials later steps need, which conversions leave alone. A step also ends where its recipe turns green. Without the learned recipes only the first points are worked out. Crafts are averages, not promises. A forecast is kept for up to 30 seconds while rank, recipe and cost are the same, because it takes tens of milliseconds outside the game.
+- **Materials to make**: any learned recipe of the character's professions, except Alchemy (cooldowns), and essences three lesser to one greater and back, by the item pages of 10939, 11174 and 16202; the other pairs are assumed alike. Shards do not combine. The cost and the list of things to do share one rule.
+- **Fish**: every fish the character can catch by `GatheringPlaces` is free while Fishing can grow.
+- **What the guides still decide**: the disenchanting steps of Enchanting, unless a recipe costs nothing, because neither the price of the green items to buy nor what they turn into is known reliably; the steps beyond the rank cap; and everything while prices or recipes are missing. Trainers, zones and creatures stay documented facts.
+- **Guidami**: `View:pathState` builds the step from what the page just worked out, `View.guided` is the followed profession. "‹ Professioni" no longer stops it. Leatherworking keeps its own plan with bank and mail reads.
+- **Ranks**: the gates come from docs/FOREVER-PROFESSIONS.md, the trainers from the same tables. Annora teaches the last Enchanting rank inside Uldaman.
+- `Fixtures.sweep` in the preview lint walks the twelve professions, and Cooking with Fishing, through their ranks and caps at levels 5, 30 and 60: no error and no step without words or a destination. Horde only, as the guides of the addon.
+- Simulated tests only: **NOT RUN** on Forever.

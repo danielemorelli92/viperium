@@ -91,6 +91,34 @@ local function leatherworking(core, input)
     end
 end
 
+-- The material to gather now for a batch of another profession: the first one
+-- missing that is neither in the bank, nor made, nor a merchant's.
+local function batch(core, input, id, materials, crafts)
+    local places, prices = addon.GatheringPlaces, core.prices
+    if not places or not prices or not materials or not materials[1] or input.faction ~= "Horde" then
+        return nil
+    end
+    local skills = {}
+    for _, row in ipairs(input.profile.professions.values) do
+        skills[row.id] = row.rank
+    end
+    local function place(item)
+        return places.material(item, input.level, skills)
+    end
+    local plan = addon.ProfessionChoice.plan(prices, id, materials, crafts, input.stock, place)
+    if next(plan.bank) then
+        return nil
+    end
+    for _, row in ipairs(plan.missing) do
+        local item = row[1]
+        local name = plan.sources[item] == "gather" and itemName(core.platform, item)
+        if name then
+            local map = place(item).maps[1]
+            return gathering(at(L.homeGatherItem:format(name), zoneName(core.platform, map)), map, item)
+        end
+    end
+end
+
 -- Fishing and Cooking raised together: the fish to catch, or the food to cook.
 local function combined(core, input)
     local step, other = addon.ProfessionChoice.combined(
@@ -103,7 +131,9 @@ local function combined(core, input)
     )
     local stage = step.stage
     if other then
-        return { kind = "next" }, nil, other.recipe.item
+        local gather = not other.learn
+            and batch(core, input, COOKING, addon.ProfessionChoice.rows(other), other.craftCount or 1)
+        return gather or { kind = "next" }, nil, other.recipe.item
     end
     if step.state == "unavailable" then
         return nil
@@ -174,6 +204,10 @@ local function read(core, id, level)
         local craft =
             addon.ProfessionChoice.summary(core, skill, input.faction, profile, progress, input.capture)
         local farming = id == LEATHERWORKING and input.faction == "Horde" and leatherworking(core, input)
+            or id ~= LEATHERWORKING
+                and craft
+                and not craft.learn
+                and batch(core, input, id, craft.materials, craft.crafts)
         return suited(farming or { kind = "next" }, craft and craft.item)
     elseif state == "gather" and progress.npc then
         return gathering(at(L.homeGatherSkin:format(Names.npc(progress.npc, true)), zone), progress.map)
