@@ -8,7 +8,8 @@ use std::collections::BTreeMap;
 
 pub const NAME: &str = "updates";
 const RELEASES: &str = "https://api.github.com/repos/danielemorelli92/viperium/releases?per_page=30";
-const CHECK: u64 = 6 * 3600;
+/// Four requests an hour, against the sixty that GitHub allows to an address.
+const CHECK: u64 = 15 * 60;
 
 #[derive(Default)]
 pub struct Updates {
@@ -65,7 +66,7 @@ impl Feature for Updates {
             return match installed {
                 Some(version) if context.feed.suspended.contains_key(&version.to_string()) => Ok(Outcome {
                     text: format!("La versione {version} è sospesa: appena esce la prossima la installo"),
-                    again: 1800,
+                    again: CHECK,
                 }),
                 Some(version) => Ok(Outcome { text: format!("Viperium {version} è aggiornato"), again: CHECK }),
                 None => Err("Non c'è ancora una versione da installare".into()),

@@ -169,6 +169,8 @@ pub struct View {
 
 pub enum Command {
     Folder(PathBuf),
+    /// The window was opened: new versions are looked for at the next tick.
+    Refresh,
     Install,
     Uninstall { data: bool },
     Toggle { feature: String, on: bool },
@@ -405,6 +407,11 @@ impl Engine {
                 self.wake();
                 self.save_settings()
             }
+            Command::Refresh => {
+                let index = self.slot(features::updates::NAME)?;
+                self.slots[index].due = 0;
+                Ok(())
+            }
             Command::Uninstall { data } => self.uninstall(data),
             Command::Toggle { feature, on } => {
                 let index = self.slot(&feature)?;
@@ -471,9 +478,10 @@ impl Engine {
         self.save_settings()
     }
 
-    /// Where the updater of the app looks, once a newer version may be there.
-    pub fn app_manifest(&self) -> Option<&str> {
-        self.app_manifest.as_deref()
+    /// Where the updater of the app looks. Given once after each check of the
+    /// addon, so the two are always looked for together.
+    pub fn take_app_manifest(&mut self) -> Option<String> {
+        self.app_manifest.take()
     }
 
     pub fn view(&self) -> View {

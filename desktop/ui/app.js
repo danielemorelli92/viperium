@@ -73,6 +73,8 @@ function render(next) {
   $("#app-update").hidden = !page.update;
   fill("app-new", page.update?.version);
   list($("#app-update ul"), page.update?.notes ?? []);
+  $("#problem").hidden = !page.problem;
+  $("#problem").textContent = page.problem ?? "";
   $("#server").hidden = view.server_known;
 
   fill("state", view.playing ? "World of Warcraft è aperto" : "World of Warcraft è chiuso");

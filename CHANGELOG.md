@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.5.3
+
+- App for PC: it looks for new versions of the addon and of the app every 15 minutes and whenever you open its window. Before, it waited six hours after each check, and "Controlla ora" did not look for the app.
+- App for PC: the window says when a new version of the app cannot be found or installed.
+
 ## 3.5.2
 
 - Avventure › Gruppi opens again: in the game the page stopped with an error (`formStatus`, a nil value) while it was being built.

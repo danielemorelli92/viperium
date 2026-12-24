@@ -85,8 +85,9 @@ impl Bench {
             let name = format!("Viperium-{version}.zip");
             let asset = |name: &str| format!(r#"{{"name":"{name}","browser_download_url":"https://github.com/x/{name}"}}"#);
             rows.push(format!(
-                r#"{{"name":"{title}","body":"- Novità","assets":[{},{}]}}"#,
+                r#"{{"name":"{title}","body":"- Novità","assets":[{},{},{}]}}"#,
                 asset(&name),
+                asset("latest.json"),
                 asset(&format!("{name}.sig"))
             ));
             let mut world = self.world.borrow_mut();
@@ -313,4 +314,21 @@ fn uninstalls_and_deletes_the_data_only_on_request() {
     bench.requests();
     bench.later(7 * 3600);
     assert!(bench.requests().is_empty(), "an uninstalled addon does not come back");
+}
+
+#[test]
+fn looks_for_new_versions_often_and_when_the_window_opens() {
+    let mut bench = started();
+    bench.later(1);
+    assert!(bench.engine.take_app_manifest().is_some(), "the app is looked for with the addon");
+    assert!(bench.engine.take_app_manifest().is_none());
+    bench.requests();
+    bench.later(60);
+    assert!(bench.requests().is_empty());
+    bench.engine.command(Command::Refresh).unwrap();
+    bench.later(1);
+    assert!(!bench.requests().is_empty());
+    assert!(bench.engine.take_app_manifest().is_some());
+    bench.later(15 * 60);
+    assert!(!bench.requests().is_empty());
 }

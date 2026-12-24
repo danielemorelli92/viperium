@@ -9,7 +9,7 @@ use std::future::Future;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
@@ -28,7 +28,6 @@ const HIDDEN: &str = "--background";
 /// Left before an update accepted in the window.
 const RENEWED: &str = "app-aggiornata";
 const TICK: Duration = Duration::from_secs(5);
-const APP_CHECK: Duration = Duration::from_secs(6 * 3600);
 
 struct Request {
     command: Command,
@@ -39,6 +38,10 @@ struct Shared {
     requests: Mutex<Sender<Request>>,
     view: Mutex<Option<View>>,
     update: Mutex<Option<Update>>,
+    /// Why the app could not look for its new version.
+    problem: Mutex<Option<String>>,
+    /// The last accepted version was not installed.
+    missed: Option<String>,
     folder: PathBuf,
 }
 
@@ -51,6 +54,7 @@ struct Page {
     autostart: bool,
     /// A newer version of the app that waits for the user's consent.
     update: Option<NewVersion>,
+    problem: Option<String>,
 }
 
 #[derive(Clone, Serialize)]
@@ -80,10 +84,12 @@ fn page(app: &AppHandle) -> Page {
         notes: update.body.iter().flat_map(|body| body.lines()).map(|line| line.trim_start_matches("- ").into()).collect(),
     });
     let view = shared.view.lock().unwrap().clone();
+    let problem = shared.missed.clone().or_else(|| shared.problem.lock().unwrap().clone());
     Page {
         app: env!("CARGO_PKG_VERSION"),
         view,
         update,
+        problem,
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
     }
 }
@@ -161,6 +167,9 @@ fn show(app: &AppHandle) {
         let _ = window.set_focus();
         return;
     }
+    // Who opens the window sees at once whether something new is out.
+    let (answer, _) = channel();
+    let _ = app.state::<Shared>().requests.lock().unwrap().send(Request { command: Command::Refresh, answer });
     // The window is made only when it is wanted: hidden, the app stays light.
     let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
         .title("Viperium")
@@ -213,7 +222,6 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>) -> Result<
     };
     engine.locate();
     publish(&engine);
-    let mut checked: Option<Instant> = None;
     loop {
         match requests.recv_timeout(TICK) {
             Ok(Request { command, answer }) => {
@@ -224,11 +232,11 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>) -> Result<
             Err(RecvTimeoutError::Timeout) => {
                 engine.tick();
                 publish(&engine);
-                let due = checked.is_none_or(|at| at.elapsed() > APP_CHECK);
-                let on = engine.view().features.get("updates").is_some_and(|status| status.on);
-                if let (true, true, Some(manifest)) = (due, on, engine.app_manifest()) {
-                    checked = Some(Instant::now());
-                    let _ = look_for_update(&app, manifest);
+                if let Some(manifest) = engine.take_app_manifest() {
+                    let failed = look_for_update(&app, &manifest).is_err();
+                    *shared.problem.lock().unwrap() =
+                        failed.then(|| "Non riesco a cercare nuove versioni dell'app: riprovo tra poco".into());
+                    let _ = app.emit("page", page(&app));
                 }
             }
             Err(RecvTimeoutError::Disconnected) => return Ok(()),
@@ -243,7 +251,6 @@ fn look_for_update(app: &AppHandle, manifest: &str) -> std::result::Result<(), B
     let shared = app.state::<Shared>();
     let version = found.as_ref().map(|update| update.version.clone());
     *shared.update.lock().unwrap() = found;
-    let _ = app.emit("page", page(app));
     let mark = shared.folder.join("app-annunciata");
     if let Some(version) = version.filter(|version| fs::read_to_string(&mark).ok().as_ref() != Some(version)) {
         // Who never opens the window hears of it once for each version.
@@ -275,7 +282,7 @@ fn renew(app: &AppHandle, shared: &Shared) -> Result<()> {
         .map_err(|_| "L'aggiornamento non si scarica: riprova tra qualche minuto")?;
     // On Windows the installer closes the app and opens it again.
     let mark = shared.folder.join(RENEWED);
-    fs::write(&mark, "").map_err(|e| e.to_string())?;
+    fs::write(&mark, &update.version).map_err(|e| e.to_string())?;
     if update.install(package).is_err() {
         let _ = fs::remove_file(&mark);
         return Err("L'aggiornamento non si installa: riprova o scarica di nuovo l'app".into());
@@ -295,7 +302,14 @@ fn main() {
             let folder = app.path().app_local_data_dir()?;
             fs::create_dir_all(&folder)?;
             let (sender, requests) = channel();
-            app.manage(Shared { requests: Mutex::new(sender), view: Mutex::new(None), update: Mutex::new(None), folder: folder.clone() });
+            let wanted = fs::read_to_string(folder.join(RENEWED)).ok();
+            let _ = fs::remove_file(folder.join(RENEWED));
+            // Version 0.2 left the file empty.
+            let missed = wanted
+                .as_deref()
+                .filter(|version| !version.is_empty() && *version != env!("CARGO_PKG_VERSION"))
+                .map(|version| format!("La versione {version} dell'app non si è installata: riprova con Aggiorna ora"));
+            app.manage(Shared { missed, requests: Mutex::new(sender), view: Mutex::new(None), update: Mutex::new(None), problem: Mutex::new(None), folder: folder.clone() });
 
             let open = MenuItem::with_id(app, "open", "Apri Viperium", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Esci", true, None::<&str>)?;
@@ -319,7 +333,7 @@ fn main() {
             tray.build(app)?;
 
             // The arguments of the start with the PC survive an update.
-            let renewed = fs::remove_file(folder.join(RENEWED)).is_ok();
+            let renewed = wanted.is_some();
             // Written by version 0.1.0 before it updated itself out of sight.
             let quiet = fs::remove_file(folder.join("riavvio-nascosto")).is_ok();
             if renewed || !quiet && !std::env::args().any(|argument| argument == HIDDEN) {

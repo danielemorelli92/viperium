@@ -10,11 +10,13 @@ $game = 'C:\Game\_forever_'
 $base = "https://github.com/danielemorelli92/viperium/releases/download/v$Release"
 $work = New-Item -ItemType Directory (Join-Path ([IO.Path]::GetTempPath()) "viperium-$Release")
 function Get-AppVersion { (Get-Item $program).VersionInfo.ProductVersion }
+# A hidden app still owns a small window of the system tray.
+function Get-Window { Get-App | Where-Object { $_.MainWindowHandle -and $_.MainWindowTitle -eq 'Viperium' } | Select-Object -First 1 }
 function Get-App { Get-Process viperium-desktop -ErrorAction Ignore }
 
 # The controls of the page whose name contains the text.
 function Find-Control([string]$Text) {
-    $app = Get-App | Where-Object MainWindowHandle | Select-Object -First 1
+    $app = Get-Window
     if (-not $app) { return }
     $root = [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
     $root.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like "*$Text*" }
@@ -34,7 +36,7 @@ $clicked = $false
 foreach ($turn in 1..30) {
     Start-Sleep 5
     if ($Mode -eq 'silent' -and $turn -eq 5) {
-        Write-Output "window closed: $((Get-App | Where-Object MainWindowHandle).CloseMainWindow())"
+        Write-Output "window closed: $((Get-Window).CloseMainWindow())"
     }
     if ($Mode -eq 'button' -and -not $clicked) {
         $button = Find-Control 'Aggiorna ora' | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' } | Select-Object -First 1
@@ -48,8 +50,8 @@ foreach ($turn in 1..30) {
     Write-Output "$($turn * 5) s: version $now, processes $(@(Get-App).Count)"
     if ($now -ne $before -and (Get-App)) {
         Start-Sleep 8
-        $shown = [bool](Get-App | Where-Object MainWindowHandle)
-        Write-Output "updated to $now, window open: $shown"
+        $shown = [bool](Get-Window)
+        Write-Output "updated to $now, window open: $shown, titles: $((Get-App).MainWindowTitle -join '|')"
         if ($shown -ne ($Mode -eq 'button')) { throw 'The window is not as expected after the update' }
         exit 0
     }
