@@ -193,12 +193,30 @@ function Reader.dungeonMatcher(platform, activities, byKey)
             add(activity.fullName, activity)
         end
     end
+    -- The journal may name the dungeon in another way ("The Temple of
+    -- Atal'Hakkar"): the known names of the instance count too, unless two
+    -- activities share them.
+    local aliases = {}
+    for key, activity in pairs(byKey) do
+        for _, name in ipairs(DungeonCatalogue.names(key)) do
+            local alias = Catalog.key(name)
+            if aliases[alias] == nil then
+                aliases[alias] = activity
+            elseif aliases[alias] ~= activity then
+                aliases[alias] = false
+            end
+        end
+    end
     return function(id, section)
         local configured = DungeonCatalogue.quest(id)
         if configured then
             return configured.objective and DungeonCatalogue.destination(configured, byKey) or nil
         end
-        local activity = names[Catalog.key(section)]
+        local title = Catalog.key(section)
+        local activity = names[title]
+        if activity == nil then
+            activity = aliases[title]
+        end
         if activity then
             return activity
         end

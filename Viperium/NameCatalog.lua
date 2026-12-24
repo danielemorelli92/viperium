@@ -266,6 +266,7 @@ function Catalog.quests(platform)
                     detail = header,
                     difficultyLevel = platform:plain(info.difficultyLevel),
                     level = platform:plain(info.level),
+                    group = tonumber(platform:plain(info.suggestedGroup)),
                 }
             end
         end
