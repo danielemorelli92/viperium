@@ -35,7 +35,11 @@ end
 function Rehearsal.isolate(source, overrides)
     return setmetatable(overrides or {}, {
         __index = function(self, key)
-            local value = type(source) == "table" and source[key] or nil
+            local value
+            if type(source) == "table" then
+                -- Kept as it is: an option turned off is stored as false.
+                value = source[key]
+            end
             if type(value) == "table" then
                 value = deepCopy(value)
                 rawset(self, key, value)
@@ -236,14 +240,6 @@ local stores = {
     { "announcements", "announcements" },
 }
 
-local function size(rows)
-    local count = 0
-    for _ in pairs(type(rows) == "table" and rows or {}) do
-        count = count + 1
-    end
-    return count
-end
-
 --- Ends the rehearsal and throws the invented guild away, with its records
 --- and notices. Only the sandbox is touched: the tables stay empty, never
 --- nil, because a missing one would be read from the real core. Returns what
@@ -258,9 +254,9 @@ function Rehearsal:clear()
     self:stop()
     if self.guests then
         add("members", #self.guests)
-        add("notices", size(core.settings.notices[core.character]))
+        add("notices", addon.count(core.settings.notices[core.character] or {}))
         for _, store in ipairs(stores) do
-            add(store[1], size(core.guild[store[2]]))
+            add(store[1], addon.count(core.guild[store[2]] or {}))
         end
     end
     self.guests, self.privateRecord = nil, {}

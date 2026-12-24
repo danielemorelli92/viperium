@@ -266,6 +266,16 @@ assert(list.rehearsal:status() == runtime.L.rehearsalShown.off)
 core.settings.noticePreferences.announcements = nil
 list.rehearsal:finish(true)
 
+-- An option turned off stays off in the rehearsal: the race window is not
+-- drawn, and the strip says why.
+core.settings.raceHud = false
+list:start("race")
+assert(list.rehearsal.core.settings.raceHud == false)
+tick(8, list.rehearsal.ticker)
+assert(list.rehearsal:status() == runtime.L.rehearsalRaceOff)
+core.settings.raceHud = nil
+list.rehearsal:finish(true)
+
 -- Without a guild there is nothing to stand on.
 local roster = core.roster
 core.roster = nil
