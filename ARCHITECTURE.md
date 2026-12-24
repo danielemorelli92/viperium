@@ -87,6 +87,7 @@ Presence is event driven and the guild is silent while idle. Measured in the 100
 | `HomeData` | The useful readings never made on this character (bank, profession windows, mailbox, auction house), for the box in Home. |
 | `ProfessionRoutes` | The 1–300 leveling routes of the five crafting professions without a farm plan: data and pure step logic, shown by `RewardRecipeMaterialsView`. |
 | `RaceHud` | The race window over the game: reads the running joined competition from the local ledger and presents it; writes only its own place in the private record. |
+| `Rehearsal`, `RehearsalCases`, `RehearsalWindow`, `RehearsalView` | Diagnostica › Prove: the real notices and pages on a sandbox core (invented guild, copied settings, a platform that cannot send). |
 | `PlayedTime` | One silent played-time request per login, recorded by `Private`. |
 | `Notifications`, `NoticeSession` | Per-character notice history with high, medium and low tiers, category preferences, combat deferral and the offline summary. |
 | `TechnicalLog` | Per-character log of technical faults, shown on the Diagnostics page (administrator or debug builds only). |

@@ -3745,6 +3745,144 @@ addon.L = {
     recipeLearnedUnknown = "Ricette conosciute non ancora lette: apri la professione una volta.",
     recipeOpenProfession = "Apri %s",
     recipeOpenFailed = "La professione non si è aperta: riprova fuori dal combattimento.",
+    -- In-game rehearsals: Diagnostica > Prove (3.6.1). Each case is
+    -- { title, what happens and what to look at }.
+    rehearsals = "Prove",
+    rehearsalGroups = { notices = "Avvisi", scenes = "Pagine" },
+    rehearsalNote = "Tutto avviene solo sul tuo PC, con una gilda inventata: niente arriva agli altri e niente resta salvato. Aspetto, posizione e suoni seguono le tue opzioni.",
+    rehearsalStart = "Prova",
+    rehearsalAgain = "Ripeti",
+    rehearsalBack = "Torna alle prove",
+    rehearsalChip = "PROVA",
+    rehearsalInvented = "GILDA INVENTATA",
+    rehearsalNoGuild = "Le prove partono quando la gilda è caricata: riprova tra qualche secondo.",
+    rehearsalNoPage = "Prova: questo collegamento si apre solo con i dati veri.",
+    rehearsalNothingSent = "Prova: il gildano è inventato, non è partito nulla.",
+    rehearsalWaiting = "In arrivo…",
+    rehearsalSilent = "Non è comparso nulla: controlla le tue opzioni.",
+    rehearsalCombat = "Combattimento simulato: gli avvisi aspettano la fine.",
+    rehearsalRaceOff = "Il riquadro delle gare è spento nelle tue opzioni.",
+    rehearsalNoQuest = "Serve almeno una missione nel diario: prendine una e ripeti.",
+    rehearsalRealNeeds = "I motivi che leggi sono quelli veri del tuo personaggio.",
+    rehearsalSampleNeeds = "Ora non ti serve nessun dungeon: i motivi sono di esempio.",
+    rehearsalShown = {
+        popup = "Mostrato come avviso in evidenza.",
+        toast = "Mostrato come avviso piccolo.",
+        center = "Con le tue opzioni resta solo nel centro notifiche.",
+        off = "Non compare: questi avvisi sono spenti nelle tue opzioni.",
+    },
+    rehearsalTexts = {
+        dungeon = "Dungeon di prova",
+        quest = "Missione di prova",
+        announcement = "Annuncio di prova: stasera alle 21 ci troviamo a Orgrimmar.",
+        announcementLong = "Annuncio di prova numero %d, lungo quasi quanto permesso, per vedere come va a capo il testo quando qualcuno scrive tutto quello che ha da dire in una volta sola.",
+        event = "Evento di prova",
+        eventNumber = "Evento di prova %d",
+        place = "Orgrimmar",
+        race = "Gara di prova",
+        raceNumber = "Gara di prova %d",
+        fullRace = "Gara di prova al completo",
+        lateRace = "Gara di prova con ritardatari",
+        missingRace = "Gara di prova con dati mancanti",
+        tournament = "Torneo di prova",
+        stage = "Tappa di prova %d",
+        recipe = "Ricetta di prova",
+        suspended = "motivo di prova scritto da te",
+    },
+    rehearsalCases = {
+        dungeon = {
+            "Dungeon per il tuo livello",
+            "Un gildano cerca compagni per un dungeon adatto al tuo livello, dove però non hai nulla da fare.",
+        },
+        dungeonNeeded = {
+            "Dungeon che ti serve",
+            "Lo stesso avviso quando lì hai missioni o oggetti utili: il riquadro mostra i motivi e «Mi interessa».",
+        },
+        questHelp = {
+            "Aiuto per una missione che hai anche tu",
+            "Un gildano chiede aiuto per una missione che è nel tuo diario.",
+        },
+        battleground = {
+            "Campo di battaglia per il tuo livello",
+            "Un gildano cerca compagni per un campo di battaglia. Serve almeno il livello 10.",
+        },
+        groupSearch = {
+            "Cerchi un gruppo e qualcuno si propone",
+            "Compare il riquadro della tua ricerca, poi si propongono tre gildani, uno alla volta. Prova anche «Invita».",
+        },
+        announcement = {
+            "Nuovo annuncio di gilda",
+            "Un ufficiale pubblica un annuncio.",
+        },
+        eventReminder = {
+            "Evento tra 15 minuti",
+            "Il promemoria di un evento a cui sei iscritto.",
+        },
+        eventStart = {
+            "Evento che inizia",
+            "Un evento a cui sei iscritto comincia dopo pochi secondi. L’avviso resta finché non lo chiudi.",
+        },
+        eventChanged = {
+            "Evento modificato",
+            "L’organizzatore cambia un evento a cui sei iscritto.",
+        },
+        recipeWanted = {
+            "Qualcuno cerca una tua ricetta",
+            "Un gildano cerca una ricetta di cui hai una copia.",
+        },
+        order = {
+            "Ordine di artigianato",
+            "Cambia un ordine che ti riguarda.",
+        },
+        raceNew = {
+            "Nuova gara pubblicata",
+            "Un organizzatore pubblica una gara che comincia tra un’ora.",
+        },
+        race = {
+            "Gara dall’inizio alla fine",
+            "In 40 secondi: inizio, punti che volano nel riquadro, sorpasso, punti di un rivale e avviso di fine.",
+        },
+        raceLate = {
+            "Gara scaduta, ma ti mancano campi",
+            "Il tempo è finito e hai giocato 1 campo di battaglia su 3: il riquadro resta e dopo poco ne concludi un altro.",
+        },
+        stageMoved = {
+            "Tappa di torneo spostata",
+            "Cambia la data di una tappa di un torneo a cui partecipi.",
+        },
+        scaglie = {
+            "Scaglie vinte",
+            "Hai vinto 100 Scaglie in una gara.",
+        },
+        queue = {
+            "Più avvisi insieme",
+            "Quattro avvisi nello stesso momento: devono uscire uno dopo l’altro, senza coprirsi.",
+        },
+        combat = {
+            "Avviso durante un combattimento",
+            "Un annuncio arriva mentre combatti: deve comparire solo alla fine, dopo circa 8 secondi.",
+        },
+        suspended = {
+            "Versione sospesa",
+            "La finestra che vede chi ha una versione che hai sospeso, con il motivo.",
+        },
+        fullGuild = {
+            "Gilda piena",
+            "Tutte le pagine cariche: gara con 64 iscritti, torneo con 12 tappe, molti gruppi, eventi, annunci e notifiche.",
+        },
+        emptyGuild = {
+            "Gilda vuota",
+            "Le stesse pagine quando non c’è ancora nulla: cosa vede chi apre Viperium per la prima volta.",
+        },
+        lateRace = {
+            "Gara con ritardatari, vista da chi organizza",
+            "Il tempo è scaduto e quattro iscritti non hanno finito. Apri «Termina la gara» e prova le due scelte.",
+        },
+        missingData = {
+            "Dati mancanti",
+            "Gara con iscritti usciti dalla gilda, livelli e classi sconosciuti e un oggetto che il gioco non riconosce.",
+        },
+    },
 }
 
 -- The probe labels join the stat tables the comparison views read.

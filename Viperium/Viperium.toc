@@ -300,6 +300,10 @@ DungeonGuideDiagram.lua
 DungeonGuideView.lua
 GuidamiFrame.lua
 RaceHud.lua
+Rehearsal.lua
+RehearsalCases.lua
+RehearsalWindow.lua
+RehearsalView.lua
 ForeverProbe.lua
 UI.lua
 Commands.lua

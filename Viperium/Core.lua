@@ -149,7 +149,7 @@ function Core:notify(key, centerOnly, subject, scope, page, entity, occurredAt, 
         points
     )
     if recorded then
-        if addon.DebugLog and noticeEvidence[key] then
+        if addon.DebugLog and noticeEvidence[key] and not self.rehearsal then
             addon.DebugLog.event(noticeEvidence[key])
         end
         if popup and not offline and not centerOnly and self.toast then

@@ -27,6 +27,18 @@ The client mock resolves anchors with all nine points, offsets, relative regions
 
 The lint reports visible text overlapping text or controls of another group (`overlap`), text or controls outside the window or wider than their scroll area (`outside`), visible buttons without text or icon (`empty`), regions of another page still shown (`leftover`) and Lua errors raised while a view is built (`error`). `scripts/check.sh` runs `tests/preview.lua --lint`: a finding missing from `tests/preview_allowlist.txt` fails, and so does an allowlisted finding that no longer occurs. After fixing a page, or to accept an intended change, run `bash scripts/preview.sh --update-allowlist` and review the diff.
 
+## In-game rehearsals
+
+Diagnostica › Prove lets the owner see in the game what is hard to wait for: a notice, a race window, a crowded or empty page. A rehearsal runs the real services, notices, windows and sounds on a sandbox core (`Rehearsal.lua`): an invented guild whose members have the surname Prova, a copy of the player's settings and a platform that cannot send. Nothing reaches the guild or the saved data.
+
+**When you add a notice, a floating window or a page state, add its rehearsal in the same change:**
+
+1. In `RehearsalCases.lua`, call `add("notices", "myCase", function(stage) ... end)`, or `"scenes"` for a page. Feed the record to the real service as if it had arrived (`stage.core.groups:acceptSnapshot(...)`), so the real rules decide the notice. Call `stage.core:notify(...)` only when the event cannot be built. Useful parts: `stage.guests` (GUIDs of the invented members), `stage:after(seconds, action)` for the next steps, `stage:openPage(page, key)` for a page, `stage.message` for a line on the strip, and the helpers at the top of the file (`signal`, `calendarEvent`, `race`, `enrol`, `points`, `announce`). A fourth argument of `add` sets how many members to invent (12 by default).
+2. In `Locale.lua`, add `rehearsalCases.myCase = { title, what happens and what to look at }`, in Italian.
+3. If it shows something other than a small toast, say what in `wanted` or `expected` of `tests/rehearsals.lua`. That test runs every rehearsal and fails on an error, a sent message or a change of the saved data.
+
+A service or a page the sandbox does not have yet needs its own instance in `Rehearsal.new` and `services`, or a line in `pages` and `makeView` of `RehearsalWindow.lua`. Without its own instance the sandbox would reach the real service, which can send.
+
 ## Architecture and operating constraints
 
 - `Main` binds client events and the slash command. `Platform` reads Forever APIs and handles restricted/absent values. `Core` gates domain calls and discards its session queues when authorization is lost. The native window is built on first use.

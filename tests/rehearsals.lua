@@ -1,0 +1,253 @@
+-- Standalone: lua tests/rehearsals.lua (run by scripts/check.sh).
+-- Runs every in-game rehearsal (Diagnostica > Prove) in the real addon on the
+-- simulated client: each one shows what it promises, raises no error, sends
+-- nothing and leaves the SavedVariables as they were.
+bit = require("bit")
+
+local addon, files = {}, {}
+for line in io.lines("Viperium/Viperium.toc") do
+    if line:match("%.lua$") then
+        files[#files + 1] = line
+        if line ~= "Main.lua" then
+            assert(loadfile("Viperium/" .. line))("Viperium", addon)
+        end
+    end
+end
+local World = assert(loadfile("tests/world.lua"))(addon)
+local Client = assert(loadfile("tests/preview_client.lua"))()
+local fixtures = assert(loadfile("tests/preview_fixtures.lua"))()
+local client, world = Client.new({ width = 1600, height = 1000 }), World.new()
+local player = world:administrator(world:player("Muzio Visconti", 1))
+local env = world:api(player)
+for key, value in pairs(client.env) do
+    env[key] = value
+end
+setmetatable(env, { __index = _G })
+env._G, env.SlashCmdList = env, {}
+local printed = {}
+env.print = function(text)
+    printed[#printed + 1] = tostring(text)
+end
+env.Minimap = client.new("Frame", env.UIParent, { _name = "Minimap" })
+env.GameTooltip = env.CreateFrame("GameTooltip", "GameTooltip", env.UIParent)
+env.GetCursorPosition = function()
+    return 0, 0
+end
+env.ViperiumDB = nil
+local context = fixtures.prepare(world, player, env, addon)
+local runtime, ui = {}, nil
+for _, file in ipairs(files) do
+    setfenv(assert(loadfile("Viperium/" .. file)), env)("Viperium", runtime)
+    if file == "Base.lua" then
+        runtime.configuredGuildHash = addon.Auth.nameDigest(world.guildName)
+        runtime.administratorName = player.name
+    elseif file == "UI.lua" then
+        local construct = runtime.UI.new
+        runtime.UI.new = function(...)
+            local made = construct(...)
+            ui = ui or made
+            return made
+        end
+    end
+end
+local root
+for _, object in ipairs(client.objects) do
+    if object._events.PLAYER_ENTERING_WORLD then
+        root = object
+    end
+end
+-- Timers follow the clock here, so a toast stays for its seconds.
+local timers = {}
+env.C_Timer.After = function(seconds, action)
+    timers[#timers + 1] = { at = world.now + seconds, action = action }
+end
+local function tick(seconds, only)
+    for _ = 1, seconds * 2 do
+        world.now = world.now + 0.5
+        local pending = timers
+        timers = {}
+        for _, timer in ipairs(pending) do
+            if world.now >= timer.at then
+                timer.action()
+            else
+                timers[#timers + 1] = timer
+            end
+        end
+        for _, ticker in ipairs(client.tickers or {}) do
+            if not ticker.cancelled and (not only or ticker == only) then
+                ticker.fn(ticker)
+            end
+        end
+        if not only then
+            world:deliver()
+            for _, peer in ipairs(world.players) do
+                if peer.core and peer ~= player then
+                    peer.core:tick()
+                end
+            end
+        end
+    end
+    client.settle()
+end
+for _, event in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "GUILD_ROSTER_UPDATE" }) do
+    if root._events[event] or event == "ADDON_LOADED" then
+        root._scripts.OnEvent(root, event, event == "ADDON_LOADED" and "Viperium" or nil)
+    end
+end
+local core = ui.core
+player.core = core
+tick(3)
+fixtures.populate(context, core, tick)
+for _ = 1, 120 do
+    if core.preload.finished then
+        break
+    end
+    tick(1)
+end
+assert(core:ready(), "the fixture guild is ready")
+
+-- A stable text of a table, to compare it before and after.
+local function dump(value, seen)
+    if type(value) ~= "table" then
+        return tostring(value)
+    end
+    seen = seen or {}
+    if seen[value] then
+        return "cycle"
+    end
+    seen[value] = true
+    local parts = {}
+    for key, item in pairs(value) do
+        parts[#parts + 1] = tostring(key) .. "=" .. dump(item, seen)
+    end
+    seen[value] = nil
+    table.sort(parts)
+    return "{" .. table.concat(parts, ",") .. "}"
+end
+
+-- The saved data without the names the client gave (ReadCache): real names
+-- that any page would have kept.
+local function saved()
+    local names = env.ViperiumDB["local"].readNames
+    env.ViperiumDB["local"].readNames = nil
+    local text = dump(env.ViperiumDB)
+    env.ViperiumDB["local"].readNames = names
+    return text
+end
+
+ui:show()
+ui:navigate("diagnostics")
+local list = ui.diagnostics.rehearsals
+ui.diagnostics.mode = "rehearsals"
+ui.diagnostics:refresh()
+assert(list.frame:IsShown(), "the list is on the page")
+client.errors = {}
+
+local Rehearsal = runtime.Rehearsal
+local sends = 0
+env.C_ChatInfo.SendAddonMessage = function()
+    sends = sends + 1
+    return 0
+end
+env.SendChatMessage = env.C_ChatInfo.SendAddonMessage
+env.C_PartyInfo = { InviteUnit = env.C_ChatInfo.SendAddonMessage }
+local expected = {
+    battleground = "toast",
+    dungeon = "toast",
+    recipeWanted = "toast",
+    raceNew = "toast",
+    scaglie = "toast",
+    order = "popup",
+}
+local function run(id)
+    list:start(id)
+    assert(list.message == nil, id .. " starts")
+    local stage = list.rehearsal
+    assert(not ui.frame:IsShown(), id .. " hides the main window")
+    local seen = {}
+    for _ = 1, 45 do
+        tick(1, stage.ticker)
+        if stage.ui.toast and stage.ui.toast:IsShown() then
+            seen.toast = true
+        end
+        if stage.ui.groupAlert and stage.ui.groupAlert:shown() then
+            seen.alert = true
+            -- Every answer of the card stays on this client.
+            stage.ui.groupAlert.card.second:Click()
+            stage.ui.groupAlert.card.primary:Click()
+        end
+        for name, frame in pairs({
+            race = stage.ui.raceHud and stage.ui.raceHud.card,
+            overtaking = stage.ui.raceHud and stage.ui.raceHud.overtaking,
+            search = stage.ui.groupHud and stage.ui.groupHud.card,
+            suspended = stage.suspended,
+            window = stage.window,
+        }) do
+            seen[name] = seen[name] or frame:IsShown()
+        end
+        for _, message in ipairs(client.errors) do
+            error(id .. ": " .. message)
+        end
+    end
+    if Rehearsal.cases[id].group == "scenes" then
+        assert(stage.window:IsShown(), id .. " opens the page window")
+        for page in pairs(stage.window.items) do
+            stage:openPage(page)
+            tick(1, stage.ticker)
+            assert(stage.window.views[page].pane:IsShown(), id .. " shows " .. page)
+        end
+    end
+    for _, message in ipairs(client.errors) do
+        error(id .. ": " .. message)
+    end
+    if expected[id] then
+        assert(stage.shown == expected[id], id .. " is shown as " .. tostring(stage.shown))
+    end
+    stage:finish(true)
+    assert(ui.frame:IsShown() and stage.ticker == nil and stage.case == nil, id .. " ends")
+    return seen
+end
+
+local wanted = {
+    dungeonNeeded = { "alert" },
+    questHelp = { "alert" },
+    groupSearch = { "alert", "search" },
+    race = { "race", "overtaking", "toast" },
+    raceLate = { "race" },
+    suspended = { "suspended" },
+}
+run("fullGuild")
+local before = saved()
+sends = 0
+local notices, scenes = 0, 0
+for _, case in ipairs(Rehearsal.order) do
+    local text = runtime.L.rehearsalCases[case.id]
+    assert(type(text) == "table" and text[1] and text[2], case.id .. " has its texts")
+    local seen = run(case.id)
+    for _, name in ipairs(wanted[case.id] or case.group == "notices" and { "toast" } or { "window" }) do
+        assert(seen[name], case.id .. " shows its " .. name .. ": " .. list.rehearsal:status())
+    end
+    notices = notices + (case.group == "notices" and 1 or 0)
+    scenes = scenes + (case.group == "scenes" and 1 or 0)
+    assert(saved() == before, case.id .. " leaves the saved data untouched")
+    assert(sends == 0, case.id .. " sends nothing")
+end
+for id in pairs(runtime.L.rehearsalCases) do
+    assert(Rehearsal.cases[id], id .. " has texts but no rehearsal")
+end
+
+-- Notices the player turned off stay off, and the strip says why.
+core.settings.noticePreferences.announcements = "off"
+list:start("announcement")
+tick(2, list.rehearsal.ticker)
+assert(list.rehearsal:status() == runtime.L.rehearsalShown.off)
+core.settings.noticePreferences.announcements = nil
+list.rehearsal:finish(true)
+
+-- Without a guild there is nothing to stand on.
+local roster = core.roster
+core.roster = nil
+list:start("announcement")
+assert(list.message == runtime.L.rehearsalNoGuild and ui.frame:IsShown())
+core.roster = roster
+print(("rehearsals: %d notices and %d pages shown, nothing sent or saved"):format(notices, scenes))
