@@ -1848,6 +1848,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.6.5",
+            lines = {
+                "Professioni: confronta anche le ricette che si trovano solo come bottino, se qualcuno le vende all’asta.",
+                "Cucina, da sola o con la Pesca: ti consiglia la ricetta più conveniente anche lontano da un fuoco.",
+                "Quando devi raccogliere materiali ti dice sempre la zona e, per pelli e carne, quali creature uccidere.",
+            },
+        },
+        {
             version = "3.6.4",
             lines = {
                 "Professioni e Guidami: confronta anche le ricette che non conosci ancora e ti dice dove impararle o comprarle.",

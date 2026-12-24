@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.6.5
 
 - Progressione › Professioni, Home and Guidami, every crafting profession: recipes that only drop are compared too, when the auction house has them. The step says to buy the recipe there and what it costs. The addon looks for them when you open the auction house; a price older than two days does not count.
 - Cooking, alone and with Fishing: the cheapest recipe is recommended here too, also away from a fire. With Fishing, the fish you catch counts as free while Fishing still has points to gain; when another dish is cheaper, the page says which and by how much. More merchants' recipes are known.
