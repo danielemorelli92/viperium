@@ -45,12 +45,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    rendered = render(json.loads(INPUT.read_text()))
+    rendered = render(json.loads(INPUT.read_text(encoding="utf-8")))
     if args.check:
-        if OUTPUT.read_text() != rendered:
+        if OUTPUT.read_text(encoding="utf-8") != rendered:
             parser.exit(1, f"{OUTPUT.name} is stale\n")
     else:
-        OUTPUT.write_text(rendered)
+        OUTPUT.write_text(rendered, encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -23,7 +23,7 @@ REFERENCE = "1.1.10"
 
 
 def zone_ids():
-    text = (ROOT / "Viperium" / "QuestZones.lua").read_text()
+    text = (ROOT / "Viperium" / "QuestZones.lua").read_text(encoding="utf-8")
     return {int(zone) for zone in re.findall(r"^    \{ (\d+), \d+, \d+ \},$", text, re.M)}
 
 
@@ -217,7 +217,7 @@ def render(rows):
 def supplemented(rows):
     """Apply the reviewed supplement to snapshot rows without changing the snapshot."""
     merged = {row["id"]: dict(row) for row in rows}
-    for row in json.loads(SUPPLEMENT.read_text()):
+    for row in json.loads(SUPPLEMENT.read_text(encoding="utf-8")):
         merged.setdefault(row["id"], {}).update(row)
     return sorted(merged.values(), key=lambda row: row["id"])
 
@@ -228,15 +228,16 @@ def main():
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--reference", type=Path, help="recompute the reviewed numeric snapshot from the pinned archive")
     args = parser.parse_args()
-    rows = extract(args.reference) if args.reference else json.loads(SNAPSHOT.read_text())
+    rows = extract(args.reference) if args.reference else json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     output = render(supplemented(rows))
     if args.check:
-        if OUTPUT.read_text() != output:
+        if OUTPUT.read_text(encoding="utf-8") != output:
             parser.exit(1, f"{OUTPUT.name} is stale\n")
         return
     if args.reference:
-        SNAPSHOT.write_text("[\n" + ",\n".join("  " + json.dumps(row) for row in rows) + "\n]\n")
-    OUTPUT.write_text(output)
+        SNAPSHOT.write_text("[\n" + ",\n".join("  " + json.dumps(row) for row in rows) + "\n]\n",
+                            encoding="utf-8")
+    OUTPUT.write_text(output, encoding="utf-8")
 
 
 if __name__ == "__main__":
