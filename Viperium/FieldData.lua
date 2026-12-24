@@ -34,7 +34,7 @@ local NEUTRAL, WORST = 4, 8
 -- follows, and the most rows of one author. `price` rows carry copper, the
 -- merchant's reaction (4 neutral to 8 exalted), the day and the NPC.
 local coins = { 1, 100000000 }
-local id, count, reaction, day, npc = { 1, MAX }, { 1, 100000 }, { 1, 8 }, { 1, 100000 }, { 0, 100000000 }
+local id, count, reaction, day, npc = { 1, MAX }, { 1, 100000 }, { NEUTRAL, WORST }, { 1, 100000 }, { 0, 100000000 }
 local kinds = {
     P = { keys = 1, limit = 500, id, coins, reaction, day, npc }, -- item at a merchant
     R = { keys = 1, limit = 200, id, coins, reaction, day, npc }, -- recipe pattern at a merchant

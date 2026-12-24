@@ -147,6 +147,7 @@ test("damaged or foreign rows are refused whole", function()
         "P1.0.4.fz.0",
         "P1.zzzzzzz.4.fz.0",
         "P1.2.9.fz.0",
+        "P1.2.3.fz.0",
         "P1.2.4.fz.0;F1.1",
         "P1.2.4.fz.0.7",
         "N1.0.0.0.%0A",
