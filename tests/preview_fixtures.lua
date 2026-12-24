@@ -1323,7 +1323,7 @@ function Fixtures.views(ui, client)
     page("eventi-tornei-elenco", "tournaments", { "?Indietro" })
     page("eventi-tornei-dettaglio", "tournaments", { "?Indietro", "Torneo delle Vipere" })
     page("eventi-tornei-tappa", "tournaments", { "?Indietro", "Torneo delle Vipere", "Pesca a Orgrimmar" })
-    page("eventi-tornei-nuovo", "tournaments", { "Nuovo torneo" })
+    page("eventi-tornei-nuovo", "tournaments", { "?Indietro", "Nuovo torneo" })
     page("tesoro", "treasury")
     page("notifiche", "notifications")
     page("notifiche-preferenze", "notificationSettings")
@@ -2518,6 +2518,105 @@ function Fixtures.views(ui, client)
     tournament("eventi-tornei-punti", "points")
     tournament("eventi-tornei-concludi", "close")
     tournament("eventi-tornei-tappa-nuova", "newStage")
+    -- Changing, ending and deleting: the pages of who manages the events.
+    list[#list + 1] = {
+        name = "eventi-tornei-vuoto",
+        page = "tournaments",
+        open = function()
+            ui:navigate("tournaments")
+            client.settle()
+            local service, at = ui.tournaments.service, core.platform:serverTime()
+            local _, cup = service:create("Test", at - 86400, at + 60)
+            ui.tournaments:select(service:get(cup))
+            client.settle()
+        end,
+        after = function()
+            ui.tournaments.service:remove(ui.tournaments.key)
+            ui.tournaments:open("list")
+            client.settle()
+        end,
+    }
+    tournament("eventi-tornei-modifica", "board")
+    local editing = list[#list].open
+    list[#list].open = function()
+        editing()
+        ui.tournaments.edit:Click()
+        client.settle()
+    end
+    tournament("eventi-tornei-cancella", "board")
+    local deleting = list[#list].open
+    list[#list].open = function()
+        deleting()
+        ui.tournaments.delete:Click()
+        client.settle()
+    end
+    local function live(view)
+        local event = core.guild.competitions[key].event
+        event.start = core.platform:serverTime() - 1800
+        view:open(key)
+    end
+    page("eventi-competizioni-cancella", function(view)
+        live(view)
+        view.cancel:Click()
+    end)
+    page("eventi-competizioni-termina", function(view)
+        live(view)
+        view:askEnd()
+    end)
+    page("eventi-competizioni-gara-in-corso", live)
+    page("eventi-competizioni-in-corso", function(view)
+        live(view)
+        view.edit:Click()
+    end)
+    -- An event of the calendar that is going on, in a series.
+    list[#list + 1] = {
+        name = "eventi-calendario-in-corso",
+        page = "calendar",
+        open = function()
+            ui:navigate("calendar")
+            client.settle()
+            local at = core.platform:serverTime()
+            local _, event = core.calendar:save({
+                kind = "social",
+                title = "Serata in taverna",
+                description = "",
+                location = "Orgrimmar",
+                start = at + 60,
+                cutoff = at + 60,
+                duration = 120,
+                minimum = 0,
+                maximum = 0,
+                capacity = 10,
+                tanks = 0,
+                healers = 0,
+                damage = 0,
+            }, nil, 3)
+            local record = core.calendar:get(event)
+            record.current.created, record.current.start = at - 7200, at - 1800
+            record.current.cutoff = at - 1800
+            ui.calendar:openEvent(event)
+            client.settle()
+        end,
+        after = function()
+            local record = core.calendar:get(ui.calendar.key)
+            if record then
+                core.calendar:remove(record, true)
+            end
+            ui.calendar:openBoard()
+            client.settle()
+        end,
+    }
+    local calendarView = list[#list]
+    list[#list + 1] = {
+        name = "eventi-calendario-cancella",
+        page = "calendar",
+        open = function()
+            calendarView.open()
+            ui.calendar.cancelSeries:Click()
+            client.settle()
+        end,
+        after = calendarView.after,
+    }
     return list
 end
 

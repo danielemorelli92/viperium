@@ -58,8 +58,13 @@ function Calendar:canCreate(kind, actor, preview)
     return self:can(actor, capability)
 end
 
+-- A high rank or the addon administrator (owner, 2026-12-24).
+function Calendar:moderates(actor)
+    return addon.Permissions.moderates(self.core.roster, self.core.policy.record, actor)
+end
+
 function Calendar:mayManage(event, actor)
-    return self:can(actor, "moderatePublic")
+    return self:moderates(actor)
         or ((actor == event.owner or actor == event.assistant) and self:can(actor, "manageOwnEvent"))
 end
 
@@ -72,7 +77,7 @@ function Calendar:canAct(event, preview)
     if preview then
         return self:ready()
             and (
-                core.policy:displayCan("moderatePublic")
+                core.policy:displayModerates()
                 or (
                     (core.character == event.owner or core.character == event.assistant)
                     and core.policy:displayCan("manageOwnEvent")
@@ -299,6 +304,71 @@ function Calendar:cancel(record)
     return "calendarDenied"
 end
 
+--- Ends an event in progress: it gets shorter, so its end is now.
+function Calendar:endNow(record)
+    local at = self.platform:serverTime()
+    local current = record and record.current
+    if not at or not current or not self:canEndNow(current, at) then
+        return "calendarDenied"
+    end
+    if not self.transport.outbox:canEnqueue() then
+        return "syncQueueFull"
+    end
+    local event = copy(current)
+    event.duration = math.floor((at - event.start) / 60)
+    event.changed, event.revision = at, event.revision + 1
+    if self:acceptSnapshot(event, self.core.character, at) then
+        self:publish(event)
+        return "calendarEnded"
+    end
+    return "calendarDenied"
+end
+
+function Calendar:canEndNow(event, at, preview)
+    return not event.cancelled
+        and at >= event.start + 60
+        and at < event.start + event.duration * 60
+        and self:canAct(event, preview)
+end
+
+-- Whether the record belongs to an event deleted from the guild.
+function Calendar:refuses(row, actor)
+    return self.core.competitions.removals:refuses(
+        "E",
+        Event.key(row.owner, row.id),
+        actor,
+        row.cancelled == true
+    )
+end
+
+function Calendar:canRemove(event)
+    return self:ready() and self.core.competitions.removals:canRemove("E", Event.key(event.owner, event.id))
+end
+
+--- Deletes an event for the whole guild; `following` also every later one of
+--- its series. An earlier version shows them as cancelled.
+function Calendar:remove(record, following)
+    local at = self.platform:serverTime()
+    if not at or not record or not self:ready() then
+        return "calendarDenied"
+    end
+    local rows = following and self:following(record, at) or { record }
+    local keys, legacy = {}, {}
+    for index, row in ipairs(rows) do
+        local event = copy(row.current)
+        keys[index] = Event.key(event.owner, event.id)
+        if not event.cancelled and self:canAct(event) then
+            event.cancelled, event.changed, event.revision = true, at, event.revision + 1
+            legacy[#legacy + 1] = { Codec.fragments(event), self.transport }
+        end
+    end
+    if #legacy > 0 and not self.transport.outbox:canEnqueue(#legacy) then
+        return "syncQueueFull"
+    end
+    local removed, reason = self.core.competitions.removals:remove("E", keys, legacy)
+    return removed and "calendarRemoved" or reason or "calendarDenied"
+end
+
 --- Active occurrences of the record's series from this one onwards, sorted
 --- by start. With `manageable`, only those the local character may manage
 --- (`preview` checks the displayed permissions instead).
@@ -395,6 +465,9 @@ function Calendar:applyPending(key, at)
 end
 
 function Calendar:acceptSnapshot(event, actor, at)
+    if self:refuses(event, actor) then
+        return false
+    end
     local members = self.core.roster and self.core.roster.members
     if
         not members
@@ -412,7 +485,7 @@ function Calendar:acceptSnapshot(event, actor, at)
     event.actor = actor
     if not record then
         if actor ~= event.owner then
-            if self:can(actor, "manageOwnEvent") or self:can(actor, "moderatePublic") then
+            if self:can(actor, "manageOwnEvent") or self:moderates(actor) then
                 self:defer(key, "D", event, actor, at)
             end
             return false
@@ -434,10 +507,7 @@ function Calendar:acceptSnapshot(event, actor, at)
         or event.created ~= previous.created
         or event.series ~= previous.series
         or not self:mayManage(previous, actor)
-        or (event.assistant ~= previous.assistant and actor ~= previous.owner and not self:can(
-            actor,
-            "moderatePublic"
-        ))
+        or (event.assistant ~= previous.assistant and actor ~= previous.owner and not self:moderates(actor))
         or (previous.cancelled and not event.cancelled)
     then
         return false
@@ -560,7 +630,7 @@ end
 function Calendar:acceptAction(lead, action, actor, at)
     local core = self.core
     local members = core.roster and core.roster.members
-    if not members or not members[actor] or not members[action.owner] then
+    if not members or not members[actor] or not members[action.owner] or self:refuses(action, actor) then
         return false
     end
     local key = Event.key(action.owner, action.id)

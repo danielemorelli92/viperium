@@ -257,6 +257,86 @@ function Parts.tiles(parent, core, items, onSelect)
     return tiles
 end
 
+--- A question over a page, for the steps that cannot be undone. It covers
+--- `parent`, so nothing under it can be pressed meanwhile.
+--- box:ask{ title, text, back, actions = { { caption, kind, onClick }, ... } }
+--- shows it; any answer closes it.
+function Parts.confirm(parent)
+    local box = CreateFrame("Frame", nil, parent)
+    -- Over the scroll bars too, which reach outside the page.
+    box:SetPoint("TOPLEFT", -4, 4)
+    box:SetPoint("BOTTOMRIGHT", 10, -4)
+    box:SetFrameStrata("FULLSCREEN_DIALOG")
+    box:EnableMouse(true)
+    box:Hide()
+    Theme.rectangle(box, shade):SetAllPoints()
+    local card = Theme.panel(box, "")
+    card:SetPoint("CENTER", 0, 10)
+    card.title:SetPoint("RIGHT", -Theme.sizes.panelPadding, 0)
+    card.title:SetWordWrap(false)
+    box.text = Theme.text(card.body, "body", colors.text)
+    box.text:SetPoint("TOPLEFT")
+    box.text:SetPoint("TOPRIGHT")
+    box.text:SetWordWrap(true)
+    box.text:SetJustifyV("TOP")
+    box.card, box.buttons = card, {}
+    for index = 1, 3 do
+        box.buttons[index] = Theme.actionButton(card.body, "secondary", "", 120, function()
+            local action = box.actions[index]
+            box:Hide()
+            if action and action[3] then
+                action[3]()
+            end
+        end, 34)
+    end
+    function box.ask(_, data)
+        box.actions = { { data.back or addon.L.eventKeep, "secondary" } }
+        for _, action in ipairs(data.actions) do
+            box.actions[#box.actions + 1] = action
+        end
+        Theme.setText(card.title, data.title)
+        local room = number(parent:GetWidth())
+        local width = math.min(520, room > 0 and room - 24 or 520)
+        local inner = width - 2 * Theme.sizes.panelPadding
+        card:SetWidth(width)
+        box.text:SetWidth(inner)
+        box.text:SetText(data.text)
+        -- The way back on the left, the answers on the right, or one under
+        -- the other when the window is narrow.
+        local total = 0
+        for index, control in ipairs(box.buttons) do
+            local action = box.actions[index]
+            control:SetShown(action ~= nil)
+            if action then
+                Theme.setText(control, action[1])
+                Theme.styleButton(control, action[2])
+                control:SetWidth(math.max(110, math.ceil(Theme.textWidth(control.label, 7)) + 28))
+                total = total + control:GetWidth() + 8
+            end
+        end
+        local stacked = total - 8 > inner
+        local x, y = 0, 0
+        for index = #box.actions, 1, -1 do
+            local control = box.buttons[index]
+            control:ClearAllPoints()
+            if stacked then
+                control:SetWidth(inner)
+                control:SetPoint("BOTTOMLEFT", 0, y + (#box.actions - index) * 40)
+            elseif index == 1 then
+                control:SetPoint("BOTTOMLEFT")
+            else
+                control:SetPoint("BOTTOMRIGHT", -x, 0)
+                x = x + control:GetWidth() + 8
+            end
+        end
+        local foot = stacked and #box.actions * 40 - 6 or 34
+        local height = math.max(20, number(box.text:GetStringHeight()))
+        card:SetHeight(Theme.sizes.panelHeader + 2 * Theme.sizes.panelPadding + height + 18 + foot)
+        box:Show()
+    end
+    return box
+end
+
 -- Where the rows of an aside start, under its picture and its title.
 local asideRows = 156
 

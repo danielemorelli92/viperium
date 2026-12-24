@@ -60,7 +60,7 @@ addon.CalendarForm = {new = function() return {frame = frame()} end}
 for _, file in ipairs({
     "Base", "Locale", "Digest", "Store", "Wire", "RecordWire", "Permissions", "Platform", "RosterReader", "Profile",
     "Order", "CalendarDate", "CalendarEvent", "CalendarWire", "Calendar", "GameNames", "NameCatalog",
-    "Scaglie", "CompetitionModel", "TournamentModel", "TournamentWire", "CompetitionWire", "Tournaments", "Competitions",
+    "Scaglie", "CompetitionModel", "TournamentModel", "TournamentWire", "CompetitionWire", "Removals", "Tournaments", "Competitions",
     "CompetitionEvidence", "CompetitionLoot", "FishingData", "FishingLoot", "GatheringSource", "LootEvidence",
     "CompetitionRuleDraft", "ScaglieUI", "Art", "PageParts", "FishingLootView", "CompetitionView", "CalendarView",
 }) do

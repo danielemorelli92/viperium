@@ -301,7 +301,7 @@ test("teams and the level range change before the start without excluding enroll
     equal(a.competitions:edit(rec, changes(rec.event, { maximum = 60 })), "competitionEditLocked")
 end)
 
-test("after the start only the description and the prize can change", function()
+test("after the start the rules are locked and the title, the texts and the duration can change", function()
     local world, p, c = setup(3)
     local a, b = c[1], c[2]
     local key = create(a)
@@ -317,9 +317,9 @@ test("after the start only the description and the prize can change", function()
     world:step(6)
     for _, values in ipairs({
         { rules = { { id = 77, points = 50 } } },
-        { duration = 60 },
         { zone = 42 },
-        { title = "Altro titolo" },
+        { teams = 2 },
+        { maximum = 60 },
         { hidden = true },
         { start = a.platform:serverTime() + 600 },
     }) do
@@ -334,17 +334,31 @@ test("after the start only the description and the prize can change", function()
     equal(remote.prize, "Due premi")
     equal(remote.description, "Nuove note")
     equal(notices(b, "noticeCompetitionChanged"), 0)
+    -- A new end before the results on their way is refused; a longer race is
+    -- told to who plays.
+    equal(a.competitions:edit(rec, changes(rec.event, { duration = 1 })), "competitionInvalid")
+    equal(
+        a.competitions:edit(rec, changes(rec.event, { duration = 8, title = "Altro titolo" })),
+        "competitionEdited"
+    )
+    world:step(10)
+    equal(b.competitions:get(key).event.duration, 8)
+    equal(b.competitions:get(key).event.title, "Altro titolo")
+    equal(notices(b, "noticeCompetitionChanged"), 1)
     -- A forged structural revision after the start is refused on receipt.
     local forged = Model.revise(rec.event, changes(rec.event, { rules = { { id = 77, points = 99 } } }))
     forged.revision, forged.edited = rec.event.revision + 1, a.platform:serverTime()
     injectFrames(b, Codec.revision(forged), p[1])
     equal(Model.rule(b.competitions:get(key).event, 77), 10)
     setTime(world, a, Model.finish(rec.event) + Model.reconciliation)
+    -- Once the time is over the end and the Scaglie are fixed too.
+    equal(a.competitions:edit(rec, changes(rec.event, { duration = 60 })), "competitionEditLocked")
+    equal(a.competitions:edit(rec, changes(rec.event, { prizes = { 9, 0, 0 } })), "competitionEditLocked")
     equal(a.competitions:finalize(rec, nil, ""), "competitionFinalized")
     equal(a.competitions:edit(rec, changes(rec.event, { prize = "Tardi" })), "competitionDenied")
 end)
 
-test("the newest organizer revision wins and moderators cannot edit", function()
+test("the newest revision wins and only the organizer or a moderator may edit", function()
     local world, p, c = setup(4)
     local a, b, o, m = c[1], c[2], c[3], c[4]
     local key = create(a)
@@ -369,15 +383,24 @@ test("the newest organizer revision wins and moderators cannot edit", function()
     injectFrames(b, first, p[1])
     equal(b.competitions:get(key).event.title, "Seconda")
     equal(b.competitions:get(key).event.revision, 2)
-    -- A revision from anyone but the organizer is ignored.
+    -- A revision from an ordinary member is ignored.
     local forged = Model.revise(rec.event, changes(rec.event, { title = "Falsa" }))
     forged.revision, forged.edited = 9, a.platform:serverTime()
-    injectFrames(o, Codec.revision(forged), p[4])
+    injectFrames(o, Codec.revision(forged), p[2])
     equal(o.competitions:get(key).event.title, "Gara di prova")
     equal(
-        m.competitions:edit(m.competitions:get(key), changes(rec.event, { title = "Moderata" })),
+        o.competitions:edit(o.competitions:get(key), changes(rec.event, { title = "Falsa" })),
         "competitionDenied"
     )
+    m.competitions:touch()
+    world:step(10)
+    equal(
+        m.competitions:edit(m.competitions:get(key), changes(rec.event, { title = "Moderata" })),
+        "competitionEdited"
+    )
+    world:step(8)
+    equal(rec.event.title, "Moderata")
+    equal(o.competitions:get(key).event.title, "Moderata")
     equal(m.competitions:cancel(m.competitions:get(key)), "competitionCancelled")
     world:step(8)
     assert(a.competitions:get(key).cancelled)
@@ -385,7 +408,7 @@ test("the newest organizer revision wins and moderators cannot edit", function()
     -- A revision issued after the cancellation is refused on receipt.
     forged.edited, forged.owner = a.platform:serverTime() + 1, p[1].guid
     injectFrames(o, Codec.revision(forged), p[1])
-    equal(o.competitions:get(key).event.title, "Gara di prova")
+    equal(o.competitions:get(key).event.title, "Moderata")
 end)
 
 test("a late client receives the current revision and a missed intermediate one", function()

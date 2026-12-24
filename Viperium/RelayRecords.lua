@@ -76,6 +76,12 @@ function Records.unpack(kind, payload, at)
     }
 end
 
+-- Whether the guild deleted the event this copy describes.
+function Records.removed(core, row)
+    local kind = row.kind == "F" and "C" or row.kind
+    return (kind == "E" or kind == "C") and core.competitions.removals:has(kind, key(row))
+end
+
 function Records.direct(core, row)
     local guild, id, kind = core.guild, key(row), row.kind
     if kind == "A" then

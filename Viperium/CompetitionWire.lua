@@ -41,7 +41,9 @@ function Codec.event(row)
         row.kind,
         row.created,
         row.start,
-        row.duration,
+        -- A race ended in its first minutes: the revision that follows has
+        -- the real duration.
+        math.max(Model.minimumDuration, row.duration),
         row.zone,
         row.teams,
         row.minimum,
@@ -330,7 +332,7 @@ local function unpackRevision(f, now)
         or not int(revision, 1, max)
         or not int(edited, 1, now + 120)
         or not int(start, 1, max)
-        or not int(duration, 5, 1440)
+        or not int(duration, 1, 1440)
         or not int(zone, 1, max)
         or (f[9] ~= "0" and f[9] ~= "1")
         or (f[10] ~= "0" and f[10] ~= "1")
@@ -434,6 +436,8 @@ function Codec.unpack(body, now)
     local marker = body:sub(1, 2)
     if marker == "T|" or marker == "U|" or marker == "I|" then
         return addon.TournamentWire.unpack(body, now)
+    elseif marker == "W|" then
+        return addon.Removals.decode(body, now)
     end
     local f = fields(body, "|")
     if not addon.isGUID(f[2]) or not addon.isHex(f[3], 16) then

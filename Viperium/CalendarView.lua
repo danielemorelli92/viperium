@@ -99,6 +99,7 @@ function View.new(core, parent, heading, openCompetition)
     self:buildDetail()
     self:buildLineup()
     self.form = addon.CalendarForm.new(self)
+    self.confirm = addon.PageParts.confirm(pane)
     self.status = Theme.text(pane, "meta", colors.goldTitle)
     self.status:SetPoint("BOTTOMLEFT", 0, 0)
     self.status:SetPoint("BOTTOMRIGHT", 0, 0)
@@ -635,31 +636,82 @@ function View:buildDetail()
     self.edit = Theme.actionButton(body, "secondary", L.calendarEdit, 120, function()
         self:openForm(self.service:get(self.key))
     end, 30)
-    self.cancel = Theme.actionButton(body, "red", L.calendarCancel, 120, function()
-        local record = self.service:get(self.key)
-        if self.awaitingCancel then
-            self.awaitingCancel = nil
-            self:result(self.service:cancel(record))
-        else
-            self.awaitingCancel = true
-            self:refresh()
-        end
+    self.endNow = Theme.actionButton(body, "secondary", L.eventEndNow, 120, function()
+        self:askEnd()
     end, 30)
-    self.cancelSeries = Theme.actionButton(body, "red", L.calendarCancelSeries, 248, function()
-        local record = self.service:get(self.key)
-        if self.awaitingSeries then
-            self.awaitingSeries = nil
-            self:result(self.service:cancelFollowing(record))
-        else
-            self.awaitingSeries = true
-            self:refresh()
-        end
+    self.cancel = Theme.actionButton(body, "red", L.eventRemove, 120, function()
+        self:askRemove(false)
+    end, 30)
+    self.cancelSeries = Theme.actionButton(body, "red", L.calendarRemoveSeries, 248, function()
+        self:askRemove(true)
     end, 30)
     self.cancelSeries:SetPoint("BOTTOMLEFT")
     self.cancelSeries:SetPoint("BOTTOMRIGHT")
     self.cancel:SetPoint("BOTTOMLEFT", self.cancelSeries, "TOPLEFT", 0, 8)
     self.edit:SetPoint("LEFT", self.cancel, "RIGHT", 8, 0)
     self.participants:SetPoint("BOTTOMLEFT", self.cancel, "TOPLEFT", 0, 8)
+end
+
+function View:askEnd()
+    local record = self.service:get(self.key)
+    if record then
+        self.confirm:ask({
+            title = L.eventEndTitle:format(display(record.current.title)),
+            text = L.calendarEndHelp,
+            actions = {
+                {
+                    L.eventEndNow,
+                    "primary",
+                    function()
+                        self:result(self.service:endNow(self.service:get(self.key)))
+                    end,
+                },
+            },
+        })
+    end
+end
+
+--- Asks how to call off an event, or with `following` this and the later ones
+--- of its series: cancelled events stay in the calendar, deleted ones do not.
+function View:askRemove(following)
+    local record, at = self.service:get(self.key), self.core.platform:serverTime()
+    if not record or not at then
+        return
+    end
+    local event = record.current
+    local count = following and #self.service:following(record, at, true, true) or 1
+    local text, actions = { L.eventRemoveHelp }, {}
+    if not event.cancelled and at < event.start + event.duration * 60 then
+        text[2] = L.calendarCancelHelp
+        actions[1] = {
+            following and L.calendarCancelAll:format(count) or L.calendarCancel,
+            "secondary",
+            function()
+                local current = self.service:get(self.key)
+                self:result(
+                    following and self.service:cancelFollowing(current) or self.service:cancel(current)
+                )
+            end,
+        }
+    end
+    if self.service:canRemove(event) then
+        actions[#actions + 1] = {
+            following and L.calendarRemoveAll:format(count) or L.eventRemove,
+            "red",
+            function()
+                local status = self.service:remove(self.service:get(self.key), following)
+                if status == "calendarRemoved" then
+                    self:openBoard()
+                end
+                self:result(status)
+            end,
+        }
+    end
+    self.confirm:ask({
+        title = L.eventRemoveTitle:format(display(event.title)),
+        text = table.concat(text, "\n\n"),
+        actions = actions,
+    })
 end
 
 --- Lay out the role seat markers: one square per reserved seat, filled
@@ -774,13 +826,14 @@ function View:result(key)
 end
 
 function View:openBoard()
-    self.screen, self.message, self.awaitingCancel, self.awaitingSeries = "board", nil, nil, nil
+    self.screen, self.message = "board", nil
+    self.confirm:Hide()
     self:refresh()
 end
 
 function View:openEvent(key)
-    self.screen, self.key, self.message, self.awaitingCancel, self.awaitingSeries =
-        "detail", key, nil, nil, nil
+    self.screen, self.key, self.message = "detail", key, nil
+    self.confirm:Hide()
     local record = self.service:get(key)
     local own = record and record.responses[self.core.character]
     self.roleIndex = 3
@@ -795,7 +848,8 @@ end
 function View:openForm(record)
     local at = self.core.platform:serverTime()
     if at and self.service:ready() then
-        self.screen, self.message, self.awaitingCancel, self.awaitingSeries = "form", nil, nil, nil
+        self.screen, self.message = "form", nil
+        self.confirm:Hide()
         self.form:open(record, at, self.day)
         self:refresh()
     end
@@ -1411,6 +1465,13 @@ function View:refreshDetail(record, at)
     self.detailChips[3]:SetShown(#following > 1)
     if #following > 1 then
         Theme.setChip(self.detailChips[3], "sky", L.calendarSeriesChip:format(#following))
+        -- In a narrow window the series is told by its own button.
+        local used = 12
+        for _, chip in ipairs(self.detailChips) do
+            used = used + chip:GetWidth()
+        end
+        local room = self.detailCard:GetWidth() or 0
+        self.detailChips[3]:SetShown(room == 0 or used <= room - 2 * sizes.panelPadding)
     end
     local facts = {
         { L.calendarFactWhen, Date.formatRome(event.start) },
@@ -1488,13 +1549,12 @@ function View:refreshDetail(record, at)
     end
     Theme.selectChoice(self.rsvp, selected)
     self.edit:SetShown(manage == true)
-    self.cancel:SetShown(manage == true)
-    self.cancel:SetText(self.awaitingCancel and L.calendarCancelConfirm or L.calendarCancel)
+    self.endNow:SetShown(self.service:canEndNow(event, at, true) == true)
+    -- An event that is over or cancelled can still be deleted.
+    local removable = manage or self.service:canRemove(event)
+    self.cancel:SetShown(removable == true)
     local series = manage and #following > 1 and #self.service:following(record, at, true, true) or 0
     self.cancelSeries:SetShown(series > 1)
-    self.cancelSeries:SetText(
-        self.awaitingSeries and L.calendarCancelSeriesConfirm:format(series) or L.calendarCancelSeries
-    )
     -- Stack the action buttons from the bottom, skipping hidden ones.
     self.cancel:ClearAllPoints()
     if series > 1 then
@@ -1503,7 +1563,9 @@ function View:refreshDetail(record, at)
         self.cancel:SetPoint("BOTTOMLEFT")
     end
     self.participants:ClearAllPoints()
-    if manage then
+    self.endNow:ClearAllPoints()
+    self.endNow:SetPoint("LEFT", self.participants, "RIGHT", 8, 0)
+    if removable then
         self.participants:SetPoint("BOTTOMLEFT", self.cancel, "TOPLEFT", 0, 8)
     elseif series > 1 then
         self.participants:SetPoint("BOTTOMLEFT", self.cancelSeries, "TOPLEFT", 0, 8)
@@ -1514,10 +1576,10 @@ function View:refreshDetail(record, at)
     local signupWidth = width >= 700 and 280 or 240
     self.signup:SetWidth(signupWidth)
     local half = math.floor((signupWidth - 2 * sizes.panelPadding - 8) / 2)
-    for _, control in ipairs({ self.participants, self.cancel, self.edit }) do
+    for _, control in ipairs({ self.participants, self.endNow, self.cancel, self.edit }) do
         control:SetWidth(half)
     end
-    local rows = 1 + (manage and 1 or 0) + (series > 1 and 1 or 0)
+    local rows = 1 + (removable and 1 or 0) + (series > 1 and 1 or 0)
     local upper = self.signupScroll
     upper:SetPoint("BOTTOMRIGHT", -20, rows * 38 + 4)
     local room = upper:GetHeight() or 0

@@ -110,6 +110,18 @@ function Permissions.can(roster, policy, guid, capability, previewRole)
     return false
 end
 
+--- Whether `guid` may edit, end or delete the events of the whole guild: the
+--- roles with "moderatePublic" and the addon administrator (owner, 2026-12-24).
+function Permissions.moderates(roster, policy, guid, previewRole)
+    if Permissions.can(roster, policy, guid, "moderatePublic", previewRole) then
+        return true
+    end
+    return not previewRole
+        and roster ~= nil
+        and not roster.readOnly
+        and Permissions.isAdministrator(roster, guid)
+end
+
 local function newer(candidate, previous)
     if not previous then
         return true
