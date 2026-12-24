@@ -21,6 +21,9 @@ Field.freshDays = 30 -- a newer price wins over one this much older
 Field.redateDays = 7 -- a price seen again is dated again after this long
 Field.minimumHits = 3 -- loots before a place nobody documented is proposed
 Field.movedHits = 10 -- loots before a documented zone is corrected
+-- One member never decides alone for the others: beyond these a member's
+-- catches in a zone, and the loots of a material in a place, weigh no more.
+Field.memberCatches, Field.memberHits = 500, 5
 
 local DAY = 86400
 local MAX = 4000000000
@@ -30,11 +33,12 @@ local NEUTRAL, WORST = 4, 8
 -- By kind: how many of the values are the key, their ranges, whether a text
 -- follows, and the most rows of one author. `price` rows carry copper, the
 -- merchant's reaction (4 neutral to 8 exalted), the day and the NPC.
-local id, count, reaction, day, npc = { 1, MAX }, { 1, 1000000 }, { 1, 8 }, { 1, 100000 }, { 0, 100000000 }
+local coins = { 1, 100000000 }
+local id, count, reaction, day, npc = { 1, MAX }, { 1, 100000 }, { 1, 8 }, { 1, 100000 }, { 0, 100000000 }
 local kinds = {
-    P = { keys = 1, limit = 500, id, { 1, MAX }, reaction, day, npc }, -- item at a merchant
-    R = { keys = 1, limit = 200, id, { 1, MAX }, reaction, day, npc }, -- recipe pattern at a merchant
-    T = { keys = 1, limit = 500, id, { 1, MAX }, reaction, day, npc }, -- recipe at a trainer
+    P = { keys = 1, limit = 500, id, coins, reaction, day, npc }, -- item at a merchant
+    R = { keys = 1, limit = 200, id, coins, reaction, day, npc }, -- recipe pattern at a merchant
+    T = { keys = 1, limit = 500, id, coins, reaction, day, npc }, -- recipe at a trainer
     -- An NPC: map and position in thousandths, 0 when unknown, then its name.
     N = { keys = 1, limit = 300, text = true, id, { 0, 1000000 }, { 0, 1000 }, { 0, 1000 } },
     F = { keys = 2, limit = 1500, id, id, count }, -- zone, fish, catches
@@ -67,7 +71,8 @@ local function escape(text)
 end
 
 local function validName(text)
-    return addon.Profile.validText(text, 60) and #escape(text) <= 120
+    -- Without a bar no colour, picture or link of the client can hide in it.
+    return addon.Profile.validText(text, 60) and not text:find("|", 1, true) and #escape(text) <= 120
 end
 
 -- { kind, value, ... } checked against the kind, or nil.
@@ -449,7 +454,9 @@ end
 --- What a merchant (`kind` "P" or "R") or a trainer ("T") asks, as the guild
 --- saw it: { price, npc, mine }. A character sees its own discount, so its own
 --- reading comes first. Among the others the one with the least reputation is
---- nearest to the full price, and then the highest: a discount only lowers it.
+--- nearest to the full price; then a price two members agree on, and then the
+--- highest: a discount only lowers it. From three members on, a price far from
+--- the middle one does not count.
 function Field:seen(kind, key)
     return self:cached(kind .. key, function()
         local me, newest, rows, mine = self.core.character, 0, {}, nil
@@ -460,10 +467,31 @@ function Field:seen(kind, key)
         end)
         local best = mine and mine[4] > newest - Field.freshDays and mine or nil
         if not best then
+            local fresh, votes = {}, {}
             for _, row in ipairs(rows) do
+                if row[4] > newest - Field.freshDays then
+                    fresh[#fresh + 1] = row
+                    local vote = row[3] .. "." .. row[2]
+                    votes[vote] = (votes[vote] or 0) + 1
+                end
+            end
+            table.sort(fresh, function(a, b)
+                return a[2] < b[2]
+            end)
+            local middle = #fresh >= 3 and fresh[math.ceil(#fresh / 2)][2]
+            local function rank(row)
+                return votes[row[3] .. "." .. row[2]] >= 2 and 1 or 0
+            end
+            for _, row in ipairs(fresh) do
+                local plausible = not middle or row[2] <= middle * 2 and row[2] * 2 >= middle
                 if
-                    row[4] > newest - Field.freshDays
-                    and (not best or row[3] < best[3] or row[3] == best[3] and row[2] > best[2])
+                    plausible
+                    and (
+                        not best
+                        or row[3] < best[3]
+                        or row[3] == best[3]
+                            and (rank(row) > rank(best) or rank(row) == rank(best) and row[2] > best[2])
+                    )
                 then
                     best = row
                 end
@@ -511,15 +539,23 @@ function Field:npc(entry)
 end
 
 --- The catches of the whole guild in a zone: { total, items, others }, where
---- `others` tells whether somebody else than this character fished there.
+--- `others` tells whether at least two members fished there. A member counts
+--- for `memberCatches` at most, with its own shares.
 function Field:fishing(zone)
     return self:cached("F" .. tostring(zone), function()
-        local result = { total = 0, items = {}, others = false }
+        local result, members = { total = 0, items = {} }, {}
         self:each("F", zone, function(values, guid)
-            result.items[values[2]] = (result.items[values[2]] or 0) + values[3]
-            result.total = result.total + values[3]
-            result.others = result.others or guid ~= self.core.character
+            members[guid] = (members[guid] or 0) + values[3]
         end)
+        self:each("F", zone, function(values, guid)
+            local weight = math.min(1, Field.memberCatches / members[guid])
+            result.items[values[2]] = (result.items[values[2]] or 0) + values[3] * weight
+        end)
+        local size = 0
+        for _, total in pairs(members) do
+            size, result.total = size + 1, result.total + math.min(total, Field.memberCatches)
+        end
+        result.others = size >= 2
         return result.total > 0 and result
     end)
 end
@@ -529,14 +565,15 @@ end
 function Field:places(item)
     return self:cached("M" .. item, function()
         local rows, byKey = {}, {}
-        self:each("M", item, function(values)
+        self:each("M", item, function(values, guid)
             local key = values[2] .. "." .. values[3]
             local row = byKey[key]
             if not row then
                 row = { map = values[2], hits = 0, npc = values[3] ~= 0 and values[3] or nil }
                 byKey[key], rows[#rows + 1] = row, row
             end
-            row.hits = row.hits + values[4]
+            row.hits = row.hits
+                + (guid == self.core.character and values[4] or math.min(values[4], Field.memberHits))
             row.low = values[5] > 0 and math.min(row.low or 255, values[5]) or row.low
             row.high = values[6] > 0 and math.max(row.high or 0, values[6]) or row.high
             row.skin = row.skin or values[7] == 1
@@ -611,6 +648,7 @@ function Field:start(now)
     end
     self.registered = true
     self.queue, self.want, self.waiting, self.asked = {}, {}, {}, {}
+    self.answered = {}
     self.helloAt = now + 10 + self.core.platform.jitter() * 5
     local own = self:own()
     self.sent = own and own.seq or 0
@@ -724,10 +762,10 @@ function Field:accept(sender, epoch, from, to, body)
     elseif to <= reached then
         return true
     end
-    local rows = {}
+    local rows, latest = {}, math.floor((self.core.platform:serverTime() + 120) / DAY)
     for _, text in ipairs(addon.fields(body, ";")) do
         local kind, values = decode(text)
-        if not kind then
+        if not kind or kinds[kind][4] == day and values[4] > latest then
             return false
         end
         rows[#rows + 1] = { kind, values }
@@ -756,7 +794,7 @@ function Field:receive(message, channel, sender, now)
     local parts = addon.fields(message, "|")
     local kind, epoch = parts[1], unpackNumber(parts[2])
     local at = self.core.platform:serverTime()
-    if not at or not addon.isInteger(epoch, 1, at + 3600) then
+    if not at or not addon.isInteger(epoch, 1, at + 120) then
         return
     end
     if kind == "D" and #parts == 5 then
@@ -792,7 +830,8 @@ function Field:receive(message, channel, sender, now)
         end
     elseif kind == "Q" and channel == "WHISPER" then
         local own = self:own()
-        if own then
+        if own and now >= (self.answered[sender] or 0) then
+            self.answered[sender] = now + 20
             -- Another epoch than ours: the peer has nothing of these rows.
             self.asked[sender] = epoch == own.epoch and seq or 0
             self.answerAt = self.answerAt or now + 4

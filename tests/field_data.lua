@@ -1,5 +1,5 @@
 local addon, World, equal, test = ...
-local Field = addon.FieldData
+local Field, fishing = addon.FieldData, addon.FishingLoot
 
 local function guild(names)
     local world, cores = World.new(), {}
@@ -113,6 +113,20 @@ test("the full price wins over a discount, and a character keeps its own", funct
     equal(a:own().seq, seq)
 end)
 
+test("one member cannot decide for the guild", function()
+    local world, cores = guild({ "Alpha", "Beta", "Gamma", "Delta" })
+    local liar, reader = cores[1].fieldData, cores[4].fieldData
+    liar:price("P", 60, 90000, full)
+    cores[2].fieldData:price("P", 60, 90, honored)
+    cores[3].fieldData:price("P", 60, 100, { npc = 0, reaction = 5 })
+    liar:write("F", { 1412, 6291, 100000 })
+    world:step(150)
+    equal(reader:seen("P", 60).price, 100)
+    equal(reader:fishing(1412).total, Field.memberCatches)
+    equal(reader:fishing(1412).others, false)
+    equal(fishing.source({}, 1412, reader:fishing(1412)) == "guild", false)
+end)
+
 test("damaged or foreign rows are refused whole", function()
     local world, cores = guild({ "Alpha", "Beta" })
     local b, author = cores[2].fieldData, cores[1].character
@@ -137,6 +151,9 @@ test("damaged or foreign rows are refused whole", function()
         "P1.2.4.fz.0.7",
         "N1.0.0.0.%0A",
         "F1.2.-3",
+        "F1.2.zzzz",
+        "P1.2.4.zzz.0",
+        "N1.0.0.0.%7CTx%7Ct",
     }) do
         b:receive(head .. body, "GUILD", author, world.now)
         equal(b:authors()[author] and b:authors()[author].seq or 0, 0)
@@ -195,8 +212,6 @@ test("a login wave asks once for each peer's rows and then goes quiet", function
     assert(sent <= 90, sent)
     equal(packets(world, at, "D"), 0)
 end)
-
-local fishing = addon.FishingLoot
 
 test("the guild's catches replace the published shares once they weigh enough", function()
     local function caught(first, second)
@@ -364,6 +379,13 @@ test("looted materials correct the documented creatures and fill the gaps", func
     end
     equal(a.fieldData:places(4306)[1].hits, Field.movedHits)
     world:step(150)
+    -- One member corrects the levels; the zone takes a second one.
+    equal(places.material(4306, 60, {}, b.fieldData).maps[1], documented.maps[1])
+    looting(b, state)
+    for index = 1, Field.memberHits do
+        state.source, state.level = ("Creature-0-1-2-3-667-%010X"):format(100 + index), 41
+        b.fieldData:loot(false)
+    end
     local place = places.material(4306, 60, {}, b.fieldData)
     equal(place.low, 41)
     equal(place.high, 42)
