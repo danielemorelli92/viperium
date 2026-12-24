@@ -147,3 +147,13 @@ Segui i passi 1–9 di [TESTING.md](../TESTING.md#battleground-honor-competition
 | 7. Cambio build | Cambia specializzazione e riapri Consigliate. | Le due build restano nel titolo, con quella attiva per prima. |
 | 8. Diagnostica | Apri **Impostazioni › Diagnostica** ed esporta. | **Riporta** la riga `PROBE talents \| second`. |
 | 9. QuestIT | Con QuestIT attivo guarda «Da completare». | Gli obiettivi sono in italiano come in QuestIT. |
+
+## Sessione 9 · Dati corretti giocando (due membri, 20 minuti)
+
+| Passo | Cosa fare | Esito atteso |
+|---|---|---|
+| 1. Prezzi | Il primo apre un venditore di materiali e il venditore di una reputazione. Aspettate tre minuti. | Il secondo, senza andarci, vede quei prezzi: nella scheda della ricompensa sparisce «circa». |
+| 2. Sconto | Confrontate lo stesso venditore con due personaggi di reputazione diversa. | Ognuno vede il proprio prezzo. **Riporta** i due prezzi e le reputazioni. |
+| 3. Pesca | Pescate entrambi nella stessa zona. | In **Impostazioni › Diagnostica** la riga «Dati raccolti in gioco» conta i pesci di tutti e due, una volta sola. |
+| 4. Materiali | Saccheggia e scuoia creature che danno un materiale delle professioni. | Il numero dei materiali nella stessa riga aumenta. |
+| 5. Rientro | Uno esce, l'altro apre un altro venditore e aspetta tre minuti, poi il primo rientra. | Dopo circa un minuto il primo ha anche i prezzi nuovi. |

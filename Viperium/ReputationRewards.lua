@@ -339,8 +339,18 @@ function Rewards:drawCard(entry, width)
     local npc = reward.npc or faction.vendor.npc
     place(self.vendor, L.reputationVendor:format(addon.GameNames.npc(npc)))
     place(self.price, self:priceText(faction, reward, item))
-    -- Only the faction's own vendor has a published position.
+    -- Only the faction's own vendor has a published position: the others are
+    -- where somebody of the guild bought from them.
     self.source = npc == faction.vendor.npc and faction.vendor or nil
+    if not (self.source and self.source.map) then
+        local field = self.core.fieldData
+        local seen = field and field:seen("P", item)
+        local seller = seen and field:npc(seen.npc)
+        self.source = seller
+                and seller.x
+                and { npc = seller.name, map = seller.map, x = seller.x, y = seller.y }
+            or self.source
+    end
     local world = addon.WorldMap
     local mapped = self.source and self.source.map and world and world.available(self.core.platform)
     self.map:SetShown(mapped == true)

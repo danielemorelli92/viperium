@@ -339,6 +339,7 @@ addon.L = {
     },
     fishingSources = {
         mine = "Percentuali dalle tue {catches} catture qui",
+        guild = "Percentuali da {catches} catture della gilda qui",
         forever = "Percentuali da {catches} catture su Forever",
         shares = "Percentuali delle catture registrate su Forever",
         limited = "Percentuali incerte: poche catture registrate su Forever",
@@ -2359,6 +2360,7 @@ addon.L = {
     reportTraffic = "Sincronizzazione centrale · Ricevuti: %d · Inviati: %d · Falliti: %d",
     reportRejected = "Sincronizzazione centrale · Scartati: %d · Versioni incompatibili: %d",
     reportFeatureTraffic = "Moduli · Inviati: %d · Falliti: %d · Rallentati dal client: %d",
+    reportFieldData = "Dati raccolti in gioco · Prezzi: %d · Pesci: %d · Materiali: %d · Membri: %d",
     reportFeatureBacklog = "Moduli · Invii in attesa: %d · Modifiche non accodate: %d",
     reportBattlegroundSources = "Campi di battaglia · Messaggi Onore leggibili: %s · Rilevamento istanza: %s",
     reportBattlegroundHonor = "Campi di battaglia · Messaggi: %d · Onore: %d · Uccisioni onorevoli: %d · Vittorie: %d · Fuori dal campo: %d",

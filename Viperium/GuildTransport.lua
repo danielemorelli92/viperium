@@ -75,6 +75,14 @@ local routes = {
             return core.gearOffers.outbox and core.gearOffers
         end,
     },
+    [addon.FieldData.prefix] = {
+        service = function(core)
+            return core.fieldData.registered and core.fieldData
+        end,
+        broadcast = function(message)
+            return not isWhisperPacket("Q", message)
+        end,
+    },
     [addon.CalendarWire.prefix] = {
         service = function(core)
             return core.calendar.transport

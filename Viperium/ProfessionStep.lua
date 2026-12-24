@@ -103,7 +103,7 @@ local function batch(core, input, id, materials, crafts)
         skills[row.id] = row.rank
     end
     local function place(item)
-        return places.material(item, input.level, skills)
+        return places.material(item, input.level, skills, core.fieldData)
     end
     local plan = addon.ProfessionChoice.plan(prices, id, materials, crafts, input.stock, place)
     if next(plan.bank) then

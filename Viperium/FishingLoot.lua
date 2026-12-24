@@ -13,6 +13,9 @@ Loot.secondsPerCatch = 22.5
 -- The character's own catches replace the published figures of a zone from
 -- this many on; an item needs a few of its own to be measured.
 Loot.measuredCatches, Loot.measuredItem = 200, 5
+-- The guild's catches replace a published Forever sample of the same size, and
+-- any sample from this many on.
+Loot.guildCatches = 1000
 -- Published figures from fewer catches than this are marked as uncertain.
 Loot.fewCatches = 300
 -- Points grow faster than rarity: twice as rare is worth 2.5 times as much.
@@ -67,12 +70,36 @@ function Loot.count(settings, zone, id)
     row.items[id] = (tonumber(row.items[id]) or 0) + 1
 end
 
---- Where the percentages of a zone come from: "mine", "forever", "classic"
---- or "none", and the catches behind them when known.
-function Loot.source(settings, zone)
+-- The catches that replace the published figures of a zone, and whose they
+-- are: the guild's together (`guild`, FieldData.fishing) as soon as they weigh
+-- as much as the published ones, else the character's own.
+local function measured(settings, zone, guild)
     local own, data = counts(settings, zone), Data.zones[zone]
-    if own and own.total >= Loot.measuredCatches then
-        return "mine", own.total
+    local needed = Loot.measuredCatches
+    if data and data.forever then
+        needed = math.max(needed, math.min(data.catches or 0, Loot.guildCatches))
+    end
+    if guild and guild.others and guild.total >= needed then
+        return guild, "guild"
+    elseif own and own.total >= Loot.measuredCatches then
+        return own, "mine"
+    end
+end
+
+--- The share of a fish in the zone by the catches made in game, nil while
+--- they are too few to replace the published ones.
+function Loot.measuredShare(zone, id, guild)
+    local row = measured(nil, zone, guild)
+    return row and (row.items[id] or 0) * 100 / row.total or nil
+end
+
+--- Where the percentages of a zone come from: "guild", "mine", "forever",
+--- "classic" or "none", and the catches behind them when known.
+function Loot.source(settings, zone, guild)
+    local own, data = counts(settings, zone), Data.zones[zone]
+    local best, source = measured(settings, zone, guild)
+    if best then
+        return source, best.total
     elseif data and data.forever then
         return "forever", data.catches
     elseif data and data.waters then
@@ -97,8 +124,8 @@ end
 --- Everything known for a zone. Each entry has `id`, `group` ("fish", "rare"
 --- or "junk") and, when known, `percent` of the zone's catches, `place` and
 --- `placePercent` for the water where it is caught most, and `tier` for a
---- trophy.
-function Loot.entries(settings, zone)
+--- trophy. `guild` holds the catches of the whole guild there, if known.
+function Loot.entries(settings, zone, guild)
     local data = Data.zones[zone] or {}
     local entries, byID = {}, {}
     local function add(id)
@@ -149,13 +176,13 @@ function Loot.entries(settings, zone)
     for _, id in ipairs(data.junk or {}) do
         add(id)
     end
-    local own = counts(settings, zone)
-    if own then
-        local measured = own.total >= Loot.measuredCatches
-        for id, amount in pairs(own.items) do
+    local best = measured(settings, zone, guild)
+    local caught = best or guild or counts(settings, zone)
+    if caught then
+        for id, amount in pairs(caught.items) do
             local entry = add(id)
-            if measured and amount >= Loot.measuredItem then
-                entry.percent, entry.place, entry.placePercent = amount * 100 / own.total, nil, nil
+            if best and amount >= Loot.measuredItem then
+                entry.percent, entry.place, entry.placePercent = amount * 100 / best.total, nil, nil
             end
             -- An unlisted item seen a few times is a chance find.
             if not entry.percent and not entry.placePercent and entry.group == "fish" then
