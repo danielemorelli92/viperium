@@ -737,8 +737,6 @@ local firstAidBatches = {
 local tiers = { optimal = 3, medium = 2, easy = 1 }
 local stockEvidence = { covered = 3, short = 2, unknown = 1 }
 
--- Adds the materials of the Leatherworking, First Aid and Cooking guides to
--- `ids`, for the auction prices.
 -- Taught recipes of the guided routes by the name a trainer lists them with
 -- (the client's language, or English), and the patterns sold by vendors.
 function RecipeMaterials.trainerRecipes(platform)
@@ -766,6 +764,8 @@ function RecipeMaterials.vendorPatterns()
     return ids
 end
 
+-- Adds the materials of the Leatherworking, First Aid and Cooking guides to
+-- `ids`, for the auction prices.
 function RecipeMaterials.trackedMaterials(ids)
     for _, preview in pairs(leatherworkingPreviews) do
         for _, reagent in ipairs(preview.materials) do

@@ -62,6 +62,19 @@ local sourceText = {
     },
 }
 
+local farmItems = { [2934] = "Ruined Leather Scraps", [2318] = "Light Leather" }
+
+--- The catalogue name of a guided material the client has not loaded yet.
+function View.materialName(id)
+    return Names.item(sourceText[id] and sourceText[id].name or farmItems[id])
+end
+
+-- The name of an item as shown: the client's, the catalogue's or its number.
+local function itemLabel(platform, id)
+    local name = addon.NameCatalog.itemName(platform, id) or View.materialName(id) or "#" .. id
+    return addon.Widgets.display(name)
+end
+
 local function printableAuction(text, evidence)
     return text
         and evidence
@@ -966,9 +979,6 @@ function View:chooseByKey(key)
     end
 end
 
--- One line per profession card: the next step of its guide, and a chip
--- for guided paths and ready rank-ups. Nothing is asserted beyond the
--- progress model: unknown ranks or routes keep the line empty.
 -- Sends the rank steps of a Pesca e Cucina step to the player's city.
 local function localUnlocks(step, capital)
     local model = addon.RewardRecipeMaterials
@@ -977,6 +987,9 @@ local function localUnlocks(step, capital)
     return step
 end
 
+-- One line per profession card: the next step of its guide, and a chip
+-- for guided paths and ready rank-ups. Nothing is asserted beyond the
+-- progress model: unknown ranks or routes keep the line empty.
 local function nextStepLine(core, profile, faction, level, skill, capital, capture)
     local platform, next = core.platform, L.professionNext
     if skill.id == "combined" then
@@ -1353,7 +1366,7 @@ function View:presentEvidence(progress, result, recipes)
         row.label:SetPoint("TOPRIGHT", self.batch and -215 or -8, -4)
         if stock then
             local name = addon.NameCatalog.itemName(platform, stock.id)
-                or sourceText[stock.id] and Names.item(sourceText[stock.id].name)
+                or View.materialName(stock.id)
                 or self.combined and L.rewardProfessionCombinedFishNames[stock.id]
                 or "#" .. stock.id
             local counts = stock.have == nil and L.rewardProfessionReagentUnknown:format(stock.need)
@@ -1616,10 +1629,8 @@ function View:presentLeatherPreview(skill, recipes, route)
     local materials = {}
     for _, reagent in ipairs(preview and preview.materials or {}) do
         local id, quantity = unpack(reagent)
-        local name = addon.NameCatalog.itemName(platform, id)
-            or sourceText[id] and Names.item(sourceText[id].name)
-            or "#" .. id
-        materials[#materials + 1] = ("%s ×%d"):format(addon.Widgets.display(name), quantity)
+        local name = itemLabel(platform, id)
+        materials[#materials + 1] = ("%s ×%d"):format(name, quantity)
     end
     self.materials:SetShown(#materials > 0)
     Theme.setText(
@@ -1892,12 +1903,10 @@ function View:presentLeatherMaterialPlan(skill, route, recipes, stock)
     if #items > 0 then
         lines[#lines + 1] = L.rewardLeatherPlanSubtotal
         for _, row in ipairs(items) do
-            local name = addon.NameCatalog.itemName(platform, row.id)
-                or sourceText[row.id] and Names.item(sourceText[row.id].name)
-                or "#" .. row.id
+            local name = itemLabel(platform, row.id)
             local unknown = L.rewardCraftBatchUnknownValue
             lines[#lines + 1] = L.rewardLeatherPrepareMaterial:format(
-                addon.Widgets.display(name),
+                name,
                 row.total,
                 row.have or unknown,
                 row.missing or unknown
@@ -1919,7 +1928,6 @@ local function farmingAvailable(skill, faction)
         and addon.isInteger(skill.rank, 1, skill.maximum)
 end
 
-local farmItems = { [2934] = "Ruined Leather Scraps", [2318] = "Light Leather" }
 local farmPriority = {
     withdraw = 1,
     verify_reserve = 2,
@@ -1965,16 +1973,8 @@ local function farmingAction(action, platform, name)
         )
     elseif action.kind == "convert" then
         local input = action.input
-        local ingredient = addon.NameCatalog.itemName(platform, input)
-            or (sourceText[input] and Names.item(sourceText[input].name))
-            or Names.item(farmItems[input])
-            or ("#" .. input)
-        return L.farmConvertAction:format(
-            action.consumed,
-            addon.Widgets.display(ingredient),
-            action.quantity,
-            name
-        )
+        local ingredient = itemLabel(platform, input)
+        return L.farmConvertAction:format(action.consumed, ingredient, action.quantity, name)
     elseif action.kind == "gather" then
         local area = action.zone and farmingArea(platform, action.zone)
             or destinationName(platform, action.map)
@@ -2220,10 +2220,8 @@ end
 local function projectedMaterials(platform, step)
     local materials = {}
     for _, material in ipairs(step.materials) do
-        local name = addon.NameCatalog.itemName(platform, material.id)
-            or (sourceText[material.id] and Names.item(sourceText[material.id].name))
-            or ("#" .. material.id)
-        local text = L.farmProjectionMaterial:format(addon.Widgets.display(name), material.total)
+        local name = itemLabel(platform, material.id)
+        local text = L.farmProjectionMaterial:format(name, material.total)
         if material.fromConversion then
             text = text .. L.farmProjectionConversion:format(material.fromConversion)
         end
@@ -2329,11 +2327,6 @@ function View.currentAction(current, preferred)
     return choice, material
 end
 
---- The catalogue name of a guided material the client has not loaded yet.
-function View.materialName(id)
-    return sourceText[id] and Names.item(sourceText[id].name) or farmItems[id] and Names.item(farmItems[id])
-end
-
 local function materialRow(view, farm, index)
     local row = farm.materialRows[index]
     if row then
@@ -2400,10 +2393,8 @@ function View:presentFarmMaterials(farm, current, preview, choice)
         end
         row.materialID = material.id
         addon.Widgets.setItem(row, material.id)
-        local name = addon.NameCatalog.itemName(platform, material.id)
-            or (sourceText[material.id] and Names.item(sourceText[material.id].name))
-            or Names.item(farmItems[material.id])
-        Theme.setText(row.name, addon.Widgets.display(name or ("#" .. material.id)))
+        local name = itemLabel(platform, material.id)
+        Theme.setText(row.name, name)
         local counts = material.perCraft and ("× %d"):format(material.total)
             or ("%d/%d"):format(math.min(material.inBags or 0, material.total), material.total)
         local unit = prices and prices:unit(material.id)
@@ -2539,10 +2530,8 @@ local function fillStepLines(view, card, entries)
         if material then
             addon.Widgets.setItem(line, material.id)
             line.dot:Hide()
-            local name = addon.NameCatalog.itemName(platform, material.id)
-                or (sourceText[material.id] and Names.item(sourceText[material.id].name))
-                or Names.item(farmItems[material.id])
-            local text = addon.Widgets.display(name or ("#" .. material.id))
+            local name = itemLabel(platform, material.id)
+            local text = name
             if entry.source then
                 text = ("%s · %s"):format(text, entry.source)
             end
@@ -2636,10 +2625,8 @@ function View:presentFarmSteps(farm, current, activeKind, observed, skill, recip
         local action = single and entries[1].action
         if action and addon.isInteger(action.quantity, 1, 10000000) then
             local id = entries[1].material.id
-            local name = addon.NameCatalog.itemName(platform, id)
-                or (sourceText[id] and Names.item(sourceText[id].name))
-                or farmItems[id]
-            return single:format(action.quantity, addon.Widgets.display(name or ("#" .. id)))
+            local name = itemLabel(platform, id)
+            return single:format(action.quantity, name)
         end
         return titles[kind] or L.professionStepKinds[kind]
     end
@@ -2674,12 +2661,10 @@ function View:presentFarmSteps(farm, current, activeKind, observed, skill, recip
     local guideLines = {}
     for _, entry in ipairs(activeKind ~= "craft" and groups[activeKind] or {}) do
         local material = entry.material
-        local name = addon.NameCatalog.itemName(platform, material.id)
-            or (sourceText[material.id] and Names.item(sourceText[material.id].name))
-            or Names.item(farmItems[material.id])
+        local name = itemLabel(platform, material.id)
         guideLines[#guideLines + 1] = {
             id = material.id,
-            name = addon.Widgets.display(name or ("#" .. material.id)),
+            name = name,
             have = math.min(material.inBags or 0, material.total),
             need = material.total,
         }
@@ -3200,13 +3185,8 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
         )
         history[2] = addon.Widgets.display(Names.recipe(route.recipe.name)) .. " · " .. count
         for _, reagent in ipairs(saved.reagents) do
-            local name = addon.NameCatalog.itemName(platform, reagent.id)
-                or (sourceText[reagent.id] and Names.item(sourceText[reagent.id].name))
-                or Names.item(farmItems[reagent.id])
-            history[#history + 1] = ("%d × %s"):format(
-                reagent.total,
-                addon.Widgets.display(name or ("#" .. reagent.id))
-            )
+            local name = itemLabel(platform, reagent.id)
+            history[#history + 1] = ("%d × %s"):format(reagent.total, name)
         end
     end
     Theme.setText(farm.lastReading, table.concat(history, "\n"))
@@ -3230,10 +3210,8 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
     farm.action:SetShown(not complete)
     local summary = {}
     for _, row in ipairs(current and current.materials or {}) do
-        local name = addon.NameCatalog.itemName(platform, row.id)
-            or (sourceText[row.id] and Names.item(sourceText[row.id].name))
-            or Names.item(farmItems[row.id])
-        summary[#summary + 1] = ("%d × %s"):format(row.total, addon.Widgets.display(name or ("#" .. row.id)))
+        local name = itemLabel(platform, row.id)
+        summary[#summary + 1] = ("%d × %s"):format(row.total, name)
     end
     farm.batchSummary:SetShown(#summary > 0)
     local preview, previewMeta = self:farmMaterialsPreview(coverage, route, record)
@@ -3303,10 +3281,8 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             diagnostic.reason = choice.kind == "skinning_trainer" and "skinning_cap" or "skinning_rank"
         elseif choice then
             local reagent = material.id
-            local name = addon.NameCatalog.itemName(platform, reagent)
-                or (sourceText[reagent] and Names.item(sourceText[reagent].name))
-                or Names.item(farmItems[reagent])
-            text = farmingAction(choice, platform, addon.Widgets.display(name or ("#" .. reagent)))
+            local name = itemLabel(platform, reagent)
+            text = farmingAction(choice, platform, name)
             local quantity = stop and L.farmStopTotal:format(material.total)
                 or current.lotOnly and L.farmLotOnly:format(material.total)
                 or (current.evidence == "estimate" and L.farmStageEstimate or L.farmStageTotal):format(
@@ -3317,7 +3293,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             if choice.kind == "gather" or choice.kind == "purchase" and choice.source == "auction" then
                 local need = {
                     id = reagent,
-                    name = addon.Widgets.display(name or ("#" .. reagent)),
+                    name = name,
                     quantity = choice.quantity,
                     total = material.total,
                     inBags = material.inBags,
@@ -3347,13 +3323,8 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                 for _, row in ipairs(current.materials) do
                     for _, action in ipairs(row.actions) do
                         if action.kind == "withdraw" and action.source == "bank" then
-                            local itemName = addon.NameCatalog.itemName(platform, row.id)
-                                or (sourceText[row.id] and Names.item(sourceText[row.id].name))
-                                or Names.item(farmItems[row.id])
-                            withdrawals[#withdrawals + 1] = ("%d × %s"):format(
-                                action.quantity,
-                                addon.Widgets.display(itemName or ("#" .. row.id))
-                            )
+                            local itemName = itemLabel(platform, row.id)
+                            withdrawals[#withdrawals + 1] = ("%d × %s"):format(action.quantity, itemName)
                         end
                     end
                 end
@@ -3368,7 +3339,7 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
                 if vendor and vendor.city then
                     text = L.farmNamedVendorAction:format(
                         choice.quantity,
-                        addon.Widgets.display(name or ("#" .. reagent)),
+                        name,
                         addon.Widgets.display(Names.npc(vendor.name)),
                         addon.Widgets.display(vendor.city)
                     )
@@ -3385,13 +3356,8 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
             if stop and #stop.rows > 1 then
                 local supplies = {}
                 for _, row in ipairs(stop.rows) do
-                    local itemName = addon.NameCatalog.itemName(platform, row.id)
-                        or (sourceText[row.id] and Names.item(sourceText[row.id].name))
-                        or Names.item(farmItems[row.id])
-                    supplies[#supplies + 1] = ("%d × %s"):format(
-                        row.quantity,
-                        addon.Widgets.display(itemName or ("#" .. row.id))
-                    )
+                    local itemName = itemLabel(platform, row.id)
+                    supplies[#supplies + 1] = ("%d × %s"):format(row.quantity, itemName)
                 end
                 text = stop.vendor and L.farmBuyStop:format(Names.npc(stop.vendor.name), stop.vendor.city)
                     or L.farmWithdrawBankList
@@ -3859,7 +3825,7 @@ function View:refresh(force)
 
         if nextPoints.coveredAlternative then
             lines[#lines + 1] = L.rewardProfessionCoveredAlternative:format(
-                addon.Widgets.display(nextPoints.coveredAlternative.name)
+                addon.Widgets.display(Names.recipe(nextPoints.coveredAlternative.name))
             )
         end
         if nextPoints.stockIncomplete then
@@ -3887,11 +3853,8 @@ function View:refresh(force)
             end
             table.sort(ids)
             for _, id in ipairs(ids) do
-                local name = addon.NameCatalog.itemName(platform, id) or ("#" .. id)
-                lines[#lines + 1] = L.rewardMaterialSourceUnknown:format(
-                    addon.Widgets.display(name),
-                    nextPoints.shortages[id]
-                )
+                lines[#lines + 1] =
+                    L.rewardMaterialSourceUnknown:format(itemLabel(platform, id), nextPoints.shortages[id])
             end
         end
     elseif progress.state == "firstAidStarter" then
@@ -3901,7 +3864,7 @@ function View:refresh(force)
             addon.Widgets.display(Names.recipe(recipe.name))
         )
         lines[#lines + 1] = recipe.cloth
-                and L.rewardFirstAidBandageReagent:format(recipe.clothCount, recipe.cloth)
+                and L.rewardFirstAidBandageReagent:format(recipe.clothCount, Names.item(recipe.cloth))
             or L.rewardFirstAidLinenReagents
         local group = recipes and recipes[selected.id]
         local bandageLearned = group and group.values and group.values[recipe.id]
@@ -3977,8 +3940,9 @@ function View:refresh(force)
             elseif recipe.pattern then
                 local source = recipe.source == "vendor" and L.rewardProfessionPatternVendor
                     or L.rewardProfessionPatternDrop
-                local pattern = addon.NameCatalog.itemName(platform, recipe.pattern) or ("Schema: " .. name)
-                lines[#lines + 1] = source:format(addon.Widgets.display(pattern), Names.npc(recipe.npc))
+                local pattern = addon.NameCatalog.itemName(platform, recipe.pattern)
+                pattern = pattern and addon.Widgets.display(pattern) or L.rewardProfessionPattern:format(name)
+                lines[#lines + 1] = source:format(pattern, Names.npc(recipe.npc))
             end
             if state == "uncaptured" and model.canReadCrafts(platform, selected.id) then
                 lines[#lines + 1] = L.rewardProfessionAcquireData
@@ -4049,8 +4013,8 @@ function View:refresh(force)
     end
     local stock = not self.batch and nextPoints and nextPoints.leatherworkingStock
     if stock and (state == "covered" or state == "short") then
-        leatherworkingRow(lines, "Thick Leather", stock.thick)
-        leatherworkingRow(lines, "Silken Thread", stock.silken)
+        leatherworkingRow(lines, itemLabel(platform, 4304), stock.thick)
+        leatherworkingRow(lines, itemLabel(platform, 4291), stock.silken)
         if
             state == "short"
             and nextPoints.shortages[4304]
