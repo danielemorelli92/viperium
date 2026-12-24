@@ -10,8 +10,12 @@
 - Who leaves the guild no longer leaves open tournaments behind. Closed ones stay, with their Scaglie.
 - Dungeon loot: a second click on the chosen card closes its details.
 - Fights: the race checks no longer run on every line of the combat log, only on your own kills.
+- Artigianato: a member whose answer was cut short because the guild channel was busy gets the missing orders at the next request, not after ten minutes.
+- Progressione › Professioni: materials and recipes that were still named in English follow the same names as the rest of the page.
+- Impostazioni › Diagnostica › Prove: a rehearsal follows the options you turned off, such as the race window.
+- Migliorie: a scan of the bags and of the loot adds up the worn gear once, not for every item.
 - App for PC: when the disk refuses a write, the app says so and tries again instead of losing the change.
-- Internal: shared helpers replace twelve copies of the same functions; seven unused functions and 143 unused texts are gone.
+- Internal: shared helpers replace twelve copies of the same functions; seven unused functions and 143 unused texts are gone. The catalogue scripts read and write UTF-8 also on Windows.
 
 ## 3.6.1
 
