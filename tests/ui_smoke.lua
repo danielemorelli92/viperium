@@ -2760,6 +2760,18 @@ end
 assert(not shownText(runtime.L.tournamentKicker))
 assert(shownText("Torneo di collaudo"))
 assert(shownText(runtime.L.tournamentStagesDone:format(0, 0)))
+-- Another member who manages it moves its dates: the open page follows.
+do
+    local page = mainUi.tournaments
+    local header = page:record().header
+    local finish = header.finish
+    header.finish, page.lastDraw = finish + 86400, nil
+    page:refresh()
+    equal(page.finish, finish + 86400)
+    header.finish, page.lastDraw = finish, nil
+    page:refresh()
+    equal(page.finish, finish)
+end
 assert(shownText(runtime.L.tournamentStages:upper()))
 assert(shownText(runtime.L.tournamentStandings))
 local manualStage = assert(activeControl(runtime.L.tournamentManual))
@@ -3131,6 +3143,10 @@ do
     visible.scripts.OnClick(visible)
     assert(journal.drawer:IsShown() and not journal.drawer.worn:IsShown())
     equal(journal.drawer.gain:GetText(), runtime.L.upgradeLoading)
+    visible.scripts.OnClick(visible)
+    assert(not journal.drawer:IsShown())
+    visible.scripts.OnClick(visible)
+    assert(journal.drawer:IsShown())
     journal.drawer.compare.scripts.OnClick(journal.drawer.compare)
     equal(compared, itemID)
     journal.drawer.close.scripts.OnClick(journal.drawer.close)

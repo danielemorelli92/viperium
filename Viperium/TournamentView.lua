@@ -186,11 +186,17 @@ function View:record()
     return self.key and self.service:get(self.key)
 end
 
-function View:select(record)
-    self.key = Model.key(record.header)
-    self.first, self.finish = record.header.first, record.header.finish
+-- Shows the whole tournament, from its first day to its last.
+function View:showAllDates(header)
+    self.first, self.finish = header.first, header.finish
+    self.shownFirst, self.shownFinish = header.first, header.finish
     self.filterFirst:set(self.first)
     self.filterFinish:set(self.finish - 1)
+end
+
+function View:select(record)
+    self.key = Model.key(record.header)
+    self:showAllDates(record.header)
     self:open("board")
 end
 
@@ -264,7 +270,12 @@ function View:buildHeader(frame)
         self.weightAction()
     end)
     self.edit = action("secondary", function()
-        local header = self:record().header
+        local record = self:record()
+        if not record then
+            self:refresh()
+            return
+        end
+        local header = record.header
         self.titleInput:SetText(header.title)
         self.startInput:set(header.first)
         self.finishInput:set(header.finish - 1)
@@ -1375,6 +1386,11 @@ function View:refresh()
     if self.screen ~= "list" and self.screen ~= "create" and not record then
         self.screen, self.page = "list", 1
     elseif record then
+        -- Whoever manages the tournament may move its dates while it is open here.
+        local header = record.header
+        if self.shownFirst ~= header.first or self.shownFinish ~= header.finish then
+            self:showAllDates(header)
+        end
         local _, complete = Model.stages(record, record.header.first, record.header.finish)
         if not complete then
             service:request(record, self.core.platform:time())

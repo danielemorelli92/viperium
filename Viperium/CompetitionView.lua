@@ -128,6 +128,19 @@ function View:show(screen, message)
     self:refresh()
 end
 
+--- A click on the open competition: `run` gets its record. Somebody may delete
+--- it for the whole guild before the page is drawn again.
+function View:onRecord(run)
+    return function()
+        local record = self.service:get(self.key)
+        if record then
+            run(record)
+        else
+            self:refresh()
+        end
+    end
+end
+
 function View:open(key)
     self.key, self.team = key, 1
     self:show("detail")
@@ -838,46 +851,39 @@ function View:buildDetail()
     self.detailText:SetWordWrap(true)
     body = card.body
     local function action(kind, caption, onClick)
-        return Theme.actionButton(body, kind, caption, 130, onClick, 30)
+        return Theme.actionButton(body, kind, caption, 130, self:onRecord(onClick), 30)
     end
-    self.joinTeam = action("secondary", "", function()
-        local event = self.service:get(self.key).event
-        self.team = self.team % event.teams + 1
+    self.joinTeam = action("secondary", "", function(record)
+        self.team = self.team % record.event.teams + 1
         self:refresh()
     end)
-    self.join = action("primary", L.competitionJoin, function()
-        local record = self.service:get(self.key)
+    self.join = action("primary", L.competitionJoin, function(record)
         self:show("detail", self.service:join(record, record.event.teams > 0 and self.team or 0))
     end)
-    self.manual = action("secondary", L.competitionRecord, function()
-        self:openScore()
+    self.manual = action("secondary", L.competitionRecord, function(record)
+        self:openScore(record)
     end)
-    self.seal = action("primary", L.competitionSeal, function()
+    self.seal = action("primary", L.competitionSeal, function(record)
         self.finalFields.winner:SetText("")
         self.finalFields.reason:SetText("")
         -- Who still has battlegrounds to play is shown before closing.
-        local waiting = Model.unfinished(self.service:get(self.key))
-        self:show(#waiting > 0 and "unfinished" or "final")
+        self:show(#Model.unfinished(record) > 0 and "unfinished" or "final")
     end)
-    self.edit = action("secondary", L.competitionEdit, function()
-        local record = self.service:get(self.key)
-        if record then
-            self:openForm(record.event, self.key)
-        end
+    self.edit = action("secondary", L.competitionEdit, function(record)
+        self:openForm(record.event, self.key)
     end)
-    self.duplicate = action("secondary", L.competitionDuplicate, function()
-        self:openForm(self.service:get(self.key).event)
+    self.duplicate = action("secondary", L.competitionDuplicate, function(record)
+        self:openForm(record.event)
     end)
-    self.endNow = action("secondary", L.eventEndNow, function()
-        self:askEnd()
+    self.endNow = action("secondary", L.eventEndNow, function(record)
+        self:askEnd(record)
     end)
     self.cancel = action("red", L.eventRemove, function()
         self:askRemove(self.key)
     end)
-    self.leave = action("red", L.competitionLeave, function()
-        local record = self.service:get(self.key)
+    self.leave = action("red", L.competitionLeave, function(record)
         local at = self.core.platform:serverTime()
-        if record and at and at >= record.event.start and self.confirmLeave ~= self.key then
+        if at and at >= record.event.start and self.confirmLeave ~= self.key then
             self.confirmLeave = self.key
             self:show("detail", "competitionLeaveLateHelp")
             return
@@ -894,23 +900,20 @@ function View:buildDetail()
     }
 end
 
-function View:askEnd()
-    local record = self.service:get(self.key)
-    if record then
-        self.confirm:ask({
-            title = L.eventEndTitle:format(Widget.display(record.event.title)),
-            text = L.competitionEndHelp,
-            actions = {
-                {
-                    L.eventEndNow,
-                    "primary",
-                    function()
-                        self:show("detail", self.service:endNow(self.service:get(self.key)))
-                    end,
-                },
+function View:askEnd(record)
+    self.confirm:ask({
+        title = L.eventEndTitle:format(Widget.display(record.event.title)),
+        text = L.competitionEndHelp,
+        actions = {
+            {
+                L.eventEndNow,
+                "primary",
+                function()
+                    self:show("detail", self.service:endNow(self.service:get(self.key)))
+                end,
             },
-        })
-    end
+        },
+    })
 end
 
 --- Deleting is for the whole guild and final, so it is asked first with what
@@ -1055,17 +1058,30 @@ function View:buildScore()
         control:SetHeight(30)
         Theme.styleDropdown(control)
     end
-    self.scoreMatch = Theme.actionButton(body, "secondary", "", 165, function()
-        local event = self.service:get(self.key).event
-        self.matchPick = self.matchPick % event.matches + 1
-        self:refresh()
-    end, 30)
+    self.scoreMatch = Theme.actionButton(
+        body,
+        "secondary",
+        "",
+        165,
+        self:onRecord(function(record)
+            self.matchPick = self.matchPick % record.event.matches + 1
+            self:refresh()
+        end),
+        30
+    )
     self.opponent = field(body, L.competitionOpponent, 0, 0, 200, 80)
     self.scoreHelp = Theme.text(body, "meta", colors.secondary)
     self.scoreHelp:SetWordWrap(true)
-    self.scoreSave = Theme.actionButton(body, "primary", L.competitionScoreSave, 140, function()
-        self:saveScore()
-    end, 34)
+    self.scoreSave = Theme.actionButton(
+        body,
+        "primary",
+        L.competitionScoreSave,
+        140,
+        self:onRecord(function(record)
+            self:saveScore(record)
+        end),
+        34
+    )
     self.scoreSave:SetPoint("BOTTOMRIGHT")
     self.scoreHelp:SetPoint("BOTTOMLEFT")
     self.scoreHelp:SetPoint("BOTTOMRIGHT", self.scoreSave, "BOTTOMLEFT", -12, 0)
@@ -1134,7 +1150,7 @@ function View:refreshScore(record)
     self.scoreHelp:SetShown(height >= 420 and not duel)
 end
 
-function View:openScore()
+function View:openScore(record)
     local at = self.core.platform:serverTime()
     if not at then
         return
@@ -1145,15 +1161,14 @@ function View:openScore()
     for key, control in pairs(self.scoreFields) do
         control:SetText(key == "amount" and "1" or "")
     end
-    local rules = self.service:get(self.key).event.rules
+    local rules = record.event.rules
     self.scoreRule = #rules == 1 and rules[1].id or nil
     self:show("score")
 end
 
-function View:saveScore()
+function View:saveScore(record)
     local f = values(self.scoreFields)
     local target = addon.RosterReader.resolve(self.core.roster, f.target)
-    local record = self.service:get(self.key)
     local opponent
     if record.event.kind == 4 and not self.correction then
         local member = addon.RosterReader.resolve(self.core.roster, addon.trim(self.opponent:GetText() or ""))
@@ -1322,25 +1337,31 @@ function View:buildFinal()
         winner = field(body, L.competitionTieWinner, 0, 0, 200, 80),
         reason = field(body, L.competitionReason, 0, 0, 200, 120),
     }
-    self.finalSave = Theme.actionButton(body, "primary", L.competitionSeal, 158, function()
-        local f = values(self.finalFields)
-        local record = self.service:get(self.key)
-        local winner
-        if f.winner ~= "" then
-            if record.event.teams > 0 then
-                winner = f.winner:match("^[1-4]$")
-            else
-                local member = addon.RosterReader.resolve(self.core.roster, f.winner)
-                winner = member and member.guid
+    self.finalSave = Theme.actionButton(
+        body,
+        "primary",
+        L.competitionSeal,
+        158,
+        self:onRecord(function(record)
+            local f = values(self.finalFields)
+            local winner
+            if f.winner ~= "" then
+                if record.event.teams > 0 then
+                    winner = f.winner:match("^[1-4]$")
+                else
+                    local member = addon.RosterReader.resolve(self.core.roster, f.winner)
+                    winner = member and member.guid
+                end
+                if not winner then
+                    self:show("final", "competitionInvalidTie")
+                    return
+                end
             end
-            if not winner then
-                self:show("final", "competitionInvalidTie")
-                return
-            end
-        end
-        local result = self.service:finalize(record, winner, f.reason)
-        self:show(result == "competitionFinalized" and "detail" or "final", result)
-    end, 34)
+            local result = self.service:finalize(record, winner, f.reason)
+            self:show(result == "competitionFinalized" and "detail" or "final", result)
+        end),
+        34
+    )
     self.finalSave:SetPoint("BOTTOMRIGHT")
 end
 
@@ -2119,6 +2140,12 @@ function View:refreshForm()
     self:refreshRules(battleground, locked, height - top - 22 - sizes.panelHeader - 2 * sizes.panelPadding)
 end
 
+-- Actions with a shorter caption for a button too narrow for the whole one.
+local briefCaptions = {}
+for _, key in ipairs({ "Record", "Terminate", "Seal", "Reconciling", "Leave", "LeaveConfirm" }) do
+    briefCaptions[L["competition" .. key]] = L.competitionBrief[key]
+end
+
 --- Lays out the card's action pairs from the bottom of the card.
 -- One row per group of actions; `packed` fills every row with two, so a low
 -- window keeps some room for the facts.
@@ -2143,6 +2170,13 @@ function View:layoutActions(width, packed)
             control:ClearAllPoints()
             control:SetPoint("BOTTOMLEFT", (column - 1) * (size + 8), y)
             control:SetWidth(size)
+            local caption = control.fullCaption
+            if caption then
+                control:SetText(caption)
+                if Theme.textWidth(control.label, 7) > size - 16 then
+                    control:SetText(briefCaptions[caption])
+                end
+            end
         end
         y = y + 38
     end
@@ -2338,18 +2372,21 @@ function View:refreshDetail(record, at)
     Theme.styleButton(self.join, "primary")
     self.duplicate:SetShown(self.service:canCreate(true) == true)
     self.leave:SetShown(joined ~= nil and active and at < Model.limit(row))
-    self.leave:SetText(self.confirmLeave == self.key and L.competitionLeaveConfirm or L.competitionLeave)
+    self.leave.fullCaption = self.confirmLeave == self.key and L.competitionLeaveConfirm or L.competitionLeave
     self.edit:SetShown(self.service:canEdit(record, true) == true)
     self.endNow:SetShown(self.service:canEndNow(record, at, true) == true)
     self.cancel:SetShown(self.service.removals:canRemove("C", self.key))
+    self.manual.fullCaption = L.competitionRecord
     self.manual:SetShown(active and self.service:canRecord(record, true))
     local ended = active and at >= Model.finish(row) and self:sealable(record, at)
     self.seal:SetShown(ended)
     local waiting = ended and not Model.settled(record, at)
     self.seal:SetEnabled(not waiting)
     Theme.styleButton(self.seal, "primary")
-    self.seal:SetText(
-        waiting and L.competitionReconciling or row.matches and L.competitionTerminate or L.competitionSeal
+    self.seal.fullCaption = (
+        waiting and L.competitionReconciling
+        or row.matches and L.competitionTerminate
+        or L.competitionSeal
     )
     self.card:SetWidth(cardWidth)
     local actions = self:layoutActions(cardWidth - 2 * sizes.panelPadding, low)
