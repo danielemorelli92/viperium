@@ -123,5 +123,10 @@ function Desktop.export(core)
             mine = own and own.status or nil,
         }
     end
-    return { format = 1, at = at, events = events }
+    return {
+        format = 1,
+        at = at,
+        events = events,
+        removed = core.competitions.removals:recent("E", at - horizon),
+    }
 end

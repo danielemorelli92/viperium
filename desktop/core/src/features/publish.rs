@@ -23,7 +23,7 @@ impl Feature for Publish {
         // The answers count only with the bot that reads them.
         let answers = context.settings.features.get(super::answers::NAME) == Some(&true)
             && context.system.secret(Secret::Bot).is_some();
-        for step in events::plan(&context.calendar.events, published, context.now, answers) {
+        for step in events::plan(context.calendar, published, context.now, answers) {
             match step {
                 Step::Send { key, text, until } => {
                     let method = Method::Post(events::body(&text));

@@ -5,7 +5,7 @@ use crate::lua::{self, Value};
 use crate::names::clean;
 use crate::Result;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 const FORMAT: u64 = 1;
 /// Events further away are published when they get closer.
@@ -36,6 +36,8 @@ pub struct Export {
     /// When the game saved the file, in Unix seconds.
     pub at: u64,
     pub events: Vec<Event>,
+    /// Keys of the events deleted from the guild. Absent before addon 3.6.2.
+    pub removed: BTreeSet<String>,
 }
 
 /// Reads the calendar from a SavedVariables file. `None` means that this
@@ -57,7 +59,14 @@ pub fn read_export(source: &[u8]) -> Result<Option<Export>> {
         .filter_map(read_event)
         .collect();
     events.sort_by(|a, b| (a.start, &a.key).cmp(&(b.start, &b.key)));
-    Ok(Some(Export { at, events }))
+    let removed = value
+        .get("removed")
+        .into_iter()
+        .flat_map(Value::values)
+        .filter_map(Value::text)
+        .map(str::to_string)
+        .collect();
+    Ok(Some(Export { at, events, removed }))
 }
 
 fn read_event(row: &Value) -> Option<Event> {
@@ -89,11 +98,13 @@ fn read_event(row: &Value) -> Option<Event> {
 }
 
 /// The calendars of several game accounts as one: the newest copy of each
-/// event wins.
+/// event wins, and one deleted for an account is deleted for all.
 pub fn merge(exports: Vec<Export>) -> Export {
     let at = exports.iter().map(|export| export.at).max().unwrap_or(0);
     let mut rows: BTreeMap<String, (u64, Event)> = BTreeMap::new();
+    let mut removed = BTreeSet::new();
     for export in exports {
+        removed.extend(export.removed);
         for mut event in export.events {
             let answered = rows.get(&event.key).and_then(|(_, row)| row.mine.clone());
             match rows.get_mut(&event.key) {
@@ -108,9 +119,10 @@ pub fn merge(exports: Vec<Export>) -> Export {
             }
         }
     }
-    let mut events: Vec<Event> = rows.into_values().map(|(_, event)| event).collect();
+    let mut events: Vec<Event> =
+        rows.into_values().map(|(_, event)| event).filter(|event| !removed.contains(&event.key)).collect();
     events.sort_by(|a, b| (a.start, &a.key).cmp(&(b.start, &b.key)));
-    Export { at, events }
+    Export { at, events, removed }
 }
 
 /// What was already sent to Discord, kept by the app between two runs.
@@ -138,9 +150,15 @@ pub enum Step {
 }
 
 /// The messages to send or correct now.
-pub fn plan(events: &[Event], published: &Published, now: u64, answers: bool) -> Vec<Step> {
+pub fn plan(calendar: &Export, published: &Published, now: u64, answers: bool) -> Vec<Step> {
     let mut steps = Vec::new();
-    for event in events {
+    for key in &calendar.removed {
+        let Some(sent) = published.messages.get(key) else { continue };
+        if let Some(text) = withdrawn(&sent.text, now) {
+            steps.push(Step::Edit { key: key.clone(), id: sent.id.clone(), text });
+        }
+    }
+    for event in &calendar.events {
         let until = event.start + event.duration * 60;
         if event.start <= now {
             continue;
@@ -159,6 +177,19 @@ pub fn plan(events: &[Event], published: &Published, now: u64, answers: bool) ->
     }
     steps.truncate(MOST_MESSAGES);
     steps
+}
+
+fn cancelled(title: &str, start: u64) -> String {
+    format!("**Annullato:** ~~{title}~~ (<t:{start}:F>)")
+}
+
+/// The message of an event deleted before its start, from the text already
+/// sent: the calendar no longer has the event. `None` when nothing changes.
+fn withdrawn(sent: &str, now: u64) -> Option<String> {
+    let mut lines = sent.lines();
+    let title = lines.next()?.strip_prefix("**")?.strip_suffix("**")?;
+    let start = lines.next()?.split_once("<t:")?.1.split_once(':')?.0.parse().ok()?;
+    (start > now).then(|| cancelled(title, start))
 }
 
 impl Published {
@@ -195,7 +226,7 @@ fn kind(id: &str) -> &'static str {
 pub fn message(event: &Event, answers: bool) -> String {
     let title = plain(&event.title);
     if event.cancelled {
-        return format!("**Annullato:** ~~{title}~~ (<t:{}:F>)", event.start);
+        return cancelled(&title, event.start);
     }
     let mut lines = vec![
         format!("**{title}**"),
@@ -332,13 +363,17 @@ pub(crate) mod tests {
             { ["key"] = "Player-1-2:aa", ["title"] = "Uno", ["start"] = 700, ["duration"] = 60, ["cutoff"] = 700, ["cancelled"] = true },
             { ["key"] = "../../x", ["title"] = "No", ["start"] = 700, ["duration"] = 60, ["cutoff"] = 700 },
             { ["key"] = "Player-1-2:ac", ["title"] = "No", ["start"] = "x", ["duration"] = 60, ["cutoff"] = 700 },
-            3, }, }"#;
+            3, }, ["removed"] = { "Player-1-2:ff", 4 }, }"#;
         let export = read_export(source).unwrap().unwrap();
         assert_eq!(export.at, 500);
         let titles: Vec<_> = export.events.iter().map(|e| e.title.as_str()).collect();
         assert_eq!(titles, ["Uno", "Due"]);
         assert!(export.events[0].cancelled);
         assert_eq!(export.events[1].mine.as_deref(), Some("C"));
+        assert_eq!(export.removed, BTreeSet::from(["Player-1-2:ff".to_string()]));
+        // Another account of the PC may still hold what the guild deleted.
+        let other = Export { at: 1, removed: BTreeSet::from(["Player-1-2:ab".into()]), ..Export::default() };
+        assert_eq!(merge(vec![export, other]).events.len(), 1);
         assert_eq!(read_export(b"ViperiumDB = {}").unwrap(), None);
         assert_eq!(read_export(b"ViperiumExport = { [\"format\"] = 2, [\"at\"] = 1 }").unwrap(), None);
     }
@@ -353,7 +388,7 @@ pub(crate) mod tests {
             let merged = merge(
                 exports
                     .into_iter()
-                    .map(|(at, event)| Export { at, events: vec![event.clone()] })
+                    .map(|(at, event)| Export { at, events: vec![event.clone()], ..Export::default() })
                     .collect(),
             );
             assert_eq!(merged.at, 20);
@@ -368,7 +403,8 @@ pub(crate) mod tests {
         let now = 1_000_000;
         let near = event("near", now + 3600);
         let mut published = Published::default();
-        let all = [near.clone(), event("far", now + HORIZON + 1), event("past", now - 5)];
+        let calendar = |events: &[Event]| Export { events: events.to_vec(), ..Export::default() };
+        let all = calendar(&[near.clone(), event("far", now + HORIZON + 1), event("past", now - 5)]);
         let steps = plan(&all, &published, now, true);
         let [Step::Send { key, text, until }] = steps.as_slice() else { panic!("{steps:?}") };
         assert_eq!((key.as_str(), *until), ("near", now + 7200));
@@ -380,9 +416,18 @@ pub(crate) mod tests {
         assert!(plan(&all, &published, now, true).is_empty());
         let mut cancelled = near.clone();
         cancelled.cancelled = true;
-        let steps = plan(&[cancelled.clone()], &published, now, true);
+        let cancelled = calendar(&[cancelled]);
+        let steps = plan(&cancelled, &published, now, true);
         assert!(matches!(&steps[..], [Step::Edit { id, text, .. }] if id == "9" && text.contains("Annullato")));
-        assert!(plan(&[cancelled], &Published::default(), now, true).is_empty());
+        assert!(plan(&cancelled, &Published::default(), now, true).is_empty());
+        // An event deleted from the guild reads like a cancelled one, once.
+        let deleted = Export { removed: BTreeSet::from(["near".into(), "other".into()]), ..Export::default() };
+        let steps = plan(&deleted, &published, now, true);
+        let [Step::Edit { text, .. }] = steps.as_slice() else { panic!("{steps:?}") };
+        assert_eq!(*text, message(&cancelled.events[0], true));
+        assert!(plan(&deleted, &published, now + 3600, true).is_empty());
+        published.messages.get_mut("near").unwrap().text = text.clone();
+        assert!(plan(&deleted, &published, now, true).is_empty());
         published.forget_past(now + 7200);
         assert!(published.messages.is_empty());
     }

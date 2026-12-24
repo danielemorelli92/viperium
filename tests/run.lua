@@ -376,6 +376,23 @@ test(
         equal(b.settings.statistics.minutes, 42)
     end
 )
+test("a departed organizer's open tournaments leave the saved data, the awarded ones stay", function()
+    local world = World.new()
+    local alice, alt = world:player("Alpha", 5), world:player("Alt", 6)
+    local a = world:connect(alice)
+    world:step(1)
+    local key, guild = a.identity.key, a.guild
+    guild.members[alt.guid] = guild.members[alt.guid] or {}
+    guild.tournaments = {
+        open = { header = { owner = alice.guid }, stages = {} },
+        closed = { header = { owner = alice.guid, closed = 5 }, stages = {} },
+        other = { header = { owner = alt.guid }, stages = {} },
+    }
+    addon.Store.retire(a.db, alice.guid, nil, a.identity.region)
+    equal(a.db.guilds[key], guild)
+    equal(guild.tournaments.open, nil)
+    assert(guild.tournaments.closed and guild.tournaments.other)
+end)
 test("a login that reports no guild keeps guild data until absence is confirmed", function()
     local world = World.new()
     local alice = world:player("Alpha", 5)

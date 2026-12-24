@@ -204,6 +204,8 @@ pub struct Engine {
     played_at: u64,
     exports: BTreeMap<PathBuf, (SystemTime, Export)>,
     calendar: Export,
+    /// The memory or the feed could not be written: the next run tries again.
+    unsaved: bool,
 }
 
 /// How often the list of programs is read.
@@ -252,6 +254,7 @@ impl Engine {
             played_at: 0,
             exports: BTreeMap::new(),
             calendar: Export::default(),
+            unsaved: false,
         })
     }
 
@@ -337,7 +340,9 @@ impl Engine {
     }
 
     fn run(&mut self, index: usize) -> Result<()> {
-        let outcome = self.with(index, |feature, context| feature.run(context))?;
+        // A file that cannot be written counts as a failure of the feature, so the
+        // window tells it and the network is not asked again every few seconds.
+        let outcome = self.with(index, |feature, context| feature.run(context)).and_then(|outcome| outcome);
         let slot = &mut self.slots[index];
         let (failed, text, again) = match outcome {
             Ok(outcome) => (false, outcome.text, outcome.again),
@@ -356,6 +361,7 @@ impl Engine {
     fn with<T>(&mut self, index: usize, run: impl FnOnce(&mut dyn Feature, &mut Context) -> T) -> Result<T> {
         let client = self.client.as_ref().ok_or(NO_FOLDER)?;
         let (memory, feed) = (self.memory.clone(), self.feed.clone());
+        let unsaved = std::mem::replace(&mut self.unsaved, true);
         let now = self.system.now();
         let result = run(
             self.slots[index].feature.as_mut(),
@@ -373,10 +379,10 @@ impl Engine {
                 key: &self.key,
             },
         );
-        if self.memory != memory {
+        if unsaved || self.memory != memory {
             store(&self.store.join("memoria.json"), &self.memory)?;
         }
-        if self.feed != feed {
+        if unsaved || self.feed != feed {
             self.feed.written = now;
             if self.feed.is_empty() {
                 feed::remove(&client.addons())?;
@@ -384,6 +390,7 @@ impl Engine {
                 self.feed.save(&client.addons())?;
             }
         }
+        self.unsaved = false;
         Ok(result)
     }
 

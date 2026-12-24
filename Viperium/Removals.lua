@@ -41,6 +41,18 @@ function Removals:has(kind, key)
     return rows ~= nil and rows[slot(kind, key)] ~= nil
 end
 
+--- The keys of the events of a kind deleted since `at`.
+function Removals:recent(kind, at)
+    local keys = {}
+    for id, row in pairs(self:data() or {}) do
+        if id:sub(1, 1) == kind and row.at >= at then
+            keys[#keys + 1] = id:sub(3)
+        end
+    end
+    table.sort(keys)
+    return keys
+end
+
 -- A final result with its points and Scaglie is no longer its organizer's own.
 function Removals:concluded(kind, key)
     local guild = self.core.guild

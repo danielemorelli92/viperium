@@ -146,4 +146,11 @@ test("Discord answers come from officers and stay beside the enrolments", functi
     equal(export.events[1].mine, nil)
     b.calendar:respond(event.record, "C", "D")
     equal(Desktop.export(b).events[1].mine, "C")
+    equal(#Desktop.export(b).removed, 0)
+    -- The app corrects on Discord the message of an event deleted from the guild.
+    equal(a.calendar:remove(a.calendar:get(event.key)), "calendarRemoved")
+    world:step(20)
+    export = Desktop.export(b)
+    equal(#export.events, 0)
+    equal(table.concat(export.removed, ","), event.key)
 end)

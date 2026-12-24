@@ -281,6 +281,35 @@ fn publishes_an_event_once_and_collects_the_answers() {
     bench.save_calendar(start + 60);
     bench.later(200);
     assert_eq!(bench.requests().iter().filter(|line| line.starts_with("PATCH")).count(), 1);
+    // Deleted from the guild: the message says so, once.
+    let saved = bench.file("WTF/Account/ACC/SavedVariables/Viperium.lua");
+    let deleted = r#"ViperiumExport = { ["format"] = 1, ["at"] = 9, ["events"] = {}, ["removed"] = { "Player-1-2:ab" } }"#;
+    fs::write(saved, deleted).unwrap();
+    for expected in [1, 0] {
+        bench.later(200);
+        assert_eq!(bench.requests().iter().filter(|line| line.starts_with("PATCH")).count(), expected);
+    }
+}
+
+#[test]
+fn a_file_that_cannot_be_written_is_told_and_written_later() {
+    let mut bench = started();
+    bench.reply("widget.json", 200, r#"{"id":"1","name":"Gilda","members":[]}"#);
+    let (server, lead) = ("123456789012345678".into(), 30);
+    bench.engine.command(Command::Options { server, lead, only_mine: true, trials: false }).unwrap();
+    // A folder in the place of the file: every write fails.
+    let blocked = bench.file("Interface/AddOns/Viperium_Dati/Dati.lua");
+    fs::create_dir_all(&blocked).unwrap();
+    bench.toggle("discord", true);
+    bench.later(1);
+    assert!(bench.engine.view().features["discord"].failed);
+    bench.requests();
+    bench.later(5);
+    assert!(!bench.requests().iter().any(|line| line.contains("widget.json")));
+    fs::remove_dir(&blocked).unwrap();
+    bench.later(400);
+    assert!(!bench.engine.view().features["discord"].failed);
+    assert!(bench.data().contains("Gilda"));
 }
 
 #[test]
