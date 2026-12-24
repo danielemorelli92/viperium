@@ -563,6 +563,14 @@
     },
     {
       "topic": "gear",
+      "path": "gear/scoring/specialization-weights.md",
+      "title": "Item weights for every Forever specialization (engine v9)",
+      "scope": "WoW Forever 1.60.1; talent trees 71346, weight sets checked 2026-12-24.",
+      "evidence": "Client talent export and one public weight set per specialization; no in-game calibration.",
+      "keywords": "specialization talents tree weights ClassSpecs Arms Fury Assassination Combat Subtlety Beast Mastery Marksmanship melee Survival Discipline Shadow Elemental Enhancement Restoration Arcane Fire Frost Affliction Demonology Destruction Balance 1310627 1317257 timesaver mythicsim"
+    },
+    {
+      "topic": "gear",
       "path": "gear/scoring/item-stat-set-evidence.md",
       "title": "Equipment eligibility and stat/set evidence fixtures",
       "scope": "WoW Forever; see the pinned build or revision in the note.",

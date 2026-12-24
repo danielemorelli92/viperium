@@ -83,6 +83,12 @@ The standalone class index records 743 non-placeholder quest IDs from the nine p
 
 The training baseline groups 1,277 spell or rank offers confirmed at the same level and base price by a pair of public Forever trainers per class. It records the two NPC IDs for each class in [trainer_spells.json](catalogues/trainer_spells.json). The baseline is intentionally limited to spells common to both sources. Special, faction-specific and variant training are better represented by a native visit. Trainer sources may include ranks with prerequisites and read base prices before discounts. Only prices and availability read from the open native trainer enter the observed purchase total. The original implementation ships its own compact facts rather than another addon's source, assets or runtime. Generate both tables with `python3 scripts/generate_quest_catalogue.py` and `python3 scripts/generate_training_catalogue.py`. [Bink's published mage list](https://db.icy-veins.com/wow-forever/npcs/5144) · [Alodan's published paladin list](https://db.icy-veins.com/wow-forever/npcs/246344).
 
+### Class coverage check (2026-12-24)
+
+Every class a Horde member can have was checked for weapons, trainer offers and class quests. Added from db.icy-veins.com: quests 27, 1472, 1507, 1516, 1519, 1528, 1718, 1719, 1801, 5652, 5658, 5679, 5680 and 94427, and the Rogue spell Blind (NPCs 3327, 918, 4606, 6018). That site lists no races for 1472, 1507, 1516 and 1519: they are inferred from the starting zone and from Classic. Rogue one-hand axes and Druid polearms: weapon trainer pages of RankedBoost and conquestcapped.com, and the Warcraft Tavern Forever class guide. Item weights: [specialization weights](docs/research/gear/scoring/specialization-weights.md).
+
+Rogue poisons are not in the training estimate: they are read only at the trainer. The Shaman quest for the air totem is not recommended to races other than Skyborne, because its other versions could not be read.
+
 ## Outdoor quest index
 
 The index ships 1,229 quests in 30 zones: the 1,035 of the pinned reference below, 66 reviewed rows, and 128 rows of 2026-12-23 for Riverglades (2548), Shen'dralas (2652) and Mount Hyjal (2482), read from the public repository of [QuestieDB](https://github.com/Questie/QuestieDB) with the same rules (unambiguous outdoor pickup, open to the Horde; no repeatable, class, profession or reputation gate). Quests whose giver has no published position are left out.

@@ -367,7 +367,8 @@ local roleModes = {
     [1] = { "TANK", "physical" },
     [2] = { "TANK", "physical", "HEALER" },
     [5] = { "HEALER", "caster" },
-    [7] = { "physical", "caster", "HEALER" },
+    -- An Enhancement Shaman tanks dungeons (Rockbiter, Spirit Weapons).
+    [7] = { "TANK", "physical", "caster", "HEALER" },
     [11] = { "TANK", "physical", "caster", "HEALER" },
 }
 Suggestions.roleModes = roleModes

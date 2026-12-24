@@ -1,0 +1,50 @@
+# Item weights for every Forever specialization (engine version 9)
+
+- **Scope/build:** WoW Forever 1.60.1; talent trees from client 71346 (cross-checked with 71309), weight sets checked 2026-12-24.
+- **Evidence:** one public weight set per specialization, one public simulation for melee Survival. No in-game measurement.
+- **Provenance:** the sources below. Talent spell IDs are bare client facts; no code or table was copied.
+- **Search keys:** specialization talents tree weights Arms Fury Protection Holy Beast Mastery Marksmanship Survival melee Assassination Combat Subtlety Discipline Shadow Elemental Enhancement Restoration Arcane Fire Frost Affliction Demonology Destruction Balance ClassSpecs Predator's Edge 1310627 Strider Kick 1317257
+
+## Recognition
+
+`Viperium/ClassSpecs.lua` counts the committed ranks in each tree. The tree with the most ranks is the specialization, with at least three ranks (as the Feral and Retribution models already ask) and no tie. The role chosen in the client must fit: a Discipline Priest set to damage is not scored as a healer by its talents. Feral Bear, Feral Cat and Retribution keep their own models.
+
+Melee Survival needs both Predator's Edge (1310627, off-hand damage) and Strider Kick (1317257). The first alone is also taken by builds that mostly shoot.
+
+## Weights
+
+Units are those of the role tables in `Upgrade.lua` ([Forever stat weights](forever-stat-weights-71542.md)): two attack power for physical roles, 2.5 ranged attack power for Hunters, one spell power for casters, one healing for healers. Only differences from the class table are listed. Crit is per rating (14 rating = 1% at level 60).
+
+| Specialization | Difference from the role and class table |
+|---|---|
+| Arms, Fury, Protection Warrior; Holy, Protection Paladin; Beast Mastery, Marksmanship; Assassination, Combat, Subtlety; Holy, Shadow Priest; Enhancement, Restoration Shaman; Fire; Destruction | None |
+| Survival, ranged | Strength 0.2 |
+| Survival, melee | Agility 1, Strength 0.5, Intellect 0.54, AP 0.45, ranged AP 0.04, hit 1.04, expertise 2.32, crit 1.05, haste 0.86, melee DPS 6.3, ranged DPS 0.56 |
+| Discipline | Spirit 0.5, crit 0.5, mana per 5 s 1, wand DPS 2 |
+| Elemental, Balance | Ranged slot DPS 0 (no wands) |
+| Arcane | Intellect 0.55, crit 0.71 |
+| Frost | Crit 0.71 |
+| Affliction / Demonology | Stamina 0.3 / 0.35 |
+| Restoration Druid | Intellect 0.4, Spirit 1, crit 0.71, mana per 5 s 0.8, ranged slot DPS 0 |
+
+Melee Survival: weapon DPS is 14 attack power of the hand that swings. Its hit value is from wowforeverbislist.com (26.3 against 2.53 for Agility), because the simulated build is already near the cap. It uses melee hit and its cap.
+
+## Limits
+
+- One weight set per specialization, rounded by its author. Specializations that share a table are still named separately.
+- **Shaman tank:** no published weights. It can be chosen by hand and uses the generic (Warrior) tank table.
+- Haste and expertise have no published value for several specializations; they keep the earlier values of the role table.
+- Living Spirit still multiplies Spirit on top of the published Restoration Druid weight, so Spirit may count slightly too much with that talent.
+- Damage for a single school (fire, frost, shadow and so on) stays unscored: the native stat keys are not verified.
+- Relics have effects and no stats, so they are not ranked.
+- The talents another member shares are not verified by the client, so guild-benefit comparisons for them use the class table.
+
+## Sources
+
+- timesaver.gg, Forever stats page of each specialization (weights dated 2026-12-01)
+- mythicsim.com, melee Survival Hunter (2026-12-24); wowforeverbislist.com, melee Survival
+- MattJCR/wowforeverultimatecalculator at d8a869f, `data/forever/1.60.1.71346/classes/*.json` (PolyForm Strict: cited, not redistributed)
+
+## Verification
+
+`tests/class_coverage.lua` runs every class and specialization. **NOT RUN** on Forever.

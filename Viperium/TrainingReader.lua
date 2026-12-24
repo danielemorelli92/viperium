@@ -227,9 +227,12 @@ function Reader.estimate(class, level, spells)
     if not catalogue or not addon.isInteger(level, 1, 255) or not spells then
         return nil
     end
-    local learned, highest = {}, {}
+    local learned, names, highest = {}, {}, {}
     for _, spell in ipairs(spells) do
         learned[spell.id] = true
+        if spell.name then
+            names[spell.name] = true
+        end
         if spell.base then
             learned[spell.base] = true
         end
@@ -240,13 +243,20 @@ function Reader.estimate(class, level, spells)
             highest[family] = math.max(highest[family] or 0, rank)
         end
     end
+    -- Trainers teach the later ranks of a talent only to who has it.
+    local talents = addon.TrainingTalents[class]
+    local function untrained(name)
+        local talent = talents[name]
+        return talent and not learned[talent] and not names[name] and not highest[name]
+    end
     local entries, total = {}, 0
     for _, row in ipairs(catalogue) do
         local name, rank, minimum, price, ids = unpack(row)
         if minimum > level then
             break
         end
-        if (rank == 0 or rank > (highest[name] or 0)) and not knownRank(ids, learned) then
+        local missing = (rank == 0 or rank > (highest[name] or 0)) and not knownRank(ids, learned)
+        if missing and not untrained(name) then
             entries[#entries + 1] =
                 { name = name, rankNumber = rank, minimum = minimum, cost = price, spell = ids[1] }
             total = total + price

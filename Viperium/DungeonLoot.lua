@@ -66,6 +66,10 @@ local function roleLabel(classID, mode)
 end
 
 local function buildLabel(member, context)
+    local names = addon.L.upgradeManualModelNames
+    if context.modelId and names[context.modelId] then
+        return names[context.modelId]
+    end
     return roleLabel(member.classID, roleOf[context.scale] or context.scale)
 end
 

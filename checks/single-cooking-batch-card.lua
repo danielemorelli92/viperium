@@ -88,7 +88,7 @@ local core = {
     verified = function() return verified end,
 }
 addon.Theme.colors.gold = {}
-for _, name in ipairs({"DruidUpgrade", "PaladinUpgrade", "Upgrade", "Upgrades", "UI"}) do
+for _, name in ipairs({"ClassSpecs", "DruidUpgrade", "PaladinUpgrade", "Upgrade", "Upgrades", "UI"}) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 addon.Theme.setIcon = function() end

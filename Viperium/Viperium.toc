@@ -146,6 +146,7 @@ Crafting.lua
 CraftingSync.lua
 CraftingActions.lua
 CraftingDelivery.lua
+ClassSpecs.lua
 DruidUpgrade.lua
 PaladinUpgrade.lua
 Upgrade.lua

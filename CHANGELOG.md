@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Equipment, every class: the addon recognizes your specialization from your talents and scores items for it. Until now only Feral Druids and Retribution Paladins had this; everyone else saw "Build automatica". All of them can also be chosen by hand, by name.
+- Melee Survival Hunters are recognized and compared by their melee weapons and melee hit. Restoration Druids, Discipline Priests, Mages and Warlocks have weights of their own. Shamans can choose Tank.
+- Dungeon loot: Rogues see one-hand axes and Druids polearms. Warriors and Paladins keep seeing mail until level 46, because few plate items drop before that.
+- Training: the estimate no longer counts ranks of talents you do not have. Blind is counted for Rogues.
+- Class quests added: Priest (Troll and Undead), Warlock (succubus and felhunter), Shaman (earth and water), Warrior (Berserker Stance), Druid (aquatic form) and Undead Paladin (Redemption).
+
 ## 3.6.5
 
 - Progressione › Professioni, Home and Guidami, every crafting profession: recipes that only drop are compared too, when the auction house has them. The step says to buy the recipe there and what it costs. The addon looks for them when you open the auction house; a price older than two days does not count.

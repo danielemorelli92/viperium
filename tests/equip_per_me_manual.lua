@@ -686,7 +686,9 @@ return function(runtime, ui, fire)
         member.classID = 1
         rows, titles = menu()
         assert(not rows["model:retribution"] and not rows["model:feralBear"] and not rows["model:feralCat"])
-        assert(not titles[L.upgradeChooseBuild] and titles[L.upgradeChooseRole])
+        assert(rows["model:warriorArms"] and rows["model:warriorFury"] and rows["model:warriorProtection"])
+        assert(not rows["model:mageFire"] and not rows["model:rogueCombat"])
+        assert(titles[L.upgradeChooseBuild] and titles[L.upgradeChooseRole])
         for _, key in ipairs({ "TANK", "HEALER", "physical", "caster" }) do
             assert(rows["generic:" .. key])
         end
