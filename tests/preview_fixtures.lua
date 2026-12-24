@@ -555,12 +555,31 @@ function Fixtures.populate(context, core, tick)
         })
     end)
     try("tournament", function()
-        return core.competitions.tournaments:create(
-            "Torneo delle Vipere",
-            at - 3 * 86400,
-            at + 10 * 86400,
-            { 300, 150, 75 }
-        )
+        local service = core.competitions.tournaments
+        local status, key =
+            service:create("Torneo delle Vipere", at - 3 * 86400, at + 10 * 86400, { 300, 150, 75 })
+        local record = assert(service:get(key))
+        local scorers = { core.character }
+        for guid in pairs(core.roster.members) do
+            if guid ~= core.character and #scorers < 5 then
+                scorers[#scorers + 1] = guid
+            end
+        end
+        table.sort(scorers)
+        for index, stage in ipairs({
+            { "Pesca a Orgrimmar", { 95, 62, 55, 40, 30 } },
+            { "Tre campi di battaglia", { 350, 420, 610, 780, 640 }, true },
+        }) do
+            local _, id = service:addStage(record, stage[1], at - (3 - index) * 86400)
+            local scores = {}
+            for place, guid in ipairs(scorers) do
+                scores[guid] = stage[2][place]
+            end
+            service:setScores(record, id, scores)
+            service:confirm(record, id)
+            service:setDouble(record, id, stage[3])
+        end
+        return status
     end)
     local orders = {
         { peers[1], "2580", 197, 12, 5, "Per il raid" },
@@ -1228,6 +1247,7 @@ function Fixtures.views(ui, client)
     page("eventi-tornei", "tournaments")
     page("eventi-tornei-elenco", "tournaments", { "?Indietro" })
     page("eventi-tornei-dettaglio", "tournaments", { "?Indietro", "Torneo delle Vipere" })
+    page("eventi-tornei-tappa", "tournaments", { "?Indietro", "Torneo delle Vipere", "Pesca a Orgrimmar" })
     page("eventi-tornei-nuovo", "tournaments", { "Nuovo torneo" })
     page("tesoro", "treasury")
     page("notifiche", "notifications")
@@ -2325,7 +2345,7 @@ function Fixtures.views(ui, client)
         view:open(key)
         view:show("final")
     end)
-    -- The tournament of the fixtures, with three stages played.
+    -- The tournament of the fixtures, with a stage to confirm.
     local function tournament(name, screen)
         list[#list + 1] = {
             name = name,
@@ -2335,28 +2355,22 @@ function Fixtures.views(ui, client)
                 client.settle()
                 local view = ui.tournaments
                 local record = assert(view.service:list()[1])
-                if not next(record.stages) then
+                -- A third stage, still open, beside the two confirmed ones.
+                if #view.service:stages(record, record.header.first, record.header.finish) < 3 then
                     local ranked = {}
                     for guid in pairs(core.roster.members) do
                         ranked[#ranked + 1] = guid
                     end
                     table.sort(ranked)
-                    local titles = { "Pesca a Theramore", "Caccia nelle Paludi", "Duelli a Orgrimmar" }
-                    for index, title in ipairs(titles) do
-                        local start = record.header.first + index * 3600
-                        local _, id = view.service:addStage(record, title, start)
-                        record = view.service:list()[1]
-                        local scores = {}
-                        for place = 1, 6 do
-                            scores[ranked[place]] = (place * 7 * index) % 23 + 4
-                        end
-                        view.service:setScores(record, id, scores)
-                        record = view.service:list()[1]
-                        if index < 3 then
-                            view.service:confirm(record, id)
-                            record = view.service:list()[1]
-                        end
+                    local start = record.header.finish - 86400
+                    local _, id = view.service:addStage(record, "Duelli a Orgrimmar", start)
+                    record = view.service:list()[1]
+                    local scores = {}
+                    for place = 1, 6 do
+                        scores[ranked[place]] = (place * 21) % 23 + 4
                     end
+                    view.service:setScores(record, id, scores)
+                    record = view.service:list()[1]
                 end
                 view:select(record)
                 view.stageID = nil
@@ -2376,7 +2390,7 @@ function Fixtures.views(ui, client)
         }
     end
     tournament("eventi-tornei-tappe", "board")
-    tournament("eventi-tornei-tappa", "stage")
+    tournament("eventi-tornei-tappa-provvisoria", "stage")
     tournament("eventi-tornei-gildano", "member")
     tournament("eventi-tornei-gare", "sources")
     tournament("eventi-tornei-punti", "points")

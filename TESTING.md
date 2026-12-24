@@ -587,6 +587,16 @@ Automated tests (`tests/battleground_honor.lua`, `tests/race_hud.lua`, UI smoke 
 6. Repeat and close with "Termina comunque": the missing battleground is worth 0.
 7. In every form with a time (competition, event, Cerca compagni) choose 00, 02, 08, 20 and 58: the field shows the number, never "...".
 
+## Tournament points by place (owner, 2026-12-24)
+
+Automated tests (`tests/tournament_placement.lua`, UI smoke additions) cover the table, ties, the floor of 1, zero and negative totals, a rare catch that changes nothing for the others, double stages, tournaments of earlier versions, the wire fields with malformed values, a team stage before and after the seal on three clients and the Scaglie of the closed tournament. In game: **NOT RUN**.
+
+1. Create a tournament for today with "Tappa manuale": three members with 95, 62 and 62 points. Confirm it. The standings show 10, 8 and 8.
+2. Open the stage: the first row shows place 1, "95 in gara" and "+10 nel torneo". Press "Vale doppio": the standings show 20, 16 and 16 and the column "T1×2". "Vale normale" goes back.
+3. Link a competition of two teams and score it: every member of the winning team gets 10, the others 8 if their team scored.
+4. Close the tournament. A second client with this version shows the same totals and Scaglie.
+5. A tournament created before this version still shows the sum of the points.
+
 ## Hidden competitions revealed at the seal (owner, 2026-12-22)
 
 Automated tests (`tests/competitions.lua`, `tests/scaglie.lua`, `tests/tournament_links.lua`, `tests/competition_changes.lua`, UI smoke additions) cover: during the race other members hold no hidden entries or totals while the participant keeps the sum of their whispered gains; after the seal the organizer, a moderator and the participant all hold the whole ledger, the same standings, the archived outcome with `hidden = false`, tournament totals and point totals, with no repeated gain notice; a member who comes online after the seal recovers the ledger from the organizer; a client that missed the race gets the sealed hidden outcome from the archive while a pre-3.0 hidden outcome stays with its organizer; a ledger longer than two publishing batches reaches every client; late submissions acknowledged or rejected by the published ledger; Scaglie prizes on a hidden competition credited on every client; a linked hidden stage with no provisional points confirmed from the public totals with the private request dropped; the administrator's seal of a hidden competition refused by him and by receivers; the form keeping the prizes with the hint and the "Nascosta" chip on the card. They use the simulated client. The in-game test is **NOT RUN**.

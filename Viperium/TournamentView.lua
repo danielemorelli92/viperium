@@ -103,7 +103,10 @@ local function stageMeta(stage)
         or stage.void == "outside" and L.tournamentStageOutsideShort
         or stage.source and L.tournamentStageLinked
         or L.tournamentStageManual
-    return showDay(stage.start) .. " · " .. kind
+    return showDay(stage.start)
+        .. " · "
+        .. kind
+        .. (stage.double and " · " .. L.tournamentStageDouble or "")
 end
 
 function View.new(core, parent, heading)
@@ -251,6 +254,9 @@ function View:buildHeader(frame)
     end)
     self.tertiary = action("red", function()
         self.tertiaryAction()
+    end)
+    self.weight = action("secondary", function()
+        self.weightAction()
     end)
     self.bannerNew = action("secondary", function()
         self:addEditor("create")
@@ -714,7 +720,7 @@ function View:refreshEditor()
                         return self.service:points(row)
                     end)
                 or Model.board(stages, function(row)
-                    return self.service:points(row)
+                    return (self.service:awarded(record, row))
                 end)
             for index, score in ipairs(points) do
                 rows[index] = {
@@ -826,7 +832,7 @@ function View:refreshBoard(record, at, top, width, height)
     self.stagesEmpty:say(#all == 0 and L.tournamentNoStages or nil)
     -- Standings: the last stage columns that fit, then the total.
     local points = Model.board(stages, function(stage)
-        return self.service:points(stage)
+        return (self.service:awarded(record, stage))
     end)
     local closed = header.closed and complete and self.first == header.first and self.finish == header.finish
     local tableWidth = width - stagesWidth - sizes.gap - 2
@@ -860,9 +866,21 @@ function View:refreshBoard(record, at, top, width, height)
     end
     lay(self.tableHeader)
     for column = 1, columns do
-        Theme.setText(self.tableHeader.stages[column], L.tournamentStageColumn:format(firstColumn + column))
+        local caption = L.tournamentStageColumn:format(firstColumn + column)
+        if stages[firstColumn + column].double then
+            caption = caption .. L.tournamentDoubleMark
+        end
+        Theme.setText(self.tableHeader.stages[column], caption)
     end
-    self.standingsPanel.count:SetText(closed and L.tournamentClosed or "")
+    local count = self.standingsPanel.count
+    count:SetText(
+        closed and L.tournamentClosed
+            or header.placement and L.tournamentAwards:format(table.concat(Model.awards, ", "))
+            or ""
+    )
+    -- The points by place leave a narrow panel to its title.
+    local titleWidth = Theme.textWidth(self.standingsPanel.title, 7)
+    count:SetShown(titleWidth + Theme.textWidth(count, 6) + 40 < width - stagesWidth - sizes.gap)
     local slots = math.max(
         1,
         math.min(
@@ -920,6 +938,16 @@ function View:showStage(record, stage, rows, canEdit)
             self:open("remove")
         end
         showAction(self.tertiary, L.tournamentRemove, self.tertiaryAction)
+        if record.header.placement then
+            self.weightAction = function()
+                self:open("stage", self.service:setDouble(record, stage.id, not stage.double))
+            end
+            showAction(
+                self.weight,
+                stage.double and L.tournamentCountNormal or L.tournamentCountDouble,
+                self.weightAction
+            )
+        end
         if not stage.source then
             self.secondaryAction = function()
                 self:open("stage", self.service:confirm(record, stage.id))
@@ -942,16 +970,37 @@ function View:showStage(record, stage, rows, canEdit)
     local scores = Model.board({ stage }, function(row)
         return self.service:points(row)
     end)
-    local leader = scores[1] and scores[1].total or 0
+    local awarded, places = self.service:awarded(record, stage)
+    if places then
+        -- A team's members share its place, whatever each one scored.
+        table.sort(scores, function(a, b)
+            local first, second = places[a.guid] or math.huge, places[b.guid] or math.huge
+            if first ~= second then
+                return first < second
+            end
+            return a.total > b.total or (a.total == b.total and a.guid < b.guid)
+        end)
+    end
+    local best = 0
+    for _, score in ipairs(scores) do
+        best = math.max(best, score.total)
+    end
     for index, score in ipairs(scores) do
+        local rank, meta, points = score.rank, nil, L.competitionPointsValue:format(score.total)
+        if places then
+            rank = places[score.guid]
+            meta = L.tournamentRacePoints:format(score.total)
+            points = ("+%d"):format(awarded[score.guid] or 0)
+        end
         rows[index] = {
             score = {
-                rank = score.rank,
+                rank = rank,
                 name = self:member(score.guid),
                 color = self:memberColor(score.guid),
                 member = self.core.roster.members[score.guid] or {},
-                points = L.competitionPointsValue:format(score.total),
-                share = leader > 0 and score.total / leader or 0,
+                meta = meta,
+                points = points,
+                share = best > 0 and score.total / best or 0,
                 own = score.guid == self.core.character,
             },
         }
@@ -963,7 +1012,7 @@ end
 function View:showMember(record, rows)
     local stages = self.service:stages(record, self.first, self.finish)
     local _, byMember = Model.board(stages, function(stage)
-        return self.service:points(stage)
+        return (self.service:awarded(record, stage))
     end)
     local member = byMember[self.memberID]
     local best = 0
@@ -991,13 +1040,12 @@ function View:showMember(record, rows)
 end
 
 --- Places the action buttons at the right of the banner, one under the other
---- when they would leave the title too little room; then the title and, below,
---- the chips that fit with the prizes after them.
---- Places the page actions in the band, or in a row under it when there are
---- too many for its height. Returns the height that the row takes.
+--- when they would leave the title too little room, or in a row under it when
+--- they are too many for its height; then the title and, below, the chips that
+--- fit with the prizes after them. Returns the height that the row takes.
 function View:layoutActions(width, low)
     local shown, total, widest = {}, 0, 0
-    for _, control in ipairs({ self.bannerNew, self.primary, self.secondary, self.tertiary }) do
+    for _, control in ipairs({ self.bannerNew, self.primary, self.secondary, self.weight, self.tertiary }) do
         if control:IsShown() then
             shown[#shown + 1] = control
             total = total + control:GetWidth() + 8
@@ -1009,11 +1057,15 @@ function View:layoutActions(width, low)
     local used, under = 12, 0
     if column and #shown > 2 then
         under = 28 + 8
-        local size = math.floor((width - 8 * (#shown - 1)) / #shown)
-        for index, control in ipairs(shown) do
+        -- Each one in proportion to its caption, so that none is cut.
+        local scale = (width - 8 * (#shown - 1)) / (total - 8 * #shown)
+        local x = 0
+        for _, control in ipairs(shown) do
+            local size = math.floor(control:GetWidth() * scale)
             control:ClearAllPoints()
             control:SetSize(size, 28)
-            control:SetPoint("TOPRIGHT", self.header, "BOTTOMRIGHT", -(index - 1) * (size + 8), -8)
+            control:SetPoint("TOPRIGHT", self.header, "BOTTOMRIGHT", -x, -8)
+            x = x + size + 8
         end
     elseif column then
         local size = math.min(30, math.floor((height - 12 - 4 * (#shown - 1)) / #shown))
@@ -1083,6 +1135,7 @@ function View:refreshContent(record, at)
     self.primary:Hide()
     self.secondary:Hide()
     self.tertiary:Hide()
+    self.weight:Hide()
     self.bannerNew:SetShown(board and self.core.competitions:canCreate(true) == true)
     for _, chip in ipairs(self.chips) do
         chip:Hide()

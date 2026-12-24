@@ -82,6 +82,7 @@ function Service:accept(row, actor)
                 or row.finish ~= before.finish
                 or row.title ~= before.title
                 or not addon.Scaglie.same(row.prizes, before.prizes)
+                or row.placement ~= before.placement
             then
                 return false
             end
@@ -217,6 +218,7 @@ function Service:create(title, first, finish, prizes)
         finish = finish,
         stages = {},
         prizes = addon.Scaglie.normalize(prizes),
+        placement = true,
     }
     if not addon.Scaglie.valid(header.prizes) then
         return "scagliePrizeInvalid"
@@ -285,7 +287,9 @@ end
 function Service:sourceScores(key)
     local archive = self.core.guild.competitionResults
     local row = archive and archive[key]
-    return row and row.hidden == false and row.tournamentScores or nil
+    if row and row.hidden == false and row.tournamentScores then
+        return row.tournamentScores, row.tournamentPlaces
+    end
 end
 
 function Service:sources(tournament)
@@ -342,7 +346,10 @@ function Service:addStage(record, title, start, source)
         end
         title, start = candidate.title, candidate.start
     end
-    local scores = source and self:sourceScores(source)
+    local scores, places
+    if source then
+        scores, places = self:sourceScores(source)
+    end
     local stage = {
         packet = "U",
         owner = header.owner,
@@ -354,6 +361,7 @@ function Service:addStage(record, title, start, source)
         source = source,
         confirmed = scores ~= nil,
         scores = scores or {},
+        places = places,
     }
     if not Model.validStage(stage) or start < header.first or start >= header.finish then
         return "tournamentInvalidStage"
@@ -403,6 +411,21 @@ function Service:confirm(record, id)
     return self:change(record, stage)
 end
 
+--- Makes a stage count double, or normally again, while the tournament is
+--- open.
+function Service:setDouble(record, id, double)
+    local stage = record and record.stages[id]
+    if not self:canEdit(record) or not stage or not record.header.placement then
+        return "competitionDenied"
+    end
+    if (stage.double == true) == (double == true) then
+        return "tournamentSaved"
+    end
+    stage = copy(stage)
+    stage.double, stage.revision = double and true or nil, stage.revision + 1
+    return self:change(record, stage)
+end
+
 function Service:removeStage(record, id)
     if not self:canEdit(record) or not record.header.stages[id] then
         return "competitionDenied"
@@ -431,7 +454,24 @@ function Service:close(record)
     return "tournamentClosed"
 end
 
--- Points are recomputed from the linked competition's current state: a
+--- Tournament points of a stage and, in a tournament by placement, the places
+--- by member. A live competition gives its current places.
+function Service:awarded(record, stage)
+    local places
+    if stage.confirmed or not stage.source then
+        places = stage.places
+    else
+        local live = self.competitions:get(stage.source)
+        if live and not live.event.hidden then
+            places = Model.teamPlaces(live)
+        else
+            places = select(2, self:sourceScores(stage.source))
+        end
+    end
+    return Model.award(record.header, stage, self:points(stage), places)
+end
+
+-- Competition points of a stage. They are recomputed from the linked competition's current state: a
 -- cancelled or outside stage scores nothing, a hidden competition shows only
 -- its final totals, public from the seal.
 function Service:points(stage)
@@ -450,7 +490,7 @@ end
 
 -- Confirms a linked stage with the sealed totals. The sealed start is final,
 -- so the stage takes it unless it lies outside the tournament.
-function Service:confirmLinked(record, stage, scores, start)
+function Service:confirmLinked(record, stage, scores, start, places)
     local header, updated = record.header, copy(stage)
     if start and (start < header.first or start >= header.finish) then
         if stage.void == "outside" then
@@ -459,7 +499,7 @@ function Service:confirmLinked(record, stage, scores, start)
         updated.void, updated.scores = "outside", {}
     else
         updated.start, updated.void = start or stage.start, nil
-        updated.scores, updated.confirmed = scores, true
+        updated.scores, updated.places, updated.confirmed = scores, places, true
     end
     updated.revision = stage.revision + 1
     self:change(record, updated)
@@ -525,7 +565,7 @@ function Service:acceptSource(row, actor)
         if self:canEdit(record) then
             for _, stage in pairs(record.stages) do
                 if stage.source == source and not stage.confirmed and stage.void ~= "cancelled" then
-                    self:confirmLinked(record, stage, row.scores, row.start)
+                    self:confirmLinked(record, stage, row.scores, row.start, row.places)
                     accepted = true
                 end
             end
@@ -566,10 +606,10 @@ function Service:maintain(at)
                 for _, stage in ipairs(linked) do
                     stage = self:follow(record, stage)
                     if stage.void ~= "cancelled" then
-                        local scores = self:sourceScores(stage.source)
+                        local scores, places = self:sourceScores(stage.source)
                         local archive = scores and self.core.guild.competitionResults[stage.source]
                         if scores then
-                            self:confirmLinked(record, stage, scores, archive.start)
+                            self:confirmLinked(record, stage, scores, archive.start, places)
                         else
                             self:requestSource(stage, at)
                         end

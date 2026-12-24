@@ -215,7 +215,7 @@ function Scaglie.tournamentStandings(record)
         return nil
     end
     local board = Model.board(stages, function(stage)
-        return stage.confirmed and stage.scores or {}
+        return (Model.award(header, stage, stage.confirmed and stage.scores or {}, stage.places))
     end)
     for _, row in ipairs(board) do
         row.members = { row.guid }
