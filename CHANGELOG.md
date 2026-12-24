@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Viperium window no longer lets clicks and the mouse wheel through: over its empty parts they used to reach the action bars and the camera below. The same holds for the race card, the notices, the report window and the suspended-version window. Guidami, the group search card and the group alert already caught the mouse; transparent overlays stay click-through.
+
 ## 3.6.0
 
 - Eventi › Competizioni, fishing races: the loot has a new page with the fish of 46 zones, where only potions were listed for many of them. Each catch shows how often it comes up, how many one angler catches in the race and its points, edited in the list. Fish, rare catches and junk are in separate groups. For 29 zones the percentages come from catches recorded on Forever; for 16 they are the Classic ones, and the page says so. An unknown percentage is shown as "Non nota".

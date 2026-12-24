@@ -86,6 +86,19 @@ local icons = {
 }
 
 -- Sizes in UI units at scale 1, from the mockup (1120×720 window).
+--- A window or card that the game must not see through: clicks and the
+--- mouse wheel over any part of it, its empty stone included, stay with
+--- Viperium instead of reaching the action bars or the camera below. Only
+--- for opaque frames; transparent overlays stay click-through.
+function Theme.solid(frame)
+    frame:EnableMouse(true)
+    if frame.EnableMouseWheel then
+        frame:EnableMouseWheel(true)
+        frame:SetScript("OnMouseWheel", function() end)
+    end
+    return frame
+end
+
 Theme.sizes = {
     window = { 1120, 720 },
     minimumWindow = { 724, 542 },
