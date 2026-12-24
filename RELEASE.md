@@ -31,7 +31,7 @@ Setup, once, by the owner on Windows: `powershell -ExecutionPolicy Bypass -File 
 
 To publish, run **Viperium package** on the wanted branch with mode `production`, `publish` = `trial` or `stable`, and `notes` with two short lines in Italian separated by ` / `. The run is the owner's approval. With `publish` = `check` it builds, signs and verifies the same files without publishing or keeping them. It creates one release `vX.Y.Z` with the addon package and its signature, `Viperium-Installer.exe` and `latest.json`. Raise `version` in `desktop/Cargo.toml` when the app itself changes, or installed apps keep the old one. The production package contains the guild digest and anybody can download it.
 
-- **Trial versions** are GitHub prereleases. Only who turned on "Ricevi anche le versioni di prova" gets them. To make one stable, edit the release and clear "Set as a pre-release".
+- **Trial versions** are GitHub prereleases. Only who turned on "Ricevi anche le versioni di prova" gets them, except before the first stable version, when everybody does. To make one stable, edit the release and clear "Set as a pre-release".
 - **Suspending a version**: edit the title of its release to `SOSPESA: motivo`. The apps stop installing it and, within six hours, tell the addon, which shows only a notice at the next login or `/reload` until a newer version arrives. Members without the app are not reached: for them raise the minimum version with the next release. There is no return to an older version (owner, 2026-12-24).
 
 ## Internal 1.0 release candidate

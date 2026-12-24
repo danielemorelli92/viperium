@@ -100,8 +100,10 @@ pub fn read_offers(body: &str) -> Result<Vec<Offer>> {
     Ok(offers)
 }
 
-/// The newest version that may be installed.
+/// The newest version that may be installed. Until a stable one is published,
+/// everybody gets the trial versions.
 pub fn best(offers: &[Offer], trials: bool) -> Option<&Offer> {
+    let trials = trials || offers.iter().all(|offer| offer.trial);
     offers.iter().find(|offer| offer.suspended.is_none() && (trials || !offer.trial))
 }
 
@@ -314,6 +316,7 @@ pub(crate) mod tests {
         assert_eq!(versions, [Version(3, 10, 0), Version(3, 6, 0), Version(3, 5, 0)]);
         assert_eq!(best(&offers, false).unwrap().version, Version(3, 5, 0));
         assert_eq!(best(&offers, true).unwrap().version, Version(3, 10, 0));
+        assert_eq!(best(&offers[..1], false).unwrap().version, Version(3, 10, 0));
         assert_eq!(offers[1].suspended.as_deref(), Some("il calendario non si apre"));
         assert_eq!(offers[0].notes, ["Una", "Due"]);
         assert!(offers[0].app.as_ref().unwrap().ends_with("/latest.json"));
