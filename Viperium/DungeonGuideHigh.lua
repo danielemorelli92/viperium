@@ -34,7 +34,7 @@ add("sunkenTemple", {
         [5715] = {
             "Lancia ombra ed evoca piccoli demoni.",
             "interrupt",
-            { 0, "Shadow Bolt", "interrupt", "Interrompi i dardi." },
+            { 9613, "Shadow Bolt", "interrupt", "Interrompi i dardi." },
             classic = true,
         },
         [5716] = {
@@ -308,8 +308,8 @@ add("blackrockDepths", {
                 "control",
                 "Controllane uno o due e uccidi gli altri uno alla volta.",
             },
-            { 0, "Mortal Strike", "heal", "Dimezza le cure ricevute: tieni alta la vita." },
-            { 0, "Intercept", "slow", "Corre addosso e stordisce: rallentalo o bloccalo." },
+            { 16856, "Mortal Strike", "heal", "Dimezza le cure ricevute: tieni alta la vita." },
+            { 20252, "Intercept", "slow", "Corre addosso e stordisce: rallentalo o bloccalo." },
         },
     },
 })
@@ -978,8 +978,8 @@ add("stratholme", {
             { 27646, "Shadow Bolt Volley", "heal", "Sothos colpisce tutto il gruppo." },
             { 27641, "Fear", "dispel", "Sothos fa scappare i compagni: dissolvi." },
             { 15749, "Shield Charge", "watch", "Sothos corre addosso a un compagno." },
-            { 0, "Mortal Strike", "heal", "Jarien riduce le cure sul suo bersaglio." },
-            { 0, "Cleave", "face", "Jarien: davanti solo chi lo tiene." },
+            { 16856, "Mortal Strike", "heal", "Jarien riduce le cure sul suo bersaglio." },
+            { 15284, "Cleave", "face", "Jarien: davanti solo chi lo tiene." },
             { 0, "L'ultimo rimasto", "watch", "Diventa più forte quando l'altro muore: tieni una difesa." },
         },
     },

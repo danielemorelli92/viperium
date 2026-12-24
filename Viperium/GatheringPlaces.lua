@@ -12,8 +12,9 @@ local _, addon = ...
 -- * gems, veins, spawns and creature levels: QuestieDB Forever at 3bd0486,
 --   checked against every row; the zones listed all have the herb or the vein;
 -- * fish: FishingData.
--- Not listed for lack of a dependable source: Turtle Scale, Wildvine from
--- trolls, Elemental Water, Heart of the Wild, Ichor of Undeath, clam meat, and
+-- * Elemental Water, Heart of the Wild, Ichor of Undeath, Turtle Scale and Long
+--   Tail Feather: the creatures of QuestieDB Forever that drop them.
+-- Not listed, no zone found: Black Pearl, clam meat, Wildvine from trolls, and
 -- everything that comes from disenchanting.
 local Places = {}
 addon.GatheringPlaces = Places
@@ -151,6 +152,23 @@ local creatures = {
         { "Whirlwind Ripper", 32, 34, 1443 },
         { "Dust Stormer", 55, 57, 1451 },
     },
+    [7070] = {
+        { "Boiling Elemental", 27, 28, 1441 },
+        { "Cresting Exile", 38, 39, 1417 },
+        { "Sea Spray", 47, 48, 1444 },
+    },
+    [10286] = {
+        { "Thistleshrub Dew Collector", 47, 48, 1446 },
+        { "Bloodpetal Lasher", 48, 49, 1449 },
+        { "Irontree Wanderer", 52, 53, 1448 },
+    },
+    [7972] = {
+        { "Skeletal Flayer", 50, 51, 1422 },
+        { "Scourge Soldier", 53, 54, 1423 },
+        { "Suffering Highborne", 54, 55, 1452 },
+    },
+    [8167] = { { "Steeljaw Snapper", 42, 43, 1446 }, { "Saltwater Snapjaw", 49, 50, 1425 } },
+    [5116] = { { "Dread Swoop", 32, 33, 1443 } },
     [1475] = { { "Corrupted Scorpid", 10, 11, 1411 }, { "Deepmoss Creeper", 16, 17, 1442 } },
     [3182] = {
         { "Deepmoss Venomspitter", 17, 18, 1442 },
