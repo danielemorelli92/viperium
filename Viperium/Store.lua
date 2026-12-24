@@ -268,6 +268,12 @@ function Store.retire(db, guid, currentGuildKey, region)
                     end
                 end
             end
+            -- A closed tournament stays: its Scaglie are read from it.
+            for id, row in pairs(type(guild.tournaments) == "table" and guild.tournaments or {}) do
+                if row.header.owner == guid and not row.header.closed then
+                    guild.tournaments[id] = nil
+                end
+            end
             for id, row in pairs(type(guild.announcements) == "table" and guild.announcements or {}) do
                 if row.owner == guid then
                     guild.announcements[id] = nil
