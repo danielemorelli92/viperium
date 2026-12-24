@@ -103,13 +103,14 @@ function Rewards.new(core, parent, top, openMap)
     self.versionsLabel = Theme.text(body, "label", colors.muted)
     self.versionsLabel:SetText(L.reputationVersions:upper())
     self.vendor = Theme.text(body, "meta", colors.secondary)
+    self.price = Theme.text(body, "meta", colors.goldBright)
     self.map = Theme.actionButton(body, "secondary", L.reputationMap, 150, function()
         openMap(self.source)
     end, 28)
     self.line = Theme.rectangle(body, colors.divider)
     self.line:SetHeight(1)
     self.facts = Theme.text(body, "meta", colors.text)
-    for _, text in ipairs({ self.state, self.need, self.vendor, self.facts }) do
+    for _, text in ipairs({ self.state, self.need, self.vendor, self.price, self.facts }) do
         text:SetWordWrap(true)
     end
     return self
@@ -228,6 +229,21 @@ local function hex(color)
     return ("|cff%02x%02x%02x"):format(part(color.r), part(color.g), part(color.b))
 end
 
+-- What the vendor asks, or nil when no source gives it.
+function Rewards:priceText(faction, reward, item)
+    local prices = self.core.prices
+    local copper, seen = addon.ReputationPrices.money(prices, item)
+    local token, count = addon.ReputationPrices.token(faction, reward)
+    if token and not seen then
+        local name = self:itemName(token)
+        return name and L.reputationPriceToken:format(count, Widgets.display(name)) or nil
+    elseif copper and prices then
+        local text = prices:money(copper)
+        text = reward.minor and L.reputationPriceEach:format(text) or text
+        return (seen and L.reputationPriceSeen or L.reputationPrice):format(text)
+    end
+end
+
 -- The client's tooltip as text, without the name already shown above.
 function Rewards:describe(item)
     local lines = addon.ReputationGuide.tooltip(self.core.platform, item) or {}
@@ -322,8 +338,19 @@ function Rewards:drawCard(entry, width)
     y = self:drawVersions(reward, item, width, y + 4)
     local npc = reward.npc or faction.vendor.npc
     place(self.vendor, L.reputationVendor:format(addon.GameNames.npc(npc)))
-    -- Only the faction's own vendor has a published position.
+    place(self.price, self:priceText(faction, reward, item))
+    -- Only the faction's own vendor has a published position: the others are
+    -- where somebody of the guild bought from them.
     self.source = npc == faction.vendor.npc and faction.vendor or nil
+    if not (self.source and self.source.map) then
+        local field = self.core.fieldData
+        local seen = field and field:seen("P", item)
+        local seller = seen and field:npc(seen.npc)
+        self.source = seller
+                and seller.x
+                and { npc = seller.name, map = seller.map, x = seller.x, y = seller.y }
+            or self.source
+    end
     local world = addon.WorldMap
     local mapped = self.source and self.source.map and world and world.available(self.core.platform)
     self.map:SetShown(mapped == true)

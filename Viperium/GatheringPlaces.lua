@@ -9,7 +9,13 @@ local _, addon = ...
 -- * herbs and veins: https://www.wow-professions.com/forever/herbalism-leveling-guide,
 --   https://www.wow-professions.com/forever/mining-leveling-guide and
 --   docs/research/professions/gathering/;
+-- * gems, veins, spawns and creature levels: QuestieDB Forever at 3bd0486,
+--   checked against every row; the zones listed all have the herb or the vein;
 -- * fish: FishingData.
+-- * Elemental Water, Heart of the Wild, Ichor of Undeath, Turtle Scale and Long
+--   Tail Feather: the creatures of QuestieDB Forever that drop them.
+-- Not listed, no zone found: Black Pearl, clam meat, Wildvine from trolls, and
+-- everything that comes from disenchanting.
 local Places = {}
 addon.GatheringPlaces = Places
 
@@ -66,6 +72,7 @@ node({ 765 }, HERBALISM, 1, nil, 1411, 1412) -- Silverleaf
 node({ 2449 }, HERBALISM, 15, nil, 1411, 1413) -- Earthroot
 node({ 785 }, HERBALISM, 50, nil, 1413, 1421) -- Mageroyal
 node({ 2450 }, HERBALISM, 70, nil, 1413, 1421) -- Briarthorn
+node({ 2452 }, HERBALISM, 50, "Mageroyal", 1413, 1421) -- Swiftthistle
 node({ 3820 }, HERBALISM, 85, nil, 1421, 1424) -- Stranglekelp
 node({ 2453 }, HERBALISM, 100, nil, 1413, 1442) -- Bruiseweed
 node({ 3355 }, HERBALISM, 115, nil, 1424, 1442) -- Wild Steelbloom
@@ -76,23 +83,31 @@ node({ 3821 }, HERBALISM, 170, nil, 1417, 1434) -- Goldthorn
 node({ 3358 }, HERBALISM, 185, nil, 1417, 1434) -- Khadgar's Whisker
 node({ 4625 }, HERBALISM, 205, nil, 1446, 1427) -- Firebloom
 node({ 8831 }, HERBALISM, 210, nil, 1425, 1446) -- Purple Lotus
+node({ 8153 }, HERBALISM, 210, "Purple Lotus", 1425, 1446) -- Wildvine
+node({ 8836 }, HERBALISM, 220, nil, 1422) -- Arthas' Tears
 node({ 8838 }, HERBALISM, 230, nil, 1425, 1448) -- Sungrass
 node({ 8839 }, HERBALISM, 235, nil, 1435, 1449) -- Blindweed
 node({ 8845 }, HERBALISM, 245, nil, 1425) -- Ghost Mushroom
 node({ 8846 }, HERBALISM, 250, nil, 1448) -- Gromsblood
 node({ 13464 }, HERBALISM, 260, nil, 1425, 1448) -- Golden Sansam
-node({ 13463 }, HERBALISM, 270, nil, 1448) -- Dreamfoil
-node({ 13465 }, HERBALISM, 280, nil, 1448) -- Mountain Silversage
-node({ 13466 }, HERBALISM, 285, nil, 1448) -- Plaguebloom
+node({ 13463 }, HERBALISM, 270, nil, 1448, 1449) -- Dreamfoil
+node({ 13465 }, HERBALISM, 280, nil, 1452, 1449) -- Mountain Silversage
+node({ 13466 }, HERBALISM, 285, nil, 1423, 1448) -- Plaguebloom
 -- Ore, stone and the bars smelted from it.
 node({ 2770, 2840, 2835 }, MINING, 1, "Copper Vein", 1411, 1412)
-node({ 2771, 3576, 2836 }, MINING, 65, "Tin Vein", 1413, 1424)
+node({ 2771, 3576, 2836, 2841 }, MINING, 65, "Tin Vein", 1413, 1424) -- bronze also needs copper
 node({ 2775, 2842 }, MINING, 75, "Silver Vein", 1413, 1424)
-node({ 2772, 3575, 2838 }, MINING, 125, "Iron Deposit", 1417, 1441)
+node({ 2772, 3575, 2838, 3859 }, MINING, 125, "Iron Deposit", 1417, 1441)
 node({ 2776, 3577 }, MINING, 155, "Gold Vein", 1417, 1441)
 node({ 3858, 3860, 7912 }, MINING, 175, "Mithril Deposit", 1418, 1446)
 node({ 7911, 6037 }, MINING, 230, "Truesilver Deposit", 1425, 1446)
 node({ 10620, 12359, 12365 }, MINING, 245, "Small Thorium Vein", 1449, 1452)
+-- Gems, from the first vein that holds them.
+node({ 774, 818, 1210 }, MINING, 1, "Copper Vein", 1411, 1412) -- Malachite, Tigerseye, Shadowgem
+node({ 1206, 1529, 1705 }, MINING, 65, "Tin Vein", 1413, 1424) -- Moss Agate, Jade, Lesser Moonstone
+node({ 7909 }, MINING, 125, "Iron Deposit", 1417, 1441) -- Aquamarine
+node({ 3864 }, MINING, 155, "Gold Vein", 1417, 1441) -- Citrine
+node({ 7910 }, MINING, 245, "Small Thorium Vein", 1449, 1452) -- Star Ruby
 
 -- { creature, lowest level, highest level, map }, from the easiest. `skin`
 -- marks the leathers.
@@ -119,15 +134,50 @@ local creatures = {
     [8170] = {
         skin = true,
         { "Ravasaur Runner", 49, 50, 1449 },
-        { "Shardtooth Mauler", 55, 56, 1452 },
+        { "Shardtooth Mauler", 54, 56, 1452 },
     },
     -- Cloth
     [2589] = { { "Kolkar Wrangler", 12, 13, 1413 }, { "Venture Co. Drudger", 14, 15, 1413 } },
     [2592] = { { "Bristleback Hunter", 17, 18, 1413 }, { "Razormane Stalker", 22, 23, 1413 } },
     [4306] = { { "Skullsplitter Warrior", 39, 40, 1434 } },
     [4338] = { { "Vilebranch Scalper", 46, 47, 1425 } },
-    [14047] = { { "Dark Adept", 58, 59, 1423 } },
+    [14047] = { { "Dark Adept", 59, 59, 1423 } },
+    -- Elements and spiders
+    [7067] = {
+        { "Furious Stone Spirit", 26, 27, 1442 },
+        { "Thundering Boulderkin", 28, 29, 1441 },
+        { "Rumbling Exile", 38, 39, 1417 },
+    },
+    [7069] = {
+        { "Whirlwind Ripper", 32, 34, 1443 },
+        { "Dust Stormer", 55, 57, 1451 },
+    },
+    [7070] = {
+        { "Boiling Elemental", 27, 28, 1441 },
+        { "Cresting Exile", 38, 39, 1417 },
+        { "Sea Spray", 47, 48, 1444 },
+    },
+    [10286] = {
+        { "Thistleshrub Dew Collector", 47, 48, 1446 },
+        { "Bloodpetal Lasher", 48, 49, 1449 },
+        { "Irontree Wanderer", 52, 53, 1448 },
+    },
+    [7972] = {
+        { "Skeletal Flayer", 50, 51, 1422 },
+        { "Scourge Soldier", 53, 54, 1423 },
+        { "Suffering Highborne", 54, 55, 1452 },
+    },
+    [8167] = { { "Steeljaw Snapper", 42, 43, 1446 }, { "Saltwater Snapjaw", 49, 50, 1425 } },
+    [5116] = { { "Dread Swoop", 32, 33, 1443 } },
+    [1475] = { { "Corrupted Scorpid", 10, 11, 1411 }, { "Deepmoss Creeper", 16, 17, 1442 } },
+    [3182] = {
+        { "Deepmoss Venomspitter", 17, 18, 1442 },
+        { "Wildthorn Venomspitter", 24, 25, 1440 },
+        { "Plains Creeper", 32, 33, 1417 },
+    },
     -- Meat and eggs
+    [2674] = { { "Clattering Crawler", 19, 20, 1440 } },
+    [12205] = { { "Darkmist Spider", 35, 36, 1445 }, { "Witherbark Broodguard", 44, 45, 1425 } },
     [769] = { { "Dire Mottled Boar", 6, 7, 1411 }, { "Elder Mottled Boar", 8, 9, 1411 } },
     [2672] = { { "Prairie Wolf", 5, 6, 1412 }, { "Prairie Stalker", 7, 8, 1412 } },
     [6889] = { { "Wiry Swoop", 5, 7, 1412 }, { "Swoop", 7, 9, 1412 } },

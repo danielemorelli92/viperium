@@ -5,7 +5,9 @@ local _, addon = ...
 --   https://classicwowforever.com/professions/<profession>/recipes/
 --   https://timesaver.gg/tools/wow-forever/professions/<profession>
 -- which agree wherever both list a recipe. Both estimate the learning rank of
--- many recipes. The spell IDs come from the trainer lists of
+-- many recipes. Compared on the same day with the recipe table of OneForAll
+-- Forever: 316 of 319 rows agree. It gives rank 15 for Copper Chain Pants, 100
+-- for Bronze Warhammer and 210 for Nightscape Pants. The spell IDs come from the trainer lists of
 --   https://moonwell.su/en/db/npc/<id>
 -- matched by name, or by rank and effect where Forever renamed the recipe.
 -- Left out: recipes that belong to a specialization, on a cooldown, or whose

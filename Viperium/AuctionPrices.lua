@@ -56,7 +56,7 @@ function Prices:store()
         store = {}
         settings.auctionPrices[key] = store
     end
-    for _, field in ipairs({ "items", "vendors", "patterns", "recipes" }) do
+    for _, field in ipairs({ "items", "vendors", "patterns", "recipes", "rewards" }) do
         if type(store[field]) ~= "table" then
             store[field] = {}
         end
@@ -271,6 +271,14 @@ function Prices:heardPatterns()
         end
     end
     return result
+end
+
+-- What a merchant asked for one piece of a reputation reward, this player or
+-- somebody else of the guild.
+function Prices:reward(id)
+    local store = self:store()
+    local price = store and store.rewards[id]
+    return isPrice(price) and price or self:heard("P", id)
 end
 
 --- The patterns seen at merchants besides the documented ones: { [item] =
@@ -1090,6 +1098,7 @@ function Prices:merchant()
     local wanted, found = self:tracked(), false
     local field = self.core.fieldData
     local speaker = field and field:speaker()
+    local rewards = addon.ReputationPrices.tracked()
     local reader = addon.RecipeItemReader
     local patterns = addon.RewardRecipeMaterials.vendorPatterns()
     for id in pairs(store.recipes) do
@@ -1115,7 +1124,7 @@ function Prices:merchant()
             }
             patterns[id] = true
         end
-        if id and (wanted[id] or patterns[id]) then
+        if id and (wanted[id] or patterns[id] or rewards[id]) then
             local price, stack, available, extended
             if api.C_MerchantFrame and type(api.C_MerchantFrame.GetItemInfo) == "function" then
                 local info = self.platform:read(api.C_MerchantFrame.GetItemInfo, index)
@@ -1131,6 +1140,12 @@ function Prices:merchant()
                     available, extended = self.platform:plain(left), self.platform:plain(special)
                 end
             end
+            if rewards[id] and isPrice(price) and addon.isInteger(stack, 1, 1000) and not extended then
+                store.rewards[id], found = math.ceil(price / stack), true
+                if field then
+                    field:price("P", id, store.rewards[id], speaker)
+                end
+            end
             if patterns[id] then
                 if store.recipes[id] and (extended or available == 0) then
                     store.recipes[id] = nil
@@ -1143,7 +1158,8 @@ function Prices:merchant()
                     end
                 end
             elseif
-                isPrice(price)
+                wanted[id]
+                and isPrice(price)
                 and addon.isInteger(stack, 1, 1000)
                 and available == -1
                 and not extended

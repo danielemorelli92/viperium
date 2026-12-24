@@ -119,6 +119,7 @@ TrainingData.lua
 TrainingReader.lua
 ReputationReader.lua
 ReputationGuide.lua
+ReputationPrices.lua
 ReputationJourney.lua
 ReputationGains.lua
 Private.lua

@@ -115,6 +115,38 @@ test("no reward item is listed twice in one reputation", function()
     end
 end)
 
+test("reward prices belong to listed rewards and a merchant's own price replaces them", function()
+    local Prices = addon.ReputationPrices
+    local rewards = Prices.tracked()
+    for item, copper in pairs(Prices.published) do
+        assert(rewards[item], item)
+        assert(addon.isInteger(copper, 1, 10000000), item)
+    end
+    local copper, seen = Prices.money(nil, 19325)
+    equal(copper, 755555)
+    equal(seen, false)
+    local learned = {
+        reward = function(_, item)
+            return item == 19325 and 680000 or nil
+        end,
+    }
+    copper, seen = Prices.money(learned, 19325)
+    equal(copper, 680000)
+    equal(seen, true)
+    -- A range published without its middle figures leaves the middle empty.
+    equal(Prices.money(nil, 20150), 83877)
+    equal(Prices.money(nil, 20151), nil)
+    -- Vendors that take their own item instead of money.
+    local barkskin = Guide.faction(2747)
+    for _, reward in ipairs(barkskin.rewards) do
+        local item, count = Prices.token(barkskin, reward)
+        equal(item, 263439)
+        assert(count > 0)
+    end
+    equal(select(2, Prices.token(Guide.faction(92), Guide.faction(92).rewards[1])), 15)
+    equal(Prices.token(Guide.faction(529), Guide.faction(529).rewards[1]), nil)
+end)
+
 test("a reward with several levels shows the best version the character can use", function()
     local belt = { rank = 6, item = 1, versions = { { 58, 1 }, { 48, 2 }, { 28, 3 } } }
     for _, row in ipairs({ { 60, 1, 58 }, { 50, 2, 48 }, { 48, 2, 48 }, { 30, 3, 28 }, { 10, 3, 28 } }) do

@@ -265,7 +265,7 @@ local rankRegistry = {
                 [225] = {
                     action = "trainer",
                     minimum = 200,
-                    levelUnverified = true,
+                    level = 25,
                     target = 300,
                     source = { map = 1454, npc = "Jandi", npcID = 3404 },
                 },
@@ -280,7 +280,7 @@ local rankRegistry = {
                 [225] = {
                     action = "trainer",
                     minimum = 200,
-                    levelUnverified = true,
+                    level = 25,
                     target = 300,
                     source = { map = 1454, npc = "Makaru", npcID = 3357 },
                 },
@@ -293,7 +293,7 @@ local rankRegistry = {
         cap = 300,
         ranks = {
             Horde = {
-                -- Tradebook 2.0.3 observed skill 50; character level is unverified.
+                -- Tradebook 2.0.3 observed skill 50; no level gate is listed.
                 [75] = {
                     action = "trainer",
                     minimum = 50,
@@ -304,14 +304,14 @@ local rankRegistry = {
                 [150] = {
                     action = "trainer",
                     minimum = 125,
-                    levelUnverified = true,
+                    level = 10,
                     target = 225,
                     source = { map = 1454, npc = "Thuwd", npcID = 7088 },
                 },
                 [225] = {
                     action = "trainer",
                     minimum = 200,
-                    levelUnverified = true,
+                    level = 25,
                     target = 300,
                     source = { map = 1454, npc = "Thuwd", npcID = 7088 },
                 },
