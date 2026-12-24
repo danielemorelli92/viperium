@@ -111,7 +111,9 @@ function Catalogue.lootGroups(key)
                         items = items,
                         name = names and names[id],
                         portrait = kind == "boss" and Data.bossPortraits[id] or nil,
-                        level = kind == "boss" and Data.bossLevels[id] or nil,
+                        -- The game shows "??" for a raid boss.
+                        level = kind == "boss" and (Data.bossLevels[id] or index and entry.raid and "??")
+                            or nil,
                         index = index,
                         rare = index and rares[id] or nil,
                         common = common or nil,
