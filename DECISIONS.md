@@ -930,3 +930,5 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - The proposal opens small. Its answer is one click away in both forms.
 - The notice sound is on by default. The race sounds followed the same switch and now have their own, off unless they were on.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+- Owner: the section "Per gli ufficiali" of the app is hidden from everybody for now, in both copies. The code stays behind `OFFICERS` in `desktop/core/src/features/mod.rs`. Choices already made are forgotten, so posting on Discord cannot come back by itself. When the section returns, put its lines back in `docs/APP.md`, `docs/PRIVACY.md` and `desktop/store/SCHEDA.md`.

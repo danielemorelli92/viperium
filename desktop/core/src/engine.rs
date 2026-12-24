@@ -241,7 +241,7 @@ impl Engine {
                 Slot { feature, due: 0, status: Status { on, failed: false, text: String::new() } }
             })
             .collect();
-        Ok(Engine {
+        let mut engine = Engine {
             memory: load(&store.join("memoria.json")),
             system,
             store,
@@ -257,7 +257,22 @@ impl Engine {
             exports: BTreeMap::new(),
             calendar: Export::default(),
             unsaved: false,
-        })
+        };
+        // What it left for the game goes away at the first run.
+        engine.unsaved = engine.forget_missing_features();
+        if engine.unsaved {
+            engine.save_settings()?;
+        }
+        Ok(engine)
+    }
+
+    /// The choices about features that this version does not have. They do not
+    /// come back on by themselves with a later version.
+    fn forget_missing_features(&mut self) -> bool {
+        let before = self.settings.features.len();
+        let slots = &self.slots;
+        self.settings.features.retain(|name, _| slots.iter().any(|slot| slot.feature.name() == name));
+        self.settings.features.len() != before
     }
 
     /// Looks for the game when no folder is known. Returns whether one is.
@@ -489,6 +504,7 @@ impl Engine {
             return Ok(());
         }
         let known = std::mem::replace(&mut self.settings, load(&settings));
+        self.unsaved |= self.forget_missing_features();
         self.memory = load(&folder.join("memoria.json"));
         store(&self.store.join("memoria.json"), &self.memory)?;
         for slot in &mut self.slots {

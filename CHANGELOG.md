@@ -10,7 +10,9 @@
 - "Questo dungeon ti serve" and the other cards of the group search are now as small as the others. The check mark answers "Mi interessa" at once; a click opens places, quests, loot, "Sussurra" and "Apri pagina". Every search of the guild has this card, not only the ones that matter to you.
 - The overtaking in a race is one of these cards, no longer a banner across the screen.
 - "Suono degli avvisi" is a soft sound, now on unless turned off, and one only for notices in a row. The proposals of the group search use it instead of the ready check. The race sounds have their own option, "Suoni della gara", and stay as they were.
+- The window no longer opens on its own at the first login after an update. The news of the version show the next time you open it; "Mostra le novità dopo un aggiornamento" still turns them off.
 - App for PC: a package for the Microsoft Store, without the Windows warning. It replaces the app downloaded from GitHub and takes its settings. There "Chi è su Discord" starts off.
+- App for PC: the section "Per gli ufficiali" is hidden for now. Events are no longer posted on Discord and answers are no longer read there, also for who had turned them on.
 
 ## 3.6.2
 

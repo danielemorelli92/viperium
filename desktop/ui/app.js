@@ -104,6 +104,7 @@ function render(next) {
     $("#reload").hidden = !(update.reload && view.playing);
   }
 
+  $("#officers").hidden = !view.features.publish && !view.features.answers;
   for (const card of $$("[data-feature]")) {
     const status = view.features[card.dataset.feature];
     card.hidden = !status;

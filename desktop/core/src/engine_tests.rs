@@ -402,3 +402,21 @@ fn goes_on_with_the_settings_of_another_copy() {
     assert_eq!(again.settings, view.settings);
     assert!(again.features["discord"].on);
 }
+
+#[test]
+fn a_feature_taken_out_leaves_nothing_behind() {
+    let old = started();
+    let place = old.root.path().join("app");
+    let file = place.join("impostazioni.json");
+    let mut settings: Settings = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
+    settings.features.insert("tolta".into(), true);
+    fs::write(&file, serde_json::to_string(&settings).unwrap()).unwrap();
+    let data = old.file("Interface/AddOns/Viperium_Dati/Dati.lua");
+    fs::create_dir_all(data.parent().unwrap()).unwrap();
+    fs::write(&data, "ViperiumDesktop = { [\"format\"] = 1 }").unwrap();
+
+    let mut engine = Engine::new(Box::new(Fake(old.world.clone())), place, "", "", "0.1.0").unwrap();
+    engine.tick();
+    assert!(!data.exists());
+    assert!(!fs::read_to_string(&file).unwrap().contains("tolta"));
+}
