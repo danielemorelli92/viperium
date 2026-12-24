@@ -179,14 +179,24 @@ Routes of `RewardKeys.lua`, Horde:
 `FishingData.lua` is compiled by hand; only facts (item IDs, zones, shares) were taken.
 
 - Shares of catches by zone on Forever: [pewpewshop fishing guide](https://pewpewshop.pro/) ("WoW Forever fishing guide: catches by zone and the fishing rack"), which cites Wowhead.
-- Shares without a number of catches, for the six cities, Eastern Plaguelands, Deadwind Pass and Winterspring: [Forever Fishing Guide](https://javiercorisco.com/wow/guides/fishing/), which cites the Forever database of Wowhead on 2026-11-11. It gives Raw Bristle Whisker Catfish as "about 20%" and Raw Brilliant Smallfish as "16 to 18%" in every capital: 20 and 17 are stored. It marks Silithus as Classic, so Silithus stays Classic here.
-- Alterac Mountains and Riverglades: another [pewpewshop page](https://pewpewshop.pro/wow-boost/blog~wow-forever-fishing-gold-farm-best-zones-trunks-and-what-sells) with the catches Wowhead had recorded on 2026-12-08. Its shares for Mount Hyjal (17,966 catches) add up to more than 100%, so only the fish are listed there.
-- Not used: [Azeroth Angler](https://azerothangler.com/catch-rates), whose origin, sample and terms are not stated.
-- No Forever share was found for Western Plaguelands, The Hinterlands, Burning Steppes, Felwood, Un'Goro Crater and Silithus: they keep the Classic figures and say so.
+- Shares without a number of catches, for the six cities: [Forever Fishing Guide](https://javiercorisco.com/wow/guides/fishing/), which cites the Forever database of Wowhead on 2026-11-11. It gives Raw Bristle Whisker Catfish as "about 20%" and Raw Brilliant Smallfish as "16 to 18%" in every capital: 20 and 17 are stored.
+- Shares for Western Plaguelands, Eastern Plaguelands, The Hinterlands, Burning Steppes, Deadwind Pass, Felwood, Un'Goro Crater, Silithus, Winterspring and Mount Hyjal: [Azeroth Angler](https://azerothangler.com/catch-rates), read on 2026-12-24. It gives no number of catches and marks every figure of Burning Steppes as limited data (`limited`).
+- Where they disagree Azeroth Angler was taken, because it lists every fish of the zone. For Raw Whitescale Salmon and Raw Plated Armorfish the Forever Fishing Guide gives 37% and 16% in Eastern Plaguelands (21% and 7% here), 40% and 17% in Deadwind Pass (35% and 12%), 39% and 17% in Winterspring (31% and 12%). For Mount Hyjal pewpewshop gives 44% of salmon over 17,966 catches, but its shares add up to more than 100% (35% here).
+- Alterac Mountains and Riverglades: another [pewpewshop page](https://pewpewshop.pro/wow-boost/blog~wow-forever-fishing-gold-farm-best-zones-trunks-and-what-sells) with the catches Wowhead had recorded on 2026-12-08.
 - Classic loot by kind of water: [Forever Mastery](https://forevermastery.com/en/professions/fishing), from the cMaNGOS Classic database. Not confirmed on Forever.
 - Skill from which nothing gets away: [wclbox](https://wowforever.wclbox.com/en/zhuanye/fishing).
 - Zones of trophies, bloated fish and other rare catches: item pages of [Wowhead Forever](https://www.wowhead.com/forever). Some members of a trophy family are assumed from the family.
 - Fish of schools and item IDs: ForeverDB 2026.12.24.316 (CurseForge, GPL-3), facts only; no code or table was copied.
 - Pace of catches: RankedBoost (about 120 casts an hour) and GoldScout (200 catches an hour); 160 an hour is assumed.
 
-GoldScout publishes the largest set of Forever catches, but its license forbids using the data in other addons, so none was used. AnglerAtlas and the vanThos fishing addon (all rights reserved) were opened and not used.
+GoldScout: no catch figure was taken, because Azeroth Angler covers the same zones; its license reserves the data. AnglerAtlas and the vanThos fishing addon (all rights reserved) were opened and not used.
+
+## Reputation prices, materials and spells (2026-12-24)
+
+Data only; no code was copied.
+
+- Prices of 143 recipes in `ReputationPrices.lua`: vendor prices of the Forever client (ItemSparse) as collected by the addon OneForAll Forever, `Data/ProfessionFees.lua`. Wherever [RankedBoost](https://rankedboost.com/world-of-warcraft/forever/reputation/) also lists a price, the two agree.
+- Prices of the other 209 rewards: the faction pages of RankedBoost. Values left out: docs/FOREVER-REPUTATIONS.md.
+- Tokens asked by Barkskin Burrow and the centaur clans: the addon DungeonsForever, `Data_Factions.lua`.
+- Creatures for Elemental Water, Heart of the Wild, Ichor of Undeath, Turtle Scale and Long Tail Feather in `GatheringPlaces.lua`: QuestieDB, Forever data at 3bd0486.
+- Spell IDs of Shadow Bolt, Mortal Strike, Intercept, Cleave, Frost Armor, Mana Burn and Virulent Poison in the dungeon guide: the addon DungeonSmart, `Data/Abilities.lua`. It has them for other creatures: name and icon are the same, the damage in the tooltip may differ.

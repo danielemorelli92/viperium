@@ -50,12 +50,20 @@ Item IDs come from the vendor stock and item pages of the [Icy Veins Forever dat
 Left out because no source confirms them for Forever:
 
 - **Formula: Enchant Shield - Law of Nature** (Timbermaw Hold, Revered, item 228982): [Wowhead Forever](https://www.wowhead.com/forever/item=228982/formula-enchant-shield-law-of-nature) marks it as not available to players.
-- **Jagged Obsidian Shield** (22219) and **Obsidian Mail Tunic** (22221), Cenarion Circle: the client has them with their standing, but the only seller named is an officer of Ruins of Ahn'Qiraj.
-- **Icebane Gauntlets** (22704) and **Breastplate** (22703), Argent Dawn: the client has them with their standing, and the sources disagree on whether anyone sells them.
 - Wicked Smoothie (Durotar Supply and Logistics): the reputation it needs is not confirmed.
 - Hyjal armor recipes learned with a Seal of Armorcrafting: no item IDs published.
 
-Prices are not shown, because the sources print them inconsistently. Checked again on 2026-12-24: only [RankedBoost](https://rankedboost.com/world-of-warcraft/forever/recipes/reputation/) lists them for most recipes, and most other pages show only what a merchant pays. The standing of the Warsong Gulch bandages (Friendly here) differs between guides.
+Taken from RankedBoost although other sources name no seller or doubt it: **Jagged Obsidian Shield** (22219) and **Obsidian Mail Tunic** (22221) from Lieutenant General Andorov in Ruins of Ahn'Qiraj, **Icebane Gauntlets** (22704) and **Icebane Breastplate** (22703) from Quartermaster Miranda Breechlock.
+
+Prices (`ReputationPrices.lua`) are for one piece, before the discount of the standing, and shown with "circa" until a merchant shows the real one. Recipes use the vendor price of the Forever client, the rest RankedBoost. Left without a price:
+
+- no source: Durotar Supply and Logistics, Guardians of Hyjal, Ravasaur Trainers, Nightclaw Mantle, the rewards of Thorium Brotherhood added in Forever (229008, 229009), and the cloaks, weapons, tomes, bandages and part of the gloves and shoulders of the Darkspear Raiders;
+- the middle levels of the Warsong and Defilers rewards, for which RankedBoost prints only the lowest and the highest price;
+- Darkspear Voodoo Seal: the page asks more for the level 33 version (11g 84s) than for the level 48 one (3g 45s), so the two look exchanged.
+
+Barkskin Burrow asks for Deadwood Tribal Beads (5 to 25) and the centaur clans for Carved Centaur Totems (15 at Honored, 60 at Exalted). The client also has a money price for some of those recipes; only the tokens are shown.
+
+The standing of the Warsong Gulch bandages (Friendly here) differs between guides.
 
 "Per me" follows the class with the same rule as Avventure › Bottini (the armor type worn from level 40, the weapons the class can train). A trinket's classes come from the client's tooltip. Recipes count for the professions the character has. An item needing a higher level or skill stays listed with that requirement.
 

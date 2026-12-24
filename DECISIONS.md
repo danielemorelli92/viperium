@@ -1019,7 +1019,9 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 
 - The owner considers the defensive Shaman an experiment without substance for now. It is not a gap to fill, and the Tank choice stays as it is.
 - A share of catches without its number of catches is shown as Forever data with its own sentence ("Percentuali delle catture registrate su Forever"), because the count is what tells the player how far to trust it.
-- GoldScout's data stays out (license), and so does a site that does not say where its catches come from.
+- Owner, later the same day: uncertain or conflicting sources count as reliable and are corrected along the way; REFERENCES.md says what came from where. This supersedes leaving out a site that does not say where its catches come from, and the rule against showing reputation prices.
+- Of two sources the more complete one is taken for the whole zone, never a mix. A value that contradicts itself on its own page stays empty.
+- **Reputation prices** are published ones with "circa". The price a merchant shows is saved for the realm and faction and replaces them, without "circa". Prices between two published ends are not interpolated.
 - A raid boss without a published level shows "??", which is what the client shows for it. No number is guessed.
-- A recipe or reward is listed when the client has it with its standing and a Forever source names a seller that players can reach. Items the client has but nobody is known to sell stay out, and docs/FOREVER-REPUTATIONS.md names them.
+- A recipe or reward is listed when the client has it with its standing and a Forever source names a seller that players can reach. Items that no source says anybody sells stay out, and docs/FOREVER-REPUTATIONS.md names them.
 - Simulated tests only: **NOT RUN** on Forever.
