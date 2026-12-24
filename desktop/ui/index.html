@@ -41,6 +41,12 @@
       <p data-text="state"></p>
     </div>
   </header>
+  <section id="app-update" hidden>
+    <h2>Nuova versione dell'app: <span data-text="app-new"></span></h2>
+    <ul></ul>
+    <button class="main" id="update-app">Aggiorna ora</button>
+    <p class="note">Richiede pochi secondi, poi l'app si riapre da sola. Se preferisci, puoi farlo un'altra volta.</p>
+  </section>
   <p id="suspended" class="warning" hidden></p>
   <section id="news" hidden>
     <h2>Novità della <span data-text="version"></span></h2>
@@ -83,7 +89,7 @@
     <label class="switch"><span>Chi è su Discord</span><input type="checkbox" role="switch"></label>
     <p class="about">Mostra in gioco chi è nei canali vocali. L'elenco si aggiorna quando entri o scrivi /reload.</p>
     <p class="status" role="status"></p>
-    <div class="when-on">
+    <div class="when-on" id="server">
       <label class="field">ID del server Discord<input data-option="server" inputmode="numeric" autocomplete="off"></label>
     </div>
   </section>

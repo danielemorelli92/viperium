@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.5.1
+
+- App for PC: it already knows the guild's Discord server, and the Discord list is on from the start.
+- App for PC: a new version of the app is offered when you open it and installs only if you accept. The addon keeps updating by itself.
+
 ## 3.5.0
 
 - Viperium for PC: a small Windows app that installs the addon, keeps it up to date (also while you play: then `/reload`), copies its saved data and stays out of the way beside the clock. Guide: docs/APP.md.

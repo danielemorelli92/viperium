@@ -10,10 +10,11 @@ pub mod publish;
 pub mod reminders;
 pub mod updates;
 
-pub fn all() -> Vec<Box<dyn Feature>> {
+/// `server` is the Discord server given at build time, or empty.
+pub fn all(server: &str) -> Vec<Box<dyn Feature>> {
     vec![
         Box::new(updates::Updates::default()),
-        Box::new(discord::Discord),
+        Box::new(discord::Discord { server: server.to_string() }),
         Box::new(backups::Backups::default()),
         Box::new(publish::Publish),
         Box::new(answers::Answers),

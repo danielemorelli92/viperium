@@ -163,6 +163,8 @@ pub struct View {
     pub playing: bool,
     pub features: BTreeMap<&'static str, Status>,
     pub settings: Settings,
+    /// The build knows the Discord server: the user need not write it.
+    pub server_known: bool,
     pub webhook: bool,
     pub bot: bool,
     pub copies: Vec<backup::Copy>,
@@ -191,6 +193,7 @@ pub struct Engine {
     system: Box<dyn System>,
     store: PathBuf,
     key: String,
+    server_known: bool,
     settings: Settings,
     memory: Memory,
     client: Option<Client>,
@@ -221,12 +224,13 @@ fn store<T: Serialize>(file: &Path, value: &T) -> Result<()> {
 }
 
 impl Engine {
-    /// `store` is the folder of the app; `key` verifies the packages.
-    pub fn new(system: Box<dyn System>, store: PathBuf, key: &str, app: &str) -> Result<Engine> {
+    /// `store` is the folder of the app; `key` verifies the packages; `server`
+    /// is the Discord server of the guild, or empty.
+    pub fn new(system: Box<dyn System>, store: PathBuf, key: &str, server: &str, app: &str) -> Result<Engine> {
         fs::create_dir_all(&store).map_err(|e| io("Cartella dell'app", e))?;
         let settings: Settings = load(&store.join("impostazioni.json"));
         let client = settings.folder.as_deref().and_then(Client::open);
-        let slots = features::all()
+        let slots = features::all(server)
             .into_iter()
             .map(|feature| {
                 let on = settings.features.get(feature.name()).copied().unwrap_or(feature.starts_on());
@@ -238,6 +242,7 @@ impl Engine {
             system,
             store,
             key: key.to_string(),
+            server_known: !server.is_empty(),
             settings,
             client,
             slots,
@@ -503,6 +508,7 @@ impl Engine {
             playing: self.playing,
             features: self.slots.iter().map(|slot| (slot.feature.name(), slot.status.clone())).collect(),
             settings: self.settings.clone(),
+            server_known: self.server_known,
             webhook: self.system.secret(Secret::Webhook).is_some(),
             bot: self.system.secret(Secret::Bot).is_some(),
             copies: files

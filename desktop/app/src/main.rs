@@ -5,6 +5,7 @@ mod system;
 
 use serde::{Deserialize, Serialize};
 use std::fs;
+use std::future::Future;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::sync::Mutex;
@@ -15,13 +16,17 @@ use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_notification::NotificationExt;
-use tauri_plugin_updater::UpdaterExt;
+use tauri_plugin_updater::{Update, UpdaterExt};
 use viperium_desktop_core::engine::{Command, Engine, Secret, View};
 use viperium_desktop_core::Result;
 
 /// The public key of the packages, given by the release workflow.
 const KEY: Option<&str> = option_env!("VIPERIUM_UPDATE_PUBKEY");
+/// The Discord server of the guild, given by the release workflow.
+const SERVER: Option<&str> = option_env!("VIPERIUM_DISCORD_SERVER");
 const HIDDEN: &str = "--background";
+/// Left before an update accepted in the window.
+const RENEWED: &str = "app-aggiornata";
 const TICK: Duration = Duration::from_secs(5);
 const APP_CHECK: Duration = Duration::from_secs(6 * 3600);
 
@@ -33,6 +38,7 @@ struct Request {
 struct Shared {
     requests: Mutex<Sender<Request>>,
     view: Mutex<Option<View>>,
+    update: Mutex<Option<Update>>,
     folder: PathBuf,
 }
 
@@ -43,6 +49,14 @@ struct Page {
     /// Empty while the game folder is being searched.
     view: Option<View>,
     autostart: bool,
+    /// A newer version of the app that waits for the user's consent.
+    update: Option<NewVersion>,
+}
+
+#[derive(Clone, Serialize)]
+struct NewVersion {
+    version: String,
+    notes: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -57,12 +71,20 @@ enum Action {
     Restore { account: String, at: u64 },
     Autostart { on: bool },
     ChooseFolder,
+    UpdateApp,
 }
 
 fn page(app: &AppHandle) -> Page {
+    let shared = app.state::<Shared>();
+    let update = shared.update.lock().unwrap().as_ref().map(|update| NewVersion {
+        version: update.version.clone(),
+        notes: update.body.iter().flat_map(|body| body.lines()).map(|line| line.trim_start_matches("- ").into()).collect(),
+    });
+    let view = shared.view.lock().unwrap().clone();
     Page {
         app: env!("CARGO_PKG_VERSION"),
-        view: app.state::<Shared>().view.lock().unwrap().clone(),
+        view,
+        update,
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
     }
 }
@@ -109,6 +131,7 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
         Action::Bot { value } => ask(&shared, Command::SetSecret { name: Secret::Bot, value })?,
         Action::Restore { account, at } => ask(&shared, Command::Restore { account, at })?,
         Action::Autostart { on } => autostart(&app, on)?,
+        Action::UpdateApp => renew(&app, &shared)?,
         Action::ChooseFolder => {
             let folder = app.dialog().file().set_title("Scegli la cartella di World of Warcraft").blocking_pick_folder();
             if let Some(path) = folder.and_then(|folder| folder.into_path().ok()) {
@@ -177,7 +200,7 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>) -> Result<
     let shared = app.state::<Shared>();
     let computer = Box::new(system::Computer::new(app.clone()));
     let key = KEY.unwrap_or_default();
-    let mut engine = Engine::new(computer, shared.folder.clone(), key, env!("CARGO_PKG_VERSION"))?;
+    let mut engine = Engine::new(computer, shared.folder.clone(), key, SERVER.unwrap_or_default(), env!("CARGO_PKG_VERSION"))?;
     let publish = |engine: &Engine| {
         let view = Some(engine.view());
         let changed = {
@@ -203,13 +226,11 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>) -> Result<
             Err(RecvTimeoutError::Timeout) => {
                 engine.tick();
                 publish(&engine);
-                // The app replaces itself only while nobody is looking at it.
-                let hidden = app.get_webview_window("main").is_none();
                 let due = checked.is_none_or(|at| at.elapsed() > APP_CHECK);
                 let on = engine.view().features.get("updates").is_some_and(|status| status.on);
-                if let (true, true, true, Some(manifest)) = (hidden, due, on, engine.app_manifest()) {
+                if let (true, true, Some(manifest)) = (due, on, engine.app_manifest()) {
                     checked = Some(Instant::now());
-                    let _ = renew(&app, manifest, &shared.folder);
+                    let _ = look_for_update(&app, manifest);
                 }
             }
             Err(RecvTimeoutError::Disconnected) => return Ok(()),
@@ -217,23 +238,51 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>) -> Result<
     }
 }
 
-/// Installs a newer version of the app and restarts it out of sight.
-fn renew(app: &AppHandle, manifest: &str, folder: &std::path::Path) -> std::result::Result<(), Box<dyn std::error::Error>> {
+/// Finds a newer version of the app. The user installs it from the window.
+fn look_for_update(app: &AppHandle, manifest: &str) -> std::result::Result<(), Box<dyn std::error::Error>> {
     let updater = app.updater_builder().pubkey(KEY.unwrap_or_default()).endpoints(vec![manifest.parse()?])?.build()?;
-    tauri::async_runtime::block_on(async {
-        if let Some(update) = updater.check().await? {
-            let package = update.download(|_, _| {}, || {}).await?;
-            // On Windows the installer closes the app and opens it again.
-            let mark = folder.join("riavvio-nascosto");
-            fs::write(&mark, "")?;
-            if let Err(error) = update.install(package) {
-                let _ = fs::remove_file(&mark);
-                return Err(error.into());
-            }
-            app.restart();
+    let found = tauri::async_runtime::block_on(updater.check())?;
+    let shared = app.state::<Shared>();
+    let version = found.as_ref().map(|update| update.version.clone());
+    *shared.update.lock().unwrap() = found;
+    let _ = app.emit("page", page(app));
+    let mark = shared.folder.join("app-annunciata");
+    if let Some(version) = version.filter(|version| fs::read_to_string(&mark).ok().as_ref() != Some(version)) {
+        // Who never opens the window hears of it once for each version.
+        if app.get_webview_window("main").is_none() {
+            let _ = app
+                .notification()
+                .builder()
+                .title(format!("App Viperium {version} disponibile"))
+                .body("Apri Viperium dall'icona vicino all'orologio per installarla.")
+                .show();
         }
-        Ok(())
-    })
+        fs::write(&mark, version)?;
+    }
+    Ok(())
+}
+
+/// Waits from a command, which runs inside the runtime and cannot block on it.
+fn wait<F: Future + Send>(work: F) -> F::Output
+where
+    F::Output: Send,
+{
+    std::thread::scope(|scope| scope.spawn(|| tauri::async_runtime::block_on(work)).join().expect("the wait never panics"))
+}
+
+/// Installs the version that the user accepted, then opens the window again.
+fn renew(app: &AppHandle, shared: &Shared) -> Result<()> {
+    let update = shared.update.lock().unwrap().clone().ok_or("L'app è già aggiornata")?;
+    let package = wait(update.download(|_, _| {}, || {}))
+        .map_err(|_| "L'aggiornamento non si scarica: riprova tra qualche minuto")?;
+    // On Windows the installer closes the app and opens it again.
+    let mark = shared.folder.join(RENEWED);
+    fs::write(&mark, "").map_err(|e| e.to_string())?;
+    if update.install(package).is_err() {
+        let _ = fs::remove_file(&mark);
+        return Err("L'aggiornamento non si installa: riprova o scarica di nuovo l'app".into());
+    }
+    app.restart();
 }
 
 fn main() {
@@ -248,7 +297,7 @@ fn main() {
             let folder = app.path().app_local_data_dir()?;
             fs::create_dir_all(&folder)?;
             let (sender, requests) = channel();
-            app.manage(Shared { requests: Mutex::new(sender), view: Mutex::new(None), folder: folder.clone() });
+            app.manage(Shared { requests: Mutex::new(sender), view: Mutex::new(None), update: Mutex::new(None), folder: folder.clone() });
 
             let open = MenuItem::with_id(app, "open", "Apri Viperium", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Esci", true, None::<&str>)?;
@@ -271,8 +320,11 @@ fn main() {
             }
             tray.build(app)?;
 
-            let renewed = fs::remove_file(folder.join("riavvio-nascosto")).is_ok();
-            if !renewed && !std::env::args().any(|argument| argument == HIDDEN) {
+            // The arguments of the start with the PC survive an update.
+            let renewed = fs::remove_file(folder.join(RENEWED)).is_ok();
+            // Written by version 0.1.0 before it updated itself out of sight.
+            let quiet = fs::remove_file(folder.join("riavvio-nascosto")).is_ok();
+            if renewed || !quiet && !std::env::args().any(|argument| argument == HIDDEN) {
                 show(app.handle());
             }
             let handle = app.handle().clone();
@@ -296,4 +348,13 @@ fn main() {
                 api.prevent_exit();
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_command_can_wait_for_a_download() {
+        let command = tauri::async_runtime::spawn(async { super::wait(async { 7 }) });
+        assert_eq!(tauri::async_runtime::block_on(command).unwrap(), 7);
+    }
 }

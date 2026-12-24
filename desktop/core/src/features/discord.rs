@@ -4,7 +4,10 @@ use crate::engine::{Context, Feature, Method, Outcome};
 use crate::presence::{read_widget, widget_url};
 use crate::Result;
 
-pub struct Discord;
+pub struct Discord {
+    /// The server of the guild when the build knows it.
+    pub server: String,
+}
 
 impl Feature for Discord {
     fn name(&self) -> &'static str {
@@ -12,14 +15,15 @@ impl Feature for Discord {
     }
 
     fn starts_on(&self) -> bool {
-        false
+        !self.server.is_empty()
     }
 
     fn run(&mut self, context: &mut Context) -> Result<Outcome> {
-        if context.settings.server.is_empty() {
+        let server = if self.server.is_empty() { &context.settings.server } else { &self.server };
+        if server.is_empty() {
             return Err("Scrivi l'ID del server Discord".into());
         }
-        let reply = context.system.request(Method::Get, &widget_url(&context.settings.server)?, None)?;
+        let reply = context.system.request(Method::Get, &widget_url(server)?, None)?;
         let presence = match reply.status {
             200 => read_widget(&reply.text(), context.now)?,
             403 => return Err("Il widget del server è spento: un amministratore può attivarlo da Impostazioni server › Widget".into()),

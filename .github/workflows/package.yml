@@ -77,6 +77,8 @@ jobs:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
       VIPERIUM_UPDATE_PUBKEY: ${{ vars.VIPERIUM_UPDATE_PUBKEY }}
+      # A secret only to keep the ID out of the source and of the public logs.
+      VIPERIUM_DISCORD_SERVER: ${{ secrets.VIPERIUM_DISCORD_SERVER }}
     steps:
       - name: Keep line endings as committed
         run: git config --global core.autocrlf false

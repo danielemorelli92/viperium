@@ -73,7 +73,7 @@ impl Bench {
     }
 
     fn engine(root: &tempfile::TempDir, world: &Rc<RefCell<World>>, key: &str) -> Engine {
-        Engine::new(Box::new(Fake(world.clone())), root.path().join("app"), key, "0.1.0").unwrap()
+        Engine::new(Box::new(Fake(world.clone())), root.path().join("app"), key, "", "0.1.0").unwrap()
     }
 
     /// Publishes signed versions, with the title given to each release.
@@ -234,6 +234,18 @@ fn discord_starts_off_and_leaves_nothing_behind() {
     assert!(bench.data().contains("Alba"));
     bench.toggle("discord", false);
     assert!(!bench.file("Interface/AddOns/Viperium_Dati").exists());
+}
+
+#[test]
+fn a_build_that_knows_the_server_needs_no_setup() {
+    let mut bench = started();
+    let system = Box::new(Fake(bench.world.clone()));
+    let server = "123456789012345678";
+    bench.engine = Engine::new(system, bench.root.path().join("app"), &bench.engine.key, server, "0.1.0").unwrap();
+    bench.later(1);
+    let view = bench.engine.view();
+    assert!(view.server_known && view.features["discord"].on);
+    assert!(bench.requests().iter().any(|line| line.contains(&format!("/guilds/{server}/widget.json"))));
 }
 
 #[test]

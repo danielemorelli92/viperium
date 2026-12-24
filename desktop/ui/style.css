@@ -29,7 +29,7 @@ section ul { padding-left: 18px; }
 .feature:not(.on) .status, .feature:not(.on) .when-on, .feature.on .when-off { display: none; }
 .when-on { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .warning { background: #3a3018; border-left: 3px solid var(--frame); padding: 8px 10px; font-size: 13px; }
-#suspended, #news { margin-top: 14px; }
+#suspended, #news, #app-update { margin-top: 14px; }
 label { cursor: pointer; }
 .switch { display: flex; align-items: center; justify-content: space-between; width: 100%; font-weight: 600; }
 .switch input { appearance: none; width: 40px; height: 22px; border-radius: 11px; background: #0a0f0d; border: 1px solid var(--edge); margin: 0; position: relative; cursor: pointer; flex: none; }
@@ -50,6 +50,7 @@ button:disabled { opacity: .55; cursor: default; }
 .danger { color: var(--danger); border-color: #7a3a2d; }
 .danger:hover { background: var(--danger-fill); }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+#app-update { border-color: var(--frame); }
 #copies ul { list-style: none; padding: 8px 0 0; }
 #copies li { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; font-size: 13px; }
 #copies summary { cursor: pointer; font-size: 14px; }

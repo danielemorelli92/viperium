@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 Set-Location (Join-Path $PSScriptRoot '..')
 
-foreach ($name in 'VIPERIUM_GUILD_HASH', 'TAURI_SIGNING_PRIVATE_KEY', 'VIPERIUM_UPDATE_PUBKEY', 'VIPERIUM_NOTES') {
+foreach ($name in 'VIPERIUM_GUILD_HASH', 'TAURI_SIGNING_PRIVATE_KEY', 'VIPERIUM_UPDATE_PUBKEY', 'VIPERIUM_DISCORD_SERVER', 'VIPERIUM_NOTES') {
     if (-not [Environment]::GetEnvironmentVariable($name)) { throw "Missing $name (see RELEASE.md)" }
 }
 if ($env:VIPERIUM_MODE -ne 'production') { throw 'Only a production build can be published' }
