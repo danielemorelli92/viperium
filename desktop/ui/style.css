@@ -29,7 +29,7 @@ section ul { padding-left: 18px; }
 .feature:not(.on) .status, .feature:not(.on) .when-on, .feature.on .when-off { display: none; }
 .when-on { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .warning { background: #3a3018; border-left: 3px solid var(--frame); padding: 8px 10px; font-size: 13px; }
-#suspended, #news, #app-update { margin-top: 14px; }
+#suspended, #news { margin-top: 14px; }
 label { cursor: pointer; }
 .switch { display: flex; align-items: center; justify-content: space-between; width: 100%; font-weight: 600; }
 .switch input { appearance: none; width: 40px; height: 22px; border-radius: 11px; background: #0a0f0d; border: 1px solid var(--edge); margin: 0; position: relative; cursor: pointer; flex: none; }
@@ -50,7 +50,12 @@ button:disabled { opacity: .55; cursor: default; }
 .danger { color: var(--danger); border-color: #7a3a2d; }
 .danger:hover { background: var(--danger-fill); }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-#app-update { border-color: var(--frame); }
+/* Stays in view while the page scrolls: a new app must not go unnoticed. */
+#app-update { position: sticky; top: 0; z-index: 1; margin: -20px -24px 18px; padding: 14px 24px; border: 0; border-radius: 0; flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; background: #f7e3b5; color: #2a1f0e; font-size: 13px; box-shadow: 0 4px 16px rgb(0 0 0 / .5); }
+#app-update h2 { font-size: 17px; color: inherit; }
+#app-update button { flex: none; font-size: 16px; font-weight: 600; padding: 10px 20px; color: #fff; background: #2f6a4d; border-color: #2f6a4d; }
+#app-update button:hover { background: #3d7f5f; }
+#app-version button { margin-left: 8px; font-size: 13px; font-weight: 600; padding: 3px 10px; color: #2a1f0e; background: #f7e3b5; border-color: #f7e3b5; }
 #bubble { position: fixed; top: 12px; right: 8px; z-index: 2; width: 270px; background: #f7e3b5; color: #2a1f0e; border-radius: 6px; padding: 12px 14px; box-shadow: 0 6px 24px rgb(0 0 0 / .5); font-size: 14px; }
 #bubble::before { content: ""; position: absolute; top: -9px; right: 8px; border: 10px solid transparent; border-top: 0; border-bottom-color: #f7e3b5; }
 #bubble b, #bubble button { display: block; }

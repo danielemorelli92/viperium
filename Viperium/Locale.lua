@@ -1951,6 +1951,12 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.6.1",
+            lines = {
+                "Cerca compagni: per un dungeon vedi solo le sue missioni, prima quelle che hai già nel diario.",
+            },
+        },
+        {
             version = "3.6.0",
             lines = {
                 "Gare di pesca: il bottino di 46 zone con le percentuali di cattura e i punti suggeriti.",

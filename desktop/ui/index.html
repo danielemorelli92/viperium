@@ -29,6 +29,14 @@
 </main>
 
 <main id="home" hidden>
+  <section id="app-update" role="status" hidden>
+    <div>
+      <h2>È pronta la nuova app <span data-text="app-new"></span></h2>
+      <ul></ul>
+      <p>Pochi secondi e l'app si riapre da sola.</p>
+    </div>
+    <button class="update-app">Aggiorna ora</button>
+  </section>
   <aside id="bubble" hidden>
     <b>Tutto pronto</b>
     Ora puoi chiudere la finestra con la X. L'app resta in background, senza disturbare.
@@ -41,12 +49,6 @@
       <p data-text="state"></p>
     </div>
   </header>
-  <section id="app-update" hidden>
-    <h2>Nuova versione dell'app: <span data-text="app-new"></span></h2>
-    <ul></ul>
-    <button class="main" id="update-app">Aggiorna ora</button>
-    <p class="note">Richiede pochi secondi, poi l'app si riapre da sola. Se preferisci, puoi farlo un'altra volta.</p>
-  </section>
   <p id="suspended" class="warning" hidden></p>
   <section id="news" hidden>
     <h2>Novità della <span data-text="version"></span></h2>
@@ -114,7 +116,8 @@
     <p class="path" data-text="folder"></p>
     <button data-do="choose_folder">Cambia cartella</button>
     <button class="danger" id="uninstall">Disinstalla…</button>
-    <p class="note">App <span data-text="app"></span>, avviata: <span data-text="since"></span><br>Ultima ricerca di una nuova app: <span data-text="check"></span></p>
+    <p id="app-version">App <span data-text="app"></span> <button class="update-app" hidden>C'è la <span data-text="app-new"></span>: aggiorna</button></p>
+    <p class="note">Avviata: <span data-text="since"></span><br>Ultima ricerca di una nuova app: <span data-text="check"></span></p>
     <p id="problem" class="warning" role="status" hidden></p>
   </section>
 </main>

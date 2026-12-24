@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 3.6.1
 
 - Avventure › Gruppi, quests of a dungeon search: the choice shows only the quests of that dungeon. First the ones in your journal, already ticked, with what is left to do; then the ones still to pick up, with who gives them. Other quests of the journal appear when you search them by name. One list that scrolls, with check boxes, instead of pages.
 - "Aiuto per quest" uses the same list: group quests first, then the journal by zone, from the zone you are in.
+- App for PC: a new version of the app shows a bright band that stays at the top of the window, and a button beside the version number at the bottom.
 
 ## 3.6.0
 
