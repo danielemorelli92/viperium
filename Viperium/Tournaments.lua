@@ -4,21 +4,9 @@ local Service = {}
 Service.__index = Service
 addon.Tournaments = Service
 
-local function copy(row)
-    local result = {}
-    for key, value in pairs(row) do
-        result[key] = value
-    end
-    return result
-end
+local copy = addon.copy
 
-local function count(rows)
-    local result = 0
-    for _ in pairs(rows) do
-        result = result + 1
-    end
-    return result
-end
+local count = addon.count
 
 function Service.new(competitions)
     return setmetatable({ competitions = competitions, core = competitions.core }, Service)

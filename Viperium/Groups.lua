@@ -5,13 +5,7 @@ Groups.__index = Groups
 addon.Groups = Groups
 
 local window, maxPerOwner, maxRows = 30, 16, 512
-local function copy(row)
-    local result = {}
-    for key, value in pairs(row) do
-        result[key] = value
-    end
-    return result
-end
+local copy = addon.copy
 
 local noContext = { quests = {} }
 local notices = {

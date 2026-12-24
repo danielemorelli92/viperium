@@ -100,13 +100,7 @@ local function materialsOf(recipe)
     return rows
 end
 
-local function copy(source)
-    local result = {}
-    for key, value in pairs(source) do
-        result[key] = value
-    end
-    return result
-end
+local copy = addon.copy
 
 local function known(recipe)
     return { id = recipe.id, name = recipe.name, item = recipe.item, source = "known" }

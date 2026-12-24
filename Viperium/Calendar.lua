@@ -150,13 +150,7 @@ function Calendar:nextID()
     return self.platform:nonce(self.core.character .. ":calendar:" .. self.serial)
 end
 
-local function copy(input)
-    local output = {}
-    for field, value in pairs(input) do
-        output[field] = value
-    end
-    return output
-end
+local copy = addon.copy
 
 --- Saves an edit of one occurrence, or creates an event. A new event with
 --- `repeats` above 1 becomes a series of individual occurrences that follow

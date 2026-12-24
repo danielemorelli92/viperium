@@ -2252,13 +2252,7 @@ local function snapshot(equipment)
     return sets, complete and not conflict, conflict, seen
 end
 
-local function count(members)
-    local n = 0
-    for _ in pairs(members) do
-        n = n + 1
-    end
-    return n
-end
+local count = addon.count
 
 local function sameMembers(before, after, copies)
     for id, quantity in pairs(before) do

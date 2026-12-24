@@ -59,4 +59,31 @@ function addon.asciiLower(value)
     end))
 end
 
+--- A new table with the same fields; the values are not copied.
+function addon.copy(source)
+    local result = {}
+    for key, value in pairs(source) do
+        result[key] = value
+    end
+    return result
+end
+
+--- How many entries a table has, whatever its keys.
+function addon.count(rows)
+    local size = 0
+    for _ in pairs(rows) do
+        size = size + 1
+    end
+    return size
+end
+
+--- The parts of `text` between one-character separators, the empty ones too.
+function addon.fields(text, separator)
+    local result = {}
+    for value in (text .. separator):gmatch("([^" .. separator .. "]*)" .. separator) do
+        result[#result + 1] = value
+    end
+    return result
+end
+
 addon.privateCollaudoTree = nil

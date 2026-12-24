@@ -3,13 +3,7 @@ local Model, Record = addon.TournamentModel, addon.RecordWire
 local Codec = {}
 addon.TournamentWire = Codec
 
-local function fields(body)
-    local result = {}
-    for value in (body .. "|"):gmatch("([^|]*)|") do
-        result[#result + 1] = value
-    end
-    return result
-end
+local fields = addon.fields
 
 local function packMap(map)
     local entries = {}
@@ -124,7 +118,7 @@ function Codec.archive(row)
 end
 
 function Codec.unpack(body, now)
-    local f, n = fields(body), Record.number
+    local f, n = fields(body, "|"), Record.number
     if f[1] == "I" and (#f == 4 or #f == 5) then
         local owner, id = Model.source(f[2])
         local start, scores = n(f[3]), unpackMap(f[4])

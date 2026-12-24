@@ -7,13 +7,7 @@ local n, escape, unescape = Record.number, Record.escape, Record.unescape
 local max = 4294967295
 local Scaglie = addon.Scaglie
 
-local function fields(text, separator)
-    local values = {}
-    for value in (text .. separator):gmatch("([^" .. separator .. "]*)" .. separator) do
-        values[#values + 1] = value
-    end
-    return values
-end
+local fields = addon.fields
 
 -- The number of battlegrounds and their scoring, the last optional field of
 -- an event and of a revision: "B<matches>:<scoring>".
