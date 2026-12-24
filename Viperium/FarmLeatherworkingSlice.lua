@@ -130,7 +130,7 @@ local verifiedReagents = {
     [3780] = { { 4234, 5 }, { 2321, 1 } },
     [7151] = { { 4234, 8 }, { 4236, 1 }, { 2321, 2 } },
 }
-local firstGray = {
+Adapter.firstGray = {
     [2881] = 40,
     [2152] = 60,
     [3756] = 100,
@@ -175,7 +175,7 @@ local function batchEvidence(route, start, cap)
     if estimate and start < estimate.start then
         target = math.min(estimate.start, target)
     end
-    local gray = firstGray[id]
+    local gray = Adapter.firstGray[id]
     if materials and gray and start < gray then
         return "conditional", math.min(gray, target), 1, materials
     end
@@ -609,8 +609,8 @@ local function routeBatch(
             for _, material in ipairs(expected) do
                 if route.advised or vendorReagents[material[1]] then
                     -- Bundle supplies for up to five attempts. This is a shopping
-                    -- budget, independent of how many skill points the crafts yield.
-                    count = math.min(5, target - skill.rank)
+                    -- budget; a chosen recipe brings its average crafts for them.
+                    count = route.advised and route.lot or math.min(5, target - skill.rank)
                     break
                 end
             end

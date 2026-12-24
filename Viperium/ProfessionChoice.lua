@@ -9,10 +9,8 @@ addon.ProfessionChoice = Choice
 -- holds now. Materials already owned are free, so a recipe whose materials
 -- were just bought keeps its place when the prices move.
 
--- Points a recipe outside the guide is proposed for before choosing again:
--- its colour, and so its cost, changes with the rank.
-local points = 5
-local craftsPerPoint = { optimal = 1, medium = 1.5, easy = 4 }
+-- A recipe outside the guide is proposed for five points at most before
+-- choosing again: its colour, and so its cost, changes with the rank.
 
 --- Count of an item in the bags; the bank is not at hand while crafting.
 function Choice.bagCount(platform, id)
@@ -113,7 +111,7 @@ function Choice.compare(prices, skill, capture, guide, stock, stations)
         return nil
     end
     local result = { guide = guide, guideCost = best.costs[guide.id], best = best.recipe, cost = best.cost }
-    result.points = prices.points(skill.rank, skill.maximum)
+    result.points, result.lot = best.points, best.lot
     result.resale = best.resales[best.recipe.id]
     if best.recipe.id == guide.id then
         return result
@@ -123,24 +121,32 @@ function Choice.compare(prices, skill, capture, guide, stock, stations)
         result.guideDone, result.recipe = true, best.recipe
         return result
     end
-    local floor = result.guideCost
-    if not floor and guide.materials then
-        local crafts = result.points * (guide.perPoint or 1)
+    local rival = best.entries[guide.id]
+    if not rival and guide.materials then
+        local count = prices.points(skill.rank, skill.maximum)
+        local crafts = count * (guide.perPoint or 1)
+        if guide.colour then
+            crafts, count = prices.crafts({ id = guide.id, difficulty = guide.colour }, skill.rank, count)
+        end
         local total, known = prices:spend(guide.materials, crafts, owned, makes)
         if item then
             local worth = known and prices:spend(guide.materials, crafts, nil, makes) or nil
+            result.guidePoints = count
             result.guideResale = prices:resale(item, crafts * least, owned(item), worth)
             total = total - result.guideResale.total
         end
-        floor = total / result.points
+        local floor = total / count
         result.guideCost = known and floor or nil
         result.guideFloor = not known and floor or nil
+        local seen = captured(capture, guide.id)
+        rival = { cost = floor, crafts = crafts / count, easy = seen and seen.difficulty == "easy" }
     end
     -- With a price missing, what is known of the guide's cost may be enough.
-    if floor and result.cost < floor then
+    if rival and prices.better(best, rival) then
         result.recipe = best.recipe
     elseif result.guideCost then
         result.resale = result.guideResale or best.resales[guide.id]
+        result.points = result.guidePoints or rival.points
     end
     return result
 end
@@ -187,13 +193,14 @@ function Choice.leatherworking(prices, skill, faction, capture, stock)
         name = route.recipe.name,
         item = route.preview and route.preview.item,
         materials = route.materials,
-        perPoint = skill.rank >= route.firstYellow and craftsPerPoint.medium or craftsPerPoint.optimal,
+        colour = skill.rank >= route.firstYellow and "medium" or "optimal",
     }, stock)
     if not choice or not choice.recipe then
         return route, choice
     end
     local advised, recipe = copy(route), choice.recipe
     advised.advised, advised.estimate = true, nil
+    advised.lot = math.ceil(choice.lot)
     advised.recipe, advised.materials = known(recipe), addon.AuctionPrices.materials(recipe.materials)
     advised.preview = { item = recipe.item, materials = advised.materials }
     -- Exact counts need a documented end of the orange range; without one the
@@ -220,8 +227,7 @@ function Choice.routeStep(prices, skill, step, capture, stock)
     local advised, recipe = copy(step), choice.recipe
     advised.advised, advised.place = true, nil
     advised.recipe, advised.materials = known(recipe), addon.AuctionPrices.materials(recipe.materials)
-    advised.finish = math.min(skill.rank + points, step.finish or skill.maximum)
-    advised.remaining = math.ceil((advised.finish - skill.rank) * craftsPerPoint[recipe.difficulty])
+    advised.finish, advised.remaining = skill.rank + choice.points, math.ceil(choice.lot)
     return advised, choice
 end
 

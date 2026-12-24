@@ -226,6 +226,10 @@ function RecipeReader.scan(platform, observedAt, previous, observe)
                             id = id,
                             name = name,
                             difficulty = difficulty,
+                            -- The rank that turns it grey, and the points of
+                            -- one successful craft.
+                            grey = platform:plain(info.maxTrivialLevel),
+                            gains = platform:plain(info.numSkillUps),
                             item = output and output.item,
                             outputMinimum = output and output.minimum,
                             outputMaximum = output and output.maximum,

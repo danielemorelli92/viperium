@@ -504,10 +504,11 @@ test("the guided batch plans the chosen recipe in short lots", function()
     )
     local current = coverage.current
     equal(current.recipe, 10507)
-    equal(current.craftCount, 5)
+    -- Five yellow points take about 7.5 crafts.
+    equal(current.craftCount, 8)
     equal(current.lotOnly, true)
     equal(current.materials[1].id, 4304)
-    equal(current.materials[1].total, 25)
+    equal(current.materials[1].total, 40)
     equal(current.materials[1].inBags, 18)
     equal(coverage.bands[1].recipe.id, 10548)
 end)
@@ -818,4 +819,74 @@ test("the resale can change the recipe, and the page says where it comes from", 
     equal(choice.recipe, nil)
     equal(choice.guideCost, -60)
     assert(Choice.line(prices, choice):find("circa 2a 60r a punto", 1, true))
+end)
+
+-- The owner's screenshot at Leatherworking 210: Tunic and Headband green,
+-- Pants orange, 35 Thick Leather and 10 Silken Thread. The prices of the leather
+-- come from the screenshots, those the merchant pays are examples.
+test("a green recipe never wins on what its many crafts sell for", function()
+    local prices = fixture()
+    prices:store().items = { [4304] = { p = 493, q = 900, t = NOW } }
+    prices:store().vendors[4291] = 450
+    sells(prices, { [8175] = 5000, [8176] = 3500, [8193] = 6500 })
+    local function stock(id)
+        return id == 4304 and 35 or id == 4291 and 10 or 0
+    end
+    local tunic = known(10499, "easy", { { 4304, 7 }, { 4291, 2 } })
+    local headband = known(10507, "easy", { { 4304, 5 }, { 4291, 2 } })
+    local pants = known(10548, "optimal", { { 4304, 14 }, { 4291, 4 } })
+    tunic.item, headband.item, pants.item = 8175, 8176, 8193
+    local skill = { id = 165, rank = 210, maximum = 300 }
+    local capture = { rank = 210, maximum = 300, recipes = { tunic, headband, pants } }
+    local best = prices:cheapest(capture, stock)
+    -- Twenty tunics bring in more than five pants: this is what misled it.
+    assert(best.costs[10499] < best.costs[10548])
+    equal(best.recipe.id, 10548)
+    local route = addon.ProfessionChoice.leatherworking(prices, skill, "Horde", capture, stock)
+    equal(route.recipe.id, 10548)
+    equal(route.advised, nil)
+    -- Not learned yet, the guide's orange recipe still comes before a green one.
+    capture.recipes[3] = nil
+    equal(addon.ProfessionChoice.leatherworking(prices, skill, "Horde", capture, stock).recipe.id, 10548)
+    -- With green ones only, the better of them.
+    equal(prices:cheapest(capture, stock).recipe.id, 10499)
+end)
+
+test("a yellow recipe wins when it costs less, not when it only sells more", function()
+    local prices = fixture()
+    prices:store().items = { [1] = { p = 100, q = 9, t = NOW }, [2] = { p = 300, q = 9, t = NOW } }
+    local yellow, orange = known(11, "medium", { { 1, 1 } }), known(12, "optimal", { { 2, 1 } })
+    yellow.item, orange.item = 61, 62
+    local capture = { rank = 205, maximum = 225, recipes = { yellow, orange } }
+    sells(prices, { [61] = 0, [62] = 0 })
+    equal(prices:cheapest(capture, none).recipe.id, 11)
+    sells(prices, { [61] = 400, [62] = 310 })
+    local best = prices:cheapest(capture, none)
+    assert(best.costs[11] < best.costs[12] and best.costs[12] < 0)
+    equal(best.recipe.id, 12)
+end)
+
+test("the chance falls in a line from the yellow to the grey rank", function()
+    local function near(actual, expected)
+        assert(math.abs(actual - expected) < 0.001, ("%s ~= %s"):format(actual, expected))
+    end
+    -- Seen in the game: Embossed Leather Gloves, 93% at 72, 90% at 73, 87% at 74.
+    local gloves = { id = 3756, difficulty = "medium" }
+    near(1 / Prices.crafts(gloves, 72, 1), 28 / 30)
+    near(1 / Prices.crafts(gloves, 73, 1), 27 / 30)
+    near(Prices.crafts(gloves, 72, 3), 30 / 28 + 30 / 27 + 30 / 26)
+    -- Orange turning yellow inside the lot.
+    near(Prices.crafts({ id = 3756, difficulty = "optimal" }, 68, 3), 3)
+    near(Prices.crafts({ id = 3756, difficulty = "optimal" }, 69, 3), 2 + 30 / 29)
+    -- Only the grey rank known: the colour bounds the yellow one.
+    local crafts = Prices.crafts({ id = 1, difficulty = "medium", grey = 220 }, 200, 1)
+    near(crafts, 1.5)
+    crafts = Prices.crafts({ id = 1, difficulty = "easy", grey = 220 }, 210, 1)
+    near(crafts, 3)
+    -- Grey after two more points: no promise beyond them.
+    local _, reached = Prices.crafts({ id = 1, difficulty = "easy", grey = 212 }, 210, 5)
+    equal(reached, 2)
+    -- A grey rank that contradicts the colour is ignored.
+    near(Prices.crafts({ id = 1, difficulty = "medium", grey = 150 }, 200, 5), 7.5)
+    near(Prices.crafts({ id = 1, difficulty = "optimal", gains = 2 }, 200, 5), 2.5)
 end)

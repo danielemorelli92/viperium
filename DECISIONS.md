@@ -954,3 +954,13 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - A guide recipe whose product cannot be read is compared without resale on both sides.
 - The products of the recipes shown in the profession window are now searched in the auction house with the materials.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Skill-up chance and green recipes (owner report, 2026-12-24)
+
+- Owner, Leatherworking 210: Guidami said "Crea 5 × Nightscape Tunic", green, while Nightscape Pants were orange and learned. Reproduced in a test with the leather prices of the owner's screenshots and example merchant prices: net of the resale, twenty green tunics "earned" more than five pants. The income grew with every failed craft. The version and the prices on the owner's client were not seen.
+- **Order** (`Prices.better`): green last; then the lower cost for each point, where a gain counts as zero; then fewer crafts; then the larger gain; then materials worth less.
+- **Chance**: 1 up to the yellow rank, then `(grey - rank) / (grey - yellow)`. Used by https://umbralmarket.com/forever/professions, https://foreveranvil.com/guides/profession-leveling, https://metabot.gg/en/wow-forever/profession-leveling-calculator and the addon at https://www.curseforge.com/wow/addons/skillup-probability-forever. Matches the 93%, 90% and 87% a player reports at 72, 73 and 74 for Embossed Leather Gloves (https://gitm.gg/guides/wow-forever-leatherworking-1-150/).
+- **Thresholds**: the grey rank is `maxTrivialLevel` of `GetRecipeInfo` (retail field, said to work in Forever by the addon above, **not checked by us**), else the documented Leatherworking one. A value not above the current rank is ignored, and then the old 1 / 1.5 / 4 crafts by colour apply. The yellow rank is not readable: the documented one, else bounded by the colour (green starts halfway) with a usual span of 30.
+- The lot of a recipe outside the guide is its average crafts for five points, no longer five crafts.
+- Compared with the online guides: they also buy or make each reagent, take the merchant's price into account (https://www.wow-professions.com/forever/leatherworking-leveling-guide picks Nightscape Pants from 205 to 235 for it) and cap auction income. Not done here: comparing recipes the character has not learned, other than the guide's; the Working Overtime perk (4% a rank), which favours no recipe much; the value of products a later step needs.
+- Simulated tests only: **NOT RUN** on Forever.

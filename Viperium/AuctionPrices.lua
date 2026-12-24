@@ -263,9 +263,11 @@ function Prices:cost(reagents, crafts)
     return result
 end
 
--- Average crafts for a point by recipe colour; orange always gives one. The
--- yellow and green chances are estimates, as elsewhere in the guides.
+-- Average crafts for a point by recipe colour, for a recipe whose grey rank
+-- the client does not tell.
 local craftsPerPoint = { optimal = 1, medium = 1.5, easy = 4 }
+-- Usual ranks from yellow to grey, when only the grey one is known.
+local SPAN = 30
 local POINTS = 5
 -- Materials a player makes only once every few days are never "made".
 local cooldowns = { [14342] = true } -- Mooncloth
@@ -385,19 +387,51 @@ function Prices.points(rank, maximum)
     return rank and maximum and math.max(1, math.min(POINTS, maximum - rank)) or POINTS
 end
 
---- Average crafts of a recipe for those points. An orange recipe whose yellow
---- rank is documented counts as yellow from there.
-function Prices.crafts(recipe, rank, points)
-    local yellow = recipe.difficulty == "optimal"
-        and rank
-        and addon.RewardRecipeMaterials
-        and addon.RewardRecipeMaterials.orangeEnd(recipe.id)
-    -- The colour the client shows wins over a documented rank already passed.
-    if not yellow or yellow <= rank then
-        return points * craftsPerPoint[recipe.difficulty]
+-- The yellow and grey ranks of a recipe seen with this colour at this rank,
+-- nil when the grey one is unknown. The grey rank is the client's, else the
+-- documented one. The yellow rank is not readable: the documented one when the
+-- colour agrees, else the likeliest for the colour, as green starts halfway
+-- from yellow to grey.
+local function thresholds(recipe, rank)
+    local model, slice = addon.RewardRecipeMaterials, addon.FarmLeatherworkingSlice
+    local colour = recipe.difficulty
+    local grey, yellow = recipe.grey, model and model.orangeEnd(recipe.id)
+    if not addon.isInteger(grey, rank + 1, 1000) then
+        grey = slice and slice.firstGray and slice.firstGray[recipe.id]
+        if not grey or grey <= rank then
+            return nil
+        end
     end
-    local orange = math.min(points, yellow - rank)
-    return orange + (points - orange) * craftsPerPoint.medium
+    local left = grey - rank
+    if yellow and yellow < grey and (yellow > rank) == (colour == "optimal") then
+        return yellow, grey
+    elseif colour == "optimal" then
+        return math.min(grey, math.max(rank + 1, grey - SPAN)), grey
+    elseif colour == "medium" then
+        return rank - left / 2, grey
+    end
+    return grey - math.max(SPAN, 2 * left), grey
+end
+
+--- Average crafts of a recipe for the next points, and the points it can
+--- still give: fewer when it turns grey first. Orange always gives a point;
+--- from the yellow rank the chance falls in a straight line to zero at the
+--- grey one. Players saw it in Forever: Embossed Leather Gloves (70 and 100)
+--- give 93% at 72, 90% at 73 and 87% at 74 (https://gitm.gg/guides/wow-forever-leatherworking-1-150/).
+function Prices.crafts(recipe, rank, points)
+    local gains = addon.isInteger(recipe.gains, 2, 10) and recipe.gains or 1
+    local yellow, grey
+    if rank then
+        yellow, grey = thresholds(recipe, rank)
+    end
+    if not grey then
+        return points * craftsPerPoint[recipe.difficulty] / gains, points
+    end
+    local crafts, reached = 0, math.min(points, grey - rank)
+    for at = rank, rank + reached - 1 do
+        crafts = crafts + (at < yellow and 1 or (grey - yellow) / (grey - at))
+    end
+    return crafts / gains, reached
 end
 
 -- What selling the crafts brings back. A merchant buys any number; in the
@@ -456,16 +490,36 @@ function Prices:resale(item, units, owned, worth)
     return result
 end
 
+--- Whether `a` is the better recipe for the next points: { cost, crafts, easy },
+--- cost and average crafts for each point. In order:
+--- 1. A green recipe comes last: its chance is under one in two and falling.
+--- 2. The lower cost. A recipe that pays for itself costs zero, no less: its
+---    income grows with every failed craft, so the gain must not reward the
+---    recipe that needs more of them.
+--- 3. Fewer crafts, then the larger gain.
+function Prices.better(a, b)
+    if (a.easy or false) ~= (b.easy or false) then
+        return not a.easy
+    end
+    local costA, costB = math.max(0, a.cost), math.max(0, b.cost)
+    if costA ~= costB then
+        return costA < costB
+    elseif a.crafts ~= b.crafts then
+        return a.crafts < b.crafts
+    end
+    return a.cost < b.cost
+end
+
 --- The learned recipe that costs least for the next points, among those that
 --- still give points, can be made and have every price. Owned materials are
 --- free and what the crafts sell for is taken off (`resale`), so a cost can be
---- negative; between equal costs the one whose materials are worth less wins.
+--- negative (`better` has the order); between equal ones the one whose materials are worth less wins.
 --- `cost` and `costs` are copper per point, unrounded, `resales` the
 --- income by recipe. `options`: `makes` (Prices.makes), `noResale`, and
 --- `stations`, to admit recipes that need an anvil or a fire.
 function Prices:cheapest(capture, stock, options)
     local best, compared, costs, counts = nil, 0, {}, {}
-    local resales = {}
+    local resales, entries = {}, {}
     local makes, stations = options and options.makes, options and options.stations
     local rank = capture and capture.rank
     local points = Prices.points(rank, capture and capture.maximum)
@@ -481,32 +535,40 @@ function Prices:cheapest(capture, stock, options)
             and usable(recipe, stations)
             and Prices.materials(recipe.materials)
         if materials then
-            local crafts = Prices.crafts(recipe, rank, points)
+            local crafts, reached = Prices.crafts(recipe, rank, points)
             local total, known = self:spend(materials, crafts, count, makes)
             if known then
                 local worth = self:spend(materials, crafts, nil, makes)
                 local item = not (options and options.noResale) and recipe.item
                 local resale = item
                     and self:resale(item, crafts * math.max(1, recipe.outputMinimum or 1), count(item), worth)
-                local cost = (total - (resale and resale.total or 0)) / points
+                local cost = (total - (resale and resale.total or 0)) / reached
                 resales[recipe.id] = resale or nil
                 compared, costs[recipe.id] = compared + 1, cost
-                if not best or cost <= best.cost then
-                    if
-                        not best
-                        or cost < best.cost
-                        or worth < best.worth
-                        or (worth == best.worth and recipe.id < best.recipe.id)
-                    then
-                        best = { recipe = recipe, cost = cost, worth = worth }
-                    end
+                local entry = {
+                    recipe = recipe,
+                    cost = cost,
+                    crafts = crafts / reached,
+                    lot = crafts,
+                    points = reached,
+                    worth = worth / reached,
+                    easy = recipe.difficulty == "easy",
+                }
+                entries[recipe.id] = entry
+                if
+                    not best
+                    or Prices.better(entry, best)
+                    or not Prices.better(best, entry)
+                        and (worth < best.worth or (worth == best.worth and recipe.id < best.recipe.id))
+                then
+                    best = entry
                 end
             end
         end
     end
     if best then
         best.compared, best.costs = compared, costs
-        best.resales = resales
+        best.resales, best.entries = resales, entries
     end
     return best
 end
