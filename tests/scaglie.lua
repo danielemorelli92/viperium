@@ -179,7 +179,7 @@ test("competition and revision packets carry the prizes and receivers validate t
     equal(TournamentWire.unpack(bad, at), nil)
 end)
 
-test("prizes change only before the start and reach the other clients", function()
+test("prizes change until the race ends and reach the other clients", function()
     local world = World.new()
     local owner, player = world:player("Owner", 1), world:player("Player", 6)
     local a, b = world:connect(owner), world:connect(player)
@@ -197,8 +197,13 @@ test("prizes change only before the start and reach the other clients", function
     equal(b.competitions:get(key).event.prizes[1], 40)
     setTime(world, a, rec.event.start + 5)
     changes.prizes = { 80, 20, 10 }
+    equal(a.competitions:edit(rec, changes), "competitionEdited")
+    world:step(10)
+    equal(b.competitions:get(key).event.prizes[1], 80)
+    setTime(world, a, Model.finish(rec.event) + 1)
+    changes.prizes = { 1, 0, 0 }
     equal(a.competitions:edit(rec, changes), "competitionEditLocked")
-    equal(rec.event.prizes[1], 40)
+    equal(rec.event.prizes[1], 80)
 end)
 
 test("Scaglie are credited only at the seal, ties share a place and a team splits nothing", function()

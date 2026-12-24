@@ -2,6 +2,12 @@
 
 ## 3.6.1
 
+- Eventi: the administrator and the ranks with "Gestione eventi altrui e moderazione" (from Capitano up, unless changed in Amministrazione) can edit, end and delete any competition, tournament or calendar event, also in progress and also made by others. The organizer can do the same with their own.
+- "Cancella" makes an event disappear for the whole guild, after a confirmation. Who is offline loses it at the next login. Deleting a finished race or tournament also withdraws its Scaglie; only the administrator and the high ranks can do that. Deleting a tournament keeps its races.
+- "Termina ora" ends a race within two minutes and keeps the results; for a calendar event it closes it at once. A race in progress can change title, description, prizes and duration.
+- Eventi › Tornei: "Modifica" changes name, dates and prizes. "Concludi torneo" works before the last day and says which stages stay out.
+- Eventi › Tornei: the buttons no longer cover the cup in the band.
+- Members on an earlier version see deleted races and calendar events as cancelled, and keep seeing deleted tournaments until they update.
 - Avventure › Gruppi, quests of a dungeon search: the choice shows only the quests of that dungeon. First the ones in your journal, already ticked, with what is left to do; then the ones still to pick up, with who gives them. Other quests of the journal appear when you search them by name. One list that scrolls, with check boxes, instead of pages.
 - "Aiuto per quest" uses the same list: group quests first, then the journal by zone, from the zone you are in.
 - Impostazioni › Diagnostica has the new tab Prove, for the administrator only: 19 notices and 4 page states to see in the game on an invented guild, such as a dungeon for your level, a new announcement, a whole race in 40 seconds, or every page full or empty. Nothing is sent or saved.

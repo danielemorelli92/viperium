@@ -43,6 +43,13 @@ function GuildPolicy:displayCan(capability)
         and Permissions.can(core.roster, self.record, core.identity.guid, capability, preview)
 end
 
+--- The same for the events of the whole guild (Permissions.moderates).
+function GuildPolicy:displayModerates()
+    local core = self.core
+    local preview = addon.DebugRole and addon.DebugRole.get(core)
+    return core:verified() and Permissions.moderates(core.roster, self.record, core.identity.guid, preview)
+end
+
 -- Only the administrator sends its own record.
 function GuildPolicy:authoredPolicy()
     local record, me = self.record, self.core.identity.guid

@@ -216,6 +216,7 @@ CompetitionModel.lua
 TournamentModel.lua
 TournamentWire.lua
 CompetitionWire.lua
+Removals.lua
 Tournaments.lua
 Competitions.lua
 CompetitionEvidence.lua

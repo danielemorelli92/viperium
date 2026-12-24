@@ -65,7 +65,7 @@ end
 
 -- A header may end with the optional Scaglie prizes of the first places and
 -- "P" when stages give points by place.
-function Codec.header(row)
+function Codec.headerBody(row)
     local parts = {
         "T",
         row.owner,
@@ -81,12 +81,16 @@ function Codec.header(row)
     if row.placement then
         parts[#parts + 1] = "P"
     end
-    return Record.frames(table.concat(parts, "|"), addon.CompetitionWire.maxParts)
+    return table.concat(parts, "|")
+end
+
+function Codec.header(row)
+    return Record.frames(Codec.headerBody(row), addon.CompetitionWire.maxParts)
 end
 
 -- A stage that counts double or holds team places ends with one more field:
 -- "1" or "2", then the places.
-function Codec.stage(row)
+function Codec.stageBody(row)
     local parts = {
         "U",
         row.owner,
@@ -104,7 +108,11 @@ function Codec.stage(row)
         parts[#parts + 1] = (row.double and "2" or "1")
             .. (row.places and packPlaces(row.places, row.scores) or "")
     end
-    return Record.frames(table.concat(parts, "|"), addon.CompetitionWire.maxParts)
+    return table.concat(parts, "|")
+end
+
+function Codec.stage(row)
+    return Record.frames(Codec.stageBody(row), addon.CompetitionWire.maxParts)
 end
 
 function Codec.archive(row)

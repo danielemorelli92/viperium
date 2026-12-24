@@ -38,6 +38,8 @@ Model.scoring = { best = 1, average = 2, sum = 3 }
 -- After the time a race with a number of battlegrounds still takes results
 -- for this long, so a forgotten one does not stay open.
 Model.overtime = 86400
+-- Only a race ended early (Competitions.endNow) may be shorter.
+Model.minimumDuration = 5
 Model.maximumPlayers = 64
 -- Results of one race. Clients before 3.5 stop at 512; catches are added up
 -- before they are sent (Competitions.addCatch), so races stay well below it.
@@ -61,7 +63,7 @@ function Model.valid(row, now)
         or not int(row.kind, 1, #Model.kinds)
         or not int(row.created, 1, now + 120)
         or not int(row.start, row.created, row.created + Model.horizon)
-        or not int(row.duration, 5, 1440)
+        or not int(row.duration, row.revision and 1 or Model.minimumDuration, 1440)
         or row.start + row.duration * 60 < now - Model.retention
         or not int(row.zone, 1, maximum)
         or (row.kind == Model.battleground and not Model.battlegroundZone(row.zone))
@@ -169,6 +171,18 @@ local function enrolment(event, row)
     return event.teams ~= row.teams or event.minimum ~= row.minimum or event.maximum ~= row.maximum
 end
 
+-- What a race in progress cannot change: it would alter the points already
+-- made or leave out somebody who plays.
+function Model.locked(event, row)
+    return enrolment(event, row)
+        or event.start ~= row.start
+        or event.zone ~= row.zone
+        or event.hidden ~= row.hidden
+        or (event.creatureDrops == true) ~= (row.creatureDrops == true)
+        or not sameSeries(event, row)
+        or not sameRules(event.rules, row.rules)
+end
+
 -- A change that would invalidate scores, enrolment plans or reminders: the
 -- interval, the zone, the scoring rules, the creature drop option, the
 -- visibility of the standings, the number of battlegrounds and their scoring,
@@ -206,24 +220,34 @@ function Model.changed(event, row)
 end
 
 -- Whether a revision edited at `edited` may replace the stored event. Before
--- the start every editable field may change; from the start only the
--- description and the prize. Corrections do not depend on the rules, so only
--- scored entries freeze the event. `consecutive` is false when intermediate
--- revisions were missed, and the stored start then cannot judge the edit.
+-- the start every editable field may change. From the start the rules, the
+-- zone, the teams and the like are locked (Model.locked); the title and the
+-- texts may change, and while the race is on also its Scaglie and its
+-- duration, whose new end is never before the edit, so no result falls out.
+-- `consecutive` is false when intermediate revisions were missed: the stored
+-- event then cannot judge the edit, and only accepted scores freeze it.
 function Model.revisionAllowed(record, row, edited, consecutive)
     local event = record.event
-    if not Model.structural(event, row) and event.title == row.title then
-        return true
-    end
-    if edited >= row.start or (consecutive and edited >= event.start) then
-        return false
-    end
-    for _, entry in pairs(record.ledger) do
-        if entry.source ~= "C" then
+    if Model.locked(event, row) then
+        if consecutive and (edited >= row.start or edited >= event.start) then
             return false
         end
+        for _, entry in pairs(record.ledger) do
+            if entry.source ~= "C" then
+                return false
+            end
+        end
+        return true
     end
-    return true
+    if edited < event.start then
+        return true
+    end
+    if event.duration ~= row.duration and Model.finish(row) < edited then
+        return false
+    end
+    return not consecutive
+        or edited < Model.finish(event)
+        or (event.duration == row.duration and addon.Scaglie.same(event.prizes, row.prizes))
 end
 
 -- Whether every enrolled member keeps a valid team and, when the roster

@@ -92,6 +92,7 @@ function View.new(core, parent, heading)
     self:buildFinal()
     self:buildHistory()
     self:buildHistoryReprice()
+    self.confirm = addon.PageParts.confirm(pane)
     self.status = Theme.text(pane, "meta", colors.goldTitle)
     self.status:SetPoint("BOTTOMLEFT")
     self.status:SetPoint("BOTTOMRIGHT")
@@ -122,6 +123,7 @@ end
 function View:show(screen, message)
     self.picker:close()
     self.dates:close()
+    self.confirm:Hide()
     self.screen, self.message, self.page = screen, message, 1
     self:refresh()
 end
@@ -866,8 +868,11 @@ function View:buildDetail()
     self.duplicate = action("secondary", L.competitionDuplicate, function()
         self:openForm(self.service:get(self.key).event)
     end)
-    self.cancel = action("red", L.competitionCancel, function()
-        self:show("detail", self.service:cancel(self.service:get(self.key)))
+    self.endNow = action("secondary", L.eventEndNow, function()
+        self:askEnd()
+    end)
+    self.cancel = action("red", L.eventRemove, function()
+        self:askRemove(self.key)
     end)
     self.leave = action("red", L.competitionLeave, function()
         local record = self.service:get(self.key)
@@ -883,10 +888,68 @@ function View:buildDetail()
     self.detailActions = {
         { self.joinTeam, self.join },
         { self.manual, self.seal },
-        { self.edit, self.duplicate },
-        { self.cancel },
+        { self.edit, self.endNow },
+        { self.duplicate, self.cancel },
         { self.leave },
     }
+end
+
+function View:askEnd()
+    local record = self.service:get(self.key)
+    if record then
+        self.confirm:ask({
+            title = L.eventEndTitle:format(Widget.display(record.event.title)),
+            text = L.competitionEndHelp,
+            actions = {
+                {
+                    L.eventEndNow,
+                    "primary",
+                    function()
+                        self:show("detail", self.service:endNow(self.service:get(self.key)))
+                    end,
+                },
+            },
+        })
+    end
+end
+
+--- Deleting is for the whole guild and final, so it is asked first with what
+--- it takes away. The race may be only in the history.
+function View:askRemove(key)
+    local record = self.service:get(key)
+    local result = (self.core.guild.competitionResults or {})[key]
+    if not record and not result then
+        return
+    end
+    local text = { L.eventRemoveHelp }
+    if result or (record and record.seal) then
+        text[2] = L.competitionRemoveAwards
+    elseif record and next(record.ledger) then
+        text[2] = L.competitionRemoveScores
+    end
+    if self.service.tournaments:links(key) then
+        text[#text + 1] = L.competitionRemoveStage
+    end
+    local title = record and record.event.title or result.title
+    self.confirm:ask({
+        title = L.eventRemoveTitle:format(title and Widget.display(title) or L.competitionHistoricTitle),
+        text = table.concat(text, "\n\n"),
+        actions = {
+            {
+                L.eventRemove,
+                "red",
+                function()
+                    local screen = self.screen
+                    local status = self.service:remove(key)
+                    if status == "competitionRemoved" then
+                        self.historyEntry = nil
+                        screen = screen == "history" and screen or "board"
+                    end
+                    self:show(screen, status)
+                end,
+            },
+        },
+    })
 end
 
 -- The page of a form with its actions at the foot and the race beside it.
@@ -1328,8 +1391,12 @@ function View:buildHistory()
     self.historyRepriceAction = Theme.actionButton(frame, "secondary", L.competitionReprice, 140, function()
         self:openHistoryReprice()
     end, 28)
-    self.historyRepriceAction:SetPoint("TOPRIGHT")
     self.historyRepriceAction:Hide()
+    self.historyRemove = Theme.actionButton(frame, "red", L.eventRemove, 110, function()
+        self:askRemove(self.historyEntry.key)
+    end, 28)
+    self.historyRemove:SetPoint("TOPRIGHT")
+    self.historyRemove:Hide()
     -- The band of one race; the list of races has the guild points instead.
     local hero = PageParts.band(frame, self.core, 64)
     hero:SetPoint("TOPLEFT", 0, -34)
@@ -1544,6 +1611,9 @@ function View:refreshHistory()
     local entry = self.historyEntry
     self.historyRefresh:SetShown(entry == nil)
     self.historyRepriceAction:SetShown(entry ~= nil and self.service:pointRepriceOptions(entry.key) ~= nil)
+    local removable = entry ~= nil and self.service.removals:canRemove("C", entry.key)
+    self.historyRemove:SetShown(removable)
+    self.historyRepriceAction:SetPoint("TOPRIGHT", removable and -118 or 0, 0)
     local width = self:size()
     self.historyPanel:SetPoint("TOPLEFT", 0, -34 - 64 - sizes.gap)
     for _, control in ipairs(entry and self.historyList or self.historyDetails) do
@@ -1644,14 +1714,14 @@ function View:member(guid)
     return Widget.display(member and member.target or L.none)
 end
 
--- The organizer seals after the end; the addon administrator may seal a
--- public competition the organizer left unsealed (owner, 2026-12-21). Only
+-- The organizer seals after the end; who manages the events of the guild may
+-- seal a public competition left unsealed (owner, 2026-12-24). Only
 -- the organizer holds a hidden ledger before the seal.
 function View:sealable(record, at)
     local me, event = self.core.character, record.event
     return event.owner == me
         or (
-            self.service:administrator(me)
+            self.core.policy:displayModerates()
             and not event.hidden
             and at >= Model.finish(event) + Model.reconciliation
         )
@@ -1812,7 +1882,7 @@ function View:refreshRules(battleground, locked, height)
     local drops = self.kind == 2 and loot
     self.creatureDropsControl:SetShown(drops)
     self.creatureDropsControl:SetText(self.creatureDrops and L.competitionDropsOn or L.competitionDropsOff)
-    local listed = not battleground
+    local listed = not battleground or locked
     local top = (loot and 38 or 0) + (drops and 38 or 0)
     local footer = self.formFooter or 42
     local room = math.floor((height - top - footer) / 30)
@@ -1848,10 +1918,11 @@ end
 function View:refreshForm()
     local record = self.editing and self.service:get(self.editing)
     local at = self.core.platform:serverTime()
-    -- The kind is fixed once published; from the start only the description
-    -- and the prize stay editable.
+    -- The kind is fixed once published; from the start also what makes the
+    -- points (Model.locked), and once the time is over the end and the Scaglie.
     local fixed = record ~= nil
     local locked = fixed and at ~= nil and at >= record.event.start
+    local over = locked and at >= Model.finish(record.event)
     local battleground = self.kind == Model.battleground
     Theme.setText(self.formMain.title, fixed and L.competitionEdit or L.competitionNew)
     Theme.setTrail(self.formBack, fixed and Widget.display(record.event.title) or L.competitionNew)
@@ -1927,11 +1998,10 @@ function View:refreshForm()
         y = y - 18 - Theme.layoutChoices(self.kindControl, inner) - 14
     end
     local open = not locked
-    heading("race", open)
-    if show(self.formFields.title, open) then
-        place(self.formFields.title, 0, y, inner)
-        y = y - 60
-    end
+    heading("race", true)
+    show(self.formFields.title, true)
+    place(self.formFields.title, 0, y, inner)
+    y = y - 60
     self.zoneCaption:SetShown(open)
     show(self.battlegroundControl, open and battleground)
     show(self.zoneChoice, open and not battleground)
@@ -1958,10 +2028,14 @@ function View:refreshForm()
             end
         end
     end
-    heading("time", open)
+    heading("time", not over)
     self.startCaption:SetShown(open)
     show(self.start.frame, open)
-    show(self.formFields.duration, open)
+    show(self.formFields.duration, not over)
+    if locked and not over then
+        place(self.formFields.duration, 0, y, 90)
+        y = y - 62
+    end
     if open then
         pin(self.startCaption, 0, y)
         pin(self.start.frame, 0, y - 18)
@@ -2029,11 +2103,10 @@ function View:refreshForm()
         place(self.formFields.maximum, x + levels[1], y, 60)
         y = y - 62 - (self.hidden and not under and 10 or 0)
     end
-    -- Scaglie prizes are fixed at the start.
     heading("prizes", true)
-    self.prizesCaption:SetShown(open)
-    self.prizeInputs:SetShown(open)
-    if open then
+    self.prizesCaption:SetShown(not over)
+    self.prizeInputs:SetShown(not over)
+    if not over then
         pin(self.prizesCaption, 0, y)
         pin(self.prizeInputs, 0, y - 18)
         y = y - 32 - self.prizeInputs:arrange(inner)
@@ -2052,15 +2125,14 @@ end
 function View:layoutActions(width, packed)
     local rows = {}
     for _, pair in ipairs(self.detailActions) do
-        local last = rows[#rows]
-        local visible = packed and last and #last == 1 and table.remove(rows) or {}
+        local fresh = not packed
         for _, control in ipairs(pair) do
             if control:IsShown() then
-                visible[#visible + 1] = control
+                if fresh or #rows == 0 or #rows[#rows] == 2 then
+                    rows[#rows + 1], fresh = {}, false
+                end
+                table.insert(rows[#rows], control)
             end
-        end
-        if #visible > 0 then
-            rows[#rows + 1] = visible
         end
     end
     local y = 0
@@ -2267,8 +2339,9 @@ function View:refreshDetail(record, at)
     self.duplicate:SetShown(self.service:canCreate(true) == true)
     self.leave:SetShown(joined ~= nil and active and at < Model.limit(row))
     self.leave:SetText(self.confirmLeave == self.key and L.competitionLeaveConfirm or L.competitionLeave)
-    self.edit:SetShown(self.service:canEdit(record) == true)
-    self.cancel:SetShown(active and self.service:canRecord(record, true) and at <= Model.limit(row))
+    self.edit:SetShown(self.service:canEdit(record, true) == true)
+    self.endNow:SetShown(self.service:canEndNow(record, at, true) == true)
+    self.cancel:SetShown(self.service.removals:canRemove("C", self.key))
     self.manual:SetShown(active and self.service:canRecord(record, true))
     local ended = active and at >= Model.finish(row) and self:sealable(record, at)
     self.seal:SetShown(ended)

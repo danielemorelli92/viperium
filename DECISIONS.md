@@ -898,3 +898,16 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - A rehearsal never sends and never saves. It uses an invented guild and not the real members, so nobody can take a score or a request for a true one.
 - It follows the player's notice options. A notice that the options turn off does not appear, and the strip says so.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Editing, ending and deleting events (owner request, 2026-12-24)
+
+- Owner: a tournament could not be deleted, and the administrator and the high ranks must be able to edit, end or delete any event, also one in progress and also one made by others. Supersedes "only the organizer edits" and the administrator-only close of an abandoned race.
+- **Who.** `Permissions.moderates`: the ranks with "Gestione eventi altrui e moderazione" (`moderatePublic`, by default rank value 3 and up, editable in Amministrazione) and the addon administrator whatever the rank. The organizer manages their own events. Once a race is sealed or a tournament closed, only the high ranks and the administrator can delete it. Every receiver checks the same rule on the verified sender.
+- **Deleting is not cancelling.** `Removals` keeps a tombstone per event (kind, owner, id, time, author) in the guild partition, 512 at most. A tombstone refuses any later copy of the event, whoever sends it. Packet `W` on the competitions prefix, 40 events at most. Whoever is entitled and online hands the deletions to a client that logs in, and answers a stale copy of a deleted event with its deletion; both are throttled.
+- **Consequences.** Deleting a finished race or tournament withdraws its Scaglie, points and win. A deleted race leaves the open tournaments that hold it; closed standings never change. Deleting a tournament leaves its races.
+- **A race under way** keeps what makes its points: kind, zone, rules, teams, levels, start, visibility, number of battlegrounds. Title, description, prizes and duration can change until the time is over, then only the words. "Termina ora" shortens the duration to within two minutes and keeps the results; the race is then closed as usual.
+- **An open tournament** can change title, prizes and dates, as long as every stage stays inside them. "Concludi" before the end leaves out the stages without a confirmed result and names them. Two edits at the same time converge on every client: closed wins, then the higher revision, then the text order.
+- **Calendar.** "Cancella" asks whether to mark the event as cancelled or to make it disappear, for one date or for the rest of the series. "Termina ora" cuts the duration to now.
+- **Earlier versions** get a cancellation for races and calendar events. They do not know tournament deletions or the edits of a tournament by others, and keep showing the old state until they update.
+- The banner of a tournament keeps one action at most; more go in a row under it, or beside the back link in a low window, so the cup is never covered.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
