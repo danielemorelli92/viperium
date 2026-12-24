@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- App for PC: it starts with the PC unless you turn that off, also after you install the app again.
+- App for PC: the bottom of the window always shows when the app started and when it last looked for its own new version, with the result.
+
 ## 3.5.3
 
 - App for PC: it looks for new versions of the addon and of the app every 15 minutes and whenever you open its window. Before, it waited six hours after each check, and "Controlla ora" did not look for the app.

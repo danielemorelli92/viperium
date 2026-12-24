@@ -161,3 +161,20 @@ mod vault {
         Err("Le credenziali si salvano solo su Windows".into())
     }
 }
+
+/// Whether Windows has the app among the programs that start with the PC, also
+/// when the user turned it off there: that choice is left alone.
+pub fn starts_with_windows(name: &str) -> bool {
+    #[cfg(windows)]
+    {
+        winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+            .open_subkey(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run")
+            .and_then(|key| key.get_value::<String, _>(name))
+            .is_ok()
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = name;
+        true
+    }
+}

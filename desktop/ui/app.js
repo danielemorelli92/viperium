@@ -47,6 +47,10 @@ function list(place, lines) {
   place.replaceChildren(...lines.map((line) => Object.assign(document.createElement("li"), { textContent: line })));
 }
 
+function when(seconds) {
+  return new Date(seconds * 1000).toLocaleString("it", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
 // A field being edited keeps what the user is writing.
 function set(input, value) {
   if (input === document.activeElement && input.type !== "checkbox") return;
@@ -73,8 +77,11 @@ function render(next) {
   $("#app-update").hidden = !page.update;
   fill("app-new", page.update?.version);
   list($("#app-update ul"), page.update?.notes ?? []);
-  $("#problem").hidden = !page.problem;
-  $("#problem").textContent = page.problem ?? "";
+  const { check, missed } = page;
+  $("#problem").hidden = !missed && !check?.error;
+  $("#problem").textContent = missed ?? (check?.error ? `Ricerca non riuscita, riprovo tra poco. Dettaglio: ${check.error}` : "");
+  fill("since", when(page.since));
+  fill("check", check ? `${when(check.at)}, ${check.error ? "non riuscita" : page.update ? `c'è la ${page.update.version}` : "è aggiornata"}` : "non ancora");
   $("#server").hidden = view.server_known;
 
   fill("state", view.playing ? "World of Warcraft è aperto" : "World of Warcraft è chiuso");
@@ -119,7 +126,7 @@ $("#install").addEventListener("click", async (event) => {
   if (await act({ do: "install", autostart }, event.target)) $("#bubble").hidden = false;
 });
 $("#understood").addEventListener("click", () => { $("#bubble").hidden = true; });
-$("#check").addEventListener("click", (event) => act({ do: "install", autostart: page.autostart }, event.target));
+$("#check").addEventListener("click", (event) => act({ do: "install" }, event.target));
 $("#update-app").addEventListener("click", (event) => act({ do: "update_app" }, event.target));
 $("#autostart").addEventListener("change", (event) => act({ do: "autostart", on: event.target.checked }));
 $("#uninstall").addEventListener("click", async (event) => {

@@ -69,6 +69,9 @@ pub struct Settings {
     /// Minutes between the notice and the event.
     pub lead: u64,
     pub only_mine: bool,
+    /// Whether the app starts with the PC. Kept here too because installing the
+    /// app again removes what Windows knows of it.
+    pub autostart: bool,
 }
 
 impl Default for Settings {
@@ -81,6 +84,7 @@ impl Default for Settings {
             server: String::new(),
             lead: 30,
             only_mine: true,
+            autostart: true,
         }
     }
 }
@@ -176,6 +180,7 @@ pub enum Command {
     Toggle { feature: String, on: bool },
     Options { server: String, lead: u64, only_mine: bool, trials: bool },
     SetSecret { name: Secret, value: String },
+    Autostart(bool),
 }
 
 struct Slot {
@@ -411,6 +416,10 @@ impl Engine {
                 let index = self.slot(features::updates::NAME)?;
                 self.slots[index].due = 0;
                 Ok(())
+            }
+            Command::Autostart(on) => {
+                self.settings.autostart = on;
+                self.save_settings()
             }
             Command::Uninstall { data } => self.uninstall(data),
             Command::Toggle { feature, on } => {

@@ -332,3 +332,14 @@ fn looks_for_new_versions_often_and_when_the_window_opens() {
     bench.later(15 * 60);
     assert!(!bench.requests().is_empty());
 }
+
+#[test]
+fn starting_with_the_pc_is_on_until_the_user_turns_it_off() {
+    let mut bench = started();
+    assert!(bench.engine.view().settings.autostart);
+    bench.engine.command(Command::Autostart(false)).unwrap();
+    bench.engine.command(Command::Install).unwrap();
+    let saved = fs::read_to_string(bench.root.path().join("app/impostazioni.json")).unwrap();
+    assert!(!serde_json::from_str::<Settings>(&saved).unwrap().autostart);
+    assert!(serde_json::from_str::<Settings>(r#"{"started":true}"#).unwrap().autostart, "settings of older versions");
+}

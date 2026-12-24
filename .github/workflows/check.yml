@@ -47,6 +47,9 @@ jobs:
       - name: Build the installer of the desktop app
         working-directory: desktop/app
         run: npx --yes "@tauri-apps/cli@2.13.1" build --ci -- --locked
+      - name: Start the app
+        shell: pwsh
+        run: ./desktop/tests/start.ps1 desktop/target/release/viperium-desktop.exe
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Viperium-app-review

@@ -9,7 +9,7 @@ use std::future::Future;
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, RecvTimeoutError, Sender};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
@@ -38,8 +38,8 @@ struct Shared {
     requests: Mutex<Sender<Request>>,
     view: Mutex<Option<View>>,
     update: Mutex<Option<Update>>,
-    /// Why the app could not look for its new version.
-    problem: Mutex<Option<String>>,
+    since: u64,
+    check: Mutex<Option<Check>>,
     /// The last accepted version was not installed.
     missed: Option<String>,
     folder: PathBuf,
@@ -54,7 +54,24 @@ struct Page {
     autostart: bool,
     /// A newer version of the app that waits for the user's consent.
     update: Option<NewVersion>,
-    problem: Option<String>,
+    /// The last accepted version was not installed.
+    missed: Option<String>,
+    /// When the app started, in seconds.
+    since: u64,
+    check: Option<Check>,
+}
+
+/// The last time the app looked for its own new version, always shown so that a
+/// picture of the window tells what happened.
+#[derive(Clone, Serialize)]
+struct Check {
+    at: u64,
+    /// Why it failed.
+    error: Option<String>,
+}
+
+fn now() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_secs())
 }
 
 #[derive(Clone, Serialize)]
@@ -66,7 +83,7 @@ struct NewVersion {
 #[derive(Deserialize)]
 #[serde(tag = "do", rename_all = "snake_case")]
 enum Action {
-    Install { autostart: bool },
+    Install { autostart: Option<bool> },
     Uninstall { data: bool, app: bool },
     Toggle { feature: String, on: bool },
     Options { server: String, lead: u64, only_mine: bool, trials: bool },
@@ -84,12 +101,14 @@ fn page(app: &AppHandle) -> Page {
         notes: update.body.iter().flat_map(|body| body.lines()).map(|line| line.trim_start_matches("- ").into()).collect(),
     });
     let view = shared.view.lock().unwrap().clone();
-    let problem = shared.missed.clone().or_else(|| shared.problem.lock().unwrap().clone());
+    let check = shared.check.lock().unwrap().clone();
     Page {
         app: env!("CARGO_PKG_VERSION"),
         view,
         update,
-        problem,
+        missed: shared.missed.clone(),
+        since: shared.since,
+        check,
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
     }
 }
@@ -120,7 +139,10 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
     match action {
         Action::Install { autostart: on } => {
             ask(&shared, Command::Install)?;
-            autostart(&app, on)?;
+            if let Some(on) = on {
+                autostart(&app, on)?;
+                ask(&shared, Command::Autostart(on))?;
+            }
         }
         Action::Uninstall { data, app: whole } => {
             ask(&shared, Command::Uninstall { data })?;
@@ -134,7 +156,10 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
         }
         Action::Webhook { value } => ask(&shared, Command::SetSecret { name: Secret::Webhook, value })?,
         Action::Bot { value } => ask(&shared, Command::SetSecret { name: Secret::Bot, value })?,
-        Action::Autostart { on } => autostart(&app, on)?,
+        Action::Autostart { on } => {
+            autostart(&app, on)?;
+            ask(&shared, Command::Autostart(on))?;
+        }
         Action::UpdateApp => renew(&app, &shared)?,
         Action::ChooseFolder => {
             let folder = app.dialog().file().set_title("Scegli la cartella di World of Warcraft").blocking_pick_folder();
@@ -161,15 +186,15 @@ fn leave(app: &AppHandle, shared: &Shared) -> Result<()> {
 }
 
 fn show(app: &AppHandle) {
+    // Who opens the window sees at once whether something new is out.
+    let (answer, _) = channel();
+    let _ = app.state::<Shared>().requests.lock().unwrap().send(Request { command: Command::Refresh, answer });
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
         return;
     }
-    // Who opens the window sees at once whether something new is out.
-    let (answer, _) = channel();
-    let _ = app.state::<Shared>().requests.lock().unwrap().send(Request { command: Command::Refresh, answer });
     // The window is made only when it is wanted: hidden, the app stays light.
     let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
         .title("Viperium")
@@ -220,6 +245,10 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>) -> Result<
             let _ = app.emit("page", page(&app));
         }
     };
+    let settings = engine.view().settings;
+    if settings.started && settings.autostart && !system::starts_with_windows(&app.package_info().name) {
+        let _ = app.autolaunch().enable();
+    }
     engine.locate();
     publish(&engine);
     loop {
@@ -233,9 +262,8 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>) -> Result<
                 engine.tick();
                 publish(&engine);
                 if let Some(manifest) = engine.take_app_manifest() {
-                    let failed = look_for_update(&app, &manifest).is_err();
-                    *shared.problem.lock().unwrap() =
-                        failed.then(|| "Non riesco a cercare nuove versioni dell'app: riprovo tra poco".into());
+                    let error = look_for_update(&app, &manifest).err().map(|e| e.to_string().chars().take(160).collect());
+                    *shared.check.lock().unwrap() = Some(Check { at: now(), error });
                     let _ = app.emit("page", page(&app));
                 }
             }
@@ -309,7 +337,7 @@ fn main() {
                 .as_deref()
                 .filter(|version| !version.is_empty() && *version != env!("CARGO_PKG_VERSION"))
                 .map(|version| format!("La versione {version} dell'app non si è installata: riprova con Aggiorna ora"));
-            app.manage(Shared { missed, requests: Mutex::new(sender), view: Mutex::new(None), update: Mutex::new(None), problem: Mutex::new(None), folder: folder.clone() });
+            app.manage(Shared { missed, requests: Mutex::new(sender), view: Mutex::new(None), update: Mutex::new(None), since: now(), check: Mutex::new(None), folder: folder.clone() });
 
             let open = MenuItem::with_id(app, "open", "Apri Viperium", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Esci", true, None::<&str>)?;
