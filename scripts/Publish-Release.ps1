@@ -7,6 +7,12 @@ Set-Location (Join-Path $PSScriptRoot '..')
 foreach ($name in 'VIPERIUM_GUILD_HASH', 'TAURI_SIGNING_PRIVATE_KEY', 'VIPERIUM_UPDATE_PUBKEY', 'VIPERIUM_DISCORD_SERVER', 'VIPERIUM_NOTES') {
     if (-not [Environment]::GetEnvironmentVariable($name)) { throw "Missing $name (see RELEASE.md)" }
 }
+if ($env:VIPERIUM_DISCORD_SERVER -notmatch '^\d{17,20}$') { throw 'VIPERIUM_DISCORD_SERVER is not a server ID of 17-20 digits' }
+# Only the status is printed: the reply names the server and its members.
+$widget = "https://discord.com/api/v10/guilds/$env:VIPERIUM_DISCORD_SERVER/widget.json"
+$status = (Invoke-WebRequest $widget -UserAgent 'DiscordBot (https://github.com, 1)' -SkipHttpErrorCheck).StatusCode
+if ($status -ne 200) { throw "The Discord widget answers $status (403: widget off, 404: wrong server ID)" }
+Write-Output 'The Discord widget answers'
 if ($env:VIPERIUM_MODE -ne 'production') { throw 'Only a production build can be published' }
 
 $output = Join-Path $PWD 'dist'
