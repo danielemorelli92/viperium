@@ -3,7 +3,8 @@ local _, addon = ...
 -- What can be fished, zone by zone (uiMapID). Only item IDs and published
 -- percentages, compiled by hand; the sources are listed in REFERENCES.md.
 --   forever  share of the zone's recorded catches on Forever, `catches` of them
---            when the source tells how many
+--            when the source tells how many; `limited` when it only says that
+--            they are few
 --   waters   Classic loot of each kind of water, still to be confirmed on Forever
 --   pools    fish that schools add, without a published percentage
 --   others   fish known to be caught there, without a published percentage
@@ -145,10 +146,19 @@ Data.zones = {
         junk = { 6297, 118, 858, 2455, 3385 },
     },
     -- Western Plaguelands
-    [1422] = { skill = 300, waters = { waters.redgill }, rare = { "redgill", 13881 } },
+    [1422] = {
+        skill = 300,
+        forever = { { 13758, 46 }, { 13760, 18 }, { 6358, 11 }, { 8365, 9 }, { 13759, 8 }, { 13757, 4 } },
+        waters = { waters.redgill }, rare = { "redgill", 13881 },
+    },
     -- Eastern Plaguelands
     [1423] = {
-        skill = 425, forever = { { 13889, 37 }, { 13890, 16 } }, waters = { waters.salmon },
+        skill = 425,
+        forever = {
+            { 13889, 21 }, { 8365, 14 }, { 6358, 13 }, { 13760, 10 },
+            { 13890, 7 }, { 13759, 7 }, { 13757, 7 }, { 13758, 3 },
+        },
+        waters = { waters.salmon },
         rare = { "salmon", 13891, 6647 },
     },
     -- Hillsbrad Foothills
@@ -160,7 +170,12 @@ Data.zones = {
     },
     -- The Hinterlands
     [1425] = {
-        skill = 300, waters = { waters.redgill }, others = { 4603, 6362, 6359 },
+        skill = 300,
+        forever = {
+            { 4603, 29 }, { 13758, 13 }, { 13755, 8 }, { 6359, 7 }, { 6362, 7 }, { 13754, 6 },
+            { 13422, 6 }, { 13760, 5 }, { 8365, 3 }, { 13759, 3 }, { 6358, 3 }, { 13757, 1 },
+        },
+        waters = { waters.redgill },
         rare = { "redgill", "yellowtail", 13881 },
     },
     -- Dun Morogh
@@ -169,7 +184,11 @@ Data.zones = {
         rare = { "snapper", 6643 }, junk = potions,
     },
     -- Burning Steppes
-    [1428] = { skill = 425, waters = { waters.salmon } },
+    [1428] = {
+        skill = 425, limited = true,
+        forever = { { 13889, 35 }, { 13757, 21 }, { 13760, 18 }, { 13759, 12 }, { 13890, 6 }, { 13758, 5 } },
+        waters = { waters.salmon },
+    },
     -- Elwynn Forest
     [1429] = {
         skill = 25, catches = 8014, forever = { { 6291, 61 }, { 6289, 37 } },
@@ -177,7 +196,8 @@ Data.zones = {
     },
     -- Deadwind Pass
     [1430] = {
-        skill = 425, forever = { { 13889, 40 }, { 13890, 17 } }, waters = { { "inland", { 13757, 7 } } },
+        skill = 425,
+        forever = { { 13889, 35 }, { 13760, 17 }, { 13890, 12 }, { 13759, 11 }, { 13757, 11 }, { 13758, 5 } },
         rare = { "salmon", 13891, 6647 },
     },
     -- Duskwood
@@ -285,9 +305,17 @@ Data.zones = {
         rare = { "redgill", "yellowtail", "lobster", "mightfish", 6647, 13881, 21228, 7080, 7079, 7070 },
     },
     -- Felwood
-    [1448] = { skill = 300, waters = { waters.redgill }, rare = { "redgill", 6647, 13881 } },
+    [1448] = {
+        skill = 300,
+        forever = { { 13758, 44 }, { 13760, 14 }, { 13759, 10 }, { 6358, 9 }, { 8365, 9 }, { 13757, 2 } },
+        waters = { waters.redgill }, rare = { "redgill", 6647, 13881 },
+    },
     -- Un'Goro Crater
-    [1449] = { skill = 300, waters = { waters.redgill }, rare = { "redgill" }, junk = { 6297, 3857 } },
+    [1449] = {
+        skill = 300,
+        forever = { { 13758, 32 }, { 13760, 10 }, { 13759, 9 }, { 8365, 7 }, { 6358, 6 }, { 13757, 2 } },
+        waters = { waters.redgill }, rare = { "redgill" }, junk = { 6297, 3857 },
+    },
     -- Moonglade
     [1450] = {
         skill = 300, catches = 150,
@@ -295,10 +323,16 @@ Data.zones = {
         waters = { waters.redgill }, rare = { "redgill", 6647, 13881 },
     },
     -- Silithus
-    [1451] = { skill = 425, waters = { waters.salmon } },
+    [1451] = {
+        skill = 425,
+        forever = { { 13889, 37 }, { 13760, 22 }, { 13757, 13 }, { 13890, 11 }, { 13759, 6 }, { 13758, 4 } },
+        waters = { waters.salmon },
+    },
     -- Winterspring
     [1452] = {
-        skill = 425, forever = { { 13889, 39 }, { 13890, 17 } }, waters = { waters.salmon },
+        skill = 425,
+        forever = { { 13889, 31 }, { 13890, 12 }, { 13759, 11 }, { 13760, 9 }, { 13757, 6 }, { 13758, 4 } },
+        waters = { waters.salmon },
         rare = { "salmon", 6647, 13891 },
     },
     -- Stormwind City
@@ -332,9 +366,9 @@ Data.zones = {
         waters = { waters.undercity }, rare = { "catfish", 6645, 8350 },
         junk = { 6301, 118, 858, 2455, 3385 },
     },
-    -- Mount Hyjal: the published shares add up to more than the catches.
+    -- Mount Hyjal
     [2482] = {
-        others = { 13889, 13760, 13890, 13759, 13757 },
+        forever = { { 13889, 35 }, { 13760, 15 }, { 13890, 13 }, { 13759, 12 }, { 13757, 10 }, { 13758, 5 }, { 6359, 1 } },
         rare = { "salmon", 7070, 7079, 7080, 21228, 6643, 6645, 6647, 8366, 13881, 13891, 21162, 21164 },
     },
     -- Zephras Isle
