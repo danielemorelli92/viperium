@@ -1509,6 +1509,23 @@ test("Serpent Gloves are a downgrade from Glyphed Mitts for a level-48 Feral Dru
     equal(addon.ComparisonPresentation.percent(cat):sub(1, 1), "-")
 end)
 
+test("the total of the worn gear follows the rating conversions", function()
+    local context = assert(
+        Upgrade.context(
+            { classID = 8, level = 48 },
+            { combat = { role = "DAMAGER", primary = 4 }, talents = { values = {} } },
+            4
+        )
+    )
+    local worn = { HeadSlot = gear(1, "INVTYPE_HEAD", { spellPower = 10, crit = 14 }) }
+    local first = Upgrade.equippedScore(worn, context)
+    equal(Upgrade.equippedScore(worn, context), first)
+    context.ratingFactors = { crit = 0.5 }
+    local fresh = { HeadSlot = worn.HeadSlot }
+    equal(Upgrade.equippedScore(worn, context), Upgrade.equippedScore(fresh, context))
+    assert(Upgrade.equippedScore(worn, context) ~= first)
+end)
+
 test("role sanity: casters, healers, tanks and hunters prefer their own stats", function()
     local function context(classID, role, primary)
         return assert(

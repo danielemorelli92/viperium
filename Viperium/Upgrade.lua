@@ -898,7 +898,21 @@ end
 -- The score of everything worn under one context, the base of the gain
 -- percentage (as World of Tools' Gear+ shows it: the change of the whole
 -- character, not of the slot). Capped stats count at their plain weight.
+-- A scan compares hundreds of items against the same worn gear: the total is
+-- kept for as long as the loadout's own tables live, and made again when the
+-- rating conversions change.
+local equippedScores = setmetatable({}, { __mode = "k" })
+
 function Upgrade.equippedScore(equipment, context)
+    local kept = equippedScores[equipment]
+    if not kept then
+        kept = setmetatable({}, { __mode = "k" })
+        equippedScores[equipment] = kept
+    end
+    local known = kept[context]
+    if known and known.factors == context.ratingFactors then
+        return known.total
+    end
     local plain = setmetatable({ capState = false }, { __index = context })
     local total = 0
     for _, slot in ipairs(addon.Profile.slots) do
@@ -907,6 +921,7 @@ function Upgrade.equippedScore(equipment, context)
             total = total + score(item, slot, plain, {}, 1)
         end
     end
+    kept[context] = { factors = context.ratingFactors, total = total }
     return total
 end
 
