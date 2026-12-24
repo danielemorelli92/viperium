@@ -340,6 +340,7 @@ addon.L = {
     fishingSources = {
         mine = "Percentuali dalle tue {catches} catture qui",
         forever = "Percentuali da {catches} catture su Forever",
+        shares = "Percentuali delle catture registrate su Forever",
         few = "Percentuali incerte: solo {catches} catture su Forever",
         classic = "Percentuali di Classic, da verificare su Forever",
         none = "Percentuali non note per questa zona",

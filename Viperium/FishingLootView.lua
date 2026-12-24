@@ -460,7 +460,9 @@ end
 function View:sourceText(zone)
     local source, catches = Loot.source(self.core.settings, zone)
     local text = L.fishingSources[source]
-    if source == "forever" and catches < Loot.fewCatches then
+    if source == "forever" and not catches then
+        text = L.fishingSources.shares
+    elseif source == "forever" and catches < Loot.fewCatches then
         text = L.fishingSources.few
     end
     local data = addon.FishingData.zones[zone]

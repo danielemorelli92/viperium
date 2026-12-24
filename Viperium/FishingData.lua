@@ -3,6 +3,7 @@ local _, addon = ...
 -- What can be fished, zone by zone (uiMapID). Only item IDs and published
 -- percentages, compiled by hand; the sources are listed in REFERENCES.md.
 --   forever  share of the zone's recorded catches on Forever, `catches` of them
+--            when the source tells how many
 --   waters   Classic loot of each kind of water, still to be confirmed on Forever
 --   pools    fish that schools add, without a published percentage
 --   others   fish known to be caught there, without a published percentage
@@ -121,7 +122,8 @@ Data.zones = {
     },
     -- Alterac Mountains
     [1416] = {
-        skill = 225, waters = { waters.troutInland }, pools = { 21153, 21071 },
+        skill = 225, catches = 17690, forever = { { 21153, 39 }, { 8365, 30 } },
+        waters = { waters.troutInland }, pools = { 21153, 21071 },
         rare = { "catfish", "bigCatfish", 8366, 21164, 21150 },
     },
     -- Arathi Highlands
@@ -145,7 +147,10 @@ Data.zones = {
     -- Western Plaguelands
     [1422] = { skill = 300, waters = { waters.redgill }, rare = { "redgill", 13881 } },
     -- Eastern Plaguelands
-    [1423] = { skill = 425, waters = { waters.salmon }, rare = { "salmon", 13891, 6647 } },
+    [1423] = {
+        skill = 425, forever = { { 13889, 37 }, { 13890, 16 } }, waters = { waters.salmon },
+        rare = { "salmon", 13891, 6647 },
+    },
     -- Hillsbrad Foothills
     [1424] = {
         skill = 150, catches = 6183,
@@ -172,7 +177,7 @@ Data.zones = {
     },
     -- Deadwind Pass
     [1430] = {
-        skill = 425, waters = { { "inland", { 13757, 7 } } }, others = { 13889 },
+        skill = 425, forever = { { 13889, 40 }, { 13890, 17 } }, waters = { { "inland", { 13757, 7 } } },
         rare = { "salmon", 13891, 6647 },
     },
     -- Duskwood
@@ -292,26 +297,45 @@ Data.zones = {
     -- Silithus
     [1451] = { skill = 425, waters = { waters.salmon } },
     -- Winterspring
-    [1452] = { skill = 425, waters = { waters.salmon }, rare = { "salmon", 6647, 13891 } },
+    [1452] = {
+        skill = 425, forever = { { 13889, 39 }, { 13890, 17 } }, waters = { waters.salmon },
+        rare = { "salmon", 6647, 13891 },
+    },
     -- Stormwind City
-    [1453] = { skill = 75, waters = { waters.town }, rare = { "catfish", 6645, 8350 }, junk = potions },
+    [1453] = {
+        skill = 75, forever = { { 6289, 52 }, { 6308, 20 }, { 6291, 17 }, { 6361, 6 }, { 6303, 4 } },
+        rare = { "catfish", 6645, 8350 }, junk = potions,
+    },
     -- Orgrimmar
-    [1454] = { skill = 75, waters = { waters.town }, rare = { "catfish", 6645, 8350 }, junk = potions },
+    [1454] = {
+        skill = 75, forever = { { 6289, 60 }, { 6308, 20 }, { 6291, 17 } },
+        rare = { "catfish", 6645, 8350 }, junk = potions,
+    },
     -- Ironforge
-    [1455] = { skill = 75, waters = { waters.town }, rare = { "catfish", 6645, 8350 }, junk = potions },
+    [1455] = {
+        skill = 75, forever = { { 6289, 60 }, { 6308, 20 }, { 6291, 17 } },
+        rare = { "catfish", 6645, 8350 }, junk = potions,
+    },
     -- Thunder Bluff
-    [1456] = { skill = 75, waters = { waters.town }, rare = { "catfish", 6645, 8350 }, junk = potions },
+    [1456] = {
+        skill = 75, forever = { { 6289, 60 }, { 6308, 20 }, { 6291, 17 } },
+        rare = { "catfish", 6645, 8350 }, junk = potions,
+    },
     -- Darnassus
-    [1457] = { skill = 75, waters = { waters.town }, rare = { "catfish", 6645, 8350 }, junk = potions },
+    [1457] = {
+        skill = 75, forever = { { 6289, 58 }, { 6308, 20 }, { 6291, 17 } },
+        rare = { "catfish", 6645, 8350 }, junk = potions,
+    },
     -- Undercity
     [1458] = {
-        skill = 75, waters = { waters.undercity }, rare = { "catfish", 6645, 8350 },
+        skill = 75, forever = { { 6289, 43 }, { 6308, 20 }, { 6291, 17 }, { 6299, 15 } },
+        waters = { waters.undercity }, rare = { "catfish", 6645, 8350 },
         junk = { 6301, 118, 858, 2455, 3385 },
     },
-    -- Mount Hyjal
+    -- Mount Hyjal: the published shares add up to more than the catches.
     [2482] = {
-        others = { 13889 },
-        rare = { "salmon", 6643, 6645, 6647, 8366, 13881, 13891, 21162, 21164 },
+        others = { 13889, 13760, 13890, 13759, 13757 },
+        rare = { "salmon", 7070, 7079, 7080, 21228, 6643, 6645, 6647, 8366, 13881, 13891, 21162, 21164 },
     },
     -- Zephras Isle
     [2521] = {
@@ -319,8 +343,8 @@ Data.zones = {
     },
     -- Riverglades
     [2548] = {
-        catches = 1021,
-        forever = { { 6362, 19 }, { 6358, 16 }, { 21153, 15 }, { 13422, 10 }, { 6359, 10 }, { 8365, 8 } },
+        catches = 43970,
+        forever = { { 6362, 21 }, { 21153, 13 }, { 6358, 13 }, { 6359, 12 }, { 13422, 10 }, { 8365, 8 } },
         rare = { "bigCatfish", 6647, 8366, 21164 },
     },
 }
