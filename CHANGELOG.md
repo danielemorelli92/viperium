@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- App for PC: a package for the Microsoft Store, without the Windows warning. It replaces the app downloaded from GitHub and takes its settings. There "Chi è su Discord" starts off.
+
 ## 3.6.2
 
 - Eventi: an event deleted in the game no longer stays open on Discord. The app edits its message to "Annullato". It needs both this addon and the new app; older versions of either simply ignore the news.

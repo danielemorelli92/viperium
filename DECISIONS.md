@@ -913,3 +913,11 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Earlier versions** get a cancellation for races and calendar events. They do not know tournament deletions or the edits of a tournament by others, and keep showing the old state until they update.
 - The banner of a tournament keeps one action at most; more go in a row under it, or beside the back link in a low window, so the cup is never covered.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Microsoft Store (owner, 2026-12-24)
+
+- Owner: members must not see the SmartScreen warning, at no cost. The Store signs the package for free; the GitHub installer stays for the trials.
+- One program for both. It recognises the package at run time, so nothing is built twice. Its data folder ends in `.store`, so it can open beside the GitHub copy and offer to replace it with its settings.
+- "Chi è su Discord" starts off in the Store copy, because it shows the names of other people and the Store policies ask for consent. The owner confirmed it. Who comes from the GitHub copy keeps what was on.
+- Proposed listing: free, reachable with the direct link only, because the addon serves one guild.
+- A Mac version is only a possibility for now: not started.

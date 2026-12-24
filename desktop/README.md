@@ -19,6 +19,8 @@ What it never does: read the game's memory or screen, touch its process or traff
 
 The addon also exports `removed`, the keys of the events deleted in the game (absent before addon 3.6.2). The app edits the Discord message of each one into "Annullato"; the field is optional, so the format number does not change.
 
+In the Microsoft Store package (`store/`, `app/src/store.rs`) the same program leaves updates, autostart and removal to Windows, keeps its settings in a folder of its own, offers to replace the app from GitHub and starts with "Chi è su Discord" off.
+
 Both sides read `tests/fixtures/desktop_dati.txt`; after a change of format, regenerate it with `UPDATE_FIXTURES=1 cargo test -p viperium-desktop-core` and run the addon tests.
 
 Development: `npx @tauri-apps/cli@2.13.1 dev` in `app/`. A build without `VIPERIUM_UPDATE_PUBKEY` opens but refuses to install packages. Releases: [RELEASE.md](../RELEASE.md#desktop-app-releases).

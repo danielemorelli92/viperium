@@ -35,6 +35,17 @@ To publish, run **Viperium package** on the wanted branch with mode `production`
 - **Trial versions** are GitHub prereleases. Only who turned on "Ricevi anche le versioni di prova" gets them, except before the first stable version, when everybody does. To make one stable, edit the release and clear "Set as a pre-release".
 - **Suspending a version**: edit the title of its release to `SOSPESA: motivo`. The apps stop installing it and, within fifteen minutes, tell the addon, which shows only a notice at the next login or `/reload` until a newer version arrives. Members without the app are not reached: for them raise the minimum version with the next release. There is no return to an older version (owner, 2026-12-24).
 
+### Microsoft Store
+
+The Store copy is the same program in an MSIX package, signed by Microsoft, so Windows shows no warning. The GitHub installer stays.
+
+1. Run **Viperium package** on the wanted branch with mode `production` and `publish` = `store`. It publishes nothing: it packs the app, installs it on a Windows machine beside the last published app and again as a first installation, and keeps the artifact `Viperium-store` for 14 days.
+2. The owner uploads `Viperium-Store.msix` in Partner Center. Texts, notes for certification and the reason for `runFullTrust` are in [desktop/store/SCHEDA.md](desktop/store/SCHEDA.md); the privacy policy is [docs/PRIVACY.md](docs/PRIVACY.md).
+
+- The package version is the app version with the first number raised by one (0.2.6 becomes 1.2.6.0): the Store wants it above zero and keeps the fourth number. Every submission needs a higher app version.
+- Addon updates reach Store users from the GitHub releases as for everybody. Only a change of the app needs a new submission.
+- Keep `docs/PRIVACY.md` true when a feature changes what leaves the PC, and its address in Partner Center reachable.
+
 ## Internal 1.0 release candidate
 
 For 3.0.0 the session plan is [TESTING.md › 3.0.0 client sessions](TESTING.md#300-client-sessions) and the tester guide is [docs/TESTER.md](docs/TESTER.md). Use the configured debug artifact for the consolidated acceptance session and export only the built-in report. Keep the final native client results, coexistence with World of Tools, clean installation and upgrade checks, and publication approval as explicit release gates. Production packaging comes from the same commit and removes the debug logger, probes, rehearsal transport and test report. Run the existing Windows installer fixture and check the same candidate on all participating clients.
