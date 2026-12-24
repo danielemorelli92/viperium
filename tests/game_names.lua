@@ -184,7 +184,7 @@ test("the recommended recipe and the source of a recipe follow QuestIT", functio
         end,
     }
     local choice =
-        { guide = { id = 1, name = "Test Pants" }, best = { id = 2, name = "Smelt Test" }, cost = 9 }
+        { best = { id = 2 }, second = { recipe = { id = 1, name = "Test Pants" }, cost = 9 }, cost = 5 }
     local function texts()
         return addon.ProfessionChoice.line(prices, choice),
             addon.RecipeSources.text({ kind = "drop", name = "Test Boar" }),
@@ -193,12 +193,12 @@ test("the recommended recipe and the source of a recipe follow QuestIT", functio
     local L = addon.L
     with(questIT({}), function()
         local line, drop, vendor = texts()
-        equal(line, L.priceGuideUnknown:format("Pantaloni di Prova", "Fusione di Prova", "circa 9"))
+        assert(line:find(L.priceSecond:format("Pantaloni di Prova", "circa 9"), 1, true))
         equal(drop, L.recipeSourceDrop:format("Cinghiale di Prova"))
         equal(vendor, L.recipeSourceVendor:format("Istruttrice di Prova"))
     end)
     local line, drop, vendor = texts()
-    equal(line, L.priceGuideUnknown:format("Test Pants", "Smelt Test", "circa 9"))
+    assert(line:find(L.priceSecond:format("Test Pants", "circa 9"), 1, true))
     equal(drop, L.recipeSourceDrop:format("Test Boar"))
     equal(vendor, L.recipeSourceVendor:format("Test Trainer"))
 end)

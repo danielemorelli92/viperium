@@ -6,14 +6,14 @@ local COOKING = 185
 
 -- The one recipe the addon recommends for the next skill points. Home, the
 -- profession cards, the guide page and Guidami all ask here, so they never
--- name different recipes. The guide's recipe is the rule; a learned recipe
--- takes its place when it costs less for each point, at the prices the client
--- holds now. Materials already owned are free, so a recipe whose materials
--- were just bought keeps its place when the prices move. A recipe still to
--- learn competes too, with the price of learning it (RecipeOffers).
+-- name different recipes. The addon works it out from the character: rank,
+-- learned recipes, bags and bank, prices, income of the crafts, recipes still
+-- to learn with the price of learning them (RecipeOffers). The recipe of the
+-- online guides (`guide`) is one candidate like the others. It is followed
+-- only when nothing can be worked out, and the page then says so.
 
--- A recipe outside the guide is proposed for five points at most before
--- choosing again: its colour, and so its cost, changes with the rank.
+-- A recipe is proposed for five points at most before choosing again: its
+-- colour, and so its cost, changes with the rank.
 
 --- Count of an item in the bags; the bank is not at hand while crafting.
 function Choice.bagCount(platform, id)
@@ -75,6 +75,38 @@ local function savedRecipes(prices, skillID)
     return group and group.values or nil
 end
 
+-- Three lesser essences for a greater one and back, by using them: no
+-- profession needed. Item pages of https://db.icy-veins.com/wow-forever/items/
+-- 10939, 11174 and 16202. Shards do not combine (10978).
+local essences = { { 10938, 10939 }, { 10998, 11082 }, { 11134, 11135 }, { 11174, 11175 }, { 16202, 16203 } }
+
+-- What this character can make of its materials: the recipes of the profession,
+-- those of its other ones (Mining smelts for Blacksmithing), the essences.
+local function allMakes(prices, skillID, saved)
+    local result = {}
+    for item, make in pairs(prices.makes(skillID, saved)) do
+        result[item] = make
+    end
+    local profiles = prices.core and prices.core.profiles
+    local profile = profiles
+        and type(profiles.localProfile) == "function"
+        and profiles:localProfile(prices.core.character)
+    for _, row in ipairs(profile and profile.professions and profile.professions.values or {}) do
+        local group = row.id ~= skillID and profile.recipes and profile.recipes[row.id]
+        for item, make in pairs(group and prices.makes(row.id, group.values) or {}) do
+            if not result[item] then
+                result[item] = { quantity = make.quantity, materials = make.materials, skill = row.id }
+            end
+        end
+    end
+    for _, pair in ipairs(essences) do
+        local lesser, greater = pair[1], pair[2]
+        result[greater] = result[greater] or { quantity = 1, materials = { { lesser, 3 } }, swap = true }
+        result[lesser] = result[lesser] or { quantity = 3, materials = { { greater, 1 } }, swap = true }
+    end
+    return result
+end
+
 -- The product of a recipe, also when it is not learned: item, least yield.
 local function outputOf(platform, guide)
     if guide.item then
@@ -91,75 +123,250 @@ local function outputOf(platform, guide)
     end
 end
 
---- Compares the guide's recipe with the learned ones. `guide` = { id, name,
---- materials = { { item, quantity } }, perPoint = average crafts for a point }.
+-- Ranks for which an old reading still tells the colour of a recipe nobody
+-- documented.
+local FRESH = 5
+
+-- The recipes that still give points at this rank. The reading of the
+-- profession window made at this rank, else what the saved recipes and the
+-- ranks known for them say (second result true).
+local function reading(platform, skill, capture, saved)
+    if current(skill, capture) then
+        return capture, false
+    end
+    local offers, ids, recipes = addon.RecipeOffers, {}, {}
+    if not offers then
+        return nil
+    end
+    for id in pairs(saved or {}) do
+        ids[#ids + 1] = id
+    end
+    table.sort(ids)
+    local near = capture and math.abs(skill.rank - capture.rank) <= FRESH
+    for _, id in ipairs(ids) do
+        recipes[#recipes + 1] = offers.known(platform, skill, id, saved[id], near and captured(capture, id))
+    end
+    return { rank = skill.rank, maximum = skill.maximum, recipes = recipes }, true
+end
+
+-- The dearer recipe closest to the chosen one: { recipe, cost }.
+local function second(best, chosen, guide, rival)
+    local result
+    for id, entry in pairs(best.entries) do
+        if
+            id ~= chosen.id
+            and (
+                not result
+                or addon.AuctionPrices.better(entry, result)
+                or not addon.AuctionPrices.better(result, entry) and id < result.recipe.id
+            )
+        then
+            result = entry
+        end
+    end
+    if not result and rival and guide.id ~= chosen.id then
+        result = { recipe = guide, cost = rival.cost }
+    end
+    return result and { recipe = result.recipe, cost = result.cost }
+end
+
+-- The steps from here to `limit`: { { recipe, from, to, crafts, materials } }.
+-- Every few points the same comparison runs again, with the colours of that
+-- rank, the recipes learnable by then and what the crafts before have used and
+-- made. A recipe learned on the way is paid once. A step also ends where its
+-- recipe turns green, as from there the crafts are many and the choice is worth
+-- another look. The steps end where the ranks of the recipes are unknown, and
+-- after the first points without the learned recipes (`saved`): nobody knows
+-- what could be learned by then.
+local function forecast(prices, skill, seen, saved, stock, first, options, limit)
+    local steps, used, learned = {}, {}, addon.copy(saved or {})
+    local function left(id)
+        local units = stock(id)
+        return units and math.max(0, units - (used[id] or 0)) or nil
+    end
+    local known = {}
+    for _, recipe in ipairs(seen.recipes or {}) do
+        known[#known + 1] = { recipe = recipe, from = skill.rank }
+    end
+    local rank, entry = skill.rank, first
+    while entry do
+        local recipe, step = entry.recipe, steps[#steps]
+        if not step or step.recipe.id ~= recipe.id or step.easy ~= entry.easy then
+            step = { recipe = recipe, from = rank, crafts = 0, easy = entry.easy }
+            step.materials = prices.materials(recipe.materials)
+            steps[#steps + 1] = step
+        end
+        local crafts = math.ceil(entry.lot)
+        for id, units in pairs(prices:plan(step.materials, crafts, left, options.makes).used) do
+            used[id] = (used[id] or 0) + units
+        end
+        if recipe.item then
+            local units = crafts * math.max(1, recipe.outputMinimum or 1)
+            used[recipe.item] = (used[recipe.item] or 0) - units
+        end
+        if recipe.learn and not learned[recipe.id] then
+            learned[recipe.id] = true
+            local own = addon.copy(recipe)
+            own.learn = nil
+            known[#known + 1] = { recipe = own, from = rank }
+        end
+        step.crafts, rank = step.crafts + entry.lot, rank + entry.points
+        step.to = rank
+        if rank >= limit or not saved or not next(saved) then
+            break
+        end
+        local later = { rank = rank, maximum = skill.maximum, recipes = {} }
+        for _, row in ipairs(known) do
+            later.recipes[#later.recipes + 1] = prices.recolour(row.recipe, row.from, rank)
+        end
+        entry = prices:cheapest(later, left, {
+            makes = options.makes,
+            stations = options.stations,
+            offers = addon.RecipeOffers and addon.RecipeOffers.list(
+                prices,
+                { id = skill.id, rank = rank, maximum = skill.maximum },
+                learned,
+                left
+            ) or nil,
+        })
+    end
+    return steps
+end
+
+-- A forecast takes some milliseconds and Home, the page and Guidami ask for the
+-- same one at every change of the bags: the last of each profession is kept
+-- while the character, the ranks, the first recipe and its cost are the same,
+-- for half a minute at most, as the rest of the bags and prices may change.
+local KEPT = 30
+local forecasts = setmetatable({}, { __mode = "k" })
+
+local function steps(prices, skill, seen, saved, stock, first, options)
+    local platform = prices.platform
+    local now = platform:read(platform.api.GetServerTime)
+    local key = table.concat({
+        prices.core.character or "",
+        skill.rank,
+        skill.maximum,
+        first.recipe.id,
+        first.recipe.difficulty,
+        ("%.3f %.3f"):format(first.cost, first.lot),
+        #(seen.recipes or {}),
+        options.stations and 1 or 0,
+    }, "|")
+    local cache = forecasts[prices] or {}
+    forecasts[prices] = cache
+    local last = cache[skill.id]
+    if last and now and last.saved == saved and last.key == key and math.abs(now - last.at) < KEPT then
+        return last.steps
+    end
+    local result = forecast(prices, skill, seen, saved, stock, first, options, skill.maximum)
+    cache[skill.id] = now and { key = key, saved = saved, at = now, steps = result } or nil
+    return result
+end
+
+--- Works out the recipe for the next points. `guide` = { id, name, materials =
+--- { { item, quantity } }, perPoint = average crafts for a point } is the one
+--- of the online guides, compared like the others; it may be nil.
 --- `stations` admits recipes that need an anvil, a forge or a fire.
---- Returns { recipe, cost, guide, guideCost } where `recipe` is the learned
---- recipe to prefer, or nil to follow the guide; nil without a comparison.
---- `guideDone` marks a learned guide recipe that gives no more points.
+--- Returns { recipe, cost, best, guide, guideCost } where `recipe` is the
+--- recipe to use in place of the guide's, nil when that one is the choice.
+--- `fallback` marks a comparison without any result: only the guide is left.
+--- `estimated` marks one made without a reading of this rank, `skipped` counts
+--- the recipes left out for a missing price, `second` is the next best.
+--- With `ahead` the comparison goes on to the cap: `steps` has what to make and
+--- until which rank, the first of them for the recipe chosen.
 --- Costs are net of `resale`, the income of the recipe shown. When the product
 --- of the guide's recipe is unknown, both costs are without it.
-function Choice.compare(prices, skill, capture, guide, stock, stations)
-    if not prices or not guide or not current(skill, capture) then
+function Choice.compare(prices, skill, capture, guide, stock, stations, ahead)
+    if not prices or not skill then
         return nil
     end
     local saved = savedRecipes(prices, skill.id)
-    local makes = prices.makes(skill.id, saved)
+    local seen, estimated = reading(prices.platform, skill, capture, saved)
+    local makes = allMakes(prices, skill.id, saved)
     local owned = ownedStock(prices.platform, stock)
-    local item, least = outputOf(prices.platform, guide)
+    local item, least
+    if guide then
+        item, least = outputOf(prices.platform, guide)
+    end
     local offers = addon.RecipeOffers and addon.RecipeOffers.list(prices, skill, saved, owned) or {}
-    local best = prices:cheapest(capture, owned, {
+    local best, skipped = prices:cheapest(seen, owned, {
         makes = makes,
         stations = stations,
-        noResale = not item and not captured(capture, guide.id),
+        noResale = guide and not item and not captured(seen, guide.id),
         offers = offers,
-        guide = guide.id,
+        guide = guide and guide.id,
     })
     if not best then
-        return nil
+        return guide and { guide = guide, fallback = true, estimated = estimated, skipped = skipped } or nil
     end
-    local result = { guide = guide, guideCost = best.costs[guide.id], best = best.recipe, cost = best.cost }
+    local result = { guide = guide, best = best.recipe, cost = best.cost }
+    result.estimated, result.skipped = estimated, skipped
+    if ahead then
+        local options = { makes = makes, stations = stations }
+        result.steps = steps(prices, skill, seen, saved, owned, best, options)
+    end
     result.points, result.lot = best.points, best.lot
     result.resale = best.resales[best.recipe.id]
     result.offers, result.learn = #offers > 0, best.recipe.learn
-    if best.recipe.id == guide.id then
+    result.guideCost = guide and best.costs[guide.id]
+    if guide and best.recipe.id == guide.id then
+        result.second = second(best, best.recipe, guide)
+        return result
+    end
+    result.recipe, result.second = best.recipe, second(best, best.recipe, guide)
+    if not guide or best.entries[guide.id] then
         return result
     end
     -- The reading holds every learned recipe that still gives points.
-    if saved and saved[guide.id] and not captured(capture, guide.id) then
-        result.guideDone, result.recipe = true, best.recipe
+    if saved and saved[guide.id] and not estimated and not captured(seen, guide.id) then
+        result.guideDone = true
         return result
     end
-    local rival = best.entries[guide.id]
-    if not rival and guide.materials then
-        local count = prices.points(skill.rank, skill.maximum)
-        local crafts = count * (guide.perPoint or 1)
-        if guide.colour then
-            crafts, count = prices.crafts({ id = guide.id, difficulty = guide.colour }, skill.rank, count)
-        end
-        local total, known = prices:spend(guide.materials, crafts, owned, makes)
-        if item then
-            local worth = known and prices:spend(guide.materials, crafts, nil, makes) or nil
-            result.guidePoints = count
-            result.guideResale = prices:resale(item, crafts * least, owned(item), worth)
-            total = total - result.guideResale.total
-        end
-        local floor = total / count
-        if saved and next(saved) and not saved[guide.id] and addon.RecipeOffers then
-            floor = floor + addon.RecipeOffers.share(prices, skill, guide.id)
-        end
-        result.guideCost = known and floor or nil
-        result.guideFloor = not known and floor or nil
-        local seen = captured(capture, guide.id)
-        rival = { cost = floor, crafts = crafts / count, easy = seen and seen.difficulty == "easy" }
+    if not guide.materials then
+        return result
     end
-    -- With a price missing, what is known of the guide's cost may be enough.
-    if rival and prices.better(best, rival) then
-        result.recipe = best.recipe
-    elseif result.guideCost then
-        result.resale = result.guideResale or best.resales[guide.id]
-        result.points = result.guidePoints or rival.points
-        result.learn = rival.recipe and rival.recipe.learn
+    -- The client did not describe the guide's recipe: what is documented of it.
+    local count = prices.points(skill.rank, skill.maximum)
+    local crafts = count * (guide.perPoint or 1)
+    if guide.colour then
+        crafts, count = prices.crafts({ id = guide.id, difficulty = guide.colour }, skill.rank, count)
+    end
+    local total, known = prices:spend(guide.materials, crafts, owned, makes)
+    local income
+    if item then
+        local worth = known and prices:spend(guide.materials, crafts, nil, makes) or nil
+        income = prices:resale(item, crafts * least, owned(item), worth)
+        total = total - income.total
+    end
+    local cost = total / count
+    local learn = saved and next(saved) and not saved[guide.id]
+    if learn and addon.RecipeOffers then
+        cost = cost + addon.RecipeOffers.share(prices, skill, guide.id)
+    end
+    local row = captured(seen, guide.id)
+    local easy = row and row.difficulty == "easy" or guide.colour == "easy" or false
+    local rival = { cost = cost, crafts = crafts / count, easy = easy }
+    if known then
+        result.guideCost = cost
+        result.second = result.second or second(best, best.recipe, guide, rival)
+        -- A trip for a few coppers is not worth it, here neither.
+        local weighed = { cost = cost, crafts = rival.crafts, easy = easy }
+        if learn and not best.recipe.learn and easy == best.easy then
+            weighed.cost = math.max(0, cost) / (1 - prices.trip)
+        end
+        if prices.better(weighed, best) then
+            result.recipe, result.resale, result.learn = nil, income, nil
+            result.steps = nil
+            result.points, result.cost = count, cost
+            result.second = { recipe = best.recipe, cost = best.cost }
+        end
+    else
+        result.guideFloor, result.skipped = cost, skipped + 1
+        -- A green recipe is no answer while another one lacks only a price.
+        if best.easy and not easy then
+            result.recipe, result.fallback, result.steps = nil, true, nil
+        end
     end
     return result
 end
@@ -206,6 +413,26 @@ local function known(recipe)
     }
 end
 
+-- How far the chosen recipe goes and in how many crafts.
+local function reach(skill, choice)
+    local step = choice.steps and choice.steps[1]
+    if step then
+        return step.to, math.ceil(step.crafts)
+    end
+    return math.min(skill.rank + choice.points, skill.maximum), math.ceil(choice.lot)
+end
+
+-- What the steps after the first take: { [item] = units }.
+local function laterNeeds(choice)
+    local needs = {}
+    for index, step in ipairs(choice.steps or {}) do
+        for _, row in ipairs(index > 1 and step.materials or {}) do
+            needs[row[1]] = (needs[row[1]] or 0) + math.ceil(row[2] * step.crafts)
+        end
+    end
+    return needs
+end
+
 -- The places of a preview: nothing for a learned recipe.
 local function placed(preview, recipe)
     local learn = recipe.learn
@@ -217,8 +444,8 @@ local function placed(preview, recipe)
     return preview
 end
 
---- The Leatherworking band of this rank, with the preferred recipe in place
---- of the guide's (`advised`). Returns the band and the comparison.
+--- The Leatherworking band of this rank, with the recipe worked out here in
+--- place of the documented one (`advised`). Returns the band and the comparison.
 function Choice.leatherworking(prices, skill, faction, capture, stock)
     local route = addon.RewardRecipeMaterials.leatherworkingRoute(skill, faction)
     if not route or skill.rank >= skill.maximum then
@@ -230,13 +457,17 @@ function Choice.leatherworking(prices, skill, faction, capture, stock)
         item = route.preview and route.preview.item,
         materials = route.materials,
         colour = skill.rank >= route.firstYellow and "medium" or "optimal",
-    }, stock)
-    if not choice or not choice.recipe then
+    }, stock, false, true)
+    if not choice or not choice.steps then
         return route, choice
     end
-    local advised, recipe = copy(route), choice.recipe
+    local advised, recipe = copy(route), choice.best
     advised.advised, advised.estimate = true, nil
-    advised.lot = math.ceil(choice.lot)
+    advised.target, advised.lot = reach(skill, choice)
+    advised.steps, advised.later = choice.steps, laterNeeds(choice)
+    if not choice.recipe then
+        return advised, choice
+    end
     advised.recipe, advised.materials = known(recipe), addon.AuctionPrices.materials(recipe.materials)
     advised.preview = placed({ item = recipe.item, materials = advised.materials }, recipe)
     -- Exact counts need a documented end of the orange range; without one the
@@ -248,38 +479,59 @@ end
 
 --- The same for a step of the 1-300 routes (ProfessionRoutes).
 function Choice.routeStep(prices, skill, step, capture, stock)
-    if not step.recipe or step.index ~= step.current or skill.rank >= skill.maximum then
+    if step.index ~= step.current or skill.rank >= skill.maximum then
         return step
+    end
+    if not step.recipe then
+        -- Disenchanting has no price to compare: a recipe takes its place only
+        -- when it costs nothing.
+        local choice = Choice.compare(prices, skill, capture, nil, stock, true, true)
+        if not choice or not choice.recipe or choice.cost > 0 or choice.recipe.difficulty == "easy" then
+            return step
+        end
+        return Choice.advise(skill, step, choice), choice
     end
     local choice = Choice.compare(prices, skill, capture, {
         id = step.recipe.id,
         name = step.recipe.name,
         materials = step.materials,
         perPoint = step.crafts / (step.target - step.minimum),
-    }, stock, true)
-    if not choice or not choice.recipe then
+    }, stock, true, true)
+    if not choice or not choice.steps then
         return step, choice
     end
+    if not choice.recipe then
+        step = copy(step)
+        step.finish, step.remaining = reach(skill, choice)
+        return step, choice
+    end
+    return Choice.advise(skill, step, choice), choice
+end
+
+--- A step of the routes with the recipe worked out here.
+function Choice.advise(skill, step, choice)
     local advised, recipe = copy(step), choice.recipe
+    advised.disenchant = nil
     advised.advised, advised.place = true, recipe.learn and recipe.learn.place or nil
     advised.recipe, advised.materials = known(recipe), addon.AuctionPrices.materials(recipe.materials)
-    advised.finish, advised.remaining = skill.rank + choice.points, math.ceil(choice.lot)
-    return advised, choice
+    advised.finish, advised.remaining = reach(skill, choice)
+    return advised
 end
 
 -- The step of a recipe that RewardRecipeMaterials.nextPoints cannot plan: one
 -- to learn first (state "learn"), or one that needs a fire.
 local function batch(skill, choice, stock)
     local recipe = choice.recipe or choice.best
+    local target, crafts = reach(skill, choice)
     local result = {
         recipe = recipe,
         learn = recipe.learn and known(recipe),
         place = recipe.learn and recipe.learn.place,
-        target = math.min(skill.rank + choice.points, skill.maximum),
-        craftCount = math.ceil(choice.lot),
+        target = target,
+        craftCount = crafts,
         estimatedCraftCount = true,
         state = "covered",
-        fire = skill.id == COOKING,
+        fire = skill.id == COOKING and recipe.gates ~= "clear",
         reagents = {},
     }
     for index, row in ipairs(addon.AuctionPrices.materials(recipe.materials)) do
@@ -306,35 +558,23 @@ function Choice.nextPoints(prices, skill, capture, stock, planned)
     local model = addon.RewardRecipeMaterials
     local result = model.nextPoints(skill, capture, stock, planned and planned.id)
     local recipe = result and (result.recipe or planned)
-    if not recipe then
-        return result
+    if not result then
+        return nil
     end
     local choice = Choice.compare(
         prices,
         skill,
         capture,
-        { id = recipe.id, name = recipe.name },
+        recipe and { id = recipe.id, name = recipe.name },
         stock,
-        skill.id == COOKING
+        skill.id == COOKING,
+        true
     )
-    if not choice or not choice.recipe then
-        -- Away from a fire the reading alone has no batch.
-        if choice and not result.recipe and choice.best.gates == "gated" then
-            return batch(skill, choice, stock), choice
-        end
+    -- Without a comparison the reading alone gives one craft.
+    if not choice or not choice.steps then
         return result, choice
     end
-    if choice.recipe.learn or choice.recipe.gates ~= "clear" then
-        return batch(skill, choice, stock), choice
-    end
-    local only = copy(capture)
-    only.recipes = { choice.recipe }
-    local cheaper = model.nextPoints(skill, only, stock, choice.recipe.id)
-    if not cheaper or not cheaper.recipe then
-        choice.recipe = nil
-        return result, choice
-    end
-    return cheaper, choice
+    return batch(skill, choice, stock), choice
 end
 
 -- What the player fishes on the way costs nothing: more than any batch needs.
@@ -358,7 +598,16 @@ function Choice.combined(core, profile, faction, level, capture, stock)
     end
     local free = addon.isInteger(fishing.rank, stage.fishingMinimum or 1, 299)
         and addon.isInteger(fishing.maximum, fishing.rank + 1, 300)
-    local difficulty = stage.difficulty
+    local difficulty, places = stage.difficulty, addon.GatheringPlaces
+    local skills, caught = { [356] = fishing.rank }, {}
+    -- Any fish within reach, not only the one of the stage.
+    local function fished(id)
+        if caught[id] == nil then
+            local place = id ~= stage.raw and places and places.material(id, level, skills)
+            caught[id] = id == stage.raw or place and place.kind == "fish" or false
+        end
+        return caught[id]
+    end
     local choice = Choice.compare(prices, skill, capture, {
         id = stage.spell,
         name = stage.batch.name,
@@ -367,8 +616,8 @@ function Choice.combined(core, profile, faction, level, capture, stock)
             or skill.rank < difficulty[3] and "medium"
             or "easy",
     }, function(id)
-        return free and id == stage.raw and PLENTY or stock(id)
-    end, true)
+        return free and fished(id) and PLENTY or stock(id)
+    end, true, true)
     if not choice then
         return step
     end
@@ -376,23 +625,58 @@ function Choice.combined(core, profile, faction, level, capture, stock)
     return step, choice.recipe and batch(skill, choice, stock) or nil, choice
 end
 
+--- { { item, quantity } } of a step with `reagents`.
+function Choice.rows(result)
+    local rows = {}
+    for index, reagent in ipairs(result and result.reagents or {}) do
+        rows[index] = { reagent.id, reagent.need }
+    end
+    return rows
+end
+
+--- What is left to do for a batch of { { item, quantity } }: the
+--- AuctionPrices.plan with bags and bank, plus `bank` = { [item] = units to
+--- take from there } and `sources` = { [item] = "vendor" | "gather" |
+--- "auction" }. `place(item)` says whether a material can be gathered.
+function Choice.plan(prices, skillID, materials, crafts, stock, place)
+    local owned = ownedStock(prices.platform, stock)
+    local plan =
+        prices:plan(materials, crafts, owned, allMakes(prices, skillID, savedRecipes(prices, skillID)))
+    plan.bank, plan.sources = {}, {}
+    for id, units in pairs(plan.used) do
+        local bags = stock(id)
+        if addon.isInteger(bags, 0, units - 1) then
+            plan.bank[id] = units - bags
+        end
+    end
+    for _, row in ipairs(plan.missing) do
+        local unit = prices:unit(row[1])
+        plan.sources[row[1]] = unit and unit.source == "vendor" and "vendor"
+            or place(row[1]) and "gather"
+            or "auction"
+    end
+    return plan
+end
+
 --- The recommended recipe in short, for Home and the profession cards:
---- { id, name, item, learn }. `learn` is true when it must be learned first.
+--- { id, name, item, learn, materials, crafts }. `learn` is true when it must be learned first.
 --- `progress` is the RewardRecipeMaterials.progress of the profession.
 function Choice.summary(core, skill, faction, profile, progress, capture)
     local platform, prices = core.platform, core.prices
     local function stock(id)
         return Choice.bagCount(platform, id)
     end
-    local recipe, item
+    local recipe, item, materials, crafts
     if progress.route then
-        recipe = Choice.routeStep(prices, skill, progress.route, capture, stock).recipe
+        local step = Choice.routeStep(prices, skill, progress.route, capture, stock)
+        recipe, materials, crafts = step.recipe, step.materials, step.remaining
     elseif skill.id == 165 and faction == "Horde" and progress.state == "craft" then
         local route = Choice.leatherworking(prices, skill, faction, capture, stock)
         recipe, item = route.recipe, route.preview and route.preview.item
     else
         local result = Choice.nextPoints(prices, skill, capture, stock, progress.recipe)
         recipe = result and result.recipe or progress.recipe
+        materials, crafts = Choice.rows(result), result and result.craftCount
     end
     if not recipe then
         return nil
@@ -400,6 +684,7 @@ function Choice.summary(core, skill, faction, profile, progress, capture)
     local seen = captured(capture, recipe.id)
     local learned = seen ~= nil or Choice.learned(platform, profile and profile.recipes, skill.id, recipe.id)
     local result = { id = recipe.id, name = recipe.name, item = recipe.item or item or seen and seen.item }
+    result.materials, result.crafts = materials, crafts or 1
     -- Without a reading of this rank nobody can say that it is missing.
     result.learn = learned == false
         or (learned == nil and current(skill, capture) and recipe.source ~= "known")
@@ -426,44 +711,38 @@ local function resaleText(prices, choice)
     return L.priceResale:format(prices:money(resale.total / choice.points), where)
 end
 
---- What the guide page says about the cost of its recipe, why it differs from
---- the guide's or from the cheapest one, and what the resale is worth.
+--- What the guide page says about the cost of its recipe, what comes next,
+--- what the resale is worth and what the comparison lacks.
 function Choice.line(prices, choice)
     if not choice then
         return nil
     end
     local L = addon.L
-    local function name(recipe)
-        return addon.Widgets.display(addon.GameNames.recipe(recipe.name))
+    if choice.fallback then
+        return choice.skipped and choice.skipped > 0 and L.priceFallbackPrices or L.priceFallbackRecipes
     end
-    local cost = costText(prices, choice.cost)
-    local text
-    if choice.recipe then
-        local guideCost = choice.guideCost or choice.guideFloor
-        text = choice.guideDone and L.priceChosenDone:format(cost, name(choice.guide))
-            or (choice.guideCost and L.priceChosen or L.priceChosenFloor):format(
-                cost,
-                name(choice.guide),
-                costText(prices, guideCost)
-            )
-    elseif not choice.guideCost then
-        text = (choice.offers and L.priceGuideUnknownAll or L.priceGuideUnknown):format(
-            name(choice.guide),
-            name(choice.best),
-            cost
+    local lines = {
+        (choice.offers and L.priceCheapestAll or L.priceCheapestThis):format(costText(prices, choice.cost)),
+    }
+    if choice.second then
+        lines[#lines + 1] = L.priceSecond:format(
+            addon.Widgets.display(addon.GameNames.recipe(choice.second.recipe.name)),
+            costText(prices, choice.second.cost)
         )
-    elseif choice.best.id == choice.guide.id then
-        text = (choice.offers and L.priceCheapestAll or L.priceCheapestThis):format(cost)
-    else
-        text = L.priceGuide:format(costText(prices, choice.guideCost))
     end
     local learn = choice.learn
     if learn and learn.cost > 0 then
-        text = text .. "\n" .. L.priceLearn:format(prices:money(learn.cost), learn.points)
+        lines[#lines + 1] = L.priceLearn:format(prices:money(learn.cost), learn.points)
     end
     if choice.fished then
-        text = text .. "\n" .. L.priceFished
+        lines[#lines + 1] = L.priceFished
     end
-    local resale = resaleText(prices, choice)
-    return resale and text .. "\n" .. resale or text
+    lines[#lines + 1] = resaleText(prices, choice)
+    if choice.skipped and choice.skipped > 0 then
+        lines[#lines + 1] = L.priceSkipped:format(choice.skipped)
+    end
+    if choice.estimated then
+        lines[#lines + 1] = L.priceEstimated
+    end
+    return table.concat(lines, "\n")
 end

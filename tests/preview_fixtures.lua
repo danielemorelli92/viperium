@@ -1959,7 +1959,7 @@ function Fixtures.views(ui, client)
         reset()
     end, window)
     -- Other professions of this character for one view, and the one shown.
-    local function profession(name, skills, shown, recipes, prices)
+    local function profession(name, skills, shown, recipes, prices, guided)
         local profile, saved
         derived(name, function()
             profile = core.profiles:localProfile(core.character)
@@ -1975,7 +1975,14 @@ function Fixtures.views(ui, client)
             Fixtures.prices(core, prices)
             reread()
             professions():showSkill(shown)
+            if guided then
+                professions():setGuidamiActive(true, true)
+                closeShell()()
+            end
         end, function()
+            if guided then
+                reset()
+            end
             profile.professions = saved
             for id in pairs(recipes or {}) do
                 core.activities:professionCaptures()[id] = nil
@@ -1983,7 +1990,7 @@ function Fixtures.views(ui, client)
             Fixtures.prices(core)
             professions():showSkill(165)
             reread()
-        end)
+        end, guided and window)
     end
     local function food(id, name, item, needs)
         local rows = {}
@@ -2010,6 +2017,16 @@ function Fixtures.views(ui, client)
     local markets = { [12184] = { 150, 300 }, [8365] = { 420, 60 } }
     local cooking = { id = 185, name = "Cucina", rank = 180, maximum = 225 }
     profession("progressione-professioni-cucina", { cooking }, 185, meals, markets)
+    -- Guidami follows every profession.
+    profession("guidami-cucina", { cooking }, 185, meals, markets, true)
+    local fishing = { id = 356, name = "Pesca", rank = 190, maximum = 225 }
+    profession("guidami-pesca", { fishing }, 356, nil, nil, true)
+    local mining = { id = 186, name = "Estrazione", rank = 180, maximum = 225 }
+    profession("guidami-estrazione", { mining }, 186, nil, nil, true)
+    local full = { id = 182, name = "Erbalismo", rank = 150, maximum = 150 }
+    profession("guidami-erbalismo-grado", { full }, 182, nil, nil, true)
+    local smith = { id = 164, name = "Forgiatura", rank = 130, maximum = 150 }
+    profession("guidami-forgiatura", { smith }, 164, nil, nil, true)
     profession(
         "progressione-professioni-cucina-pesca",
         { cooking, { id = 356, name = "Pesca", rank = 190, maximum = 225 } },
@@ -2934,6 +2951,88 @@ function Fixtures.views(ui, client)
         end
     end)
     return list
+end
+
+--- Walks every profession through its ranks, five by five, and every cap at three character levels
+--- and returns a finding wherever the page or Guidami has nothing to say.
+function Fixtures.sweep(ui)
+    local core, findings, seen = ui.core, {}, {}
+    ui.page = "rewardRecipeMaterials"
+    ui:show()
+    local view = ui.rewardRecipeMaterials
+    local profile = core.profiles:localProfile(core.character)
+    local member = core.roster.members[core.character]
+    local savedLevel, savedSkills, savedRecipes = member.level, profile.professions, profile.recipes
+    local titles = {
+        [129] = "Pronto soccorso",
+        [164] = "Forgiatura",
+        [165] = "Conciatura",
+        [171] = "Alchimia",
+        [182] = "Erbalismo",
+        [185] = "Cucina",
+        [186] = "Estrazione",
+        [197] = "Sartoria",
+        [202] = "Ingegneria",
+        [333] = "Incantamento",
+        [356] = "Pesca",
+        [393] = "Scuoiatura",
+    }
+    local function note(where, text)
+        if not seen[where .. text] then
+            seen[where .. text] = true
+            findings[#findings + 1] = ("sweep | %s | %s"):format(where, text)
+        end
+    end
+    local cases = {}
+    for id in pairs(titles) do
+        cases[#cases + 1] = { id }
+    end
+    cases[#cases + 1] = { 185, 356 }
+    table.sort(cases, function(a, b)
+        return (a[1] * 1000 + (a[2] or 0)) < (b[1] * 1000 + (b[2] or 0))
+    end)
+    profile.recipes = {}
+    for _, case in ipairs(cases) do
+        for _, level in ipairs({ 5, 30, 60 }) do
+            member.level = level
+            for _, maximum in ipairs({ 75, 150, 225, 300 }) do
+                for step = maximum == 300 and 20 or 16, 0, -1 do
+                    local rank = math.max(1, maximum - step * 5)
+                    local values = {}
+                    for index, id in ipairs(case) do
+                        values[index] = { id = id, name = titles[id], rank = rank, maximum = maximum }
+                    end
+                    profile.professions = { observedAt = 1, values = values }
+                    local where = ("%s%s"):format(titles[case[1]], case[2] and " + Pesca" or "")
+                    local ok, problem = pcall(function()
+                        view:setGuidamiActive(false)
+                        view:showSkill(case[1])
+                        view:setGuidamiActive(true, true)
+                    end)
+                    local state = view.guidamiState
+                    if not ok then
+                        note(where, "error " .. tostring(problem))
+                    elseif rank == 300 then
+                        if state and state.path then
+                            note(where, "a step at 300: " .. tostring(state.title))
+                        end
+                    elseif not state then
+                        note(where, ("no step at %d/%d"):format(rank, maximum))
+                    elseif state.path then
+                        if not state.title or state.title == "" or state.title:find("#%d") then
+                            note(where, "title " .. tostring(state.title))
+                        elseif not (state.map or state.facts or state.openProfession) then
+                            note(where, ("nowhere to go at %d/%d: %s"):format(rank, maximum, state.title))
+                        end
+                    end
+                end
+            end
+        end
+    end
+    view:setGuidamiActive(false)
+    member.level, profile.professions, profile.recipes = savedLevel, savedSkills, savedRecipes
+    view:showSkill(165)
+    return findings
 end
 
 return Fixtures
