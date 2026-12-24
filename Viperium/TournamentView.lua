@@ -101,7 +101,10 @@ local function stageMeta(stage)
         or stage.void == "outside" and L.tournamentStageOutsideShort
         or stage.source and L.tournamentStageLinked
         or L.tournamentStageManual
-    return showDay(stage.start) .. " · " .. kind
+    return showDay(stage.start)
+        .. " · "
+        .. kind
+        .. (stage.double and " · " .. L.tournamentStageDouble or "")
 end
 
 function View.new(core, parent, heading)
@@ -249,6 +252,9 @@ function View:buildHeader(frame)
     end)
     self.tertiary = action("red", function()
         self.tertiaryAction()
+    end)
+    self.weight = action("secondary", function()
+        self.weightAction()
     end)
     self.bannerNew = action("secondary", function()
         self:addEditor("create")
@@ -792,7 +798,7 @@ function View:refreshBoard(record, at, top, width, height)
     self.stagesEmpty:say(#all == 0 and L.tournamentNoStages or nil)
     -- Standings: the last stage columns that fit, then the total.
     local points = Model.board(stages, function(stage)
-        return self.service:points(stage)
+        return (self.service:awarded(record, stage))
     end)
     local closed = header.closed and complete and self.first == header.first and self.finish == header.finish
     local tableWidth = width - stagesWidth - sizes.gap - 2
@@ -825,9 +831,21 @@ function View:refreshBoard(record, at, top, width, height)
     end
     lay(self.tableHeader)
     for column = 1, columns do
-        Theme.setText(self.tableHeader.stages[column], L.tournamentStageColumn:format(firstColumn + column))
+        local caption = L.tournamentStageColumn:format(firstColumn + column)
+        if stages[firstColumn + column].double then
+            caption = caption .. L.tournamentDoubleMark
+        end
+        Theme.setText(self.tableHeader.stages[column], caption)
     end
-    self.standingsPanel.count:SetText(closed and L.tournamentClosed or "")
+    local count = self.standingsPanel.count
+    count:SetText(
+        closed and L.tournamentClosed
+            or header.placement and L.tournamentAwards:format(table.concat(Model.awards, ", "))
+            or ""
+    )
+    -- The points by place leave a narrow panel to its title.
+    local titleWidth = Theme.textWidth(self.standingsPanel.title, 7)
+    count:SetShown(titleWidth + Theme.textWidth(count, 6) + 40 < width - stagesWidth - sizes.gap)
     local slots = math.max(
         1,
         math.min(
@@ -885,6 +903,16 @@ function View:showStage(record, stage, rows, canEdit)
             self:open("remove")
         end
         showAction(self.tertiary, L.tournamentRemove, self.tertiaryAction)
+        if record.header.placement then
+            self.weightAction = function()
+                self:open("stage", self.service:setDouble(record, stage.id, not stage.double))
+            end
+            showAction(
+                self.weight,
+                stage.double and L.tournamentCountNormal or L.tournamentCountDouble,
+                self.weightAction
+            )
+        end
         if not stage.source then
             self.secondaryAction = function()
                 self:open("stage", self.service:confirm(record, stage.id))
@@ -907,8 +935,29 @@ function View:showStage(record, stage, rows, canEdit)
     local scores = Model.board({ stage }, function(row)
         return self.service:points(row)
     end)
+    local awarded, places = self.service:awarded(record, stage)
+    if places then
+        -- A team's members share its place, whatever each one scored.
+        table.sort(scores, function(a, b)
+            local first, second = places[a.guid] or math.huge, places[b.guid] or math.huge
+            if first ~= second then
+                return first < second
+            end
+            return a.total > b.total or (a.total == b.total and a.guid < b.guid)
+        end)
+    end
     for _, score in ipairs(scores) do
-        item(rows, L.tournamentStagePoints:format(self:member(score.guid), score.total))
+        if places then
+            local place = places[score.guid]
+            item(
+                rows,
+                (place and L.tournamentPlace:format(place) or "–") .. " · " .. self:member(score.guid),
+                nil,
+                L.tournamentPlaceMeta:format(score.total, awarded[score.guid])
+            )
+        else
+            item(rows, L.tournamentStagePoints:format(self:member(score.guid), score.total))
+        end
     end
     local style, caption = stageState(stage)
     return Widget.display(stage.title), stageMeta(stage), style, caption
@@ -917,7 +966,7 @@ end
 function View:showMember(record, rows)
     local stages = self.service:stages(record, self.first, self.finish)
     local _, byMember = Model.board(stages, function(stage)
-        return self.service:points(stage)
+        return (self.service:awarded(record, stage))
     end)
     local member = byMember[self.memberID]
     for _, stage in ipairs(stages) do
@@ -935,7 +984,7 @@ end
 --- the chips that fit with the prizes after them.
 function View:layoutActions(width, low)
     local shown, total, widest = {}, 0, 0
-    for _, control in ipairs({ self.bannerNew, self.primary, self.secondary, self.tertiary }) do
+    for _, control in ipairs({ self.bannerNew, self.primary, self.secondary, self.weight, self.tertiary }) do
         if control:IsShown() then
             shown[#shown + 1] = control
             total = total + control:GetWidth() + 8
@@ -1012,6 +1061,7 @@ function View:refreshContent(record, at)
     self.primary:Hide()
     self.secondary:Hide()
     self.tertiary:Hide()
+    self.weight:Hide()
     self.bannerNew:SetShown(board and self.core.competitions:canCreate(true) == true)
     for _, chip in ipairs(self.chips) do
         chip:Hide()

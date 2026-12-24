@@ -1818,6 +1818,7 @@ assert(loadfile("tests/competition_changes.lua"))(addon, World, equal, test)
 assert(loadfile("tests/battleground_honor.lua"))(addon, World, equal, test)
 assert(loadfile("tests/tournaments.lua"))(addon, World, equal, test)
 assert(loadfile("tests/tournament_links.lua"))(addon, World, equal, test)
+assert(loadfile("tests/tournament_placement.lua"))(addon, World, equal, test)
 assert(loadfile("tests/scaglie.lua"))(addon, World, equal, test)
 assert(loadfile("tests/race_hud.lua"))(addon, World, equal, test)
 -- Returns the evidence fixtures again with UI renderers for ui_smoke.lua.

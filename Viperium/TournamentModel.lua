@@ -2,6 +2,10 @@ local _, addon = ...
 local Model = { maximumStages = 24, maximumTournaments = 64, maximumPoints = 512000000 }
 addon.TournamentModel = Model
 
+-- Tournament points of the first places of a stage; every later place with
+-- competition points earns 1 (owner, 2026-12-24).
+Model.awards = { 10, 8, 6, 5, 4, 3, 2, 1 }
+
 local int, text = addon.isInteger, addon.CalendarEvent.validText
 local maximum = 4294967295
 
@@ -29,6 +33,7 @@ function Model.validHeader(row, now)
         or not text(row.title, 1, 60)
         or type(row.stages) ~= "table"
         or not addon.Scaglie.valid(row.prizes)
+        or (row.placement ~= nil and row.placement ~= true)
         or (row.closed and not int(row.closed, row.first, now + 120))
     then
         return false
@@ -61,6 +66,23 @@ function Model.validScores(scores)
     return true
 end
 
+--- Whether `places` are valid team places for `scores`: nil, or a place from
+--- 1 to 4 for some of the scored members.
+function Model.validPlaces(places, scores)
+    if places == nil then
+        return true
+    end
+    if type(places) ~= "table" then
+        return false
+    end
+    for guid, place in pairs(places) do
+        if scores[guid] == nil or not int(place, 1, 4) then
+            return false
+        end
+    end
+    return true
+end
+
 -- A linked stage becomes void when its competition is cancelled or moves
 -- outside the tournament dates. A void stage contributes no points and the
 -- organizer may remove it.
@@ -77,6 +99,9 @@ function Model.validStage(row)
         and type(row.confirmed) == "boolean"
         and Model.validScores(row.scores)
         and (not row.source or row.confirmed or not next(row.scores))
+        and Model.validPlaces(row.places, row.scores)
+        and (row.places == nil or row.source ~= nil)
+        and (row.double == nil or row.double == true)
         and (row.void == nil or (Model.voids[row.void] and row.source and not row.confirmed))
         and (not row.hidden or row.source ~= nil)
 end
@@ -114,6 +139,55 @@ function Model.scoreTotals(record)
         end
     end
     return scores
+end
+
+--- The team's place of each member of a team competition, or nil for an
+--- individual one. Members of a team without points are left out.
+function Model.teamPlaces(record)
+    if record.event.teams == 0 then
+        return nil
+    end
+    local byTeam, places = {}, {}
+    for _, row in ipairs(addon.CompetitionModel.board(record)) do
+        byTeam[row.key] = row.total > 0 and row.rank or nil
+    end
+    for guid, player in pairs(record.players) do
+        places[guid] = byTeam[player.team]
+    end
+    return places
+end
+
+--- Tournament points of a stage, from its competition points. A tournament
+--- with `placement` gives points by place, twice as many for a double stage:
+--- equal scores share the place, no points earn nothing and every member of a
+--- team takes the team's place. Earlier tournaments add the competition
+--- points. Returns the points and, with placement, the places by member.
+function Model.award(header, stage, scores, places)
+    if not header.placement then
+        return scores
+    end
+    local order, points, ranks = {}, {}, {}
+    if places then
+        ranks = places
+    else
+        for guid, total in pairs(scores) do
+            if total > 0 then
+                order[#order + 1] = guid
+            end
+        end
+        table.sort(order, function(a, b)
+            return scores[a] > scores[b]
+        end)
+        for index, guid in ipairs(order) do
+            local above = order[index - 1]
+            ranks[guid] = above and scores[above] == scores[guid] and ranks[above] or index
+        end
+    end
+    for guid in pairs(scores) do
+        local rank = ranks[guid]
+        points[guid] = rank and (Model.awards[rank] or 1) * (stage.double and 2 or 1) or 0
+    end
+    return points, ranks
 end
 
 -- `view` optionally maps a stored stage to the values shown, such as the

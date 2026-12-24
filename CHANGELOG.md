@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Eventi › Tornei: each stage gives tournament points by place, 10, 8, 6, 5, 4, 3, 2 and 1, then 1 to everybody else who scored, so no race outweighs the others. Equal scores share the place. In a team race every member takes the team's place.
+- The organizer can make a stage count double ("Vale doppio"), and back, until the tournament is closed.
+- The page of a stage shows the place, the points of the race and the points of the tournament.
+- Tournaments created before this version keep adding the points of the races. New tournaments are visible only to members who have this version.
 - Eventi › Competizioni, battleground races: the organizer sets how many battlegrounds to play (1 to 10) and how they make the score: the best one, the average or the sum. The default is the best of three. An empty number keeps the old way: everything inside the time counts and adds up.
 - Such a race waits: after its time results still count, and the page says how many members still have to finish. "Termina la gara" is available from then; if somebody has not finished, it first shows who and how many battlegrounds are left, with "Attendi" and "Termina comunque". A battleground not played is worth 0, also in the average.
 - The standings show the battlegrounds of each member with their points, and the race window how many the player has done.

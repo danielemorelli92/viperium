@@ -827,3 +827,13 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Limits.** The 512 entries of a race still apply: about 40 members with three battlegrounds and all three rules. In a hidden race the member's own client keeps the count, so a client that crashes before saving may give two battlegrounds the same number.
 - **Hour and minute fields.** 54 units wide, they left 18 to the text, while two wide digits take up to 18.4 at 14 points. `Theme.dropdownInsets` narrows the margins of fields under 80 units, which leaves 28.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Tournament points by place (owner, 2026-12-24)
+
+- Owner, from three options (place, proportion of the best score, organizer's choice): "Punti per piazzamento". Competitions have scales that cannot be compared (fish, Honor), so adding their points let one race decide a tournament.
+- A stage gives 10, 8, 6, 5, 4, 3, 2, 1 to the first eight places and 1 to every later member with more than 0 points. Equal scores share the place and the following places are skipped. No points, or a negative total, earn 0. Manual stages follow the same rule from the totals the organizer enters.
+- In a team competition every enrolled member takes the team's place, also a member who scored nothing. This replaces "each character's own accepted results" of RC.17. The place comes from the team standings, which include the points of members who left.
+- The organizer may mark a stage as double while the tournament is open, before or after its confirmation.
+- The stage record keeps the competition points; the tournament points are derived on every client (`TournamentModel.award`), so the table can change without rewriting records. Scaglie prizes follow the tournament points.
+- Header flag `placement`: tournaments created by earlier versions keep the sum, so closed standings and their Scaglie never change. Wire: the header ends with "P"; a stage that is double or by team has a 12th field (`1` or `2`, then one digit per scored member with the team's place); the source answer (`I`) has an optional 5th field with the same digits. Earlier clients refuse a header with "P" and do not show the tournament.
+- A team outcome sealed by an earlier version has no team places: linked to a new tournament it ranks its members by their own points.

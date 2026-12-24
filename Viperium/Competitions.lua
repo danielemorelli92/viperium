@@ -1692,6 +1692,7 @@ function Service:storeOutcome(record)
     if result.hidden == false and not result.tournamentScores then
         result.start = record.event.start
         result.tournamentScores = addon.TournamentModel.scoreTotals(record)
+        result.tournamentPlaces = addon.TournamentModel.teamPlaces(record)
     end
     addon.Finalizations.competition(self.core, result)
     for _, entry in pairs(record.ledger) do

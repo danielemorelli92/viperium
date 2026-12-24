@@ -555,12 +555,31 @@ function Fixtures.populate(context, core, tick)
         })
     end)
     try("tournament", function()
-        return core.competitions.tournaments:create(
-            "Torneo delle Vipere",
-            at - 3 * 86400,
-            at + 10 * 86400,
-            { 300, 150, 75 }
-        )
+        local service = core.competitions.tournaments
+        local status, key =
+            service:create("Torneo delle Vipere", at - 3 * 86400, at + 10 * 86400, { 300, 150, 75 })
+        local record = assert(service:get(key))
+        local scorers = { core.character }
+        for guid in pairs(core.roster.members) do
+            if guid ~= core.character and #scorers < 5 then
+                scorers[#scorers + 1] = guid
+            end
+        end
+        table.sort(scorers)
+        for index, stage in ipairs({
+            { "Pesca a Orgrimmar", { 95, 62, 55, 40, 30 } },
+            { "Tre campi di battaglia", { 350, 420, 610, 780, 640 }, true },
+        }) do
+            local _, id = service:addStage(record, stage[1], at - (3 - index) * 86400)
+            local scores = {}
+            for place, guid in ipairs(scorers) do
+                scores[guid] = stage[2][place]
+            end
+            service:setScores(record, id, scores)
+            service:confirm(record, id)
+            service:setDouble(record, id, stage[3])
+        end
+        return status
     end)
     local orders = {
         { peers[1], "2580", 197, 12, 5, "Per il raid" },
@@ -1211,6 +1230,7 @@ function Fixtures.views(ui, client)
     page("eventi-tornei", "tournaments")
     page("eventi-tornei-elenco", "tournaments", { "?Indietro" })
     page("eventi-tornei-dettaglio", "tournaments", { "?Indietro", "Torneo delle Vipere" })
+    page("eventi-tornei-tappa", "tournaments", { "?Indietro", "Torneo delle Vipere", "Pesca a Orgrimmar" })
     page("eventi-tornei-nuovo", "tournaments", { "Nuovo torneo" })
     page("tesoro", "treasury")
     page("notifiche", "notifications")
