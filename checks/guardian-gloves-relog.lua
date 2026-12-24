@@ -418,6 +418,8 @@ local handlers = upvalue(dispatch, "handlers")
 local craftingContextChanged = upvalue(handlers.ZONE_CHANGED, "craftingContextChanged")
 upvalue(craftingContextChanged, "ui", ui)
 core.activities.invalidate = function() end
+-- Shared observations are covered by tests/field_data.lua and inert here.
+core.fieldData = {moved = function() end}
 local function contextEvent(name)
     local recipeLabel = view.recipeRow.label.text
     dispatch(eventFrame, name)

@@ -64,7 +64,7 @@ end
 local nodes = {}
 local function node(items, skill, rank, name, ...)
     for _, item in ipairs(items) do
-        nodes[item] = { skill = skill, rank = rank, name = name, maps = { ... } }
+        nodes[item] = { skill = skill, rank = rank, name = name, maps = { ... }, from = items[1] }
     end
 end
 node({ 2447 }, HERBALISM, 1, nil, 1411, 1412) -- Peacebloom
@@ -305,6 +305,16 @@ local function looted(seen, level, skills)
         }
 end
 
+--- Adds every documented material to `ids`.
+function Places.items(ids)
+    for _, rows in ipairs({ nodes, creatures }) do
+        for item in pairs(rows) do
+            ids[item] = true
+        end
+    end
+    return ids
+end
+
 --- Where a material is gathered by this character: { kind = "herb" | "ore" |
 --- "skin" | "kill" | "fish", name, low, high, rank, skill, maps }. `skills` is
 --- { [profession] = rank }. Nil when nothing is known, or when the character
@@ -323,7 +333,8 @@ function Places.material(item, level, skills, field)
             skill = found.skill,
             rank = found.rank,
             name = found.name,
-            maps = nodeMaps(found.maps, seen),
+            -- A bar comes from where its ore is dug.
+            maps = nodeMaps(found.maps, seen[1] and seen or field and field:places(found.from) or seen),
         }
     end
     local rows = creatures[item]

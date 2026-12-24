@@ -910,6 +910,8 @@ if arg[2] == "guidami-vendor" then
         -- 3.0 also maintains battleground competitions on zone change; that is
         -- covered by tests/battleground_honor.lua and is inert here.
         addon.BattlegroundHonor = {maintain = noop}
+        -- Shared observations are covered by tests/field_data.lua.
+        core.fieldData = {moved = noop}
         core.platform.serverTime = core.platform.serverTime or function() return 0 end
         core.release = {current = {text = "test"}, mode = "D", canInspect = function() return false end}
         ui:toggle()

@@ -306,7 +306,7 @@ end
 function Field:interesting(now)
     local interest = self.interest
     if not interest or now >= interest.expires then
-        interest = { items = self.core.prices:tracked(), expires = now + 600 }
+        interest = { items = addon.GatheringPlaces.items(self.core.prices:tracked()), expires = now + 600 }
         self.interest = interest
     end
     return interest.items
