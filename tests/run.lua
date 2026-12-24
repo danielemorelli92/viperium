@@ -1839,6 +1839,7 @@ assert(loadfile("tests/tournament_links.lua"))(addon, World, equal, test)
 assert(loadfile("tests/tournament_placement.lua"))(addon, World, equal, test)
 assert(loadfile("tests/scaglie.lua"))(addon, World, equal, test)
 assert(loadfile("tests/event_management.lua"))(addon, World, equal, test)
+assert(loadfile("tests/security.lua"))(addon, World, equal, test)
 assert(loadfile("tests/race_hud.lua"))(addon, World, equal, test)
 -- Returns the evidence fixtures again with UI renderers for ui_smoke.lua.
 local personalEvidence = assert(loadfile("tests/upgrade_evidence.lua"))(addon, World, equal, test)

@@ -34,7 +34,7 @@ local function unescape(value, limit)
         return string.char(tonumber(hex, 16))
     end)
     if #text <= limit and not text:find("%c") then
-        return text
+        return addon.RecordWire.clean(text)
     end
 end
 

@@ -529,7 +529,7 @@ test("deletion records are bounded, survive the wire and malformed ones are refu
     end
     local removals = c.owner.competitions.removals
     for index = 1, Removals.limit + 5 do
-        removals:store("C", ("%s:%016x"):format(p.owner.guid, index), p.owner.guid, index)
+        removals:store("C", ("%s:%016x"):format(p.owner.guid, index), p.officer.guid, index)
     end
     local total = 0
     for _ in pairs(removals:data()) do

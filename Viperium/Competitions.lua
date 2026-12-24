@@ -455,11 +455,21 @@ function Service:cancel(record)
     return "competitionDenied"
 end
 
+-- Results of one organizer accepted from the archive.
+Service.archiveLimit = 500
+-- Records waiting for their race: in all, and from one member.
+Service.earlyLimit, Service.earlyOwn = 96, 64
+
 function Service:defer(key, lead, row, sender, at, channel)
     self:prune(at)
+    local total, own = 0, 0
+    for _, entry in pairs(self.early) do
+        total = total + 1
+        own = own + (entry.actor == sender and 1 or 0)
+    end
     local entryID = row.entry or (row.packet == "M" and row.id) or ""
     local slot = table.concat({ key, lead, sender, row.target or "", row.sequence or 0, entryID }, "|")
-    if count(self.early) < 96 then
+    if total < Service.earlyLimit and own < Service.earlyOwn then
         self.early[slot] = { key = key, row = row, actor = sender, untilAt = at + 90, channel = channel }
     end
 end
@@ -507,13 +517,25 @@ function Service:acceptSnapshot(row, actor, at, channel)
         return false
     end
     if row.packet == "Z" then
-        if channel ~= "WHISPER" then
+        -- The archive awards points and Scaglie: only who may organize a race
+        -- can send one, as for the race itself.
+        if
+            channel ~= "WHISPER"
+            or not (self:can(actor, "createRestrictedEvent") or self:moderates(actor))
+        then
             return false
         end
         local guild = self.core.guild
         guild.competitionResults = guild.competitionResults or {}
         local live = (self:data() or {})[row.id]
         if guild.competitionResults[row.id] or (live and live.cancelled) then
+            return false
+        end
+        local own = 0
+        for _, result in pairs(guild.competitionResults) do
+            own = own + (result.owner == actor and 1 or 0)
+        end
+        if own >= Service.archiveLimit then
             return false
         end
         row.packet = nil

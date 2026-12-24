@@ -10,6 +10,9 @@ addon.Removals = Removals
 -- E: calendar event, C: competition, T: tournament.
 Removals.kinds = { E = true, C = true, T = true }
 Removals.limit, Removals.batch = 512, 40
+-- Deletions kept for a member who can delete only their own events, so that
+-- one member cannot push out those of the guild.
+Removals.ownLimit = 128
 -- Seconds before the same member is sent the whole list, or one record, again.
 Removals.replyEvery, Removals.correctEvery = 600, 120
 
@@ -181,17 +184,41 @@ function Removals:erase(kind, key, actor, at)
     end
 end
 
-function Removals:store(kind, key, actor, at)
-    local rows = self:data(true)
-    local size, oldest = 0, nil
+-- Drops the oldest deletion of a member at their own limit, or the oldest of
+-- all when the list is full.
+function Removals:makeRoom(rows, actor)
+    local size, own, oldest, oldestOwn = 0, 0, nil, nil
     for id, row in pairs(rows) do
         size = size + 1
         if not oldest or row.at < rows[oldest].at or (row.at == rows[oldest].at and id < oldest) then
             oldest = id
         end
+        if row.actor == actor then
+            own = own + 1
+            if
+                not oldestOwn
+                or row.at < rows[oldestOwn].at
+                or (row.at == rows[oldestOwn].at and id < oldestOwn)
+            then
+                oldestOwn = id
+            end
+        end
     end
-    if size >= Removals.limit then
+    local core = self.core
+    if
+        own >= Removals.ownLimit and not addon.Permissions.moderates(core.roster, core.policy.record, actor)
+    then
+        rows[oldestOwn] = nil
+    elseif size >= Removals.limit then
         rows[oldest] = nil
+    end
+end
+
+function Removals:store(kind, key, actor, at)
+    local rows = self:data(true)
+    -- Below the smaller limit there is nothing to drop.
+    if addon.count(rows) >= Removals.ownLimit then
+        self:makeRoom(rows, actor)
     end
     rows[slot(kind, key)] = { at = at, actor = actor }
     self:erase(kind, key, actor, at)
