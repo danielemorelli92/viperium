@@ -1674,7 +1674,7 @@ profile.professions = {values = {skill, skinning}}
 ui:refresh()
 assert(farm.action.label.text:find("Raccogli 14 × Light Leather · Durotar", 1, true))
 assert(farm.action.detail.text:find("Totale fino a 40: 14 (stima)", 1, true))
-assert(not farm.mapButtons[1]:IsShown(), "the generic Light Leather hint does not claim a verified map marker")
+assert(farm.mapButtons[1]:IsShown(), "Light Leather names its creature and zone: the map opens there")
 
 local lightConversion = {id = 2881, item = 2318, outputMinimum = 1, outputMaximum = 1,
     conversionOnly = true, materials = {{quantity = 3, options = {{id = 2934}}}}}

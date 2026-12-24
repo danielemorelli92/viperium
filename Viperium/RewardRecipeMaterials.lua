@@ -390,6 +390,18 @@ function RecipeMaterials.progress(profile, faction, level, id)
             else
                 local target = currentBand(skinningBands, skill.rank)
                 result.state = "gather"
+                -- A creature too strong for the character: the strongest one it
+                -- can handle, while skinning it can still give points.
+                if target[4] and addon.SignalModel.level(level) and level < target[4] then
+                    for index = #skinningBands, 1, -1 do
+                        local easier = skinningBands[index]
+                        if easier[4] and level >= easier[4] then
+                            local needs = easier[4] <= 20 and (easier[4] - 10) * 10 or easier[4] * 5
+                            target = skill.rank < needs + 75 and easier or target
+                            break
+                        end
+                    end
+                end
                 result.map, result.npc = target[2], target[3]
                 result.minimumLevel, result.maximumLevel = target[4], target[5]
                 if result.minimumLevel and not addon.SignalModel.level(level) then

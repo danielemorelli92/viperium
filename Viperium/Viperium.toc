@@ -200,6 +200,7 @@ RewardAccess.lua
 RewardDalaran.lua
 RewardKeys.lua
 RewardEquipment.lua
+GatheringPlaces.lua
 RewardRecipeMaterials.lua
 AuctionPrices.lua
 RecipeOffers.lua

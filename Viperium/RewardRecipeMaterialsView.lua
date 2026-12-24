@@ -999,6 +999,19 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
             return nil
         end)
         localUnlocks(step, capital)
+        -- Only a reading of the recipes can prefer another one.
+        local _, other
+        if capture then
+            _, other = Choice.combined(core, profile, faction, level, capture, function(id)
+                return bagCount(platform, id)
+            end)
+        end
+        if other then
+            return (other.learn and next.learn or next.craft):format(
+                addon.Widgets.display(Names.recipe(other.recipe.name))
+            ),
+                shared
+        end
         local stage = step.stage
         if stage and stage.batch and stage.batch.name then
             return next.craft:format(addon.Widgets.display(Names.recipe(stage.batch.name))), shared
@@ -1069,7 +1082,7 @@ function View:summarizeSkills(skills, profile, faction, level)
             level,
             skill,
             self.capital,
-            captures and captures[skill.id]
+            captures and captures[skill.id == "combined" and 185 or skill.id]
         )
         skill.nextLine, skill.chip = ok and line or nil, ok and chip or nil
     end
@@ -1221,6 +1234,44 @@ function View:priceText(id, missing)
         text = text .. " · " .. L.priceListed:format(unit.quantity)
     end
     return text
+end
+
+-- Where to gather what is missing for the batch: zone and creature.
+function View:addPlaceLines(lines, result)
+    local places, core = addon.GatheringPlaces, self.core
+    local platform = core.platform
+    local faction = platform:read(platform.api.UnitFactionGroup, "player")
+    if not places or faction ~= "Horde" or not result or not result.reagents then
+        return
+    end
+    local profile = core.profiles and core.profiles:localProfile(core.character)
+    local professions = profile and profile.professions
+    local skills = {}
+    for _, row in ipairs(professions and professions.values or {}) do
+        skills[row.id] = row.rank
+    end
+    local member = core.roster and core.roster.members[core.character]
+    for _, reagent in ipairs(result.reagents) do
+        local missing = (reagent.have or 0) < reagent.need * (result.craftCount or 1)
+        local place = missing and places.material(reagent.id, member and member.level, skills)
+        local zones = {}
+        for _, map in ipairs(place and place.maps or {}) do
+            local zone = destinationName(platform, map)
+            zones[#zones + 1] = zone and addon.Widgets.display(zone)
+        end
+        if zones[1] then
+            local how
+            if place.kind == "kill" or place.kind == "skin" then
+                how = L.gatherHow[place.kind]:format(Names.npc(place.name, true), place.low, place.high)
+            elseif place.kind == "ore" then
+                how = L.gatherHow.ore:format(addon.Widgets.display(place.name))
+            else
+                how = L.gatherHow[place.kind]
+            end
+            lines[#lines + 1] =
+                L.gatherWhere:format(itemLabel(platform, reagent.id), how, table.concat(zones, L.gatherOr))
+        end
+    end
 end
 
 -- What is left to buy for the batch (one craft without a count) and why this
@@ -1434,7 +1485,7 @@ local function combinedArtisan(unlock)
     end
 end
 
-function View:presentCombined(result)
+function View:presentCombined(result, choice)
     local state, stage = result.state, result.stage
     local message
     if stage then
@@ -1475,6 +1526,9 @@ function View:presentCombined(result)
                 .. (combinedArtisan(result.fishingUnlock) or L.rewardProfessionCombinedFishingCap)
         end
         message = message .. "\n" .. L.rewardProfessionCombinedFire
+        local lines = { message }
+        self:addPriceLines(lines, result.craft, choice)
+        message = table.concat(lines, "\n")
     elseif state == "cap" then
         message = L.rewardProfessionCombinedCap
         if result.fishingHint then
@@ -1730,6 +1784,7 @@ function View:presentRoute(skill, step, recipes, stock)
                 L.professionRouteCovered:format(addon.Widgets.display(Names.recipe(other.name)))
         end
     end
+    self:addPlaceLines(lines, result)
     self:addPriceLines(lines, step.remaining and result, choice)
     local following = {}
     for _, row in ipairs(routes.following(skill.id, step.index, 3)) do
@@ -3743,11 +3798,17 @@ function View:refresh(force)
             return
         end
     end
+    local nextPoints, choice
     if self.combined then
-        self:presentCombined(
-            localUnlocks(model.combinedStep(profile, faction, level, bagStock), self.capital)
-        )
-        return
+        local step
+        step, nextPoints, choice =
+            Choice.combined(core, profile, faction, level, captured and captured[185], bagStock)
+        if not nextPoints then
+            self:presentCombined(localUnlocks(step, self.capital), choice)
+            return
+        end
+        -- Another recipe than the fish one: the rest is the page of Cooking.
+        selected = selected.cooking
     end
     local routes = addon.ProfessionRoutes
     local routeStep = routes
@@ -3759,18 +3820,14 @@ function View:refresh(force)
         self:presentRoute(selected, routeStep, recipes, bagStock)
         return
     end
-    local progress = model.localProgress(
-        model.progress(profile, faction, level, self.selectedSkill),
-        self.selectedSkill,
-        self.capital
-    )
+    local progress =
+        model.localProgress(model.progress(profile, faction, level, selected.id), selected.id, self.capital)
     local lines = {}
-    local nextPoints, choice
     local belowCap = selected
         and progress.state ~= "miningUnknown"
         and progress.state ~= "observationUnknown"
         and selected.rank < selected.maximum
-    if belowCap and selected.id ~= 186 and selected.id ~= 393 then
+    if belowCap and not nextPoints and selected.id ~= 186 and selected.id ~= 393 then
         nextPoints, choice = Choice.nextPoints(core.prices, selected, self.capture, bagStock, progress.recipe)
         nextPoints = model.savedGuardianBatch(selected, progress, recipes, nextPoints, bagStock) or nextPoints
     end
@@ -4037,6 +4094,25 @@ function View:refresh(force)
     local gatherName = gatherZone and destinationName(platform, gatherZone)
     if gatherName then
         table.insert(lines, 1, L.activityGather:format(addon.Widgets.display(gatherName)))
+        local names, other
+        if addon.GatheringPlaces then
+            names, other = addon.GatheringPlaces.leveling(selected.id, selected.rank)
+        end
+        local otherName = destinationName(platform, other)
+        if names and otherName then
+            for index, name in ipairs(names) do
+                names[index] = addon.Widgets.display(name)
+            end
+            table.insert(
+                lines,
+                2,
+                L.gatherLookFor:format(table.concat(names, ", "), addon.Widgets.display(otherName))
+            )
+        end
+    end
+    if gatherName and progress.state ~= "trainer" then
+        -- Until the next rank is within reach the map opens where to gather.
+        progress = { skill = progress.skill, state = "gather", map = gatherZone }
     end
     self:presentEvidence(progress, nextPoints, recipes)
     if self.batch and not prominentStep[self.selectedSkill] and (state == "covered" or state == "short") then
@@ -4056,6 +4132,9 @@ function View:refresh(force)
     end
     if nextPoints and nextPoints.fire then
         lines[#lines + 1] = L.professionNeedsFire
+    end
+    if state ~= "learn" then
+        self:addPlaceLines(lines, nextPoints)
     end
     self:addPriceLines(lines, nextPoints, choice)
     local detailsText = table.concat(lines, "\n"):gsub("^\n+", "")

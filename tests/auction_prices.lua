@@ -1136,3 +1136,149 @@ test("routes, Cooking and First Aid advise a lesson too", function()
     equal(result.learn.pattern, 16112)
     equal(result.place.npc, "Balai Lok'Wein")
 end)
+
+test("a dropped recipe is advised only while somebody sells it", function()
+    local Offers, Choice = addon.RecipeOffers, addon.ProfessionChoice
+    local reader = addon.RecipeItemReader.read
+    -- Gemmed Copper Gauntlets, taught by any item of the catalogue.
+    local pattern
+    for _, item in ipairs(addon.RecipeItems[164]) do
+        pattern = pattern or item
+    end
+    local bound, restricted = false, false
+    addon.RecipeItemReader.read = function(_, item)
+        return item == pattern
+                and {
+                    item = item,
+                    spell = 3325,
+                    profession = 164,
+                    rank = 35,
+                    transferable = not bound,
+                    restricted = restricted,
+                }
+            or nil
+    end
+    local function offered(listing)
+        local prices, _, values = learner(164, { [3325] = { 3474, { { 2840, 2 } } } }, { 2662 })
+        prices:store().items = {
+            [2840] = { p = 50, q = 99, t = NOW },
+            [2835] = { p = 900, q = 99, t = NOW },
+            [pattern] = listing,
+        }
+        local skill = { id = 164, name = "Forgiatura", rank = 40, maximum = 75 }
+        return Offers.list(prices, skill, values, none)[1], prices, skill
+    end
+    equal(offered(nil), nil)
+    local offer, prices, skill = offered({ p = 600, q = 1, t = NOW })
+    equal(offer.id, 3325)
+    equal(offer.learn.source, "auction")
+    equal(offer.learn.cost, 600)
+    equal(offer.learn.pattern, pattern)
+    -- Nobody documents its ranks: they follow the trainers' recipes nearby.
+    equal(offer.yellow, 75)
+    equal(offer.grey, 115)
+    local capture = { rank = 40, maximum = 75, recipes = { known(2662, "optimal", { { 2840, 8 } }) } }
+    local step = Choice.routeStep(prices, skill, addon.ProfessionRoutes.step(skill, "Horde"), capture, none)
+    equal(step.recipe.id, 3325)
+    equal(step.recipe.source, "auction")
+    -- An old price, none on sale, or a pattern that cannot change hands.
+    equal(offered({ p = 600, q = 1, t = NOW - 3 * 86400 }), nil)
+    equal(offered({ p = 600, q = 0, t = NOW }), nil)
+    bound = true
+    equal(offered({ p = 600, q = 1, t = NOW }), nil)
+    bound, restricted = false, true
+    equal(offered({ p = 600, q = 1, t = NOW }), nil)
+    addon.RecipeItemReader.read = reader
+end)
+
+test("the auction search covers the patterns of the professions still growing", function()
+    local prices = learner(164, {}, { 1 })
+    local profile = prices.core.profiles.localProfile(nil, "A")
+    profile.professions = { values = { { id = 164, rank = 40 }, { id = 171, rank = 300 } } }
+    local ids = prices:searched()
+    assert(ids[addon.RecipeItems[164][1]])
+    assert(not ids[addon.RecipeItems[171][#addon.RecipeItems[171]]])
+    assert(
+        not prices:tracked()[addon.RecipeItems[164][1]]
+            or addon.RecipeOffers.patterns({})[addon.RecipeItems[164][1]]
+    )
+end)
+
+test("Cooking with Fishing: the fish is free while Fishing grows, other food can win", function()
+    local Choice = addon.ProfessionChoice
+    local prices = learner(185, {}, { 7755, 3376 })
+    local profile = prices.core.profiles.localProfile(nil, "A")
+    local cooking = { id = 185, name = "Cucina", rank = 135, maximum = 225 }
+    local fishing = { id = 356, name = "Pesca", rank = 140, maximum = 225 }
+    profile.professions = { values = { cooking, fishing } }
+    prices:store().items = {
+        [6308] = { p = 200, q = 99, t = NOW },
+        [3685] = { p = 80, q = 99, t = NOW },
+        [2692] = { p = 40, q = 99, t = NOW },
+    }
+    local capture = {
+        rank = 135,
+        maximum = 225,
+        recipes = {
+            known(7755, "optimal", { { 6308, 1 } }, "gated", {}),
+            known(3376, "optimal", { { 3685, 1 }, { 2692, 1 } }, "gated", {}),
+        },
+    }
+    prices.core.prices = prices
+    local function combined(stock)
+        return Choice.combined(prices.core, profile, "Horde", 40, capture, stock or none)
+    end
+    local step, other, choice = combined()
+    equal(step.state, "fish")
+    equal(other, nil)
+    assert(choice.fished and choice.cost <= 0)
+    -- At the rank cap of Fishing the fish has to be bought: the omelet wins.
+    fishing.rank = 225
+    step, other, choice = combined()
+    equal(step.stage.raw, 6308)
+    equal(other.recipe.id, 3376)
+    equal(other.state, "short")
+    assert(not choice.fished)
+    assert(not Choice.line(prices, choice):find(addon.L.priceFished, 1, true))
+    -- Without a reading of the recipes the guide stays as it was.
+    capture.rank = 100
+    step, other = combined()
+    equal(step.state, "fish")
+    equal(other, nil)
+end)
+
+test("materials name a zone, and the creature to kill or skin", function()
+    local Places = addon.GatheringPlaces
+    local place = Places.material(12184, 40, {})
+    equal(place.kind, "kill")
+    equal(place.name, "Highland Thrasher")
+    equal(place.maps[1], 1417)
+    -- Too strong for the character, or a profession it lacks.
+    equal(Places.material(12184, 20, {}), nil)
+    equal(Places.material(4304, 48, {}), nil)
+    equal(Places.material(4304, 48, { [393] = 205 }), nil)
+    equal(Places.material(4304, 48, { [393] = 220 }).name, "Feral Scar Yeti")
+    equal(Places.material(785, 20, { [182] = 49 }), nil)
+    equal(Places.material(785, 20, { [182] = 50 }).kind, "herb")
+    equal(Places.material(3860, 40, { [186] = 175 }).name, "Mithril Deposit")
+    equal(Places.material(2996, 15, {}).name, "Venture Co. Drudger")
+    equal(Places.material(8365, 40, { [356] = 150 }).maps[1], 1417)
+    equal(Places.material(8365, 40, {}), nil)
+    -- Every rank of Herbalism and Mining names something to look for.
+    for _, id in ipairs({ 182, 186 }) do
+        for rank = 1, 299 do
+            local names, other = Places.leveling(id, rank)
+            assert(
+                names[1] and other and other ~= addon.ProfessionAdvice.gatheringZone(id, rank),
+                id .. ":" .. rank
+            )
+        end
+    end
+    -- Every rank of Skinning has a creature the character can handle.
+    for rank = 25, 299 do
+        local maximum = rank < 75 and 75 or rank < 150 and 150 or rank < 225 and 225 or 300
+        local profile = { professions = { values = { { id = 393, rank = rank, maximum = maximum } } } }
+        local progress = addon.RewardRecipeMaterials.progress(profile, "Horde", 60, 393)
+        assert(progress.npc and progress.map, rank)
+    end
+end)
