@@ -1846,6 +1846,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.6.2",
+            lines = {
+                "Scegli gli avvisi: i suoni della ricerca compagni e gli avvisi degli eventi si possono riaccendere.",
+                "Competizioni: i pulsanti di chi organizza si leggono interi anche con la finestra piccola.",
+                "Un evento cancellato in gioco risulta annullato anche su Discord, con la app aggiornata.",
+            },
+        },
+        {
             version = "3.6.1",
             lines = {
                 "Cerca compagni: per un dungeon vedi solo le sue missioni, prima quelle che hai già nel diario.",

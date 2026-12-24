@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.6.2
 
 - Eventi: an event deleted in the game no longer stays open on Discord. The app edits its message to "Annullato". It needs both this addon and the new app; older versions of either simply ignore the news.
 - Scegli gli avvisi: "Suoni della ricerca compagni" and "Tieni aperti gli avvisi degli eventi" could be turned off but not on again.
