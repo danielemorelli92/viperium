@@ -382,14 +382,18 @@ function Parts.standing(parent, onClick)
 
     --- data: rank, name, color, member (for the portrait), meta, points,
     --- share (0-1), prize, own; `plain` numbers the row without a medal;
-    --- width is the room of the row.
+    --- `letters` is the length of the longest meta line of the list; width is
+    --- the room of the row.
     function row.set(_, data, width)
         local medal = not data.plain and medals[data.rank] or nil
         row.badge:SetVertexColor(unpack(medal or colors.well))
         row.rank:SetTextColor(unpack(medal and Theme.hex("#1A140A") or colors.goldTitle))
         Theme.setText(row.rank, data.rank and tostring(data.rank) or "–")
-        row.avatar:SetShown(data.member ~= nil)
-        if data.member then
+        -- A narrow panel keeps the names and the points.
+        local narrow = width < 280
+        local portrait = data.member ~= nil and not narrow
+        row.avatar:SetShown(portrait)
+        if portrait then
             Theme.setRoundAvatar(
                 row.avatar,
                 data.member.target,
@@ -402,13 +406,15 @@ function Parts.standing(parent, onClick)
         row.name:SetTextColor(unpack(data.color or colors.text))
         Theme.setText(row.meta, data.meta or "")
         Theme.setText(row.points, data.points or "")
-        Theme.setText(row.prize, data.prize or "")
-        local right = data.prize and 62 or 12
+        Theme.setText(row.prize, not narrow and data.prize or "")
+        local right = data.prize and not narrow and 62 or 12
         row.points:ClearAllPoints()
         row.points:SetPoint("RIGHT", -right, 0)
-        local left = data.member and 88 or 48
-        -- The bar takes what is left once the name has room.
-        local bar = data.share and math.min(200, width - left - right - 66 - 230) or 0
+        local left = portrait and 88 or 48
+        -- The bar takes what is left once the name and its line have room.
+        -- The same room in every row of a list, or the bars would not compare.
+        local words = math.max(150, 6 * (data.letters or 0))
+        local bar = data.share and math.min(200, width - left - right - 66 - 12 - 8 - words) or 0
         row.bar:SetShown(bar >= 60)
         if bar >= 60 then
             row.bar:SetWidth(bar)

@@ -2181,7 +2181,7 @@ end
 local seriesViews = Fixtures.views
 function Fixtures.views(ui, client)
     local list = seriesViews(ui, client)
-    local core, key = ui.core, nil
+    local core, key, before = ui.core, nil, nil
     local function page(name, after)
         list[#list + 1] = {
             name = name,
@@ -2248,14 +2248,17 @@ function Fixtures.views(ui, client)
                 played(rivals[3], { 388 })
                 key = Model.key(event)
                 core.guild.competitions[key] = record
+                before =
+                    { ui.competitions and ui.competitions.screen, ui.competitions and ui.competitions.key }
                 ui:navigate("competitions", nil, key)
                 after(ui.competitions)
                 client.settle()
             end,
             after = function()
                 core.guild.competitions[key] = nil
-                core.competitions.history = nil
-                ui.competitions:show("board")
+                core.competitions.archives = nil
+                -- Later pages start from the screen they would have found.
+                ui.competitions.screen, ui.competitions.key = before[1], before[2]
                 client.settle()
             end,
         }
@@ -2277,7 +2280,7 @@ function Fixtures.views(ui, client)
             participants[rivals[index]] = { team = 0, attended = index < 5, won = index == 2 }
         end
         local at = core.platform:serverTime()
-        service.history = {
+        local races = {
             {
                 key = "a",
                 result = { at = at - 86400, participants = participants },
@@ -2293,7 +2296,10 @@ function Fixtures.views(ui, client)
                 teams = 0,
             },
         }
-        view.historyEntry = opened and service.history[1] or nil
+        function service.archives()
+            return races
+        end
+        view.historyEntry = opened and races[1] or nil
         view:show("history")
     end
     page("eventi-competizioni-storico-elenco", function(view)

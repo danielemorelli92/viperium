@@ -2644,6 +2644,9 @@ do
     assert(named)
     equal(#battleground.rules, 1)
     equal(battleground.rules[1].id, 1)
+    -- The guild's rule is the default: the best of three battlegrounds.
+    equal(battleground.matches, 3)
+    equal(battleground.scoring, runtime.CompetitionModel.scoring.best)
 end
 local finishedBy = 0
 for _, guild in pairs(env.ViperiumDB.guilds) do

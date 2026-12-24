@@ -979,6 +979,7 @@ function View:showMember(record, rows)
                     plain = true,
                     name = Widget.display(stage.title),
                     meta = stageMeta(stage),
+                    letters = 30,
                     points = L.competitionPointsValue:format(score),
                     share = best > 0 and score / best or 0,
                 },

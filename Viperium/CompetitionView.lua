@@ -53,6 +53,12 @@ local function clock(seconds)
     return ("%d:%02d:%02d"):format(math.floor(seconds / 3600), math.floor(seconds % 3600 / 60), seconds % 60)
 end
 
+-- How the battlegrounds of a race make the score.
+local function scoringText(row)
+    return row.matches == 1 and L.competitionScoringOne
+        or L.competitionScoringFacts[row.scoring]:format(row.matches)
+end
+
 function View.new(core, parent, heading)
     local pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -10)
@@ -1706,7 +1712,7 @@ function View:refreshBoard(at)
                 L.competitionPlayers:format(players),
             }
             if row.matches then
-                table.insert(meta, 3, self:scoringText(row))
+                table.insert(meta, 3, scoringText(row))
             end
             control:set({
                 file = addon.Art.competitionPicture(row.kind),
@@ -2051,11 +2057,6 @@ function View:layoutActions(width, packed)
     return y
 end
 
-function View.scoringText(_, row)
-    return row.matches == 1 and L.competitionScoringOne
-        or L.competitionScoringFacts[row.scoring]:format(row.matches)
-end
-
 function View:refreshDetail(record, at)
     local row, me = record.event, self.core.character
     local joined = record.players[me]
@@ -2151,7 +2152,7 @@ function View:refreshDetail(record, at)
     end
     local facts = { { L.competitionRulesCaption, table.concat(rules, "\n"), #rules } }
     if row.matches then
-        facts[#facts + 1] = { L.competitionScoring, self:scoringText(row), 1 }
+        facts[#facts + 1] = { L.competitionScoring, scoringText(row), 1 }
     end
     local prizes = { addon.ScaglieUI.prizeLine(row.prizes) }
     if row.prize ~= "" then
@@ -2272,16 +2273,16 @@ end
 
 -- "2 di 3 giocati · 410 / 655": the battlegrounds of a member and the points
 -- of each, in the order played.
-function View.matchesText(_, record, guid)
+local function matchesText(record, guid)
     local points, played = Model.matchPoints(record, guid)
-    local list = {}
+    local scores = {}
     for match = 1, record.event.matches do
         if points[match] then
-            list[#list + 1] = tostring(points[match])
+            scores[#scores + 1] = tostring(points[match])
         end
     end
     local text = L.competitionMatchesPlayed:format(played, record.event.matches)
-    return played > 0 and text .. " · " .. table.concat(list, " / ") or text
+    return played > 0 and text .. " · " .. table.concat(scores, " / ") or text
 end
 
 --- The rows of a standings panel. `inner` is the width of a row.
@@ -2293,6 +2294,8 @@ function View:drawStandings(rows, record, board, offset, size, inner)
     local me = self.core.character
     local leader = board[1] and math.max(0, board[1].total) or 0
     local team = record.event.teams > 0
+    -- "2 di 3 giocati · 410 / 655", up to four figures a battleground.
+    local letters = record.event.matches and 17 + 6 * math.min(3, record.event.matches) or 0
     for index, control in ipairs(rows) do
         local row = index <= size and board[offset + index] or nil
         control:SetShown(row ~= nil)
@@ -2304,7 +2307,7 @@ function View:drawStandings(rows, record, board, offset, size, inner)
                 meta[#meta + 1] = L.competitionTeam:format(player.team)
             end
             if player and record.event.matches then
-                meta[#meta + 1] = self:matchesText(record, row.key)
+                meta[#meta + 1] = matchesText(record, row.key)
             end
             if winners and winners[row.key] then
                 meta[#meta + 1] = L.competitionWinnerShort
@@ -2318,6 +2321,7 @@ function View:drawStandings(rows, record, board, offset, size, inner)
                     or nil,
                 member = member,
                 meta = table.concat(meta, " · "),
+                letters = letters,
                 points = L.competitionPointsValue:format(row.total),
                 share = leader > 0 and math.max(0, row.total) / leader or 0,
                 prize = record.event.prizes and (amount > 0 and ("+%d"):format(amount) or "") or nil,

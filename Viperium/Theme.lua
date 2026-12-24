@@ -975,6 +975,9 @@ function Theme.layoutChoices(group, width)
     local scale = group.joined and width and total > width and width / total or 1
     for index, control in ipairs(shown) do
         local size = math.max(28, math.floor(natural[index] * scale))
+        if not group.joined and width then
+            size = math.max(28, math.min(size, math.floor(width)))
+        end
         if not group.joined and width and x > 0 and x + size > width then
             x, y, rows = 0, y - group.rowHeight - 6, rows + 1
         end

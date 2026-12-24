@@ -815,3 +815,24 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Low windows.** Bands get shorter and buttons stack before a caption is cut. The picture of an announcement goes away under 340 units.
 - **Administration.** Versioni and Scaglie sit one above the other beside the table, so that ranks, permissions and values are readable; the page scrolls a little more.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Races over a number of battlegrounds (owner request, 2026-12-24)
+
+- Owner: the guild starts together and plays a set number of battlegrounds, for example three; who has not finished is waited for; the score is the best of them. Offer the average and the sum as well. The race may be stopped if somebody does not want to play them all: the missing ones are worth 0. When the time is over the organizer can close it, after a warning that shows who has not finished and how many are left, and chooses whether to go on or to wait.
+- **Model.** `matches` (1 to 10) and `scoring` (1 best, 2 average, 3 sum) are optional fields of a battleground competition, editable before the start. Without them nothing changes. `Model.tally` is the only place that turns entries into points: standings, teams, Scaglie, tournaments, hidden totals and guild points all use it. The average always divides by `matches` and is rounded to a whole number. It therefore gives the same order as the sum, apart from rounding and corrections. A team adds up the scores of its members. Corrections belong to no battleground and are added to the result.
+- **Entries.** Each entry carries the number of its battleground (`match`). A battleground without points leaves one entry with rule 0, amount 0, so it counts as played.
+- **What is one battleground** (choices of the implementation, not of the owner). The first N of each member count and later ones are ignored. One left before its end counts with the points earned; one left without any Honor before its end does not count. A match that was already giving the player Honor before the start or the enrolment is not one of the N. A player seen outside for less than 20 seconds before the end is still in the same match. A loading screen after the end leads to another one.
+- **Waiting.** `Model.finish` stays the end of the time: nobody can enrol after it and the race can be closed from there. `Model.limit` is 24 hours later: until then results count and members may leave. Closing waits 30 seconds after the last result received, so that entries still travelling are not lost.
+- **Wire.** `B<matches>:<scoring>` is the last optional field of `E` and `V`; `L`, `M`, `N` and `G` end with the battleground number. Versions up to 3.4.1 drop such an event, so their members do not see the race. Other races keep the earlier format.
+- **Limits.** The 512 entries of a race still apply: about 40 members with three battlegrounds and all three rules. In a hidden race the member's own client keeps the count, so a client that crashes before saving may give two battlegrounds the same number.
+- **Hour and minute fields.** 54 units wide, they left 18 to the text, while two wide digits take up to 18.4 at 14 points. `Theme.dropdownInsets` narrows the margins of fields under 80 units, which leaves 28.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## The inner pages of competitions and tournaments (owner request, 2026-12-24)
+
+- Owner: improve the look of every screen of competitions and tournaments, not only the loot one. The loot chooser is a separate piece of work.
+- **Forms.** A form takes the page width with a panel beside it (`Parts.aside`): what the form is about, never a second set of controls. Under 620 units the panel goes away and the form keeps the width.
+- **One standings row.** `Parts.standing` draws every ranking: medal, avatar, name with a line under it, bar, points, Scaglie. The bar shrinks, then goes away, before the words are cut.
+- **Results.** The organizer picks the player among those enrolled; typing the full name still works, because a player may have left the list.
+- **Low windows.** The kinds of competition are plain buttons instead of pictures, "Annulla" leaves the form ("Indietro" does the same), a tournament table drops the Scaglie column, and more than two page actions get their own row under the band.
+- No new pictures. Simulated tests and offline previews only: **NOT RUN** on Forever.
