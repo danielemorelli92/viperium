@@ -22,7 +22,7 @@ async function save(name) {
 }
 
 async function page() {
-  for (let attempt = 0; attempt < 30; attempt++) {
+  for (let attempt = 0; attempt < 8; attempt++) {
     try {
       const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
       const found = browser.contexts()[0]?.pages()[0];
@@ -30,7 +30,8 @@ async function page() {
     } catch {}
     await pause(2);
   }
-  throw new Error("the window does not open");
+  console.log(shell("Get-CimInstance Win32_Process -Filter \"name='msedgewebview2.exe'\" | ForEach-Object { $_.CommandLine.Substring(0, [Math]::Min(900, $_.CommandLine.Length)) }"));
+  throw new Error(`no answer from the window: ${await fetch("http://127.0.0.1:9222/json").then((r) => r.text(), String)}`);
 }
 
 await save("Viperium-Installer.exe");
@@ -44,12 +45,15 @@ fs.writeFileSync(path.join(store, "impostazioni.json"), JSON.stringify({ folder:
 const before = version();
 console.log(`installed ${before}`);
 
+shell("New-Item -Force HKCU:\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments | New-ItemProperty -Name viperium-desktop.exe -Value '--remote-debugging-port=9222' | Out-Null");
 const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: "--remote-debugging-port=9222" };
 spawn(program, { detached: true, stdio: "ignore", env }).unref();
-const window = await page();
 await pause(40);
-console.log("addon:", await window.locator("[data-feature=updates] .status").textContent());
+console.log("windows:", shell("Get-Process viperium-desktop | ForEach-Object { \"[$($_.Id) $($_.MainWindowHandle) $($_.MainWindowTitle)]\" }"));
+let window;
 if (mode === "button") {
+  window = await page();
+  console.log("addon:", await window.locator("[data-feature=updates] .status").textContent());
   await window.locator("#update-app").click({ timeout: 60_000 });
 } else {
   console.log("closed:", shell("(Get-Process viperium-desktop | Where-Object MainWindowHandle).CloseMainWindow()"));
