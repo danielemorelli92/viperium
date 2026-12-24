@@ -464,3 +464,346 @@ test("the battleground rule draft offers Honor, wins and honorable kills with It
     equal(rules:name(Model.battleground, 3), "Uccisione onorevole")
     equal(addon.L.competitionKinds[Model.battleground], "Campi di battaglia")
 end)
+
+-- Races with a number of battlegrounds ----------------------------------------
+
+local function series(world, a, members, changes)
+    local rules = { matches = 3, scoring = Model.scoring.best, rules = { { id = 1, points = 1 } } }
+    for key, value in pairs(changes or {}) do
+        rules[key] = value
+    end
+    local status, key = a.competitions:create(draft(a, rules))
+    equal(status, "competitionSaved")
+    world:step(8)
+    for _, core in ipairs(members) do
+        equal(core.competitions:join(core.competitions:get(key), 0), "competitionJoined")
+    end
+    world:step(8)
+    setTime(world, a, a.competitions:get(key).event.start + 1)
+    return key
+end
+
+local lineID = 1000
+-- One whole battleground: in, Honor (or none), the end, out.
+local function play(world, core, player, honor, unfinished)
+    local service = core.competitions
+    player.instance = "pvp"
+    Honor.maintain(service, core.platform:serverTime(), true)
+    if honor > 0 then
+        lineID = lineID + 1
+        Honor.chat(service, ("You have been awarded %d Honor."):format(honor), lineID)
+    end
+    if not unfinished then
+        Honor.matchComplete(service, 1)
+    end
+    player.instance = nil
+    Honor.maintain(service, core.platform:serverTime(), true)
+    setTime(world, core, core.platform:serverTime() + 60)
+    Honor.maintain(service, core.platform:serverTime())
+end
+
+local function total(core, key, guid)
+    return Model.tally(core.competitions:get(key).event, core.competitions:get(key).ledger)[guid] or 0
+end
+
+test("the score of N battlegrounds is the best, the average or the sum, and missing ones are 0", function()
+    local entries = {
+        { target = "x", match = 1, delta = 100 },
+        { target = "x", match = 1, delta = 50 },
+        { target = "x", match = 2, delta = 401 },
+        { target = "y", match = 1, delta = 0 },
+    }
+    local function score(scoring)
+        return Model.tally({ matches = 3, scoring = scoring }, entries)
+    end
+    equal(score(Model.scoring.best).x, 401)
+    equal(score(Model.scoring.average).x, 184)
+    equal(score(Model.scoring.sum).x, 551)
+    equal(score(Model.scoring.best).y, 0)
+    -- Corrections belong to no battleground and are added to the result.
+    entries[#entries + 1] = { target = "x", delta = -1 }
+    equal(score(Model.scoring.best).x, 400)
+    equal(score(Model.scoring.average).x, 183)
+    equal(Model.tally({}, entries).x, 550)
+    assert(Model.validSeries(nil, nil, 1))
+    assert(Model.validSeries(10, 3, Model.battleground))
+    for _, bad in ipairs({ { 3 }, { nil, 1 }, { 0, 1 }, { 11, 1 }, { 3, 4 }, { 2.5, 1 } }) do
+        assert(not Model.validSeries(bad[1], bad[2], Model.battleground))
+    end
+    assert(not Model.validSeries(3, 1, 1))
+end)
+
+test("the number of battlegrounds travels with events, revisions, results and gains", function()
+    local world = World.new()
+    local a = world:connect(world:player("Organizer", 1))
+    world:step(3)
+    local at = a.platform:serverTime()
+    local function unpack(frames)
+        local parts = {}
+        for index, frame in ipairs(frames) do
+            assert(#frame <= 255)
+            parts[index] = select(4, addon.RecordWire.fragment(frame, Codec.maxParts))
+        end
+        return Codec.unpack(table.concat(parts), at), table.concat(parts)
+    end
+    local row = draft(a, { matches = 3, scoring = 2 })
+    row.owner, row.id, row.created = a.character, ("ab"):rep(8), at
+    for _, prizes in ipairs({ false, { 100, 50, 0 } }) do
+        row.prizes = prizes or nil
+        local copy = assert(unpack(Codec.event(row)))
+        equal(copy.matches, 3)
+        equal(copy.scoring, 2)
+        equal(copy.prizes and copy.prizes[1], prizes and 100 or nil)
+        row.revision, row.edited = 1, at
+        copy = assert(unpack(Codec.revision(row)))
+        equal(copy.matches, 3)
+        equal(copy.scoring, 2)
+        equal(copy.prizes and copy.prizes[2], prizes and 50 or nil)
+    end
+    local _, body = unpack(Codec.event(row))
+    for _, tail in ipairs({ "B0:1", "B11:1", "B3:4", "B3", "B3:1|B3:1" }) do
+        equal(Codec.unpack((body:gsub("B3:2$", tail)), at), nil)
+    end
+    -- Without a number the event keeps the format of the earlier versions.
+    row.matches, row.scoring, row.prizes = nil, nil, nil
+    local copy, plain = unpack(Codec.event(row))
+    equal(copy.matches, nil)
+    equal(select(2, plain:gsub("|", "")), 15)
+    local id = ("cd"):rep(8)
+    local lead, action =
+        Codec.decodeAction(Codec.action("N", row, ("%s|1|%d|%d|40|B2"):format(id, row.zone, at)), at)
+    equal(lead, "N")
+    equal(action.match, 2)
+    equal(action.amount, 40)
+    lead, action =
+        Codec.decodeAction(Codec.action("N", row, ("%s|0|%d|%d|0|B1"):format(id, row.zone, at)), at)
+    equal(lead, "N")
+    equal(action.rule, 0)
+    for _, suffix in ipairs({ "0|%d|%d|0", "1|%d|%d|0|B1", "0|%d|%d|5|B1", "1|%d|%d|5|B11", "1|%d|%d|5|B0" }) do
+        equal(Codec.decodeAction(Codec.action("N", row, id .. "|" .. suffix:format(row.zone, at)), at), nil)
+    end
+end)
+
+test("the best of three counts three battlegrounds, also one without points, and no fourth", function()
+    local world = World.new()
+    local owner, player = world:player("Organizer", 1), world:player("Fighter", 6)
+    local a, b = world:connect(owner), world:connect(player)
+    battlefield(b, player)
+    world:step(8)
+    local key = series(world, a, { b })
+    play(world, b, player, 300)
+    play(world, b, player, 0)
+    equal(total(a, key, player.guid), 300)
+    equal(Model.unfinished(a.competitions:get(key))[1].left, 1)
+    play(world, b, player, 450)
+    play(world, b, player, 900)
+    world:step(30)
+    for _, core in ipairs({ a, b }) do
+        local record = core.competitions:get(key)
+        local points, played = Model.matchPoints(record, player.guid)
+        equal(played, 3)
+        equal(points[1], 300)
+        equal(points[2], 0)
+        equal(points[3], 450)
+        equal(Model.board(record)[1].total, 450)
+        equal(#Model.unfinished(record), 0)
+    end
+    equal(b.competitions:get(key).honorRuns, nil)
+    equal(next(b.competitions:get(key).pending), nil)
+end)
+
+test("a short exit stays in the same battleground and an abandoned one is used up", function()
+    local world = World.new()
+    local owner, player = world:player("Organizer", 1), world:player("Fighter", 6)
+    local a, b = world:connect(owner), world:connect(player)
+    battlefield(b, player)
+    world:step(8)
+    local key = series(world, a, { b })
+    local service = b.competitions
+    -- Looked in and left before any Honor: not a battleground played.
+    play(world, b, player, 0, true)
+    equal(service:matchesPlayed(service:get(key)), 0)
+    -- The client reports the open world for a moment in the middle.
+    player.instance = "pvp"
+    Honor.maintain(service, b.platform:serverTime())
+    assert(Honor.chat(service, "You have been awarded 100 Honor.", 1))
+    player.instance = nil
+    Honor.maintain(service, b.platform:serverTime())
+    assert(service:get(key).honorRuns)
+    setTime(world, a, a.platform:serverTime() + 5)
+    player.instance = "pvp"
+    Honor.maintain(service, b.platform:serverTime())
+    assert(Honor.chat(service, "You have been awarded 20 Honor.", 2))
+    -- Left before the end: closed after the grace, with its points.
+    player.instance = nil
+    Honor.maintain(service, b.platform:serverTime())
+    setTime(world, a, a.platform:serverTime() + 30)
+    Honor.maintain(service, b.platform:serverTime())
+    world:step(30)
+    local points, played = Model.matchPoints(a.competitions:get(key), player.guid)
+    equal(played, 1)
+    equal(points[1], 120)
+    -- From one finished match straight into the next: two battlegrounds.
+    player.instance = "pvp"
+    Honor.maintain(service, b.platform:serverTime(), true)
+    assert(Honor.chat(service, "You have been awarded 7 Honor.", 3))
+    Honor.matchComplete(service, 1)
+    -- A reload after the end is not another battleground.
+    Honor.maintain(service, b.platform:serverTime(), false)
+    assert(Honor.chat(service, "You have been awarded 3 Honor.", 4))
+    setTime(world, a, a.platform:serverTime() + 5)
+    Honor.maintain(service, b.platform:serverTime(), true)
+    assert(Honor.chat(service, "You have been awarded 9 Honor.", 5))
+    Honor.matchComplete(service, 1)
+    player.instance = nil
+    Honor.maintain(service, b.platform:serverTime(), true)
+    world:step(30)
+    points, played = Model.matchPoints(a.competitions:get(key), player.guid)
+    equal(played, 3)
+    equal(points[2], 10)
+    equal(points[3], 9)
+end)
+
+test("a match already giving Honor at the start is not one of the three", function()
+    local world = World.new()
+    local owner, player = world:player("Organizer", 1), world:player("Fighter", 6)
+    local a, b = world:connect(owner), world:connect(player)
+    battlefield(b, player)
+    world:step(8)
+    local _, key = a.competitions:create(draft(a, { matches = 2, scoring = 1 }))
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    player.instance = "pvp"
+    Honor.maintain(b.competitions, b.platform:serverTime(), true)
+    Honor.chat(b.competitions, "You have been awarded 50 Honor.", 1)
+    setTime(world, a, a.competitions:get(key).event.start + 1)
+    assert(not Honor.chat(b.competitions, "You have been awarded 60 Honor.", 2))
+    equal(b.competitions:get(key).honorRuns, nil)
+    player.instance = nil
+    Honor.maintain(b.competitions, b.platform:serverTime(), true)
+    play(world, b, player, 70)
+    world:step(20)
+    equal(a.competitions:get(key).ledger[1].match, 1)
+    equal(a.competitions:get(key).ledger[1].amount, 70)
+end)
+
+test("after its time the race waits, and closing it early leaves the missing ones at 0", function()
+    local world = World.new()
+    local owner, player, rival =
+        world:player("Organizer", 1), world:player("Fighter", 6), world:player("Rival", 6)
+    local a, b, c = world:connect(owner), world:connect(player), world:connect(rival)
+    battlefield(b, player)
+    battlefield(c, rival)
+    world:step(8)
+    local key = series(world, a, { b, c }, { scoring = Model.scoring.average, prizes = { 100, 50, 0 } })
+    local record = a.competitions:get(key)
+    play(world, b, player, 300)
+    play(world, c, rival, 400)
+    equal(a.competitions:finalize(record, nil, ""), "competitionDenied")
+    setTime(world, a, Model.finish(record.event) + 60)
+    -- The time is over: results still count and nobody new can enter.
+    play(world, b, player, 300)
+    play(world, b, player, 330)
+    world:step(20)
+    equal(Model.board(record)[1].key, player.guid)
+    equal(total(a, key, player.guid), 310)
+    equal(total(a, key, rival.guid), 133)
+    local waiting = Model.unfinished(record)
+    equal(#waiting, 1)
+    equal(waiting[1].guid, rival.guid)
+    equal(waiting[1].left, 2)
+    equal(a.competitions:join(record, 0), "competitionDenied")
+    -- The last result may still be on its way for a moment.
+    setTime(world, a, a.platform:serverTime() + Model.reconciliation)
+    equal(a.competitions:finalize(record, nil, ""), "competitionFinalized")
+    world:step(30)
+    for _, core in ipairs({ a, b, c }) do
+        local result = core.guild.competitionResults[key]
+        assert(result.participants[player.guid].won and not result.participants[rival.guid].won)
+        equal(result.tournamentScores[rival.guid], 133)
+        equal(result.standings[1].members[1], player.guid)
+        -- The points of the guild follow the score, not the sum of the entries.
+        equal(core.competitions:pointTotal(player.guid), 310)
+    end
+    local options = a.competitions:pointRepriceOptions(key)
+    equal(#options, 1)
+    assert(a.competitions:repricePoints(key, 1, 2, 2))
+    equal(a.competitions:pointTotal(player.guid), 620)
+    -- Nothing counts any more.
+    play(world, c, rival, 5000)
+    world:step(20)
+    equal(total(a, key, rival.guid), 133)
+end)
+
+test("a hidden race tells the member the score, not the sum of the battlegrounds", function()
+    local world = World.new()
+    local owner, player = world:player("Organizer", 1), world:player("Fighter", 6)
+    local a, b = world:connect(owner), world:connect(player)
+    battlefield(b, player)
+    world:step(8)
+    local key = series(world, a, { b }, { hidden = true })
+    play(world, b, player, 200)
+    play(world, b, player, 250)
+    world:step(40)
+    local record = b.competitions:get(key)
+    equal(record.head, 0)
+    equal(b.competitions:personalPoints(record), 250)
+    equal(b.competitions:matchesPlayed(record), 2)
+end)
+
+test("the organizer records a battleground by hand and may change their number before the start", function()
+    local world = World.new()
+    local owner, player = world:player("Organizer", 1), world:player("Fighter", 6)
+    local a, b = world:connect(owner), world:connect(player)
+    battlefield(b, player)
+    world:step(8)
+    local _, key = a.competitions:create(draft(a, { matches = 3, scoring = 1 }))
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    local record = a.competitions:get(key)
+    local changes = {}
+    for _, name in ipairs(Model.editable) do
+        changes[name] = record.event[name]
+    end
+    changes.matches, changes.scoring = 2, 3
+    equal(a.competitions:edit(record, changes), "competitionEdited")
+    world:step(14)
+    equal(b.competitions:get(key).event.matches, 2)
+    equal(b.competitions:get(key).event.scoring, 3)
+    setTime(world, a, record.event.start + 5)
+    local at = a.platform:serverTime()
+    local function hand(match)
+        return a.competitions:score(
+            record,
+            player.guid,
+            1,
+            10,
+            "a mano",
+            at,
+            record.event.zone,
+            false,
+            nil,
+            match
+        )
+    end
+    equal(hand(nil), "competitionInvalidScore")
+    equal(hand(3), "competitionInvalidScore")
+    equal(hand(1), "competitionSaved")
+    world:step(14)
+    -- The member's own client goes on from the one recorded by hand.
+    play(world, b, player, 30)
+    world:step(20)
+    local points, played = Model.matchPoints(record, player.guid)
+    equal(played, 2)
+    equal(points[2], 30 * record.event.rules[1].points)
+end)
+
+test("a dropdown as narrow as the hour field has room for two digits", function()
+    for _, width in ipairs({ 54, 161, 209 }) do
+        local left, right, gap = addon.Theme.dropdownInsets(width)
+        -- Two digits of the 14 point body font take up to 18.4 units.
+        assert(width - left - right - gap - addon.Theme.chevronSize >= 24, width)
+    end
+end)

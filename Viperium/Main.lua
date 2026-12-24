@@ -267,14 +267,18 @@ local function clubChanged(event, clubId, memberId)
 end
 
 local handlers = {
-    PLAYER_ENTERING_WORLD = function()
+    PLAYER_ENTERING_WORLD = function(_, login, reload)
         rewardAccessChanged()
         if addon.DebugLog then
             addon.DebugLog.event("entering_world")
         end
         core:enter()
         core.activities:invalidate()
-        addon.BattlegroundHonor.maintain(core.competitions, platform:serverTime())
+        addon.BattlegroundHonor.maintain(
+            core.competitions,
+            platform:serverTime(),
+            platform:plain(login) == false and platform:plain(reload) == false
+        )
         private:enter()
         playedTime:enter()
         zoneContextChanged()

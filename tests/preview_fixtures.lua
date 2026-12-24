@@ -1203,6 +1203,11 @@ function Fixtures.views(ui, client)
     page("eventi-competizioni-storico", "competitions", { "?Indietro", "Storico gare" })
     page("eventi-competizioni-nascosta", "competitions", { "?Indietro", "Caccia nelle Paludi" })
     page("eventi-competizioni-nuova", "competitions", { "?Indietro", "Nuova competizione" })
+    page(
+        "eventi-competizioni-nuova-campi",
+        "competitions",
+        { "?Indietro", "Nuova competizione", "Campi di battaglia" }
+    )
     page("eventi-tornei", "tournaments")
     page("eventi-tornei-elenco", "tournaments", { "?Indietro" })
     page("eventi-tornei-dettaglio", "tournaments", { "?Indietro", "Torneo delle Vipere" })
@@ -2151,6 +2156,91 @@ function Fixtures.views(ui, client)
             exchange.checklist.jobs[165] = nil
         end,
     }
+    return list
+end
+
+-- A race of three battlegrounds whose time is over while two members still
+-- have to play: the page of the organizer and the warning before closing.
+local seriesViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = seriesViews(ui, client)
+    local core, key = ui.core, nil
+    local function page(name, after)
+        list[#list + 1] = {
+            name = name,
+            page = "competitions",
+            open = function()
+                local at = core.platform:serverTime()
+                local me, rivals = core.character, {}
+                for guid in pairs(core.roster.members) do
+                    if guid ~= me then
+                        rivals[#rivals + 1] = guid
+                    end
+                end
+                table.sort(rivals)
+                local Model = Fixtures.context.addon.CompetitionModel
+                local event = {
+                    id = ("b"):rep(16),
+                    owner = me,
+                    title = "Serata campi di battaglia",
+                    description = "",
+                    prize = "",
+                    created = at - 9000,
+                    start = at - 7300,
+                    duration = 120,
+                    kind = Model.battleground,
+                    zone = Model.anyBattleground,
+                    teams = 0,
+                    minimum = 0,
+                    maximum = 0,
+                    hidden = false,
+                    matches = 3,
+                    scoring = Model.scoring.best,
+                    prizes = { 100, 50, 25 },
+                    rules = { { id = 1, points = 1 } },
+                }
+                local record =
+                    { event = event, players = {}, ledger = {}, index = {}, pending = {}, duels = {}, head = 0 }
+                local function played(target, results)
+                    record.players[target] = { at = at - 8000, team = 0, revision = 1 }
+                    for match, honor in ipairs(results) do
+                        local sequence = #record.ledger + 1
+                        record.ledger[sequence] = {
+                            target = target,
+                            delta = honor,
+                            amount = honor,
+                            rule = 1,
+                            match = match,
+                            source = "N",
+                            at = at - 600,
+                        }
+                        record.index["entry" .. sequence], record.head = sequence, sequence
+                    end
+                end
+                played(me, { 612, 480, 733 })
+                played(rivals[1], { 905, 310, 655 })
+                played(rivals[2], { 540, 720 })
+                played(rivals[3], { 388 })
+                key = Model.key(event)
+                core.guild.competitions[key] = record
+                ui:navigate("competitions", nil, key)
+                after(ui.competitions)
+                client.settle()
+            end,
+            after = function()
+                core.guild.competitions[key] = nil
+                ui.competitions:show("board")
+                client.settle()
+            end,
+        }
+    end
+    page("eventi-competizioni-campi", function(view)
+        view:open(key)
+    end)
+    page("eventi-competizioni-campi-avviso", function(view)
+        view:open(key)
+        view.seal:Click()
+    end)
     return list
 end
 

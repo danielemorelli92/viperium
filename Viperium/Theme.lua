@@ -1260,6 +1260,19 @@ function Theme.styleScrollBar(scroll)
     return bar
 end
 
+--- Insets of a dropdown's text and chevron for a control width: the left
+--- margin, the chevron's right margin and the gap between them. A narrow field
+--- (hours and minutes) has tighter ones, because the client replaces with "..."
+--- a number even slightly wider than its room.
+function Theme.dropdownInsets(width)
+    if type(width) == "number" and width > 0 and width < 80 then
+        return 7, 5, 2
+    end
+    return 10, 8, 6
+end
+
+Theme.chevronSize = 12
+
 --- The mockup's field: a dark well, a bronze border, the text and a gold
 --- chevron on the right.
 function Theme.styleDropdown(control)
@@ -1275,16 +1288,17 @@ function Theme.styleDropdown(control)
     local hover = control:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
     hover:SetColorTexture(unpack(colors.railHover))
-    local chevron = Theme.icon(control, "down", 12, colors.gold)
-    chevron:SetPoint("RIGHT", -8, 0)
+    local left, right, gap = Theme.dropdownInsets(control:GetWidth())
+    local chevron = Theme.icon(control, "down", Theme.chevronSize, colors.gold)
+    chevron:SetPoint("RIGHT", -right, 0)
     control.chevron = chevron
     local text = control.Text
     if type(text) == "table" and text.SetFont then
         Theme.font(text, "body")
         text:SetTextColor(unpack(colors.text))
         text:ClearAllPoints()
-        text:SetPoint("LEFT", 10, 0)
-        text:SetPoint("RIGHT", chevron, "LEFT", -6, 0)
+        text:SetPoint("LEFT", left, 0)
+        text:SetPoint("RIGHT", chevron, "LEFT", -gap, 0)
         text:SetJustifyH("LEFT")
     end
     return control

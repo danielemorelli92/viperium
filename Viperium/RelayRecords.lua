@@ -216,7 +216,7 @@ function Records.visit(core, kind, at, offer, recipeStart)
                     row.id,
                     1,
                     changed,
-                    addon.CompetitionModel.finish(row),
+                    addon.CompetitionModel.limit(row),
                     not record.cancelled and not record.seal,
                     row.title
                 )

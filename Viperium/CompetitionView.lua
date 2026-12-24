@@ -81,6 +81,7 @@ function View.new(core, parent, heading)
     self:buildDetail()
     self:buildScore()
     self:buildResults()
+    self:buildUnfinished()
     self:buildFinal()
     self:buildHistory()
     self:buildHistoryReprice()
@@ -259,6 +260,21 @@ function View:buildForm()
     self.start = self.dates:field(content, 0, 0, true)
     self.formFields.duration = field(content, L.competitionDuration, 0, 0, 90, 4)
     self.formFields.duration:SetNumeric(true)
+    self.formFields.matches = field(content, L.competitionMatches, 0, 0, 90, 2)
+    self.formFields.matches:SetNumeric(true)
+    self.formFields.matches:SetScript("OnTextChanged", function(_, typed)
+        if typed then
+            self:refresh()
+        end
+    end)
+    self.scoringCaption = Theme.caption(content, L.competitionScoring)
+    self.scoringControl = Theme.choices(content, L.competitionScoringModes, function(index)
+        self.scoring = index
+        self:refresh()
+    end, true)
+    self.matchesHint = Theme.text(content, "label", colors.muted)
+    self.matchesHint:SetText(L.competitionMatchesHint)
+    self.matchesHint:SetWordWrap(true)
     self.teamCaption = Theme.caption(content, L.competitionMode)
     local modes = { L.competitionSolo }
     for index = 2, #teamCounts do
@@ -396,7 +412,14 @@ function View:openForm(template, editing)
     self.formBattleground = battleground and template.zone or Model.anyBattleground
     self.lootPick, self.lootOnlySelected = nil, false
     self.lootSearch:SetText("")
+    -- The guild's own rule: the best of three battlegrounds.
+    self.scoring = battleground and template.scoring or Model.scoring.best
+    local matches = 3
+    if battleground then
+        matches = template.matches or ""
+    end
     local values = {
+        matches = matches,
         title = template and template.title or "",
         description = template and template.description or "",
         prize = template and template.prize or "",
@@ -425,6 +448,16 @@ local function values(fields)
     return result
 end
 
+-- The number of battlegrounds and their scoring from the form: nil for every
+-- battleground inside the time. The third value is false for a wrong number.
+function View:formSeries(text)
+    if self.kind ~= Model.battleground or text == "" then
+        return nil, nil, true
+    end
+    local matches = tonumber(text)
+    return matches, self.scoring, Model.validSeries(matches, self.scoring, self.kind) and matches ~= nil
+end
+
 function View:publish()
     local f = values(self.formFields)
     local rules = self.rules.drafts[self.kind]
@@ -442,6 +475,11 @@ function View:publish()
         self:show("form", "scagliePrizeInvalid")
         return
     end
+    local matches, scoring, seriesValid = self:formSeries(f.matches)
+    if not seriesValid then
+        self:show("form", "competitionMatchesInvalid")
+        return
+    end
     if self.editing then
         local record = self.service:get(self.editing)
         local status = self.service:edit(record, {
@@ -449,6 +487,8 @@ function View:publish()
             description = f.description,
             prize = f.prize,
             prizes = prizes,
+            matches = matches,
+            scoring = scoring,
             start = start,
             duration = tonumber(f.duration),
             zone = self:formZoneFor(self.kind),
@@ -473,6 +513,8 @@ function View:publish()
         description = f.description,
         prize = f.prize,
         prizes = prizes,
+        matches = matches,
+        scoring = scoring,
         start = start,
         duration = tonumber(f.duration),
         zone = self:formZoneFor(self.kind),
@@ -744,7 +786,7 @@ function View:buildDetail()
     scroll:SetScrollChild(body)
     self.cardScroll, self.cardInfo = scroll, body
     self.cardFacts = {}
-    for index = 1, 5 do
+    for index = 1, 6 do
         local key = Theme.text(body, "label", colors.muted)
         local value = Theme.text(body, "body", colors.text)
         value:SetPoint("TOPLEFT", key, "BOTTOMLEFT", 0, -3)
@@ -773,7 +815,9 @@ function View:buildDetail()
     self.seal = action("primary", L.competitionSeal, function()
         self.finalFields.winner:SetText("")
         self.finalFields.reason:SetText("")
-        self:show("final")
+        -- Who still has battlegrounds to play is shown before closing.
+        local waiting = Model.unfinished(self.service:get(self.key))
+        self:show(#waiting > 0 and "unfinished" or "final")
     end)
     self.edit = action("secondary", L.competitionEdit, function()
         local record = self.service:get(self.key)
@@ -848,6 +892,11 @@ function View:buildScore()
             end
         end
     end)
+    self.scoreMatch = button(frame, "", 165, 270, 0, function()
+        local event = self.service:get(self.key).event
+        self.matchPick = self.matchPick % event.matches + 1
+        self:refresh()
+    end)
     self.scoreZone = label(frame, 229, -137)
     self.opponent = field(frame, L.competitionOpponent, 0, -228, nil, 80)
     self.scoreHelp = label(frame, 0, -231)
@@ -861,7 +910,7 @@ function View:openScore()
     if not at then
         return
     end
-    self.correction, self.useNow = false, true
+    self.correction, self.useNow, self.matchPick = false, true, 1
     self.observed:set(at)
     self.opponent:SetText("")
     for key, control in pairs(self.scoreFields) do
@@ -897,7 +946,8 @@ function View:saveScore()
                 observed,
                 record.event.zone,
                 self.correction,
-                opponent
+                opponent,
+                self.matchPick
             )
         or "competitionInvalidScore"
     self:show(
@@ -920,6 +970,70 @@ function View:buildResults()
         self.resultRows[i] = label(frame, 0, -62 - (i - 1) * 25)
     end
     self.resultPages = self:pages(frame, -275)
+end
+
+-- The warning before closing a race somebody has not finished: who, how many
+-- battlegrounds are left, and the choice between closing and waiting.
+function View:buildUnfinished()
+    local frame = panel(self.pane)
+    self.unfinished = frame
+    self:back(frame, "detail")
+    local card = Theme.panel(frame, L.competitionUnfinished)
+    card:SetPoint("TOPLEFT", 0, -34)
+    card:SetPoint("BOTTOMRIGHT", 0, 22)
+    self.unfinishedPanel = card
+    self.unfinishedRows = {}
+    for index = 1, 10 do
+        local row = Theme.text(card.body, "body", colors.text)
+        row:SetPoint("TOPLEFT", 0, -(index - 1) * 26)
+        row:SetPoint("TOPRIGHT", 0, -(index - 1) * 26)
+        row:SetWordWrap(false)
+        self.unfinishedRows[index] = row
+    end
+    local help = Theme.text(card.body, "meta", colors.secondary)
+    help:SetPoint("BOTTOMLEFT", 0, 44)
+    help:SetPoint("BOTTOMRIGHT", 0, 44)
+    help:SetWordWrap(true)
+    help:SetText(L.competitionUnfinishedHelp)
+    self.waitAction = Theme.actionButton(card.body, "primary", L.competitionWait, 130, function()
+        self:show("detail")
+    end, 32)
+    self.waitAction:SetPoint("BOTTOMRIGHT")
+    self.sealAnyway = Theme.actionButton(card.body, "red", L.competitionSealAnyway, 170, function()
+        self:show("final")
+    end, 32)
+    self.sealAnyway:SetPoint("RIGHT", self.waitAction, "LEFT", -8, 0)
+end
+
+function View:refreshUnfinished(record)
+    local waiting = Model.unfinished(record)
+    if #waiting == 0 then
+        -- The last results arrived while the warning was open.
+        self:show("final")
+        return
+    end
+    local _, height = self:size()
+    local size =
+        math.max(1, math.min(#self.unfinishedRows, math.floor((height - 34 - 22 - 34 - 24 - 84) / 26)))
+    self.unfinishedPanel.count:SetText(tostring(#waiting))
+    -- The last line says how many do not fit.
+    local shown = #waiting > size and size - 1 or #waiting
+    for index, control in ipairs(self.unfinishedRows) do
+        local row = index <= shown and waiting[index] or nil
+        local text
+        if row then
+            text = L.competitionUnfinishedRow:format(
+                self:member(row.guid),
+                row.played,
+                record.event.matches,
+                row.left == 1 and L.competitionMissingOne or L.competitionMissingMany:format(row.left)
+            )
+        elseif index == shown + 1 and shown < #waiting then
+            text = L.competitionUnfinishedMore:format(#waiting - shown)
+        end
+        control:SetShown(text ~= nil)
+        control:SetText(text or "")
+    end
 end
 
 function View:buildFinal()
@@ -1259,7 +1373,7 @@ function View:refreshBoard(at)
     do
         local record = entry.record
         if not record.cancelled and not record.seal then
-            if at < Model.finish(record.event) then
+            if at < Model.limit(record.event) then
                 entries[#entries + 1] = entry
             elseif self:sealable(record, at) and next(record.players) then
                 pending[#pending + 1] = entry
@@ -1313,19 +1427,25 @@ function View:refreshBoard(at)
             local state
             if self.showPending then
                 state = { "gold", L.competitionStateEnded }
+            elseif at >= Model.finish(row) then
+                state = { "gold", L.competitionStateWaiting }
             elseif at >= row.start then
                 state = { "green", L.competitionStateLive }
             else
                 state = { "sky", L.competitionStateScheduled }
             end
+            local meta = {
+                Date.formatRome(row.start),
+                Widget.display(self:zoneName(row.zone, row.kind)),
+                L.competitionPlayers:format(players),
+            }
+            if row.matches then
+                table.insert(meta, 3, self:scoringText(row))
+            end
             control:set({
                 file = addon.Art.competitionPicture(row.kind),
                 title = Widget.display(title),
-                meta = table.concat({
-                    Date.formatRome(row.start),
-                    Widget.display(self:zoneName(row.zone, row.kind)),
-                    L.competitionPlayers:format(players),
-                }, " · "),
+                meta = table.concat(meta, " · "),
                 extra = addon.ScaglieUI.prizeLine(row.prizes),
                 chips = { state, { "grey", L.competitionKinds[row.kind] } },
             })
@@ -1444,6 +1564,27 @@ function View:refreshForm()
         y = y - 62
     end
     show(self.formFields.duration, not locked)
+    local series = battleground and not locked
+    show(self.formFields.matches, series)
+    self.scoringCaption:SetShown(series)
+    show(self.scoringControl, series)
+    self.matchesHint:SetShown(series)
+    if series then
+        place(self.formFields.matches, 0, y, 60)
+        local captionWidth = math.ceil(Theme.textWidth(self.formFields.matches.viperiumCaption, 7)) + 14
+        local x = math.max(100, captionWidth)
+        pin(self.scoringCaption, x, y)
+        pin(self.scoringControl, x, y - 18)
+        Theme.layoutChoices(self.scoringControl, inner - x)
+        y = y - 54
+        pin(self.matchesHint, 0, y)
+        self.matchesHint:SetWidth(inner)
+        y = y - math.max(14, math.ceil(self.matchesHint:GetStringHeight() or 0)) - 12
+        -- One battleground, or no number, needs no way to combine them.
+        Theme.selectChoice(self.scoringControl, self.scoring)
+        local number = tonumber(self.formFields.matches:GetText() or "")
+        self.scoringControl:SetAlpha(number and number > 1 and 1 or 0.45)
+    end
     self.teamCaption:SetShown(not locked)
     show(self.teamControl, not locked)
     self.hiddenCaption:SetShown(not locked)
@@ -1540,6 +1681,11 @@ function View:layoutActions(width, packed)
     return y
 end
 
+function View:scoringText(row)
+    return row.matches == 1 and L.competitionScoringOne
+        or L.competitionScoringFacts[row.scoring]:format(row.matches)
+end
+
 function View:refreshDetail(record, at)
     local row, me = record.event, self.core.character
     local joined = record.players[me]
@@ -1554,7 +1700,7 @@ function View:refreshDetail(record, at)
     elseif record.seal then
         state, style = L.competitionStateSealed, "gold"
     elseif at >= Model.finish(row) then
-        state, style = L.competitionStateEnded, "gold"
+        state, style = row.matches and L.competitionStateWaiting or L.competitionStateEnded, "gold"
     elseif at >= row.start then
         state, style = L.competitionStateLive, "green"
     else
@@ -1580,10 +1726,26 @@ function View:refreshDetail(record, at)
     local cardWidth = math.max(240, math.min(320, math.floor(width * 0.38)))
     local inner = cardWidth - 2 * sizes.panelPadding - 20
     self.cardInfo:SetWidth(inner)
-    local live = active and at < Model.finish(row)
+    -- After its time a race with a number of battlegrounds shows how many
+    -- members it is waiting for; hidden scores tell only the organizer.
+    local scores = self.service:canSeeScores(record)
+    local waitingFor = active
+            and row.matches
+            and at >= Model.finish(row)
+            and scores
+            and Model.unfinished(record)
+        or {}
+    local live = active and (at < Model.finish(row) or #waitingFor > 0)
     self.timerCaption:SetShown(live)
     self.timer:SetShown(live)
-    if live then
+    if #waitingFor > 0 then
+        local players = 0
+        for _ in pairs(record.players) do
+            players = players + 1
+        end
+        Theme.setText(self.timerCaption, L.competitionWaitingFor)
+        Theme.setText(self.timer, L.competitionWaitingCount:format(#waitingFor, players))
+    elseif live then
         local starting = at < row.start
         Theme.setText(self.timerCaption, starting and L.competitionStartsIn or L.competitionTimeLeft)
         Theme.setText(self.timer, clock((starting and row.start or Model.finish(row)) - at))
@@ -1618,6 +1780,9 @@ function View:refreshDetail(record, at)
             L.lootItemScore:format(Widget.display(self.rules:name(row.kind, rule.id, index)), rule.points)
     end
     local facts = { { L.competitionRulesCaption, table.concat(rules, "\n"), #rules } }
+    if row.matches then
+        facts[#facts + 1] = { L.competitionScoring, self:scoringText(row), 1 }
+    end
     local prizes = { addon.ScaglieUI.prizeLine(row.prizes) }
     if row.prize ~= "" then
         prizes[#prizes + 1] = (#prizes > 0 and L.scaglieOtherPrize or "%s"):format(Widget.display(row.prize))
@@ -1666,6 +1831,12 @@ function View:refreshDetail(record, at)
             lines[#lines + 1] = L.competitionPairing:format(self:member(opponent))
         end
     end
+    if row.matches and joined then
+        lines[#lines + 1] = L.competitionMatchesPlayed:format(self.service:matchesPlayed(record), row.matches)
+    end
+    if row.matches and active and scores and at >= Model.finish(row) and #waitingFor == 0 then
+        lines[#lines + 1] = L.competitionAllFinished
+    end
     if row.creatureDrops then
         lines[#lines + 1] = L.competitionDropsEnabled
     end
@@ -1703,17 +1874,19 @@ function View:refreshDetail(record, at)
     self.join:SetEnabled(Model.eligible(row, self.core.roster.members[me]) == true)
     Theme.styleButton(self.join, "primary")
     self.duplicate:SetShown(self.service:canCreate(true) == true)
-    self.leave:SetShown(joined ~= nil and active and at < Model.finish(row))
+    self.leave:SetShown(joined ~= nil and active and at < Model.limit(row))
     self.leave:SetText(self.confirmLeave == self.key and L.competitionLeaveConfirm or L.competitionLeave)
     self.edit:SetShown(self.service:canEdit(record) == true)
-    self.cancel:SetShown(active and self.service:canRecord(record, true) and at <= Model.finish(row))
+    self.cancel:SetShown(active and self.service:canRecord(record, true) and at <= Model.limit(row))
     self.manual:SetShown(active and self.service:canRecord(record, true))
     local ended = active and at >= Model.finish(row) and self:sealable(record, at)
     self.seal:SetShown(ended)
-    local waiting = ended and at < Model.finish(row) + Model.reconciliation
+    local waiting = ended and not Model.settled(record, at)
     self.seal:SetEnabled(not waiting)
     Theme.styleButton(self.seal, "primary")
-    self.seal:SetText(waiting and L.competitionReconciling or L.competitionSeal)
+    self.seal:SetText(
+        waiting and L.competitionReconciling or row.matches and L.competitionTerminate or L.competitionSeal
+    )
     self.card:SetWidth(cardWidth)
     local actions = self:layoutActions(cardWidth - 2 * sizes.panelPadding, low)
     local scroll = self.cardScroll
@@ -1725,6 +1898,20 @@ function View:refreshDetail(record, at)
         bar:SetShown(room > 0 and infoHeight > room)
     end
     self:refreshStandings(record)
+end
+
+-- "2 di 3 giocati · 410 / 655": the battlegrounds of a member and the points
+-- of each, in the order played.
+function View:matchesText(record, guid)
+    local points, played = Model.matchPoints(record, guid)
+    local values = {}
+    for match = 1, record.event.matches do
+        if points[match] then
+            values[#values + 1] = tostring(points[match])
+        end
+    end
+    local text = L.competitionMatchesPlayed:format(played, record.event.matches)
+    return played > 0 and text .. " · " .. table.concat(values, " / ") or text
 end
 
 --- The standings panel: rank, name, a short meta line and the points.
@@ -1784,6 +1971,9 @@ function View:refreshStandings(record)
             local player = not team and record.players[row.key]
             if player and player.team > 0 then
                 meta[#meta + 1] = L.competitionTeam:format(player.team)
+            end
+            if player and record.event.matches then
+                meta[#meta + 1] = self:matchesText(record, row.key)
             end
             if winners and winners[row.key] then
                 meta[#meta + 1] = L.competitionWinnerShort
@@ -1900,6 +2090,7 @@ function View:refresh()
         "detail",
         "score",
         "results",
+        "unfinished",
         "final",
         "history",
         "historyReprice",
@@ -1920,6 +2111,8 @@ function View:refresh()
             self:refreshLootRules()
         elseif self.screen == "detail" then
             self:refreshDetail(record, at)
+        elseif self.screen == "unfinished" then
+            self:refreshUnfinished(record)
         elseif self.screen == "results" then
             self:refreshResults(record)
         elseif self.screen == "score" then
@@ -1928,6 +2121,11 @@ function View:refresh()
             self.resetObserved:SetShown(not self.useNow)
             self.scoreMode:SetText(self.correction and L.competitionCorrection or L.competitionRecord)
             self.scoreChoice:SetShown(not self.correction)
+            local matches = not self.correction and record.event.matches
+            self.scoreMatch:SetShown(matches and matches > 1 or false)
+            if matches then
+                self.scoreMatch:SetText(L.competitionMatch:format(self.matchPick, matches))
+            end
             Picker.caption(
                 self.scoreChoice,
                 self.scoreRule and Widget.display(self.rules:name(record.event.kind, self.scoreRule))

@@ -138,7 +138,7 @@ function Dashboard:measure(at)
         if
             not row.seal
             and not row.cancelled
-            and addon.CompetitionModel.finish(row.event) > at
+            and addon.CompetitionModel.limit(row.event) > at
             and core.roster.members[row.event.owner]
         then
             values.competitions = values.competitions + 1
@@ -711,7 +711,7 @@ function Dashboard:events(at)
         if
             not row.seal
             and not row.cancelled
-            and addon.CompetitionModel.finish(event) > at
+            and addon.CompetitionModel.limit(event) > at
             and core.roster.members[event.owner]
             and (not event.hidden or row.players[core.character] or event.owner == core.character)
         then

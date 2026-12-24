@@ -108,9 +108,9 @@ function Model.scoreTotals(record)
     for guid in pairs(record.players) do
         scores[guid] = 0
     end
-    for _, entry in pairs(record.ledger) do
-        if scores[entry.target] then
-            scores[entry.target] = scores[entry.target] + entry.delta
+    for guid, points in pairs(addon.CompetitionModel.tally(record.event, record.ledger)) do
+        if scores[guid] then
+            scores[guid] = points
         end
     end
     return scores
