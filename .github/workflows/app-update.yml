@@ -1,21 +1,18 @@
 name: Viperium app update
 
+# Run it by hand after a release: a published app moves to the newest one.
 on:
-  push:
-    branches: [claude/project-thread-6w0e2j]
-    paths: [desktop/tests/update.ps1, .github/workflows/app-update.yml]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Published version to start from, such as 3.5.3
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   update:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { release: 3.5.0, mode: silent }
-          - { release: 3.5.2, mode: button }
     runs-on: windows-2025
     timeout-minutes: 12
     steps:
@@ -23,4 +20,6 @@ jobs:
         with:
           persist-credentials: false
       - shell: pwsh
-        run: ./desktop/tests/update.ps1 -Release ${{ matrix.release }} -Mode ${{ matrix.mode }}
+        run: ./desktop/tests/update.ps1 -Release $env:RELEASE -Mode button
+        env:
+          RELEASE: ${{ inputs.release }}
