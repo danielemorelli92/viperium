@@ -4,13 +4,7 @@ local Service = {}
 Service.__index = Service
 addon.Competitions = Service
 
-local function count(rows)
-    local size = 0
-    for _ in pairs(rows) do
-        size = size + 1
-    end
-    return size
-end
+local count = addon.count
 
 function Service.new(core)
     local self = setmetatable({ core = core, platform = core.platform, serial = 0 }, Service)
@@ -1006,11 +1000,20 @@ function Service:commitEntry(record, entry, submitter)
         end
     else
         local duel = Model.duelKey(entry.target, entry.opponent)
+        -- A departure during the race is final: the member must not send the
+        -- same results again until the race is forgotten.
+        local departed = record.departed and record.departed[entry.target]
         if
             record.cancelled
             or record.seal
             or record.head >= Model.maximumLedger
             or (duel and record.duels[duel])
+            or (
+                departed
+                and departed.at >= record.event.start
+                and not record.players[entry.target]
+                and not departedCatch(record, entry)
+            )
         then
             if submitter ~= self.core.character then
                 self.transport:enqueue({ Codec.action("R", record.event, entry.id) }, submitter)
@@ -1352,7 +1355,8 @@ function Service:maintainCatches(at)
             local finish = Model.finish(record.event)
             if record.cancelled or record.seal then
                 run.items = {}
-            elseif not self:flushCatches(record, at, at >= finish) then
+            elseif not self:flushCatches(record, at, at >= finish) and at < finish then
+                -- After the end, what is left goes with the ordinary retries.
                 self.catchFinish = math.min(self.catchFinish or finish, finish)
             end
         end
@@ -2224,6 +2228,14 @@ function Service:recover(recipient, now, at)
     end
     -- First, so that what the member still holds is not sent back.
     self.removals:recover(recipient, now)
+    -- An organizer whose addon has just started gets the waiting results soon.
+    for _, record in pairs(self:data() or {}) do
+        if record.event.owner == recipient then
+            for _, pending in pairs(record.pending) do
+                pending.tries = nil
+            end
+        end
+    end
     if now < self.nextReply then
         return
     end
@@ -2277,6 +2289,12 @@ function Service:recover(recipient, now, at)
     self.nextContest[recipient] = nil
 end
 
+-- Seconds before a result without an answer is sent again: the first tries are
+-- close, then they slow down for an organizer whose addon does not answer.
+local function retryDelay(tries)
+    return math.min(120, 12 * 2 ^ math.max(0, (tries or 0) - 5))
+end
+
 function Service:retryPending(at)
     if #self.transport.queue >= 20 then
         return
@@ -2306,9 +2324,15 @@ function Service:retryPending(at)
                 end
             end
         end
-        for id, pending in pairs(record.pending) do
-            if pending.actor == me and (not pending.lastTry or at - pending.lastTry >= 12) then
-                work[#work + 1] = { id = id, owner = record.event.owner, pending = pending }
+        local organizer = self.core.roster.members[record.event.owner]
+        if organizer and organizer.presence ~= "memberStatusOffline" then
+            for id, pending in pairs(record.pending) do
+                if
+                    pending.actor == me
+                    and (not pending.lastTry or at - pending.lastTry >= retryDelay(pending.tries))
+                then
+                    work[#work + 1] = { id = id, owner = record.event.owner, pending = pending }
+                end
             end
         end
     end
@@ -2319,7 +2343,7 @@ function Service:retryPending(at)
     for index = 1, math.min(#work, 12) do
         local row = work[index]
         if self.transport:enqueue(row.pending.frames, row.owner) then
-            row.pending.lastTry = at
+            row.pending.lastTry, row.pending.tries = at, (row.pending.tries or 0) + 1
         end
     end
 end

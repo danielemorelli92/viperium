@@ -577,3 +577,66 @@ test("the administrator may also seal when the organizer stays but never seals",
     equal(a.competitions:finalize(rec, nil, ""), "competitionDenied")
     assert(a.guild.competitionResults[key])
 end)
+
+test("results sent after a final departure are refused once instead of being sent forever", function()
+    local world, p, c = setup(2)
+    local a, b = c[1], c[2]
+    local key = create(a, { kind = 3 })
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    local rec = a.competitions:get(key)
+    setTime(world, a, rec.event.start + 20)
+    local mine = b.competitions:get(key)
+    -- The departure reaches the organizer before the last result.
+    local at = b.platform:serverTime()
+    equal(b.competitions:leave(mine), "competitionLeft")
+    world:step(8)
+    assert(b.competitions:submitNative(mine, 77, 1, at, "late"))
+    world:step(40)
+    equal(rec.head, 0)
+    equal(rec.players[p[2].guid], nil)
+    equal(next(mine.pending), nil)
+    local pending, accepted, rejected = b.competitions:submissionStatus(mine)
+    equal(pending + accepted, 0)
+    equal(rejected, 1)
+end)
+
+test("a result waits for an offline organizer and slows down when nobody answers", function()
+    local world, p, c = setup(2)
+    local a, b = c[1], c[2]
+    local key = create(a, { kind = 3, duration = 120 })
+    world:step(8)
+    equal(b.competitions:join(b.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    setTime(world, a, a.competitions:get(key).event.start + 20)
+    local mine, sent = b.competitions:get(key), 0
+    local transport = b.competitions.transport
+    local enqueue = transport.enqueue
+    transport.enqueue = function(self, frames, recipient, ...)
+        if recipient == p[1].guid and frames[1]:sub(1, 1) == "N" then
+            sent = sent + 1
+            return true
+        end
+        return enqueue(self, frames, recipient, ...)
+    end
+    local at = b.platform:serverTime()
+    assert(b.competitions:submitNative(mine, 77, 1, at, "waiting"))
+    local organizer = b.roster.members[p[1].guid]
+    local presence = organizer.presence
+    organizer.presence = "memberStatusOffline"
+    b.competitions:retryPending(at)
+    equal(sent, 0)
+    organizer.presence = presence
+    -- Without an answer: five close tries, then farther and farther apart.
+    for second = 0, 600 do
+        b.competitions:retryPending(at + second)
+    end
+    assert(sent >= 8 and sent <= 12, sent)
+    -- The organizer's addon starts: the next try is close again.
+    local before = sent
+    b.competitions:recover(p[1].guid, b.platform:time(), at + 600)
+    b.competitions:retryPending(at + 612)
+    equal(sent, before + 1)
+    transport.enqueue = enqueue
+end)

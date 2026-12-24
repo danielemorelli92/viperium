@@ -78,21 +78,27 @@ local function rememberCompanionKill(service, target, now)
     kills[target] = now
 end
 
+-- Runs for every line of the combat log, so what leaves most of them out comes
+-- first: the event, then whose it is, and only at the end the service.
 function Evidence.combat(service)
     local platform = service.platform
     local reader = platform.api.CombatLogGetCurrentEventInfo
-    if type(reader) ~= "function" or not service:ready() then
+    if type(reader) ~= "function" then
         return
     end
     local ok, _, action, _, source, _, flags, _, target = pcall(reader)
     if not ok then
         return
     end
-    action, source, flags, target =
-        platform:plain(action), platform:plain(source), platform:plain(flags), platform:plain(target)
+    action = platform:plain(action)
+    local damage = action ~= nil and damageEvents[action]
+    if not damage and action ~= "PARTY_KILL" and action ~= "UNIT_DIED" then
+        return
+    end
+    source, flags, target = platform:plain(source), platform:plain(flags), platform:plain(target)
     local me = service.core.character
     if action == "PARTY_KILL" then
-        if source == me or ownCompanion(platform, source, flags) then
+        if (source == me or ownCompanion(platform, source, flags)) and service:ready() then
             service:hunt(me, target)
         end
     elseif action == "UNIT_DIED" then
@@ -100,15 +106,15 @@ function Evidence.combat(service)
         local at = kills and type(target) == "string" and kills[target]
         if at then
             kills[target] = nil
-            if now and now - at <= Evidence.companionWindow then
+            if now and now - at <= Evidence.companionWindow and service:ready() then
                 service:hunt(me, target)
             end
         end
-    elseif damageEvents[action] and source ~= me and type(target) == "string" and ownFlags(flags) then
-        local read, overkill = pcall(select, damageEvents[action], reader())
+    elseif damage and source ~= me and type(target) == "string" and ownFlags(flags) then
+        local read, overkill = pcall(select, damage, reader())
         overkill = read and platform:plain(overkill)
         local now = platform:time()
-        if type(overkill) == "number" and overkill >= 0 and now then
+        if type(overkill) == "number" and overkill >= 0 and now and service:ready() then
             rememberCompanionKill(service, target, now)
         end
     end
