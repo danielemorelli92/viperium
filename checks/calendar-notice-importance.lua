@@ -15,8 +15,6 @@ local function frame()
 end
 unpack = table.unpack or unpack
 UIParent = frame()
-local timers = {}
-C_Timer = {After = function(_, callback) timers[#timers + 1] = callback end}
 addon.Theme = {colors = {window = {}, edge = {}}, iconButton = frame, solid = function() end}
 addon.Widgets = {display = function(text) return text end}
 local function popupFrame()
@@ -29,6 +27,17 @@ for _, name in ipairs({"Base", "Locale", "Profile", "CalendarDate", "CalendarEve
     "Calendar", "Core", "UI"}) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
+-- The card itself is covered by tests/ui_smoke.lua; here it only records.
+addon.NoticeCard = {
+    new = function()
+        local card = frame()
+        card.shown = false
+        card.present = function(self, content) self.shown, self.content = true, content end
+        return card
+    end,
+    facts = function() return {} end,
+    sound = noop,
+}
 
 local at, member, guild = 1780000000, "Player-1-AAAA", "guild"
 local function run(preferences, start)
@@ -49,7 +58,7 @@ local function run(preferences, start)
     core.calendar.transport = {}
     local ui = addon.UI.new(core)
     core.calendar:remind(at)
-    assert(not ui.toast, "popup appeared in combat")
+    assert(not ui.toasts[1], "popup appeared in combat")
     if not preferences or preferences.calendar == "popup" then
         assert(ui.pendingNotices and #ui.pendingNotices == 1)
     end
@@ -60,20 +69,22 @@ end
 
 local timed = {calendar = "popup", eventPersistent = false}
 local ui = run(timed, at)
-assert(ui.toast and ui.toast:IsShown())
-assert(ui.toastBody.text:find("^Importante · "))
-assert(not ui.toastBody.text:find("Urgente", 1, true))
-assert(not ui.toastPinned and #timers == 1 and #ui.pendingNotices == 0)
+local card = ui.toasts[1]
+assert(card and card:IsShown())
+assert(card.content.kicker:find(" · Importante$"))
+assert(not card.content.kicker:find("Urgente", 1, true))
+assert(not card.pinned and card.content.seconds == 5 and #ui.pendingNotices == 0)
 assert(timed.eventPersistent == false and timed.calendar == "popup")
-timers[1]()
-assert(not ui.toast:IsShown())
+ui:closeNotice(card)
+assert(not card:IsShown())
 local reminder = run(timed, at + 900)
-assert(reminder.toastBody.text:find("^Informativo · ") and not reminder.toastPinned)
+assert(reminder.toasts[1].content.kicker:find(" · Informativo$") and not reminder.toasts[1].pinned)
 local disabled = {calendar = false, eventPersistent = false}
 ui = run(disabled, at)
-assert(not ui.toast and not ui.pendingNotices and disabled.calendar == false)
-assert(not run({calendar = "off"}, at).toast)
-assert(not run({calendar = "center"}, at).toast)
+assert(not ui.toasts[1] and not ui.pendingNotices and disabled.calendar == false)
+assert(not run({calendar = "off"}, at).toasts[1])
+assert(not run({calendar = "center"}, at).toasts[1])
 ui = run(nil, at)
-assert(ui.toast:IsShown() and ui.toastPinned and ui.toastBody.text:find("^Importante · "))
+card = ui.toasts[1]
+assert(card:IsShown() and card.pinned and not card.content.seconds and card.content.kicker:find(" · Importante$"))
 print("PASS Calendar producer, combat queue, important/informational labels, independent pin and saved preferences")

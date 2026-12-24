@@ -161,6 +161,10 @@ function Rehearsal.new(core)
         self.shown = centerOnly and "center" or addon.Notifications.presentation(sandbox.settings, key)
         addon.Core.notify(sandbox, key, centerOnly, ...)
     end
+    -- A card moved during a rehearsal stays there afterwards.
+    function sandbox.noticeStyle(create)
+        return addon.Notifications.preferences(core.settings, create)
+    end
     sandbox.private = {
         record = function()
             return self.privateRecord
@@ -188,6 +192,10 @@ function Rehearsal:adaptUi()
     }
     function ui.refresh() end
     function ui.show() end
+    function ui.openNotice(_, notice)
+        self:openPage(addon.Notifications.page(notice.key, notice.page), notice.entity)
+    end
+    self.core.openNoticeOptions = Rehearsal.unavailable
     function ui.navigate(_, page, _, key)
         self:openPage(page, key)
     end
@@ -272,9 +280,10 @@ end
 --- Hides what the last rehearsal left on screen.
 function Rehearsal:hide()
     local ui = self.ui
-    ui.pendingNotices, ui.toastMarker, ui.toastPinned, ui.toastTier = nil, nil, nil, nil
-    for _, frame in pairs({ ui.toast, ui.groupAlert and ui.groupAlert.card, self.suspended }) do
-        frame:Hide()
+    ui.pendingNotices = nil
+    ui:hideNotices()
+    if self.suspended then
+        self.suspended:Hide()
     end
     if ui.groupHud then
         ui.groupHud:hide()
@@ -378,9 +387,10 @@ end
 --- Whether a notice or a floating window is on screen.
 function Rehearsal:visible()
     local ui = self.ui
+    if ui:noticesShown() then
+        return true
+    end
     for _, frame in pairs({
-        ui.toast,
-        ui.groupAlert and ui.groupAlert.card,
         ui.groupHud and ui.groupHud.card,
         ui.raceHud and ui.raceHud.card,
         ui.raceHud and ui.raceHud.overtaking,

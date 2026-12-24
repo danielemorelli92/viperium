@@ -188,3 +188,72 @@ test("toast duration preference accepts only the offered values", function()
     equal(N.duration({ noticePreferences = { duration = 12 } }), 12)
     equal(N.duration({ noticePreferences = { duration = 7 } }), 5)
 end)
+
+test("a card gets a short title and the rest as its detail", function()
+    local L = addon.L
+    local kicker, title, detail = N.parts("noticeCompetitionChanged", "Caccia")
+    equal(kicker, L.noticeCategories.competitions)
+    equal(title, "Gara modificata")
+    equal(detail, "Caccia\nControlla orario, zona e regole")
+    kicker, title, detail = N.parts("noticeCalendarStart", "Serata", nil, "important")
+    equal(kicker, L.noticeCategories.calendar .. " · " .. L.noticeImportant)
+    equal(title, L.noticeCalendarStart)
+    equal(detail, "Serata")
+    title, detail = select(2, N.parts("noticeOrderUnassigned"))
+    equal(title, "Un tuo ordine è ancora senza artigiano")
+    equal(detail, nil)
+    title = select(2, N.parts("noticeCompetitionPoints", "Gara", 1))
+    equal(title, L.noticeCompetitionOnePoint)
+end)
+
+test("the cards keep the place and size of the player and earlier choices", function()
+    local Card = addon.NoticeCard
+    equal(Card.placement({}), "left")
+    equal(Card.placement({ bottom = true }), "bottom")
+    equal(Card.placement({ bottom = true, place = "top" }), "top")
+    equal(Card.placement({ place = "custom", x = 0.2, y = -0.1 }), "custom")
+    equal(Card.placement({ place = "custom", x = 7, y = 0 }), "left")
+    equal(Card.scale({ scale = 1.2 }), 1.2)
+    equal(Card.scale({ scale = 9 }), 1)
+    -- Upper half: the top edge is kept; lower half: the bottom one, without
+    -- the room of the cards before it.
+    local x, y = Card.dragged(800, 900, 80, 1600, 1000, 0)
+    equal(x, 0)
+    equal(y, 0.44)
+    x, y = Card.dragged(400, 200, 80, 1600, 1000, 100)
+    equal(x, -0.25)
+    equal(y, -0.44)
+end)
+
+test("a notice makes one quiet sound unless it is turned off", function()
+    local Card, played, now = addon.NoticeCard, {}, 100
+    local core = {
+        settings = {},
+        platform = {
+            api = {
+                PlaySound = function(id)
+                    played[#played + 1] = id
+                end,
+                SOUNDKIT = { UI_BNET_TOAST = 7, MAP_PING = 8 },
+            },
+            time = function()
+                return now
+            end,
+            read = function(_, call, ...)
+                return call(...)
+            end,
+        },
+    }
+    equal(Card.sound(core), "UI_BNET_TOAST")
+    equal(Card.sound(core), nil)
+    now = 120
+    equal(Card.sound(core), "UI_BNET_TOAST")
+    core.settings.noticePreferences = { sound = false }
+    now = 140
+    equal(Card.sound(core), nil)
+    equal(#played, 2)
+    -- The race sounds followed the old switch and now have their own.
+    equal(addon.RaceHud.soundsOn({}), false)
+    equal(addon.RaceHud.soundsOn({ sound = true }), true)
+    equal(addon.RaceHud.soundsOn({ sound = true, raceSounds = false }), false)
+end)

@@ -489,9 +489,7 @@ add("scenes", "fullGuild", function(stage)
     -- Only the pages matter here, not the notices of what was just added.
     stage.quiet = true
     stage.ui.pendingNotices = nil
-    if stage.ui.toast then
-        stage.ui.toast:Hide()
-    end
+    stage.ui:hideNotices()
     core.settings.raceHud = false
     stage:openPage("competitions", key)
 end, 63)

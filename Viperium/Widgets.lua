@@ -55,20 +55,25 @@ function Widgets.itemIcon(control, size, inset)
     control:HookScript("OnHide", hideItemTooltip)
 end
 
+--- The icon of an item, or nil. GetItemIcon is missing from Forever
+--- 1.60.1.71619 (3.2.1 probe): C_Item.GetItemIconByID first, then the fifth
+--- GetItemInfoInstant return.
+function Widgets.itemTexture(id)
+    local api = _G.C_Item
+    local getIcon = api and api.GetItemIconByID or _G.GetItemIcon
+    local icon = getIcon and getIcon(id)
+    local instant = api and api.GetItemInfoInstant or _G.GetItemInfoInstant
+    if not icon and instant then
+        icon = select(5, instant(id))
+    end
+    return icon
+end
+
 function Widgets.setItem(control, id, link)
     local previous = control.itemLink
     if addon.Profile.id(id) then
-        -- GetItemIcon is missing from Forever 1.60.1.71619 (3.2.1 probe):
-        -- C_Item.GetItemIconByID first, then the fifth GetItemInfoInstant return.
-        local api = _G.C_Item
-        local getIcon = api and api.GetItemIconByID or _G.GetItemIcon
-        local icon = getIcon and getIcon(id)
-        local instant = api and api.GetItemInfoInstant or _G.GetItemInfoInstant
-        if not icon and instant then
-            icon = select(5, instant(id))
-        end
         control.itemLink = link or "item:" .. id
-        control.itemIcon:SetTexture(icon or 134400)
+        control.itemIcon:SetTexture(Widgets.itemTexture(id) or 134400)
         control.itemIcon:Show()
     else
         control.itemLink = nil

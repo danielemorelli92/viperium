@@ -339,4 +339,8 @@ Build 71139 documents `C_Map.GetMapArtLayers(uiMapID)` with layer and tile dimen
 
 ## Group search window
 
-The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the player), `C_Texture.GetAtlasInfo` for the role icons (`groupfinder-icon-role-large-*`, with the role initial when the atlas is missing) and `PlaySound` with the first `SOUNDKIT` name the client has among `PVP_ENTER_QUEUE`, `UI_GROUP_FINDER_RECEIVE_APPLICATION`, `READY_CHECK`, `PVP_THROUGH_QUEUE` and `IG_PLAYER_INVITE`. A missing name means no sound, never an error. **NOT RUN** on Forever.
+The search window and cards use `C_PartyInfo.InviteUnit(name)` (a click of the player), `C_Texture.GetAtlasInfo` for the role icons (`groupfinder-icon-role-large-*`, with the role initial when the atlas is missing) and `PlaySound` with the first `SOUNDKIT` name the client has among `PVP_ENTER_QUEUE`, `UI_GROUP_FINDER_RECEIVE_APPLICATION`, `READY_CHECK` and `IG_PLAYER_INVITE`. A missing name means no sound, never an error. **NOT RUN** on Forever.
+
+## Notice cards
+
+`NoticeCard.lua` plays the first `SOUNDKIT` name the client has among `UI_BNET_TOAST`, `MAP_PING` and `IG_MAINMENU_OPTION_CHECKBOX_ON`. It moves the card with `StartMoving`, `StopMovingOrSizing` and `GetCenter`, and sizes it with `SetScale`. **NOT RUN** on Forever.

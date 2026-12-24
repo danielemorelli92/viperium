@@ -209,18 +209,32 @@ function View.new(core, frame, heading, open, fixed, openSettings)
 
     local style = Theme.panel(body, L.noticeStyleTitle)
     self.stylePanel = style
-    self.position = styleChoice(style.body, L.noticePosition, {
-        { false, L.noticeTop },
-        { true, L.noticeBottom },
-    }, function(value)
-        local stored = settings()
-        if stored then
-            stored.bottom = value or nil
+    -- A choice shows at once on a sample notice.
+    local Card, places, scales = addon.NoticeCard, {}, {}
+    for index, value in ipairs(Card.places) do
+        places[index] = { value, L.noticePlaces[value] }
+    end
+    for index, value in ipairs(Card.scales) do
+        scales[index] = { value, L.noticeSizes[index] }
+    end
+    self.position = styleChoice(style.body, L.noticePosition, places, function(value)
+        if settings() then
+            Card.setPlacement(core, value)
             self:refresh()
+            core.previewNotice()
         end
     end)
     self.position:SetPoint("TOPLEFT")
     self.position:SetPoint("TOPRIGHT")
+    self.scale = styleChoice(style.body, L.noticeSize, scales, function(value)
+        if settings() then
+            Card.style(core, true).scale = value
+            self:refresh()
+            core.previewNotice()
+        end
+    end)
+    self.scale:SetPoint("TOPLEFT", self.position, "BOTTOMLEFT", 0, -6)
+    self.scale:SetPoint("TOPRIGHT", self.position, "BOTTOMRIGHT", 0, -6)
     local durations = {}
     for _, value in ipairs(Notice.durations) do
         durations[#durations + 1] = { value, L.noticeSeconds:format(value) }
@@ -232,8 +246,8 @@ function View.new(core, frame, heading, open, fixed, openSettings)
             self:refresh()
         end
     end)
-    self.duration:SetPoint("TOPLEFT", self.position, "BOTTOMLEFT", 0, -6)
-    self.duration:SetPoint("TOPRIGHT", self.position, "BOTTOMRIGHT", 0, -6)
+    self.duration:SetPoint("TOPLEFT", self.scale, "BOTTOMLEFT", 0, -6)
+    self.duration:SetPoint("TOPRIGHT", self.scale, "BOTTOMRIGHT", 0, -6)
     local function checkRow(caption, anchor, onToggle)
         local row = CreateFrame("Frame", nil, style.body)
         row:SetHeight(30)
@@ -255,7 +269,9 @@ function View.new(core, frame, heading, open, fixed, openSettings)
     self.sound = checkRow(L.noticeSound, self.duration, function(checked)
         local stored = settings()
         if stored then
-            stored.sound = checked or nil
+            -- The race sounds used to follow this one: keep what they were.
+            stored.raceSounds = addon.RaceHud.soundsOn(stored)
+            stored.sound = kept(checked)
         end
     end)
     self.groupSounds = checkRow(L.noticeGroupSounds, self.sound, function(checked)
@@ -264,13 +280,26 @@ function View.new(core, frame, heading, open, fixed, openSettings)
             stored.groupSounds = kept(checked)
         end
     end)
-    self.eventPersistent = checkRow(L.noticeEventKeep, self.groupSounds, function(checked)
+    self.raceSounds = checkRow(L.noticeRaceSounds, self.groupSounds, function(checked)
+        local stored = settings()
+        if stored then
+            stored.raceSounds = checked and true or false
+        end
+    end)
+    self.eventPersistent = checkRow(L.noticeEventKeep, self.raceSounds, function(checked)
         local stored = settings()
         if stored then
             stored.eventPersistent = kept(checked)
         end
     end)
-    self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 62 + 6 + 62 + 3 * 34
+    self.sample = Theme.actionButton(style.body, "secondary", L.noticeSample, 200, function()
+        core.previewNotice()
+    end, 32)
+    Theme.buttonFont(self.sample, "meta")
+    self.sample.label:SetTextColor(unpack(Theme.buttonStyles.secondary.text))
+    self.sample:SetPoint("TOPLEFT", self.eventPersistent, "BOTTOMLEFT", 0, -8)
+    self.sample:SetPoint("TOPRIGHT", self.eventPersistent, "BOTTOMRIGHT", 0, -8)
+    self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 3 * 62 + 2 * 6 + 4 * 34 + 40
     scroll:HookScript("OnSizeChanged", function()
         self:layoutSettings()
     end)
@@ -321,10 +350,13 @@ function View:refreshSettings()
     for _, row in ipairs(self.preferences) do
         row.control.select(core.settings and Notice.explicitMode(core.settings, row.category) or "auto")
     end
-    self.position.control.select(stored and stored.bottom == true or false)
+    local look = addon.NoticeCard.style(core)
+    self.position.control.select(addon.NoticeCard.placement(look))
+    self.scale.control.select(addon.NoticeCard.scale(look))
     self.duration.control.select(core.settings and Notice.duration(core.settings))
-    self.sound.control:SetChecked(stored and stored.sound)
+    self.sound.control:SetChecked(not (stored and stored.sound == false))
     self.groupSounds.control:SetChecked(not (stored and stored.groupSounds == false))
+    self.raceSounds.control:SetChecked(stored ~= nil and addon.RaceHud.soundsOn(stored))
     self.eventPersistent.control:SetChecked(not (stored and stored.eventPersistent == false))
     self:layoutSettings()
 end

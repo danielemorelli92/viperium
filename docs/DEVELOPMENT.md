@@ -35,7 +35,7 @@ Diagnostica › Prove lets the owner see in the game what is hard to wait for: a
 
 1. In `RehearsalCases.lua`, call `add("notices", "myCase", function(stage) ... end)`, or `"scenes"` for a page. Feed the record to the real service as if it had arrived (`stage.core.groups:acceptSnapshot(...)`), so the real rules decide the notice. Call `stage.core:notify(...)` only when the event cannot be built. Useful parts: `stage.guests` (GUIDs of the invented members), `stage:after(seconds, action)` for the next steps, `stage:openPage(page, key)` for a page, `stage.message` for a line on the final strip, and the helpers at the top of the file (`signal`, `calendarEvent`, `race`, `enrol`, `points`, `announce`). A fourth argument of `add` sets how many members to invent (12 by default).
 2. In `Locale.lua`, add `rehearsalCases.myCase = { title, what happens and what to look at }`, in Italian.
-3. If it shows something other than a small toast, say what in `wanted` or `expected` of `tests/rehearsals.lua`. That test runs every rehearsal and fails on an error, a sent message or a change of the saved data.
+3. If it shows something other than a plain notice card (`toast`), say what in `wanted` or `expected` of `tests/rehearsals.lua`. That test runs every rehearsal and fails on an error, a sent message or a change of the saved data.
 
 A service or a page the sandbox does not have yet needs its own instance in `Rehearsal.new` and `services`, or a line in `pages` and `makeView` of `RehearsalWindow.lua`. Without its own instance the sandbox would reach the real service, which can send.
 
