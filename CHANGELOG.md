@@ -5,6 +5,7 @@
 - Avventure › Gruppi, quests of a dungeon search: the choice shows only the quests of that dungeon. First the ones in your journal, already ticked, with what is left to do; then the ones still to pick up, with who gives them. Other quests of the journal appear when you search them by name. One list that scrolls, with check boxes, instead of pages.
 - "Aiuto per quest" uses the same list: group quests first, then the journal by zone, from the zone you are in.
 - App for PC: a new version of the app shows a bright band that stays at the top of the window, and a button beside the version number at the bottom.
+- The Viperium window no longer lets clicks and the mouse wheel through: over its empty parts they used to reach the action bars and the camera below. The same holds for the race card, the notices, the report window and the suspended-version window. Guidami, the group search card and the group alert already caught the mouse; transparent overlays stay click-through.
 
 ## 3.6.0
 

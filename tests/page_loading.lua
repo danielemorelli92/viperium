@@ -249,6 +249,11 @@ local views = fixtures.views(ui, client)
 ui:show()
 client.settle()
 local rows, failures = {}, {}
+-- The window is solid: clicks and the wheel over its empty stone must not
+-- reach the action bars or the camera below.
+if not ui.frame._mouse or not ui.frame._scripts.OnMouseWheel then
+    failures[#failures + 1] = "the main window lets clicks or the wheel through"
+end
 for _, view in ipairs(views) do
     if not skip[view.name] and not view.root and (next(only) == nil or only[view.name]) then
         client.errors = {}
