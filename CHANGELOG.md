@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Avventure › Gruppi opens again: in the game the page stopped with an error (`formStatus`, a nil value) while it was being built.
+
 ## 3.4.1
 
 - Eventi › Competizioni and Tornei have pictures: each competition and tournament is a card with its scene, and its page opens with the picture, the dates, the state and the prizes. Events without a dungeon have a picture of their own.

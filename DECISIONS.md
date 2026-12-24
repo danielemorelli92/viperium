@@ -815,3 +815,9 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Low windows.** Bands get shorter and buttons stack before a caption is cut. The picture of an announcement goes away under 340 units.
 - **Administration.** Versioni and Scaglie sit one above the other beside the table, so that ranks, permissions and values are readable; the page scrolls a little more.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Size handlers are set last (owner report on Gruppi, 2026-12-24)
+
+- **Cause.** The client lays out pending frames as soon as a size is read, and runs their `OnSizeChanged` at that point. `Blizzard_Menu` reads the button width while a menu is made, so the hour menu of the group form ran the form's handler before the controls it places existed. The simulated client ran these handlers only between frames and never saw it.
+- **Rule.** A page sets its size handlers after everything they use, then arranges itself once: a frame already laid out gets no event.
+- **Check.** While a view is built, the offline preview now runs the pending size handlers at every size read and at every new widget. `scripts/check.sh` fails on a handler that comes too early. On the old code it reports the owner's error, and a second one of the same kind in the board; no other page has it.

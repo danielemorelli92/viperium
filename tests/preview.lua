@@ -122,6 +122,28 @@ for key in pairs(pageRoots) do
     end
 end
 
+-- While any view is built, reading a size lays out its frames at once, as in
+-- the game: a size handler must not count on what is created after it.
+for key, view in pairs(runtime) do
+    if
+        type(view) == "table"
+        and type(rawget(view, "new")) == "function"
+        and (key == "UI" or key:match("View$"))
+    then
+        local construct = view.new
+        view.new = function(...)
+            local outer = client.buildingFrom
+            client.buildingFrom = outer or #client.objects + 1
+            local results = { pcall(construct, ...) }
+            client.buildingFrom = outer
+            if not results[1] then
+                error(results[2], 0)
+            end
+            return unpack(results, 2, table.maxn(results))
+        end
+    end
+end
+
 local root
 for _, object in ipairs(client.objects) do
     if object._events.PLAYER_ENTERING_WORLD then
@@ -234,6 +256,11 @@ for _, name in ipairs(args.views) do
 end
 local pageViewNames = fixtures.pageViewNames
 local findings, written = {}, 0
+-- Faults of the shell and of what the login builds, before the first view.
+for _, message in ipairs(client.errors) do
+    findings[#findings + 1] = "login | error | "
+        .. message:match("^[^\n]*"):gsub("^.-([%w_]+%.lua:%d+:)", "%1")
+end
 ui:show()
 client.settle()
 for _, size in ipairs(sizes) do
