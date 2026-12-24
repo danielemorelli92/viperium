@@ -246,6 +246,12 @@ function View.new(core, frame, heading, open, fixed, openSettings)
         Theme.font(row.control.caption, "meta")
         return row
     end
+    -- On is the default, so only "off" is saved.
+    local function kept(checked)
+        if not checked then
+            return false
+        end
+    end
     self.sound = checkRow(L.noticeSound, self.duration, function(checked)
         local stored = settings()
         if stored then
@@ -255,13 +261,13 @@ function View.new(core, frame, heading, open, fixed, openSettings)
     self.groupSounds = checkRow(L.noticeGroupSounds, self.sound, function(checked)
         local stored = settings()
         if stored then
-            stored.groupSounds = checked and nil or false
+            stored.groupSounds = kept(checked)
         end
     end)
     self.eventPersistent = checkRow(L.noticeEventKeep, self.groupSounds, function(checked)
         local stored = settings()
         if stored then
-            stored.eventPersistent = checked and nil or false
+            stored.eventPersistent = kept(checked)
         end
     end)
     self.styleHeight = sizes.panelHeader + 2 * sizes.panelPadding + 62 + 6 + 62 + 3 * 34

@@ -612,7 +612,9 @@ function View:itemRow(index)
         elseif control.dungeon then
             self:open(control.dungeon.key, item.group, item)
         else
-            self:select(self.selected and self.selected.id == item.id and nil or item)
+            -- A second click on the chosen card closes its drawer.
+            local chosen = self.selected ~= nil and self.selected.id == item.id
+            self:select(not chosen and item or nil)
         end
     end)
     row:SetHeight(itemHeight)

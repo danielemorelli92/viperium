@@ -643,6 +643,16 @@ parent:SetWidth(900)
 local inbox = addon.InboxView.new(core, parent, makeWidget(), function(notice)
     noticeUI:openNotice(notice)
 end)
+-- The options that are on by default turn off and on again.
+local optionSettings = core.settings
+for _, name in ipairs({ "groupSounds", "eventPersistent" }) do
+    local control = inbox[name].control
+    for _, expected in ipairs({ false, true }) do
+        control:SetChecked(expected)
+        control.scripts.OnClick(control)
+        equal(addon.Notifications.preferences(optionSettings)[name] ~= false, expected)
+    end
+end
 local sent = 0
 core.sendAddon = function()
     sent = sent + 1
