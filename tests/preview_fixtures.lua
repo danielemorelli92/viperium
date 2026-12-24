@@ -1912,6 +1912,52 @@ function Fixtures.views(ui, client)
         end
         ui:show()
     end
+    -- A recipe not learned yet that pays for its lesson.
+    local function offered()
+        local api = core.platform.api
+        api.C_TradeSkillUI = api.C_TradeSkillUI or {}
+        api.C_TradeSkillUI.GetRecipeInfo = function(id)
+            return id == 10552 and { name = "Turtle Scale Helm", learned = false } or nil
+        end
+        api.C_TradeSkillUI.GetRecipeRequirements = function()
+            return {}
+        end
+        api.C_TradeSkillUI.GetRecipeSchematic = function(id)
+            return id == 10552
+                    and {
+                        recipeID = id,
+                        quantityMin = 1,
+                        quantityMax = 1,
+                        outputItemID = 8191,
+                        reagentSlotSchematics = {
+                            {
+                                required = true,
+                                quantityRequired = 8,
+                                reagents = { { itemID = 4304 } },
+                            },
+                        },
+                    }
+                or nil
+        end
+        local record = core.private:record()
+        record.farmInventory.bags.containers[0].slots = {}
+        Fixtures.prices(core, { [4304] = { 502, 900 }, [4291] = { 476, 900 } })
+        reread()
+    end
+    local function withdrawn()
+        core.platform.api.C_TradeSkillUI = nil
+        Fixtures.prices(core)
+        reread()
+    end
+    derived("progressione-professioni-offerta", offered, withdrawn)
+    derived("guidami-offerta", function()
+        offered()
+        professions():setGuidamiActive(true, true)
+        closeShell()()
+    end, function()
+        withdrawn()
+        reset()
+    end, window)
     derived("guidami", closeShell(), reset, window)
     derived("guidami-impara", function()
         toLearn()

@@ -56,7 +56,7 @@ function Prices:store()
         store = {}
         settings.auctionPrices[key] = store
     end
-    for _, field in ipairs({ "items", "vendors", "patterns" }) do
+    for _, field in ipairs({ "items", "vendors", "patterns", "recipes" }) do
         if type(store[field]) ~= "table" then
             store[field] = {}
         end
@@ -228,6 +228,13 @@ function Prices:pattern(id)
     return isPrice(price) and price or nil
 end
 
+--- The patterns seen at merchants besides the documented ones: { [item] =
+--- { spell, skill, rank, npc, map } }.
+function Prices:soldPatterns()
+    local store = self:store()
+    return store and store.recipes or {}
+end
+
 -- What one unit costs: the vendor when it asks no more than the auctions.
 function Prices:unit(id)
     local auction, vendor = self:auction(id), self:vendor(id)
@@ -395,10 +402,17 @@ end
 local function thresholds(recipe, rank)
     local model, slice = addon.RewardRecipeMaterials, addon.FarmLeatherworkingSlice
     local colour = recipe.difficulty
-    local grey, yellow = recipe.grey, model and model.orangeEnd(recipe.id)
+    local offers = addon.RecipeOffers
+    local documented, last = nil, nil
+    if offers then
+        documented, last = offers.ranks(recipe.id)
+    end
+    local grey, yellow = recipe.grey, recipe.yellow or model and model.orangeEnd(recipe.id) or documented
     if not addon.isInteger(grey, rank + 1, 1000) then
-        grey = slice and slice.firstGray and slice.firstGray[recipe.id]
-        if not grey or grey <= rank then
+        grey = slice and slice.firstGray and slice.firstGray[recipe.id] or last
+        -- A colour that denies the documented ranks: they changed since.
+        local denied = yellow and (yellow > rank) ~= (colour == "optimal")
+        if not grey or grey <= rank or denied then
             return nil
         end
     end
@@ -510,17 +524,22 @@ function Prices.better(a, b)
     return a.cost < b.cost
 end
 
---- The learned recipe that costs least for the next points, among those that
---- still give points, can be made and have every price. Owned materials are
---- free and what the crafts sell for is taken off (`resale`), so a cost can be
---- negative (`better` has the order); between equal ones the one whose materials are worth less wins.
---- `cost` and `costs` are copper per point, unrounded, `resales` the
---- income by recipe. `options`: `makes` (Prices.makes), `noResale`, and
---- `stations`, to admit recipes that need an anvil or a fire.
+--- The recipe that costs least for the next points, among those that still
+--- give points, can be made and have every price. Owned materials are free and
+--- what the crafts sell for is taken off (`resale`), so a cost can be negative
+--- (`better` has the order); between equal ones the one whose materials are
+--- worth less wins. `cost` and `costs` are copper per point, unrounded,
+--- `resales` the income by recipe. `options`: `makes` (Prices.makes),
+--- `noResale`, `stations`, to admit recipes that need an anvil or a fire, and
+--- `offers`, recipes still to learn (RecipeOffers.list): the price of learning
+--- is shared by the points it can give. One of them wins only when it saves
+--- Prices.trip of the best learned one's cost, unless it is `guide`.
+Prices.trip = 0.1
 function Prices:cheapest(capture, stock, options)
-    local best, compared, costs, counts = nil, 0, {}, {}
+    options = options or {}
+    local best, learned, compared, costs, counts = nil, nil, 0, {}, {}
     local resales, entries = {}, {}
-    local makes, stations = options and options.makes, options and options.stations
+    local makes, stations = options.makes, options.stations
     local rank = capture and capture.rank
     local points = Prices.points(rank, capture and capture.maximum)
     local function count(id)
@@ -529,42 +548,66 @@ function Prices:cheapest(capture, stock, options)
         end
         return counts[id] or nil
     end
-    for _, recipe in ipairs(capture and capture.recipes or {}) do
+    local function ahead(entry, other)
+        return not other
+            or Prices.better(entry, other)
+            or not Prices.better(other, entry)
+                and (entry.worth < other.worth or (entry.worth == other.worth and entry.recipe.id < other.recipe.id))
+    end
+    local function compare(recipe)
         local materials = craftsPerPoint[recipe.difficulty]
             and recipe.skillUpConfirmed
             and usable(recipe, stations)
             and Prices.materials(recipe.materials)
-        if materials then
-            local crafts, reached = Prices.crafts(recipe, rank, points)
-            local total, known = self:spend(materials, crafts, count, makes)
-            if known then
-                local worth = self:spend(materials, crafts, nil, makes)
-                local item = not (options and options.noResale) and recipe.item
-                local resale = item
-                    and self:resale(item, crafts * math.max(1, recipe.outputMinimum or 1), count(item), worth)
-                local cost = (total - (resale and resale.total or 0)) / reached
-                resales[recipe.id] = resale or nil
-                compared, costs[recipe.id] = compared + 1, cost
-                local entry = {
-                    recipe = recipe,
-                    cost = cost,
-                    crafts = crafts / reached,
-                    lot = crafts,
-                    points = reached,
-                    worth = worth / reached,
-                    easy = recipe.difficulty == "easy",
-                }
-                entries[recipe.id] = entry
-                if
-                    not best
-                    or Prices.better(entry, best)
-                    or not Prices.better(best, entry)
-                        and (worth < best.worth or (worth == best.worth and recipe.id < best.recipe.id))
-                then
-                    best = entry
-                end
-            end
+        if not materials then
+            return
         end
+        local crafts, reached = Prices.crafts(recipe, rank, points)
+        local total, known = self:spend(materials, crafts, count, makes)
+        if not known then
+            return
+        end
+        local worth = self:spend(materials, crafts, nil, makes)
+        local item = not options.noResale and recipe.item
+        local resale = item
+            and self:resale(item, crafts * math.max(1, recipe.outputMinimum or 1), count(item), worth)
+        local cost = (total - (resale and resale.total or 0)) / reached
+        if recipe.learn then
+            cost = cost + recipe.learn.cost / recipe.learn.points
+        end
+        resales[recipe.id] = resale or nil
+        compared, costs[recipe.id] = compared + 1, cost
+        local entry = {
+            recipe = recipe,
+            cost = cost,
+            crafts = crafts / reached,
+            lot = crafts,
+            points = reached,
+            worth = worth / reached,
+            easy = recipe.difficulty == "easy",
+        }
+        entries[recipe.id] = entry
+        best = ahead(entry, best) and entry or best
+        if not recipe.learn then
+            learned = ahead(entry, learned) and entry or learned
+        end
+    end
+    for _, recipe in ipairs(capture and capture.recipes or {}) do
+        compare(recipe)
+    end
+    for _, recipe in ipairs(options.offers or {}) do
+        compare(recipe)
+    end
+    -- A trip for a few coppers is not worth it.
+    if
+        best
+        and best.recipe.learn
+        and best.recipe.id ~= options.guide
+        and learned
+        and best.easy == learned.easy
+        and best.cost > math.max(0, learned.cost) * (1 - Prices.trip)
+    then
+        best = learned
     end
     if best then
         best.compared, best.costs = compared, costs
@@ -637,6 +680,12 @@ function Prices:tracked()
     local ids = {}
     addon.ProfessionRoutes.materials(ids)
     addon.RewardRecipeMaterials.trackedMaterials(ids)
+    if addon.RecipeOffers then
+        addon.RecipeOffers.patterns(ids)
+    end
+    for item in pairs(self:soldPatterns()) do
+        ids[item] = true
+    end
     local activities = self.core.activities
     local captures = activities and activities:professionCaptures()
     for _, capture in pairs(captures or {}) do
@@ -905,9 +954,31 @@ function Prices:merchant()
         return
     end
     local wanted, found = self:tracked(), false
+    local reader = addon.RecipeItemReader
     local patterns = addon.RewardRecipeMaterials.vendorPatterns()
+    for id in pairs(store.recipes) do
+        patterns[id] = true
+    end
     for index = 1, count do
         local id = self.platform:read(api.GetMerchantItemID, index)
+        local recipe = id
+            and reader
+            and not wanted[id]
+            and not patterns[id]
+            and reader.read(self.platform, id)
+        if recipe and not recipe.restricted then
+            local maps = api.C_Map
+            local npc = self.platform:read(api.UnitName, "npc")
+            local map = maps and self.platform:read(maps.GetBestMapForUnit, "player")
+            store.recipes[id] = {
+                spell = recipe.spell,
+                skill = recipe.profession,
+                rank = recipe.rank,
+                npc = addon.Profile.validText(npc, 160) and npc or nil,
+                map = addon.isInteger(map, 1, 100000) and map or nil,
+            }
+            patterns[id] = true
+        end
         if id and (wanted[id] or patterns[id]) then
             local price, stack, available, extended
             if api.C_MerchantFrame and type(api.C_MerchantFrame.GetItemInfo) == "function" then
@@ -925,6 +996,9 @@ function Prices:merchant()
                 end
             end
             if patterns[id] then
+                if store.recipes[id] and (extended or available == 0) then
+                    store.recipes[id] = nil
+                end
                 -- Bought once, so limited stock does not matter.
                 if isPrice(price) and stack == 1 and not extended then
                     store.patterns[id], found = price, true

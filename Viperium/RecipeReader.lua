@@ -169,6 +169,39 @@ function RecipeReader.learnedState(platform, skill, id)
     end
 end
 
+--- A recipe as the client describes it, learned or not, in the shape of a
+--- profession reading; nil when it does not know it.
+function RecipeReader.describe(platform, id)
+    local trades = platform.api.C_TradeSkillUI
+    local info = trades and platform:read(trades.GetRecipeInfo, id)
+    local output, materials, observation
+    if trades then
+        output, materials, observation = recipeOutput(platform, id)
+    end
+    if not output then
+        return nil
+    end
+    info = type(info) == "table" and info or {}
+    local name = platform:plain(info.name)
+    if not textField(name, 160) then
+        local spells = platform.api.C_Spell
+        name = spells and platform:read(spells.GetSpellName, id)
+    end
+    return {
+        id = id,
+        name = textField(name, 160) and name or nil,
+        grey = platform:plain(info.maxTrivialLevel),
+        gains = platform:plain(info.numSkillUps),
+        item = output.item,
+        outputMinimum = output.minimum,
+        outputMaximum = output.maximum,
+        materials = materials,
+        requirementObservation = observation,
+        gates = output.requirementsKnown and (next(output.requirements or {}) and "gated" or "clear")
+            or "unknown",
+    }
+end
+
 function RecipeReader.scan(platform, observedAt, previous, observe)
     local trades = platform.api.C_TradeSkillUI
     local skill, profession = ownedProfession(platform, trades)

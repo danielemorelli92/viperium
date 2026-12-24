@@ -964,3 +964,15 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - The lot of a recipe outside the guide is its average crafts for five points, no longer five crafts.
 - Compared with the online guides: they also buy or make each reagent, take the merchant's price into account (https://www.wow-professions.com/forever/leatherworking-leveling-guide picks Nightscape Pants from 205 to 235 for it) and cap auction income. Not done here: comparing recipes the character has not learned, other than the guide's; the Working Overtime perk (4% a rank), which favours no recipe much; the value of products a later step needs.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Recipes still to learn (owner request, 2026-12-24)
+
+- Owner: "add the trainers' recipes; a crafting step can also be the one that sends me to buy the recipes", for every profession. Supersedes "learnable recipes the character does not know" in the lists left out above.
+- **Data**: `TrainerRecipes.lua`, 319 recipes of eight professions with ranks and prices (sources in the file). Both sources estimate many learning ranks, and the spell IDs come from lists of another client version, matched by name and rank. Specialization, cooldown, drop-only and reputation recipes are left out. `RecipeOffers.lua` adds the documented patterns of the leveling routes, Cooking and First Aid, and any pattern seen at a visited merchant.
+- **Client first**: a recipe is offered only if `GetRecipeSchematic` describes it, so a wrong or removed spell ID offers nothing. Materials and product come from there, never from the data file. That Forever describes recipes not learned yet is **not verified**; if it does not, the advice stays among the learned recipes and the guide's.
+- **Price of learning**: divided by the points left before the recipe turns green, before the rank cap, at most 20. A pattern already owned costs nothing; else the cheaper of merchant and auction house. A guide recipe not learned carries it too.
+- **Margin**: a recipe to learn replaces the best learned one only from 10% cheaper, because travel is not priced. No margin when the best learned one is green, or for the guide's own recipe.
+- After learning, the saved profession is read again: the page asks to open it once.
+- The combined Cooking and Fishing page still follows its fish route and is not compared.
+- **Defect found with the preview**: `ProfessionChoice` asked for the character's profile without saying which character and always got nothing, so conversions and saved products never worked on a real client. The tests replaced that function; their stand-in now needs the character as the real one does, and two preview views cover the path.
+- Simulated tests only: **NOT RUN** on Forever.

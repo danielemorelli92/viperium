@@ -747,11 +747,35 @@ function RecipeMaterials.trainerRecipes(platform)
             taught[band[2]] = band[3]
         end
     end
+    for id, english in pairs(addon.RecipeOffers and addon.RecipeOffers.names() or {}) do
+        taught[id] = taught[id] or english
+    end
     for id, english in pairs(taught) do
         local name = spell and platform:read(spell.GetSpellName, id)
         names[type(name) == "string" and name or english] = id
     end
     return names
+end
+
+--- The patterns of the Leatherworking guide, as ProfessionRoutes.patterns.
+function RecipeMaterials.leatherworkingPatterns()
+    local rows = {}
+    for _, band in ipairs(leatherworking) do
+        local preview = leatherworkingPreviews[band[2]]
+        if band[5] and preview then
+            local sold = band[4] == "vendor"
+            rows[#rows + 1] = {
+                skill = 165,
+                pattern = band[5],
+                spell = band[2],
+                name = band[3],
+                rank = preview.minimum,
+                cost = sold and addon.ProfessionCosts.pattern(band[5]) or nil,
+                place = sold and { npc = band[6], map = preview.map } or nil,
+            }
+        end
+    end
+    return rows
 end
 
 function RecipeMaterials.vendorPatterns()
@@ -760,6 +784,9 @@ function RecipeMaterials.vendorPatterns()
         if band[4] == "vendor" then
             ids[band[5]] = true
         end
+    end
+    if addon.RecipeOffers then
+        addon.RecipeOffers.patterns(ids)
     end
     return ids
 end

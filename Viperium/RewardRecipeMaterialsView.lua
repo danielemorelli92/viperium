@@ -2738,6 +2738,10 @@ end
 -- player (second result true), else the published one; nil when unknown.
 function View:learningPrice(recipe)
     local core = self.core
+    if recipe.price then
+        -- A recipe chosen by price brings its own; one already owned is free.
+        return recipe.price > 0 and recipe.price or nil, recipe.priceSeen == true
+    end
     if recipe.source == "vendor" then
         local seen = core.prices and core.prices:pattern(recipe.pattern)
         return seen or addon.ProfessionCosts.pattern(recipe.pattern), seen ~= nil
@@ -2978,6 +2982,9 @@ function View:recipeReadStep(skill, route, current, recipeName)
                     )
             end
         end
+        -- A merchant with a known zone gets the map button too.
+        local place = route.preview and route.preview.place
+        self.farmLearnTrainer = place and place.map and place or nil
         return L.farmLearnRecipe:format(recipeName), leatherLearningSource(platform, route)
     end
     if recipe.gates == "gated" then
@@ -3764,13 +3771,7 @@ function View:refresh(force)
         and progress.state ~= "observationUnknown"
         and selected.rank < selected.maximum
     if belowCap and selected.id ~= 186 and selected.id ~= 393 then
-        nextPoints, choice = Choice.nextPoints(
-            core.prices,
-            selected,
-            self.capture,
-            bagStock,
-            progress.recipe and progress.recipe.id
-        )
+        nextPoints, choice = Choice.nextPoints(core.prices, selected, self.capture, bagStock, progress.recipe)
         nextPoints = model.savedGuardianBatch(selected, progress, recipes, nextPoints, bagStock) or nextPoints
     end
     local observed = nextPoints and nextPoints.recipe
@@ -3805,6 +3806,17 @@ function View:refresh(force)
         lines[#lines + 1] = L[progress.miningHint]
     elseif progress.state == "miningUnknown" then
         lines[#lines + 1] = L.rewardMiningUnknown
+    elseif state == "learn" then
+        local learn, place = nextPoints.learn, nextPoints.place
+        lines[1] = L.farmLearnRecipe:format(addon.Widgets.display(Names.recipe(learn.name)))
+        lines[2] = routeLearning(platform, { recipe = learn }, place, self:learningText(learn))
+        progress = {
+            skill = selected,
+            state = "trainer",
+            source = place,
+            map = place and place.map,
+            trainer = place and place.npc,
+        }
     elseif
         selected.id == 129
         and selected.rank == 225
@@ -4041,6 +4053,9 @@ function View:refresh(force)
         then
             lines[#lines + 1] = L.rewardLeatherworkingThickFeralas
         end
+    end
+    if nextPoints and nextPoints.fire then
+        lines[#lines + 1] = L.professionNeedsFire
     end
     self:addPriceLines(lines, nextPoints, choice)
     local detailsText = table.concat(lines, "\n"):gsub("^\n+", "")
