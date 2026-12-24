@@ -2496,4 +2496,85 @@ function Fixtures.views(ui, client)
     return list
 end
 
+-- Diagnostica > Prove: the list, the strip and the page window of the
+-- rehearsals (tests/rehearsals.lua checks what each one does).
+local rehearsedViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = rehearsedViews(ui, client)
+    local function open(group)
+        ui:navigate("diagnostics")
+        ui.diagnostics.mode = "rehearsals"
+        ui.diagnostics.rehearsals.group = group
+        ui.diagnostics:refresh()
+        client.settle()
+    end
+    local function close()
+        ui.diagnostics.rehearsals.rehearsal:finish(true)
+        ui.diagnostics.mode = "status"
+        client.settle()
+    end
+    for _, group in ipairs({ "notices", "scenes" }) do
+        list[#list + 1] = {
+            name = "diagnostica-prove-" .. (group == "notices" and "avvisi" or "pagine"),
+            page = "diagnostics",
+            open = function()
+                open(group)
+            end,
+            after = function()
+                ui.diagnostics.mode = "status"
+            end,
+        }
+    end
+    list[#list + 1] = {
+        name = "prova-riquadro",
+        page = "diagnostics",
+        root = function()
+            return ui.diagnostics.rehearsals.rehearsal.strip
+        end,
+        open = function()
+            open("notices")
+            ui.diagnostics.rehearsals:start("dungeonNeeded")
+            client.settle()
+        end,
+        after = close,
+    }
+    list[#list + 1] = {
+        name = "prova-dungeon",
+        page = "diagnostics",
+        root = function()
+            return ui.diagnostics.rehearsals.rehearsal.ui.groupAlert.card
+        end,
+        open = list[#list].open,
+        after = close,
+    }
+    local function scene(name, id, page)
+        list[#list + 1] = {
+            name = name,
+            page = "diagnostics",
+            root = function()
+                return ui.diagnostics.rehearsals.rehearsal.window
+            end,
+            open = function()
+                open("scenes")
+                ui.diagnostics.rehearsals:start(id)
+                if page then
+                    ui.diagnostics.rehearsals.rehearsal:openPage(page)
+                end
+                client.settle()
+            end,
+            after = close,
+        }
+    end
+    scene("prova-gilda-piena", "fullGuild")
+    for _, page in ipairs({ "tournaments", "groups", "calendar", "announcements", "notifications" }) do
+        scene("prova-gilda-piena-" .. page, "fullGuild", page)
+    end
+    for _, page in ipairs({ "competitions", "tournaments", "groups", "notifications" }) do
+        scene("prova-gilda-vuota-" .. page, "emptyGuild", page)
+    end
+    scene("prova-ritardatari", "lateRace")
+    scene("prova-dati-mancanti", "missingData")
+    return list
+end
+
 return Fixtures

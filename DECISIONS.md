@@ -880,3 +880,11 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Ledger.** Every catch was one entry of a ledger of 512, so ten anglers filled it in about 20 minutes and the rest was refused. Catches of fishing and gathering now accumulate per item in a run saved with the race and are submitted as totals every 30 seconds, with a budget per member, a last submission at the end and one when a member leaves. The wire format is the same. The ledger limit goes from 512 to 1024; earlier versions refuse entries over 512, and still send one entry per catch.
 - Hunting races still send one entry per kill.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## In-game rehearsals (owner, 2026-12-24)
+
+- Owner: a section to test notices in the game alone, such as a dungeon for the own level or a new announcement, and any other state that is useful to see.
+- It is the tab Prove of Diagnostica, so in published versions, trials included, only the administrator's character sees it.
+- A rehearsal never sends and never saves. It uses an invented guild and not the real members, so nobody can take a score or a request for a true one.
+- It follows the player's notice options. A notice that the options turn off does not appear, and the strip says so.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
