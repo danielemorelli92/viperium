@@ -3,7 +3,8 @@
 param([Parameter(Mandatory)][string]$Program)
 $ErrorActionPreference = 'Stop'
 $store = "$env:LOCALAPPDATA\io.github.danielemorelli92.viperium"
-$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+# The machine of GitHub runs as administrator, a member's PC does not.
+$run = 'HKCU:', 'HKLM:' | ForEach-Object { "$_\Software\Microsoft\Windows\CurrentVersion\Run" }
 New-Item -ItemType Directory -Force 'C:\Game\_forever_\Interface\AddOns', $store | Out-Null
 
 function Test-Start([hashtable]$Settings, [bool]$Expected, [string]$Case) {
@@ -11,7 +12,7 @@ function Test-Start([hashtable]$Settings, [bool]$Expected, [string]$Case) {
     (@{ folder = 'C:\Game\_forever_' } + $Settings) | ConvertTo-Json | Set-Content "$store\impostazioni.json" -Encoding utf8NoBOM
     $app = Start-Process $Program '--background' -PassThru
     Start-Sleep 6
-    $command = (Get-ItemProperty $run).PSObject.Properties['Viperium'].Value
+    $command = (Get-ItemProperty $run -ErrorAction Ignore).Viperium | Where-Object { $_ }
     if ($app.HasExited) { throw "${Case}: the app stopped" }
     Stop-Process $app
     $app.WaitForExit()

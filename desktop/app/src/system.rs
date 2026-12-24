@@ -167,10 +167,14 @@ mod vault {
 pub fn starts_with_windows(name: &str) -> bool {
     #[cfg(windows)]
     {
-        winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
-            .open_subkey(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run")
-            .and_then(|key| key.get_value::<String, _>(name))
-            .is_ok()
+        use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
+        // An app that runs as administrator is written for the whole PC.
+        [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE].into_iter().any(|root| {
+            winreg::RegKey::predef(root)
+                .open_subkey(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run")
+                .and_then(|key| key.get_value::<String, _>(name))
+                .is_ok()
+        })
     }
     #[cfg(not(windows))]
     {
