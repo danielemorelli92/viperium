@@ -1900,6 +1900,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.7.0",
+            lines = {
+                "Equipaggiamento: riconosce la tua specializzazione dai talenti, per tutte le classi, e valuta gli oggetti per quella.",
+                "Guidami segue tutte le professioni: cosa fare adesso, dove, con quali materiali e cosa viene dopo.",
+                "Il passo più economico lo calcola l’addon dai tuoi materiali, ricette e prezzi, non più dalle guide online.",
+            },
+        },
+        {
             version = "3.6.5",
             lines = {
                 "Professioni: confronta anche le ricette che si trovano solo come bottino, se qualcuno le vende all’asta.",

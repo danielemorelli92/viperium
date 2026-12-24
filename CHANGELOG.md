@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.7.0
 
 - Equipment, every class: the addon recognizes your specialization from your talents and scores items for it. Until now only Feral Druids and Retribution Paladins had this; everyone else saw "Build automatica". All of them can also be chosen by hand, by name.
 - Melee Survival Hunters are recognized and compared by their melee weapons and melee hit. Restoration Druids, Discipline Priests, Mages and Warlocks have weights of their own. Shamans can choose Tank.
