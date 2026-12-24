@@ -120,6 +120,21 @@ jobs:
           npx --yes "@tauri-apps/cli@2.13.1" build --ci --no-bundle -- --locked
           Pop-Location
           ./scripts/Build-Store.ps1 desktop/target/release/viperium-desktop.exe "$PWD/dist/Viperium-Store.msix"
+      - name: Install it on this machine as a member does
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $release = (gh api "repos/$env:GITHUB_REPOSITORY/releases?per_page=30" | ConvertFrom-Json | Where-Object { -not $_.draft })[0].tag_name
+          gh release download $release --repo $env:GITHUB_REPOSITORY --pattern Viperium-Installer.exe --dir downloaded
+          ./desktop/tests/store.ps1 dist/Viperium-Store.msix downloaded/Viperium-Installer.exe -Pictures pictures
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: Viperium-store-pictures
+          path: pictures/
+          if-no-files-found: ignore
+          retention-days: 14
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Viperium-store

@@ -381,14 +381,24 @@ fn goes_on_with_the_settings_of_another_copy() {
     old.engine.command(Command::Autostart(false)).unwrap();
 
     let place = tempfile::tempdir().unwrap();
-    let new = |world: &Rc<RefCell<World>>| Engine::new(Box::new(Fake(world.clone())), place.path().into(), "", "", "0.1.0").unwrap();
+    // Like the copy of the Store, which asks before it reads Discord.
+    let new = |world: &Rc<RefCell<World>>| {
+        let store = place.path().into();
+        let mut engine = Engine::new(Box::new(Fake(world.clone())), store, "", "123456789012345678", "0.1.0").unwrap();
+        engine.wait_for_user("discord").unwrap();
+        engine
+    };
     let mut engine = new(&old.world);
     engine.command(Command::Import(place.path().join("manca"))).unwrap();
-    assert!(!engine.view().settings.started);
+    assert!(!engine.view().settings.started && !engine.view().features["discord"].on);
     engine.command(Command::Import(old.root.path().join("app"))).unwrap();
     let view = engine.view();
-    assert_eq!(view.settings, old.engine.view().settings);
+    let known = old.engine.view().settings;
+    assert_eq!((&view.settings.folder, view.settings.lead, view.settings.trials), (&known.folder, 60, true));
+    assert!(view.features["discord"].on, "it ran in the other copy");
     assert!(view.settings.started && !view.settings.autostart && view.features["reminders"].on);
     // Kept for the next start too.
-    assert_eq!(new(&old.world).view().settings, view.settings);
+    let again = new(&old.world).view();
+    assert_eq!(again.settings, view.settings);
+    assert!(again.features["discord"].on);
 }

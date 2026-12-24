@@ -292,6 +292,10 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>) -> Result<
             let _ = app.emit("page", page(&app));
         }
     };
+    if store::packaged() {
+        // It shows the names of other people: the rules of the Store want a yes first.
+        engine.wait_for_user("discord")?;
+    }
     let settings = engine.view().settings;
     // The Store keeps the entry of Windows when it updates the app.
     if !store::packaged() && settings.started && settings.autostart && !system::starts_with_windows(&app.package_info().name) {

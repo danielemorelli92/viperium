@@ -403,6 +403,15 @@ impl Engine {
             .ok_or_else(|| format!("Funzione sconosciuta: {name}"))
     }
 
+    /// Leaves a feature off until the user turns it on.
+    pub fn wait_for_user(&mut self, feature: &str) -> Result<()> {
+        let index = self.slot(feature)?;
+        if !self.settings.features.contains_key(feature) {
+            self.slots[index].status.on = false;
+        }
+        Ok(())
+    }
+
     /// Carries out a request of the window.
     pub fn command(&mut self, command: Command) -> Result<()> {
         match command {
@@ -483,7 +492,9 @@ impl Engine {
         self.memory = load(&folder.join("memoria.json"));
         store(&self.store.join("memoria.json"), &self.memory)?;
         for slot in &mut self.slots {
-            let on = self.settings.features.get(slot.feature.name()).copied().unwrap_or(slot.feature.starts_on());
+            // Written down, so that what ran there goes on here whatever this copy starts with.
+            let name = slot.feature.name().to_string();
+            let on = *self.settings.features.entry(name).or_insert(slot.feature.starts_on());
             slot.status = Status { on, failed: false, text: String::new() };
         }
         match self.settings.folder.as_deref().and_then(Client::open) {

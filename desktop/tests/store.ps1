@@ -37,6 +37,12 @@ function Invoke-Button([string]$Text) {
     $button = Wait-For "button $Text" { Find-Button $Text }
     $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
+function Find-Switch([string]$Text) {
+    $pattern = $null
+    foreach ($control in Get-Controls) {
+        if ($control.Current.Name -eq $Text -and $control.TryGetCurrentPattern([Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { return $pattern }
+    }
+}
 function Save-Picture([string]$File) {
     if (-not $Pictures) { return }
     try {
@@ -101,3 +107,20 @@ if (@(Get-Store).Count -ne 1) { throw 'Two copies are running' }
 
 Remove-AppxPackage (Get-AppxPackage $name).PackageFullName
 Wait-For 'Windows removes it' { -not (Get-AppxPackage $name) -and -not (Get-Store) } | Out-Null
+
+# Who never had the app, as who certifies it for the Store: the folder of the
+# game is enough. A build without the update key installs nothing.
+Add-AppxPackage $signed
+Start-Store
+Wait-For 'the first screen finds the game' { Find-Text $game } | Out-Null
+Wait-For 'nothing is offered to replace' { -not (Find-Text 'Una sola app Viperium') } 5 | Out-Null
+Save-Picture 'first'
+if ($env:VIPERIUM_UPDATE_PUBKEY) {
+    Invoke-Button 'Installa'
+    Wait-For 'the addon is installed' { Test-Path "$game\Interface\AddOns\Viperium\Viperium.toc" } 120 | Out-Null
+    $discord = Wait-For 'the switch of Discord' { Find-Switch 'Chi è su Discord' }
+    if ($discord.Current.ToggleState -ne 'Off') { throw 'Discord is read before the user asks' }
+    Write-Host 'ok: Discord waits for the user'
+    Save-Picture 'installed'
+}
+Remove-AppxPackage (Get-AppxPackage $name).PackageFullName
