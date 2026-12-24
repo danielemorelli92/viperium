@@ -212,31 +212,44 @@ test("operational change notes reflect only newly installed versions", function(
     equal(release:notesSince(nil), nil)
 end)
 
-test("the first operational login shows release notes once and honors the preference", function()
+test("an update never opens the window: its notes wait for the player", function()
     local world = World.new()
     local player = world:player("Leader", 1)
     local core = connect(world, player, "2.0.0", "2.0.0", false)
     world:step(2)
     local displayed = 0
     local function login()
-        local ui = {
+        local ui = setmetatable({
             core = core,
+            page = "overview",
             show = function()
                 displayed = displayed + 1
             end,
-        }
-        addon.UI.releaseNotices(ui)
+        }, addon.UI)
+        ui:releaseNotices()
         return ui
     end
-    assert(login().releaseNotes)
+    local ui = login()
+    assert(ui.releaseNotes)
+    equal(displayed, 0)
+    equal(ui.page, "overview")
+    -- Not opened in that session: still waiting at the next login.
+    ui = login()
+    assert(ui.releaseNotes)
+    ui:toggle()
     equal(displayed, 1)
+    equal(ui.page, "options")
+    ui:releaseNotesSeen()
+    equal(core.settings.lastOperationalVersion, "2.0.0")
+    ui.page = "overview"
+    ui:toggle()
+    equal(ui.page, "overview")
     equal(login().releaseNotes, nil)
-    equal(displayed, 1)
     core.settings.lastOperationalVersion = nil
     core.settings.hideReleaseNotes = true
     equal(login().releaseNotes, nil)
-    equal(displayed, 1)
     equal(core.settings.lastOperationalVersion, "2.0.0")
+    equal(displayed, 2)
 end)
 
 test("only the administrator sends release presence, once and again for an older member", function()
