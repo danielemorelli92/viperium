@@ -1025,3 +1025,16 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - A raid boss without a published level shows "??", which is what the client shows for it. No number is guessed.
 - A recipe or reward is listed when the client has it with its standing and a Forever source names a seller that players can reach. Items that no source says anybody sells stay out, and docs/FOREVER-REPUTATIONS.md names them.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Stricter checks on what members send (owner, 2026-12-24)
+
+- Owner: more security for access and for the messages between clients, but nothing that makes the addon slower. The repository stays public; the addon is for the guild only.
+- **Trust**: the author of a packet is the sender given by the game, found in the verified roster. Whispers from outside the guild are dropped there. What a member may do is checked again by every receiver.
+- **Archive of results**: accepted only from who may organize a race, as for the race itself, and at most 500 results of one organizer. An organizer who lost the rank no longer hands out old results; who already has them keeps them.
+- **Limits for one member**: 128 deletions for who can delete only their own events (512 in all), 64 of 96 records waiting for a race, 40 of 64 waiting for a calendar event.
+- **Received text**: `RecordWire.clean` removes the `|` before a letter or digit from names and notes. An equipment link with a texture or a second link is dropped, the item stays.
+- **Unconfigured copies** stay closed: no command sets the guild digest. Who edits the source can still remove the check; an addon cannot prevent it.
+- **Cost**, on a PC outside the game with 20 simulated clients: same traffic (82 messages, 2,040 bytes in two minutes), memory +3 KB on 9.6 MB, same time for each frame, profiles read about 5% faster. A record that waits for its race costs about 1 microsecond more, a deletion with more than 128 stored about 25.
+- **Left out**: signing messages (the key would be in every copy of the addon, so it proves nothing) and encryption (the guild channel reaches only the guild, whose members have the addon).
+- Compatible with 3.0.0 and later: no packet changed.
+- Simulated tests only: **NOT RUN** on Forever.

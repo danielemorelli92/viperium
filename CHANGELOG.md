@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Security: results, deletions and records waiting for their event are accepted only from who may send them, with a limit for each member. Names and notes from other members can no longer carry images, colors or links.
+- Security: a copy made from the public source no longer opens for another guild with a command. `/vm autorizza` is gone; the guild's packages are not affected.
 - Zone quests: 49 more (1,278 in 30 zones), among them those that start at a wanted poster or an object and those whose objective needs a special item.
 - Fishing: every zone now has percentages from catches recorded on Forever. Seventeen had only Classic figures or none, among them the six cities, both Plaguelands, The Hinterlands, Felwood, Un'Goro, Silithus and Mount Hyjal. Riverglades now rests on 43,970 catches instead of 1,021. Burning Steppes says that its figures are uncertain.
 - Raid bosses show "??" as their level, as in the game.

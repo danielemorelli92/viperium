@@ -738,3 +738,12 @@ Automated tests (`tests/ui_smoke.lua`, `tests/notifications.lua`, `tests/rehears
 4. "Un dungeon che ti serve": click the card to open it, again to close it. The check mark answers at once.
 5. Outside the rehearsals, click a real notice: Viperium opens on its page. Right click: the options open.
 6. During a fight no notice appears; it comes at the end.
+
+## Checks on what members send
+
+`tests/security.lua` covers results, deletions, waiting records and texts sent by a changed client. In the game, with two clients of the guild:
+
+1. Finish a race with Scaglie and let a member who was offline open Storico gare: the result and the Scaglie arrive.
+2. Delete an old event with an officer: it goes for the other client too.
+3. Open the profile of the other member: equipment links, talents, professions and recipes look as before.
+4. Install a package made with `--unconfigured`: the window says that it is not a package of the guild, and the shared pages stay closed.
