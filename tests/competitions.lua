@@ -1503,7 +1503,7 @@ test("fishing data name real items and never more than a zone's catches", functi
             total = total + row[2]
         end
         assert(total <= 101, "zone " .. zone)
-        assert(not data.forever or addon.isInteger(data.catches, 1, 1000000))
+        assert(not data.catches or data.forever and addon.isInteger(data.catches, 1, 1000000))
         for _, entry in ipairs(fishing.entries({}, zone)) do
             assert(addon.Profile.id(entry.id) and not seen[entry.id])
             seen[entry.id] = true
@@ -1536,14 +1536,27 @@ test("suggested fishing points grow faster than rarity and mark the rarest as sp
     points = fishing.suggest(fishing.entries({}, 1420), 30)
     equal(points[6303], 1)
     -- Missing percentages stay missing.
+    local hyjal = {}
     for _, entry in ipairs(fishing.entries({}, 2482)) do
-        equal(entry.percent, nil)
+        hyjal[entry.id] = entry
     end
+    equal(hyjal[13889].percent, 35)
+    assert(hyjal[13891] and hyjal[13891].percent == nil)
 end)
 
 test("the character's own catches replace the published percentages", function()
     local settings = {}
-    equal(fishing.source(settings, 1456), "classic")
+    equal(fishing.source(settings, 1451), "forever")
+    local silithus = addon.FishingData.zones[1451]
+    local shares = silithus.forever
+    silithus.forever = nil
+    equal(fishing.source(settings, 1451), "classic")
+    silithus.forever = shares
+    equal(fishing.source(settings, 1416), "forever")
+    equal(select(2, fishing.source(settings, 1416)), 17690)
+    -- A source without the number of catches still counts as Forever.
+    equal(fishing.source(settings, 1456), "forever")
+    equal(select(2, fishing.source(settings, 1456)), nil)
     for index = 1, 250 do
         fishing.count(settings, 1456, index % 5 == 0 and 6291 or 6289)
     end

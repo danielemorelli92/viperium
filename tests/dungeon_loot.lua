@@ -31,6 +31,17 @@ return function(addon, test, equal)
         assert(raids)
     end)
 
+    test("a raid boss without a published level shows ?? and a dungeon boss a number", function()
+        for _, group in ipairs(Catalogue.lootGroups("barrowDeeps").groups) do
+            if group.kind == "boss" and group.index then
+                equal(group.level, "??")
+            end
+        end
+        for _, group in ipairs(Catalogue.lootGroups("wailingCaverns").groups) do
+            assert(group.level == nil or type(group.level) == "number")
+        end
+    end)
+
     test("the class filter follows armor, relic and weapon proficiencies", function()
         local function item(class, subclass, slot)
             return { class = class, subclass = subclass, invType = slot or "INVTYPE_CHEST" }

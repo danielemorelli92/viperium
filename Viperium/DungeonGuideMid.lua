@@ -223,7 +223,7 @@ add("razorfenKraul", {
             "Uccidi prima l'Acolyte, poi il Groundshaker, infine Jargba.",
             "adds",
             { 14515, "Dominate Mind", "dispel", "Controlla un compagno: dissolvi, non ucciderlo." },
-            { 0, "Mana Burn", "interrupt", "L'Acolyte brucia il mana: interrompilo." },
+            { 14033, "Mana Burn", "interrupt", "L'Acolyte brucia il mana: interrompilo." },
             { 9613, "Shadow Bolt", "tank", "È più forte se nessuno gli sta vicino." },
         },
         [4420] = {
@@ -478,7 +478,7 @@ add("kroldokStronghold", {
         [262716] = {
             "Raro, a volte in una casa a sinistra della zona di Mugg. Resta alle sue spalle.",
             "cleave",
-            { 0, "Cleave", "face", "Davanti solo il tank." },
+            { 15284, "Cleave", "face", "Davanti solo il tank." },
         },
     },
 })
@@ -666,7 +666,7 @@ add("zulfarrak", {
         [10081] = {
             "Raro, tra il cimitero di Zum'rah e la scala del tempio. Togli il veleno al tank.",
             "simple",
-            { 0, "Virulent Poison", "dispel", "Danni nel tempo: togli il veleno." },
+            { 12251, "Virulent Poison", "dispel", "Danni nel tempo: togli il veleno." },
             { 15667, "Sinister Strike", "heal", "Un colpo più forte sul tank." },
         },
     },

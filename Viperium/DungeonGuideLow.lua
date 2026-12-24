@@ -241,7 +241,7 @@ add("ruinsOfLordaeron", {
                 "interrupt",
                 "Danno enorme e perdita di minaccia. Stordiscilo mentre lancia.",
             },
-            { 0, "Cleave", "face", "State alle sue spalle: davanti resta solo il tank." },
+            { 15284, "Cleave", "face", "State alle sue spalle: davanti resta solo il tank." },
         },
         [250483] = {
             "Uccidi i due ragni piccoli, poi il boss.",
@@ -259,7 +259,7 @@ add("ruinsOfLordaeron", {
             "interrupt",
             { 1266011, "Life Drain", "interrupt", "Prosciuga il tank: stordisci o interrompi." },
             { 1220855, "Frost Nova", "range", "Blocca chi è vicino per qualche secondo." },
-            { 0, "Frost Armor", "watch", "Rallenta chi lo colpisce da vicino." },
+            { 12544, "Frost Armor", "watch", "Rallenta chi lo colpisce da vicino." },
         },
         [256097] = {
             "Scontro breve e semplice. Attento solo a dove vi spinge.",
