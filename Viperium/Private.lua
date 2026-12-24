@@ -189,6 +189,8 @@ local function copyCaptureRecipe(row, conversion)
     end
     copy.name = row.name
     copy.difficulty = row.difficulty
+    copy.grey = addon.isInteger(row.grey, 1, 1000) and row.grey or nil
+    copy.gains = addon.isInteger(row.gains, 1, 10) and row.gains or nil
     copy.skillUpConfirmed = row.skillUpConfirmed == true
     copy.gates = gateStates[row.gates] and row.gates or "unknown"
     copy.requirementObservation = copyObservation(row.requirementObservation)

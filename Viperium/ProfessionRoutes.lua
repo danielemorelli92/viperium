@@ -430,6 +430,31 @@ function Routes.recipeSources(visit)
     end
 end
 
+--- The patterns of the routes: { skill, pattern, spell, name, rank, cost,
+--- place }. Without a place a pattern can only come from the auction house: it
+--- is a drop, or its merchant asks for a reputation.
+function Routes.patterns()
+    local rows, seen = {}, {}
+    for skill, route in pairs(routes) do
+        for _, row in ipairs(route) do
+            if row.pattern and not seen[row.pattern] then
+                seen[row.pattern] = true
+                local place = row.source == "vendor" and row.npc and not row.npc.note and row.npc or nil
+                rows[#rows + 1] = {
+                    skill = skill,
+                    pattern = row.pattern,
+                    spell = row[2],
+                    name = row[3],
+                    rank = row[1],
+                    cost = place and addon.ProfessionCosts.pattern(row.pattern) or nil,
+                    place = place,
+                }
+            end
+        end
+    end
+    return rows
+end
+
 -- Adds the item IDs of every route's materials to `ids`.
 function Routes.materials(ids)
     for _, route in pairs(routes) do

@@ -185,6 +185,7 @@ ActivityReader.lua
 QuestZones.lua
 ProfessionAdvice.lua
 ProfessionRoutes.lua
+TrainerRecipes.lua
 ProfessionCosts.lua
 RecipeSources.lua
 DungeonLoot.lua
@@ -201,6 +202,7 @@ RewardKeys.lua
 RewardEquipment.lua
 RewardRecipeMaterials.lua
 AuctionPrices.lua
+RecipeOffers.lua
 ProfessionChoice.lua
 FarmLeatherworkingSlice.lua
 FarmZoneMap.lua

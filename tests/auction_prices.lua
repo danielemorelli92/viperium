@@ -504,10 +504,11 @@ test("the guided batch plans the chosen recipe in short lots", function()
     )
     local current = coverage.current
     equal(current.recipe, 10507)
-    equal(current.craftCount, 5)
+    -- Five yellow points take about 7.5 crafts.
+    equal(current.craftCount, 8)
     equal(current.lotOnly, true)
     equal(current.materials[1].id, 4304)
-    equal(current.materials[1].total, 25)
+    equal(current.materials[1].total, 40)
     equal(current.materials[1].inBags, 18)
     equal(coverage.bands[1].recipe.id, 10548)
 end)
@@ -653,9 +654,10 @@ local function pantsBatch(prices, bags, recipes)
     for id, entry in pairs(recipes or {}) do
         values[id] = saved(entry[1], entry[2])
     end
+    prices.core.character = "A"
     prices.core.profiles = {
-        localProfile = function()
-            return { recipes = { [165] = { values = values } } }
+        localProfile = function(_, guid)
+            return guid == "A" and { recipes = { [165] = { values = values } } } or nil
         end,
     }
     local slots = {}
@@ -818,4 +820,319 @@ test("the resale can change the recipe, and the page says where it comes from", 
     equal(choice.recipe, nil)
     equal(choice.guideCost, -60)
     assert(Choice.line(prices, choice):find("circa 2a 60r a punto", 1, true))
+end)
+
+-- The owner's screenshot at Leatherworking 210: Tunic and Headband green,
+-- Pants orange, 35 Thick Leather and 10 Silken Thread. The prices of the leather
+-- come from the screenshots, those the merchant pays are examples.
+test("a green recipe never wins on what its many crafts sell for", function()
+    local prices = fixture()
+    prices:store().items = { [4304] = { p = 493, q = 900, t = NOW } }
+    prices:store().vendors[4291] = 450
+    sells(prices, { [8175] = 5000, [8176] = 3500, [8193] = 6500 })
+    local function stock(id)
+        return id == 4304 and 35 or id == 4291 and 10 or 0
+    end
+    local tunic = known(10499, "easy", { { 4304, 7 }, { 4291, 2 } })
+    local headband = known(10507, "easy", { { 4304, 5 }, { 4291, 2 } })
+    local pants = known(10548, "optimal", { { 4304, 14 }, { 4291, 4 } })
+    tunic.item, headband.item, pants.item = 8175, 8176, 8193
+    local skill = { id = 165, rank = 210, maximum = 300 }
+    local capture = { rank = 210, maximum = 300, recipes = { tunic, headband, pants } }
+    local best = prices:cheapest(capture, stock)
+    -- Twenty tunics bring in more than five pants: this is what misled it.
+    assert(best.costs[10499] < best.costs[10548])
+    equal(best.recipe.id, 10548)
+    local route = addon.ProfessionChoice.leatherworking(prices, skill, "Horde", capture, stock)
+    equal(route.recipe.id, 10548)
+    equal(route.advised, nil)
+    -- Not learned yet, the guide's orange recipe still comes before a green one.
+    capture.recipes[3] = nil
+    equal(addon.ProfessionChoice.leatherworking(prices, skill, "Horde", capture, stock).recipe.id, 10548)
+    -- With green ones only, the better of them.
+    equal(prices:cheapest(capture, stock).recipe.id, 10499)
+end)
+
+test("a yellow recipe wins when it costs less, not when it only sells more", function()
+    local prices = fixture()
+    prices:store().items = { [1] = { p = 100, q = 9, t = NOW }, [2] = { p = 300, q = 9, t = NOW } }
+    local yellow, orange = known(11, "medium", { { 1, 1 } }), known(12, "optimal", { { 2, 1 } })
+    yellow.item, orange.item = 61, 62
+    local capture = { rank = 205, maximum = 225, recipes = { yellow, orange } }
+    sells(prices, { [61] = 0, [62] = 0 })
+    equal(prices:cheapest(capture, none).recipe.id, 11)
+    sells(prices, { [61] = 400, [62] = 310 })
+    local best = prices:cheapest(capture, none)
+    assert(best.costs[11] < best.costs[12] and best.costs[12] < 0)
+    equal(best.recipe.id, 12)
+end)
+
+test("the chance falls in a line from the yellow to the grey rank", function()
+    local function near(actual, expected)
+        assert(math.abs(actual - expected) < 0.001, ("%s ~= %s"):format(actual, expected))
+    end
+    -- Seen in the game: Embossed Leather Gloves, 93% at 72, 90% at 73, 87% at 74.
+    local gloves = { id = 3756, difficulty = "medium" }
+    near(1 / Prices.crafts(gloves, 72, 1), 28 / 30)
+    near(1 / Prices.crafts(gloves, 73, 1), 27 / 30)
+    near(Prices.crafts(gloves, 72, 3), 30 / 28 + 30 / 27 + 30 / 26)
+    -- Orange turning yellow inside the lot.
+    near(Prices.crafts({ id = 3756, difficulty = "optimal" }, 68, 3), 3)
+    near(Prices.crafts({ id = 3756, difficulty = "optimal" }, 69, 3), 2 + 30 / 29)
+    -- Only the grey rank known: the colour bounds the yellow one.
+    local crafts = Prices.crafts({ id = 1, difficulty = "medium", grey = 220 }, 200, 1)
+    near(crafts, 1.5)
+    crafts = Prices.crafts({ id = 1, difficulty = "easy", grey = 220 }, 210, 1)
+    near(crafts, 3)
+    -- Grey after two more points: no promise beyond them.
+    local _, reached = Prices.crafts({ id = 1, difficulty = "easy", grey = 212 }, 210, 5)
+    equal(reached, 2)
+    -- A grey rank that contradicts the colour is ignored.
+    near(Prices.crafts({ id = 1, difficulty = "medium", grey = 150 }, 200, 5), 7.5)
+    near(Prices.crafts({ id = 1, difficulty = "optimal", gains = 2 }, 200, 5), 2.5)
+end)
+
+-- A client that describes recipes not learned yet: { [spell] = { item,
+-- materials, requirements } }, for a character that knows only `known`.
+local function learner(skill, described, saved, extra)
+    local api = {
+        C_TradeSkillUI = {
+            GetRecipeInfo = function(id)
+                return described[id] and { name = "R" .. id, learned = false } or nil
+            end,
+            GetRecipeSchematic = function(id)
+                local entry = described[id]
+                if not entry then
+                    return nil
+                end
+                local slots = {}
+                for index, reagent in ipairs(entry[2]) do
+                    slots[index] = {
+                        required = true,
+                        quantityRequired = reagent[2],
+                        reagents = { { itemID = reagent[1] } },
+                    }
+                end
+                return {
+                    recipeID = id,
+                    quantityMin = 1,
+                    quantityMax = 1,
+                    outputItemID = entry[1],
+                    reagentSlotSchematics = slots,
+                }
+            end,
+            GetRecipeRequirements = function(id)
+                return described[id] and described[id][3] or {}
+            end,
+        },
+    }
+    for key, value in pairs(extra or {}) do
+        api[key] = value
+    end
+    local prices, state = fixture(api)
+    local values = {}
+    for _, id in ipairs(saved) do
+        values[id] = { name = "R" .. id }
+    end
+    local profile = { recipes = { [skill] = { values = values } } }
+    prices.core.character = "A"
+    prices.core.profiles = {
+        -- As MemberProfiles: without the character there is no profile.
+        localProfile = function(_, guid)
+            return guid == "A" and profile or nil
+        end,
+    }
+    return prices, state, values
+end
+
+test("a recipe still to learn is advised when it pays for its lesson", function()
+    local Choice = addon.ProfessionChoice
+    local boots = { 8197, { { 4304, 10 } } }
+    -- Leatherworking 210: Nightscape Pants known, Nightscape Boots not.
+    local prices = learner(165, { [10558] = boots }, { 10548 })
+    prices:store().items = { [4304] = { p = 500, q = 900, t = NOW }, [4291] = { p = 400, q = 900, t = NOW } }
+    local skill = { id = 165, name = "Conciatura", rank = 210, maximum = 225 }
+    local pants = known(10548, "optimal", { { 4304, 14 }, { 4291, 4 } })
+    local capture = { rank = 210, maximum = 225, recipes = { pants } }
+    local route, choice = Choice.leatherworking(prices, skill, "Horde", capture, none)
+    equal(route.recipe.id, 10558)
+    equal(route.recipe.source, "trainer")
+    equal(route.recipe.npc, "Hahrana Ironhide")
+    equal(route.preview.map, 1444)
+    -- 45 silver over the 15 points left before the rank cap.
+    equal(choice.learn.points, 15)
+    equal(choice.cost, 5000 + 4500 / 15)
+    equal(choice.guideCost, 14 * 500 + 4 * 400)
+    assert(Choice.line(prices, choice):find("impararla", 1, true))
+    -- Until it is learned the step is the lesson, not the materials.
+    local coverage = addon.FarmLeatherworkingSlice.coverage(skill, "Horde", 50, {
+        capture = capture,
+        record = { farmInventory = {} },
+        route = route,
+    })
+    equal(coverage.current.status, "await_eligible_attempt_recipe")
+    -- A saving under a tenth is not worth the trip.
+    boots[2][1][2] = 17
+    prices = learner(165, { [10558] = boots }, { 10548 })
+    prices:store().items = { [4304] = { p = 500, q = 900, t = NOW } }
+    pants.materials = known(1, "optimal", { { 4304, 18 } }).materials
+    equal(Choice.leatherworking(prices, skill, "Horde", capture, none).recipe.id, 10548)
+    -- Too close to the rank cap to earn the price back.
+    boots[2][1][2] = 10
+    local late, _, values = learner(165, { [10558] = boots }, { 10548 })
+    late:store().items = { [4304] = { p = 500, q = 900, t = NOW } }
+    skill.rank, capture.rank = 224, 224
+    equal(Choice.leatherworking(late, skill, "Horde", capture, none).recipe.id, 10548)
+    -- Once learned it is no longer an offer.
+    skill.rank, capture.rank = 210, 210
+    values[10558] = { name = "Boots" }
+    equal(#addon.RecipeOffers.list(late, skill, values, none), 0)
+end)
+
+test("only green recipes known: the lesson of an orange one comes first", function()
+    local prices = learner(165, { [10552] = { 8191, { { 4304, 14 } } } }, { 10507, 10548 })
+    prices:store().items = { [4304] = { p = 500, q = 900, t = NOW } }
+    local skill = { id = 165, name = "Conciatura", rank = 215, maximum = 225 }
+    local capture = {
+        rank = 215,
+        maximum = 225,
+        recipes = { known(10507, "easy", { { 4304, 1 } }) },
+    }
+    local route = addon.ProfessionChoice.leatherworking(prices, skill, "Horde", capture, none)
+    equal(route.recipe.id, 10552)
+    equal(route.recipe.source, "trainer")
+end)
+
+test("a pattern is bought where it costs less, or just used when owned", function()
+    local Offers = addon.RecipeOffers
+    local skill = { id = 165, name = "Conciatura", rank = 240, maximum = 300 }
+    local prices, _, values = learner(165, { [19049] = { 15083, { { 8170, 8 } } } }, { 19058 })
+    local function first(stock)
+        return Offers.list(prices, skill, values, stock or none)[1].learn
+    end
+    local learn = first()
+    equal(learn.source, "vendor")
+    equal(learn.cost, 12000)
+    equal(learn.place.npc, "Werg Thickblade")
+    -- The price a merchant showed replaces the published one.
+    prices:store().patterns[15725] = 10800
+    equal(first().cost, 10800)
+    equal(first().seen, true)
+    prices:store().items[15725] = { p = 9000, q = 1, t = NOW }
+    learn = first()
+    equal(learn.source, "auction")
+    equal(learn.cost, 9000)
+    equal(learn.place, nil)
+    learn = first(function(id)
+        return id == 15725 and 1 or 0
+    end)
+    equal(learn.source, "owned")
+    equal(learn.cost, 0)
+    -- Without a reading of the profession nobody knows what is missing.
+    equal(#Offers.list(prices, skill, {}, none), 0)
+end)
+
+test("patterns met at a merchant are remembered with the place", function()
+    local reader = addon.RecipeItemReader.read
+    local offered, extended = 1, false
+    local prices, _, values = learner(197, { [777] = { 778, { { 4338, 2 } } } }, { 12053 }, {
+        GetMerchantNumItems = function()
+            return 1
+        end,
+        GetMerchantItemID = function()
+            return 776
+        end,
+        GetMerchantItemInfo = function()
+            return "Pattern", nil, 5000, 1, offered, true, nil, extended
+        end,
+        UnitName = function()
+            return "Millie Gregorian"
+        end,
+    })
+    addon.RecipeItemReader.read = function(_, item)
+        return item == 776 and { item = 776, spell = 777, profession = 197, rank = 190 } or nil
+    end
+    local trades = prices.platform.api.C_TradeSkillUI
+    trades.GetRecipeInfo = function(id)
+        return id == 777 and { name = "Robe", learned = false, maxTrivialLevel = 235 } or nil
+    end
+    local ok, problem = pcall(function()
+        prices:merchant()
+        local skill = { id = 197, name = "Sartoria", rank = 195, maximum = 225 }
+        local offer = addon.RecipeOffers.list(prices, skill, values, none)[1]
+        equal(offer.id, 777)
+        equal(offer.learn.source, "vendor")
+        equal(offer.learn.cost, 5000)
+        equal(offer.learn.place.npc, "Millie Gregorian")
+        equal(offer.learn.place.map, 1454)
+        skill.rank = 189
+        equal(#addon.RecipeOffers.list(prices, skill, values, none), 0)
+        -- Paid with another currency: not a price to compare.
+        extended = true
+        prices:merchant()
+        skill.rank = 195
+        equal(#addon.RecipeOffers.list(prices, skill, values, none), 0)
+    end)
+    addon.RecipeItemReader.read = reader
+    assert(ok, problem)
+end)
+
+test("every crafting profession offers lessons, with a trainer to visit", function()
+    for _, skill in ipairs({ 129, 164, 165, 171, 185, 197, 202, 333 }) do
+        local rows = addon.TrainerRecipes[skill]
+        local described = {}
+        for _, entry in ipairs(rows) do
+            assert(entry[2] <= entry[3] and entry[3] < entry[4], entry[6])
+            described[entry[1]] = { 1, { { 2, 1 } } }
+        end
+        local prices, _, values = learner(skill, described, { 1 })
+        for _, entry in ipairs(rows) do
+            local offers =
+                addon.RecipeOffers.list(prices, { id = skill, rank = entry[2], maximum = 300 }, values, none)
+            local found
+            for _, offer in ipairs(offers) do
+                found = offer.id == entry[1] and offer or found
+            end
+            assert(found, entry[6])
+            assert(found.learn.cost > 0 and found.learn.place.npc and found.learn.place.map, entry[6])
+        end
+    end
+end)
+
+test("routes, Cooking and First Aid advise a lesson too", function()
+    local Choice = addon.ProfessionChoice
+    -- Blacksmithing 85: Rough Bronze Shoulders, at an anvil.
+    local anvil = { { type = 0, name = "Anvil", met = false } }
+    local prices = learner(164, { [3328] = { 3480, { { 2841, 2 } }, anvil } }, { 2668 })
+    prices:store().items = { [2841] = { p = 100, q = 99, t = NOW }, [2589] = { p = 10, q = 99, t = NOW } }
+    local skill = { id = 164, name = "Forgiatura", rank = 85, maximum = 150 }
+    local step = addon.ProfessionRoutes.step(skill, "Horde")
+    local capture =
+        { rank = 85, maximum = 150, recipes = { known(2668, "optimal", { { 2841, 6 } }, "gated", {}) } }
+    step = Choice.routeStep(prices, skill, step, capture, none)
+    equal(step.recipe.id, 3328)
+    equal(step.place.npc, "Saru Steelfury")
+    equal(step.recipe.price, 500)
+    -- Cooking 80: Dry Pork Ribs, over a fire.
+    local fire = { { type = 0, name = "Cooking Fire", met = false } }
+    prices = learner(185, { [2546] = { 2687, { { 2677, 1 } }, fire } }, { 8607 })
+    prices:store().items = { [2677] = { p = 20, q = 99, t = NOW }, [3173] = { p = 300, q = 99, t = NOW } }
+    skill = { id = 185, name = "Cucina", rank = 80, maximum = 150 }
+    capture = { rank = 80, maximum = 150, recipes = { known(8607, "medium", { { 3173, 1 } }, "gated", {}) } }
+    local result, choice = Choice.nextPoints(prices, skill, capture, none, { id = 8607, name = "Bear" })
+    equal(result.state, "learn")
+    equal(result.recipe.id, 2546)
+    equal(result.learn.source, "trainer")
+    equal(result.place.npc, "Zamja")
+    equal(choice.learn.cost, 150)
+    -- First Aid 180: the manual from the merchant.
+    prices = learner(129, { [7929] = { 6451, { { 4306, 2 } } } }, { 7928 })
+    prices:store().items = { [4306] = { p = 100, q = 99, t = NOW } }
+    skill = { id = 129, name = "Primo soccorso", rank = 180, maximum = 225 }
+    capture = { rank = 180, maximum = 225, recipes = { known(7928, "easy", { { 4306, 1 } }) } }
+    result = Choice.nextPoints(prices, skill, capture, none, { id = 7929, name = "Heavy Silk Bandage" })
+    equal(result.state, "learn")
+    equal(result.recipe.id, 7929)
+    equal(result.learn.pattern, 16112)
+    equal(result.place.npc, "Balai Lok'Wein")
 end)

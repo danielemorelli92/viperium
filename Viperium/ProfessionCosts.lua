@@ -193,7 +193,7 @@ local professions = {
 }
 
 function Costs.recipe(spell)
-    return recipes[spell]
+    return recipes[spell] or addon.RecipeOffers and addon.RecipeOffers.trained(spell) or nil
 end
 
 function Costs.pattern(item)
