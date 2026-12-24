@@ -643,6 +643,7 @@ local factions = {
             { rank = 7, item = 19217, skill = tailoring, need = 290 },
             { rank = 7, item = 19447, skill = enchanting, need = 300 },
             { rank = 7, item = 12698, skill = blacksmithing, need = 265 },
+            { rank = 7, item = 22704, skill = blacksmithing, need = 300 },
             { rank = 7, item = 18169, level = 55 },
             { rank = 7, item = 18170, level = 55 },
             { rank = 7, item = 18171, level = 55 },
@@ -651,6 +652,7 @@ local factions = {
             { rank = 7, item = 13810, level = 45, minor = true },
             { rank = 7, item = 13813, level = 45, minor = true },
             { rank = 8, item = 18182, level = 55 },
+            { rank = 8, item = 22703, skill = blacksmithing, need = 300 },
         },
     },
     {
@@ -723,6 +725,20 @@ local factions = {
             { rank = 7, item = 22312, skill = tailoring, need = 255, npc = "Mishta" },
             { rank = 7, item = 22683, skill = tailoring, need = 300, npc = "Mishta" },
             { rank = 7, item = 22774, skill = tailoring, need = 300, npc = "Mishta" },
+            {
+                rank = 7,
+                item = 22219,
+                skill = blacksmithing,
+                need = 300,
+                npc = "Lieutenant General Andorov",
+            },
+            {
+                rank = 8,
+                item = 22221,
+                skill = blacksmithing,
+                need = 300,
+                npc = "Lieutenant General Andorov",
+            },
         },
     },
     {
