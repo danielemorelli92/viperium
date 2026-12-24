@@ -139,6 +139,26 @@ local noticePages = {
     scaglie = "treasury",
 }
 
+local categoryIcons = {
+    orders = "crafting",
+    recipes = "recipeExchange",
+    calendar = "calendar",
+    upgrades = "upgrades",
+    announcements = "announcements",
+    groups = "groups",
+    quests = "quest",
+    competitions = "competitions",
+    competitionPoints = "competitions",
+    results = "competitions",
+    scaglie = "treasury",
+    events = "calendar",
+}
+
+--- The name of the icon (Theme.icon) for a notice.
+function Notifications.icon(key, page)
+    return page == "tournaments" and page or categoryIcons[Notifications.category(key)]
+end
+
 -- Notices whose text carries an amount (points or Scaglie).
 local counted = { noticeCompetitionPoints = true, noticeScaglieWon = true }
 
@@ -369,22 +389,55 @@ function Notifications.isCalendar(key)
     return type(key) == "string" and key:match("^noticeCalendar") ~= nil
 end
 
-function Notifications.text(key, subject, points)
+local function message(key, points)
     local text = addon.L[key]
-    if key == "noticeCompetitionPoints" and addon.isInteger(points, 1, 1000000) then
-        text = points == 1 and addon.L.noticeCompetitionOnePoint or text:format(points)
-    elseif key == "noticeScaglieWon" and addon.isInteger(points, 1, 1000000) then
-        text = text:format(points)
+    if counted[key] and addon.isInteger(points, 1, 1000000) then
+        if key == "noticeCompetitionPoints" and points == 1 then
+            return addon.L.noticeCompetitionOnePoint
+        end
+        return text:format(points)
     end
+    return text
+end
+
+local function subjectLimit(key)
+    local category = Notifications.category(key)
+    return (key == "noticeRecipeWanted" or category == "groups" or category == "quests") and 260 or 70
+end
+
+--- The three texts of a card: the category, what happened and the names with
+--- what to do about it (nil when there is nothing more to say).
+function Notifications.parts(key, subject, points, importance)
+    local L, category = addon.L, Notifications.category(key)
+    local kicker = L.noticeCategories[category]
+    if category == "calendar" then
+        kicker = kicker
+            .. " · "
+            .. (importance == "important" and L.noticeImportant or L.noticeInformational)
+    end
+    -- "Gara modificata: controlla orario": the first words are the title.
+    local title = L.noticeCardTitles[key] or message(key, points)
+    local head, rest = title:match("^(.-)[%.:]%s+(.+)$")
+    local details = {}
+    if addon.Profile.validText(subject, subjectLimit(key)) then
+        details[1] = addon.Widgets.display(subject)
+    end
+    if head then
+        title = head
+        details[#details + 1] = rest:gsub("^%l", string.upper)
+    end
+    return kicker, (title:gsub("%.$", "")), details[1] and table.concat(details, "\n") or nil
+end
+
+function Notifications.text(key, subject, points)
+    local text = message(key, points)
     if key == "noticeRecipeWanted" and addon.Profile.validText(subject, 260) then
         return addon.Widgets.display(subject)
     end
     if key == "noticeRecipeFound" and addon.Profile.validText(subject, 70) then
         return addon.L.noticeRecipeFoundNamed:format(addon.Widgets.display(subject))
     end
-    local category = Notifications.category(key)
-    local limit = (category == "groups" or category == "quests") and 260 or 70
-    if addon.Profile.validText(subject, limit) then
+    if addon.Profile.validText(subject, subjectLimit(key)) then
         text = text .. " · " .. addon.Widgets.display(subject)
     end
     return text

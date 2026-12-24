@@ -239,6 +239,7 @@ Widgets.lua
 Art.lua
 PageParts.lua
 GroupParts.lua
+NoticeCard.lua
 GroupHud.lua
 GroupAlert.lua
 GroupQuestsView.lua

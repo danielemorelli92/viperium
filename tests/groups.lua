@@ -707,7 +707,10 @@ test("the proposal card names a few reasons and counts the rest", function()
     equal(lines[1].text, "Missione 1")
     equal(lines[3].text, addon.L.groupsMore:format(3))
     equal(addon.GroupAlert.handles("noticeSignalDungeonNeeded"), true)
-    equal(addon.GroupAlert.handles("noticeSignalDungeon"), false)
+    -- Every search of the guild can be answered from its card.
+    equal(addon.GroupAlert.handles("noticeSignalDungeon"), true)
+    equal(addon.GroupAlert.handles("noticeSignalBattleground"), true)
+    equal(addon.GroupAlert.handles("noticeOrder"), false)
 end)
 
 test("the sounds of the group search follow their own switch", function()

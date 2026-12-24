@@ -923,6 +923,15 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - A Mac version is only a possibility for now: not started.
 - Owner: the section "Per gli ufficiali" of the app is hidden from everybody for now, in both copies. The code stays behind `OFFICERS` in `desktop/core/src/features/mod.rs`. Choices already made are forgotten, so posting on Discord cannot come back by itself. When the section returns, put its lines back in `docs/APP.md`, `docs/PRIVACY.md` and `desktop/store/SCHEDA.md`.
 
+## Notices over the game (owner, 2026-12-24)
+
+- Owner: the notices were ugly, the proposal card sat in the middle of the screen and could be neither moved nor made smaller; review every notice, much better in looks and in what it can do; a small sound that is not intrusive.
+- One card for all (`NoticeCard`): plain notices, group searches and the overtaking of a race. Three at most in a column, the oldest at the chosen place; the rest waits. This supersedes "a high popup is not replaced by a lower toast": nothing is replaced any more.
+- Place and size are saved with the notice preferences, for the whole account, as shares of the screen. The default is the left side over the chat. A card dragged during a rehearsal keeps its place afterwards: it is the only thing a rehearsal saves.
+- The proposal opens small. Its answer is one click away in both forms.
+- The notice sound is on by default. The race sounds followed the same switch and now have their own, off unless they were on.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
 ## Cheapest recipe and conversions (owner request, 2026-12-24)
 
 - Owner: the crafting guide sometimes recommends pieces that are not the cheapest among those that still give points, and it does not propose converting owned materials when that pays (Leatherworking 210: 21 of 210 Thick Leather, 99 Heavy Leather, six for one).

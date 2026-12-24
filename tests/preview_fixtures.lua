@@ -2211,6 +2211,16 @@ function Fixtures.views(ui, client)
             end
         end
     end)
+    floating("gruppo-proposta-aperta", function()
+        return ui.groupAlert.card
+    end, function()
+        for _, entry in ipairs(core.groups:list("dungeon", core.platform:serverTime())) do
+            if not entry.own then
+                proposal("noticeSignalDungeonNeeded", entry.key)
+                ui.groupAlert:expand(true)
+            end
+        end
+    end)
     floating("gruppo-interessato", function()
         return ui.groupAlert.card
     end, function()
@@ -2711,6 +2721,101 @@ function Fixtures.views(ui, client)
     end
     scene("prova-ritardatari", "lateRace")
     scene("prova-dati-mancanti", "missingData")
+    return list
+end
+
+-- The notices over the game, one by one and together on the whole screen.
+local noticeViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = noticeViews(ui, client)
+    local core = ui.core
+    local function first(rows, wanted)
+        local keys = {}
+        for key, row in pairs(rows or {}) do
+            if not wanted or wanted(row) then
+                keys[#keys + 1] = key
+            end
+        end
+        table.sort(keys)
+        return keys[1]
+    end
+    local function notify(key, page, entity, subject, points, importance)
+        local entry = { key = key, page = page, entity = entity, at = core.platform:serverTime() }
+        ui:notify(key, subject, points, entry, importance)
+    end
+    local samples = {
+        ["avviso-evento"] = function()
+            local key = first(core.guild.calendar)
+            local title = core.calendar:get(key).current.title
+            notify("noticeCalendar15", "calendar", key, title, nil, "important")
+        end,
+        ["avviso-annuncio"] = function()
+            notify("noticeAnnouncement", "announcements", first(core.guild.announcements))
+        end,
+        ["avviso-ordine"] = function()
+            local data = core.crafting:data(false)
+            notify("noticeOrderShipped", "crafting", first(data.shared))
+        end,
+        ["avviso-ricetta"] = function()
+            notify("noticeRecipeWanted", "recipeExchange", nil, "Grorok cerca Formula: Enchant Weapon")
+        end,
+        ["avviso-gara"] = function()
+            local key = first(core.guild.competitions)
+            notify("noticeCompetition", "competitions", key, core.competitions:get(key).event.title)
+        end,
+        ["avviso-punti"] = function()
+            notify("noticeCompetitionPoints", nil, nil, "Caccia ai cinghiali", 15)
+        end,
+        ["avviso-scaglie"] = function()
+            notify("noticeScaglieWon", "treasury", nil, "Caccia ai cinghiali", 100)
+        end,
+        ["avviso-lungo"] = function()
+            notify("noticeArtisanIncompatible", "crafting")
+        end,
+    }
+    local function add(name, root, open)
+        list[#list + 1] = {
+            name = name,
+            page = "notifications",
+            root = root,
+            open = function()
+                if ui.frame:IsShown() then
+                    ui:toggle()
+                end
+                ui.pendingNotices = nil
+                ui:hideNotices()
+                open()
+                client.settle()
+            end,
+            after = function()
+                ui:hideNotices()
+                ui:show()
+                client.settle()
+            end,
+        }
+    end
+    local order = {}
+    for name in pairs(samples) do
+        order[#order + 1] = name
+    end
+    table.sort(order)
+    for _, name in ipairs(order) do
+        add(name, function()
+            return ui.toasts[1]
+        end, samples[name])
+    end
+    add("avvisi-insieme", function()
+        return client.env.UIParent
+    end, function()
+        samples["avviso-evento"]()
+        samples["avviso-annuncio"]()
+        for _, entry in ipairs(core.groups:list("dungeon", core.platform:serverTime())) do
+            if not entry.own then
+                notify("noticeSignalDungeonNeeded", "groups", entry.key)
+                break
+            end
+        end
+    end)
     return list
 end
 

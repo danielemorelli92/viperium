@@ -467,11 +467,10 @@ function Parts.gain(item, dual)
 end
 
 -- The first sound of the list this client has. They come from the game: the
--- queue, an application received, a ready check.
+-- queue, an application received.
 local sounds = {
     queue = { "PVP_ENTER_QUEUE", "UI_GROUP_FINDER_RECEIVE_APPLICATION", "IG_PLAYER_INVITE" },
     interest = { "UI_GROUP_FINDER_RECEIVE_APPLICATION", "READY_CHECK", "IG_PLAYER_INVITE" },
-    proposal = { "READY_CHECK", "PVP_THROUGH_QUEUE", "IG_PLAYER_INVITE" },
     leave = { "IG_MAINMENU_OPTION_CHECKBOX_OFF", "IG_MAINMENU_OPTION_CHECKBOX_ON" },
 }
 

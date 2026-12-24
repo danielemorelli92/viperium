@@ -4,7 +4,7 @@ local L, Theme = addon.L, addon.Theme
 -- The race window (board PuntiEvento): while a joined competition runs it
 -- shows the own points, the place, the Scaglie at stake for that place and
 -- the time left; the latest gains fade below it, a new one flies to the
--- window and an overtaking shows a short banner. It only presents the
+-- window and an overtaking shows a notice. It only presents the
 -- competition's own ledger: it scores and sends nothing.
 local Hud = {}
 Hud.__index = Hud
@@ -12,7 +12,7 @@ addon.RaceHud = Hud
 
 local WIDTH, HEADER = 230, 24
 local LOG_LINES, LOG_SECONDS, FADE_SECONDS = 3, 12, 4
-local BANNER_SECONDS, FLIGHT_SECONDS = 2.5, 0.9
+local OVERTAKING_SECONDS, FLIGHT_SECONDS = 5, 0.9
 
 -- The place and the prize a sealed race would give now, tie rule included.
 local function atStake(core, record, board, own, teamMode)
@@ -164,6 +164,14 @@ function Hud:place()
     card:SetPoint("TOP", UIParent, "CENTER", math.max(-limit, math.min(limit, x * width)), top * height)
 end
 
+--- Opens the page of the race.
+function Hud:open()
+    self.ui:navigate("competitions", nil, self.key)
+    if not self.ui.frame:IsShown() then
+        self.ui:show()
+    end
+end
+
 local function build(self)
     local card = CreateFrame("Frame", nil, UIParent)
     card:SetFrameStrata("MEDIUM")
@@ -187,10 +195,7 @@ local function build(self)
         Theme.hideTooltip()
     end)
     header:SetScript("OnClick", function()
-        self.ui:navigate("competitions", nil, self.key)
-        if not self.ui.frame:IsShown() then
-            self.ui:show()
-        end
+        self:open()
     end)
     card.header = header
     card.close = Theme.iconButton(header, "close", L.raceHudClose, 18, function()
@@ -267,10 +272,19 @@ local function clock(seconds)
     return ("%02d:%02d"):format(seconds / 60, seconds % 60)
 end
 
+--- The race sounds are off unless chosen. Up to 3.6.2 they followed the sound
+--- of the notices, which was off by default and stored as true.
+function Hud.soundsOn(prefs)
+    if prefs.raceSounds == nil then
+        return prefs.sound == true
+    end
+    return prefs.raceSounds == true
+end
+
 function Hud:sound(kit)
     local api, settings = self.core.platform.api, self.core.settings
     local prefs = settings and addon.Notifications.preferences(settings) or {}
-    local id = prefs.sound and api.SOUNDKIT and api.SOUNDKIT[kit]
+    local id = Hud.soundsOn(prefs) and api.SOUNDKIT and api.SOUNDKIT[kit]
     if id then
         self.core.platform:read(api.PlaySound, id)
     end
@@ -312,25 +326,17 @@ function Hud:fly(points)
     self:sound("LOOT_WINDOW_COIN_SOUND")
 end
 
+-- An overtaking is a notice like the others, in the same column.
 function Hud:banner(state)
     if not self.overtaking then
-        local banner = CreateFrame("Frame", nil, UIParent)
-        banner:SetFrameStrata("HIGH")
-        banner:SetSize(460, 92)
-        banner:SetPoint("TOP", UIParent, "TOP", 0, -150)
-        Theme.rectangle(banner, { 0.055, 0.078, 0.067, 0.72 }, "BACKGROUND"):SetAllPoints()
-        Theme.line(banner, "TOP", Theme.colors.gold, 1, "ARTWORK")
-        Theme.line(banner, "BOTTOM", Theme.colors.gold, 1, "ARTWORK")
-        banner.tag = Theme.text(banner, "meta", Theme.colors.goldBright)
-        banner.tag:SetPoint("TOP", 0, -10)
-        Theme.setText(banner.tag, L.raceHudOvertaking:upper())
-        banner.title = Theme.text(banner, "banner", Theme.colors.goldBright)
-        banner.title:SetPoint("TOP", 0, -26)
-        banner.detail = Theme.text(banner, "body", Theme.colors.text)
-        banner.detail:SetPoint("TOP", 0, -64)
-        self.overtaking = banner
+        self.overtaking = addon.NoticeCard.new(self.core, function()
+            self.overtaking:Hide()
+        end, function()
+            self.overtaking:Hide()
+            self:open()
+        end)
     end
-    local banner, parts = self.overtaking, {}
+    local parts = {}
     local member = not state.team and self.core.roster.members[state.below]
     if state.team and state.below then
         parts[1] = L.raceHudPassed:format(L.competitionTeam:format(state.below))
@@ -340,10 +346,17 @@ function Hud:banner(state)
     if state.prize > 0 then
         parts[#parts + 1] = L.raceHudStake:format(addon.ScaglieUI.amount(state.prize))
     end
-    Theme.setText(banner.title, (state.team and L.raceHudTeamPlace or L.raceHudPlace):format(state.rank))
-    Theme.setText(banner.detail, table.concat(parts, " · "))
-    banner:Show()
-    self.bannerUntil = self.core.platform:time() + BANNER_SECONDS
+    local record = self.core.competitions:get(self.key)
+    self.overtaking:present({
+        kicker = L.raceHudOvertaking,
+        title = (state.team and L.raceHudTeamPlace or L.raceHudPlace):format(state.rank),
+        detail = parts[1] and table.concat(parts, " · ") or nil,
+        accent = Theme.colors.goldBright,
+        icon = "competitions",
+        picture = record and addon.Art.competitionPicture(record.event.kind),
+        hint = L.noticeOpen,
+        seconds = OVERTAKING_SECONDS,
+    })
     self:sound("LEVEL_UP")
 end
 
@@ -481,8 +494,4 @@ function Hud:tick()
     local state = Hud.read(core, record, at)
     self:observe(record, state, now)
     self:present(state, now)
-    if self.overtaking and self.bannerUntil and now >= self.bannerUntil then
-        self.overtaking:Hide()
-        self.bannerUntil = nil
-    end
 end
