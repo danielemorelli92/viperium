@@ -736,3 +736,86 @@ test("conversions go through several steps and spare what later steps need", fun
     equal(#converts, 0)
     equal(entry.missing, 189)
 end)
+
+-- Sell prices as the merchant shows them; nil = the client has not loaded it.
+local function sells(prices, values)
+    prices.platform.api.C_Item = {
+        GetItemInfo = function(id)
+            if values[id] then
+                return "Item " .. id, nil, 1, 1, 0, nil, nil, 1, nil, nil, values[id]
+            end
+        end,
+        RequestLoadItemDataByID = function() end,
+    }
+end
+
+test("resale takes the better of merchant and auction, a few pieces only", function()
+    local prices = fixture()
+    local items = { [50] = { p = 1000, q = 2, t = NOW } }
+    prices:store().items = items
+    sells(prices, { [50] = 100 })
+    local resale = prices:resale(50, 10, 0, 100000)
+    equal(resale.auction, 3)
+    equal(resale.total, 3 * 950 + 7 * 100)
+    equal(resale.vendor, true)
+    -- Two are still unsold: one more counts. None beyond that.
+    equal(prices:resale(50, 10, 2, 100000).total, 950 + 9 * 100)
+    equal(prices:resale(50, 10, 9, 100000).total, 1000)
+    -- An absurd listing is worth what the materials cost, no more.
+    equal(prices:resale(50, 10, 0, 600).total, 600 + 7 * 100)
+    -- A busy market takes more; an old or empty one nothing.
+    items[50].q = 80
+    equal(prices:resale(50, 10, 0, 100000).auction, 8)
+    items[50].q = 0
+    equal(prices:resale(50, 10, 0, 100000).total, 1000)
+    items[50].q, items[50].t = 5, NOW - 8 * DAY
+    equal(prices:resale(50, 10, 0, 100000).total, 1000)
+    -- An item still loading counts nothing, and its arrival asks for a redraw.
+    sells(prices, {})
+    equal(prices:resale(51, 10, 0, 100).total, 0)
+    local revision = prices.revision
+    prices:itemChanged(52)
+    equal(prices.revision, revision)
+    prices:itemChanged(51)
+    equal(prices.revision, revision + 1)
+end)
+
+test("the resale can change the recipe, and the page says where it comes from", function()
+    local prices = fixture()
+    local Choice = addon.ProfessionChoice
+    prices:store().items = { [1] = { p = 100, q = 9, t = NOW }, [2] = { p = 300, q = 9, t = NOW } }
+    local skill = { id = 165, rank = 205, maximum = 225 }
+    local cheap, dear = known(11, "optimal", { { 1, 1 } }), known(12, "optimal", { { 2, 1 } })
+    cheap.item, dear.item = 61, 62
+    local capture = { rank = 205, maximum = 225, recipes = { cheap, dear } }
+    local guide = { id = 11, name = "R11" }
+    sells(prices, { [61] = 10, [62] = 20 })
+    local choice = Choice.compare(prices, skill, capture, guide, none)
+    equal(choice.recipe, nil)
+    equal(choice.cost, 90)
+    sells(prices, { [61] = 10, [62] = 250 })
+    choice = Choice.compare(prices, skill, capture, guide, none)
+    equal(choice.recipe.id, 12)
+    equal(choice.cost, 50)
+    local line = Choice.line(prices, choice)
+    assert(line:find("circa 2a 50r a punto, vendendoli al mercante", 1, true), line)
+    sells(prices, { [61] = 10, [62] = 350 })
+    choice = Choice.compare(prices, skill, capture, guide, none)
+    equal(choice.cost, -50)
+    line = Choice.line(prices, choice)
+    assert(line:find("A punto: guadagno di circa 50r.", 1, true), line)
+    -- The guide's recipe, not learned: its product is read from the client, and
+    -- without one neither side counts the resale.
+    guide = { id = 10, name = "Guide", materials = { { 1, 2 } } }
+    choice = Choice.compare(prices, skill, capture, guide, none)
+    equal(choice.recipe.id, 11)
+    equal(choice.guideCost, 200)
+    equal(choice.cost, 100)
+    equal(choice.resale, nil)
+    guide.item = 63
+    sells(prices, { [61] = 10, [62] = 350, [63] = 260 })
+    choice = Choice.compare(prices, skill, capture, guide, none)
+    equal(choice.recipe, nil)
+    equal(choice.guideCost, -60)
+    assert(Choice.line(prices, choice):find("circa 2a 60r a punto", 1, true))
+end)

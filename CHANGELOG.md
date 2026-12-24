@@ -8,6 +8,7 @@
   - Threads, dyes, salt, vials and fluxes had no price, or the auction price, until you visited a merchant. The merchants' prices are now known from the start.
   - Materials in the bank were counted as still to buy. Materials you can make yourself (cured hides, bolts, stronger leather) are now priced at what they cost to make when that is less.
   - A guide recipe that no longer gives points is replaced by the cheapest one that does.
+- Progressione › Professioni, Home and Guidami: what the crafted pieces sell for is now taken off the cost of each recipe, at the better of merchant and auction house. The page says how much it is and where it comes from. In the auction house only a few pieces count, fewer while you still hold unsold ones, and never for more than their materials cost.
 - Guidami, Leatherworking: proposes to convert what you have in the bags into the missing material (99 Heavy Leather into 16 Thick Leather), also in several steps and also when it covers only a part. Not when selling the leather and buying the result costs less, which the step then says, and not with leather that later steps of the guide need.
 - Notices over the game, redrawn: one small card with a picture or an icon, what happened, the names and the time left. Dungeon searches show their dungeon, races their picture, orders the icon of the item.
 - They say more: the text of the announcement, day, time and place of an event, the item of an order, when a race starts or ends.

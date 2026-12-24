@@ -385,6 +385,7 @@ local handlers = {
             core.upgrades:itemChanged(item)
             core.activities:itemChanged(item)
             core.recipes:itemChanged(item)
+            core.prices:itemChanged(item)
             if item and ui.competitions then
                 ui.competitions:itemInfoUpdated(item)
             end

@@ -768,6 +768,7 @@ end
 -- `ids`, for the auction prices.
 function RecipeMaterials.trackedMaterials(ids)
     for _, preview in pairs(leatherworkingPreviews) do
+        ids[preview.item] = true
         for _, reagent in ipairs(preview.materials) do
             ids[reagent[1]] = true
         end
