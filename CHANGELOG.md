@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Eventi: an event deleted in the game no longer stays open on Discord. The app edits its message to "Annullato". It needs both this addon and the new app; older versions of either simply ignore the news.
-- Impostazioni › Notifiche: the group sounds and the event notice that stays on screen could be turned off but not on again.
+- Scegli gli avvisi: "Suoni della ricerca compagni" and "Tieni aperti gli avvisi degli eventi" could be turned off but not on again.
 - Eventi › Competizioni: whoever left a race no longer keeps sending the same result, and results waiting for an offline organizer no longer use up the guild channel. Retries slow down up to two minutes and start again as soon as the organizer is back.
 - Eventi › Competizioni: at the smallest window size the organizer's buttons are no longer cut ("Registra", "Termina", "Chiudi", "Abbandona"). Clicking on a race that somebody else has just deleted no longer raises an error.
 - Eventi › Tornei: the page follows when another member moves the dates of the open tournament.
