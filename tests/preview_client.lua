@@ -281,6 +281,9 @@ function Client.new(options)
         object._scripts = {}
         object._events = {}
         object._children = {}
+        if client.flushSizes then
+            client.flushSizes()
+        end
         object._id = #objects + 1
         object._tag = client.tag
         objects[#objects + 1] = object
@@ -540,7 +543,38 @@ function Client.new(options)
         touch()
     end
 
+    -- Reading a size makes the client lay out what is pending, so the
+    -- OnSizeChanged handlers of frames still being built run at that point.
+    -- The real client does it for the frames the read depends on. Here, while
+    -- a view is built, every read and every new widget does it for all the
+    -- frames made since `client.buildingFrom`: the worst order a page can meet.
+    local scripted, notifySize = {}, nil
+    local flushing, flushed
+    local function flushSizes()
+        if not client.buildingFrom or flushing or flushed == client.generation then
+            return
+        end
+        flushing = true
+        flushed = client.generation
+        local frames = {}
+        for object in pairs(scripted) do
+            if object._id >= client.buildingFrom and object._scripts.OnSizeChanged then
+                frames[#frames + 1] = object
+            end
+        end
+        table.sort(frames, function(a, b)
+            return a._id < b._id
+        end)
+        for _, object in ipairs(frames) do
+            notifySize(object)
+        end
+        flushing = false
+    end
+
+    client.flushSizes = flushSizes
+
     function Region:GetWidth()
+        flushSizes()
         local _, _, width = resolve(self)
         if width then
             return width
@@ -552,6 +586,7 @@ function Client.new(options)
     end
 
     function Region:GetHeight()
+        flushSizes()
         local _, _, _, height = resolve(self)
         if height then
             return height
@@ -788,7 +823,6 @@ function Client.new(options)
         return self._events[event] == true
     end
 
-    local scripted = {}
     local function register(self, script)
         if script == "OnUpdate" or script == "OnSizeChanged" then
             scripted[self] = true
@@ -1109,6 +1143,8 @@ function Client.new(options)
 
     function Region:SetupMenu(generator)
         self._menuGenerator = generator
+        -- Blizzard_Menu reads the button width while it registers the menu.
+        self:GetWidth()
         self:refreshDropdown()
     end
 
@@ -1787,6 +1823,24 @@ function Client.new(options)
         return client.screenHeight
     end
 
+    -- Runs OnSizeChanged when the resolved size differs from the last one told.
+    notifySize = function(object)
+        local _, _, width, height = resolve(object)
+        width, height = width or object._width or 0, height or object._height or 0
+        local last = object._notifiedSize
+        if last and math.abs(last[1] - width) <= 0.01 and math.abs(last[2] - height) <= 0.01 then
+            return false
+        end
+        object._notifiedSize = { width, height }
+        local ok, problem = xpcall(function()
+            object._scripts.OnSizeChanged(object, width, height)
+        end, debug.traceback)
+        if not ok then
+            client.errors[#client.errors + 1] = problem
+        end
+        return true
+    end
+
     -- Settling -------------------------------------------------------------------------
 
     -- Runs what the client does between frames: pending timers, OnUpdate
@@ -1822,20 +1876,8 @@ function Client.new(options)
                 end
             end
             for _, object in ipairs(frames) do
-                if object._scripts.OnSizeChanged and object:IsVisible() then
-                    local _, _, width, height = resolve(object)
-                    width, height = width or object._width or 0, height or object._height or 0
-                    local last = object._notifiedSize
-                    if not last or math.abs(last[1] - width) > 0.01 or math.abs(last[2] - height) > 0.01 then
-                        object._notifiedSize = { width, height }
-                        changed = true
-                        local ok, problem = xpcall(function()
-                            object._scripts.OnSizeChanged(object, width, height)
-                        end, debug.traceback)
-                        if not ok then
-                            client.errors[#client.errors + 1] = problem
-                        end
-                    end
+                if object._scripts.OnSizeChanged and object:IsVisible() and notifySize(object) then
+                    changed = true
                 end
             end
             if not changed then

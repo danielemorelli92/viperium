@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.5.2
+
+- Avventure › Gruppi opens again: in the game the page stopped with an error (`formStatus`, a nil value) while it was being built.
+
 ## 3.5.1
 
 - App for PC: it already knows the guild's Discord server, and the Discord list is on from the start.

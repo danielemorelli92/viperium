@@ -360,13 +360,6 @@ function View:buildBoard()
         end)
         self.suggestions[index]:Hide()
     end
-    -- The page holds as many cards as the grid fits.
-    self.grid:SetScript("OnSizeChanged", function()
-        local at = self.core.platform:serverTime()
-        if at and pane:IsShown() and self.service:ready() then
-            self:refreshBoard(at)
-        end
-    end)
     for index = 1, maxCards do
         self.cards[index] = card(self.grid, self.core, function(control)
             self:select(control.entry.key)
@@ -385,6 +378,14 @@ function View:buildBoard()
         self:refresh()
     end)
     self.forward:SetPoint("LEFT", self.pageText, "RIGHT", 10, 0)
+    -- The page holds as many cards as the grid fits. Set last: the client
+    -- may run it at the next size read, and it needs every control above.
+    self.grid:SetScript("OnSizeChanged", function()
+        local at = self.core.platform:serverTime()
+        if at and pane:IsShown() and self.service:ready() then
+            self:refreshBoard(at)
+        end
+    end)
 end
 
 function View:buildForm()
@@ -479,14 +480,6 @@ function View:buildForm()
         end
     end
     self.arrangeForm = arrange
-    body:HookScript("OnSizeChanged", arrange)
-    scroll:HookScript("OnSizeChanged", arrange)
-    form:HookScript("OnSizeChanged", function(_, width)
-        local wide = (width or 0) >= 640
-        preview:SetShown(wide)
-        panel:SetPoint("BOTTOMRIGHT", wide and -(previewWidth + Theme.sizes.gap) or 0, 0)
-        arrange()
-    end)
     panel:SetPoint("BOTTOMRIGHT", -(previewWidth + Theme.sizes.gap), 0)
 
     self.scheduleToggle = Widgets.checkbox(body, L.signalSchedule, 139, function(checked)
@@ -503,6 +496,21 @@ function View:buildForm()
         self:publish()
     end)
     self.publishButton:SetPoint("BOTTOMRIGHT", 0, 0)
+    -- The size handlers come last: reading any size (the hour menu does it
+    -- while it is made) lets the client run them at once.
+    body:HookScript("OnSizeChanged", arrange)
+    scroll:HookScript("OnSizeChanged", arrange)
+    local function split(_, width)
+        local wide = (width or 0) >= 640
+        preview:SetShown(wide)
+        panel:SetPoint("BOTTOMRIGHT", wide and -(previewWidth + Theme.sizes.gap) or 0, 0)
+        arrange()
+    end
+    form:HookScript("OnSizeChanged", split)
+    -- A form already laid out gets no event for the size it has.
+    if (form:GetWidth() or 0) > 0 then
+        split(form, form:GetWidth())
+    end
 end
 
 local detailBanner, maxOthers = 108, 8

@@ -829,3 +829,9 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **First trial** (owner, 2026-12-24): the app knows the Discord server from a repository secret and that list starts on; a new version of the app waits for the user's consent in the window, while addon updates stay automatic.
 - **No copies of the saved data** (owner, 2026-12-24): the app is a companion of the addon and holds nothing important to keep. It never writes the addon's saved data, and deletes it only on request while uninstalling.
 - Simulated tests, offline previews and a Windows build only: **NOT RUN** on Forever, on a member's PC or against a real Discord server.
+
+## Size handlers are set last (owner report on Gruppi, 2026-12-24)
+
+- **Cause.** The client lays out pending frames as soon as a size is read, and runs their `OnSizeChanged` at that point. `Blizzard_Menu` reads the button width while a menu is made, so the hour menu of the group form ran the form's handler before the controls it places existed. The simulated client ran these handlers only between frames and never saw it.
+- **Rule.** A page sets its size handlers after everything they use, then arranges itself once: a frame already laid out gets no event.
+- **Check.** While a view is built, the offline preview now runs the pending size handlers at every size read and at every new widget. `scripts/check.sh` fails on a handler that comes too early. On the old code it reports the owner's error, and a second one of the same kind in the board; no other page has it.
