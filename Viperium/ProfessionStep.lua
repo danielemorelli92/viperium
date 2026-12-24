@@ -93,9 +93,18 @@ end
 
 -- Fishing and Cooking raised together: the fish to catch, or the food to cook.
 local function combined(core, input)
-    local step =
-        addon.RewardRecipeMaterials.combinedStep(input.profile, input.faction, input.level, input.stock)
+    local step, other = addon.ProfessionChoice.combined(
+        core,
+        input.profile,
+        input.faction,
+        input.level,
+        input.capture,
+        input.stock
+    )
     local stage = step.stage
+    if other then
+        return { kind = "next" }, nil, other.recipe.item
+    end
     if step.state == "unavailable" then
         return nil
     elseif step.state == "fish" then
@@ -142,9 +151,8 @@ local function read(core, id, level)
         return result
     end
     if id == COOKING then
-        local result, stage = combined(core, input)
+        local result, stage, food = combined(core, input)
         if result then
-            local food
             for _, recipe in ipairs(stage and input.capture and input.capture.recipes or {}) do
                 food = recipe.id == stage.spell and recipe.item or food
             end

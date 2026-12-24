@@ -976,3 +976,14 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - The combined Cooking and Fishing page still follows its fish route and is not compared.
 - **Defect found with the preview**: `ProfessionChoice` asked for the character's profile without saying which character and always got nothing, so conversions and saved products never worked on a real client. The tests replaced that function; their stand-in now needs the character as the real one does, and two preview views cover the path.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## Dropped recipes, Cooking with Fishing, gathering places (owner request, 2026-12-24)
+
+- Owner: look for the dropped recipes in the auction house and recommend them; include Cooking with Fishing and Cooking alone; when sending someone gathering, always say the zones and the creatures to kill. Supersedes "the combined Cooking and Fishing page is not compared", "drop-only recipes are left out" and "Cooking recipes that need a fire are not compared" above.
+- **Dropped recipes**: every recipe item of `RecipeItems` for the character's professions is searched when the auction house opens. One is offered only when on sale with a price at most two days old, or already in the bags, and never for a specialization or a cooldown. The two days are a guess: a single copy sells quickly.
+- **Ranks**: the documented ones, else `maxTrivialLevel` of the client, else an **estimate** from the five trainer recipes nearest in rank. The estimate is not used for spells that exist only in Forever.
+- **Cooking with Fishing**: the fish of the route costs nothing while Fishing is below its maximum and high enough to catch it, because it is caught for the points anyway. Otherwise it has its auction price. Time is not priced. Without a saved reading of Cooking the fish route stays.
+- **Places**: `GatheringPlaces.lua`, Horde, sources in the file. Creature levels and zones come from rankedboost and are not checked in game. A material without a documented Horde place has no line rather than a guess.
+- **Skinning**: if the creature of the rank is too strong, the strongest one within reach that still gives points. Light and Thick Leather have easier creatures added (Dire Mottled Boar, Fleeting Plainstrider, Starving Blisterpaw); two handoff fixtures changed their expectations for this.
+- Guidami still follows only Leatherworking.
+- Simulated tests only: **NOT RUN** on Forever.

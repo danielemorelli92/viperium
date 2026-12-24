@@ -307,6 +307,55 @@ local leatherZones = {
     },
 }
 
+-- Beside the documented goals above: a creature for Light Leather, and one for
+-- Thick Leather before the yetis of Feralas are within reach. From the hardest.
+-- https://db.icy-veins.com/wow-forever/npcs/3099 (3246, 5425), 24 December 2026
+local easierZones = {
+    [LIGHT_LEATHER] = {
+        {
+            rank = 30,
+            level = 11,
+            zones = {
+                {
+                    map = 1413,
+                    material = LIGHT_LEATHER,
+                    npc = 3246,
+                    npcName = "Fleeting Plainstrider",
+                    materialName = "Light Leather",
+                },
+            },
+        },
+        {
+            rank = 1,
+            level = 5,
+            zones = {
+                {
+                    map = 1411,
+                    material = LIGHT_LEATHER,
+                    npc = 3099,
+                    npcName = "Dire Mottled Boar",
+                    materialName = "Light Leather",
+                },
+            },
+        },
+    },
+    [THICK_LEATHER] = {
+        {
+            rank = 210,
+            level = 40,
+            zones = {
+                {
+                    map = 1446,
+                    material = THICK_LEATHER,
+                    npc = 5425,
+                    npcName = "Starving Blisterpaw",
+                    materialName = "Thick Leather",
+                },
+            },
+        },
+    },
+}
+
 function Adapter.gatheringZones(recipeID, materialID, skinning, level, localMap)
     if
         not skinning
@@ -322,6 +371,11 @@ function Adapter.gatheringZones(recipeID, materialID, skinning, level, localMap)
     -- The Thick Armor Kit keeps the documented sources of its own guide step.
     if recipeID ~= 10487 and materialID == THICK_LEATHER and Adapter.feralasEligible(skinning, level) then
         return feralasZones
+    end
+    for _, row in ipairs(recipeID ~= 10487 and easierZones[materialID] or {}) do
+        if skinning.rank >= row.rank and level >= row.level then
+            return row.zones
+        end
     end
     local entry = leatherZones[materialID]
     if not entry or skinning.rank < entry.rank or level < entry.level then

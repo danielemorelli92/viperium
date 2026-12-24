@@ -1958,6 +1958,77 @@ function Fixtures.views(ui, client)
         withdrawn()
         reset()
     end, window)
+    -- Other professions of this character for one view, and the one shown.
+    local function profession(name, skills, shown, recipes, prices)
+        local profile, saved
+        derived(name, function()
+            profile = core.profiles:localProfile(core.character)
+            saved = profile.professions
+            profile.professions = { observedAt = saved.observedAt, values = skills }
+            local captures = core.activities:professionCaptures()
+            for _, skill in ipairs(skills) do
+                captures[skill.id] = recipes
+                        and recipes[skill.id]
+                        and { rank = skill.rank, maximum = skill.maximum, recipes = recipes[skill.id] }
+                    or captures[skill.id]
+            end
+            Fixtures.prices(core, prices)
+            reread()
+            professions():showSkill(shown)
+        end, function()
+            profile.professions = saved
+            for id in pairs(recipes or {}) do
+                core.activities:professionCaptures()[id] = nil
+            end
+            Fixtures.prices(core)
+            professions():showSkill(165)
+            reread()
+        end)
+    end
+    local function food(id, name, item, needs)
+        local rows = {}
+        for index, row in ipairs(needs) do
+            rows[index] = { quantity = row[2], options = { { id = row[1] } } }
+        end
+        return {
+            id = id,
+            name = name,
+            item = item,
+            difficulty = "optimal",
+            skillUpConfirmed = true,
+            gates = "gated",
+            requirementObservation = { listKnown = true, values = { { category = 0, met = false } } },
+            materials = rows,
+        }
+    end
+    local meals = {
+        [185] = {
+            food(15855, "Roast Raptor", 12210, { { 12184, 1 }, { 2692, 1 } }),
+            food(20916, "Mithril Head Trout", 8364, { { 8365, 1 } }),
+        },
+    }
+    local markets = { [12184] = { 150, 300 }, [8365] = { 420, 60 } }
+    local cooking = { id = 185, name = "Cucina", rank = 180, maximum = 225 }
+    profession("progressione-professioni-cucina", { cooking }, 185, meals, markets)
+    profession(
+        "progressione-professioni-cucina-pesca",
+        { cooking, { id = 356, name = "Pesca", rank = 190, maximum = 225 } },
+        185,
+        meals,
+        markets
+    )
+    profession(
+        "progressione-professioni-cucina-invece-del-pesce",
+        { cooking, { id = 356, name = "Pesca", rank = 225, maximum = 225 } },
+        185,
+        meals,
+        markets
+    )
+    profession(
+        "progressione-professioni-erbalismo",
+        { { id = 182, name = "Erbalismo", rank = 160, maximum = 225 } },
+        182
+    )
     derived("guidami", closeShell(), reset, window)
     derived("guidami-impara", function()
         toLearn()

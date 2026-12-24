@@ -270,7 +270,7 @@ end
 -- The step of a recipe that RewardRecipeMaterials.nextPoints cannot plan: one
 -- to learn first (state "learn"), or one that needs a fire.
 local function batch(skill, choice, stock)
-    local recipe = choice.recipe
+    local recipe = choice.recipe or choice.best
     local result = {
         recipe = recipe,
         learn = recipe.learn and known(recipe),
@@ -318,6 +318,10 @@ function Choice.nextPoints(prices, skill, capture, stock, planned)
         skill.id == COOKING
     )
     if not choice or not choice.recipe then
+        -- Away from a fire the reading alone has no batch.
+        if choice and not result.recipe and choice.best.gates == "gated" then
+            return batch(skill, choice, stock), choice
+        end
         return result, choice
     end
     if choice.recipe.learn or choice.recipe.gates ~= "clear" then
@@ -331,6 +335,45 @@ function Choice.nextPoints(prices, skill, capture, stock, planned)
         return result, choice
     end
     return cheaper, choice
+end
+
+-- What the player fishes on the way costs nothing: more than any batch needs.
+local PLENTY = 1000000
+
+--- Cooking and Fishing raised together: the RewardRecipeMaterials.combinedStep
+--- and, when another recipe costs less for each point than cooking the fish of
+--- the stage, its next craft as `nextPoints` gives it. The fish is free while
+--- Fishing can still grow there; otherwise it costs what the auction house
+--- asks. Returns the step, that craft or nil, and the comparison.
+function Choice.combined(core, profile, faction, level, capture, stock)
+    local step = addon.RewardRecipeMaterials.combinedStep(profile, faction, level, stock)
+    local stage, prices = step.stage, core.prices
+    if not stage or not prices then
+        return step
+    end
+    local skill, fishing
+    for _, row in ipairs(profile.professions.values) do
+        skill = row.id == COOKING and row or skill
+        fishing = row.id == 356 and row or fishing
+    end
+    local free = addon.isInteger(fishing.rank, stage.fishingMinimum or 1, 299)
+        and addon.isInteger(fishing.maximum, fishing.rank + 1, 300)
+    local difficulty = stage.difficulty
+    local choice = Choice.compare(prices, skill, capture, {
+        id = stage.spell,
+        name = stage.batch.name,
+        materials = { { stage.raw, 1 } },
+        colour = skill.rank < difficulty[2] and "optimal"
+            or skill.rank < difficulty[3] and "medium"
+            or "easy",
+    }, function(id)
+        return free and id == stage.raw and PLENTY or stock(id)
+    end, true)
+    if not choice then
+        return step
+    end
+    choice.fished = free
+    return step, choice.recipe and batch(skill, choice, stock) or nil, choice
 end
 
 --- The recommended recipe in short, for Home and the profession cards:
@@ -417,6 +460,9 @@ function Choice.line(prices, choice)
     local learn = choice.learn
     if learn and learn.cost > 0 then
         text = text .. "\n" .. L.priceLearn:format(prices:money(learn.cost), learn.points)
+    end
+    if choice.fished then
+        text = text .. "\n" .. L.priceFished
     end
     local resale = resaleText(prices, choice)
     return resale and text .. "\n" .. resale or text

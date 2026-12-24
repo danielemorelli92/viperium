@@ -705,6 +705,25 @@ function Prices:tracked()
     return ids
 end
 
+-- In the auction house also every pattern of the professions this character
+-- can still raise: somebody may sell one that pays (RecipeOffers).
+function Prices:searched()
+    local ids = self:tracked()
+    local profiles = self.core.profiles
+    local profile = profiles
+        and type(profiles.localProfile) == "function"
+        and profiles:localProfile(self.core.character)
+    local professions = profile and profile.professions
+    for _, skill in ipairs(professions and professions.values or {}) do
+        if addon.isInteger(skill.rank, 1, 299) then
+            for _, item in ipairs((addon.RecipeItems or {})[skill.id] or {}) do
+                ids[item] = true
+            end
+        end
+    end
+    return ids
+end
+
 function Prices:neutralHouse()
     local maps = self.platform.api.C_Map
     local map = maps and self.platform:read(maps.GetBestMapForUnit, "player")
@@ -799,7 +818,7 @@ function Prices:opened()
     if type(api.C_AuctionHouse) ~= "table" or self:neutralHouse() then
         return
     end
-    self.isOpen, self.wanted = true, self:tracked()
+    self.isOpen, self.wanted = true, self:searched()
     self:watchSearches()
     self:listenAuctionator()
     local timer = api.C_Timer

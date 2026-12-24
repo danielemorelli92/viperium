@@ -51,7 +51,7 @@ assert(#short.actions == 1 and short.actions[1].kind == "purchase" and not short
 skinning = { id = 393, rank = 1 }
 short = run().materials[1]
 assert(#short.actions == 2 and short.actions[2].kind == "gather")
-assert(short.actions[2].map == 1411 and short.actions[2].alternative == 1412)
+assert(short.actions[2].map == 1411 and short.actions[2].zone.npcName == "Dire Mottled Boar")
 skinning.rank = 0
 assert(#run().materials[1].actions == 1)
 
@@ -135,8 +135,11 @@ inv.bank.containers[6].slots, inv.mailbox.slots = {}, {}
 leather, thread = table.unpack(batch({id = 393, rank = 220}, 44).materials)
 assert(action(leather, "gather").map == 1444 and action(leather, "gather").npc == 5292)
 assert(action(thread, "purchase").source == "vendor" and action(thread, "purchase").quantity == 30)
-assert(not action(batch({ id = 393, rank = 219 }, 44).materials[1], "gather"))
-assert(not action(batch({ id = 393, rank = 220 }, 43).materials[1], "gather"))
+-- Before the yetis are within reach: the hyenas of Tanaris, then nothing.
+assert(action(batch({ id = 393, rank = 219 }, 44).materials[1], "gather").npc == 5425)
+assert(action(batch({ id = 393, rank = 220 }, 43).materials[1], "gather").map == 1446)
+assert(not action(batch({ id = 393, rank = 209 }, 44).materials[1], "gather"))
+assert(not action(batch({ id = 393, rank = 220 }, 39).materials[1], "gather"))
 
 skill.rank, capture.rank = 218, 218
 skill.maximum, capture.maximum = 220, 220

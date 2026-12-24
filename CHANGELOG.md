@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Progressione › Professioni, Home and Guidami, every crafting profession: recipes that only drop are compared too, when the auction house has them. The step says to buy the recipe there and what it costs. The addon looks for them when you open the auction house; a price older than two days does not count.
+- Cooking, alone and with Fishing: the cheapest recipe is recommended here too, also away from a fire. With Fishing, the fish you catch counts as free while Fishing still has points to gain; when another dish is cheaper, the page says which and by how much. More merchants' recipes are known.
+- Every step that sends you gathering says where to go. Herbalism and Mining name the plants and veins to look for and a second zone. Recipe materials name the zone and, for leather, meat and other drops, the creatures to kill with their levels.
+- Skinning no longer sends you to creatures too strong for your level when weaker ones still give points.
+- Herbalism and Mining: the map button opens the zone to gather in, not the city of the next trainer.
+
 ## 3.6.4
 
 - Progressione › Professioni, Home and Guidami, every crafting profession: recipes you have not learned yet are compared too, with the price of learning them spread over the points they give. When one pays, the step says "Impara", with trainer or merchant, place and price, before the materials. A recipe to learn must save at least a tenth, unless you only know green ones. Trainers' recipes, merchants' patterns and patterns read in the auction house count, and those of the merchants you visited.
