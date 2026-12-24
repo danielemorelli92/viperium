@@ -173,3 +173,263 @@ function Parts.pictureRow(parent, core, onClick)
     end
     return row
 end
+
+--- A small heading inside a panel: gold caption and a rule up to the edge.
+function Parts.heading(parent, text)
+    local heading = CreateFrame("Frame", nil, parent)
+    heading:SetHeight(20)
+    heading.label = Theme.text(heading, "panel", colors.goldTitle)
+    heading.label:SetPoint("LEFT")
+    heading.label:SetText(text)
+    heading.rule = Theme.rectangle(heading, colors.divider, "BORDER")
+    heading.rule:SetHeight(1)
+    heading.rule:SetPoint("LEFT", heading.label, "RIGHT", 10, 0)
+    heading.rule:SetPoint("RIGHT")
+    return heading
+end
+
+--- One choice among pictures. items = { { file, caption }, ... };
+--- tiles:arrange(width, columns, height) returns the height they take.
+function Parts.tiles(parent, core, items, onSelect)
+    local tiles = CreateFrame("Frame", nil, parent)
+    tiles.buttons = {}
+    local function draw(index)
+        local tile = tiles.buttons[index]
+        local chosen = index == tiles.selected
+        Theme.setOutline(tile.edges, (chosen or tile.hovered) and colors.gold or colors.panelEdge)
+        tile.mark:SetShown(chosen)
+        tile.art:SetAlpha((chosen or tile.hovered) and 1 or 0.55)
+        tile.control.label:SetTextColor(unpack(chosen and colors.goldBright or colors.railText))
+    end
+    for index, item in ipairs(items) do
+        local tile = Parts.band(tiles, core, 66)
+        local control = Theme.surface(tile.top, function()
+            onSelect(index)
+        end)
+        control:SetAllPoints()
+        control.fill:SetColorTexture(0, 0, 0, 0)
+        control.lip:Hide()
+        control.edge:Hide()
+        control.label = Theme.text(control, "meta", colors.railText)
+        control.label:SetPoint("BOTTOMLEFT", 8, 7)
+        control.label:SetPoint("BOTTOMRIGHT", -6, 7)
+        control.label:SetWordWrap(false)
+        control:SetFontString(control.label)
+        control.label:SetText(item[2])
+        tile.mark = Theme.rectangle(control, colors.gold, "OVERLAY")
+        tile.mark:SetPoint("BOTTOMLEFT", 1, 1)
+        tile.mark:SetPoint("BOTTOMRIGHT", -1, 1)
+        tile.mark:SetHeight(3)
+        control:SetScript("OnEnter", function()
+            tile.hovered = true
+            draw(index)
+        end)
+        control:SetScript("OnLeave", function()
+            tile.hovered = nil
+            draw(index)
+        end)
+        tile.control = control
+        tile:show(item[1])
+        tiles.buttons[index] = tile
+    end
+    function tiles.select(_, selected)
+        tiles.selected = selected
+        for index in ipairs(tiles.buttons) do
+            draw(index)
+        end
+    end
+    function tiles.arrange(_, width, columns, height)
+        local size = math.floor((width - (columns - 1) * 8) / columns)
+        for index, tile in ipairs(tiles.buttons) do
+            tile:ClearAllPoints()
+            tile:SetPoint(
+                "TOPLEFT",
+                (index - 1) % columns * (size + 8),
+                -math.floor((index - 1) / columns) * (height + 8)
+            )
+            tile:SetSize(size, height)
+        end
+        local total = math.ceil(#tiles.buttons / columns) * (height + 8) - 8
+        tiles:SetSize(width, total)
+        return total
+    end
+    tiles:select(nil)
+    return tiles
+end
+
+-- Where the rows of an aside start, under its picture and its title.
+local asideRows = 156
+
+--- The panel beside a form: the picture of the race, its title and a short
+--- list of names with their values. aside:set{ file, title, meta, caption,
+--- rows = { { name, value, color }, ... }, note }.
+function Parts.aside(parent, core)
+    local aside = Theme.plate(parent)
+    local band = Parts.band(aside, core, 84)
+    band:SetPoint("TOPLEFT")
+    band:SetPoint("TOPRIGHT")
+    aside.band = band
+    aside.title = Theme.text(aside, "panel", colors.goldBright)
+    aside.title:SetPoint("TOPLEFT", 12, -94)
+    aside.title:SetPoint("TOPRIGHT", -12, -94)
+    aside.title:SetWordWrap(false)
+    aside.meta = Theme.text(aside, "meta", colors.railText)
+    aside.meta:SetPoint("TOPLEFT", 12, -114)
+    aside.meta:SetPoint("TOPRIGHT", -12, -114)
+    aside.meta:SetWordWrap(false)
+    aside.caption = Theme.text(aside, "label", colors.muted)
+    aside.caption:SetPoint("TOPLEFT", 12, -140)
+    aside.rows = {}
+    for index = 1, 10 do
+        local row = CreateFrame("Frame", nil, aside)
+        row:SetHeight(28)
+        row:SetPoint("TOPLEFT", 12, -asideRows - (index - 1) * 28)
+        row:SetPoint("TOPRIGHT", -12, -asideRows - (index - 1) * 28)
+        Theme.line(row, "BOTTOM", colors.divider)
+        row.value = Theme.text(row, "body", colors.goldBright)
+        row.value:SetPoint("RIGHT")
+        row.name = Theme.text(row, "body", colors.text)
+        row.name:SetPoint("LEFT")
+        row.name:SetPoint("RIGHT", row.value, "LEFT", -8, 0)
+        row.name:SetWordWrap(false)
+        aside.rows[index] = row
+    end
+    aside.note = Theme.text(aside, "meta", colors.secondary)
+    aside.note:SetPoint("BOTTOMLEFT", 12, 12)
+    aside.note:SetPoint("BOTTOMRIGHT", -12, 12)
+    aside.note:SetWordWrap(true)
+    aside.note:SetJustifyV("BOTTOM")
+
+    function aside.set(_, data)
+        band:show(data.file)
+        Theme.setText(aside.title, data.title or "")
+        Theme.setText(aside.meta, data.meta or "")
+        Theme.setText(aside.caption, (data.caption or ""):upper())
+        Theme.setText(aside.note, data.note or "")
+        local height = number(aside:GetHeight())
+        local room = height - asideRows - 20 - (data.note and number(aside.note:GetStringHeight()) or 0)
+        local size = height > 0 and math.max(0, math.floor(room / 28)) or #aside.rows
+        local rows = data.rows or {}
+        for index, row in ipairs(aside.rows) do
+            local value = index <= size and rows[index] or nil
+            row:SetShown(value ~= nil)
+            if value then
+                Theme.setText(row.value, value[2] or "")
+                Theme.setText(row.name, value[1])
+                row.name:SetTextColor(unpack(value[3] or colors.text))
+            end
+        end
+    end
+    return aside
+end
+
+--- Splits a page between a form and its aside: the aside leaves when the
+--- page is narrow. Returns the width of the form.
+function Parts.beside(form, aside, width, top, bottom)
+    local wide = width >= 620
+    local side = wide and math.max(230, math.min(300, math.floor(width * 0.34))) or 0
+    aside:SetShown(wide)
+    aside:ClearAllPoints()
+    aside:SetPoint("TOPRIGHT", 0, -top)
+    aside:SetPoint("BOTTOMRIGHT", 0, bottom)
+    aside:SetWidth(math.max(1, side))
+    form:ClearAllPoints()
+    form:SetPoint("TOPLEFT", 0, -top)
+    form:SetPoint("BOTTOMRIGHT", wide and -(side + Theme.sizes.gap) or 0, bottom)
+    return width - (wide and side + Theme.sizes.gap or 0)
+end
+
+local medals = { Theme.hex("#D9A441"), Theme.hex("#B9C2C6"), Theme.hex("#B0713F") }
+
+--- A standings row: medal, portrait, name with a meta line, share of the
+--- leader's points, points and the prize of the place. The caller places it
+--- and gives it its height.
+function Parts.standing(parent, onClick)
+    local row = onClick and Theme.tableRow(parent, onClick) or CreateFrame("Frame", nil, parent)
+    row:SetHeight(44)
+    if not onClick then
+        Theme.line(row, "BOTTOM", colors.divider)
+    end
+    row.highlight = Theme.rectangle(row, colors.selected)
+    row.highlight:SetPoint("TOPLEFT", 0, 0)
+    row.highlight:SetPoint("BOTTOMRIGHT", 0, 1)
+    row.highlight:Hide()
+    row.badge = Theme.disc(row, 26, colors.well, "ARTWORK")
+    row.badge:SetPoint("LEFT", 12, 0)
+    row.rank = Theme.text(row, "body", colors.text)
+    row.rank:SetPoint("CENTER", row.badge)
+    row.avatar = Theme.roundAvatar(row, 30)
+    row.avatar:SetPoint("LEFT", 48, 0)
+    row.name = Theme.text(row, "body", colors.text)
+    row.name:SetWordWrap(false)
+    row.meta = Theme.text(row, "meta", colors.muted)
+    row.meta:SetWordWrap(false)
+    row.prize = Theme.text(row, "meta", colors.goldTitle)
+    row.prize:SetPoint("RIGHT", -12, 0)
+    row.prize:SetWidth(44)
+    row.prize:SetJustifyH("RIGHT")
+    row.points = Theme.text(row, "body", colors.goldBright)
+    row.points:SetWidth(66)
+    row.points:SetJustifyH("RIGHT")
+    row.bar = CreateFrame("Frame", nil, row)
+    row.bar:SetHeight(8)
+    row.bar:SetPoint("RIGHT", row.points, "LEFT", -12, 0)
+    Theme.rectangle(row.bar, Theme.hex("#26342D")):SetAllPoints()
+    Theme.outline(row.bar, colors.dividerStrong)
+    row.barFill = Theme.rectangle(row.bar, colors.gold, "ARTWORK")
+    row.barFill:SetPoint("TOPLEFT", 1, -1)
+    row.barFill:SetPoint("BOTTOMLEFT", 1, 1)
+
+    --- data: rank, name, color, member (for the portrait), meta, points,
+    --- share (0-1), prize, own; `plain` numbers the row without a medal;
+    --- `letters` is the length of the longest meta line of the list; width is
+    --- the room of the row.
+    function row.set(_, data, width)
+        local medal = not data.plain and medals[data.rank] or nil
+        row.badge:SetVertexColor(unpack(medal or colors.well))
+        row.rank:SetTextColor(unpack(medal and Theme.hex("#1A140A") or colors.goldTitle))
+        Theme.setText(row.rank, data.rank and tostring(data.rank) or "–")
+        -- A narrow panel keeps the names and the points.
+        local narrow = width < 280
+        local portrait = data.member ~= nil and not narrow
+        row.avatar:SetShown(portrait)
+        if portrait then
+            Theme.setRoundAvatar(
+                row.avatar,
+                data.member.target,
+                data.color or colors.gold,
+                data.member.presence and data.member.presence == "memberStatusOnline" or nil
+            )
+            Art.setPortrait(row.avatar, data.member.classID)
+        end
+        Theme.setText(row.name, data.name)
+        row.name:SetTextColor(unpack(data.color or colors.text))
+        Theme.setText(row.meta, data.meta or "")
+        Theme.setText(row.points, data.points or "")
+        Theme.setText(row.prize, not narrow and data.prize or "")
+        local right = data.prize and not narrow and 62 or 12
+        row.points:ClearAllPoints()
+        row.points:SetPoint("RIGHT", -right, 0)
+        local left = portrait and 88 or 48
+        -- The bar takes what is left once the name and its line have room.
+        -- The same room in every row of a list, or the bars would not compare.
+        local words = math.max(150, 6 * (data.letters or 0))
+        local bar = data.share and math.min(200, width - left - right - 66 - 12 - 8 - words) or 0
+        row.bar:SetShown(bar >= 60)
+        if bar >= 60 then
+            row.bar:SetWidth(bar)
+            row.barFill:SetWidth(math.max(1, math.floor((bar - 2) * math.max(0, math.min(1, data.share)))))
+            row.barFill:SetColorTexture(unpack(medal or colors.gold))
+        end
+        local edge = bar >= 60 and row.bar or row.points
+        local two = data.meta ~= nil and data.meta ~= ""
+        row.name:ClearAllPoints()
+        row.name:SetPoint(two and "TOPLEFT" or "LEFT", left, two and -6 or 0)
+        row.name:SetPoint("RIGHT", edge, "LEFT", -8, 0)
+        row.meta:ClearAllPoints()
+        row.meta:SetPoint("TOPLEFT", left, -25)
+        row.meta:SetPoint("RIGHT", edge, "LEFT", -8, 0)
+        row.highlight:SetShown(data.own == true)
+    end
+    return row
+end

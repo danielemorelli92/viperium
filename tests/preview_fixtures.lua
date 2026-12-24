@@ -262,10 +262,41 @@ local defilers = {
     [21120] = { "Defiler's Talisman", "INVTYPE_TRINKET", 4, 0, "Varie", 3 },
 }
 
+-- Catches of Thunder Bluff and The Barrens.
+local fish = {
+    [118] = { "Minor Healing Potion", "", 0, 0, "Pesca", 1 },
+    [858] = { "Lesser Healing Potion", "", 0, 0, "Pesca", 1 },
+    [2455] = { "Minor Mana Potion", "", 0, 0, "Pesca", 1 },
+    [3385] = { "Lesser Mana Potion", "", 0, 0, "Pesca", 1 },
+    [6289] = { "Raw Longjaw Mud Snapper", "", 0, 0, "Pesca", 1 },
+    [6291] = { "Raw Brilliant Smallfish", "", 0, 0, "Pesca", 1 },
+    [6292] = { "10 Pound Mud Snapper", "", 0, 0, "Pesca", 1 },
+    [6294] = { "12 Pound Mud Snapper", "", 0, 0, "Pesca", 1 },
+    [6295] = { "15 Pound Mud Snapper", "", 0, 0, "Pesca", 1 },
+    [6303] = { "Raw Slitherskin Mackerel", "", 0, 0, "Pesca", 1 },
+    [6308] = { "Raw Bristle Whisker Catfish", "", 0, 0, "Pesca", 1 },
+    [6309] = { "17 Pound Catfish", "", 0, 0, "Pesca", 1 },
+    [6310] = { "19 Pound Catfish", "", 0, 0, "Pesca", 1 },
+    [6311] = { "22 Pound Catfish", "", 0, 0, "Pesca", 1 },
+    [6358] = { "Oily Blackmouth", "", 0, 0, "Pesca", 1 },
+    [6359] = { "Firefin Snapper", "", 0, 0, "Pesca", 1 },
+    [6361] = { "Raw Rainbow Fin Albacore", "", 0, 0, "Pesca", 1 },
+    [6455] = { "Old Wagonwheel", "", 0, 0, "Pesca", 0 },
+    [6456] = { "Acidic Slime", "", 0, 0, "Pesca", 0 },
+    [6457] = { "Rusted Engine Parts", "", 0, 0, "Pesca", 0 },
+    [6458] = { "Oil Covered Fish", "", 0, 0, "Pesca", 1 },
+    [6522] = { "Deviate Fish", "", 0, 0, "Pesca", 1 },
+    [6643] = { "Bloated Smallfish", "", 0, 0, "Pesca", 1 },
+    [6645] = { "Bloated Mud Snapper", "", 0, 0, "Pesca", 1 },
+    [6647] = { "Bloated Catfish", "", 0, 0, "Pesca", 1 },
+    [8350] = { "The 1 Ring", "", 0, 0, "Pesca", 2 },
+    [20708] = { "Tightly Sealed Trunk", "", 0, 0, "Pesca", 2 },
+}
+
 function Fixtures.item(id)
     local index = id % #slots + 1
     local level = 20 + id % 41
-    local known = maraudon[id] or defilers[id]
+    local known = maraudon[id] or defilers[id] or fish[id]
     local item = {
         id = id,
         name = names[index] .. " " .. suffixes[id % #suffixes + 1],
@@ -295,7 +326,7 @@ function Fixtures.items(env, addon)
         return id and id > 0 and Fixtures.item(id) or nil
     end
     local function link(item)
-        local colors = { [2] = "ff1eff00", [3] = "ff0070dd", [4] = "ffa335ee" }
+        local colors = { [0] = "ff9d9d9d", "ffffffff", "ff1eff00", [3] = "ff0070dd", [4] = "ffa335ee" }
         return ("|c%s|Hitem:%d:0|h[%s]|h|r"):format(colors[item.quality], item.id, item.name)
     end
     env.Enum.ItemClass = { Armor = 4, Weapon = 2, Container = 1, Recipe = 9, Consumable = 0 }
@@ -555,12 +586,31 @@ function Fixtures.populate(context, core, tick)
         })
     end)
     try("tournament", function()
-        return core.competitions.tournaments:create(
-            "Torneo delle Vipere",
-            at - 3 * 86400,
-            at + 10 * 86400,
-            { 300, 150, 75 }
-        )
+        local service = core.competitions.tournaments
+        local status, key =
+            service:create("Torneo delle Vipere", at - 3 * 86400, at + 10 * 86400, { 300, 150, 75 })
+        local record = assert(service:get(key))
+        local scorers = { core.character }
+        for guid in pairs(core.roster.members) do
+            if guid ~= core.character and #scorers < 5 then
+                scorers[#scorers + 1] = guid
+            end
+        end
+        table.sort(scorers)
+        for index, stage in ipairs({
+            { "Pesca a Orgrimmar", { 95, 62, 55, 40, 30 } },
+            { "Tre campi di battaglia", { 350, 420, 610, 780, 640 }, true },
+        }) do
+            local _, id = service:addStage(record, stage[1], at - (3 - index) * 86400)
+            local scores = {}
+            for place, guid in ipairs(scorers) do
+                scores[guid] = stage[2][place]
+            end
+            service:setScores(record, id, scores)
+            service:confirm(record, id)
+            service:setDouble(record, id, stage[3])
+        end
+        return status
     end)
     local orders = {
         { peers[1], "2580", 197, 12, 5, "Per il raid" },
@@ -630,7 +680,7 @@ function Fixtures.bags(env)
             return nil
         end
         local item = Fixtures.item(id)
-        local colors = { [2] = "ff1eff00", [3] = "ff0070dd", [4] = "ffa335ee" }
+        local colors = { [0] = "ff9d9d9d", "ffffffff", "ff1eff00", [3] = "ff0070dd", [4] = "ffa335ee" }
         return {
             itemID = id,
             stackCount = 1,
@@ -1205,9 +1255,49 @@ function Fixtures.views(ui, client)
     page("eventi-competizioni-storico", "competitions", { "?Indietro", "Storico gare" })
     page("eventi-competizioni-nascosta", "competitions", { "?Indietro", "Caccia nelle Paludi" })
     page("eventi-competizioni-nuova", "competitions", { "?Indietro", "Nuova competizione" })
+    -- The loot of a fishing race: Thunder Bluff before any choice, then the
+    -- suggested points where more water means more fish.
+    local function fishing(zone, suggested)
+        return function()
+            local view = ui.competitions
+            view:openForm()
+            view.formZone = zone
+            view:show("fishingLoot")
+            if suggested then
+                view.fishingLoot:useSuggested()
+            end
+        end
+    end
+    page("eventi-pesca-vuota", "competitions", { "?Indietro", fishing(1456) })
+    page("eventi-pesca-thunder-bluff", "competitions", { "?Indietro", fishing(1456, true) })
+    page("eventi-pesca-barrens", "competitions", { "?Indietro", fishing(1413, true) })
+    page("eventi-pesca-senza-dati", "competitions", { "?Indietro", fishing(1418) })
+    page(
+        "eventi-competizioni-nuova-campi",
+        "competitions",
+        { "?Indietro", "Nuova competizione", "Campi di battaglia" }
+    )
+    page("eventi-competizioni-nuova-zona", "competitions", {
+        "?Indietro",
+        "Nuova competizione",
+        function()
+            ui.competitions.zoneChoice:Click()
+        end,
+    })
+    page("eventi-competizioni-nuova-punti", "competitions", {
+        "?Indietro",
+        "Nuova competizione",
+        function()
+            for index, id in ipairs({ 6291, 6303, 6308, 6361, 6358 }) do
+                ui.competitions.rules:change(1, id, index * 2)
+            end
+            ui.competitions:refresh()
+        end,
+    })
     page("eventi-tornei", "tournaments")
     page("eventi-tornei-elenco", "tournaments", { "?Indietro" })
     page("eventi-tornei-dettaglio", "tournaments", { "?Indietro", "Torneo delle Vipere" })
+    page("eventi-tornei-tappa", "tournaments", { "?Indietro", "Torneo delle Vipere", "Pesca a Orgrimmar" })
     page("eventi-tornei-nuovo", "tournaments", { "Nuovo torneo" })
     page("tesoro", "treasury")
     page("notifiche", "notifications")
@@ -2201,6 +2291,209 @@ function Fixtures.populate(context, core, tick)
             },
         }
     end
+end
+
+-- A race of three battlegrounds whose time is over while two members still
+-- have to play: the page of the organizer and the warning before closing.
+local seriesViews = Fixtures.views
+function Fixtures.views(ui, client)
+    local list = seriesViews(ui, client)
+    local core, key, before = ui.core, nil, nil
+    local function page(name, after)
+        list[#list + 1] = {
+            name = name,
+            page = "competitions",
+            open = function()
+                local at = core.platform:serverTime()
+                local me, rivals = core.character, {}
+                for guid in pairs(core.roster.members) do
+                    if guid ~= me then
+                        rivals[#rivals + 1] = guid
+                    end
+                end
+                table.sort(rivals)
+                local Model = Fixtures.context.addon.CompetitionModel
+                local event = {
+                    id = ("b"):rep(16),
+                    owner = me,
+                    title = "Serata campi di battaglia",
+                    description = "",
+                    prize = "",
+                    created = at - 9000,
+                    start = at - 7300,
+                    duration = 120,
+                    kind = Model.battleground,
+                    zone = Model.anyBattleground,
+                    teams = 0,
+                    minimum = 0,
+                    maximum = 0,
+                    hidden = false,
+                    matches = 3,
+                    scoring = Model.scoring.best,
+                    prizes = { 100, 50, 25 },
+                    rules = { { id = 1, points = 1 } },
+                }
+                local record = {
+                    event = event,
+                    players = {},
+                    ledger = {},
+                    index = {},
+                    pending = {},
+                    duels = {},
+                    head = 0,
+                }
+                local function played(target, results)
+                    record.players[target] = { at = at - 8000, team = 0, revision = 1 }
+                    for match, honor in ipairs(results) do
+                        local sequence = #record.ledger + 1
+                        record.ledger[sequence] = {
+                            target = target,
+                            delta = honor,
+                            amount = honor,
+                            rule = 1,
+                            match = match,
+                            source = "N",
+                            at = at - 600,
+                            reason = "",
+                        }
+                        record.index["entry" .. sequence], record.head = sequence, sequence
+                    end
+                end
+                played(me, { 612, 480, 733 })
+                played(rivals[1], { 905, 310, 655 })
+                played(rivals[2], { 540, 720 })
+                played(rivals[3], { 388 })
+                key = Model.key(event)
+                core.guild.competitions[key] = record
+                before =
+                    { ui.competitions and ui.competitions.screen, ui.competitions and ui.competitions.key }
+                ui:navigate("competitions", nil, key)
+                after(ui.competitions)
+                client.settle()
+            end,
+            after = function()
+                core.guild.competitions[key] = nil
+                core.competitions.archives = nil
+                -- Later pages start from the screen they would have found.
+                ui.competitions.screen, ui.competitions.key = before[1], before[2]
+                client.settle()
+            end,
+        }
+    end
+    page("eventi-competizioni-campi", function(view)
+        view:open(key)
+    end)
+    page("eventi-competizioni-campi-avviso", function(view)
+        view:open(key)
+        view.seal:Click()
+    end)
+    local function archived(view, opened)
+        local service, participants, rivals = core.competitions, {}, {}
+        for guid in pairs(core.roster.members) do
+            rivals[#rivals + 1] = guid
+        end
+        table.sort(rivals)
+        for index = 1, 5 do
+            participants[rivals[index]] = { team = 0, attended = index < 5, won = index == 2 }
+        end
+        local at = core.platform:serverTime()
+        local races = {
+            {
+                key = "a",
+                result = { at = at - 86400, participants = participants },
+                title = "Gara di pesca d'autunno",
+                competitionKind = 1,
+                teams = 0,
+            },
+            {
+                key = "b",
+                result = { at = at - 9 * 86400, participants = participants },
+                title = "Duelli davanti a Orgrimmar",
+                competitionKind = 4,
+                teams = 0,
+            },
+        }
+        function service.archives()
+            return races
+        end
+        view.historyEntry = opened and races[1] or nil
+        view:show("history")
+    end
+    page("eventi-competizioni-storico-elenco", function(view)
+        archived(view)
+    end)
+    page("eventi-competizioni-storico-gara", function(view)
+        archived(view, true)
+    end)
+    page("eventi-competizioni-classifica", function(view)
+        view:open(key)
+        view.resultsButton:Click()
+    end)
+    page("eventi-competizioni-registro", function(view)
+        view:open(key)
+        view.resultsButton:Click()
+        view.toggleAudit:Click()
+    end)
+    page("eventi-competizioni-risultato", function(view)
+        view:open(key)
+        view:openScore()
+    end)
+    page("eventi-competizioni-chiusura", function(view)
+        view:open(key)
+        view:show("final")
+    end)
+    -- The tournament of the fixtures, with a stage to confirm.
+    local function tournament(name, screen)
+        list[#list + 1] = {
+            name = name,
+            page = "tournaments",
+            open = function()
+                ui:navigate("tournaments")
+                client.settle()
+                local view = ui.tournaments
+                local record = assert(view.service:list()[1])
+                -- A third stage, still open, beside the two confirmed ones.
+                if #view.service:stages(record, record.header.first, record.header.finish) < 3 then
+                    local ranked = {}
+                    for guid in pairs(core.roster.members) do
+                        ranked[#ranked + 1] = guid
+                    end
+                    table.sort(ranked)
+                    local start = record.header.finish - 86400
+                    local _, id = view.service:addStage(record, "Duelli a Orgrimmar", start)
+                    record = view.service:list()[1]
+                    local scores = {}
+                    for place = 1, 6 do
+                        scores[ranked[place]] = (place * 21) % 23 + 4
+                    end
+                    view.service:setScores(record, id, scores)
+                    record = view.service:list()[1]
+                end
+                view:select(record)
+                view.stageID = nil
+                for id, stage in pairs(record.stages) do
+                    if stage.title == "Duelli a Orgrimmar" then
+                        view.stageID = id
+                    end
+                end
+                view.memberID = core.character
+                view:open(screen)
+                client.settle()
+            end,
+            after = function()
+                ui.tournaments:open("list")
+                client.settle()
+            end,
+        }
+    end
+    tournament("eventi-tornei-tappe", "board")
+    tournament("eventi-tornei-tappa-provvisoria", "stage")
+    tournament("eventi-tornei-gildano", "member")
+    tournament("eventi-tornei-gare", "sources")
+    tournament("eventi-tornei-punti", "points")
+    tournament("eventi-tornei-concludi", "close")
+    tournament("eventi-tornei-tappa-nuova", "newStage")
+    return list
 end
 
 return Fixtures

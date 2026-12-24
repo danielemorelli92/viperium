@@ -2,4 +2,3 @@
 # New findings fail scripts/check.sh; fix the page or, if intended, regenerate
 # with: bash scripts/preview.sh --update-allowlist
 eventi-calendario-dettaglio | leftover | CalendarView is visible on this page
-eventi-calendario-dettaglio@min | leftover | CalendarView is visible on this page

@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.5.3
+## Version: 3.6.0
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -220,6 +220,8 @@ Competitions.lua
 CompetitionEvidence.lua
 BattlegroundHonor.lua
 CompetitionLoot.lua
+FishingData.lua
+FishingLoot.lua
 GatheringSource.lua
 LootEvidence.lua
 RelayRecords.lua
@@ -262,6 +264,7 @@ ScaglieUI.lua
 TreasuryView.lua
 TournamentView.lua
 CompetitionRuleDraft.lua
+FishingLootView.lua
 CompetitionView.lua
 DashboardHighlights.lua
 RewardEquipmentView.lua

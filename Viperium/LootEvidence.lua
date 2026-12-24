@@ -248,6 +248,9 @@ local function correlate(service, window, slot, data)
     signal("loot_correlated")
     if not window.creatureDrop then
         addon.CompetitionLoot.observe(service.core.settings, window.kind, window.zone, data.item)
+        if window.kind == 1 then
+            addon.FishingLoot.count(service.core.settings, window.zone, data.item)
+        end
     end
     if
         service:lootScore(

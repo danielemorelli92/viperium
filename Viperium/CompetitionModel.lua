@@ -28,8 +28,20 @@ end
 -- Battleground scoring rules: points per Honor point, per battleground won
 -- and per honorable kill, all observed by the participant's own client.
 Model.battlegroundRules = { honor = 1, win = 2, kill = 3 }
+-- A battleground competition may ask for a number of battlegrounds
+-- (`matches`) and a way to turn them into one score (`scoring`). Without
+-- `matches` every battleground inside the time counts and the points add up.
+-- With it each member plays that many, the race goes on after its time until
+-- the organizer closes it, and a battleground not played is worth 0.
+Model.maximumMatches = 10
+Model.scoring = { best = 1, average = 2, sum = 3 }
+-- After the time a race with a number of battlegrounds still takes results
+-- for this long, so a forgotten one does not stay open.
+Model.overtime = 86400
 Model.maximumPlayers = 64
-Model.maximumLedger = 512
+-- Results of one race. Clients before 3.5 stop at 512; catches are added up
+-- before they are sent (Competitions.addCatch), so races stay well below it.
+Model.maximumLedger = 1024
 Model.maximumRules = 50
 Model.maximumRulePoints = 1000
 Model.reconciliation = 30
@@ -66,10 +78,20 @@ function Model.valid(row, now)
         or not text(row.prize, 0, 80)
         or not addon.Scaglie.valid(row.prizes)
         or not Model.validRules(row.rules, row.kind)
+        or not Model.validSeries(row.matches, row.scoring, row.kind)
     then
         return false
     end
     return true
+end
+
+function Model.validSeries(matches, scoring, kind)
+    if matches == nil then
+        return scoring == nil
+    end
+    return (kind == nil or kind == Model.battleground)
+        and addon.isInteger(matches, 1, Model.maximumMatches)
+        and addon.isInteger(scoring, Model.scoring.best, Model.scoring.sum)
 end
 
 function Model.validRules(rules, kind)
@@ -110,6 +132,8 @@ Model.editable = {
     "teams",
     "minimum",
     "maximum",
+    "matches",
+    "scoring",
 }
 
 local function sameRules(first, second)
@@ -137,14 +161,18 @@ function Model.revise(event, revision)
     return row
 end
 
+local function sameSeries(event, row)
+    return event.matches == row.matches and event.scoring == row.scoring
+end
+
 local function enrolment(event, row)
     return event.teams ~= row.teams or event.minimum ~= row.minimum or event.maximum ~= row.maximum
 end
 
 -- A change that would invalidate scores, enrolment plans or reminders: the
 -- interval, the zone, the scoring rules, the creature drop option, the
--- visibility of the standings, the teams, the level range and the Scaglie
--- prizes.
+-- visibility of the standings, the number of battlegrounds and their scoring,
+-- the teams, the level range and the Scaglie prizes.
 function Model.structural(event, row)
     return enrolment(event, row)
         or not addon.Scaglie.same(event.prizes, row.prizes)
@@ -153,6 +181,7 @@ function Model.structural(event, row)
         or event.zone ~= row.zone
         or event.hidden ~= row.hidden
         or (event.creatureDrops == true) ~= (row.creatureDrops == true)
+        or not sameSeries(event, row)
         or not sameRules(event.rules, row.rules)
 end
 
@@ -165,6 +194,7 @@ function Model.meaningful(event, row)
         or event.duration ~= row.duration
         or event.zone ~= row.zone
         or (event.creatureDrops == true) ~= (row.creatureDrops == true)
+        or not sameSeries(event, row)
         or not sameRules(event.rules, row.rules)
 end
 
@@ -229,6 +259,91 @@ function Model.finish(row)
     return row.start + row.duration * 60
 end
 
+--- Until when results count and members may leave: the end of the time, or
+--- the overtime of a race that waits for everybody to play its battlegrounds.
+function Model.limit(row)
+    return Model.finish(row) + (row.matches and Model.overtime or 0)
+end
+
+--- Points of each member from ledger entries: the sum of the entries, or for
+--- a race with a number of battlegrounds the best, the average or the sum of
+--- the member's battlegrounds. Corrections are added to the result.
+--- `points` optionally replaces the points of an entry.
+function Model.tally(row, entries, points)
+    local totals, played = {}, {}
+    for id, entry in pairs(entries) do
+        local delta = points and points(id, entry) or entry.delta
+        if row.matches and entry.match then
+            local own = played[entry.target] or {}
+            played[entry.target] = own
+            own[entry.match] = (own[entry.match] or 0) + delta
+        else
+            totals[entry.target] = (totals[entry.target] or 0) + delta
+        end
+    end
+    for target, own in pairs(played) do
+        local best, sum = 0, 0
+        for _, value in pairs(own) do
+            best, sum = math.max(best, value), sum + value
+        end
+        local score = sum
+        if row.scoring == Model.scoring.best then
+            score = best
+        elseif row.scoring == Model.scoring.average then
+            -- Points are whole numbers everywhere, so the average is rounded.
+            score = math.floor(sum / row.matches + 0.5)
+        end
+        totals[target] = (totals[target] or 0) + score
+    end
+    return totals
+end
+
+--- The points of each battleground a member has played, by its number, and
+--- how many there are.
+function Model.matchPoints(record, guid)
+    local points, count = {}, 0
+    for _, entry in pairs(record.ledger) do
+        if entry.target == guid and entry.match then
+            if not points[entry.match] then
+                points[entry.match], count = 0, count + 1
+            end
+            points[entry.match] = points[entry.match] + entry.delta
+        end
+    end
+    return points, count
+end
+
+--- Enrolled members who still have battlegrounds to play, as
+--- { guid, played, left }, the furthest behind first.
+function Model.unfinished(record)
+    local rows, matches = {}, record.event.matches
+    if not matches then
+        return rows
+    end
+    for guid in pairs(record.players) do
+        local _, played = Model.matchPoints(record, guid)
+        if played < matches then
+            rows[#rows + 1] = { guid = guid, played = played, left = matches - played }
+        end
+    end
+    table.sort(rows, function(a, b)
+        return a.left > b.left or (a.left == b.left and a.guid < b.guid)
+    end)
+    return rows
+end
+
+--- Whether the reconciliation window has passed since the end of the time
+--- and, for a race that waits, since the last result received.
+function Model.settled(record, at)
+    local since = Model.finish(record.event)
+    if record.event.matches then
+        for _, entry in pairs(record.ledger) do
+            since = math.max(since, entry.at)
+        end
+    end
+    return at >= since + Model.reconciliation
+end
+
 function Model.eligible(row, member)
     return member and addon.CalendarEvent.eligible(row, member.level)
 end
@@ -252,14 +367,13 @@ function Model.board(record, individual)
         end
         scores[target].count = scores[target].count + 1
     end
-    for _, entry in pairs(record.ledger) do
+    for guid, points in pairs(Model.tally(record.event, record.ledger)) do
         -- A member who left after the start keeps the points already earned
         -- for the team but no longer has an individual standing.
-        local player = record.players[entry.target]
-            or (teamMode and record.departed and record.departed[entry.target])
-        local target = player and player.team and (teamMode and player.team or entry.target)
+        local player = record.players[guid] or (teamMode and record.departed and record.departed[guid])
+        local target = player and player.team and (teamMode and player.team or guid)
         if scores[target] then
-            scores[target].total = scores[target].total + entry.delta
+            scores[target].total = scores[target].total + points
         end
     end
     table.sort(result, function(a, b)

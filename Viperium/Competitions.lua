@@ -111,11 +111,23 @@ end
 
 --- Points this participant was told about during a hidden race.
 function Service:personalPoints(record)
-    local total = 0
-    for _, points in pairs((record.personalGains or {})[self.core.character] or {}) do
-        total = total + (type(points) == "number" and points or 0)
+    local me, entries = self.core.character, {}
+    local matches = (record.personalMatches or {})[me] or {}
+    for id, points in pairs((record.personalGains or {})[me] or {}) do
+        entries[id] = { target = me, delta = type(points) == "number" and points or 0, match = matches[id] }
     end
-    return total
+    return Model.tally(record.event, entries)[me] or 0
+end
+
+--- Battlegrounds this character has played in a race that counts them: from
+--- the ledger or, before the organizer has them, from its own count.
+function Service:matchesPlayed(record)
+    local me = self.core.character
+    local points, highest = Model.matchPoints(record, me), 0
+    for match in pairs(points) do
+        highest = math.max(highest, match)
+    end
+    return math.max(highest, (record.matchesPlayed or {})[me] or 0)
 end
 
 function Service:start(now)
@@ -153,7 +165,9 @@ function Service:prune(at, notifyParticipants)
             end
         elseif notifyParticipants and not record.cancelled then
             local player = record.players[core.character]
-            if player and core.roster.members[event.owner] then
+            -- A race that waits for everybody does not end with its time.
+            local waits = event.matches and at >= finish
+            if player and not waits and core.roster.members[event.owner] then
                 addon.Notifications.eventBoundary(core, "competitions", key, event, player.at, at, false)
             end
         end
@@ -255,13 +269,14 @@ function Service:leave(record)
         or not self:ready()
         or record.cancelled
         or record.seal
-        or at >= Model.finish(record.event)
+        or at >= Model.limit(record.event)
     then
         return "competitionDenied"
     end
     if not self.transport.outbox:canEnqueue() then
         return "syncQueueFull"
     end
+    self:flushCatches(record, at, true)
     local packet = Codec.action("Q", record.event, ("%s|%d|%d"):format(me, at, player.revision + 1))
     local lead, row = Codec.decodeAction(packet, at)
     if lead and self:acceptAction(lead, row, me, at, "GUILD") then
@@ -569,14 +584,22 @@ function Service:receiveGain(record, row)
     if gains[row.entry] or count(gains) >= Model.maximumLedger then
         return false
     end
+    if (row.match ~= nil) ~= (record.event.matches ~= nil) then
+        return false
+    end
     gains[row.entry], record.personalGains[me] = row.points, gains
+    if row.match then
+        record.personalMatches = record.personalMatches or {}
+        record.personalMatches[me] = record.personalMatches[me] or {}
+        record.personalMatches[me][row.entry] = row.match
+    end
     self:notifyGain(record.event, row.entry, row.points, row.at)
     return true
 end
 
 local function depart(record, row)
     local event, target = record.event, row.target
-    if record.cancelled or record.seal or row.at < event.created or row.at >= Model.finish(event) then
+    if record.cancelled or record.seal or row.at < event.created or row.at >= Model.limit(event) then
         return false
     end
     local previous = record.players[target]
@@ -703,7 +726,7 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
     elseif lead == "Q" then
         return depart(record, row)
     elseif lead == "X" then
-        if not record.cancelled and row.at >= event.created and row.at <= Model.finish(event) then
+        if not record.cancelled and row.at >= event.created and row.at <= Model.limit(event) then
             -- A valid cancellation predates any seal, which needs the event to
             -- have ended. Clients that sealed first void the stored outcome so
             -- every client converges on the cancellation.
@@ -722,7 +745,7 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         and (event.kind == 3 and not row.amount or (event.kind <= 2 or event.kind == Model.battleground) and row.amount)
         and (not row.creatureDrop or event.kind == 2 and event.creatureDrops)
     then
-        local points = Model.rule(event, row.rule)
+        local points = row.match and row.rule == 0 and 0 or Model.rule(event, row.rule)
         if points then
             local amount = row.amount or 1
             return self:commitEntry(record, {
@@ -737,6 +760,7 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
                 amount = amount,
                 source = row.creatureDrop and "D" or "N",
                 reason = "",
+                match = row.match,
             }, actor)
         end
     end
@@ -751,7 +775,26 @@ local function validScore(record, entry)
             and entry.rule == 0
             and entry.amount == 0
             and entry.zone == 0
+            and not entry.match
             and entry.observed >= row.created
+    end
+    if
+        (entry.match ~= nil) ~= (row.matches ~= nil)
+        or (entry.match and not addon.isInteger(entry.match, 1, row.matches))
+    then
+        return false
+    end
+    -- A battleground played without points leaves an entry worth 0.
+    if entry.rule == 0 then
+        return entry.match ~= nil
+            and entry.source == "N"
+            and entry.actor == entry.target
+            and not entry.opponent
+            and entry.amount == 0
+            and entry.delta == 0
+            and entry.zone == row.zone
+            and entry.observed >= row.start
+            and entry.observed < Model.limit(row)
     end
     if row.kind == 4 then
         if not Model.duelKey(entry.target, entry.opponent) or entry.amount ~= 1 or entry.source ~= "M" then
@@ -767,7 +810,7 @@ local function validScore(record, entry)
     return points
         and entry.zone == row.zone
         and entry.observed >= row.start
-        and entry.observed < Model.finish(row)
+        and entry.observed < Model.limit(row)
         and entry.amount > 0
         and entry.delta == points * entry.amount
         and (
@@ -808,6 +851,54 @@ function Service:mergeEntry(record, entry)
     return true
 end
 
+-- Sends an accepted entry to the guild. A full outbox drops nothing: the
+-- entry waits in `unsent` and `publishUnsent` sends it when there is room,
+-- so many results at the end of a race still reach everybody.
+function Service:broadcastEntry(record, entry)
+    if
+        #(self.transport.outbox.rows or {}) >= Service.publishRoom
+        or not self.transport:enqueue(Codec.entry(record.event, entry))
+    then
+        record.unsent = record.unsent or {}
+        record.unsent[entry.sequence] = true
+    end
+end
+
+function Service:publishUnsent(record)
+    local waiting = {}
+    for sequence in pairs(record.unsent) do
+        waiting[#waiting + 1] = sequence
+    end
+    table.sort(waiting)
+    for index = 1, math.min(#waiting, Service.publishBatch) do
+        local entry = record.ledger[waiting[index]]
+        if #(self.transport.outbox.rows or {}) >= Service.publishRoom then
+            return
+        elseif
+            entry
+            and not record.cancelled
+            and not self.transport:enqueue(Codec.entry(record.event, entry))
+        then
+            return
+        end
+        record.unsent[waiting[index]] = nil
+    end
+    if not next(record.unsent) then
+        record.unsent = nil
+    end
+end
+
+-- Catches made before leaving a team race still count for the team, even
+-- when they reach the organizer after the departure.
+local function departedCatch(record, entry)
+    local departed = record.departed and record.departed[entry.target]
+    return record.event.teams > 0
+        and departed ~= nil
+        and departed.team ~= nil
+        and (entry.source == "N" or entry.source == "D")
+        and entry.observed <= departed.at
+end
+
 function Service:commitEntry(record, entry, submitter)
     if record.event.owner ~= self.core.character then
         return false
@@ -843,8 +934,8 @@ function Service:commitEntry(record, entry, submitter)
             return false
         end
         if
-            not record.players[entry.target]
-            or (entry.source ~= "C" and entry.observed < record.players[entry.target].at)
+            (not player and not departedCatch(record, entry))
+            or (player and entry.source ~= "C" and entry.observed < player.at)
             or not validScore(record, entry)
         then
             return false
@@ -854,7 +945,7 @@ function Service:commitEntry(record, entry, submitter)
             return false
         end
         if not record.event.hidden then
-            self.transport:enqueue(Codec.entry(record.event, entry))
+            self:broadcastEntry(record, entry)
         elseif entry.target ~= self.core.character and entry.delta > 0 then
             if not self.transport.outbox:enqueue({ Codec.gain(record.event, entry) }, entry.target) then
                 record.pendingGains = record.pendingGains or {}
@@ -868,7 +959,9 @@ function Service:commitEntry(record, entry, submitter)
     return true
 end
 
-function Service:score(record, target, rule, amount, reason, observed, zone, correction, opponent)
+--- Records a result by hand. `match` is the battleground it belongs to, in a
+--- race that counts them.
+function Service:score(record, target, rule, amount, reason, observed, zone, correction, opponent, match)
     local at = self.platform:serverTime()
     if
         not at
@@ -903,6 +996,7 @@ function Service:score(record, target, rule, amount, reason, observed, zone, cor
         reason = reason,
         source = correction and "C" or "M",
         opponent = opponent,
+        match = not correction and row.matches and match or nil,
     }
     if not addon.isInteger(entry.observed, 1, at) or not validScore(record, entry) then
         return "competitionInvalidScore"
@@ -951,13 +1045,19 @@ function Service:tracksCreatureDrops()
     return false
 end
 
+function Service:nativeID(event, evidence)
+    return addon.sha256(event.id .. ":" .. self.core.character .. ":" .. evidence):sub(1, 16)
+end
+
 -- Submits one native observation to a single competition: the organizer
 -- commits it, a participant queues it for the organizer. `evidence` names the
 -- observation, so a repeated callback maps to the same entry and is dropped.
-function Service:submitNative(record, rule, amount, at, evidence, creatureDrop)
+-- `match` is the number of the battleground, in a race that counts them; with
+-- rule 0 the entry only says that it was played.
+function Service:submitNative(record, rule, amount, at, evidence, creatureDrop, match)
     local row, me = record.event, self.core.character
-    local points = Model.rule(row, rule)
-    local id = addon.sha256(row.id .. ":" .. me .. ":" .. evidence):sub(1, 16)
+    local points = match and rule == 0 and 0 or Model.rule(row, rule)
+    local id = self:nativeID(row, evidence)
     if not points or record.pending[id] or record.index[id] or (record.receipts and record.receipts[id]) then
         return false
     end
@@ -974,6 +1074,7 @@ function Service:submitNative(record, rule, amount, at, evidence, creatureDrop)
             amount = amount,
             source = creatureDrop and "D" or "N",
             reason = "",
+            match = match,
         }, me)
     elseif count(record.pending) < 64 then
         local suffix = ("%s|%d|%d|%d"):format(id, rule, row.zone, at)
@@ -982,6 +1083,9 @@ function Service:submitNative(record, rule, amount, at, evidence, creatureDrop)
         end
         if creatureDrop then
             suffix = suffix .. "|D"
+        end
+        if match then
+            suffix = suffix .. "|B" .. match
         end
         record.pending[id] = {
             actor = me,
@@ -1012,11 +1116,151 @@ function Service:nativeScore(kind, item, amount, zone, at, evidence, creatureDro
             and at >= row.start
             and at < Model.finish(row)
         then
-            local applied = self:submitNative(record, item, amount, at, evidence, creatureDrop)
+            local applied
+            if kind <= 2 then
+                applied = self:addCatch(record, item, amount, at, evidence, creatureDrop)
+            else
+                applied = self:submitNative(record, item, amount, at, evidence, creatureDrop)
+            end
             accepted = accepted or applied
         end
     end
     return accepted
+end
+
+-- Fishing and gathering. A race accepts a limited number of results, and
+-- every result costs the organizer two or three messages, so catches are not
+-- sent one by one: each client adds them up by item in a run kept per
+-- competition and character, and sends the totals now and then. All clients
+-- share the race's budget of results in the same way, from the number of
+-- participants and the duration, so nobody needs to coordinate.
+Service.catchBudget, Service.catchSeconds, Service.catchInterval = 448, 4, 30
+Service.recentCatches = 10
+
+local function catchKinds(run)
+    return count(run.items)
+end
+
+--- How many results this participant may have sent by `at`. The last totals,
+--- sent when the race ends, always keep their place.
+function Service:catchAllowance(record, run, at)
+    local row = record.event
+    local length = row.duration * 60
+    local budget = math.min(self.catchBudget, math.floor(length / self.catchSeconds))
+    local share = math.floor(budget / math.max(1, count(record.players)))
+    local kinds = count(run.kinds)
+    if share < 2 * kinds then
+        return 0
+    end
+    local elapsed = math.max(0, math.min(1, (at - row.start) / length))
+    return kinds + math.floor((share - 2 * kinds) * elapsed)
+end
+
+function Service:addCatch(record, item, amount, at, evidence, creatureDrop)
+    local me = self.core.character
+    record.catchRuns = record.catchRuns or {}
+    local run = record.catchRuns[me]
+    if not run then
+        run = { items = {}, kinds = {}, recent = {}, sent = {}, used = 0, serial = 0, total = 0 }
+        record.catchRuns[me] = run
+    end
+    for _, seen in ipairs(run.recent) do
+        if seen.evidence == evidence then
+            return false
+        end
+    end
+    local key = (creatureDrop and "D" or "N") .. item
+    local row = run.items[key] or { rule = item, amount = 0, drop = creatureDrop and true or nil }
+    row.amount, row.at = row.amount + amount, at
+    run.items[key], run.kinds[key] = row, true
+    run.total = run.total + 1
+    local points = Model.rule(record.event, item) * amount
+    table.insert(run.recent, { evidence = evidence, id = "catch" .. run.total, rule = item, points = points })
+    if #run.recent > self.recentCatches then
+        table.remove(run.recent, 1)
+    end
+    self:flushCatches(record, at)
+    return true
+end
+
+--- Sends the totals of the open run when the race's budget allows it, or
+--- always with `final`.
+function Service:flushCatches(record, at, final)
+    local run = record.catchRuns and record.catchRuns[self.core.character]
+    if not run or not next(run.items) then
+        return false
+    end
+    if
+        not final
+        and (
+            (run.flushed and at - run.flushed < self.catchInterval)
+            or run.used + catchKinds(run) > self:catchAllowance(record, run, at)
+        )
+    then
+        return false
+    end
+    local event, me = record.event, self.core.character
+    run.serial = run.serial + 1
+    for key, row in pairs(run.items) do
+        local chunk = 0
+        while row.amount > 0 do
+            chunk = chunk + 1
+            local amount = math.min(row.amount, 1000)
+            local evidence = ("catches:%d:%s:%d"):format(run.serial, key, chunk)
+            local id = self:nativeID(event, evidence)
+            run.sent[id] = amount * (Model.rule(event, row.rule) or 0)
+            if not self:submitNative(record, row.rule, amount, row.at, evidence, row.drop) then
+                run.sent[id] = nil
+                if event.owner ~= me and count(record.pending) >= 64 then
+                    -- No room to wait for the organizer: keep the rest.
+                    return false
+                end
+            end
+            row.amount = row.amount - amount
+            run.used = run.used + 1
+        end
+        run.items[key] = nil
+    end
+    run.flushed = at
+    return true
+end
+
+--- Points of this character's catches that are not in the standings yet:
+--- the open run and the results on their way to the organizer.
+function Service:waitingPoints(record)
+    local me = self.core.character
+    local run = record.catchRuns and record.catchRuns[me]
+    if not run then
+        return 0
+    end
+    local told = record.personalGains and record.personalGains[me] or {}
+    local total = 0
+    for _, row in pairs(run.items) do
+        total = total + row.amount * (Model.rule(record.event, row.rule) or 0)
+    end
+    for id, points in pairs(run.sent) do
+        local receipt = record.receipts and record.receipts[id]
+        if not record.index[id] and not told[id] and not (receipt and receipt.outcome == "R") then
+            total = total + points
+        end
+    end
+    return total
+end
+
+function Service:maintainCatches(at)
+    local me = self.core.character
+    self.catchFinish = nil
+    for _, record in pairs(self:data() or {}) do
+        local run = record.catchRuns and record.catchRuns[me]
+        if run and next(run.items) then
+            local finish = Model.finish(record.event)
+            if record.cancelled or record.seal then
+                run.items = {}
+            elseif not self:flushCatches(record, at, at >= finish) then
+                self.catchFinish = math.min(self.catchFinish or finish, finish)
+            end
+        end
+    end
 end
 
 function Service:lootScore(kind, item, amount, zone, at, evidence, creatureDrop)
@@ -1042,6 +1286,9 @@ end
 -- a few ledger entries rather than one per kill.
 local battlegroundFields = { "honor", "wins", "kills" }
 Service.battlegroundRunLimit = 25000
+-- In a race that counts its battlegrounds, a player seen outside for less
+-- than this before the match is over is still in the same one.
+Service.battlegroundGrace = 20
 
 -- Battleground competitions that `me` joined and that are open at `at`.
 function Service:battlegroundRecords(at)
@@ -1058,12 +1305,48 @@ function Service:battlegroundRecords(at)
             and not record.seal
             and at >= row.start
             and at >= player.at
-            and at < Model.finish(row)
+            and at < Model.limit(row)
         then
             rows[#rows + 1] = record
         end
     end
     return rows
+end
+
+--- The open run of this character in a race that counts its battlegrounds,
+--- opened on the first look inside one. Nil when the character has played them
+--- all or the match was already giving Honor before the race or the enrolment.
+function Service:matchRun(record, at)
+    local me = self.core.character
+    local run = record.honorRuns and record.honorRuns[me]
+    if run then
+        return run
+    end
+    local early = self.visitGain
+    if
+        self:matchesPlayed(record) >= record.event.matches
+        or (early and early < math.max(record.event.start, record.players[me].at))
+    then
+        return nil
+    end
+    record.honorRuns = record.honorRuns or {}
+    run = { first = at, honor = 0, kills = 0, wins = 0, at = {} }
+    record.honorRuns[me] = run
+    return run
+end
+
+local function covers(zone, instance)
+    return zone == Model.anyBattleground or zone == instance
+end
+
+--- The match ended: leaving now closes its run without waiting.
+function Service:battlegroundOver(at)
+    for _, record in ipairs(self:battlegroundRecords(at)) do
+        local run = record.honorRuns and record.honorRuns[self.core.character]
+        if run and record.event.matches then
+            run.over = true
+        end
+    end
 end
 
 --- Adds an observation made inside a battleground at server time `at`:
@@ -1086,15 +1369,29 @@ function Service:battlegroundGain(field, amount, at, instance)
         elseif zone ~= Model.anyBattleground and zone ~= instance then
             elsewhere = elsewhere + 1
         elseif Model.rule(record.event, index) then
-            record.honorRuns = record.honorRuns or {}
-            local run = record.honorRuns[me] or { first = at, honor = 0, kills = 0, wins = 0, at = {} }
-            if not (field == "wins" and run.wins > 0) then
+            local run
+            if record.event.matches then
+                run = self:matchRun(record, at)
+            else
+                record.honorRuns = record.honorRuns or {}
+                run = record.honorRuns[me] or { first = at, honor = 0, kills = 0, wins = 0, at = {} }
+            end
+            if run and not (field == "wins" and run.wins > 0) then
                 run[field] = math.min(run[field] + amount, Service.battlegroundRunLimit)
                 run.at[field] = at
                 record.honorRuns[me] = run
                 taken = taken + 1
             end
+        elseif record.event.matches then
+            -- No points for this, but the battleground was played.
+            local run = self:matchRun(record, at)
+            if run then
+                run.active = true
+            end
         end
+    end
+    if not self.visitGain then
+        self.visitGain = at
     end
     return taken, unknown, elsewhere
 end
@@ -1111,7 +1408,18 @@ function Service:flushBattleground(record)
     if not next(record.honorRuns) then
         record.honorRuns = nil
     end
-    local submitted = false
+    local submitted, match = false, nil
+    if record.event.matches then
+        -- A battleground left without any Honor before its end does not count:
+        -- it never started, or the player only looked in.
+        local scored = run.active or run.honor > 0 or run.kills > 0 or run.wins > 0
+        match = self:matchesPlayed(record) + 1
+        if not (scored or run.over) or match > record.event.matches then
+            return false
+        end
+        record.matchesPlayed = record.matchesPlayed or {}
+        record.matchesPlayed[me] = match
+    end
     for rule, field in ipairs(battlegroundFields) do
         local total, observed = run[field], run.at[field]
         local chunk = 0
@@ -1119,30 +1427,64 @@ function Service:flushBattleground(record)
             chunk = chunk + 1
             local amount = math.min(total, 1000)
             local evidence = ("battleground:%d:%d:%d"):format(run.first, rule, chunk)
-            submitted = self:submitNative(record, rule, amount, observed, evidence) or submitted
+            submitted = self:submitNative(record, rule, amount, observed, evidence, nil, match) or submitted
             total = total - amount
         end
+    end
+    if match and not submitted then
+        local evidence = ("battleground:%d:played"):format(run.first)
+        submitted = self:submitNative(record, 0, 0, run.first, evidence, nil, match)
     end
     return submitted
 end
 
+-- Whether the run of a race that counts its battlegrounds is still the match
+-- the player is in. `entered` is true after a loading screen that is not a
+-- login or a reload: after the end of a match it leads to another place.
+local function sameMatch(run, at, inside, entered)
+    if run.over then
+        return inside and not entered
+    end
+    if run.outside and at - run.outside >= Service.battlegroundGrace then
+        return false
+    end
+    run.outside = not inside and (run.outside or at) or nil
+    return true
+end
+
 --- Closes the runs that can no longer grow: every run once the player is
---- outside a battleground, and the run of a competition that has ended.
-function Service:maintainBattleground(at, inside)
+--- outside a battleground, and the run of a competition that has ended. A
+--- race that counts its battlegrounds opens a run for the one the player is in.
+function Service:maintainBattleground(at, inside, instance, entered)
     local me = self.core.character
     if not at or not self:ready() then
         return
     end
+    if not inside or entered then
+        self.visitGain = nil
+    end
     for _, record in pairs(self:data() or {}) do
-        if
-            record.honorRuns
-            and record.honorRuns[me]
-            and (not inside or at >= Model.finish(record.event) or record.cancelled or record.seal)
-        then
+        local run = record.honorRuns and record.honorRuns[me]
+        local open = inside
+        if run and record.event.matches then
+            open = (instance == nil or run.instance == nil or run.instance == instance)
+                and sameMatch(run, at, inside, entered)
+        end
+        if run and (not open or at >= Model.limit(record.event) or record.cancelled or record.seal) then
             if record.cancelled or record.seal then
                 record.honorRuns[me] = nil
             else
                 self:flushBattleground(record)
+            end
+        end
+    end
+    if inside then
+        for _, record in ipairs(self:battlegroundRecords(at)) do
+            if record.event.matches and covers(record.event.zone, instance) then
+                local run = self:matchRun(record, at)
+                if run then
+                    run.instance = run.instance or instance
+                end
             end
         end
     end
@@ -1243,6 +1585,7 @@ function Service:persistPointEvidence(record)
             at = entry.at,
             reason = entry.reason,
             opponent = entry.opponent,
+            match = entry.match,
         }
     end
 
@@ -1285,7 +1628,7 @@ function Service:pointRepriceOptions(key)
     local rules = {}
 
     for _, entry in pairs(rows) do
-        if entry.source ~= "C" then
+        if entry.source ~= "C" and not (entry.match and entry.rule == 0) then
             if
                 not addon.isInteger(entry.amount, 1, 1000)
                 or not addon.isInteger(entry.rule, 1, 4294967295)
@@ -1465,10 +1808,12 @@ function Service:pointTotal(target)
                 local history = (guild.pointRevisions or {})[key]
                 local current = history and history[#history]
 
-                for id, entry in pairs(rows) do
-                    local delta = current and current.deltas[id] or entry.originalDelta
+                local points = Model.tally(result, rows, function(id, entry)
+                    return current and current.deltas[id] or entry.originalDelta
+                end)
 
-                    totals[entry.target] = (totals[entry.target] or 0) + delta
+                for guid, own in pairs(points) do
+                    totals[guid] = (totals[guid] or 0) + own
                 end
             end
         end
@@ -1527,6 +1872,8 @@ function Service:storeOutcome(record)
         result.teams, result.hidden = row.teams, false
         self.history = nil
     end
+    -- How the battlegrounds make the score, for the points of the guild.
+    result.matches, result.scoring = record.event.matches, record.event.scoring
     -- Scaglie: the prizes and the prize standings from the sealed roster and
     -- ledger. The places themselves come from the ledger, which breaks ties
     -- with the Scaglie held before the race.
@@ -1538,6 +1885,7 @@ function Service:storeOutcome(record)
     if result.hidden == false and not result.tournamentScores then
         result.start = record.event.start
         result.tournamentScores = addon.TournamentModel.scoreTotals(record)
+        result.tournamentPlaces = addon.TournamentModel.teamPlaces(record)
     end
     addon.Finalizations.competition(self.core, result)
     for _, entry in pairs(record.ledger) do
@@ -1565,12 +1913,13 @@ function Service:finalize(record, winner, reason)
     then
         return "competitionDenied"
     end
-    if at < Model.finish(record.event) + Model.reconciliation then
+    if not Model.settled(record, at) then
         return "competitionReconciling"
     end
     if not self:canSeal(record, self.core.character, at) then
         return "competitionDenied"
     end
+    self:flushCatches(record, at, true)
     -- The administrator seals only a ledger it holds without gaps, so every
     -- client can rebuild the same outcome from it.
     if record.event.owner ~= self.core.character and count(record.ledger) ~= record.head then
@@ -1834,6 +2183,9 @@ function Service:retryPending(at)
         if record.publishing then
             self:publishLedger(record)
         end
+        if record.unsent then
+            self:publishUnsent(record)
+        end
         if record.event.owner == me and record.pendingGains then
             for id in pairs(record.pendingGains) do
                 if queuedGains >= 6 then
@@ -1860,7 +2212,7 @@ function Service:retryPending(at)
         local left, right = a.pending.lastTry or 0, b.pending.lastTry or 0
         return left < right or (left == right and a.id < b.id)
     end)
-    for index = 1, math.min(#work, 6) do
+    for index = 1, math.min(#work, 12) do
         local row = work[index]
         if self.transport:enqueue(row.pending.frames, row.owner) then
             row.pending.lastTry = at
@@ -1876,13 +2228,17 @@ function Service:tick(now, canSend)
         self.probe = nil
         self:touch()
     end
-    if now >= self.nextRetry then
+    -- The last catches leave as soon as the race ends, inside the
+    -- reconciliation time.
+    local ended = self.catchFinish and (self.platform:serverTime() or 0) >= self.catchFinish
+    if now >= self.nextRetry or ended then
         self.nextRetry = now + 12
         local at = self.platform:serverTime()
         if at then
             self:prune(at, true)
             self.tournaments:maintain(at)
             addon.BattlegroundHonor.maintain(self, at)
+            self:maintainCatches(at)
             self:retryPending(at)
         end
     end

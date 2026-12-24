@@ -56,7 +56,9 @@ function Hud.current(core, at, dismissed)
             and not record.cancelled
             and not record.seal
             and at >= event.start
-            and at < Model.finish(event)
+            and at < Model.limit(event)
+            -- After the time only who still has battlegrounds to play.
+            and (at < Model.finish(event) or service:matchesPlayed(record) < event.matches)
             and service:visible(record, at)
             and not (dismissed and dismissed[key])
         then
@@ -79,11 +81,22 @@ function Hud.read(core, record, at)
     local Model, me = addon.CompetitionModel, core.character
     local event = record.event
     local state = { title = event.title, left = math.max(0, Model.finish(event) - at), gains = {} }
+    -- Catches count here at once; the standings get their totals later.
+    local run = record.catchRuns and record.catchRuns[me]
+    local waiting = core.competitions:waitingPoints(record)
+    for _, catch in ipairs(run and run.recent or {}) do
+        state.gains[catch.id] = { points = catch.points, rule = catch.rule }
+    end
+    if event.matches then
+        state.matches, state.played = event.matches, core.competitions:matchesPlayed(record)
+    end
     if not core.competitions:canSeeScores(record) then
         state.hidden = true
-        state.points = core.competitions:personalPoints(record)
+        state.points = core.competitions:personalPoints(record) + waiting
         for id, points in pairs((record.personalGains or {})[me] or {}) do
-            state.gains[id] = { points = points }
+            if not (run and run.sent[id]) then
+                state.gains[id] = { points = points }
+            end
         end
         return state
     end
@@ -99,7 +112,7 @@ function Hud.read(core, record, at)
         end
     end
     state.team = teamMode
-    state.points = own and own.total or 0
+    state.points = (own and own.total or 0) + waiting
     if own and own.total > 0 then
         state.rank, state.prize = atStake(core, record, board, own, teamMode)
         state.prizes = event.prizes ~= nil
@@ -109,7 +122,7 @@ function Hud.read(core, record, at)
     end
     for id, sequence in pairs(record.index) do
         local entry = record.ledger[sequence]
-        if entry and entry.target == me and entry.delta ~= 0 then
+        if entry and entry.target == me and entry.delta ~= 0 and not (run and run.sent[id]) then
             state.gains[id] = { points = entry.delta, rule = entry.rule, sequence = sequence }
         end
     end
@@ -384,7 +397,12 @@ end
 function Hud:present(state, now)
     local card = self.card
     Theme.setText(card.title, addon.Widgets.display(state.title))
-    Theme.setText(card.time, clock(state.left))
+    local time = state.left > 0 and clock(state.left) or nil
+    if state.matches then
+        local played = L.raceHudMatches:format(state.played, state.matches)
+        time = time and played .. " · " .. time or played
+    end
+    Theme.setText(card.time, time or clock(0))
     Theme.setText(card.points, L.competitionPointsValue:format(state.points))
     Theme.setText(card.rank, state.rank and L.scagliePlace:format(state.rank) or "")
     Theme.setText(card.gap, state.gap and state.gap > 0 and L.raceHudGap:format(state.gap) or "")

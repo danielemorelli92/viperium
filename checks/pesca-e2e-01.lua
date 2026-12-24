@@ -61,8 +61,8 @@ for _, file in ipairs({
     "Base", "Locale", "Digest", "Store", "Wire", "RecordWire", "Permissions", "Platform", "RosterReader", "Profile",
     "Order", "CalendarDate", "CalendarEvent", "CalendarWire", "Calendar", "GameNames", "NameCatalog",
     "Scaglie", "CompetitionModel", "TournamentModel", "TournamentWire", "CompetitionWire", "Tournaments", "Competitions",
-    "CompetitionEvidence", "CompetitionLoot", "GatheringSource", "LootEvidence",
-    "CompetitionRuleDraft", "ScaglieUI", "Art", "PageParts", "CompetitionView", "CalendarView",
+    "CompetitionEvidence", "CompetitionLoot", "FishingData", "FishingLoot", "GatheringSource", "LootEvidence",
+    "CompetitionRuleDraft", "ScaglieUI", "Art", "PageParts", "FishingLootView", "CompetitionView", "CalendarView",
 }) do
     assert(loadfile(source .. "/" .. file .. ".lua"))("Viperium", addon)
 end
@@ -211,10 +211,10 @@ end
 local function assertEmptyResults()
     fromCalendar()
     click(view.resultsButton)
-    assert(view.resultHeading:GetText():find(addon.L.competitionNoScores, 1, true))
-    for _, row in ipairs(view.resultRows) do assert(row:GetText() == "") end
+    assert(view.resultsEmpty.title:GetText():find(addon.L.competitionNoScores, 1, true))
+    for _, row in ipairs(view.resultRows) do assert(not row:IsShown()) end
     click(view.toggleAudit)
-    for _, row in ipairs(view.resultRows) do assert(row:GetText() == "") end
+    for _, row in ipairs(view.auditRows) do assert(not row:IsShown()) end
     click(view.toggleAudit)
 end
 
@@ -243,11 +243,14 @@ assert(competition().head == 1 and notifications == 1)
 local function totals(points, rows)
     if view.screen ~= "detail" then fromCalendar() end
     click(view.resultsButton)
-    assert(view.resultRows[1]:GetText() == addon.L.competitionResultRow:format(1, "Organizzatore", points, ""))
-    assert(view.resultRows[2]:GetText() == "")
+    local first = view.resultRows[1]
+    assert(first:IsShown() and first.rank:GetText() == "1")
+    assert(first.name:GetText() == "Organizzatore")
+    assert(first.points:GetText() == addon.L.competitionPointsValue:format(points))
+    assert(not view.resultRows[2]:IsShown())
     click(view.toggleAudit)
-    assert(view.resultRows[rows]:GetText():find("+6", 1, true))
-    assert(view.resultRows[rows + 1]:GetText() == "")
+    assert(view.auditRows[rows]:IsShown() and view.auditRows[rows].delta:GetText() == "+6")
+    assert(not view.auditRows[rows + 1]:IsShown())
     click(view.toggleAudit)
 end
 
@@ -291,7 +294,7 @@ assert(view.correction)
 view.scoreFields.target:SetText("Organizzatore Forever")
 view.scoreFields.amount:SetText("-2")
 view.scoreFields.reason:SetText("Rettifica di collaudo")
-click(findButton(view.score, addon.L.calendarSave))
+click(view.scoreSave)
 assert(view.screen == "detail" and view.message == "competitionSaved")
 assert(competition().head == 2 and competition().ledger[1].delta == 6)
 assert(competition().ledger[2].source == "C" and competition().ledger[2].delta == -2)
