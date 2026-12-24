@@ -156,7 +156,7 @@ local alliance = { [1426] = true, [1429] = true, [1432] = true, [1433] = true, [
 alliance[1437], alliance[1438], alliance[1439], alliance[1453] = true, true, true, true
 alliance[1455], alliance[1457] = true, true
 
-local function waters(item, rank)
+local function waters(item, rank, field)
     local best = {}
     for map, zone in pairs(addon.FishingData and addon.FishingData.zones or {}) do
         if not alliance[map] and (zone.skill or 1000) <= rank + 100 then
@@ -172,6 +172,8 @@ local function waters(item, rank)
                     end
                 end
             end
+            -- What the guild catches there, once it is enough to tell.
+            share = field and addon.FishingLoot.measuredShare(map, item, field:fishing(map)) or share
             if share and share >= 10 then
                 best[#best + 1] = { map = map, share = share }
             end
@@ -188,12 +190,79 @@ local function skinningRank(level)
     return level <= 10 and 1 or level <= 20 and (level - 10) * 10 or level * 5
 end
 
+-- A documented creature with the levels the guild met it at, and its zone when
+-- it was never found in the documented one but often in another.
+local function corrected(row, seen)
+    local low, high, best, there
+    for _, place in ipairs(seen) do
+        if place.name == row[1] then
+            best = best or place
+            there = there or place.map == row[4]
+            if place.high and place.hits >= addon.FieldData.minimumHits then
+                low = math.min(low or place.low, place.low)
+                high = math.max(high or place.high, place.high)
+            end
+        end
+    end
+    if not best then
+        return row
+    end
+    local moved = not there and best.hits >= addon.FieldData.movedHits
+    return { row[1], low or row[2], high or row[3], moved and best.map or row[4] }
+end
+
+-- The documented zones of a herb or a vein, then the one where the guild
+-- gathered it most, if it is another.
+local function nodeMaps(maps, seen)
+    for _, place in ipairs(seen) do
+        if not place.npc and place.hits >= addon.FieldData.movedHits then
+            for _, map in ipairs(maps) do
+                if map == place.map then
+                    return maps
+                end
+            end
+            local result = addon.copy(maps)
+            result[#result + 1] = place.map
+            return result
+        end
+    end
+    return maps
+end
+
+-- No document for this character: the strongest creature within reach that
+-- gave the material to somebody of the guild.
+local function looted(seen, level, skills)
+    local best
+    for _, place in ipairs(seen) do
+        if
+            place.name
+            and place.high
+            and place.hits >= addon.FieldData.minimumHits
+            and place.high <= (level or 0) + 2
+            and (not place.skin or (skills[SKINNING] or 0) >= skinningRank(place.high))
+            and (not best or place.high > best.high)
+        then
+            best = place
+        end
+    end
+    return best
+        and {
+            kind = best.skin and "skin" or "kill",
+            name = best.name,
+            low = best.low,
+            high = best.high,
+            maps = { best.map },
+        }
+end
+
 --- Where a material is gathered by this character: { kind = "herb" | "ore" |
 --- "skin" | "kill" | "fish", name, low, high, rank, skill, maps }. `skills` is
 --- { [profession] = rank }. Nil when nothing is known, or when the character
---- lacks the profession, its rank or the level.
-function Places.material(item, level, skills)
+--- lacks the profession, its rank or the level. `field` (FieldData) corrects
+--- and completes the documents with what the guild looted.
+function Places.material(item, level, skills, field)
     item = madeFrom[item] or item
+    local seen = field and field:places(item) or {}
     local found = nodes[item]
     if found then
         if (skills[found.skill] or 0) < found.rank then
@@ -204,13 +273,14 @@ function Places.material(item, level, skills)
             skill = found.skill,
             rank = found.rank,
             name = found.name,
-            maps = found.maps,
+            maps = nodeMaps(found.maps, seen),
         }
     end
     local rows = creatures[item]
     if rows then
         local best
-        for _, row in ipairs(rows) do
+        for _, documented in ipairs(rows) do
+            local row = corrected(documented, seen)
             -- The strongest creature this character can handle.
             if
                 row[3] <= (level or 0) + 2
@@ -219,19 +289,21 @@ function Places.material(item, level, skills)
                 best = row
             end
         end
-        return best
-            and {
+        if best then
+            return {
                 kind = rows.skin and "skin" or "kill",
                 name = best[1],
                 low = best[2],
                 high = best[3],
                 maps = { best[4] },
             }
+        end
     end
     if skills[FISHING] then
-        local best = waters(item, skills[FISHING])
+        local best = waters(item, skills[FISHING], field)
         if best[1] then
             return { kind = "fish", maps = { best[1].map, best[2] and best[2].map } }
         end
     end
+    return looted(seen, level, skills)
 end

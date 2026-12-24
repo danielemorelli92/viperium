@@ -1258,7 +1258,7 @@ function View:materialPlace(item)
         skills[row.id] = row.rank
     end
     local member = core.roster and core.roster.members[core.character]
-    local place = places.material(item, member and member.level, skills)
+    local place = places.material(item, member and member.level, skills, core.fieldData)
     local zones, first = {}, nil
     for _, map in ipairs(place and place.maps or {}) do
         local zone = destinationName(platform, map)

@@ -603,7 +603,9 @@ function Choice.combined(core, profile, faction, level, capture, stock)
     -- Any fish within reach, not only the one of the stage.
     local function fished(id)
         if caught[id] == nil then
-            local place = id ~= stage.raw and places and places.material(id, level, skills)
+            local place = id ~= stage.raw
+                and places
+                and places.material(id, level, skills, prices.core.fieldData)
             caught[id] = id == stage.raw or place and place.kind == "fish" or false
         end
         return caught[id]

@@ -251,7 +251,7 @@ function View:setZone(zone)
     local owner, settings = self.owner, self.core.settings
     local drafts, minutes = owner.rules.drafts, self:minutes()
     if #drafts[KIND] > 0 and sameRules(drafts[KIND], Loot.rules(self.entries, minutes)) then
-        drafts[KIND] = Loot.rules(Loot.entries(settings, zone), minutes)
+        drafts[KIND] = Loot.rules(Loot.entries(settings, zone, self.core.fieldData:fishing(zone)), minutes)
     end
     owner.formZone, owner.message, self.dirty = zone, nil, true
     self.scroll:SetVerticalScroll(0)
@@ -276,7 +276,8 @@ end
 --- trophies by size.
 function View:load()
     local owner = self.owner
-    local entries = Loot.entries(self.core.settings, owner.formZone)
+    local entries =
+        Loot.entries(self.core.settings, owner.formZone, self.core.fieldData:fishing(owner.formZone))
     local points, special = Loot.suggest(entries, self:minutes())
     self.entries, self.suggested, self.special, self.known = entries, points, special, {}
     local query, lists = addon.GameNames.searchKey(self.search:GetText() or ""), {}
@@ -458,7 +459,7 @@ function View:refreshPreview()
 end
 
 function View:sourceText(zone)
-    local source, catches = Loot.source(self.core.settings, zone)
+    local source, catches = Loot.source(self.core.settings, zone, self.core.fieldData:fishing(zone))
     local text = L.fishingSources[source]
     if source == "forever" and catches < Loot.fewCatches then
         text = L.fishingSources.few

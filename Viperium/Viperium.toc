@@ -167,6 +167,7 @@ CalendarNative.lua
 RewardWorldSources.lua
 CalendarEvent.lua
 RecordWire.lua
+FieldData.lua
 CalendarWire.lua
 RecordTransport.lua
 Announcements.lua
