@@ -448,9 +448,9 @@ function View:refresh()
     local status, log = self.mode == "status", self.mode == "log"
     self.modes.select(self.mode)
     Theme.setChip(self.owner, "sky", L.diagnosticsAdminOnly:format(addon.administratorName or ""))
-    -- A narrow log toolbar keeps its room for Copia log and Svuota.
+    -- A narrow toolbar keeps its room for the rank preview, Copia log and Svuota.
     local narrow = (self.pane:GetWidth() or 0) < 640
-    self.owner:SetShown(type(addon.administratorName) == "string" and (status or not narrow))
+    self.owner:SetShown(type(addon.administratorName) == "string" and not narrow)
     -- The debug rank preview (coordinator only) sits at the right of the
     -- status toolbar.
     if addon.DebugRole then
