@@ -167,6 +167,7 @@ end
 local function build(self)
     local card = CreateFrame("Frame", nil, UIParent)
     card:SetFrameStrata("MEDIUM")
+    Theme.solid(card)
     card:SetClampedToScreen(true)
     card:SetMovable(true)
     card:SetSize(WIDTH, 92)

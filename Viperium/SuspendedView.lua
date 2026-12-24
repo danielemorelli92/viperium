@@ -10,6 +10,7 @@ local width = 420
 function View.new(reason)
     local frame = CreateFrame("Frame", "ViperiumSuspended", UIParent)
     frame:SetFrameStrata("DIALOG")
+    Theme.solid(frame)
     frame:SetPoint("CENTER")
     Theme.rectangle(frame, colors.window):SetAllPoints()
     Theme.outline(frame, colors.frame, 2)

@@ -17,7 +17,7 @@ unpack = table.unpack or unpack
 UIParent = frame()
 local timers = {}
 C_Timer = {After = function(_, callback) timers[#timers + 1] = callback end}
-addon.Theme = {colors = {window = {}, edge = {}}, iconButton = frame}
+addon.Theme = {colors = {window = {}, edge = {}}, iconButton = frame, solid = function() end}
 addon.Widgets = {display = function(text) return text end}
 local function popupFrame()
     local widget = frame()

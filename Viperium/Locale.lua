@@ -1978,6 +1978,7 @@ addon.L = {
             version = "3.6.1",
             lines = {
                 "Cerca compagni: per un dungeon vedi solo le sue missioni, prima quelle che hai già nel diario.",
+                "I clic e la rotella sopra la finestra di Viperium non arrivano più al gioco sotto.",
             },
         },
         {

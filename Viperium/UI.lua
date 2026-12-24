@@ -1396,6 +1396,7 @@ function UI:build()
         end
     end
     frame:SetFrameStrata("DIALOG")
+    Theme.solid(frame)
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)
     frame:SetResizable(true)
@@ -2717,6 +2718,7 @@ function UI:notify(key, subject, points, entry, importance)
     if not self.toast then
         local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
         frame:SetFrameStrata("DIALOG")
+        Theme.solid(frame)
         frame:SetSize(350, 52)
         backdrop(frame)
         local body = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
