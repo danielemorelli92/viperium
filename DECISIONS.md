@@ -988,6 +988,17 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Guidami still follows only Leatherworking.
 - Simulated tests only: **NOT RUN** on Forever.
 
+## Every class and build covered (owner request, 2026-12-24)
+
+- Owner: check that the addon handles every class, profession and build, with no holes. Professions are covered by the sections above; this one is classes and builds. The guild is Horde: nine classes, Paladins included (Undead).
+- **Specializations**: recognized from the committed talents (`ClassSpecs.lua`): the tree with the most ranks, at least three, no tie, and only when it fits the role chosen in the client. Otherwise the class table is used, as before. Engine version 9. Weights and their limits: `docs/research/gear/scoring/specialization-weights.md`.
+- **Shaman tank**: no published weights, so it uses the generic tank table. It can be chosen by hand.
+- **Class filter**: supersedes "below level 40" for Warriors and Paladins, who keep mail until 46. With the real catalogue and the 71346 item export, levels 40 to 46 had no item for the waist, and at times none for hands, shoulders and legs.
+- **Real-item check** (offline, same export): from level 30 every specialization has a dungeon item with a scored stat for each armor slot and weapon at levels 30, 40, 50 and 60, except the shoulders of Holy Paladins (30) and the wrist of Restoration Druids (40 and 50). 113 catalogue items are missing from that export and were not counted. Trinkets with stats for physical roles start after 30. Relics have no stats and are not ranked. At level 20 heads and some shoulders are missing. These are gaps of the game's loot, not of the addon.
+- **Training estimate**: later ranks of a talent count only when the character has the talent.
+- Still open: single-school damage has no verified stat key; Rogue poisons are read only at the trainer; other members' talents are not verified by the client, so they are compared with the class table.
+- Simulated tests only: **NOT RUN** on Forever.
+
 ## The addon works out the step, the guides check it (owner, 2026-12-24)
 
 - Owner: "online guides should be a check more than a source; the cheapest step should be worked out by the addon from the context", and Guidami must follow every member, not only the owner's Leatherworking. Supersedes "a tie keeps the guide's recipe", "a guide recipe with a missing price stays" and "Guidami still follows only Leatherworking" above.

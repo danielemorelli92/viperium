@@ -102,7 +102,7 @@ local core = {
 addon.Theme.colors.gold = {}
 addon.ProfileReader = {}
 addon.BattlegroundHonor = { maintain = function() end }
-for _, name in ipairs({"Store", "MemberProfiles", "RecipeReader", "DruidUpgrade", "PaladinUpgrade", "Upgrade", "Upgrades", "UI"}) do
+for _, name in ipairs({"Store", "MemberProfiles", "RecipeReader", "ClassSpecs", "DruidUpgrade", "PaladinUpgrade", "Upgrade", "Upgrades", "UI"}) do
     assert(loadfile(source .. "/" .. name .. ".lua"))("Viperium", addon)
 end
 addon.Theme.setIcon = function() end

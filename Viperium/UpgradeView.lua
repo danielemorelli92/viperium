@@ -50,8 +50,13 @@ local function manualName(row)
     return L.upgradeManualGeneric:format(L.upgradeModes[row.id])
 end
 
--- The role each specific model plays, for its menu icon.
-local manualRoles = { feralBear = "TANK", feralCat = "physical", retribution = "physical" }
+-- The role each specific model plays, for its menu icon and its order.
+local modelRoles = { feralBear = "TANK", feralCat = "physical", retribution = "physical" }
+for _, specs in pairs(addon.ClassSpecs.list) do
+    for _, spec in ipairs(specs) do
+        modelRoles[spec.id] = spec.mode
+    end
+end
 
 local function personalMember(core)
     local members = core.roster and core.roster.members
@@ -102,8 +107,7 @@ function View:activeBuildName()
     return self.autoName
 end
 
--- The role each class model scores, and the damage kind of classes with one.
-local modelRoles = { feralBear = "TANK", feralCat = "physical", retribution = "physical" }
+-- The damage kind of the classes with one.
 local damageKinds =
     { [1] = "physical", [3] = "physical", [4] = "physical", [5] = "caster", [8] = "caster", [9] = "caster" }
 local roleOrder = { TANK = 1, physical = 2, caster = 3, HEALER = 4 }
@@ -143,6 +147,7 @@ function View.buildProfiles(member)
                 id = row.id,
                 kind = row.kind,
                 role = role,
+                order = #rows,
                 label = role and member.classID == 11 and L.upgradeRoleDruid[role] or manualName(row),
             }
         end
@@ -165,6 +170,8 @@ function View.buildProfiles(member)
         local x, y = roleOrder[a.role] or 9, roleOrder[b.role] or 9
         if x ~= y then
             return x < y
+        elseif a.order and b.order then
+            return a.order < b.order
         end
         return a.key < b.key
     end)
@@ -431,7 +438,7 @@ function View.new(core, parent, heading, order, openSource, activeSlotPilot)
                     end
                     local label = manualName(row)
                     if addon.Upgrade.manualContext(member, row.key) then
-                        local icon = addon.Art.roleIcon(manualRoles[row.id] or row.id, member.classID)
+                        local icon = addon.Art.roleIcon(modelRoles[row.id] or row.id, member.classID)
                         menu:CreateRadio(("|T%s:16:16:0:0|t %s"):format(icon, label), function(value)
                             return self.manualSelection and self.manualSelection.key == value or false
                         end, function()

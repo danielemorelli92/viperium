@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Equipment, every class: the addon recognizes your specialization from your talents and scores items for it. Until now only Feral Druids and Retribution Paladins had this; everyone else saw "Build automatica". All of them can also be chosen by hand, by name.
+- Melee Survival Hunters are recognized and compared by their melee weapons and melee hit. Restoration Druids, Discipline Priests, Mages and Warlocks have weights of their own. Shamans can choose Tank.
+- Dungeon loot: Rogues see one-hand axes and Druids polearms. Warriors and Paladins keep seeing mail until level 46, because few plate items drop before that.
+- Training: the estimate no longer counts ranks of talents you do not have. Blind is counted for Rogues.
+- Class quests added: Priest (Troll and Undead), Warlock (succubus and felhunter), Shaman (earth and water), Warrior (Berserker Stance), Druid (aquatic form) and Undead Paladin (Redemption).
 - Guidami follows every profession, no longer only Leatherworking: crafting, gathering, First Aid, Cooking and Fishing. The window says what to do now (take from the bank, gather, buy, learn, craft), where, with the materials you hold and the step after. It keeps following its profession while you look at another one.
 - Progressione › Professioni, Home and Guidami, every profession: the addon works out the cheapest recipe from your rank, recipes, materials, prices and income. The recipe of the online guides is now one candidate like the others and is used only when prices or recipes are missing. The step then says so, and how to fix it.
 - The recipe is worked out also when the profession was last opened at another rank, or on another day. The page says that opening the profession confirms it.

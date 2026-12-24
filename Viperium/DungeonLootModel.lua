@@ -74,21 +74,24 @@ end
 
 -- Armor subclass worn from level 40, by class ID: 1 cloth, 2 leather,
 -- 3 mail, 4 plate. Mail and plate classes wear the lighter kind before.
+-- Warriors and Paladins keep mail until 46: the dungeons that suit levels 40
+-- to 46 drop no wearable plate for some slots (1.60.1.71346 item export).
 local armor = { [1] = 4, [2] = 4, [3] = 3, [4] = 2, [5] = 1, [7] = 3, [8] = 1, [9] = 1, [11] = 2 }
-local lateArmor = set(1, 2, 3, 7)
+local lighterUntil = { [1] = 46, [2] = 46, [3] = 39, [7] = 39 }
 -- Shields and relics: armor subclass to the classes that use it.
 local armorUsers = { [6] = set(1, 2, 7), [7] = set(2), [8] = set(11), [9] = set(7) }
--- Weapon subclasses each class can train.
+-- Weapon subclasses each class can train on Forever: Rogues also one-hand
+-- axes and Druids polearms, unlike Classic.
 local weapons = {
     [1] = set(0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 15, 16, 18),
     [2] = set(0, 1, 4, 5, 6, 7, 8),
     [3] = set(0, 1, 2, 3, 6, 7, 8, 10, 13, 15, 16, 18),
-    [4] = set(2, 3, 4, 7, 13, 15, 16, 18),
+    [4] = set(0, 2, 3, 4, 7, 13, 15, 16, 18),
     [5] = set(4, 10, 15, 19),
     [7] = set(0, 1, 4, 5, 10, 13, 15),
     [8] = set(7, 10, 15, 19),
     [9] = set(7, 10, 15, 19),
-    [11] = set(4, 5, 10, 13, 15),
+    [11] = set(4, 5, 6, 10, 13, 15),
 }
 
 -- Whether an item belongs in the list of a class. Unknown items, recipes and
@@ -106,7 +109,7 @@ function Model.forClass(facts, classID, level)
     elseif armorUsers[kind] then
         return armorUsers[kind][classID] == true
     elseif kind >= 1 and kind <= 4 then
-        return kind == worn or (lateArmor[classID] and (level or 60) < 40 and kind == worn - 1) or false
+        return kind == worn or kind == worn - 1 and (level or 60) <= (lighterUntil[classID] or 0)
     end
     return true
 end

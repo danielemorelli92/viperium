@@ -86,7 +86,7 @@ local function sandboxPlatform(core, sandbox)
     return platform
 end
 
-local classes = { 1, 3, 4, 5, 7, 8, 9, 11 }
+local classes = { 1, 2, 3, 4, 5, 7, 8, 9, 11 }
 local first = { "Gro", "Zul", "Mor", "Tar", "Kra", "Vel", "Ash", "Dur" }
 local second = { "gash", "rok", "nak", "dil", "mira", "thos", "zan", "ka" }
 

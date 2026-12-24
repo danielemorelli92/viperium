@@ -63,7 +63,7 @@
 - Cat weights follow the timesaver Cat set since engine 7 (weapon DPS 14 AP, Agility 2.3, Strength 2, 1% hit 28, 1% crit 32, Stamina 0.3, Intellect 0.1, armor 0.02, in units of 0.5 AP); haste, dodge and expertise have no source value.
 - Tank weights blend threat and survival as the sources do; there is no separate threat mode.
 - Expertise (physical 0.96, equal to crit) follows the Icy Veins ordering (hit > expertise > crit); timesaver gives none. Haste keeps its earlier values: no source weights it.
-- Hunter melee weapons are minor for Marksmanship/Beast Mastery. Icy Veins treats melee Survival as viable; the engine cannot identify it yet.
+- Hunter melee weapons are minor for Marksmanship/Beast Mastery. Melee Survival has its own weights since engine 9 ([specializations](specialization-weights.md)).
 - School damage stats (types 84–89) remain unscored and mark the comparison partial; their native `GetItemStats` keys are unverified.
 - Generic `+attack power` for Hunters: timesaver labels melee AP 0.1, Icy Veins lists AP in the Hunter priority. Kept at 0.4 (equal to RAP) until a native check settles whether type 38 raises ranged AP.
 - Whether Forever reports Agility or Intellect as the Enhancement specialization primary stat is unverified; the Shaman physical table uses Strength either way.

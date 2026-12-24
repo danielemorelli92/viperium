@@ -37,6 +37,18 @@ def render(data):
             previous_level = level
             lines.append(f"        {lua(row)},")
         lines.append("    },")
+    lines.append("}")
+    # The later ranks of these spells are taught only to who has the talent.
+    lines.extend(["", "-- Spells whose first rank is a talent, with its spell ID.",
+                  "-- stylua: ignore", "addon.TrainingTalents = {"])
+    for key, entry in sorted(data.items(), key=lambda pair: int(pair[0])):
+        talents, names = entry.get("talents", {}), {row[0] for row in entry["rows"]}
+        if any(name not in names or not positive_id(spell) for name, spell in talents.items()):
+            raise ValueError(f"invalid talent for class {key}")
+        lines.append(f"    [{key}] = {{")
+        for name, spell in sorted(talents.items()):
+            lines.append(f"        [{lua(name)}] = {spell},")
+        lines.append("    },")
     lines.extend(["}", ""])
     return "\n".join(lines)
 

@@ -1,5 +1,5 @@
 local _, addon = ...
-local Druid, Paladin = addon.DruidUpgrade, addon.PaladinUpgrade
+local Druid, Paladin, Specs = addon.DruidUpgrade, addon.PaladinUpgrade, addon.ClassSpecs
 -- Bump `version` whenever weights or scoring rules change: services discard
 -- comparisons computed by an older version. Version 6 joins the version 5
 -- weights and caps with the comparison contract of the 2.31 line. Version 7
@@ -8,8 +8,10 @@ local Druid, Paladin = addon.DruidUpgrade, addon.PaladinUpgrade
 -- converts ratings with the level-60 table whenever the client gives no
 -- conversion (other members, levels below 60), weighs every generic role per
 -- percent and knows resistances and attack power against a creature type as
--- unweighted stats (Forever probe, 3.2.1).
-local Upgrade = { version = 8 }
+-- unweighted stats (Forever probe, 3.2.1). Version 9 recognizes every
+-- specialization from its talents (ClassSpecs) and gives the Restoration
+-- Druid its own healing weights.
+local Upgrade = { version = 9 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -170,6 +172,7 @@ local classWeights = {
         [2] = { intellect = 0.6, spirit = 0.3, crit = 0.57, rangedDps = 0 },
         [5] = { intellect = 0.6, spirit = 0.4, crit = 0.43, mana = 1.2 },
         [7] = { intellect = 0.5, spirit = 0.3, crit = 0.71, mana = 0.8, rangedDps = 0 },
+        [11] = { intellect = 0.4, spirit = 1, crit = 0.71, mana = 0.8, rangedDps = 0 },
     },
 }
 local classPrimary = {
@@ -273,7 +276,7 @@ local function capRules(context, classID)
     local kind = "melee"
     if context.scale == "caster" or context.scale == "HEALER" then
         kind = "spell"
-    elseif context.scale == "physical" and classID == 3 then
+    elseif context.scale == "physical" and classID == 3 and context.attack ~= "melee" then
         kind = "ranged"
     end
     local tank = context.role == "TANK"
@@ -380,6 +383,12 @@ local registry = {
             end,
         },
         infer = function(combat, talents, mode)
+            -- Without a role of the client a few Retribution points do not
+            -- outweigh a Holy or Protection build.
+            local tree = Specs.tree(Paladin.classID, talents)
+            if not mode and not combat.role and tree and tree ~= 3 then
+                return nil
+            end
             local ranks = Paladin.retribution(combat, talents, mode)
             if ranks then
                 local points = 0
@@ -404,6 +413,10 @@ local function manualChoice(classID, key)
         if models and models.variants[id] then
             return kind, id, models.variants[id]
         end
+        local spec = Specs.get(id, classID)
+        if spec then
+            return kind, id, nil, spec
+        end
     elseif kind == "generic" and classPrimary[classID] and roleWeights[id] then
         return kind, id
     end
@@ -417,6 +430,9 @@ function Upgrade.manualProfiles(member)
     table.sort(rows, function(a, b)
         return a.id < b.id
     end)
+    for _, spec in ipairs(Specs.list[member.classID] or {}) do
+        rows[#rows + 1] = { key = "model:" .. spec.id, id = spec.id, kind = "model" }
+    end
     if classPrimary[member.classID] then
         for _, id in ipairs({ "TANK", "HEALER", "physical", "caster" }) do
             rows[#rows + 1] = { key = "generic:" .. id, id = id, kind = "generic" }
@@ -466,6 +482,16 @@ function Upgrade.resolveBuild(member, profile, mode)
         end
     end
     local model = variant and models.variants[variant]
+    -- The other specializations: the tree with most committed ranks, when it
+    -- plays the role asked for, declared or observed.
+    local spec = not model
+            and committed
+            and profile.talents
+            and Specs.infer(member.classID, talents, simulation or combat.role)
+        or nil
+    if spec then
+        variant, source = spec.id, simulation and "simulation" or "inferred"
+    end
     return {
         classID = member.classID,
         specialization = committed and combat.specialization or nil,
@@ -476,11 +502,12 @@ function Upgrade.resolveBuild(member, profile, mode)
         role = declared or committed and combat.role or nil,
         talents = talents,
         simulation = simulation,
-        variant = model and variant or nil,
+        variant = (model or spec) and variant or nil,
         model = model,
+        spec = spec,
         ranks = ranks,
-        source = model and source or (simulation and "simulation" or "fallback"),
-        supported = model ~= nil and not simulation and committed,
+        source = (model or spec) and source or (simulation and "simulation" or "fallback"),
+        supported = (model or spec) ~= nil and not simulation and committed,
     }
 end
 
@@ -601,9 +628,9 @@ local function finishContext(context, classID)
 end
 
 function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
-    local manualKind, manualId, manualModel
+    local manualKind, manualId, manualModel, manualSpec
     if manualKey ~= nil then
-        manualKind, manualId, manualModel = manualChoice(member.classID, manualKey)
+        manualKind, manualId, manualModel, manualSpec = manualChoice(member.classID, manualKey)
         if not manualKind then
             return nil
         end
@@ -632,10 +659,11 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
             talents = {},
             ranks = {},
             model = manualModel,
-            variant = manualModel and manualId or nil,
+            variant = (manualModel or manualSpec) and manualId or nil,
+            spec = manualSpec,
             source = "simulation",
             supported = false,
-            simulation = mode or "physical",
+            simulation = mode or manualSpec and manualSpec.mode or "physical",
         }
     else
         build = Upgrade.resolveBuild(member, profile, mode)
@@ -672,7 +700,7 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
     context.buildObservedAt = build.observedAt
     context.combatObservedAt = combat.observedAt
     context.talentsObserved = not fallback and profile.talents ~= nil and profile.talents.values ~= nil
-    context.modelKind = build.model and "specific" or "generic"
+    context.modelKind = (build.model or build.spec) and "specific" or "generic"
     context.modelSource, context.modelSupported = build.source, build.supported
     context.simulation = build.simulation
     local role = build.role
@@ -700,6 +728,14 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
         return finishContext(context, member.classID)
     end
     primary = not fallback and (primary or combat.primary) or nil
+    local spec = build.spec
+    if spec then
+        -- The talents say more than the role and primary stat of the client:
+        -- a Shaman with Enhancement talents fights in melee whatever stat the
+        -- client names.
+        context.modelId, context.attack = spec.id, spec.attack
+        mode = spec.mode
+    end
     local stat = primaryStats[primary] or classPrimary[member.classID]
     if role == "HEALER" then
         stat = "intellect"
@@ -724,6 +760,9 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
         weights[key] = value
     end
     for key, value in pairs(classWeights[scale] and classWeights[scale][member.classID] or {}) do
+        weights[key] = value
+    end
+    for key, value in pairs(spec and spec.weights or {}) do
         weights[key] = value
     end
     if not weights[stat] then
@@ -759,9 +798,8 @@ function Upgrade.context(member, profile, primary, dualWield, mode, manualKey)
     context.inferred = fallback
         or invalidTalent
         or (build.source == "fallback" and registry[member.classID] ~= nil)
-        or role == nil
         or profile.talents == nil
-        or primaryStats[primary] == nil
+        or (not spec and (role == nil or primaryStats[primary] == nil))
     return finishContext(context, member.classID)
 end
 
@@ -1560,7 +1598,7 @@ function Upgrade.comparisonResult(
         result.scoreBreakdown =
             { item = result.itemDelta, set = result.setDelta, effect = result.effectDelta }
     end
-    result.modelId = capacity and "bagCapacity" or context.scale or "genericUnspecified"
+    result.modelId = capacity and "bagCapacity" or context.modelId or context.scale or "genericUnspecified"
     result.modelVersion = Upgrade.version
     result.modelKind = capacity and "notApplicable" or context.modelKind or "generic"
     result.modelConfidence = capacity and "notApplicable"

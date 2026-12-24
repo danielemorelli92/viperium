@@ -465,24 +465,26 @@ test("U17 Arcane Mind changes Intellect advice without converting mana or spell 
         local rows = addon.UpgradeSuggestions.inventory(service, nil, core.platform:time()).rows
         equal(addon.UpgradeSuggestions.merge(rows)[1].id, first)
     end
-    -- Engine 6 caster Intellect weight 0.4: 100 × 0.4 × (1 + ratio) against 43 spell power.
+    -- Two ranks are no build yet: the caster Intellect weight 0.4, 100 × 0.4 ×
+    -- (1 + ratio) against 43 spell power. Five make an Arcane Mage (0.55).
     verify(0.04, 41.6, 1208)
     node.activeRank = 5
     core.profiles:markProfileDirty("talents")
     assert(not Upgrade.isRecommendation(assert(service:compare(1207))))
     world:step(1)
-    verify(0.1, 44, 1207)
+    verify(0.1, 60.5, 1207)
+    equal(assert(service:compare(1207)).modelId, "mageArcane")
     equal(assert(service:compare(1207, nil, "caster")).arcaneMindIntellectRatio, nil)
     build = "71309"
     service:dirty(true)
-    verify(nil, 40, 1208)
+    verify(nil, 55, 1207)
     -- A later build of the verified 1.60.1 client keeps the talent; another client does not.
     build = "71619"
     service:dirty(true)
-    verify(0.1, 44, 1207)
+    verify(0.1, 60.5, 1207)
     version = "1.60.2"
     service:dirty(true)
-    verify(nil, 40, 1208)
+    verify(nil, 55, 1207)
 end)
 
 test("U19 Spiritual Guidance values item Spirit differently for healing and damage", function()
@@ -4087,7 +4089,9 @@ test("U21 Mental Dexterity weights Intellect as attack power in the local physic
     build, primary = "71346", 4
     core.profiles:markProfileDirty("talents")
     world:step(1)
-    equal(assert(service:compare(882)).mentalDexterityRatio, nil)
+    -- The talent is of the Enhancement tree: three ranks say more than the
+    -- primary stat the client names.
+    equal(assert(service:compare(882)).mentalDexterityRatio, 1)
 end)
 
 test("U21 Ancestral Knowledge increases only local Shaman caster or healer item Intellect", function()
@@ -4096,17 +4100,20 @@ test("U21 Ancestral Knowledge increases only local Shaman caster or healer item 
     player.classID, player.level = 7, 60
     player.combatRole, player.talentGroup = "HEALER", 1
     local node = { ID = 104756, activeRank = 4, activeEntry = { entryID = 129416 } }
-    player.talentConfigs = { { nodeIDs = { 104756 }, nodes = { [104756] = node } } }
+    -- Fixture node of the Elemental tree, untrained until the damage build.
+    local elemental = { ID = 900001, activeRank = 0, activeEntry = { entryID = 900002 } }
+    player.talentConfigs =
+        { { nodeIDs = { 104756, 900001 }, nodes = { [104756] = node, [900001] = elemental } } }
     local core = world:connect(player)
     local api, build, role, primary = core.platform.api, "71346", "HEALER", 4
     api.GetBuildInfo = function()
         return "1.60.1", build
     end
     api.C_Traits.GetEntryInfo = function(_, id)
-        return id == 129416 and { definitionID = 134217 } or nil
+        return id == 129416 and { definitionID = 134217 } or id == 900002 and { definitionID = 900003 } or nil
     end
     api.C_Traits.GetDefinitionInfo = function(id)
-        return id == 134217 and { spellID = 17485 } or nil
+        return id == 134217 and { spellID = 17485 } or id == 900003 and { spellID = 16035 } or nil
     end
     api.C_SpecializationInfo.GetSpecializationInfo = function()
         return 1, "Shaman caster fixture", nil, nil, role, primary
@@ -4148,6 +4155,14 @@ test("U21 Ancestral Knowledge increases only local Shaman caster or healer item 
     build, role = "71346", "DAMAGER"
     core.profiles:markProfileDirty("talents")
     world:step(1)
+    -- The talent is of the Enhancement tree: alone it makes a melee build,
+    -- even when the client names Intellect.
+    equal(assert(service:compare(886)).modelId, "shamanEnhancement")
+    verify(nil, 200 * 0.8 + 0.65)
+    elemental.activeRank = 6
+    core.profiles:markProfileDirty("talents")
+    world:step(1)
+    equal(assert(service:compare(886)).modelId, "shamanElemental")
     verify(0.10, 200 * 0.4 * 1.1)
     -- A build chosen by hand (3.1.0) keeps the character's committed ranks
     -- for the scale it values; the observed primary stat still gates them.
@@ -4240,7 +4255,7 @@ test("U22 Living Spirit scales observed item Spirit only for the local Druid hea
     local items = {
         [888] = entry(888, 50, { SPIRIT = 10 }, { subclass = 2 }),
         [889] = entry(889, 50, { SPIRIT = 50 }, { subclass = 2 }),
-        [890] = entry(890, 50, { SPIRIT = 10, HEALING_DONE = 15 }, { subclass = 2 }),
+        [890] = entry(890, 50, { SPIRIT = 10, HEALING_DONE = 43 }, { subclass = 2 }),
     }
     itemAPI(core, items)
     local profile, at = core.profiles:localProfile(player.guid), core.platform:serverTime()
@@ -4257,21 +4272,21 @@ test("U22 Living Spirit scales observed item Spirit only for the local Druid hea
             equal(addon.UpgradeSuggestions.merge(rows)[1].id, first)
         end
     end
-    -- Engine 5 healer Spirit weighs 0.35 healing: +40 Spirit is 14 before the
-    -- talent, so only the higher rank lifts it above the +15 healing item.
-    verify(0.05, 14.7, 890)
+    -- Restoration Druid Spirit weighs one healing (engine 9): +40 Spirit is 40
+    -- before the talent, so only the higher rank lifts it above +43 healing.
+    verify(0.05, 42, 890)
     node.activeRank = 3
     core.profiles:markProfileDirty("talents")
     local pending, issue = service:compare(889)
     equal(pending, nil)
     equal(issue, "upgradeNotComparable")
     world:step(1)
-    verify(0.15, 16.1, 889)
-    assert(math.abs(assert(service:compare(890)).deltaRaw - 15) < 1e-8)
+    verify(0.15, 46, 889)
+    assert(math.abs(assert(service:compare(890)).deltaRaw - 43) < 1e-8)
     equal(assert(service:compare(889, nil, "HEALER")).livingSpiritRatio, nil)
     build = "71309"
     service:dirty(true)
-    verify(nil, 14, 890)
+    verify(nil, 40, 890)
     build, role = "71346", "DAMAGER"
     core.profiles:markProfileDirty("talents")
     world:step(1)
@@ -4765,127 +4780,126 @@ local function protectionEvidence(_, renderShield)
     equal(inferred.item.eligibility.state, "inferred")
 end
 test("U14 Protection evidence: shield units and scenario tradeoffs remain generic", protectionEvidence)
-test(
-    "U14 Forever 71346: public Warrior talent IDs survive the reader without assuming a scoring model",
-    function()
-        -- TraitNode → TraitNodeEntry → TraitDefinition → SpellID, from the pinned 71346 DB2 tables.
-        local tuples = {
-            { 110524, 137214, 141974, 1289682, 2 }, -- Arms: Bloodthrill
-            { 105944, 130674, 135475, 1290261, 5 }, -- Arms: Weaponmaster
-            { 105953, 130683, 135484, 1323963, 3 }, -- Fury: Furious Precision
-            { 113636, 141298, 145966, 1329555, 1 }, -- Fury: Reckless Swings
-            { 105961, 130691, 135492, 29787, 3 }, -- Protection: Focused Rage
-            { 105971, 130701, 135502, 1310316, 2 }, -- Protection: Master of Defense
-        }
-        local world = World.new()
-        local player = world:player("WarriorTalentRows", 1)
-        player.classID, player.level = 1, 60
-        player.combatRole, player.talentGroup = "DAMAGER", 1
-        local config = { nodeIDs = {}, nodes = {} }
-        for _, tuple in ipairs(tuples) do
-            local nodeID, entryID = tuple[1], tuple[2]
-            config.nodeIDs[#config.nodeIDs + 1] = nodeID
-            config.nodes[nodeID] = { ID = nodeID, activeRank = 0, activeEntry = { entryID = entryID } }
-        end
-        player.talentConfigs = { config }
-        local core = world:connect(player)
-        local platform, reader = core.platform, addon.ProfileReader
-        local api, currentBuild = platform.api, "71346"
-        api.GetBuildInfo = function()
-            return "1.60.1", currentBuild, "fixture", 16001
-        end
-        api.C_Traits.GetConfigInfo = function()
-            return { treeIDs = { 1117 } }
-        end
-        api.C_Traits.GetTreeNodes = function(treeID)
-            equal(treeID, 1117)
-            return config.nodeIDs
-        end
-        local entryIndex, spellIndex = {}, {}
-        for _, tuple in ipairs(tuples) do
-            entryIndex[tuple[2]], spellIndex[tuple[3]] = tuple[3], tuple[4]
-        end
-        api.C_Traits.GetEntryInfo = function(_, entryID)
-            return entryIndex[entryID] and { definitionID = entryIndex[entryID] }
-        end
-        api.C_Traits.GetDefinitionInfo = function(definitionID)
-            return spellIndex[definitionID] and { spellID = spellIndex[definitionID] }
-        end
-
-        local at = platform:serverTime()
-        local member = { classID = 1, level = 60 }
-        local function scoring(talents, status)
-            return Upgrade.context(member, {
-                combat = { role = player.combatRole, primary = 1 },
-                talents = talents,
-                buildStatus = status,
-            }, 1)
-        end
-        local function checkPair(i)
-            player.combatRole = i == 5 and "TANK" or "DAMAGER"
-            for _, row in pairs(config.nodes) do
-                row.activeRank = 0
-            end
-            for k = i, i + 1 do
-                local t = tuples[k]
-                config.nodes[t[1]].activeRank = t[5]
-            end
-            local talents, combat, status = reader.build(platform, at)
-            equal(status, "committed")
-            local seen = {}
-            for _, row in ipairs(talents.values) do
-                seen[row.nodeID] = row
-            end
-            equal(#talents.values, 2)
-            for k = i, i + 1 do
-                local t = tuples[k]
-                local actual = assert(seen[t[1]])
-                equal(actual.entryID, t[2])
-                equal(actual.spellID, t[4])
-                equal(actual.rank, t[5])
-                equal(actual.definitionID, nil) -- not present in the production snapshot
-            end
-            local resolved =
-                Upgrade.resolveBuild(member, { combat = combat, talents = talents, buildStatus = status })
-            equal(resolved.source, "fallback")
-            equal(resolved.supported, false)
-            local context = scoring(talents, status)
-            equal(context.modelKind, "generic")
-            equal(#context.talents, 0) -- public identity alone does not grant a numerical modifier
-            return talents
-        end
-        equal(platform:build().build, "71346")
-        checkPair(1)
-        checkPair(5)
-        local fury = checkPair(3)
-        local remote = scoring(fury, "unverified-remote")
-        equal(remote.talentsObserved, false)
-        equal(#remote.buildIdentity.talents, 0)
-        config.staged = true
-        local noSnapshot, status = reader.talents(platform, at)
-        equal(noSnapshot, nil)
-        equal(status, "staged")
-        config.staged = false
-        config.nodes[113636].activeRank = 0
-        local reset = assert(reader.talents(platform, at))
-        equal(#reset.values, 1)
-        equal(reset.values[1].nodeID, 105953)
-
-        -- The generic reader forwards unknown/inconsistent facts rather than applying a class registry.
-        config.nodes[113636].activeRank = 2
-        config.nodes[113636].activeEntry.entryID = 130683
-        local crossed = assert(reader.talents(platform, at))
-        equal(crossed.values[2].entryID, 130683)
-        equal(crossed.values[2].spellID, 1323963)
-        equal(crossed.values[2].rank, 2)
-        equal(#scoring(crossed, "committed").talents, 0)
-        currentBuild = "71309"
-        equal(platform:build().build, "71309")
-        local older = assert(reader.talents(platform, at))
-        equal(#older.values, 2) -- reading works; this does not establish a version-bound Warrior model
-        equal(scoring(older, "committed").modelSupported, false)
+test("U14 Forever 71346: public Warrior talent IDs survive the reader and name the specialization", function()
+    -- TraitNode → TraitNodeEntry → TraitDefinition → SpellID, from the pinned 71346 DB2 tables.
+    local tuples = {
+        { 110524, 137214, 141974, 1289682, 2 }, -- Arms: Bloodthrill
+        { 105944, 130674, 135475, 1290261, 5 }, -- Arms: Weaponmaster
+        { 105953, 130683, 135484, 1323963, 3 }, -- Fury: Furious Precision
+        { 113636, 141298, 145966, 1329555, 1 }, -- Fury: Reckless Swings
+        { 105961, 130691, 135492, 29787, 3 }, -- Protection: Focused Rage
+        { 105971, 130701, 135502, 1310316, 2 }, -- Protection: Master of Defense
+    }
+    local world = World.new()
+    local player = world:player("WarriorTalentRows", 1)
+    player.classID, player.level = 1, 60
+    player.combatRole, player.talentGroup = "DAMAGER", 1
+    local config = { nodeIDs = {}, nodes = {} }
+    for _, tuple in ipairs(tuples) do
+        local nodeID, entryID = tuple[1], tuple[2]
+        config.nodeIDs[#config.nodeIDs + 1] = nodeID
+        config.nodes[nodeID] = { ID = nodeID, activeRank = 0, activeEntry = { entryID = entryID } }
     end
-)
+    player.talentConfigs = { config }
+    local core = world:connect(player)
+    local platform, reader = core.platform, addon.ProfileReader
+    local api, currentBuild = platform.api, "71346"
+    api.GetBuildInfo = function()
+        return "1.60.1", currentBuild, "fixture", 16001
+    end
+    api.C_Traits.GetConfigInfo = function()
+        return { treeIDs = { 1117 } }
+    end
+    api.C_Traits.GetTreeNodes = function(treeID)
+        equal(treeID, 1117)
+        return config.nodeIDs
+    end
+    local entryIndex, spellIndex = {}, {}
+    for _, tuple in ipairs(tuples) do
+        entryIndex[tuple[2]], spellIndex[tuple[3]] = tuple[3], tuple[4]
+    end
+    api.C_Traits.GetEntryInfo = function(_, entryID)
+        return entryIndex[entryID] and { definitionID = entryIndex[entryID] }
+    end
+    api.C_Traits.GetDefinitionInfo = function(definitionID)
+        return spellIndex[definitionID] and { spellID = spellIndex[definitionID] }
+    end
+
+    local at = platform:serverTime()
+    local member = { classID = 1, level = 60 }
+    local function scoring(talents, status)
+        return Upgrade.context(member, {
+            combat = { role = player.combatRole, primary = 1 },
+            talents = talents,
+            buildStatus = status,
+        }, 1)
+    end
+    local builds = { [1] = "warriorArms", [3] = "warriorFury", [5] = "warriorProtection" }
+    local function checkPair(i)
+        player.combatRole = i == 5 and "TANK" or "DAMAGER"
+        for _, row in pairs(config.nodes) do
+            row.activeRank = 0
+        end
+        for k = i, i + 1 do
+            local t = tuples[k]
+            config.nodes[t[1]].activeRank = t[5]
+        end
+        local talents, combat, status = reader.build(platform, at)
+        equal(status, "committed")
+        local seen = {}
+        for _, row in ipairs(talents.values) do
+            seen[row.nodeID] = row
+        end
+        equal(#talents.values, 2)
+        for k = i, i + 1 do
+            local t = tuples[k]
+            local actual = assert(seen[t[1]])
+            equal(actual.entryID, t[2])
+            equal(actual.spellID, t[4])
+            equal(actual.rank, t[5])
+            equal(actual.definitionID, nil) -- not present in the production snapshot
+        end
+        local resolved =
+            Upgrade.resolveBuild(member, { combat = combat, talents = talents, buildStatus = status })
+        equal(resolved.source, "inferred")
+        equal(resolved.supported, true)
+        local context = scoring(talents, status)
+        equal(context.modelKind, "specific")
+        equal(context.modelId, builds[i])
+        equal(#context.talents, 0) -- public identity alone does not grant a numerical modifier
+        return talents
+    end
+    equal(platform:build().build, "71346")
+    checkPair(1)
+    checkPair(5)
+    local fury = checkPair(3)
+    local remote = scoring(fury, "unverified-remote")
+    equal(remote.talentsObserved, false)
+    equal(#remote.buildIdentity.talents, 0)
+    config.staged = true
+    local noSnapshot, status = reader.talents(platform, at)
+    equal(noSnapshot, nil)
+    equal(status, "staged")
+    config.staged = false
+    config.nodes[113636].activeRank = 0
+    local reset = assert(reader.talents(platform, at))
+    equal(#reset.values, 1)
+    equal(reset.values[1].nodeID, 105953)
+
+    -- The generic reader forwards unknown/inconsistent facts rather than applying a class registry.
+    config.nodes[113636].activeRank = 2
+    config.nodes[113636].activeEntry.entryID = 130683
+    local crossed = assert(reader.talents(platform, at))
+    equal(crossed.values[2].entryID, 130683)
+    equal(crossed.values[2].spellID, 1323963)
+    equal(crossed.values[2].rank, 2)
+    equal(#scoring(crossed, "committed").talents, 0)
+    currentBuild = "71309"
+    equal(platform:build().build, "71309")
+    local older = assert(reader.talents(platform, at))
+    equal(#older.values, 2)
+    equal(scoring(older, "committed").modelId, "warriorFury")
+end)
 
 test("U15 Forever 71346: applied Mutilate observed separately from weapon eligibility", function()
     local world = World.new()
@@ -5005,7 +5019,7 @@ end
 
 test("U15 Mutilate warning stays separate from item score and eligibility", mutilateComparison)
 
-test("U16 Forever 71346: applied Hunter talents do not silently select a damage model", function()
+test("U16 Forever 71346: a single Hunter talent does not select a model, a trained tree does", function()
     local world = World.new()
     local player = world:player("HunterTalentEvidence", 1)
     player.classID, player.level = 3, 60
@@ -5054,7 +5068,8 @@ test("U16 Forever 71346: applied Hunter talents do not silently select a damage 
             talents = talents,
             buildStatus = status,
         }, 2, true)
-        equal(context.modelKind, "generic")
+        equal(context.modelKind, rank >= 3 and "specific" or "generic")
+        equal(context.modelId, rank >= 3 and "hunterMarksman" or nil)
         equal(#context.talents, 0)
         config.staged = true
         local staged, stagedStatus = reader.talents(platform, at)
