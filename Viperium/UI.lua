@@ -16,7 +16,7 @@ local navigation = {
         label = "navigationGuild",
         icon = "members",
         guild = true,
-        pages = { "members", "announcements" },
+        pages = { "members", "announcements", "discord" },
     },
     {
         key = "progression",
@@ -95,6 +95,7 @@ local pageViews = {
     notifications = addon.InboxView,
     notificationSettings = addon.InboxView,
     announcements = addon.AnnouncementsView,
+    discord = addon.DiscordView,
     publicCopies = addon.PublicRelayView,
     options = addon.ReleaseView,
     administration = addon.AdminView,

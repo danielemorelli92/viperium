@@ -171,6 +171,7 @@ core.roster = {members = {[core.character] = {classID = 1, raceID = 8}}}
 core.groups = {level = function() return level end}
 core.tick, core.private, ui.releaseNotices = noop, {tick = noop, leveled = noop}, noop
 core.activities = service
+addon.DesktopData = { suspended = function() end }
 addon.Platform = {new = function() return platform end}
 addon.Core = {new = function() return core end}
 addon.UI.new = function() return ui end

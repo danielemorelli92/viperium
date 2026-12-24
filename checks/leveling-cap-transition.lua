@@ -131,6 +131,7 @@ core.profiles = {markProfileDirty = noop, announceChange = noop}
 core.private, core.rosterChanged, core.tick = { dirty = noop, tick = noop, leveled = noop }, noop, noop
 ui.releaseNotices = noop
 core.platform.plain = function(_, value) return value end
+addon.DesktopData = {suspended = noop}
 addon.Platform = {new = function() return core.platform end}
 addon.Core = {new = function() return core end}
 addon.UI.new = function() return ui end

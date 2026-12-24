@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.4.1
+## Version: 3.5.0
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -88,7 +88,8 @@
 ## X-Viperium-Texture: Interface\AddOns\Viperium\ProfLeather.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\ProfMining.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\ProfTailoring.tga
-## SavedVariables: ViperiumDB, ViperiumDebugLog, ViperiumTestReport
+## OptionalDeps: Viperium_Dati
+## SavedVariables: ViperiumDB, ViperiumExport, ViperiumDebugLog, ViperiumTestReport
 ## X-Viperium-Mode: debug
 ## X-Viperium-Project: Viperium
 
@@ -168,6 +169,8 @@ RecordWire.lua
 CalendarWire.lua
 RecordTransport.lua
 Announcements.lua
+DesktopData.lua
+Discord.lua
 Calendar.lua
 GameNames.lua
 NameCatalog.lua
@@ -276,6 +279,8 @@ HomeSettings.lua
 Dashboard.lua
 InboxView.lua
 AnnouncementsView.lua
+DiscordView.lua
+SuspendedView.lua
 PublicRelayView.lua
 DebugRole.lua
 ReleaseView.lua

@@ -98,6 +98,11 @@ local routes = {
             return core.announcements.transport
         end,
     },
+    [addon.Discord.prefix] = {
+        service = function(core)
+            return core.discord.transport
+        end,
+    },
 }
 if addon.LiveCheckNetwork then
     routes[addon.LiveCheckNetwork.prefix] = {

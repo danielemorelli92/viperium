@@ -83,6 +83,7 @@ local pageOrder = {
     "overview",
     "members",
     "announcements",
+    "discord",
     "activities",
     "crafting",
     "upgrades",

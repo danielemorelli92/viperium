@@ -47,6 +47,7 @@ function Store.open(saved)
         end
         for _, name in ipairs({
             "announcements",
+            "discord",
             "signals",
             "finalizations",
             "privateFinalizations",
@@ -265,6 +266,9 @@ function Store.retire(db, guid, currentGuildKey, region)
                 if row.owner == guid then
                     guild.announcements[id] = nil
                 end
+            end
+            if type(guild.discord) == "table" and type(guild.discord.names) == "table" then
+                guild.discord.names[guid] = nil
             end
             if type(guild.privateFinalizations) == "table" then
                 guild.privateFinalizations[guid] = nil

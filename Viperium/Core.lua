@@ -17,6 +17,7 @@ local featureOrder = {
     "gearOffers",
     "profiles",
     "announcements",
+    "discord",
     "publicRelay",
 }
 if addon.LiveCheckNetwork then
@@ -61,6 +62,7 @@ function Core.new(platform, saved)
     self.prices = addon.AuctionPrices.new(self)
     self.competitions = addon.Competitions.new(self)
     self.announcements = addon.Announcements.new(self)
+    self.discord = addon.Discord.new(self)
     self.publicRelay = addon.PublicRelay.new(self)
     if addon.LiveCheckNetwork then
         self.liveCheckNetwork = addon.LiveCheckNetwork.new(self)
@@ -198,6 +200,7 @@ function Core:clearSession(lost)
     self.finalizationBackfill, self.nextBackfill = nil, nil
     self.noticeSession = nil
     self.announcements:reset()
+    self.discord:reset()
     self.gearOffers:reset()
     self.publicRelay:reset()
     self.upgrades = addon.Upgrades.new(self)
@@ -318,6 +321,7 @@ function Core:refresh(now)
         self.groups:start(now)
         self.competitions:start(now)
         self.announcements:start()
+        self.discord:start()
         self.gearOffers:start()
         self.publicRelay:start()
         self.sync:observeRoster(roster.members, now)

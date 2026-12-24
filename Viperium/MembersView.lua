@@ -690,6 +690,9 @@ function MembersView:memberChips(member, signal)
             #signal.shared == 1 and L.membersOneQuest or L.membersQuestCount:format(#signal.shared),
         }
     end
+    if #chips < 2 and self.core.discord:inVoice(member.guid) then
+        chips[#chips + 1] = { "grey", L.discordInVoice }
+    end
     if #chips < 2 then
         local craft = self:craftChip(member)
         if craft then

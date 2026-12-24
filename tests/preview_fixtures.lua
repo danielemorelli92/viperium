@@ -648,6 +648,7 @@ Fixtures.pageViewNames = {
     overview = "Dashboard",
     members = "MembersView",
     announcements = "AnnouncementsView",
+    discord = "DiscordView",
     upgrades = "UpgradeView",
     rewardAccess = "RewardAccessView",
     rewardExperience = "RewardExperienceView",
@@ -836,6 +837,7 @@ function Fixtures.views(ui, client)
     )
     page("gilda-membri-profilo-ricette", "members", { "Caterina Orsini", "?Profilo ›", "Ricette" })
     page("gilda-annunci", "announcements")
+    page("gilda-discord", "discord")
     page("progressione-equipaggiamento", "upgrades", nil, upgradesReady)
     page("progressione-equipaggiamento-offerte", "upgrades", { "In gilda" }, upgradesReady)
     page("progressione-equipaggiamento-slot", "upgrades", { "Per slot" }, upgradesReady)
@@ -2152,6 +2154,53 @@ function Fixtures.views(ui, client)
         end,
     }
     return list
+end
+
+-- What the desktop app read from Discord, with two members who declared
+-- their name and the answers to the first event.
+local prepareDesktop = Fixtures.prepare
+function Fixtures.prepare(world, player, env, addon)
+    local context = prepareDesktop(world, player, env, addon)
+    local at = env.GetServerTime()
+    env.ViperiumDesktop = {
+        format = 1,
+        discord = {
+            at = at,
+            server = "Gilda",
+            online = 9,
+            voice = {
+                { name = "Taverna", members = { "Muzio", "Cate", "Il Pescatore di Booty Bay" } },
+                { name = "Spedizioni", members = { "Tullio99", "Zoé" } },
+            },
+            others = { "Aldo", "Brina", "Oreste", "Vera" },
+        },
+    }
+    return context
+end
+local populateDesktop = Fixtures.populate
+function Fixtures.populate(context, core, tick)
+    populateDesktop(context, core, tick)
+    local at = core.platform:serverTime()
+    local shared = core.discord:data(true)
+    local others = {}
+    for guid in pairs(core.roster.members) do
+        if guid ~= core.character then
+            others[#others + 1] = guid
+        end
+    end
+    table.sort(others)
+    shared.names[core.character] = { name = "Muzio", at = at }
+    shared.names[others[1]] = { name = "Cate", at = at }
+    for _, row in ipairs(core.calendar:list(at, at + 30 * 86400)) do
+        shared.answers[row.key] = {
+            at = at,
+            rows = {
+                { name = "Muzio", state = "C" },
+                { name = "Cate", state = "U" },
+                { name = "Vera", state = "N" },
+            },
+        }
+    end
 end
 
 return Fixtures

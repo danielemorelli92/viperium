@@ -65,6 +65,13 @@ local function initialize(loadedName)
         return
     end
     frame:UnregisterEvent("ADDON_LOADED")
+    -- A version the owner suspended stays off and keeps the saved data as is.
+    local suspended = addon.DesktopData.suspended(_G.ViperiumDesktop, addon.version)
+    if suspended then
+        addon.releaseBlocked = true
+        addon.SuspendedView.new(suspended)
+        return
+    end
     core = addon.Core.new(platform, _G.ViperiumDB)
     addon.startBgAutoDiagnostic(core)
     if core.db then
@@ -294,6 +301,8 @@ local handlers = {
             private:observeProgression(record, "spells", at)
         end
         addon.NoticeSession.checkpoint(core, platform:serverTime(), true)
+        -- For the desktop companion; an unknown guild keeps the last calendar.
+        _G.ViperiumExport = addon.DesktopData.export(core) or _G.ViperiumExport
     end,
     TIME_PLAYED_MSG = function(_, total, level)
         private:played(platform:plain(total), platform:plain(level))

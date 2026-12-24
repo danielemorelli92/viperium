@@ -1448,9 +1448,11 @@ function View:refreshDetail(record, at)
     if event.description ~= "" then
         notes[#notes + 1] = display(event.description)
     end
+    self:discordNotes(record, notes)
     self.detailText:ClearAllPoints()
     self.detailText:SetPoint("TOPLEFT", 0, -34 - #facts * 26 - 6)
-    self.detailText:SetPoint("RIGHT", 0, 0)
+    -- A low window cuts the last notes instead of writing over its edge.
+    self.detailText:SetPoint("BOTTOMRIGHT")
     self.detailText:SetText(table.concat(notes, "\n"))
     -- Signup panel.
     Theme.setText(self.seats, ("%d/%d"):format(seated, event.capacity))
@@ -1522,6 +1524,26 @@ function View:refreshDetail(record, at)
     local bar = upper.ScrollBar
     if type(bar) == "table" and type(bar.SetShown) == "function" then
         bar:SetShown(room > 0 and room < 176)
+    end
+end
+
+--- Who answered on Discord. The answers count only once confirmed in game.
+function View:discordNotes(record, notes)
+    local event, names, own = record.current, {}, nil
+    self.core.discord:touch()
+    for _, row in ipairs(self.core.discord:answers(event.owner .. ":" .. event.id)) do
+        local member = row.member
+        names[#names + 1] =
+            L.discordAnswer:format(display(member and member.target or row.name), L.calendarStates[row.state])
+        if member and member.guid == self.core.character then
+            own = row.state
+        end
+    end
+    if #names > 0 then
+        notes[#notes + 1] = L.discordAnswers:format(table.concat(names, ", "))
+    end
+    if own and not record.responses[self.core.character] and not event.cancelled then
+        table.insert(notes, 1, L.discordConfirm:format(L.calendarStates[own]))
     end
 end
 
