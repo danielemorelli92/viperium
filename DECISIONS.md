@@ -987,3 +987,16 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Skinning**: if the creature of the rank is too strong, the strongest one within reach that still gives points. Light and Thick Leather have easier creatures added (Dire Mottled Boar, Fleeting Plainstrider, Starving Blisterpaw); two handoff fixtures changed their expectations for this.
 - Guidami still follows only Leatherworking.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## The addon works out the step, the guides check it (owner, 2026-12-24)
+
+- Owner: "online guides should be a check more than a source; the cheapest step should be worked out by the addon from the context", and Guidami must follow every member, not only the owner's Leatherworking. Supersedes "a tie keeps the guide's recipe", "a guide recipe with a missing price stays" and "Guidami still follows only Leatherworking" above.
+- **Without a reading of this rank** the learned recipes come from the profile, with the ranks of the client first, then the documented ones, and for a reading at most five ranks old its colour. A recipe whose ranks nobody knows is left out.
+- **A guide recipe without a price** gives way to what can be compared, unless only green recipes can. The page counts the recipes left out.
+- **The 10% margin** of a recipe to learn now holds for the guide's own recipe too.
+- **Fallback**: the guide's recipe stays when nothing can be compared, and the page declares it. In the tests the guides are a control: every recipe of the five routes must still give points by the data of the calculation.
+- **What the guides still decide**: how many crafts the band of a guide recipe takes when that recipe is also the choice; which leather later steps need, for conversions; the disenchanting steps of Enchanting, unless a recipe costs nothing; which fish to catch for Cooking. Trainers, zones and creatures stay documented facts.
+- **Guidami**: `View:pathState` builds the step from what the page just worked out, `View.guided` is the followed profession. "‹ Professioni" no longer stops it. Leatherworking keeps its own plan with bank and mail reads.
+- **Ranks**: the gates come from docs/FOREVER-PROFESSIONS.md, the trainers from the same tables. Annora teaches the last Enchanting rank inside Uldaman.
+- `Fixtures.sweep` in the preview lint walks the twelve professions, and Cooking with Fishing, through their ranks and caps at levels 5, 30 and 60: no error and no step without words or a destination. Horde only, as the guides of the addon.
+- Simulated tests only: **NOT RUN** on Forever.

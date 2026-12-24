@@ -1569,7 +1569,8 @@ assert(core.private:farmMissing() == "" and view.tabs[1]:IsShown())
 view.tabs[1]:Click()
 farm = assert(view.farmingPanel)
 local readsBefore = artReads
-farm.toggle:Click()
+-- The list of professions does not stop Guidami.
+assert(view.farmingEnabled and farm.toggle.text == "Smetti di guidarmi")
 assert(farm.action.label.text:find("Raccogli 105 × Ruined Leather Scraps · Valle delle Sfide, Durotar", 1, true))
 assert(farm.action.label.text:find("Mottled Boar", 1, true)
     and farm.action.label.text:find("Alternativa: Mulgore · Plainstrider", 1, true))
@@ -1658,7 +1659,9 @@ tick()
 view.tabs[1]:Click()
 assert(not farm.routeRows[1].label.text:find("30–40", 1, true))
 assert(farm.action:IsShown() and farm.action.label.text == "Crea 14 × Light Armor Kit (stima)")
-farm.toggle:Click()
+if not view.farmingEnabled then
+    farm.toggle:Click()
+end
 assert(farm.action.label.text == "Crea 14 × Light Armor Kit (stima)" and farm.action.itemID == 2304)
 
 inventory().bags = {complete = false}
@@ -1869,7 +1872,7 @@ assert(projected.label.text:find("10 da conversione", 1, true))
 assert(unknown.label.text == "285–290 · Runic Leather Headband\nQuantità non nota")
 assert(farm.action:IsShown() and not farm.mapButtons[1]:IsShown())
 
-farm.toggle:Click()
+if not view.farmingEnabled then farm.toggle:Click() end
 local actionBefore = farm.action.label.text
 assert(actionBefore == "Crea 5 × Wicked Leather Headband")
 local artBefore = artReads

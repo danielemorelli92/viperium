@@ -330,6 +330,13 @@ for _, size in ipairs(sizes) do
     end
 end
 
+-- Every profession at every rank has a step, on the page and in Guidami.
+if args.lint then
+    for _, finding in ipairs(fixtures.sweep(ui)) do
+        findings[#findings + 1] = finding
+    end
+end
+
 -- Report ------------------------------------------------------------------------
 
 local unique, seen = {}, {}

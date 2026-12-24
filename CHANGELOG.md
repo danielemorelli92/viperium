@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Guidami follows every profession, no longer only Leatherworking: crafting, gathering, First Aid, Cooking and Fishing. The window says what to do now (take from the bank, gather, buy, learn, craft), where, with the materials you hold and the step after. It keeps following its profession while you look at another one.
+- Progressione › Professioni, Home and Guidami, every profession: the addon works out the cheapest recipe from your rank, recipes, materials, prices and income. The recipe of the online guides is now one candidate like the others and is used only when prices or recipes are missing. The step then says so, and how to fix it.
+- The recipe is worked out also when the profession was last opened at another rank, or on another day. The page says that opening the profession confirms it.
+- The page names the next cheapest recipe instead of the guide's, and how many recipes lack a price.
+- Rank trainers were missing for Alchemy, Engineering, Enchanting, Tailoring, Herbalism and Mining at some ranks: with the profession at its cap nothing said where to go. All nine primary professions now have the three.
+- With Cooking complete, Fishing goes on alone.
+
 ## 3.6.5
 
 - Progressione › Professioni, Home and Guidami, every crafting profession: recipes that only drop are compared too, when the auction house has them. The step says to buy the recipe there and what it costs. The addon looks for them when you open the auction house; a price older than two days does not count.

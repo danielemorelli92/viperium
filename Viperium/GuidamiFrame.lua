@@ -506,7 +506,8 @@ function Guide.layout(card)
     Guide.place(card, width, used)
 end
 
--- Fills the window from the page's plan and step card.
+-- Fills the window from the page's plan and, for the guided Leatherworking
+-- batch, its step card (`action`).
 function Guide.present(card, state, action, progress)
     card.state = state
     local rank, maximum = state.rank, state.maximum
@@ -516,8 +517,8 @@ function Guide.present(card, state, action, progress)
     card.rankFraction = hasRank and rank / maximum or 0
     Theme.setText(card.kind, state.kind or "")
     Theme.setText(card.place, state.place or "")
-    card.icon:SetTexture(action.itemIcon:GetTexture())
-    local title = state.title or action.label:GetText()
+    card.icon:SetTexture(state.icon or action and action.itemIcon:GetTexture())
+    local title = state.title or action and action.label:GetText()
     if state.counted then
         progress = nil
     end

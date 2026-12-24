@@ -600,9 +600,10 @@ test("the guide's recipe steps aside when it is grey or surely dearer", function
     local choice = Choice.compare(prices, skill, capture, guide, none)
     equal(choice.recipe.id, 11)
     equal(choice.guideCost, nil)
-    assert(Choice.line(prices, choice):find("almeno", 1, true))
+    assert(Choice.line(prices, choice):find(addon.L.priceSkipped:format(1), 1, true))
+    -- What can be worked out wins over a guide's recipe without a price.
     guide.materials[1][1] = 1
-    equal(Choice.compare(prices, skill, capture, guide, none).recipe, nil)
+    equal(Choice.compare(prices, skill, capture, guide, none).recipe.id, 11)
     prices.core.profiles = {
         localProfile = function()
             return { recipes = { [165] = { values = { [10] = { name = "Guide" } } } } }
@@ -610,7 +611,7 @@ test("the guide's recipe steps aside when it is grey or surely dearer", function
     }
     choice = Choice.compare(prices, skill, capture, guide, none)
     equal(choice.recipe.id, 11)
-    assert(Choice.line(prices, choice):find("non fa più salire", 1, true))
+    equal(choice.guideDone, true)
 end)
 
 test("materials in the bank are not bought again", function()
@@ -1281,4 +1282,74 @@ test("materials name a zone, and the creature to kill or skin", function()
         local progress = addon.RewardRecipeMaterials.progress(profile, "Horde", 60, 393)
         assert(progress.npc and progress.map, rank)
     end
+end)
+
+-- The online guides are the control of the calculation, not its source.
+
+test("without a reading of this rank the saved recipes and their ranks decide", function()
+    local Choice = addon.ProfessionChoice
+    local prices = fixture()
+    prices:store().items = { [1] = { p = 100, q = 9, t = NOW }, [2] = { p = 300, q = 9, t = NOW } }
+    local function saved(item)
+        return {
+            name = "Saved " .. item,
+            output = {
+                item = 100 + item,
+                minimum = 1,
+                maximum = 1,
+                materials = { { quantity = 1, options = { { id = item } } } },
+            },
+        }
+    end
+    -- Blacksmithing at 60: Copper Mace (55-95) and Copper Axe (60-100) still
+    -- give points, the Coarse Sharpening Stone is grey from 55.
+    local values = { [2737] = saved(1), [2738] = saved(2), [2665] = saved(1) }
+    prices.core.profiles = {
+        localProfile = function()
+            return { recipes = { [164] = { values = values } } }
+        end,
+    }
+    local skill = { id = 164, rank = 60, maximum = 75 }
+    local guide = { id = 2738, name = "Copper Axe", materials = { { 2, 1 } } }
+    local choice = Choice.compare(prices, skill, nil, guide, none, true)
+    equal(choice.recipe.id, 2737)
+    equal(choice.estimated, true)
+    equal(choice.recipe.difficulty, "medium")
+    equal(choice.second.recipe.id, 2738)
+    assert(Choice.line(prices, choice):find(addon.L.priceEstimated, 1, true))
+    -- An old reading of another rank does not stop the calculation either.
+    choice = Choice.compare(prices, skill, { rank = 59, maximum = 75, recipes = {} }, guide, none, true)
+    equal(choice.recipe.id, 2737)
+    -- Without a guide the answer is the same.
+    equal(Choice.compare(prices, skill, nil, nil, none, true).recipe.id, 2737)
+end)
+
+test("the guide's recipe is only a declared fallback", function()
+    local Choice, L = addon.ProfessionChoice, addon.L
+    local prices = fixture()
+    prices:store().items = {}
+    local skill = { id = 164, rank = 60, maximum = 75 }
+    local guide = { id = 2738, name = "Copper Axe", materials = { { 2, 1 } } }
+    local choice = Choice.compare(prices, skill, nil, guide, none, true)
+    equal(choice.recipe, nil)
+    equal(Choice.line(prices, choice), L.priceFallbackRecipes)
+    local capture = { rank = 60, maximum = 75, recipes = { known(2737, "medium", { { 1, 1 } }) } }
+    choice = Choice.compare(prices, skill, capture, guide, none, true)
+    equal(choice.recipe, nil)
+    equal(Choice.line(prices, choice), L.priceFallbackPrices)
+end)
+
+test("every recipe of the guides passes the data of the calculation", function()
+    local Routes, Offers = addon.ProfessionRoutes, addon.RecipeOffers
+    local wrong = {}
+    for _, id in ipairs({ 164, 171, 197, 202, 333 }) do
+        for rank = 1, 299 do
+            local step = Routes.step({ id = id, rank = rank, maximum = 300 }, "Horde")
+            local _, grey = Offers.ranks(step.recipe and step.recipe.id)
+            if grey and rank >= grey then
+                wrong[#wrong + 1] = ("%d %s at %d, grey %d"):format(id, step.recipe.name, rank, grey)
+            end
+        end
+    end
+    equal(table.concat(wrong, "\n"), "")
 end)

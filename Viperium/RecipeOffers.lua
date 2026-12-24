@@ -357,6 +357,52 @@ local function offer(platform, skill, row, learn)
     return recipe.name and recipe or nil
 end
 
+--- A learned recipe at a rank nobody read yet, as a profession reading has
+--- it, nil when it gives no more points or nothing tells its ranks. `saved` is
+--- the profile's copy, `older` its row in a reading of a few ranks ago.
+function Offers.known(platform, skill, spell, saved, older)
+    local seen = describe(platform, spell)
+    local output = type(saved) == "table" and saved.output
+    if not seen and output and output.materials then
+        seen = {
+            item = output.item,
+            outputMinimum = output.minimum,
+            outputMaximum = output.maximum,
+            materials = output.materials,
+            gates = output.requirements and "gated" or "clear",
+            requirementObservation = { listKnown = true, values = {} },
+        }
+    end
+    if not seen or not seen.materials then
+        return nil
+    end
+    -- What the client says of the grey rank comes before the documents.
+    local yellow, grey = Offers.ranks(spell)
+    yellow = addon.RewardRecipeMaterials.orangeEnd(spell) or yellow
+    local native = addon.isInteger(seen.grey, 2, 1000) and seen.grey or older and older.grey
+    if addon.isInteger(native, 2, 1000) then
+        grey = native
+    end
+    local colour
+    if grey then
+        yellow = yellow and yellow < grey and yellow or math.max(1, grey - 30)
+        colour = skill.rank < yellow and "optimal" or skill.rank < (yellow + grey) / 2 and "medium" or "easy"
+        if skill.rank >= grey then
+            return nil
+        end
+    else
+        colour = older and older.difficulty
+    end
+    if not colour then
+        return nil
+    end
+    local recipe = addon.copy(seen)
+    recipe.id, recipe.name = spell, seen.name or type(saved) == "table" and saved.name or nil
+    recipe.difficulty, recipe.yellow, recipe.grey = colour, grey and yellow, grey
+    recipe.skillUpConfirmed = true
+    return recipe.name and recipe or nil
+end
+
 -- What the client says of the pattern items of a profession, kept once read.
 local readings = setmetatable({}, { __mode = "k" })
 

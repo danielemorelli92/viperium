@@ -533,11 +533,13 @@ end
 --- `noResale`, `stations`, to admit recipes that need an anvil or a fire, and
 --- `offers`, recipes still to learn (RecipeOffers.list): the price of learning
 --- is shared by the points it can give. One of them wins only when it saves
---- Prices.trip of the best learned one's cost, unless it is `guide`.
+--- Prices.trip of the best learned one's cost. `guide` only breaks a full tie.
+--- The second result counts the recipes left out for a missing price.
 Prices.trip = 0.1
 function Prices:cheapest(capture, stock, options)
     options = options or {}
     local best, learned, compared, costs, counts = nil, nil, 0, {}, {}
+    local skipped = 0
     local resales, entries = {}, {}
     local makes, stations = options.makes, options.stations
     local rank = capture and capture.rank
@@ -552,7 +554,7 @@ function Prices:cheapest(capture, stock, options)
         return not other
             or Prices.better(entry, other)
             or not Prices.better(other, entry)
-                and (entry.worth < other.worth or (entry.worth == other.worth and entry.recipe.id < other.recipe.id))
+                and (entry.worth < other.worth or entry.worth == other.worth and other.recipe.id ~= options.guide and (entry.recipe.id == options.guide or entry.recipe.id < other.recipe.id))
     end
     local function compare(recipe)
         local materials = craftsPerPoint[recipe.difficulty]
@@ -565,6 +567,7 @@ function Prices:cheapest(capture, stock, options)
         local crafts, reached = Prices.crafts(recipe, rank, points)
         local total, known = self:spend(materials, crafts, count, makes)
         if not known then
+            skipped = skipped + 1
             return
         end
         local worth = self:spend(materials, crafts, nil, makes)
@@ -602,7 +605,6 @@ function Prices:cheapest(capture, stock, options)
     if
         best
         and best.recipe.learn
-        and best.recipe.id ~= options.guide
         and learned
         and best.easy == learned.easy
         and best.cost > math.max(0, learned.cost) * (1 - Prices.trip)
@@ -613,7 +615,7 @@ function Prices:cheapest(capture, stock, options)
         best.compared, best.costs = compared, costs
         best.resales, best.entries = resales, entries
     end
-    return best
+    return best, skipped
 end
 
 -- Texts ---------------------------------------------------------------------

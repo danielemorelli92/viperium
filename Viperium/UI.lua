@@ -595,13 +595,15 @@ function UI:refreshGuidamiWorldMap(professions)
     layer:SetPoint("BOTTOM", container, "BOTTOM", 0, 16)
     layer:SetFrameStrata(map:GetFrameStrata())
     layer:SetFrameLevel(map:GetFrameLevel() + 5)
-    local action = professions.farmingPanel.action
-    layer.icon:SetTexture(action.itemIcon:GetTexture())
+    -- The Leatherworking batch keeps icon and words in its step card.
+    local action = not step.text and professions.farmingPanel.action
+    local icon = step.text and step.icon or action and action.itemIcon:GetTexture()
+    layer.icon:SetTexture(icon)
     Theme.setText(
         layer.title,
         vendor and L.guidamiWorldMapVendor:format(vendor.x * 100, vendor.y * 100) or L.guidamiWorldMapZone
     )
-    Theme.setText(layer.detail, action.label:GetText())
+    Theme.setText(layer.detail, step.text or action.label:GetText())
     layer:SetHeight(math.max(44, 29 + layer.detail:GetStringHeight()))
     layer:Show()
     if vendor and type(map.GetCanvas) == "function" then
@@ -627,7 +629,7 @@ function UI:refreshGuidamiWorldMap(professions)
             layer.vendorPoint = layer:CreateTexture(nil, "OVERLAY")
             layer.vendorPoint:SetSize(20, 20)
         end
-        layer.vendorPoint:SetTexture(action.itemIcon:GetTexture())
+        layer.vendorPoint:SetTexture(icon)
         self:positionGuidamiMerchantPoint(map)
     elseif layer.vendorPoint then
         layer.vendorPoint:Hide()
@@ -702,8 +704,13 @@ function UI:createGuidamiObjective()
 end
 
 function UI:refreshGuidamiObjective(professions)
+    local onPage = self.frame and self.frame:IsShown() and self.page == "rewardRecipeMaterials"
+    if professions and professions.guided and not onPage and self.core:ready() then
+        professions:followGuided()
+    end
     self:refreshGuidamiWorldMap(professions)
     local farm = professions and professions.farmingPanel
+    local state = professions and professions.guidamiState
     local step = professions and professions.farmDiagnostic
     local available = not addon.releaseBlocked
         and self.core:ready()
@@ -711,12 +718,11 @@ function UI:refreshGuidamiObjective(professions)
         and professions.owner == self.core.character
         and professions.guild == self.core.guild
         and professions.farmingEnabled
-        and farm
         and step
         and step.mode == "on"
-        and farm.action:IsShown()
-        and professions.guidamiState ~= nil
-        and not (self.frame and self.frame:IsShown() and self.page == "rewardRecipeMaterials")
+        and state
+        and (state.path or farm and farm.action:IsShown())
+        and not onPage
     local card = self.guidamiObjective
     if not available then
         if card then
@@ -725,7 +731,11 @@ function UI:refreshGuidamiObjective(professions)
         return
     end
     card = card or self:createGuidamiObjective()
-    addon.GuidamiFrame.present(card, professions.guidamiState, farm.action, farm.objectiveProgress)
+    if state.path then
+        addon.GuidamiFrame.present(card, state)
+    else
+        addon.GuidamiFrame.present(card, state, farm.action, farm.objectiveProgress)
+    end
     card:Show()
 end
 
@@ -1978,7 +1988,7 @@ function UI:refresh(guidamiInputsChanged)
     local professions = self.rewardRecipeMaterials
     local inProfessions = self.frame and self.frame:IsShown() and self.page == "rewardRecipeMaterials"
     if guidamiInputsChanged and not inProfessions and professions and professions.guidamiStarted then
-        if professions.farmingEnabled then
+        if professions.guided then
             professions:refresh()
             self:refreshGuidamiObjective(professions)
         else
