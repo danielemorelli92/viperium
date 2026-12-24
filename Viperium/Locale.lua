@@ -1848,6 +1848,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.6.4",
+            lines = {
+                "Professioni e Guidami: confronta anche le ricette che non conosci ancora e ti dice dove impararle o comprarle.",
+                "Le ricette verdi non vengono più consigliate se ne hai di gialle o arancioni.",
+                "Guidami, Conciatura: la proposta di convertire le pelli ora compare davvero.",
+            },
+        },
+        {
             version = "3.6.3",
             lines = {
                 "Avvisi rifatti: più piccoli e più chiari. Trascinali dove vuoi, o scegli posto e suono in Notifiche › Aspetto e suoni.",

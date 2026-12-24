@@ -103,7 +103,8 @@ if (-not (Get-Store)) { throw 'The app did not stay near the clock' }
 Write-Host 'ok: it stays near the clock'
 Start-Store
 Wait-For 'the second start opens the same app' { Get-Window } | Out-Null
-if (@(Get-Store).Count -ne 1) { throw 'Two copies are running' }
+# The second process hands over to the first one, then ends.
+Wait-For 'only one copy keeps running' { @(Get-Store).Count -eq 1 } 10 | Out-Null
 
 Remove-AppxPackage (Get-AppxPackage $name).PackageFullName
 Wait-For 'Windows removes it' { -not (Get-AppxPackage $name) -and -not (Get-Store) } | Out-Null
