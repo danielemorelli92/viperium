@@ -1,6 +1,7 @@
 //! The window, the icon near the clock and the thread that runs the features.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod store;
 mod system;
 
 use serde::{Deserialize, Serialize};
@@ -15,7 +16,6 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_dialog::DialogExt;
-use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 use viperium_desktop_core::engine::{Command, Engine, Secret, View};
 use viperium_desktop_core::Result;
@@ -27,6 +27,9 @@ const SERVER: Option<&str> = option_env!("VIPERIUM_DISCORD_SERVER");
 const HIDDEN: &str = "--background";
 /// Left before an update accepted in the window.
 const RENEWED: &str = "app-aggiornata";
+/// Added to the identifier of the app from the Store, so that it can open beside
+/// the one downloaded from GitHub and offer to replace it.
+const APART: &str = ".store";
 const TICK: Duration = Duration::from_secs(5);
 
 struct Request {
@@ -43,6 +46,8 @@ struct Shared {
     /// The last accepted version was not installed.
     missed: Option<String>,
     folder: PathBuf,
+    /// Where the app downloaded from GitHub keeps its settings.
+    downloaded: PathBuf,
 }
 
 /// What the window receives.
@@ -59,6 +64,10 @@ struct Page {
     /// When the app started, in seconds.
     since: u64,
     check: Option<Check>,
+    /// The Store updates this copy of the app.
+    store: bool,
+    /// The app downloaded from GitHub is still here, beside the one of the Store.
+    downloaded: bool,
 }
 
 /// The last time the app looked for its own new version, always shown so that a
@@ -92,6 +101,10 @@ enum Action {
     Autostart { on: bool },
     ChooseFolder,
     UpdateApp,
+    /// Removes the app downloaded from GitHub and goes on with its settings.
+    Replace,
+    /// The page of the Store with the updates.
+    OpenStore,
 }
 
 fn page(app: &AppHandle) -> Page {
@@ -109,15 +122,28 @@ fn page(app: &AppHandle) -> Page {
         missed: shared.missed.clone(),
         since: shared.since,
         check,
-        autostart: app.autolaunch().is_enabled().unwrap_or(false),
+        autostart: starts_with_pc(app),
+        store: store::packaged(),
+        downloaded: store::downloaded().is_some(),
+    }
+}
+
+fn starts_with_pc(app: &AppHandle) -> bool {
+    if store::packaged() {
+        store::starts_with_pc()
+    } else {
+        app.autolaunch().is_enabled().unwrap_or(false)
     }
 }
 
 fn autostart(app: &AppHandle, on: bool) -> Result<()> {
-    let launch = app.autolaunch();
-    if launch.is_enabled().unwrap_or(false) == on {
+    if starts_with_pc(app) == on {
         return Ok(());
     }
+    if store::packaged() {
+        return store::start_with_pc(on);
+    }
+    let launch = app.autolaunch();
     let changed = if on { launch.enable() } else { launch.disable() };
     changed.map_err(|_| "Windows non permette di cambiare l'avvio automatico".into())
 }
@@ -161,6 +187,8 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
             ask(&shared, Command::Autostart(on))?;
         }
         Action::UpdateApp => renew(&app, &shared)?,
+        Action::Replace => replace(&app, &shared)?,
+        Action::OpenStore => store::open("ms-windows-store://downloadsandupdates")?,
         Action::ChooseFolder => {
             let folder = app.dialog().file().set_title("Scegli la cartella di World of Warcraft").blocking_pick_folder();
             if let Some(path) = folder.and_then(|folder| folder.into_path().ok()) {
@@ -171,11 +199,34 @@ fn act(app: AppHandle, shared: State<Shared>, action: Action) -> Result<Page> {
     Ok(page(&app))
 }
 
+/// Removes the app downloaded from GitHub. What it knew passes here, unless this
+/// app is already in use and has settings of its own.
+fn replace(app: &AppHandle, shared: &Shared) -> Result<()> {
+    if let Some(downloaded) = store::downloaded() {
+        downloaded.remove()?;
+    }
+    let started = |view: &View| view.settings.started;
+    if !shared.view.lock().unwrap().as_ref().is_some_and(started) {
+        ask(shared, Command::Import(shared.downloaded.clone()))?;
+        let settings = shared.view.lock().unwrap().as_ref().map(|view| view.settings.clone());
+        if settings.is_some_and(|settings| settings.started && settings.autostart) {
+            autostart(app, true)?;
+        }
+    }
+    Ok(())
+}
+
 /// Removes the traces of the app, then hands over to its uninstaller.
 fn leave(app: &AppHandle, shared: &Shared) -> Result<()> {
     autostart(app, false)?;
     for name in [Secret::Webhook, Secret::Bot] {
         let _ = ask(shared, Command::SetSecret { name, value: String::new() });
+    }
+    if store::packaged() {
+        // Windows removes an app of the Store together with its files.
+        store::open("ms-settings:appsfeatures")?;
+        app.exit(0);
+        return Ok(());
     }
     let program = std::env::current_exe().map_err(|e| e.to_string())?.with_file_name("uninstall.exe");
     std::process::Command::new(program)
@@ -218,12 +269,8 @@ fn closed(app: &AppHandle) {
     }
     let mark = shared.folder.join("chiusura-spiegata");
     if !mark.exists() && fs::write(&mark, "").is_ok() {
-        let _ = app
-            .notification()
-            .builder()
-            .title("Viperium è qui")
-            .body("Resta vicino all'orologio e non disturba. Dall'icona la riapri o la chiudi del tutto.")
-            .show();
+        let text = "Resta vicino all'orologio e non disturba. Dall'icona la riapri o la chiudi del tutto.";
+        system::notify(app, "Viperium è qui", text);
     }
 }
 
@@ -246,7 +293,8 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>) -> Result<
         }
     };
     let settings = engine.view().settings;
-    if settings.started && settings.autostart && !system::starts_with_windows(&app.package_info().name) {
+    // The Store keeps the entry of Windows when it updates the app.
+    if !store::packaged() && settings.started && settings.autostart && !system::starts_with_windows(&app.package_info().name) {
         let _ = app.autolaunch().enable();
     }
     engine.locate();
@@ -261,7 +309,7 @@ fn work(app: AppHandle, requests: std::sync::mpsc::Receiver<Request>) -> Result<
             Err(RecvTimeoutError::Timeout) => {
                 engine.tick();
                 publish(&engine);
-                if let Some(manifest) = engine.take_app_manifest() {
+                if let Some(manifest) = engine.take_app_manifest().filter(|_| !store::packaged()) {
                     let error = look_for_update(&app, &manifest).err().map(|e| e.to_string().chars().take(160).collect());
                     *shared.check.lock().unwrap() = Some(Check { at: now(), error });
                     let _ = app.emit("page", page(&app));
@@ -283,12 +331,8 @@ fn look_for_update(app: &AppHandle, manifest: &str) -> std::result::Result<(), B
     if let Some(version) = version.filter(|version| fs::read_to_string(&mark).ok().as_ref() != Some(version)) {
         // Who never opens the window hears of it once for each version.
         if app.get_webview_window("main").is_none() {
-            let _ = app
-                .notification()
-                .builder()
-                .title(format!("App Viperium {version} disponibile"))
-                .body("Apri Viperium dall'icona vicino all'orologio per installarla.")
-                .show();
+            let title = format!("App Viperium {version} disponibile");
+            system::notify(app, &title, "Apri Viperium dall'icona vicino all'orologio per installarla.");
         }
         fs::write(&mark, version)?;
     }
@@ -319,6 +363,11 @@ fn renew(app: &AppHandle, shared: &Shared) -> Result<()> {
 }
 
 fn main() {
+    let mut context = tauri::generate_context!();
+    let downloaded = context.config().identifier.clone();
+    if store::packaged() {
+        context.config_mut().identifier.push_str(APART);
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec![HIDDEN])))
@@ -326,7 +375,7 @@ fn main() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![state, act])
-        .setup(|app| {
+        .setup(move |app| {
             let folder = app.path().app_local_data_dir()?;
             fs::create_dir_all(&folder)?;
             let (sender, requests) = channel();
@@ -337,7 +386,7 @@ fn main() {
                 .as_deref()
                 .filter(|version| !version.is_empty() && *version != env!("CARGO_PKG_VERSION"))
                 .map(|version| format!("La versione {version} dell'app non si è installata: riprova con Aggiorna ora"));
-            app.manage(Shared { missed, requests: Mutex::new(sender), view: Mutex::new(None), update: Mutex::new(None), since: now(), check: Mutex::new(None), folder: folder.clone() });
+            app.manage(Shared { missed, requests: Mutex::new(sender), view: Mutex::new(None), update: Mutex::new(None), since: now(), check: Mutex::new(None), folder: folder.clone(), downloaded: folder.with_file_name(downloaded) });
 
             let open = MenuItem::with_id(app, "open", "Apri Viperium", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Esci", true, None::<&str>)?;
@@ -364,13 +413,14 @@ fn main() {
             let renewed = wanted.is_some();
             // Written by version 0.1.0 before it updated itself out of sight.
             let quiet = fs::remove_file(folder.join("riavvio-nascosto")).is_ok();
-            if renewed || !quiet && !std::env::args().any(|argument| argument == HIDDEN) {
+            let hidden = store::started_by_windows() || std::env::args().any(|argument| argument == HIDDEN);
+            if renewed || !quiet && !hidden {
                 show(app.handle());
             }
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 if let Err(error) = work(handle.clone(), requests) {
-                    let _ = handle.notification().builder().title("Viperium non riesce a partire").body(error).show();
+                    system::notify(&handle, "Viperium non riesce a partire", &error);
                 }
             });
             Ok(())
@@ -380,7 +430,7 @@ fn main() {
                 closed(window.app_handle());
             }
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("the app could not start")
         .run(|_, event| {
             // Without windows the app stays near the clock.

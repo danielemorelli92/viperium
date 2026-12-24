@@ -63,8 +63,10 @@ function render(next) {
   const view = page.view;
   const home = view?.settings.started && view.installed;
   $("#searching").hidden = Boolean(view);
-  $("#setup").hidden = !view || Boolean(home);
-  $("#home").hidden = !home;
+  const replace = Boolean(view && page.downloaded);
+  $("#replace").hidden = !replace;
+  $("#setup").hidden = !view || Boolean(home) || replace;
+  $("#home").hidden = !home || replace;
   if (!view) return;
   fill("folder", view.folder);
   fill("installed", view.installed);
@@ -75,7 +77,10 @@ function render(next) {
   if (!home) return;
 
   $("#app-update").hidden = !page.update;
-  $("#app-version button").hidden = !page.update;
+  $("#app-version .update-app").hidden = !page.update;
+  $("#app-version [data-do]").hidden = !page.store;
+  $("#last-check").hidden = page.store;
+  $("#remove-store").hidden = !page.store;
   fill("app-new", page.update?.version);
   list($("#app-update ul"), page.update?.notes ?? []);
   const { check, missed } = page;
@@ -137,7 +142,9 @@ $("#uninstall").addEventListener("click", async (event) => {
   }
 });
 for (const button of $$("[data-do]")) {
-  button.addEventListener("click", () => act({ do: button.dataset.do }));
+  // The other buttons open a window of their own, where the wait shows.
+  const slow = button.dataset.do === "replace" ? button : undefined;
+  button.addEventListener("click", () => act({ do: button.dataset.do }, slow));
 }
 for (const card of $$("[data-feature]")) {
   $("[role=switch]", card).addEventListener("change", (event) => {

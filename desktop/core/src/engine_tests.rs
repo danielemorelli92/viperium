@@ -372,3 +372,23 @@ fn starting_with_the_pc_is_on_until_the_user_turns_it_off() {
     assert!(!serde_json::from_str::<Settings>(&saved).unwrap().autostart);
     assert!(serde_json::from_str::<Settings>(r#"{"started":true}"#).unwrap().autostart, "settings of older versions");
 }
+
+#[test]
+fn goes_on_with_the_settings_of_another_copy() {
+    let mut old = started();
+    old.toggle("reminders", true);
+    old.engine.command(Command::Options { server: String::new(), lead: 60, only_mine: false, trials: true }).unwrap();
+    old.engine.command(Command::Autostart(false)).unwrap();
+
+    let place = tempfile::tempdir().unwrap();
+    let new = |world: &Rc<RefCell<World>>| Engine::new(Box::new(Fake(world.clone())), place.path().into(), "", "", "0.1.0").unwrap();
+    let mut engine = new(&old.world);
+    engine.command(Command::Import(place.path().join("manca"))).unwrap();
+    assert!(!engine.view().settings.started);
+    engine.command(Command::Import(old.root.path().join("app"))).unwrap();
+    let view = engine.view();
+    assert_eq!(view.settings, old.engine.view().settings);
+    assert!(view.settings.started && !view.settings.autostart && view.features["reminders"].on);
+    // Kept for the next start too.
+    assert_eq!(new(&old.world).view().settings, view.settings);
+}

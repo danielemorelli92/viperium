@@ -50,6 +50,21 @@ jobs:
       - name: Start the app
         shell: pwsh
         run: ./desktop/tests/start.ps1 desktop/target/release/viperium-desktop.exe
+      - name: Pack the app for the Microsoft Store
+        shell: pwsh
+        run: ./scripts/Build-Store.ps1 desktop/target/release/viperium-desktop.exe "$PWD/dist/Viperium-Store.msix"
+      - name: Replace the app from GitHub with the one of the Store
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem desktop/target/release/bundle/nsis -Filter '*-setup.exe' | Select-Object -First 1
+          ./desktop/tests/store.ps1 dist/Viperium-Store.msix $installer.FullName -Pictures dist/pictures
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: Viperium-store-review
+          path: dist/
+          if-no-files-found: ignore
+          retention-days: 14
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Viperium-app-review

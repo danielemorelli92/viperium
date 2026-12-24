@@ -1,6 +1,7 @@
 //! What the features ask of the computer: network, secrets, running programs
 //! and notices.
 
+use crate::store;
 use std::io::Read;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -115,7 +116,15 @@ impl System for Computer {
     }
 
     fn notify(&self, title: &str, text: &str) {
-        let _ = self.app.notification().builder().title(title).body(text).show();
+        notify(&self.app, title, text);
+    }
+}
+
+pub fn notify(app: &AppHandle, title: &str, text: &str) {
+    if store::packaged() {
+        let _ = store::notify(title, text);
+    } else {
+        let _ = app.notification().builder().title(title).body(text).show();
     }
 }
 

@@ -19,9 +19,9 @@ on:
         description: Oldest usable version of this major (set to the build version for a mandatory update)
         type: string
       publish:
-        description: Publish for the desktop app (production mode only); check builds and signs without publishing
+        description: Publish for the desktop app (production mode only); check builds and signs without publishing; store packs the app for the Microsoft Store
         type: choice
-        options: ["no", check, trial, stable]
+        options: ["no", check, trial, stable, store]
         default: "no"
       notes:
         description: Two short lines of news in Italian, separated by " / "
@@ -66,7 +66,7 @@ jobs:
           retention-days: 14
 
   publish:
-    if: inputs.publish != 'no'
+    if: inputs.publish != 'no' && inputs.publish != 'store'
     needs: package
     runs-on: windows-2025
     timeout-minutes: 45
@@ -97,3 +97,32 @@ jobs:
           VIPERIUM_CHANNEL: ${{ inputs.publish }}
           VIPERIUM_MODE: ${{ inputs.mode }}
         run: ./scripts/Publish-Release.ps1
+
+  # The owner uploads the package to Partner Center: nothing is published here.
+  store:
+    if: inputs.publish == 'store'
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      VIPERIUM_UPDATE_PUBKEY: ${{ vars.VIPERIUM_UPDATE_PUBKEY }}
+      VIPERIUM_DISCORD_SERVER: ${{ secrets.VIPERIUM_DISCORD_SERVER }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Build the app and pack it for the Microsoft Store
+        shell: pwsh
+        run: |
+          foreach ($name in 'VIPERIUM_UPDATE_PUBKEY', 'VIPERIUM_DISCORD_SERVER') {
+              if (-not [Environment]::GetEnvironmentVariable($name)) { throw "Missing $name (see RELEASE.md)" }
+          }
+          Push-Location desktop/app
+          npx --yes "@tauri-apps/cli@2.13.1" build --ci --no-bundle -- --locked
+          Pop-Location
+          ./scripts/Build-Store.ps1 desktop/target/release/viperium-desktop.exe "$PWD/dist/Viperium-Store.msix"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Viperium-store
+          path: dist/Viperium-Store.msix
+          if-no-files-found: error
+          retention-days: 14

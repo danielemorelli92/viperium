@@ -1,0 +1,103 @@
+# Installs the package of the Store beside the app from GitHub and does what a
+# member does. Only for a throwaway Windows machine.
+param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Installer, [string]$Pictures)
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+
+$name = 'DanieleMorelli.Viperium'
+$id = 'io.github.danielemorelli92.viperium'
+$game = 'C:\World of Warcraft\_forever_'
+$uninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Viperium'
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+
+function Wait-For([string]$What, [scriptblock]$Test, [int]$Seconds = 40) {
+    foreach ($turn in 1..($Seconds * 2)) {
+        $found = & $Test
+        if ($found) { Write-Host "ok: $What"; return $found }
+        Start-Sleep -Milliseconds 500
+    }
+    Save-Picture 'failed'
+    Get-Names | ForEach-Object { Write-Host "shown: $_" }
+    throw "Not seen: $What"
+}
+function Get-Store { Get-Process Viperium -ErrorAction Ignore }
+function Get-Window { Get-Store | Where-Object { $_.MainWindowHandle -and $_.MainWindowTitle -eq 'Viperium' } | Select-Object -First 1 }
+function Get-Controls {
+    $app = Get-Window
+    if (-not $app) { return }
+    [Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle).FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)
+}
+function Get-Names { Get-Controls | ForEach-Object { $_.Current.Name } | Where-Object { $_ } }
+function Find-Text([string]$Text) { Get-Names | Where-Object { $_ -like "*$Text*" } | Select-Object -First 1 }
+function Find-Button([string]$Text) {
+    Get-Controls | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and $_.Current.Name -like "*$Text*" } | Select-Object -First 1
+}
+function Invoke-Button([string]$Text) {
+    $button = Wait-For "button $Text" { Find-Button $Text }
+    $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+function Save-Picture([string]$File) {
+    if (-not $Pictures) { return }
+    try {
+        New-Item -ItemType Directory -Force $Pictures | Out-Null
+        $area = [Windows.Forms.SystemInformation]::VirtualScreen
+        $picture = [Drawing.Bitmap]::new($area.Width, $area.Height)
+        [Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
+        $picture.Save((Join-Path (Resolve-Path $Pictures) "$File.png"))
+    } catch { Write-Host "no picture: $_" }
+}
+function Start-Store { Start-Process "shell:AppsFolder\$((Get-AppxPackage $name).PackageFamilyName)!Viperium" }
+
+# The Store signs the package; here a certificate made on the spot does.
+$signed = Join-Path ([IO.Path]::GetTempPath()) 'signed.msix'
+Copy-Item $Package $signed
+$publisher = ([xml](Get-Content "$PSScriptRoot\..\store\AppxManifest.xml" -Raw)).Package.Identity.Publisher
+$certificate = New-SelfSignedCertificate -Type Custom -Subject $publisher -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My `
+    -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
+$public = Export-Certificate $certificate -FilePath "$signed.cer"
+Import-Certificate $public.FullName -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+$tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Select-Object -Last 1
+& $tool sign /fd SHA256 /sha1 $certificate.Thumbprint $signed | Out-Null
+
+# A member who already uses the app from GitHub, open near the clock.
+New-Item -ItemType Directory -Force "$game\Interface\AddOns", "$env:LOCALAPPDATA\$id" | Out-Null
+Start-Process $Installer '/S' -Wait
+@{ folder = $game; started = $true; lead = 60; features = @{ updates = $false; reminders = $true } } |
+    ConvertTo-Json | Set-Content "$env:LOCALAPPDATA\$id\impostazioni.json" -Encoding utf8NoBOM
+$old = (Get-ItemProperty $uninstall).UninstallString.Trim('"')
+Start-Process (Join-Path (Split-Path $old) 'viperium-desktop.exe') '--background'
+Wait-For 'the app from GitHub is open' { Get-Process viperium-desktop -ErrorAction Ignore } | Out-Null
+
+Add-AppxPackage $signed
+Write-Host "installed $((Get-AppxPackage $name).PackageFullName)"
+Start-Store
+Wait-For 'the app of the Store opens beside it' { Get-Window } | Out-Null
+Wait-For 'it offers to replace the other' { Find-Text 'Una sola app Viperium' } | Out-Null
+Save-Picture 'replace'
+Invoke-Button 'Togli la vecchia'
+Wait-For 'the settings came along' { Find-Text 'Promemoria degli eventi' } | Out-Null
+Wait-For 'the Store looks after the app' { Find-Button 'Aggiornamenti nello Store' } | Out-Null
+Save-Picture 'home'
+Wait-For 'the old app is gone' { -not (Test-Path $old) -and -not (Get-Process viperium-desktop -ErrorAction Ignore) } | Out-Null
+Wait-For 'Windows no longer lists the old app' { -not (Test-Path $uninstall) } 10 | Out-Null
+Wait-For 'the old app no longer starts with the PC' { -not (Get-ItemProperty $run -ErrorAction Ignore).Viperium } 10 | Out-Null
+
+# The folder of the game is the real one, not a copy kept for the package.
+Wait-For 'it writes among the addons' { Get-ChildItem "$game\Interface\AddOns\Viperium_Dati" -ErrorAction Ignore } | Out-Null
+
+$state = 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\' +
+    "$((Get-AppxPackage $name).PackageFamilyName)\ViperiumAvvio"
+Wait-For 'it starts with the PC' { (Get-ItemProperty $state -ErrorAction Ignore).State -eq 2 } 10 | Out-Null
+
+(Get-Window).CloseMainWindow() | Out-Null
+Wait-For 'the window closes' { -not (Get-Window) } | Out-Null
+Start-Sleep 2
+if (-not (Get-Store)) { throw 'The app did not stay near the clock' }
+Write-Host 'ok: it stays near the clock'
+Start-Store
+Wait-For 'the second start opens the same app' { Get-Window } | Out-Null
+if (@(Get-Store).Count -ne 1) { throw 'Two copies are running' }
+
+Remove-AppxPackage (Get-AppxPackage $name).PackageFullName
+Wait-For 'Windows removes it' { -not (Get-AppxPackage $name) -and -not (Get-Store) } | Out-Null

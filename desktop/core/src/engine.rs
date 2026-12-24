@@ -181,6 +181,8 @@ pub enum Command {
     Options { server: String, lead: u64, only_mine: bool, trials: bool },
     SetSecret { name: Secret, value: String },
     Autostart(bool),
+    /// Goes on with the settings that another copy of the app left in a folder.
+    Import(PathBuf),
 }
 
 struct Slot {
@@ -429,6 +431,7 @@ impl Engine {
                 self.save_settings()
             }
             Command::Uninstall { data } => self.uninstall(data),
+            Command::Import(folder) => self.import(&folder),
             Command::Toggle { feature, on } => {
                 let index = self.slot(&feature)?;
                 self.slots[index].status = Status { on, failed: false, text: String::new() };
@@ -467,6 +470,28 @@ impl Engine {
                 self.system.set_secret(name, &value)?;
                 self.wake();
                 Ok(())
+            }
+        }
+    }
+
+    fn import(&mut self, folder: &Path) -> Result<()> {
+        let settings = folder.join("impostazioni.json");
+        if !settings.is_file() {
+            return Ok(());
+        }
+        let known = std::mem::replace(&mut self.settings, load(&settings));
+        self.memory = load(&folder.join("memoria.json"));
+        store(&self.store.join("memoria.json"), &self.memory)?;
+        for slot in &mut self.slots {
+            let on = self.settings.features.get(slot.feature.name()).copied().unwrap_or(slot.feature.starts_on());
+            slot.status = Status { on, failed: false, text: String::new() };
+        }
+        match self.settings.folder.as_deref().and_then(Client::open) {
+            Some(client) => self.choose(client),
+            None => {
+                self.settings.folder = known.folder;
+                self.wake();
+                self.save_settings()
             }
         }
     }

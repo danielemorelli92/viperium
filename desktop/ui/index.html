@@ -10,6 +10,16 @@
 <body>
 <p id="searching" class="center" role="status">Cerco World of Warcraft Forever…</p>
 
+<main id="replace" class="center" hidden>
+  <img src="logo.png" alt="" width="96" height="96">
+  <h1>Una sola app Viperium</h1>
+  <div>
+    <p>Su questo PC c'è ancora l'app scaricata da GitHub. Questa, del Microsoft Store, prende il suo posto e si aggiorna da sola.</p>
+    <p>Le tue impostazioni e i dati del gioco restano.</p>
+    <button class="main" data-do="replace">Togli la vecchia e continua</button>
+  </div>
+</main>
+
 <main id="setup" class="center" hidden>
   <img src="logo.png" alt="" width="96" height="96">
   <h1>Installa Viperium</h1>
@@ -25,7 +35,9 @@
     <p>Non trovo World of Warcraft Forever su questo PC. Indicami la cartella «World of Warcraft».</p>
     <button class="main" data-do="choose_folder">Scegli la cartella</button>
   </div>
-  <p class="note">Gli aggiornamenti automatici saranno attivi. Puoi cambiare tutto dopo.</p>
+  <div>
+    <p class="note">Gli aggiornamenti automatici dell'addon saranno attivi. In gioco la gilda vede chi è nei canali vocali Discord. Puoi cambiare tutto dopo.</p>
+  </div>
 </main>
 
 <main id="home" hidden>
@@ -116,8 +128,8 @@
     <p class="path" data-text="folder"></p>
     <button data-do="choose_folder">Cambia cartella</button>
     <button class="danger" id="uninstall">Disinstalla…</button>
-    <p id="app-version">App <span data-text="app"></span> <button class="update-app" hidden>C'è la <span data-text="app-new"></span>: aggiorna</button></p>
-    <p class="note">Avviata: <span data-text="since"></span><br>Ultima ricerca di una nuova app: <span data-text="check"></span></p>
+    <p id="app-version">App <span data-text="app"></span> <button data-do="open_store" hidden>Aggiornamenti nello Store</button> <button class="update-app" hidden>C'è la <span data-text="app-new"></span>: aggiorna</button></p>
+    <p class="note">Avviata: <span data-text="since"></span><span id="last-check"><br>Ultima ricerca di una nuova app: <span data-text="check"></span></span></p>
     <p id="problem" class="warning" role="status" hidden></p>
   </section>
 </main>
@@ -127,6 +139,7 @@
     <h2>Disinstallare Viperium?</h2>
     <label class="check"><input type="checkbox" id="remove-data"> Cancella anche i dati salvati, come ricette e impostazioni</label>
     <label class="check"><input type="checkbox" id="remove-app"> Togli anche questa app</label>
+    <p class="note" id="remove-store" hidden>Per togliere l'app si aprono le Impostazioni di Windows: cerca Viperium e premi Disinstalla.</p>
     <p class="note">I dati cancellati non si recuperano.</p>
     <menu><button value="">Annulla</button><button class="danger" value="yes">Disinstalla</button></menu>
   </form>

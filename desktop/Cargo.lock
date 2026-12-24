@@ -4638,7 +4638,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "viperium-desktop"
-version = "0.2.5"
+version = "0.2.6"
 dependencies = [
  "keyring",
  "serde",
@@ -4652,12 +4652,13 @@ dependencies = [
  "tauri-plugin-updater",
  "ureq",
  "viperium-desktop-core",
+ "windows",
  "winreg 0.55.0",
 ]
 
 [[package]]
 name = "viperium-desktop-core"
-version = "0.2.5"
+version = "0.2.6"
 dependencies = [
  "base64 0.22.1",
  "minisign",
