@@ -81,16 +81,15 @@ function Draft:name(kind, id, index)
     return L.competitionCustomRules[id] or L.competitionGenericRule:format(index or 1)
 end
 
-function Draft:catalogue(kind, zone, zoneName, creatureDrops, selectedOnly, query)
+function Draft:catalogue(kind, zone, creatureDrops, selectedOnly, query)
     local keys, selected = {}, {}
     local rules = self.drafts[kind]
     for _, rule in ipairs(rules) do
         selected[rule.id] = rule.points
     end
     local candidates = {}
-    if kind <= 2 then
-        candidates =
-            addon.CompetitionLoot.candidates(self.core.settings, kind, zone, zoneName, rules, creatureDrops)
+    if kind == 2 then
+        candidates = addon.CompetitionLoot.candidates(self.core.settings, zone, rules, creatureDrops)
     else
         for _, rule in ipairs(rules) do
             candidates[#candidates + 1] = { id = rule.id, localLoot = true }

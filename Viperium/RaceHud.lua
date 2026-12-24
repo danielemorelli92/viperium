@@ -79,11 +79,19 @@ function Hud.read(core, record, at)
     local Model, me = addon.CompetitionModel, core.character
     local event = record.event
     local state = { title = event.title, left = math.max(0, Model.finish(event) - at), gains = {} }
+    -- Catches count here at once; the standings get their totals later.
+    local run = record.catchRuns and record.catchRuns[me]
+    local waiting = core.competitions:waitingPoints(record)
+    for _, catch in ipairs(run and run.recent or {}) do
+        state.gains[catch.id] = { points = catch.points, rule = catch.rule }
+    end
     if not core.competitions:canSeeScores(record) then
         state.hidden = true
-        state.points = core.competitions:personalPoints(record)
+        state.points = core.competitions:personalPoints(record) + waiting
         for id, points in pairs((record.personalGains or {})[me] or {}) do
-            state.gains[id] = { points = points }
+            if not (run and run.sent[id]) then
+                state.gains[id] = { points = points }
+            end
         end
         return state
     end
@@ -99,7 +107,7 @@ function Hud.read(core, record, at)
         end
     end
     state.team = teamMode
-    state.points = own and own.total or 0
+    state.points = (own and own.total or 0) + waiting
     if own and own.total > 0 then
         state.rank, state.prize = atStake(core, record, board, own, teamMode)
         state.prizes = event.prizes ~= nil
@@ -109,7 +117,7 @@ function Hud.read(core, record, at)
     end
     for id, sequence in pairs(record.index) do
         local entry = record.ledger[sequence]
-        if entry and entry.target == me and entry.delta ~= 0 then
+        if entry and entry.target == me and entry.delta ~= 0 and not (run and run.sent[id]) then
             state.gains[id] = { points = entry.delta, rule = entry.rule, sequence = sequence }
         end
     end

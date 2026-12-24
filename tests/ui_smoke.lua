@@ -2430,42 +2430,56 @@ env.C_Item = {
     end,
     RequestLoadItemDataByID = function() end,
 }
+-- The fixture's Mulgore holds the fish of the real one.
+runtime.FishingData.zones[41] = runtime.FishingData.zones[1412]
 local picker = assert(findControl(runtime.L.lootRules))
 picker.scripts.OnClick(picker)
-lootNames[6291] = "Pesciolino di prova"
-fire("GET_ITEM_INFO_RECEIVED", 6291, true)
-lootSearch:SetText("pesciolino")
-lootSearch.scripts.OnTextChanged(lootSearch)
-tick()
-local catch = assert(findControl("Pesciolino di prova"))
-catch.scripts.OnClick(catch)
-local applyPoints = assert(findControl(runtime.L.lootApply))
-lootPoints:SetText("0")
-applyPoints.scripts.OnClick(applyPoints)
-assert(assert(findControl("Pesciolino di prova")).visible)
-lootPoints:SetText("7")
-applyPoints.scripts.OnClick(applyPoints)
-assert(assert(findControl("Pesciolino di prova · 7 pt")).visible)
-
-lootSearch:SetText("Pesce di prova")
-lootSearch.scripts.OnTextChanged(lootSearch)
-tick()
-local fish = assert(activeControl("Pesce di prova"))
-fish.scripts.OnClick(fish)
-lootPoints:SetText("3")
-applyPoints.scripts.OnClick(applyPoints)
-lootSearch:SetText("")
-lootSearch.scripts.OnTextChanged(lootSearch)
-local usePicker = assert(activeControl(runtime.L.pickerItem))
-usePicker.scripts.OnClick(usePicker)
-pickName("Oggetto di prova")
-lootSearch:SetText("Oggetto di prova")
-lootSearch.scripts.OnTextChanged(lootSearch)
-lootPoints:SetText("11")
-applyPoints.scripts.OnClick(applyPoints)
-assert(activeControl("Oggetto di prova · 11 pt"))
-local remove = assert(activeControl(runtime.L.lootRemove))
-remove.scripts.OnClick(remove)
+do
+    lootNames[6291] = "Pesciolino di prova"
+    fire("GET_ITEM_INFO_RECEIVED", 6291, true)
+    tick()
+    local function pointsOf(id)
+        for _, widget in ipairs(frames) do
+            if widget.id == id and widget.points and widget.special and shown(widget) then
+                return widget.points
+            end
+        end
+    end
+    local function assign(id, points)
+        local input = assert(pointsOf(id), id)
+        input:SetText(points)
+        input.scripts.OnTextChanged(input, true)
+    end
+    assert(shownText("Pesciolino di prova") and shownText("Pesce di prova"))
+    assert(
+        shownText(
+            runtime.L.fishingSources.forever:gsub("{catches}", "4.315")
+                .. " · "
+                .. runtime.L.fishingSkill:format(25)
+        )
+    )
+    local suggest = assert(activeControl(runtime.L.fishingSuggest))
+    suggest.scripts.OnClick(suggest)
+    equal(pointsOf(6291):GetText(), "1")
+    equal(pointsOf(6289):GetText(), "2")
+    equal(pointsOf(6295):GetText(), "150")
+    assert(shownText("In 30 minuti: circa 80 catture e 111 punti a testa"))
+    -- Potions stay in their closed group and score nothing.
+    equal(pointsOf(118), nil)
+    for _, id in ipairs({ 6292, 6294, 6295, 6643 }) do
+        assign(id, "")
+    end
+    assign(6291, "7")
+    assign(6289, "2000")
+    assert(shownText(runtime.L.lootPointsInvalid))
+    assign(6289, "3")
+    assert(not shownText(runtime.L.lootPointsInvalid))
+    local usePicker = assert(activeControl(runtime.L.fishingAdd))
+    usePicker.scripts.OnClick(usePicker)
+    pickName("Oggetto di prova")
+    equal(pointsOf(77):GetText(), "1")
+    assign(77, "0")
+end
 local lootBack = assert(activeControl(runtime.L.calendarBack))
 lootBack.scripts.OnClick(lootBack)
 equal(competitionTitle:GetText(), "Gara di prova")
@@ -2526,6 +2540,7 @@ assert(drops.visible)
 drops.scripts.OnClick(drops)
 equal(drops:GetText(), runtime.L.competitionDropsOn)
 picker.scripts.OnClick(picker)
+local applyPoints = assert(findControl(runtime.L.lootApply))
 lootSearch:SetText("minerale")
 lootSearch.scripts.OnTextChanged(lootSearch)
 tick()

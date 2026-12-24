@@ -262,10 +262,41 @@ local defilers = {
     [21120] = { "Defiler's Talisman", "INVTYPE_TRINKET", 4, 0, "Varie", 3 },
 }
 
+-- Catches of Thunder Bluff and The Barrens.
+local fish = {
+    [118] = { "Minor Healing Potion", "", 0, 0, "Pesca", 1 },
+    [858] = { "Lesser Healing Potion", "", 0, 0, "Pesca", 1 },
+    [2455] = { "Minor Mana Potion", "", 0, 0, "Pesca", 1 },
+    [3385] = { "Lesser Mana Potion", "", 0, 0, "Pesca", 1 },
+    [6289] = { "Raw Longjaw Mud Snapper", "", 0, 0, "Pesca", 1 },
+    [6291] = { "Raw Brilliant Smallfish", "", 0, 0, "Pesca", 1 },
+    [6292] = { "10 Pound Mud Snapper", "", 0, 0, "Pesca", 1 },
+    [6294] = { "12 Pound Mud Snapper", "", 0, 0, "Pesca", 1 },
+    [6295] = { "15 Pound Mud Snapper", "", 0, 0, "Pesca", 1 },
+    [6303] = { "Raw Slitherskin Mackerel", "", 0, 0, "Pesca", 1 },
+    [6308] = { "Raw Bristle Whisker Catfish", "", 0, 0, "Pesca", 1 },
+    [6309] = { "17 Pound Catfish", "", 0, 0, "Pesca", 1 },
+    [6310] = { "19 Pound Catfish", "", 0, 0, "Pesca", 1 },
+    [6311] = { "22 Pound Catfish", "", 0, 0, "Pesca", 1 },
+    [6358] = { "Oily Blackmouth", "", 0, 0, "Pesca", 1 },
+    [6359] = { "Firefin Snapper", "", 0, 0, "Pesca", 1 },
+    [6361] = { "Raw Rainbow Fin Albacore", "", 0, 0, "Pesca", 1 },
+    [6455] = { "Old Wagonwheel", "", 0, 0, "Pesca", 0 },
+    [6456] = { "Acidic Slime", "", 0, 0, "Pesca", 0 },
+    [6457] = { "Rusted Engine Parts", "", 0, 0, "Pesca", 0 },
+    [6458] = { "Oil Covered Fish", "", 0, 0, "Pesca", 1 },
+    [6522] = { "Deviate Fish", "", 0, 0, "Pesca", 1 },
+    [6643] = { "Bloated Smallfish", "", 0, 0, "Pesca", 1 },
+    [6645] = { "Bloated Mud Snapper", "", 0, 0, "Pesca", 1 },
+    [6647] = { "Bloated Catfish", "", 0, 0, "Pesca", 1 },
+    [8350] = { "The 1 Ring", "", 0, 0, "Pesca", 2 },
+    [20708] = { "Tightly Sealed Trunk", "", 0, 0, "Pesca", 2 },
+}
+
 function Fixtures.item(id)
     local index = id % #slots + 1
     local level = 20 + id % 41
-    local known = maraudon[id] or defilers[id]
+    local known = maraudon[id] or defilers[id] or fish[id]
     local item = {
         id = id,
         name = names[index] .. " " .. suffixes[id % #suffixes + 1],
@@ -295,7 +326,7 @@ function Fixtures.items(env, addon)
         return id and id > 0 and Fixtures.item(id) or nil
     end
     local function link(item)
-        local colors = { [2] = "ff1eff00", [3] = "ff0070dd", [4] = "ffa335ee" }
+        local colors = { [0] = "ff9d9d9d", "ffffffff", "ff1eff00", [3] = "ff0070dd", [4] = "ffa335ee" }
         return ("|c%s|Hitem:%d:0|h[%s]|h|r"):format(colors[item.quality], item.id, item.name)
     end
     env.Enum.ItemClass = { Armor = 4, Weapon = 2, Container = 1, Recipe = 9, Consumable = 0 }
@@ -630,7 +661,7 @@ function Fixtures.bags(env)
             return nil
         end
         local item = Fixtures.item(id)
-        local colors = { [2] = "ff1eff00", [3] = "ff0070dd", [4] = "ffa335ee" }
+        local colors = { [0] = "ff9d9d9d", "ffffffff", "ff1eff00", [3] = "ff0070dd", [4] = "ffa335ee" }
         return {
             itemID = id,
             stackCount = 1,
@@ -1203,6 +1234,23 @@ function Fixtures.views(ui, client)
     page("eventi-competizioni-storico", "competitions", { "?Indietro", "Storico gare" })
     page("eventi-competizioni-nascosta", "competitions", { "?Indietro", "Caccia nelle Paludi" })
     page("eventi-competizioni-nuova", "competitions", { "?Indietro", "Nuova competizione" })
+    -- The loot of a fishing race: Thunder Bluff before any choice, then the
+    -- suggested points where more water means more fish.
+    local function fishing(zone, suggested)
+        return function()
+            local view = ui.competitions
+            view:openForm()
+            view.formZone = zone
+            view:show("fishingLoot")
+            if suggested then
+                view.fishingLoot:useSuggested()
+            end
+        end
+    end
+    page("eventi-pesca-vuota", "competitions", { "?Indietro", fishing(1456) })
+    page("eventi-pesca-thunder-bluff", "competitions", { "?Indietro", fishing(1456, true) })
+    page("eventi-pesca-barrens", "competitions", { "?Indietro", fishing(1413, true) })
+    page("eventi-pesca-senza-dati", "competitions", { "?Indietro", fishing(1418) })
     page("eventi-tornei", "tournaments")
     page("eventi-tornei-elenco", "tournaments", { "?Indietro" })
     page("eventi-tornei-dettaglio", "tournaments", { "?Indietro", "Torneo delle Vipere" })

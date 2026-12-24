@@ -456,7 +456,7 @@ test("the battleground rule draft offers Honor, wins and honorable kills with It
     rules:reset(Model.battleground)
     equal(#rules.drafts[Model.battleground], 1)
     assert(Model.validRules(rules.drafts[Model.battleground], Model.battleground))
-    local rows = rules:catalogue(Model.battleground, nil, nil, false, false, "")
+    local rows = rules:catalogue(Model.battleground, nil, false, false, "")
     equal(#rows, 3)
     equal(rows[1].name, addon.L.competitionBattlegroundRules[1])
     equal(rows[1].points, 1)

@@ -78,6 +78,7 @@ function View.new(core, parent, heading)
     self:buildBoard()
     self:buildForm()
     self:buildLootRules()
+    self.fishingLoot = addon.FishingLootView.new(self, pane)
     self:buildDetail()
     self:buildScore()
     self:buildResults()
@@ -222,6 +223,7 @@ function View:buildForm()
     self.formPoints = points
     self.kindCaption = Theme.caption(content, L.calendarActivity)
     self.kindControl = Theme.choices(content, L.competitionKinds, function(index)
+        self:suggestDuration(index)
         self.kind = index
         self.lootPick, self.lootOnlySelected = nil, false
         self.lootSearch:SetText("")
@@ -336,6 +338,10 @@ function View:buildPoints(body)
     self.formRuleText = Theme.text(body, "body", colors.text)
     self.formRuleText:SetPoint("TOPLEFT", 0, -6)
     self.lootChooser = Theme.actionButton(body, "secondary", L.lootRules, 200, function()
+        if self.kind == 1 then
+            self:show("fishingLoot")
+            return
+        end
         self.lootZone = self.formZone
         self.lootZoneName = Catalog.zoneName(self.core.platform, self.lootZone)
         self.lootDirty = true
@@ -376,6 +382,21 @@ function View:placeFormActions(inner)
     end
 end
 
+-- Minutes proposed for a new competition: a fishing race of the guild lasts
+-- half an hour. A duration typed by the organizer is never replaced.
+local defaultMinutes = { [1] = 30 }
+
+local function proposedMinutes(kind)
+    return defaultMinutes[kind] or 60
+end
+
+function View:suggestDuration(kind)
+    local input = self.formFields.duration
+    if not self.editing and tonumber(input:GetText()) == proposedMinutes(self.kind) then
+        input:SetText(tostring(proposedMinutes(kind)))
+    end
+end
+
 -- Opens the creation form, optionally seeded from a template. With `editing`
 -- the form edits the template's competition instead of creating a new one.
 function View:openForm(template, editing)
@@ -400,7 +421,7 @@ function View:openForm(template, editing)
         title = template and template.title or "",
         description = template and template.description or "",
         prize = template and template.prize or "",
-        duration = template and template.duration or 60,
+        duration = template and template.duration or proposedMinutes(self.kind),
         minimum = template and template.minimum or 0,
         maximum = template and template.maximum or 0,
     }
@@ -495,7 +516,7 @@ end
 
 function View:itemInfoUpdated(id)
     if self.rules:itemInfoUpdated(id) then
-        self.lootDirty = true
+        self.lootDirty, self.fishingLoot.dirty = true, true
     end
 end
 
@@ -595,7 +616,6 @@ function View:refreshLootRules()
         self.lootValues = self.rules:catalogue(
             self.kind,
             self.lootZone,
-            self.lootZoneName,
             self.creatureDrops,
             self.lootOnlySelected,
             Catalog.key(self.lootSearch:GetText())
@@ -1888,6 +1908,7 @@ function View:refresh()
         and self.screen ~= "board"
         and self.screen ~= "form"
         and self.screen ~= "lootRules"
+        and self.screen ~= "fishingLoot"
         and self.screen ~= "history"
         and self.screen ~= "historyReprice"
     then
@@ -1906,6 +1927,7 @@ function View:refresh()
     }) do
         self[name]:SetShown(ready and self.screen == name or false)
     end
+    self.fishingLoot.frame:SetShown(ready and self.screen == "fishingLoot" or false)
     if ready then
         self.service:touch()
         if self.screen == "board" then
@@ -1918,6 +1940,8 @@ function View:refresh()
             self:refreshForm()
         elseif self.screen == "lootRules" then
             self:refreshLootRules()
+        elseif self.screen == "fishingLoot" then
+            self.fishingLoot:refresh()
         elseif self.screen == "detail" then
             self:refreshDetail(record, at)
         elseif self.screen == "results" then

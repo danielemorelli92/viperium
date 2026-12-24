@@ -61,8 +61,8 @@ for _, file in ipairs({
     "Base", "Locale", "Digest", "Store", "Wire", "RecordWire", "Permissions", "Platform", "RosterReader", "Profile",
     "Order", "CalendarDate", "CalendarEvent", "CalendarWire", "Calendar", "GameNames", "NameCatalog",
     "Scaglie", "CompetitionModel", "TournamentModel", "TournamentWire", "CompetitionWire", "Tournaments", "Competitions",
-    "CompetitionEvidence", "CompetitionLoot", "GatheringSource", "LootEvidence",
-    "CompetitionRuleDraft", "ScaglieUI", "Art", "PageParts", "CompetitionView", "CalendarView",
+    "CompetitionEvidence", "CompetitionLoot", "FishingData", "FishingLoot", "GatheringSource", "LootEvidence",
+    "CompetitionRuleDraft", "ScaglieUI", "Art", "PageParts", "FishingLootView", "CompetitionView", "CalendarView",
 }) do
     assert(loadfile(source .. "/" .. file .. ".lua"))("Viperium", addon)
 end

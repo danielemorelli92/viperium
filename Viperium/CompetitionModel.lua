@@ -29,7 +29,9 @@ end
 -- and per honorable kill, all observed by the participant's own client.
 Model.battlegroundRules = { honor = 1, win = 2, kill = 3 }
 Model.maximumPlayers = 64
-Model.maximumLedger = 512
+-- Results of one race. Clients before 3.5 stop at 512; catches are added up
+-- before they are sent (Competitions.addCatch), so races stay well below it.
+Model.maximumLedger = 1024
 Model.maximumRules = 50
 Model.maximumRulePoints = 1000
 Model.reconciliation = 30

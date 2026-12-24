@@ -41,6 +41,14 @@ local function setTime(world, core, at)
     world:step(2)
 end
 
+-- Sends every catch at once, for tests of the loot evidence itself.
+local function everyCatch(service)
+    service.catchInterval = 0
+    service.catchAllowance = function()
+        return Model.maximumLedger
+    end
+end
+
 local function scoreNotices(core)
     local notices = {}
     for _, entry in
@@ -235,6 +243,7 @@ test("native loot scoring corroborates context, slot and personal receipt before
     world:step(12)
     setTime(world, a, a.competitions:get(fish).event.start + 1)
     local api, service, loot = b.platform.api, b.competitions, addon.LootEvidence
+    everyCatch(service)
     local fishing, origin = true, "Creature-0-1-2-3-7-000000AB"
     local link = "|Hitem:77:0|h[Fixture]|h"
     api.IsFishingLoot = function()
@@ -303,6 +312,7 @@ test("early gathering scores a known node and rejects ordinary and ambiguous sou
     world:step(8)
     local key = create(core, { kind = 2, rules = { { id = 2770, points = 3 } } })
     local api, service, loot = core.platform.api, core.competitions, addon.LootEvidence
+    everyCatch(service)
     local record = service:get(key)
     equal(service:join(record, 0), "competitionJoined")
     setTime(world, core, record.event.start + 1)
@@ -385,6 +395,7 @@ test("Peacebloom scores from a verified node and personal receipt without a prof
     world:step(8)
     local key = create(core, { kind = 2, creatureDrops = true, rules = { { id = 2447, points = 3 } } })
     local api, service, loot = core.platform.api, core.competitions, addon.LootEvidence
+    everyCatch(service)
     local record = service:get(key)
     equal(service:join(record, 0), "competitionJoined")
     setTime(world, core, record.event.start + 1)
@@ -493,6 +504,7 @@ test("Forever Cultivation identifies copied herb loot independently of the cast 
     world:step(8)
     local key = create(core, { kind = 2, rules = { { id = 2447, points = 3 } } })
     local api, service, loot = core.platform.api, core.competitions, addon.LootEvidence
+    everyCatch(service)
     local record = service:get(key)
     equal(service:join(record, 0), "competitionJoined")
     setTime(world, core, record.event.start + 1)
@@ -658,6 +670,7 @@ test("fishing slots can be verified before an ordinary or suppressed loot openin
     world:step(8)
     local key = create(core, { kind = 1 })
     local api, service, loot = core.platform.api, core.competitions, addon.LootEvidence
+    everyCatch(service)
     local record = service:get(key)
     equal(service:join(record, 0), "competitionJoined")
     setTime(world, core, record.event.start + 1)
@@ -721,13 +734,16 @@ test("fishing slots can be verified before an ordinary or suppressed loot openin
     loot.chat(service, message, 5, player.guid)
     equal(record.head, 2)
     equal(Model.board(record)[1].total, 20)
-    local suggestions = addon.CompetitionLoot.candidates(core.settings, 1, player.zone, "Mulgore", {})
-    equal(suggestions[1].id, 77)
-    equal(suggestions[1].localLoot, true)
-    equal(#core.settings.fishingLoot[1].items, 1)
-    for _, suggestion in ipairs(addon.CompetitionLoot.candidates(core.settings, 1, player.zone + 1, nil, {})) do
-        assert(suggestion.id ~= 77 and not suggestion.localLoot)
+    local function entry(zone)
+        for _, row in ipairs(addon.FishingLoot.entries(core.settings, zone)) do
+            if row.id == 77 then
+                return row
+            end
+        end
     end
+    equal(entry(player.zone).seen, 2)
+    equal(#core.settings.fishingLoot[1].items, 1)
+    equal(entry(player.zone + 1), nil)
 end)
 
 test("positive credits use the same personal notice for every competition kind", function()
@@ -1340,5 +1356,205 @@ test("hunting credits killing blows from the player's own pet or guardian once p
     for _, entry in pairs(rec.ledger) do
         equal(entry.target, hunter.guid)
         equal(entry.source, "N")
+    end
+end)
+
+-- A guild race of half an hour: forty members, about ninety catches each.
+test("a crowded half-hour fishing race keeps every catch within its results and traffic", function()
+    local world = World.new()
+    local organizer = world:player("Organizer", 1)
+    local a = world:connect(organizer)
+    local peers = {}
+    for index = 1, 39 do
+        peers[index] = world:connect(world:player("Angler" .. index, 6))
+    end
+    world:step(20)
+    local items = { 6289, 6308, 6291, 6309, 6645 }
+    local rules = {}
+    for index, id in ipairs(items) do
+        rules[index] = { id = id, points = index }
+    end
+    local key = create(a, { kind = 1, duration = 30, start = a.platform:serverTime() + 400, rules = rules })
+    world:step(40)
+    local record = a.competitions:get(key)
+    local cores = { a }
+    for _, core in ipairs(peers) do
+        cores[#cores + 1] = core
+    end
+    for _, core in ipairs(cores) do
+        core.competitions.zone = function()
+            return 41
+        end
+        equal(core.competitions:join(core.competitions:get(key), 0), "competitionJoined")
+        world:step(2)
+    end
+    world:step(60)
+    local players = 0
+    for _ in pairs(record.players) do
+        players = players + 1
+    end
+    equal(players, 40)
+    setTime(world, a, record.event.start + 1)
+    local expected = {}
+    for round = 1, 88 do
+        for index, core in ipairs(cores) do
+            local item = round % 40 == index % 40 and 4
+                or round == 50 and index == 7 and 5
+                or (round * 7 + index) % 3 + 1
+            local at = core.platform:serverTime()
+            local taken =
+                core.competitions:lootScore(1, items[item], 1, 41, at, ("catch:%d:%d"):format(round, index))
+            equal(taken, true)
+            local me = core.character
+            expected[me] = (expected[me] or 0) + item
+        end
+        world:step(20)
+    end
+    -- Before the end the standings already hold most of the race.
+    local early = 0
+    for _, row in ipairs(Model.board(record)) do
+        early = early + row.total
+    end
+    assert(early > 0)
+    setTime(world, a, Model.finish(record.event))
+    world:step(28)
+    local total = 0
+    for _, row in ipairs(Model.board(record)) do
+        equal(row.total, expected[row.key])
+        total = total + row.total
+    end
+    assert(total > 6000)
+    assert(record.head <= 512, "ledger " .. record.head)
+    world:step(4)
+    equal(a.competitions:finalize(record, nil, ""), "competitionFinalized")
+    -- Every client ends with the same complete outcome.
+    world:step(900)
+    for _, core in ipairs(cores) do
+        local own = core.competitions:get(key)
+        equal(own.head, record.head)
+        local size = 0
+        for _ in pairs(own.ledger) do
+            size = size + 1
+        end
+        equal(size, record.head)
+    end
+end)
+
+test("catches wait in a run, count at once for their owner and survive a team departure", function()
+    local world = World.new()
+    local organizer, member = world:player("Organizer", 1), world:player("Participant", 6)
+    local a, b = world:connect(organizer), world:connect(member)
+    world:step(8)
+    local key =
+        create(a, { kind = 1, duration = 30, teams = 2, zone = 41, rules = { { id = 77, points = 4 } } })
+    world:step(10)
+    equal(b.competitions:join(b.competitions:get(key), 1), "competitionJoined")
+    world:step(5)
+    local record, own = a.competitions:get(key), b.competitions:get(key)
+    setTime(world, a, record.event.start + 60)
+    local function catch(name)
+        return b.competitions:lootScore(1, 77, 2, 41, b.platform:serverTime(), name)
+    end
+    equal(catch("one"), true)
+    equal(catch("one"), false)
+    world:step(5)
+    equal(record.head, 1)
+    equal(b.competitions:waitingPoints(own), 0)
+    -- The next ones stay together until the interval has passed.
+    equal(catch("two"), true)
+    equal(catch("three"), true)
+    equal(record.head, 1)
+    equal(b.competitions:waitingPoints(own), 16)
+    equal(addon.RaceHud.read(b, own, b.platform:serverTime()).points, 24)
+    -- Leaving sends them, and the team keeps the points.
+    equal(b.competitions:leave(own), "competitionLeft")
+    world:step(20)
+    equal(record.players[member.guid], nil)
+    equal(record.head, 2)
+    equal(record.ledger[2].amount, 4)
+end)
+
+test("a full outbox delays accepted results instead of dropping them", function()
+    local world = World.new()
+    local organizer, member = world:player("Organizer", 1), world:player("Participant", 6)
+    local a, b = world:connect(organizer), world:connect(member)
+    world:step(8)
+    local key = create(a, { kind = 5, duration = 30 })
+    equal(a.competitions:join(a.competitions:get(key), 0), "competitionJoined")
+    world:step(15)
+    local record = a.competitions:get(key)
+    setTime(world, a, record.event.start + 1)
+    for _ = 1, 100 do
+        local at = a.platform:serverTime()
+        equal(a.competitions:score(record, organizer.guid, 77, 1, "Prova", at, 41), "competitionSaved")
+    end
+    assert(next(record.unsent))
+    world:step(400)
+    equal(record.unsent, nil)
+    equal(b.competitions:get(key).head, 100)
+end)
+
+local fishing = addon.FishingLoot
+
+test("fishing data name real items and never more than a zone's catches", function()
+    for zone, data in pairs(addon.FishingData.zones) do
+        local total, seen = 0, {}
+        for _, row in ipairs(data.forever or {}) do
+            total = total + row[2]
+        end
+        assert(total <= 101, "zone " .. zone)
+        assert(not data.forever or addon.isInteger(data.catches, 1, 1000000))
+        for _, entry in ipairs(fishing.entries({}, zone)) do
+            assert(addon.Profile.id(entry.id) and not seen[entry.id])
+            seen[entry.id] = true
+        end
+        local rules = fishing.rules(fishing.entries({}, zone), 30)
+        assert(Model.validRules(rules, 1), "rules of zone " .. zone)
+    end
+end)
+
+test("suggested fishing points grow faster than rarity and mark the rarest as special", function()
+    equal(fishing.catches(30), 80)
+    local thunderBluff = fishing.entries({}, 1456)
+    local points, special = fishing.suggest(thunderBluff, 30)
+    equal(points[6289], 1) -- half of the catches
+    assert(points[6291] / points[6289] > 50 / 18)
+    equal(special[6291], nil)
+    equal(points[6311], 150)
+    equal(special[6311], true)
+    equal(points[8350], 200)
+    equal(points[858], nil) -- potions score nothing
+    -- A known but very rare catch is special in half an hour, not in a day.
+    local rows = { { id = 1, group = "fish", percent = 60 }, { id = 2, group = "fish", percent = 1 } }
+    points, special = fishing.suggest(rows, 30)
+    equal(special[2], true)
+    assert(points[2] >= 100)
+    points, special = fishing.suggest(rows, 1440)
+    equal(special[2], nil)
+    assert(points[2] > 60)
+    -- A fish common on the coast is not rare because few fish there.
+    points = fishing.suggest(fishing.entries({}, 1420), 30)
+    equal(points[6303], 1)
+    -- Missing percentages stay missing.
+    for _, entry in ipairs(fishing.entries({}, 2482)) do
+        equal(entry.percent, nil)
+    end
+end)
+
+test("the character's own catches replace the published percentages", function()
+    local settings = {}
+    equal(fishing.source(settings, 1456), "classic")
+    for index = 1, 250 do
+        fishing.count(settings, 1456, index % 5 == 0 and 6291 or 6289)
+    end
+    local source, total = fishing.source(settings, 1456)
+    equal(source, "mine")
+    equal(total, 250)
+    for _, entry in ipairs(fishing.entries(settings, 1456)) do
+        if entry.id == 6291 then
+            equal(entry.percent, 20)
+        elseif entry.id == 6289 then
+            equal(entry.percent, 80)
+        end
     end
 end)

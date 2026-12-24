@@ -217,6 +217,8 @@ Competitions.lua
 CompetitionEvidence.lua
 BattlegroundHonor.lua
 CompetitionLoot.lua
+FishingData.lua
+FishingLoot.lua
 GatheringSource.lua
 LootEvidence.lua
 RelayRecords.lua
@@ -259,6 +261,7 @@ ScaglieUI.lua
 TreasuryView.lua
 TournamentView.lua
 CompetitionRuleDraft.lua
+FishingLootView.lua
 CompetitionView.lua
 DashboardHighlights.lua
 RewardEquipmentView.lua

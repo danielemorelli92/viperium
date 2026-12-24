@@ -262,6 +262,7 @@ function Service:leave(record)
     if not self.transport.outbox:canEnqueue() then
         return "syncQueueFull"
     end
+    self:flushCatches(record, at, true)
     local packet = Codec.action("Q", record.event, ("%s|%d|%d"):format(me, at, player.revision + 1))
     local lead, row = Codec.decodeAction(packet, at)
     if lead and self:acceptAction(lead, row, me, at, "GUILD") then
@@ -808,6 +809,54 @@ function Service:mergeEntry(record, entry)
     return true
 end
 
+-- Sends an accepted entry to the guild. A full outbox drops nothing: the
+-- entry waits in `unsent` and `publishUnsent` sends it when there is room,
+-- so many results at the end of a race still reach everybody.
+function Service:broadcastEntry(record, entry)
+    if
+        #(self.transport.outbox.rows or {}) >= Service.publishRoom
+        or not self.transport:enqueue(Codec.entry(record.event, entry))
+    then
+        record.unsent = record.unsent or {}
+        record.unsent[entry.sequence] = true
+    end
+end
+
+function Service:publishUnsent(record)
+    local waiting = {}
+    for sequence in pairs(record.unsent) do
+        waiting[#waiting + 1] = sequence
+    end
+    table.sort(waiting)
+    for index = 1, math.min(#waiting, Service.publishBatch) do
+        local entry = record.ledger[waiting[index]]
+        if #(self.transport.outbox.rows or {}) >= Service.publishRoom then
+            return
+        elseif
+            entry
+            and not record.cancelled
+            and not self.transport:enqueue(Codec.entry(record.event, entry))
+        then
+            return
+        end
+        record.unsent[waiting[index]] = nil
+    end
+    if not next(record.unsent) then
+        record.unsent = nil
+    end
+end
+
+-- Catches made before leaving a team race still count for the team, even
+-- when they reach the organizer after the departure.
+local function departedCatch(record, entry)
+    local departed = record.departed and record.departed[entry.target]
+    return record.event.teams > 0
+        and departed ~= nil
+        and departed.team ~= nil
+        and (entry.source == "N" or entry.source == "D")
+        and entry.observed <= departed.at
+end
+
 function Service:commitEntry(record, entry, submitter)
     if record.event.owner ~= self.core.character then
         return false
@@ -843,8 +892,8 @@ function Service:commitEntry(record, entry, submitter)
             return false
         end
         if
-            not record.players[entry.target]
-            or (entry.source ~= "C" and entry.observed < record.players[entry.target].at)
+            (not player and not departedCatch(record, entry))
+            or (player and entry.source ~= "C" and entry.observed < player.at)
             or not validScore(record, entry)
         then
             return false
@@ -854,7 +903,7 @@ function Service:commitEntry(record, entry, submitter)
             return false
         end
         if not record.event.hidden then
-            self.transport:enqueue(Codec.entry(record.event, entry))
+            self:broadcastEntry(record, entry)
         elseif entry.target ~= self.core.character and entry.delta > 0 then
             if not self.transport.outbox:enqueue({ Codec.gain(record.event, entry) }, entry.target) then
                 record.pendingGains = record.pendingGains or {}
@@ -951,13 +1000,17 @@ function Service:tracksCreatureDrops()
     return false
 end
 
+function Service:nativeID(event, evidence)
+    return addon.sha256(event.id .. ":" .. self.core.character .. ":" .. evidence):sub(1, 16)
+end
+
 -- Submits one native observation to a single competition: the organizer
 -- commits it, a participant queues it for the organizer. `evidence` names the
 -- observation, so a repeated callback maps to the same entry and is dropped.
 function Service:submitNative(record, rule, amount, at, evidence, creatureDrop)
     local row, me = record.event, self.core.character
     local points = Model.rule(row, rule)
-    local id = addon.sha256(row.id .. ":" .. me .. ":" .. evidence):sub(1, 16)
+    local id = self:nativeID(row, evidence)
     if not points or record.pending[id] or record.index[id] or (record.receipts and record.receipts[id]) then
         return false
     end
@@ -1012,11 +1065,151 @@ function Service:nativeScore(kind, item, amount, zone, at, evidence, creatureDro
             and at >= row.start
             and at < Model.finish(row)
         then
-            local applied = self:submitNative(record, item, amount, at, evidence, creatureDrop)
+            local applied
+            if kind <= 2 then
+                applied = self:addCatch(record, item, amount, at, evidence, creatureDrop)
+            else
+                applied = self:submitNative(record, item, amount, at, evidence, creatureDrop)
+            end
             accepted = accepted or applied
         end
     end
     return accepted
+end
+
+-- Fishing and gathering. A race accepts a limited number of results, and
+-- every result costs the organizer two or three messages, so catches are not
+-- sent one by one: each client adds them up by item in a run kept per
+-- competition and character, and sends the totals now and then. All clients
+-- share the race's budget of results in the same way, from the number of
+-- participants and the duration, so nobody needs to coordinate.
+Service.catchBudget, Service.catchSeconds, Service.catchInterval = 448, 4, 30
+Service.recentCatches = 10
+
+local function catchKinds(run)
+    return count(run.items)
+end
+
+--- How many results this participant may have sent by `at`. The last totals,
+--- sent when the race ends, always keep their place.
+function Service:catchAllowance(record, run, at)
+    local row = record.event
+    local length = row.duration * 60
+    local budget = math.min(self.catchBudget, math.floor(length / self.catchSeconds))
+    local share = math.floor(budget / math.max(1, count(record.players)))
+    local kinds = count(run.kinds)
+    if share < 2 * kinds then
+        return 0
+    end
+    local elapsed = math.max(0, math.min(1, (at - row.start) / length))
+    return kinds + math.floor((share - 2 * kinds) * elapsed)
+end
+
+function Service:addCatch(record, item, amount, at, evidence, creatureDrop)
+    local me = self.core.character
+    record.catchRuns = record.catchRuns or {}
+    local run = record.catchRuns[me]
+    if not run then
+        run = { items = {}, kinds = {}, recent = {}, sent = {}, used = 0, serial = 0, total = 0 }
+        record.catchRuns[me] = run
+    end
+    for _, seen in ipairs(run.recent) do
+        if seen.evidence == evidence then
+            return false
+        end
+    end
+    local key = (creatureDrop and "D" or "N") .. item
+    local row = run.items[key] or { rule = item, amount = 0, drop = creatureDrop and true or nil }
+    row.amount, row.at = row.amount + amount, at
+    run.items[key], run.kinds[key] = row, true
+    run.total = run.total + 1
+    local points = Model.rule(record.event, item) * amount
+    table.insert(run.recent, { evidence = evidence, id = "catch" .. run.total, rule = item, points = points })
+    if #run.recent > self.recentCatches then
+        table.remove(run.recent, 1)
+    end
+    self:flushCatches(record, at)
+    return true
+end
+
+--- Sends the totals of the open run when the race's budget allows it, or
+--- always with `final`.
+function Service:flushCatches(record, at, final)
+    local run = record.catchRuns and record.catchRuns[self.core.character]
+    if not run or not next(run.items) then
+        return false
+    end
+    if
+        not final
+        and (
+            (run.flushed and at - run.flushed < self.catchInterval)
+            or run.used + catchKinds(run) > self:catchAllowance(record, run, at)
+        )
+    then
+        return false
+    end
+    local event, me = record.event, self.core.character
+    run.serial = run.serial + 1
+    for key, row in pairs(run.items) do
+        local chunk = 0
+        while row.amount > 0 do
+            chunk = chunk + 1
+            local amount = math.min(row.amount, 1000)
+            local evidence = ("catches:%d:%s:%d"):format(run.serial, key, chunk)
+            local id = self:nativeID(event, evidence)
+            run.sent[id] = amount * (Model.rule(event, row.rule) or 0)
+            if not self:submitNative(record, row.rule, amount, row.at, evidence, row.drop) then
+                run.sent[id] = nil
+                if event.owner ~= me and count(record.pending) >= 64 then
+                    -- No room to wait for the organizer: keep the rest.
+                    return false
+                end
+            end
+            row.amount = row.amount - amount
+            run.used = run.used + 1
+        end
+        run.items[key] = nil
+    end
+    run.flushed = at
+    return true
+end
+
+--- Points of this character's catches that are not in the standings yet:
+--- the open run and the results on their way to the organizer.
+function Service:waitingPoints(record)
+    local me = self.core.character
+    local run = record.catchRuns and record.catchRuns[me]
+    if not run then
+        return 0
+    end
+    local told = record.personalGains and record.personalGains[me] or {}
+    local total = 0
+    for _, row in pairs(run.items) do
+        total = total + row.amount * (Model.rule(record.event, row.rule) or 0)
+    end
+    for id, points in pairs(run.sent) do
+        local receipt = record.receipts and record.receipts[id]
+        if not record.index[id] and not told[id] and not (receipt and receipt.outcome == "R") then
+            total = total + points
+        end
+    end
+    return total
+end
+
+function Service:maintainCatches(at)
+    local me = self.core.character
+    self.catchFinish = nil
+    for _, record in pairs(self:data() or {}) do
+        local run = record.catchRuns and record.catchRuns[me]
+        if run and next(run.items) then
+            local finish = Model.finish(record.event)
+            if record.cancelled or record.seal then
+                run.items = {}
+            elseif not self:flushCatches(record, at, at >= finish) then
+                self.catchFinish = math.min(self.catchFinish or finish, finish)
+            end
+        end
+    end
 end
 
 function Service:lootScore(kind, item, amount, zone, at, evidence, creatureDrop)
@@ -1571,6 +1764,7 @@ function Service:finalize(record, winner, reason)
     if not self:canSeal(record, self.core.character, at) then
         return "competitionDenied"
     end
+    self:flushCatches(record, at, true)
     -- The administrator seals only a ledger it holds without gaps, so every
     -- client can rebuild the same outcome from it.
     if record.event.owner ~= self.core.character and count(record.ledger) ~= record.head then
@@ -1834,6 +2028,9 @@ function Service:retryPending(at)
         if record.publishing then
             self:publishLedger(record)
         end
+        if record.unsent then
+            self:publishUnsent(record)
+        end
         if record.event.owner == me and record.pendingGains then
             for id in pairs(record.pendingGains) do
                 if queuedGains >= 6 then
@@ -1860,7 +2057,7 @@ function Service:retryPending(at)
         local left, right = a.pending.lastTry or 0, b.pending.lastTry or 0
         return left < right or (left == right and a.id < b.id)
     end)
-    for index = 1, math.min(#work, 6) do
+    for index = 1, math.min(#work, 12) do
         local row = work[index]
         if self.transport:enqueue(row.pending.frames, row.owner) then
             row.pending.lastTry = at
@@ -1876,13 +2073,17 @@ function Service:tick(now, canSend)
         self.probe = nil
         self:touch()
     end
-    if now >= self.nextRetry then
+    -- The last catches leave as soon as the race ends, inside the
+    -- reconciliation time.
+    local ended = self.catchFinish and (self.platform:serverTime() or 0) >= self.catchFinish
+    if now >= self.nextRetry or ended then
         self.nextRetry = now + 12
         local at = self.platform:serverTime()
         if at then
             self:prune(at, true)
             self.tournaments:maintain(at)
             addon.BattlegroundHonor.maintain(self, at)
+            self:maintainCatches(at)
             self:retryPending(at)
         end
     end
