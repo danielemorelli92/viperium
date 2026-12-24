@@ -165,3 +165,16 @@ Routes of `RewardKeys.lua`, Horde:
 ## QuestIT (2026-12-23)
 
 [QuestIT-Forever](https://www.curseforge.com/wow/addons/questit-forever) 1.0.5 (file 9918727, SHA-256 `cde13cc84a3d0e8fc84c80f260ee334f0e7995089beba7e72374c8c2d0b1e064`), code MIT, translations under their own license. Read to find which names other addons can use; nothing was copied. Viperium reads the names from the installed addon.
+
+## Fishing loot (2026-12-24)
+
+`FishingData.lua` is compiled by hand; only facts (item IDs, zones, shares) were taken.
+
+- Shares of catches by zone on Forever: [pewpewshop fishing guide](https://pewpewshop.pro/) ("WoW Forever fishing guide: catches by zone and the fishing rack"), which cites Wowhead.
+- Classic loot by kind of water: [Forever Mastery](https://forevermastery.com/en/professions/fishing), from the cMaNGOS Classic database. Not confirmed on Forever.
+- Skill from which nothing gets away: [wclbox](https://wowforever.wclbox.com/en/zhuanye/fishing).
+- Zones of trophies, bloated fish and other rare catches: item pages of [Wowhead Forever](https://www.wowhead.com/forever). Some members of a trophy family are assumed from the family.
+- Fish of schools and item IDs: ForeverDB 2026.12.24.316 (CurseForge, GPL-3), facts only; no code or table was copied.
+- Pace of catches: RankedBoost (about 120 casts an hour) and GoldScout (200 catches an hour); 160 an hour is assumed.
+
+GoldScout publishes the largest set of Forever catches, but its license forbids using the data in other addons, so none was used. AnglerAtlas and the vanThos fishing addon (all rights reserved) were opened and not used.

@@ -244,8 +244,13 @@ function Honor.matchComplete(service, winner)
         return false
     end
     winner = platform:plain(winner)
+    -- PVP_MATCH_COMPLETE always carries a value, also for a draw.
+    local ended = winner ~= nil
     if not addon.isInteger(winner, 0, 1) then
         winner = platform:read(platform.api.GetBattlefieldWinner)
+    end
+    if ended or addon.isInteger(winner, 0, 1) then
+        service:battlegroundOver(platform:serverTime())
     end
     local side = faction(platform)
     if not addon.isInteger(winner, 0, 1) or winner ~= side then
@@ -274,8 +279,10 @@ function Honor.currency(service, currency, change)
 end
 
 --- Closes battleground runs when the player is outside a battleground.
-function Honor.maintain(service, at)
-    service:maintainBattleground(at, Honor.inside(service.platform))
+--- `entered` is true after a loading screen other than a login or a reload.
+function Honor.maintain(service, at, entered)
+    local platform = service.platform
+    service:maintainBattleground(at, Honor.inside(platform), Honor.instance(platform), entered)
 end
 
 --- Diagnostics lines.

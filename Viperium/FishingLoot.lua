@@ -155,7 +155,7 @@ function Loot.entries(settings, zone)
         for id, amount in pairs(own.items) do
             local entry = add(id)
             if measured and amount >= Loot.measuredItem then
-                entry.percent = amount * 100 / own.total
+                entry.percent, entry.place, entry.placePercent = amount * 100 / own.total, nil, nil
             end
             -- An unlisted item seen a few times is a chance find.
             if not entry.percent and not entry.placePercent and entry.group == "fish" then

@@ -38,6 +38,8 @@ local BANNER, LOW_BANNER, STAGE_ROW, FILTERS = 88, 62, 42, 460
 -- Width of the Scaglie column at the right of the standings, shown when the
 -- tournament has prizes.
 local PRIZE_COLUMN = 64
+local LIST_ROW = 44
+local EDITOR_BAND = 66
 
 -- Standard class colors by class ID, with the readable Shaman blue. A
 -- shared Theme.classColor takes over when the theme provides one.
@@ -101,7 +103,10 @@ local function stageMeta(stage)
         or stage.void == "outside" and L.tournamentStageOutsideShort
         or stage.source and L.tournamentStageLinked
         or L.tournamentStageManual
-    return showDay(stage.start) .. " · " .. kind
+    return showDay(stage.start)
+        .. " · "
+        .. kind
+        .. (stage.double and " · " .. L.tournamentStageDouble or "")
 end
 
 function View.new(core, parent, heading)
@@ -250,6 +255,9 @@ function View:buildHeader(frame)
     self.tertiary = action("red", function()
         self.tertiaryAction()
     end)
+    self.weight = action("secondary", function()
+        self.weightAction()
+    end)
     self.bannerNew = action("secondary", function()
         self:addEditor("create")
     end)
@@ -381,35 +389,19 @@ function View:buildContent()
     self:buildFilters(frame)
     self:buildStages(frame)
     self:buildStandings(frame)
-    -- A plain list for tournaments, sources, one stage or one member.
+    -- The list of tournaments, sources, one stage or one member.
     local list = Theme.panel(frame, "")
     self.listPanel = list
+    -- A stage lists its members, a member the stages.
     self.rows = {}
-    for i = 1, 10 do
-        local row = Theme.button(list.body, "", 400, sizes.row, function()
-            local item = self.items[i]
-            if item and item.action then
-                item.action()
-            end
-        end)
-        row.lip:Hide()
-        row.edge:SetColorTexture(unpack(colors.divider))
-        row.fill:SetColorTexture(unpack(i % 2 == 0 and colors.stripe or { 0, 0, 0, 0 }))
-        row.label:ClearAllPoints()
-        row.label:SetPoint("LEFT", 10, 0)
-        row.label:SetJustifyH("LEFT")
-        Theme.buttonFont(row, "body")
-        -- An optional meta line on the right: dates, prizes.
-        row.meta = Theme.text(row, "meta", colors.muted)
-        row.meta:SetPoint("RIGHT", -10, 0)
-        row.meta:SetJustifyH("RIGHT")
-        row.meta:SetWordWrap(false)
-        row.label:SetPoint("RIGHT", row.meta, "LEFT", -10, 0)
-        row:SetPoint("TOPLEFT", -sizes.panelPadding + 1, -(i - 1) * sizes.row)
-        row:SetPoint("TOPRIGHT", sizes.panelPadding - 1, -(i - 1) * sizes.row)
+    for i = 1, 12 do
+        local row = PageParts.standing(list.body)
+        local top = sizes.panelPadding - (i - 1) * LIST_ROW
+        row:SetPoint("TOPLEFT", -sizes.panelPadding + 1, top)
+        row:SetPoint("TOPRIGHT", sizes.panelPadding - 1, top)
         self.rows[i] = row
     end
-    -- The tournaments themselves are rows over the picture of the cup.
+    -- Tournaments and races are rows over their picture.
     self.cards = {}
     for i = 1, 8 do
         local card = PageParts.pictureRow(list.body, self.core, function()
@@ -449,10 +441,22 @@ function View:buildEditor()
     end)
     self.editorBack:SetPoint("TOPLEFT")
     local card = Theme.panel(frame, "")
-    card:SetPoint("TOPLEFT", 0, -34)
-    card:SetPoint("BOTTOMLEFT", 0, 22)
-    card:SetWidth(460)
     self.editorCard = card
+    -- The cup over a new tournament; the other forms have it beside them.
+    local hero = PageParts.band(frame, self.core, EDITOR_BAND)
+    hero:SetPoint("TOPLEFT", 0, -34)
+    hero:SetPoint("TOPRIGHT", 0, -34)
+    hero:show(addon.Art.picture("EventTrophy"))
+    hero.title = Theme.text(hero.top, "page", colors.goldBright)
+    hero.title:SetPoint("TOPLEFT", 16, -11)
+    hero.title:SetPoint("RIGHT", -16, 0)
+    hero.title:SetWordWrap(false)
+    hero.meta = Theme.text(hero.top, "meta", colors.railText)
+    hero.meta:SetPoint("TOPLEFT", 16, -40)
+    hero.meta:SetPoint("RIGHT", -16, 0)
+    hero.meta:SetWordWrap(false)
+    self.editorHero = hero
+    self.editorAside = PageParts.aside(frame, self.core)
     self.editorTitle = card.title
     local body = card.body
     self.form = panel(body)
@@ -516,7 +520,7 @@ function View:buildEditor()
         end
     end)
     self.batchInput = input
-    self.warning = label(body, "", 0, 0, colors.secondary)
+    self.warning = label(body, "", 0, 0, colors.text)
     self.warning:SetJustifyV("TOP")
     self.submit = Theme.actionButton(body, "primary", "", 140, function()
         self:save()
@@ -616,18 +620,18 @@ function View:save()
     self:open(screen, status)
 end
 
-local function item(rows, text, action, meta)
-    rows[#rows + 1] = { text = text, action = action, meta = meta }
-end
-
---- Fills the plain list, or the picture rows for the list of tournaments.
+--- Fills the list with picture rows (`card`, `action`) or standings rows
+--- (`score`), as many as the page holds.
 function View:showRows(rows, top, height, pictured)
     local controls = pictured and self.cards or self.rows
-    local rowHeight = pictured and PageParts.rowHeight + 8 or sizes.row
-    local size = math.max(
-        1,
-        math.min(#controls, math.floor((height + math.min(top, 0) - 22 - 34 - 24 - 34) / rowHeight))
-    )
+    local rowHeight = pictured and PageParts.rowHeight + 8 or LIST_ROW
+    local room = height + math.min(top, 0) - 22 - sizes.panelHeader - (pictured and 24 or 12)
+    local size = math.floor((room + (pictured and 8 or 0)) / rowHeight)
+    if #rows > size then
+        -- The page controls take the foot of the list.
+        size = math.floor((room - 34) / rowHeight)
+    end
+    size = math.max(1, math.min(#controls, size))
     local pages = math.max(1, math.ceil(#rows / size))
     self.page = math.max(1, math.min(self.page, pages))
     self.previous:SetShown(pages > 1)
@@ -638,10 +642,12 @@ function View:showRows(rows, top, height, pictured)
     self.listPanel:ClearAllPoints()
     self.listPanel:SetPoint("TOPLEFT", 0, top)
     self.listPanel:SetPoint("BOTTOMRIGHT", 0, 22)
+    self.listPanel.count:SetText(#rows > 0 and tostring(#rows) or "")
     self.items = {}
     for _, control in ipairs(pictured and self.rows or self.cards) do
         control:Hide()
     end
+    local width = self:size()
     for index, control in ipairs(controls) do
         local row = index <= size and rows[(self.page - 1) * size + index] or nil
         self.items[index] = row
@@ -649,13 +655,7 @@ function View:showRows(rows, top, height, pictured)
         if row and pictured then
             control:set(row.card)
         elseif row then
-            Theme.setText(control, row.text)
-            Theme.setText(control.meta, row.meta or "")
-            control.meta:SetWidth(
-                row.meta and math.min(320, math.ceil(Theme.textWidth(control.meta, 6)) + 2) or 1
-            )
-            control:SetEnabled(row.action ~= nil)
-            control.label:SetTextColor(unpack(colors.text))
+            control:set(row.score, width - 2)
         end
     end
 end
@@ -696,22 +696,52 @@ function View:refreshEditor()
     )
     Theme.styleButton(self.submit, warning and "red" or "primary")
     Theme.setText(self.warning, screen == "remove" and L.tournamentRemoveHelp or L.tournamentCloseHelp)
-    local width = self:size()
-    -- The new tournament form leaves a 260 column on its right for the
-    -- prize summary when the window is wide enough.
-    local beside = width - 260 - sizes.gap >= 360
-    local cardWidth = screen == "create" and (beside and width - 260 - sizes.gap or width)
-        or screen == "points" and 560
-        or 460
-    cardWidth = math.min(width, cardWidth)
-    self.editorCard:SetWidth(cardWidth)
-    self.prizeInputs:arrange(cardWidth - 2 * sizes.panelPadding)
-    local prizePanel = self.prizePanel
-    prizePanel:SetShown(screen == "create" and beside)
-    prizePanel:ClearAllPoints()
-    prizePanel:SetPoint("TOPLEFT", self.editorCard, "TOPRIGHT", sizes.gap, 0)
-    prizePanel:SetPoint("BOTTOMLEFT", self.editorCard, "BOTTOMRIGHT", sizes.gap, 0)
-    prizePanel:SetWidth(260)
+    local width, height = self:size()
+    local creating = screen == "create"
+    local hero = creating and height >= 430
+    local top = 34 + (hero and EDITOR_BAND + sizes.gap or 0)
+    self.editorHero:SetShown(hero)
+    self.editorAside:Hide()
+    self.prizePanel:SetShown(creating and width >= 620)
+    if creating then
+        Theme.setText(self.editorHero.title, L.tournamentNew)
+        Theme.setText(self.editorHero.meta, L.tournamentEmptyHint)
+        -- The prizes of the first places beside the form.
+        local inner = PageParts.beside(self.editorCard, self.prizePanel, width, top, 22)
+        self.prizeInputs:arrange(inner - 2 * sizes.panelPadding)
+    else
+        PageParts.beside(self.editorCard, self.editorAside, width, top, 22)
+        local stage = record and screen ~= "newStage" and screen ~= "close" and record.stages[self.stageID]
+        local rows = {}
+        if record then
+            local stages = self.service:stages(record, record.header.first, record.header.finish)
+            local points = stage
+                    and Model.board({ stage }, function(row)
+                        return self.service:points(row)
+                    end)
+                or Model.board(stages, function(row)
+                    return (self.service:awarded(record, row))
+                end)
+            for index, score in ipairs(points) do
+                rows[index] = {
+                    ("%d. %s"):format(score.rank, self:member(score.guid)),
+                    L.competitionPointsValue:format(score.total),
+                    self:memberColor(score.guid),
+                }
+            end
+        end
+        self.editorAside:set({
+            file = addon.Art.picture("EventTrophy"),
+            title = record and Widget.display(record.header.title) or "",
+            meta = stage and Widget.display(stage.title) or record and L.tournamentDateRange:format(
+                shortDay(record.header.first),
+                shortDay(record.header.finish - 1)
+            ),
+            caption = L.tournamentStandings,
+            rows = rows,
+            note = #rows == 0 and L.competitionNoScores or nil,
+        })
+    end
     self:refreshPrizeSummary()
     if isForm then
         Theme.setText(self.startCaption, screen == "newStage" and L.tournamentStageDate or L.tournamentFrom)
@@ -745,7 +775,8 @@ function View:refreshBoard(record, at, top, width, height)
     for _, chip in ipairs(self.chips) do
         chip:Show()
     end
-    local stagesWidth = math.max(240, math.min(340, math.floor(width * 0.36)))
+    local narrow = width < 560
+    local stagesWidth = narrow and 184 or math.max(240, math.min(340, math.floor(width * 0.36)))
     local panelHeight = height + top - 22
     self.stagesPanel:ClearAllPoints()
     self.stagesPanel:SetPoint("TOPLEFT", 0, top)
@@ -780,9 +811,18 @@ function View:refreshBoard(record, at, top, width, height)
             -- A stage outside the period has no number in the series.
             Theme.setText(control.number, stage.void == "outside" and "–" or tostring(index))
             Theme.setText(control.name, Widget.display(stage.title))
-            Theme.setText(control.meta, stageMeta(stage))
             local style, caption = stageState(stage)
             Theme.setChip(control.chip, style, caption)
+            -- In a narrow list the state takes the line under the name.
+            Theme.setText(control.meta, narrow and caption or stageMeta(stage))
+            control.chip:SetShown(not narrow)
+            for _, text in ipairs({ control.name, control.meta }) do
+                if narrow then
+                    text:SetPoint("RIGHT", -8, 0)
+                else
+                    text:SetPoint("RIGHT", control.chip, "LEFT", -8, 0)
+                end
+            end
             control.name:SetTextColor(unpack(stage.void and colors.muted or colors.text))
             Theme.stripeRow(control, index)
         end
@@ -792,11 +832,12 @@ function View:refreshBoard(record, at, top, width, height)
     self.stagesEmpty:say(#all == 0 and L.tournamentNoStages or nil)
     -- Standings: the last stage columns that fit, then the total.
     local points = Model.board(stages, function(stage)
-        return self.service:points(stage)
+        return (self.service:awarded(record, stage))
     end)
     local closed = header.closed and complete and self.first == header.first and self.finish == header.finish
     local tableWidth = width - stagesWidth - sizes.gap - 2
-    local prizes = header.prizes
+    -- A narrow table keeps the names and leaves the prizes to the band.
+    local prizes = not narrow and header.prizes or nil
     local awards = closed and prizes and addon.Scaglie.raceAwards(self.core, "t:" .. Model.key(header)) or nil
     local right = 12 + (prizes and PRIZE_COLUMN or 0)
     local columns =
@@ -804,11 +845,11 @@ function View:refreshBoard(record, at, top, width, height)
     local firstColumn = #stages - columns
     local function lay(row)
         row.rank:ClearAllPoints()
-        row.rank:SetPoint("LEFT", 12, 0)
-        row.rank:SetWidth(28)
+        row.rank:SetPoint("LEFT", narrow and 4 or 12, 0)
+        row.rank:SetWidth(narrow and 24 or 28)
         row.total:ClearAllPoints()
         row.total:SetPoint("RIGHT", -right, 0)
-        row.total:SetWidth(60)
+        row.total:SetWidth(narrow and 50 or 60)
         for column, cell in ipairs(row.stages) do
             cell:SetShown(column <= columns)
             cell:ClearAllPoints()
@@ -816,8 +857,8 @@ function View:refreshBoard(record, at, top, width, height)
             cell:SetWidth(46)
         end
         row.name:ClearAllPoints()
-        row.name:SetPoint("LEFT", 50, 0)
-        row.name:SetPoint("RIGHT", -right - 74 - columns * 56, 0)
+        row.name:SetPoint("LEFT", narrow and 32 or 50, 0)
+        row.name:SetPoint("RIGHT", -right - (narrow and 54 or 74) - columns * 56, 0)
         row.prize:SetShown(prizes ~= nil)
         row.prize:ClearAllPoints()
         row.prize:SetPoint("RIGHT", -12, 0)
@@ -825,9 +866,21 @@ function View:refreshBoard(record, at, top, width, height)
     end
     lay(self.tableHeader)
     for column = 1, columns do
-        Theme.setText(self.tableHeader.stages[column], L.tournamentStageColumn:format(firstColumn + column))
+        local caption = L.tournamentStageColumn:format(firstColumn + column)
+        if stages[firstColumn + column].double then
+            caption = caption .. L.tournamentDoubleMark
+        end
+        Theme.setText(self.tableHeader.stages[column], caption)
     end
-    self.standingsPanel.count:SetText(closed and L.tournamentClosed or "")
+    local count = self.standingsPanel.count
+    count:SetText(
+        closed and L.tournamentClosed
+            or header.placement and L.tournamentAwards:format(table.concat(Model.awards, ", "))
+            or ""
+    )
+    -- The points by place leave a narrow panel to its title.
+    local titleWidth = Theme.textWidth(self.standingsPanel.title, 7)
+    count:SetShown(titleWidth + Theme.textWidth(count, 6) + 40 < width - stagesWidth - sizes.gap)
     local slots = math.max(
         1,
         math.min(
@@ -885,6 +938,16 @@ function View:showStage(record, stage, rows, canEdit)
             self:open("remove")
         end
         showAction(self.tertiary, L.tournamentRemove, self.tertiaryAction)
+        if record.header.placement then
+            self.weightAction = function()
+                self:open("stage", self.service:setDouble(record, stage.id, not stage.double))
+            end
+            showAction(
+                self.weight,
+                stage.double and L.tournamentCountNormal or L.tournamentCountDouble,
+                self.weightAction
+            )
+        end
         if not stage.source then
             self.secondaryAction = function()
                 self:open("stage", self.service:confirm(record, stage.id))
@@ -907,8 +970,40 @@ function View:showStage(record, stage, rows, canEdit)
     local scores = Model.board({ stage }, function(row)
         return self.service:points(row)
     end)
+    local awarded, places = self.service:awarded(record, stage)
+    if places then
+        -- A team's members share its place, whatever each one scored.
+        table.sort(scores, function(a, b)
+            local first, second = places[a.guid] or math.huge, places[b.guid] or math.huge
+            if first ~= second then
+                return first < second
+            end
+            return a.total > b.total or (a.total == b.total and a.guid < b.guid)
+        end)
+    end
+    local best = 0
     for _, score in ipairs(scores) do
-        item(rows, L.tournamentStagePoints:format(self:member(score.guid), score.total))
+        best = math.max(best, score.total)
+    end
+    for index, score in ipairs(scores) do
+        local rank, meta, points = score.rank, nil, L.competitionPointsValue:format(score.total)
+        if places then
+            rank = places[score.guid]
+            meta = L.tournamentRacePoints:format(score.total)
+            points = ("+%d"):format(awarded[score.guid] or 0)
+        end
+        rows[index] = {
+            score = {
+                rank = rank,
+                name = self:member(score.guid),
+                color = self:memberColor(score.guid),
+                member = self.core.roster.members[score.guid] or {},
+                meta = meta,
+                points = points,
+                share = best > 0 and score.total / best or 0,
+                own = score.guid == self.core.character,
+            },
+        }
     end
     local style, caption = stageState(stage)
     return Widget.display(stage.title), stageMeta(stage), style, caption
@@ -917,13 +1012,27 @@ end
 function View:showMember(record, rows)
     local stages = self.service:stages(record, self.first, self.finish)
     local _, byMember = Model.board(stages, function(stage)
-        return self.service:points(stage)
+        return (self.service:awarded(record, stage))
     end)
     local member = byMember[self.memberID]
-    for _, stage in ipairs(stages) do
+    local best = 0
+    for _, score in pairs(member and member.stages or {}) do
+        best = math.max(best, score)
+    end
+    for index, stage in ipairs(stages) do
         local score = member and member.stages[stage.id]
         if score then
-            item(rows, L.tournamentStagePoints:format(Widget.display(stage.title), score))
+            rows[#rows + 1] = {
+                score = {
+                    rank = index,
+                    plain = true,
+                    name = Widget.display(stage.title),
+                    meta = stageMeta(stage),
+                    letters = 30,
+                    points = L.competitionPointsValue:format(score),
+                    share = best > 0 and score / best or 0,
+                },
+            }
         end
     end
     return self:member(self.memberID),
@@ -931,11 +1040,12 @@ function View:showMember(record, rows)
 end
 
 --- Places the action buttons at the right of the banner, one under the other
---- when they would leave the title too little room; then the title and, below,
---- the chips that fit with the prizes after them.
+--- when they would leave the title too little room, or in a row under it when
+--- they are too many for its height; then the title and, below, the chips that
+--- fit with the prizes after them. Returns the height that the row takes.
 function View:layoutActions(width, low)
     local shown, total, widest = {}, 0, 0
-    for _, control in ipairs({ self.bannerNew, self.primary, self.secondary, self.tertiary }) do
+    for _, control in ipairs({ self.bannerNew, self.primary, self.secondary, self.weight, self.tertiary }) do
         if control:IsShown() then
             shown[#shown + 1] = control
             total = total + control:GetWidth() + 8
@@ -944,8 +1054,20 @@ function View:layoutActions(width, low)
     end
     local height = low and LOW_BANNER or BANNER
     local column = #shown > 1 and width - total < 460
-    local used = 12
-    if column then
+    local used, under = 12, 0
+    if column and #shown > 2 then
+        under = 28 + 8
+        -- Each one in proportion to its caption, so that none is cut.
+        local scale = (width - 8 * (#shown - 1)) / (total - 8 * #shown)
+        local x = 0
+        for _, control in ipairs(shown) do
+            local size = math.floor(control:GetWidth() * scale)
+            control:ClearAllPoints()
+            control:SetSize(size, 28)
+            control:SetPoint("TOPRIGHT", self.header, "BOTTOMRIGHT", -x, -8)
+            x = x + size + 8
+        end
+    elseif column then
         local size = math.min(30, math.floor((height - 12 - 4 * (#shown - 1)) / #shown))
         local top = math.floor((height - #shown * size - 4 * (#shown - 1)) / 2)
         for index, control in ipairs(shown) do
@@ -985,6 +1107,7 @@ function View:layoutActions(width, low)
     self.summary:SetPoint("TOPLEFT", x + (x > 16 and 6 or 0), y - 4)
     self.summary:SetWidth(math.max(1, left))
     self.summary:SetShown(left >= math.min(110, math.ceil(Theme.textWidth(self.summary, 6))))
+    return under
 end
 
 function View:refreshContent(record, at)
@@ -1012,6 +1135,7 @@ function View:refreshContent(record, at)
     self.primary:Hide()
     self.secondary:Hide()
     self.tertiary:Hide()
+    self.weight:Hide()
     self.bannerNew:SetShown(board and self.core.competitions:canCreate(true) == true)
     for _, chip in ipairs(self.chips) do
         chip:Hide()
@@ -1051,15 +1175,17 @@ function View:refreshContent(record, at)
                 or at < header.first and { "sky", L.tournamentScheduled }
                 or at < header.finish and { "green", L.competitionStateLive }
                 or { "grey", L.tournamentProvisional }
-            item(rows, "", function()
-                self:select(row)
-            end)
-            rows[#rows].card = {
-                file = addon.Art.picture("EventTrophy"),
-                title = Widget.display(header.title),
-                meta = L.tournamentDateRange:format(shortDay(header.first), shortDay(header.finish - 1)),
-                extra = Scaglie.prizeLine(header.prizes),
-                chips = { state },
+            rows[#rows + 1] = {
+                action = function()
+                    self:select(row)
+                end,
+                card = {
+                    file = addon.Art.picture("EventTrophy"),
+                    title = Widget.display(header.title),
+                    meta = L.tournamentDateRange:format(shortDay(header.first), shortDay(header.finish - 1)),
+                    extra = Scaglie.prizeLine(header.prizes),
+                    chips = { state },
+                },
             }
         end
         Theme.setText(self.listPanel.title, L.tournaments)
@@ -1083,14 +1209,19 @@ function View:refreshContent(record, at)
         title, summary = L.tournamentLink, Widget.display(record.header.title)
         Theme.setTrail(self.backButton, Widget.display(record.header.title))
         for _, row in ipairs(self.service:sources(record)) do
-            item(
-                rows,
-                L.competitionRow:format(Date.formatRome(row.start), Widget.display(row.title)),
-                function()
+            rows[#rows + 1] = {
+                action = function()
                     local status = self.service:addStage(record, nil, nil, row.key)
                     self:open("board", status)
-                end
-            )
+                end,
+                card = {
+                    file = addon.Art.competitionPicture(row.kind),
+                    title = Widget.display(row.title),
+                    meta = Date.formatRome(row.start),
+                    chips = L.competitionKinds[row.kind] and { { "grey", L.competitionKinds[row.kind] } }
+                        or nil,
+                },
+            }
         end
         Theme.setText(self.listPanel.title, L.competitions)
         self.listEmpty:say(#rows == 0 and L.tournamentNoSources or nil)
@@ -1113,9 +1244,9 @@ function View:refreshContent(record, at)
     Theme.setText(self.kicker, listed and "" or L.tournamentKicker)
     Theme.setText(self.title, title)
     Theme.setText(self.summary, summary)
-    self:layoutActions(width, low)
+    top = top - self:layoutActions(width, low)
     if not board then
-        self:showRows(rows, listed and -44 or top, height, listed)
+        self:showRows(rows, listed and -44 or top, height, listed or screen == "sources")
     end
 end
 

@@ -575,6 +575,28 @@ Automated tests (`tests/scaglie.lua`, UI smoke additions) cover the prize model 
 5. In **Tesoro** the Bottega shows "Non ancora attiva", the "In arrivo" band and dimmed items; Riscatta does nothing. Hovering Runecloth Bag and Flask of the Titans shows their game tooltips.
 6. `/reload`: no notice repeats and the balance is unchanged. Report anything that differs; redact names.
 
+## Races over a number of battlegrounds (owner, 2026-12-24)
+
+Automated tests (`tests/battleground_honor.lua`, `tests/race_hud.lua`, UI smoke additions) cover the three scores, missing battlegrounds at 0, the wire fields, a battleground without points, a fourth one ignored, a short exit, one left early, two in a row, a match already running at the start, the wait after the time, closing with members missing, guild points, hidden races, results by hand and edits. In game: **NOT RUN**.
+
+1. Create a battleground race of 15 minutes, "Campi da giocare" 2, "Il migliore", 1 point per Honor. Two members join.
+2. Both play a battleground. After leaving, the standings show "1 di 2 giocati" with its points.
+3. One member plays the second. The score is the better of the two, not the sum.
+4. After 15 minutes the page says "Tempo scaduto" and "DEVONO FINIRE 1 su 2". The organizer presses "Termina la gara": the warning names the other member with "ne manca 1". "Attendi" goes back.
+5. The other member plays the second battleground: the points still arrive. Close the race: no warning this time.
+6. Repeat and close with "Termina comunque": the missing battleground is worth 0.
+7. In every form with a time (competition, event, Cerca compagni) choose 00, 02, 08, 20 and 58: the field shows the number, never "...".
+
+## Tournament points by place (owner, 2026-12-24)
+
+Automated tests (`tests/tournament_placement.lua`, UI smoke additions) cover the table, ties, the floor of 1, zero and negative totals, a rare catch that changes nothing for the others, double stages, tournaments of earlier versions, the wire fields with malformed values, a team stage before and after the seal on three clients and the Scaglie of the closed tournament. In game: **NOT RUN**.
+
+1. Create a tournament for today with "Tappa manuale": three members with 95, 62 and 62 points. Confirm it. The standings show 10, 8 and 8.
+2. Open the stage: the first row shows place 1, "95 in gara" and "+10 nel torneo". Press "Vale doppio": the standings show 20, 16 and 16 and the column "T1×2". "Vale normale" goes back.
+3. Link a competition of two teams and score it: every member of the winning team gets 10, the others 8 if their team scored.
+4. Close the tournament. A second client with this version shows the same totals and Scaglie.
+5. A tournament created before this version still shows the sum of the points.
+
 ## Hidden competitions revealed at the seal (owner, 2026-12-22)
 
 Automated tests (`tests/competitions.lua`, `tests/scaglie.lua`, `tests/tournament_links.lua`, `tests/competition_changes.lua`, UI smoke additions) cover: during the race other members hold no hidden entries or totals while the participant keeps the sum of their whispered gains; after the seal the organizer, a moderator and the participant all hold the whole ledger, the same standings, the archived outcome with `hidden = false`, tournament totals and point totals, with no repeated gain notice; a member who comes online after the seal recovers the ledger from the organizer; a client that missed the race gets the sealed hidden outcome from the archive while a pre-3.0 hidden outcome stays with its organizer; a ledger longer than two publishing batches reaches every client; late submissions acknowledged or rejected by the published ledger; Scaglie prizes on a hidden competition credited on every client; a linked hidden stage with no provisional points confirmed from the public totals with the private request dropped; the administrator's seal of a hidden competition refused by him and by receivers; the form keeping the prizes with the hint and the "Nascosta" chip on the card. They use the simulated client. The in-game test is **NOT RUN**.
@@ -693,3 +715,15 @@ Automated tests (`tests/reputations.lua`, page loading, preview lint) cover the 
 5. Goblin towns: at Neutral or above, the cloth quest is no longer offered.
 6. A map button in Personaggi opens the right zone and point.
 7. Drag the window to its minimum size: the chapters become icons with a tooltip and nothing overlaps.
+
+## Fishing loot and long fishing races
+
+Automated tests (`tests/competitions.lua`, `tests/ui_smoke.lua`, preview lint) cover the zone data, the suggested points, the measured percentages, the page, and a simulated 30-minute race with 40 anglers in which every client ends with the exact totals. **NOT RUN** on Forever. In game:
+
+1. Eventi › Competizioni › Nuova competizione, Pesca: the duration is 30. Open the loot in Thunder Bluff: three fish with percentages, the rare catches, and the junk closed.
+2. Press **Usa punteggi suggeriti**: every fish has points and the rare catches carry "Speciale". Change one value, go back and open the page again: the value stays.
+3. **Cambia zona** to The Barrens: the list changes, and the suggested points follow only if you did not edit them.
+4. Start a short race and catch five fish: the race window counts each at once, and the standings within about 30 seconds.
+5. `/reload` in the middle of the race: no catch is lost or counted twice.
+6. Two or more members with this version, 30 minutes: compare each member's catches with the register at the end.
+7. Compare the percentages with about 100 catches of your own in one zone, and report large differences.

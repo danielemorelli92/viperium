@@ -2659,6 +2659,9 @@ do
     assert(named)
     equal(#battleground.rules, 1)
     equal(battleground.rules[1].id, 1)
+    -- The guild's rule is the default: the best of three battlegrounds.
+    equal(battleground.matches, 3)
+    equal(battleground.scoring, runtime.CompetitionModel.scoring.best)
 end
 local finishedBy = 0
 for _, guild in pairs(env.ViperiumDB.guilds) do
@@ -2757,7 +2760,13 @@ end
 assert(scoreEntry)
 scoreEntry:SetText(player.name .. " = 18")
 tournamentSave.scripts.OnClick(tournamentSave)
-local stageScore = assert(shownText(player.name .. " · 18 punti"))
+-- A stage of a new tournament gives points by place: 10 to the first.
+local stageScore = assert(shownText("+10"))
+assert(shownText(runtime.L.tournamentRacePoints:format(18)))
+local countDouble = assert(activeControl(runtime.L.tournamentCountDouble))
+countDouble.scripts.OnClick(countDouble)
+assert(shownText("+20"))
+assert(activeControl(runtime.L.tournamentCountNormal))
 assert(shownText(runtime.L.tournamentChipProvisional))
 local confirmStage = assert(activeControl(runtime.L.tournamentConfirmStage))
 confirmStage.scripts.OnClick(confirmStage)
@@ -2766,8 +2775,8 @@ assert(activeControl(runtime.L.calendarBack)).scripts.OnClick(assert(activeContr
 -- Back on the board: the confirmed stage and the member's total.
 assert(shownText("Pesca verificata"))
 assert(shownText(runtime.L.tournamentStagesDone:format(1, 1)))
-assert(shownText(runtime.L.tournamentStageColumn:format(1)))
-assert(shownText("18"))
+assert(shownText(runtime.L.tournamentStageColumn:format(1) .. runtime.L.tournamentDoubleMark))
+assert(shownText("20"))
 competitionsTab.scripts.OnClick(competitionsTab)
 assert(history.parent.parent.visible)
 assert(not shown(stageScore) and not shownText("Pesca verificata"))

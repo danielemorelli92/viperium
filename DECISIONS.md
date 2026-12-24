@@ -815,3 +815,46 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Low windows.** Bands get shorter and buttons stack before a caption is cut. The picture of an announcement goes away under 340 units.
 - **Administration.** Versioni and Scaglie sit one above the other beside the table, so that ranks, permissions and values are readable; the page scrolls a little more.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Races over a number of battlegrounds (owner request, 2026-12-24)
+
+- Owner: the guild starts together and plays a set number of battlegrounds, for example three; who has not finished is waited for; the score is the best of them. Offer the average and the sum as well. The race may be stopped if somebody does not want to play them all: the missing ones are worth 0. When the time is over the organizer can close it, after a warning that shows who has not finished and how many are left, and chooses whether to go on or to wait.
+- **Model.** `matches` (1 to 10) and `scoring` (1 best, 2 average, 3 sum) are optional fields of a battleground competition, editable before the start. Without them nothing changes. `Model.tally` is the only place that turns entries into points: standings, teams, Scaglie, tournaments, hidden totals and guild points all use it. The average always divides by `matches` and is rounded to a whole number. It therefore gives the same order as the sum, apart from rounding and corrections. A team adds up the scores of its members. Corrections belong to no battleground and are added to the result.
+- **Entries.** Each entry carries the number of its battleground (`match`). A battleground without points leaves one entry with rule 0, amount 0, so it counts as played.
+- **What is one battleground** (choices of the implementation, not of the owner). The first N of each member count and later ones are ignored. One left before its end counts with the points earned; one left without any Honor before its end does not count. A match that was already giving the player Honor before the start or the enrolment is not one of the N. A player seen outside for less than 20 seconds before the end is still in the same match. A loading screen after the end leads to another one.
+- **Waiting.** `Model.finish` stays the end of the time: nobody can enrol after it and the race can be closed from there. `Model.limit` is 24 hours later: until then results count and members may leave. Closing waits 30 seconds after the last result received, so that entries still travelling are not lost.
+- **Wire.** `B<matches>:<scoring>` is the last optional field of `E` and `V`; `L`, `M`, `N` and `G` end with the battleground number. Versions up to 3.4.1 drop such an event, so their members do not see the race. Other races keep the earlier format.
+- **Limits.** The 512 entries of a race still apply: about 40 members with three battlegrounds and all three rules. In a hidden race the member's own client keeps the count, so a client that crashes before saving may give two battlegrounds the same number.
+- **Hour and minute fields.** 54 units wide, they left 18 to the text, while two wide digits take up to 18.4 at 14 points. `Theme.dropdownInsets` narrows the margins of fields under 80 units, which leaves 28.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## The inner pages of competitions and tournaments (owner request, 2026-12-24)
+
+- Owner: improve the look of every screen of competitions and tournaments, not only the loot one. The loot chooser is a separate piece of work.
+- **Forms.** A form takes the page width with a panel beside it (`Parts.aside`): what the form is about, never a second set of controls. Under 620 units the panel goes away and the form keeps the width.
+- **One standings row.** `Parts.standing` draws every ranking: medal, avatar, name with a line under it, bar, points, Scaglie. The bar shrinks, then goes away, before the words are cut.
+- **Results.** The organizer picks the player among those enrolled; typing the full name still works, because a player may have left the list.
+- **Low windows.** The kinds of competition are plain buttons instead of pictures, "Annulla" leaves the form ("Indietro" does the same), a tournament table drops the Scaglie column, and more than two page actions get their own row under the band.
+- No new pictures. Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Tournament points by place (owner, 2026-12-24)
+
+- Owner, from three options (place, proportion of the best score, organizer's choice): "Punti per piazzamento". Competitions have scales that cannot be compared (fish, Honor), so adding their points let one race decide a tournament.
+- A stage gives 10, 8, 6, 5, 4, 3, 2, 1 to the first eight places and 1 to every later member with more than 0 points. Equal scores share the place and the following places are skipped. No points, or a negative total, earn 0. Manual stages follow the same rule from the totals the organizer enters.
+- In a team competition every enrolled member takes the team's place, also a member who scored nothing. This replaces "each character's own accepted results" of RC.17. The place comes from the team standings, which include the points of members who left.
+- The organizer may mark a stage as double while the tournament is open, before or after its confirmation.
+- The stage record keeps the competition points; the tournament points are derived on every client (`TournamentModel.award`), so the table can change without rewriting records. Scaglie prizes follow the tournament points.
+- Header flag `placement`: tournaments created by earlier versions keep the sum, so closed standings and their Scaglie never change. Wire: the header ends with "P"; a stage that is double or by team has a 12th field (`1` or `2`, then one digit per scored member with the team's place); the source answer (`I`) has an optional 5th field with the same digits. Earlier clients refuse a header with "P" and do not show the tournament.
+- A team outcome sealed by an earlier version has no team places: linked to a new tournament it ranks its members by their own points.
+
+## Fishing loot, suggested points and long races (owner, 2026-12-24)
+
+- Owner: the list of fishable items was incomplete (Thunder Bluff showed only potions), the drop percentages are needed to choose points, and the addon should suggest them. A guild fishing race usually lasts 30 minutes. Points must not be exactly proportional: rare fish are worth much more, and the rarest catches have special scores.
+- **Percentages.** `FishingData.lua` replaces the curated lists of RC.7. This supersedes, for fishing only, the rule that leaves drop chances out. A zone uses Forever shares where they are published, else the Classic loot of its waters, labelled "da verificare su Forever". A percentage nobody publishes is shown as unknown, never estimated. Hyjal has its fish and no percentages.
+- **Waters.** One zone can have several waters (coast, inland, oasis). The zone share is shown first and the share in the water where the fish lives below it; the suggestion uses the higher one, since a race takes place at one spot.
+- **Own catches.** With 200 catches in a zone the shares measured by this client replace the published ones. They stay on this client.
+- **Suggested points.** `(best share / share) ^ 1.3`, rounded, where the best share counts for 60% at most. Trophies and catches expected less than once per angler in the race are special: 100, 125 or 150, 200 for The 1 Ring, 25 for trunks. The organizer can change every value.
+- **Pace.** 22.5 seconds per catch, 80 in 30 minutes: an assumption between two published figures, used only for the preview and the suggestion.
+- **Ledger.** Every catch was one entry of a ledger of 512, so ten anglers filled it in about 20 minutes and the rest was refused. Catches of fishing and gathering now accumulate per item in a run saved with the race and are submitted as totals every 30 seconds, with a budget per member, a last submission at the end and one when a member leaves. The wire format is the same. The ledger limit goes from 512 to 1024; earlier versions refuse entries over 512, and still send one entry per catch.
+- Hunting races still send one entry per kill.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

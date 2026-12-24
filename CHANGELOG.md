@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+- Eventi › Competizioni, fishing races: the loot has a new page with the fish of 46 zones, where only potions were listed for many of them. Each catch shows how often it comes up, how many one angler catches in the race and its points, edited in the list. Fish, rare catches and junk are in separate groups. For 29 zones the percentages come from catches recorded on Forever; for 16 they are the Classic ones, and the page says so. An unknown percentage is shown as "Non nota".
+- "Usa punteggi suggeriti" gives points by rarity and by the duration of the race: a rare fish is worth more than in proportion, and the rarest catches get a special score. A line below says how many points one angler makes on average.
+- Your own catches replace the published percentages of a zone after 200 catches there.
+- A new fishing race lasts 30 minutes unless you change it.
+- A long fishing or gathering race with many members no longer stops counting: catches are sent as totals every 30 seconds, and the race window counts them at once. A race now holds 1024 results. The organizer and the members need this version for it.
+- Eventi › Competizioni: the new competition uses the whole page. The kinds are six pictures, the fields are grouped (the race, when, how to play, prizes) and the points chosen are listed beside them.
+- The standings of competitions and of tournament stages show medals, class colors, a bar for the points and the Scaglie of the place. The register of the points says who, how many and where they come from.
+- "Registra risultato", "Chiudi la gara" and the correction of an old race show the race beside the form. The player is picked from the list of those enrolled, or typed as before.
+- Storico gare: each finished race is a card with its picture, the date and the winner.
+- Eventi › Tornei: the forms use the whole page and show the standings or the prizes beside them. The races to link are cards with their picture; the page of a member shows the points of each stage.
+- Choosing a zone, a creature or an item uses the whole page and shows more results at a time.
+- At the smallest window size the tournament standings show the names again, and the buttons of a stage are no longer squeezed.
+- Eventi › Tornei: each stage gives tournament points by place, 10, 8, 6, 5, 4, 3, 2 and 1, then 1 to everybody else who scored, so no race outweighs the others. Equal scores share the place. In a team race every member takes the team's place.
+- The organizer can make a stage count double ("Vale doppio"), and back, until the tournament is closed.
+- The page of a stage shows the place, the points of the race and the points of the tournament.
+- Tournaments created before this version keep adding the points of the races. New tournaments are visible only to members who have this version.
+- Eventi › Competizioni, battleground races: the organizer sets how many battlegrounds to play (1 to 10) and how they make the score: the best one, the average or the sum. The default is the best of three. An empty number keeps the old way: everything inside the time counts and adds up.
+- Such a race waits: after its time results still count, and the page says how many members still have to finish. "Termina la gara" is available from then; if somebody has not finished, it first shows who and how many battlegrounds are left, with "Attendi" and "Termina comunque". A battleground not played is worth 0, also in the average.
+- The standings show the battlegrounds of each member with their points, and the race window how many the player has done.
+- The hour and minute fields no longer show "..." instead of the wider numbers, in every form that has them.
+- Races with a number of battlegrounds are visible only to members who have this version.
+
 ## 3.4.1
 
 - Eventi › Competizioni and Tornei have pictures: each competition and tournament is a card with its scene, and its page opens with the picture, the dates, the state and the prizes. Events without a dungeon have a picture of their own.

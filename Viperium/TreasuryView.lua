@@ -232,7 +232,7 @@ function View:nextPrize(at)
             not record.cancelled
             and not record.seal
             and not event.hidden
-            and addon.CompetitionModel.finish(event) > at
+            and addon.CompetitionModel.limit(event) > at
         then
             consider(event.start, event.title, event.prizes)
         end

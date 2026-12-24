@@ -56,7 +56,9 @@ function Hud.current(core, at, dismissed)
             and not record.cancelled
             and not record.seal
             and at >= event.start
-            and at < Model.finish(event)
+            and at < Model.limit(event)
+            -- After the time only who still has battlegrounds to play.
+            and (at < Model.finish(event) or service:matchesPlayed(record) < event.matches)
             and service:visible(record, at)
             and not (dismissed and dismissed[key])
         then
@@ -84,6 +86,9 @@ function Hud.read(core, record, at)
     local waiting = core.competitions:waitingPoints(record)
     for _, catch in ipairs(run and run.recent or {}) do
         state.gains[catch.id] = { points = catch.points, rule = catch.rule }
+    end
+    if event.matches then
+        state.matches, state.played = event.matches, core.competitions:matchesPlayed(record)
     end
     if not core.competitions:canSeeScores(record) then
         state.hidden = true
@@ -392,7 +397,12 @@ end
 function Hud:present(state, now)
     local card = self.card
     Theme.setText(card.title, addon.Widgets.display(state.title))
-    Theme.setText(card.time, clock(state.left))
+    local time = state.left > 0 and clock(state.left) or nil
+    if state.matches then
+        local played = L.raceHudMatches:format(state.played, state.matches)
+        time = time and played .. " · " .. time or played
+    end
+    Theme.setText(card.time, time or clock(0))
     Theme.setText(card.points, L.competitionPointsValue:format(state.points))
     Theme.setText(card.rank, state.rank and L.scagliePlace:format(state.rank) or "")
     Theme.setText(card.gap, state.gap and state.gap > 0 and L.raceHudGap:format(state.gap) or "")
