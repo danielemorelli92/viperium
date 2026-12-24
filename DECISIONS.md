@@ -921,3 +921,12 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - "Chi è su Discord" starts off in the Store copy, because it shows the names of other people and the Store policies ask for consent. The owner confirmed it. Who comes from the GitHub copy keeps what was on.
 - Proposed listing: free, reachable with the direct link only, because the addon serves one guild.
 - A Mac version is only a possibility for now: not started.
+
+## Notices over the game (owner, 2026-12-24)
+
+- Owner: the notices were ugly, the proposal card sat in the middle of the screen and could be neither moved nor made smaller; review every notice, much better in looks and in what it can do; a small sound that is not intrusive.
+- One card for all (`NoticeCard`): plain notices, group searches and the overtaking of a race. Three at most in a column, the oldest at the chosen place; the rest waits. This supersedes "a high popup is not replaced by a lower toast": nothing is replaced any more.
+- Place and size are saved with the notice preferences, for the whole account, as shares of the screen. The default is the left side over the chat. A card dragged during a rehearsal keeps its place afterwards: it is the only thing a rehearsal saves.
+- The proposal opens small. Its answer is one click away in both forms.
+- The notice sound is on by default. The race sounds followed the same switch and now have their own, off unless they were on.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.

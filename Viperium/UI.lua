@@ -263,16 +263,6 @@ local function makePage(ui, name)
     return view.new(core, frame, heading)
 end
 
-local function backdrop(frame)
-    frame:SetBackdrop({
-        bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Buttons\\WHITE8X8",
-        edgeSize = 1,
-    })
-    frame:SetBackdropColor(unpack(colors.window))
-    frame:SetBackdropBorderColor(unpack(colors.edge))
-end
-
 local function tooltip(frame, text)
     frame:SetScript("OnEnter", function(self)
         Theme.showTooltip(self, text)
@@ -283,9 +273,17 @@ local function tooltip(frame, text)
 end
 
 function UI.new(core)
-    local self = setmetatable({ core = core, page = "overview", admin = addon.AdminView.new(core) }, UI)
+    local self =
+        setmetatable({ core = core, page = "overview", toasts = {}, admin = addon.AdminView.new(core) }, UI)
     core.toast = function(key, subject, points, entry, importance)
         self:notify(key, subject, points, entry, importance)
+    end
+    core.previewNotice = function()
+        self:previewNotice()
+    end
+    core.openNoticeOptions = function()
+        self:show()
+        self:navigate("notificationSettings")
     end
     return self
 end
@@ -1987,12 +1985,11 @@ function UI:refresh(guidamiInputsChanged)
             professions.guidamiInputsPending = true
         end
     end
-    if
-        self.toast
-        and self.toast:IsShown()
-        and (not core:ready() or not core.identity or self.toastGuild ~= core.identity.key)
-    then
-        self.toast:Hide()
+    for _, card in ipairs(self.toasts or {}) do
+        local notice = card:IsShown() and card.notice
+        if notice and (not core:ready() or not core.identity or notice.guild ~= core.identity.key) then
+            card:Hide()
+        end
     end
     self:refreshFloating()
     if not self.frame or not self.frame:IsShown() then
@@ -2609,6 +2606,7 @@ function UI:releaseNotices()
 end
 
 function UI:suspendRelease(required)
+    self:hideNotices()
     for _, frame in pairs({
         self.frame,
         self.minimap,
@@ -2616,10 +2614,8 @@ function UI:suspendRelease(required)
         self.guidamiObjective,
         self.guidamiWorldMap,
         self.mailOrder,
-        self.toast,
         self.groupHud and self.groupHud.card,
         self.groupHud and self.groupHud.minimap,
-        self.groupAlert and self.groupAlert.card,
         self.raceHud and self.raceHud.card,
         self.raceHud and self.raceHud.flight,
         self.raceHud and self.raceHud.overtaking,
@@ -2644,15 +2640,8 @@ function UI:toggle()
     end
 end
 
-local toastSizes = {
-    groups = { 390, 66 },
-    popup = { 350, 52 },
-    toast = { 310, 46 },
-}
-
 function UI:notify(key, subject, points, entry, importance)
     local core, Notice = self.core, addon.Notifications
-    local category = Notice.category(key)
     if not addon.pageAvailable(Notice.page(key)) then
         return
     end
@@ -2668,132 +2657,214 @@ function UI:notify(key, subject, points, entry, importance)
     if presentation ~= "popup" and presentation ~= "toast" then
         return
     end
-    local tier = Notice.tier(key)
-    local alert = self.groupAlert
-    if
-        core.platform:inCombat()
-        or (alert and alert:shown())
-        or (
-            self.toast
-            and self.toast:IsShown()
-            and (
-                self.toastPinned
-                or points
-                or category == "groups"
-                or category == "quests"
-                or (self.toastTier == "high" and tier ~= "high")
-            )
-        )
-    then
+    local notice = {
+        key = key,
+        subject = subject,
+        guild = guild,
+        points = points,
+        entry = entry,
+        importance = importance,
+    }
+    if core.platform:inCombat() or not self:showNotice(notice) then
         local pending = self.pendingNotices or {}
         self.pendingNotices = pending
         if #pending >= 5 then
             table.remove(pending, 1)
         end
-        pending[#pending + 1] = {
-            key = key,
-            subject = subject,
-            guild = guild,
-            points = points,
-            entry = entry,
-            importance = importance,
-        }
-        return
-    end
-    if presentation == "popup" and addon.GroupAlert and addon.GroupAlert.handles(key) then
-        alert = alert or addon.GroupAlert.new(self)
-        self.groupAlert = alert
-        if alert:show(key, entry) then
-            addon.GroupParts.sound(core, key == "noticeGroupInterest" and "interest" or "proposal")
-            return
-        end
-    end
-    if not self.toast then
-        local frame = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-        frame:SetFrameStrata("DIALOG")
-        Theme.solid(frame)
-        frame:SetSize(350, 52)
-        backdrop(frame)
-        local body = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        body:SetPoint("TOPLEFT", 12, -10)
-        body:SetPoint("BOTTOMRIGHT", -39, 10)
-        local close = Theme.iconButton(frame, "close", L.noticeClose, 24, function()
-            frame:Hide()
-            self.toastMarker, self.toastPinned, self.toastTier = nil, nil, nil
-            self:combatEnded()
-        end)
-        close:SetPoint("TOPRIGHT", -6, -6)
-        self.toast, self.toastBody, self.toastClose = frame, body, close
-    end
-    local size = toastSizes[(category == "groups" or category == "quests") and "groups" or presentation]
-    if points and presentation == "popup" then
-        size = toastSizes.toast
-    end
-    self.toast:SetSize(size[1], size[2])
-    if self.toast.SetBackdropBorderColor then
-        local border = presentation == "popup" and colors.gold or colors.edge
-        self.toast:SetBackdropBorderColor(unpack(border))
-    end
-    local prefs = core.settings and Notice.preferences(core.settings) or {}
-    local anchor = prefs.bottom and "BOTTOM" or "TOP"
-    if self.toast.ClearAllPoints then
-        self.toast:ClearAllPoints()
-    end
-    self.toast:SetPoint(anchor, UIParent, anchor, 0, prefs.bottom and 170 or -132)
-    if prefs.sound and core.platform.api and core.platform.api.SOUNDKIT then
-        core.platform:read(
-            core.platform.api.PlaySound,
-            core.platform.api.SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON
-        )
-    end
-    local marker = {}
-    self.toastMarker, self.toastCategory, self.toastGuild, self.toastTier = marker, category, guild, tier
-    self.toastPinned = Notice.persistent[key] == true and prefs.eventPersistent ~= false
-    local text = Notice.text(key, subject, points)
-    if category == "calendar" then
-        local label = importance == "important" and L.noticeImportant or L.noticeInformational
-        text = label .. " · " .. text
-    end
-    self.toastBody:SetText(text)
-    self.toast:Show()
-    if not self.toastPinned then
-        C_Timer.After(Notice.duration(core.settings), function()
-            if self.toastMarker == marker then
-                self.toast:Hide()
-                self.toastTier = nil
-                self:combatEnded()
-            end
-        end)
+        pending[#pending + 1] = notice
     end
 end
 
-function UI:combatEnded()
-    local core = self.core
-    if
-        core.platform:inCombat()
-        or (self.toast and self.toast:IsShown())
-        or (self.groupAlert and self.groupAlert:shown())
-    then
+--- Shows a notice now. Returns false when it has to wait for room.
+function UI:showNotice(notice)
+    local core, Notice, Card = self.core, addon.Notifications, addon.NoticeCard
+    local key, entry, points = notice.key, notice.entry, notice.points
+    local alert = self.groupAlert
+    local card, updates = self:noticeSlot(notice)
+    if not card then
+        return false
+    end
+    if addon.GroupAlert and addon.GroupAlert.handles(key) then
+        if alert and alert:shown() then
+            return false
+        end
+        alert = alert or addon.GroupAlert.new(self)
+        self.groupAlert = alert
+        if alert:show(key, entry) then
+            if key == "noticeGroupInterest" then
+                addon.GroupParts.sound(core, "interest")
+            elseif addon.GroupParts.soundsOn(core.settings) then
+                Card.sound(core)
+            end
+            return true
+        end
+    end
+    if updates and key == "noticeCompetitionPoints" then
+        points = points + card.notice.points
+        notice.points = points
+    end
+    local prefs = core.settings and Notice.preferences(core.settings) or {}
+    local high = Notice.tier(key) == "high"
+    local pinned = Notice.persistent[key] == true and prefs.eventPersistent ~= false
+    local kicker, title, detail = Notice.parts(key, notice.subject, points, notice.importance)
+    local facts = Card.facts(core, entry)
+    if facts.detail then
+        -- Without a name of its own the subject comes first, then what to do.
+        if not detail then
+            detail = facts.detail
+        elseif notice.subject then
+            detail = detail .. "\n" .. facts.detail
+        else
+            detail = facts.detail .. "\n" .. detail
+        end
+    end
+    card.notice, card.pinned = notice, pinned
+    card:present({
+        kicker = kicker,
+        title = title,
+        detail = detail,
+        accent = high and colors.goldTitle or colors.mint,
+        icon = Notice.icon(key, entry and entry.page),
+        itemIcon = facts.itemIcon,
+        picture = facts.picture,
+        hint = self:noticeTarget(entry) and L.noticeOpen or nil,
+        seconds = not pinned and Notice.duration(core.settings) or nil,
+    })
+    if not updates then
+        Card.sound(core)
+    end
+    return true
+end
+
+-- Notices on screen together, the group search included.
+local MAX_NOTICES = 3
+
+--- The card for a notice: the one that already tells the same thing, which is
+--- then brought up to date (second result), or a free one; nil without room.
+function UI:noticeSlot(notice)
+    local entity = notice.entry and notice.entry.entity
+    local free
+    local shown = self.groupAlert and self.groupAlert:shown() and 1 or 0
+    for _, card in ipairs(self.toasts) do
+        local other = card:IsShown() and card.notice
+        if card:IsShown() then
+            shown = shown + 1
+        else
+            free = free or card
+        end
+        if other and other.key == notice.key then
+            local counted = notice.key == "noticeCompetitionPoints"
+            if
+                counted and other.subject == notice.subject
+                or not counted and entity and other.entry and other.entry.entity == entity
+            then
+                return card, true
+            end
+        end
+    end
+    if shown >= MAX_NOTICES then
+        return nil
+    end
+    return free or self:newNoticeCard(), false
+end
+
+function UI:newNoticeCard()
+    local card
+    card = addon.NoticeCard.new(self.core, function()
+        self:closeNotice(card)
+    end, function()
+        local entry = card.notice and card.notice.entry
+        if self:noticeTarget(entry) then
+            self:closeNotice(card)
+            entry.read = true
+            self:show()
+            self:openNotice(entry)
+        end
+    end)
+    self.toasts[#self.toasts + 1] = card
+    return card
+end
+
+--- The page a notice opens with a click, or nil.
+function UI.noticeTarget(_, entry)
+    local page = entry and addon.Notifications.page(entry.key, entry.page)
+    return page and addon.pageAvailable(page) and page or nil
+end
+
+--- Closes a notice and lets the next waiting one through.
+function UI:closeNotice(card)
+    card:Hide()
+    card.notice, card.pinned = nil, nil
+    self:combatEnded()
+end
+
+--- Hides every notice on screen, the group search included.
+function UI:hideNotices()
+    for _, card in ipairs(self.toasts) do
+        card:Hide()
+        card.notice, card.pinned = nil, nil
+    end
+    if self.groupAlert and self.groupAlert.card then
+        self.groupAlert.card:Hide()
+    end
+end
+
+function UI:noticesShown()
+    for _, card in ipairs(self.toasts) do
+        if card:IsShown() then
+            return true
+        end
+    end
+    return self.groupAlert ~= nil and self.groupAlert:shown()
+end
+
+--- A sample notice for the options: it shows the place, the size and the
+--- sound just chosen, and can be dragged.
+function UI:previewNotice()
+    local sample
+    for _, card in ipairs(self.toasts) do
+        sample = card:IsShown() and card.sample and card or sample
+    end
+    addon.NoticeCard.arrange()
+    sample = sample or self:noticeSlot({ key = "sample" })
+    if not sample then
         return
     end
+    sample.notice = nil
+    sample:present({
+        kicker = L.noticeSampleKicker,
+        title = L.noticeSampleTitle,
+        detail = L.noticeSampleDetail,
+        icon = "notifications",
+        seconds = 15,
+    })
+    sample.sample = true
+    addon.NoticeCard.sound(self.core)
+end
+
+function UI:combatEnded()
+    local core, Notice = self.core, addon.Notifications
     local pending = self.pendingNotices
-    local Notice = addon.Notifications
-    while pending and #pending > 0 do
-        local notice = table.remove(pending, 1)
-        local guild = core.identity and core.identity.key
+    if not pending or core.platform:inCombat() then
+        return
+    end
+    local guild = core.identity and core.identity.key
+    local waiting = {}
+    for _, notice in ipairs(pending) do
         local presentation = Notice.presentation(core.settings, notice.key)
         local entry = notice.entry
-        -- Skip popups read meanwhile in the center or made obsolete.
+        -- Skip notices read meanwhile in the center or made obsolete.
         if
             notice.guild == guild
             and core:verified()
             and (presentation == "popup" or presentation == "toast")
             and (not entry or not entry.read and Notice.visible(core, entry))
+            and not self:showNotice(notice)
         then
-            self:notify(notice.key, notice.subject, notice.points, entry, notice.importance)
-            return
+            waiting[#waiting + 1] = notice
         end
     end
+    self.pendingNotices = waiting
 end
 
 -- Progressione › Esperienza: "Cerca aiuto in gilda" opens the help request

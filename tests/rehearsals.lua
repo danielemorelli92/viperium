@@ -173,8 +173,8 @@ local function run(id)
             id .. " covers nothing of the game"
         )
         seen.strip = seen.strip or stage.strip:IsShown()
-        if stage.ui.toast and stage.ui.toast:IsShown() then
-            seen.toast = true
+        for _, card in ipairs(stage.ui.toasts) do
+            seen.toast = seen.toast or card:IsShown()
         end
         if stage.ui.groupAlert and stage.ui.groupAlert:shown() then
             seen.alert = true
@@ -224,6 +224,8 @@ end
 
 local wanted = {
     dungeonNeeded = { "alert" },
+    dungeon = { "alert" },
+    battleground = { "alert" },
     questHelp = { "alert" },
     groupSearch = { "alert", "search" },
     race = { "race", "overtaking", "toast" },

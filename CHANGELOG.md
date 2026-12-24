@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Notices over the game, redrawn: one small card with a picture or an icon, what happened, the names and the time left. Dungeon searches show their dungeon, races their picture, orders the icon of the item.
+- They say more: the text of the announcement, day, time and place of an event, the item of an order, when a race starts or ends.
+- They can be dragged anywhere and stay there. Notifiche › Aspetto e suoni has the place (Sinistra, Alto, Basso), three sizes and "Mostra un avviso di prova". By default they are now at the left, over the chat, and no longer at the top center. Who had chosen "In basso" keeps it.
+- Up to three notices stand in a column instead of replacing or waiting for one another. News about the same thing updates its card, and points of the same race add up.
+- A click opens the page of the notice; a right click opens the options. The pointer over a card stops its time.
+- "Questo dungeon ti serve" and the other cards of the group search are now as small as the others. The check mark answers "Mi interessa" at once; a click opens places, quests, loot, "Sussurra" and "Apri pagina". Every search of the guild has this card, not only the ones that matter to you.
+- The overtaking in a race is one of these cards, no longer a banner across the screen.
+- "Suono degli avvisi" is a soft sound, now on unless turned off, and one only for notices in a row. The proposals of the group search use it instead of the ready check. The race sounds have their own option, "Suoni della gara", and stay as they were.
 - App for PC: a package for the Microsoft Store, without the Windows warning. It replaces the app downloaded from GitHub and takes its settings. There "Chi è su Discord" starts off.
 
 ## 3.6.2

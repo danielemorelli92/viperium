@@ -6,6 +6,8 @@ local function makeWidget()
     local setters = {
         "SetFrameStrata",
         "SetClampedToScreen",
+        "SetScale",
+        "SetMaxLines",
         "SetMovable",
         "SetResizable",
         "SetResizeBounds",
@@ -39,7 +41,6 @@ local function makeWidget()
         "SetTexCoord",
         "SetVertexColor",
         "GenerateMenu",
-        "SetMaxLines",
         "SetNonSpaceWrap",
     }
     for _, method in ipairs(setters) do
@@ -3617,14 +3618,33 @@ do
     click(quests.control.buttons.auto)
     equal(settings.noticePreferences.quests, nil)
     equal(settings.noticePreferences.version, runtime.Notifications.version)
-    click(inbox.position.control.buttons[true])
-    equal(settings.noticePreferences.bottom, true)
+    -- The place and the size show at once on a sample notice. A choice from
+    -- before 3.7 (bottom) still counts until another one is made.
+    equal(inbox.position.control.selected, "left")
+    settings.noticePreferences.bottom = true
+    inbox:refresh()
+    equal(inbox.position.control.selected, "bottom")
+    click(inbox.position.control.buttons.top)
+    equal(settings.noticePreferences.place, "top")
+    equal(settings.noticePreferences.bottom, nil)
+    local sample = mainUi.toasts[1]
+    assert(sample:IsShown() and sample.sample)
+    equal(sample.title:GetText(), runtime.L.noticeSampleTitle)
+    equal(sample.point[1], "TOP")
+    click(inbox.scale.control.buttons[1.2])
+    equal(settings.noticePreferences.scale, 1.2)
+    assert(not (mainUi.toasts[2] and mainUi.toasts[2]:IsShown()), "one sample at a time")
+    sample.close.scripts.OnClick()
+    assert(not sample:IsShown())
+    -- The notice sound is on by default; the race sounds keep what they were.
+    assert(inbox.sound.control:GetChecked() and not inbox.raceSounds.control:GetChecked())
+    settings.noticePreferences.place, settings.noticePreferences.scale = nil, nil
     equal(inbox.duration.control.selected, 5)
     click(inbox.duration.control.buttons[12])
     equal(settings.noticePreferences.duration, 12)
     equal(inbox.duration.control.selected, 12)
     click(inbox.modes.buttons.inbox)
-    settings.noticePreferences.bottom, settings.noticePreferences.duration = nil, nil
+    settings.noticePreferences.duration = nil
 end
 settings.notices[player.guid] = previousNotices
 minimap.scripts.OnClick(minimap, "LeftButton")
@@ -3930,11 +3950,7 @@ do
 end
 
 do
-    local timers, savedTimer = {}, env.C_Timer.After
-    env.C_Timer.After = function(_, handler)
-        timers[#timers + 1] = handler
-    end
-    local noticeSettings = {}
+    local noticeSettings, combat = {}, false
     local ui = runtime.UI.new({
         settings = noticeSettings,
         identity = { key = "Guild" },
@@ -3946,65 +3962,86 @@ do
         end,
         platform = {
             inCombat = function()
-                return false
+                return combat
             end,
+            time = function() end,
         },
     })
-    ui:notify("noticeCalendarStart", "Prova")
-    assert(ui.toast:IsShown() and ui.toastPinned)
-    equal(#timers, 0)
-    ui:notify("noticeCalendarEnd", "Prova")
-    equal(#ui.pendingNotices, 1)
-    ui.toastClose.scripts.OnClick()
-    assert(ui.toast:IsShown() and ui.toastPinned)
-    -- Calendar toasts carry their importance; only a start event is important.
-    equal(
-        ui.toastBody:GetText(),
-        runtime.L.noticeInformational .. " · " .. runtime.Notifications.text("noticeCalendarEnd", "Prova")
-    )
-    ui.toastClose.scripts.OnClick()
-    assert(not ui.toast:IsShown())
-    noticeSettings.noticePreferences = { eventPersistent = false }
-    ui:notify("noticeCalendarStart", "Prova")
-    equal(#timers, 1)
-    timers[1]()
-    assert(not ui.toast:IsShown())
-    -- High priority uses the larger popup, medium the small toast; a medium
-    -- toast waits instead of replacing a high popup.
-    local combat = false
-    ui.core.platform.inCombat = function()
-        return combat
+    local function shownCards()
+        local cards = {}
+        for _, card in ipairs(ui.toasts) do
+            if card:IsShown() then
+                cards[#cards + 1] = card
+            end
+        end
+        return cards
     end
-    noticeSettings.noticePreferences = { version = 2, duration = 12 }
+    local function wait(card, seconds)
+        card.scripts.OnUpdate(card, seconds)
+    end
+    -- An event that starts stays until it is closed; the next notice joins it.
+    ui:notify("noticeCalendarStart", "Prova")
+    local first = shownCards()[1]
+    assert(first.pinned and first.left == nil)
+    wait(first, 60)
+    assert(first:IsShown())
+    ui:notify("noticeCalendarEnd", "Prova")
+    equal(#shownCards(), 2)
+    -- Calendar cards carry their importance; only a start event is important.
+    equal(
+        shownCards()[2].kicker:GetText(),
+        runtime.L.noticeCategories.calendar .. " · " .. runtime.L.noticeInformational
+    )
+    equal(shownCards()[2].detail:GetText(), "Prova")
+    -- Three at most: the fourth waits for room.
     ui:notify("noticeOrder")
-    equal(ui.toast.width, 350)
-    equal(#timers, 2)
     ui:notify("noticeCompatibleOrder")
-    equal(ui.toastBody:GetText(), runtime.L.noticeOrder)
-    timers[2]()
-    equal(ui.toastBody:GetText(), runtime.L.noticeCompatibleOrder)
-    equal(ui.toast.width, 310)
-    timers[3]()
-    assert(not ui.toast:IsShown())
+    equal(#shownCards(), 3)
+    equal(#ui.pendingNotices, 1)
+    first.close.scripts.OnClick()
+    equal(#shownCards(), 3)
+    equal(#ui.pendingNotices, 0)
+    equal(first.title:GetText(), runtime.L.noticeCardTitles.noticeCompatibleOrder)
+    ui:hideNotices()
+    equal(#shownCards(), 0)
+    -- The time runs out, and stops under the pointer.
+    noticeSettings.noticePreferences = { version = 2, duration = 12, eventPersistent = false }
+    ui:notify("noticeCalendarStart", "Prova")
+    local card = shownCards()[1]
+    equal(card.left, 12)
+    card.IsMouseOver = function()
+        return true
+    end
+    wait(card, 20)
+    assert(card:IsShown())
+    card.IsMouseOver = nil
+    wait(card, 12)
+    assert(not card:IsShown())
+    -- Points of the same race add up on one card.
+    ui:notify("noticeCompetitionPoints", "Gara", 10)
+    ui:notify("noticeCompetitionPoints", "Gara", 5)
+    equal(#shownCards(), 1)
+    equal(shownCards()[1].title:GetText(), runtime.L.noticeCompetitionPoints:format(15))
+    ui:hideNotices()
     -- Low priority stays in the center; explicit "off" or "center" never pops.
     ui:notify("noticeEvent")
-    assert(not ui.toast:IsShown())
     noticeSettings.noticePreferences.orders = "center"
     ui:notify("noticeOrder")
-    assert(not ui.toast:IsShown())
-    -- Toasts deferred during combat are dropped once read in the center.
+    equal(#shownCards(), 0)
+    -- Notices deferred during combat are dropped once read in the center.
     noticeSettings.noticePreferences.events = "popup"
     combat = true
     local read, unread = { key = "noticeEvent", read = true }, { key = "noticeEvent" }
     ui:notify("noticeEvent", nil, nil, read)
     ui:notify("noticeEvent", nil, nil, unread)
     equal(#ui.pendingNotices, 2)
+    equal(#shownCards(), 0)
     combat = false
     ui:combatEnded()
-    assert(ui.toast:IsShown())
-    equal(ui.toastBody:GetText(), runtime.L.noticeEvent)
+    equal(#shownCards(), 1)
+    equal(shownCards()[1].title:GetText(), runtime.L.noticeCardTitles.noticeEvent)
     equal(#ui.pendingNotices, 0)
-    env.C_Timer.After = savedTimer
+    ui:hideNotices()
 end
 
 local major, minor, patch = runtime.version:match("^(%d+)%.(%d+)%.(%d+)$")

@@ -2,20 +2,25 @@ local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local Model, Parts = addon.SignalModel, addon.GroupParts
 
--- The proposal card: an important group notice with its picture, the reason
--- it matters to this player and the answer one click away. It shows one
--- notice at a time; UI:notify keeps the others waiting.
+-- The proposal card: a search of the guild with its picture, the reason it
+-- matters to this player and the answer one click away. It is a NoticeCard; a
+-- click opens it on the places, the quests and the loot. It shows one search
+-- at a time; UI:notify keeps the others waiting.
 local Alert = {}
 Alert.__index = Alert
 addon.GroupAlert = Alert
 
-local WIDTH, BAND, PAD, SECONDS = 390, 66, 12, 25
-local MAX_LINES, MAX_ITEMS = 3, 7
+local PAD, SECONDS, OPEN_SECONDS = 12, 25, 60
+local MAX_LINES, MAX_ITEMS = 3, 6
 local colors = Theme.colors
 local titles = {
     noticeSignalDungeonNeeded = "groupAlertTitle",
     noticeSignalHelpNeeded = "groupAlertHelp",
     noticeGroupInterest = "groupAlertInterest",
+    noticeSignalDungeon = "groupAlertDungeon",
+    noticeSignalHelp = "groupAlertAsk",
+    noticeSignalPvp = "groupAlertPvp",
+    noticeSignalBattleground = "groupAlertPvp",
 }
 
 function Alert.handles(key)
@@ -27,77 +32,76 @@ function Alert.new(ui)
 end
 
 local function build(self)
-    local card = CreateFrame("Frame", nil, UIParent)
-    card:SetFrameStrata("DIALOG")
-    card:SetSize(WIDTH, 170)
-    card:EnableMouse(true)
-    Theme.rectangle(card, { 0.055, 0.078, 0.067, 0.97 }, "BACKGROUND"):SetAllPoints()
-    Theme.outline(card, colors.gold)
-    card.band = Parts.band(card, self.core)
-    card.band:SetPoint("TOPLEFT")
-    card.band:SetPoint("TOPRIGHT")
-    card.band:SetHeight(BAND)
-    local top = card.band.top
-    card.heading = Theme.text(top, "meta", colors.successText)
-    card.heading:SetPoint("TOPLEFT", PAD, -10)
-    card.title = Theme.text(top, "page", colors.goldBright)
-    card.title:SetPoint("TOPLEFT", PAD, -27)
-    card.title:SetPoint("TOPRIGHT", -PAD, -27)
-    card.title:SetWordWrap(false)
-    card.close = Theme.iconButton(top, "close", L.noticeClose, 20, function()
+    local card = addon.NoticeCard.new(self.core, function()
         self:finish()
+    end, function()
+        self:expand(not self.expanded)
     end)
-    card.close:SetPoint("TOPRIGHT", -6, -6)
-    card.author = Theme.text(card, "meta", colors.secondary)
-    card.author:SetPoint("TOPLEFT", PAD, -(BAND + 12))
-    card.author:SetWordWrap(false)
-    card.slots = Parts.slots(card, 22)
-    card.slots:SetPoint("TOPRIGHT", -PAD, -(BAND + 8))
+    card:SetScript("OnEnter", function(control)
+        Theme.showTooltip(control, self.expanded and L.groupAlertLess or L.groupAlertMore, { L.noticeMove })
+    end)
+    -- The answer beside the texts, also on the small card.
+    card.answer = Theme.iconButton(card, "check", "", 24, function()
+        self:accept()
+    end)
+    Theme.styleButton(card.answer, "primary", true)
+    card.answer.icon:SetVertexColor(unpack(Theme.buttonStyles.primary.text))
+    card.answer:SetPoint("TOPRIGHT", -6, -34)
+    card.why = Theme.text(card, "meta", colors.successText)
+    card.why:SetPoint("TOPLEFT", card.detail, "BOTTOMLEFT", 0, -4)
+    card.why:SetWidth(addon.NoticeCard.textWidth)
+    card.why:SetWordWrap(false)
+
+    local more = CreateFrame("Frame", nil, card)
+    more:SetPoint("BOTTOMLEFT")
+    more:SetPoint("BOTTOMRIGHT")
+    more:Hide()
+    card.more = more
+    local line = Theme.line(more, "TOP", colors.dividerStrong)
+    line:SetPoint("TOPLEFT", PAD, 0)
+    line:SetPoint("TOPRIGHT", -PAD, 0)
+    card.places = Theme.text(more, "meta", colors.secondary)
+    card.places:SetPoint("TOPLEFT", PAD, -14)
+    card.places:SetWordWrap(false)
+    card.slots = Parts.slots(more, 22)
+    card.slots:SetPoint("TOPRIGHT", -PAD, -9)
     card.reasons = {}
     for index = 1, MAX_LINES do
-        local line = CreateFrame("Frame", nil, card)
-        line:SetHeight(18)
-        line.icon = Theme.icon(line, "quest", 14, colors.gold)
-        line.icon:SetPoint("LEFT", 0, 0)
-        line.text = Theme.text(line, "meta", colors.text)
-        line.text:SetPoint("LEFT", 20, 0)
-        line.text:SetPoint("RIGHT", 0, 0)
-        line.text:SetWordWrap(false)
-        card.reasons[index] = line
+        local reason = CreateFrame("Frame", nil, more)
+        reason:SetHeight(18)
+        reason.icon = Theme.icon(reason, "quest", 14, colors.gold)
+        reason.icon:SetPoint("LEFT", 0, 0)
+        reason.text = Theme.text(reason, "meta", colors.text)
+        reason.text:SetPoint("LEFT", 20, 0)
+        reason.text:SetPoint("RIGHT", 0, 0)
+        reason.text:SetWordWrap(false)
+        card.reasons[index] = reason
     end
     card.items = {}
     for index = 1, MAX_ITEMS do
-        card.items[index] = Theme.itemSlot(card, 28)
+        card.items[index] = Theme.itemSlot(more, 28)
     end
-    card.itemText = Theme.text(card, "meta", colors.successText)
-    card.primary = Theme.actionButton(card, "primary", "", 150, function()
+    card.itemText = Theme.text(more, "meta", colors.successText)
+    card.itemText:SetWordWrap(false)
+    local function button(kind, caption, onClick)
+        local control = Theme.actionButton(more, kind, caption, 84, onClick, 26)
+        Theme.buttonFont(control, "meta")
+        control.label:SetTextColor(unpack(Theme.buttonStyles[kind].text))
+        return control
+    end
+    card.primary = button("primary", "", function()
         self:accept()
-    end, 28)
+    end)
     card.primary:SetPoint("BOTTOMLEFT", PAD, PAD)
-    card.second = Theme.actionButton(card, "secondary", L.groupsWhisper, 90, function()
+    card.second = button("secondary", L.groupsWhisper, function()
         Parts.whisper(self.core, self.person)
-    end, 28)
-    card.second:SetPoint("LEFT", card.primary, "RIGHT", 8, 0)
-    card.details = Theme.actionButton(card, "secondary", L.groupHudOpen, 90, function()
+    end)
+    card.details = button("secondary", L.groupAlertPage, function()
         local key = self.key
         self:finish()
         self.ui.groupHud:open(key)
-    end, 28)
-    card.details:SetPoint("BOTTOMRIGHT", -PAD, PAD)
-    -- The time left as a thin line; the pointer over the card stops it.
-    card.timer = Theme.rectangle(card, colors.gold, "ARTWORK")
-    card.timer:SetPoint("BOTTOMLEFT", 1, 1)
-    card.timer:SetHeight(2)
-    card:SetScript("OnUpdate", function(_, elapsed)
-        if not (type(card.IsMouseOver) == "function" and card:IsMouseOver()) then
-            self.left = self.left - elapsed
-        end
-        card.timer:SetWidth(math.max(1, (WIDTH - 2) * math.max(0, self.left) / SECONDS))
-        if self.left <= 0 then
-            self:finish()
-        end
     end)
-    card:Hide()
+    card.details:SetPoint("BOTTOMRIGHT", -PAD, PAD)
     self.card = card
     return card
 end
@@ -113,6 +117,19 @@ function Alert:finish()
         self.key, self.person = nil, nil
         self.ui:combatEnded()
     end
+end
+
+--- Opens the card on its details, or back to the small one.
+function Alert:expand(expanded)
+    local card = self.card
+    self.expanded = expanded
+    card.more:SetShown(expanded)
+    card.answer:SetShown(self.answerable and not expanded)
+    card:SetHeight(card.compact + (expanded and self.extra or 0))
+    -- Reading takes longer than answering.
+    card.total = expanded and OPEN_SECONDS or SECONDS
+    card.left = card.total
+    addon.NoticeCard.arrange()
 end
 
 function Alert:accept()
@@ -182,16 +199,13 @@ function Alert:show(notice, entry)
     else
         person = people[1]
     end
-    self.notice, self.key, self.row, self.person, self.left = notice, key, row, person, SECONDS
-    card.band:show(key, Parts.subject(core, row))
-    Theme.setText(card.heading, L[titles[notice]])
-    Theme.setText(card.title, Widgets.display(interest and person.name or service:label(row)))
+    self.notice, self.key, self.row, self.person = notice, key, row, person
     local seats = row.kind == "dungeon" and Model.seat(people) or nil
     card.slots:SetShown(seats ~= nil)
     if seats then
         card.slots:set(seats)
     end
-    card.author:SetPoint("RIGHT", seats and card.slots or card, seats and "LEFT" or "RIGHT", -10, 0)
+    Theme.setText(card.places, seats and L.groupAlertPlaces or L.groupAlertNoPlaces)
     local author = Parts.author(person.member, false)
     if interest then
         local role, class = Parts.roleNames(person.roles), person.member.className
@@ -207,11 +221,28 @@ function Alert:show(notice, entry)
     elseif row.start > at then
         author = author .. " · " .. service:timing(row, at)
     end
-    Theme.setText(card.author, author)
-
-    local y = BAND + 40
     local needs = not interest and service.needs:of(row, at)
         or { quests = {}, pickup = {}, items = {}, recipes = {} }
+    local why = table.concat(not needs.shared and addon.GroupNeeds.phrases(needs, true) or {}, ", ")
+    if needs.shared then
+        why = L.groupNeedsShared
+    end
+    card:present({
+        kicker = L[titles[notice]],
+        title = Widgets.display(interest and person.name or service:label(row)),
+        detail = author,
+        accent = addon.Notifications.tier(notice) == "high" and colors.goldTitle or colors.mint,
+        icon = row.kind == "help" and "quest" or row.kind == "pvp" and "tournaments" or "groups",
+        picture = addon.NoticeCard.dungeonPicture(core, row),
+        seconds = SECONDS,
+        wrap = false,
+    })
+    card.why:SetShown(why ~= "")
+    Theme.setText(card.why, Widgets.display(why))
+    card:setCompact(card.compact + (why ~= "" and 14 or 0))
+
+    -- The details, measured from the top of their own part.
+    local y = 40
     local lines = Alert.reasons(needs)
     for index, line in ipairs(card.reasons) do
         local reason = lines[index]
@@ -240,6 +271,7 @@ function Alert:show(notice, entry)
     if count > 0 then
         card.itemText:ClearAllPoints()
         card.itemText:SetPoint("LEFT", card.items[count], "RIGHT", 10, 0)
+        card.itemText:SetWidth(addon.NoticeCard.width - 2 * PAD - count * 32 - 6)
         Theme.setText(
             card.itemText,
             #needs.items == 1 and L.groupNeedsItemOneShort or L.groupNeedsItemsShort:format(#needs.items)
@@ -254,24 +286,23 @@ function Alert:show(notice, entry)
         Theme.setText(card.reasons[1].text, L.groupNeedsShared)
         y = y + 20
     end
-    local canAccept = interest and Parts.canInvite(core)
+    self.answerable = interest and Parts.canInvite(core)
         or not interest and Model.joinable(row) and joinable(core, key)
-    card.primary:SetShown(canAccept)
-    Theme.setText(card.primary, interest and L.groupsInvite or L.signalInterested)
-    card.primary:SetWidth(math.ceil(Theme.textWidth(card.primary.label, 7)) + 30)
+    local answer = interest and L.groupsInvite or L.signalInterested
+    card.answer.tooltip = answer
+    card.primary:SetShown(self.answerable)
+    Theme.setText(card.primary, answer)
+    card.primary:SetWidth(math.ceil(Theme.textWidth(card.primary.label, 7)) + 24)
     card.second:ClearAllPoints()
-    if canAccept then
+    if self.answerable then
         card.second:SetPoint("LEFT", card.primary, "RIGHT", 8, 0)
     else
         card.second:SetPoint("BOTTOMLEFT", PAD, PAD)
     end
     card.second:SetShown(Parts.canWhisper(core))
-    card:SetHeight(y + 8 + 28 + PAD)
-    local prefs = core.settings and addon.Notifications.preferences(core.settings) or {}
-    local anchor = prefs.bottom and "BOTTOM" or "TOP"
-    card:ClearAllPoints()
-    card:SetPoint(anchor, UIParent, anchor, 0, prefs.bottom and 170 or -132)
-    card:Show()
+    self.extra = y + 8 + 26 + PAD
+    card.more:SetHeight(self.extra)
+    self:expand(false)
     return true
 end
 

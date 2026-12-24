@@ -727,3 +727,14 @@ Automated tests (`tests/competitions.lua`, `tests/ui_smoke.lua`, preview lint) c
 5. `/reload` in the middle of the race: no catch is lost or counted twice.
 6. Two or more members with this version, 30 minutes: compare each member's catches with the register at the end.
 7. Compare the percentages with about 100 catches of your own in one zone, and report large differences.
+
+## Notices over the game
+
+Automated tests (`tests/ui_smoke.lua`, `tests/notifications.lua`, `tests/rehearsals.lua`) cover the column, the waiting notices, the time, the texts, the saved place and the sound switches. In the game, with Impostazioni › Diagnostica › Prove:
+
+1. Run every notice of the list: each card is at the left over the chat, its texts are inside it, and one soft sound plays.
+2. Run the notices in a row: three cards at most, one over the other, and the next comes when one goes.
+3. Drag a card, close it and `/reload`: the next notice appears where you left it. Try the upper and the lower half of the screen and the three sizes.
+4. "Un dungeon che ti serve": click the card to open it, again to close it. The check mark answers at once.
+5. Outside the rehearsals, click a real notice: Viperium opens on its page. Right click: the options open.
+6. During a fight no notice appears; it comes at the end.
