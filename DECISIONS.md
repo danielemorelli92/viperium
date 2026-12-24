@@ -896,6 +896,8 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Owner: a section to test notices in the game alone, such as a dungeon for the own level or a new announcement, and any other state that is useful to see.
 - It is the tab Prove of Diagnostica, so in published versions, trials included, only the administrator's character sees it.
 - A rehearsal never sends and never saves. It uses an invented guild and not the real members, so nobody can take a score or a request for a true one.
+- Owner: starting a notice closes the addon window, so the screen is what a player sees when the notice arrives. It comes two seconds later. The strip with Ripeti and Torna alle prove waits until the notice is gone; opening Viperium as usual ends the rehearsal and is back on Prove. A page state opens its page instead.
+- Owner: Cancella le prove removes everything the rehearsals made, and only that. It empties the invented guild; the real data is never involved. While a notice runs, a small sign at the top of the screen says that the data is invented.
 - It follows the player's notice options. A notice that the options turn off does not appear, and the strip says so.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 

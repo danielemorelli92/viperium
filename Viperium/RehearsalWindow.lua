@@ -3,9 +3,9 @@ local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, sizes = Theme.colors, Theme.sizes
 local Rehearsal = addon.Rehearsal
 
--- What a rehearsal draws besides the real notices: the strip that says what
--- is running and how to go back, and the page window, where the real pages
--- show the invented guild.
+-- What a rehearsal draws besides the real notices: the strip that says how it
+-- went and how to go back, only once the notice is gone, and the page window,
+-- where the real pages show the invented guild.
 
 local STRIP_WIDTH, STRIP_HEIGHT = 650, 66
 
@@ -37,6 +37,12 @@ local function buildStrip(self)
     strip.state:SetWordWrap(false)
     strip:Hide()
     self.strip = strip
+    -- While a notice is awaited or shown: a small sign at the edge of the
+    -- screen, away from the notice.
+    self.sign = Theme.chip(UIParent, "sky", L.rehearsalSign)
+    self.sign:SetFrameStrata("DIALOG")
+    self.sign:SetPoint("TOP", UIParent, "TOP", 0, -4)
+    self.sign:Hide()
     return strip
 end
 
@@ -216,6 +222,15 @@ function Rehearsal:open(id)
     if self.window then
         self.window:Hide()
     end
+    if self.main and not self.watched then
+        -- Opening Viperium again, in any way, ends the rehearsal.
+        self.watched = true
+        self.main:HookScript("OnShow", function()
+            if self.case then
+                self:finish(false)
+            end
+        end)
+    end
     self.scene, self.page, self.fresh = nil, nil, {}
     for _, page in ipairs(pages) do
         self.fresh[page] = true
@@ -247,6 +262,7 @@ function Rehearsal:draw()
     local strip, window = self.strip or buildStrip(self), self.window
     if not case then
         strip:Hide()
+        self.sign:Hide()
         if window and window:IsShown() then
             self.switching = true
             window:Hide()
@@ -255,7 +271,8 @@ function Rehearsal:draw()
         return
     end
     local text = L.rehearsalCases[case.id]
-    strip:SetShown(not self.scene)
+    strip:SetShown(not self.scene and self.over == true)
+    self.sign:SetShown(not self.scene and not self.over)
     Theme.setText(strip.title, text[1])
     Theme.setText(strip.state, self:status())
     if window and window:IsShown() then

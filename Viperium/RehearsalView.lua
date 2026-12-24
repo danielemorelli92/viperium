@@ -22,6 +22,10 @@ function View.new(core, parent, main)
         self:refresh()
     end, 32)
     self.groups:SetPoint("TOPLEFT")
+    self.clear = Theme.actionButton(frame, "secondary", L.rehearsalClear, 160, function()
+        self:remove()
+    end, 32)
+    self.clear:SetPoint("TOPRIGHT")
     self.note = Theme.text(frame, "meta", colors.secondary)
     self.note:SetPoint("TOPLEFT", self.groups, "BOTTOMLEFT", 0, -10)
     self.note:SetPoint("RIGHT", 0, 0)
@@ -48,6 +52,17 @@ function View:start(id)
     self.rehearsal = self.rehearsal or addon.Rehearsal.new(self.core)
     self.rehearsal.main = self.main
     self.message = not self.rehearsal:open(id) and L.rehearsalNoGuild or nil
+    self:refresh()
+end
+
+--- Throws away everything the rehearsals made, and says what it was.
+function View:remove()
+    local parts = {}
+    for index, row in ipairs(self.rehearsal and self.rehearsal:clear() or {}) do
+        parts[index] = L.rehearsalLeft[row[1]]:format(row[2])
+    end
+    self.message = #parts > 0 and L.rehearsalCleared:format(table.concat(parts, ", "))
+        or L.rehearsalNothingLeft
     self:refresh()
 end
 
@@ -82,7 +97,7 @@ end
 
 function View:refresh()
     self.groups.select(self.group)
-    Theme.setText(self.note, self.message or L.rehearsalNote)
+    Theme.setText(self.note, self.message or L.rehearsalNotes[self.group])
     self.note:SetTextColor(unpack(self.message and colors.goldTitle or colors.secondary))
     local count = 0
     for _, case in ipairs(addon.Rehearsal.order) do

@@ -191,12 +191,17 @@ end
 
 local services = { "groups", "calendar", "competitions", "announcements" }
 
+-- Seconds between the main window closing and the notice, so that the player
+-- sees it arrive; and with nothing on screen before the strip offers the way
+-- back.
+local LEAD, PAUSE = 2, 4
+
 --- Empties the sandbox: a fresh guild with `count` invented members.
 function Rehearsal:reset(count)
     local core, real = self.core, self.real
     self:hide()
     self.steps, self.shown, self.combat, self.needs, self.message = {}, nil, nil, nil, nil
-    self.quiet = nil
+    self.quiet, self.quietSince, self.over = nil, nil, nil
     core.settings = self.isolate(real.settings, {
         notices = {},
         signalNotices = {},
@@ -220,6 +225,52 @@ function Rehearsal:reset(count)
     needs.of = function(service, row, at)
         return self.needs or addon.GroupNeeds.of(service, row, at)
     end
+end
+
+-- What a rehearsal can leave behind, as L.rehearsalLeft names it.
+local stores = {
+    { "races", "competitions" },
+    { "tournaments", "tournaments" },
+    { "events", "calendar" },
+    { "groups", "signals" },
+    { "announcements", "announcements" },
+}
+
+local function size(rows)
+    local count = 0
+    for _ in pairs(type(rows) == "table" and rows or {}) do
+        count = count + 1
+    end
+    return count
+end
+
+--- Ends the rehearsal and throws the invented guild away, with its records
+--- and notices. Only the sandbox is touched: the tables stay empty, never
+--- nil, because a missing one would be read from the real core. Returns what
+--- was removed, { { name, count }, ... }.
+function Rehearsal:clear()
+    local core, removed = self.core, {}
+    local function add(name, count)
+        if count > 0 then
+            removed[#removed + 1] = { name, count }
+        end
+    end
+    self:stop()
+    if self.guests then
+        add("members", #self.guests)
+        add("notices", size(core.settings.notices[core.character]))
+        for _, store in ipairs(stores) do
+            add(store[1], size(core.guild[store[2]]))
+        end
+    end
+    self.guests, self.privateRecord = nil, {}
+    core.guild = { members = {}, competitions = {}, calendar = {} }
+    core.settings = self.isolate(self.real.settings, { notices = {}, signalNotices = {} })
+    core.roster = { members = {}, byName = {}, byClubMember = {}, namedMembers = {}, size = 0 }
+    for _, name in ipairs(services) do
+        core[name]:reset()
+    end
+    return removed
 end
 
 --- Hides what the last rehearsal left on screen.
@@ -253,7 +304,14 @@ function Rehearsal:start(id)
     end
     self.case = case
     self:reset(case.members)
-    case.run(self)
+    if case.group == "notices" then
+        self.startedAt = self.startedAt + LEAD
+        self:after(0, function()
+            case.run(self)
+        end)
+    else
+        case.run(self)
+    end
     if not self.ticker then
         self.ticker = C_Timer.NewTicker(0.5, function()
             self:tick()
@@ -310,21 +368,37 @@ function Rehearsal:tick()
     end
     self.ui:combatEnded()
     self.ui:refreshFloating()
+    if #self.steps > 0 or self.combat or self:visible() then
+        self.quietSince = nil
+    else
+        self.quietSince = self.quietSince or now
+    end
+    self.over = self.quietSince ~= nil and now - self.quietSince >= PAUSE
     if self.changed then
         self.changed()
     end
 end
 
---- What the running rehearsal has shown so far, for the control strip.
+--- Whether a notice or a floating window is on screen.
+function Rehearsal:visible()
+    local ui = self.ui
+    for _, frame in pairs({
+        ui.toast,
+        ui.groupAlert and ui.groupAlert.card,
+        ui.groupHud and ui.groupHud.card,
+        ui.raceHud and ui.raceHud.card,
+        ui.raceHud and ui.raceHud.overtaking,
+        self.suspended,
+    }) do
+        if frame:IsShown() then
+            return true
+        end
+    end
+    return false
+end
+
+--- What the rehearsal has shown, for the strip at its end.
 function Rehearsal:status()
     local L = addon.L
-    if self.combat then
-        return L.rehearsalCombat
-    elseif self.message then
-        return self.message
-    elseif self.shown then
-        return L.rehearsalShown[self.shown]
-    end
-    local now = self.core.platform:time() or 0
-    return now - (self.startedAt or now) > 6 and L.rehearsalSilent or L.rehearsalWaiting
+    return self.message or L.rehearsalShown[self.shown] or L.rehearsalSilent
 end

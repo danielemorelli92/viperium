@@ -164,9 +164,15 @@ local function run(id)
     assert(list.message == nil, id .. " starts")
     local stage = list.rehearsal
     assert(not ui.frame:IsShown(), id .. " hides the main window")
-    local seen = {}
+    local seen, notice = {}, Rehearsal.cases[id].group == "notices"
+    assert(not notice or not stage:visible(), id .. " starts from the bare game")
     for _ = 1, 45 do
         tick(1, stage.ticker)
+        assert(
+            not (notice and stage:visible() and stage.strip:IsShown()),
+            id .. " covers nothing of the game"
+        )
+        seen.strip = seen.strip or stage.strip:IsShown()
         if stage.ui.toast and stage.ui.toast:IsShown() then
             seen.toast = true
         end
@@ -203,8 +209,16 @@ local function run(id)
     if expected[id] then
         assert(stage.shown == expected[id], id .. " is shown as " .. tostring(stage.shown))
     end
-    stage:finish(true)
+    if notice then
+        assert(stage.strip:IsShown() or stage:visible(), id .. " offers the way back at the end")
+        assert(stage.sign:IsShown() ~= stage.strip:IsShown(), id .. " says that the data is invented")
+    end
+    -- Opening Viperium as usual ends the rehearsal, on the list.
+    ui:toggle()
     assert(ui.frame:IsShown() and stage.ticker == nil and stage.case == nil, id .. " ends")
+    assert(not stage:visible() and not stage.strip:IsShown() and not stage.sign:IsShown())
+    assert(not (stage.window and stage.window:IsShown()))
+    assert(list.frame:IsVisible(), id .. " goes back to the list")
     return seen
 end
 
@@ -229,6 +243,13 @@ for _, case in ipairs(Rehearsal.order) do
     end
     notices = notices + (case.group == "notices" and 1 or 0)
     scenes = scenes + (case.group == "scenes" and 1 or 0)
+    -- "Cancella le prove" empties the invented guild and nothing else.
+    list.clear:Click()
+    assert(list.message ~= runtime.L.rehearsalNothingLeft, case.id .. " had something to remove")
+    assert(not dump(list.rehearsal.core.guild):find("Player-0-", 1, true), case.id .. " is removed")
+    assert(next(list.rehearsal.core.settings.notices) == nil, case.id .. " leaves no notice")
+    list.clear:Click()
+    assert(list.message == runtime.L.rehearsalNothingLeft, case.id .. " is removed once")
     assert(saved() == before, case.id .. " leaves the saved data untouched")
     assert(sends == 0, case.id .. " sends nothing")
 end
@@ -239,7 +260,8 @@ end
 -- Notices the player turned off stay off, and the strip says why.
 core.settings.noticePreferences.announcements = "off"
 list:start("announcement")
-tick(2, list.rehearsal.ticker)
+tick(8, list.rehearsal.ticker)
+assert(list.rehearsal.strip:IsShown())
 assert(list.rehearsal:status() == runtime.L.rehearsalShown.off)
 core.settings.noticePreferences.announcements = nil
 list.rehearsal:finish(true)

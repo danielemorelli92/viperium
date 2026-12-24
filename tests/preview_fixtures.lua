@@ -2637,6 +2637,15 @@ function Fixtures.views(ui, client)
         ui.diagnostics.mode = "status"
         client.settle()
     end
+    local function dungeonNotice()
+        open("notices")
+        ui.diagnostics.rehearsals:start("dungeonNeeded")
+        -- The notice comes two seconds after the start.
+        local stage = ui.diagnostics.rehearsals.rehearsal
+        stage.steps[1].at = 0
+        stage:tick()
+        client.settle()
+    end
     for _, group in ipairs({ "notices", "scenes" }) do
         list[#list + 1] = {
             name = "diagnostica-prove-" .. (group == "notices" and "avvisi" or "pagine"),
@@ -2656,8 +2665,12 @@ function Fixtures.views(ui, client)
             return ui.diagnostics.rehearsals.rehearsal.strip
         end,
         open = function()
-            open("notices")
-            ui.diagnostics.rehearsals:start("dungeonNeeded")
+            dungeonNotice()
+            -- The strip comes once the notice is gone.
+            local stage = ui.diagnostics.rehearsals.rehearsal
+            stage.ui.groupAlert.card:Hide()
+            stage.quietSince = 0
+            stage:tick()
             client.settle()
         end,
         after = close,
@@ -2668,7 +2681,7 @@ function Fixtures.views(ui, client)
         root = function()
             return ui.diagnostics.rehearsals.rehearsal.ui.groupAlert.card
         end,
-        open = list[#list].open,
+        open = dungeonNotice,
         after = close,
     }
     local function scene(name, id, page)
