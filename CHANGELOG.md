@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Eventi: an event deleted in the game no longer stays open on Discord. The app edits its message to "Annullato". It needs both this addon and the new app; older versions of either simply ignore the news.
+- Impostazioni › Notifiche: the group sounds and the event notice that stays on screen could be turned off but not on again.
+- Eventi › Competizioni: whoever left a race no longer keeps sending the same result, and results waiting for an offline organizer no longer use up the guild channel. Retries slow down up to two minutes and start again as soon as the organizer is back.
+- Eventi › Competizioni: at the smallest window size the organizer's buttons are no longer cut ("Registra", "Termina", "Chiudi", "Abbandona"). Clicking on a race that somebody else has just deleted no longer raises an error.
+- Eventi › Tornei: the page follows when another member moves the dates of the open tournament.
+- Who leaves the guild no longer leaves open tournaments behind. Closed ones stay, with their Scaglie.
+- Dungeon loot: a second click on the chosen card closes its details.
+- Fights: the race checks no longer run on every line of the combat log, only on your own kills.
+- App for PC: when the disk refuses a write, the app says so and tries again instead of losing the change.
+- Internal: shared helpers replace twelve copies of the same functions; seven unused functions and 143 unused texts are gone.
+
 ## 3.6.1
 
 - Eventi: the administrator and the ranks with "Gestione eventi altrui e moderazione" (from Capitano up, unless changed in Amministrazione) can edit, end and delete any competition, tournament or calendar event, also in progress and also made by others. The organizer can do the same with their own.
