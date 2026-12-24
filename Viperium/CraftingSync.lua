@@ -29,8 +29,10 @@ function Crafting:reply(sender, now)
         registrations[#registrations + 1] =
             table.concat({ "R", profession, value.revision, value.active and 1 or 0 }, "|")
     end
-    if #registrations > 0 then
-        self.transport:enqueue(registrations, sender)
+    if #registrations > 0 and not self.transport:enqueue(registrations, sender) then
+        -- A full queue leaves the answer unfinished: the next request gets it.
+        self.served[sender] = nil
+        return
     end
     local live, closed = {}, {}
     local server = self.core.platform:serverTime()
@@ -44,6 +46,7 @@ function Crafting:reply(sender, now)
     for _, group in ipairs({ live, closed }) do
         for _, order in ipairs(group) do
             if not self:publish(order, sender) then
+                self.served[sender] = nil
                 return
             end
             count = count + 1

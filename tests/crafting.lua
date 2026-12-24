@@ -1285,3 +1285,27 @@ test("ordinary mail completes at send and independently records a witnessed one-
     equal(second.received, 5)
     equal(Order.state(second, owner.platform:serverTime()), "completed")
 end)
+
+test("an answer cut short by a full queue is given again at the next request", function()
+    local world = World.new()
+    local core = world:connect(world:player("Issuer", 1))
+    world:step(2)
+    local crafting, peer, now = core.crafting, "Player-1-0000BEEF", core.platform:time()
+    crafting:data(true).artisans[core.character] = { [164] = { revision = 1, active = true } }
+    core.sync.presentSince = function()
+        return 1
+    end
+    local full, sent = true, 0
+    crafting.transport.enqueue = function()
+        sent = sent + (full and 0 or 1)
+        return not full
+    end
+    crafting:reply(peer, now)
+    equal(sent, 0)
+    full = false
+    crafting:reply(peer, now + 60)
+    equal(sent, 1)
+    -- A complete answer still counts for the whole window.
+    crafting:reply(peer, now + 120)
+    equal(sent, 1)
+end)
