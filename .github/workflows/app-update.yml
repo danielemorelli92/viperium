@@ -1,14 +1,19 @@
 name: Viperium app update
 
 # Run it by hand after a release: a published app moves to the newest one.
+# With `store` it tries a package of the Store built by another run instead.
 on:
   workflow_dispatch:
     inputs:
       release:
         description: Published version to start from, such as 3.5.3
         required: true
+      store:
+        description: ID of a run with a package for the Microsoft Store, to replace that version with it
+        default: ""
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -19,7 +24,27 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
-      - shell: pwsh
+      - if: inputs.store == ''
+        shell: pwsh
         run: ./desktop/tests/update.ps1 -Release $env:RELEASE -Mode button
         env:
           RELEASE: ${{ inputs.release }}
+      - if: inputs.store != ''
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          gh run download $env:STORE --repo $env:GITHUB_REPOSITORY --pattern 'Viperium-store*' --dir built
+          gh release download "v$env:RELEASE" --repo $env:GITHUB_REPOSITORY --pattern Viperium-Installer.exe --dir downloaded
+          $package = Get-ChildItem built -Recurse -Filter Viperium-Store.msix | Select-Object -First 1
+          ./desktop/tests/store.ps1 $package.FullName downloaded/Viperium-Installer.exe -Pictures pictures
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+          STORE: ${{ inputs.store }}
+      - if: always() && inputs.store != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Viperium-store-pictures
+          path: pictures/
+          if-no-files-found: ignore
+          retention-days: 14
