@@ -3,7 +3,7 @@ name: Viperium app update
 on:
   push:
     branches: [claude/project-thread-6w0e2j]
-    paths: [desktop/tests/update.mjs, .github/workflows/app-update.yml]
+    paths: [desktop/tests/update.ps1, .github/workflows/app-update.yml]
 
 permissions:
   contents: read
@@ -22,8 +22,5 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           persist-credentials: false
-      - working-directory: desktop/tests
-        shell: pwsh
-        run: |
-          npm install --no-save --no-audit --no-fund playwright-core@1.55.0
-          node update.mjs ${{ matrix.release }} ${{ matrix.mode }}
+      - shell: pwsh
+        run: ./desktop/tests/update.ps1 -Release ${{ matrix.release }} -Mode ${{ matrix.mode }}
