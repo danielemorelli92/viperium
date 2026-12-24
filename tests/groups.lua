@@ -730,3 +730,73 @@ test("the sounds of the group search follow their own switch", function()
     addon.GroupParts.sound(core, "queue")
     equal(#played, 0)
 end)
+
+local function titles(sections)
+    local rows = {}
+    for _, section in ipairs(sections) do
+        for _, quest in ipairs(section.rows) do
+            rows[#rows + 1] = section.title .. "=" .. quest.id
+        end
+    end
+    return table.concat(rows, "\n")
+end
+
+test("the quest choice lists the dungeon first, then what to pick up, the rest only when searched", function()
+    local world = World.new()
+    local L, Quests = addon.L, addon.GroupQuests
+    local core = player(world, "Author", 1, 45)
+    local api = core.platform.api
+    local journal = {
+        { title = "The Hinterlands", isHeader = true },
+        { title = "A Sticky Situation", questID = 77 },
+        { title = "Broken Alliances", questID = 78, suggestedGroup = 3 },
+        -- The journal and the group finder name this dungeon differently.
+        { title = "The Temple of Atal'Hakkar", isHeader = true },
+        { title = "Unknown to the catalogue", questID = 900020 },
+        { title = "Crafting", isHeader = true },
+        { title = "Jammal'an the Prophet", questID = 1446 },
+    }
+    local active = { [77] = true, [78] = true, [900020] = true, [1446] = true }
+    api.C_QuestLog = {
+        GetNumQuestLogEntries = function()
+            return #journal
+        end,
+        GetInfo = function(index)
+            return journal[index]
+        end,
+        IsOnQuest = function(id)
+            return active[id] == true
+        end,
+        IsQuestFlaggedCompleted = function()
+            return false
+        end,
+        ReadyForTurnIn = function(id)
+            return id == 900020
+        end,
+    }
+    world:step(4)
+    local activity = { id = 5, name = "Sunken Temple" }
+    local sections = Quests.dungeon(core, activity, "", {})
+    equal(sections[1].title, L.groupQuestsHere)
+    equal(#sections[1].rows, 2)
+    equal(sections[1].rows[1].id, 1446)
+    equal(sections[1].rows[2].ready, true)
+    equal(Quests.note(core.platform, sections[1].rows[2]), L.groupQuestsReady)
+    assert(not titles(sections):find("=77", 1, true))
+    -- A quest left to pick up says who gives it; in the journal it moves up.
+    active[1446] = nil
+    sections = Quests.dungeon(core, activity, "jammal", {})
+    equal(titles(sections), L.groupQuestsPickup .. "=1446")
+    equal(sections[1].rows[1].pickup, true)
+    equal(sections[1].rows[1].npc, "Atal'ai Exile")
+    active[1446] = true
+    -- Quests of other places: by name, or once chosen.
+    equal(titles(Quests.dungeon(core, activity, "sticky", {})), L.groupQuestsOthers .. "=77")
+    local chosen = titles(Quests.dungeon(core, activity, "", { [77] = "A Sticky Situation" }))
+    assert(chosen:find(L.groupQuestsPicked .. "=77", 1, true))
+    -- A request for help takes any quest: the ones for a group come first.
+    sections = Quests.help(core, "")
+    equal(sections[1].title, L.groupQuestsGroup)
+    equal(#sections[1].rows, 2)
+    assert(titles(sections):find("The Hinterlands=77", 1, true))
+end)

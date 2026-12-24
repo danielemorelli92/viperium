@@ -880,3 +880,13 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Ledger.** Every catch was one entry of a ledger of 512, so ten anglers filled it in about 20 minutes and the rest was refused. Catches of fishing and gathering now accumulate per item in a run saved with the race and are submitted as totals every 30 seconds, with a budget per member, a last submission at the end and one when a member leaves. The wire format is the same. The ledger limit goes from 512 to 1024; earlier versions refuse entries over 512, and still send one entry per catch.
 - Hunting races still send one entry per kill.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
+
+## Quests of a group search (owner request, 2026-12-24)
+
+- Owner: the quest choice of a dungeon search listed unrelated quests and did not point out the ones of the dungeon.
+- `GroupQuests` builds the sections, `GroupQuestsView` draws them. Dungeon: journal quests of the dungeon (chosen with the dungeon, up to eight), picks from elsewhere, quests to pick up, and the rest of the journal only by search.
+- **To pick up** comes from the dungeon catalogue with the same level, faction, race and prerequisite rules as Consigliate. These rows cannot be ticked: a search names only quests the author has.
+- **Matching.** A quest of the catalogue belongs to its dungeon whatever the journal section. For the others the section name is compared also with the known names of the instance ("The Temple of Atal'Hakkar" for Sunken Temple), unless two activities share the name.
+- "Aiuto per quest" keeps every quest, because help is asked anywhere. Quests of dungeons or with a suggested group come first. "Missioni in gruppo" has no choice: it shares the whole journal.
+- Titles go through `GameNames` (QuestIT) as before; without QuestIT, or where it has no translation, they stay in English.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
