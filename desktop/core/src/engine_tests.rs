@@ -1,0 +1,302 @@
+use super::*;
+use crate::release::tests::{addon, signed};
+use std::cell::RefCell;
+use std::rc::Rc;
+
+#[derive(Default)]
+struct World {
+    now: u64,
+    replies: BTreeMap<String, (u16, Vec<u8>)>,
+    requests: Vec<String>,
+    secrets: BTreeMap<Secret, String>,
+    programs: Vec<String>,
+    notices: Vec<String>,
+}
+
+struct Fake(Rc<RefCell<World>>);
+
+impl System for Fake {
+    fn now(&self) -> u64 {
+        self.0.borrow().now
+    }
+    fn request(&self, method: Method, url: &str, _: Option<&str>) -> Result<Reply> {
+        let verb = match method {
+            Method::Get => "GET",
+            Method::Post(_) => "POST",
+            Method::Patch(_) => "PATCH",
+            Method::Put => "PUT",
+        };
+        let mut world = self.0.borrow_mut();
+        let line = format!("{verb} {url}");
+        let found = world.replies.iter().find(|(part, _)| line.contains(*part)).map(|(_, reply)| reply.clone());
+        world.requests.push(line);
+        let (status, body) = found.ok_or("senza rete")?;
+        Ok(Reply { status, body })
+    }
+    fn secret(&self, name: Secret) -> Option<String> {
+        self.0.borrow().secrets.get(&name).cloned()
+    }
+    fn set_secret(&self, name: Secret, value: &str) -> Result<()> {
+        let mut world = self.0.borrow_mut();
+        if value.is_empty() {
+            world.secrets.remove(&name);
+        } else {
+            world.secrets.insert(name, value.into());
+        }
+        Ok(())
+    }
+    fn hints(&self) -> Vec<PathBuf> {
+        Vec::new()
+    }
+    fn programs(&self) -> Result<Vec<String>> {
+        Ok(self.0.borrow().programs.clone())
+    }
+    fn notify(&self, title: &str, text: &str) {
+        self.0.borrow_mut().notices.push(format!("{title}|{text}"));
+    }
+}
+
+struct Bench {
+    root: tempfile::TempDir,
+    world: Rc<RefCell<World>>,
+    engine: Engine,
+}
+
+impl Bench {
+    fn new() -> Bench {
+        let root = tempfile::tempdir().unwrap();
+        fs::create_dir_all(root.path().join("World of Warcraft/_forever_/Interface/AddOns")).unwrap();
+        let world = Rc::new(RefCell::new(World { now: 1_000_000, ..World::default() }));
+        let mut bench = Bench { engine: Bench::engine(&root, &world, ""), root, world };
+        bench.engine.command(Command::Folder(bench.root.path().join("World of Warcraft"))).unwrap();
+        bench
+    }
+
+    fn engine(root: &tempfile::TempDir, world: &Rc<RefCell<World>>, key: &str) -> Engine {
+        Engine::new(Box::new(Fake(world.clone())), root.path().join("app"), key, "0.1.0").unwrap()
+    }
+
+    /// Publishes signed versions, with the title given to each release.
+    fn publish(&mut self, versions: &[(&str, &str)]) {
+        let mut rows = Vec::new();
+        for (version, title) in versions {
+            let archive = addon(version);
+            let (signature, key) = signed(&archive);
+            let name = format!("Viperium-{version}.zip");
+            let asset = |name: &str| format!(r#"{{"name":"{name}","browser_download_url":"https://github.com/x/{name}"}}"#);
+            rows.push(format!(
+                r#"{{"name":"{title}","body":"- Novità","assets":[{},{}]}}"#,
+                asset(&name),
+                asset(&format!("{name}.sig"))
+            ));
+            let mut world = self.world.borrow_mut();
+            world.replies.insert(format!("{name}.sig"), (200, signature.into_bytes()));
+            world.replies.insert(format!("x/{name}"), (200, archive));
+            // The newest version comes last and gives the key.
+            self.engine.key = key;
+        }
+        self.reply("/releases?", 200, &format!("[{}]", rows.join(",")));
+    }
+
+    fn reply(&mut self, part: &str, status: u16, body: &str) {
+        self.world.borrow_mut().replies.insert(part.into(), (status, body.into()));
+    }
+
+    fn later(&mut self, seconds: u64) {
+        self.world.borrow_mut().now += seconds;
+        self.engine.tick();
+    }
+
+    fn file(&self, path: &str) -> PathBuf {
+        self.root.path().join("World of Warcraft/_forever_").join(path)
+    }
+
+    fn save_calendar(&self, start: u64) {
+        let folder = self.file("WTF/Account/ACC/SavedVariables");
+        fs::create_dir_all(&folder).unwrap();
+        let text = format!(
+            r#"ViperiumDB = {{}} ViperiumExport = {{ ["format"] = 1, ["at"] = 5, ["events"] = {{
+            {{ ["key"] = "Player-1-2:ab", ["title"] = "Prova", ["kind"] = "raid", ["start"] = {start},
+            ["duration"] = 60, ["cutoff"] = {start}, ["mine"] = "C" }} }} }}"#
+        );
+        fs::write(folder.join("Viperium.lua"), text).unwrap();
+    }
+
+    fn data(&self) -> String {
+        fs::read_to_string(self.file("Interface/AddOns/Viperium_Dati/Dati.lua")).unwrap_or_default()
+    }
+
+    fn toggle(&mut self, feature: &str, on: bool) {
+        self.engine.command(Command::Toggle { feature: feature.into(), on }).unwrap();
+    }
+
+    fn requests(&self) -> Vec<String> {
+        std::mem::take(&mut self.world.borrow_mut().requests)
+    }
+}
+
+#[test]
+fn nothing_runs_before_the_user_installs() {
+    let mut bench = Bench::new();
+    bench.publish(&[("3.5.0", "")]);
+    bench.later(60);
+    assert!(bench.requests().is_empty());
+    assert_eq!(bench.engine.view().installed, None);
+    bench.engine.command(Command::Install).unwrap();
+    let view = bench.engine.view();
+    assert_eq!(view.installed.as_deref(), Some("3.5.0"));
+    assert!(view.settings.started);
+    assert!(bench.world.borrow().notices.is_empty(), "the window is open: no notice");
+    // The choice survives a restart.
+    let key = bench.engine.key.clone();
+    assert!(Bench::engine(&bench.root, &bench.world, &key).view().settings.started);
+}
+
+#[test]
+fn updates_while_playing_and_tells_how_to_load_the_new_version() {
+    let mut bench = Bench::new();
+    bench.publish(&[("3.5.0", "")]);
+    bench.engine.command(Command::Install).unwrap();
+    bench.world.borrow_mut().programs = vec!["WowForever.exe".into()];
+    bench.publish(&[("3.6.0", "")]);
+    bench.later(6 * 3600);
+    let view = bench.engine.view();
+    assert!(view.playing);
+    assert_eq!(view.installed.as_deref(), Some("3.6.0"));
+    assert!(view.update.unwrap().reload);
+    assert_eq!(
+        bench.world.borrow().notices,
+        ["Viperium 3.6.0 installato|Novità\nPer usarla subito scrivi /reload in gioco."]
+    );
+}
+
+#[test]
+fn takes_over_an_addon_installed_by_hand_and_stops_when_asked() {
+    let mut bench = Bench::new();
+    release::install(&addon("3.5.0"), release::Version(3, 5, 0), &bench.file("Interface/AddOns")).unwrap();
+    bench.publish(&[("3.5.0", "")]);
+    bench.engine.command(Command::Install).unwrap();
+    assert!(!bench.requests().iter().any(|line| line.contains(".zip")));
+    assert!(bench.engine.view().settings.started);
+    bench.toggle("updates", false);
+    bench.publish(&[("3.6.0", "")]);
+    bench.later(7 * 3600);
+    assert_eq!(bench.engine.view().installed.as_deref(), Some("3.5.0"));
+}
+
+#[test]
+fn a_suspended_version_reaches_the_addon_until_a_newer_one() {
+    let mut bench = Bench::new();
+    bench.publish(&[("3.5.0", "")]);
+    bench.engine.command(Command::Install).unwrap();
+    assert_eq!(bench.data(), "");
+    bench.publish(&[("3.5.0", "SOSPESA: non parte")]);
+    bench.later(6 * 3600);
+    assert_eq!(bench.engine.view().suspended.as_deref(), Some("non parte"));
+    assert!(bench.data().contains(r#"["3.5.0"] = "non parte""#));
+    bench.publish(&[("3.5.0", "SOSPESA: non parte"), ("3.5.1", "")]);
+    bench.later(6 * 3600);
+    let view = bench.engine.view();
+    assert_eq!((view.installed.as_deref(), view.suspended), (Some("3.5.1"), None));
+}
+
+#[test]
+fn refuses_an_update_signed_by_others() {
+    let mut bench = Bench::new();
+    bench.publish(&[("3.5.0", "")]);
+    bench.engine.key = signed(b"x").1;
+    assert!(bench.engine.command(Command::Install).unwrap_err().contains("firma"));
+    assert_eq!(bench.engine.view().installed, None);
+    assert!(!bench.engine.view().settings.started);
+}
+
+fn started() -> Bench {
+    let mut bench = Bench::new();
+    bench.publish(&[("3.5.0", "")]);
+    bench.engine.command(Command::Install).unwrap();
+    bench.requests();
+    bench
+}
+
+#[test]
+fn discord_starts_off_and_leaves_nothing_behind() {
+    let mut bench = started();
+    bench.reply("widget.json", 200, r#"{"id":"1","name":"Gilda","presence_count":1,"channels":[],"members":[{"id":"0","username":"Alba","status":"online"}]}"#);
+    bench.later(60);
+    assert!(!bench.requests().iter().any(|line| line.contains("discord")));
+    bench.toggle("discord", true);
+    bench.later(1);
+    assert!(bench.engine.view().features["discord"].failed);
+    assert!(bench.engine.command(Command::Options { server: "abc".into(), lead: 30, only_mine: true, trials: false }).is_err());
+    let server = "123456789012345678".to_string();
+    bench.engine.command(Command::Options { server, lead: 30, only_mine: true, trials: false }).unwrap();
+    bench.later(1);
+    assert!(bench.data().contains("Alba"));
+    bench.toggle("discord", false);
+    assert!(!bench.file("Interface/AddOns/Viperium_Dati").exists());
+}
+
+#[test]
+fn publishes_an_event_once_and_collects_the_answers() {
+    let mut bench = started();
+    let start = bench.world.borrow().now + 40_000;
+    bench.save_calendar(start);
+    let id = "123456789012345678";
+    let webhook = format!("https://discord.com/api/webhooks/{id}/{}", "a".repeat(68));
+    bench.engine.command(Command::SetSecret { name: Secret::Webhook, value: webhook }).unwrap();
+    bench.engine.command(Command::SetSecret { name: Secret::Bot, value: "b.".repeat(35) }).unwrap();
+    bench.reply("POST ", 200, &format!(r#"{{"id":"{id}","channel_id":"{id}"}}"#));
+    bench.reply("PATCH ", 200, "{}");
+    bench.reply("PUT ", 204, "");
+    bench.reply("GET https://discord.com/api/v10/channels", 200, "[]");
+    bench.reply("reactions/%E2%9C%85?", 200, r#"[{"id":"7","username":"alba_x","global_name":"Alba"}]"#);
+    // More specific than the line above: the fake answers in alphabetical order.
+    bench.world.borrow_mut().replies.remove("GET https://discord.com/api/v10/channels");
+    for emoji in ["%E2%9D%94", "%E2%9D%8C"] {
+        bench.reply(&format!("reactions/{emoji}?"), 200, "[]");
+    }
+    bench.toggle("publish", true);
+    bench.toggle("answers", true);
+    bench.later(1);
+    let lines = bench.requests();
+    assert_eq!(lines.iter().filter(|line| line.starts_with("POST")).count(), 1);
+    assert_eq!(lines.iter().filter(|line| line.starts_with("PUT")).count(), 3);
+    assert!(bench.data().contains(r#"name = "Alba", account = "alba_x", state = "C""#), "{}", bench.data());
+    bench.later(200);
+    let lines = bench.requests();
+    assert!(!lines.iter().any(|line| line.starts_with("P")), "{lines:?}");
+    bench.save_calendar(start + 60);
+    bench.later(200);
+    assert_eq!(bench.requests().iter().filter(|line| line.starts_with("PATCH")).count(), 1);
+}
+
+#[test]
+fn reminds_of_an_event_once() {
+    let mut bench = started();
+    bench.save_calendar(bench.world.borrow().now + 1500);
+    bench.later(30);
+    assert!(bench.world.borrow().notices.is_empty());
+    bench.toggle("reminders", true);
+    bench.later(30);
+    bench.later(30);
+    assert_eq!(bench.world.borrow().notices, ["Prova|Inizia tra 24 min"]);
+}
+
+#[test]
+fn uninstalls_and_keeps_a_copy_of_deleted_data() {
+    let mut bench = started();
+    bench.save_calendar(5);
+    let saved = bench.file("WTF/Account/ACC/SavedVariables/Viperium.lua");
+    bench.world.borrow_mut().programs = vec!["WowForever.exe".into()];
+    assert!(bench.engine.command(Command::Uninstall { data: true }).is_err());
+    assert_eq!(bench.engine.view().installed.as_deref(), Some("3.5.0"));
+    bench.world.borrow_mut().programs.clear();
+    bench.engine.command(Command::Uninstall { data: true }).unwrap();
+    let view = bench.engine.view();
+    assert_eq!(view.installed, None);
+    assert!(!view.settings.started && !saved.exists());
+    assert_eq!(fs::read_dir(bench.root.path().join("app/copie/ACC")).unwrap().count(), 1);
+    bench.requests();
+    bench.later(7 * 3600);
+    assert!(bench.requests().is_empty(), "an uninstalled addon does not come back");
+}

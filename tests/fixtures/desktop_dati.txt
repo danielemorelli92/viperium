@@ -1,0 +1,26 @@
+-- Scritto dall'app Viperium per PC. Le modifiche a mano vanno perse.
+ViperiumDesktop = {
+format = 1,
+written = 1000,
+app = "0.1.0",
+discord = {
+at = 990,
+server = "La \"gilda\"",
+online = 3,
+voice = {
+{ name = "Generale", members = { "Alba", "Zoé" } },
+},
+others = { "Carla" },
+},
+answers = {
+at = 980,
+events = {
+["Player-1-2:ab"] = {
+{ name = "Alba", account = "alba_x", state = "C" },
+},
+},
+},
+suspended = {
+["3.4.9"] = "Il calendario non si apre",
+},
+}

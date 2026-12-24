@@ -1,0 +1,103 @@
+//! Keeps the addon at the newest version, also while the game is open: the
+//! client reads new files at the next `/reload`.
+
+use crate::engine::{Context, Feature, Method, Outcome, Update};
+use crate::release::{self, Offer};
+use crate::Result;
+use std::collections::BTreeMap;
+
+pub const NAME: &str = "updates";
+const RELEASES: &str = "https://api.github.com/repos/danielemorelli92/viperium/releases?per_page=30";
+const CHECK: u64 = 6 * 3600;
+
+#[derive(Default)]
+pub struct Updates {
+    asked: bool,
+}
+
+impl Updates {
+    /// An installation requested by the user, who sees the window already.
+    pub fn asked() -> Updates {
+        Updates { asked: true }
+    }
+}
+
+fn offers(context: &Context) -> Result<Vec<Offer>> {
+    let reply = context.system.request(Method::Get, RELEASES, None)?;
+    match reply.status {
+        200 => release::read_offers(&reply.text()),
+        403 | 429 => Err("GitHub chiede di aspettare: riprovo più tardi".into()),
+        status => Err(format!("GitHub non risponde come previsto (codice {status})")),
+    }
+}
+
+fn download(context: &Context, url: &str) -> Result<Vec<u8>> {
+    let reply = context.system.request(Method::Get, url, None)?;
+    if reply.status == 200 {
+        Ok(reply.body)
+    } else {
+        Err(format!("Il pacchetto non si scarica (codice {})", reply.status))
+    }
+}
+
+impl Feature for Updates {
+    fn name(&self) -> &'static str {
+        NAME
+    }
+
+    fn starts_on(&self) -> bool {
+        true
+    }
+
+    fn run(&mut self, context: &mut Context) -> Result<Outcome> {
+        let asked = std::mem::take(&mut self.asked);
+        if context.key.is_empty() {
+            return Err("Questa copia dell'app è di prova e non può verificare gli aggiornamenti".into());
+        }
+        let offers = offers(context)?;
+        let addons = context.client.addons();
+        let installed = release::installed(&addons);
+        let best = release::best(&offers, context.settings.trials);
+        *context.app = best.and_then(|offer| offer.app.clone());
+        let Some(offer) = best.filter(|offer| Some(offer.version) > installed) else {
+            // Suspended versions matter only while nothing newer replaces them.
+            context.feed.suspended = suspended(&offers);
+            return match installed {
+                Some(version) if context.feed.suspended.contains_key(&version.to_string()) => Ok(Outcome {
+                    text: format!("La versione {version} è sospesa: appena esce la prossima la installo"),
+                    again: 1800,
+                }),
+                Some(version) => Ok(Outcome { text: format!("Viperium {version} è aggiornato"), again: CHECK }),
+                None => Err("Non c'è ancora una versione da installare".into()),
+            };
+        };
+        let archive = download(context, &offer.archive)?;
+        let signature = String::from_utf8(download(context, &offer.signature)?).unwrap_or_default();
+        release::verify(&archive, &signature, context.key)?;
+        release::install(&archive, offer.version, &addons)?;
+        context.feed.suspended = suspended(&offers);
+        let version = offer.version.to_string();
+        let update = Update {
+            at: context.now,
+            version: version.clone(),
+            notes: offer.notes.clone(),
+            reload: context.playing,
+        };
+        if !asked {
+            let mut lines = update.notes.clone();
+            if update.reload {
+                lines.push("Per usarla subito scrivi /reload in gioco.".into());
+            }
+            context.system.notify(&format!("Viperium {version} installato"), &lines.join("\n"));
+        }
+        context.memory.update = Some(update);
+        Ok(Outcome { text: format!("Viperium {version} installato"), again: CHECK })
+    }
+}
+
+fn suspended(offers: &[Offer]) -> BTreeMap<String, String> {
+    offers
+        .iter()
+        .filter_map(|offer| Some((offer.version.to_string(), offer.suspended.clone()?)))
+        .collect()
+}

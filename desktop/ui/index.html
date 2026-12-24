@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Viperium</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<p id="searching" class="center" role="status">Cerco World of Warcraft Forever…</p>
+
+<main id="setup" class="center" hidden>
+  <img src="logo.png" alt="" width="96" height="96">
+  <h1>Installa Viperium</h1>
+  <div id="found">
+    <p>Ho trovato il gioco qui:</p>
+    <p class="path" data-text="folder"></p>
+    <p id="present" hidden>Viperium <span data-text="installed"></span> c'è già. Tengo i tuoi dati e da ora lo aggiorno io.</p>
+    <label class="check"><input type="checkbox" id="setup-autostart" checked> Avvia l'app con il PC, in background</label>
+    <button class="main" id="install">Installa</button>
+    <button class="link" data-do="choose_folder">Scegli un'altra cartella</button>
+  </div>
+  <div id="missing">
+    <p>Non trovo World of Warcraft Forever su questo PC. Indicami la cartella «World of Warcraft».</p>
+    <button class="main" data-do="choose_folder">Scegli la cartella</button>
+  </div>
+  <p class="note">Gli aggiornamenti automatici saranno attivi. Puoi cambiare tutto dopo.</p>
+</main>
+
+<main id="home" hidden>
+  <aside id="bubble" hidden>
+    <b>Tutto pronto</b>
+    Ora puoi chiudere la finestra con la X. L'app resta in background, senza disturbare.
+    <button class="link" id="understood">Ho capito</button>
+  </aside>
+  <header>
+    <img src="logo.png" alt="" width="56" height="56">
+    <div>
+      <h1>Viperium <span data-text="installed"></span></h1>
+      <p data-text="state"></p>
+    </div>
+  </header>
+  <p id="suspended" class="warning" hidden></p>
+  <section id="news" hidden>
+    <h2>Novità della <span data-text="version"></span></h2>
+    <ul></ul>
+    <p id="reload">Per usarla subito scrivi <code>/reload</code> in gioco.</p>
+  </section>
+
+  <h2>Funzioni</h2>
+  <section class="feature" data-feature="updates">
+    <label class="switch"><span>Aggiornamenti automatici</span><input type="checkbox" role="switch"></label>
+    <p class="about">Installa le nuove versioni appena escono, anche mentre giochi.</p>
+    <p class="warning when-off">Ti consiglio di lasciarli attivi: quando la gilda passa a una versione più nuova, quella vecchia può smettere di funzionare.</p>
+    <p class="status" role="status"></p>
+    <div class="when-on">
+      <label class="check"><input type="checkbox" data-option="trials"> Ricevi anche le versioni di prova</label>
+    </div>
+    <button id="check">Controlla ora</button>
+  </section>
+  <section class="feature" data-feature="backups">
+    <label class="switch"><span>Copie di sicurezza</span><input type="checkbox" role="switch"></label>
+    <p class="about">Conserva i dati di Viperium ogni volta che il gioco li salva.</p>
+    <p class="status" role="status"></p>
+    <details id="copies"><summary>Ripristina una copia</summary><ul></ul></details>
+  </section>
+  <section class="feature" data-feature="reminders">
+    <label class="switch"><span>Promemoria degli eventi</span><input type="checkbox" role="switch"></label>
+    <p class="about">Ti avvisa sul PC prima di un evento di gilda, anche a gioco chiuso.</p>
+    <p class="status" role="status"></p>
+    <div class="when-on">
+      <label class="field">Avvisami prima di
+        <select data-option="lead">
+          <option value="15">15 minuti</option><option value="30">30 minuti</option>
+          <option value="60">1 ora</option><option value="180">3 ore</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" data-option="only_mine"> Solo gli eventi a cui sono iscritto</label>
+    </div>
+  </section>
+  <section class="feature" data-feature="discord">
+    <label class="switch"><span>Chi è su Discord</span><input type="checkbox" role="switch"></label>
+    <p class="about">Mostra in gioco chi è nei canali vocali. L'elenco si aggiorna quando entri o scrivi /reload.</p>
+    <p class="status" role="status"></p>
+    <div class="when-on">
+      <label class="field">ID del server Discord<input data-option="server" inputmode="numeric" autocomplete="off"></label>
+    </div>
+  </section>
+
+  <h2>Per gli ufficiali</h2>
+  <section class="feature" data-feature="publish">
+    <label class="switch"><span>Eventi su Discord</span><input type="checkbox" role="switch"></label>
+    <p class="about">Pubblica gli eventi del calendario in un canale. Basta un solo ufficiale, altrimenti escono doppi.</p>
+    <p class="status" role="status"></p>
+    <div class="when-on secret" data-secret="webhook">
+      <label class="field">Indirizzo del webhook<input type="password" autocomplete="off"></label>
+      <button>Salva</button>
+    </div>
+  </section>
+  <section class="feature" data-feature="answers">
+    <label class="switch"><span>Risposte da Discord</span><input type="checkbox" role="switch"></label>
+    <p class="about">Raccoglie ✅ ❔ ❌ sotto gli eventi pubblicati e le mostra nel calendario in gioco.</p>
+    <p class="status" role="status"></p>
+    <div class="when-on secret" data-secret="bot">
+      <label class="field">Token del bot<input type="password" autocomplete="off"></label>
+      <button>Salva</button>
+    </div>
+  </section>
+
+  <h2>App</h2>
+  <section>
+    <label class="switch"><span>Avvia con il PC, in background</span><input type="checkbox" role="switch" id="autostart"></label>
+    <p class="path" data-text="folder"></p>
+    <button data-do="choose_folder">Cambia cartella</button>
+    <button class="danger" id="uninstall">Disinstalla…</button>
+    <p class="note">App <span data-text="app"></span></p>
+  </section>
+</main>
+
+<dialog id="removal">
+  <form method="dialog">
+    <h2>Disinstallare Viperium?</h2>
+    <label class="check"><input type="checkbox" id="remove-data"> Cancella anche i dati salvati, come ricette e impostazioni</label>
+    <label class="check"><input type="checkbox" id="remove-app"> Togli anche questa app</label>
+    <p class="note">Se cancelli i dati, ne resta una copia nella cartella dell'app.</p>
+    <menu><button value="">Annulla</button><button class="danger" value="yes">Disinstalla</button></menu>
+  </form>
+</dialog>
+
+<dialog id="recovery">
+  <form method="dialog">
+    <h2>Ripristinare questa copia?</h2>
+    <p>I dati di adesso vengono prima copiati, così puoi tornare indietro. Il gioco deve essere chiuso.</p>
+    <menu><button value="">Annulla</button><button class="main" value="yes">Ripristina</button></menu>
+  </form>
+</dialog>
+
+<p id="message" role="alert" hidden></p>
+</body>
+</html>

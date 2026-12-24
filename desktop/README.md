@@ -1,0 +1,22 @@
+# Viperium desktop companion
+
+A Windows tray app (Tauri 2, Rust, plain HTML) that keeps the addon up to date and carries data between the game, Discord and the PC.
+
+- `core/`: all the logic, without network, window or secrets. `cargo test -p viperium-desktop-core` runs everywhere.
+- `core/src/features/`: one file for each feature, listed in `features::all`. To remove one, delete its file, its line there and its card in `ui/index.html`.
+- `app/`: the window, the tray icon, the network, the Windows Credential Manager and the update of the app itself.
+- `ui/`: the only page, without a build step.
+
+What it never does: read the game's memory or screen, touch its process or traffic, press keys, or give combat information. It lists the running programs by name, only to know whether the game is open.
+
+| Path | Use |
+|---|---|
+| `_forever_/Interface/AddOns/Viperium` | Replaced by signed packages only |
+| `_forever_/Interface/AddOns/Viperium_Dati` | Written by the app, read by the addon at login and at `/reload` |
+| `_forever_/WTF/Account/*/SavedVariables/Viperium.lua` | Read for copies and for the calendar (`ViperiumExport`); written only by a restore, with the game closed |
+| `%LOCALAPPDATA%/io.github.danielemorelli92.viperium` | Settings, copies, what was published |
+| Windows Credential Manager, `Viperium` | Discord webhook and bot token |
+
+Both sides read `tests/fixtures/desktop_dati.txt`; after a change of format, regenerate it with `UPDATE_FIXTURES=1 cargo test -p viperium-desktop-core` and run the addon tests.
+
+Development: `npx @tauri-apps/cli@2.13.1 dev` in `app/`. A build without `VIPERIUM_UPDATE_PUBKEY` opens but refuses to install packages. Releases: [RELEASE.md](../RELEASE.md#desktop-app-releases).
