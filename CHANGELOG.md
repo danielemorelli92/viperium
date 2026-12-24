@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.6.3
 
 - Progressione › Professioni, Home and Guidami: the recommended recipe is now the one that costs least for each point. It used to be wrong in several cases:
   - Blacksmithing and every other recipe that needs an anvil or a forge were never compared. The guide's recipe was always shown.

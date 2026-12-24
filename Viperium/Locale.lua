@@ -1846,6 +1846,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.6.3",
+            lines = {
+                "Viperium non si apre più da solo dopo un aggiornamento: le novità ti aspettano quando lo apri tu.",
+                "Professioni: la ricetta consigliata è quella che costa meno per ogni punto, anche con incudine e forgia.",
+                "Guidami, Conciatura: ti propone di convertire le pelli che hai quando ti conviene.",
+            },
+        },
+        {
             version = "3.6.2",
             lines = {
                 "Scegli gli avvisi: i suoni della ricerca compagni e gli avvisi degli eventi si possono riaccendere.",
