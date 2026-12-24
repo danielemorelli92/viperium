@@ -300,7 +300,7 @@ function Service:sources(tournament)
         -- A hidden competition becomes a candidate once its seal makes it
         -- public, through its archived outcome below.
         if not event.hidden and not entry.record.cancelled and not used[entry.key] then
-            rows[#rows + 1] = { key = entry.key, start = event.start, title = event.title }
+            rows[#rows + 1] = { key = entry.key, start = event.start, title = event.title, kind = event.kind }
             used[entry.key] = true
         end
     end
@@ -312,7 +312,7 @@ function Service:sources(tournament)
             and row.start >= header.first
             and row.start < header.finish
         then
-            rows[#rows + 1] = { key = key, start = row.start, title = row.title }
+            rows[#rows + 1] = { key = key, start = row.start, title = row.title, kind = row.competitionKind }
         end
     end
     table.sort(rows, function(a, b)

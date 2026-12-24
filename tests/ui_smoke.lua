@@ -2742,7 +2742,7 @@ end
 assert(scoreEntry)
 scoreEntry:SetText(player.name .. " = 18")
 tournamentSave.scripts.OnClick(tournamentSave)
-local stageScore = assert(shownText(player.name .. " · 18 punti"))
+local stageScore = assert(shownText(runtime.L.competitionPointsValue:format(18)))
 assert(shownText(runtime.L.tournamentChipProvisional))
 local confirmStage = assert(activeControl(runtime.L.tournamentConfirmStage))
 confirmStage.scripts.OnClick(confirmStage)

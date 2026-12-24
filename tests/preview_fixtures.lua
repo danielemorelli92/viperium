@@ -1208,6 +1208,23 @@ function Fixtures.views(ui, client)
         "competitions",
         { "?Indietro", "Nuova competizione", "Campi di battaglia" }
     )
+    page("eventi-competizioni-nuova-zona", "competitions", {
+        "?Indietro",
+        "Nuova competizione",
+        function()
+            ui.competitions.zoneChoice:Click()
+        end,
+    })
+    page("eventi-competizioni-nuova-punti", "competitions", {
+        "?Indietro",
+        "Nuova competizione",
+        function()
+            for index, id in ipairs({ 6291, 6303, 6308, 6361, 6358 }) do
+                ui.competitions.rules:change(1, id, index * 2)
+            end
+            ui.competitions:refresh()
+        end,
+    })
     page("eventi-tornei", "tournaments")
     page("eventi-tornei-elenco", "tournaments", { "?Indietro" })
     page("eventi-tornei-dettaglio", "tournaments", { "?Indietro", "Torneo delle Vipere" })
@@ -2199,8 +2216,15 @@ function Fixtures.views(ui, client)
                     prizes = { 100, 50, 25 },
                     rules = { { id = 1, points = 1 } },
                 }
-                local record =
-                    { event = event, players = {}, ledger = {}, index = {}, pending = {}, duels = {}, head = 0 }
+                local record = {
+                    event = event,
+                    players = {},
+                    ledger = {},
+                    index = {},
+                    pending = {},
+                    duels = {},
+                    head = 0,
+                }
                 local function played(target, results)
                     record.players[target] = { at = at - 8000, team = 0, revision = 1 }
                     for match, honor in ipairs(results) do
@@ -2213,6 +2237,7 @@ function Fixtures.views(ui, client)
                             match = match,
                             source = "N",
                             at = at - 600,
+                            reason = "",
                         }
                         record.index["entry" .. sequence], record.head = sequence, sequence
                     end
@@ -2229,6 +2254,7 @@ function Fixtures.views(ui, client)
             end,
             after = function()
                 core.guild.competitions[key] = nil
+                core.competitions.history = nil
                 ui.competitions:show("board")
                 client.settle()
             end,
@@ -2241,6 +2267,115 @@ function Fixtures.views(ui, client)
         view:open(key)
         view.seal:Click()
     end)
+    local function archived(view, opened)
+        local service, participants, rivals = core.competitions, {}, {}
+        for guid in pairs(core.roster.members) do
+            rivals[#rivals + 1] = guid
+        end
+        table.sort(rivals)
+        for index = 1, 5 do
+            participants[rivals[index]] = { team = 0, attended = index < 5, won = index == 2 }
+        end
+        local at = core.platform:serverTime()
+        service.history = {
+            {
+                key = "a",
+                result = { at = at - 86400, participants = participants },
+                title = "Gara di pesca d'autunno",
+                competitionKind = 1,
+                teams = 0,
+            },
+            {
+                key = "b",
+                result = { at = at - 9 * 86400, participants = participants },
+                title = "Duelli davanti a Orgrimmar",
+                competitionKind = 4,
+                teams = 0,
+            },
+        }
+        view.historyEntry = opened and service.history[1] or nil
+        view:show("history")
+    end
+    page("eventi-competizioni-storico-elenco", function(view)
+        archived(view)
+    end)
+    page("eventi-competizioni-storico-gara", function(view)
+        archived(view, true)
+    end)
+    page("eventi-competizioni-classifica", function(view)
+        view:open(key)
+        view.resultsButton:Click()
+    end)
+    page("eventi-competizioni-registro", function(view)
+        view:open(key)
+        view.resultsButton:Click()
+        view.toggleAudit:Click()
+    end)
+    page("eventi-competizioni-risultato", function(view)
+        view:open(key)
+        view:openScore()
+    end)
+    page("eventi-competizioni-chiusura", function(view)
+        view:open(key)
+        view:show("final")
+    end)
+    -- The tournament of the fixtures, with three stages played.
+    local function tournament(name, screen)
+        list[#list + 1] = {
+            name = name,
+            page = "tournaments",
+            open = function()
+                ui:navigate("tournaments")
+                client.settle()
+                local view = ui.tournaments
+                local record = assert(view.service:list()[1])
+                if not next(record.stages) then
+                    local ranked = {}
+                    for guid in pairs(core.roster.members) do
+                        ranked[#ranked + 1] = guid
+                    end
+                    table.sort(ranked)
+                    local titles = { "Pesca a Theramore", "Caccia nelle Paludi", "Duelli a Orgrimmar" }
+                    for index, title in ipairs(titles) do
+                        local start = record.header.first + index * 3600
+                        local _, id = view.service:addStage(record, title, start)
+                        record = view.service:list()[1]
+                        local scores = {}
+                        for place = 1, 6 do
+                            scores[ranked[place]] = (place * 7 * index) % 23 + 4
+                        end
+                        view.service:setScores(record, id, scores)
+                        record = view.service:list()[1]
+                        if index < 3 then
+                            view.service:confirm(record, id)
+                            record = view.service:list()[1]
+                        end
+                    end
+                end
+                view:select(record)
+                view.stageID = nil
+                for id, stage in pairs(record.stages) do
+                    if stage.title == "Duelli a Orgrimmar" then
+                        view.stageID = id
+                    end
+                end
+                view.memberID = core.character
+                view:open(screen)
+                client.settle()
+            end,
+            after = function()
+                ui.tournaments:open("list")
+                client.settle()
+            end,
+        }
+    end
+    tournament("eventi-tornei-tappe", "board")
+    tournament("eventi-tornei-tappa", "stage")
+    tournament("eventi-tornei-gildano", "member")
+    tournament("eventi-tornei-gare", "sources")
+    tournament("eventi-tornei-punti", "points")
+    tournament("eventi-tornei-concludi", "close")
+    tournament("eventi-tornei-tappa-nuova", "newStage")
     return list
 end
 

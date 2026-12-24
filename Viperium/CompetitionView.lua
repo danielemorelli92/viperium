@@ -132,6 +132,16 @@ function View:back(parent, screen)
     return link
 end
 
+-- Puts the page controls in the lower right corner of their panel.
+local function pagesAtFoot(controls)
+    controls.next:ClearAllPoints()
+    controls.next:SetPoint("BOTTOMRIGHT")
+    controls.prev:ClearAllPoints()
+    controls.prev:SetPoint("RIGHT", controls.next, "LEFT", -4, 0)
+    controls.count:ClearAllPoints()
+    controls.count:SetPoint("RIGHT", controls.prev, "LEFT", -8, 0)
+end
+
 function View:pages(parent, y)
     local previous = button(parent, "‹", 30, 0, y, function()
         self.page = self.page - 1
@@ -222,12 +232,34 @@ function View:buildForm()
     main:SetPoint("RIGHT", points, "LEFT", -sizes.gap, 0)
     self.formPoints = points
     self.kindCaption = Theme.caption(content, L.calendarActivity)
-    self.kindControl = Theme.choices(content, L.competitionKinds, function(index)
+    local function chooseKind(index)
         self.kind = index
         self.lootPick, self.lootOnlySelected = nil, false
         self.lootSearch:SetText("")
         self:refresh()
-    end)
+    end
+    self.kindControl = Theme.choices(content, L.competitionKinds, chooseKind)
+    -- The same choice as pictures, over the panels of a roomy window.
+    local pictures = {}
+    for index, caption in ipairs(L.competitionKinds) do
+        pictures[index] = { addon.Art.competitionPicture(index), caption }
+    end
+    self.kindTiles = PageParts.tiles(frame, self.core, pictures, chooseKind)
+    self.kindTiles:SetPoint("TOPLEFT", 0, -34)
+    local hero = PageParts.band(frame, self.core, 66)
+    hero:SetPoint("TOPLEFT", 0, -34)
+    hero:SetPoint("TOPRIGHT", 0, -34)
+    hero.title = Theme.text(hero.top, "page", colors.goldBright)
+    hero.title:SetPoint("TOPLEFT", 16, -11)
+    hero.title:SetPoint("RIGHT", -16, 0)
+    hero.title:SetWordWrap(false)
+    hero.meta = Theme.text(hero.top, "meta", colors.railText)
+    hero.meta:SetPoint("TOPLEFT", 16, -40)
+    self.formHero = hero
+    self.formHeadings = {}
+    for name, caption in pairs(L.competitionFormSections) do
+        self.formHeadings[name] = PageParts.heading(content, caption)
+    end
     self.zoneCaption = Theme.caption(content, L.competitionZone)
     local scopes = { L.competitionAnyBattleground }
     for index, id in ipairs(Model.battlegroundMaps) do
@@ -330,7 +362,7 @@ function View:buildPoints(body)
         row.name = Theme.text(row, "body", colors.text)
         row.name:SetPoint("LEFT", 50, 0)
         row.name:SetText(L.competitionBattlegroundRules[id])
-        row.name:SetWordWrap(false)
+        row.name:SetWordWrap(true)
         row.unit = Theme.text(row, "meta", colors.muted)
         row.unit:SetPoint("RIGHT")
         row.unit:SetText(L.competitionPointsUnit)
@@ -349,22 +381,34 @@ function View:buildPoints(body)
         row.name:SetPoint("RIGHT", row.points, "LEFT", -8, 0)
         self.battlegroundRows[id] = row
     end
-    self.formRuleText = Theme.text(body, "body", colors.text)
-    self.formRuleText:SetPoint("TOPLEFT", 0, -6)
     self.lootChooser = Theme.actionButton(body, "secondary", L.lootRules, 200, function()
         self.lootZone = self.formZone
         self.lootZoneName = Catalog.zoneName(self.core.platform, self.lootZone)
         self.lootDirty = true
         self:show("lootRules")
     end, 30)
-    self.lootChooser:SetPoint("TOPLEFT", 0, -32)
+    self.lootChooser:SetPoint("TOPLEFT")
     self.lootChooser:SetPoint("RIGHT")
     self.creatureDropsControl = Theme.actionButton(body, "secondary", "", 200, function()
         self.creatureDrops = not self.creatureDrops
         self:refresh()
     end, 30)
-    self.creatureDropsControl:SetPoint("TOPLEFT", 0, -70)
+    self.creatureDropsControl:SetPoint("TOPLEFT", 0, -38)
     self.creatureDropsControl:SetPoint("RIGHT")
+    -- The chosen rules, so that the points can be checked without leaving.
+    self.formRules = {}
+    for index = 1, 12 do
+        local row = CreateFrame("Frame", nil, body)
+        row:SetHeight(30)
+        Theme.line(row, "BOTTOM", colors.divider)
+        Widget.itemIcon(row, 22, 0)
+        row.points = Theme.text(row, "body", colors.goldBright)
+        row.points:SetPoint("RIGHT")
+        row.name = Theme.text(row, "body", colors.text)
+        row.name:SetWordWrap(false)
+        self.formRules[index] = row
+    end
+    self.formNoRules = PageParts.notice(body, "competitions", 40)
     self.discard = Theme.actionButton(body, "secondary", L.calendarDiscard, 100, function()
         self:show(self.editing and "detail" or "board")
     end, 34)
@@ -377,18 +421,20 @@ end
 -- points column.
 function View:placeFormActions(inner)
     local discard, publish = self.discard, self.publishControl
+    discard:Show()
     discard:SetWidth(math.max(90, math.ceil(Theme.textWidth(discard.label, 7)) + 28))
     publish:SetWidth(math.max(140, math.ceil(Theme.textWidth(publish.label, 7)) + 28))
     discard:ClearAllPoints()
     publish:ClearAllPoints()
+    self.formFooter = 44
     if discard:GetWidth() + publish:GetWidth() + 8 <= inner then
         publish:SetPoint("BOTTOMRIGHT")
         discard:SetPoint("RIGHT", publish, "LEFT", -8, 0)
     else
+        -- The link over the form goes back as well.
+        discard:Hide()
         publish:SetPoint("BOTTOMLEFT")
         publish:SetPoint("BOTTOMRIGHT")
-        discard:SetPoint("BOTTOMLEFT", 0, 42)
-        discard:SetPoint("BOTTOMRIGHT", 0, 42)
     end
 end
 
@@ -725,44 +771,10 @@ function View:buildDetail()
     standings.title:SetWordWrap(false)
     self.standingRows = {}
     for index = 1, 10 do
-        local row = CreateFrame("Frame", nil, standings.body)
-        row:SetHeight(44)
-        row:SetPoint("TOPLEFT", 0, -(index - 1) * 44)
-        row:SetPoint("TOPRIGHT", 0, -(index - 1) * 44)
-        Theme.line(row, "BOTTOM", colors.divider)
-        -- The own row is selected, as in the mockup.
-        row.highlight = Theme.rectangle(row, colors.selected)
-        row.highlight:SetPoint("TOPLEFT", -sizes.panelPadding + 1, 0)
-        row.highlight:SetPoint("BOTTOMRIGHT", sizes.panelPadding - 1, 1)
-        row.highlight:Hide()
-        local badge = CreateFrame("Frame", nil, row)
-        badge:SetSize(28, 28)
-        badge:SetPoint("LEFT", 2, 0)
-        row.badge = Theme.rectangle(badge, colors.well, "ARTWORK")
-        row.badge:SetAllPoints()
-        row.badgeEdges = Theme.outline(badge, colors.wellEdge, 1, 0, "OVERLAY")
-        row.rank = Theme.text(badge, "body", colors.text)
-        row.rank:SetPoint("CENTER")
-        row.name = Theme.text(row, "body", colors.text)
-        row.name:SetPoint("TOPLEFT", 42, -7)
-        row.name:SetWordWrap(false)
-        row.meta = Theme.text(row, "meta", colors.muted)
-        row.meta:SetPoint("TOPLEFT", 42, -25)
-        row.meta:SetWordWrap(false)
-        row.points = Theme.text(row, "body", colors.goldBright)
-        row.points:SetPoint("RIGHT", -4, 0)
-        row.points:SetWidth(70)
-        row.points:SetJustifyH("RIGHT")
-        -- Points as a share of the leader's.
-        row.bar = CreateFrame("Frame", nil, row)
-        row.bar:SetSize(160, 8)
-        row.bar:SetPoint("RIGHT", row.points, "LEFT", -12, 0)
-        Theme.rectangle(row.bar, Theme.hex("#26342D")):SetAllPoints()
-        Theme.outline(row.bar, colors.dividerStrong)
-        row.barFill = Theme.rectangle(row.bar, colors.gold, "ARTWORK")
-        row.barFill:SetPoint("TOPLEFT", 1, -1)
-        row.barFill:SetPoint("BOTTOMLEFT", 1, 1)
-        row.meta:SetPoint("RIGHT", row.bar, "LEFT", -8, 0)
+        local row = PageParts.standing(standings.body)
+        local top = sizes.panelPadding - (index - 1) * 44
+        row:SetPoint("TOPLEFT", -sizes.panelPadding + 1, top)
+        row:SetPoint("TOPRIGHT", sizes.panelPadding - 1, top)
         self.standingRows[index] = row
     end
     self.standingsEmpty = PageParts.notice(standings.body, "competitions")
@@ -851,30 +863,88 @@ function View:buildDetail()
     }
 end
 
-function View:buildScore()
+-- The page of a form with its actions at the foot and the race beside it.
+function View:formPage(title, back)
     local frame = panel(self.pane)
+    frame.back = self:back(frame, back)
+    frame.card = Theme.panel(frame, title)
+    frame.aside = PageParts.aside(frame, self.core)
+    return frame, frame.card.body
+end
+
+--- The race in the panel beside a form, with its rules or its standings.
+function View:showAside(frame, record, standings, note)
+    local width = self:size()
+    local inner = PageParts.beside(frame.card, frame.aside, width, 34, 22) - 2 * sizes.panelPadding
+    local row, rows = record.event, {}
+    Theme.setTrail(frame.back, Widget.display(row.title))
+    if standings then
+        for _, entry in ipairs(Model.board(record)) do
+            rows[#rows + 1] = {
+                ("%d. %s"):format(
+                    entry.rank,
+                    row.teams > 0 and L.competitionTeam:format(entry.key) or self:member(entry.key)
+                ),
+                L.competitionPointsValue:format(entry.total),
+            }
+        end
+    else
+        for index, rule in ipairs(row.rules) do
+            rows[index] = {
+                Widget.display(self.rules:name(row.kind, rule.id, index)),
+                L.competitionPointsValue:format(rule.points),
+            }
+        end
+    end
+    frame.aside:set({
+        file = addon.Art.competitionPicture(row.kind),
+        title = Widget.display(row.title),
+        meta = Widget.display(self:zoneName(row.zone, row.kind)),
+        caption = standings and L.competitionResults or L.competitionRulesCaption,
+        rows = rows,
+        note = note,
+    })
+    return inner
+end
+
+function View:buildScore()
+    local frame, body = self:formPage(L.competitionRecord, "detail")
     self.score = frame
-    self:back(frame, "detail")
-    self.scoreMode = button(frame, "", 165, 97, 0, function()
+    self.scoreMode = Theme.link(frame.card.header, "", function()
         self.correction = not self.correction
         self:refresh()
     end)
+    self.scoreMode:SetPoint("RIGHT", -sizes.panelPadding, 0)
     self.scoreFields = {
-        target = field(frame, L.competitionMember, 0, -40, nil, 80),
-        amount = field(frame, L.competitionAmount, 220, -88, 213, 8),
-        reason = field(frame, L.competitionReason, 0, -186, nil, 120),
+        target = field(body, L.competitionMember, 0, 0, 200, 80),
+        amount = field(body, L.competitionAmount, 0, 0, 120, 8),
+        reason = field(body, L.competitionReason, 0, 0, 200, 120),
     }
-    label(frame, 0, -137):SetText(L.competitionWhen)
-    self.observed = self.dates:field(frame, 0, -155, true)
-    self.observedNow = button(frame, L.competitionUseNow, 194, 0, -155, function()
+    -- The enrolled members, so that nobody has to type a full name.
+    self.scorePlayers = Picker.dropdown(body, L.competitionChoosePlayer, 150, 0, 0, function(_, menu)
+        local record = self.service:get(self.key)
+        for _, row in ipairs(record and Model.board(record, true) or {}) do
+            local name = self:member(row.key)
+            menu:CreateRadio(name, function()
+                return self.scoreFields.target:GetText() == name
+            end, function()
+                self.scoreFields.target:SetText(name)
+                self:refresh()
+            end, row.key)
+        end
+    end)
+    self.scoreWhen = Theme.caption(body, L.competitionWhen)
+    self.observed = self.dates:field(body, 0, 0, true)
+    self.observedNow = Theme.actionButton(body, "secondary", L.competitionUseNow, 194, function()
         self.useNow = false
         self:refresh()
-    end)
-    self.resetObserved = button(frame, L.dateNow, 85, 230, -155, function()
+    end, 30)
+    self.resetObserved = Theme.actionButton(body, "secondary", L.dateNow, 85, function()
         self.useNow = true
         self:refresh()
-    end)
-    self.scoreChoice = Picker.dropdown(frame, L.competitionChooseRule, 209, 0, -106, function(_, menu)
+    end, 30)
+    self.scoreRuleCaption = Theme.caption(body, L.competitionRuleCaption)
+    self.scoreChoice = Picker.dropdown(body, L.competitionChooseRule, 209, 0, 0, function(_, menu)
         local record = self.service:get(self.key)
         if record then
             for index, rule in ipairs(record.event.rules) do
@@ -892,17 +962,87 @@ function View:buildScore()
             end
         end
     end)
-    self.scoreMatch = button(frame, "", 165, 270, 0, function()
+    for _, control in ipairs({ self.scorePlayers, self.scoreChoice }) do
+        control:SetHeight(30)
+        Theme.styleDropdown(control)
+    end
+    self.scoreMatch = Theme.actionButton(body, "secondary", "", 165, function()
         local event = self.service:get(self.key).event
         self.matchPick = self.matchPick % event.matches + 1
         self:refresh()
-    end)
-    self.scoreZone = label(frame, 229, -137)
-    self.opponent = field(frame, L.competitionOpponent, 0, -228, nil, 80)
-    self.scoreHelp = label(frame, 0, -231)
-    button(frame, L.calendarSave, 139, 285, -270, function()
+    end, 30)
+    self.opponent = field(body, L.competitionOpponent, 0, 0, 200, 80)
+    self.scoreHelp = Theme.text(body, "meta", colors.secondary)
+    self.scoreHelp:SetWordWrap(true)
+    self.scoreSave = Theme.actionButton(body, "primary", L.competitionScoreSave, 140, function()
         self:saveScore()
-    end)
+    end, 34)
+    self.scoreSave:SetPoint("BOTTOMRIGHT")
+    self.scoreHelp:SetPoint("BOTTOMLEFT")
+    self.scoreHelp:SetPoint("BOTTOMRIGHT", self.scoreSave, "BOTTOMLEFT", -12, 0)
+end
+
+function View:refreshScore(record)
+    local inner = self:showAside(self.score, record, false)
+    local row = record.event
+    local duel = row.kind == 4 and not self.correction
+    Theme.setText(self.score.card.title, self.correction and L.competitionCorrection or L.competitionRecord)
+    Theme.setLink(self.scoreMode, self.correction and L.competitionRecord or L.competitionCorrection)
+    local function pin(control, x, y, width)
+        control:ClearAllPoints()
+        control:SetPoint("TOPLEFT", x, y)
+        if width then
+            control:SetWidth(width)
+        end
+    end
+    local gap = 12
+    local half = math.floor((inner - gap) / 2)
+    local _, height = self:size()
+    -- A low window has its rows closer together.
+    local step = height < 420 and 48 or 60
+    local y = 0
+    local players = next(record.players) ~= nil
+    local pick = math.min(170, math.floor(inner * 0.4))
+    self.scorePlayers:SetShown(players)
+    place(self.scoreFields.target, 0, y, inner - (players and pick + gap or 0))
+    pin(self.scorePlayers, inner - pick, y - 18, pick)
+    y = y - step
+    if duel then
+        place(self.opponent, 0, y, inner)
+        y = y - step
+    end
+    self.opponent:SetShown(duel)
+    self.opponent.viperiumCaption:SetShown(duel)
+    local ruled = not self.correction
+    self.scoreRuleCaption:SetShown(ruled)
+    self.scoreChoice:SetShown(ruled)
+    pin(self.scoreRuleCaption, 0, y)
+    pin(self.scoreChoice, 0, y - 18, half)
+    Picker.caption(
+        self.scoreChoice,
+        self.scoreRule and Widget.display(self.rules:name(row.kind, self.scoreRule))
+            or L.competitionChooseRule
+    )
+    place(self.scoreFields.amount, ruled and half + gap or 0, y, ruled and math.min(120, half) or 120)
+    y = y - step
+    pin(self.scoreWhen, 0, y)
+    pin(self.observed.frame, 0, y - 18)
+    pin(self.observedNow, 0, y - 18, math.ceil(Theme.textWidth(self.observedNow.label, 7)) + 26)
+    self.observed.frame:SetShown(not self.useNow)
+    self.observedNow:SetShown(self.useNow)
+    self.resetObserved:SetShown(not self.useNow)
+    pin(self.resetObserved, 230, y - 18)
+    local matches = ruled and row.matches
+    self.scoreMatch:SetShown(matches and matches > 1 or false)
+    if matches then
+        self.scoreMatch:SetText(L.competitionMatch:format(self.matchPick, matches))
+        pin(self.scoreMatch, math.max(half + gap, self.useNow and 0 or 323), y - 18, 130)
+    end
+    y = y - step
+    -- The save button shares the line in a low window.
+    place(self.scoreFields.reason, 0, y, height < 420 and inner - 152 or inner)
+    self.scoreHelp:SetText(self.correction and L.competitionCorrectionHelp or L.competitionScoreHelp)
+    self.scoreHelp:SetShown(height >= 420 and not duel)
 end
 
 function View:openScore()
@@ -959,49 +1099,90 @@ end
 function View:buildResults()
     local frame = panel(self.pane)
     self.results = frame
-    self:back(frame, "detail")
-    self.toggleAudit = button(frame, L.competitionAudit, 135, 97, 0, function()
+    self.resultsBack = self:back(frame, "detail")
+    self.toggleAudit = Theme.actionButton(frame, "secondary", L.competitionAudit, 150, function()
         self.audit, self.page = not self.audit, 1
         self:refresh()
-    end)
-    self.resultHeading = label(frame, 0, -35)
-    self.resultRows = {}
-    for i = 1, 8 do
-        self.resultRows[i] = label(frame, 0, -62 - (i - 1) * 25)
-    end
-    self.resultPages = self:pages(frame, -275)
-end
-
--- The warning before closing a race somebody has not finished: who, how many
--- battlegrounds are left, and the choice between closing and waiting.
-function View:buildUnfinished()
-    local frame = panel(self.pane)
-    self.unfinished = frame
-    self:back(frame, "detail")
-    local card = Theme.panel(frame, L.competitionUnfinished)
+    end, 28)
+    self.toggleAudit:SetPoint("TOPRIGHT")
+    local card = Theme.panel(frame, L.competitionResults)
     card:SetPoint("TOPLEFT", 0, -34)
     card:SetPoint("BOTTOMRIGHT", 0, 22)
-    self.unfinishedPanel = card
+    self.resultsPanel = card
+    self.resultHeading = Theme.text(card.body, "meta", colors.secondary)
+    self.resultHeading:SetPoint("TOPLEFT")
+    self.resultHeading:SetPoint("TOPRIGHT")
+    self.resultHeading:SetWordWrap(true)
+    self.resultRows, self.auditRows = {}, {}
+    for index = 1, 12 do
+        local row = PageParts.standing(card.body)
+        row:Hide()
+        self.resultRows[index] = row
+        -- The register: the points given or taken, to whom, why and how.
+        local entry = CreateFrame("Frame", nil, card.body)
+        entry:SetHeight(44)
+        Theme.line(entry, "BOTTOM", colors.divider)
+        entry.delta = Theme.text(entry, "body", colors.successText)
+        entry.delta:SetPoint("LEFT", 12, 0)
+        entry.delta:SetWidth(60)
+        entry.delta:SetJustifyH("RIGHT")
+        entry.source = Theme.chip(entry, "grey", "")
+        entry.source:SetPoint("RIGHT", -12, 0)
+        entry.name = Theme.text(entry, "body", colors.text)
+        entry.name:SetWordWrap(false)
+        entry.reason = Theme.text(entry, "meta", colors.muted)
+        entry.reason:SetPoint("TOPLEFT", 88, -25)
+        entry.reason:SetPoint("RIGHT", entry.source, "LEFT", -8, 0)
+        entry.reason:SetWordWrap(false)
+        entry:Hide()
+        self.auditRows[index] = entry
+    end
+    self.resultsEmpty = PageParts.notice(card.body, "competitions", 24)
+    self.resultPages = self:pages(card.body, 0)
+    pagesAtFoot(self.resultPages)
+end
+
+-- Rows of `height` between `top` and the foot of a panel; with more entries
+-- than that the page controls take the foot.
+function View:rowsThatFit(entries, limit, top, height)
+    local _, page = self:size()
+    local room = page - 34 - 22 - sizes.panelHeader - 2 * sizes.panelPadding - top
+    local size = math.floor(room / height)
+    if entries > size then
+        size = math.floor((room - 34) / height)
+    end
+    return math.max(1, math.min(limit, size))
+end
+
+-- Who has not played every battleground yet, before the race is ended.
+function View:buildUnfinished()
+    local frame, body = self:formPage(L.competitionUnfinished, "detail")
+    self.unfinished = frame
+    self.unfinishedPanel = frame.card
     self.unfinishedRows = {}
     for index = 1, 10 do
-        local row = Theme.text(card.body, "body", colors.text)
-        row:SetPoint("TOPLEFT", 0, -(index - 1) * 26)
-        row:SetPoint("TOPRIGHT", 0, -(index - 1) * 26)
+        local row = Theme.text(body, "body", colors.text)
+        row:SetPoint("TOPLEFT", 0, -(index - 1) * 30 - 6)
+        row:SetPoint("TOPRIGHT", 0, -(index - 1) * 30 - 6)
         row:SetWordWrap(false)
+        row.rule = Theme.rectangle(body, colors.divider, "BORDER")
+        row.rule:SetHeight(1)
+        row.rule:SetPoint("TOPLEFT", 0, -index * 30)
+        row.rule:SetPoint("TOPRIGHT", 0, -index * 30)
         self.unfinishedRows[index] = row
     end
-    local help = Theme.text(card.body, "meta", colors.secondary)
-    help:SetPoint("BOTTOMLEFT", 0, 44)
-    help:SetPoint("BOTTOMRIGHT", 0, 44)
+    local help = Theme.text(body, "meta", colors.secondary)
+    help:SetPoint("BOTTOMLEFT", 0, 46)
+    help:SetPoint("BOTTOMRIGHT", 0, 46)
     help:SetWordWrap(true)
     help:SetText(L.competitionUnfinishedHelp)
-    self.waitAction = Theme.actionButton(card.body, "primary", L.competitionWait, 130, function()
+    self.waitAction = Theme.actionButton(body, "primary", L.competitionWait, 130, function()
         self:show("detail")
-    end, 32)
+    end, 34)
     self.waitAction:SetPoint("BOTTOMRIGHT")
-    self.sealAnyway = Theme.actionButton(card.body, "red", L.competitionSealAnyway, 170, function()
+    self.sealAnyway = Theme.actionButton(body, "red", L.competitionSealAnyway, 170, function()
         self:show("final")
-    end, 32)
+    end, 34)
     self.sealAnyway:SetPoint("RIGHT", self.waitAction, "LEFT", -8, 0)
 end
 
@@ -1012,9 +1193,10 @@ function View:refreshUnfinished(record)
         self:show("final")
         return
     end
+    self:showAside(self.unfinished, record, true)
     local _, height = self:size()
     local size =
-        math.max(1, math.min(#self.unfinishedRows, math.floor((height - 34 - 22 - 34 - 24 - 84) / 26)))
+        math.max(1, math.min(#self.unfinishedRows, math.floor((height - 34 - 22 - 34 - 24 - 90) / 30)))
     self.unfinishedPanel.count:SetText(tostring(#waiting))
     -- The last line says how many do not fit.
     local shown = #waiting > size and size - 1 or #waiting
@@ -1032,21 +1214,26 @@ function View:refreshUnfinished(record)
             text = L.competitionUnfinishedMore:format(#waiting - shown)
         end
         control:SetShown(text ~= nil)
+        control.rule:SetShown(text ~= nil)
         control:SetText(text or "")
     end
 end
 
 function View:buildFinal()
-    local frame = panel(self.pane)
+    local frame, body = self:formPage(L.competitionSeal, "detail")
     self.final = frame
-    self:back(frame, "detail")
+    self.finalReview = Theme.text(body, "body", colors.text)
+    self.finalReview:SetWordWrap(true)
+    self.finalReview:SetText(L.competitionFinalReview)
+    self.finalHeading = PageParts.heading(body, L.competitionTie)
+    self.finalHelp = Theme.text(body, "meta", colors.secondary)
+    self.finalHelp:SetWordWrap(true)
+    self.finalHelp:SetText(L.competitionTieHelp)
     self.finalFields = {
-        winner = field(frame, L.competitionTieWinner, 0, -48, nil, 80),
-        reason = field(frame, L.competitionReason, 0, -101, nil, 120),
+        winner = field(body, L.competitionTieWinner, 0, 0, 200, 80),
+        reason = field(body, L.competitionReason, 0, 0, 200, 120),
     }
-    label(frame, 0, -154):SetText(L.competitionTieHelp)
-    label(frame, 0, -180):SetText(L.competitionFinalReview)
-    button(frame, L.competitionSeal, 158, 273, -218, function()
+    self.finalSave = Theme.actionButton(body, "primary", L.competitionSeal, 158, function()
         local f = values(self.finalFields)
         local record = self.service:get(self.key)
         local winner
@@ -1064,7 +1251,34 @@ function View:buildFinal()
         end
         local result = self.service:finalize(record, winner, f.reason)
         self:show(result == "competitionFinalized" and "detail" or "final", result)
-    end)
+    end, 34)
+    self.finalSave:SetPoint("BOTTOMRIGHT")
+end
+
+function View:refreshFinal(record)
+    local inner = self:showAside(self.final, record, true)
+    local y = 0
+    local _, height = self:size()
+    -- A low window keeps the warning and the fields.
+    local low = height < 420
+    self.finalHeading:SetShown(not low)
+    self.finalHelp:SetShown(not low)
+    for _, control in
+        ipairs(low and { self.finalReview } or {
+            self.finalReview,
+            self.finalHeading,
+            self.finalHelp,
+        })
+    do
+        control:ClearAllPoints()
+        control:SetPoint("TOPLEFT", 0, y)
+        control:SetWidth(inner)
+        local tall = control == self.finalHeading and 20
+            or math.max(16, math.ceil(control:GetStringHeight() or 16))
+        y = y - tall - (low and 8 or 12)
+    end
+    place(self.finalFields.winner, 0, y, inner)
+    place(self.finalFields.reason, 0, y - (low and 50 or 60), inner)
 end
 
 function View:buildHistory()
@@ -1084,67 +1298,71 @@ function View:buildHistory()
     end, 28)
     refresh:SetWidth(math.ceil(Theme.textWidth(refresh.label, 7)) + 26)
     refresh:SetPoint("TOPRIGHT")
+    self.historyRefresh = refresh
     self.historyRepriceAction = Theme.actionButton(frame, "secondary", L.competitionReprice, 140, function()
         self:openHistoryReprice()
     end, 28)
-    self.historyRepriceAction:SetPoint("RIGHT", refresh, "LEFT", -8, 0)
+    self.historyRepriceAction:SetPoint("TOPRIGHT")
     self.historyRepriceAction:Hide()
-    -- One meta line (the guild points, or the race and its date), then the
-    -- races or the participants as table rows.
-    self.historyHeading = Theme.text(frame, "meta", colors.muted)
-    self.historyHeading:SetPoint("TOPLEFT", 0, -38)
-    self.historyHeading:SetPoint("TOPRIGHT", 0, -38)
+    -- The band of one race; the list of races has the guild points instead.
+    local hero = PageParts.band(frame, self.core, 64)
+    hero:SetPoint("TOPLEFT", 0, -34)
+    hero:SetPoint("TOPRIGHT", 0, -34)
+    self.historyHero = hero
+    hero.title = Theme.text(hero.top, "page", colors.goldBright)
+    hero.title:SetPoint("TOPLEFT", 16, -11)
+    hero.title:SetPoint("RIGHT", -16, 0)
+    hero.title:SetWordWrap(false)
+    self.historyHeading = Theme.text(hero.top, "meta", colors.railText)
+    self.historyHeading:SetPoint("TOPLEFT", 16, -39)
+    self.historyHeading:SetPoint("RIGHT", -16, 0)
     self.historyHeading:SetWordWrap(false)
     local list = Theme.panel(frame, L.competitionHistory)
-    list:SetPoint("TOPLEFT", 0, -60)
     list:SetPoint("BOTTOMRIGHT", 0, 22)
     self.historyPanel = list
     self.historyNotice = PageParts.notice(list.body, "competitions")
     self.historyList, self.historyDetails = {}, {}
-    for i = 1, 12 do
-        local row = Theme.tableRow(list.body, function()
+    for i = 1, 8 do
+        local top = -(i - 1) * boardRowHeight
+        local row = PageParts.pictureRow(list.body, self.core, function()
             self.historyEntry = self.historyRows[i]
             self:show("history")
         end)
-        Widget.span(row, list.body, -sizes.panelPadding + 1, -(i - 1) * sizes.row, sizes.panelPadding - 1)
-        Theme.stripeRow(row, i)
-        row.label = Theme.text(row, "body", colors.text)
-        row.label:SetPoint("LEFT", 12, 0)
-        row.label:SetPoint("RIGHT", -12, 0)
-        row.label:SetWordWrap(false)
-        row:SetFontString(row.label)
+        row:SetPoint("TOPLEFT", 0, top)
+        row:SetPoint("TOPRIGHT", 0, top)
         self.historyList[i] = row
-        local detail = Theme.text(list.body, "body", colors.text)
-        detail:SetPoint("TOPLEFT", 0, -(i - 1) * sizes.row - 9)
-        detail:SetPoint("TOPRIGHT", 0, -(i - 1) * sizes.row - 9)
-        detail:SetWordWrap(false)
-        self.historyDetails[i] = detail
+    end
+    for i = 1, 12 do
+        local row = PageParts.standing(list.body)
+        local top = sizes.panelPadding - (i - 1) * 44
+        row:SetPoint("TOPLEFT", -sizes.panelPadding + 1, top)
+        row:SetPoint("TOPRIGHT", sizes.panelPadding - 1, top)
+        row.badge:Hide()
+        row.rank:Hide()
+        row.cup = Theme.icon(row, "competitions", 20, colors.gold)
+        row.cup:SetPoint("CENTER", row.badge)
+        self.historyDetails[i] = row
     end
     self.historyPages = self:pages(list.body, 0)
-    self.historyPages.next:ClearAllPoints()
-    self.historyPages.next:SetPoint("BOTTOMRIGHT")
-    self.historyPages.prev:ClearAllPoints()
-    self.historyPages.prev:SetPoint("RIGHT", self.historyPages.next, "LEFT", -4, 0)
-    self.historyPages.count:ClearAllPoints()
-    self.historyPages.count:SetPoint("RIGHT", self.historyPages.prev, "LEFT", -8, 0)
+    pagesAtFoot(self.historyPages)
 end
 
 -- Rows of the history panel that fit the window.
-function View:historySize()
-    local _, height = self:size()
-    return math.max(1, math.min(#self.historyList, math.floor((height - 60 - 22 - 34 - 24 - 40) / sizes.row)))
+function View:historySize(entries, limit, height)
+    return self:rowsThatFit(entries, limit, 64 + sizes.gap, height)
 end
 
 function View:buildHistoryReprice()
     local frame = panel(self.pane)
     self.historyReprice = frame
+    self.repriceBack = self:back(frame, "history")
+    Theme.setTrail(self.repriceBack, L.competitionReprice)
+    local card = Theme.panel(frame, L.competitionReprice)
+    card:SetPoint("TOPLEFT", 0, -34)
+    card:SetPoint("BOTTOMRIGHT", 0, 22)
+    local body = card.body
 
-    self.repriceCancel = button(frame, L.competitionRepriceCancel, 100, 0, 0, function()
-        self.repriceDraft = nil
-        self:show("history")
-    end)
-
-    self.repriceRule = button(frame, "", 310, 0, -42, function()
+    self.repriceRule = Theme.actionButton(body, "secondary", "", 310, function()
         local draft = self.repriceDraft
 
         if not draft or draft.newPoints then
@@ -1154,20 +1372,33 @@ function View:buildHistoryReprice()
         draft.index = draft.index % #draft.options + 1
         self.repriceInput:SetText(tostring(draft.options[draft.index].points))
         self:refresh()
-    end)
+    end, 30)
+    self.repriceRule:SetPoint("TOPLEFT", 0, -2)
 
-    self.repriceInput = field(frame, L.competitionRepriceValue, 0, -92, 130, 4)
+    self.repriceInput = field(body, L.competitionRepriceValue, 0, -46, 130, 4)
+    self.repriceInput:SetHeight(30)
     self.repriceInput:SetNumeric(true)
 
-    self.repriceSummary = label(frame, 0, -155)
+    self.repriceSummary = Theme.text(body, "panel", colors.goldBright)
+    self.repriceSummary:SetPoint("TOPLEFT", 0, -6)
+    self.repriceSummary:SetPoint("TOPRIGHT", 0, -6)
+    self.repriceSummary:SetWordWrap(true)
 
-    self.repriceReview = button(frame, L.competitionRepriceReview, 150, 0, -205, function()
+    self.repriceReview = Theme.actionButton(body, "primary", L.competitionRepriceReview, 160, function()
         self:reviewHistoryReprice()
-    end)
+    end, 34)
+    self.repriceReview:SetPoint("BOTTOMRIGHT")
 
-    self.repriceConfirm = button(frame, L.competitionRepriceConfirm, 160, 0, -205, function()
+    self.repriceConfirm = Theme.actionButton(body, "primary", L.competitionRepriceConfirm, 170, function()
         self:saveHistoryReprice()
-    end)
+    end, 34)
+    self.repriceConfirm:SetPoint("BOTTOMRIGHT")
+
+    self.repriceCancel = Theme.actionButton(body, "secondary", L.competitionRepriceCancel, 100, function()
+        self.repriceDraft = nil
+        self:show("history")
+    end, 34)
+    self.repriceCancel:SetPoint("BOTTOMRIGHT", -178, 0)
 end
 
 function View:openHistoryReprice()
@@ -1270,6 +1501,11 @@ function View:refreshHistoryReprice()
     self.repriceInput:SetShown(not confirming)
     self.repriceInput.viperiumCaption:SetShown(not confirming)
     self.repriceReview:SetShown(not confirming)
+    self.repriceCancel:SetPoint(
+        "BOTTOMRIGHT",
+        -(confirming and self.repriceConfirm or self.repriceReview):GetWidth() - 8,
+        0
+    )
     self.repriceConfirm:SetShown(confirming)
 
     self.repriceSummary:SetText(
@@ -1280,13 +1516,21 @@ end
 
 function View:refreshHistory()
     local entry = self.historyEntry
+    self.historyRefresh:SetShown(entry == nil)
     self.historyRepriceAction:SetShown(entry ~= nil and self.service:pointRepriceOptions(entry.key) ~= nil)
+    local width = self:size()
+    self.historyPanel:SetPoint("TOPLEFT", 0, -34 - 64 - sizes.gap)
+    for _, control in ipairs(entry and self.historyList or self.historyDetails) do
+        control:Hide()
+    end
     if entry then
         self.historyNotice:say(nil)
         local title = entry.title and Widget.display(entry.title) or L.competitionHistoricTitle
-        self.historyHeading:SetText(L.competitionHistoryTitle:format(title, Date.formatRome(entry.result.at)))
+        self.historyHero:show(addon.Art.competitionPicture(entry.competitionKind))
+        Theme.setText(self.historyHero.title, title)
+        self.historyHeading:SetText(L.competitionClosedOn:format(Date.formatRome(entry.result.at)))
         Theme.setTrail(self.historyBack, title)
-        Theme.setText(self.historyPanel.title, title)
+        Theme.setText(self.historyPanel.title, L.competitionParticipants)
         local participants = {}
         for guid, participant in pairs(entry.result.participants) do
             participants[#participants + 1] = { guid = guid, row = participant }
@@ -1297,25 +1541,31 @@ function View:refreshHistory()
             end
             return a.guid < b.guid
         end)
-        local size = self:historySize()
+        local size = self:historySize(#participants, #self.historyDetails, 44)
         local offset = self:paginate(participants, size, self.historyPages)
         self.historyPanel.count:SetText(tostring(#participants))
         for index, control in ipairs(self.historyDetails) do
             local participant = index <= size and participants[offset + index] or nil
-            self.historyList[index]:Hide()
+            control:SetShown(participant ~= nil)
             if participant then
                 local row = participant.row
-                local team = row.team > 0 and (" · " .. L.competitionTeam:format(row.team)) or ""
-                local attendance = row.attended and L.competitionAttended or L.competitionEnrolledOnly
-                control:SetText(
-                    self:member(participant.guid)
-                        .. team
-                        .. attendance
-                        .. (row.won and L.competitionWinner or "")
-                )
-                control:Show()
-            else
-                control:Hide()
+                local member = self.core.roster.members[participant.guid]
+                local meta = { row.attended and L.competitionAttendedShort or L.competitionEnrolledShort }
+                if row.team > 0 then
+                    table.insert(meta, 1, L.competitionTeam:format(row.team))
+                end
+                control.cup:SetShown(row.won == true)
+                control:set({
+                    name = self:member(participant.guid),
+                    color = member and addon.TournamentView and addon.TournamentView.classColor(
+                        member.classID
+                    ) or nil,
+                    member = member or {},
+                    meta = table.concat(meta, " · "),
+                    points = row.won and L.competitionWinnerShort or "",
+                    own = participant.guid == self.core.character,
+                }, width - 2)
+                control.badge:Hide()
             end
         end
     else
@@ -1328,20 +1578,36 @@ function View:refreshHistory()
         else
             self.historyHeading:SetText(L.competitionPointsUnavailable)
         end
+        self.historyHero:show(addon.Art.picture("EventTrophy"))
+        Theme.setText(self.historyHero.title, L.competitionHistory)
         Theme.setTrail(self.historyBack, L.competitionHistory)
-        Theme.setText(self.historyPanel.title, L.competitionHistory)
+        Theme.setText(self.historyPanel.title, L.competitionFinished)
         self.historyPanel.count:SetText(#archive > 0 and tostring(#archive) or "")
-        local size = self:historySize()
+        local size = self:historySize(#archive, #self.historyList, boardRowHeight)
         local offset = self:paginate(archive, size, self.historyPages)
         self.historyRows = {}
         for index, control in ipairs(self.historyList) do
             local row = index <= size and archive[offset + index] or nil
-            self.historyDetails[index]:Hide()
             self.historyRows[index] = row
             control:SetShown(row ~= nil)
             if row then
-                local title = row.title and Widget.display(row.title) or L.competitionHistoricTitle
-                control:SetText(L.competitionRow:format(Date.formatRome(row.result.at), title))
+                local count, winners = 0, {}
+                for guid, participant in pairs(row.result.participants) do
+                    count = count + 1
+                    if participant.won then
+                        winners[#winners + 1] = self:member(guid)
+                    end
+                end
+                table.sort(winners)
+                control:set({
+                    file = addon.Art.competitionPicture(row.competitionKind),
+                    title = row.title and Widget.display(row.title) or L.competitionHistoricTitle,
+                    meta = Date.formatRome(row.result.at) .. " · " .. L.competitionPlayers:format(count),
+                    extra = #winners > 0 and L.competitionWonBy:format(table.concat(winners, ", ")) or "",
+                    chips = L.competitionKinds[row.competitionKind]
+                            and { { "grey", L.competitionKinds[row.competitionKind] } }
+                        or nil,
+                })
             end
         end
     end
@@ -1468,6 +1734,91 @@ function View:zoneName(zone, kind)
     return Catalog.zoneName(self.core.platform, zone) or L.pickerUnknownZone
 end
 
+-- The points panel: the button that opens the loot, then the rules chosen so
+-- far with their points.
+function View:refreshRules(battleground, locked, height)
+    local rules = self.rules.drafts[self.kind]
+    local narrow = (self.formPoints:GetWidth() or 0) < 230
+    local tall = narrow and math.min(46, math.floor((height - 40) / #self.battlegroundRows)) or 46
+    for id, row in ipairs(self.battlegroundRows) do
+        row:SetShown(battleground and not locked)
+        local _, points = self.rules:find(Model.battleground, id)
+        Theme.setOutline(row.switch.edges, points and colors.success or colors.wellEdge)
+        row.switch.fill:SetColorTexture(unpack(points and Theme.chipStyles.green[1] or colors.well))
+        row.switch.knob:ClearAllPoints()
+        row.switch.knob:SetPoint(points and "RIGHT" or "LEFT", points and -3 or 3, 0)
+        row.switch.knob:SetColorTexture(unpack(points and colors.successText or colors.placeholder))
+        row.name:SetTextColor(unpack(points and colors.text or colors.muted))
+        -- A narrow column puts the name over its switch and points.
+        row:SetHeight(tall)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, -(id - 1) * tall)
+        row:SetPoint("TOPRIGHT", 0, -(id - 1) * tall)
+        row.name:ClearAllPoints()
+        row.switch:ClearAllPoints()
+        row.points:ClearAllPoints()
+        row.unit:ClearAllPoints()
+        if narrow then
+            row.name:SetPoint("TOPLEFT", 0, -3)
+            row.name:SetPoint("TOPRIGHT", 0, -3)
+            row.switch:SetPoint("BOTTOMLEFT", 0, 5)
+            row.points:SetPoint("BOTTOMRIGHT", -26, 4)
+            row.unit:SetPoint("BOTTOMRIGHT", 0, 9)
+        else
+            row.name:SetPoint("LEFT", 50, 0)
+            row.name:SetPoint("RIGHT", row.points, "LEFT", -8, 0)
+            row.switch:SetPoint("LEFT")
+            row.points:SetPoint("RIGHT", -26, 0)
+            row.unit:SetPoint("RIGHT")
+        end
+        row.points:SetHeight(narrow and 22 or 30)
+        row.name:SetWordWrap(not narrow)
+        if points then
+            Theme.setText(row.points, tostring(points))
+        end
+    end
+    local loot = not battleground and not locked
+    self.lootChooser:SetShown(loot)
+    Theme.setText(
+        self.formPoints.count,
+        loot and #rules > 0 and ("%d / %d"):format(#rules, Model.maximumRules) or ""
+    )
+    local drops = self.kind == 2 and loot
+    self.creatureDropsControl:SetShown(drops)
+    self.creatureDropsControl:SetText(self.creatureDrops and L.competitionDropsOn or L.competitionDropsOff)
+    local listed = not battleground
+    local top = (loot and 38 or 0) + (drops and 38 or 0)
+    local footer = self.formFooter or 42
+    local room = math.floor((height - top - footer) / 30)
+    local size = math.max(0, math.min(#self.formRules, room))
+    -- The last line says how many do not fit.
+    local shown = #rules > size and size - 1 or #rules
+    for index, row in ipairs(self.formRules) do
+        local rule = listed and index <= shown and rules[index] or nil
+        local more = listed and not rule and index == shown + 1 and index <= size and #rules > shown
+        row:SetShown(rule ~= nil or more)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, -top - (index - 1) * 30)
+        row:SetPoint("TOPRIGHT", 0, -top - (index - 1) * 30)
+        local item = rule and self.kind <= 2
+        Widget.setItem(row, item and rule.id)
+        row.name:ClearAllPoints()
+        row.name:SetPoint("LEFT", item and 30 or 0, 0)
+        row.name:SetPoint("RIGHT", row.points, "LEFT", -8, 0)
+        if rule then
+            Theme.setText(row.points, L.competitionPointsValue:format(rule.points))
+            Theme.setText(row.name, Widget.display(self.rules:name(self.kind, rule.id, index)))
+        elseif more then
+            Theme.setText(row.points, "")
+            Theme.setText(row.name, L.competitionMoreRules:format(#rules - shown))
+        end
+        row.name:SetTextColor(unpack(rule and colors.text or colors.muted))
+    end
+    self.formNoRules:SetPoint("TOPLEFT", 0, -top)
+    self.formNoRules:SetPoint("BOTTOMRIGHT", 0, footer)
+    self.formNoRules:say(loot and #rules == 0 and L.competitionNoRules or nil, L.competitionNoRulesHint)
+end
+
 function View:refreshForm()
     local record = self.editing and self.service:get(self.editing)
     local at = self.core.platform:serverTime()
@@ -1483,6 +1834,7 @@ function View:refreshForm()
         self.message = locked and "competitionEditLocked" or "competitionEditing"
     end
     Theme.selectChoice(self.kindControl, self.kind)
+    self.kindTiles:select(self.kind)
     for index, count in ipairs(teamCounts) do
         if count == self.teamCount then
             Theme.selectChoice(self.teamControl, index)
@@ -1498,9 +1850,23 @@ function View:refreshForm()
     Theme.selectChoice(self.battlegroundControl, scope)
     self.zoneChoice:SetText(self.formZone and Widget.display(self:zoneName(self.formZone)) or L.pickerZone)
     Theme.setText(self.zoneCaption, battleground and L.competitionBattlegroundScope or L.competitionZone)
-    -- Lay the fields out top-down, skipping what this state hides.
-    local width = self:size()
-    local pointsWidth = math.max(220, math.min(330, math.floor(width * 0.36)))
+    local width, height = self:size()
+    -- The kinds are pictures over the whole page; a small window has them as
+    -- plain choices inside the form. An edited race shows its own picture.
+    local roomy = width >= 640 and height >= 430
+    self.kindTiles:SetShown(roomy and not fixed)
+    self.formHero:SetShown(roomy and fixed)
+    local top = 34
+    if roomy then
+        self.kindTiles:arrange(width, #L.competitionKinds, 66)
+        self.formHero:show(addon.Art.competitionPicture(self.kind))
+        Theme.setText(self.formHero.title, fixed and Widget.display(record.event.title) or "")
+        Theme.setText(self.formHero.meta, L.competitionKinds[self.kind])
+        top = top + 66 + sizes.gap
+    end
+    self.formMain:SetPoint("TOPLEFT", 0, -top)
+    self.formPoints:SetPoint("TOPRIGHT", 0, -top)
+    local pointsWidth = math.max(220, math.min(320, math.floor(width * 0.36)))
     self.formPoints:SetWidth(pointsWidth)
     self:placeFormActions(pointsWidth - 2 * sizes.panelPadding)
     local inner = width - pointsWidth - sizes.gap - 2 * sizes.panelPadding - 22
@@ -1512,24 +1878,39 @@ function View:refreshForm()
         end
         return visible
     end
-    local function pin(control, x, top)
+    local function pin(control, x, offset)
         control:ClearAllPoints()
-        control:SetPoint("TOPLEFT", x, top)
+        control:SetPoint("TOPLEFT", x, offset)
     end
-    if show(self.kindControl, not fixed) then
-        self.kindCaption:Show()
+    local function heading(name, visible)
+        local control = self.formHeadings[name]
+        control:SetShown(visible)
+        if visible then
+            y = y - (y < 0 and 6 or 0)
+            pin(control, 0, y)
+            control:SetWidth(inner)
+            y = y - 28
+        end
+    end
+    -- Lay the fields out top-down, skipping what this state hides.
+    local chips = show(self.kindControl, not fixed and not roomy)
+    self.kindCaption:SetShown(chips)
+    if chips then
         pin(self.kindCaption, 0, y)
         pin(self.kindControl, 0, y - 18)
         y = y - 18 - Theme.layoutChoices(self.kindControl, inner) - 14
-    else
-        self.kindCaption:Hide()
     end
-    local zoned = not locked
-    self.zoneCaption:SetShown(zoned)
-    show(self.battlegroundControl, zoned and battleground)
-    show(self.zoneChoice, zoned and not battleground)
-    show(self.currentZone, zoned and not battleground)
-    if zoned then
+    local open = not locked
+    heading("race", open)
+    if show(self.formFields.title, open) then
+        place(self.formFields.title, 0, y, inner)
+        y = y - 60
+    end
+    self.zoneCaption:SetShown(open)
+    show(self.battlegroundControl, open and battleground)
+    show(self.zoneChoice, open and not battleground)
+    show(self.currentZone, open and not battleground)
+    if open then
         pin(self.zoneCaption, 0, y)
         if battleground then
             pin(self.battlegroundControl, 0, y - 18)
@@ -1551,20 +1932,21 @@ function View:refreshForm()
             end
         end
     end
-    if show(self.formFields.title, not locked) then
-        place(self.formFields.title, 0, y, inner)
-        y = y - 62
-    end
-    self.startCaption:SetShown(not locked)
-    show(self.start.frame, not locked)
-    if not locked then
+    heading("time", open)
+    self.startCaption:SetShown(open)
+    show(self.start.frame, open)
+    show(self.formFields.duration, open)
+    if open then
         pin(self.startCaption, 0, y)
         pin(self.start.frame, 0, y - 18)
-        place(self.formFields.duration, 240, y, math.max(60, math.min(110, inner - 240)))
+        -- The duration follows the start, or goes under it.
+        local beside = inner >= 240 + 70
+        y = beside and y or y - 60
+        place(self.formFields.duration, beside and 240 or 0, y, 90)
         y = y - 62
     end
-    show(self.formFields.duration, not locked)
-    local series = battleground and not locked
+    heading("play", open)
+    local series = battleground and open
     show(self.formFields.matches, series)
     self.scoringCaption:SetShown(series)
     show(self.scoringControl, series)
@@ -1585,12 +1967,14 @@ function View:refreshForm()
         local number = tonumber(self.formFields.matches:GetText() or "")
         self.scoringControl:SetAlpha(number and number > 1 and 1 or 0.45)
     end
-    self.teamCaption:SetShown(not locked)
-    show(self.teamControl, not locked)
-    self.hiddenCaption:SetShown(not locked)
-    show(self.hiddenControl, not locked)
-    self.hiddenHint:SetShown(not locked and self.hidden == true)
-    if not locked then
+    self.teamCaption:SetShown(open)
+    show(self.teamControl, open)
+    self.hiddenCaption:SetShown(open)
+    show(self.hiddenControl, open)
+    self.hiddenHint:SetShown(open and self.hidden == true)
+    show(self.formFields.minimum, open)
+    show(self.formFields.maximum, open)
+    if open then
         pin(self.teamCaption, 0, y)
         pin(self.teamControl, 0, y - 18)
         Theme.layoutChoices(self.teamControl, inner)
@@ -1598,56 +1982,42 @@ function View:refreshForm()
         pin(self.hiddenCaption, 0, y)
         pin(self.hiddenControl, 0, y - 18)
         Theme.layoutChoices(self.hiddenControl, inner)
-        y = y - 62
+        -- The levels share the line of the visibility when it is wide enough.
+        local levels = {}
+        local x = self.hiddenControl:GetWidth() + 24
+        local total = 0
+        for index, name in ipairs({ "minimum", "maximum" }) do
+            local caption = self.formFields[name].viperiumCaption
+            levels[index] = math.max(70, math.ceil(Theme.textWidth(caption, 7))) + 14
+            total = total + levels[index]
+        end
+        local under = x + total > inner
         if self.hidden then
             -- Hidden standings are revealed at the seal.
-            pin(self.hiddenHint, 0, y + 10)
-            y = y - 12
+            pin(self.hiddenHint, 0, y - 53)
         end
+        if under then
+            x, y = 0, y - 62 - (self.hidden and 10 or 0)
+        end
+        place(self.formFields.minimum, x, y, 60)
+        place(self.formFields.maximum, x + levels[1], y, 60)
+        y = y - 62 - (self.hidden and not under and 10 or 0)
     end
     -- Scaglie prizes are fixed at the start.
-    local prized = not locked
-    self.prizesCaption:SetShown(prized)
-    self.prizeInputs:SetShown(prized)
-    if prized then
+    heading("prizes", true)
+    self.prizesCaption:SetShown(open)
+    self.prizeInputs:SetShown(open)
+    if open then
         pin(self.prizesCaption, 0, y)
         pin(self.prizeInputs, 0, y - 18)
         y = y - 32 - self.prizeInputs:arrange(inner)
     end
     place(self.formFields.prize, 0, y, inner)
-    y = y - 62
+    y = y - 60
     place(self.formFields.description, 0, y, inner)
-    y = y - 62
-    show(self.formFields.minimum, not locked)
-    show(self.formFields.maximum, not locked)
-    if not locked then
-        local half = math.floor((inner - 10) / 2)
-        place(self.formFields.minimum, 0, y, math.min(half, 120))
-        place(self.formFields.maximum, math.min(half, 120) + 10, y, math.min(half, 120))
-        y = y - 62
-    end
+    y = y - 56
     content:SetSize(inner, -y)
-    -- Points.
-    local rules = self.rules.drafts[self.kind]
-    for id, row in ipairs(self.battlegroundRows) do
-        row:SetShown(battleground and not locked)
-        local _, points = self.rules:find(Model.battleground, id)
-        Theme.setOutline(row.switch.edges, points and colors.success or colors.wellEdge)
-        row.switch.fill:SetColorTexture(unpack(points and Theme.chipStyles.green[1] or colors.well))
-        row.switch.knob:ClearAllPoints()
-        row.switch.knob:SetPoint(points and "RIGHT" or "LEFT", points and -3 or 3, 0)
-        row.switch.knob:SetColorTexture(unpack(points and colors.successText or colors.placeholder))
-        row.name:SetTextColor(unpack(points and colors.text or colors.muted))
-        if points then
-            Theme.setText(row.points, tostring(points))
-        end
-    end
-    local loot = not battleground and not locked
-    self.formRuleText:SetShown(loot)
-    self.lootChooser:SetShown(loot)
-    self.formRuleText:SetText(L.lootRuleCount:format(#rules, Model.maximumRules))
-    self.creatureDropsControl:SetShown(self.kind == 2 and not locked)
-    self.creatureDropsControl:SetText(self.creatureDrops and L.competitionDropsOn or L.competitionDropsOff)
+    self:refreshRules(battleground, locked, height - top - 22 - sizes.panelHeader - 2 * sizes.panelPadding)
 end
 
 --- Lays out the card's action pairs from the bottom of the card.
@@ -1681,7 +2051,7 @@ function View:layoutActions(width, packed)
     return y
 end
 
-function View:scoringText(row)
+function View.scoringText(_, row)
     return row.matches == 1 and L.competitionScoringOne
         or L.competitionScoringFacts[row.scoring]:format(row.matches)
 end
@@ -1902,16 +2272,61 @@ end
 
 -- "2 di 3 giocati · 410 / 655": the battlegrounds of a member and the points
 -- of each, in the order played.
-function View:matchesText(record, guid)
+function View.matchesText(_, record, guid)
     local points, played = Model.matchPoints(record, guid)
-    local values = {}
+    local list = {}
     for match = 1, record.event.matches do
         if points[match] then
-            values[#values + 1] = tostring(points[match])
+            list[#list + 1] = tostring(points[match])
         end
     end
     local text = L.competitionMatchesPlayed:format(played, record.event.matches)
-    return played > 0 and text .. " · " .. table.concat(values, " / ") or text
+    return played > 0 and text .. " · " .. table.concat(list, " / ") or text
+end
+
+--- The rows of a standings panel. `inner` is the width of a row.
+function View:drawStandings(rows, record, board, offset, size, inner)
+    local final = record.seal
+        and self.core.guild.competitionResults
+        and self.core.guild.competitionResults[Model.key(record.event)]
+    local winners = final and Model.winners(record, record.seal.winner)
+    local me = self.core.character
+    local leader = board[1] and math.max(0, board[1].total) or 0
+    local team = record.event.teams > 0
+    for index, control in ipairs(rows) do
+        local row = index <= size and board[offset + index] or nil
+        control:SetShown(row ~= nil)
+        if row then
+            local member = not team and self.core.roster.members[row.key] or nil
+            local player = not team and record.players[row.key]
+            local meta = {}
+            if player and player.team > 0 then
+                meta[#meta + 1] = L.competitionTeam:format(player.team)
+            end
+            if player and record.event.matches then
+                meta[#meta + 1] = self:matchesText(record, row.key)
+            end
+            if winners and winners[row.key] then
+                meta[#meta + 1] = L.competitionWinnerShort
+            end
+            -- What the place earns, once it has points.
+            local amount = row.total > 0 and addon.Scaglie.amount(record.event.prizes, row.rank) or 0
+            control:set({
+                rank = row.rank,
+                name = team and L.competitionTeam:format(row.key) or self:member(row.key),
+                color = member and addon.TournamentView and addon.TournamentView.classColor(member.classID)
+                    or nil,
+                member = member,
+                meta = table.concat(meta, " · "),
+                points = L.competitionPointsValue:format(row.total),
+                share = leader > 0 and math.max(0, row.total) / leader or 0,
+                prize = record.event.prizes and (amount > 0 and ("+%d"):format(amount) or "") or nil,
+                own = row.key == me
+                    or (team and record.players[me] and record.players[me].team == row.key)
+                    or false,
+            }, inner)
+        end
+    end
 end
 
 --- The standings panel: rank, name, a short meta line and the points.
@@ -1925,72 +2340,22 @@ function View:refreshStandings(record)
         record.seal and (final and L.competitionResults or L.competitionWaiting) or L.competitionLive
     )
     local board = visible and Model.board(record) or {}
-    local winners = final and Model.winners(record, record.seal.winner)
     local players = 0
     for _ in pairs(record.players) do
         players = players + 1
     end
     self.standings.count:SetText(L.competitionPlayers:format(players))
     local width, height = self:size()
+    local low = height < 420
     local size = math.max(
         1,
         math.min(
             #self.standingRows,
-            math.floor((height - 30 - (height < 420 and 64 or 84) - sizes.gap - 22 - 34 - 24 - 36) / 44)
+            math.floor((height - 30 - (low and 64 or 84) - sizes.gap - 22 - 34 - 12 - 44) / 44)
         )
     )
-    local me = self.core.character
-    local leader = board[1] and math.max(0, board[1].total) or 0
-    -- The bar takes what is left of the standings once names have room.
     local cardWidth = math.max(240, math.min(320, math.floor(width * 0.38)))
-    local barWidth = math.min(180, width - cardWidth - sizes.gap - 2 * sizes.panelPadding - 42 - 140 - 90)
-    barWidth = barWidth >= 60 and barWidth or 0
-    for index, control in ipairs(self.standingRows) do
-        local row = index <= size and board[index] or nil
-        control:SetShown(row ~= nil)
-        if row then
-            local first = row.rank == 1
-            control.badge:SetColorTexture(unpack(first and colors.gold or colors.well))
-            Theme.showOutline(control.badgeEdges, not first)
-            control.rank:SetTextColor(unpack(first and Theme.hex("#1A140A") or colors.goldTitle))
-            Theme.setText(control.rank, tostring(row.rank))
-            local team = record.event.teams > 0
-            local name = team and L.competitionTeam:format(row.key) or self:member(row.key)
-            Theme.setText(control.name, name)
-            local member = not team and self.core.roster.members[row.key]
-            control.name:SetTextColor(
-                unpack(
-                    member and addon.TournamentView and addon.TournamentView.classColor(member.classID)
-                        or colors.text
-                )
-            )
-            control.highlight:SetShown(
-                row.key == me or (team and record.players[me] and record.players[me].team == row.key) or false
-            )
-            local meta = {}
-            local player = not team and record.players[row.key]
-            if player and player.team > 0 then
-                meta[#meta + 1] = L.competitionTeam:format(player.team)
-            end
-            if player and record.event.matches then
-                meta[#meta + 1] = self:matchesText(record, row.key)
-            end
-            if winners and winners[row.key] then
-                meta[#meta + 1] = L.competitionWinnerShort
-            end
-            Theme.setText(control.meta, table.concat(meta, " · "))
-            control.bar:SetShown(barWidth > 0)
-            if barWidth > 0 then
-                control.bar:SetWidth(barWidth)
-                local share = leader > 0 and math.max(0, row.total) / leader or 0
-                control.barFill:SetWidth(math.max(1, math.floor((barWidth - 2) * share)))
-            end
-            control.name:ClearAllPoints()
-            control.name:SetPoint(#meta > 0 and "TOPLEFT" or "LEFT", 42, #meta > 0 and -7 or 0)
-            control.name:SetPoint("RIGHT", barWidth > 0 and control.bar or control.points, "LEFT", -8, 0)
-            Theme.setText(control.points, L.competitionPointsValue:format(row.total))
-        end
-    end
+    self:drawStandings(self.standingRows, record, board, 0, size, width - cardWidth - sizes.gap - 2)
     self.standingsEmpty:say(
         not visible and self:concealedText(record) or (#board == 0 and L.competitionNoScores or nil)
     )
@@ -2012,55 +2377,62 @@ end
 
 function View:refreshResults(record)
     local visible = self.service:canSeeScores(record)
+    Theme.setTrail(self.resultsBack, Widget.display(record.event.title))
     self.toggleAudit:SetShown(visible)
     self.toggleAudit:SetText(self.audit and L.competitionResults or L.competitionAudit)
+    self.toggleAudit:SetWidth(math.ceil(Theme.textWidth(self.toggleAudit.label, 7)) + 26)
+    Theme.setText(self.resultsPanel.title, self.audit and L.competitionAudit or L.competitionResults)
     local final = record.seal
         and self.core.guild.competitionResults
         and self.core.guild.competitionResults[Model.key(record.event)]
-    local lines = {}
-    if visible then
-        if self.audit then
-            for index = record.head, 1, -1 do
-                local entry = record.ledger[index]
-                if entry then
-                    lines[#lines + 1] = entry
-                end
-            end
-        else
-            local winnerKeys = final and Model.winners(record, record.seal.winner)
-            for _, row in ipairs(Model.board(record)) do
-                local name = record.event.teams > 0 and L.competitionTeam:format(row.key)
-                    or self:member(row.key)
-                lines[#lines + 1] = L.competitionResultRow:format(
-                    row.rank,
-                    name,
-                    row.total,
-                    winnerKeys and winnerKeys[row.key] and L.competitionWinner or ""
-                )
+    local entries = {}
+    if visible and self.audit then
+        for index = record.head, 1, -1 do
+            local entry = record.ledger[index]
+            if entry then
+                entries[#entries + 1] = entry
             end
         end
+    elseif visible then
+        entries = Model.board(record)
     end
-    local heading = not visible and self:concealedText(record)
-        or (record.seal and (final and L.competitionFinalized or L.competitionWaiting) or L.competitionLive)
-    if visible and #lines == 0 then
-        heading = heading .. "\n" .. L.competitionNoScores
-    elseif final and record.seal.reason ~= "" then
-        heading = heading .. "\n" .. Widget.display(record.seal.reason)
+    local heading = record.seal and (final and L.competitionFinalized or L.competitionWaiting)
+        or L.competitionLive
+    if final and record.seal.reason ~= "" then
+        heading = heading .. " " .. Widget.display(record.seal.reason)
     end
     self.resultHeading:SetText(heading)
-    local offset = self:paginate(lines, #self.resultRows, self.resultPages)
+    self.resultHeading:SetShown(#entries > 0 and not self.audit)
+    self.resultsEmpty:say(
+        not visible and self:concealedText(record) or (#entries == 0 and L.competitionNoScores or nil)
+    )
+    self.resultsPanel.count:SetText(#entries > 0 and tostring(#entries) or "")
+    local top = self.audit and -sizes.panelPadding or 24
+    local size = self:rowsThatFit(#entries, #self.resultRows, top, 44)
+    local offset = self:paginate(entries, size, self.resultPages)
     for index, control in ipairs(self.resultRows) do
-        local row = lines[offset + index]
-        if row and self.audit then
-            row = L.competitionAuditRow:format(
-                self:member(row.target),
-                row.delta,
-                L.competitionSources[row.source],
-                Widget.display(row.reason)
-            )
+        for _, row in ipairs({ control, self.auditRows[index] }) do
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", -sizes.panelPadding + 1, -top - (index - 1) * 44)
+            row:SetPoint("TOPRIGHT", sizes.panelPadding - 1, -top - (index - 1) * 44)
         end
-        control:SetText(row or "")
+        local row = self.audit and index <= size and entries[offset + index] or nil
+        local entry = self.auditRows[index]
+        entry:SetShown(row ~= nil)
+        if row then
+            Theme.setText(entry.delta, ("%+d"):format(row.delta))
+            entry.delta:SetTextColor(unpack(row.delta < 0 and colors.danger or colors.successText))
+            Theme.setText(entry.name, self:member(row.target))
+            Theme.setText(entry.reason, Widget.display(row.reason))
+            local reasoned = entry.reason:GetText() ~= nil and entry.reason:GetText() ~= ""
+            entry.name:ClearAllPoints()
+            entry.name:SetPoint(reasoned and "TOPLEFT" or "LEFT", 88, reasoned and -6 or 0)
+            entry.name:SetPoint("RIGHT", entry.source, "LEFT", -8, 0)
+            Theme.setChip(entry.source, "grey", L.competitionSources[row.source] or "")
+        end
     end
+    local width = self:size()
+    self:drawStandings(self.resultRows, record, self.audit and {} or entries, offset, size, width - 2)
 end
 
 function View:refresh()
@@ -2116,28 +2488,9 @@ function View:refresh()
         elseif self.screen == "results" then
             self:refreshResults(record)
         elseif self.screen == "score" then
-            self.observed.frame:SetShown(not self.useNow)
-            self.observedNow:SetShown(self.useNow)
-            self.resetObserved:SetShown(not self.useNow)
-            self.scoreMode:SetText(self.correction and L.competitionCorrection or L.competitionRecord)
-            self.scoreChoice:SetShown(not self.correction)
-            local matches = not self.correction and record.event.matches
-            self.scoreMatch:SetShown(matches and matches > 1 or false)
-            if matches then
-                self.scoreMatch:SetText(L.competitionMatch:format(self.matchPick, matches))
-            end
-            Picker.caption(
-                self.scoreChoice,
-                self.scoreRule and Widget.display(self.rules:name(record.event.kind, self.scoreRule))
-                    or L.competitionChooseRule
-            )
-            self.scoreZone:SetText(Widget.display(self:zoneName(record.event.zone, record.event.kind)))
-            local duel = record.event.kind == 4 and not self.correction
-            self.opponent:SetShown(duel)
-            self.opponent.viperiumCaption:SetShown(duel)
-            self.scoreHelp:SetText(
-                duel and "" or (self.correction and L.competitionCorrectionHelp or L.competitionScoreHelp)
-            )
+            self:refreshScore(record)
+        elseif self.screen == "final" then
+            self:refreshFinal(record)
         end
     end
     self.status:SetText(ready and (L[self.message] or "") or L.unavailable)
