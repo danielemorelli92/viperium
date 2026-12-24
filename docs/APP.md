@@ -19,8 +19,6 @@ Se esce una versione nuova mentre giochi, l'app la installa e ti avvisa: scrivi 
 | Aggiornamenti automatici | attiva | Meglio lasciarla attiva. Quando esce una nuova versione dell'app, te la propone alla prossima apertura. |
 | Promemoria degli eventi | spenta | Avviso di Windows prima di un evento. |
 | Chi è su Discord | attiva | Conosce già il server della gilda. Basta che la usi uno dei membri online: l'elenco arriva a tutti. |
-| Eventi su Discord | spenta | Per **un solo** ufficiale. |
-| Risposte da Discord | spenta | Per lo stesso ufficiale. Le risposte si confermano in gioco. |
 
 L'elenco di Discord e il calendario passano tra gioco e app solo quando entri, esci o scrivi `/reload`: il gioco non permette altro.
 
@@ -28,11 +26,7 @@ L'elenco di Discord e il calendario passano tra gioco e app solo quando entri, e
 
 Serve chi amministra il server Discord.
 
-- **Chi è su Discord.** In *Impostazioni server › Widget* attiva il widget del server. L'app conosce già l'ID. Il widget è pubblico: chi conosce l'ID vede i nomi di chi è online e i canali vocali aperti a tutti.
-- **Eventi su Discord.** Nelle impostazioni del canale apri *Integrazioni › Webhook*, creane uno e incolla il suo indirizzo nell'app.
-- **Risposte da Discord.** Nel [portale per sviluppatori](https://discord.com/developers/applications) crea un'applicazione, poi un bot, e invitalo con i permessi *Vedere il canale*, *Leggere la cronologia* e *Aggiungere reazioni*. Incolla il token nell'app.
-
-Indirizzo del webhook e token restano nelle credenziali di Windows del tuo PC. Non scriverli in chat.
+In *Impostazioni server › Widget* attiva il widget del server. L'app conosce già l'ID. Il widget è pubblico: chi conosce l'ID vede i nomi di chi è online e i canali vocali aperti a tutti.
 
 ## Disinstallare
 

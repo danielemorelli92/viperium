@@ -4,6 +4,7 @@
 
 - The window no longer opens on its own at the first login after an update. The news of the version show the next time you open it; "Mostra le novità dopo un aggiornamento" still turns them off.
 - App for PC: a package for the Microsoft Store, without the Windows warning. It replaces the app downloaded from GitHub and takes its settings. There "Chi è su Discord" starts off.
+- App for PC: the section "Per gli ufficiali" is hidden for now. Events are no longer posted on Discord and answers are no longer read there, also for who had turned them on.
 
 ## 3.6.2
 

@@ -86,6 +86,7 @@ Save-Picture 'replace'
 Invoke-Button 'Togli la vecchia'
 Wait-For 'the settings came along' { Find-Text 'Promemoria degli eventi' } | Out-Null
 Wait-For 'the Store looks after the app' { Find-Button 'Aggiornamenti nello Store' } | Out-Null
+if (Find-Text 'Per gli ufficiali') { throw 'The hidden features are shown' }
 Save-Picture 'home'
 Wait-For 'the old app is gone' { -not (Test-Path $old) -and -not (Get-Process viperium-desktop -ErrorAction Ignore) } | Out-Null
 Wait-For 'Windows no longer lists the old app' { -not (Test-Path $uninstall) } 10 | Out-Null

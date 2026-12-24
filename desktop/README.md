@@ -15,7 +15,7 @@ What it never does: read the game's memory or screen, touch its process or traff
 | `_forever_/Interface/AddOns/Viperium_Dati` | Written by the app, read by the addon at login and at `/reload` |
 | `_forever_/WTF/Account/*/SavedVariables/Viperium.lua` | Read for the calendar (`ViperiumExport`), never written; deleted only if the user asks while uninstalling, with the game closed |
 | `%LOCALAPPDATA%/io.github.danielemorelli92.viperium` | Settings, what was published |
-| Windows Credential Manager, `Viperium` | Discord webhook and bot token |
+| Windows Credential Manager, `Viperium` | Discord webhook and bot token, from versions before 0.2.7 or when the features for officers are back |
 
 The addon also exports `removed`, the keys of the events deleted in the game (absent before addon 3.6.2). The app edits the Discord message of each one into "Annullato"; the field is optional, so the format number does not change.
 

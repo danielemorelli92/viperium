@@ -921,3 +921,4 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - "Chi è su Discord" starts off in the Store copy, because it shows the names of other people and the Store policies ask for consent. The owner confirmed it. Who comes from the GitHub copy keeps what was on.
 - Proposed listing: free, reachable with the direct link only, because the addon serves one guild.
 - A Mac version is only a possibility for now: not started.
+- Owner: the section "Per gli ufficiali" of the app is hidden from everybody for now, in both copies. The code stays behind `OFFICERS` in `desktop/core/src/features/mod.rs`. Choices already made are forgotten, so posting on Discord cannot come back by itself. When the section returns, put its lines back in `docs/APP.md`, `docs/PRIVACY.md` and `desktop/store/SCHEDA.md`.

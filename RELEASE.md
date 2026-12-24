@@ -42,7 +42,7 @@ The Store copy is the same program in an MSIX package, signed by Microsoft, so W
 1. Run **Viperium package** on the wanted branch with mode `production` and `publish` = `store`. It publishes nothing: it packs the app, installs it on a Windows machine beside the last published app and again as a first installation, and keeps the artifact `Viperium-store` for 14 days.
 2. The owner uploads `Viperium-Store.msix` in Partner Center. Texts, notes for certification and the reason for `runFullTrust` are in [desktop/store/SCHEDA.md](desktop/store/SCHEDA.md); the privacy policy is [docs/PRIVACY.md](docs/PRIVACY.md).
 
-- The package version is the app version with the first number raised by one (0.2.6 becomes 1.2.6.0): the Store wants it above zero and keeps the fourth number. Every submission needs a higher app version.
+- The package version is the app version with the first number raised by one (0.2.7 becomes 1.2.7.0): the Store wants it above zero and keeps the fourth number. Every submission needs a higher app version.
 - Addon updates reach Store users from the GitHub releases as for everybody. Only a change of the app needs a new submission.
 - Keep `docs/PRIVACY.md` true when a feature changes what leaves the PC, and its address in Partner Center reachable.
 

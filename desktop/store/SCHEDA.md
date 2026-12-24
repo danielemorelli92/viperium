@@ -10,8 +10,7 @@ Viperium installa l'addon Viperium e lo tiene aggiornato. L'app trova da sola la
 
 Puoi anche attivare:
 • i promemoria di Windows prima degli eventi di gilda, anche a gioco chiuso;
-• l'elenco di chi è nei canali vocali del server Discord della gilda, mostrato in gioco a te e alla gilda;
-• per gli ufficiali, la pubblicazione degli eventi su Discord e la raccolta delle risposte.
+• l'elenco di chi è nei canali vocali del server Discord della gilda, mostrato in gioco a te e alla gilda.
 
 Ogni funzione ha un interruttore. L'app scrive solo nella cartella degli addon e legge i file che il gioco salva: non legge la memoria del gioco e non gioca al posto tuo.
 
@@ -45,7 +44,7 @@ You do not need the game to test it:
 5. Closing the window leaves the app in the notification area. Right-click its icon and choose "Esci" to quit.
 6. "Disinstalla…" (Uninstall) removes the addon.
 
-The addon is installed only after the user presses "Installa". Automatic updates of the addon can be turned off with the first switch. The two features under "Per gli ufficiali" need a Discord webhook or bot of the user's own and are optional.
+The addon is installed only after the user presses "Installa". Automatic updates of the addon can be turned off with the first switch.
 
 This app is a fan project, not affiliated with Blizzard Entertainment.
 
