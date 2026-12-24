@@ -1240,6 +1240,31 @@ function Fixtures.views(ui, client)
             ui.groups:refresh()
         end,
     })
+    local function chooseQuests()
+        ui.groups.input.allDungeons = true
+        ui.groups:refresh()
+        for _, activity in ipairs(ui.groups.dungeonDraft.activities) do
+            if activity.name:find("Maraudon", 1, true) then
+                Fixtures.context.addon.DungeonDraftView.select(ui.groups, activity)
+                break
+            end
+        end
+        ui.groups:refresh()
+        ui.groups:pickQuests()
+    end
+    page("avventure-gruppi-missioni", "groups", { "+ Cerca compagni", chooseQuests })
+    page("avventure-gruppi-missioni-cerca", "groups", {
+        "+ Cerca compagni",
+        chooseQuests,
+        function()
+            ui.groups.questChoice.search:SetText("a")
+        end,
+    })
+    page("avventure-gruppi-missioni-aiuto", "groups", {
+        "+ Cerca compagni",
+        "Aiuto per quest",
+        "Scegli una missione dal diario",
+    })
     page("avventure-gruppi-nuova-campi", "groups", { "+ Cerca compagni", "Campi di battaglia" })
     page("eventi-calendario", "calendar")
     page("eventi-calendario-settimana", "calendar", { "Settimana" })

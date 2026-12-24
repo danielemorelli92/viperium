@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Viperium
 ## Notes: Strumenti di collaborazione per la gilda
-## Version: 3.6.0
+## Version: 3.6.1
 ## X-Viperium-Minimum-Version: 3.0.0
 ## IconTexture: Interface\AddOns\Viperium\Emblem.tga
 ## X-Viperium-Texture: Interface\AddOns\Viperium\MinimapIcon.tga
@@ -209,6 +209,7 @@ Activities.lua
 RewardExperience.lua
 SignalCopies.lua
 GroupNeeds.lua
+GroupQuests.lua
 Groups.lua
 Scaglie.lua
 CompetitionModel.lua
@@ -239,6 +240,7 @@ PageParts.lua
 GroupParts.lua
 GroupHud.lua
 GroupAlert.lua
+GroupQuestsView.lua
 NamePicker.lua
 DatePicker.lua
 MemberDirectory.lua

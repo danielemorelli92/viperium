@@ -34,6 +34,10 @@ function Catalogue.quest(id)
     return Data.quests[id]
 end
 
+function Catalogue.names(key)
+    return Data.instances[key].names
+end
+
 function Catalogue.bosses(key)
     return key and Data.instances[key].bosses or nil
 end

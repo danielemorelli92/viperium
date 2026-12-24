@@ -75,6 +75,7 @@ function render(next) {
   if (!home) return;
 
   $("#app-update").hidden = !page.update;
+  $("#app-version button").hidden = !page.update;
   fill("app-new", page.update?.version);
   list($("#app-update ul"), page.update?.notes ?? []);
   const { check, missed } = page;
@@ -127,7 +128,7 @@ $("#install").addEventListener("click", async (event) => {
 });
 $("#understood").addEventListener("click", () => { $("#bubble").hidden = true; });
 $("#check").addEventListener("click", (event) => act({ do: "install" }, event.target));
-$("#update-app").addEventListener("click", (event) => act({ do: "update_app" }, event.target));
+for (const button of $$(".update-app")) button.addEventListener("click", () => act({ do: "update_app" }, button));
 $("#autostart").addEventListener("change", (event) => act({ do: "autostart", on: event.target.checked }));
 $("#uninstall").addEventListener("click", async (event) => {
   for (const box of $$("#removal input")) box.checked = false;

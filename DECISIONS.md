@@ -881,6 +881,16 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - Hunting races still send one entry per kill.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
+## Quests of a group search (owner request, 2026-12-24)
+
+- Owner: the quest choice of a dungeon search listed unrelated quests and did not point out the ones of the dungeon.
+- `GroupQuests` builds the sections, `GroupQuestsView` draws them. Dungeon: journal quests of the dungeon (chosen with the dungeon, up to eight), picks from elsewhere, quests to pick up, and the rest of the journal only by search.
+- **To pick up** comes from the dungeon catalogue with the same level, faction, race and prerequisite rules as Consigliate. These rows cannot be ticked: a search names only quests the author has.
+- **Matching.** A quest of the catalogue belongs to its dungeon whatever the journal section. For the others the section name is compared also with the known names of the instance ("The Temple of Atal'Hakkar" for Sunken Temple), unless two activities share the name.
+- "Aiuto per quest" keeps every quest, because help is asked anywhere. Quests of dungeons or with a suggested group come first. "Missioni in gruppo" has no choice: it shares the whole journal.
+- Titles go through `GameNames` (QuestIT) as before; without QuestIT, or where it has no translation, they stay in English.
+- Simulated tests and offline previews only: **NOT RUN** on Forever.
+
 ## In-game rehearsals (owner, 2026-12-24)
 
 - Owner: a section to test notices in the game alone, such as a dungeon for the own level or a new announcement, and any other state that is useful to see.
