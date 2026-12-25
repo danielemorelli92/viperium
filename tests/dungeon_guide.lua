@@ -68,7 +68,7 @@ return function(addon, test, equal)
                 encounters[id] = true
             end
             for _, id in ipairs(guide.order or {}) do
-                assert(encounters[id], entry.key)
+                assert(encounters[id] and Data.bossPortraits[id], entry.key)
             end
             equal(
                 #(guide.order or guide.route),

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Avventure › Guida: Sunken Temple and Onyxia's Lair have a complete guide, the first of a new kind. An introduction, maps of the way with the bosses on them (a click opens the boss), what to do step by step, one drawing for each phase and the mistakes to avoid. Bosses are listed in the order you meet them.
+- The bosses of the guide show their face from the game, also on maps and drawings, and a skull instead of a letter while it loads.
 - The drawings of every guide have new grounds and clearer symbols.
 
 ## 3.13.0
