@@ -9,6 +9,9 @@
 - Sorting by gain is right inside each slot, between slots and with "Per fonte". Each slot shows its three best items wherever they come from.
 - A slot with nothing better says "Niente di meglio al tuo livello." A slot still being read is not listed as an empty line.
 - The detail of an item says what the percentage is of ("su tutto l’equipaggiamento") and what it is worth in the build's main attribute, for example "come +3,4 Agilità".
+- New section Curiosità & Mondo in the side menu, after Avventure: Eventi mondiali (was Eventi › Nel mondo) and Collezione (was Progressione › Collezione). Eventi keeps the guild's calendar, races and tournaments.
+- An event of the game opens on "In breve": what it is in two sentences, then the rewards this character can get and use, by class, level and professions. What they already have goes last; what waits for a level is named below. Choosing a reward opens the page of the guide that explains it.
+- In a low window the entries of the side menu shrink so that all of them stay visible, and a long name goes on two lines.
 
 ## 3.13.0
 
