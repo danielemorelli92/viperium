@@ -22,7 +22,7 @@ L.reputationChapterInfo = {
     pathDone = "Completato",
     quests = "%d fatte su %d",
     sources = "%d ripetibili",
-    noSources = "Nessuna nota",
+    noSources = "Solo missioni",
     noQuests = "Solo ripetibili",
     tips = "%d da sapere",
     people = "%d da conoscere",
@@ -36,13 +36,13 @@ L.reputationQuestFrom = "Da %s"
 L.reputationQuestGroups = { group = "In gruppo", dungeon = "Dungeon", pvp = "PvP" }
 L.reputationQuestStates = {
     open = "Da fare",
-    unknown = "Da controllare in gioco",
+    unknown = "Da fare, se non le hai già fatte",
     locked = "Più avanti",
     done = "Fatte",
 }
 L.reputationQuestPoints = "Altri %s punti dalle missioni"
 L.reputationQuestNone = "Nessuna missione da fare una volta sola: contano quelle ripetibili."
-L.reputationQuestPartial = "Elenco non completo: in zona trovi altre missioni."
+L.reputationQuestPartial = "In zona trovi anche altre missioni."
 L.reputationSourceGain = "+%s"
 L.reputationSourceLevel = "Dal livello %d"
 L.reputationSourceFrom = "Da %s"
@@ -50,7 +50,7 @@ L.reputationSourceUpTo = "Fino a %s"
 L.reputationSourceTimes = "Ancora %s volte per arrivare a %s"
 L.reputationSourceItems = "%s × %s"
 L.reputationSourceDone = "Non dà più punti"
-L.reputationSourceNone = "Le guide non conoscono ancora un modo ripetibile di salire."
+L.reputationSourceNone = "Qui si sale con le missioni."
 
 L.reputationJourney = {
     [2587] = {

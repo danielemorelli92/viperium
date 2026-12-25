@@ -6,6 +6,11 @@ addon.Competitions = Service
 
 local count = addon.count
 
+-- Whether an automatic result says how many it adds up, or is always one.
+local function sendsAmount(event)
+    return event.kind <= 2 or event.kind == Model.battleground or event.totals == true
+end
+
 function Service.new(core)
     local self = setmetatable({ core = core, platform = core.platform, serial = 0 }, Service)
     self:reset()
@@ -229,6 +234,7 @@ function Service:create(row)
         return "competitionDenied"
     end
     row.owner, row.id, row.created, row.packet = self.core.character, self:id(), at, "E"
+    row.totals = row.kind == 3 or nil
     if not Model.valid(row, at) or row.start <= at then
         return "competitionInvalid"
     end
@@ -882,7 +888,8 @@ function Service:acceptAction(lead, row, actor, at, channel, now)
         return self:receiveGain(record, row)
     elseif
         lead == "N"
-        and (event.kind == 3 and not row.amount or (event.kind <= 2 or event.kind == Model.battleground) and row.amount)
+        and (row.amount ~= nil) == sendsAmount(event)
+        and (event.kind <= 3 or event.kind == Model.battleground)
         and (not row.creatureDrop or event.kind == 2 and event.creatureDrops)
     then
         local points = row.match and row.rule == 0 and 0 or Model.rule(event, row.rule)
@@ -955,10 +962,7 @@ local function validScore(record, entry)
         and entry.delta == points * entry.amount
         and (
             entry.source ~= "N"
-            or (
-                entry.actor == entry.target
-                and (row.kind <= 2 or row.kind == Model.battleground or (row.kind == 3 and entry.amount == 1))
-            )
+            or (entry.actor == entry.target and (sendsAmount(row) or (row.kind == 3 and entry.amount == 1)))
         )
 end
 
@@ -1227,7 +1231,7 @@ function Service:submitNative(record, rule, amount, at, evidence, creatureDrop, 
         }, me)
     elseif count(record.pending) < 64 then
         local suffix = ("%s|%d|%d|%d"):format(id, rule, row.zone, at)
-        if row.kind <= 2 or row.kind == Model.battleground then
+        if sendsAmount(row) then
             suffix = suffix .. "|" .. amount
         end
         if creatureDrop then
@@ -1266,7 +1270,7 @@ function Service:nativeScore(kind, item, amount, zone, at, evidence, creatureDro
             and at < Model.finish(row)
         then
             local applied
-            if kind <= 2 then
+            if kind <= 2 or row.totals then
                 applied = self:addCatch(record, item, amount, at, evidence, creatureDrop)
             else
                 applied = self:submitNative(record, item, amount, at, evidence, creatureDrop)
@@ -1277,14 +1281,17 @@ function Service:nativeScore(kind, item, amount, zone, at, evidence, creatureDro
     return accepted
 end
 
--- Fishing and gathering. A race accepts a limited number of results, and
+-- Fishing, gathering and hunting. A race accepts a limited number of results, and
 -- every result costs the organizer two or three messages, so catches are not
 -- sent one by one: each client adds them up by item in a run kept per
 -- competition and character, and sends the totals now and then. All clients
 -- share the race's budget of results in the same way, from the number of
--- participants and the duration, so nobody needs to coordinate.
+-- participants and the duration, so nobody needs to coordinate. Hunts created
+-- by versions up to 3.11 have no `totals` and still take one result per kill.
 Service.catchBudget, Service.catchSeconds, Service.catchInterval = 448, 4, 30
 Service.recentCatches = 10
+-- One spell can kill many creatures at once, and a kill may be told twice.
+Service.recentKills = 40
 
 local function catchKinds(run)
     return count(run.items)
@@ -1325,7 +1332,7 @@ function Service:addCatch(record, item, amount, at, evidence, creatureDrop)
     run.total = run.total + 1
     local points = Model.rule(record.event, item) * amount
     table.insert(run.recent, { evidence = evidence, id = "catch" .. run.total, rule = item, points = points })
-    if #run.recent > self.recentCatches then
+    if #run.recent > (record.event.kind == 3 and self.recentKills or self.recentCatches) then
         table.remove(run.recent, 1)
     end
     self:flushCatches(record, at)

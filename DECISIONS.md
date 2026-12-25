@@ -847,7 +847,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **What is one battleground** (choices of the implementation, not of the owner). The first N of each member count and later ones are ignored. One left before its end counts with the points earned; one left without any Honor before its end does not count. A match that was already giving the player Honor before the start or the enrolment is not one of the N. A player seen outside for less than 20 seconds before the end is still in the same match. A loading screen after the end leads to another one.
 - **Waiting.** `Model.finish` stays the end of the time: nobody can enrol after it and the race can be closed from there. `Model.limit` is 24 hours later: until then results count and members may leave. Closing waits 30 seconds after the last result received, so that entries still travelling are not lost.
 - **Wire.** `B<matches>:<scoring>` is the last optional field of `E` and `V`; `L`, `M`, `N` and `G` end with the battleground number. Versions up to 3.4.1 drop such an event, so their members do not see the race. Other races keep the earlier format.
-- **Limits.** The 512 entries of a race still apply: about 40 members with three battlegrounds and all three rules. In a hidden race the member's own client keeps the count, so a client that crashes before saving may give two battlegrounds the same number.
+- **Limits.** The 512 entries of a race (1024 since 3.5) still apply: with 512, about 40 members with three battlegrounds and all three rules. In a hidden race the member's own client keeps the count, so a client that crashes before saving may give two battlegrounds the same number.
 - **Hour and minute fields.** 54 units wide, they left 18 to the text, while two wide digits take up to 18.4 at 14 points. `Theme.dropdownInsets` narrows the margins of fields under 80 units, which leaves 28.
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
@@ -879,7 +879,7 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Suggested points.** `(best share / share) ^ 1.3`, rounded, where the best share counts for 60% at most. Trophies and catches expected less than once per angler in the race are special: 100, 125 or 150, 200 for The 1 Ring, 25 for trunks. The organizer can change every value.
 - **Pace.** 22.5 seconds per catch, 80 in 30 minutes: an assumption between two published figures, used only for the preview and the suggestion.
 - **Ledger.** Every catch was one entry of a ledger of 512, so ten anglers filled it in about 20 minutes and the rest was refused. Catches of fishing and gathering now accumulate per item in a run saved with the race and are submitted as totals every 30 seconds, with a budget per member, a last submission at the end and one when a member leaves. The wire format is the same. The ledger limit goes from 512 to 1024; earlier versions refuse entries over 512, and still send one entry per catch.
-- Hunting races still send one entry per kill.
+- Hunting races still sent one entry per kill, until 3.12.0: see "Crowded hunts".
 - Simulated tests and offline previews only: **NOT RUN** on Forever.
 
 ## Quests of a group search (owner request, 2026-12-24)
@@ -1129,3 +1129,13 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - **Same invites**: the app starts from the same defaults (`links.rs`, compared with `GuildLinks.lua` by a test) and follows what the administrator saved in the game, read from `ViperiumExport.links`. Of several game accounts the newest one counts. An addon up to 3.10.0 does not export them: the app then keeps the defaults.
 - **Only the two sites**: the window asks for a channel, never for an address. The app checks the invite with the rules of the addon and writes the site itself.
 - The Store copy gets the buttons with the first submission after the one in certification.
+
+## One version with the missing corrections (owner request, 2026-12-25)
+
+- Owner: make all the corrections that are still missing, then converge on a single version. Read as known defects, not postponed features: the shop of Scaglie stays postponed.
+- **Open pull requests.** #5, #38, #40, #41, #42, #43 and #47 were compared with the release branch: everything they change is already in it.
+- **Crowded hunts.** A hunt sent one result per kill: a race holds 1024 and a client keeps 64 waiting, so a crowded or long hunt refused kills. Kills now add up like catches (`Competitions.addCatch`) and travel as totals every 30 seconds, with a last one at the end. The event carries the mark `T` (`totals`), its last optional field. Versions up to 3.11 refuse such an event, so their members do not see the hunt: showing it to them would give wrong standings. A hunt created by an earlier version keeps one result per kill for everybody.
+- **Item effects.** What spells, attacks and blocks set off has an average value: see docs/research/gear/scoring/item-effects.md. Damage to who strikes counts for tanks only, mana from attacks not for healers, damage added in melee only in melee.
+- **Texts.** The pages the earlier pass left out (calendar, reputations, dungeon access, dungeon guide, profile) no longer say that something is unknown or to be checked without saying what to do.
+- **Left out, with the reason.** 81 dungeon items keep an effect without a number: summons, heals, absorbs, bonuses of one class spell and effects on the target have no sourced value. Set bonuses are not valued: that is a new part of the score, not a correction.
+- Simulated tests only: **NOT RUN** on Forever.

@@ -1003,7 +1003,8 @@ test(
         setTime(world, a, rec.event.start + 2)
         local firstCreature = "Creature-0-1-2-3-77-000000FA"
         local secondCreature = "Creature-0-1-2-3-77-000000FB"
-        local secondID = addon.sha256(rec.event.id .. ":" .. hunter.guid .. ":" .. secondCreature):sub(1, 16)
+        everyCatch(b.competitions)
+        local secondID = addon.sha256(rec.event.id .. ":" .. hunter.guid .. ":catches:2:N77:1"):sub(1, 16)
         local waiting = true
         world.drop = function(packet)
             return waiting
@@ -1244,6 +1245,7 @@ test("hunting credits killing blows from the player's own pet or guardian once p
     local api = b.platform.api
     local unitGUID = api.UnitGUID
     local pet = "Pet-0-1-2-3-416-000000AA"
+    everyCatch(b.competitions)
     api.UnitGUID = function(unit)
         if unit == "pet" then
             return pet
@@ -1404,6 +1406,83 @@ test("a crowded half-hour fishing race keeps every catch within its results and 
         end
         equal(size, record.head)
     end
+end)
+
+-- More kills than the results a race can hold, some of them in one blow.
+test("a crowded hunt keeps every kill, and a hunt of an earlier version still works", function()
+    local world = World.new()
+    local a = world:connect(world:player("Organizer", 1))
+    local cores = { a }
+    for index = 1, 11 do
+        cores[index + 1] = world:connect(world:player("Hunter" .. index, 6))
+    end
+    world:step(20)
+    local rules = { { id = 77, points = 2 }, { id = 78, points = 5 } }
+    local key = create(a, { kind = 3, duration = 30, start = a.platform:serverTime() + 200, rules = rules })
+    world:step(20)
+    local record = a.competitions:get(key)
+    equal(record.event.totals, true)
+    for _, core in ipairs(cores) do
+        core.competitions.zone = function()
+            return 41
+        end
+        equal(core.competitions:join(core.competitions:get(key), 0), "competitionJoined")
+        world:step(2)
+    end
+    world:step(20)
+    setTime(world, a, record.event.start + 1)
+    local expected, serial = {}, 0
+    for round = 1, 30 do
+        for index, core in ipairs(cores) do
+            for _ = 1, 5 do
+                serial = serial + 1
+                local npc = (round + index) % 4 == 0 and 78 or 77
+                local creature = ("Creature-0-1-2-3-%d-%08X"):format(npc, serial)
+                core.competitions:hunt(core.character, creature)
+                core.competitions:hunt(core.character, creature)
+                expected[core.character] = (expected[core.character] or 0) + (npc == 78 and 5 or 2)
+            end
+        end
+        world:step(50)
+    end
+    assert(serial > Model.maximumLedger)
+    setTime(world, a, Model.finish(record.event))
+    world:step(28)
+    local board = Model.board(record)
+    equal(#board, 12)
+    for _, row in ipairs(board) do
+        equal(row.total, expected[row.key])
+    end
+    assert(record.head <= 512, "ledger " .. record.head)
+    equal(a.competitions:finalize(record, nil, ""), "competitionFinalized")
+    world:step(300)
+    for _, core in ipairs(cores) do
+        equal(core.competitions:get(key).head, record.head)
+    end
+
+    -- Without the mark each kill is a result of its own, as before 3.12.
+    local old = draft(a, { kind = 3 })
+    old.owner, old.id, old.created = a.character, ("b"):rep(16), a.platform:serverTime()
+    for _, core in ipairs(cores) do
+        local copy = { packet = "E" }
+        for field, value in pairs(old) do
+            copy[field] = value
+        end
+        local at = core.platform:serverTime()
+        assert(core.competitions:acceptSnapshot(copy, a.character, at, "GUILD"))
+    end
+    key = Model.key(old)
+    local hunter = cores[2]
+    equal(hunter.competitions:join(hunter.competitions:get(key), 0), "competitionJoined")
+    world:step(8)
+    setTime(world, a, old.start + 1)
+    hunter.competitions:hunt(hunter.character, "Creature-0-1-2-3-77-0000FF01")
+    hunter.competitions:hunt(hunter.character, "Creature-0-1-2-3-77-0000FF02")
+    world:step(14)
+    record = a.competitions:get(key)
+    equal(record.event.totals, nil)
+    equal(record.head, 2)
+    equal(record.ledger[2].amount, 1)
 end)
 
 test("catches wait in a run, count at once for their owner and survive a team departure", function()

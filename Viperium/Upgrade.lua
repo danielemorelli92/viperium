@@ -12,8 +12,9 @@ local Druid, Paladin, Specs = addon.DruidUpgrade, addon.PaladinUpgrade, addon.Cl
 -- specialization from its talents (ClassSpecs) and gives the Restoration
 -- Druid its own healing weights. Version 10 values the "Use:", "Equip:"
 -- and "Chance on hit:" lines as average stats (ItemEffects) and ignores
--- enchants on both sides of a comparison.
-local Upgrade = { version = 10 }
+-- enchants on both sides of a comparison. Version 11 also values what spells,
+-- blows and blocks set off.
+local Upgrade = { version = 11 }
 addon.Upgrade = Upgrade
 
 local slots = {
@@ -842,16 +843,23 @@ local statOrder = {
     "spellCrit",
     "rangedHit",
     "rangedCrit",
+    "meleePower",
+    "reflected",
+    "fightMana",
 }
 
--- Bonuses of one attack kind (ItemEffects), in rating points of the stat
--- that weighs them: they count only for a model that attacks that way.
+-- Bonuses of one attack kind (ItemEffects), in points of the stat that weighs
+-- them: they count only for a model that attacks that way, for a tank, or for
+-- who attacks at all.
 local kindStats = {
     attackSpeed = { stat = "haste", melee = true, ranged = true },
     spellHit = { stat = "hit", spell = true },
     spellCrit = { stat = "crit", spell = true },
     rangedHit = { stat = "hit", ranged = true },
     rangedCrit = { stat = "crit", ranged = true },
+    meleePower = { stat = "attackPower", melee = true },
+    reflected = { stat = "attackPower", tank = true },
+    fightMana = { stat = "mana", attacker = true },
 }
 Upgrade.kindStats = kindStats
 
@@ -895,6 +903,13 @@ for _, stat in ipairs(ratingStats) do
     ratingUnits[stat] = true
 end
 
+local function countsFor(only, context)
+    local hit = context.caps and context.caps.hit
+    return only[hit and hit.kind]
+        or only.tank and context.role == "TANK"
+        or only.attacker and context.role ~= "HEALER"
+end
+
 local function score(item, slot, context, changes, factor)
     local sum = 0
     if not item then
@@ -904,8 +919,7 @@ local function score(item, slot, context, changes, factor)
     for _, stat in ipairs(statOrder) do
         local value, only, weighed = item.stats[stat], kindStats[stat], stat
         if value and only then
-            local hit = context.caps and context.caps.hit
-            weighed = only[hit and hit.kind] and only.stat
+            weighed = countsFor(only, context) and only.stat
         end
         local weight = weighed and context.weights[weighed] or 0
         if stat == "weaponDps" and slot == "RangedSlot" then

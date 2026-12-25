@@ -493,7 +493,7 @@ end
 local function equipment(saved, current)
     local title = L.profileOpenEquipment
     if not saved or type(saved.equipment) ~= "table" then
-        return title, L.profileUnknown, {}, 1
+        return title, L.profileWaiting, {}, 1
     end
     local entries = {}
     for index, slot in ipairs(addon.Profile.slots) do
@@ -546,7 +546,7 @@ function ProfileView:talentEntries(saved)
             }
         end
     end
-    local note = valid and L.profileTalentGroup:format(talents.group) or L.profileUnknown
+    local note = valid and L.profileTalentGroup:format(talents.group) or L.profileWaiting
     if valid and #talents.values == 0 then
         note = L.profileTalentsEmpty
     elseif not valid and #entries > 0 then
@@ -574,7 +574,7 @@ end
 function ProfileView:recipes(saved, current)
     local recipes = saved and saved.recipes
     if type(recipes) ~= "table" then
-        return L.profileRecipes, current and L.profileRecipesPending or L.profileUnknown, {}, 1
+        return L.profileRecipes, current and L.profileRecipesPending or L.profileWaiting, {}, 1
     end
     if self.recipeSource ~= recipes then
         local rows = {}

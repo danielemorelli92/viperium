@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 3.12.0
 
+- Hunting races add up the kills and send totals, like fishing and gathering: a crowded or long race no longer loses kills. Members on 3.11.0 or earlier do not see a hunting race created with this version until they update.
+- Equipaggiamento values many more item effects: damage and mana that spells or attacks set off, damage added to every blow, damage to who strikes you (tanks only), damage from "Use:". 306 of the 387 dungeon items with a special effect are settled, instead of 222.
+- Calendar, reputations, dungeon access, dungeon guides and profile say what to do instead of "da controllare", "non letto" or "non ancora nota".
 - App for PC 0.2.9: "Aggiorna l'app da sola", off at the start, installs a new version of the app without a click while its window is closed. The copy from the Microsoft Store does not need it.
 
 ## 3.11.0

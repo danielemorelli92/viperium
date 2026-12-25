@@ -776,12 +776,13 @@ local function valueEffects(platform, item, spell)
     for _, effect in ipairs(item.effects) do
         if effect.kind == "trigger" then
             facts.trigger = effect.trigger
-            local state, values = "unknown", {}
+            local state, values, average = "unknown", {}, nil
             if effect.trigger then
-                state, values = Effects.read(effect.text, facts)
+                state, values, average = Effects.read(effect.text, facts)
             end
             effect.state = state
-            effect.values = addValues(item, values, effect.trigger == "onEquip" and native or nil)
+            effect.values =
+                addValues(item, values, effect.trigger == "onEquip" and not average and native or nil)
             if state == "unknown" then
                 item.partial = true
             end

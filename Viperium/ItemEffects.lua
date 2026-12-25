@@ -7,6 +7,9 @@ local _, addon = ...
 -- * a "Use:" bonus counts as amount x duration / cooldown;
 -- * a weapon's "Chance on hit:" counts at one proc per minute, the most
 --   common published rate, because the game never shows it;
+-- * damage or mana that spells or attacks may trigger counts at the same rate;
+--   its damage becomes spell damage or attack power, by what triggers it;
+-- * damage to who strikes the wearer counts for tanks only (`reflected`);
 -- * a bonus that needs a place, a time of day or a creature type counts only
 --   for the part that always works.
 --
@@ -17,6 +20,12 @@ local Effects = {}
 addon.ItemEffects = Effects
 
 Effects.procsPerMinute = 1
+-- Seconds of a cast whose damage grows by one for each point of spell damage,
+-- and attack power worth one damage per second.
+Effects.castTime, Effects.attackPowerPerDps = 3.5, 14
+-- Assumptions of ours: the swing of a weapon whose speed the line does not
+-- tell, and what a tank meets, one blow every two seconds, one in five blocked.
+Effects.swing, Effects.blowEvery, Effects.blockEvery = 2.5, 2, 10
 
 -- Rating points of 1%, so a percent bonus is weighed as the ratings are.
 local function rating(stat, percent)
@@ -234,6 +243,19 @@ local situational = {
     "^all damage done is then transferred ",
     "^will affect up to ",
     "^can be used ",
+    "^can only be used ",
+    "^must ",
+    "^only works in ",
+    "^usable at ",
+    "^each jump reduces ",
+    "^this spell damage increase is doubled ",
+    "^inflicts %d+ times as much damage ",
+    "^the damage increase is ",
+    "^damage range and school change ",
+    "^damage is doubled in ",
+    "^this effect cannot occur more than once every ",
+    "^%a+ are stunned for ",
+    "^orcs and ogres are stunned for ",
 }
 
 -- Effects no role of the score weighs, as resistances: control, movement,
@@ -265,6 +287,7 @@ local utility = {
     "^reduces the hit chance of .- effects against you",
     "^reduces the duration of ",
     "^stuns? ",
+    "^stacks up to ",
     "^knocks? target silly",
     "^silences? ",
     "^disarms? ",
@@ -274,6 +297,45 @@ local utility = {
     "^escape all immobilizing",
     "^allows you to look",
     "^increase the duration of fear",
+    "^reduces the range enemies detect you",
+    "^you enter stealth",
+    "^charm a targeted ",
+    "^skin a humanoid",
+    "^dig up a grave",
+    "^sift through ",
+    "^chop nearby ",
+    "^releases the spirit from ",
+    "^weakens the servants of ",
+    "^combines .- to ",
+    "^allows wielder to see ",
+    "^ignore all damage taken from .- lava",
+    "^increases? experience gained",
+    "^charge an enemy, knocking it silly",
+    "^any damage caused will revive ",
+    "^also knocks you down",
+    "^harness the power of lightning to strike the target, stunning",
+    "^stuns target and yourself",
+    "^deceive enemies ",
+    "^energize the lodestone ",
+    "^raise the severed head ",
+    "^negates the next knockback ",
+    "^reduces the cast time of spells and effects that revive",
+    "increasing the casting time of all spells",
+    "^dying ",
+    " damage of your next fall",
+    "^increases melee attack range ",
+    "chance to remove 1 ",
+    -- Drinks, for who sits out of combat.
+    "^restores [%d%.,]+ mana over %d+ sec$",
+    -- One school of magic, as the resistances.
+    "^spell damage received is reduced ",
+    "^%a+ damage taken increased by ",
+    "^absorbs [%d%.,]+ %a+ damage for ",
+    -- A creature type.
+    "^spells and attacks against ",
+    "^restores [%d%.,]+ %a+ when you kill a ",
+    -- One blow in a whole fight.
+    "^after entering combat, reduce the next instance ",
 }
 
 -- A useful bonus beside a utility: the line is not worth nothing.
@@ -311,10 +373,22 @@ local function damage(text)
         end
         return ""
     end)
+    -- "10 health and mana every 1 sec for 10 sec", taken from the target.
+    rest = rest:gsub(
+        number .. " health ?[%a ]- every " .. number .. " sec[^%d]- for " .. number .. " sec",
+        function(each, step, lasts)
+            local hit, every, duration = amount(each), amount(step), amount(lasts)
+            if hit and every and duration then
+                total = (total or 0) + hit * duration / every
+            end
+            return ""
+        end
+    )
+    rest = rest:gsub(" or %a+ damage", " damage")
     for value in rest:gmatch(number .. " ?%a* damage") do
         total = (total or 0) + (amount(value) or 0)
     end
-    for value in rest:gmatch("steals? " .. number .. " life") do
+    for value in rest:gmatch("steal[sing]* " .. number .. " life") do
         total = (total or 0) + (amount(value) or 0)
     end
     -- "42 fire and 14 frost damage": the first amount has no "damage" of its own.
@@ -323,6 +397,128 @@ local function damage(text)
         total = (total or 0) + (amount(first) or 0)
     end
     return total and total > 0 and total or nil
+end
+
+-- What may set off an effect of an "Equip:" line, and what it is worth to:
+-- the spells or the blows of the wearer, or the blows the wearer takes.
+local triggers = {
+    { "^chance on harmful spell ?cast to (.+)$", "spell" },
+    { "^chance on landing a damaging spell to (.+)$", "spell" },
+    { "^harmful spell casts have a chance to (.+)$", "spell" },
+    { "^chance on hit to (.+)$", "hit" },
+    { "^attacks have a chance to (.+)$", "hit" },
+    { "^melee and ranged attacks have a chance to (.+)$", "hit" },
+    { "^when struck in combat has a " .. number .. "%% chance of (.+)$", "struck", true },
+    { "^when struck in melee combat, has a " .. number .. "%% chance of (.+)$", "struck", true },
+    { "^when damaged, has a chance to (.+)$", "struck" },
+}
+
+local function manaIn(text)
+    local value = text:match("restore " .. number .. " mana")
+        or text:match("drain " .. number .. " mana")
+        or text:match("^reduce the mana cost of your next spell cast within %d+ sec by " .. number .. "$")
+    return value and amount(value)
+end
+
+-- The average of what a trigger sets off once every `every` seconds.
+local function triggered(text, kind, every, facts, values)
+    -- One of two effects, or a shield that answers the next blows.
+    if text:find(" or wane", 1, true) or text:find("to attackers when hit", 1, true) then
+        return false
+    end
+    local extra = text:match("^grant (%d) extra attacks on your next swing$")
+    if extra then
+        if kind == "hit" and facts.weapon and facts.speed and facts.dps then
+            add(values, "weaponDps", tonumber(extra) * facts.speed * facts.dps / every)
+            return true
+        end
+        return false
+    end
+    local body, lasts = text:match("^(.-) for " .. number .. " sec$")
+    local parts, duration = {}, lasts and amount(lasts)
+    if duration and buff(body:gsub("^grant you ", ""), parts) then
+        for stat, value in pairs(parts) do
+            add(values, stat, value * math.min(1, duration / every))
+        end
+        return true
+    end
+    local mana, hit = kind ~= "struck" and manaIn(text), damage(text)
+    if hit and kind == "spell" then
+        add(values, "spellDamage", hit * Effects.castTime / every)
+    elseif hit and kind == "struck" then
+        add(values, "reflected", hit * Effects.attackPowerPerDps / every)
+    elseif hit and facts.weapon then
+        add(values, "weaponDps", hit / every)
+    elseif hit then
+        add(values, "attackPower", hit * Effects.attackPowerPerDps / every)
+    end
+    if mana then
+        add(values, "fightMana", mana * 5 / every)
+    end
+    return (hit or mana) ~= nil and (hit or mana) ~= false
+end
+
+-- Damage added to every spell, blow or block, without a chance.
+local function constant(text, facts, values)
+    local cast = text:match("^harmful spell casts sear the target for " .. number .. " %a+ damage$")
+    local both = text:match("^spells and attacks deal " .. number .. " %a+ damage$")
+    local melee = text:match("^adds " .. number .. " %a+ damage to your melee attacks$")
+        or text:match("^melee weapon attacks deal " .. number .. " %a+ damage to both you and your target$")
+    local block = text:match("^deals " .. number .. " ?%a* damage every time you block$")
+        or text:match("^deals " .. number .. " ?%a* damage whenever you block$")
+    local struck = text:match("^when struck in combat,? y?o?u? ?inflicts? (.+) to the attacker$")
+    local first, step, stacks = text:match(
+        "^melee attacks with this weapon torture the target, dealing "
+            .. number
+            .. " %a+ damage and increasing your damage dealt to that target with this effect by "
+            .. number
+            .. ", stacking up to (%d+) times$"
+    )
+    local swing = facts.weapon and facts.speed or Effects.swing
+    local value = amount(cast or both or melee or block or first or "") or struck and damage(struck)
+    if not value then
+        return false
+    end
+    if cast or both then
+        add(values, "spellDamage", value)
+    end
+    if both then
+        add(values, "attackPower", value * Effects.attackPowerPerDps / swing)
+    elseif first then
+        -- Half of the stacks, the average while they grow.
+        local grown = value + (amount(step) or 0) * tonumber(stacks) / 2
+        add(values, "weaponDps", grown / swing)
+    elseif melee then
+        add(values, "meleePower", value * Effects.attackPowerPerDps / swing)
+    elseif block then
+        add(values, "reflected", value * Effects.attackPowerPerDps / Effects.blockEvery)
+    elseif struck then
+        add(values, "reflected", value * Effects.attackPowerPerDps / Effects.blowEvery)
+    end
+    return true
+end
+
+local function reaction(text, facts, values)
+    text = text:gsub("^your ", "")
+    for _, rule in ipairs(triggers) do
+        local first, second = text:match(rule[1])
+        if first then
+            local chance = rule[3] and amount(first)
+            local every = chance and Effects.blowEvery * 100 / chance or 60 / Effects.procsPerMinute
+            return triggered(rule[3] and second or first, rule[2], every, facts, values)
+        end
+    end
+    return constant(text, facts, values)
+end
+
+-- Damage of a "Use:" line on the wearer's own target, and nothing else.
+local function strike(text)
+    for _, word in ipairs({ "summon", "strikes you", "protect", "charge", "reduc", "into mana" }) do
+        if text:find(word, 1, true) then
+            return nil
+        end
+    end
+    return damage(text)
 end
 
 local function cooldownIn(text)
@@ -340,6 +536,9 @@ end
 local function sentence(text, facts, values)
     if matches(situational, text) then
         return true
+    end
+    if facts.trigger == "onProc" then
+        text = text:gsub("^knocks target silly for %d+ sec and ", "")
     end
     local body, lasts, unit = text:match("^(.-) for " .. number .. " (%a+)$")
     local duration = lasts and units[unit] and amount(lasts) and amount(lasts) * units[unit]
@@ -370,7 +569,44 @@ local function sentence(text, facts, values)
                 end
                 return true
             end
+            local cheaper, span = text:match(
+                "^reduces the mana cost of all spells by " .. number .. " for " .. number .. " sec$"
+            )
+            if cheaper and amount(cheaper) and amount(span) then
+                add(values, "mana", amount(cheaper) * amount(span) / Effects.castTime * 5 / every)
+                return true
+            end
+            local burst = facts.trigger == "onUse" and strike(text)
+            if burst then
+                -- Each model weighs one of the two.
+                add(values, "spellDamage", burst * Effects.castTime / every)
+                add(values, "attackPower", burst * Effects.attackPowerPerDps / every)
+                return true
+            end
             if facts.trigger == "onProc" and facts.weapon then
+                local certain = text:match(
+                    "^all attacks are guaranteed to land and will be critical strikes for the next "
+                        .. number
+                        .. " sec$"
+                )
+                if certain and amount(certain) then
+                    add(values, "crit", rating("crit", 100 * amount(certain) / every))
+                    return true
+                end
+                local plus, gap, lastsFor = text:match(
+                    "^attack all nearby enemies, dealing weapon damage plus "
+                        .. number
+                        .. " every "
+                        .. number
+                        .. " sec for "
+                        .. number
+                        .. " sec"
+                )
+                if plus and facts.speed and facts.dps and amount(gap) and amount(lastsFor) then
+                    local blow = facts.speed * facts.dps + (amount(plus) or 0)
+                    add(values, "weaponDps", blow * amount(lastsFor) / amount(gap) / every)
+                    return true
+                end
                 local hit = damage(text)
                 if hit then
                     add(values, "weaponDps", hit / every)
@@ -399,6 +635,22 @@ local function sentence(text, facts, values)
         add(values, "attackSpeed", rating("haste", amount(extra)))
         return true
     end
+    if reaction(text, facts, values) then
+        facts.average = true
+        return true
+    end
+    local low, limit = text:match(
+        "^improves your chance to get a critical strike or heal by "
+            .. number
+            .. "%% against targets below "
+            .. number
+            .. "%% health$"
+    )
+    if low and amount(low) and amount(limit) then
+        add(values, "crit", rating("crit", amount(low) * amount(limit) / 100))
+        facts.average = true
+        return true
+    end
     local parts = {}
     if not duration and buff(text, parts) then
         for stat, value in pairs(parts) do
@@ -415,7 +667,8 @@ local prefixes = { "^use: *", "^equip: *", "^chance on hit: *" }
 --- cooldown (seconds, when the client knows it), and for
 --- a weapon weapon = true, speed and dps. Returns "counted" with the values,
 --- "neutral" when the line changes nothing the score weighs, or "unknown"
---- with the values of the part it could read.
+--- with the values of the part it could read. The third result is true when an
+--- "Equip:" line holds averages, which no stat of the item can already hold.
 function Effects.read(line, facts)
     if type(line) ~= "string" or line == "" then
         return "unknown", {}
@@ -427,6 +680,8 @@ function Effects.read(line, facts)
     end
     local cooldown
     cooldown, text = cooldownIn(text)
+    -- "... every 1 sec. Lasts for 10 sec." is one sentence for `damage`.
+    text = text:gsub("%. lasts for (%d+ sec)", " lasts for %1")
     facts = {
         trigger = facts.trigger,
         cooldown = cooldown or facts.cooldown,
@@ -450,7 +705,7 @@ function Effects.read(line, facts)
         end
     end
     if not any or not understood then
-        return "unknown", values
+        return "unknown", values, facts.average
     end
-    return next(values) and "counted" or "neutral", values
+    return next(values) and "counted" or "neutral", values, facts.average
 end

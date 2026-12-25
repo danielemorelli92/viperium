@@ -712,7 +712,7 @@ do
     assert(activeControl(runtime.L.profileInvite).enabled == false)
     assert(not shown(directory))
     profileTab(runtime.L.profileOpenEquipment)
-    profileText(runtime.L.profileUnknown)
+    profileText(runtime.L.profileWaiting)
     assert(not activeControl(runtime.L.upgradeCompare))
     click(back)
     equal(cell.text, "Tester01 Fixture")

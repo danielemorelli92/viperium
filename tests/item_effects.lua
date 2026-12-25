@@ -102,12 +102,18 @@ test("item effects: what the score does not weigh is neutral, what it cannot rea
     local equip = { trigger = "onEquip" }
     check("Equip: Increases your effective stealth level by 1.", equip, "neutral")
     check("Equip: +78 Attack Power against Undead.", equip, "neutral")
+    check("Equip: Dying inflicts 420 Holy damage to all enemies within 15 yds.", equip, "neutral")
     check(
-        "Equip: When struck in combat has a 1% chance of inflicting 100 Shadow damage to the attacker.",
+        "Equip: Healing spells have a chance to call forth an Onyxia Whelpling to protect you.",
         equip,
         "unknown"
     )
-    check("Equip: Chance on harmful spell cast to blast a target for 77 Fire damage.", equip, "unknown")
+    check("Equip: Reduces the Mana cost of Riptide by 5%.", equip, "unknown")
+    check(
+        "Use: Channels 79 health into mana every 1 sec for 10 sec. (2 Min Cooldown)",
+        { trigger = "onUse" },
+        "unknown"
+    )
     check("Effetto osservato", equip, "unknown")
     check("", equip, "unknown")
     equal(Effects.read(nil, equip), "unknown")
@@ -121,6 +127,77 @@ test("item effects: what the score does not weigh is neutral, what it cannot rea
     }) do
         equal(Effects.read(line, equip), "unknown")
     end
+end)
+
+test("item effects: what spells, blows and blocks set off counts once a minute", function()
+    local equip = { trigger = "onEquip" }
+    local staff = { trigger = "onEquip", weapon = true, speed = 2.5, dps = 40 }
+    local use = { trigger = "onUse", cooldown = 120 }
+    local proc = { trigger = "onProc", weapon = true, speed = 2.5, dps = 40 }
+    for _, row in ipairs({
+        {
+            "Equip: Chance on harmful spell cast to blast a target for 120 Fire damage.",
+            staff,
+            { spellDamage = 7 },
+        },
+        {
+            "Equip: Chance on landing a damaging spell to deal 120 Shadow damage and restore 60 mana to you.",
+            staff,
+            { spellDamage = 7, fightMana = 5 },
+        },
+        { "Equip: Harmful spell casts sear the target for 7 Fire damage.", staff, { spellDamage = 7 } },
+        { "Equip: Chance on hit to blast the target for 60 Fire damage.", staff, { weaponDps = 1 } },
+        {
+            "Equip: Melee and Ranged attacks have a chance to deal 60 Fire damage. Deals 3 times as much damage to Orcs.",
+            equip,
+            { attackPower = 14 },
+        },
+        {
+            "Equip: Attacks have a chance to grant 2 extra attacks on your next swing.",
+            staff,
+            { weaponDps = 3.33 },
+        },
+        { "Equip: Adds 2 Arcane damage to your melee attacks.", equip, { meleePower = 11.2 } },
+        {
+            "Equip: When struck in combat, inflicts 3 Physical damage to the attacker.",
+            equip,
+            { reflected = 21 },
+        },
+        {
+            "Equip: When struck in combat has a 5% chance of inflicting 100 Nature damage to the attacker.",
+            equip,
+            { reflected = 35 },
+        },
+        { "Equip: Deals 10 Holy damage every time you block.", equip, { reflected = 14 } },
+        { "Equip: When damaged, has a chance to grant you 1000 armor for 12 sec.", equip, { armor = 200 } },
+        { "Use: Reduces the Mana cost of all spells by 84 for 10 sec.", use, { mana = 10 } },
+        {
+            "Use: Inflict 100 Fire damage to your current target and an additional 140 damage over 10 sec.",
+            use,
+            { attackPower = 28, spellDamage = 7 },
+        },
+        {
+            "Chance on hit: Drains target for 21 Shadow damage every 1 sec and transfers it to the caster. Lasts for 10 sec.",
+            proc,
+            { weaponDps = 3.5 },
+        },
+        {
+            "Chance on hit: Knocks target silly for 2 sec and increases Strength by 60 for 20 sec.",
+            proc,
+            { strength = 20 },
+        },
+        {
+            "Chance on hit: All attacks are guaranteed to land and will be critical strikes for the next 3 sec.",
+            proc,
+            { crit = 70 },
+        },
+    }) do
+        check(row[1], row[2], "counted", row[3])
+    end
+    -- An average is told apart from a permanent bonus, which the client may
+    -- already count among the stats of the item.
+    equal(select(3, Effects.read("Equip: Adds 2 Arcane damage to your melee attacks.", equip)), true)
+    equal(select(3, Effects.read("Equip: +30 Attack Power.", equip)), nil)
 end)
 
 local function read(options)
@@ -215,6 +292,15 @@ test("an enchant never counts, and the item's own effects do", function()
     })
     equal(rated.stats.crit, 14)
     equal(rated.partial, false)
+    -- The average of a proc adds to a stat that the item already has.
+    local both = read({
+        stats = { ITEM_MOD_ATTACK_POWER_SHORT = 20 },
+        lines = {
+            { type = 45, leftText = "Equip: Melee and Ranged attacks have a chance to deal 60 Fire damage." },
+        },
+    })
+    equal(both.stats.attackPower, 34)
+    equal(both.partial, false)
 end)
 
 test("bonuses of one attack kind count only for a model that attacks that way", function()
@@ -243,6 +329,13 @@ test("bonuses of one attack kind count only for a model that attacks that way", 
     equal(gain(8, "generic:caster", plain), 0)
     assert(gain(3, "generic:physical", scoped) > 0)
     equal(gain(1, "generic:physical", scoped), 0)
+    local melee, struck, mana = { meleePower = 14 }, { reflected = 14 }, { fightMana = 5 }
+    assert(gain(1, "generic:physical", melee) > 0)
+    equal(gain(3, "generic:physical", melee), 0)
+    assert(gain(1, "generic:TANK", struck) > 0)
+    equal(gain(1, "generic:physical", struck), 0)
+    assert(gain(8, "generic:caster", mana) > 0)
+    equal(gain(5, "generic:HEALER", mana), 0)
 end)
 
 test("equipment never shows incomplete data or partial estimates", function()

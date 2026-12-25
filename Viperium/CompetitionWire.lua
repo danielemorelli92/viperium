@@ -52,7 +52,10 @@ function Codec.event(row)
     local prizes = Scaglie.encode(row.prizes)
     body = prizes and body .. "|" .. prizes or body
     local series = encodeSeries(row)
-    return Record.frames(series and body .. "|" .. series or body, Codec.maxParts)
+    body = series and body .. "|" .. series or body
+    -- Versions up to 3.11 refuse an event with this field: they could not
+    -- count its results.
+    return Record.frames(row.totals and body .. "|T" or body, Codec.maxParts)
 end
 
 -- An organizer revision ("V") carries only the editable fields and a revision
@@ -248,34 +251,37 @@ local function unpackArchive(f, now)
 end
 
 -- Optional trailing fields of an event after the rules: "D" (creature drops)
--- the Scaglie prizes and the number of battlegrounds with their scoring.
--- Returns true and the values found, or false.
+-- the Scaglie prizes, the number of battlegrounds with their scoring and "T"
+-- (a hunt that sends totals). Returns true and the values found, or false.
 local function eventTail(f, index)
-    local drops, prizes, matches, scoring
+    local drops, prizes, matches, scoring, totals
     if f[index] == "D" then
         drops, index = true, index + 1
     end
-    if f[index] and f[index]:sub(1, 1) ~= "B" then
+    if f[index] and f[index] ~= "T" and f[index]:sub(1, 1) ~= "B" then
         prizes, index = Scaglie.decode(f[index]), index + 1
         if not prizes then
             return false
         end
     end
-    if f[index] then
+    if f[index] and f[index] ~= "T" then
         matches, scoring = decodeSeries(f[index])
         index = index + 1
         if not matches then
             return false
         end
     end
+    if f[index] == "T" then
+        totals, index = true, index + 1
+    end
     if f[index] then
         return false
     end
-    return true, drops, prizes, matches, scoring
+    return true, drops, prizes, matches, scoring, totals
 end
 
 local function unpackEvent(f, now)
-    local ok, drops, prizes, matches, scoring = eventTail(f, 17)
+    local ok, drops, prizes, matches, scoring, totals = eventTail(f, 17)
     if #f < 16 or not ok or (f[12] ~= "0" and f[12] ~= "1") then
         return nil
     end
@@ -304,6 +310,7 @@ local function unpackEvent(f, now)
         prizes = prizes,
         matches = matches,
         scoring = scoring,
+        totals = totals,
         rules = rules,
     }
     return Model.valid(row, now) and row or nil
@@ -313,11 +320,12 @@ local function unpackRevision(f, now)
     local int = addon.isInteger
     local revision, edited, start, duration, zone = n(f[4]), n(f[5]), n(f[6]), n(f[7]), n(f[8])
     local teams, minimum, maximum = n(f[15]), n(f[16]), n(f[17])
-    local ok, drops, prizes, matches, scoring = eventTail(f, 18)
+    local ok, drops, prizes, matches, scoring, totals = eventTail(f, 18)
     if
         #f < 17
         or not ok
         or drops
+        or totals
         or not int(teams, 0, 4)
         or teams == 1
         or not int(minimum, 0, 255)

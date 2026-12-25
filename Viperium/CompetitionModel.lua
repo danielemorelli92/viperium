@@ -75,6 +75,8 @@ function Model.valid(row, now)
         or (row.maximum > 0 and row.maximum < row.minimum)
         or type(row.hidden) ~= "boolean"
         or (row.creatureDrops ~= nil and (type(row.creatureDrops) ~= "boolean" or row.kind ~= 2))
+        -- A hunt whose kills are sent as totals (Competitions.addCatch).
+        or (row.totals ~= nil and (row.totals ~= true or row.kind ~= 3))
         or not text(row.title, 1, 60)
         or not text(row.description, 0, 200)
         or not text(row.prize, 0, 80)
