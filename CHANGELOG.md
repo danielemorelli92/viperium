@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.14.0
 
 - Equipaggiamento looks everywhere: outdoor quests, recipes, merchants, reputations, enemies and drops of the world and player versus player rewards, about 4,500 items more, for every class. Until now it knew almost only dungeon loot, so many slots stayed empty.
 - The value of each attribute now follows the WoW Forever simulations of each build. Agility is worth more for the Cat, and Mage, Warlock, Paladin and healers have values of their own.

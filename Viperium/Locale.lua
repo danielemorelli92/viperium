@@ -1928,6 +1928,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.14.0",
+            lines = {
+                "Per me: cerca migliorie ovunque, anche tra missioni, mercanti, ricette, nemici e PvP.",
+                "Per me: valori più precisi per ogni build e ordine corretto per guadagno.",
+                "Nuova sezione Curiosità & Mondo, con gli eventi del gioco e la Collezione.",
+            },
+        },
+        {
             version = "3.13.0",
             lines = {
                 "Nuova pagina Collezione, in Progressione: missioni con ricompense particolari, come il sacco a pelo.",
