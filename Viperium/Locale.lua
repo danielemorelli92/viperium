@@ -1242,7 +1242,6 @@ addon.L = {
     upgradeDetailRequirements = "Prerequisiti",
     upgradeDetailMaterials = "Materiali",
     upgradeDetailUnknown = "Altra fonte",
-    upgradeDetailNoRoutes = "Chiedi in gilda se qualcuno sa dove trovarlo.",
     upgradePilotSources = "Fonte: %s",
     upgradeChooseSource = "Scegli fonte",
     upgradeContactSource = "Contatta %s",

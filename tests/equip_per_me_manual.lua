@@ -580,7 +580,7 @@ return function(runtime, ui, fire)
         local detail = assert(view.itemDetail)
         assert(view.screen == "personal" and detail.pane:IsShown() and detail.result == first)
         -- The estimate still says where the copy is: in the bags.
-        assert(detail.link == first.item.link and not detail.noRoutes:IsShown())
+        assert(detail.link == first.item.link and detail.howTitle:IsShown())
         assert(detail.gainCaption:GetText() == L.upgradeDetailForChosen and detail.compare:IsEnabled())
         detail.compare.scripts.OnClick(detail.compare)
         assert(not detail.pane:IsShown())

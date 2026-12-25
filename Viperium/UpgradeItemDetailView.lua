@@ -223,8 +223,6 @@ function Detail.new(platform, parent)
     self.statsTitle:SetText(L.upgradeDetailChanges:upper())
     self.howTitle = Theme.font(text(self.content, "GameFontNormalLarge", colors.muted), "label")
     self.howTitle:SetText(L.upgradeDetailHow:upper())
-    self.noRoutes = Theme.font(text(self.content, "GameFontHighlight", colors.muted), "body")
-    self.noRoutes:SetText(L.upgradeDetailNoRoutes)
     scroll:HookScript("OnSizeChanged", function(_, width)
         self:arrange(width)
     end)
@@ -367,10 +365,8 @@ function Detail:arrange(width)
         end
         top = top + 10
     end
-    for _, region in ipairs({ self.howTitle, self.noRoutes }) do
-        if region:IsShown() then
-            top = top + place(region, self.content, 0, top) + 8
-        end
+    if self.howTitle:IsShown() then
+        top = top + place(self.howTitle, self.content, 0, top) + 8
     end
     for _, row in ipairs(self.rows) do
         if row.frame:IsShown() then
@@ -763,7 +759,8 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
             row.frame:Show()
         end
     end
-    self.noRoutes:SetShown(count == 0)
+    -- Without a route the section is left out: the row already names its source.
+    self.howTitle:SetShown(count > 0)
     self.pane:Show()
     self:refresh()
     self:arrange(self.scroll:GetWidth())
