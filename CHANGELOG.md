@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.8.0
 
 - Tesoro › Registro, for the administrator only: choose a character and read every credit, correction and withdrawal of points and Scaglie, with the date, the race, the place and the balance after it. Below the chosen line: who organized the race, who closed it, what the game counted and what somebody wrote by hand, with the reason. The lines stay after a race or tournament is deleted, and names stay after a character leaves the guild.
 - Security: results, deletions and records waiting for their event are accepted only from who may send them, with a limit for each member. Names and notes from other members can no longer carry images, colors or links.

@@ -1903,6 +1903,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.8.0",
+            lines = {
+                "L’addon corregge da solo prezzi, pesca e materiali con quello che la gilda vede giocando.",
+                "Gare e tornei li creano e li gestiscono solo Signore e Vicario.",
+                "Più dati: 49 missioni di zona, percentuali di pesca per ogni zona e prezzi delle ricompense di reputazione.",
+            },
+        },
+        {
             version = "3.7.0",
             lines = {
                 "Equipaggiamento: riconosce la tua specializzazione dai talenti, per tutte le classi, e valuta gli oggetti per quella.",
