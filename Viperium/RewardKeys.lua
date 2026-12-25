@@ -101,13 +101,17 @@ function Keys.read(platform, target)
             or step.ready ~= nil
                 and (completed(step.ready) or platform:read(log.ReadyForTurnIn, step.ready) == true)
         local done = passed or every(step.items, carried)
-        local current = false
+        local current
         if not done then
             for _, id in ipairs(step.quests or { step.ready }) do
-                current = current or active(id)
+                current = current or active(id) and id or nil
             end
         end
-        result.steps[index] = { state = done and "done" or current and "current" or "todo", map = step.map }
+        result.steps[index] = {
+            state = done and "done" or current and "current" or "todo",
+            map = step.map,
+            quest = current,
+        }
     end
     -- One quest can span two steps: only the first of them is current.
     local current = false

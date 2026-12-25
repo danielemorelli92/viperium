@@ -176,7 +176,13 @@ local function mapReady(platform)
 end
 
 function View:openMap(source)
-    if source and source.map and mapReady(self.core.platform) then
+    if not source or not source.map or not mapReady(self.core.platform) then
+        return
+    end
+    local quest = source.quest or source.questID
+    if quest then
+        addon.Navigation.openQuestPlace(self.core.platform, quest, source, nil, source.npc)
+    else
         addon.WorldMap.open(self.core.platform, source.map, source.x, source.y)
     end
 end

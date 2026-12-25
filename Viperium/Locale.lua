@@ -1928,6 +1928,14 @@ addon.L = {
     releaseBlocked = "Viperium %s è obsoleto e ora è sospeso. Installa la versione %s o successiva per riattivarlo.",
     releaseChanges = {
         {
+            version = "3.15.0",
+            lines = {
+                "Avventure: guide complete per incursioni e dungeon lunghi, con mappe e volti dei boss.",
+                "Le missioni sulla mappa portano dove si prendono, si fanno o si consegnano, secondo a che punto sei.",
+                "Per me: build corretta per il Paladino e niente stoffa a chi porta armature più pesanti.",
+            },
+        },
+        {
             version = "3.14.0",
             lines = {
                 "Per me: cerca migliorie ovunque, anche tra missioni, mercanti, ricette, nemici e PvP.",
@@ -2954,7 +2962,19 @@ addon.L = {
     worldEventLevel = "livello %d",
     worldEventOpens = "Dal %s",
     worldEventPlace = "%s %.1f, %.1f",
-    worldEventStates = { done = "Fatta", active = "Nel diario", todo = "Da fare" },
+    -- What to do in a quest that has no place on the map: an item to get, then
+    -- anything else, then the quests that need their own words.
+    questHowItem = "%s: non si trova in un posto solo. Compralo all'asta, fattelo preparare da chi ha la professione o guadagnalo come dice il diario.",
+    questHowJournal = "Nel diario delle missioni è scritto dove si fa questa missione.",
+    questHow = {
+        [5504] = "Gli Argent Dawn Valor Token si ricevono consegnando le Scourgestone agli ufficiali dell'Argent Dawn.",
+        [5513] = "Gli Argent Dawn Valor Token si ricevono consegnando le Scourgestone agli ufficiali dell'Argent Dawn.",
+        [5517] = "Gli Argent Dawn Valor Token si ricevono consegnando le Scourgestone agli ufficiali dell'Argent Dawn.",
+        [5524] = "Gli Argent Dawn Valor Token si ricevono consegnando le Scourgestone agli ufficiali dell'Argent Dawn.",
+        [8367] = "I Mark of Honor si guadagnano nei campi di battaglia: Warsong Gulch, Arathi Basin e Alterac Valley.",
+        [93830] = "Riempi la borraccia allo stagno fuori dalla tana dei furbolg Deadwood, in Hyjal.",
+    },
+    worldEventStates = { done = "Fatta", active = "Nel diario", ready = "Da consegnare", todo = "Da fare" },
     homeWorldEventUntil = "Fino al %d/%d",
     homeWorldEventLeft = "%d missioni e regali per il tuo livello",
     homeWorldEventOne = "Ti manca una missione o un regalo",
@@ -3422,7 +3442,7 @@ addon.L = {
     specialFromLevel = "Dal livello %d",
     specialDone = "Ottenuta",
     specialStepDone = "Fatta",
-    specialFacts = { zone = "Zona", npc = "Da chi andare" },
+    specialFacts = { zone = "Zona", npc = "Da chi andare", turnIn = "Consegna a" },
     specialHow = "Come ottenerla",
     specialGroup = "Serve un gruppo",
     specialLevel = "Consigliata dal livello %d",
@@ -3521,7 +3541,7 @@ addon.L = {
             benefit = "Abbassa un po’ la furtività di ladri e druidi.",
             "Clicca Half-Buried Mech, sulla costa a sud di Tanaris.",
             "Bevi il Guided Buoyancy Accelerant e nuota verso il faro fino all’isola di Sebastian Jurgens.",
-            "Porta il pacco a Nami, a Everlook.",
+            "Porta il pacco a Numi, a Everlook.",
             "Sali al campo dei bracconieri di Burning Steppes (53,0 · 24,8) e clicca la Red Bag sul tavolo.",
         },
         rifle = {
@@ -4417,7 +4437,7 @@ addon.L = {
         },
         collection = {
             "Collezione con ricompense in ogni stato",
-            "Una borsa più grande, una missione già presa, ricompense per un livello più alto e altre ottenute. Scegli le righe e guarda a destra come si ottengono.",
+            "Una borsa più grande, una missione da consegnare e una in corso, ricompense per un livello più alto e altre ottenute. Scegli le righe e guarda a destra come si ottengono.",
         },
         missingData = {
             "Dati mancanti",

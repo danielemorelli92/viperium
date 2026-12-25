@@ -815,6 +815,16 @@ Automated tests (`tests/world_events.lua`, the rehearsal `worldEvents`, preview 
 5. On Sunday between 14:00 and 17:00 a second bar offers **Gara di pesca**. After 17:00 it is gone.
 6. After 2 January 06:00 the tab and the Home row are gone, until the Faire on 4 January 04:00, which says Elwynn Forest.
 
+## Quests already taken
+
+Automated tests (`tests/special_quests.lua`) cover not taken, in progress, ready and handed in. **NOT RUN** on Forever. In game:
+
+1. Take the first quest of Cozy Sleeping Bag at the ruins in The Barrens. In Collezione it says "Da consegnare" and **Portami qui** opens Westfall at 37.4, 50.7.
+2. Hand it in: without `/reload`, **Portami qui** leads to the next one.
+3. With a quest that asks to collect something, half done: the map opens where it is collected, never on the giver. With two things to collect in two places it opens on the first unfinished one.
+4. With a quest that asks for a crafted item (Coolant Heads Prevail, Frost Oil): the journal opens and the chat says how to get it.
+5. Repeat 3 in Reputazioni › Guida completa › Missioni and, during an event, in Eventi mondiali.
+
 ## Class guides (owner, 2026-12-25)
 
 Automated tests (`tests/class_guide.lua`, `tests/ui_smoke.lua`, preview pages `progressione-classe*`) cover talents, statistics, rotation timing, texts and layout. **NOT RUN** on Forever. In game, on a Druid:

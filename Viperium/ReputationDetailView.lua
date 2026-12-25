@@ -323,7 +323,13 @@ function Detail:questCards(add)
             meta = joined(parts),
             check = state == "done",
             muted = state == "done",
-            source = state ~= "done" and self:mapped(quest) or nil,
+            source = state ~= "done" and self:mapped(quest) and {
+                questID = quest.id,
+                npc = quest.npc,
+                map = quest.map,
+                x = quest.x,
+                y = quest.y,
+            } or nil,
             tight = true,
         })
     end

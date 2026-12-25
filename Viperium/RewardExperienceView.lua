@@ -374,17 +374,22 @@ function View:track(row)
         addon.Widgets.printLine(L.experienceTrackCombat)
         return {}
     end
+    -- An offer may have been taken since the list was read.
+    local place, stage = nav.questPlace(self.core.platform, row.id, row)
     local done = nav.track(self.core, {
-        quest = not row.source and row.id or nil,
-        map = row.map,
-        x = row.x,
-        y = row.y,
+        quest = (stage or not row.source) and row.id or nil,
+        map = place and place.map,
+        x = place and place.x,
+        y = place and place.y,
     })
     if done.watched or done.waypoint == "placed" then
         self.tracked[row.id] = true
     end
     local followed = done.watched or done.waypoint or done.map
     addon.Widgets.printLine((followed and L.experienceTrackDone or L.experienceTrackFailed):format(name))
+    if stage and not place then
+        nav.explainQuest(self.core.platform, row.id)
+    end
     self:refresh(true)
     return done
 end

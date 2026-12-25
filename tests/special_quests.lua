@@ -156,6 +156,164 @@ test("special quests respect level, race, faction and what the client says", fun
     equal(character({ level = 30, active = active, reward = 4540 }).torch, nil)
 end)
 
+test("a quest already taken leads to its end, never back to its giver", function()
+    local function client(fields)
+        local api = {
+            C_QuestLog = {
+                IsQuestFlaggedCompleted = function(id)
+                    return fields.done ~= nil and fields.done[id] == true
+                end,
+                IsOnQuest = function(id)
+                    return fields.on == id
+                end,
+                ReadyForTurnIn = function(id)
+                    return fields.ready == id
+                end,
+                GetQuestObjectives = function()
+                    return fields.objectives or { {} }
+                end,
+                GetQuestsOnMap = function(map)
+                    return map == fields.map and { { questID = fields.on, x = 0.25, y = 0.5 } } or {}
+                end,
+            },
+            GetQuestUiMapID = function()
+                return fields.map or 0
+            end,
+        }
+        return addon.Platform.new(api)
+    end
+    local entry
+    for _, candidate in ipairs(addon.SpecialQuestData) do
+        entry = candidate.key == "sleepingBag" and candidate or entry
+    end
+    local function lead(fields)
+        local row = { state = "now", special = entry }
+        Special.update(client(fields), row)
+        return row
+    end
+    -- Not taken: the ruins in The Barrens.
+    local row = lead({})
+    equal(row.map, 1413)
+    equal(row.active, false)
+    -- Taken and to hand in: the farm in Westfall, with or without the
+    -- client saying that a quest without objectives is ready.
+    for _, fields in ipairs({ { on = 79007, ready = 79007 }, { on = 79007, objectives = {} } }) do
+        row = lead(fields)
+        equal(row.map, 1436)
+        equal(row.x, 37.4)
+        equal(row.ready, true)
+    end
+    -- In progress without objectives known: the client's mark, or no place.
+    row = lead({ on = 79007 })
+    equal(row.map, nil)
+    equal(row.active, true)
+    row = lead({ on = 79007, map = 1442 })
+    equal(row.map, 1442)
+    equal(row.x, 25)
+    -- Handed in: the next one starts there.
+    row = lead({ done = { [79007] = true } })
+    equal(row.id, 79192)
+    equal(row.map, 1436)
+    -- Between these the character walks with what the first one gave.
+    local walks = { demonBag8 = true, disguise2 = true }
+    -- Every chain: a finished step leads to a known place, and what follows
+    -- in the same zone or elsewhere is never the giver of a moved quest.
+    for _, reward in ipairs(addon.SpecialQuestData) do
+        for index, step in ipairs(reward.steps) do
+            local place, stage =
+                addon.Navigation.questPlace(client({ on = step[1], ready = step[1] }), step[1], nil, {
+                    map = step[3],
+                    x = step[4],
+                    y = step[5],
+                })
+            equal(stage, "ready")
+            assert(place.map, reward.key .. index)
+            local following = not reward.free and reward.steps[index + 1]
+            if following and following[4] and place.x then
+                local apart = math.abs(place.x - following[4]) + math.abs(place.y - following[5])
+                local moved = place.map ~= following[3] or apart > 1.5
+                assert(not moved or walks[reward.key .. index], reward.key .. " " .. index)
+            end
+        end
+    end
+end)
+
+test("a quest in progress leads to its first unfinished objective", function()
+    local Places, Navigation = addon.QuestPlaces, addon.Navigation
+    -- One objective: the scraps of Canvas in Durotar, away from the giver.
+    local start, work = Places.start(791), Places.work(791)
+    equal(start.npc, "Furl Scornbrow")
+    equal(work.map, 1411)
+    assert(math.abs(work.x - start.x) + math.abs(work.y - start.y) > 5)
+    -- Two objectives in two places: the second once the first is finished.
+    local function objectives(first)
+        return { { type = "item", finished = first }, { type = "item", finished = false } }
+    end
+    equal(Places.work(92847, objectives(false)).map, 2652)
+    equal(Places.work(92847, objectives(true)).map, 1443)
+    -- The same through the map button, and what cannot be on a map is said.
+    local calls, lines = {}, {}
+    local listed = { [791] = objectives(false), [713] = { { type = "item", text = "Frost Oil: 0/1" } } }
+    local platform = addon.Platform.new({
+        C_QuestLog = {
+            IsOnQuest = function()
+                return true
+            end,
+            GetQuestObjectives = function(id)
+                return listed[id] or { { type = "event" } }
+            end,
+        },
+        QuestMapFrame_OpenToQuestDetails = function(id)
+            calls[#calls + 1] = id
+        end,
+    })
+    local place, stage = Navigation.questPlace(platform, 791, { map = 1411, x = 1, y = 1 })
+    equal(stage, "active")
+    equal(place.x, work.x)
+    local printLine = addon.Widgets.printLine
+    addon.Widgets.printLine = function(text)
+        lines[#lines + 1] = text
+    end
+    for _, id in ipairs({ 713, 8367, 100363 }) do
+        Navigation.openQuestPlace(platform, id, { map = 1418, x = 1, y = 1 })
+    end
+    addon.Widgets.printLine = printLine
+    equal(#calls, 3)
+    equal(lines[1], L.questHowItem:format("Frost Oil: 0/1"))
+    equal(lines[2], L.questHow[8367])
+    equal(lines[3], L.questHowJournal)
+    -- Whoever takes back an unknown or unmoved quest.
+    equal(Places.finish(791), Places.start(791))
+    equal(Places.start(100363), nil)
+end)
+
+test("event quests lead to the giver, the work and the end in turn", function()
+    local function place(stage)
+        local platform = addon.Platform.new({
+            C_QuestLog = {
+                IsOnQuest = function()
+                    return stage ~= nil
+                end,
+                ReadyForTurnIn = function()
+                    return stage == "ready"
+                end,
+            },
+        })
+        for _, section in ipairs(addon.WorldEvents.sample(0)) do
+            for _, part in ipairs(section.guide.sections) do
+                for _, card in ipairs(part.blocks) do
+                    if card.quest == 6983 then
+                        return addon.WorldEvents.place(platform, card)
+                    end
+                end
+            end
+        end
+    end
+    equal(place().x, 35.4)
+    equal(place("active").x, 37.3)
+    equal(place("ready").map, 1454)
+end)
+
 test("the collection keeps what is for later and what was obtained", function()
     local states = select(4, character({ level = 13 }))
     equal(states.sleepingBag, "later")

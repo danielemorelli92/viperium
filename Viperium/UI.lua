@@ -714,6 +714,14 @@ function UI:createGuidamiObjective()
             local target = state and state.map
             if state and state.gather and self:openGathering(state.gather) then
                 return
+            elseif target and target.quest then
+                addon.Navigation.openQuestPlace(
+                    self.core.platform,
+                    target.quest,
+                    target,
+                    target,
+                    target.label
+                )
             elseif target then
                 addon.WorldMap.open(self.core.platform, target.map, target.x, target.y, target.label)
             end

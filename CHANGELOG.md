@@ -7,6 +7,14 @@
 - Its rotation plays like a video: the abilities run towards the moment to press them, with energy or rage, points and effects on the enemy, and a line that says why. It can be paused and followed one step at a time.
 - Its statistics are the values of Equipaggiamento, drawn as bars, with the limits of Precisione and Perizia and where the player stands.
 - When the tabs of a section do not fit a small window, only the longest names are cut.
+
+## 3.15.0
+
+- "Portami qui" and every map button of a quest follow the quest. Not taken yet, it leads to who gives it; in progress, to where its first unfinished objective is done; finished, to who takes it back. The game's own mark comes first, and a table of all Horde quests covers those it does not mark. Before, a quest already in the journal, such as the first one of the sleeping bag, still led to where it had been taken.
+- A quest whose items are bought, crafted or earned has no place on the map: the journal opens and the chat says how to get them.
+- Reputazioni: about a hundred quests that had no starting point, or a wrong one, now have the right one.
+- The same in Collezione, Eventi mondiali, Reputazioni, Esperienza, the dungeon keys, Professioni and Guidami.
+- Collezione shows "Consegna a", the coordinates and "Da consegnare" for a finished quest, and "Portami qui" works again when the quest changes state. The map opens on the right point.
 - Avventure › Guida: the raids (Onyxia's Lair, Barrow Deeps, Hyjal Summit) and the long dungeons (Sunken Temple, Blackrock Depths, Lower and Upper Blackrock Spire, Dire Maul, Scholomance, Stratholme, Maraudon) have a complete guide. An introduction, maps of the way with the bosses on them (a click opens the boss), what to do step by step, for the hardest bosses a drawing of each phase and the mistakes to avoid. Bosses are listed in the order you meet them.
 - The bosses of the guide show their face from the game, also on maps and drawings, and a skull instead of a letter while it loads.
 - The drawings of every guide have new grounds and clearer symbols.

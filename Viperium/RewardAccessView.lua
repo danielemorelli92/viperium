@@ -144,16 +144,19 @@ function View:step(index)
 end
 
 -- The callout under the steps: what is missing and, where the place is
--- known, "Mostra sulla mappa" on its zone (no waypoint: no verified point).
+-- known, "Mostra sulla mappa" on its zone (a waypoint only for a quest in the journal).
 function View:makeCallout()
     local callout = CreateFrame("Frame", nil, self.content)
     Theme.rectangle(callout, { 0, 0, 0, 0.12 }):SetAllPoints()
     callout.edges = Theme.outline(callout, Theme.hex("#9C7F48", 0.7))
     callout.text = Theme.text(callout, "body", colors.secondary)
     callout.button = Theme.actionButton(callout, "primary", L.accessShowMap, 158, function()
-        local map = self.calloutMap
+        local map, quest = self.calloutMap, self.calloutQuest
         if map then
-            addon.Navigation.openMap(self.core.platform, map)
+            -- The mark of a quest in the journal, else the zone of the step.
+            local zone = { map = map }
+            local place = quest and addon.Navigation.questPlace(self.core.platform, quest, zone, zone) or zone
+            addon.WorldMap.open(self.core.platform, place.map, place.x, place.y, place.npc)
         end
     end, Theme.sizes.compactButton)
     self.callout = callout
@@ -186,7 +189,7 @@ function View:placeCallout(callout, y)
         box.text:SetPoint("RIGHT", mappable and box.button or box, mappable and "LEFT" or "RIGHT", -10, 0)
     end
     Theme.setText(box.text, callout.text)
-    self.calloutMap = callout.map
+    self.calloutMap, self.calloutQuest = callout.map, callout.quest
     box.button:SetShown(mappable)
     box:Show()
     return y + height + 8
@@ -308,7 +311,11 @@ end
 local function nextStop(route, target)
     local step = route.next and route.steps[route.next]
     if step and step.map then
-        return { text = L.accessNextStop:format(L.accessKeyRoutes[target][route.next][3]), map = step.map }
+        return {
+            text = L.accessNextStop:format(L.accessKeyRoutes[target][route.next][3]),
+            map = step.map,
+            quest = step.quest,
+        }
     end
 end
 
