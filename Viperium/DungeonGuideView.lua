@@ -377,7 +377,7 @@ end
 
 function View:addCard(ability)
     local card = self:block("card", newCard)
-    local name, icon = Guide.spell(self.core.platform, ability)
+    local name, icon = Guide.spell(self.core.platform, ability, self.core.fieldData)
     card:SetWidth(self.bodyWidth)
     Theme.setChip(card.chip, Guide.actions[ability.action], L.dungeonGuideActions[ability.action])
     Theme.setText(card.name, Widgets.display(name))

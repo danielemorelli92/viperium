@@ -250,6 +250,7 @@ local function correlate(service, window, slot, data)
         addon.CompetitionLoot.observe(service.core.settings, window.kind, window.zone, data.item)
         if window.kind == 1 then
             addon.FishingLoot.count(service.core.settings, window.zone, data.item)
+            service.core.fieldData:catch(window.zone, data.item)
         end
     end
     if

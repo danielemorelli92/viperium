@@ -1025,3 +1025,15 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - A raid boss without a published level shows "??", which is what the client shows for it. No number is guessed.
 - A recipe or reward is listed when the client has it with its standing and a Forever source names a seller that players can reach. Items that no source says anybody sells stay out, and docs/FOREVER-REPUTATIONS.md names them.
 - Simulated tests only: **NOT RUN** on Forever.
+
+## The addon corrects its data in play (owner request, 2026-12-24)
+
+- Owner: collect the information while the guild plays, as a correction of the preliminary data, so that the addon corrects itself. The preliminary data count as good until then.
+- **Collected**: merchant and trainer prices with the seller, catches by zone, materials by creature and zone, spell IDs of the boss abilities the guide only names. Only items the addon uses are recorded. Auction prices, purchases, money and inventory stay private.
+- **Prices**: a discount for reputation lowers what the client shows, and its size on Forever is not known. No percentage is assumed: the character's own reading comes first, else the reading with the lowest reaction, then the highest price. One seen 30 days later wins over any older one.
+- **Fishing**: the guild's catches replace the published shares from 200, or from as many as the published Forever sample has, at most 1,000. The older rule stays: 200 catches of one's own are enough for oneself. Fewer catches change nothing.
+- **Materials**: three loots before an undocumented creature is proposed. Ten in another zone, and none in the documented one, before the zone of a creature is moved. Ten before a zone is added to a herb or a vein. Counts say where the guild went, not the drop chance, so they never rank creatures.
+- **Trust**: the author of a row is the sender the roster verifies. For the others a member weighs at most 500 catches in a zone and 5 loots of a material in a place; the shares of a zone need two members. From three readings, a price more than twice or under half the middle one is ignored. A lone reading of a price still counts, or a small guild would never correct anything.
+- **Alts**: catches are counted for each character. Those from before this version have no character, so the first one to log in shares them.
+- **Not covered**: a client that is not in English does not match creature and spell names with the guide. A discount that is not from reputation shows as a plain price. A member who is always offline when the others play is not heard, because rows are not relayed.
+- Simulated tests only: **NOT RUN** on Forever.

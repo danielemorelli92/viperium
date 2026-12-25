@@ -15,6 +15,7 @@ local featureOrder = {
     "competitions",
     "recipes",
     "gearOffers",
+    "fieldData",
     "profiles",
     "announcements",
     "discord",
@@ -54,7 +55,8 @@ function Core.new(platform, saved)
     self.upgrades = addon.Upgrades.new(self)
     self.reputationGains = addon.ReputationGains.new(self)
     self.gearOffers = addon.GearOffers.new(self)
-    self.private = addon.Private.new(platform, self.settings)
+    self.fieldData = addon.FieldData.new(self)
+    self.private = addon.Private.new(platform, self.settings, self.fieldData)
     self.recipes = addon.RecipeExchange.new(self)
     self.calendar = addon.Calendar.new(self)
     self.groups = addon.Groups.new(self)
@@ -204,6 +206,7 @@ function Core:clearSession(lost)
     self.announcements:reset()
     self.discord:reset()
     self.gearOffers:reset()
+    self.fieldData:reset()
     self.publicRelay:reset()
     self.upgrades = addon.Upgrades.new(self)
     self.platform.lastSendCode = nil
@@ -325,6 +328,7 @@ function Core:refresh(now)
         self.announcements:start()
         self.discord:start()
         self.gearOffers:start()
+        self.fieldData:start(now)
         self.publicRelay:start()
         self.sync:observeRoster(roster.members, now)
         addon.NoticeSession.start(self, self.platform:serverTime())
@@ -553,6 +557,9 @@ function Core:report()
     end
     for _, line in ipairs(addon.TechnicalLog.lines(self.settings, self.character, self.platform:serverTime())) do
         lines[#lines + 1] = line
+    end
+    if self:ready() then
+        lines[#lines + 1] = L.reportFieldData:format(self.fieldData:totals())
     end
     if self.policy:can("guildDiagnostics") then
         local policy = self.policy

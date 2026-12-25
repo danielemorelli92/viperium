@@ -5,8 +5,8 @@ local farmSources = { "bags", "bank", "mailbox" }
 Private.__index = Private
 addon.Private = Private
 
-function Private.new(platform, settings)
-    return setmetatable({ platform = platform, settings = settings, due = {} }, Private)
+function Private.new(platform, settings, field)
+    return setmetatable({ platform = platform, settings = settings, field = field, due = {} }, Private)
 end
 
 function Private:record(guid)
@@ -288,10 +288,14 @@ function Private:recipeCost(spell)
     return addon.isInteger(cost, 1, 9007199254740991) and cost or nil
 end
 
--- What learning a recipe costs: the price a trainer showed this character
--- (second result true), else the published one.
+-- What learning a recipe costs: the price a trainer showed this character or
+-- somebody of the guild (second result true), else the published one.
 function Private:learningCost(spell)
     local seen = self:recipeCost(spell)
+    if not seen and self.field then
+        local heard = self.field:seen("T", spell)
+        seen = heard and heard.price
+    end
     return seen or addon.ProfessionCosts.recipe(spell), seen ~= nil
 end
 
@@ -337,8 +341,12 @@ function Private:observeTrainer(record)
     if costs then
         local saved = type(record.recipeCosts) == "table" and record.recipeCosts
             or store(record, "recipeCosts", {})
+        local speaker = self.field and next(costs) and self.field:speaker()
         for spell, cost in pairs(costs) do
             store(saved, spell, cost)
+            if speaker then
+                self.field:price("T", spell, cost, speaker)
+            end
         end
     end
     local previous = self.trainerRanks or {}

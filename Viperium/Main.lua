@@ -289,6 +289,7 @@ local handlers = {
         private:enter()
         playedTime:enter()
         zoneContextChanged()
+        core.fieldData:moved()
         if core.build.project == addon.project then
             ui:attachMinimap()
         end
@@ -398,6 +399,7 @@ local handlers = {
         addon.LootEvidence.ready(core.competitions)
     end,
     LOOT_OPENED = function(_, _, fromItem)
+        core.fieldData:loot(platform:plain(fromItem))
         addon.LootEvidence.open(core.competitions, platform:plain(fromItem))
     end,
     LOOT_SLOT_CLEARED = function(_, slot)
@@ -412,6 +414,7 @@ local handlers = {
     end,
     UNIT_SPELLCAST_SUCCEEDED = function(_, unit, cast, spell)
         addon.LootEvidence.cast(core.competitions, unit, cast, spell)
+        core.fieldData:cast(spell)
     end,
     DUEL_FINISHED = function()
         addon.CompetitionEvidence.hint(core.competitions, 4)
@@ -452,6 +455,7 @@ local handlers = {
         core.activities:invalidate()
         addon.BattlegroundHonor.maintain(core.competitions, platform:serverTime())
         zoneContextChanged()
+        core.fieldData:moved()
     end,
     CHAT_MSG_COMBAT_HONOR_GAIN = function(_, text, ...)
         addon.BattlegroundHonor.chat(core.competitions, text, (select(10, ...)))
@@ -647,6 +651,7 @@ if
 then
     handlers.COMBAT_LOG_EVENT_UNFILTERED = function()
         addon.CompetitionEvidence.combat(core.competitions)
+        core.fieldData:combat()
     end
 end
 if addon.LiveChecks then

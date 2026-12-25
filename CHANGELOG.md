@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The addon corrects its own data while the guild plays. What a member sees is shared with the others and replaces the published figure:
+  - prices of merchants, trainers and reputation vendors, with the place of the vendor. Your own price comes first, because it has your discount; otherwise the one seen by the member with the least reputation, the nearest to the full price;
+  - fishing percentages, from the catches of the whole guild in a zone;
+  - creatures, levels and zones that give a material, also for materials the guide did not know;
+  - icons of dungeon and raid abilities the guide only named.
+- Diagnostica: one line tells how many prices, fish and materials the guild has collected.
 - Zone quests: 49 more (1,278 in 30 zones), among them those that start at a wanted poster or an object and those whose objective needs a special item.
 - Fishing: every zone now has percentages from catches recorded on Forever. Seventeen had only Classic figures or none, among them the six cities, both Plaguelands, The Hinterlands, Felwood, Un'Goro, Silithus and Mount Hyjal. Riverglades now rests on 43,970 catches instead of 1,021. Burning Steppes says that its figures are uncertain.
 - Raid bosses show "??" as their level, as in the game.
