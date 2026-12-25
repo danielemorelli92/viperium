@@ -132,7 +132,10 @@ test("specializations of one class weigh what makes them different", function()
     end
     assert(weights(8, 1).intellect > weights(8, 2).intellect)
     assert(weights(8, 2).crit > weights(8, 3).crit)
-    assert(weights(5, 1).spirit > weights(5, 2).spirit)
+    -- Simulated: crit leads a Discipline Priest, haste a Holy one.
+    assert(weights(5, 1).crit > weights(5, 2).crit and weights(5, 2).haste > weights(5, 1).haste)
+    assert(weights(4, 1).crit > weights(4, 3).crit)
+    assert(weights(1, 1).weaponDps > weights(1, 2).weaponDps)
     equal(weights(11, 3).spirit, weights(11, 3).healing)
     local ranged = context(3, { { spellID = 19306, rank = 5 } })
     local melee = context(3, {

@@ -510,6 +510,7 @@ function Detail:signature(entry, saved, callbacks)
         tostring(addon.Profile.id(item.id) and Theme.itemQuality(item.id)),
         tostring(result.slot),
         tostring(P.percent(result) or P.gain(result)),
+        P.gainMeaning(result),
         tostring((result.deltaRaw or 0) < 0),
         tostring(result.simulation and true or P.isPartial(result)),
         tostring(P.itemLevel(result)),
@@ -627,7 +628,7 @@ function Detail:open(entry, saved, callbacks, appearance, routeFacts)
     local percent = P.percent(result)
     Theme.setText(self.gain, percent or P.gain(result))
     self.gain:SetTextColor(unpack((result.deltaRaw or 0) < 0 and Theme.hex("#F2A08F") or colors.mint))
-    Theme.setText(self.gainCaption, result.simulation and L.upgradeDetailForChosen or L.upgradeDetailForBuild)
+    Theme.setText(self.gainCaption, P.gainMeaning(result))
     local parts = { L.equipmentSlots[result.slot] }
     local level = P.itemLevel(result)
     if level then

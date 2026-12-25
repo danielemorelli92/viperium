@@ -683,7 +683,8 @@ end
 local prefixes = { "^use: *", "^equip: *", "^chance on hit: *" }
 
 --- Reads one line. `facts` holds trigger ("onUse", "onProc" or "onEquip"),
---- cooldown (seconds, when the client knows it), id and level of the item, and
+--- cooldown (seconds, when the client knows it), id, level (what it requires) and
+--- itemLevel of the item, and
 --- for a weapon weapon = true, speed and dps. Returns "counted" with the values,
 --- "neutral" when the line changes nothing the score weighs, or "unknown"
 --- with the values of the part it could read. The third result is true when an
@@ -692,7 +693,13 @@ function Effects.read(line, facts)
     if type(line) ~= "string" or line == "" then
         return "unknown", {}
     end
-    local text = line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("%s+", " "):lower()
+    local text = line
+        :gsub("|c%x%x%x%x%x%x%x%x", "")
+        :gsub("|r", "")
+        -- The client may join a number and its unit with a no-break space.
+        :gsub("\194\160", " ")
+        :gsub("%s+", " ")
+        :lower()
     text = addon.trim(text)
     for _, prefix in ipairs(prefixes) do
         text = text:gsub(prefix, "")
@@ -708,8 +715,9 @@ function Effects.read(line, facts)
     facts = {
         id = id,
         level = facts.level,
+        itemLevel = facts.itemLevel,
         trigger = facts.trigger,
-        cooldown = cooldown or facts.cooldown or rates.cooldowns[id] or Effects.useCooldown,
+        cooldown = cooldown or rates.cooldowns[id] or facts.cooldown or Effects.useCooldown,
         weapon = facts.weapon,
         speed = facts.speed,
         dps = facts.dps,
@@ -730,6 +738,9 @@ function Effects.read(line, facts)
             any = true
             understood = sentence(part, facts, values) and understood
         end
+    end
+    if facts.average and not often and not rates.summons[id] then
+        addon.ItemEffectEstimates.limit(values, facts)
     end
     for stat, value in pairs(values) do
         values[stat] = math.floor(value * 100 + 0.5) / 100

@@ -14,7 +14,7 @@ local function item(id, name, strength, level, slot)
         link = "|Hitem:" .. id .. "|h[" .. name .. "]|h",
         name = name,
         invType = slot or "INVTYPE_CHEST",
-        stats = { strength = strength },
+        stats = { attackPower = strength * 2 },
         eligible = true,
         eligibility = { state = "known", value = true },
         minLevel = 1,
@@ -449,7 +449,7 @@ core.gearOffers.find = function(_, _, id)
     return core.gearOffers.fixtureListings[id]
 end
 for _, screen in ipairs({ "gear", "offers" }) do
-    local first, second = measured(6), measured(9)
+    local first, second = measured(9), measured(6)
     first.item.link, second.item.link = "item:13:42", "item:13:99"
     revisionService:stampPersonalResult(first, { own = true })
     revisionService:stampPersonalResult(second, { own = true })
@@ -467,8 +467,8 @@ for _, screen in ipairs({ "gear", "offers" }) do
     view.screen, view.page = screen, 1
     view.entries = { entry(first, a), entry(second, b) }
     view:refreshList()
-    equal(view.rows[1].gain:GetText(), addon.ComparisonPresentation.percent(first) or "+6.0")
-    equal(view.rows[2].gain:GetText(), addon.ComparisonPresentation.percent(second) or "+9.0")
+    equal(view.rows[1].gain:GetText(), addon.ComparisonPresentation.percent(first) or "+9.0")
+    equal(view.rows[2].gain:GetText(), addon.ComparisonPresentation.percent(second) or "+6.0")
     contains(view.rows[1].detail:GetText(), "Artigiano")
     equal(view.rows[1].control.itemLink, first.item.link)
     equal(view.rows[2].control.itemLink, second.item.link)
@@ -494,7 +494,7 @@ for _, screen in ipairs({ "gear", "offers" }) do
     equal(view.result, fresh)
     equal(view.query, first.item.link)
     contains(view.comparison.summary:GetText(), "+8.00 punti")
-    assert(not view.comparison.summary:GetText():find("+6.00", 1, true))
+    assert(not view.comparison.summary:GetText():find("+9.00", 1, true))
     equal(orders, 0)
     view.screen, view.page = screen, 1
     view.entries = { entry(first, a), entry(second, b) }

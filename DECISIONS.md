@@ -1197,4 +1197,15 @@ Owner: after the 3.2.2 fix the list no longer loads, but it updates in short bur
 - The level the client reads on an item wins over the guide's when higher.
 - A reward counts as owned by its quest flag, the item in bags or bank, or a learned toy. A learned companion or recipe without a quest of its own is not recognized.
 - Eight rail entries do not fit the smallest window at full height: they shrink there.
+
+## Equipment upgrades: more sources, new weights, limits (owner reports, 2026-12-25)
+
+- **World equipment**: `WorldGearData.lua` lists 4,474 items the dungeon catalogue lacks. Its stats only choose which items to ask the client for (the best four of each kind of source and slot, above what is worn); the comparison always reads the real item.
+- **Weights** (engine version 15): the WoWSims Forever simulations of each build. Where they measure nothing, the median of the other published simulations, of the earlier weights and of those other addons share. One source alone never decides. An item reported as undervalued is not a reason to raise a weight.
+- **Healers**: the published simulations disagree by up to five times, because they differ in when mana runs out. The median keeps the values near those of the other addons.
+- **Limit of the estimates**: an effect nobody measured is worth at most 0.5 points of stats for each item level, and at most 30% of the weapon's own damage. Measured rates are not limited.
+- **Known effects without text**: the client can give an effect line without its text. `ItemEffectValues.lua` keeps what our own rules give for 911 items, used only then. That this happened to the worn items of the report is deduced from the numbers on screen, not observed in the client.
+- **Order**: the list trusted the order of the scan. Rows and groups are now always sorted by the chosen column, and each slot keeps the three best of all candidates.
+- **Percentage**: it stays a share of the whole gear, which makes the slots comparable. The detail says so and adds the same gain as an amount of the build's main attribute.
+- Weapon procs in Cat and Bear Form keep counting: they work on Forever.
 - Simulated tests only: **NOT RUN** on Forever.

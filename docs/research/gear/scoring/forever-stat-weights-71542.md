@@ -28,6 +28,10 @@
 | Bear (WoWSims): Wowhead Forever Pawn per point — expertise 1.776, weapon DPS 3.093, Stamina 1.003, Defense 0.876, hit 0.688, Strength 0.486, Agility 0.433, crit 0.363, haste 0.358, AP 0.221, armor 0.174, dodge 0.107. method.gg EP — Str 0.49, Agi 0.56, Sta 0.87, AP 0.22, per 1% hit 6.82, crit 5.24, haste 4.41, expertise 20.2, dodge 1.78; weapon DPS 3.16, armor 0.21, Defense 1.58. Weapon DPS counts fully in forms (fixed 2.5 s bear swing). | Wowhead Forever Bear stat priority (2026-12-06); method.gg Feral Tank BiS and stats (2026-12-11); timesaver.gg Feral leveling weapons (quotes the 2026-09-30 class deep dive); kami-labs.fr Feral weapons (2026-11-04) | `DruidUpgrade` Bear table: mean of the two sets. |
 | No armor-type bonus (such as a plate specialization) appears in the 71346 talent trees or the guides above. | Talent export; RankedBoost Forever armor page | Lighter armor is suggested when its score is higher; the only penalty is its lower armor value. |
 
+## Engine version 15
+
+The role and class tables now hold the WoWSims Forever weights of 2026-12-25 and, where it measures nothing, a median of several sources: see [Item weights for every Forever specialization](specialization-weights.md). The values below describe the earlier versions.
+
 ## Engine version 8: the Forever probe of 3.2.1
 
 - The owner's probe (client 1.60.1.71619, level 50) read exactly the level-60 table above for melee, ranged and spell hit, crit and haste, and for dodge, parry, block and expertise (plus armor penetration and mastery at 10, which no item key maps). The conversion therefore does not depend on the level between 50 and 60, nor on the attack kind.
