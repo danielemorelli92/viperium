@@ -25,6 +25,12 @@ Field.movedHits = 10 -- loots before a documented zone is corrected
 -- catches in a zone, and the loots of a material in a place, weigh no more.
 Field.memberCatches, Field.memberHits = 500, 5
 
+Field.memberSpots = 300 -- new gathering places one member tells the guild
+
+-- A gathering place nobody listed is a material row whose creature number is
+-- SPOT plus its cell on a grid of 128 by 128 over the map. Clients before 3.9
+-- take it for an unnamed creature and leave it out, so they still get the rest.
+local SPOT, GRID = 90000000, 128
 local DAY = 86400
 local MAX = 4000000000
 local maxAuthors, maxQueue = 200, 240
@@ -43,7 +49,8 @@ local kinds = {
     -- An NPC: map and position in thousandths, 0 when unknown, then its name.
     N = { keys = 1, limit = 300, text = true, id, { 0, 1000000 }, { 0, 1000 }, { 0, 1000 } },
     F = { keys = 2, limit = 1500, id, id, count }, -- zone, fish, catches
-    -- Material, map, creature (0 = node), loots, levels, 1 when skinned.
+    -- Material, map, creature (0 = node, SPOT and up = a place), loots, levels,
+    -- 1 when skinned.
     M = { keys = 3, limit = 600, id, id, npc, count, { 0, 255 }, { 0, 255 }, { 0, 1 } },
     A = { keys = 1, limit = 200, id, npc }, -- spell cast by a creature of an instance
 }
@@ -238,6 +245,20 @@ local function level(platform, unit)
     return addon.isInteger(value, 1, 255) and value or 0
 end
 
+-- Where the player stands, as shares of the map; nil when unknown.
+local function standing(platform, map)
+    local maps = platform.api.C_Map
+    local position = maps and platform:read(maps.GetPlayerMapPosition, map, "player")
+    if type(position) == "table" and type(position.GetXY) == "function" then
+        local ok, x, y = pcall(position.GetXY, position)
+        x, y = platform:plain(x), platform:plain(y)
+        if ok and type(x) == "number" and type(y) == "number" and x >= 0 and x < 1 and y >= 0 and y < 1 then
+            return x, y
+        end
+    end
+end
+Field.standing = standing
+
 --- The NPC the player is talking to, remembered with its name and place, and
 --- how it sees the character: { npc, reaction }.
 function Field:speaker()
@@ -250,15 +271,8 @@ function Field:speaker()
     local maps = api.C_Map
     local map = maps and platform:read(maps.GetBestMapForUnit, "player")
     if entry and validName(name) and addon.isInteger(map, 1, 1000000) then
-        local x, y = 0, 0
-        local position = platform:read(maps.GetPlayerMapPosition, map, "player")
-        if type(position) == "table" and type(position.GetXY) == "function" then
-            local ok, left, top = pcall(position.GetXY, position)
-            left, top = platform:plain(left), platform:plain(top)
-            if ok and type(left) == "number" and type(top) == "number" then
-                x, y = math.floor(left * 1000 + 0.5), math.floor(top * 1000 + 0.5)
-            end
-        end
+        local x, y = standing(platform, map)
+        x, y = math.floor((x or 0) * 1000 + 0.5), math.floor((y or 0) * 1000 + 0.5)
         local own = self:own()
         local known = own and find(own, "N", { entry })
         -- The player stands a few steps away: small differences are no news.
@@ -332,7 +346,7 @@ function Field:loot(fromItem)
     end
     local skinned = self.skinnedAt and now - self.skinnedAt <= 3 and 1 or 0
     self.skinnedAt = nil
-    local items = self:interesting(now)
+    local items, placed = self:interesting(now), false
     for slot = 1, slots do
         local item = addon.Order.item(platform:read(api.GetLootSlotLink, slot))
         local source = item and items[item] and addon.GatheringSource.read(platform, slot)
@@ -344,7 +358,10 @@ function Field:loot(fromItem)
             if #self.lootOrder > 64 then
                 self.looted[table.remove(self.lootOrder, 1)] = nil
             end
-            self:material(item, map, source, skinned)
+            local rank = self:material(item, map, source, skinned)
+            if rank and not placed and (source.node or skinned == 1) and not source.cultivated then
+                placed = self:place(item, map, skinned, rank)
+            end
         end
     end
 end
@@ -385,6 +402,29 @@ function Field:material(item, map, source, skinned)
         high,
         math.max(skinned, known and known[7] or 0),
     })
+    return rank
+end
+
+--- A herb, a vein or a skinned creature found where no list has one: its place
+--- goes to the guild once. Returns true when the loot has been dealt with.
+function Field:place(item, map, skinned, rank)
+    local skill = addon.GatheringAdvisor.skillOf(item)
+    local own, x, y = self:own(), standing(self.core.platform, map)
+    -- The other things in the same window (stone, gems, scales) have no place.
+    if not own or not x or not skill or (skill == 393) ~= (skinned == 1) then
+        return false
+    end
+    if
+        (own.spots or 0) < Field.memberSpots
+        and (skinned == 0 or rank > 0)
+        and not addon.GatheringAdvisor.known(map, item, skinned == 1, x, y, self)
+    then
+        local cell = math.floor(x * GRID) * GRID + math.floor(y * GRID)
+        if self:write("M", { item, map, SPOT + cell, 1, rank, rank, skinned }) then
+            own.spots = (own.spots or 0) + 1
+        end
+    end
+    return true
 end
 
 --- PLAYER_ENTERING_WORLD and zone changes: the combat log is read only inside
@@ -567,6 +607,9 @@ function Field:places(item)
     return self:cached("M" .. item, function()
         local rows, byKey = {}, {}
         self:each("M", item, function(values, guid)
+            if values[3] >= SPOT then
+                return
+            end
             local key = values[2] .. "." .. values[3]
             local row = byKey[key]
             if not row then
@@ -591,6 +634,37 @@ function Field:places(item)
         end)
         return rows[1] and rows
     end) or {}
+end
+
+--- The gathering places of a map the guild found and no list has: { item, x, y,
+--- skin, high }, the position as shares of the map.
+function Field:spots(map)
+    local all = self:cached("spots", function()
+        local result, seen = {}, {}
+        for _, author in pairs(self:authors() or {}) do
+            for item, group in pairs(sound(author) and author.rows.M or {}) do
+                for _, values in pairs(group) do
+                    local cell = values[3] - SPOT
+                    local key = item .. "." .. values[2] .. "." .. cell
+                    if cell >= 0 and cell < GRID * GRID and not seen[key] then
+                        seen[key] = true
+                        local line = cell % GRID
+                        local rows = result[values[2]] or {}
+                        result[values[2]] = rows
+                        rows[#rows + 1] = {
+                            item = item,
+                            x = ((cell - line) / GRID + 0.5) / GRID,
+                            y = (line + 0.5) / GRID,
+                            skin = values[7] == 1,
+                            high = values[6] > 0 and values[6] or nil,
+                        }
+                    end
+                end
+            end
+        end
+        return result
+    end)
+    return all and all[map] or {}
 end
 
 --- The spell of an ability the guide only names, or nil.
@@ -625,7 +699,7 @@ function Field:totals()
             end
             for _, group in pairs(author.rows.M or {}) do
                 for _, values in pairs(group) do
-                    loots = loots + values[4]
+                    loots = loots + (values[3] < SPOT and values[4] or 0)
                 end
             end
         end

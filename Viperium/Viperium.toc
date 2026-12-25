@@ -204,6 +204,8 @@ RewardDalaran.lua
 RewardKeys.lua
 RewardEquipment.lua
 GatheringPlaces.lua
+GatheringSpots.lua
+GatheringAdvisor.lua
 RewardRecipeMaterials.lua
 AuctionPrices.lua
 RecipeOffers.lua
@@ -308,6 +310,7 @@ DungeonStrip.lua
 DungeonLootView.lua
 DungeonGuideDiagram.lua
 DungeonGuideView.lua
+GatheringMapView.lua
 GuidamiFrame.lua
 RaceHud.lua
 Rehearsal.lua

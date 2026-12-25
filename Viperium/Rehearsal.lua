@@ -227,6 +227,8 @@ function Rehearsal:reset(count)
         groupHud = record and deepCopy(record.groupHud),
     }
     core.character, core.identity = real.character, real.identity
+    -- A case may invent the character's professions and the places found.
+    core.profiles, core.fieldData = nil, nil
     core.guild = { members = { [real.character] = true }, competitions = {}, calendar = {} }
     core.roster, self.guests = sandboxRoster(real, core.platform, count or 12)
     self.startedAt = core.platform:time()
@@ -294,6 +296,9 @@ function Rehearsal:hide()
     if ui.raceHud then
         ui.raceHud:hide()
         ui.raceHud.dismissed = {}
+    end
+    if ui.gatheringMap then
+        ui.gatheringMap.frame:Hide()
     end
 end
 
@@ -396,6 +401,7 @@ function Rehearsal:visible()
         ui.groupHud and ui.groupHud.card,
         ui.raceHud and ui.raceHud.card,
         ui.raceHud and ui.raceHud.overtaking,
+        ui.gatheringMap and ui.gatheringMap.frame,
         self.suspended,
     }) do
         if frame:IsShown() then

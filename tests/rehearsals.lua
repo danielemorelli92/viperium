@@ -173,6 +173,14 @@ local function run(id)
             id .. " covers nothing of the game"
         )
         seen.strip = seen.strip or stage.strip:IsShown()
+        local gathering = stage.ui.gatheringMap
+        if gathering and gathering.frame:IsShown() then
+            seen.gathering = true
+            if stage.ui.gatheringTaken then
+                gathering.frame:Hide()
+            end
+            stage.ui.gatheringTaken = true
+        end
         for _, card in ipairs(stage.ui.toasts) do
             seen.toast = seen.toast or card:IsShown()
         end
@@ -228,6 +236,7 @@ local wanted = {
     battleground = { "alert" },
     questHelp = { "alert" },
     groupSearch = { "alert", "search" },
+    gathering = { "gathering" },
     race = { "race", "overtaking", "toast" },
     raceLate = { "race" },
     suspended = { "suspended" },

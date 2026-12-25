@@ -239,6 +239,7 @@ end
 local function skinningRank(level)
     return level <= 10 and 1 or level <= 20 and (level - 10) * 10 or level * 5
 end
+Places.skinningRank = skinningRank
 
 -- A documented creature with the levels the guild met it at, and its zone when
 -- it was never found in the documented one but often in another.
@@ -312,7 +313,20 @@ function Places.items(ids)
             ids[item] = true
         end
     end
+    for _, row in ipairs(addon.GatheringSpots.nodes) do
+        for _, item in ipairs(row[4]) do
+            ids[item] = true
+        end
+    end
     return ids
+end
+
+--- What gives a material: the item gathered in its place (the ore of a bar),
+--- and the English name of the herb or vein that also carries it.
+function Places.source(item)
+    item = madeFrom[item] or item
+    local found = nodes[item]
+    return found and found.from or item, found and found.name
 end
 
 --- Where a material is gathered by this character: { kind = "herb" | "ore" |

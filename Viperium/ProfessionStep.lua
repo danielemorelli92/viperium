@@ -103,7 +103,11 @@ local function batch(core, input, id, materials, crafts)
         skills[row.id] = row.rank
     end
     local function place(item)
-        return places.material(item, input.level, skills, core.fieldData)
+        return addon.GatheringAdvisor.material(
+            core,
+            item,
+            places.material(item, input.level, skills, core.fieldData)
+        )
     end
     local plan = addon.ProfessionChoice.plan(prices, id, materials, crafts, input.stock, place)
     if next(plan.bank) then
@@ -220,7 +224,7 @@ local function read(core, id, level)
     end
     local map = gatherers[id]
         and skill.rank < skill.maximum
-        and addon.ProfessionAdvice.gatheringZone(id, skill.rank)
+        and addon.GatheringAdvisor.zone(core, id, skill.rank)
     zone = zoneName(platform, map)
     if zone then
         return gathering(L.homeGatherZone[gatherers[id]]:format(zone), map)

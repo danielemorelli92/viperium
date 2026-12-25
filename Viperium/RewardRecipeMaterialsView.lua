@@ -638,6 +638,11 @@ function View:layout(width)
     place(self.merchantSources, self.merchantSources:GetStringHeight() + 8)
     place(self.gatheringSources, self.gatheringSources:GetStringHeight() + 8)
     place(self.destination, self.destination:GetStringHeight() + 4)
+    if self.gather:IsShown() then
+        self.gather:ClearAllPoints()
+        self.gather:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -y)
+        y = y + 36
+    end
     if self.openMap:IsShown() then
         self.openMap:ClearAllPoints()
         self.openMap:SetPoint("TOPLEFT", self.guide, "TOPLEFT", 0, -y)
@@ -853,6 +858,13 @@ function View.new(core, frame, heading)
     self.merchantSources:Hide()
     self.gatheringSources:Hide()
     self.destination = wrapped(guide, "GameFontHighlightSmall", Theme.colors.muted, 4)
+    self.gather = Theme.button(guide, L.gatherMapOpen, 170, 28, function()
+        if self.pane:IsVisible() and self.gatherTarget and self.openGathering then
+            self.openGathering(self.gatherTarget)
+        end
+    end)
+    styled(self.gather, "primary", true)
+    self.gather:Hide()
     self.openMap = Theme.button(guide, L.rewardProfessionOpenMap, 142, 28, function()
         if self.pane:IsVisible() and self.mapID then
             addon.WorldMap.open(self.core.platform, self.mapID)
@@ -1067,7 +1079,7 @@ local function nextStepLine(core, profile, faction, level, skill, capital, captu
         return L[progress.miningHint], chip
     end
     local gather = (skill.id == 182 or skill.id == 186 or skill.id == 393)
-        and addon.ProfessionAdvice.gatheringZone(skill.id, skill.rank)
+        and addon.GatheringAdvisor.zone(core, skill.id, skill.rank)
     local area = gather and destinationName(platform, gather)
     if area then
         return next.gatherZone:format(addon.Widgets.display(area)), chip
@@ -1259,6 +1271,7 @@ function View:materialPlace(item)
     end
     local member = core.roster and core.roster.members[core.character]
     local place = places.material(item, member and member.level, skills, core.fieldData)
+    place = addon.GatheringAdvisor.material(core, item, place)
     local zones, first = {}, nil
     for _, map in ipairs(place and place.maps or {}) do
         local zone = destinationName(platform, map)
@@ -1282,6 +1295,33 @@ function View:materialPlace(item)
         map = first,
         zone = zones[1],
     }
+end
+
+-- What "Dove farmare" opens on for a material; nil when no place on the map
+-- gives it.
+local function gatherRequest(item, map)
+    local skill, from = addon.GatheringAdvisor.source(item)
+    return skill and { skill = skill, item = from, map = map } or nil
+end
+
+-- The button of the page: for a gathering profession its best zones, for the
+-- others those of the first missing material that has places on the map.
+function View:presentGather(selected, result, gathers)
+    local advisor, request = addon.GatheringAdvisor, nil
+    if advisor.skills[selected.id] then
+        request = { skill = selected.id }
+    end
+    local plan = not request and result and result.plan
+    for _, row in ipairs(plan and plan.missing or {}) do
+        local place = result.places[row[1]]
+        request = request or place and gatherRequest(row[1], place.map)
+    end
+    self.gatherTarget = request and advisor.available(self.core, request) and request or nil
+    self.gather:SetShown(self.openGathering ~= nil and self.gatherTarget ~= nil)
+    -- "Dove farmare" has its own way to the map of the zone.
+    if self.gather:IsShown() and gathers then
+        self.openMap:Hide()
+    end
 end
 
 -- What is left to do for the batch of a page (ProfessionChoice.plan), kept in
@@ -1841,6 +1881,7 @@ function View:presentRoute(skill, step, recipes, stock)
         end
     end
     self:addPlaceLines(lines, result, skill.id)
+    self:presentGather(skill, result)
     self:addPriceLines(lines, step.remaining and result, choice)
     local following = {}
     if choice and choice.steps and choice.steps[2] then
@@ -2816,6 +2857,7 @@ function View:presentFarmSteps(farm, current, activeKind, observed, skill, recip
     local first = groups[activeKind] and groups[activeKind][1]
     local gatherMap = activeKind == "gather" and first and first.action and first.action.map
     farm.placeMap = gatherMap or nil
+    farm.placeGather = gatherMap and first.material and gatherRequest(first.material.id, gatherMap) or nil
     fillStepLines(self, action, activeKind ~= "craft" and groups[activeKind] or {})
     -- Guidami window: the current step's material counts and the step after.
     local guideLines = {}
@@ -3022,6 +3064,7 @@ function View:guidamiStateFor(farm, skill, current, diagnostic, route)
     elseif farm.placeMap then
         map = { map = farm.placeMap }
     end
+    local gather = map and map.map == farm.placeMap and not map.x and farm.placeGather or nil
     local craft = diagnostic.action == "craft"
     local need, title = self.farmNeed, nil
     local facts = self.farmLearning and self:recipeFacts(route) or need and self:materialFacts(need) or nil
@@ -3052,6 +3095,7 @@ function View:guidamiStateFor(farm, skill, current, diagnostic, route)
         next = self.guidamiNext,
         facts = facts,
         map = map,
+        gather = gather,
         skill = skill.id,
         recipe = current and current.recipe or route and route.recipe and route.recipe.id or nil,
         openProfession = craft or self.farmOpenProfession == true,
@@ -3198,7 +3242,11 @@ function View:presentFarming(skill, faction, level, record, withdrawal)
         styled(farm.routeToggle, "secondary", true)
         farm.placeMapButton = styled(
             Theme.button(frame, L.experienceZoneMap, 180, 30, function()
-                if farm.frame:IsShown() and farm.placeMap and addon.Navigation then
+                if not farm.frame:IsShown() then
+                    return
+                elseif farm.placeGather and self.openGathering and self.openGathering(farm.placeGather) then
+                    return
+                elseif farm.placeMap and addon.Navigation then
                     addon.Navigation.openMap(self.core.platform, farm.placeMap)
                 end
             end),
@@ -3811,6 +3859,7 @@ function View:pathState(selected, profile, faction, level)
         local fish = itemLabel(platform, stage.raw)
         skill = selected.fishing or skill
         to("gather", L.homeGatherFish:format(fish), stage.map)
+        state.gather = { skill = 356, item = stage.raw, map = stage.map }
         state.item = stage.raw
         if need then
             local total = need.need * (craft.craftCount or 1)
@@ -3847,6 +3896,7 @@ function View:pathState(selected, profile, faction, level)
             local first, facts = rows[1], {}
             to(first.kind, titleOf(rows), first.map)
             state.place, state.item, state.left = first.place, first.item, first.missing
+            state.gather = first.kind == "gather" and gatherRequest(first.item, first.map) or nil
             state.vendor = first.vendor
             state.openProfession, state.opens = first.kind == "convert" and not first.swap, first.skill
             if first.vendor then
@@ -3893,11 +3943,15 @@ function View:pathState(selected, profile, faction, level)
             return nil
         end
         local rank = progress.state == "trainer" or progress.state == "book" or progress.state == "quest"
-        local zone = not rank
+        local zone, names
+        if
+            not rank
             and faction == "Horde"
             and skill.rank < skill.maximum
             and (skill.id == 182 or skill.id == 186 or skill.id == 393 and not progress.npc)
-            and addon.ProfessionAdvice.gatheringZone(skill.id, skill.rank)
+        then
+            zone, names = addon.GatheringAdvisor.zone(self.core, skill.id, skill.rank)
+        end
         local area = zone and zoneOf(zone)
         local gathers = area
             or progress.state == "gather"
@@ -3914,11 +3968,11 @@ function View:pathState(selected, profile, faction, level)
                 and (seen and L.guidamiFacts.cost or L.guidamiFacts.listed):format(prices:money(cost))
         elseif gathers then
             to("gather", area and step.gatherZone:format(area) or text, zone or progress.map)
-            local names = area
-                and addon.GatheringPlaces
-                and addon.GatheringPlaces.leveling(skill.id, skill.rank)
+            state.gather = { skill = skill.id == 185 and 356 or skill.id, map = zone or progress.map }
+            names = area and names and names[1] and names or nil
             for index, resource in ipairs(names or {}) do
-                names[index] = addon.Widgets.display(resource)
+                names[index] = skill.id == 393 and Names.npc(resource, true)
+                    or addon.Widgets.display(resource)
             end
             state.facts = names and L.guidamiLookFor:format(table.concat(names, ", "))
                 or progress.fishingHint and L[progress.fishingHint]
@@ -4171,6 +4225,7 @@ end
 -- The page of a profession without the guided Leatherworking batch.
 function View:presentPath(selected, profile, faction, level, captured)
     local core, platform, model = self.core, self.core.platform, addon.RewardRecipeMaterials
+    self.gather:Hide()
     local recipes = profile and profile.recipes
     local function bagStock(id)
         return bagCount(platform, id)
@@ -4210,6 +4265,9 @@ function View:presentPath(selected, profile, faction, level, captured)
         step, nextPoints, choice =
             Choice.combined(core, profile, faction, level, captured and captured[185], bagStock)
         if not nextPoints then
+            if faction == "Horde" then
+                self:presentGather(selected.fishing or selected)
+            end
             self:presentCombined(localUnlocks(step, self.capital), choice)
             return
         end
@@ -4493,17 +4551,17 @@ function View:presentPath(selected, profile, faction, level, captured)
     end
     -- Below the cap, Herbalism and Mining past the Copper/Tin hints get the
     -- representative gathering zone for their rank.
-    local gatherZone = faction == "Horde"
+    local gatherZone, names, other
+    if
+        faction == "Horde"
         and belowCap
         and (selected.id == 182 or (selected.id == 186 and progress.state ~= "miningGather"))
-        and addon.ProfessionAdvice.gatheringZone(selected.id, selected.rank)
+    then
+        gatherZone, names, other = addon.GatheringAdvisor.zone(core, selected.id, selected.rank)
+    end
     local gatherName = gatherZone and destinationName(platform, gatherZone)
     if gatherName then
         table.insert(lines, 1, L.activityGather:format(addon.Widgets.display(gatherName)))
-        local names, other
-        if addon.GatheringPlaces then
-            names, other = addon.GatheringPlaces.leveling(selected.id, selected.rank)
-        end
         local otherName = destinationName(platform, other)
         if names and otherName then
             for index, name in ipairs(names) do
@@ -4541,6 +4599,9 @@ function View:presentPath(selected, profile, faction, level, captured)
     end
     if state ~= "learn" then
         self:addPlaceLines(lines, nextPoints, selected.id)
+    end
+    if faction == "Horde" then
+        self:presentGather(selected, state ~= "learn" and nextPoints, progress.state == "gather")
     end
     self:addPriceLines(lines, nextPoints, choice)
     local detailsText = table.concat(lines, "\n"):gsub("^\n+", "")

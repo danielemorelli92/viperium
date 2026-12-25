@@ -194,6 +194,9 @@ local function makePage(ui, name)
             ui:refreshGuidamiMinimap(professions)
             ui:refreshGuidamiObjective(professions)
         end
+        professions.openGathering = function(request)
+            return ui:openGathering(request)
+        end
         return professions
     elseif name == "options" then
         return view.new(core, frame, heading, function()
@@ -669,6 +672,17 @@ function UI:canOpenGuidamiProfession()
         or type(trades) == "table" and type(trades.OpenTradeSkill) == "function"
 end
 
+--- "Dove farmare" on { skill, item, map }. It closes the main window like any
+--- map button. False when no place is known: the caller opens the plain map.
+function UI:openGathering(request)
+    if not addon.GatheringAdvisor.available(self.core, request) then
+        return false
+    end
+    self.gatheringMap = self.gatheringMap or addon.GatheringMapView.new(self.core)
+    addon.WorldMap.makeRoom()
+    return self.gatheringMap:open(request)
+end
+
 function UI:createGuidamiObjective()
     local card = addon.GuidamiFrame.create(self, {
         stop = function()
@@ -681,7 +695,9 @@ function UI:createGuidamiObjective()
             local view = self.rewardRecipeMaterials
             local state = view and view.guidamiState
             local target = state and state.map
-            if target then
+            if state and state.gather and self:openGathering(state.gather) then
+                return
+            elseif target then
                 addon.WorldMap.open(self.core.platform, target.map, target.x, target.y, target.label)
             end
         end,
@@ -2635,6 +2651,7 @@ function UI:suspendRelease(required)
         self.guidamiObjective,
         self.guidamiWorldMap,
         self.mailOrder,
+        self.gatheringMap and self.gatheringMap.frame,
         self.groupHud and self.groupHud.card,
         self.groupHud and self.groupHud.minimap,
         self.raceHud and self.raceHud.card,
