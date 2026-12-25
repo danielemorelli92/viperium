@@ -50,7 +50,9 @@ local function currentStep(platform, entry)
     return { index = first, id = entry.steps[first][1], done = done }
 end
 
-local function owned(platform, entry)
+--- Whether the character has the item: in the bags, in the bank or, for a
+--- toy, already learned.
+function Special.owned(platform, entry)
     local api = platform.api
     local count = platform:read(api.C_Item and api.C_Item.GetItemCount or api.GetItemCount, entry.item, true)
     if addon.isInteger(count, 1, 1000000) then
@@ -115,7 +117,7 @@ end
 -- `smallest()` returns the size of the smallest bag worn.
 local function reward(platform, entry, level, smallest, title)
     local step
-    if not owned(platform, entry) then
+    if not Special.owned(platform, entry) then
         step = currentStep(platform, entry)
         if
             step == false

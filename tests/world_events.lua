@@ -41,7 +41,13 @@ return function(addon, test, equal)
         for _, key in ipairs(keys) do
             local guide = assert(Events.guide(key), key)
             assert(addon.L.worldEventShort[key], key)
-            assert(guide.name and guide.native and guide.cover and guide.summary, key)
+            assert(guide.name and guide.native and guide.cover and guide.summary and guide.intro, key)
+            for _, item in ipairs(guide.rewards) do
+                local where = key .. " " .. tostring(item[2])
+                assert(addon.Profile.id(item[1]) and item.note, where)
+                assert(addon.L.worldEventKinds[item.kind] and guide.sections[item.section], where)
+                assert(not item.quest or guide.quests[item.quest], where)
+            end
             for _, section in ipairs(guide.sections) do
                 assert(section.name and #section.blocks > 0, key)
                 for _, block in ipairs(section.blocks) do
@@ -97,6 +103,69 @@ return function(addon, test, equal)
         equal(status(6962, 60), "active")
         equal(status(1, 9), "level")
         equal(status(1, nil), "todo")
+    end)
+
+    test("World event rewards suit class, level and professions", function()
+        local done, held, asked = {}, {}, {}
+        local platform = {
+            api = {
+                C_QuestLog = {
+                    IsQuestFlaggedCompleted = function(id)
+                        return done[id] == true
+                    end,
+                },
+                C_Item = {
+                    GetItemInfo = function(id)
+                        return "", nil, 1, 1, asked[id]
+                    end,
+                    GetItemCount = function(id)
+                        return held[id] or 0
+                    end,
+                },
+            },
+            read = function(_, method, ...)
+                if method then
+                    return method(...)
+                end
+            end,
+        }
+        local function rewards(text, member, ranks)
+            local at = rome(text)
+            local now, later = Events.rewards(platform, Events.active(at)[1], member, ranks or {}, at)
+            local states, levels = {}, {}
+            for index, row in ipairs(now) do
+                states[row.item[1]], states[index] = row.state, row.item[1]
+            end
+            for _, row in ipairs(later) do
+                levels[row.item[1]] = row.level
+            end
+            return states, levels
+        end
+        local feast, fair = "26/12/2026 12:00", "05/01/2027 12:00"
+        local now, later = rewards(feast, { level = 12, classID = 7 })
+        equal(now[21328], "todo")
+        equal(now[21301], nil)
+        equal(later[21301], 20)
+        equal(now[34261], nil) -- No Tailoring.
+        equal(rewards(feast, { level = 12, classID = 7 }, { [197] = 40 })[34261], "todo")
+        equal(rewards("20/12/2026 12:00", { level = 60, classID = 7 })[21301], "soon")
+        -- A present already opened and a toy in the bags go last.
+        done[8768], held[21328] = true, 1
+        now = rewards(feast, { level = 60, classID = 7 })
+        equal(now[21301], "done")
+        equal(now[21328], "done")
+        equal(now[now[#now]], "done")
+        equal(now[now[1]], "todo")
+        -- By class, and by the level the client reads on the item.
+        equal(rewards(fair, { level = 60, classID = 1 })[19426], nil)
+        equal(rewards(fair, { level = 60, classID = 8 })[19426], "todo")
+        equal(rewards(fair, { level = 60, classID = 8 })[19491], nil)
+        asked[11026] = 30
+        now, later = rewards(fair, { level = 20, classID = 8 })
+        equal(now[11026], nil)
+        equal(later[11026], 30)
+        -- A roster not read yet leaves nothing out by class or level.
+        equal(rewards(fair, nil)[19426], "todo")
     end)
 
     test("The page of world events exists only while one runs", function()

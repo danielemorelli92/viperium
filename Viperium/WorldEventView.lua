@@ -1,20 +1,23 @@
 local _, addon = ...
 local L, Theme, Widgets = addon.L, addon.Theme, addon.Widgets
 local colors, Date, Events = Theme.colors, addon.CalendarDate, addon.WorldEvents
--- Eventi › Nel mondo: the guide of the game event running now. The page
--- exists only while at least one runs (Base.lua, pageAvailable).
+-- Scoperte › Eventi mondiali: the guide of the game event running now. It
+-- opens on what the event is and what this character can get. The page exists
+-- only while at least one runs (Base.lua, pageAvailable).
 local View = {}
 View.__index = View
 addon.WorldEventView = View
 
 local stripHeight, barHeight, gap = 78, 32, 10
 local mapWidth = 76
+local overview = 0
+local tileHeight, tileWidth, tileGap = 66, 270, 8
 
 function View.new(core, frame, heading)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -Theme.sizes.gap)
     pane:SetPoint("BOTTOMRIGHT", -22, 18)
-    local self = setmetatable({ core = core, pane = pane, section = 1 }, View)
+    local self = setmetatable({ core = core, pane = pane, section = overview }, View)
     local strip = CreateFrame("Frame", nil, pane)
     strip:SetPoint("TOPLEFT")
     strip:SetPoint("TOPRIGHT")
@@ -43,9 +46,7 @@ function View.new(core, frame, heading)
         self:open(key)
     end)
     self.sections = Theme.segmentedBar(pane, barHeight, function(index)
-        self.section = index
-        self.scroll:SetVerticalScroll(0)
-        self:refresh(true)
+        self:show(index)
     end)
     self.panel = Theme.plate(pane)
     self.scroll = Widgets.scrollFrame(self.panel)
@@ -56,9 +57,14 @@ function View.new(core, frame, heading)
     return self
 end
 
---- Shows an event running now, from its first section.
+--- Shows an event running now, from its first page.
 function View:open(key)
-    self.key, self.section = key, 1
+    self.key = key
+    self:show(overview)
+end
+
+function View:show(section)
+    self.section = section
     self.scroll:SetVerticalScroll(0)
     self:refresh(true)
 end
@@ -186,6 +192,89 @@ function View:addCard(event, block)
     blocks.y = blocks.y + height + 6
 end
 
+local function newTile(parent)
+    local tile = Theme.surface(parent, function(control)
+        control.view:show(control.section)
+    end)
+    tile:SetHeight(tileHeight)
+    Theme.outline(tile, colors.divider)
+    Widgets.itemIcon(tile, 40, 10)
+    tile.chip = Theme.chip(tile, "grey")
+    tile.chip:SetPoint("TOPRIGHT", -8, -8)
+    tile.name = Theme.text(tile, "body", colors.text)
+    tile.name:SetPoint("TOPLEFT", 60, -10)
+    tile.name:SetPoint("RIGHT", tile.chip, "LEFT", -8, 0)
+    tile.name:SetWordWrap(false)
+    tile.note = Theme.text(tile, "meta", colors.secondary)
+    tile.note:SetPoint("TOPLEFT", 60, -31)
+    tile.note:SetWordWrap(true)
+    return tile
+end
+
+local function tileChip(event, row)
+    if row.state == "done" then
+        return "green", L.worldEventOwned
+    elseif row.state == "soon" then
+        local quest = event.guide.quests[row.item.quest]
+        return "sky", L.worldEventOpens:format(dayMonth(Events.opens(event, quest)))
+    end
+    return "grey", L.worldEventKinds[row.item.kind]
+end
+
+-- What the event is, then the rewards side by side.
+function View:addOverview(event)
+    local blocks = self.blocks
+    blocks:text(event.guide.intro)
+    if #self.rewards > 0 then
+        blocks:title(L.worldEventRewards)
+    end
+    local columns = math.max(1, math.floor((blocks.width + tileGap) / (tileWidth + tileGap)))
+    local wide = math.floor((blocks.width - (columns - 1) * tileGap) / columns)
+    local top = blocks.y
+    for index, row in ipairs(self.rewards) do
+        local column, line = (index - 1) % columns, math.floor((index - 1) / columns)
+        blocks.y = top + line * (tileHeight + tileGap)
+        local tile, item = blocks:block("tile", newTile), row.item
+        tile:ClearAllPoints()
+        tile:SetPoint("TOPLEFT", 12 + column * (wide + tileGap), -blocks.y)
+        tile:SetWidth(wide)
+        tile.view, tile.section = self, item.section
+        Widgets.setItem(tile, item[1])
+        tile.itemIcon:SetAlpha(row.state == "done" and 0.5 or 1)
+        Theme.setChip(tile.chip, tileChip(event, row))
+        Theme.setText(tile.name, Widgets.display(addon.GameNames.item(item[2])))
+        tile.name:SetTextColor(unpack(Theme.qualityColor(Theme.itemQuality(item[1]))))
+        tile.note:SetWidth(wide - 70)
+        Theme.setText(tile.note, item.note)
+    end
+    blocks.y = top + math.ceil(#self.rewards / columns) * (tileHeight + tileGap)
+    if #self.later > 0 then
+        blocks:title(L.worldEventLater)
+        local names = {}
+        for index, row in ipairs(self.later) do
+            local name = Widgets.display(addon.GameNames.item(row.item[2]))
+            names[index] = L.worldEventLaterItem:format(name, row.level)
+        end
+        blocks:text(table.concat(names, " · "), true)
+    end
+end
+
+function View:addSection(event)
+    for _, block in ipairs(event.guide.sections[self.section].blocks) do
+        if not (block.away and not event.away or block.home and event.away) then
+            if block.card then
+                self:addCard(event, block)
+            elseif block.step then
+                self.blocks:step(block.step, block.number)
+            elseif block.title then
+                self.blocks:title(block.title)
+            else
+                self.blocks:text(block.text)
+            end
+        end
+    end
+end
+
 function View:layout(event, width)
     local top = stripHeight + gap
     self.events:SetShown(#self.running > 1)
@@ -200,9 +289,9 @@ function View:layout(event, width)
         self.events:SetPoint("TOPLEFT", 0, -top)
         top = top + barHeight + gap
     end
-    local items = {}
+    local items = { { overview, L.worldEventOverview } }
     for index, section in ipairs(event.guide.sections) do
-        items[index] = { index, section.name }
+        items[index + 1] = { index, section.name }
     end
     self.sections:set(items)
     self.sections:select(self.section)
@@ -212,18 +301,10 @@ function View:layout(event, width)
     self.panel:SetPoint("TOPLEFT", 0, -top - barHeight - gap)
     self.panel:SetPoint("BOTTOMRIGHT")
     self.blocks:begin(width - 48)
-    for _, block in ipairs(event.guide.sections[self.section].blocks) do
-        if not (block.away and not event.away or block.home and event.away) then
-            if block.card then
-                self:addCard(event, block)
-            elseif block.step then
-                self.blocks:step(block.step, block.number)
-            elseif block.title then
-                self.blocks:title(block.title)
-            else
-                self.blocks:text(block.text)
-            end
-        end
+    if self.section == overview then
+        self:addOverview(event)
+    else
+        self:addSection(event)
     end
     self.blocks:finish()
 end
@@ -238,6 +319,23 @@ local function ending(at)
         hour,
         minute
     )
+end
+
+-- The rewards for this character, noted in the mark with what the client
+-- learns later: the quality that colors a name.
+function View:readRewards(event, member, at, mark)
+    local platform, ranks = self.core.platform, {}
+    local known = addon.ProfileReader.professions(platform, at)
+    for _, row in ipairs(known and known.values or {}) do
+        ranks[row.id] = row.rank
+    end
+    self.rewards, self.later = Events.rewards(platform, event, member, ranks, at)
+    for _, row in ipairs(self.rewards) do
+        mark[#mark + 1] = row.item[1] .. row.state .. tostring(Theme.itemQuality(row.item[1]))
+    end
+    for _, row in ipairs(self.later) do
+        mark[#mark + 1] = row.item[1] .. "@" .. row.level
+    end
 end
 
 function View:refresh(force)
@@ -256,7 +354,7 @@ function View:refresh(force)
         end
     end
     if self.key ~= event.key then
-        self.key, self.section = event.key, 1
+        self.key, self.section = event.key, overview
         self.scroll:SetVerticalScroll(0)
     end
     self.running = running
@@ -273,6 +371,9 @@ function View:refresh(force)
                 mark[#mark + 1] = status
             end
         end
+    end
+    if self.section == overview then
+        self:readRewards(event, member, at, mark)
     end
     mark = table.concat(mark, ":")
     if not force and self.mark == mark then

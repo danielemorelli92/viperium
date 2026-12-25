@@ -29,7 +29,6 @@ local navigation = {
             "rewardExperience",
             "rewardRecipeMaterials",
             "reputations",
-            "collection",
         },
     },
     {
@@ -47,11 +46,18 @@ local navigation = {
         pages = { "activities", "dungeonGuide", "dungeonLoot", "groups" },
     },
     {
+        key = "discoveries",
+        label = "navigationDiscoveries",
+        icon = "diamond",
+        guild = true,
+        pages = { "worldEvents", "collection" },
+    },
+    {
         key = "events",
         label = "navigationEvents",
         icon = "calendar",
         guild = true,
-        pages = { "calendar", "competitions", "tournaments", "worldEvents" },
+        pages = { "calendar", "competitions", "tournaments" },
     },
     {
         key = "treasury",
@@ -1211,6 +1217,7 @@ local bannerFiles = {
     progression = "BannerProgression",
     crafting = "BannerCrafting",
     adventures = "BannerAdventures",
+    discoveries = "BannerTreasury",
     events = "BannerEvents",
     treasury = "BannerTreasury",
     tools = "BannerHome",
@@ -1235,7 +1242,8 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
     self.groupPages[current.key] = self.page
     self:refreshBannerArt(current.key)
 
-    local y = -16
+    local y, shownItems = -16, 0
+    local foot = sizes.railPadding + 34 + 8
     local counts = self:railCounts(memberAccess)
     for _, group in ipairs(navigation) do
         local visible = false
@@ -1248,10 +1256,7 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
         if item then
             item:SetShown(visible)
             if visible then
-                item:ClearAllPoints()
-                item:SetPoint("TOPLEFT", sizes.railPadding, y)
-                item:SetPoint("TOPRIGHT", -sizes.railPadding, y)
-                y = y - sizes.railItem - sizes.railGap
+                shownItems = shownItems + 1
                 local selected = group == current
                 item.fill:SetColorTexture(unpack(selected and colors.selected or clear))
                 Theme.showOutline(item.edges, selected)
@@ -1262,10 +1267,26 @@ function UI:refreshNavigation(memberAccess, adminVisible, authority)
             end
         end
     end
+    -- In a low window the entries shrink so that all of them stay above the
+    -- foot of the rail.
+    local space = (self.rail:GetHeight() or 0) + y - foot
+    local step = sizes.railItem + sizes.railGap
+    if space > 0 and shownItems > 0 then
+        step = math.max(30, math.min(step, math.floor(space / shownItems)))
+    end
+    for _, group in ipairs(navigation) do
+        local item = self.railItems[group.key]
+        if item and item:IsShown() then
+            item:SetHeight(step - sizes.railGap)
+            item:ClearAllPoints()
+            item:SetPoint("TOPLEFT", sizes.railPadding, y)
+            item:SetPoint("TOPRIGHT", -sizes.railPadding, y)
+            y = y - step
+        end
+    end
     -- The links to Discord and Telegram, then the player's card when the rail
     -- is expanded and still has room for it.
     self.managesLinks = adminVisible and authority ~= nil
-    local foot = sizes.railPadding + 34 + 8
     local room = (self.rail:GetHeight() or 0) + y - foot
     local cardHeight = self.railCard:GetHeight() + 8
     local links = self:layoutLinks(memberAccess, foot, room)

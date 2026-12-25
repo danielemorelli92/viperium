@@ -11,7 +11,14 @@ local guides = {}
 
 --- Registers the guide of an event (format in WorldEventGuides.lua).
 function Events.add(key, guide)
-    guide.key = key
+    guide.key, guide.quests = key, {}
+    for _, section in ipairs(guide.sections) do
+        for _, block in ipairs(section.blocks) do
+            if block.quest then
+                guide.quests[block.quest] = block
+            end
+        end
+    end
     guides[key] = guide
 end
 
@@ -161,4 +168,52 @@ function Events.remaining(platform, event, level, at)
         end
     end
     return left, total
+end
+
+-- Professions every character can learn; the others take one of two places.
+local secondary = { [129] = true, [185] = true, [356] = true }
+
+--- The rewards of an event for this character. The first list holds what they
+--- can get and use now, { item, state }, with the state of its quest ("done"
+--- also for what they own) and what is done last; the second one what waits
+--- for a level, { item, level }. Items for other classes and recipes of
+--- professions the character does not have are left out. `ranks` maps the
+--- professions known to their rank.
+function Events.rewards(platform, event, member, ranks, at)
+    local items = platform.api.C_Item
+    local level = member and member.level
+    local now, done, later = {}, {}, {}
+    for _, item in ipairs(event.guide.rewards) do
+        local quest = event.guide.quests[item.quest]
+        local line = item.skill and item.skill[1]
+        local suited = (not item.classes or not member or not member.classID or item.classes[member.classID])
+            and (not line or secondary[line] or ranks[line] ~= nil)
+        if suited then
+            -- The level the client reads on the item wins over the guide's.
+            local _, _, _, _, asked = platform:read(items and items.GetItemInfo, item[1])
+            local needed = math.max(
+                item.level or 0,
+                quest and quest.level or 0,
+                addon.isInteger(asked, 1, 60) and asked or 0
+            )
+            local state = quest and Events.status(platform, event, quest, level, at) or "todo"
+            if
+                item.kind ~= "use"
+                and addon.SpecialQuests.owned(platform, { item = item[1], kind = item.kind })
+            then
+                state = "done"
+            end
+            if state == "done" then
+                done[#done + 1] = { item = item, state = state }
+            elseif level and level < needed then
+                later[#later + 1] = { item = item, level = needed }
+            else
+                now[#now + 1] = { item = item, state = state }
+            end
+        end
+    end
+    for _, row in ipairs(done) do
+        now[#now + 1] = row
+    end
+    return now, later
 end

@@ -5,7 +5,7 @@ local View = {}
 View.__index = View
 addon.CollectionView = View
 
--- Progressione › Collezione: the rewards worth having besides experience and
+-- Scoperte › Collezione: the rewards worth having besides experience and
 -- equipment (SpecialQuestData). On the left what the character can get now,
 -- what waits for a later level and what is already obtained; on the right
 -- how to get the chosen reward, one quest after the other.
